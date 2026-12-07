@@ -132,6 +132,16 @@ class AlarmPlanTest {
     }
 
     @Test
+    fun aSnoozeTappedRingsWithTheSoundTheOccurrenceNamed() {
+        // obf-1255: the snooze rings as its Occurrence would have.
+        val bell = "content://media/internal/audio/media/42"
+        val old = snooze(utc(2026, 10, 24, 7)).copy(sound = bell)
+        val until = utc(2026, 10, 24, 7, 30)
+        val tapped = Action(1, "snooze", "routine:r", "2026-10-24T08:00", 0, until, "pills", "08:00")
+        assertEquals(bell, AlarmPlan.effective(listOf(old), listOf(tapped)).single().sound)
+    }
+
+    @Test
     fun doneAfterASnoozeSilencesIt() {
         val until = utc(2026, 10, 24, 7, 30)
         val queued = listOf(

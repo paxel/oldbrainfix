@@ -23,6 +23,7 @@ fn alarm(at: &str, renag: i64, ends: &str) -> Result<PlannedAlarm> {
         text: None,
         wordless: Wordless::Photo,
         wordless_name: String::new(),
+        sound: None,
     })
 }
 
@@ -658,6 +659,7 @@ fn a_quiet_day_rings_nothing_of_its_own_and_misses_nothing()
         crate::settings::DEFAULT_ALL_DAY_FROM,
         None,
         &quiet,
+        None,
     );
     assert!(plan.iter().all(|a| a.occurrence.day != day));
     let weekly = plan
@@ -691,6 +693,7 @@ fn a_quiet_day_rings_nothing_of_its_own_and_misses_nothing()
         crate::settings::DEFAULT_ALL_DAY_FROM,
         None,
         &quiet,
+        None,
     );
     let first = plan.first().ok_or("an alarm")?;
     assert_eq!(first.occurrence, Occurrence::new(day, Some(at(14))));

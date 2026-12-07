@@ -324,7 +324,9 @@ abstract interface class AlarmPlatform {
   /// Nudge [changes], replacing everything armed before, and takes away
   /// the notifications of the Occurrences in [done], given as Routine id
   /// and Occurrence, and the Nudge's or the Changes Nudge's when there is
-  /// none. Occurrences ring with [sound], null for the app's own.
+  /// none. Each Occurrence rings with the sound its alarm names
+  /// ([PlannedAlarm.sound], obf-1255); [sound] is this Device's, null for
+  /// the app's own, for an alarm naming none.
   Future<void> arm(
     List<ArmedAlarm> alarms,
     AlarmLabels labels, {
@@ -544,6 +546,9 @@ class AndroidAlarms implements AlarmPlatform {
             ],
             'title': title,
             'body': body,
+            // The sound it rings with (obf-1255); left out for the app's
+            // own, as the platform's JSON drops a null.
+            'sound': ?alarm.sound,
           },
       ],
       // Apart from the alarms (obf-1046): one plain notification each,

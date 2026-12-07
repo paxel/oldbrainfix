@@ -1,7 +1,9 @@
 package io.github.paxel.oldbrainfix
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SoundChannelTest {
@@ -34,6 +36,21 @@ class SoundChannelTest {
         val third = SoundChannel.next(second, own)!!
         assertEquals("occurrences-3", third.id)
         assertEquals("occurrences-2", SoundChannel.replaced(second))
+    }
+
+    @Test
+    fun anAlarmRingsTheSoundItNamesElseTheDevicesOwn() {
+        // obf-1255.
+        assertEquals(bell, SoundChannel.ringing(bell, own))
+        assertEquals(own, SoundChannel.ringing(null, own))
+    }
+
+    @Test
+    fun anotherSoundAlwaysComesOnTheSameChannelOfItsOwn() {
+        assertEquals(SoundChannel.otherId(bell), SoundChannel.otherId(bell))
+        assertTrue(SoundChannel.otherId(bell).startsWith("occurrences-sound-"))
+        assertNotEquals(SoundChannel.otherId(bell), SoundChannel.otherId(own))
+        assertNotEquals(SoundChannel.Made(1, bell).id, SoundChannel.otherId(bell))
     }
 
     @Test

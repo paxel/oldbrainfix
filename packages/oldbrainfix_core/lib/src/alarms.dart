@@ -216,7 +216,8 @@ enum AlarmKind {
 /// fires at [at] and then Re-nags every [renag], up to [endsAt], when
 /// the Occurrence counts as Missed. With [escalation] on, every firing
 /// from [escalatesAt] on is a full-screen alarm with sound. A firing in
-/// [quiet] shows without sound ([silentAt]).
+/// [quiet] shows without sound ([silentAt]); every other one, but an
+/// escalated one, rings with [sound].
 class PlannedAlarm {
   final AlarmKind kind;
   final String routineId;
@@ -259,6 +260,11 @@ class PlannedAlarm {
   /// ([Note.wordlessName]); empty otherwise.
   final String wordlessName;
 
+  /// The sound it rings with, as this Device names it: the one its sound
+  /// picker chose ([DeviceSettings.alarmSound]); null for the app's own
+  /// sound (obf-1255). An escalated firing keeps the system's alarm sound.
+  final String? sound;
+
   const PlannedAlarm({
     required this.kind,
     required this.routineId,
@@ -273,6 +279,7 @@ class PlannedAlarm {
     required this.text,
     this.wordless = Wordless.photo,
     this.wordlessName = '',
+    this.sound,
   });
 
   /// Names the alarm for good: one per kind and Occurrence.
@@ -311,7 +318,8 @@ class PlannedAlarm {
       '$id at ${at.toIso8601String()} every ${renag.inMinutes} min '
       'until ${endsAt.toIso8601String()}'
       '${escalation == null ? '' : ' escalating after $escalation'}'
-      '${quiet == null ? '' : ' silent in $quiet'}';
+      '${quiet == null ? '' : ' silent in $quiet'}'
+      '${sound == null ? '' : ' ringing $sound'}';
 }
 
 /// The key a snooze of [occurrence] of the Routine [routineId] is kept
@@ -344,6 +352,7 @@ List<PlannedAlarm> alarmPlan({
   ClockTime? allDayFrom,
   QuietHours? quiet,
   QuietDays quietDays = QuietDays.none,
+  String? sound,
 }) {
   final from = allDayFrom ?? DeviceSettings.defaultAllDayFrom;
   final today = Day.today(now, wallClock);
@@ -413,6 +422,7 @@ List<PlannedAlarm> alarmPlan({
           text: note?.shownName,
           wordless: note?.wordless ?? Wordless.photo,
           wordlessName: note?.wordlessName ?? '',
+          sound: sound,
         ),
       );
       planned++;
@@ -809,6 +819,7 @@ class Alarms {
       allDayFrom: store.allDayFrom,
       quiet: store.quietHoursOn ? store.quietHours : null,
       quietDays: store.quietDays,
+      sound: store.alarmSound,
     );
   }
 

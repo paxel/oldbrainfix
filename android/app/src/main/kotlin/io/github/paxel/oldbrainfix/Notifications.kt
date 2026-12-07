@@ -300,7 +300,7 @@ object Notifications {
         val notification = when {
             urgent -> escalatedBuilder(context)
             silent -> quietBuilder(context)
-            else -> builder(context)
+            else -> builder(context, alarm.sound)
         }
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(alarm.title)
@@ -316,12 +316,15 @@ object Notifications {
         manager.notify(AlarmPlan.notificationId(alarm.routine, alarm.occurrence), notification)
     }
 
-    /** An Occurrence's notification, ringing with the chosen sound (#102). */
-    private fun builder(context: Context): Notification.Builder =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(context, SoundChannel.id(context))
+    /**
+     * An Occurrence's notification, ringing with the sound its alarm
+     * [named] (obf-1255), else with the chosen one (#102).
+     */
+    private fun builder(context: Context, named: String? = null): Notification.Builder {
+        val sound = SoundChannel.ringing(named, SoundChannel.sound(context))
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(context, SoundChannel.id(context, sound))
         } else {
-            val sound = SoundChannel.sound(context)
             SoundChannel.grant(context, sound)
             @Suppress("DEPRECATION")
             Notification.Builder(context)
@@ -329,6 +332,7 @@ object Notifications {
                 .setSound(Uri.parse(sound), SoundChannel.attributes)
                 .setDefaults(Notification.DEFAULT_VIBRATE or Notification.DEFAULT_LIGHTS)
         }
+    }
 
     /**
      * The channel of an Occurrence firing in the Quiet Hours (obf-1045):

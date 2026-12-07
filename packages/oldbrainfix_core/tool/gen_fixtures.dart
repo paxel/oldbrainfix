@@ -6072,6 +6072,7 @@ Map<String, Object?> _alarms(Store store) {
     'quietHours': '',
     'quietHoursOff': '',
     'nudgeRepeatMinutes': '',
+    'alarmSound': '',
   };
   final checks = <(DateTime, Map<String, String>)>[
     // Saturday 22:30 in winter time: the Nudge waits for the morning
@@ -6092,11 +6093,17 @@ Map<String, Object?> _alarms(Store store) {
         }),
       },
     ),
-    // Sunday 09:00, just after the clock jumped; never seen, Re-nag and
-    // repeat of this Device set.
+    // Sunday 09:00, just after the clock jumped; never seen, Re-nag,
+    // repeat and sound of this Device set, the sound named by every
+    // alarm (obf-1255).
     (
       DateTime.utc(2026, 3, 29, 7),
-      {...defaults, 'renagMinutes': '20', 'nudgeRepeatMinutes': '30'},
+      {
+        ...defaults,
+        'renagMinutes': '20',
+        'nudgeRepeatMinutes': '30',
+        'alarmSound': 'content://media/internal/audio/media/42',
+      },
     ),
     // In the hour the clock shows twice, the first time round; the Nudge
     // snoozed, Quiet Hours of its own.
@@ -6210,6 +6217,8 @@ Map<String, Object?> _alarms(Store store) {
                     final fires? => a.silentAt(fires, _europe),
                     null => null,
                   },
+                  // This Device's sound, null for the app's own (obf-1255).
+                  'sound': a.sound,
                 },
             ],
             // Heads-ups before the Occurrences (obf-1046).

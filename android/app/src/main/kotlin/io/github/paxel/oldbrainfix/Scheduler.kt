@@ -233,6 +233,8 @@ object Scheduler {
         end = json.optJSONArray("end")?.let { end -> (0 until end.length()).map { end.getInt(it) } },
         escalate = json.optInt("escalate"),
         quiet = json.optJSONArray("quiet")?.let { quiet -> (0 until quiet.length()).map { quiet.getInt(it) } },
+        // Left out, it rings the Device's sound (obf-1255).
+        sound = if (json.isNull("sound")) null else json.optString("sound"),
     )
 
     private fun nudge(json: JSONObject): Nudge {

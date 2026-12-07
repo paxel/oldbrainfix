@@ -543,17 +543,7 @@ impl Alerts {
         }
         self.heads_ups_fired
             .retain(|_, at| *at > now - Duration::days(1));
-        let mut ring = false;
-        for alarm in due(&plan, after, now) {
-            ring |= self.show_alarm(alarm, now, wall);
-            showed = true;
-        }
-        if ring && let Some(ringer) = &mut self.ringer {
-            // Unreadable, it rings the own sound: an alarm never stays
-            // silent over a setting.
-            let chosen = settings.alarm_sound().ok().flatten();
-            ringer.ring(alarm_sound(chosen.as_deref()).0);
-        }
+        showed |= self.show_due(&plan, after, now, wall);
         if let Some(nudge) = &nudge
             && nudge.fires_after(after, wall) <= now
         {
@@ -609,6 +599,8 @@ impl Alerts {
             settings.all_day_from()?,
             quiet,
             &PersonSettings::new(store).quiet_days()?,
+            // Only counted, never rung.
+            None,
         );
         let missed = catch_up(&then, since, now);
         if missed == 0 {
@@ -629,6 +621,32 @@ impl Alerts {
             actions: vec![(OPEN.into(), t.tray_open().into())],
         });
         Ok(())
+    }
+
+    /// Shows the alarms of `plan` due after `after` up to `now` and rings
+    /// the sound the first one that rings names (obf-1255); true when it
+    /// showed any.
+    fn show_due(
+        &mut self,
+        plan: &[PlannedAlarm],
+        after: DateTime<Utc>,
+        now: DateTime<Utc>,
+        wall: &WallClock,
+    ) -> bool {
+        let mut showed = false;
+        let mut ring: Option<Option<&str>> = None;
+        for alarm in due(plan, after, now) {
+            if self.show_alarm(alarm, now, wall) && ring.is_none() {
+                ring = Some(alarm.sound.as_deref());
+            }
+            showed = true;
+        }
+        if let Some(sound) = ring
+            && let Some(ringer) = &mut self.ringer
+        {
+            ringer.ring(alarm_sound(sound).0);
+        }
+        showed
     }
 
     /// Shows `alarm`'s notification; true when the app is to ring its

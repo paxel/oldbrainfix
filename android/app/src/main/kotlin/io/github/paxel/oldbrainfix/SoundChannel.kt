@@ -55,6 +55,18 @@ object SoundChannel {
         else -> mapOf("sound" to picked)
     }
 
+    /**
+     * The sound an alarm naming [named] rings with (obf-1255): that one,
+     * or the Device's [device] when it names none.
+     */
+    fun ringing(named: String?, device: String): String = named ?: device
+
+    /**
+     * The id of the channel of a sound other than the Device's, made
+     * once for it and kept: the same sound always comes on the same one.
+     */
+    fun otherId(sound: String): String = "$LEGACY-sound-${Integer.toHexString(sound.hashCode())}"
+
     /** The sound chosen, as stored; the app's own when none is. */
     fun sound(context: Context): String = prefs(context).getString(KEY_SOUND, null) ?: ownSound(context)
 
@@ -119,6 +131,25 @@ object SoundChannel {
         if (next == null) return replaced(made)
         prefs.edit().putInt(KEY_VERSION, next.version).putString(KEY_MADE, next.sound).commit()
         return next.id
+    }
+
+    /**
+     * The id of the channel ringing with [ring] (obf-1255): the Device's
+     * channel ([id]) for the Device's sound, else one of its own
+     * ([otherId]), made where it is not yet. Below Android O the
+     * notification carries the sound itself.
+     */
+    fun id(context: Context, ring: String): String {
+        if (ring == sound(context)) return id(context)
+        val other = otherId(ring)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            grant(context, ring)
+            context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel(other, Scheduler.label(context, "channel"), NotificationManager.IMPORTANCE_HIGH)
+                    .apply { setSound(Uri.parse(ring), attributes) },
+            )
+        }
+        return other
     }
 
     /**

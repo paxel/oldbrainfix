@@ -136,6 +136,30 @@ void main() {
       expect(note.visibleText, 'Bank PIN 4711\nat the desk');
     });
 
+    test('each alarm names the sound this Device rings with (obf-1255)', () {
+      routines.spawn(notes.capture('pills').id, daily([at(8), at(20)]));
+      final escalating = routines.spawn(
+        notes.capture('door').id,
+        daily([at(21)]),
+      );
+      routines.setEscalation(escalating.id, 2);
+      expect(alarms.plan(europe), isNotEmpty);
+      expect([
+        for (final a in alarms.plan(europe)) a.sound,
+      ], everyElement(null));
+      const bell = 'content://media/internal/audio/media/42';
+      store.alarmSound = bell;
+      // Escalating or not: an escalated firing keeps the system's alarm
+      // sound on the platform, the plan names the Device's all the same.
+      expect([
+        for (final a in alarms.plan(europe)) a.sound,
+      ], everyElement(bell));
+      store.alarmSound = null;
+      expect([
+        for (final a in alarms.plan(europe)) a.sound,
+      ], everyElement(null));
+    });
+
     test('looks ahead the horizon, so alarms go on without the app', () {
       routines.spawn(notes.capture('pills').id, daily([at(20)]));
       final planned = alarms.plan(europe);

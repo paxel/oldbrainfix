@@ -246,7 +246,8 @@ impl AlarmKind {
 /// at `at` and then Re-nags every `renag`, up to `ends_at`, when the
 /// Occurrence counts as Missed. With `escalation` on, every firing from
 /// [`PlannedAlarm::escalates_at`] on is escalated. A firing in `quiet`
-/// shows without sound ([`PlannedAlarm::silent_at`]).
+/// shows without sound ([`PlannedAlarm::silent_at`]); every other one,
+/// but an escalated one, rings with `sound`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlannedAlarm {
     pub kind: AlarmKind,
@@ -275,6 +276,11 @@ pub struct PlannedAlarm {
     /// The name of the file it goes by as [`Wordless::File`]
     /// ([`Note::wordless_name`]); empty otherwise.
     pub wordless_name: String,
+    /// The sound it rings with, as this Device names it: the one its
+    /// sound picker chose ([`DeviceSettings::alarm_sound`]); `None` for
+    /// the app's own sound (obf-1255). An escalated firing keeps the
+    /// system's alarm sound.
+    pub sound: Option<String>,
 }
 
 impl PlannedAlarm {
@@ -334,7 +340,8 @@ pub fn snooze_key(routine_id: &str, occurrence: &Occurrence) -> String {
 /// escalates (obf-1045). An Occurrence that starts on one of the
 /// `quiet_days` has no alarm, and one that began before the quiet
 /// stretch `now` lies in Re-nags again from its end, at the first Re-nag
-/// after it (obf-1044).
+/// after it (obf-1044). Each rings with `sound`, this Device's, `None`
+/// for the app's own (obf-1255).
 #[allow(clippy::too_many_arguments)]
 pub fn alarm_plan(
     routines: &[(Routine, Option<Note>)],
@@ -345,6 +352,7 @@ pub fn alarm_plan(
     all_day_from: ClockTime,
     quiet: Option<QuietHours>,
     quiet_days: &QuietDays,
+    sound: Option<&str>,
 ) -> Vec<PlannedAlarm> {
     let today = Day::today(now, wall);
     let quiet_now = quiet_days.holding(now, wall);
@@ -437,6 +445,7 @@ pub fn alarm_plan(
                 text: note.as_ref().map(Note::shown_name),
                 wordless: note.as_ref().map(Note::wordless).unwrap_or_default(),
                 wordless_name: note.as_ref().map(Note::wordless_name).unwrap_or_default(),
+                sound: sound.map(str::to_string),
             });
             planned += 1;
         }
@@ -863,6 +872,9 @@ impl<'a> Alarms<'a> {
             settings.all_day_from()?,
             quiet,
             &PersonSettings::new(self.store).quiet_days()?,
+            // Unreadable, it rings the own sound: an alarm never stays
+            // silent over a setting.
+            settings.alarm_sound().ok().flatten().as_deref(),
         ))
     }
 

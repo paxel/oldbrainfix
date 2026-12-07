@@ -130,6 +130,18 @@ class StoredValuesTest {
     }
 
     @Test
+    fun anAlarmReadsTheSoundItNamesAndNoneWhereItNamesNone() {
+        // obf-1255: left out for the app's own, and in a plan stored
+        // before alarms named one.
+        val bell = "content://media/internal/audio/media/42"
+        val plan = JSONArray()
+            .put(alarmJson("a"))
+            .put(alarmJson("b").put("sound", bell))
+            .put(alarmJson("c").put("sound", JSONObject.NULL))
+        assertEquals(listOf(null, bell, null), Scheduler.planOf(plan.toString()).map { it.sound })
+    }
+
+    @Test
     fun aHeadsUpReadsAsAnAlarmThatRingsOnce() {
         val plan = JSONArray()
             .put(alarmJson("h").put("minutes", 20).put("quiet", JSONArray(listOf(22, 0, 8, 0))))

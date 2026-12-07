@@ -189,6 +189,40 @@ void main() {
     expect(arm['headsUps'], isEmpty);
   });
 
+  testWidgets('each alarm hands over the sound its plan names (obf-1255)', (
+    tester,
+  ) async {
+    routines.create('pills', daily([at(20)]));
+    const bell = 'content://media/internal/audio/media/42';
+    store.alarmSound = bell;
+    await start(tester);
+
+    var arm = named('arm').last.arguments as Map<Object?, Object?>;
+    var alarms = [
+      for (final a in arm['alarms'] as List<Object?>)
+        a as Map<Object?, Object?>,
+    ];
+    expect(alarms, isNotEmpty);
+    expect([for (final a in alarms) a['sound']], everyElement(bell));
+    expect(arm['sound'], bell);
+
+    // The app's own: named by no alarm, as the platform's JSON drops a
+    // null.
+    store.alarmSound = null;
+    await tester.pumpWidget(const SizedBox());
+    await start(tester);
+    arm = named('arm').last.arguments as Map<Object?, Object?>;
+    alarms = [
+      for (final a in arm['alarms'] as List<Object?>)
+        a as Map<Object?, Object?>,
+    ];
+    expect(alarms, isNotEmpty);
+    expect([
+      for (final a in alarms) a.containsKey('sound'),
+    ], everyElement(isFalse));
+    expect(arm['sound'], isNull);
+  });
+
   testWidgets('the Heads-ups reach the channel apart from the alarms, on '
       'the wall clock, with how long until the start (obf-1046)', (
     tester,

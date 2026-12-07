@@ -6195,6 +6195,8 @@ fn check_json(store: &Store, local: &Value) -> Result<Value, Box<dyn std::error:
             // Quiet Hours silence it unless it escalates (obf-1045).
             "quiet": a.quiet.map(|q| q.to_string()),
             "silentAfterNow": a.fires_after(now).map(|f| a.silent_at(f, &berlin)),
+            // This Device's sound, null for the app's own (obf-1255).
+            "sound": a.sound,
         })).collect::<Vec<_>>(),
         // Heads-ups before the Occurrences (obf-1046).
         "headsUpCount": heads_ups.len(),

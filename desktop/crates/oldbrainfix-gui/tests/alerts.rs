@@ -321,6 +321,11 @@ fn an_occurrence_rings_the_alarm_sound_itself_with_a_silent_notification() -> Te
     let bell = dir.path().join("bell.wav");
     std::fs::write(&bell, tone_wav())?;
     DeviceSettings::new(&store).set_alarm_sound(bell.to_str())?;
+    // The plan names it for each alarm, and the ring plays what the plan
+    // names (obf-1255).
+    let plan = oldbrainfix_core::Alarms::new(&store).plan(&berlin)?;
+    assert!(!plan.is_empty());
+    assert!(plan.iter().all(|a| a.sound.as_deref() == bell.to_str()));
     clock.set("2026-10-26T07:05:01.000Z")?;
     alerts.tick(&store, &berlin)?;
     assert!(

@@ -26,6 +26,7 @@ fn alarm(at: &str, ends: &str, escalation: Option<i64>) -> oldbrainfix_core::Res
         text: Some("Pills".into()),
         wordless: Wordless::Photo,
         wordless_name: String::new(),
+        sound: None,
     })
 }
 
@@ -184,6 +185,42 @@ fn an_alarm_in_the_quiet_hours_shows_without_any_sound() -> oldbrainfix_core::Re
         })
         .collect();
     assert_eq!(sounds, [(false, true), (false, true), (false, true)]);
+    Ok(())
+}
+
+#[test]
+fn the_sound_the_plan_names_rings_not_the_devices_setting() -> oldbrainfix_core::Result<()> {
+    // obf-1255: nothing is chosen on the Device, yet the first alarm that
+    // rings names a file, and that file rings.
+    let notifier = crate::notify::RecordingNotifier::default();
+    let changed = Arc::new(AtomicU64::new(0));
+    let mut alerts = Alerts::new(Box::new(notifier), L10n::new("en"), changed);
+    let ringer = crate::ring::RecordingRinger::default();
+    alerts.set_ringer(Box::new(ringer.clone()));
+    let dir = tempfile::tempdir()?;
+    let bell = dir.path().join("bell.wav");
+    let tone = crate::media::wav(&[0.5, -0.5, 0.25, -0.25].repeat(400));
+    std::fs::write(&bell, &tone)?;
+    let named = PlannedAlarm {
+        sound: bell.to_str().map(str::to_string),
+        ..alarm("2026-01-01T09:00:00.000Z", "2026-01-01T12:00:00.000Z", None)?
+    };
+    let t = |s: &str| parse_time(s);
+    let now = t("2026-01-01T09:00:30.000Z")?;
+    assert!(alerts.show_due(
+        std::slice::from_ref(&named),
+        t("2026-01-01T08:59:00.000Z")?,
+        now,
+        &utc_wall
+    ));
+    assert_eq!(ringer.take(), [tone]);
+    // Naming none, it rings the app's own.
+    let own = PlannedAlarm {
+        sound: None,
+        ..named
+    };
+    assert!(alerts.show_due(&[own], t("2026-01-01T08:59:00.000Z")?, now, &utc_wall));
+    assert_eq!(ringer.take(), [crate::ring::OWN_SOUND.to_vec()]);
     Ok(())
 }
 
