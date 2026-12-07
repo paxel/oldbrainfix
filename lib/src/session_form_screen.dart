@@ -165,6 +165,7 @@ class _SessionFormScreenState extends State<SessionFormScreen> {
         renag: picked.renag,
         escalation: picked.escalation,
         headsUps: picked.headsUps,
+        sound: picked.sound,
       );
     });
   }
@@ -209,6 +210,7 @@ class _SessionFormScreenState extends State<SessionFormScreen> {
         escalation: schedule.escalation,
         session: _draft.choice,
         headsUps: schedule.headsUps,
+        sound: schedule.sound,
       ).spawnFrom(store, note.id);
     });
     Navigator.of(context).pop(id);

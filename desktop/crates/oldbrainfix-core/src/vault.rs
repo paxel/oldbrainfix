@@ -1006,6 +1006,9 @@ fn properties(
             routine_keys::SCHEDULE_VERSION,
             routine_keys::RENAG,
             routine_keys::ESCALATION,
+            // Its Ring (obf-1256), a later one as it came.
+            routine_keys::SOUND,
+            routine_keys::RING_VERSION,
         ] {
             if let Some(value) = fields.get(key) {
                 out.insert(key.into(), json!(value));
@@ -2433,8 +2436,8 @@ fn write_kind(
 }
 
 /// Writes the Routine or Reminder `r` of the Note `note`: its schedule,
-/// dated when it was last scheduled, its own Re-nag and escalation, and
-/// its check-offs, skips, Line checks and a Session's picks and entries,
+/// dated when it was last scheduled, its own Re-nag, escalation and Ring
+/// (obf-1256), and its check-offs, skips, Line checks and a Session's picks and entries,
 /// each by the new ids of what it names.
 fn write_routine(
     store: &Store,
@@ -2476,6 +2479,8 @@ fn write_routine(
         routine_keys::SCHEDULE_VERSION,
         routine_keys::RENAG,
         routine_keys::ESCALATION,
+        routine_keys::SOUND,
+        routine_keys::RING_VERSION,
     ] {
         if let Some(value) = text(key) {
             store.append(&id, key, Some(value), date)?;

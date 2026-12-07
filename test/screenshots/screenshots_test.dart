@@ -1879,6 +1879,18 @@ void main() {
             await reveal(tester, find.byKey(const ValueKey('escalationAfter')));
           });
 
+          // The snack's Ring open with Bell picked, and Listen (obf-1256).
+          boxFrame('routines-and-agenda', 'ring', (tester) async {
+            await snackEditor(tester);
+            final ring = find.byKey(const ValueKey('ring'));
+            await reveal(tester, ring);
+            await _tap(tester, ring);
+            final bell = find.byKey(const ValueKey('ringSound-bell'));
+            await reveal(tester, bell);
+            await _tap(tester, bell);
+            await reveal(tester, find.byKey(const ValueKey('ringListen')));
+          });
+
           // The boiler's notification tapped: the Agenda with its row
           // marked (obf-1039).
           boxFrame('routines-and-agenda', 'check-off', (tester) async {

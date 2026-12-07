@@ -42,12 +42,17 @@ class ScheduleChoice {
   /// This person's own Heads-ups (obf-1046), minutes before the start.
   final List<int> headsUps;
 
+  /// The shipped sound it rings with (obf-1256); null for each Device's
+  /// own.
+  final String? sound;
+
   const ScheduleChoice(
     this.schedule, {
     this.renag,
     this.escalation,
     this.session,
     this.headsUps = const [],
+    this.sound,
   });
 
   /// Spawns it from the Note [noteId] in [store]; the Routine's id.
@@ -62,6 +67,7 @@ class ScheduleChoice {
         : spawnSession(store, noteId, schedule, session);
     routines.setRenag(id, renag);
     routines.setEscalation(id, escalation);
+    routines.setSound(id, sound);
     if (headsUps.isNotEmpty) routines.setHeadsUps(id, headsUps);
     return id;
   }

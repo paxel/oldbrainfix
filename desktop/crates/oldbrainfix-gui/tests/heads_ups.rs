@@ -6,7 +6,11 @@
 //! Reminder too; a Member who may not change the Routine gets the editor
 //! with the rest not editable, and Save writes only the Heads-ups.
 //! "Custom…" at the end of the list asks for a number and a unit
-//! (obf-1087), days and weeks only on an all-day schedule.
+//! (obf-1087), days and weeks only on an all-day schedule. Under them the
+//! Ring (obf-1256): the sound as a choice of this Device's and the six
+//! shipped ones, in Simple and Advanced, Listen playing the one chosen,
+//! a Ring a newer version saved said so and kept, a Member's shown as it
+//! is.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -67,7 +71,11 @@ fn device(seed: u8, name: &str) -> Result<Store, Box<dyn std::error::Error>> {
 }
 
 fn window(store: &Arc<Store>) -> Harness<'static, App> {
-    let mut app = App::new(store.clone(), "en");
+    window_in(store, "en")
+}
+
+fn window_in(store: &Arc<Store>, locale: &str) -> Harness<'static, App> {
+    let mut app = App::new(store.clone(), locale);
     app.set_wall_clock(Arc::new(utc));
     app.select(Selection::All);
     let mut harness = Harness::builder()
@@ -300,6 +308,7 @@ fn shared() -> Result<(Store, String), Box<dyn std::error::Error>> {
     let note = Notes::new(&ann).capture("Water the plants", Some(&house.id), None)?;
     let id = Routines::new(&ann).spawn(&note.id, &daily(&[ten()?])?)?.id;
     Routines::new(&ann).set_renag(&id, Some(Duration::minutes(15)))?;
+    Routines::new(&ann).set_sound(&id, Some("bell"))?;
     let area = ann.share(&house.id)?;
     let request = sync_request_as(
         &ben,
@@ -487,5 +496,249 @@ fn a_member_adds_a_custom_heads_up() -> TestResult {
     assert_eq!(listed(&harness), ["3 h before"]);
     click(&mut harness, "Save")?;
     assert_eq!(Routines::new(&ben).heads_ups(&id)?, [180]);
+    Ok(())
+}
+
+/// The Ring's choices, by their words, only those `picked` if so asked,
+/// each with whether it can be clicked.
+fn sounds<S>(harness: &Harness<'_, S>, picked: bool) -> Vec<(String, bool)> {
+    const SOUNDS: [&str; 7] = [
+        "This Device's sound",
+        "Chime",
+        "Bell",
+        "Marimba",
+        "Pulse",
+        "Rising beeps",
+        "Urgent",
+    ];
+    harness
+        .query_all_by_role(Role::RadioButton)
+        .filter(|n| !picked || n.accesskit_node().toggled() == Some(Toggled::True))
+        .filter_map(|n| {
+            let label = n.accesskit_node().label()?;
+            let on = !n.accesskit_node().is_disabled();
+            SOUNDS.contains(&label.as_str()).then_some((label, on))
+        })
+        .collect()
+}
+
+/// Picks the Ring's sound `label`.
+fn pick_sound(harness: &mut Harness<'_, App>, label: &str) {
+    harness
+        .get_by_role_and_label(Role::RadioButton, label)
+        .click();
+    harness.run();
+}
+
+#[test]
+fn the_ring_shows_in_simple_and_advanced_and_saves_the_sound_picked() -> TestResult {
+    let store = Arc::new(device(1, "Ann")?);
+    let id = routine(&store, "Pills", &daily(&[ten()?])?)?;
+    let mut harness = window(&store);
+    harness.state_mut().open_routine(&id);
+    harness.run();
+    // Open, not folded: the Device's own sound first, then the six.
+    assert!(harness.query_by_label("Ring").is_some());
+    assert!(harness.query_by_label("Sound").is_some());
+    let all: Vec<String> = sounds(&harness, false).into_iter().map(|s| s.0).collect();
+    assert_eq!(
+        all,
+        [
+            "This Device's sound",
+            "Chime",
+            "Bell",
+            "Marimba",
+            "Pulse",
+            "Rising beeps",
+            "Urgent"
+        ]
+    );
+    assert_eq!(
+        sounds(&harness, true),
+        [("This Device's sound".to_string(), true)]
+    );
+    // The section sits between the Heads-ups and Re-nag.
+    let top = |label: &str| harness.get_by_label(label).rect().top();
+    assert!(top("Heads-ups") < top("Ring"));
+    assert!(top("Ring") < top("Re-nag"));
+    // In Advanced too.
+    harness
+        .get_by_role_and_label(Role::RadioButton, "Advanced")
+        .click();
+    harness.run();
+    assert!(harness.query_by_label("Ring").is_some());
+    pick_sound(&mut harness, "Bell");
+    assert_eq!(sounds(&harness, true), [("Bell".to_string(), true)]);
+    // Nothing written before Save.
+    assert_eq!(
+        Routines::new(&store)
+            .by_id(&id)?
+            .ok_or("the Routine")?
+            .sound,
+        None
+    );
+    assert!(
+        harness
+            .state()
+            .routine_editor()
+            .is_some_and(|e| e.changed())
+    );
+    click(&mut harness, "Save")?;
+    assert!(harness.state().routine_editor().is_none());
+    let saved = Routines::new(&store).by_id(&id)?.ok_or("the Routine")?;
+    assert_eq!(saved.sound.as_deref(), Some("bell"));
+    // Opened again, Bell is picked; this Device's sound stores none.
+    harness.state_mut().open_routine(&id);
+    harness.run();
+    assert_eq!(sounds(&harness, true), [("Bell".to_string(), true)]);
+    pick_sound(&mut harness, "This Device's sound");
+    click(&mut harness, "Save")?;
+    let saved = Routines::new(&store).by_id(&id)?.ok_or("the Routine")?;
+    assert_eq!(saved.sound, None);
+    Ok(())
+}
+
+#[test]
+fn listen_plays_the_sound_chosen_or_this_devices_own() -> TestResult {
+    let store = Arc::new(device(1, "Ann")?);
+    let id = routine(&store, "Pills", &daily(&[ten()?])?)?;
+    // This Device rings a file of its own.
+    let dir = tempfile::tempdir()?;
+    let own = dir.path().join("own.wav");
+    let tone = oldbrainfix_gui::media::wav(&[0.5, -0.5, 0.25, -0.25].repeat(400));
+    std::fs::write(&own, &tone)?;
+    oldbrainfix_core::settings::DeviceSettings::new(&store).set_alarm_sound(own.to_str())?;
+    let mut harness = window(&store);
+    let ringer = oldbrainfix_gui::ring::RecordingRinger::default();
+    harness.state_mut().set_ringer(Box::new(ringer.clone()));
+    harness.state_mut().open_routine(&id);
+    harness.run();
+    click(&mut harness, "Listen")?;
+    assert_eq!(ringer.take(), [tone]);
+    pick_sound(&mut harness, "Marimba");
+    click(&mut harness, "Listen")?;
+    let marimba = oldbrainfix_gui::ring::shipped_sound("marimba").ok_or("marimba")?;
+    assert_eq!(ringer.take(), [marimba.to_vec()]);
+    // Chime is the app's own, whatever this Device rings.
+    pick_sound(&mut harness, "Chime");
+    click(&mut harness, "Listen")?;
+    assert_eq!(ringer.take(), [oldbrainfix_gui::ring::OWN_SOUND.to_vec()]);
+    // Listening writes nothing and leaves the editor open.
+    assert!(harness.state().routine_editor().is_some());
+    assert_eq!(
+        Routines::new(&store)
+            .by_id(&id)?
+            .ok_or("the Routine")?
+            .sound,
+        None
+    );
+    Ok(())
+}
+
+#[test]
+fn a_ring_a_newer_version_saved_is_shown_so_and_kept() -> TestResult {
+    let store = Arc::new(device(1, "Ann")?);
+    let id = routine(&store, "Pills", &daily(&[ten()?])?)?;
+    store.append(
+        &id,
+        oldbrainfix_core::routines::keys::RING_VERSION,
+        Some("2"),
+        None,
+    )?;
+    store.append(
+        &id,
+        oldbrainfix_core::routines::keys::SOUND,
+        Some("harp"),
+        None,
+    )?;
+    let mut harness = window(&store);
+    let ringer = oldbrainfix_gui::ring::RecordingRinger::default();
+    harness.state_mut().set_ringer(Box::new(ringer.clone()));
+    harness.state_mut().open_routine(&id);
+    harness.run();
+    assert!(harness.query_by_label("Ring").is_some());
+    assert!(
+        harness
+            .query_by_label(
+                "Saved by a newer version of Old Brain Fix. Update the app to change it."
+            )
+            .is_some()
+    );
+    assert!(sounds(&harness, false).is_empty());
+    // It rings this Device's own here, the app's chime.
+    click(&mut harness, "Listen")?;
+    assert_eq!(ringer.take(), [oldbrainfix_gui::ring::OWN_SOUND.to_vec()]);
+    // The rest saves; the Ring stays as it came.
+    harness
+        .get_by_role_and_label(Role::RadioButton, "10 min")
+        .click();
+    harness.run();
+    click(&mut harness, "Save")?;
+    assert!(harness.state().routine_editor().is_none());
+    let saved = Routines::new(&store).by_id(&id)?.ok_or("the Routine")?;
+    assert_eq!(saved.renag, Some(Duration::minutes(10)));
+    assert!(saved.ring_newer);
+    let sound = store.current(&id, oldbrainfix_core::routines::keys::SOUND)?;
+    assert_eq!(sound.as_deref(), Some("harp"));
+    let version = store.current(&id, oldbrainfix_core::routines::keys::RING_VERSION)?;
+    assert_eq!(version.as_deref(), Some("2"));
+    Ok(())
+}
+
+#[test]
+fn a_member_sees_the_ring_without_changing_it() -> TestResult {
+    let (ben, id) = shared()?;
+    let ben = Arc::new(ben);
+    let mut harness = window(&ben);
+    let ringer = oldbrainfix_gui::ring::RecordingRinger::default();
+    harness.state_mut().set_ringer(Box::new(ringer.clone()));
+    harness.state_mut().open_routine(&id);
+    harness.run();
+    // Ann's Bell, shown, not to be picked otherwise.
+    assert_eq!(sounds(&harness, true), [("Bell".to_string(), false)]);
+    assert!(sounds(&harness, false).iter().all(|(_, on)| !on));
+    harness
+        .get_by_role_and_label(Role::RadioButton, "Urgent")
+        .click();
+    harness.run();
+    assert_eq!(sounds(&harness, true), [("Bell".to_string(), false)]);
+    // Listen still plays it.
+    click(&mut harness, "Listen")?;
+    let bell = oldbrainfix_gui::ring::shipped_sound("bell").ok_or("bell")?;
+    assert_eq!(ringer.take(), [bell.to_vec()]);
+    click(&mut harness, "Save")?;
+    let saved = Routines::new(&ben).by_id(&id)?.ok_or("the Routine")?;
+    assert_eq!(saved.sound.as_deref(), Some("bell"));
+    Ok(())
+}
+
+#[test]
+fn the_ring_speaks_german() -> TestResult {
+    let store = Arc::new(device(1, "Ann")?);
+    let id = routine(&store, "Tabletten", &daily(&[ten()?])?)?;
+    let mut harness = window_in(&store, "de");
+    harness.state_mut().open_routine(&id);
+    harness.run();
+    for label in [
+        "Klingeln",
+        "Ton",
+        "Ton dieses Geräts",
+        "Gong",
+        "Glocke",
+        "Marimba",
+        "Puls",
+        "Steigende Töne",
+        "Dringend",
+        "Anhören",
+    ] {
+        assert!(harness.query_by_label(label).is_some(), "{label}");
+    }
+    harness
+        .get_by_role_and_label(Role::RadioButton, "Glocke")
+        .click();
+    harness.run();
+    click(&mut harness, "Speichern")?;
+    let saved = Routines::new(&store).by_id(&id)?.ok_or("the Routine")?;
+    assert_eq!(saved.sound.as_deref(), Some("bell"));
     Ok(())
 }

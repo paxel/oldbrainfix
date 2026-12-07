@@ -325,6 +325,93 @@ fn snoozes_are_kept_on_this_device() -> Result<()> {
     Ok(())
 }
 
+#[test]
+fn a_routine_with_a_ring_names_its_shipped_sound_the_others_the_devices() -> Result<()> {
+    // 09:00 on Saturday, 24 October 2026, in Europe.
+    let store = store_at("2026-10-24T07:00:00.000Z")?;
+    let routines = Routines::new(&store);
+    let pills = daily(&store, "pills", &[time(8, 0)])?;
+    let door = daily(&store, "door", &[time(21, 0)])?;
+    let plants = daily(&store, "plants", &[time(18, 0)])?;
+    routines.set_sound(&pills, Some("marimba"))?;
+    routines.set_sound(&door, Some("urgent"))?;
+    routines.set_escalation(&door, Some(2))?;
+    let own = "content://media/internal/audio/media/42";
+    let settings = DeviceSettings::new(&store);
+    settings.set_alarm_sound(Some(own))?;
+    settings.set_quiet_hours(QuietHours {
+        start: time(7, 0),
+        end: time(9, 0),
+    })?;
+    let sounds = || -> Result<BTreeMap<String, Vec<Option<String>>>> {
+        let mut out: BTreeMap<String, Vec<Option<String>>> = BTreeMap::new();
+        for a in Alarms::new(&store).plan(&europe)? {
+            let held = out.entry(a.routine_id).or_default();
+            if !held.contains(&a.sound) {
+                held.push(a.sound);
+            }
+        }
+        Ok(out)
+    };
+    let named = |pairs: [(&str, Option<&str>); 3]| -> BTreeMap<String, Vec<Option<String>>> {
+        pairs
+            .into_iter()
+            .map(|(id, sound)| (id.to_string(), vec![sound.map(str::to_string)]))
+            .collect()
+    };
+    assert_eq!(
+        sounds()?,
+        named([
+            (pills.as_str(), Some("shipped:marimba")),
+            // Escalating: the plan names its sound all the same; the
+            // platforms keep the system's alarm sound once it escalates.
+            (door.as_str(), Some("shipped:urgent")),
+            (plants.as_str(), Some(own)),
+        ])
+    );
+    // In Quiet Hours the plan still names it, and the firing is silent.
+    let plan = Alarms::new(&store).plan(&europe)?;
+    let morning = plan
+        .iter()
+        .find(|a| a.routine_id == pills)
+        .ok_or_else(|| Error::Invalid("the pills ring".into()))?;
+    assert!(morning.quiet.is_some());
+    assert!(morning.silent_at(morning.at, &europe));
+    assert_eq!(shipped_sound_of(morning.sound.as_deref()), Some("marimba"));
+    // A Ring of a later version rings the Device's own sound.
+    store.append(&pills, crate::routines::keys::RING_VERSION, Some("2"), None)?;
+    settings.set_alarm_sound(None)?;
+    assert_eq!(
+        sounds()?,
+        named([
+            (pills.as_str(), None),
+            (door.as_str(), Some("shipped:urgent")),
+            (plants.as_str(), None),
+        ])
+    );
+    Ok(())
+}
+
+#[test]
+fn a_planned_sound_names_a_shipped_sound_only_by_a_known_name() {
+    for name in SHIPPED_SOUNDS {
+        let planned = format!("{SHIPPED_SOUND_PREFIX}{name}");
+        assert_eq!(shipped_sound_of(Some(&planned)), Some(name));
+    }
+    for planned in [
+        None,
+        Some("bell"),
+        Some("shipped:"),
+        Some("shipped:cowbell"),
+        Some("shipped:Bell"),
+        Some("Shipped:bell"),
+        Some("content://media/internal/audio/media/42"),
+        Some("/home/ada/bell.wav"),
+    ] {
+        assert_eq!(shipped_sound_of(planned), None, "{planned:?}");
+    }
+}
+
 // ------------------------------------------------------------ Heads-ups
 
 /// Central European time, as the fixtures keep it.

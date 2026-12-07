@@ -1309,6 +1309,40 @@ class AppLocalizationsDe extends AppLocalizations {
   String get escalationAfter => 'Nach so oft unbeachtetem Wiederklingeln';
 
   @override
+  String get ringHeading => 'Klingeln';
+
+  @override
+  String get ringExplain =>
+      'Jedes Gerät klingelt diese Routine mit diesem Ton statt mit seinem eigenen. Ein Gerät mit ausgeschalteten Benachrichtigungen oder in seiner Ruhezeit bleibt still, und die Eskalation klingelt mit dem Alarmton des Systems.';
+
+  @override
+  String get ringSound => 'Ton';
+
+  @override
+  String get ringDeviceSound => 'Ton dieses Geräts';
+
+  @override
+  String get ringListen => 'Anhören';
+
+  @override
+  String get ringSoundChime => 'Gong';
+
+  @override
+  String get ringSoundBell => 'Glocke';
+
+  @override
+  String get ringSoundMarimba => 'Marimba';
+
+  @override
+  String get ringSoundPulse => 'Puls';
+
+  @override
+  String get ringSoundRising => 'Steigende Töne';
+
+  @override
+  String get ringSoundUrgent => 'Dringend';
+
+  @override
   String get nudgeHeading => 'Erinnere mich ans Einsortieren in';
 
   @override
@@ -7883,6 +7917,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotRoutineHeadsUps =>
       'Eine Vorwarnung meldet sich vorher, etwa 20 Min. davor.';
+
+  @override
+  String get spotRoutineRing =>
+      'Der Ton, mit dem jedes Gerät diese Routine klingeln lässt. „Anhören“ spielt ihn vor.';
 
   @override
   String get spotRoutineSave =>

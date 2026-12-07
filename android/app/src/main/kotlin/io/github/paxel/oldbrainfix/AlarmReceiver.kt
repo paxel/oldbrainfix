@@ -53,6 +53,9 @@ class AlarmReceiver : BroadcastReceiver() {
         const val EXTRA_BODY = "oldbrainfix.body"
         const val EXTRA_MINUTES = "oldbrainfix.minutes"
 
+        /** The sound the alarm rings with, as the plan named it (obf-1255); absent for the Device's own. */
+        const val EXTRA_SOUND = "oldbrainfix.sound"
+
         /** Done, from a notification or the full-screen alarm. */
         fun done(context: Context, alarm: Alarm) {
             EventQueue.add(context, "done", alarm)
@@ -93,22 +96,38 @@ class AlarmReceiver : BroadcastReceiver() {
         }
 
         /** The Occurrence an action or a ringing travels with. */
-        fun alarmOf(intent: Intent) = Alarm(
-            id = intent.getStringExtra(EXTRA_ID) ?: "",
-            routine = intent.getStringExtra(EXTRA_ROUTINE) ?: "",
-            occurrence = intent.getStringExtra(EXTRA_OCCURRENCE) ?: "",
+        fun alarmOf(intent: Intent) = alarmOf { intent.getStringExtra(it) }
+
+        /**
+         * The Occurrence the [extra]s name, with the sound it rings with
+         * (obf-1256), so a notification posted again from a tap stays on
+         * that sound's channel.
+         */
+        fun alarmOf(extra: (String) -> String?) = Alarm(
+            id = extra(EXTRA_ID) ?: "",
+            routine = extra(EXTRA_ROUTINE) ?: "",
+            occurrence = extra(EXTRA_OCCURRENCE) ?: "",
             local = null,
             at = null,
-            title = intent.getStringExtra(EXTRA_TITLE) ?: "",
-            body = intent.getStringExtra(EXTRA_BODY) ?: "",
+            title = extra(EXTRA_TITLE) ?: "",
+            body = extra(EXTRA_BODY) ?: "",
+            sound = extra(EXTRA_SOUND),
         )
 
+        /** The extras [alarm] travels in, for [alarmOf]; no sound for the Device's own. */
+        fun extras(alarm: Alarm): Map<String, String> = buildMap {
+            put(EXTRA_ID, alarm.id)
+            put(EXTRA_ROUTINE, alarm.routine)
+            put(EXTRA_OCCURRENCE, alarm.occurrence)
+            put(EXTRA_TITLE, alarm.title)
+            put(EXTRA_BODY, alarm.body)
+            alarm.sound?.let { put(EXTRA_SOUND, it) }
+        }
+
         /** Puts [alarm] on [intent], for [alarmOf]. */
-        fun intentOf(intent: Intent, alarm: Alarm): Intent = intent
-            .putExtra(EXTRA_ID, alarm.id)
-            .putExtra(EXTRA_ROUTINE, alarm.routine)
-            .putExtra(EXTRA_OCCURRENCE, alarm.occurrence)
-            .putExtra(EXTRA_TITLE, alarm.title)
-            .putExtra(EXTRA_BODY, alarm.body)
+        fun intentOf(intent: Intent, alarm: Alarm): Intent {
+            extras(alarm).forEach { (key, value) -> intent.putExtra(key, value) }
+            return intent
+        }
     }
 }

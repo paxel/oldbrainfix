@@ -663,6 +663,98 @@ void main() {
     });
   });
 
+  group('Ring (obf-1256)', () {
+    test('a Routine rings with a shipped sound of its own, or the '
+        'Device\'s', () {
+      final id = routines.create('pills', daily([at(8)])).id;
+      expect(routines.byId(id)?.sound, isNull);
+      expect(routines.byId(id)?.ringNewer, isFalse);
+      routines.setSound(id, 'marimba');
+      expect(routines.byId(id)?.sound, 'marimba');
+      expect(store.current(id, RoutineKeys.sound), 'marimba');
+      final entries = store.allEntries().length;
+      routines.setSound(id, 'marimba');
+      expect(store.allEntries(), hasLength(entries), reason: 'unchanged');
+      routines.setSound(id, null);
+      expect(routines.byId(id)?.sound, isNull);
+      expect(store.allEntries(), hasLength(entries + 1));
+      routines.setSound(id, null);
+      expect(store.allEntries(), hasLength(entries + 1), reason: 'unchanged');
+      for (final name in shippedSounds) {
+        routines.setSound(id, name);
+        expect(routines.byId(id)?.sound, name);
+      }
+    });
+
+    test('a name that is no shipped sound is refused', () {
+      final id = routines.create('pills', daily([at(8)])).id;
+      final entries = store.allEntries().length;
+      for (final name in ['cowbell', '', 'Bell', ' bell', 'shipped:bell']) {
+        expect(
+          () => routines.setSound(id, name),
+          throwsArgumentError,
+          reason: name,
+        );
+      }
+      expect(store.allEntries(), hasLength(entries));
+    });
+
+    test('a Ring reads as newer by its version or a sound not known', () {
+      final daily = {
+        RoutineKeys.start: '2026-10-24',
+        RoutineKeys.times: '08:00',
+        RoutineKeys.rule: 'FREQ=DAILY',
+      };
+      for (final fields in [
+        daily,
+        {...daily, RoutineKeys.ringVersion: '1'},
+        {...daily, RoutineKeys.sound: 'bell'},
+        {...daily, RoutineKeys.sound: 'chime', RoutineKeys.ringVersion: '1'},
+        <String, String?>{...daily, RoutineKeys.sound: null},
+      ]) {
+        expect(Routines.ringIsNewer(fields), isFalse, reason: '$fields');
+      }
+      for (final fields in [
+        {...daily, RoutineKeys.ringVersion: '2'},
+        {...daily, RoutineKeys.ringVersion: '01'},
+        {...daily, RoutineKeys.ringVersion: ''},
+        {...daily, RoutineKeys.sound: 'bell', RoutineKeys.ringVersion: '2'},
+        {...daily, RoutineKeys.sound: 'cowbell'},
+        {...daily, RoutineKeys.sound: ''},
+        {...daily, RoutineKeys.sound: 'Bell'},
+      ]) {
+        expect(Routines.ringIsNewer(fields), isTrue, reason: '$fields');
+      }
+    });
+
+    test('a Ring of a later version stays a Routine with the Device\'s '
+        'sound, and nothing here changes it', () {
+      for (final (field, value) in [
+        (RoutineKeys.ringVersion, '2'),
+        (RoutineKeys.sound, 'cowbell'),
+      ]) {
+        final id = routines.create('pills', daily([at(8)])).id;
+        routines.setSound(id, 'bell');
+        store.append(id, field, value);
+        final routine = routines.byId(id);
+        expect(routine, isNotNull);
+        expect(routine?.ringNewer, isTrue);
+        expect(routine?.sound, isNull);
+        expect(routines.all().map((r) => r.id), contains(id));
+        final before = store.history(id).length;
+        expect(() => routines.setSound(id, 'urgent'), throwsStateError);
+        expect(() => routines.setSound(id, 'cowbell'), throwsStateError);
+        // None is what it reads as already, so asking for none again
+        // writes nothing either.
+        routines.setSound(id, null);
+        expect(store.history(id), hasLength(before));
+        // The rest of the Routine changes as ever.
+        routines.setEscalation(id, 2);
+        expect(routines.byId(id)?.escalation, 2);
+      }
+    });
+  });
+
   group('schedules of a later version (ADR 0034)', () {
     /// A Routine of [noteId] with [fields] as a later version writes them.
     String written(String noteId, Map<String, String> fields) {
@@ -735,6 +827,7 @@ void main() {
         () => routines.reschedule(id, daily([at(9)])),
         () => routines.setRenag(id, const Duration(minutes: 5)),
         () => routines.setEscalation(id, 2),
+        () => routines.setSound(id, 'bell'),
         () => routines.trash(id),
         () => routines.markDone(id, occurrence),
         () => routines.unmarkDone(id, occurrence),

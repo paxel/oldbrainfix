@@ -4,7 +4,9 @@
 //! months or years, chosen weekdays, every N months on a day or on the
 //! Nth or last weekday, each but once ending never, on a day or after a
 //! number of times) or as an RRULE in the advanced mode, its start day
-//! and times of day, the next Occurrences, its own Re-nag
+//! and times of day, the next Occurrences, its Ring (obf-1256): the sound
+//! every Device rings it with, one shipped with the app or this Device's
+//! own, with Listen to hear it ([`Intent::Listen`]); its own Re-nag
 //! interval or this Device's default, and Escalation. A new Session
 //! (#104) has its pool, count, weekdays' counts and rule on top of the
 //! schedule ([`SessionDraft`]); Save says under each field what to fix.
@@ -20,14 +22,15 @@
 //! in the phone's bar (Q400). Under the schedule it lists the person's
 //! own Heads-ups, each removable, and offers more (obf-1046); a Member
 //! who may not change the Routine sees the rest without editing it, and
-//! Save keeps only the Heads-ups ([`RoutineEditor::heads_ups_only`]).
+//! Save keeps only the Heads-ups ([`RoutineEditor::heads_ups_only`]). A
+//! Ring a newer version saved is shown so, and kept as it is.
 
 use std::collections::BTreeSet;
 
 use chrono::{DateTime, Duration, NaiveDateTime, Utc};
 use egui::{Id, RichText, TextEdit, Ui};
 use oldbrainfix_core::alarms::DEFAULT_ESCALATION;
-use oldbrainfix_core::routines::heads_up_keys;
+use oldbrainfix_core::routines::{SHIPPED_SOUNDS, heads_up_keys};
 use oldbrainfix_core::schedule::WallClock;
 use oldbrainfix_core::schedule::WeekdayRule;
 use oldbrainfix_core::schedule_sentence::{
@@ -100,6 +103,9 @@ pub enum Intent {
     History(String),
     /// Ask for a custom Heads-up, a number and a unit (obf-1087).
     CustomHeadsUp,
+    /// Play the shipped sound named, or this Device's own for `None`
+    /// (obf-1256), the editor staying open.
+    Listen(Option<&'static str>),
     /// Something asked of a Session's part.
     Session(SessionIntent),
 }
@@ -154,6 +160,15 @@ pub struct RoutineEditor {
     pub renag: Option<i64>,
     /// After how many ignored Re-nags it escalates; `None` when off.
     pub escalation: Option<i64>,
+    /// The shipped sound it rings with, one of [`SHIPPED_SOUNDS`];
+    /// `None` for each Device's own (obf-1256).
+    pub sound: Option<&'static str>,
+    /// Whether its Ring was saved by a newer version: shown so, never
+    /// written ([`Routine::ring_newer`]).
+    ring_newer: bool,
+    /// The sound Listen was clicked for, for [`RoutineEditor::show`] to
+    /// hand on.
+    listen_asked: Option<Option<&'static str>>,
     device_renag: i64,
     today: Day,
     /// What is edited now; `None` while it is no schedule.
@@ -220,6 +235,7 @@ struct Edited {
     rule: Option<(bool, String)>,
     renag: Option<i64>,
     escalation: Option<i64>,
+    sound: Option<&'static str>,
     text: String,
     session: Option<SessionChoice>,
     heads_ups: Vec<i64>,
@@ -278,6 +294,9 @@ impl RoutineEditor {
             time_now: true,
             renag: None,
             escalation: None,
+            sound: None,
+            ring_newer: false,
+            listen_asked: None,
             device_renag: device_renag.num_minutes(),
             today,
             schedule: None,
@@ -444,6 +463,9 @@ impl RoutineEditor {
             time_now: true,
             renag: routine.renag.map(|r| r.num_minutes()),
             escalation: routine.escalation,
+            sound: shipped_name(routine.sound.as_deref()),
+            ring_newer: routine.ring_newer,
+            listen_asked: None,
             device_renag: device_renag.num_minutes(),
             today,
             schedule: None,
@@ -544,6 +566,7 @@ impl RoutineEditor {
                 .then(|| (self.advanced, self.rule.trim().to_string())),
             renag: self.renag,
             escalation: self.escalation,
+            sound: self.sound,
             text: self.text.trim().to_string(),
             session: self.session.as_ref().map(SessionDraft::choice),
             heads_ups: self.kept_heads_ups(),
@@ -843,6 +866,7 @@ impl RoutineEditor {
             schedule,
             renag: self.renag.map(Duration::minutes),
             escalation: self.escalation,
+            sound: self.sound.map(str::to_string),
             session: self.session.as_ref().map(SessionDraft::choice),
             heads_ups: self.kept_heads_ups(),
         })
@@ -901,6 +925,10 @@ impl RoutineEditor {
         };
         routines.set_renag(&id, self.renag.map(Duration::minutes))?;
         routines.set_escalation(&id, self.escalation)?;
+        // A Ring a newer version saved is kept as it is.
+        if !self.ring_newer {
+            routines.set_sound(&id, self.sound)?;
+        }
         routines.set_heads_ups(&id, &self.kept_heads_ups())?;
         Ok(Some(id))
     }
@@ -1063,12 +1091,15 @@ impl RoutineEditor {
         if std::mem::take(&mut self.custom_asked) {
             intent = Some(Intent::CustomHeadsUp);
         }
+        if let Some(sound) = self.listen_asked.take() {
+            intent = Some(Intent::Listen(sound));
+        }
         intent
     }
 
     /// The schedule's panels: the repeat with its start and end, the
-    /// times of day, the next Occurrences, the Heads-ups, Re-nag and
-    /// Escalation, all but the Heads-ups not editable while
+    /// times of day, the next Occurrences, the Heads-ups, the Ring, Re-nag
+    /// and Escalation, all but the Heads-ups and Listen not editable while
     /// [`RoutineEditor::locked`]; whether the schedule changed.
     fn schedule_panels(
         &mut self,
@@ -1124,6 +1155,9 @@ impl RoutineEditor {
         design::group_gap(ui);
         let heads_ups = ui.vertical(|ui| self.heads_ups_editor(ui, t));
         spotlight::anchor(ui, "routine-heads-ups", heads_ups.response.rect);
+        design::group_gap(ui);
+        let ring = ui.vertical(|ui| self.ring_editor(ui, t, open));
+        spotlight::anchor(ui, "routine-ring", ring.response.rect);
         ui.add_enabled_ui(open, |ui| {
             design::group_gap(ui);
             let renag = ui.vertical(|ui| self.renag_editor(ui, t));
@@ -1625,6 +1659,36 @@ impl RoutineEditor {
         changed
     }
 
+    /// The Ring (obf-1256): the sound as a choice of this Device's and
+    /// the shipped ones, editable when `open`, and Listen, which plays
+    /// the one chosen also when not; a Ring a newer version saved says so
+    /// in place of the choice.
+    fn ring_editor(&mut self, ui: &mut Ui, t: &L10n, open: bool) {
+        let text = ui.visuals().text_color();
+        let weak = ui.visuals().weak_text_color();
+        ui.label(RichText::new(t.ring_heading()).strong());
+        ui.label(RichText::new(t.ring_explain()).small().color(weak));
+        ui.label(RichText::new(t.ring_sound()).color(text));
+        if self.ring_newer {
+            ui.label(RichText::new(t.newer_version_needed()).color(weak));
+        } else {
+            ui.add_enabled_ui(open, |ui| {
+                let options = std::iter::once((None, t.ring_device_sound().to_string())).chain(
+                    SHIPPED_SOUNDS
+                        .into_iter()
+                        .map(|name| (Some(name), sound_name(t, name).to_string())),
+                );
+                chip_row(ui, &mut self.sound, options);
+            });
+        }
+        if ui
+            .button(RichText::new(t.ring_listen()).color(text))
+            .clicked()
+        {
+            self.listen_asked = Some(self.sound);
+        }
+    }
+
     fn renag_editor(&mut self, ui: &mut Ui, t: &L10n) {
         let text = ui.visuals().text_color();
         let weak = ui.visuals().weak_text_color();
@@ -1681,6 +1745,28 @@ impl RoutineEditor {
             );
             self.escalation = Some(picked);
         }
+    }
+}
+
+/// `stored`, a Routine's [`Routine::sound`], as the shipped name it is;
+/// `None` for none or a name not known here.
+fn shipped_name(stored: Option<&str>) -> Option<&'static str> {
+    SHIPPED_SOUNDS
+        .into_iter()
+        .find(|name| Some(*name) == stored)
+}
+
+/// The words for the shipped sound `name` (obf-1256); a name not known
+/// here as stored.
+pub fn sound_name<'a>(t: &L10n, name: &'a str) -> &'a str {
+    match name {
+        "chime" => t.ring_sound_chime(),
+        "bell" => t.ring_sound_bell(),
+        "marimba" => t.ring_sound_marimba(),
+        "pulse" => t.ring_sound_pulse(),
+        "rising" => t.ring_sound_rising(),
+        "urgent" => t.ring_sound_urgent(),
+        _ => name,
     }
 }
 

@@ -250,6 +250,10 @@ _Avoid_: Erinnerung (das ist eine Routine, die einmal stattfindet), Voralarm, St
 **Eskalation** [Escalation]:
 Ein Schritt, den du einschalten kannst: eine Fälligkeit, die mehrmals unbeachtet wieder geklingelt hat, wird zu einem Vollbild-Alarm mit Ton. Den Vollbild-Alarm gibt es nur auf dem Telefon; auf dem Desktop wird die Benachrichtigung dringend, mit dem Alarmton des Systems.
 
+**Klingeln** [Ring]:
+Wie eine Routine oder Erinnerung klingelt: der Ton, mit dem ihre Fälligkeiten auf jedem Gerät statt mit dessen eigenem Ton klingeln, einer von sechs, die Old Brain Fix mitbringt, von sanft bis dringend; ohne Ton klingelt jedes Gerät mit seinem eigenen. Ein Gerät mit ausgeschalteten Benachrichtigungen oder in seiner Ruhezeit bleibt trotzdem still, und eine eskalierte Fälligkeit klingelt mit dem Alarmton des Systems. Es gehört zur Routine, ist auf jedem Gerät gleich und wird im Abschnitt Klingeln ihres Editors eingestellt.
+_Avoid_: Alarm, Klingelton
+
 **Verpasst** [Missed]:
 Eine Fälligkeit, die weder erledigt noch ausgelassen wurde: bei einer Routine, wenn ihre nächste Fälligkeit beginnt, bei einer Erinnerung um Mitternacht.
 _Avoid_: Überfällig, Übersprungen, Ausgelassen (das ist ein Auslassen, deine Entscheidung)

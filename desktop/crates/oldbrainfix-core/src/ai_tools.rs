@@ -496,6 +496,16 @@ pub fn tools() -> Vec<Value> {
             &["id", "after"],
         ),
         tool(
+            "set_sound",
+            "Sets the sound a Routine or Reminder rings with on every Device, one of the sounds that ship with the app, gentle to urgent: chime, bell, marimba, pulse, rising, urgent; null rings each Device's own sound. Escalation keeps the system's alarm sound.",
+            false,
+            json!({
+                "id": id("Routine"),
+                "sound": {"enum": ["chime", "bell", "marimba", "pulse", "rising", "urgent", null], "type": ["string", "null"]},
+            }),
+            &["id", "sound"],
+        ),
+        tool(
             "set_heads_ups",
             "Sets the user's own Heads-ups of a Routine or Reminder, on their own Devices only: one notification each, so many minutes before an Occurrence starts, from 1 to 43200; an empty list clears them. An all-day Occurrence takes whole days only (multiples of 1440). Done, Skip or a snooze before a Heads-up cancels it.",
             false,
@@ -1601,6 +1611,8 @@ fn routine_json(routine: &Routine) -> Value {
         "reminder": routine.is_reminder(),
         "renagMinutes": routine.renag.map(|r| r.num_minutes()),
         "rule": schedule.rule.as_ref().map(Recurrence::format),
+        // Its Ring's shipped sound, null for the Device's own (obf-1256).
+        "sound": routine.sound,
         "start": schedule.start.to_string(),
         "times": schedule.times.iter().map(ToString::to_string).collect::<Vec<_>>(),
         "trashed": routine.is_trashed(),
@@ -2995,6 +3007,16 @@ impl Store {
             }
             "set_escalation" => {
                 routines.set_escalation(id()?, optional_number(args, "after")?)?;
+                id()?.to_string()
+            }
+            "set_sound" => {
+                let sound = match args.get("sound") {
+                    Some(Value::Null) => None,
+                    Some(Value::String(name)) => Some(name.as_str()),
+                    Some(_) => return Err(Error::Invalid("sound is no name".into())),
+                    None => return Err(Error::Invalid("sound is missing".into())),
+                };
+                routines.set_sound(id()?, sound)?;
                 id()?.to_string()
             }
             "set_heads_ups" => {

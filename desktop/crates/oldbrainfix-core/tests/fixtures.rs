@@ -52,7 +52,7 @@ use std::collections::BTreeMap;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 49] = [
+const SCENARIOS: [&str; 50] = [
     "account-categories",
     "account-statements",
     "accounts",
@@ -93,6 +93,7 @@ const SCENARIOS: [&str; 49] = [
     "places",
     "quiet-day",
     "relations",
+    "rings",
     "routines",
     "sections",
     "session-legacy",
@@ -1628,6 +1629,42 @@ fn write_markers(store: &Store) -> Built {
         store.append(&cara, overrides::VERSION, Some("2"), None)?;
         Ok(())
     })?;
+    // Rings of a later version (obf-1256), and version 1 written out.
+    let ring = |more: &[(&'static str, &'static str)]| {
+        let mut fields = vec![
+            (routine_keys::START, "2026-01-01"),
+            (routine_keys::TIMES, "09:00"),
+            (routine_keys::RULE, "FREQ=DAILY"),
+        ];
+        fields.extend_from_slice(more);
+        fields
+    };
+    later(
+        "routine:ring-later",
+        &pills.id,
+        &ring(&[
+            (routine_keys::SOUND, "bell"),
+            (routine_keys::RING_VERSION, "2"),
+        ]),
+    )?;
+    later(
+        "routine:ring-unknown",
+        &pills.id,
+        &ring(&[(routine_keys::SOUND, "cowbell")]),
+    )?;
+    later(
+        "routine:ring-empty",
+        &pills.id,
+        &ring(&[(routine_keys::SOUND, "")]),
+    )?;
+    later(
+        "routine:ring-one",
+        &pills.id,
+        &ring(&[
+            (routine_keys::SOUND, "marimba"),
+            (routine_keys::RING_VERSION, "1"),
+        ]),
+    )?;
     Ok(())
 }
 
@@ -1738,6 +1775,21 @@ fn values_of_a_later_version_come_to_what_the_dart_core_says() -> TestResult {
         );
     }
     assert_eq!(Value::Object(is_newer), expected["scheduleIsNewer"]);
+    // Each Routine's Ring as read, a later one with no sound (obf-1256).
+    let mut rings = serde_json::Map::new();
+    for id in &ids {
+        if let Some(r) = routines.by_id(id)? {
+            rings.insert(
+                id.clone(),
+                json!({
+                    "sound": r.sound,
+                    "ringNewer": r.ring_newer,
+                    "isNewer": Routines::ring_is_newer(&store.current_fields(id)?),
+                }),
+            );
+        }
+    }
+    assert_eq!(Value::Object(rings), expected["rings"]);
     let area = Places::new(&store)
         .areas()?
         .first()
@@ -5893,7 +5945,7 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 49] = [
+    let writers: [(&str, Writer); 50] = [
         ("account-categories", write_account_categories),
         ("account-statements", write_account_statements),
         ("accounts", write_accounts),
@@ -5934,6 +5986,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("places", write_places),
         ("quiet-day", write_quiet_day),
         ("relations", write_relations),
+        ("rings", write_rings),
         ("routines", write_routines),
         ("sections", write_sections),
         ("session-legacy", write_session_legacy),
@@ -7357,6 +7410,113 @@ fn quiet_day_check(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
             .collect::<Vec<_>>(),
         "histories": histories,
     }))
+}
+
+/// The generator's `rings` scenario (obf-1256).
+fn write_rings(store: &Store) -> Built {
+    use oldbrainfix_core::routines::keys as routine_keys;
+    let routines = Routines::new(store);
+    let daily = Some("FREQ=DAILY");
+    let pills = routines
+        .create(
+            "Take the pills",
+            &schedule(Day::new(2026, 1, 1), &[at(8, 0)?, at(20, 0)?], daily)?,
+        )?
+        .id;
+    routines.set_sound(&pills, Some("marimba"))?;
+    routines.set_sound(&pills, Some("marimba"))?;
+    let door = routines
+        .create(
+            "Lock the door",
+            &schedule(Day::new(2026, 1, 1), &[at(21, 0)?], daily)?,
+        )?
+        .id;
+    routines.set_escalation(&door, Some(2))?;
+    routines.set_sound(&door, Some("urgent"))?;
+    routines.create(
+        "Water the plants",
+        &schedule(Day::new(2026, 1, 1), &[at(18, 0)?], daily)?,
+    )?;
+    let walk = routines
+        .create("Walk", &schedule(Day::new(2026, 1, 1), &[], daily)?)?
+        .id;
+    routines.set_sound(&walk, Some("bell"))?;
+    routines.set_sound(&walk, None)?;
+    let stretch = routines
+        .create(
+            "Stretch",
+            &schedule(Day::new(2026, 1, 2), &[at(9, 0)?], daily)?,
+        )?
+        .id;
+    routines.set_sound(&stretch, Some("pulse"))?;
+    // As a later version writes it.
+    store.append(&stretch, routine_keys::RING_VERSION, Some("2"), None)?;
+    Ok(())
+}
+
+#[test]
+fn rings_come_to_what_the_dart_core_says() -> TestResult {
+    use oldbrainfix_core::alarms::shipped_sound_of;
+    use oldbrainfix_core::routines::SHIPPED_SOUNDS;
+    let expected = read_json(&fixtures().join("rings").join("rings.json"))?;
+    let read_at = read_json(&fixtures().join("rings").join("expected.json"))?;
+    assert_eq!(json!(SHIPPED_SOUNDS), expected["shippedSounds"]);
+    let store = load("rings", read_at["now"].as_str().ok_or("now")?)?;
+    let mut ids = store.entities_of_type("routine")?;
+    ids.sort();
+    let mut read = Vec::new();
+    for id in &ids {
+        if let Some(r) = Routines::new(&store).by_id(id)? {
+            read.push(json!({"id": r.id, "sound": r.sound, "ringNewer": r.ring_newer}));
+        }
+    }
+    assert_eq!(json!(read), expected["routines"]);
+    let pairs = expected["shippedSoundOf"]
+        .as_array()
+        .ok_or("shippedSoundOf")?;
+    assert!(pairs.len() > 10);
+    for pair in pairs {
+        let planned = pair[0].as_str();
+        assert_eq!(json!(shipped_sound_of(planned)), pair[1], "{planned:?}");
+    }
+    let checks = expected["checks"].as_array().ok_or("checks")?;
+    assert_eq!(checks.len(), 2);
+    for check in checks {
+        let now = check["now"].as_str().ok_or("now")?;
+        let store = load("rings", now)?;
+        for (key, value) in check["local"].as_object().ok_or("local settings")? {
+            store.set_local_setting(key, value.as_str().ok_or("a setting")?)?;
+        }
+        let plan = Alarms::new(&store).plan(&berlin)?;
+        assert_eq!(json!(plan.len()), check["alarmCount"], "{now}");
+        let mut sounds = serde_json::Map::new();
+        for id in &ids {
+            let mut named: Vec<Option<String>> = Vec::new();
+            for a in plan.iter().filter(|a| &a.routine_id == id) {
+                if !named.contains(&a.sound) {
+                    named.push(a.sound.clone());
+                }
+            }
+            sounds.insert(id.clone(), json!(named));
+        }
+        assert_eq!(Value::Object(sounds), check["sounds"], "{now}");
+        let alarms: Vec<Value> = plan
+            .iter()
+            .take(40)
+            .map(|a| {
+                json!({
+                    "id": a.id(),
+                    "escalation": a.escalation,
+                    "quiet": a.quiet.map(|q| q.to_string()),
+                    "silent": a.silent_at(a.at, &berlin),
+                    "sound": a.sound,
+                    "shipped": shipped_sound_of(a.sound.as_deref()),
+                })
+            })
+            .collect();
+        assert_eq!(json!(alarms), check["alarms"], "{now}");
+    }
+    Ok(())
 }
 
 #[test]
@@ -9168,6 +9328,8 @@ fn bare_routine(id: &str, schedule: Schedule) -> Routine {
         done: BTreeMap::new(),
         renag: None,
         escalation: None,
+        sound: None,
+        ring_newer: false,
         scheduled_at: None,
         trashed: None,
         trashed_with: None,

@@ -252,6 +252,10 @@ _Avoid_: reminder (that is a Routine that happens once), pre-alarm, Nudge
 **Escalation**:
 An opt-in step where an Occurrence ignored for several Re-nags turns into a full-screen alarm with sound. The full-screen alarm is phone-only; on the desktop Escalation makes the notification urgent, with the system's alarm sound.
 
+**Ring**:
+How a Routine or Reminder rings: the sound its Occurrences ring with on every Device in place of each Device's own, one of six that ship with Old Brain Fix, from gentle to urgent; none leaves each Device its own. A Device with alerts off or in its Quiet Hours still stays silent, and an escalated Occurrence rings with the system's alarm sound. It is part of the Routine, the same on every Device, and set in the Ring section of its editor (obf-1256, ADR 0086). German: Klingeln.
+_Avoid_: alarm, ringtone
+
 **Missed**:
 An Occurrence that was never Done nor skipped: a Routine's when its next Occurrence starts, a Reminder's at midnight.
 _Avoid_: overdue, skipped (that is a Skip, the user's decision)

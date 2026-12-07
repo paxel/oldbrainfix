@@ -94,6 +94,7 @@ fn a_routine_of_a_later_version_fires_nothing_and_nothing_here_changes_it() -> R
     assert!(routines.reschedule(id, &daily_at_eight()).is_err());
     assert!(routines.set_renag(id, Some(Duration::minutes(5))).is_err());
     assert!(routines.set_escalation(id, Some(2)).is_err());
+    assert!(routines.set_sound(id, Some("bell")).is_err());
     assert!(routines.trash(id).is_err());
     assert!(routines.mark_done(id, &occurrence, None).is_err());
     assert!(routines.unmark_done(id, &occurrence).is_err());
@@ -106,6 +107,112 @@ fn a_routine_of_a_later_version_fires_nothing_and_nothing_here_changes_it() -> R
     // In the trash, by a newer version, it is listed no more.
     store.append(id, keys::TRASHED, Some("2026-01-01T10:00:00.000Z"), None)?;
     assert!(routines.newer()?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_routine_rings_with_a_shipped_sound_of_its_own_or_the_devices() -> Result<()> {
+    let store = crate::store::tests::store();
+    let routines = Routines::new(&store);
+    let id = routines.create("pills", &daily_at_eight())?.id;
+    let read = |id: &str| -> Result<(Option<String>, bool)> {
+        let r = routines
+            .by_id(id)?
+            .ok_or_else(|| Error::Invalid("the Routine".into()))?;
+        Ok((r.sound, r.ring_newer))
+    };
+    assert_eq!(read(&id)?, (None, false));
+    routines.set_sound(&id, Some("marimba"))?;
+    assert_eq!(read(&id)?, (Some("marimba".into()), false));
+    assert_eq!(store.current(&id, keys::SOUND)?.as_deref(), Some("marimba"));
+    let entries = store.all_entries()?.len();
+    routines.set_sound(&id, Some("marimba"))?;
+    assert_eq!(store.all_entries()?.len(), entries, "unchanged");
+    routines.set_sound(&id, None)?;
+    assert_eq!(read(&id)?, (None, false));
+    assert_eq!(store.all_entries()?.len(), entries + 1);
+    routines.set_sound(&id, None)?;
+    assert_eq!(store.all_entries()?.len(), entries + 1, "unchanged");
+    for name in SHIPPED_SOUNDS {
+        routines.set_sound(&id, Some(name))?;
+        assert_eq!(read(&id)?.0.as_deref(), Some(name));
+    }
+    Ok(())
+}
+
+#[test]
+fn a_name_that_is_no_shipped_sound_is_refused() -> Result<()> {
+    let store = crate::store::tests::store();
+    let routines = Routines::new(&store);
+    let id = routines.create("pills", &daily_at_eight())?.id;
+    let entries = store.all_entries()?.len();
+    for name in ["cowbell", "", "Bell", " bell", "shipped:bell"] {
+        assert!(routines.set_sound(&id, Some(name)).is_err(), "{name}");
+    }
+    assert_eq!(store.all_entries()?.len(), entries);
+    Ok(())
+}
+
+#[test]
+fn a_ring_reads_as_newer_by_its_version_or_a_sound_not_known() {
+    let daily = [
+        (keys::START, "2026-10-24"),
+        (keys::TIMES, "08:00"),
+        (keys::RULE, "FREQ=DAILY"),
+    ];
+    let with = |more: &[(&'static str, &'static str)]| {
+        let mut out = daily.to_vec();
+        out.extend_from_slice(more);
+        fields(&out)
+    };
+    for known in [
+        with(&[]),
+        with(&[(keys::RING_VERSION, "1")]),
+        with(&[(keys::SOUND, "bell")]),
+        with(&[(keys::SOUND, "chime"), (keys::RING_VERSION, "1")]),
+    ] {
+        assert!(!Routines::ring_is_newer(&known), "{known:?}");
+    }
+    let null_sound = Fields::new(vec![(keys::SOUND.to_string(), None)]);
+    assert!(!Routines::ring_is_newer(&null_sound));
+    for later in [
+        with(&[(keys::RING_VERSION, "2")]),
+        with(&[(keys::RING_VERSION, "01")]),
+        with(&[(keys::RING_VERSION, "")]),
+        with(&[(keys::SOUND, "bell"), (keys::RING_VERSION, "2")]),
+        with(&[(keys::SOUND, "cowbell")]),
+        with(&[(keys::SOUND, "")]),
+        with(&[(keys::SOUND, "Bell")]),
+    ] {
+        assert!(Routines::ring_is_newer(&later), "{later:?}");
+    }
+}
+
+#[test]
+fn a_ring_of_a_later_version_stays_a_routine_and_nothing_here_changes_it() -> Result<()> {
+    let store = crate::store::tests::store();
+    let routines = Routines::new(&store);
+    for (field, value) in [(keys::RING_VERSION, "2"), (keys::SOUND, "cowbell")] {
+        let id = routines.create("pills", &daily_at_eight())?.id;
+        routines.set_sound(&id, Some("bell"))?;
+        store.append(&id, field, Some(value), None)?;
+        let routine = routines
+            .by_id(&id)?
+            .ok_or_else(|| Error::Invalid("still a Routine".into()))?;
+        assert!(routine.ring_newer);
+        assert_eq!(routine.sound, None);
+        assert!(routines.all()?.iter().any(|r| r.id == id));
+        let before = store.history(&id)?.len();
+        assert!(routines.set_sound(&id, Some("urgent")).is_err());
+        assert!(routines.set_sound(&id, Some("cowbell")).is_err());
+        // None is what it reads as already, so asking for none again
+        // writes nothing either.
+        routines.set_sound(&id, None)?;
+        assert_eq!(store.history(&id)?.len(), before);
+        // The rest of the Routine changes as ever.
+        routines.set_escalation(&id, Some(2))?;
+        assert_eq!(routines.by_id(&id)?.and_then(|r| r.escalation), Some(2));
+    }
     Ok(())
 }
 
@@ -525,6 +632,8 @@ fn named_order(names: &[(&str, &str)]) -> Vec<String> {
         done: BTreeMap::new(),
         renag: None,
         escalation: None,
+        sound: None,
+        ring_newer: false,
         scheduled_at: None,
         trashed: None,
         trashed_with: None,

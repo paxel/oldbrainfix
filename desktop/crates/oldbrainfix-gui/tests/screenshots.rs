@@ -118,13 +118,16 @@ struct Texts {
     /// The History in the Note dialog's ⋮ (obf-1065).
     history: &'static str,
     /// The Agenda's "New Routine or Reminder", the hint of its text, the
-    /// schedule's Weekdays and the Escalation's switch.
+    /// schedule's Weekdays, the Escalation's switch and the Ring's Bell
+    /// and Listen (obf-1256).
     new_routine: &'static str,
     what_hint: &'static str,
     weekdays: &'static str,
     /// The repeat chip of a Reminder.
     once: &'static str,
     escalate: &'static str,
+    bell: &'static str,
+    listen: &'static str,
     /// The Household's lists (#174): a packing Checklist, its first line
     /// its name, a group under one of its Lines; the weekly Shopping
     /// List; a Tally of the pages read in the evenings, with its field
@@ -206,6 +209,8 @@ const EN: Texts = Texts {
     weekdays: "Weekdays",
     once: "Once",
     escalate: "Escalate to an urgent alarm with sound",
+    bell: "Bell",
+    listen: "Listen",
     packing: "Packing for the weekend at the lake\n✓ Toothbrush\nPhone charger\nHiking gear\n  ✓ Boots\n  Rain jacket",
     groceries: "Weekly shopping\nMilk\nBread\nCoffee\nApples\nWashing-up liquid",
     reading: "Reading before bed",
@@ -282,6 +287,8 @@ const DE: Texts = Texts {
     weekdays: "Wochentage",
     once: "Einmal",
     escalate: "Zum dringenden Alarm mit Ton eskalieren",
+    bell: "Glocke",
+    listen: "Anhören",
     packing: "Packen fürs Wochenende am See\n✓ Zahnbürste\nLadekabel fürs Handy\nWandersachen\n  ✓ Wanderschuhe\n  Regenjacke",
     groceries: "Wocheneinkauf\nMilch\nBrot\nKaffee\nÄpfel\nSpülmittel",
     reading: "Lesen vor dem Schlafen",
@@ -1256,6 +1263,23 @@ fn all_guide_frames() -> TestResult {
             problems.extend(match_frame(
                 &mut harness,
                 &box_frame("routines-and-agenda", "re-nag"),
+            )?);
+            // The Ring with Bell picked (obf-1256).
+            let mut harness = window(texts, language, theme)?;
+            harness.state_mut().open_routine(&snack);
+            harness.run();
+            // Down to Listen, the section's last line.
+            harness
+                .get_by_role_and_label(Role::Button, texts.listen)
+                .scroll_to_me();
+            harness.run();
+            harness
+                .get_by_role_and_label(Role::RadioButton, texts.bell)
+                .click();
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("routines-and-agenda", "ring"),
             )?);
             // The parking's Note with a Reminder due at 08:00, set up the
             // evening before.

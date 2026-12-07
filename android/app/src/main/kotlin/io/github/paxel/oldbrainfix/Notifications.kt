@@ -318,12 +318,13 @@ object Notifications {
 
     /**
      * An Occurrence's notification, ringing with the sound its alarm
-     * [named] (obf-1255), else with the chosen one (#102).
+     * [named] (obf-1255), a shipped one by its name (obf-1256), else with
+     * the chosen one (#102).
      */
     private fun builder(context: Context, named: String? = null): Notification.Builder {
-        val sound = SoundChannel.ringing(named, SoundChannel.sound(context))
+        val sound = SoundChannel.ringing(named, SoundChannel.sound(context), context.packageName)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(context, SoundChannel.id(context, sound))
+            Notification.Builder(context, SoundChannel.id(context, sound, SoundChannel.shippedName(named)))
         } else {
             SoundChannel.grant(context, sound)
             @Suppress("DEPRECATION")
@@ -435,12 +436,10 @@ object Notifications {
             .setAction(kind)
             // Makes each action of each Occurrence its own PendingIntent.
             .setData(Uri.parse("oldbrainfix://alarm/${Uri.encode(alarm.id)}/$kind/$minutes"))
-            .putExtra(AlarmReceiver.EXTRA_ID, alarm.id)
-            .putExtra(AlarmReceiver.EXTRA_ROUTINE, alarm.routine)
-            .putExtra(AlarmReceiver.EXTRA_OCCURRENCE, alarm.occurrence)
-            .putExtra(AlarmReceiver.EXTRA_TITLE, alarm.title)
-            .putExtra(AlarmReceiver.EXTRA_BODY, alarm.body)
             .putExtra(AlarmReceiver.EXTRA_MINUTES, minutes)
+        // The alarm's sound too (obf-1256): the snooze choices and Not
+        // today's, posted again from these extras, stay on its channel.
+        AlarmReceiver.extras(alarm).forEach { (key, value) -> intent.putExtra(key, value) }
         val pending = PendingIntent.getBroadcast(
             context, 0, intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,

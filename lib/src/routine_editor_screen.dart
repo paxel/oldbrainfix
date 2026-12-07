@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
 
+import 'alarm_platform.dart';
 import 'announcements.dart';
 import 'calendar_platform.dart';
 import 'capture_choices.dart';
@@ -14,7 +17,9 @@ import 'leave_saves.dart';
 import 'look.dart';
 import 'note_card.dart';
 import 'note_editor_screen.dart';
+import 'occurrence_answers.dart';
 import 'page_bar.dart';
+import 'ring_sounds.dart';
 import 'routine_history_screen.dart';
 import 'schedule_sentence_field.dart';
 import 'schedule_text.dart';
@@ -113,7 +118,11 @@ Future<bool> _push(BuildContext context, Widget screen) async =>
 /// day or on the Nth or last weekday, each with an end: never, on a day
 /// or after a number of times) or as an RRULE in the advanced mode, with
 /// its times of day. The next Occurrences show while
-/// it is edited. A folded Re-nag section sets how often it rings again
+/// it is edited. A folded Ring section (obf-1256) sets the sound every
+/// Device rings it with, this Device's own or one shipped with the app,
+/// and Listen plays it where the platform can; a Ring a newer version
+/// saved says so in place of the choice and is kept as it is. A folded
+/// Re-nag section below it sets how often it rings again
 /// when ignored: its own interval or this Device's default from
 /// Settings. A folded Escalation section below it turns on the
 /// full-screen alarm after a number of ignored Re-nags (3 when first
@@ -121,7 +130,8 @@ Future<bool> _push(BuildContext context, Widget screen) async =>
 /// warnings ahead of each Occurrence, each removable, and add one from a
 /// menu at the finger; an all-day schedule offers and keeps whole days
 /// only. A Member who may not change the Routine sees the rest without
-/// editing it and sets only the Heads-ups, which Save then writes alone.
+/// editing it, may still listen to its sound, and sets only the
+/// Heads-ups, which Save then writes alone.
 /// Save writes the Routine, and so does leaving by Back with
 /// a change that can be saved (#275); one that can't, no text, no
 /// weekday or a changed schedule that never happens, asks once whether
@@ -233,6 +243,14 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
   /// After how many ignored Re-nags it escalates; null when it does not.
   int? _escalation;
 
+  /// The shipped sound it rings with (obf-1256); null for each Device's
+  /// own.
+  String? _sound;
+
+  /// Whether its Ring was saved by a newer version: shown so, never
+  /// written.
+  bool _ringNewer = false;
+
   /// This person's own Heads-ups (obf-1046), minutes before the start, as
   /// set here; an all-day schedule keeps only the whole days of them
   /// ([_keptHeadsUps]), the others stay should times come back.
@@ -271,6 +289,8 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
       _note = _routines.note(routine);
       _renag = routine.renag;
       _escalation = routine.escalation;
+      _sound = routine.sound;
+      _ringNewer = routine.ringNewer;
       _headsUps = _routines.headsUps(routine.id);
       _load(routine.schedule);
     } else {
@@ -287,6 +307,7 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
       if (widget.initial case final initial?) {
         _renag = initial.renag;
         _escalation = initial.escalation;
+        _sound = initial.sound;
         _headsUps = initial.headsUps;
         _load(initial.schedule);
       } else if (widget.reminder) {
@@ -538,6 +559,7 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
     _scheduleKey(),
     _renag?.inMinutes ?? '',
     _escalation ?? '',
+    _sound ?? '',
     _text.text.trim(),
     _draft?.signature ?? '',
     _keptHeadsUps.join(','),
@@ -602,6 +624,7 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
           escalation: _escalation,
           session: draft?.choice,
           headsUps: _keptHeadsUps,
+          sound: _sound,
         ),
       );
       return;
@@ -625,6 +648,11 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
     }
     _routines.setRenag(id, _renag);
     _routines.setEscalation(id, _escalation);
+    // A Ring a newer version saved is kept as it is, also one that came
+    // by sync while the page was open.
+    if (_routines.byId(id)?.ringNewer == false) {
+      _routines.setSound(id, _sound);
+    }
     _routines.setHeadsUps(id, _keptHeadsUps);
     Navigator.of(context).pop(true);
   }
@@ -749,8 +777,8 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
     Note? note, {
     required bool once,
   }) {
-    // Locked, all but the Heads-ups shows without taking a touch; the
-    // page still scrolls.
+    // Locked, all but the Heads-ups and the Ring shows without taking a
+    // touch; the page still scrolls.
     Widget shown(Widget child) => _locked ? AbsorbPointer(child: child) : child;
     final schedule = <Widget>[
       if (widget.capture case final capture?)
@@ -888,6 +916,7 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
         ),
       ),
       EditorPanel(
+        key: const ValueKey('times'),
         heading: t.timesHeading,
         child: Wrap(
           spacing: 8,
@@ -946,6 +975,14 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
         for (final part in schedule) shown(part),
         Spotlight(id: 'routine-heads-ups', child: _headsUpsPanel(t)),
         // The panels' gap, as an EditorPanel keeps under it (obf-1130).
+        // Locked, the Ring opens and plays, its choice takes no touch.
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Spotlight(
+            id: 'routine-ring',
+            child: _ringPanel(t, AlarmSyncScope.of(context)?.platform),
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.only(bottom: 16),
           child: shown(_renagPanel(t)),
@@ -995,6 +1032,70 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
               setState(() => _headsUps = [..._headsUps, minutes]);
             },
           ),
+        ],
+      ),
+    );
+  }
+
+  /// The folded Ring section (obf-1256): the sound every Device rings
+  /// this one with, this Device's own or one of the shipped ones, and
+  /// Listen where [alarms] plays a sound. A Ring a newer version saved
+  /// says so in place of the choice; locked, the choice takes no touch.
+  Widget _ringPanel(AppLocalizations t, AlarmPlatform? alarms) {
+    final sound = _sound;
+    return Embossed(
+      child: ExpansionTile(
+        key: const ValueKey('ring'),
+        shape: const Border(),
+        collapsedShape: const Border(),
+        title: Text(t.ringHeading),
+        subtitle: Text(
+          sound == null ? t.ringDeviceSound : shippedSoundName(t, sound),
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(t.ringExplain),
+          const SizedBox(height: 8),
+          ControlBelow(
+            padding: EdgeInsets.zero,
+            title: Text(t.ringSound),
+            control: _ringNewer
+                ? Text(t.newerVersionNeeded, key: const ValueKey('ringNewer'))
+                // '' stands for this Device's sound: no shipped one is
+                // named so.
+                : ChoiceChips<String>(
+                    key: const ValueKey('ringSound'),
+                    value: sound ?? '',
+                    onChanged: _locked
+                        ? null
+                        : (name) => setState(
+                            () => _sound = name.isEmpty ? null : name,
+                          ),
+                    options: [
+                      RadioOption(
+                        key: const ValueKey('ringSound-device'),
+                        value: '',
+                        title: Text(t.ringDeviceSound),
+                      ),
+                      for (final name in shippedSounds)
+                        RadioOption(
+                          key: ValueKey('ringSound-$name'),
+                          value: name,
+                          title: Text(shippedSoundName(t, name)),
+                        ),
+                    ],
+                  ),
+          ),
+          if (alarms != null && alarms.previewsSound) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const ValueKey('ringListen'),
+              onPressed: () => unawaited(alarms.preview(sound)),
+              icon: const Icon(Icons.play_arrow),
+              label: Text(t.ringListen),
+            ),
+          ],
         ],
       ),
     );

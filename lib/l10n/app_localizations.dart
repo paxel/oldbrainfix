@@ -2006,6 +2006,72 @@ abstract class AppLocalizations {
   /// **'After ignored Re-nags'**
   String get escalationAfter;
 
+  /// Heading of the Routine editor's section on how a Routine or Reminder rings (obf-1256, CONTEXT.md: Ring).
+  ///
+  /// In en, this message translates to:
+  /// **'Ring'**
+  String get ringHeading;
+
+  /// Under the Ring heading of the Routine editor (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'Every Device rings this Routine with this sound in place of its own. A Device with notifications off or in its Quiet Hours stays silent, and Escalation rings the system\'s alarm sound.'**
+  String get ringExplain;
+
+  /// Label of the Ring's sound choice in the Routine editor, and the field's name in the AI review (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get ringSound;
+
+  /// The Ring's first choice: no sound of its own, each Device rings with its own alarm sound (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'This Device\'s sound'**
+  String get ringDeviceSound;
+
+  /// Button of the Ring section: plays the sound chosen once (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get ringListen;
+
+  /// Shipped sound `chime`, the app's own alarm sound (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'Chime'**
+  String get ringSoundChime;
+
+  /// Shipped sound `bell` (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'Bell'**
+  String get ringSoundBell;
+
+  /// Shipped sound `marimba` (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'Marimba'**
+  String get ringSoundMarimba;
+
+  /// Shipped sound `pulse` (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'Pulse'**
+  String get ringSoundPulse;
+
+  /// Shipped sound `rising` (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'Rising beeps'**
+  String get ringSoundRising;
+
+  /// Shipped sound `urgent`, the most urgent of the six (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'Urgent'**
+  String get ringSoundUrgent;
+
   /// No description provided for @nudgeHeading.
   ///
   /// In en, this message translates to:
@@ -12559,6 +12625,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A heads-up tells you ahead of time, such as 20 min before.'**
   String get spotRoutineHeadsUps;
+
+  /// A Spotlight (obf-1043) on the Routine editor's Ring (obf-1256): what it sets.
+  ///
+  /// In en, this message translates to:
+  /// **'The sound every Device rings this one with. Listen plays it.'**
+  String get spotRoutineRing;
 
   /// A Spotlight (obf-1043) on the Routine editor's Save: one sentence of what it does.
   ///

@@ -5,6 +5,8 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.Ringtone
+import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 
@@ -16,6 +18,8 @@ import android.os.Build
  * old one (importance, vibration, lights), and the old one is deleted.
  * Each channel gets an id never used before: a deleted channel comes
  * back with its old settings, and its old sound, when its id is reused.
+ * A Routine's Ring names a sound shipped with the app (obf-1256), which
+ * rings from the app's own resources on a channel named after it.
  */
 object SoundChannel {
     /** The channel of 0.1.1, made with the system's notification sound. */
@@ -55,11 +59,51 @@ object SoundChannel {
         else -> mapOf("sound" to picked)
     }
 
+    /** What a planned sound starts with when it names a shipped sound (obf-1256). */
+    const val SHIPPED = "shipped:"
+
+    /** The sounds shipped with the app, gentle to urgent, by name (ADR 0086). */
+    val SHIPPED_SOUNDS = listOf("chime", "bell", "marimba", "pulse", "rising", "urgent")
+
+    /** The shipped sound [named] names; null for none or a name not known here. */
+    fun shippedName(named: String?): String? =
+        if (named == null || !named.startsWith(SHIPPED)) {
+            null
+        } else {
+            named.removePrefix(SHIPPED).takeIf { it in SHIPPED_SOUNDS }
+        }
+
+    /**
+     * The resource of the shipped sound [name], one of [SHIPPED_SOUNDS]:
+     * the app's own chime for "chime", `ring_<name>` for the others.
+     */
+    fun shippedUri(name: String, packageName: String): String =
+        "android.resource://$packageName/raw/${if (name == "chime") "obf_alarm" else "ring_$name"}"
+
     /**
      * The sound an alarm naming [named] rings with (obf-1255): that one,
-     * or the Device's [device] when it names none.
+     * or the Device's [device] when it names none. A shipped sound
+     * (obf-1256) rings from the resources of [packageName]; one not known
+     * here rings the Device's, never a sound that is not there.
      */
-    fun ringing(named: String?, device: String): String = named ?: device
+    fun ringing(named: String?, device: String, packageName: String): String = when {
+        named == null -> device
+        named.startsWith(SHIPPED) -> shippedName(named)?.let { shippedUri(it, packageName) } ?: device
+        else -> named
+    }
+
+    /**
+     * The name of the channel of an Occurrence's sound: the channel's
+     * [label], followed by the words of the shipped sound [sound] for one
+     * of those (obf-1256), as the system's settings list it.
+     */
+    fun channelName(label: String, sound: String?): String = if (sound == null) label else "$label: $sound"
+
+    /** The words for the shipped sound [name] the app handed over; [name] itself without them. */
+    private fun soundWords(context: Context, name: String): String {
+        val key = "sound:$name"
+        return Scheduler.label(context, key).takeUnless { it == key } ?: name
+    }
 
     /**
      * The id of the channel of a sound other than the Device's, made
@@ -136,20 +180,42 @@ object SoundChannel {
     /**
      * The id of the channel ringing with [ring] (obf-1255): the Device's
      * channel ([id]) for the Device's sound, else one of its own
-     * ([otherId]), made where it is not yet. Below Android O the
+     * ([otherId]), made where it is not yet and named after the shipped
+     * sound [shipped] where it is one (obf-1256). Below Android O the
      * notification carries the sound itself.
      */
-    fun id(context: Context, ring: String): String {
+    fun id(context: Context, ring: String, shipped: String? = null): String {
         if (ring == sound(context)) return id(context)
         val other = otherId(ring)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             grant(context, ring)
+            val name = channelName(Scheduler.label(context, "channel"), shipped?.let { soundWords(context, it) })
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(other, Scheduler.label(context, "channel"), NotificationManager.IMPORTANCE_HIGH)
+                NotificationChannel(other, name, NotificationManager.IMPORTANCE_HIGH)
                     .apply { setSound(Uri.parse(ring), attributes) },
             )
         }
         return other
+    }
+
+    /** The sound Listen plays now, stopped by the next one. */
+    private var previewing: Ringtone? = null
+
+    /**
+     * Plays the shipped sound [name] once, or the Device's own for null
+     * (obf-1256), as an Occurrence rings with it; one still playing
+     * stops first. A sound the system cannot play plays nothing.
+     */
+    @Synchronized
+    fun preview(context: Context, name: String?) {
+        previewing?.stop()
+        previewing = null
+        val app = context.applicationContext
+        val sound = ringing(name?.let { SHIPPED + it }, sound(app), app.packageName)
+        val ringtone = RingtoneManager.getRingtone(app, Uri.parse(sound)) ?: return
+        ringtone.audioAttributes = attributes
+        ringtone.play()
+        previewing = ringtone
     }
 
     /**

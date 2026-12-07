@@ -101,6 +101,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('routine-sentence', (t) => t.spotRoutineSentence),
     SpotlightItem('routine-times', (t) => t.spotRoutineTimes),
     SpotlightItem('routine-heads-ups', (t) => t.spotRoutineHeadsUps),
+    // tip for obf-1256: the sound every Device rings the Routine with, and Listen.
+    SpotlightItem('routine-ring', (t) => t.spotRoutineRing),
     SpotlightItem('routine-save', (t) => t.spotRoutineSave),
   ],
   'settings': [

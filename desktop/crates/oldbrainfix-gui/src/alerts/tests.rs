@@ -225,6 +225,37 @@ fn the_sound_the_plan_names_rings_not_the_devices_setting() -> oldbrainfix_core:
 }
 
 #[test]
+fn a_shipped_sound_the_plan_names_rings_but_not_when_escalated() -> oldbrainfix_core::Result<()> {
+    // obf-1256: a Routine's Ring names Bell; Bell rings, the Device's
+    // own setting aside.
+    let notifier = crate::notify::RecordingNotifier::default();
+    let changed = Arc::new(AtomicU64::new(0));
+    let mut alerts = Alerts::new(Box::new(notifier), L10n::new("en"), changed);
+    let ringer = crate::ring::RecordingRinger::default();
+    alerts.set_ringer(Box::new(ringer.clone()));
+    let bell = PlannedAlarm {
+        sound: Some("shipped:bell".into()),
+        ..alarm(
+            "2026-01-01T09:00:00.000Z",
+            "2026-01-01T12:00:00.000Z",
+            Some(2),
+        )?
+    };
+    let t = |s: &str| parse_time(s);
+    let before = t("2026-01-01T08:59:00.000Z")?;
+    let now = t("2026-01-01T09:00:30.000Z")?;
+    assert!(alerts.show_due(std::slice::from_ref(&bell), before, now, &utc_wall));
+    let bytes = crate::ring::shipped_sound("bell")
+        .ok_or(oldbrainfix_core::Error::Invalid("no bell".into()))?;
+    assert_eq!(ringer.take(), [bytes.to_vec()]);
+    // Escalated, the system's alarm sound rings, not the Ring's.
+    let later = t("2026-01-01T09:30:30.000Z")?;
+    assert!(alerts.show_due(&[bell], t("2026-01-01T09:29:00.000Z")?, later, &utc_wall));
+    assert!(ringer.take().is_empty());
+    Ok(())
+}
+
+#[test]
 fn not_today_offers_tomorrow_only_from_today_on() {
     let t = L10n::new("en");
     let monday = Day::new(2026, 10, 26);

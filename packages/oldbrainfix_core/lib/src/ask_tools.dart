@@ -685,6 +685,8 @@ Map<String, Object?> _routineJson(Routine routine) {
     'reminder': routine.isReminder,
     'renagMinutes': routine.renag?.inMinutes,
     'rule': schedule.rule?.format(),
+    // Its Ring's shipped sound, null for the Device's own (obf-1256).
+    'sound': routine.sound,
     'start': '${schedule.start}',
     'times': [for (final t in schedule.times) '$t'],
     'trashed': routine.isTrashed,

@@ -1216,6 +1216,60 @@ fn a_routines_heads_ups_are_set_once_accepted() -> TestResult {
 }
 
 #[test]
+fn a_routines_sound_is_read_and_set_from_the_shipped_set_once_accepted() -> TestResult {
+    let store = store();
+    let note = Notes::new(&store).capture("Pills", None, None)?.id;
+    let schedule = Schedule::new(Day::new(2026, 3, 1), &[], None).ok_or("a schedule")?;
+    let routine = Routines::new(&store).spawn(&note, &schedule)?.id;
+    let task = store.open_ai_task()?;
+    let listed = json_of(&call(&store, &task, "list_routines", &json!({}))?)?;
+    assert_eq!(listed[0]["sound"], Value::Null);
+    let set = |args: Value| call(&store, &task, "set_sound", &args);
+    assert!(
+        set(json!({"id": "routine:none", "sound": "bell"}))?.is_error,
+        "no such Routine"
+    );
+    assert!(
+        set(json!({"id": routine, "sound": "cowbell"}))?.is_error,
+        "not shipped"
+    );
+    assert!(set(json!({"id": routine, "sound": 3}))?.is_error, "no name");
+    assert!(set(json!({"id": routine}))?.is_error, "missing");
+    let logged = store.all_entries()?.len();
+    assert!(!set(json!({"id": routine, "sound": "bell"}))?.is_error);
+    assert_eq!(store.all_entries()?.len(), logged, "the log waits");
+    let review = store.ai_review(&task)?;
+    let items: Vec<&crate::ai_task::AiReviewItem> =
+        review.groups.iter().flat_map(|(_, i)| i).collect();
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0].kind, crate::ai_task::AiChangeKind::Routine);
+    store.accept_pending(&task)?;
+    let read = Routines::new(&store)
+        .by_id(&routine)?
+        .ok_or("the Routine")?;
+    assert_eq!(read.sound.as_deref(), Some("bell"));
+    let task = store.open_ai_task()?;
+    let out = json_of(&call(&store, &task, "list_routines", &json!({}))?)?;
+    assert_eq!(out[0]["sound"], json!("bell"));
+    // Null rings each Device's own sound again.
+    assert!(
+        !call(
+            &store,
+            &task,
+            "set_sound",
+            &json!({"id": routine, "sound": null})
+        )?
+        .is_error
+    );
+    store.accept_pending(&task)?;
+    let read = Routines::new(&store)
+        .by_id(&routine)?
+        .ok_or("the Routine")?;
+    assert_eq!(read.sound, None);
+    Ok(())
+}
+
+#[test]
 fn a_shopping_lists_agenda_choice_is_set_once_accepted() -> TestResult {
     let store = store();
     let shop = shopping_list(&store, "Shop\nMilk")?;
@@ -1298,6 +1352,7 @@ fn no_tool_writes_the_users_own_data() {
         "reschedule_routine",
         "set_renag",
         "set_escalation",
+        "set_sound",
         "set_heads_ups",
         "trash_routine",
         "restore_routine",

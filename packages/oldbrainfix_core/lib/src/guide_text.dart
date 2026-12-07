@@ -513,6 +513,28 @@ const guideJson = r'''
      ]
     },
     {
+     "box": "pick-the-sound-it-rings-with",
+     "lines": [
+      "## Pick the sound it rings with (oldbrainfix://guide/routines-and-agenda#pick-the-sound-it-rings-with)",
+      "Give a Routine or Reminder a sound of its own, on every Device.",
+      "Phone:",
+      "1. Tap ⋮ on the Routine on the Agenda ▸ Edit schedule.",
+      "2. Tap Ring.",
+      "3. Pick a sound, such as Bell.",
+      "4. Tap Listen to hear it.",
+      "5. Tap Save.",
+      "Desktop:",
+      "1. Click ⋮ on the Routine on the Agenda ▸ Edit schedule.",
+      "2. Under Ring, pick a sound, such as Bell.",
+      "3. Click Listen to hear it.",
+      "4. Click Save.",
+      "More details:",
+      "The sounds ship with Old Brain Fix, from gentle to urgent: Chime, Bell, Marimba, Pulse, Rising beeps and Urgent. This Device's sound, the choice at first, rings with the sound each Device has in Settings under \"Alarms\".",
+      "The sound belongs to the Routine and syncs with it, so every one of your Devices, and everyone in its Shared Area, rings it with that sound in place of the Device's own. A Device with notifications off stays silent, in its Quiet Hours it shows without sound, and an escalated Occurrence rings the system's alarm sound. The sound is there in Simple and in Advanced; on the desktop the section is open in the editor, not folded.",
+      "On the iPhone there is no Listen yet, and its Occurrences still ring with the iPhone's notification sound."
+     ]
+    },
+    {
      "box": "check-it-off-when-it-rings",
      "lines": [
       "## Check it off when it rings (oldbrainfix://guide/routines-and-agenda#check-it-off-when-it-rings)",
@@ -3194,6 +3216,28 @@ const guideJson = r'''
       "Auf dem Desktop stehen Erneut erinnern und Eskalation offen im Editor, nicht eingeklappt. Der Standard für Erneut erinnern heißt „Standard auf diesem Computer“, in den Einstellungen unter „Alarme“. Der Schalter heißt „Zum dringenden Alarm mit Ton eskalieren“: Der eskalierte Alarm macht die Benachrichtigung dringend, mit dem Alarmton des Systems; einen Vollbild-Alarm gibt es nicht.",
       "Auf dem iPhone gibt es keinen Vollbild-Alarm: Eine eskalierte Fälligkeit klingelt als iPhone-Alarm, auch im Stummmodus und im Fokus, auf dem eigenen Alarmbildschirm von iOS. Der Schalter heißt „Zu einem iPhone-Alarm eskalieren“. Sein Stopp zählt als Erledigt, und sein eines Später wartet 10 Min., weil der Alarm nur Platz für eines hat. Ohne das Recht Alarme kommt sie als zeitkritische Benachrichtigung.",
       "Unter Vorwarnungen im Editor warnt eine Routine oder Erinnerung schon vor ihrer Fälligkeit, etwa „Zahnarzt in 20 Min.“ um 9:40 für 10:00. Vorwarnung hinzufügen bietet 5, 10, 15 und 30 Min., 1 und 2 Std., 1 und 2 Tage und 1 Woche vorher, eine ganztägige nur ganze Tage. Eigene… am Ende nimmt eine Zahl und eine Einheit, Minuten, Stunden, Tage oder Wochen, bis zu 30 Tage, eine ganztägige nur Tage und Wochen; das ✕ daneben entfernt eine. Eine Vorwarnung ist eine Benachrichtigung ohne erneutes Erinnern und ohne etwas abzuhaken, in der Ruhezeit ohne Ton; die Fälligkeit klingelt weiter zu ihrer Zeit. Eine ganztägige warnt an ihrem Tag zu der Zeit, zu der sie klingeln würde. Erledigt, Auslassen oder „Später“ davor hebt die Vorwarnung auf. Vorwarnungen gehören dir und bleiben auf deinen eigenen Geräten: In einem geteilten Bereich stellt jede Person ihre eigenen ein, auch ein Mitglied, das die Routine nicht ändern darf."
+     ]
+    },
+    {
+     "box": "den-ton-waehlen-mit-dem-es-klingelt",
+     "lines": [
+      "## Den Ton wählen, mit dem es klingelt (oldbrainfix://guide/routines-and-agenda#den-ton-waehlen-mit-dem-es-klingelt)",
+      "Gib einer Routine oder Erinnerung einen eigenen Ton, auf jedem Gerät.",
+      "Handy:",
+      "1. Tippe ⋮ an der Routine auf der Agenda ▸ Plan bearbeiten.",
+      "2. Tippe Klingeln.",
+      "3. Wähle einen Ton, etwa Glocke.",
+      "4. Tippe Anhören, um ihn zu hören.",
+      "5. Tippe Speichern.",
+      "Desktop:",
+      "1. Klicke ⋮ an der Routine auf der Agenda ▸ Plan bearbeiten.",
+      "2. Wähle unter Klingeln einen Ton, etwa Glocke.",
+      "3. Klicke Anhören, um ihn zu hören.",
+      "4. Klicke Speichern.",
+      "Mehr Details:",
+      "Die Töne kommen mit Old Brain Fix, von sanft bis dringend: Gong, Glocke, Marimba, Puls, Steigende Töne und Dringend. Ton dieses Geräts, die Wahl am Anfang, klingelt mit dem Ton, den jedes Gerät in den Einstellungen unter „Alarme“ hat.",
+      "Der Ton gehört zur Routine und wird mit ihr synchronisiert, also klingelt jedes deiner Geräte und jedes in ihrem geteilten Bereich sie mit diesem Ton statt mit seinem eigenen. Ein Gerät mit ausgeschalteten Benachrichtigungen bleibt still, in seiner Ruhezeit zeigt es sie ohne Ton, und eine eskalierte Fälligkeit klingelt mit dem Alarmton des Systems. Den Ton gibt es in Einfach und in Erweitert; auf dem Desktop ist der Abschnitt im Editor offen, nicht eingeklappt.",
+      "Auf dem iPhone gibt es Anhören noch nicht, und seine Fälligkeiten klingeln noch mit dem Benachrichtigungston des iPhones."
      ]
     },
     {

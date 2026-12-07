@@ -63,6 +63,16 @@ abstract final class RoutineKeys {
   /// to a full-screen alarm; absent when Escalation is off.
   static const escalation = 'escalation';
 
+  /// The shipped sound the Routine rings with on every Device, by its
+  /// name, one of [shippedSounds] (obf-1256, ADR 0086); absent or null
+  /// when each Device rings its own.
+  static const sound = 'sound';
+
+  /// The version of the Ring's structure: which Ring fields the Routine
+  /// holds and what they mean (ADR 0034). Version 1 holds [sound]; it is
+  /// the default and never written, so it is absent.
+  static const ringVersion = 'ringVersion';
+
   /// When the Routine was moved to the trash; absent while it is not
   /// there.
   static const trashed = 'trashed';
@@ -80,6 +90,12 @@ abstract final class RoutineKeys {
   /// The fields that make up the schedule.
   static const scheduleFields = [start, times, rule, scheduleVersion];
 }
+
+/// The sounds that ship with Old Brain Fix, gentle to urgent, by the
+/// names a Routine's Ring stores ([RoutineKeys.sound], obf-1256): `chime`
+/// is the app's own alarm sound, the others are synthesized beside it by
+/// `tool/alarm_sound.py`.
+const shippedSounds = ['chime', 'bell', 'marimba', 'pulse', 'rising', 'urgent'];
 
 /// Where a person's own Heads-ups of a Routine lie (obf-1046, ADR
 /// 0052): the entity `headsups:<routine id>`, outside every Area like an
@@ -194,6 +210,17 @@ class Routine {
   /// alarm with sound (CONTEXT.md, Escalation); null when it is off.
   final int? escalation;
 
+  /// The shipped sound it rings with on every Device in place of the
+  /// Device's own (CONTEXT.md, Ring; obf-1256), one of [shippedSounds];
+  /// null for none, and for a Ring of a later version ([ringNewer]).
+  final String? sound;
+
+  /// Whether its Ring is of a structure this version does not know (ADR
+  /// 0034): a [RoutineKeys.ringVersion] other than absent or `1`, or a
+  /// [RoutineKeys.sound] that is none of [shippedSounds]. It rings with
+  /// the Device's own sound here, and nothing here changes it.
+  final bool ringNewer;
+
   /// When the schedule was last written or the Routine last left the
   /// trash: Occurrences due before then were never asked for, so they
   /// neither Re-nag nor count as Missed. Null when unknown, which bounds
@@ -229,6 +256,8 @@ class Routine {
     this.moved = const [],
     this.renag,
     this.escalation,
+    this.sound,
+    this.ringNewer = false,
     this.scheduledAt,
     this.trashed,
     this.trashedWith,
@@ -475,6 +504,23 @@ class Routines {
       throw ArgumentError.value(after, 'after', 'at least one Re-nag');
     }
     store.append(id, RoutineKeys.escalation, after?.toString());
+  }
+
+  /// Gives the Routine [id] the shipped sound [sound] to ring with on
+  /// every Device, one of [shippedSounds], or with null back each
+  /// Device's own (obf-1256). The same again writes nothing; any other is
+  /// refused while its Ring is of a later version ([Routine.ringNewer]),
+  /// and a name that is no shipped sound is refused.
+  void setSound(String id, String? sound) {
+    final routine = _require(id);
+    if (routine.sound == sound) return;
+    if (routine.ringNewer) {
+      throw StateError('the Ring of $id is of a structure not known here');
+    }
+    if (sound != null && !shippedSounds.contains(sound)) {
+      throw ArgumentError.value(sound, 'sound', 'not a shipped sound');
+    }
+    store.append(id, RoutineKeys.sound, sound);
   }
 
   /// The Heads-ups of the Routine [routineId] for this person (obf-1046):
@@ -785,6 +831,7 @@ class Routines {
     if (noteId == null || schedule == null) return null;
     final renag = int.tryParse(fields[RoutineKeys.renag] ?? '');
     final escalation = int.tryParse(fields[RoutineKeys.escalation] ?? '');
+    final ringNewer = ringIsNewer(fields);
     final trashed = fields[RoutineKeys.trashed];
     final skipped = <String, DateTime>{};
     final tomorrow = <String>{};
@@ -816,6 +863,8 @@ class Routines {
       schedule: schedule,
       renag: renag == null || renag < 1 ? null : Duration(minutes: renag),
       escalation: escalation == null || escalation < 1 ? null : escalation,
+      sound: ringNewer ? null : fields[RoutineKeys.sound],
+      ringNewer: ringNewer,
       scheduledAt: scheduledAt,
       trashed: trashed == null ? null : DateTime.parse(trashed),
       trashedWith: trashed == null ? null : fields[RoutineKeys.trashedWith],
@@ -878,6 +927,18 @@ class Routines {
   static bool scheduleIsNewer(Map<String, String?> fields) =>
       scheduleOf(fields) == null &&
       (!_knownScheduleVersion(fields) || fields[RoutineKeys.start] != null);
+
+  /// Whether the Ring the Routine [fields] hold is of a structure this
+  /// version does not know (ADR 0034, obf-1256): its
+  /// [RoutineKeys.ringVersion] anything but absent or `1`, or its
+  /// [RoutineKeys.sound] there and none of [shippedSounds], an empty one
+  /// included.
+  static bool ringIsNewer(Map<String, String?> fields) {
+    final version = fields[RoutineKeys.ringVersion];
+    if (version != null && version != '1') return true;
+    final sound = fields[RoutineKeys.sound];
+    return sound != null && !shippedSounds.contains(sound);
+  }
 
   static bool _knownScheduleVersion(Map<String, String?> fields) =>
       switch (fields[RoutineKeys.scheduleVersion]) {

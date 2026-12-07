@@ -40,6 +40,7 @@ const _new110 = {
   'ask': ['ask-model', 'ask-new-chat'],
   'calendar': ['calendar-agenda'],
   'grooming': ['grooming-empty-places'],
+  'routine': ['routine-ring'],
   'settings': ['settings-categories'],
   'editor': [
     'editor-show-formatted',
@@ -131,14 +132,14 @@ void main() {
           expect(items, contains(id), reason: '$screen: $id');
         }
       }
-      for (final MapEntry(key: screen, value: ids) in {
-        ..._new070,
-        ..._new100,
-        ..._new110,
-      }.entries) {
-        for (final id in ids) {
-          expect(spotlightScreenOf(id), screen, reason: id);
-          expect(before070[screen] ?? const [], isNot(contains(id)));
+      // Each map on its own: a screen with tips in several releases is a
+      // key of each.
+      for (final added in [_new070, _new100, _new110]) {
+        for (final MapEntry(key: screen, value: ids) in added.entries) {
+          for (final id in ids) {
+            expect(spotlightScreenOf(id), screen, reason: id);
+            expect(before070[screen] ?? const [], isNot(contains(id)));
+          }
         }
       }
     });

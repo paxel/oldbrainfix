@@ -156,7 +156,9 @@ void main() {
             )
             .first,
       );
-      expect(panel('renag').top - headsUps.bottom, 16);
+      // The Ring between them (obf-1256).
+      expect(panel('ring').top - headsUps.bottom, 16);
+      expect(panel('renag').top - panel('ring').bottom, 16);
     });
 
     testWidgets('a count outside the choices stays chosen', (tester) async {

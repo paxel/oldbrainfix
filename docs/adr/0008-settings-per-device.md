@@ -51,3 +51,7 @@ Amended by obf-1239: on both apps, which of the Note editor's groups (This Note,
 ## Long Notes whole or in pages (obf-1240)
 
 Amended by obf-1240: whether a long Note's text shows whole instead of in Reading pages is a setting of each Device on both apps (`readWholeNote`, "true" while whole; nothing kept reads in pages), switched by Whole Note and Read in pages under the text (ADR 0074). It is a view switch on the screen, as a list's compact view, so the AI port has no tool for it.
+
+## A Routine's Ring (obf-1256)
+
+Amended by obf-1256: a Routine or Reminder may have a Ring of its own, a shipped sound by name that every Device rings its Occurrences with in place of its own sound (ADR 0086). The Ring is part of the Routine and syncs with it; the Device's settings still decide everything else. A Device with alerts off rings nothing, its Quiet Hours keep a firing silent unless the Routine escalates, and an escalated firing keeps the system's alarm sound. A Routine without a Ring, or with one of a later version, rings with the Device's own sound as before. The Device's own sound stays a setting of the Device and is never synced.

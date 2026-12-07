@@ -54,10 +54,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// The chips of the times of day.
+  /// The chips of the times of day, their panel scrolled to the top: the
+  /// panels under it grew by the Ring (obf-1256).
   Future<List<String>> times(WidgetTester tester) async {
+    final panel = find.byKey(const ValueKey('times'));
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('renag')),
+      panel,
       200,
       scrollable: find
           .descendant(
@@ -66,6 +68,7 @@ void main() {
           )
           .first,
     );
+    await tester.ensureVisible(panel);
     await tester.pumpAndSettle();
     return [
       for (final chip in tester.widgetList<InputChip>(find.byType(InputChip)))

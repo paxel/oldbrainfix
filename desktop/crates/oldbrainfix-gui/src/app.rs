@@ -79,6 +79,7 @@ use oldbrainfix_core::account_statements::{
 };
 use oldbrainfix_core::ai_port::{AiPort, Reach, Wake, docker_bridge};
 use oldbrainfix_core::ai_tools::ToolOutput;
+use oldbrainfix_core::alarms::SHIPPED_SOUND_PREFIX;
 use oldbrainfix_core::app_link::AppLink;
 use oldbrainfix_core::ask::{self, Conversation, Provider, ToolCall};
 use oldbrainfix_core::ask_thread;
@@ -3255,6 +3256,9 @@ pub struct App {
     ask_fields: Option<AskFields>,
     /// Asks the system's dialog for an alarm sound file, titled as given.
     sound_picker: FolderPicker,
+    /// Plays the sound the Routine editor's Listen asks for (obf-1256),
+    /// shared with the Note windows; without one nothing plays.
+    ringer: Option<Arc<std::sync::Mutex<Box<dyn ring::Ringer>>>>,
     /// Asks the system's dialog for a grammar file, titled as given
     /// (obf-1037).
     grammar_picker: FolderPicker,
@@ -3958,6 +3962,7 @@ impl App {
             shown: true,
             ai_copied: None,
             sound_picker: Box::new(|title| sound_dialog(title).picked_file()),
+            ringer: None,
             // Any file: a grammar's name ends in `.sublime-syntax`, but
             // one saved under another is read all the same (obf-1037).
             grammar_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).picked_file()),
@@ -4202,6 +4207,12 @@ impl App {
     /// dialog; tests hand in a path.
     pub fn set_sound_picker(&mut self, picker: FolderPicker) {
         self.sound_picker = picker;
+    }
+
+    /// Plays what the Routine editor's Listen asks for through `ringer`
+    /// (obf-1256): the speakers, or a recording in the tests.
+    pub fn set_ringer(&mut self, ringer: Box<dyn ring::Ringer>) {
+        self.ringer = Some(Arc::new(std::sync::Mutex::new(ringer)));
     }
 
     /// Asks `picker` for the grammar file "Add grammar…" adds instead of
@@ -12286,6 +12297,19 @@ impl App {
                         self.focus = true;
                     }
                 }
+                // The shipped sound chosen, or this Device's own as an
+                // Occurrence rings it; the editor stays open.
+                Intent::Listen(sound) => {
+                    let planned = match sound {
+                        Some(name) => Some(format!("{SHIPPED_SOUND_PREFIX}{name}")),
+                        None => DeviceSettings::new(&self.store).alarm_sound()?,
+                    };
+                    if let Some(ringer) = &self.ringer
+                        && let Ok(mut ringer) = ringer.lock()
+                    {
+                        ringer.ring(ring::alarm_sound(planned.as_deref()).0);
+                    }
+                }
                 // The History shows in the list, the editor left.
                 Intent::History(id) => {
                     self.editor = None;
@@ -14625,6 +14649,7 @@ impl App {
         app.seen_changes = self.seen_changes;
         app.wake = self.wake.clone();
         app.redraw = self.redraw.clone();
+        app.ringer = self.ringer.clone();
         app.writes = self.writes.clone();
         app.seen_writes = self.writes.load(Ordering::SeqCst);
         // Its crash copies on the same thread (obf-1178).

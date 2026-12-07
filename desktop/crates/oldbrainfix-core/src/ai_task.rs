@@ -117,7 +117,7 @@ const SECTION_FIELDS: [&str; 4] = [
     note_keys::TEXT,
 ];
 /// A Routine: never a Session's setup, which lies on its Note (ADR 0039).
-const ROUTINE_FIELDS: [&str; 10] = [
+const ROUTINE_FIELDS: [&str; 11] = [
     routine_keys::TYPE,
     routine_keys::NOTE,
     routine_keys::START,
@@ -125,6 +125,8 @@ const ROUTINE_FIELDS: [&str; 10] = [
     routine_keys::RULE,
     routine_keys::RENAG,
     routine_keys::ESCALATION,
+    // The shipped sound of its Ring (obf-1256).
+    routine_keys::SOUND,
     routine_keys::TRASHED,
     routine_keys::TRASHED_WITH,
     // The birthday a Person's Routine follows (obf-1243).

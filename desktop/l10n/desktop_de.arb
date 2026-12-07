@@ -485,6 +485,7 @@
   "spotDeskRoutineNext": "Die nächsten Fälligkeiten, damit du den Zeitplan auf einen Blick prüfen kannst.",
   "spotDeskRoutineHeadsUps": "Eine Vorwarnung meldet sich vorher, etwa 20 Min. vor der Fälligkeit.",
   "spotDeskRoutineRenag": "„Erneut erinnern“ lässt einen unbeachteten Alarm in diesem Abstand wieder klingeln, bis er erledigt ist.",
+  "spotDeskRoutineRing": "Der Ton, mit dem jedes Gerät diese Routine klingeln lässt. „Anhören“ spielt ihn vor.",
   "spotDeskSettingsSearch": "Findet eine Einstellung über jedes ihrer Wörter.",
   "spotDeskSettingsShowTips": "„Tipps wieder zeigen“ holt alle Tipps auf diesem Computer zurück.",
   "spotDeskSettingsGrammar": "„Grammatik hinzufügen …“ färbt Code in weiteren Sprachen, auf allen deinen Geräten.",

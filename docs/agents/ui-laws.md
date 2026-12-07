@@ -1021,6 +1021,15 @@ There are three kinds, and an action takes the first that fits.
   still sets their own, and nobody else sees them: the editor opens for
   them with everything else shown, not edited, and its Save keeps only
   the Heads-ups. Saved with the editor's Save.
+- **The Routine editor has a Ring section** (obf-1256, ADR 0086): after
+  the Heads-ups, "Ring" holds the sound the Routine rings with, in
+  Simple and Advanced: "This Device's sound" first, then the sounds that
+  ship with the app from gentle to urgent (Chime, Bell, Marimba, Pulse,
+  Rising beeps, Urgent) as a choice, and "Listen" plays the one chosen
+  where the platform can. Folded on the phone, open on the desktop, as
+  Re-nag is. A Ring saved by a newer version says so in place of the
+  choice and cannot be changed; a Member who may not change the Routine
+  sees it, not edited. Saved with the editor's Save.
 - **A new Reminder offers its chips** (#271): on the phone and the
   desktop, a new Reminder, or a new Routine set to Once in Simple, shows
   a wrapping row of chips under the When line: In 1 h, Tonight (until

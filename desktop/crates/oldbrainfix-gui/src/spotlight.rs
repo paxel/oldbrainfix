@@ -389,6 +389,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "routine-heads-ups",
                 text: L10n::spot_desk_routine_heads_ups,
             },
+            // tip for obf-1256: the sound every Device rings the Routine with, and Listen.
+            Tip {
+                id: "routine-ring",
+                anchor: "routine-ring",
+                text: L10n::spot_desk_routine_ring,
+            },
             Tip {
                 id: "routine-renag",
                 anchor: "routine-renag",

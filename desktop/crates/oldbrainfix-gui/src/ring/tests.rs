@@ -26,6 +26,37 @@ fn the_own_chime_rings_until_a_playable_file_is_chosen() -> TestResult {
 }
 
 #[test]
+fn every_shipped_sound_plays_and_a_name_not_known_rings_the_chime() {
+    // obf-1256: each of the six has bytes that play, chime the own one.
+    for name in oldbrainfix_core::routines::SHIPPED_SOUNDS {
+        let bytes = shipped_sound(name).unwrap_or_else(|| panic!("no {name}"));
+        assert!(plays(bytes), "{name} plays");
+        let planned = format!("{SHIPPED_SOUND_PREFIX}{name}");
+        assert_eq!(
+            alarm_sound(Some(&planned)),
+            (Cow::Borrowed(bytes), Rung::Shipped)
+        );
+    }
+    assert_eq!(shipped_sound("chime"), Some(OWN_SOUND));
+    // The five beside it are sounds of their own.
+    let others: std::collections::BTreeSet<&[u8]> =
+        ["bell", "marimba", "pulse", "rising", "urgent"]
+            .into_iter()
+            .filter_map(shipped_sound)
+            .collect();
+    assert_eq!(others.len(), 5);
+    assert!(!others.contains(OWN_SOUND));
+    // A later version's name rings the own chime, never a file of that
+    // name, nor nothing.
+    assert_eq!(shipped_sound("harp"), None);
+    assert_eq!(
+        alarm_sound(Some("shipped:harp")),
+        (Cow::Borrowed(OWN_SOUND), Rung::Own)
+    );
+    assert_eq!(alarm_sound(Some("shipped:")).1, Rung::Own);
+}
+
+#[test]
 fn a_recording_ringer_keeps_what_rang() {
     let ringer = RecordingRinger::default();
     let mut boxed: Box<dyn Ringer> = Box::new(ringer.clone());

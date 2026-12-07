@@ -391,6 +391,9 @@ struct Shell {
     occurrence_wanted: OccurrenceWanted,
     /// Every click on a notification, for Send feedback (obf-1039).
     click_trace: ClickTrace,
+    /// The speakers the alarm layer rings through, for the Routine
+    /// editor's Listen too (obf-1256).
+    ringer: SpeakerRinger,
     /// Files for the window to open.
     handed: Arc<Mutex<Vec<std::path::PathBuf>>>,
     tray: TrayHeld,
@@ -506,6 +509,7 @@ impl Shell {
         app.set_changes_wanted(self.changes_wanted.clone());
         app.set_occurrence_wanted(self.occurrence_wanted.clone());
         app.set_click_trace(self.click_trace.clone());
+        app.set_ringer(Box::new(self.ringer.clone()));
         // The hangs the watchdog wrote, for Send feedback (obf-1218).
         app.set_hang_log(self.dir.join(hang_watch::FILE));
         app.set_handed_files(self.handed.clone());
@@ -911,6 +915,7 @@ fn run() -> Result<i32, String> {
     let changes_wanted = Arc::new(AtomicBool::new(false));
     let occurrence_wanted: OccurrenceWanted = Arc::new(Mutex::new(None));
     let click_trace = ClickTrace::default();
+    let ringer = SpeakerRinger::new();
     {
         let (shown, tapped) = (store.clone(), changes.clone());
         let store = own_store(&dir, &store);
@@ -920,7 +925,7 @@ fn run() -> Result<i32, String> {
         alerts.set_changes_wanted(changes_wanted.clone());
         alerts.set_occurrence_wanted(occurrence_wanted.clone());
         alerts.set_trace(click_trace.clone());
-        alerts.set_ringer(Box::new(SpeakerRinger::new()));
+        alerts.set_ringer(Box::new(ringer.clone()));
         let open = command_tx.clone();
         let wake_window = waker(&window);
         std::thread::spawn(move || {
@@ -1191,6 +1196,7 @@ fn run() -> Result<i32, String> {
         changes_wanted,
         occurrence_wanted,
         click_trace,
+        ringer,
         handed,
         tray: tray.clone(),
         tray_wanted: RefCell::new(tray_wanted),

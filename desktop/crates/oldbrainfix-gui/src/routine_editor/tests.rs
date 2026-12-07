@@ -131,3 +131,25 @@ fn a_heads_up_added_or_removed_is_a_change() {
     assert!(!editor.locked());
     assert!(editor.clone().heads_ups_only().locked());
 }
+
+#[test]
+fn a_capture_carries_its_ring_to_the_routine_made() -> oldbrainfix_core::Result<()> {
+    // obf-1256: the sound picked for a Note not written yet is set once
+    // it is.
+    let store = Store::in_memory(Box::new(now), || {
+        Ok(oldbrainfix_core::SigningKey::from_seed([1; 32]))
+    })?;
+    let mut editor = RoutineEditor::choose("Pills", true, now(), &utc_wall, Duration::minutes(10));
+    editor.sound = Some("urgent");
+    let choice = editor
+        .choice()
+        .ok_or(oldbrainfix_core::Error::Invalid("no choice".into()))?;
+    assert_eq!(choice.sound.as_deref(), Some("urgent"));
+    let note = Notes::new(&store).capture("Pills", None, None)?;
+    let id = choice.spawn_from(&store, &note.id)?;
+    let made = Routines::new(&store)
+        .by_id(&id)?
+        .ok_or(oldbrainfix_core::Error::Invalid("no Routine".into()))?;
+    assert_eq!(made.sound.as_deref(), Some("urgent"));
+    Ok(())
+}

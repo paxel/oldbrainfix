@@ -205,7 +205,7 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
     );
     assert_eq!(
         due(&store, spotlight::ROUTINE_EDITOR)?,
-        ["routine-heads-ups"]
+        ["routine-heads-ups", "routine-ring"]
     );
     assert_eq!(
         due(&store, spotlight::SETTINGS)?,

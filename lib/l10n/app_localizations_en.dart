@@ -1299,6 +1299,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get escalationAfter => 'After ignored Re-nags';
 
   @override
+  String get ringHeading => 'Ring';
+
+  @override
+  String get ringExplain =>
+      'Every Device rings this Routine with this sound in place of its own. A Device with notifications off or in its Quiet Hours stays silent, and Escalation rings the system\'s alarm sound.';
+
+  @override
+  String get ringSound => 'Sound';
+
+  @override
+  String get ringDeviceSound => 'This Device\'s sound';
+
+  @override
+  String get ringListen => 'Listen';
+
+  @override
+  String get ringSoundChime => 'Chime';
+
+  @override
+  String get ringSoundBell => 'Bell';
+
+  @override
+  String get ringSoundMarimba => 'Marimba';
+
+  @override
+  String get ringSoundPulse => 'Pulse';
+
+  @override
+  String get ringSoundRising => 'Rising beeps';
+
+  @override
+  String get ringSoundUrgent => 'Urgent';
+
+  @override
   String get nudgeHeading => 'Remind me to sort it in';
 
   @override
@@ -7796,6 +7830,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotRoutineHeadsUps =>
       'A heads-up tells you ahead of time, such as 20 min before.';
+
+  @override
+  String get spotRoutineRing =>
+      'The sound every Device rings this one with. Listen plays it.';
 
   @override
   String get spotRoutineSave =>

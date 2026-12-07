@@ -25,7 +25,8 @@
 /// Missed Summary and the histories at held moments (`not_today.json`);
 /// the quiet day scenario the quiet days read and at held moments the
 /// alarms, Heads-ups, Nudge, Missed Summary and histories
-/// (`quiet_day.json`). A scenario with photos and voice recordings writes their bytes as the
+/// (`quiet_day.json`); the Ring scenario each Routine's Ring and the
+/// sound each alarm names (`rings.json`). A scenario with photos and voice recordings writes their bytes as the
 /// store keeps them, under `photos/<hash>` and `audio/<hash>`. Next to
 /// them: the store's schema, a signed entry with awkward text, the
 /// question-mark scatter, RRULEs with their Occurrences and the
@@ -3099,7 +3100,9 @@ final _scenarios = <Scenario>[
         'grant of a later structure and one a Member; this Device then '
         'granted a role not known itself, granting a Device of its own and '
         'renaming the Area, neither of which counts; Overrides of version '
-        '1 and of a later one.',
+        '1 and of a later one; Rings of a later version, by their version, '
+        'by a sound not known and by an empty one, and one of version 1 '
+        'written out (obf-1256).',
     build: (store) {
       final notes = Notes(store);
       final pills = notes.capture('Take the pills');
@@ -3181,6 +3184,27 @@ final _scenarios = <Scenario>[
           'Cara C.',
         );
         store.append('${OverrideKeys.prefix}cara', OverrideKeys.version, '2');
+      });
+      // Rings of a later version (obf-1256), and version 1 written out.
+      const ring = {
+        RoutineKeys.start: '2026-01-01',
+        RoutineKeys.times: '09:00',
+        RoutineKeys.rule: 'FREQ=DAILY',
+      };
+      later('routine:ring-later', pills.id, {
+        ...ring,
+        RoutineKeys.sound: 'bell',
+        RoutineKeys.ringVersion: '2',
+      });
+      later('routine:ring-unknown', pills.id, {
+        ...ring,
+        RoutineKeys.sound: 'cowbell',
+      });
+      later('routine:ring-empty', pills.id, {...ring, RoutineKeys.sound: ''});
+      later('routine:ring-one', pills.id, {
+        ...ring,
+        RoutineKeys.sound: 'marimba',
+        RoutineKeys.ringVersion: '1',
       });
     },
   ),
@@ -3429,6 +3453,47 @@ final _scenarios = <Scenario>[
         r'{"name":"C:\\x\\inv\u202Efdp.exe","pages":-1,"size":3.0,'
         r'"type":"Application/X-Thing; a=b"}',
       );
+    },
+  ),
+  (
+    name: 'rings',
+    about:
+        'A Routine\'s Ring (obf-1256): Routines ringing with a shipped '
+        'sound, one set twice to the same, one escalating with a sound of '
+        'its own, one without, an all-day one given a sound and back the '
+        'Device\'s, and one whose Ring a later version wrote.',
+    build: (store) {
+      final routines = Routines(store);
+      final daily = Recurrence.parse('FREQ=DAILY');
+      final pills = routines.create(
+        'Take the pills',
+        Schedule(start: Day(2026, 1, 1), times: [_at(8), _at(20)], rule: daily),
+      );
+      routines.setSound(pills.id, 'marimba');
+      routines.setSound(pills.id, 'marimba');
+      final door = routines.create(
+        'Lock the door',
+        Schedule(start: Day(2026, 1, 1), times: [_at(21)], rule: daily),
+      );
+      routines.setEscalation(door.id, 2);
+      routines.setSound(door.id, 'urgent');
+      routines.create(
+        'Water the plants',
+        Schedule(start: Day(2026, 1, 1), times: [_at(18)], rule: daily),
+      );
+      final walk = routines.create(
+        'Walk',
+        Schedule(start: Day(2026, 1, 1), times: const [], rule: daily),
+      );
+      routines.setSound(walk.id, 'bell');
+      routines.setSound(walk.id, null);
+      final stretch = routines.create(
+        'Stretch',
+        Schedule(start: Day(2026, 1, 2), times: [_at(9)], rule: daily),
+      );
+      routines.setSound(stretch.id, 'pulse');
+      // As a later version writes it.
+      store.append(stretch.id, RoutineKeys.ringVersion, '2');
     },
   ),
 ];
@@ -4112,6 +4177,100 @@ const _laterSchedules = <Map<String, String>>[
   {},
 ];
 
+/// Planned sounds as the plan names them, and as it may not.
+const _plannedSounds = <String?>[
+  null,
+  'shipped:chime',
+  'shipped:bell',
+  'shipped:marimba',
+  'shipped:pulse',
+  'shipped:rising',
+  'shipped:urgent',
+  'shipped:',
+  'shipped:cowbell',
+  'shipped:Bell',
+  'Shipped:bell',
+  'bell',
+  'content://media/internal/audio/media/42',
+  '/home/ada/bell.wav',
+];
+
+/// What the `rings` scenario comes to (obf-1256): the shipped sounds,
+/// each Routine's Ring read, what [_plannedSounds] name, and at held
+/// moments with this Device's sound and Quiet Hours the sound each alarm
+/// of the plan names, on [_europe]. Leaves the clock held as it was.
+Map<String, Object?> _rings(Store store) {
+  final routines = Routines(store);
+  final ids = store.entitiesOfType(RoutineKeys.typeRoutine)..sort();
+  final held = _held;
+  final checks = <(DateTime, Map<String, String>)>[
+    // Monday 08:00 in winter time: the app's own sound, Quiet Hours off.
+    (
+      DateTime.utc(2026, 1, 5, 7),
+      {'alarmSound': '', 'quietHours': '', 'quietHoursOff': 'true'},
+    ),
+    // The same moment with this Device's sound, in Quiet Hours around
+    // the pills' morning.
+    (
+      DateTime.utc(2026, 1, 5, 7),
+      {
+        'alarmSound': 'content://media/internal/audio/media/42',
+        'quietHours': '07:30-08:30',
+        'quietHoursOff': '',
+      },
+    ),
+  ];
+  final result = {
+    'shippedSounds': shippedSounds,
+    'routines': [
+      for (final id in ids)
+        if (routines.byId(id) case final r?)
+          {'id': r.id, 'sound': r.sound, 'ringNewer': r.ringNewer},
+    ],
+    'shippedSoundOf': [
+      for (final planned in _plannedSounds) [planned, shippedSoundOf(planned)],
+    ],
+    'checks': [
+      for (final (now, local) in checks)
+        () {
+          _held = now;
+          for (final MapEntry(:key, :value) in local.entries) {
+            store.setLocalSetting(key, value);
+          }
+          final plan = Alarms(store).plan(_europe);
+          return {
+            'now': now.toIso8601String(),
+            'local': local,
+            'alarmCount': plan.length,
+            // Each Routine's sounds over the whole plan, as first named.
+            'sounds': {
+              for (final id in ids)
+                id: [
+                  ...{
+                    for (final a in plan)
+                      if (a.routineId == id) a.sound,
+                  },
+                ],
+            },
+            'alarms': [
+              for (final a in plan.take(_alarmsShown))
+                {
+                  'id': a.id,
+                  'escalation': a.escalation,
+                  'quiet': a.quiet?.toString(),
+                  'silent': a.silentAt(a.at, _europe),
+                  'sound': a.sound,
+                  'shipped': shippedSoundOf(a.sound),
+                },
+            ],
+          };
+        }(),
+    ],
+  };
+  _held = held;
+  return result;
+}
+
 /// What the values of a later version in the `markers` log come to.
 Map<String, Object?> _markers(Store store) {
   final routines = Routines(store);
@@ -4131,6 +4290,16 @@ Map<String, Object?> _markers(Store store) {
     'scheduleIsNewer': {
       for (final id in ids)
         id: Routines.scheduleIsNewer(store.currentFields(id)),
+    },
+    // Each Routine's Ring as read, a later one with no sound (obf-1256).
+    'rings': {
+      for (final id in ids)
+        if (routines.byId(id) case final r?)
+          id: {
+            'sound': r.sound,
+            'ringNewer': r.ringNewer,
+            'isNewer': Routines.ringIsNewer(store.currentFields(id)),
+          },
     },
     'areaName': Places(store).areaById(area)?.name,
     'people': [
@@ -18722,6 +18891,10 @@ Future<void> main(List<String> args) async {
     'alarm plan, the Missed Summary, what each Note asks to check off, '
     'what the notifications may close and each Routine\'s history, its '
     'Streaks and its Adherence with the skips beside it.\n'
+    '- `rings/rings.json`: what the `rings` log comes to (obf-1256): the '
+    'shipped sounds, each Routine\'s Ring read, what planned sounds name, '
+    'and at a held moment with this Device\'s sound and Quiet Hours the '
+    'sound each alarm of the plan names.\n'
     '- `quiet-day/quiet_day.json`: what the `quiet-day` log comes to '
     '(obf-1044): the quiet days read, and at held moments the quiet '
     'stretch now lies in, the Agenda, the alarm plan, the Heads-ups, the '
@@ -18732,8 +18905,9 @@ Future<void> main(List<String> args) async {
     '`markers` log come to (ADR 0034): the Routines read and those whose '
     'schedule needs a newer version, by Note too, the people of the '
     'shared Area with their roles, what each Device may do there and '
-    'which Areas go to it, the Overrides; grant values, Profile records '
-    'and schedule fields read as known or as of a later version.\n'
+    'which Areas go to it, the Overrides, each Routine\'s Ring '
+    '(obf-1256); grant values, Profile records and schedule fields read '
+    'as known or as of a later version.\n'
     '- `frogs/frogs.json`: each Frog of the `frogs` log, the open ones, '
     'those Done, the rotation, the Frogs of each Note, and the "Eat a '
     'frog" section the day before, on and after the clock held, on the '
@@ -19701,6 +19875,12 @@ Future<void> main(List<String> args) async {
         _write(
           File('${out.path}/kinds.json'),
           '${_json.convert(_kinds(store))}\n',
+        );
+      }
+      if (scenario.name == 'rings') {
+        _write(
+          File('${out.path}/rings.json'),
+          '${_json.convert(_rings(store))}\n',
         );
       }
       if (scenario.name == 'markers') {

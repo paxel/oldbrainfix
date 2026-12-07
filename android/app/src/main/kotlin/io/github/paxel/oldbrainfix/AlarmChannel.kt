@@ -8,8 +8,8 @@ import org.json.JSONObject
 
 /**
  * The alarm channel's calls that need no Activity: arming the plan, the
- * taps queued meanwhile, the ringing alarm, the Agenda widget and the
- * permissions. The app answers them, and so does the background sync's
+ * taps queued meanwhile, the ringing alarm, the Agenda widget, the
+ * permissions and Listen's sound. The app answers them, and so does the background sync's
  * engine (SyncWorker), which arms the plan anew after a sync.
  */
 object AlarmChannel {
@@ -82,6 +82,12 @@ object AlarmChannel {
                 result.success(null)
             }
             "permissions" -> result.success(Permissions.granted(context))
+            "preview" -> {
+                // Listen in the Routine editor (obf-1256): the shipped
+                // sound's name, null for the Device's own.
+                SoundChannel.preview(context, call.arguments as String?)
+                result.success(null)
+            }
             else -> return false
         }
         return true

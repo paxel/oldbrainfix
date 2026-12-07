@@ -23,6 +23,8 @@ fn routine(id: &str, start: Day, times: &[ClockTime], rule: Option<&str>) -> Rou
         done: BTreeMap::new(),
         renag: None,
         escalation: None,
+        sound: None,
+        ring_newer: false,
         scheduled_at: None,
         trashed: None,
         trashed_with: None,

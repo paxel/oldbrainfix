@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
 import 'package:oldbrainfix/src/app.dart';
+import 'package:oldbrainfix/src/capture_choices.dart';
+import 'package:oldbrainfix/src/look.dart';
 import 'package:oldbrainfix/src/routine_editor_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -17,10 +19,12 @@ Map<String, Object?> wire(Map<String, Object?> json) =>
 /// schedule, the earliest warning first, removed by their ✕, added from
 /// a menu at the finger, whole days only for an all-day schedule, saved
 /// by Save and by leaving, and set by a Member who may change nothing
-/// else.
+/// else. Below them the Ring (obf-1256): the sound every Device rings the
+/// Routine with, and Listen.
 void main() {
   late Store store;
   late Routines routines;
+  late FakeAlarms alarms;
   // 09:00 on Saturday, 24 October 2026, on the test machine's clock.
   var now = DateTime(2026, 10, 24, 9);
 
@@ -30,6 +34,7 @@ void main() {
       ..starterSetOffered = true
       ..alarmSetupDone = true;
     routines = Routines(store);
+    alarms = FakeAlarms();
   });
   tearDown(() => store.close());
 
@@ -56,7 +61,7 @@ void main() {
     Store on,
     Widget Function(Notes notes, Places places) screen,
   ) async {
-    await tester.pumpWidget(OldBrainFixApp(store: on, alarms: FakeAlarms()));
+    await tester.pumpWidget(OldBrainFixApp(store: on, alarms: alarms));
     await tester.pumpAndSettle();
     final context = tester.element(find.byType(AgendaScreen));
     unawaited(
@@ -328,6 +333,255 @@ void main() {
     expect(routines.headsUps(bins.id), HeadsUpKeys.allDayChoices);
   });
 
+  final ring = find.byKey(const ValueKey('ring'));
+  final listen = find.byKey(const ValueKey('ringListen'));
+
+  /// Scrolls to the folded Ring and opens it.
+  Future<void> openRing(WidgetTester tester) async {
+    await tester.scrollUntilVisible(
+      ring,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(RoutineEditorScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    await tap(
+      tester,
+      find.descendant(of: ring, matching: find.byType(ListTile)).first,
+    );
+  }
+
+  Future<void> pick(WidgetTester tester, String name) =>
+      tap(tester, find.byKey(ValueKey('ringSound-$name')));
+
+  group('the Ring (obf-1256)', () {
+    testWidgets('stands between the Heads-ups and Re-nag, folded, with '
+        "This Device's sound until one is picked", (tester) async {
+      final pills = routines.create('pills', daily([at(20)]));
+      await edit(tester, pills);
+      await openRing(tester);
+      expect(find.text('Ring'), findsOneWidget);
+      // The Heads-ups' panel keeps the gap under it.
+      expect(
+        tester.getTopLeft(ring).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(panel).dy),
+      );
+      final renag = find.byKey(const ValueKey('renag'));
+      await tester.dragUntilVisible(
+        renag,
+        find.byType(RoutineEditorScreen),
+        const Offset(0, -100),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(renag).dy,
+        greaterThan(tester.getBottomLeft(ring).dy),
+      );
+      expect(
+        find.textContaining('Every Device rings this Routine'),
+        findsOneWidget,
+      );
+      expect(find.text('Sound'), findsOneWidget);
+      for (final label in [
+        'Chime',
+        'Bell',
+        'Marimba',
+        'Pulse',
+        'Rising beeps',
+        'Urgent',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      // The subtitle and the first choice.
+      expect(find.text("This Device's sound"), findsNWidgets(2));
+    });
+
+    testWidgets('Bell picked is saved by Save, and shows when it opens '
+        'again', (tester) async {
+      final pills = routines.create('pills', daily([at(20)]));
+      await edit(tester, pills);
+      await openRing(tester);
+      await pick(tester, 'bell');
+      expect(routines.byId(pills.id)?.sound, isNull, reason: 'until Save');
+      await tap(tester, find.text('Save'));
+      expect(routines.byId(pills.id)?.sound, 'bell');
+      // Armed at once with it.
+      final ofPills = [
+        for (final a in alarms.armed)
+          if (a.alarm.routineId == pills.id) a.alarm.sound,
+      ];
+      expect(ofPills, isNotEmpty);
+      expect(ofPills, everyElement('shipped:bell'));
+
+      await edit(tester, routines.byId(pills.id)!);
+      await openRing(tester);
+      // The subtitle and the chip.
+      expect(find.text('Bell'), findsNWidgets(2));
+    });
+
+    testWidgets("This Device's sound saves none", (tester) async {
+      final pills = routines.create('pills', daily([at(20)]));
+      routines.setSound(pills.id, 'urgent');
+      await edit(tester, pills);
+      await openRing(tester);
+      await pick(tester, 'device');
+      await tap(tester, find.text('Save'));
+      expect(routines.byId(pills.id)?.sound, isNull);
+      // Armed again with the Device's own, the app's chime here.
+      final ofPills = [
+        for (final a in alarms.armed)
+          if (a.alarm.routineId == pills.id) a.alarm.sound,
+      ];
+      expect(ofPills, isNotEmpty);
+      expect(ofPills, everyElement(isNull));
+    });
+
+    testWidgets('shows in the advanced editor too', (tester) async {
+      final pills = routines.create('pills', daily([at(20)]));
+      await edit(tester, pills);
+      await tap(tester, find.text('Advanced'));
+      expect(find.text('Repeat rule (RRULE)'), findsOneWidget);
+      await openRing(tester);
+      await pick(tester, 'marimba');
+      await tap(tester, find.text('Save'));
+      expect(routines.byId(pills.id)?.sound, 'marimba');
+    });
+
+    testWidgets('Listen plays the sound chosen, by its name', (tester) async {
+      final pills = routines.create('pills', daily([at(20)]));
+      await edit(tester, pills);
+      await openRing(tester);
+      await tap(tester, listen);
+      await pick(tester, 'bell');
+      await tap(tester, listen);
+      expect(alarms.previewed, [null, 'bell']);
+      expect(find.text('Listen'), findsOneWidget);
+    });
+
+    testWidgets('no Listen where the platform plays no sound', (tester) async {
+      alarms.previewsSound = false;
+      final pills = routines.create('pills', daily([at(20)]));
+      await edit(tester, pills);
+      await openRing(tester);
+      expect(find.byKey(const ValueKey('ringSound')), findsOneWidget);
+      expect(listen, findsNothing);
+    });
+
+    testWidgets('a new Routine rings with the sound picked once it is '
+        'made', (tester) async {
+      await open(
+        tester,
+        store,
+        (notes, places) => RoutineEditorScreen(notes: notes, places: places),
+      );
+      await tester.enterText(find.byType(TextField).first, 'water plants');
+      await tester.pumpAndSettle();
+      await openRing(tester);
+      await pick(tester, 'pulse');
+      await tap(tester, find.text('Save'));
+      final made = routines.all().singleWhere(
+        (r) => routines.note(r)?.text == 'water plants',
+      );
+      expect(made.sound, 'pulse');
+    });
+
+    testWidgets('a sound a newer version named is kept by Save', (
+      tester,
+    ) async {
+      final pills = routines.create('pills', daily([at(20)]));
+      routines.setSound(pills.id, 'bell');
+      store.append(pills.id, RoutineKeys.sound, 'cowbell');
+      await edit(tester, routines.byId(pills.id)!);
+      await openRing(tester);
+      expect(find.byKey(const ValueKey('ringNewer')), findsOneWidget);
+      // The subtitle: it rings with the Device's own here.
+      expect(find.text("This Device's sound"), findsOneWidget);
+      await tap(tester, find.text('Save'));
+      expect(
+        [
+          for (final e in store.history(pills.id))
+            if (e.field == RoutineKeys.sound) e.value,
+        ].last,
+        'cowbell',
+      );
+    });
+
+    testWidgets('a Ring a newer version saved says so in place of the '
+        'choice and is kept by Save', (tester) async {
+      final pills = routines.create('pills', daily([at(20)]));
+      store.append(pills.id, RoutineKeys.ringVersion, '2');
+      await edit(tester, routines.byId(pills.id)!);
+      await openRing(tester);
+      expect(
+        find.text(
+          'Saved by a newer version of Old Brain Fix. Update the app to '
+          'change it.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('ringSound')), findsNothing);
+      await tap(tester, listen);
+      expect(alarms.previewed, [null], reason: "it rings the Device's own");
+      await tap(tester, find.text('Save'));
+      final after = routines.byId(pills.id);
+      expect(after?.ringNewer, isTrue);
+      expect(
+        [
+          for (final e in store.history(pills.id))
+            if (e.field == RoutineKeys.ringVersion ||
+                e.field == RoutineKeys.sound)
+              e.value,
+        ],
+        ['2'],
+      );
+    });
+
+    testWidgets("a capture's schedule carries the sound picked, and the "
+        'Routine made with the Note rings with it', (tester) async {
+      await tester.pumpWidget(OldBrainFixApp(store: store, alarms: alarms));
+      await tester.pumpAndSettle();
+      final context = tester.element(find.byType(AgendaScreen));
+      final picked = Navigator.of(context).push(
+        MaterialPageRoute<ScheduleChoice>(
+          builder: (_) => RoutineEditorScreen(
+            notes: Notes(store),
+            places: Places(store),
+            capture: (text: 'water plants', place: null),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await openRing(tester);
+      await pick(tester, 'rising');
+      await tap(tester, find.text('Save'));
+      final choice = await picked;
+      expect(choice?.sound, 'rising');
+
+      final note = Notes(store).capture('water plants');
+      final id = choice?.spawnFrom(store, note.id);
+      expect(routines.byId(id ?? '')?.sound, 'rising');
+    });
+
+    testWidgets('reads in German', (tester) async {
+      tester.platformDispatcher.localesTestValue = const [Locale('de')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      final pills = routines.create('pills', daily([at(20)]));
+      routines.setSound(pills.id, 'rising');
+      await edit(tester, pills);
+      await openRing(tester);
+      expect(find.text('Klingeln'), findsOneWidget);
+      expect(find.text('Ton'), findsOneWidget);
+      expect(find.text('Ton dieses Geräts'), findsOneWidget);
+      // The subtitle and the chip.
+      expect(find.text('Steigende Töne'), findsNWidgets(2));
+      expect(find.text('Anhören'), findsOneWidget);
+    });
+  });
+
   group('in a Shared Area', () {
     late Store ben;
     late Routine shared;
@@ -345,6 +599,8 @@ void main() {
       final note = Notes(store).capture('Bins out', place: house.id);
       shared = routines.spawn(note.id, daily([at(19)]));
       routines.setHeadsUps(shared.id, [60]);
+      // Ann's Routine rings with the Bell (obf-1256).
+      routines.setSound(shared.id, 'bell');
       final area = store.share(house.id);
       // Ann's computer invites Ben's phone as a Member.
       final done = answerSync(
@@ -395,6 +651,26 @@ void main() {
       expect(theirs.headsUps(shared.id), [30]);
       expect(theirs.byId(shared.id)?.schedule.times, [at(19)]);
       expect(routines.headsUps(shared.id), [60]);
+    });
+
+    testWidgets('a Member sees the Ring and listens to it, but cannot '
+        'change it (obf-1256)', (tester) async {
+      final theirs = Routines(ben);
+      expect(theirs.byId(shared.id)?.sound, 'bell');
+
+      await edit(tester, theirs.byId(shared.id)!, on: ben);
+      await openRing(tester);
+      final chips = tester.widget<ChoiceChips<String>>(
+        find.byKey(const ValueKey('ringSound')),
+      );
+      expect(chips.onChanged, isNull);
+      expect(chips.value, 'bell');
+      await tap(tester, find.byKey(const ValueKey('ringSound-urgent')));
+      await tap(tester, listen);
+      expect(alarms.previewed, ['bell']);
+      await tap(tester, find.text('Save'));
+      expect(find.byType(RoutineEditorScreen), findsNothing);
+      expect(theirs.byId(shared.id)?.sound, 'bell');
     });
   });
 }

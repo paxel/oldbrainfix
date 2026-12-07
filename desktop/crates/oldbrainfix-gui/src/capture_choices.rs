@@ -92,6 +92,9 @@ pub struct ScheduleChoice {
     /// After how many ignored Re-nags it escalates; `None` when it does
     /// not.
     pub escalation: Option<i64>,
+    /// The shipped sound it rings with (obf-1256); `None` for each
+    /// Device's own.
+    pub sound: Option<String>,
     /// The Session's part; `None` for a plain Routine or Reminder.
     pub session: Option<SessionChoice>,
     /// The person's own Heads-ups, in minutes before an Occurrence
@@ -109,6 +112,7 @@ impl ScheduleChoice {
         };
         routines.set_renag(&id, self.renag)?;
         routines.set_escalation(&id, self.escalation)?;
+        routines.set_sound(&id, self.sound.as_deref())?;
         routines.set_heads_ups(&id, &self.heads_ups)?;
         Ok(id)
     }

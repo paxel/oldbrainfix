@@ -912,6 +912,8 @@
   "@spotDeskRoutineHeadsUps": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside the Routine editor's Heads-ups (obf-1046)."},
   "spotDeskRoutineRenag": "Re-nag rings an ignored alarm again at this interval until it is Done.",
   "@spotDeskRoutineRenag": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside the Routine editor's Re-nag."},
+  "spotDeskRoutineRing": "The sound every Device rings this one with. Listen plays it.",
+  "@spotDeskRoutineRing": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside the Routine editor's Ring (obf-1256)."},
   "spotDeskSettingsSearch": "Finds a setting by any of its words.",
   "@spotDeskSettingsSearch": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside the Settings' search field."},
   "spotDeskSettingsShowTips": "Show tips again brings back every tip on this computer.",

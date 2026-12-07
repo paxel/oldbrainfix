@@ -38,11 +38,49 @@ class SoundChannelTest {
         assertEquals("occurrences-2", SoundChannel.replaced(second))
     }
 
+    private val pkg = "io.github.paxel.oldbrainfix"
+
     @Test
     fun anAlarmRingsTheSoundItNamesElseTheDevicesOwn() {
         // obf-1255.
-        assertEquals(bell, SoundChannel.ringing(bell, own))
-        assertEquals(own, SoundChannel.ringing(null, own))
+        assertEquals(bell, SoundChannel.ringing(bell, own, pkg))
+        assertEquals(own, SoundChannel.ringing(null, own, pkg))
+    }
+
+    @Test
+    fun aShippedSoundRingsFromTheAppsOwnResources() {
+        // obf-1256: the chime is the app's own sound, the others ring_<name>.
+        assertEquals(own, SoundChannel.ringing("shipped:chime", bell, pkg))
+        for (name in listOf("bell", "marimba", "pulse", "rising", "urgent")) {
+            assertEquals(
+                "android.resource://$pkg/raw/ring_$name",
+                SoundChannel.ringing("shipped:$name", own, pkg),
+            )
+        }
+        assertEquals(listOf("chime", "bell", "marimba", "pulse", "rising", "urgent"), SoundChannel.SHIPPED_SOUNDS)
+    }
+
+    @Test
+    fun aShippedSoundNotKnownHereRingsTheDevicesOwn() {
+        // Never a resource that is not there.
+        assertEquals(bell, SoundChannel.ringing("shipped:cowbell", bell, pkg))
+        assertEquals(bell, SoundChannel.ringing("shipped:", bell, pkg))
+        assertEquals(bell, SoundChannel.ringing("shipped:../raw/obf_alarm", bell, pkg))
+        assertNull(SoundChannel.shippedName("shipped:cowbell"))
+        assertNull(SoundChannel.shippedName(bell))
+        assertNull(SoundChannel.shippedName(null))
+        assertEquals("bell", SoundChannel.shippedName("shipped:bell"))
+    }
+
+    @Test
+    fun aShippedSoundsChannelIsNamedAfterIt() {
+        assertEquals("Routines and Reminders: Bell", SoundChannel.channelName("Routines and Reminders", "Bell"))
+        assertEquals("Routines and Reminders", SoundChannel.channelName("Routines and Reminders", null))
+        // Each shipped sound gets a channel of its own.
+        assertNotEquals(
+            SoundChannel.otherId(SoundChannel.ringing("shipped:bell", own, pkg)),
+            SoundChannel.otherId(SoundChannel.ringing("shipped:urgent", own, pkg)),
+        )
     }
 
     @Test

@@ -119,6 +119,10 @@ class AlarmLabels {
   /// The channel of the Nudge.
   final String nudgeChannel;
 
+  /// The words for each shipped sound by its name (obf-1256): the
+  /// channel of an Occurrence ringing with one is named after it.
+  final Map<String, String> sounds;
+
   const AlarmLabels({
     required this.channel,
     required this.done,
@@ -139,6 +143,7 @@ class AlarmLabels {
     required this.quietChannel,
     required this.headsUpChannel,
     required this.nudgeChannel,
+    this.sounds = const {},
   });
 
   Map<String, String> toMap() => {
@@ -161,6 +166,7 @@ class AlarmLabels {
     'quietChannel': quietChannel,
     'headsUpChannel': headsUpChannel,
     'nudgeChannel': nudgeChannel,
+    for (final MapEntry(:key, :value) in sounds.entries) 'sound:$key': value,
   };
 }
 
@@ -397,6 +403,14 @@ abstract interface class AlarmPlatform {
   /// (null for the app's own sound); null when it was left without a
   /// choice.
   Future<PickedSound?> pickSound(String? current, String title);
+
+  /// Whether [preview] plays a sound here (obf-1256); the Routine
+  /// editor's Listen shows only where it does.
+  bool get previewsSound;
+
+  /// Plays the shipped sound [sound] once, by its name, or this Device's
+  /// own for null (obf-1256), stopping one still playing.
+  Future<void> preview(String? sound);
 }
 
 /// No alarm layer: the default where none is handed in.
@@ -470,6 +484,12 @@ class NoAlarms implements AlarmPlatform {
 
   @override
   Future<PickedSound?> pickSound(String? current, String title) async => null;
+
+  @override
+  bool get previewsSound => false;
+
+  @override
+  Future<void> preview(String? sound) async {}
 }
 
 /// Chaos Alert's Kotlin alarm layer behind the app's method channel.
@@ -767,6 +787,18 @@ class AndroidAlarms implements AlarmPlatform {
     return (sound: sound is String ? sound : null);
   }
 
+  @override
+  bool get previewsSound => true;
+
+  @override
+  Future<void> preview(String? sound) async {
+    try {
+      await _call(() => _channel.invokeMethod<void>('preview', sound));
+    } on PlatformException {
+      // A sound that does not play leaves the editor as it was.
+    }
+  }
+
   /// [run] on the alarm channel; null where the platform has no such
   /// channel or method, as the iPhone's Agenda widget until #242, so the
   /// app runs on there without it. A platform error still fails.
@@ -860,6 +892,10 @@ class IosAlarms extends AndroidAlarms {
   /// notification sound, AlarmKit alarms with its alarm sound (#244).
   @override
   bool get choosesSound => false;
+
+  /// Not on the iPhone yet: the Swift side plays no shipped sound.
+  @override
+  bool get previewsSound => false;
 
   @override
   List<AlarmPermission> get steps => const [

@@ -783,6 +783,8 @@ fn change_line(
         (_, routine_keys::NOTE) => t.note_title(),
         (routine_keys::TYPE_ROUTINE, routine_keys::RENAG) => t.renag_heading(),
         (routine_keys::TYPE_ROUTINE, routine_keys::ESCALATION) => t.escalation_heading(),
+        // The shipped sound of its Ring (obf-1256).
+        (routine_keys::TYPE_ROUTINE, routine_keys::SOUND) => t.ring_sound(),
         // The birthday a Person's Routine follows (obf-1243).
         (routine_keys::TYPE_ROUTINE, routine_keys::BIRTHDAY) => t.desk_person_birthday(),
         // The user's own Heads-ups of a Routine (obf-1046), on the entity
@@ -829,6 +831,7 @@ fn value_text(
             note_keys::TRASHED => t.ai_not_in_trash(),
             note_keys::PLACE if ty == note_keys::TYPE_NOTE => t.unsorted(),
             note_keys::IMPORTANCE => t.importance_normal(),
+            routine_keys::SOUND if ty == routine_keys::TYPE_ROUTINE => t.ring_device_sound(),
             _ => t.conflict_empty(),
         }
         .to_string());
@@ -862,6 +865,9 @@ fn value_text(
             Ok(minutes) => t.renag_minutes(minutes),
             Err(_) => value.to_string(),
         },
+        (routine_keys::TYPE_ROUTINE, routine_keys::SOUND) => {
+            crate::routine_editor::sound_name(t, value).to_string()
+        }
         _ => match parse_time(value) {
             Ok(at) => when(t, at),
             Err(_) => value.to_string(),

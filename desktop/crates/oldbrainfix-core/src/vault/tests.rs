@@ -494,6 +494,59 @@ fn a_code_texts_language_is_a_property_and_comes_back() -> TestResult {
     Ok(())
 }
 
+#[test]
+fn a_routines_ring_is_a_property_and_comes_back() -> TestResult {
+    let time = clock(at(1, 8));
+    let old = device(&time, 1)?;
+    let notes = Notes::new(&old);
+    let routines = Routines::new(&old);
+    let pills = notes.capture("Pills", None, None)?;
+    let morning = routines.spawn(&pills.id, &daily(1, Some((8, 0)), Some("FREQ=DAILY"))?)?;
+    routines.set_sound(&morning.id, Some("marimba"))?;
+    // A Ring of a later version, kept as it came.
+    let later = routines.spawn(&pills.id, &daily(2, Some((20, 0)), Some("FREQ=DAILY"))?)?;
+    routines.set_sound(&later.id, Some("bell"))?;
+    old.append(&later.id, routine_keys::RING_VERSION, Some("2"), None)?;
+    routines.spawn(&pills.id, &daily(3, Some((12, 0)), None)?)?;
+    let dir = tempfile::tempdir()?;
+    let exported = export_of(&old, dir.path())?;
+    let file = walk(&exported.folder)
+        .into_iter()
+        .find(|p| p.extension().is_some_and(|e| e == "md"))
+        .ok_or("the Note's file")?;
+    let written = std::fs::read_to_string(file)?;
+    assert!(written.contains("\"sound\": \"marimba\""), "{written}");
+    assert!(written.contains("\"ringVersion\": \"2\""), "{written}");
+    let new = rebuilt(&exported.folder, 2)?;
+    let mut back = Routines::new(&new).all()?;
+    back.sort_by_key(|r| r.schedule.start);
+    let rings: Vec<(Option<String>, bool)> =
+        back.into_iter().map(|r| (r.sound, r.ring_newer)).collect();
+    assert_eq!(
+        rings,
+        [(Some("marimba".into()), false), (None, true), (None, false)]
+    );
+    let ids: Vec<String> = Routines::new(&new)
+        .all()?
+        .into_iter()
+        .filter(|r| r.ring_newer)
+        .map(|r| r.id)
+        .collect();
+    let [later_back] = ids.as_slice() else {
+        return Err("one later Ring".into());
+    };
+    assert_eq!(
+        new.current(later_back, routine_keys::SOUND)?.as_deref(),
+        Some("bell")
+    );
+    assert_eq!(
+        new.current(later_back, routine_keys::RING_VERSION)?
+            .as_deref(),
+        Some("2")
+    );
+    Ok(())
+}
+
 /// Every file under `dir`.
 fn walk(dir: &Path) -> Vec<std::path::PathBuf> {
     let mut out = Vec::new();

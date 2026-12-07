@@ -9,6 +9,7 @@ import 'agenda_reader.dart';
 import 'agenda_widget.dart';
 import 'alarm_platform.dart';
 import 'notification_taps.dart';
+import 'ring_sounds.dart';
 import 'unit_system.dart';
 
 /// Keeps the platform's alarms in step with the core's alarm plan: on
@@ -438,6 +439,9 @@ class AlarmSync extends ChangeNotifier {
         quietChannel: t.quietChannel,
         headsUpChannel: t.headsUpChannel,
         nudgeChannel: t.nudgeChannel,
+        sounds: {
+          for (final name in shippedSounds) name: shippedSoundName(t, name),
+        },
       ),
       done: done,
       headsUps: headsUps,

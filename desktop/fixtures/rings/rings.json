@@ -1,0 +1,793 @@
+{
+  "shippedSounds": [
+    "chime",
+    "bell",
+    "marimba",
+    "pulse",
+    "rising",
+    "urgent"
+  ],
+  "routines": [
+    {
+      "id": "routine:00000000000000000000000000000002",
+      "sound": "marimba",
+      "ringNewer": false
+    },
+    {
+      "id": "routine:00000000000000000000000000000004",
+      "sound": "urgent",
+      "ringNewer": false
+    },
+    {
+      "id": "routine:00000000000000000000000000000006",
+      "sound": null,
+      "ringNewer": false
+    },
+    {
+      "id": "routine:00000000000000000000000000000008",
+      "sound": null,
+      "ringNewer": false
+    },
+    {
+      "id": "routine:0000000000000000000000000000000a",
+      "sound": null,
+      "ringNewer": true
+    }
+  ],
+  "shippedSoundOf": [
+    [
+      null,
+      null
+    ],
+    [
+      "shipped:chime",
+      "chime"
+    ],
+    [
+      "shipped:bell",
+      "bell"
+    ],
+    [
+      "shipped:marimba",
+      "marimba"
+    ],
+    [
+      "shipped:pulse",
+      "pulse"
+    ],
+    [
+      "shipped:rising",
+      "rising"
+    ],
+    [
+      "shipped:urgent",
+      "urgent"
+    ],
+    [
+      "shipped:",
+      null
+    ],
+    [
+      "shipped:cowbell",
+      null
+    ],
+    [
+      "shipped:Bell",
+      null
+    ],
+    [
+      "Shipped:bell",
+      null
+    ],
+    [
+      "bell",
+      null
+    ],
+    [
+      "content://media/internal/audio/media/42",
+      null
+    ],
+    [
+      "/home/ada/bell.wav",
+      null
+    ]
+  ],
+  "checks": [
+    {
+      "now": "2026-01-05T07:00:00.000Z",
+      "local": {
+        "alarmSound": "",
+        "quietHours": "",
+        "quietHoursOff": "true"
+      },
+      "alarmCount": 189,
+      "sounds": {
+        "routine:00000000000000000000000000000002": [
+          "shipped:marimba"
+        ],
+        "routine:00000000000000000000000000000004": [
+          "shipped:urgent"
+        ],
+        "routine:00000000000000000000000000000006": [
+          null
+        ],
+        "routine:00000000000000000000000000000008": [
+          null
+        ],
+        "routine:0000000000000000000000000000000a": [
+          null
+        ]
+      },
+      "alarms": [
+        {
+          "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-04T09:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000006@2026-01-04T18:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000004@2026-01-04T21:00",
+          "escalation": 2,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:urgent",
+          "shipped": "urgent"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-05T08:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-05T09:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000008@2026-01-05",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000006@2026-01-05T18:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-05T20:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000004@2026-01-05T21:00",
+          "escalation": 2,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:urgent",
+          "shipped": "urgent"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-06T08:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-06T09:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000008@2026-01-06",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000006@2026-01-06T18:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-06T20:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000004@2026-01-06T21:00",
+          "escalation": 2,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:urgent",
+          "shipped": "urgent"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-07T08:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-07T09:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000008@2026-01-07",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000006@2026-01-07T18:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-07T20:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000004@2026-01-07T21:00",
+          "escalation": 2,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:urgent",
+          "shipped": "urgent"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-08T08:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-08T09:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000008@2026-01-08",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000006@2026-01-08T18:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-08T20:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000004@2026-01-08T21:00",
+          "escalation": 2,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:urgent",
+          "shipped": "urgent"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-09T08:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-09T09:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000008@2026-01-09",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000006@2026-01-09T18:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-09T20:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000004@2026-01-09T21:00",
+          "escalation": 2,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:urgent",
+          "shipped": "urgent"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-10T08:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-10T09:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000008@2026-01-10",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000006@2026-01-10T18:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": null,
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-10T20:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000004@2026-01-10T21:00",
+          "escalation": 2,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:urgent",
+          "shipped": "urgent"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-11T08:00",
+          "escalation": null,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        }
+      ]
+    },
+    {
+      "now": "2026-01-05T07:00:00.000Z",
+      "local": {
+        "alarmSound": "content://media/internal/audio/media/42",
+        "quietHours": "07:30-08:30",
+        "quietHoursOff": ""
+      },
+      "alarmCount": 189,
+      "sounds": {
+        "routine:00000000000000000000000000000002": [
+          "shipped:marimba"
+        ],
+        "routine:00000000000000000000000000000004": [
+          "shipped:urgent"
+        ],
+        "routine:00000000000000000000000000000006": [
+          "content://media/internal/audio/media/42"
+        ],
+        "routine:00000000000000000000000000000008": [
+          "content://media/internal/audio/media/42"
+        ],
+        "routine:0000000000000000000000000000000a": [
+          "content://media/internal/audio/media/42"
+        ]
+      },
+      "alarms": [
+        {
+          "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-04T09:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000006@2026-01-04T18:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000004@2026-01-04T21:00",
+          "escalation": 2,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:urgent",
+          "shipped": "urgent"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-05T08:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": true,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-05T09:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000008@2026-01-05",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000006@2026-01-05T18:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-05T20:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000004@2026-01-05T21:00",
+          "escalation": 2,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:urgent",
+          "shipped": "urgent"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-06T08:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": true,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-06T09:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000008@2026-01-06",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000006@2026-01-06T18:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-06T20:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000004@2026-01-06T21:00",
+          "escalation": 2,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:urgent",
+          "shipped": "urgent"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-07T08:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": true,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-07T09:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000008@2026-01-07",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000006@2026-01-07T18:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-07T20:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000004@2026-01-07T21:00",
+          "escalation": 2,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:urgent",
+          "shipped": "urgent"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-08T08:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": true,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-08T09:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000008@2026-01-08",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000006@2026-01-08T18:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-08T20:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000004@2026-01-08T21:00",
+          "escalation": 2,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:urgent",
+          "shipped": "urgent"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-09T08:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": true,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-09T09:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000008@2026-01-09",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000006@2026-01-09T18:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-09T20:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000004@2026-01-09T21:00",
+          "escalation": 2,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:urgent",
+          "shipped": "urgent"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-10T08:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": true,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-10T09:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000008@2026-01-10",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000006@2026-01-10T18:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "content://media/internal/audio/media/42",
+          "shipped": null
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-10T20:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": false,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000004@2026-01-10T21:00",
+          "escalation": 2,
+          "quiet": null,
+          "silent": false,
+          "sound": "shipped:urgent",
+          "shipped": "urgent"
+        },
+        {
+          "id": "occurrence:routine:00000000000000000000000000000002@2026-01-11T08:00",
+          "escalation": null,
+          "quiet": "07:30-08:30",
+          "silent": true,
+          "sound": "shipped:marimba",
+          "shipped": "marimba"
+        }
+      ]
+    }
+  ]
+}

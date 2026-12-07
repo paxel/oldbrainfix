@@ -73,6 +73,23 @@ void main() {
     expect(AndroidAlarms().choosesSound, isTrue);
   });
 
+  test('play no sound to listen to: the Swift side plays no shipped one '
+      'yet (obf-1256)', () async {
+    expect(IosAlarms().previewsSound, isFalse);
+    expect(AndroidAlarms().previewsSound, isTrue);
+    // Android's Listen asks the channel by the sound's name, null for the
+    // Device's own; a platform without it leaves the editor as it was.
+    await AndroidAlarms().preview('bell');
+    await AndroidAlarms().preview(null);
+    expect(
+      [
+        for (final c in calls)
+          if (c.method == 'preview') c.arguments,
+      ],
+      ['bell', null],
+    );
+  });
+
   Schedule daily(List<ClockTime> times) => Schedule(
     start: Day(2026, 10, 1),
     times: times,
@@ -221,6 +238,31 @@ void main() {
       for (final a in alarms) a.containsKey('sound'),
     ], everyElement(isFalse));
     expect(arm['sound'], isNull);
+  });
+
+  testWidgets("a Routine's shipped sound reaches the channel by its name, "
+      "in place of the Device's (obf-1256)", (tester) async {
+    final pills = routines.create('pills', daily([at(20)]));
+    routines.create('bins', daily([at(19)]));
+    routines.setSound(pills.id, 'bell');
+    store.alarmSound = 'content://media/internal/audio/media/42';
+    await start(tester);
+
+    final arm = named('arm').last.arguments as Map<Object?, Object?>;
+    final alarms = [
+      for (final a in arm['alarms'] as List<Object?>)
+        a as Map<Object?, Object?>,
+    ];
+    final ofPills = [
+      for (final a in alarms)
+        if (a['routine'] == pills.id) a['sound'],
+    ];
+    expect(ofPills, isNotEmpty);
+    expect(ofPills, everyElement('shipped:bell'));
+    expect([
+      for (final a in alarms)
+        if (a['routine'] != pills.id) a['sound'],
+    ], everyElement('content://media/internal/audio/media/42'));
   });
 
   testWidgets('the Heads-ups reach the channel apart from the alarms, on '

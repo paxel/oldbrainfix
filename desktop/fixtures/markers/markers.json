@@ -1,6 +1,10 @@
 {
   "routines": [
     "routine:00000000000000000000000000000002",
+    "routine:ring-empty",
+    "routine:ring-later",
+    "routine:ring-one",
+    "routine:ring-unknown",
     "routine:version-one"
   ],
   "newer": [
@@ -31,7 +35,43 @@
     "routine:later-rule": true,
     "routine:later-times": true,
     "routine:later-version": true,
+    "routine:ring-empty": false,
+    "routine:ring-later": false,
+    "routine:ring-one": false,
+    "routine:ring-unknown": false,
     "routine:version-one": false
+  },
+  "rings": {
+    "routine:00000000000000000000000000000002": {
+      "sound": null,
+      "ringNewer": false,
+      "isNewer": false
+    },
+    "routine:ring-empty": {
+      "sound": null,
+      "ringNewer": true,
+      "isNewer": true
+    },
+    "routine:ring-later": {
+      "sound": null,
+      "ringNewer": true,
+      "isNewer": true
+    },
+    "routine:ring-one": {
+      "sound": "marimba",
+      "ringNewer": false,
+      "isNewer": false
+    },
+    "routine:ring-unknown": {
+      "sound": null,
+      "ringNewer": true,
+      "isNewer": true
+    },
+    "routine:version-one": {
+      "sound": null,
+      "ringNewer": false,
+      "isNewer": false
+    }
   },
   "areaName": "Household",
   "people": [

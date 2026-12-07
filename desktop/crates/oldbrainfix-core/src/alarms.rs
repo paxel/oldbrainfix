@@ -15,7 +15,7 @@ use crate::nudges::{
     NudgeSnooze, PlannedChangesNudge, PlannedNudge, QuietHours, changes_nudge_plan, nudge_plan,
 };
 use crate::person_settings::PersonSettings;
-use crate::routines::{Routine, Routines};
+use crate::routines::{Routine, Routines, SHIPPED_SOUNDS};
 use crate::schedule::{ClockTime, Day, Occurrence, WallClock};
 use crate::settings::DeviceSettings;
 use crate::store::{Store, utf16_cmp};
@@ -224,6 +224,19 @@ impl QuietDays {
     }
 }
 
+/// What [`PlannedAlarm::sound`] starts with when it names a shipped
+/// sound, the name after it (obf-1256).
+pub const SHIPPED_SOUND_PREFIX: &str = "shipped:";
+
+/// The shipped sound `planned`, a [`PlannedAlarm::sound`], names: one of
+/// [`SHIPPED_SOUNDS`]; `None` when it names none, or a name not known
+/// here.
+pub fn shipped_sound_of(planned: Option<&str>) -> Option<&str> {
+    planned?
+        .strip_prefix(SHIPPED_SOUND_PREFIX)
+        .filter(|name| SHIPPED_SOUNDS.contains(name))
+}
+
 /// Why an alarm fires.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AlarmKind {
@@ -278,8 +291,10 @@ pub struct PlannedAlarm {
     pub wordless_name: String,
     /// The sound it rings with, as this Device names it: the one its
     /// sound picker chose ([`DeviceSettings::alarm_sound`]); `None` for
-    /// the app's own sound (obf-1255). An escalated firing keeps the
-    /// system's alarm sound.
+    /// the app's own sound (obf-1255). For a Routine with a Ring of its
+    /// own, the shipped sound it names, [`SHIPPED_SOUND_PREFIX`] and its
+    /// name (obf-1256). An escalated firing keeps the system's alarm
+    /// sound.
     pub sound: Option<String>,
 }
 
@@ -340,8 +355,9 @@ pub fn snooze_key(routine_id: &str, occurrence: &Occurrence) -> String {
 /// escalates (obf-1045). An Occurrence that starts on one of the
 /// `quiet_days` has no alarm, and one that began before the quiet
 /// stretch `now` lies in Re-nags again from its end, at the first Re-nag
-/// after it (obf-1044). Each rings with `sound`, this Device's, `None`
-/// for the app's own (obf-1255).
+/// after it (obf-1044). Each rings with its Routine's shipped sound
+/// ([`Routine::sound`], obf-1256), else with `sound`, this Device's,
+/// `None` for the app's own (obf-1255).
 #[allow(clippy::too_many_arguments)]
 pub fn alarm_plan(
     routines: &[(Routine, Option<Note>)],
@@ -445,7 +461,10 @@ pub fn alarm_plan(
                 text: note.as_ref().map(Note::shown_name),
                 wordless: note.as_ref().map(Note::wordless).unwrap_or_default(),
                 wordless_name: note.as_ref().map(Note::wordless_name).unwrap_or_default(),
-                sound: sound.map(str::to_string),
+                sound: match &routine.sound {
+                    Some(name) => Some(format!("{SHIPPED_SOUND_PREFIX}{name}")),
+                    None => sound.map(str::to_string),
+                },
             });
             planned += 1;
         }

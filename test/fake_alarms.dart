@@ -282,4 +282,15 @@ class FakeAlarms implements AlarmPlatform {
     pickedFrom.add(current);
     return soundPicked;
   }
+
+  /// Whether Listen shows (obf-1256); false answers as the iPhone.
+  @override
+  bool previewsSound = true;
+
+  /// The sounds played by [preview], by their names, null for this
+  /// Device's own.
+  final previewed = <String?>[];
+
+  @override
+  Future<void> preview(String? sound) async => previewed.add(sound);
 }

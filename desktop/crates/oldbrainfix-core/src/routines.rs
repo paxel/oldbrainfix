@@ -53,6 +53,13 @@ pub mod keys {
     pub const RENAG: &str = "renag";
     /// After how many ignored Re-nags the Routine escalates.
     pub const ESCALATION: &str = "escalation";
+    /// The shipped sound the Routine rings with on every Device, by its
+    /// name, one of [`super::SHIPPED_SOUNDS`] (obf-1256, ADR 0086);
+    /// absent or null when each Device rings its own.
+    pub const SOUND: &str = "sound";
+    /// The version of the Ring's structure (ADR 0034): version 1 holds
+    /// [`SOUND`]; it is the default and never written, so it is absent.
+    pub const RING_VERSION: &str = "ringVersion";
     /// When the Routine was moved to the trash.
     pub const TRASHED: &str = "trashed";
     /// The Note the Routine went to the trash with.
@@ -75,6 +82,12 @@ pub mod keys {
         format!("{SKIP_PREFIX}{}", occurrence.key())
     }
 }
+
+/// The sounds that ship with Old Brain Fix, gentle to urgent, by the
+/// names a Routine's Ring stores ([`keys::SOUND`], obf-1256): `chime` is
+/// the app's own alarm sound, the others are synthesized beside it by
+/// `tool/alarm_sound.py`.
+pub const SHIPPED_SOUNDS: [&str; 6] = ["chime", "bell", "marimba", "pulse", "rising", "urgent"];
 
 /// Where a person's own Heads-ups of a Routine lie (obf-1046, ADR 0052):
 /// the entity `headsups:<routine id>`, outside every Area like an
@@ -237,6 +250,15 @@ pub struct Routine {
     pub renag: Option<Duration>,
     /// After how many ignored Re-nags it escalates; `None` when off.
     pub escalation: Option<i64>,
+    /// The shipped sound it rings with on every Device in place of the
+    /// Device's own (CONTEXT.md, Ring; obf-1256), one of
+    /// [`SHIPPED_SOUNDS`]; `None` for none, and for a Ring of a later
+    /// version (`ring_newer`).
+    pub sound: Option<String>,
+    /// Whether its Ring is of a structure this version does not know (ADR
+    /// 0034, [`Routines::ring_is_newer`]): it rings with the Device's own
+    /// sound here, and nothing here changes it.
+    pub ring_newer: bool,
     /// When the schedule was last written or the Routine last left the
     /// trash: Occurrences due before then were never asked for.
     pub scheduled_at: Option<DateTime<Utc>>,
@@ -574,6 +596,30 @@ impl<'a> Routines<'a> {
         self.store
             .append(id, keys::ESCALATION, value.as_deref(), None)
             .map(drop)
+    }
+
+    /// Gives the Routine `id` the shipped sound `sound` to ring with on
+    /// every Device, one of [`SHIPPED_SOUNDS`], or with `None` back each
+    /// Device's own (obf-1256). The same again writes nothing; any other
+    /// is refused while its Ring is of a later version
+    /// ([`Routine::ring_newer`]), and a name that is no shipped sound is
+    /// refused.
+    pub fn set_sound(&self, id: &str, sound: Option<&str>) -> Result<()> {
+        let routine = self.require(id)?;
+        if routine.sound.as_deref() == sound {
+            return Ok(());
+        }
+        if routine.ring_newer {
+            return Err(Error::Invalid(format!(
+                "the Ring of {id} is of a structure not known here"
+            )));
+        }
+        if let Some(sound) = sound
+            && !SHIPPED_SOUNDS.contains(&sound)
+        {
+            return Err(Error::Invalid(format!("not a shipped sound: {sound}")));
+        }
+        self.store.append(id, keys::SOUND, sound, None).map(drop)
     }
 
     /// The Heads-ups of the Routine `routine_id` for this person
@@ -947,6 +993,11 @@ impl<'a> Routines<'a> {
             .get(keys::ESCALATION)
             .and_then(|e| e.parse::<i64>().ok())
             .filter(|e| *e >= 1);
+        let ring_newer = Self::ring_is_newer(fields);
+        let sound = fields
+            .get(keys::SOUND)
+            .filter(|_| !ring_newer)
+            .map(str::to_string);
         let trashed = fields.get(keys::TRASHED).map(parse_time).transpose()?;
         let mut skipped = BTreeMap::new();
         let mut tomorrow = BTreeSet::new();
@@ -1032,12 +1083,28 @@ impl<'a> Routines<'a> {
             moved,
             renag,
             escalation,
+            sound,
+            ring_newer,
             scheduled_at,
             trashed,
             trashed_with: trashed
                 .and(fields.get(keys::TRASHED_WITH))
                 .map(str::to_string),
         }))
+    }
+
+    /// Whether the Ring the Routine `fields` hold is of a structure this
+    /// version does not know (ADR 0034, obf-1256): its
+    /// [`keys::RING_VERSION`] anything but absent or `1`, or its
+    /// [`keys::SOUND`] there and none of [`SHIPPED_SOUNDS`], an empty one
+    /// included.
+    pub fn ring_is_newer(fields: &Fields) -> bool {
+        if fields.get(keys::RING_VERSION).is_some_and(|v| v != "1") {
+            return true;
+        }
+        fields
+            .get(keys::SOUND)
+            .is_some_and(|s| !SHIPPED_SOUNDS.contains(&s))
     }
 
     /// The schedule the Routine `fields` hold, or `None` when they hold

@@ -203,6 +203,18 @@ class QuietDays {
         );
 }
 
+/// What [PlannedAlarm.sound] starts with when it names a shipped sound,
+/// the name after it (obf-1256).
+const shippedSoundPrefix = 'shipped:';
+
+/// The shipped sound [planned], a [PlannedAlarm.sound], names: one of
+/// [shippedSounds]; null when it names none, or a name not known here.
+String? shippedSoundOf(String? planned) {
+  if (planned == null || !planned.startsWith(shippedSoundPrefix)) return null;
+  final name = planned.substring(shippedSoundPrefix.length);
+  return shippedSounds.contains(name) ? name : null;
+}
+
 /// Why an alarm fires.
 enum AlarmKind {
   /// An Occurrence is due.
@@ -262,7 +274,9 @@ class PlannedAlarm {
 
   /// The sound it rings with, as this Device names it: the one its sound
   /// picker chose ([DeviceSettings.alarmSound]); null for the app's own
-  /// sound (obf-1255). An escalated firing keeps the system's alarm sound.
+  /// sound (obf-1255). For a Routine with a Ring of its own, the shipped
+  /// sound it names, [shippedSoundPrefix] and its name (obf-1256). An
+  /// escalated firing keeps the system's alarm sound.
   final String? sound;
 
   const PlannedAlarm({
@@ -342,7 +356,9 @@ String snoozeKey(String routineId, Occurrence occurrence) =>
 /// [snoozes] are this Device's (ADR 0008), keyed by [snoozeKey]. An
 /// Occurrence that starts on one of the [quietDays] has no alarm, and
 /// one that began before the quiet stretch [now] lies in Re-nags again
-/// from its end, at the first Re-nag after it (obf-1044).
+/// from its end, at the first Re-nag after it (obf-1044). Each rings with
+/// its Routine's shipped sound ([Routine.sound], obf-1256), else with
+/// [sound], this Device's, null for the app's own (obf-1255).
 List<PlannedAlarm> alarmPlan({
   required List<(Routine, Note?)> routines,
   required Map<String, DateTime> snoozes,
@@ -422,7 +438,10 @@ List<PlannedAlarm> alarmPlan({
           text: note?.shownName,
           wordless: note?.wordless ?? Wordless.photo,
           wordlessName: note?.wordlessName ?? '',
-          sound: sound,
+          sound: switch (routine.sound) {
+            final name? => '$shippedSoundPrefix$name',
+            null => sound,
+          },
         ),
       );
       planned++;
