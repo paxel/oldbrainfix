@@ -24,7 +24,9 @@
 //! Sessions (#168) show in groups of their own, before and after; how a
 //! Shopping List (#186) or a Checklist (#219) shows on the Agenda in the
 //! words of its choice. An Account's Import columns (obf-1247) show
-//! under the Account's name, each column in words.
+//! under the Account's name, each column in words. The person's
+//! categories and payee rules (obf-1246) show by the names shown, the
+//! built-in ones in the app's language.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -41,6 +43,7 @@ use std::time::{Duration as StdDuration, Instant};
 use chrono::{DateTime, Duration, Utc};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
+use oldbrainfix_core::account_categories::{AccountCategories, keys as category_keys};
 use oldbrainfix_core::account_notes::AccountNotes;
 use oldbrainfix_core::account_statements::{AccountStatements, ImportColumns};
 use oldbrainfix_core::ai_port::{Reach, docker_bridge};
@@ -561,6 +564,83 @@ fn import_columns_show_under_the_accounts_name_in_words() -> TestResult {
     for line in ["Import columns · Giro", "Import columns · Wallet"] {
         assert!(harness.query_all_by_label(line).next().is_some(), "{line}");
     }
+    Ok(())
+}
+
+#[test]
+fn categories_and_payee_rules_show_by_the_names_shown() -> TestResult {
+    let store = device()?;
+    let t = L10n::new("de");
+    // A rule kept before the task, to Food.
+    AccountCategories::new(&store).set_payee_rule("Bus", Some(category_keys::FOOD))?;
+    let task = store.open_ai_task()?;
+    let wall = |at: DateTime<Utc>| at.naive_utc();
+    for (tool, args) in [
+        ("add_category", json!({"name": "Pets"})),
+        (
+            "rename_category",
+            json!({"category": "Food", "name": "Groceries"}),
+        ),
+        (
+            "set_payee_rule",
+            json!({"payee": " REWE ", "category": "Groceries"}),
+        ),
+        (
+            "set_payee_rule",
+            json!({"payee": "Bus", "category": "Transport"}),
+        ),
+    ] {
+        let out = store.ai_tool(&task, tool, &args, &wall)?;
+        assert!(!out.is_error, "{tool}: {out:?}");
+    }
+
+    let harness = window(App::new(store.clone(), "de"));
+    assert_eq!(harness.state().selection(), &Selection::AiReview);
+    assert!(shows(&harness, t.ai_kind_categories()));
+    assert!(
+        harness
+            .query_all_by_label(t.settings_categories())
+            .next()
+            .is_some()
+    );
+    let starters = [
+        t.category_income(),
+        t.category_rent(),
+        t.category_food(),
+        t.category_transport(),
+        t.category_health(),
+        t.category_insurance(),
+        t.category_leisure(),
+        t.category_shopping(),
+    ];
+    assert!(shows(&harness, &t.ai_before(&starters.join(", "))));
+    let mut after = starters.to_vec();
+    after[2] = "Groceries";
+    after.push("Pets");
+    assert!(shows(&harness, &t.ai_after(&after.join(", "))));
+    // A rule by its payee and the category's name, as the task leaves
+    // the list.
+    let rule = |payee: &str, category: &str| {
+        format!(
+            "{} {payee}, {} {category}",
+            t.account_payee(),
+            t.account_category()
+        )
+    };
+    assert!(shows(&harness, t.payee_rules_heading()));
+    assert!(shows(&harness, &t.ai_before(t.conflict_empty())));
+    assert!(shows(&harness, &t.ai_after(&rule("rewe", "Groceries"))));
+    assert!(shows(
+        &harness,
+        &t.ai_before(&rule("bus", t.category_food()))
+    ));
+    assert!(shows(
+        &harness,
+        &t.ai_after(&rule("bus", t.category_transport()))
+    ));
+    assert!(!shows(&harness, "oldbrainfix."));
+    assert!(!shows(&harness, "payeeRule@"));
+    assert!(!shows(&harness, "\"value\""));
     Ok(())
 }
 

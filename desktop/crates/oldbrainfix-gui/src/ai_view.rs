@@ -9,6 +9,9 @@
 //! keeps.
 
 use egui::{Id, RichText, Ui};
+use oldbrainfix_core::account_categories::{
+    AccountCategories, AccountCategory, ShownWords, built_in_word, keys as category_keys, list_of,
+};
 use oldbrainfix_core::account_notes::keys as account_keys;
 use oldbrainfix_core::account_statements::{ImportColumns, keys as statement_keys};
 use oldbrainfix_core::ai_port::{Reach, bridged_client_config, claude_code_command, client_config};
@@ -33,6 +36,7 @@ use oldbrainfix_core::{
     SessionRule, ShoppingOnAgenda, Store, StoredText, parse_time,
 };
 
+use crate::account_view::category_words;
 use crate::app::{embossed, list_scroll, row_title, when};
 use crate::l10n::L10n;
 use crate::names::{area_name, topic_name};
@@ -204,11 +208,18 @@ fn review_item(
     accounts.sort_unstable();
     accounts.dedup();
     let several_accounts = accounts.len() > 1;
+    let names = category_names(store, t, &item)?;
     for change in &item.changes {
         if ty == routine_keys::TYPE_ROUTINE && schedule(&change) {
             continue;
         }
-        if let Some(line) = change_line(store, t, (ty, several_accounts), &item.entity, change)? {
+        if let Some(line) = change_line(
+            store,
+            t,
+            (ty, several_accounts, names.as_ref()),
+            &item.entity,
+            change,
+        )? {
             changes.push(line);
         }
     }
@@ -238,6 +249,14 @@ fn item_title(store: &Store, t: &L10n, item: &AiReviewItem) -> oldbrainfix_core:
     }
     if !accounts.is_empty() {
         return Ok(accounts.join(", "));
+    }
+    // The person's categories and payee rules (obf-1246).
+    if item
+        .changes
+        .iter()
+        .any(|c| category_field(&item.entity, &c.field))
+    {
+        return Ok(t.settings_categories().to_string());
     }
     // A star on an Area or Topic by its name (obf-1260).
     let place = item
@@ -274,6 +293,94 @@ fn import_columns_text(t: &L10n, value: Option<&str>) -> String {
     .join(", ")
 }
 
+/// Whether `field` of `entity` holds the person's list of categories or
+/// a payee rule (obf-1246).
+fn category_field(entity: &str, field: &str) -> bool {
+    entity == person_setting_keys::ENTITY
+        && (field == category_keys::CATEGORIES
+            || field.starts_with(category_keys::PAYEE_RULE_PREFIX))
+}
+
+/// The person's list of categories that names a category in the review
+/// (obf-1246): as the log holds it, and as the task leaves it, which a
+/// task that renamed or added one changed; with the app's words for the
+/// built-in ones.
+struct CategoryNames {
+    before: Vec<AccountCategory>,
+    after: Vec<AccountCategory>,
+    words: ShownWords,
+}
+
+/// The [`CategoryNames`] of `item`, when it changes the person's
+/// categories or payee rules.
+fn category_names(
+    store: &Store,
+    t: &L10n,
+    item: &AiReviewItem,
+) -> oldbrainfix_core::Result<Option<CategoryNames>> {
+    if !item
+        .changes
+        .iter()
+        .any(|c| category_field(&item.entity, &c.field))
+    {
+        return Ok(None);
+    }
+    // Outside the task's drafting, the list as the log holds it.
+    let before = AccountCategories::new(store).categories()?;
+    let after = item
+        .changes
+        .iter()
+        .find(|c| c.field == category_keys::CATEGORIES)
+        .map_or_else(|| before.clone(), |c| list_of(c.after.as_deref()));
+    Ok(Some(CategoryNames {
+        before,
+        after,
+        words: category_words(t),
+    }))
+}
+
+/// The name `list` shows for the category `value`: the one the person
+/// gave it, else the app's word for a built-in one, else the value.
+fn category_named(list: &[AccountCategory], value: &str, words: &ShownWords) -> String {
+    list.iter()
+        .find(|c| c.value == value)
+        .and_then(|c| c.name.clone())
+        .or_else(|| built_in_word(value, words))
+        .unwrap_or_else(|| value.to_string())
+}
+
+/// The stored list of categories `value` in words: their names shown,
+/// in their order; the starter set for none.
+fn categories_text(t: &L10n, words: &ShownWords, value: Option<&str>) -> String {
+    let list = list_of(value);
+    if list.is_empty() {
+        return t.conflict_empty().to_string();
+    }
+    list.iter()
+        .map(|c| category_named(&list, &c.value, words))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// The payee rule of `payee` holding the category `value`, named by
+/// `list`, in words: "Payee rewe, Category Food"; "Empty" for none.
+fn payee_rule_text(
+    t: &L10n,
+    (list, words): (&[AccountCategory], &ShownWords),
+    payee: &str,
+    value: Option<&str>,
+) -> String {
+    match value.filter(|v| !v.trim().is_empty() && !v.contains(['\n', '\r'])) {
+        Some(value) => format!(
+            "{} {payee}, {} {}",
+            t.account_payee(),
+            t.account_category(),
+            category_named(list, value, words)
+        ),
+        None => t.conflict_empty().to_string(),
+    }
+}
+
 /// The Note `id` titled as the log holds it, or as the task made it.
 fn note_title(store: &Store, t: &L10n, id: &str) -> oldbrainfix_core::Result<String> {
     let notes = Notes::new(store);
@@ -303,11 +410,12 @@ fn place_name(store: &Store, t: &L10n, id: &str) -> oldbrainfix_core::Result<Opt
 /// One changed field of `entity` of the type `ty` in words; `None` for
 /// one that says nothing the group or the item's title does not, as the
 /// type of a thing the task made. With `several_accounts`, the item holds
-/// the Import columns of more than one Account.
+/// the Import columns of more than one Account; `names`, when it changes
+/// the person's categories or payee rules, names a category.
 fn change_line(
     store: &Store,
     t: &L10n,
-    (ty, several_accounts): (&str, bool),
+    (ty, several_accounts, names): (&str, bool, Option<&CategoryNames>),
     entity: &str,
     change: &AiFieldChange,
 ) -> oldbrainfix_core::Result<Option<ReviewChange>> {
@@ -406,6 +514,30 @@ fn change_line(
             false => t.statement_columns_title().to_string(),
         };
         return Ok(words(label, &|v| import_columns_text(t, v)));
+    }
+    // The person's list of categories and their payee rules (obf-1246),
+    // each category by the name shown.
+    if let Some(names) = names.filter(|_| category_field(entity, field)) {
+        if field == category_keys::CATEGORIES {
+            return Ok(words(t.settings_categories().to_string(), &|v| {
+                categories_text(t, &names.words, v)
+            }));
+        }
+        let payee = field
+            .strip_prefix(category_keys::PAYEE_RULE_PREFIX)
+            .unwrap_or(field);
+        let text = |list: &[AccountCategory], v: Option<&str>| {
+            payee_rule_text(t, (list, &names.words), payee, v)
+        };
+        return Ok(Some(ReviewChange {
+            label: t.payee_rules_heading().to_string(),
+            before: Some(text(&names.before, change.before.as_deref())),
+            after: Some(text(&names.after, change.after.as_deref())),
+            mine_wins: change.mine_wins,
+            synced: change.synced,
+            diff: false,
+            secret: false,
+        }));
     }
     match (ty, field) {
         // A Code text's language (obf-1036) by its grammar's name; one not
