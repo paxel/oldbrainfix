@@ -638,8 +638,14 @@ fn a_files_text_is_read_again_into_one_more_block_of_the_notes_text() -> TestRes
         .click_accesskit();
     harness.run();
     assert!(eventually(|| text().as_deref() == Some(both.as_str())));
-    // The open dialog's field takes it, and keeps it as it closes.
-    harness.run();
+    // The open dialog's field takes it, and keeps it as it closes. The
+    // reader tells the window only after its write is seen here, so frames
+    // run until the field has it.
+    let until = Instant::now() + Duration::from_secs(10);
+    while !field_holds(&harness, &both) && Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(5));
+        harness.run();
+    }
     assert!(field_holds(&harness, &both));
     harness.state_mut().close_note();
     harness.run();
