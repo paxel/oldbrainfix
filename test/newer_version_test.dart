@@ -7,6 +7,8 @@ import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/share_area_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'editor_actions.dart';
+
 /// Values a newer version of the app saved in a form this one does not
 /// know show so, where the value would show, and nothing here changes
 /// them (ADR 0034).
@@ -72,6 +74,7 @@ void main() {
     await tester.tap(card);
     await tester.pumpAndSettle();
     expect(find.byType(NoteEditorScreen), findsOneWidget);
+    await revealInEditor(tester, find.byKey(ValueKey('newer-$id')));
     expect(find.byKey(ValueKey('newer-$id')), findsOneWidget);
   });
 
