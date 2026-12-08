@@ -106,10 +106,8 @@ bool f(bool a, int? b) => !a && b != null && 'x!' != "y!";
     });
 
     // The check as CI runs it: its exit code fails the job.
-    ProcessResult run(List<String> args) => Process.runSync(
-      Platform.resolvedExecutable,
-      ['tool/no_null_assertions.dart', ...args],
-    );
+    ProcessResult run(List<String> args) =>
+        Process.runSync(_dart(), ['tool/no_null_assertions.dart', ...args]);
 
     test('as a command: 1 and the place for a `!`, 0 for none', () {
       write('bad/a.dart', 'int f(int? x) => x!;\n');
@@ -125,4 +123,22 @@ bool f(bool a, int? b) => !a && b != null && 'x!' != "y!";
       expect(run(['${dir.path}/missing']).exitCode, 2);
     });
   });
+}
+
+/// The Dart VM that runs the tool. Under `flutter test` this file runs in
+/// flutter_tester, which runs no script given to it and never ends: the
+/// Dart SDK in the same Flutter cache runs it instead.
+String _dart() {
+  final runner = Platform.resolvedExecutable;
+  final sep = Platform.pathSeparator;
+  final cut = runner.indexOf('${sep}bin${sep}cache$sep');
+  if (!runner.contains('flutter_tester') || cut < 0) return runner;
+  return [
+    runner.substring(0, cut),
+    'bin',
+    'cache',
+    'dart-sdk',
+    'bin',
+    'dart',
+  ].join(sep);
 }
