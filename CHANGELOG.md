@@ -47,6 +47,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - On Linux, closing the desktop window while a Note window or the capture popup is open no longer leaves it frozen as "Not Responding" ([obf-1251](https://github.com/paxel/oldbrainfix/issues/481)).
 - The phone and the iPhone can stay silent while your other Devices ring, with Notifications on this phone in Settings, as on the desktop ([obf-1261](https://github.com/paxel/oldbrainfix/issues/581)).
 
+### Security
+
+- The desktop ships serde_json 1.0.157, which fixes RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659 in the serde_json of earlier versions.
+
 ---
 
 Historical changes have been moved to [OLDER_CHANGES.md](OLDER_CHANGES.md).
