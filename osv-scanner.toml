@@ -21,5 +21,60 @@
 # effectiveUntil = 2027-06-07
 # reason = "..."
 #
-# Nothing is accepted for pubspec.lock today: every package's licence, as
-# pub.dev names it, is on the allowlist.
+# A licence pub.dev does not name (the package is part of the Flutter SDK, or
+# pub.dev no longer analyses the locked version):
+# [[PackageOverrides]]
+# name = "some_package"
+# ecosystem = "Pub"
+# license.override = ["BSD-3-Clause"]
+# effectiveUntil = 2027-06-07
+# reason = "..."
+
+[[PackageOverrides]]
+name = "flutter"
+ecosystem = "Pub"
+license.override = ["BSD-3-Clause"]
+effectiveUntil = 2027-06-07
+reason = "flutter is part of the Flutter SDK, not published on pub.dev, so pub.dev has no page for it; the SDK is under BSD-3-Clause (flutter/flutter LICENSE)."
+
+[[PackageOverrides]]
+name = "flutter_localizations"
+ecosystem = "Pub"
+license.override = ["BSD-3-Clause"]
+effectiveUntil = 2027-06-07
+reason = "flutter_localizations is part of the Flutter SDK, not published on pub.dev, so pub.dev has no page for it; the SDK is under BSD-3-Clause (flutter/flutter LICENSE)."
+
+[[PackageOverrides]]
+name = "flutter_test"
+ecosystem = "Pub"
+license.override = ["BSD-3-Clause"]
+effectiveUntil = 2027-06-07
+reason = "flutter_test is part of the Flutter SDK, not published on pub.dev, so pub.dev has no page for it; the SDK is under BSD-3-Clause (flutter/flutter LICENSE)."
+
+[[PackageOverrides]]
+name = "flutter_web_plugins"
+ecosystem = "Pub"
+license.override = ["BSD-3-Clause"]
+effectiveUntil = 2027-06-07
+reason = "flutter_web_plugins is part of the Flutter SDK, not published on pub.dev, so pub.dev has no page for it; the SDK is under BSD-3-Clause (flutter/flutter LICENSE)."
+
+[[PackageOverrides]]
+name = "sky_engine"
+ecosystem = "Pub"
+license.override = ["BSD-3-Clause"]
+effectiveUntil = 2027-06-07
+reason = "sky_engine is part of the Flutter SDK, not published on pub.dev. The engine is under BSD-3-Clause; the third-party notices it bundles are shown on the app's licence page."
+
+[[PackageOverrides]]
+name = "material_ui"
+ecosystem = "Pub"
+license.override = ["BSD-3-Clause"]
+effectiveUntil = 2027-06-07
+reason = "pub.dev names no licence for the locked 1.11.1, which it no longer analyses; the package is in flutter/packages under BSD-3-Clause, and pub.dev tags its newest version license:bsd-3-clause."
+
+[[PackageOverrides]]
+name = "test_api"
+ecosystem = "Pub"
+license.override = ["BSD-3-Clause"]
+effectiveUntil = 2027-06-07
+reason = "pub.dev names no licence for the locked 0.7.14, which it no longer analyses; the package is in dart-lang/test under BSD-3-Clause, and pub.dev tags its newest version license:bsd-3-clause. Locked through flutter_test only."
