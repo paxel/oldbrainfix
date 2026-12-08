@@ -78,3 +78,10 @@ ecosystem = "Pub"
 license.override = ["BSD-3-Clause"]
 effectiveUntil = 2027-06-07
 reason = "pub.dev names no licence for the locked 0.7.14, which it no longer analyses; the package is in dart-lang/test under BSD-3-Clause, and pub.dev tags its newest version license:bsd-3-clause. Locked through flutter_test only."
+
+[[PackageOverrides]]
+name = "axt_protocol"
+ecosystem = "Pub"
+license.override = ["Apache-2.0", "MIT"]
+effectiveUntil = 2027-06-07
+reason = "pub.dev names no licence for the locked 0.3.1, which it no longer analyses since 0.4.0 came out; its LICENSE offers Apache-2.0 or MIT, with both files, and pub.dev tags its newest version license:apache-2.0 and license:mit."
