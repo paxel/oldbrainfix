@@ -22,6 +22,12 @@ import 'sync.dart';
 /// a database from before the version was recorded: the same tables.
 const storeVersion = 1;
 
+/// How long a write waits for another connection's write lock.
+const _busyWait = Duration(seconds: 5);
+
+/// SQLite's result code for a database another connection has locked.
+const _sqliteBusy = 5;
+
 /// A database a newer version of the app saved (ADR 0034): this version
 /// does not open it, and nothing in it changed.
 class StoreNeedsUpdate implements Exception {
@@ -205,7 +211,7 @@ class Store {
   ) {
     // The background sync may hold the file a moment while the app opens:
     // a write waits for it instead of failing.
-    db.execute('PRAGMA busy_timeout = 5000');
+    db.execute('PRAGMA busy_timeout = ${_busyWait.inMilliseconds}');
     // Read before anything is written: a database of a newer version is
     // left exactly as it was.
     final version = _savedVersion(db);
@@ -714,6 +720,25 @@ class Store {
   List<Entry> entriesAfter(int seq) =>
       _entries('SELECT * FROM entries WHERE seq > ? ORDER BY seq', [seq]);
 
+  /// Takes the write lock, waiting up to [_busyWait] for another
+  /// connection to let go of it. SQLite's own wait ends early when a
+  /// signal cuts its sleep short, as the Dart VM's profiler does, so a
+  /// lock still taken is waited for here too.
+  void _beginImmediate() {
+    final until = DateTime.now().add(_busyWait);
+    while (true) {
+      try {
+        _db.execute('BEGIN IMMEDIATE');
+        return;
+      } on SqliteException catch (e) {
+        if (e.resultCode != _sqliteBusy || DateTime.now().isAfter(until)) {
+          rethrow;
+        }
+        sleep(const Duration(milliseconds: 20));
+      }
+    }
+  }
+
   /// Runs [body] in one transaction. A batch inside another one joins
   /// it: the outer one commits, or rolls back on an error from anywhere
   /// inside, and listeners hear it once. It takes the database's write
@@ -721,7 +746,7 @@ class Store {
   /// done (#207), and what [body] reads is still so when it writes.
   T batch<T>(T Function() body) {
     if (!_db.autocommit) return body();
-    _db.execute('BEGIN IMMEDIATE');
+    _beginImmediate();
     _inBatch = true;
     _changedInBatch = false;
     final T result;
