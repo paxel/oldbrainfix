@@ -72,17 +72,19 @@ fn second(path: &Path, job: Job) -> (mpsc::Sender<()>, mpsc::Receiver<Option<Str
 type Between = Arc<Mutex<Option<Box<dyn FnOnce() + Send>>>>;
 
 /// A store on `path` whose clock lets what is put into the returned slot
-/// in the first time an append asks it for now: after what the append
-/// was worked out from was read, before it is written.
+/// in the first time it is asked for now while the store holds the write
+/// lock: inside the transaction that works the pick out and writes it,
+/// after it began, before it is written. Asked by the lock, not by the
+/// caller's name in a backtrace, which a build with line tables only
+/// (the coverage job's) does not name.
 fn first(path: &Path) -> oldbrainfix_core::Result<(Store, Between)> {
     let slot: Between = Arc::new(Mutex::new(None));
     let waiting = slot.clone();
+    let probe = path.to_path_buf();
     let clock = Box::new(move || {
         let mut held = waiting.lock().unwrap_or_else(|e| e.into_inner());
         if held.is_some()
-            && std::backtrace::Backtrace::force_capture()
-                .to_string()
-                .contains("Store>::append")
+            && write_lock_taken(&probe)
             && let Some(between) = held.take()
         {
             drop(held);
@@ -91,6 +93,21 @@ fn first(path: &Path) -> oldbrainfix_core::Result<(Store, Between)> {
         Utc::now()
     });
     Ok((Store::open(path, clock, SigningKey::generate)?, slot))
+}
+
+/// Whether a connection holds the write lock on `path`: a third one,
+/// which never waits, cannot begin a write transaction.
+fn write_lock_taken(path: &Path) -> bool {
+    let Ok(probe) = rusqlite::Connection::open(path) else {
+        return false;
+    };
+    if probe.busy_timeout(Duration::ZERO).is_err() {
+        return false;
+    }
+    match probe.execute_batch("BEGIN IMMEDIATE; ROLLBACK;") {
+        Ok(()) => false,
+        Err(e) => e.sqlite_error_code() == Some(rusqlite::ErrorCode::DatabaseBusy),
+    }
 }
 
 /// Tells the second connection to go, then holds still for [`HOLD`].
