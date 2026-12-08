@@ -481,8 +481,14 @@ pub fn threads() -> Vec<Thread> {
     };
     tasks
         .flatten()
-        .map(|task| {
+        .filter_map(|task| {
             let dir = task.path();
+            // A thread that ended since the list was read has no name
+            // left to read: it is not running any more.
+            let name = read(&dir, "comm");
+            if name.is_empty() {
+                return None;
+            }
             let stat = read(&dir, "stat");
             let wchan = read(&dir, "wchan");
             let state = [stat_state(&stat).unwrap_or(""), wchan.as_str()]
@@ -490,11 +496,11 @@ pub fn threads() -> Vec<Thread> {
                 .filter(|s| !s.is_empty() && *s != "0")
                 .collect::<Vec<_>>()
                 .join(" ");
-            Thread {
+            Some(Thread {
                 main: task.file_name().to_string_lossy() == main,
-                name: read(&dir, "comm"),
+                name,
                 state,
-            }
+            })
         })
         .collect()
 }
