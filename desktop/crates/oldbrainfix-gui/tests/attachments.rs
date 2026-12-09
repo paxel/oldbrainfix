@@ -23,6 +23,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use egui::accesskit::Role;
@@ -168,6 +169,15 @@ fn field_holds<S>(harness: &Harness<'_, S>, text: &str) -> bool {
         .query_all_by(|n| typed(n.role()) && n.value().as_deref() == Some(text))
         .next()
         .is_some()
+}
+
+/// What every text field of the window holds.
+fn fields<S>(harness: &Harness<'_, S>) -> Vec<Option<String>> {
+    let typed = |role| matches!(role, Role::TextInput | Role::MultilineTextInput);
+    harness
+        .query_all_by(|n| typed(n.role()))
+        .map(|n| n.value())
+        .collect()
 }
 
 /// Waits until `done` holds, for at most ten seconds.
@@ -620,14 +630,21 @@ fn a_files_text_is_read_again_into_one_more_block_of_the_notes_text() -> TestRes
     };
     let hash = notes.attach_file(&note.id, &file)?;
     assert!(notes.set_attachment_text(&note.id, &hash, "Old text")?);
+    // As the app's shell does: the reader tells the window it wrote, and
+    // the window reads the log again.
+    let changes = Arc::new(AtomicU64::new(0));
+    let told = changes.clone();
     let reader = Enricher::spawn(
         store.clone(),
         Kind::AttachmentTexts,
         Box::new(FakeOcr),
-        Box::new(|| {}),
+        Box::new(move || {
+            told.fetch_add(1, Ordering::SeqCst);
+        }),
     );
     let opened = Opened::default();
     let mut harness = window(store.clone(), Vec::new(), &opened);
+    harness.state_mut().watch_changes(changes);
     harness.state_mut().set_attachment_reader(Some(reader));
     harness.state_mut().select_note(&note.id);
     harness.run();
@@ -640,13 +657,18 @@ fn a_files_text_is_read_again_into_one_more_block_of_the_notes_text() -> TestRes
     assert!(eventually(|| text().as_deref() == Some(both.as_str())));
     // The open dialog's field takes it, and keeps it as it closes. The
     // reader tells the window only after its write is seen here, so frames
-    // run until the field has it.
+    // run until the window has heard of it.
     let until = Instant::now() + Duration::from_secs(10);
     while !field_holds(&harness, &both) && Instant::now() < until {
         std::thread::sleep(Duration::from_millis(5));
         harness.run();
     }
-    assert!(field_holds(&harness, &both));
+    assert!(
+        field_holds(&harness, &both),
+        "fields {:?}, stored {:?}",
+        fields(&harness),
+        text()
+    );
     harness.state_mut().close_note();
     harness.run();
     assert_eq!(text().as_deref(), Some(both.as_str()));
