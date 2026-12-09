@@ -7945,7 +7945,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spotSettingsPasswordsSave =>
-      'Send a sign-in in another app, and Save there puts its password into a Login here.';
+      'After a sign-in in another app, Save puts its password into a Login.';
 
   @override
   String get spotCalendarAgenda =>

@@ -540,7 +540,7 @@
   "spotDeskAgendaFavourites": "„Zu Favoriten hinzufügen“ im Menü eines Bereichs, Themas oder einer Karte listet es hier.",
   "spotDeskNoteFavourite": "Steht Favorit auf Ein, erscheint diese Notiz in den Favoriten oben links.",
   "spotDeskNoteFormatBar": "Die Formatleiste färbt, hebt hervor, verdeckt, kreist ein, zeichnet Pfeile und fügt Bilder ein.",
-  "spotDeskNoteLoginPassword": "Ein Passwort, das du auf deinem Android-Handy in einer anderen App oder im Browser absendest, wird hier in seinem Zugang gespeichert.",
+  "spotDeskNoteLoginPassword": "Ein auf dem Android-Handy in einer anderen App gesendetes Passwort landet in seinem Zugang.",
   "spotDeskNoteLoginCode": "Füge den Link des QR-Codes einer Website ein; dann steht der Einmalcode zum Kopieren da.",
   "spotDeskNoteOutline": "Die Gliederung listet die Überschriften dieses Textes; wähle eine, um dorthin zu springen.",
   "spotDeskNoteReplace": "„Suchen und ersetzen“ tauscht die gefundene Stelle oder alle Stellen gegen andere Wörter.",

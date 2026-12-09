@@ -8033,7 +8033,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get spotSettingsPasswordsSave =>
-      'Sende eine Anmeldung in einer anderen App ab, und Speichern dort legt ihr Passwort hier in einem Zugang ab.';
+      'Nach einer Anmeldung in einer anderen App legt Speichern ihr Passwort in einen Zugang.';
 
   @override
   String get spotCalendarAgenda =>
