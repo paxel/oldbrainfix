@@ -93,6 +93,30 @@ object LoginSave {
     fun skips(app: String?, own: String, sdk: Int): Boolean =
         app == null || app == own || sdk < Build.VERSION_CODES.P
 
+    /**
+     * Android's Save of a form [app] sent, on Android [sdk], in the app
+     * [own]: the [pages] of the sign-in are read, and what to save is held
+     * for [LoginSaveActivity]. Its token; null when nothing is saved.
+     * [appName] names the app.
+     */
+    fun request(app: String?, own: String, sdk: Int, pages: () -> List<Page>, appName: (String) -> String?): Int? {
+        if (app == null || skips(app, own, sdk)) return null
+        return formOf(pages(), appName(app))?.let(::hold)
+    }
+
+    /** The texts a form holds by [AutofillFields.Role]: the last of each, none empty. */
+    class Texts {
+        private val last = mutableMapOf<AutofillFields.Role, String>()
+
+        /** Adds what a field of [role] holds, [text]; nothing when it holds none. */
+        fun add(role: AutofillFields.Role, text: CharSequence?) {
+            text?.toString()?.takeIf(String::isNotEmpty)?.let { last[role] = it }
+        }
+
+        /** The last text in a field of [role]; the new one on a page that changes a password. */
+        fun last(role: AutofillFields.Role): String? = last[role]
+    }
+
     /** The message that says what a save did, by the name the engine answers. */
     fun message(saved: String?): Int = when (saved) {
         "made" -> R.string.autofill_saved_made
@@ -139,6 +163,82 @@ object LoginSave {
             return true
         }
     }
+
+    /**
+     * The save past Android's Save, for [form] on a Device that can ask
+     * for the fingerprint or PIN ([usable]): the prompt, the engine, its
+     * calls, the time limit, the message and the end, through [host].
+     */
+    class Flow(form: Form?, private val usable: Boolean, private val host: Host) {
+        /** What the save does on the Device. */
+        interface Host {
+            /** Asks for the fingerprint, face or PIN; [answer] says whether it was given. */
+            fun prompt(answer: (Boolean) -> Unit)
+
+            /** Starts the save's engine, its calls going to [Flow.call]; false when it cannot start. */
+            fun startEngine(): Boolean
+
+            /** Runs [run] after [ms]. */
+            fun later(ms: Long, run: () -> Unit)
+
+            /** Drops what [later] would run. */
+            fun cancelLater()
+
+            /** Shows [message] briefly. */
+            fun say(message: Int)
+
+            /** Stops the engine, if it runs. */
+            fun stopEngine()
+
+            /** Closes the save's screen. */
+            fun close()
+        }
+
+        private val session = Session(form)
+
+        /** Starts the save: the prompt, unless there is no form or no prompt. */
+        fun begin() {
+            if (session.form == null || !usable) return end(null)
+            host.prompt { granted -> if (granted) start() else end(null) }
+        }
+
+        private fun start() {
+            if (session.over) return
+            if (!host.startEngine()) return end("none")
+            host.later(LIMIT_MS) { end("none") }
+        }
+
+        /** The engine's call [method] with [arguments], answered by [reply], or [unknown]. */
+        fun call(method: String, arguments: Any?, reply: (Any?) -> Unit, unknown: () -> Unit) {
+            when (val answer = session.answer(method, arguments)) {
+                is Session.Answer.Reply -> reply(answer.value)
+                is Session.Answer.Saved -> {
+                    reply(null)
+                    end(answer.saved)
+                }
+                Session.Answer.Unknown -> unknown()
+            }
+        }
+
+        /** The screen went away: nothing more runs, and the form is gone. */
+        fun destroyed() {
+            host.cancelLater()
+            host.stopEngine()
+            session.end()
+        }
+
+        /** Says what the save did, [saved] as the engine named it, unless it was refused at the prompt; then ends. */
+        private fun end(saved: String?) {
+            if (!session.end()) return
+            host.cancelLater()
+            if (saved != null) host.say(message(saved))
+            host.stopEngine()
+            host.close()
+        }
+    }
+
+    /** How long the save waits for the engine before it gives up. */
+    const val LIMIT_MS = 20_000L
 }
 
 /**
@@ -147,67 +247,52 @@ object LoginSave {
  * screen and runs `autofillSaveMain` (lib/main.dart), which saves the
  * password into the Login of that app or page, or a new one in Unsorted,
  * and says what it did. Refused, or without the form, nothing is saved.
- * The engine is gone on every way out, and after [LIMIT_MS] at the latest
+ * The engine is gone on every way out, and after [LoginSave.LIMIT_MS] at the latest
  * the save gives up.
  */
 @TargetApi(Build.VERSION_CODES.P)
-class LoginSaveActivity : Activity() {
+class LoginSaveActivity : Activity(), LoginSave.Flow.Host {
     private val main = Handler(Looper.getMainLooper())
     private var engine: FlutterEngine? = null
-    private var session = LoginSave.Session(null)
+    private var flow: LoginSave.Flow? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        session = LoginSave.Session(LoginSave.take(intent.getIntExtra(LoginSave.EXTRA_TOKEN, 0)))
-        if (session.form == null || !LoginFill.usable(Build.VERSION.SDK_INT)) return end(null)
-        Biometrics.authenticate(this, getString(R.string.autofill_save_prompt)) { granted ->
-            if (granted) start() else end(null)
-        }
+        val form = LoginSave.take(intent.getIntExtra(LoginSave.EXTRA_TOKEN, 0))
+        flow = LoginSave.Flow(form, LoginFill.usable(Build.VERSION.SDK_INT), this).also { it.begin() }
     }
 
     override fun onDestroy() {
-        main.removeCallbacksAndMessages(null)
-        engine?.destroy()
-        engine = null
-        session.end()
+        flow?.destroyed()
         super.onDestroy()
     }
 
-    private fun start() {
-        if (session.over) return
-        val started = try {
-            FlutterEngine(applicationContext)
-        } catch (_: RuntimeException) {
-            return end("none")
-        }
+    override fun prompt(answer: (Boolean) -> Unit) =
+        Biometrics.authenticate(this, getString(R.string.autofill_save_prompt), answer)
+
+    override fun startEngine(): Boolean {
+        val started = runCatching { FlutterEngine(applicationContext) }.getOrNull() ?: return false
         engine = started
-        main.postDelayed({ end("none") }, LIMIT_MS)
         MethodChannel(started.dartExecutor.binaryMessenger, LoginFill.CHANNEL).setMethodCallHandler { call, result ->
-            when (val answer = session.answer(call.method, call.arguments)) {
-                is LoginSave.Session.Answer.Reply -> result.success(answer.value)
-                is LoginSave.Session.Answer.Saved -> {
-                    result.success(null)
-                    end(answer.saved)
-                }
-                LoginSave.Session.Answer.Unknown -> result.notImplemented()
-            }
+            flow?.call(call.method, call.arguments, result::success, result::notImplemented)
         }
         val bundle = FlutterInjector.instance().flutterLoader().findAppBundlePath()
         started.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint(bundle, LoginFill.SAVE_ENTRYPOINT))
+        return true
     }
 
-    /** Says what the save did, [saved] as the engine named it, unless it was refused at the prompt; then ends. */
-    private fun end(saved: String?) {
-        if (!session.end()) return
-        main.removeCallbacksAndMessages(null)
-        if (saved != null) Toast.makeText(applicationContext, LoginSave.message(saved), Toast.LENGTH_SHORT).show()
+    override fun later(ms: Long, run: () -> Unit) {
+        main.postDelayed(run, ms)
+    }
+
+    override fun cancelLater() = main.removeCallbacksAndMessages(null)
+
+    override fun say(message: Int) = Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show()
+
+    override fun stopEngine() {
         engine?.destroy()
         engine = null
-        finish()
     }
 
-    companion object {
-        /** How long the save waits for the engine before it gives up. */
-        const val LIMIT_MS = 20_000L
-    }
+    override fun close() = finish()
 }

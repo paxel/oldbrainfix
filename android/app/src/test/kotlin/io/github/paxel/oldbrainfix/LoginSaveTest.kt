@@ -148,4 +148,121 @@ class LoginSaveTest {
         assertFalse(session.end())
         assertEquals(LoginSave.Session.Answer.Reply(null), session.answer("saveRequest", null))
     }
+
+    @Test
+    fun aRequestHoldsWhatToSaveAndReadsThePagesOnlyWhenItSaves() {
+        var read = 0
+        val pages = { read++; listOf(page("bank.de", "emil", "secret")) }
+        val p = Build.VERSION_CODES.P
+        val token = LoginSave.request("com.android.chrome", "own", p, pages) { "Chrome" }
+        assertEquals(LoginSave.Form("com.android.chrome", "bank.de", "emil", "secret", "Chrome"), token?.let(LoginSave::take))
+        assertEquals(1, read)
+        assertNull(LoginSave.request(null, "own", p, pages) { null })
+        assertNull(LoginSave.request("own", "own", p, pages) { null })
+        assertNull(LoginSave.request("com.android.chrome", "own", p - 1, pages) { null })
+        assertEquals(1, read)
+        assertNull(LoginSave.request("com.android.chrome", "own", p, { listOf(page("bank.de", "emil", null)) }) { null })
+    }
+
+    @Test
+    fun aFormKeepsTheLastTextOfEachRoleAndNoEmptyOne() {
+        val texts = LoginSave.Texts()
+        texts.add(AutofillFields.Role.PASSWORD, "old")
+        texts.add(AutofillFields.Role.PASSWORD, StringBuilder("new"))
+        texts.add(AutofillFields.Role.PASSWORD, "")
+        texts.add(AutofillFields.Role.USERNAME, null)
+        assertEquals("new", texts.last(AutofillFields.Role.PASSWORD))
+        assertNull(texts.last(AutofillFields.Role.USERNAME))
+    }
+
+    /** A Device for the save's flow that writes down what it is asked to do. */
+    private class Host(val granted: Boolean = true, val starts: Boolean = true) : LoginSave.Flow.Host {
+        val did = mutableListOf<String>()
+        var timer: (() -> Unit)? = null
+
+        override fun prompt(answer: (Boolean) -> Unit) {
+            did += "prompt"
+            answer(granted)
+        }
+
+        override fun startEngine(): Boolean {
+            did += "start"
+            return starts
+        }
+
+        override fun later(ms: Long, run: () -> Unit) {
+            did += "later $ms"
+            timer = run
+        }
+
+        override fun cancelLater() {
+            did += "cancel"
+        }
+
+        override fun say(message: Int) {
+            did += "say $message"
+        }
+
+        override fun stopEngine() {
+            did += "stop"
+        }
+
+        override fun close() {
+            did += "close"
+        }
+    }
+
+    @Test
+    fun aGrantedSaveStartsTheEngineAnswersItAndEndsWithItsMessage() {
+        val host = Host()
+        val flow = LoginSave.Flow(form(), true, host)
+        flow.begin()
+        assertEquals(listOf("prompt", "start", "later ${LoginSave.LIMIT_MS}"), host.did)
+        val replies = mutableListOf<Any?>()
+        var unknown = 0
+        flow.call("saveRequest", null, { replies += it }) { unknown++ }
+        flow.call("fill", null, { replies += it }) { unknown++ }
+        flow.call("saved", "made", { replies += it }) { unknown++ }
+        assertEquals(listOf(form().toMap(), null), replies)
+        assertEquals(1, unknown)
+        assertEquals(
+            listOf("prompt", "start", "later ${LoginSave.LIMIT_MS}", "cancel", "say ${R.string.autofill_saved_made}", "stop", "close"),
+            host.did,
+        )
+        host.timer?.invoke()
+        flow.destroyed()
+        assertEquals(listOf("cancel", "stop"), host.did.takeLast(2))
+        assertEquals(9, host.did.size)
+        flow.call("saveRequest", null, { replies += it }) {}
+        assertNull(replies.last())
+    }
+
+    @Test
+    fun anEngineThatTakesTooLongEndsTheSaveAsNotSaved() {
+        val host = Host()
+        LoginSave.Flow(form(), true, host).begin()
+        host.timer?.invoke()
+        assertEquals(listOf("cancel", "say ${R.string.autofill_saved_none}", "stop", "close"), host.did.drop(3))
+    }
+
+    @Test
+    fun aRefusedPromptOrNoFormOrNoPromptEndsWithoutAMessage() {
+        for ((form, usable, host) in listOf(
+            Triple(form(), true, Host(granted = false)),
+            Triple(null, true, Host()),
+            Triple(form(), false, Host()),
+        )) {
+            LoginSave.Flow(form, usable, host).begin()
+            assertFalse(host.did.contains("start"))
+            assertFalse(host.did.any { it.startsWith("say") })
+            assertEquals(listOf("cancel", "stop", "close"), host.did.takeLast(3))
+        }
+    }
+
+    @Test
+    fun anEngineThatCannotStartEndsTheSaveAsNotSaved() {
+        val host = Host(starts = false)
+        LoginSave.Flow(form(), true, host).begin()
+        assertEquals(listOf("prompt", "start", "cancel", "say ${R.string.autofill_saved_none}", "stop", "close"), host.did)
+    }
 }

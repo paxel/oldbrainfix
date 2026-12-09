@@ -187,12 +187,7 @@ class LoginFillService : AutofillService() {
             @Suppress("DEPRECATION")
             FillResponse.Builder()
                 .setAuthentication(form.all().toTypedArray(), pending.intentSender, row)
-                .apply {
-                    LoginFill.saveInfo(
-                        form.ids(AutofillFields.Role.USERNAME),
-                        form.ids(AutofillFields.Role.PASSWORD),
-                    )?.let(::setSaveInfo)
-                }
+                .apply { form.saveInfo()?.let(::setSaveInfo) }
                 .build()
         } catch (_: RuntimeException) {
             null
@@ -211,27 +206,12 @@ class LoginFillService : AutofillService() {
     override fun onSaveRequest(request: SaveRequest, callback: SaveCallback) {
         val structures = request.fillContexts.map { it.structure }
         val app = structures.lastOrNull()?.activityComponent?.packageName
-        if (LoginSave.skips(app, packageName, Build.VERSION.SDK_INT)) return callback.onSuccess()
-        val pages = structures.map { structure ->
-            val form = Form()
-            for (i in 0 until structure.windowNodeCount) form.walk(structure.getWindowNodeAt(i).rootViewNode)
-            LoginSave.Page(
-                packageName = structure.activityComponent?.packageName,
-                webDomain = form.webDomain,
-                username = form.last(AutofillFields.Role.USERNAME),
-                password = form.last(AutofillFields.Role.PASSWORD),
-            )
-        }
-        val form = LoginSave.formOf(pages, app?.let(::appName)) ?: return callback.onSuccess()
-        val token = LoginSave.hold(form)
+        val pages = { structures.map { Form.of(it).page(it.activityComponent?.packageName) } }
+        val token = LoginSave.request(app, packageName, Build.VERSION.SDK_INT, pages, ::appName)
+            ?: return callback.onSuccess()
         val intent = Intent(this, LoginSaveActivity::class.java).putExtra(LoginSave.EXTRA_TOKEN, token)
-        val pending = PendingIntent.getActivity(
-            this,
-            token,
-            intent,
-            PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        callback.onSuccess(pending.intentSender)
+        val flags = PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        callback.onSuccess(PendingIntent.getActivity(this, token, intent, flags).intentSender)
     }
 
     /** The name the app [app] shows; null where this app may not see it. */
@@ -244,7 +224,7 @@ class LoginFillService : AutofillService() {
     /** The fields of a form by their [AutofillFields.Role], and the first web domain shown. */
     private class Form {
         private val byRole = linkedMapOf<AutofillFields.Role, ArrayList<AutofillId>>()
-        private val texts = linkedMapOf<AutofillFields.Role, ArrayList<String>>()
+        private val texts = LoginSave.Texts()
         var webDomain: String? = null
             private set
 
@@ -254,8 +234,23 @@ class LoginFillService : AutofillService() {
 
         fun all(): List<AutofillId> = byRole.values.flatten()
 
-        /** The last text the form holds in a field of [role], none empty; the new one on a page that changes a password. */
-        fun last(role: AutofillFields.Role): String? = texts[role]?.lastOrNull()
+        /** What to save of this form, a page of [app]'s sign-in. */
+        fun page(app: String?) = LoginSave.Page(
+            app,
+            webDomain,
+            texts.last(AutofillFields.Role.USERNAME),
+            texts.last(AutofillFields.Role.PASSWORD),
+        )
+
+        /** What Android is asked to offer to save of this form. */
+        fun saveInfo() = LoginFill.saveInfo(ids(AutofillFields.Role.USERNAME), ids(AutofillFields.Role.PASSWORD))
+
+        companion object {
+            /** The form of every window of [structure]. */
+            fun of(structure: AssistStructure) = Form().apply {
+                for (i in 0 until structure.windowNodeCount) walk(structure.getWindowNodeAt(i).rootViewNode)
+            }
+        }
 
         fun walk(node: AssistStructure.ViewNode) {
             if (webDomain == null) webDomain = node.webDomain?.takeIf(String::isNotBlank)
@@ -273,11 +268,7 @@ class LoginFillService : AutofillService() {
                 )
                 AutofillFields.roleOf(field)?.let { role ->
                     byRole.getOrPut(role) { arrayListOf() }.add(id)
-                    val value = node.autofillValue
-                    if (value != null && value.isText) {
-                        value.textValue.toString().takeIf(String::isNotEmpty)
-                            ?.let { texts.getOrPut(role) { arrayListOf() }.add(it) }
-                    }
+                    texts.add(role, node.autofillValue?.takeIf { it.isText }?.textValue)
                 }
             }
             for (i in 0 until node.childCount) walk(node.getChildAt(i))
