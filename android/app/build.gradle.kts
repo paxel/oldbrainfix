@@ -93,11 +93,15 @@ android {
 }
 
 // JaCoCo counts the classes Robolectric loads in its own class loader,
-// which have no location of their own.
+// which have no location of their own. Set as the tests start: the
+// Android plugin adds JaCoCo to the test task only after this file's
+// configuration of it ran, and the agent reads these when it starts.
 tasks.withType<Test>().configureEach {
-    extensions.findByType(JacocoTaskExtension::class.java)?.apply {
-        isIncludeNoLocationClasses = true
-        excludes = listOf("jdk.internal.*")
+    doFirst {
+        extensions.findByType(JacocoTaskExtension::class.java)?.apply {
+            isIncludeNoLocationClasses = true
+            excludes = listOf("jdk.internal.*")
+        }
     }
 }
 
