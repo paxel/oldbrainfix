@@ -172,7 +172,7 @@ Old Brain Fix is a note and reminder app for Android. A desktop app for Linux, W
 • No account, no server, no analytics, no advertising.
 • The app uses the network only for sync, the speech model download and Ask: your question and the Notes the AI model reads go to the provider you entered.
 • Optional App Lock (PIN, fingerprint) and Area Locks. Capture and alarms keep working while locked.
-• Logins keep passwords, one-time codes and, from Android 14, passkeys, and fill them into apps and the browser (Autofill).
+• Logins keep passwords, one-time codes and, from Android 14, passkeys, and fill and save them in apps and the browser (Autofill).
 • Encrypted Backups (Argon2id, XChaCha20-Poly1305) into a chosen folder, optionally weekly, with a printable Recovery Sheet. Optionally, Android's backup to Google stores the encrypted Backup file and nothing else.
 • Legacy Contacts open your Backups, sealed for them, only with their printed Legacy Sheet.
 
@@ -219,7 +219,7 @@ Old Brain Fix ist eine Notiz- und Erinnerungs-App für Android. Eine Desktop-App
 • Kein Konto, kein Server, keine Analyse, keine Werbung.
 • Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
 • Optionale App-Sperre (PIN, Fingerabdruck) und Bereichssperren. Erfassen und Alarme gehen auch gesperrt.
-• Zugänge: Passwörter, Einmalcodes und ab Android 14 Passkeys; Autofill in Apps und Browser.
+• Zugänge: Passwörter, Einmalcodes, ab Android 14 Passkeys; Autofill, Speichern in Apps und Browser.
 • Verschlüsselte Sicherungen (Argon2id, XChaCha20-Poly1305) in einen gewählten Ordner, optional wöchentlich, mit einem druckbaren Wiederherstellungsblatt. Die Android-Sicherung bei Google speichert optional nur die verschlüsselte Datei.
 • Nachlasskontakte öffnen für sie versiegelte Sicherungen nur mit ihrem Nachlassblatt.
 
@@ -377,7 +377,7 @@ https://paxel.github.io/oldbrainfix/de/reference/privacy-policy.html
 
 ## Edits
 
-One per changed listing line; the user accepted all six. 1.1.0 makes no listing line untrue. It brings two kinds of Note a reader would look for, Person (obf-1241) and Account (obf-1245), so each description's line of kinds names them; on Google Play the Tally's "that picks Tallies" makes room. The German descriptions would pass 4000 characters, so each gets a shortening, its own edit. Lengths with every edit: `play_full_en` 3988, `play_full_de` 3991, `appstore_desc_en` 3995, `appstore_desc_de` 3989. Not proposed: a Routine's own sound (obf-1256, obf-1258; a line under Routines and Reminders would need a further cut in every Play description), the bank statement import (obf-1247) and Relations (obf-1237), which the listing names no list for.
+One per changed listing line; the user accepted all eight. Saving a password from another app (obf-1263) is Android only, so only the Play descriptions name it; lengths with it: `play_full_en` 3995, `play_full_de` 3998. 1.1.0 makes no listing line untrue. It brings two kinds of Note a reader would look for, Person (obf-1241) and Account (obf-1245), so each description's line of kinds names them; on Google Play the Tally's "that picks Tallies" makes room. The German descriptions would pass 4000 characters, so each gets a shortening, its own edit. Lengths with every edit: `play_full_en` 3988, `play_full_de` 3991, `appstore_desc_en` 3995, `appstore_desc_de` 3989. Not proposed: a Routine's own sound (obf-1256, obf-1258; a line under Routines and Reminders would need a further cut in every Play description), the bank statement import (obf-1247) and Relations (obf-1237), which the listing names no list for.
 
 <!-- edit block=play_full_en status=accepted -->
 Changelog 1.1.0, Added: "A Note can be a Person with names, birthday, phone numbers, emails and addresses" (obf-1241) and "A Note can be an Account in one currency that keeps transactions" (obf-1245)
@@ -431,6 +431,24 @@ Ihr Text lässt sich mit Überschriften, Listen und Tabellen formatieren.
 ```
 ```
 Ihr Text kennt Überschriften, Listen und Tabellen.
+```
+
+<!-- edit block=play_full_en status=accepted -->
+Changelog 1.1.0, Added: "On Android, Save after a sign-in in another app or the browser puts the password into its Login or a new one" (obf-1263)
+```
+• Logins keep passwords, one-time codes and, from Android 14, passkeys, and fill them into apps and the browser (Autofill).
+```
+```
+• Logins keep passwords, one-time codes and, from Android 14, passkeys, and fill and save them in apps and the browser (Autofill).
+```
+
+<!-- edit block=play_full_de status=accepted -->
+Changelog 1.1.0, Added: "On Android, Save after a sign-in in another app or the browser puts the password into its Login or a new one" (obf-1263)
+```
+• Zugänge: Passwörter, Einmalcodes und ab Android 14 Passkeys; Autofill in Apps und Browser.
+```
+```
+• Zugänge: Passwörter, Einmalcodes, ab Android 14 Passkeys; Autofill, Speichern in Apps und Browser.
 ```
 
 ## Screenshots: Play
