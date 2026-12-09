@@ -85,13 +85,59 @@ object LoginSave {
     @Synchronized
     fun take(token: Int): Form? = held.remove(token)
 
+    /**
+     * Whether Android's Save is let go without a save: no app sent the
+     * form, this app itself did ([own]), or the Device is older than
+     * Android 9 ([sdk]), where no Activity can follow the Save.
+     */
+    fun skips(app: String?, own: String, sdk: Int): Boolean =
+        app == null || app == own || sdk < Build.VERSION_CODES.P
+
     /** The message that says what a save did, by the name the engine answers. */
-    fun message(saved: String?): Int? = when (saved) {
+    fun message(saved: String?): Int = when (saved) {
         "made" -> R.string.autofill_saved_made
         "updated" -> R.string.autofill_saved_updated
         "refused" -> R.string.autofill_saved_refused
         "unchanged" -> R.string.autofill_saved_unchanged
         else -> R.string.autofill_saved_none
+    }
+
+    /**
+     * One save past the prompt: what its engine is answered, and its end,
+     * once. The form is gone from the end on.
+     */
+    class Session(form: Form?) {
+        var form: Form? = form
+            private set
+        var over = false
+            private set
+
+        /** An answer to the engine's call. */
+        sealed interface Answer {
+            /** The call is answered with [value]. */
+            data class Reply(val value: Any?) : Answer
+
+            /** The engine saved, as [saved] names it; the save ends. */
+            data class Saved(val saved: String?) : Answer
+
+            /** A call the save does not know. */
+            data object Unknown : Answer
+        }
+
+        /** The answer to the engine's call [method] with [arguments]. */
+        fun answer(method: String, arguments: Any?): Answer = when (method) {
+            "saveRequest" -> Answer.Reply(form?.toMap())
+            "saved" -> Answer.Saved(arguments as? String)
+            else -> Answer.Unknown
+        }
+
+        /** Ends the save and lets go of the form; false when it was over already. */
+        fun end(): Boolean {
+            if (over) return false
+            over = true
+            form = null
+            return true
+        }
     }
 }
 
@@ -108,13 +154,12 @@ object LoginSave {
 class LoginSaveActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private var engine: FlutterEngine? = null
-    private var form: LoginSave.Form? = null
-    private var done = false
+    private var session = LoginSave.Session(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        form = LoginSave.take(intent.getIntExtra(LoginSave.EXTRA_TOKEN, 0))
-        if (form == null || !LoginFill.usable(Build.VERSION.SDK_INT)) return end(null)
+        session = LoginSave.Session(LoginSave.take(intent.getIntExtra(LoginSave.EXTRA_TOKEN, 0)))
+        if (session.form == null || !LoginFill.usable(Build.VERSION.SDK_INT)) return end(null)
         Biometrics.authenticate(this, getString(R.string.autofill_save_prompt)) { granted ->
             if (granted) start() else end(null)
         }
@@ -124,12 +169,12 @@ class LoginSaveActivity : Activity() {
         main.removeCallbacksAndMessages(null)
         engine?.destroy()
         engine = null
-        form = null
+        session.end()
         super.onDestroy()
     }
 
     private fun start() {
-        if (done) return
+        if (session.over) return
         val started = try {
             FlutterEngine(applicationContext)
         } catch (_: RuntimeException) {
@@ -138,13 +183,13 @@ class LoginSaveActivity : Activity() {
         engine = started
         main.postDelayed({ end("none") }, LIMIT_MS)
         MethodChannel(started.dartExecutor.binaryMessenger, LoginFill.CHANNEL).setMethodCallHandler { call, result ->
-            when (call.method) {
-                "saveRequest" -> result.success(form?.toMap())
-                "saved" -> {
+            when (val answer = session.answer(call.method, call.arguments)) {
+                is LoginSave.Session.Answer.Reply -> result.success(answer.value)
+                is LoginSave.Session.Answer.Saved -> {
                     result.success(null)
-                    end(call.arguments as? String)
+                    end(answer.saved)
                 }
-                else -> result.notImplemented()
+                LoginSave.Session.Answer.Unknown -> result.notImplemented()
             }
         }
         val bundle = FlutterInjector.instance().flutterLoader().findAppBundlePath()
@@ -153,13 +198,9 @@ class LoginSaveActivity : Activity() {
 
     /** Says what the save did, [saved] as the engine named it, unless it was refused at the prompt; then ends. */
     private fun end(saved: String?) {
-        if (done) return
-        done = true
+        if (!session.end()) return
         main.removeCallbacksAndMessages(null)
-        if (saved != null) {
-            LoginSave.message(saved)?.let { Toast.makeText(applicationContext, it, Toast.LENGTH_SHORT).show() }
-        }
-        form = null
+        if (saved != null) Toast.makeText(applicationContext, LoginSave.message(saved), Toast.LENGTH_SHORT).show()
         engine?.destroy()
         engine = null
         finish()

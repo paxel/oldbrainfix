@@ -1,8 +1,11 @@
 package io.github.paxel.oldbrainfix
 
+import android.os.Build
+import android.service.autofill.SaveInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The password a form sent, waiting for the fingerprint or PIN (obf-1263). */
@@ -93,5 +96,56 @@ class LoginSaveTest {
         assertNull(LoginSave.formOf(listOf(page("bank.de", "emil", "secret"), page("bank.de", "emil", null)), null))
         assertNull(LoginSave.formOf(listOf(page("bank.de", "emil", "")), null))
         assertNull(LoginSave.formOf(emptyList(), null))
+    }
+
+    @Test
+    fun aSaveIsLetGoWithoutAnAppForThisAppAndBeforeAndroid9() {
+        val p = Build.VERSION_CODES.P
+        assertTrue(LoginSave.skips(null, "io.github.paxel.oldbrainfix", p))
+        assertTrue(LoginSave.skips("io.github.paxel.oldbrainfix", "io.github.paxel.oldbrainfix", p))
+        assertTrue(LoginSave.skips("de.bank.app", "io.github.paxel.oldbrainfix", p - 1))
+        assertFalse(LoginSave.skips("de.bank.app", "io.github.paxel.oldbrainfix", p))
+    }
+
+    @Test
+    fun aFormWithAPasswordIsSavedWithItsUsernameWhereItHasOne() {
+        val visible = SaveInfo.FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE
+        assertEquals(
+            LoginFill.SaveKind(SaveInfo.SAVE_DATA_TYPE_PASSWORD or SaveInfo.SAVE_DATA_TYPE_USERNAME, visible, false),
+            LoginFill.saveKind(username = true, password = true, sdk = Build.VERSION_CODES.O),
+        )
+        assertEquals(
+            LoginFill.SaveKind(SaveInfo.SAVE_DATA_TYPE_PASSWORD, visible, false),
+            LoginFill.saveKind(username = false, password = true, sdk = Build.VERSION_CODES.P),
+        )
+    }
+
+    @Test
+    fun aPageOfAUsernameAloneWaitsForTheNextFromAndroid9() {
+        assertEquals(
+            LoginFill.SaveKind(
+                SaveInfo.SAVE_DATA_TYPE_USERNAME,
+                SaveInfo.FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE or SaveInfo.FLAG_DELAY_SAVE,
+                true,
+            ),
+            LoginFill.saveKind(username = true, password = false, sdk = Build.VERSION_CODES.P),
+        )
+        assertNull(LoginFill.saveKind(username = true, password = false, sdk = Build.VERSION_CODES.O_MR1))
+        assertNull(LoginFill.saveKind(username = false, password = false, sdk = Build.VERSION_CODES.P))
+    }
+
+    @Test
+    fun theEngineIsAnsweredTheFormThenItsSaveEndsTheSessionOnce() {
+        val session = LoginSave.Session(form())
+        assertEquals(LoginSave.Session.Answer.Reply(form().toMap()), session.answer("saveRequest", null))
+        assertEquals(LoginSave.Session.Answer.Saved("made"), session.answer("saved", "made"))
+        assertEquals(LoginSave.Session.Answer.Saved(null), session.answer("saved", 3))
+        assertEquals(LoginSave.Session.Answer.Unknown, session.answer("fill", null))
+        assertFalse(session.over)
+        assertTrue(session.end())
+        assertTrue(session.over)
+        assertNull(session.form)
+        assertFalse(session.end())
+        assertEquals(LoginSave.Session.Answer.Reply(null), session.answer("saveRequest", null))
     }
 }

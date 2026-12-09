@@ -109,19 +109,34 @@ object LoginFill {
      */
     @SuppressLint("NewApi")
     fun saveInfo(username: List<AutofillId>, password: List<AutofillId>): SaveInfo? {
+        val kind = saveKind(username.isNotEmpty(), password.isNotEmpty(), Build.VERSION.SDK_INT) ?: return null
+        val required = if (kind.delayed) username else password
+        return SaveInfo.Builder(kind.types, required.toTypedArray()).apply {
+            if (!kind.delayed && username.isNotEmpty()) setOptionalIds(username.toTypedArray())
+        }.setFlags(kind.flags).build()
+    }
+
+    /**
+     * What [saveInfo] asks Android for: the data [types], the [flags],
+     * and whether the save waits for the next page ([delayed]).
+     */
+    data class SaveKind(val types: Int, val flags: Int, val delayed: Boolean)
+
+    /**
+     * The [SaveKind] of a form with username fields ([username]) and
+     * password fields ([password]) on Android [sdk]; null when there is
+     * nothing to save.
+     */
+    fun saveKind(username: Boolean, password: Boolean, sdk: Int): SaveKind? {
         val visible = SaveInfo.FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE
         return when {
-            password.isNotEmpty() -> {
-                val types = SaveInfo.SAVE_DATA_TYPE_PASSWORD or
-                    if (username.isEmpty()) 0 else SaveInfo.SAVE_DATA_TYPE_USERNAME
-                SaveInfo.Builder(types, password.toTypedArray()).apply {
-                    if (username.isNotEmpty()) setOptionalIds(username.toTypedArray())
-                }.setFlags(visible).build()
-            }
-            username.isNotEmpty() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ->
-                SaveInfo.Builder(SaveInfo.SAVE_DATA_TYPE_USERNAME, username.toTypedArray())
-                    .setFlags(visible or SaveInfo.FLAG_DELAY_SAVE)
-                    .build()
+            password -> SaveKind(
+                SaveInfo.SAVE_DATA_TYPE_PASSWORD or if (username) SaveInfo.SAVE_DATA_TYPE_USERNAME else 0,
+                visible,
+                delayed = false,
+            )
+            username && sdk >= Build.VERSION_CODES.P ->
+                SaveKind(SaveInfo.SAVE_DATA_TYPE_USERNAME, visible or SaveInfo.FLAG_DELAY_SAVE, delayed = true)
             else -> null
         }
     }
@@ -196,9 +211,7 @@ class LoginFillService : AutofillService() {
     override fun onSaveRequest(request: SaveRequest, callback: SaveCallback) {
         val structures = request.fillContexts.map { it.structure }
         val app = structures.lastOrNull()?.activityComponent?.packageName
-        if (app == null || app == packageName || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-            return callback.onSuccess()
-        }
+        if (LoginSave.skips(app, packageName, Build.VERSION.SDK_INT)) return callback.onSuccess()
         val pages = structures.map { structure ->
             val form = Form()
             for (i in 0 until structure.windowNodeCount) form.walk(structure.getWindowNodeAt(i).rootViewNode)
@@ -209,7 +222,7 @@ class LoginFillService : AutofillService() {
                 password = form.last(AutofillFields.Role.PASSWORD),
             )
         }
-        val form = LoginSave.formOf(pages, appName(app)) ?: return callback.onSuccess()
+        val form = LoginSave.formOf(pages, app?.let(::appName)) ?: return callback.onSuccess()
         val token = LoginSave.hold(form)
         val intent = Intent(this, LoginSaveActivity::class.java).putExtra(LoginSave.EXTRA_TOKEN, token)
         val pending = PendingIntent.getActivity(
