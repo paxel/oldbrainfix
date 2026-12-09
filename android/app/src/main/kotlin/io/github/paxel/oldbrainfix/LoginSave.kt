@@ -41,6 +41,34 @@ object LoginSave {
         override fun toString(): String = "Form($packageName, $webDomain)"
     }
 
+    /** What one page of a sign-in held: its app, the web page it showed, and its last username and password. */
+    data class Page(
+        val packageName: String?,
+        val webDomain: String?,
+        val username: String?,
+        val password: String?,
+    ) {
+        override fun toString(): String = "Page($packageName, $webDomain)"
+    }
+
+    /**
+     * What to save of the [pages] of one sign-in, oldest first: the
+     * password of the last page, for its app and web page, with its
+     * username, or else the username of the newest page before it of the
+     * same app and web page, a sign-in over two pages. [appName] names
+     * the app. Null when the last page holds no password.
+     */
+    fun formOf(pages: List<Page>, appName: String?): Form? {
+        val last = pages.lastOrNull() ?: return null
+        val app = last.packageName ?: return null
+        val password = last.password?.takeIf(String::isNotEmpty) ?: return null
+        fun named(page: Page) = page.username?.trim()?.takeIf(String::isNotEmpty)
+        val username = named(last) ?: pages.dropLast(1).asReversed()
+            .filter { it.packageName == app && it.webDomain == last.webDomain }
+            .firstNotNullOfOrNull(::named)
+        return Form(app, last.webDomain, username, password, appName)
+    }
+
     private val held = mutableMapOf<Int, Form>()
     private var next = 0
 
@@ -62,7 +90,7 @@ object LoginSave {
         "made" -> R.string.autofill_saved_made
         "updated" -> R.string.autofill_saved_updated
         "refused" -> R.string.autofill_saved_refused
-        "unchanged" -> null
+        "unchanged" -> R.string.autofill_saved_unchanged
         else -> R.string.autofill_saved_none
     }
 }

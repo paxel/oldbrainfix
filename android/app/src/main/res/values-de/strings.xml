@@ -25,6 +25,7 @@
     <string name="autofill_save_prompt">Zugang speichern</string>
     <string name="autofill_saved_made">Als neuer Zugang in Unsortiert gespeichert</string>
     <string name="autofill_saved_updated">Passwort des Zugangs geändert</string>
+    <string name="autofill_saved_unchanged">Der Zugang hat dieses Passwort schon</string>
     <string name="autofill_saved_refused">Nicht gespeichert: Dieser Zugang kann hier nicht geändert werden</string>
     <string name="autofill_saved_none">Nicht gespeichert</string>
     <string name="passkey_unlock">Old Brain Fix: entsperren für Passkeys</string>

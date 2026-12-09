@@ -199,21 +199,18 @@ class LoginFillService : AutofillService() {
         if (app == null || app == packageName || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
             return callback.onSuccess()
         }
-        val form = Form()
-        for (structure in structures) {
+        val pages = structures.map { structure ->
+            val form = Form()
             for (i in 0 until structure.windowNodeCount) form.walk(structure.getWindowNodeAt(i).rootViewNode)
-        }
-        val password = form.last(AutofillFields.Role.PASSWORD)
-        if (password.isNullOrEmpty()) return callback.onSuccess()
-        val token = LoginSave.hold(
-            LoginSave.Form(
-                packageName = app,
+            LoginSave.Page(
+                packageName = structure.activityComponent?.packageName,
                 webDomain = form.webDomain,
-                username = form.last(AutofillFields.Role.USERNAME)?.trim()?.takeIf(String::isNotEmpty),
-                password = password,
-                appName = appName(app),
-            ),
-        )
+                username = form.last(AutofillFields.Role.USERNAME),
+                password = form.last(AutofillFields.Role.PASSWORD),
+            )
+        }
+        val form = LoginSave.formOf(pages, appName(app)) ?: return callback.onSuccess()
+        val token = LoginSave.hold(form)
         val intent = Intent(this, LoginSaveActivity::class.java).putExtra(LoginSave.EXTRA_TOKEN, token)
         val pending = PendingIntent.getActivity(
             this,
