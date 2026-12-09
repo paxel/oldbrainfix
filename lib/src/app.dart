@@ -1109,7 +1109,7 @@ class _HomeState extends State<_Home> {
   /// A Login a save from another app made as the first (obf-1263): the
   /// Area for passwords is offered for it, once, past the App Lock.
   Future<void> _offerSavedLogin() async {
-    if (!mounted || widget.lock.locked) return;
+    if (!mounted || runOver(widget.store) || widget.lock.locked) return;
     final noteId = Autofill.takeFirstLogin(widget.store);
     if (noteId == null) return;
     await offerPasswordsArea(context, widget.store, noteId);
