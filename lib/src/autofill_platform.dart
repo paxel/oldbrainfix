@@ -169,3 +169,55 @@ Future<void> answerAutofill({
     // As above.
   }
 }
+
+/// One save in the engine a save starts after the fingerprint or PIN
+/// (`autofillSaveMain`, android/…/LoginFill.kt, obf-1263): asks
+/// [channel] for what the form of another app or a web page sent, saves
+/// its password into the store [open] gives ([Autofill.save]), and
+/// answers with what was done, the name of an [AutofillSaved]. Without a
+/// store or a request, or when anything fails, it answers `none`, so the
+/// save never waits for nothing.
+Future<void> answerAutofillSave({
+  required Future<Store?> Function() open,
+  MethodChannel channel = autofillChannel,
+}) async {
+  var saved = AutofillSaved.none;
+  try {
+    final request = await channel.invokeMapMethod<String, Object?>(
+      'saveRequest',
+    );
+    final package = request?['package'];
+    final password = request?['password'];
+    if (package is String && password is String) {
+      final store = await open();
+      if (store != null) {
+        try {
+          String? text(String key) => switch (request?[key]) {
+            final String value => value,
+            _ => null,
+          };
+          saved = Autofill.save(
+            store,
+            package: package,
+            webDomain: text('webDomain'),
+            username: text('username'),
+            password: password,
+            appName: text('appName'),
+          ).saved;
+        } finally {
+          store.close();
+        }
+      }
+    }
+  } catch (_) {
+    // Nothing saved; the save ends all the same.
+    saved = AutofillSaved.none;
+  }
+  try {
+    await channel.invokeMethod<void>('saved', saved.name);
+  } on PlatformException {
+    // The save gave up already.
+  } on MissingPluginException {
+    // As above.
+  }
+}

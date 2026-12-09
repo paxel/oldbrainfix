@@ -51,6 +51,7 @@ import 'linked_from_reader.dart';
 import 'location.dart';
 import 'lock_platform.dart';
 import 'lock_screen.dart';
+import 'login_view.dart' show offerPasswordsArea;
 import 'look.dart';
 import 'notification_taps.dart';
 import 'nudge_screen.dart';
@@ -1037,6 +1038,7 @@ class _HomeState extends State<_Home> {
       // A Tally's shortcut that opened the app (#284).
       unawaited(_tallyOpened());
       unawaited(_autoBackupStart());
+      unawaited(_offerSavedLogin());
       // Past the first start already: what this version's help Notes
       // still owe (#180), an update's What's new.
       if (_starterSetOffered) _helpDue(fresh: false);
@@ -1101,6 +1103,16 @@ class _HomeState extends State<_Home> {
     unawaited(widget.alarms.refresh());
     unawaited(widget.mirror.sync());
     widget.autoSync.shown();
+    unawaited(_offerSavedLogin());
+  }
+
+  /// A Login a save from another app made as the first (obf-1263): the
+  /// Area for passwords is offered for it, once, past the App Lock.
+  Future<void> _offerSavedLogin() async {
+    if (!mounted || widget.lock.locked) return;
+    final noteId = Autofill.takeFirstLogin(widget.store);
+    if (noteId == null) return;
+    await offerPasswordsArea(context, widget.store, noteId);
   }
 
   /// An automatic sync, now or in the background, or the shared folder
@@ -1290,6 +1302,7 @@ class _HomeState extends State<_Home> {
       _tallyWaiting = null;
       unawaited(_openTally(noteId));
     }
+    unawaited(_offerSavedLogin());
   }
 
   /// Removes every route over the Agenda up to the first that needs no

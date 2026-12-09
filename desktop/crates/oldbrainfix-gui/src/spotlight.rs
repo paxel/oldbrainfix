@@ -213,6 +213,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "note-format-bar",
                 text: L10n::spot_desk_note_format_bar,
             },
+            // tip for obf-1263: a password sent on an Android phone is saved into its Login.
+            Tip {
+                id: "note-login-password",
+                anchor: "note-login-password",
+                text: L10n::spot_desk_note_login_password,
+            },
             // obf-1196, obf-1214: on a Login's One-time code.
             Tip {
                 id: "note-login-code",

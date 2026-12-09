@@ -1300,9 +1300,13 @@ class _PasswordsRowState extends State<_PasswordsRow> {
         key: const ValueKey('passwords'),
         leading: const Icon(Icons.password_outlined),
         title: Text(t.passwordsAndPasskeys),
-        subtitle: Text(
-          '$what\n${t.passwordsAndPasskeysDetail}',
-          key: const ValueKey('passwords-state'),
+        // That Android's Save puts a password into a Login (obf-1263).
+        subtitle: Spotlight(
+          id: 'settings-passwords-save',
+          child: Text(
+            '$what\n${t.passwordsAndPasskeysDetail}',
+            key: const ValueKey('passwords-state'),
+          ),
         ),
         control: control,
       ),

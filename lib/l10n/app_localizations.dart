@@ -12806,6 +12806,12 @@ abstract class AppLocalizations {
   /// **'Here your Logins fill passwords in other apps, and sites save passkeys in them.'**
   String get spotSettingsPasswords;
 
+  /// A Spotlight (obf-1043) on the state line of Passwords and passkeys in the Settings (obf-1263): that Android's Save after a sign-in in another app or the browser puts the password into a Login.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a sign-in in another app, and Save there puts its password into a Login here.'**
+  String get spotSettingsPasswordsSave;
+
   /// A Spotlight (obf-1043) on the Calendar page's switch Show my calendar's appointments on the Agenda (obf-1248): one sentence of what it does.
   ///
   /// In en, this message translates to:

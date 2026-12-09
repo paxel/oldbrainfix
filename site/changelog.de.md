@@ -27,6 +27,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - „Von einer App in der Nähe übernehmen“ und „An eine App in der Nähe senden…“ tauschen Einträge per QR-Code im lokalen Netz aus. ([obf-1033](https://github.com/paxel/oldbrainfix/issues/340))
 - Eine Routine oder Erinnerung kann mit einem eigenen Ton aus sechs mitgelieferten klingeln, auf Android-Telefonen und dem Desktop. ([obf-1256](https://github.com/paxel/oldbrainfix/issues/302))
 - Eine Routine kann auch mit einer gewählten Tondatei oder einer eigenen Aufnahme unter 30 Sekunden klingeln, auf Android-Telefonen und dem Desktop. ([obf-1258](https://github.com/paxel/oldbrainfix/issues/304))
+- Ein Passwort, das du auf Android in einer anderen App oder im Browser absendest, kann in Old Brain Fix gespeichert werden: Es ändert den Zugang dieser App oder Website oder legt einen neuen an. ([obf-1263](https://github.com/paxel/oldbrainfix/issues/586))
 
 ### Geändert
 

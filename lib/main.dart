@@ -295,6 +295,17 @@ Future<void> autofillMain() async {
   await answerAutofill(open: _openMadeStore);
 }
 
+/// One save of a password another app or a web page sent (obf-1263), in
+/// the engine android/…/LoginFill.kt starts once the fingerprint or PIN
+/// was given: the Login of that app or page changed, or a new one made,
+/// the store closed again. A store not made yet is not made here, and a
+/// database a newer version saved is left alone: both save nothing.
+@pragma('vm:entry-point')
+Future<void> autofillSaveMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await answerAutofillSave(open: _openMadeStore);
+}
+
 /// One step of the phone as a passkey provider (obf-1198), in the engine
 /// android/…/PasskeyProvider.kt starts: the passkeys of a site listed
 /// once the fingerprint or PIN was given, a sign-in, or a passkey made
