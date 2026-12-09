@@ -176,13 +176,18 @@ class LoginSaveTest {
     }
 
     /** A Device for the save's flow that writes down what it is asked to do. */
-    private class Host(val granted: Boolean = true, val starts: Boolean = true) : LoginSave.Flow.Host {
+    private class Host(
+        val granted: Boolean = true,
+        val starts: Boolean = true,
+        val answers: Boolean = true,
+    ) : LoginSave.Flow.Host {
         val did = mutableListOf<String>()
         var timer: (() -> Unit)? = null
+        var pending: ((Boolean) -> Unit)? = null
 
         override fun prompt(answer: (Boolean) -> Unit) {
             did += "prompt"
-            answer(granted)
+            if (answers) answer(granted) else pending = answer
         }
 
         override fun startEngine(): Boolean {
@@ -264,5 +269,25 @@ class LoginSaveTest {
         val host = Host(starts = false)
         LoginSave.Flow(form(), true, host).begin()
         assertEquals(listOf("prompt", "start", "cancel", "say ${R.string.autofill_saved_none}", "stop", "close"), host.did)
+    }
+
+    @Test
+    fun aBlankUsernameIsNoUsernameAndAnEarlierPageWithoutOneIsPassedOver() {
+        val form = LoginSave.formOf(
+            listOf(page("bank.de", "emil", null), page("bank.de", null, null), page("bank.de", "  ", "secret")),
+            null,
+        )
+        assertEquals("emil", form?.username)
+        assertNull(LoginSave.formOf(listOf(page("bank.de", " ", null), page("bank.de", null, "secret")), null)?.username)
+    }
+
+    @Test
+    fun aPromptAnsweredAfterTheScreenWentAwayStartsNothing() {
+        val host = Host(answers = false)
+        val flow = LoginSave.Flow(form(), true, host)
+        flow.begin()
+        flow.destroyed()
+        host.pending?.invoke(true)
+        assertEquals(listOf("prompt", "cancel", "stop"), host.did)
     }
 }

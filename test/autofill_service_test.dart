@@ -281,5 +281,24 @@ void main() {
       );
       expect(answered, 'none');
     });
+
+    test('ends quietly when the save gave up before it answered', () async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'saveRequest') return request;
+        throw PlatformException(code: 'gone');
+      });
+      final saving = Store.inMemory(clock: () => now);
+      await answerAutofillSave(open: () async => saving, channel: channel);
+      // It saved and closed the store all the same.
+      expect(() => Notes(saving).all(), throwsA(anything));
+
+      // No save on the other side at all.
+      await answerAutofillSave(
+        open: () async => Store.inMemory(clock: () => now),
+        channel: const MethodChannel('test/autofill-save-none'),
+      );
+    });
   });
 }
