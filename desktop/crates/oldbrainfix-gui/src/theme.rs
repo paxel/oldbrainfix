@@ -585,14 +585,14 @@ pub fn embossed(rect: Rect, tones: Tones, strong: bool) -> Vec<Shape> {
     let lift: i8 = if strong { 2 } else { 1 };
     let radius = CornerRadius::same(CARD_RADIUS);
     let shade = Shadow {
-        offset: [4 * lift, 4 * lift],
-        blur: 10 * lift as u8,
+        offset: [lift.saturating_mul(4), lift.saturating_mul(4)],
+        blur: (lift as u8).saturating_mul(10),
         spread: 0,
         color: tones.shade,
     };
     let highlight = Shadow {
-        offset: [-3 * lift, -3 * lift],
-        blur: 8 * lift as u8,
+        offset: [lift.saturating_mul(-3), lift.saturating_mul(-3)],
+        blur: (lift as u8).saturating_mul(8),
         spread: 0,
         color: tones.highlight,
     };

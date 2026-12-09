@@ -4,12 +4,22 @@
       "id": "note:00000000000000000000000000000001",
       "history": [
         {
-          "at": "2026-01-01T10:00:33.000Z",
+          "at": "2026-01-01T10:00:34.000Z",
           "entity": "note:00000000000000000000000000000001",
           "kind": "text",
           "before": "Trip a☐passport\n✅ tickets \n☐ charger ☐",
-          "after": "Trip a☐passport\n✅ tickets \n☐ charger ☐\n❌ from a photo",
+          "after": "Trip a☐passport\n✅ tickets \n☐ charger ☐\n\n-----8<--------\n# Extracted text\n❌ from a photo",
           "format": "plain",
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:33.000Z",
+          "entity": "note:00000000000000000000000000000001",
+          "kind": "photoAdded",
+          "before": null,
+          "after": null,
+          "format": null,
           "by": null,
           "mayUse": false
         },

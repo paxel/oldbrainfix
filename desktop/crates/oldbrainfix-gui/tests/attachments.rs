@@ -3,28 +3,34 @@
 //! Attachment, onto the Note open in the Note dialog it goes onto that
 //! Note; its row on the card and in the Note dialog opens it with the
 //! system's program; its Attachment Text is read in the background, a
-//! PDF page by page with its scans through the OCR, shown dimmed and
-//! labelled, removed with Ctrl+Z to bring it back, and the file removed
-//! while its text stays, asked once. Driven headless by egui_kittest with
-//! a fake OCR and a fake opener.
+//! PDF page by page with its scans through the OCR, into the Note's text
+//! (obf-1234), read again into one more block, and the file removed on
+//! its own, asked once. Driven headless by egui_kittest with a fake OCR
+//! and a fake opener.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
-    clippy::indexing_slicing
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::string_slice
 )]
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
+use egui::accesskit::Role;
 use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
+use oldbrainfix_core::extracted_text::HEADER;
 use oldbrainfix_core::{NewFile, Note, Notes, SigningKey, Store, parse_time};
 use oldbrainfix_gui::enrich::{Engine, Enricher, Kind};
 use oldbrainfix_gui::{App, Page, Selection};
@@ -34,6 +40,7 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 fn store() -> Result<Arc<Store>, Box<dyn std::error::Error>> {
     let now = parse_time("2026-11-13T09:00:00.000Z")?;
     let store = Store::in_memory(Box::new(move || now), || Ok(SigningKey::from_seed([7; 32])))?;
+    open_note_groups(&store)?;
     Ok(Arc::new(store))
 }
 
@@ -153,6 +160,24 @@ fn notes(store: &Store) -> Result<Vec<Note>, Box<dyn std::error::Error>> {
 
 fn shows<S>(harness: &Harness<'_, S>, label: &str) -> bool {
     harness.query_all_by_label(label).next().is_some()
+}
+
+/// Whether a field of the editor holds `text`.
+fn field_holds<S>(harness: &Harness<'_, S>, text: &str) -> bool {
+    let typed = |role| matches!(role, Role::TextInput | Role::MultilineTextInput);
+    harness
+        .query_all_by(|n| typed(n.role()) && n.value().as_deref() == Some(text))
+        .next()
+        .is_some()
+}
+
+/// What every text field of the window holds.
+fn fields<S>(harness: &Harness<'_, S>) -> Vec<Option<String>> {
+    let typed = |role| matches!(role, Role::TextInput | Role::MultilineTextInput);
+    harness
+        .query_all_by(|n| typed(n.role()))
+        .map(|n| n.value())
+        .collect()
 }
 
 /// Waits until `done` holds, for at most ten seconds.
@@ -438,38 +463,38 @@ fn the_reader_reads_every_waiting_file_a_pdf_page_by_page_with_its_scans() -> Te
     harness
         .state_mut()
         .set_attachment_reader(Some(reader.clone()));
-    let text = |hash: &str| {
+    // Read, its text field null: the text went into the Note's (obf-1234).
+    let read = |hash: &str| {
         notes
             .by_id(&note.id)
             .ok()
             .flatten()
-            .and_then(|n| n.attachment_texts.get(hash).cloned())
+            .is_some_and(|n| n.removed_attachment_texts.iter().any(|h| h == hash))
     };
-    assert!(eventually(|| text(&hashes[2]).is_some()));
-    assert!(eventually(|| text(&hashes[0]).is_some()));
-    // The text page and the scan, a blank line between them.
-    assert_eq!(
-        text(&hashes[0]).as_deref(),
-        Some("Lease of the flat\n\nRent 900 EUR")
-    );
-    // A PDF that does not read gets an empty text, so it is not read
-    // again and again.
-    assert!(eventually(|| text(&hashes[1]).is_some()));
-    assert_eq!(text(&hashes[1]).as_deref(), Some(""));
-    assert_eq!(text(&hashes[2]).as_deref(), Some("Milk\neggs"));
+    assert!(eventually(|| read(&hashes[0])
+        && read(&hashes[1])
+        && read(&hashes[2])));
+    let text = notes.by_id(&note.id)?.ok_or("Papers")?.text;
+    // The text page and the scan, a blank line between them, each file a
+    // block of its own; a PDF that does not read appends nothing, and is
+    // not read again and again.
+    assert!(text.starts_with("Papers\n\n"), "{text:?}");
+    assert!(text.contains(&format!("{HEADER}\nLease of the flat\n\nRent 900 EUR")));
+    assert!(text.contains(&format!("{HEADER}\nMilk\neggs")));
+    assert_eq!(text.matches(HEADER).count(), 2, "{text:?}");
     // A file of a kind without text is never read.
-    assert_eq!(text(&hashes[3]), None);
+    assert!(!read(&hashes[3]));
     assert!(notes.unread_attachments(true)?.is_empty());
-    // The Note dialog shows the text dimmed, under its label.
+    // The Note dialog shows it in the Note's text, nothing under the file.
     harness.state_mut().select_note(&note.id);
     harness.run();
-    assert!(shows(&harness, "Attachment Text"));
-    assert!(shows(&harness, "Lease of the flat\n\nRent 900 EUR"));
+    assert!(field_holds(&harness, &text));
+    assert!(!shows(&harness, "Attachment Text"));
     Ok(())
 }
 
 #[test]
-fn the_text_comes_off_with_an_undo_and_the_file_goes_asked_once() -> TestResult {
+fn removing_a_file_asks_once_and_touches_only_the_file() -> TestResult {
     let store = store()?;
     let notes = Notes::new(&store);
     let note = notes.capture("Shopping", None, None)?;
@@ -480,38 +505,20 @@ fn the_text_comes_off_with_an_undo_and_the_file_goes_asked_once() -> TestResult 
         pages: None,
     };
     let hash = notes.attach_file(&note.id, &file)?;
-    notes.set_attachment_text(&note.id, &hash, "Milk")?;
+    assert!(notes.set_attachment_text(&note.id, &hash, "Milk")?);
+    let text = format!("Shopping\n\n{HEADER}\nMilk");
     let opened = Opened::default();
     let mut harness = window(store.clone(), Vec::new(), &opened);
     harness.state_mut().select_note(&note.id);
     harness.run();
-    // Removed at once, and back with Ctrl+Z.
-    harness
-        .get_by_label("Remove generated text")
-        .click_accesskit();
-    harness.run();
+    // Nothing of its text under it to take over or remove (obf-1234).
+    assert!(!shows(&harness, "Remove generated text"));
+    assert!(!shows(&harness, "Replace Note text"));
     let shown = || notes.by_id(&note.id).ok().flatten().ok_or("Shopping");
-    assert!(!shown()?.attachment_texts.contains_key(&hash));
-    assert!(!shows(&harness, "Remove Attachment, keep text"));
-    harness.state_mut().close_note();
+    // The file goes after one question; the text stays as it is.
+    harness.get_by_label("Remove Attachment").click_accesskit();
     harness.run();
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::Z);
-    harness.run();
-    assert_eq!(
-        shown()?.attachment_texts.get(&hash).map(String::as_str),
-        Some("Milk")
-    );
-    // The file goes after one question; its text stays.
-    harness.state_mut().select_note(&note.id);
-    harness.run();
-    harness
-        .get_by_label("Remove Attachment, keep text")
-        .click_accesskit();
-    harness.run();
-    assert!(shows(
-        &harness,
-        "Remove this Attachment and keep its Attachment Text?"
-    ));
+    assert!(shows(&harness, "Remove this Attachment?"));
     assert!(shows(
         &harness,
         "The file goes from all your Devices and from everyone you share the Note's Area with. The text stays on the Note."
@@ -525,10 +532,9 @@ fn the_text_comes_off_with_an_undo_and_the_file_goes_asked_once() -> TestResult 
     harness.run();
     let after = shown()?;
     assert!(after.attachments.is_empty());
-    assert_eq!(after.removed_attachments.len(), 1);
-    assert_eq!(after.attachment_texts[&hash], "Milk");
-    // The text still shows, where the file was.
-    assert!(shows(&harness, "Attachment Text"));
+    assert!(after.removed_attachments.is_empty());
+    assert_eq!(after.text, text);
+    assert!(field_holds(&harness, &text));
     Ok(())
 }
 
@@ -594,11 +600,12 @@ fn a_file_whose_bytes_are_not_here_yet_is_not_read_and_says_so_when_opened() -> 
             .by_id(&other.id)
             .ok()
             .flatten()
-            .is_some_and(|n| !n.attachment_texts.is_empty())
+            .is_some_and(|n| !n.removed_attachment_texts.is_empty())
     }));
     assert!(eventually(|| reader.current().is_none()));
     let kept = notes.by_id(&note.id)?.ok_or("Shopping")?;
-    assert!(kept.attachment_texts.is_empty());
+    assert!(kept.attachment_texts.is_empty() && kept.removed_attachment_texts.is_empty());
+    assert_eq!(kept.text, "Shopping");
     assert_eq!(notes.unread_attachments(true)?.len(), 1);
     harness.get_by_label("Open milk.txt").click();
     harness.run();
@@ -611,7 +618,7 @@ fn a_file_whose_bytes_are_not_here_yet_is_not_read_and_says_so_when_opened() -> 
 }
 
 #[test]
-fn a_files_text_is_read_again_and_taken_into_the_notes_text() -> TestResult {
+fn a_files_text_is_read_again_into_one_more_block_of_the_notes_text() -> TestResult {
     let store = store()?;
     let notes = Notes::new(&store);
     let note = notes.capture("", None, None)?;
@@ -622,37 +629,49 @@ fn a_files_text_is_read_again_and_taken_into_the_notes_text() -> TestResult {
         pages: None,
     };
     let hash = notes.attach_file(&note.id, &file)?;
-    notes.set_attachment_text(&note.id, &hash, "Old text")?;
+    assert!(notes.set_attachment_text(&note.id, &hash, "Old text")?);
+    // As the app's shell does: the reader tells the window it wrote, and
+    // the window reads the log again.
+    let changes = Arc::new(AtomicU64::new(0));
+    let told = changes.clone();
     let reader = Enricher::spawn(
         store.clone(),
         Kind::AttachmentTexts,
         Box::new(FakeOcr),
-        Box::new(|| {}),
+        Box::new(move || {
+            told.fetch_add(1, Ordering::SeqCst);
+        }),
     );
     let opened = Opened::default();
     let mut harness = window(store.clone(), Vec::new(), &opened);
+    harness.state_mut().watch_changes(changes);
     harness.state_mut().set_attachment_reader(Some(reader));
     harness.state_mut().select_note(&note.id);
     harness.run();
-    let text = || {
-        notes
-            .by_id(&note.id)
-            .ok()
-            .flatten()
-            .and_then(|n| n.attachment_texts.get(&hash).cloned())
-    };
+    let text = || notes.by_id(&note.id).ok().flatten().map(|n| n.text);
+    let both = format!("{HEADER}\nOld text\n\n{HEADER}\nMilk\neggs");
     harness
         .get_by_label("Read the text again")
         .click_accesskit();
     harness.run();
-    assert!(eventually(|| text().as_deref() == Some("Milk\neggs")));
+    assert!(eventually(|| text().as_deref() == Some(both.as_str())));
+    // The open dialog's field takes it, and keeps it as it closes. The
+    // reader tells the window only after its write is seen here, so frames
+    // run until the window has heard of it.
+    let until = Instant::now() + Duration::from_secs(10);
+    while !field_holds(&harness, &both) && Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(5));
+        harness.run();
+    }
+    assert!(
+        field_holds(&harness, &both),
+        "fields {:?}, stored {:?}",
+        fields(&harness),
+        text()
+    );
     harness.state_mut().close_note();
-    harness.state_mut().select_note(&note.id);
     harness.run();
-    harness.get_by_label("Replace Note text").click_accesskit();
-    harness.run();
-    let shown = notes.by_id(&note.id)?.ok_or("the Note")?;
-    assert_eq!(shown.text, "Milk\neggs");
+    assert_eq!(text().as_deref(), Some(both.as_str()));
     Ok(())
 }
 

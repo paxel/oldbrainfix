@@ -92,8 +92,8 @@ pub fn moved(open: &[u64], key: u64, up: bool) -> Option<Option<u64>> {
     if up {
         return Some(Some(*open.get(at.checked_sub(1)?)?));
     }
-    open.get(at + 1)?;
-    Some(open.get(at + 2).copied())
+    open.get(at.saturating_add(1))?;
+    Some(open.get(at.saturating_add(2)).copied())
 }
 
 /// The Shopping List of the selected Note as its editor shows it.
@@ -428,7 +428,7 @@ pub fn section(
                 .and_then(|at| at.checked_sub(1))
                 .and_then(|at| fields.get(at))
                 .copied();
-            let below = at.and_then(|at| fields.get(at + 1)).copied();
+            let below = at.and_then(|at| fields.get(at.saturating_add(1))).copied();
             line_editing::field(
                 ui,
                 t,

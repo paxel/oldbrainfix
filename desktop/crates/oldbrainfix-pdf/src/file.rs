@@ -76,30 +76,35 @@ impl<'b> File<'b> {
         let mut i = 0;
         while i < bytes.len() {
             let Some(&b) = bytes.get(i) else { break };
-            if b == b'o' && bytes.get(i..i + 3) == Some(b"obj") && ends_word(bytes, i + 3) {
+            if b == b'o'
+                && bytes.get(i..i.saturating_add(3)) == Some(b"obj")
+                && ends_word(bytes, i.saturating_add(3))
+            {
                 if let Some(number) = object_number(bytes, i) {
-                    self.places.insert(number, Place::Direct(i + 3));
+                    self.places
+                        .insert(number, Place::Direct(i.saturating_add(3)));
                 }
-                i += 3;
+                i = i.saturating_add(3);
             } else if b == b's'
-                && bytes.get(i..i + 6) == Some(b"stream")
+                && bytes.get(i..i.saturating_add(6)) == Some(b"stream")
                 && i.checked_sub(1)
                     .and_then(|j| bytes.get(j))
                     .is_some_and(|&p| is_white(p) || p == b'>')
-                && matches!(bytes.get(i + 6), Some(b'\r' | b'\n'))
+                && matches!(bytes.get(i.saturating_add(6)), Some(b'\r' | b'\n'))
             {
-                i = find(bytes, b"endstream", i + 6).map_or(bytes.len(), |e| e + 9);
+                i = find(bytes, b"endstream", i.saturating_add(6))
+                    .map_or(bytes.len(), |e| e.saturating_add(9));
             } else if b == b't'
-                && bytes.get(i..i + 7) == Some(b"trailer")
-                && ends_word(bytes, i + 7)
+                && bytes.get(i..i.saturating_add(7)) == Some(b"trailer")
+                && ends_word(bytes, i.saturating_add(7))
             {
-                let mut lexer = Lexer::new(bytes, i + 7);
+                let mut lexer = Lexer::new(bytes, i.saturating_add(7));
                 if let Some(Obj::Dict(dict)) = lexer.object() {
                     self.trailers.push(dict);
                 }
-                i += 7;
+                i = i.saturating_add(7);
             } else {
-                i += 1;
+                i = i.saturating_add(1);
             }
         }
     }
@@ -159,7 +164,7 @@ impl<'b> File<'b> {
             let (Ok(n), Ok(offset)) = (u32::try_from(n), usize::try_from(offset)) else {
                 break;
             };
-            let mut lexer = Lexer::new(&data, first + offset);
+            let mut lexer = Lexer::new(&data, first.saturating_add(offset));
             objects.push((n, lexer.object().unwrap_or(Obj::Null)));
         }
         let objects = Rc::new(objects);
@@ -199,12 +204,12 @@ impl<'b> File<'b> {
         if !lexer.at_keyword(b"stream") {
             return Some(Obj::Dict(dict));
         }
-        let mut start = lexer.pos + 6;
+        let mut start = lexer.pos.saturating_add(6);
         if self.bytes.get(start) == Some(&b'\r') {
-            start += 1;
+            start = start.saturating_add(1);
         }
         if self.bytes.get(start) == Some(&b'\n') {
-            start += 1;
+            start = start.saturating_add(1);
         }
         let stated = dict
             .get(b"Length")
@@ -215,19 +220,19 @@ impl<'b> File<'b> {
             })
             .and_then(|n| usize::try_from(n).ok())
             .filter(|n| {
-                let mut after = Lexer::new(self.bytes, start + n);
-                start + n <= self.bytes.len() && after.at_keyword(b"endstream")
+                let mut after = Lexer::new(self.bytes, start.saturating_add(*n));
+                start.saturating_add(*n) <= self.bytes.len() && after.at_keyword(b"endstream")
             });
         let end = match stated {
-            Some(n) => start + n,
+            Some(n) => start.saturating_add(n),
             None => {
                 let end = find(self.bytes, b"endstream", start).unwrap_or(self.bytes.len());
                 let mut end = end;
-                if end > start && self.bytes.get(end - 1) == Some(&b'\n') {
-                    end -= 1;
+                if end > start && self.bytes.get(end.saturating_sub(1)) == Some(&b'\n') {
+                    end = end.saturating_sub(1);
                 }
-                if end > start && self.bytes.get(end - 1) == Some(&b'\r') {
-                    end -= 1;
+                if end > start && self.bytes.get(end.saturating_sub(1)) == Some(&b'\r') {
+                    end = end.saturating_sub(1);
                 }
                 end
             }
@@ -315,7 +320,7 @@ impl<'b> File<'b> {
             match kids {
                 Some(kids) if is_pages || dict.get(b"Type").is_none() => {
                     for kid in kids.into_iter().rev() {
-                        stack.push((kid, resources.clone(), depth + 1));
+                        stack.push((kid, resources.clone(), depth.saturating_add(1)));
                     }
                 }
                 _ => out.push(PageRef {
@@ -388,15 +393,23 @@ fn object_number(bytes: &[u8], at: usize) -> Option<u32> {
     let mut i = at;
     let back_white = |i: &mut usize| {
         let start = *i;
-        while *i > 0 && bytes.get(*i - 1).is_some_and(|&b| is_white(b)) {
-            *i -= 1;
+        while *i > 0
+            && bytes
+                .get((*i).saturating_sub(1))
+                .is_some_and(|&b| is_white(b))
+        {
+            *i = (*i).saturating_sub(1);
         }
         *i < start
     };
     let back_digits = |i: &mut usize| {
         let end = *i;
-        while *i > 0 && bytes.get(*i - 1).is_some_and(u8::is_ascii_digit) {
-            *i -= 1;
+        while *i > 0
+            && bytes
+                .get((*i).saturating_sub(1))
+                .is_some_and(u8::is_ascii_digit)
+        {
+            *i = (*i).saturating_sub(1);
         }
         (*i < end).then_some((*i, end))
     };
@@ -410,7 +423,7 @@ fn object_number(bytes: &[u8], at: usize) -> Option<u32> {
     let (start, end) = back_digits(&mut i)?;
     if start > 0
         && !bytes
-            .get(start - 1)
+            .get(start.saturating_sub(1))
             .is_some_and(|&b| is_white(b) || is_delimiter(b))
     {
         return None;
@@ -469,11 +482,14 @@ fn predicted(data: Vec<u8>, parms: Option<&Dict>) -> Option<Vec<u8>> {
         .ok()?
         .clamp(1, 16);
     let columns = usize::try_from(int(b"Columns", 1)).ok()?.clamp(1, 1 << 16);
-    let pixel = (colors * bits).div_ceil(8);
-    let row = (colors * bits * columns).div_ceil(8);
+    let pixel = colors.saturating_mul(bits).div_ceil(8);
+    let row = colors
+        .saturating_mul(bits)
+        .saturating_mul(columns)
+        .div_ceil(8);
     let mut out = Vec::with_capacity(data.len());
     let mut previous = vec![0u8; row];
-    for line in data.chunks(row + 1) {
+    for line in data.chunks(row.saturating_add(1)) {
         let (Some(&kind), Some(raw)) = (line.first(), line.get(1..)) else {
             break;
         };
@@ -481,20 +497,20 @@ fn predicted(data: Vec<u8>, parms: Option<&Dict>) -> Option<Vec<u8>> {
         current.resize(row, 0);
         for i in 0..row {
             let left = if i >= pixel {
-                current.get(i - pixel).copied().unwrap_or(0)
+                current.get(i.saturating_sub(pixel)).copied().unwrap_or(0)
             } else {
                 0
             };
             let up = previous.get(i).copied().unwrap_or(0);
             let corner = if i >= pixel {
-                previous.get(i - pixel).copied().unwrap_or(0)
+                previous.get(i.saturating_sub(pixel)).copied().unwrap_or(0)
             } else {
                 0
             };
             let add = match kind {
                 1 => left,
                 2 => up,
-                3 => ((u16::from(left) + u16::from(up)) / 2) as u8,
+                3 => (u16::from(left).saturating_add(u16::from(up)) / 2) as u8,
                 4 => paeth(left, up, corner),
                 _ => 0,
             };
@@ -509,11 +525,13 @@ fn predicted(data: Vec<u8>, parms: Option<&Dict>) -> Option<Vec<u8>> {
 }
 
 fn paeth(a: u8, b: u8, c: u8) -> u8 {
-    let p = i16::from(a) + i16::from(b) - i16::from(c);
+    let p = i16::from(a)
+        .saturating_add(i16::from(b))
+        .saturating_sub(i16::from(c));
     let (pa, pb, pc) = (
-        (p - i16::from(a)).abs(),
-        (p - i16::from(b)).abs(),
-        (p - i16::from(c)).abs(),
+        p.saturating_sub(i16::from(a)).abs(),
+        p.saturating_sub(i16::from(b)).abs(),
+        p.saturating_sub(i16::from(c)).abs(),
     );
     if pa <= pb && pa <= pc {
         a
@@ -552,9 +570,11 @@ fn ascii85(data: &[u8]) -> Option<Vec<u8>> {
             b'~' => break,
             b'z' if group.is_empty() => out.extend_from_slice(&[0; 4]),
             b'!'..=b'u' => {
-                group.push(u32::from(b - b'!'));
+                group.push(u32::from(b.saturating_sub(b'!')));
                 if group.len() == 5 {
-                    let value = group.iter().fold(0u64, |v, d| v * 85 + u64::from(*d));
+                    let value = group.iter().fold(0u64, |v, d| {
+                        v.saturating_mul(85).saturating_add(u64::from(*d))
+                    });
                     out.extend_from_slice(&(u32::try_from(value).ok()?).to_be_bytes());
                     group.clear();
                 }
@@ -563,9 +583,11 @@ fn ascii85(data: &[u8]) -> Option<Vec<u8>> {
         }
     }
     if group.len() > 1 {
-        let kept = group.len() - 1;
+        let kept = group.len().saturating_sub(1);
         group.resize(5, 84);
-        let value = group.iter().fold(0u64, |v, d| v * 85 + u64::from(*d));
+        let value = group.iter().fold(0u64, |v, d| {
+            v.saturating_mul(85).saturating_add(u64::from(*d))
+        });
         let bytes = (u32::try_from(value).ok()?).to_be_bytes();
         out.extend_from_slice(bytes.get(..kept)?);
     }

@@ -208,7 +208,7 @@ fn dimension(value: jint) -> Option<u32> {
 /// when they could not be loaded. A panic never crosses into Java.
 // SAFETY: the one exported symbol of this name, with the signature
 // OcrNative's `external fun open` declares.
-#[allow(unsafe_code)]
+#[expect(unsafe_code, reason = "a JNI export: an unmangled extern function")]
 #[no_mangle]
 pub extern "system" fn Java_io_github_paxel_oldbrainfix_OcrNative_open<'local>(
     mut env: EnvUnowned<'local>,
@@ -240,7 +240,7 @@ pub extern "system" fn Java_io_github_paxel_oldbrainfix_OcrNative_open<'local>(
 /// `OcrNative.read(reader, rgba, width, height)`: the text in the
 /// picture, empty when there is none, or null when it could not be read.
 // SAFETY: the export as in `open`, and the handle's use as said below.
-#[allow(unsafe_code)]
+#[expect(unsafe_code, reason = "a JNI export: an unmangled extern function")]
 #[no_mangle]
 pub extern "system" fn Java_io_github_paxel_oldbrainfix_OcrNative_read<'local>(
     mut env: EnvUnowned<'local>,
@@ -282,7 +282,7 @@ pub extern "system" fn Java_io_github_paxel_oldbrainfix_OcrNative_read<'local>(
 
 /// `OcrNative.close(reader)`: frees the [Reader] and its models.
 // SAFETY: the export as in `open`, and the handle's use as said below.
-#[allow(unsafe_code)]
+#[expect(unsafe_code, reason = "a JNI export: an unmangled extern function")]
 #[no_mangle]
 pub extern "system" fn Java_io_github_paxel_oldbrainfix_OcrNative_close<'local>(
     _env: EnvUnowned<'local>,
@@ -304,7 +304,10 @@ pub extern "system" fn Java_io_github_paxel_oldbrainfix_OcrNative_close<'local>(
 /// they run here.
 // SAFETY: FFI: the only place besides the JNI exports that may use
 // unsafe code; each block says why it holds.
-#[allow(unsafe_code)]
+#[expect(
+    unsafe_code,
+    reason = "the iPhone's C functions take and hand back raw pointers"
+)]
 #[cfg(any(target_os = "ios", test))]
 pub mod ios {
     use super::Reader;
@@ -555,7 +558,10 @@ mod tests {
 
     /// The iPhone's C functions (#239), with their pointers as Swift
     /// hands them in.
-    #[allow(unsafe_code)]
+    #[expect(
+        unsafe_code,
+        reason = "calls the C functions with pointers as Swift hands them in"
+    )]
     mod ios_ffi {
         use super::*;
         use crate::ios::*;

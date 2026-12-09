@@ -16,6 +16,7 @@ import 'big_screen.dart';
 import 'browser.dart';
 import 'calendar_screen.dart';
 import 'capture_context_screen.dart';
+import 'category_settings.dart';
 import 'context_platform.dart';
 import 'features_choice.dart';
 import 'feedback_screen.dart';
@@ -25,6 +26,7 @@ import 'l10n.dart';
 import 'lock_settings.dart';
 import 'look.dart';
 import 'named_places_screen.dart';
+import 'notifications_here.dart';
 import 'page_bar.dart';
 import 'passkey_platform.dart';
 import 'print_platform.dart';
@@ -47,14 +49,15 @@ export 'settings_search.dart' show SettingsHeading, SettingsSection;
 enum _UnitChoice { region, metric, imperial }
 
 /// This Device's settings (ADR 0008), reached only through the Profile
-/// page: the theme, the text size (#326, obf-1019) and "Fat fingers"; the units of Tallies; the alarm setup, the default Re-nag interval and the
+/// page: the theme, the text size (#326, obf-1019) and "Fat fingers"; the units of Tallies; "Notifications on this phone" (obf-1261), the alarm setup, the default Re-nag interval and the
 /// alarm sound; the
 /// Nudges' repeat and Quiet Hours; the Named Places, the Capture Context
 /// switches, the speech model, End a recording after a pause (obf-1053) and Print to Old Brain Fix (#293); what the quick note shows; the way to the Calendar page; the App Lock and
 /// the Area Locks; whether Streaks show; while searching for the Imports,
 /// a line that leads to the Areas list, whose ⋮ holds them (obf-1096); in
 /// Advanced, Ask (#333); Show tips (obf-1060)
-/// and Show tips again (obf-1043); the person's own Code languages (obf-1037); and Send
+/// and Show tips again (obf-1043); the person's own Categories of
+/// Transactions and payee rules (obf-1246) and Code languages (obf-1037); and Send
 /// feedback (#214). About is on the Profile page (#325). Each is a local setting, never synced,
 /// and applies at once; the alarms are armed again after each change.
 class SettingsScreen extends StatefulWidget {
@@ -150,6 +153,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late bool _fatFingers = widget.store.fatFingers;
   late TextSize _textSize = widget.store.textSize;
   late Duration _renag = widget.store.renagInterval;
+  late bool _alertsOn = widget.store.alertsOn;
   late bool _streaksOn = widget.store.streaksOn;
   late bool _hidesChecked = widget.store.agendaHidesChecked;
   late bool _trashesDone = widget.store.trashesDoneReminder;
@@ -190,6 +194,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     widget.store.textSize = size;
     setState(() => _textSize = size);
     widget.onThemeChanged?.call();
+  }
+
+  /// Notifications on this phone (obf-1261): off, nothing rings here,
+  /// and on again everything is armed anew.
+  void _setAlerts(bool on) {
+    setNotificationsHere(widget.store, on);
+    setState(() => _alertsOn = on);
+    unawaited(widget.alarms.refresh());
   }
 
   void _setRenag(Duration interval) {
@@ -612,6 +624,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       children: [
                         SettingsSection(
                           children: [
+                            if (widget.alarms.platform.available)
+                              SettingsRow(
+                                words: [
+                                  t.notificationsHere,
+                                  t.notificationsHereDetail,
+                                ],
+                                child: SwitchBelow(
+                                  switchKey: const ValueKey(
+                                    'notificationsHere',
+                                  ),
+                                  leading: const Icon(
+                                    Icons.notifications_active_outlined,
+                                  ),
+                                  value: _alertsOn,
+                                  onChanged: _setAlerts,
+                                  title: Text(t.notificationsHere),
+                                  subtitle: Text(t.notificationsHereDetail),
+                                ),
+                              ),
                             if (widget.alarms.platform.available)
                               SettingsRow(
                                 words: [
@@ -1068,6 +1099,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ],
                         ),
                       ],
+                    ),
+                    // The person's own too (obf-1246), Simple and
+                    // Advanced alike.
+                    CategorySettings(
+                      store: widget.store,
+                      headingKey: _heading('categories'),
                     ),
                     // The person's own too (obf-1037), Simple and
                     // Advanced alike.

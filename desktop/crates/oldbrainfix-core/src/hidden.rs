@@ -13,12 +13,14 @@ use std::cmp::Ordering;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
+use crate::account_notes::transaction_keys;
 use crate::checklists::keys as line_keys;
 use crate::entry::Entry;
 use crate::favourites::keys as star_keys;
 use crate::frogs::keys as frog_keys;
 use crate::notes::{Notes, keys as note_keys};
 use crate::places::{Places, keys as place_keys};
+use crate::relations::{Relation, keys as relation_keys};
 use crate::routines::{heads_up_keys, keys as routine_keys};
 use crate::sessions::keys as session_keys;
 use crate::store::{Store, utf16_cmp};
@@ -316,6 +318,7 @@ impl Store {
             (frog_keys::PREFIX, frog_keys::NOTE),
             (tally_keys::ENTRY_PREFIX, tally_keys::NOTE),
             (line_keys::LINE_PREFIX, line_keys::NOTE),
+            (transaction_keys::PREFIX, transaction_keys::NOTE),
         ] {
             if id.starts_with(prefix) {
                 return held(field, &NOTE);
@@ -443,23 +446,40 @@ impl Store {
             if !self.hidden_by(entity, &marks)?.is_empty() {
                 return Ok(true);
             }
+            // The Account whose import columns it sets lies in the
+            // field's name (obf-1247), set or forgotten.
+            if let Some(note) = crate::ai_task::import_columns_of(entity, field)
+                && !self.hidden_by(note, &marks)?.is_empty()
+            {
+                return Ok(true);
+            }
             let Some(value) = value else {
                 return Ok(false);
             };
+            // The order of a Note's parts (obf-1238) may keep the hidden
+            // parts it named, as a pool its Tallies.
             let held = match field {
-                session_keys::POOL => self.logged(entity, field)?.unwrap_or_default(),
+                session_keys::POOL | relation_keys::PARTS_ORDER => {
+                    self.logged(entity, field)?.unwrap_or_default()
+                }
                 _ => String::new(),
             };
             let linked: Vec<&str> = match field {
                 note_keys::PLACE | note_keys::MERGED | note_keys::NOTE | place_keys::AREA => {
                     vec![value]
                 }
-                session_keys::POOL => value
+                session_keys::POOL | relation_keys::PARTS_ORDER => value
                     .split(',')
                     .filter(|id| !held.split(',').any(|h| h == *id))
                     .collect(),
                 _ => Vec::new(),
             };
+            // A Relation's target lies in its value (obf-1237).
+            let target = field
+                .strip_prefix(relation_keys::PREFIX)
+                .and_then(|id| Relation::read(entity, id, Some(value)))
+                .map(|r| r.target);
+            let linked: Vec<&str> = linked.into_iter().chain(target.as_deref()).collect();
             for id in linked {
                 if !self.hidden_by(id, &marks)?.is_empty() {
                     return Ok(true);

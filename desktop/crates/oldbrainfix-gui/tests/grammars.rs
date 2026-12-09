@@ -5,6 +5,11 @@
 //! a file picked with "Add grammar…" and says under it why one was
 //! refused, adding nothing.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
+use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -40,6 +45,7 @@ fn device() -> Result<Store, Box<dyn std::error::Error>> {
     let ticks = Arc::new(AtomicI64::new(0));
     let clock = Box::new(move || start + Duration::seconds(ticks.fetch_add(1, Ordering::SeqCst)));
     let store = Store::in_memory(clock, move || Ok(SigningKey::from_seed([3; 32])))?;
+    open_note_groups(&store)?;
     store.set_local_setting("author", "Desk")?;
     OwnProfile::new(&store).apply_defaults("Desk", None)?;
     Ok(store)

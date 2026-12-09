@@ -1,3 +1,7 @@
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 use crate::lan::{
     Joining, answer_sync, answer_sync_inviting, apply_answer_as, sync_request, sync_request_as,
@@ -312,7 +316,8 @@ fn removed_ones_are_listed_apart_a_merged_notes_included() -> TestResult {
     )?;
     let elsewhere = tallies.add(&other, &values(&[(&pages[0], 12.0)]), "", None)?;
     let into = notes.capture("Sport", None, None)?;
-    notes.merge(&note, &into.id)?;
+    // As a version before obf-1236 merged any Kinds.
+    ann.append(&note, crate::notes::keys::MERGED, Some(&into.id), None)?;
     let newer = tallies.add(
         &into.id,
         &values(&[(&reps[0], 5.0)]),
@@ -785,6 +790,46 @@ fn met_with_makes_a_tally_of_one_check_field() -> TestResult {
     let before = ann.all_entries()?.len();
     assert!(tallies.make_met_with(" ", "Met with", "Met", None).is_err());
     assert!(tallies.make_met_with("Ben", "Met with", " ", None).is_err());
+    assert_eq!(ann.all_entries()?.len(), before);
+    Ok(())
+}
+
+#[test]
+fn met_with_a_person_links_its_tally_to_the_person() -> TestResult {
+    use crate::person_notes::PersonNotes;
+    use crate::relations::{Relations, kinds};
+    let ann = device(1, "Ann")?;
+    let tallies = Tallies::new(&ann);
+    let persons = PersonNotes::new(&ann);
+    let friends = Places::new(&ann).add_area("Friends")?.id;
+    let anna = persons.add(" Anna Weber ", Some(&friends))?;
+    assert!(persons.is_person(&anna)?);
+    let made = Notes::new(&ann).by_id(&anna)?.ok_or("the Person")?;
+    assert_eq!(made.text, "Anna Weber");
+    assert_eq!(made.place.as_deref(), Some(friends.as_str()));
+    let note = tallies.make_met_with_person(&anna, "Met with", "Met", None)?;
+    let made = Notes::new(&ann).by_id(&note)?.ok_or("the Tally")?;
+    assert_eq!(made.text, "Met with Anna Weber");
+    // The Tally holds it; the Person shows it the other way.
+    let held = Relations::new(&ann).held_by(&note)?;
+    assert_eq!(held.len(), 1);
+    assert_eq!(
+        (held[0].kind.as_str(), held[0].target.as_str()),
+        (kinds::MET, anna.as_str())
+    );
+    let shown = Relations::new(&ann).of(&anna, &Default::default())?;
+    assert_eq!(shown.len(), 1);
+    assert!(!shown[0].outgoing);
+    assert_eq!(shown[0].other.id, note);
+    // Nothing is written for a Note that is no Person, or no name.
+    let plain = Notes::new(&ann).capture("Anna", None, None)?.id;
+    let before = ann.all_entries()?.len();
+    assert!(
+        tallies
+            .make_met_with_person(&plain, "Met", "Met", None)
+            .is_err()
+    );
+    assert!(persons.add("  ", None).is_err());
     assert_eq!(ann.all_entries()?.len(), before);
     Ok(())
 }

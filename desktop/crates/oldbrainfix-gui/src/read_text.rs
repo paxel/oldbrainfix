@@ -514,12 +514,12 @@ fn selections(shown: &[&[char]], copied: &[char]) -> Vec<Picked> {
             let rest = words.get(a..).unwrap_or_default();
             if copied.len() <= rest.len() {
                 if rest.starts_with(copied) {
-                    found.push(vec![(i, (a, a + copied.len()))]);
+                    found.push(vec![(i, (a, a.saturating_add(copied.len())))]);
                 }
             } else if copied.starts_with(rest) {
                 let mut picked = vec![(i, (a, words.len()))];
                 let after = copied.get(rest.len()..).unwrap_or_default();
-                if follows(shown, i + 1, after, &mut picked) {
+                if follows(shown, i.saturating_add(1), after, &mut picked) {
                     found.push(picked);
                 }
             }
@@ -539,7 +539,7 @@ fn follows(shown: &[&[char]], mut next: usize, mut rest: &[char], picked: &mut P
             return false;
         };
         if words.is_empty() {
-            next += 1;
+            next = next.saturating_add(1);
             continue;
         }
         let blank = rest
@@ -561,7 +561,7 @@ fn follows(shown: &[&[char]], mut next: usize, mut rest: &[char], picked: &mut P
             } else if tail.starts_with(words) {
                 picked.push((next, (0, words.len())));
                 rest = tail.get(words.len()..).unwrap_or_default();
-                next += 1;
+                next = next.saturating_add(1);
                 went = true;
                 break;
             }
@@ -592,13 +592,14 @@ fn source_bytes(
         let written: String = words.iter().collect();
         let (s, e) = if text.get(start..end) == Some(written.as_str()) {
             let at = |c: usize| {
-                start
-                    + words
+                start.saturating_add(
+                    words
                         .get(..c.saturating_sub(a))
                         .unwrap_or_default()
                         .iter()
                         .map(|ch| ch.len_utf8())
-                        .sum::<usize>()
+                        .sum::<usize>(),
+                )
             };
             (at(from.max(a)), at(to.min(b)))
         } else {
@@ -661,7 +662,7 @@ pub fn note(ui: &Ui, rect: Rect, shown: &str, from: Option<Source<'_>>) {
                     text: from.text.to_string(),
                     boxes: (from.boxes)(),
                 });
-                seen.parts.len() - 1
+                seen.parts.len().saturating_sub(1)
             }
         };
         (part, from.runs.to_vec())

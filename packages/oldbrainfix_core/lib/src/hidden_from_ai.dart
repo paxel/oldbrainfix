@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import 'account_notes.dart';
 import 'area_keys.dart';
 import 'checklists.dart';
 import 'entry.dart';
@@ -224,6 +225,9 @@ extension HiddenFromAi on Store {
     }
     if (id.startsWith(ChecklistKeys.linePrefix)) {
       return held(ChecklistKeys.note, note);
+    }
+    if (id.startsWith(TransactionKeys.prefix)) {
+      return held(TransactionKeys.note, note);
     }
     final String? one;
     if (id.startsWith(ChecklistKeys.agendaPrefix)) {

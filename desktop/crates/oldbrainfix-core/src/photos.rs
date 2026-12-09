@@ -12,24 +12,24 @@ pub fn strip_jpeg_metadata(jpeg: &[u8]) -> Vec<u8> {
         return jpeg.to_vec();
     };
     let mut out = vec![0xFF, 0xD8];
-    let mut i = 2;
+    let mut i: usize = 2;
     let mut changed = false;
-    while let Some(&[0xFF, marker, high, low]) = jpeg.get(i..i + 4) {
+    while let Some(&[0xFF, marker, high, low]) = jpeg.get(i..i.saturating_add(4)) {
         if marker == 0xD9 || marker == 0xDA {
             // EOI: nothing follows; SOS: the scan runs to the end.
             break;
         }
         if marker == 0xFF {
-            i += 1; // fill byte
+            i = i.saturating_add(1); // fill byte
             continue;
         }
         if (0xD0..=0xD7).contains(&marker) {
             out.extend_from_slice(&[0xFF, marker]); // RSTn carries no length
-            i += 2;
+            i = i.saturating_add(2);
             continue;
         }
         let length = (usize::from(high) << 8) | usize::from(low);
-        let end = i + 2 + length;
+        let end = i.saturating_add(2).saturating_add(length);
         let Some(segment) = jpeg.get(i..end) else {
             return jpeg.to_vec(); // truncated: leave it alone
         };

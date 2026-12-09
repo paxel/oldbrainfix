@@ -47,6 +47,7 @@ void main() {
         Junk() => ['junk'],
         ImportArea() => ['importArea'],
         SameName() => ['sameName'],
+        EmptyPlaces() => ['emptyPlaces'],
       },
   ];
 
@@ -245,7 +246,7 @@ void main() {
       final two = capture('Plan\nA\nB\nC\nD');
       final three = capture('Plan\nA\nB\nC\nD\nE');
       final four = capture('Plan\nA\nB\nC\nD\nE\nF');
-      final group = search().single as OlderVersions;
+      final group = search().first as OlderVersions;
       expect(group.keep, four);
       expect([for (final n in group.notes) n.id], [four, one, two, three]);
       notes.edit(one, 'Plan\nchanged');

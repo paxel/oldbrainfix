@@ -8,12 +8,14 @@ import 'shared_areas_test.dart' show exchange, ticking;
 final english = HelpTexts(
   areaName: 'Old Brain Fix',
   whatsNewTitle: (v) => "What's new in $v",
+  whatsNewGuide: 'In the guide',
 );
 
 /// The same as a German one writes them.
 final german = HelpTexts(
   areaName: 'Old Brain Fix',
   whatsNewTitle: (v) => 'Neu in $v',
+  whatsNewGuide: 'In der Anleitung',
 );
 
 /// Out of order, as a map may hold them.
@@ -211,6 +213,77 @@ void main() {
       expect(
         Notes(ann).byId(HelpNotes.whatsNewId(p, '0.5.0'))!.text,
         'Neu in 0.5.0\n\nNeu\n• Mehr.',
+      );
+    });
+  });
+
+  group('links to the guide (obf-1248)', () {
+    const linked = {
+      '0.4.0': {
+        'en': 'Added\n• Help Notes.\n1. Not a list.',
+        'de': 'Neu\n• Hilfe-Notizen.',
+        'guide:en':
+            'calendar-apps#see-your-calendar See your [calendar]\n'
+            'routines-and-agenda#use-it Use it',
+        'guide:de': 'calendar-apps#kalender-sehen Kalender sehen',
+      },
+      '0.4.1': {
+        'en': 'Fixed\n• A thing.',
+        'guide:en': 'calendar-apps#see-your-calendar See your calendar',
+      },
+    };
+
+    test('a version with links makes a formatted What\'s new that reads as '
+        'its notes, then each link under the heading', () {
+      final p = person(ann);
+      make(ann, version: '0.4.0', fresh: false, whatsNew: linked);
+      final note = Notes(ann).byId(HelpNotes.whatsNewId(p, '0.4.0'))!;
+      expect(note.textFormat, TextFormats.markdown);
+      expect(
+        note.text,
+        "What's new in 0.4.0\n\nAdded\n• Help Notes.\n1\\. Not a list.\n\n"
+        'In the guide\n'
+        '• [See your \\[calendar\\]](oldbrainfix://guide/calendar-apps#see-your-calendar)\n'
+        '• [Use it](oldbrainfix://guide/routines-and-agenda#use-it)',
+      );
+      // Each link opens its box of the guide.
+      final urls = [
+        for (final block in Markdown.parse(note.text))
+          for (final span in block.spans)
+            if (span.kind == MarkdownSpanKind.link) span.url,
+      ];
+      expect(urls.map(AppLink.parse), [
+        const AppLink(AppLinkKind.guide, 'calendar-apps', 'see-your-calendar'),
+        const AppLink(AppLinkKind.guide, 'routines-and-agenda', 'use-it'),
+      ]);
+    });
+
+    test('the links are those of the language the notes are taken in', () {
+      final p = person(ann);
+      make(
+        ann,
+        version: '0.4.1',
+        fresh: false,
+        language: 'de',
+        whatsNew: linked,
+      );
+      expect(
+        Notes(ann).byId(HelpNotes.whatsNewId(p, '0.4.0'))!.text,
+        'Neu in 0.4.0\n\nNeu\n• Hilfe-Notizen.\n\nIn der Anleitung\n'
+        '• [Kalender sehen](oldbrainfix://guide/calendar-apps#kalender-sehen)',
+      );
+      // 0.4.1 has no German notes: English ones, with English links.
+      expect(
+        Notes(ann).byId(HelpNotes.whatsNewId(p, '0.4.1'))!.text,
+        'Neu in 0.4.1\n\nFixed\n• A thing.\n\nIn der Anleitung\n'
+        '• [See your calendar](oldbrainfix://guide/calendar-apps#see-your-calendar)',
+      );
+    });
+
+    test('a line that is no link is left out, and none leaves it plain', () {
+      expect(
+        HelpNotes.whatsNewText('T', 'Added', 'no-link\n#x y\npage# y', 'H'),
+        (text: 'T\n\nAdded', format: TextFormats.plain),
       );
     });
   });

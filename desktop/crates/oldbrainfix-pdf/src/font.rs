@@ -7,8 +7,32 @@ use std::collections::HashMap;
 use crate::file::File;
 use crate::object::{Dict, Lexer, Obj};
 
+/// Whether a font's text is bold and italic, as its name says
+/// (obf-1235).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Style {
+    pub bold: bool,
+    pub italic: bool,
+}
+
+impl Style {
+    /// The style the font name `name` says, such as `ABCDEF+Arial-BoldMT`
+    /// or `Times-BoldItalic`: bold for "bold", "black" or "heavy" in it,
+    /// italic for "italic" or "oblique", in any case of ASCII letters.
+    pub fn named(name: &[u8]) -> Style {
+        let lower = name.to_ascii_lowercase();
+        let has = |word: &[u8]| lower.windows(word.len()).any(|w| w == word);
+        Style {
+            bold: has(b"bold") || has(b"black") || has(b"heavy"),
+            italic: has(b"italic") || has(b"oblique"),
+        }
+    }
+}
+
 /// A font as far as its text goes.
 pub struct Font {
+    /// Bold and italic, as its name says.
+    pub style: Style,
     /// A composite font: two-byte codes unless its map says otherwise.
     composite: bool,
     map: Option<CMap>,
@@ -36,7 +60,11 @@ impl Font {
             .and_then(|m| file.resolve(m))
             .and_then(|m| file.decoded(&m))
             .map(|data| CMap::read(&data));
+        let style = file
+            .name_in(dict, b"BaseFont")
+            .map_or_else(Style::default, |name| Style::named(&name));
         let mut font = Font {
+            style,
             composite,
             map,
             simple: Vec::new(),
@@ -55,6 +83,7 @@ impl Font {
     /// A font that is not there: one byte a glyph, as Latin-1 reads.
     pub fn missing() -> Font {
         Font {
+            style: Style::default(),
             composite: false,
             map: None,
             simple: (0u32..256)
@@ -72,7 +101,9 @@ impl Font {
         {
             for (i, w) in widths.iter().enumerate() {
                 let width = file.resolve(w).and_then(|w| w.as_number());
-                if let (Some(width), Ok(code)) = (width, u32::try_from(first + i as i64)) {
+                if let (Some(width), Ok(code)) =
+                    (width, u32::try_from(first.saturating_add(i as i64)))
+                {
                     self.widths.insert(code, width);
                 }
             }
@@ -104,29 +135,31 @@ impl Font {
         let Some(items) = w.as_array() else { return };
         let mut i = 0;
         while let Some(start) = items.get(i).and_then(Obj::as_int) {
-            match items.get(i + 1) {
+            match items.get(i.saturating_add(1)) {
                 Some(Obj::Array(widths)) => {
                     for (j, width) in widths.iter().enumerate() {
-                        if let (Some(width), Ok(code)) =
-                            (width.as_number(), u32::try_from(start + j as i64))
-                        {
+                        if let (Some(width), Ok(code)) = (
+                            width.as_number(),
+                            u32::try_from(start.saturating_add(j as i64)),
+                        ) {
                             self.widths.insert(code, width);
                         }
                     }
-                    i += 2;
+                    i = i.saturating_add(2);
                 }
                 Some(end) => {
-                    let (Some(end), Some(width)) =
-                        (end.as_int(), items.get(i + 2).and_then(Obj::as_number))
-                    else {
+                    let (Some(end), Some(width)) = (
+                        end.as_int(),
+                        items.get(i.saturating_add(2)).and_then(Obj::as_number),
+                    ) else {
                         break;
                     };
-                    for code in start..=end.min(start + 65_535) {
+                    for code in start..=end.min(start.saturating_add(65_535)) {
                         if let Ok(code) = u32::try_from(code) {
                             self.widths.insert(code, width);
                         }
                     }
-                    i += 3;
+                    i = i.saturating_add(3);
                 }
                 None => break,
             }
@@ -140,7 +173,7 @@ impl Font {
         while i < bytes.len() {
             let length = self.code_length(bytes.get(i..).unwrap_or_default());
             let mut code = 0u32;
-            for b in bytes.get(i..i + length).unwrap_or_default() {
+            for b in bytes.get(i..i.saturating_add(length)).unwrap_or_default() {
                 code = code << 8 | u32::from(*b);
             }
             let text = self
@@ -166,7 +199,7 @@ impl Font {
                 text,
                 width,
             });
-            i += length;
+            i = i.saturating_add(length);
         }
         out
     }
@@ -278,7 +311,7 @@ impl CMap {
             if *l != length || code < *low || code > *high {
                 continue;
             }
-            let offset = code - low;
+            let offset = code.saturating_sub(*low);
             return match text {
                 RangeText::From(units) => {
                     let mut units = units.clone();
@@ -349,7 +382,7 @@ fn simple_encoding(file: &File, dict: &Dict) -> Vec<Option<String>> {
                     if let Some(slot) = out.get_mut(c) {
                         *slot = glyph_text(&name);
                     }
-                    code = Some(c + 1);
+                    code = Some(c.saturating_add(1));
                 }
             }
             _ => {}
@@ -366,12 +399,14 @@ fn base_char(base: Option<&[u8]>, code: u8) -> Option<char> {
             if code < 0x80 {
                 return ascii(code);
             }
-            MAC_ROMAN.chars().nth(usize::from(code - 0x80))
+            MAC_ROMAN
+                .chars()
+                .nth(usize::from(code.saturating_sub(0x80)))
         }
         Some(b"WinAnsiEncoding") => match code {
             0x80..=0x9f => WIN_ANSI_HIGH
                 .chars()
-                .nth(usize::from(code - 0x80))
+                .nth(usize::from(code.saturating_sub(0x80)))
                 .filter(|c| *c != '\0'),
             0xa0..=0xff => char::from_u32(u32::from(code)),
             _ => ascii(code),
@@ -472,7 +507,13 @@ pub fn glyph_text(name: &[u8]) -> Option<String> {
         && hex.chars().all(|c| c.is_ascii_hexdigit())
     {
         let units: Option<Vec<u16>> = (0..hex.len() / 4)
-            .map(|i| u16::from_str_radix(hex.get(i * 4..i * 4 + 4)?, 16).ok())
+            .map(|i| {
+                u16::from_str_radix(
+                    hex.get(i.saturating_mul(4)..i.saturating_mul(4).saturating_add(4))?,
+                    16,
+                )
+                .ok()
+            })
             .collect();
         return Some(String::from_utf16_lossy(&units?));
     }

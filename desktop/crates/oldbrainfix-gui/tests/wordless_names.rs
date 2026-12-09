@@ -1,8 +1,10 @@
-//! A Note without text of its own named by its first Transcript or Photo
-//! Text line (obf-1049), driven headless by egui_kittest: on the Agenda,
+//! A Note without typed text gets the Transcript or Photo Text read out
+//! of its file as its text, under the header `-----8<--------` / `# Extracted
+//! text`, and is named by the first line with words after the header
+//! (obf-1049, obf-1234), driven headless by egui_kittest: on the Agenda,
 //! on All Routines and Reminders, in the calendar file, whose entry is
-//! described by the whole, and on a photo Note's compact card. Nothing
-//! is copied into the Note.
+//! described by the text from there, and on its compact card. Never by
+//! the scissors line.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -19,6 +21,7 @@ use chrono::{DateTime, NaiveDateTime, Utc};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
+use oldbrainfix_core::extracted_text::{HEADER, SCISSORS};
 use oldbrainfix_core::{ClockTime, Day, Notes, Routines, Schedule, SigningKey, Store, parse_time};
 use oldbrainfix_gui::media;
 use oldbrainfix_gui::{App, Selection};
@@ -89,11 +92,6 @@ fn window(mut app: App, selection: Selection) -> Harness<'static, App> {
     harness
 }
 
-/// Whether a node not a button is labelled or reads exactly `text`.
-fn reads(harness: &Harness<'_, App>, text: &str) -> bool {
-    named(harness, text).is_some()
-}
-
 /// Where the node not a button labelled or reading exactly `text` lies.
 fn named(harness: &Harness<'_, App>, text: &str) -> Option<egui::Rect> {
     harness
@@ -119,12 +117,12 @@ fn shows(harness: &Harness<'_, App>, text: &str) -> bool {
 }
 
 #[test]
-fn a_voice_note_is_named_by_its_transcript_on_the_agenda_and_all_routines() -> TestResult {
+fn a_voice_note_is_named_by_its_transcript_read_out_on_the_agenda_and_all_routines() -> TestResult {
     let store = store()?;
     let (pills, _) = voice_notes(&store)?;
     let harness = window(App::new(store.clone(), "en"), Selection::Agenda);
     assert!(shows(&harness, "Pills"));
-    assert!(!shows(&harness, "the blue ones"), "only its first line");
+    assert!(!shows(&harness, SCISSORS), "never the scissors line");
     assert!(shows(&harness, "Voice recording"), "the untranscribed one");
     let harness = window(App::new(store.clone(), "en"), Selection::AllRoutines);
     assert!(
@@ -137,14 +135,16 @@ fn a_voice_note_is_named_by_its_transcript_on_the_agenda_and_all_routines() -> T
             .query_by_role_and_label(Role::Button, "Voice recording")
             .is_some()
     );
-    // Nothing of it is copied into the Note.
+    assert!(!shows(&harness, SCISSORS));
+    // Its own text now, under the header (obf-1234).
     let note = Notes::new(&store).by_id(&pills)?.ok_or("the Note")?;
-    assert_eq!(note.text, "");
+    assert_eq!(note.text, format!("{HEADER}\n{PILLS}"));
     Ok(())
 }
 
 #[test]
-fn the_calendar_file_titles_a_voice_note_by_its_transcript_and_describes_it_whole() -> TestResult {
+fn the_calendar_file_titles_a_voice_note_by_its_transcript_and_describes_it_from_there()
+-> TestResult {
     let store = store()?;
     voice_notes(&store)?;
     let dir = tempfile::tempdir()?;
@@ -171,13 +171,12 @@ fn read(path: &Path) -> Result<String, Box<dyn std::error::Error>> {
 }
 
 #[test]
-fn a_photo_note_without_words_is_named_by_its_photo_text_on_its_compact_card() -> TestResult {
+fn a_photo_note_read_out_is_named_on_its_compact_card_after_the_header() -> TestResult {
     let store = store()?;
     let notes = Notes::new(&store);
     let receipt = notes.capture_with("", None, None, &[png(40, 30)], &[])?;
     notes.set_photo_text(&receipt.id, &receipt.photos[0], "  RECEIPT\nTotal 12,50")?;
-    // A Transcript with words names it instead, and shows under its
-    // recording already.
+    // Two blocks: named by the first one's.
     let both = notes.capture_with("", None, None, &[png(30, 40)], &[media::wav(&[0.0; 160])])?;
     notes.set_photo_text(&both.id, &both.photos[0], "SALE")?;
     notes.set_transcript(&both.id, &both.recordings[0], PILLS)?;
@@ -187,26 +186,25 @@ fn a_photo_note_without_words_is_named_by_its_photo_text_on_its_compact_card() -
         .click();
     harness.run();
     assert!(harness.state().compact());
-    // Its card goes by the name, which shows above its picture.
-    let card = harness
-        .get_by_role_and_label(Role::Button, "RECEIPT")
-        .rect();
+    // Its card's first line is the first line with words after the
+    // header, inside the card.
+    let card_of = |name: &'static str| {
+        harness
+            .query_all_by(move |n| {
+                n.role() == Role::Button && n.label().is_some_and(|l| l.starts_with(name))
+            })
+            .next()
+            .map(|n| n.rect())
+    };
+    let card = card_of("RECEIPT\nTotal 12,50").ok_or("its card")?;
     let name = named(&harness, "RECEIPT").ok_or("the name")?;
     assert!(card.contains_rect(name));
-    let photo = harness
-        .query_all_by_role_and_label(Role::Image, "Photo")
-        .map(|n| n.rect())
-        .find(|r| card.contains_rect(*r))
-        .ok_or("its photo")?;
-    assert!(name.bottom() <= photo.top());
-    assert!(!shows(&harness, "Total 12,50"), "only its first line");
-    // The one named by its Transcript gets no name line of its own.
+    assert!(card_of("SALE\n").is_some());
+    // Never named by the scissors line; the second block's header stays
+    // in the text the card shows under the name.
     assert!(
-        harness
-            .query_by_role_and_label(Role::Button, "Pills")
-            .is_some()
+        named(&harness, SCISSORS).is_none(),
+        "never the scissors line"
     );
-    assert!(!reads(&harness, "Pills"));
-    assert!(!reads(&harness, "SALE"));
     Ok(())
 }

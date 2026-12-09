@@ -19,6 +19,11 @@
 //! any picked, keeping the ticks it hides and counting them, and New
 //! Tally from it carries the tags (#220).
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
+use oldbrainfix_gui::app::open_note_groups;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -64,6 +69,7 @@ fn device() -> Result<Device, Box<dyn std::error::Error>> {
     let ticks = Arc::new(AtomicI64::new(0));
     let clock = Box::new(move || start + Duration::seconds(ticks.fetch_add(1, Ordering::SeqCst)));
     let store = Store::in_memory(clock, || Ok(SigningKey::from_seed([7; 32])))?;
+    open_note_groups(&store)?;
     OwnProfile::new(&store).apply_defaults("Desk", None)?;
     let notes = Notes::new(&store);
     let mut tallies = Vec::new();
@@ -1146,6 +1152,7 @@ fn with_no_tally_a_session_is_offered_shows_the_hint_and_save_makes_nothing() ->
     let store = Store::in_memory(Box::new(move || start), || {
         Ok(SigningKey::from_seed([7; 32]))
     })?;
+    open_note_groups(&store)?;
     OwnProfile::new(&store).apply_defaults("Desk", None)?;
     let legs = Notes::new(&store).capture("Leg day", None, None)?.id;
     let store = Arc::new(store);

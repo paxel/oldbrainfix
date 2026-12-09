@@ -189,7 +189,16 @@ const ANDROID_SCHEME: &str = "android://";
 /// not start a field is a quote. A last line without a line break is a
 /// row too; a quote never closed runs to the end.
 pub fn records(text: &str) -> Vec<Vec<String>> {
+    records_with(text, b',')
+}
+
+/// The rows of the CSV `text` as [`records`] reads them, its fields apart
+/// by `separator`: one ASCII character other than a quote and LF, as a
+/// bank statement's `;` and tab (obf-1247), the Dart core's `records`
+/// with its `separator`.
+pub fn records_with(text: &str, separator: u8) -> Vec<Vec<String>> {
     let bytes = text.as_bytes();
+    let apart = char::from(separator);
     let mut records = Vec::new();
     let mut record: Vec<String> = Vec::new();
     let mut field = String::new();
@@ -199,39 +208,41 @@ pub fn records(text: &str) -> Vec<Vec<String>> {
     while let Some(&c) = bytes.get(i) {
         match c {
             b'"' if start => {
-                i += 1;
+                i = i.saturating_add(1);
                 loop {
                     let rest = text.get(i..).unwrap_or_default();
-                    let Some(q) = rest.find('"').map(|q| i + q) else {
+                    let Some(q) = rest.find('"').map(|q| i.saturating_add(q)) else {
                         field.push_str(rest);
                         i = bytes.len();
                         break;
                     };
                     field.push_str(text.get(i..q).unwrap_or_default());
-                    if bytes.get(q + 1) == Some(&b'"') {
+                    if bytes.get(q.saturating_add(1)) == Some(&b'"') {
                         field.push('"');
-                        i = q + 2;
+                        i = q.saturating_add(2);
                         continue;
                     }
-                    i = q + 1;
+                    i = q.saturating_add(1);
                     break;
                 }
                 start = false;
             }
-            b',' => {
+            c if c == separator => {
                 record.push(std::mem::take(&mut field));
                 start = true;
-                i += 1;
+                i = i.saturating_add(1);
             }
             b'\n' => {
                 record.push(std::mem::take(&mut field));
                 records.push(std::mem::take(&mut record));
                 start = true;
-                i += 1;
+                i = i.saturating_add(1);
             }
             _ => {
                 let rest = text.get(i..).unwrap_or_default();
-                let end = rest.find([',', '\n']).map_or(bytes.len(), |e| i + e);
+                let end = rest
+                    .find([apart, '\n'])
+                    .map_or(bytes.len(), |e| i.saturating_add(e));
                 field.push_str(text.get(i..end).unwrap_or_default());
                 start = false;
                 i = end;
@@ -304,14 +315,14 @@ pub fn read(text: &str) -> Option<PasswordRows> {
     for row in rows {
         let kind = dart_trim(&cell(row, format.kind)).to_ascii_lowercase();
         if !kind.is_empty() && kind != "login" {
-            out.not_login += 1;
+            out.not_login = out.not_login.saturating_add(1);
             continue;
         }
         let username = dart_trim(&cell(row, Some(format.username))).to_string();
         let password = cell(row, Some(format.password));
         let code = dart_trim(&cell(row, format.otp)).to_string();
         if username.contains('\n') || password.contains('\n') || code.contains('\n') {
-            out.not_login += 1;
+            out.not_login = out.not_login.saturating_add(1);
             continue;
         }
         let addresses = addresses(
@@ -319,7 +330,7 @@ pub fn read(text: &str) -> Option<PasswordRows> {
             format.export == PasswordExport::Bitwarden,
         );
         if password.is_empty() && addresses.is_empty() {
-            out.no_secret += 1;
+            out.no_secret = out.no_secret.saturating_add(1);
             continue;
         }
         let mut name = dart_trim(&cell(row, format.name).replace('\n', " ")).to_string();
@@ -383,7 +394,7 @@ fn app(address: &str) -> String {
     };
     let mut package = rest;
     if let Some(at) = package.rfind('@') {
-        package = package.get(at + 1..).unwrap_or_default();
+        package = package.get(at.saturating_add(1)..).unwrap_or_default();
     }
     if let Some(slash) = package.find('/') {
         package = package.get(..slash).unwrap_or_default();
@@ -406,7 +417,7 @@ fn unpadded(text: &str) -> String {
     let end = lines
         .iter()
         .rposition(|l| !dart_trim(l).is_empty())
-        .map_or(start, |e| e + 1);
+        .map_or(start, |e| e.saturating_add(1));
     lines.get(start..end).unwrap_or_default().join("\n")
 }
 

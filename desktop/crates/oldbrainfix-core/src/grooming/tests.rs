@@ -1,3 +1,7 @@
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 use crate::checklists::tests::{TestResult, exchange, invite};
 use crate::schedule::Schedule;
@@ -91,6 +95,11 @@ fn shown(store: &Store, closed: &[&str], locked: &[&str]) -> Made<Vec<Vec<String
                 same.other,
                 same.mergeable.to_string(),
             ],
+            GroomingGroup::EmptyPlaces { places } => {
+                let mut out = vec!["emptyPlaces".to_string()];
+                out.extend(places);
+                out
+            }
         })
         .collect())
 }
@@ -435,19 +444,31 @@ fn each_area_an_import_made_is_a_group_while_notes_are_left_in_it() -> TestResul
     )?;
     let area = summary.area_id.ok_or("no Area")?;
     let made = store.now();
-    Places::new(&store).add_area("Home")?;
-    assert_eq!(shown(&store, &[], &[])?, [row(&["importArea", &area, "2"])]);
+    let home = Places::new(&store).add_area("Home")?.id;
+    assert_eq!(
+        shown(&store, &[], &[])?,
+        [
+            row(&["importArea", &area, "2"]),
+            row(&["emptyPlaces", &home])
+        ]
+    );
     let groups = search_in(&store, &[], &[])?;
-    let [GroomingGroup::ImportArea(group)] = groups.as_slice() else {
+    let [GroomingGroup::ImportArea(group), _] = groups.as_slice() else {
         return Err(format!("not one import Area: {groups:?}").into());
     };
     assert_eq!(group.name, "From Notes");
     assert!(group.since <= made);
-    assert!(shown(&store, &[&area], &[])?.is_empty());
+    assert_eq!(
+        shown(&store, &[&area], &[])?,
+        [row(&["emptyPlaces", &home])]
+    );
     for note in notes.inside(&area)? {
         notes.unfile(&note.id)?;
     }
-    assert!(shown(&store, &[], &[])?.is_empty());
+    assert_eq!(
+        shown(&store, &[], &[])?,
+        [row(&["emptyPlaces", &area, &home])]
+    );
     Ok(())
 }
 
@@ -471,9 +492,172 @@ fn the_mark_of_an_import_another_persons_device_wrote_counts_for_nothing() -> Te
     )?;
     let held: Vec<String> = ann.all_entries()?.iter().map(Entry::id).collect();
     assert!(forged.iter().all(|e| held.contains(&e.id())));
-    assert!(search_in(&ann, &[], &[])?.is_empty());
+    let found = || -> Made<usize> {
+        Ok(search_in(&ann, &[], &[])?
+            .iter()
+            .filter(|g| !matches!(g, GroomingGroup::EmptyPlaces { .. }))
+            .count())
+    };
+    assert_eq!(found()?, 0);
     ann.append("note:own", import_keys::IMPORT_AREA, Some(&inbox), None)?;
-    assert_eq!(search_in(&ann, &[], &[])?.len(), 1);
+    assert_eq!(found()?, 1);
+    Ok(())
+}
+
+// Empty places (obf-1250), as the group 'empty places' of
+// `grooming_test.dart` checks the Dart core.
+
+/// The places of the group of empty places, none when there is none.
+fn empty(store: &Store, closed: &[&str], locked: &[&str]) -> Made<Vec<String>> {
+    Ok(search_in(store, closed, locked)?
+        .into_iter()
+        .flat_map(|group| match group {
+            GroomingGroup::EmptyPlaces { places } => places,
+            _ => Vec::new(),
+        })
+        .collect())
+}
+
+fn delete_empty(
+    store: &Store,
+    places: &[String],
+    ids: &[String],
+    closed: &[&str],
+    locked: &[&str],
+) -> Made<Vec<String>> {
+    let closed: HashSet<String> = closed.iter().map(|c| c.to_string()).collect();
+    let locked: HashSet<String> = locked.iter().map(|c| c.to_string()).collect();
+    let group = GroomingGroup::EmptyPlaces {
+        places: places.to_vec(),
+    };
+    Ok(Grooming::new(store).delete_empty(&group, ids, &closed, &locked)?)
+}
+
+#[test]
+fn an_empty_area_is_one_row_with_its_topics_else_each_empty_topic_is() -> TestResult {
+    let (store, _) = clocked()?;
+    let places = Places::new(&store);
+    let notes = Notes::new(&store);
+    let hobbies = places.add_area("Hobbies")?.id;
+    places.add_topic(&hobbies, "Knitting")?;
+    let diary = places.add_area("Diary")?.id;
+    let dreams = places.add_topic(&diary, "Dreams")?.id;
+    let walks = places.add_topic(&diary, "Walks")?.id;
+    capture(&store, "Rain all day", Some(&walks))?;
+    let old = places.add_area("Old")?.id;
+    notes.trash(&capture(&store, "Receipt", Some(&old))?)?;
+    let merged = places.add_area("Merged")?.id;
+    let tyre = capture(&store, "Tyre pressure", Some(&merged))?;
+    notes.merge(&tyre, &capture(&store, "Bicycle", None)?)?;
+    assert_eq!(
+        shown(&store, &[], &[])?,
+        [row(&["emptyPlaces", &dreams, &hobbies, &old])]
+    );
+    Ok(())
+}
+
+#[test]
+fn the_help_area_the_people_area_a_locked_or_closed_area_and_a_legacy_space_are_never_offered()
+-> TestResult {
+    let (store, _) = clocked()?;
+    let places = Places::new(&store);
+    for id in [
+        crate::help_notes::area_id("ann"),
+        crate::help_notes::area_id("ben"),
+    ] {
+        store.append(&id, place_keys::TYPE, Some(place_keys::TYPE_AREA), None)?;
+        store.append(&id, place_keys::NAME, Some("Old Brain Fix"), None)?;
+    }
+    crate::person_notes::PersonNotes::new(&store).make_people_area("People", None)?;
+    let vault = places.add_area("Vault")?.id;
+    places.add_topic(&vault, "Codes")?;
+    let diary = places.add_area("Diary")?.id;
+    assert_eq!(empty(&store, &[], &[])?, [diary.clone(), vault.clone()]);
+    assert!(empty(&store, &[&diary], &[&vault])?.is_empty());
+    store.set_local_setting(crate::store::LEGACY_SPACE_KEY, "ann")?;
+    assert!(empty(&store, &[], &[])?.is_empty());
+    let all = [diary.clone(), vault];
+    assert!(delete_empty(&store, &all, &all, &[], &[])?.is_empty());
+    assert!(places.area_by_id(&diary)?.is_some());
+    Ok(())
+}
+
+#[test]
+fn a_shared_area_is_offered_only_where_it_is_managed() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let ben = device(2, "Ben")?;
+    let household = ann.share(&Places::new(&ann).add_area("Household")?.id)?;
+    invite(&ann, &ben, &household)?;
+    exchange(&ben, &ann)?;
+    assert!(Places::new(&ben).area_by_id(&household)?.is_some());
+    assert_eq!(empty(&ann, &[], &[])?, std::slice::from_ref(&household));
+    assert!(empty(&ben, &[], &[])?.is_empty());
+    let all = [household.clone()];
+    assert!(delete_empty(&ben, &all, &all, &[], &[])?.is_empty());
+    assert!(Places::new(&ben).area_by_id(&household)?.is_some());
+    Ok(())
+}
+
+#[test]
+fn do_it_deletes_what_is_still_empty_an_area_with_its_topics() -> TestResult {
+    let (store, _) = clocked()?;
+    let places = Places::new(&store);
+    let hobbies = places.add_area("Hobbies")?.id;
+    let knitting = places.add_topic(&hobbies, "Knitting")?.id;
+    let diary = places.add_area("Diary")?.id;
+    let dreams = places.add_topic(&diary, "Dreams")?.id;
+    capture(&store, "Rain all day", Some(&diary))?;
+    let old = places.add_area("Old")?.id;
+    let receipt = capture(&store, "Receipt", Some(&old))?;
+    Notes::new(&store).trash(&receipt)?;
+    let park = places.add_area("Park")?.id;
+    let listed = empty(&store, &[], &[])?;
+    assert_eq!(
+        listed,
+        [dreams.clone(), hobbies.clone(), old.clone(), park.clone()]
+    );
+    capture(&store, "Scarf", Some(&knitting))?;
+    let asked = [
+        old.clone(),
+        dreams.clone(),
+        hobbies.clone(),
+        "area:elsewhere".to_string(),
+    ];
+    assert_eq!(
+        delete_empty(&store, &listed, &asked, &[], &[])?,
+        [dreams.clone(), old.clone()]
+    );
+    assert!(places.topic_by_id(&dreams)?.is_none());
+    assert!(places.area_by_id(&old)?.is_none());
+    assert!(places.area_by_id(&hobbies)?.is_some());
+    assert!(places.area_by_id(&park)?.is_some());
+    assert_eq!(
+        store.current(&receipt, note_keys::PLACE)?.as_deref(),
+        Some(old.as_str())
+    );
+    let park_only = [park.clone()];
+    assert!(delete_empty(&store, &listed, &park_only, &[], &[&park])?.is_empty());
+    assert!(delete_empty(&store, &listed, &park_only, &[&park], &[])?.is_empty());
+    assert!(places.area_by_id(&park)?.is_some());
+    assert_eq!(delete_empty(&store, &listed, &park_only, &[], &[])?, [park]);
+    Ok(())
+}
+
+#[test]
+fn a_topic_whose_area_goes_in_the_same_do_it_goes_with_it() -> TestResult {
+    let (store, _) = clocked()?;
+    let places = Places::new(&store);
+    let hobbies = places.add_area("Hobbies")?.id;
+    let knitting = places.add_topic(&hobbies, "Knitting")?.id;
+    let all = [hobbies.clone(), knitting.clone()];
+    assert_eq!(delete_empty(&store, &all, &all, &[], &[])?, [hobbies]);
+    let types: Vec<Option<String>> = store
+        .history(&knitting)?
+        .into_iter()
+        .filter(|e| e.field == place_keys::TYPE)
+        .map(|e| e.value)
+        .collect();
+    assert_eq!(types, [Some(place_keys::TYPE_TOPIC.to_string()), None]);
     Ok(())
 }
 
@@ -503,6 +687,7 @@ fn merging(store: &Store, locked: &[&str]) -> Made<Vec<Vec<String>>> {
             Some("olderVersions" | "oneSubject") => row,
             Some("duplicates") => vec!["duplicates".to_string()],
             Some("importArea") => vec!["importArea".to_string()],
+            Some("emptyPlaces") => vec!["emptyPlaces".to_string()],
             _ => vec!["junk".to_string()],
         })
         .collect())
@@ -754,8 +939,8 @@ fn a_merge_group_grown_stale_merges_less_never_more() -> TestResult {
     let three = capture(&store, "Plan\nA\nB\nC\nD\nE", None)?;
     let four = capture(&store, "Plan\nA\nB\nC\nD\nE\nF", None)?;
     let groups = search_in(&store, &[], &[])?;
-    let [group @ GroomingGroup::OlderVersions(versions)] = groups.as_slice() else {
-        return Err(format!("not one group of versions: {groups:?}").into());
+    let [group @ GroomingGroup::OlderVersions(versions), ..] = groups.as_slice() else {
+        return Err(format!("not a group of versions first: {groups:?}").into());
     };
     assert_eq!(versions.keep, four);
     assert_eq!(

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:meta/meta.dart';
 
+import 'account_notes.dart';
 import 'area_keys.dart';
 import 'boxes.dart';
 import 'checklists.dart';
@@ -341,14 +342,10 @@ JudgedLog judgeLog(Iterable<Entry> entries) {
       may: (a, e, area) {
         if (full(a)) return true;
         if (a != AreaAccess.member) return false;
-        // Any Note gets its texts from a Member's machine; removing one
-        // is the owner's (ADR 0025, 0047).
-        if (e.value != null &&
-            (e.field.startsWith(NoteKeys.transcriptPrefix) ||
-                e.field.startsWith(NoteKeys.ocrPrefix) ||
-                e.field.startsWith(NoteKeys.fileTextPrefix))) {
-          return true;
-        }
+        // A text read out of a file is an edit of the Note like any
+        // other: one a Member's Device wrote on another person's Note
+        // never goes into its text (obf-1234, ADR 0025).
+
         // Anyone ticks the boxes of any text (ADR 0035).
         if (e.field.startsWith(BoxKeys.prefix)) return true;
         final owner = ownerIn(area, list);
@@ -358,9 +355,12 @@ JudgedLog judgeLog(Iterable<Entry> entries) {
   }
 
   for (final id in ids) {
-    // A Tally's entry is its author's, as a Section is.
+    // A Tally's entry is its author's, as a Section is, and so is an
+    // Account's Transaction (ADR 0078).
     final section =
-        id.startsWith('section:') || id.startsWith(TallyKeys.entryPrefix);
+        id.startsWith('section:') ||
+        id.startsWith(TallyKeys.entryPrefix) ||
+        id.startsWith(TransactionKeys.prefix);
     final frog = id.startsWith(FrogKeys.prefix);
     final line = id.startsWith(ChecklistKeys.linePrefix);
     final box = id.startsWith('section:');
@@ -511,7 +511,8 @@ extension SharedAreas on Store {
   bool mayResolve(String entity, String type) => switch (type) {
     NoteKeys.typeNote ||
     SectionKeys.typeSection ||
-    TallyKeys.typeEntry => mayChange(entity),
+    TallyKeys.typeEntry ||
+    TransactionKeys.typeTransaction => mayChange(entity),
     ChecklistKeys.typeLine => Checklists(this).mayEdit(entity),
     RoutineKeys.typeRoutine || FrogKeys.typeFrog => mayChangeRoutine(entity),
     PlaceKeys.typeArea => mayManage(entity),
@@ -796,7 +797,7 @@ extension SharedAreas on Store {
 
   /// [delta] with the whole history of every Note a filing in it put
   /// into an Area [wanted] says yes to, with its Sections, Routines,
-  /// Frogs, Tally entries and Checklist Lines:
+  /// Frogs, Tally entries, Checklist Lines and Transactions:
   /// a Note captured Unsorted and filed later began below the vector. In
   /// (device, dseq) order, each entry once.
   List<Entry> withFiled(List<Entry> delta, bool Function(String area) wanted) {
@@ -813,6 +814,7 @@ extension SharedAreas on Store {
       FrogKeys.typeFrog,
       TallyKeys.typeEntry,
       ChecklistKeys.typeLine,
+      TransactionKeys.typeTransaction,
     ]) {
       for (final id in entitiesOfType(type)) {
         if (notes.contains(current(id, SectionKeys.note))) entities.add(id);
@@ -897,17 +899,13 @@ extension SharedAreas on Store {
     ];
   }
 
-  /// Whether the blob [ref] (`photo/<hash>`) lies on a Note or Section
-  /// of one of [areas].
+  /// Whether the blob [ref] (`photo/<hash>`) lies on a Note, Section or
+  /// Routine of one of [areas].
   bool blobIn(String ref, Set<String> areas) {
     final slash = ref.indexOf('/');
     if (slash < 0) return false;
-    final prefix = switch (ref.substring(0, slash)) {
-      'photo' => NoteKeys.photoPrefix,
-      'audio' => NoteKeys.audioPrefix,
-      'file' => NoteKeys.filePrefix,
-      _ => null,
-    };
+    final kind = ref.substring(0, slash);
+    final prefix = Sync.blobKinds.where((k) => k.$1 == kind).firstOrNull?.$2;
     if (prefix == null) return false;
     final field = '$prefix${ref.substring(slash + 1)}';
     for (final (entity, f) in fieldsWithPrefix(field)) {

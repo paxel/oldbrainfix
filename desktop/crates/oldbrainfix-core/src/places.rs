@@ -135,6 +135,12 @@ pub const AREA_ICONS: [&str; 60] = [
 /// The start of the id of a help Area ([`crate::HelpNotes`]).
 const HELP_AREA: &str = "area:help-";
 
+/// Whether `id` is a help Area's (obf-1250): one person's or one of its
+/// aliases ([`crate::HelpNotes`]), as the Dart core's `Places.isHelpArea`.
+pub fn is_help_area(id: &str) -> bool {
+    id.starts_with(HELP_AREA)
+}
+
 /// The id every Device plants the starter place `slug` of `ty` under.
 pub fn starter_id(ty: &str, slug: &str) -> String {
     format!("{ty}:starter-{slug}")
@@ -357,13 +363,13 @@ impl<'a> Places<'a> {
         if !taken.contains(&name_key(name)) {
             return Ok(name.to_string());
         }
-        let mut n = 2;
+        let mut n: usize = 2;
         loop {
             let candidate = format!("{name} ({n})");
             if !taken.contains(&name_key(&candidate)) {
                 return Ok(candidate);
             }
-            n += 1;
+            n = n.saturating_add(1);
         }
     }
 
@@ -804,7 +810,7 @@ impl<'a> Places<'a> {
                 }
                 Ok(())
             })?;
-            progress(i + 1, notes.len());
+            progress(i.saturating_add(1), notes.len());
         }
         Ok(true)
     }

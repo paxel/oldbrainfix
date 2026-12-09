@@ -3,12 +3,14 @@
 //! standard AXT for small apps to exchange typed records, written and
 //! read through the library `axt-protocol`. A Note goes as an AXT
 //! `Note`, a Note with a Reminder or Routine as a `Task`; a `Note`, a
-//! `Task` and an `Appointment` that come in become Notes, every other
-//! type is listed as not taken. Both cores write the same records; the
-//! file's bytes differ, as the library draws its sync marker and the low
-//! bits of each version at random.
+//! `Task` and an `Appointment` that come in become Notes, a `Person` a
+//! Person, and every other type a Plain Note of its fields by their
+//! names (obf-1033, ADR 0085), each with the Relations of its record.
+//! Both cores write the same records; the file's bytes differ, as the
+//! library draws its sync marker and the low bits of each version at
+//! random.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::convert::Infallible;
 use std::time::{Duration as StdDuration, SystemTime, UNIX_EPOCH};
 
@@ -18,14 +20,19 @@ use axt_protocol::{
     SigningSeed, Store as AxtStore, TypeDescription, Value,
 };
 use chrono::{DateTime, Datelike, Timelike, Utc};
-use serde_json::json;
+use serde_json::{Value as Json, json};
 use sha2::{Digest, Sha256};
 
 use crate::box_keys::box_secret_of;
 use crate::entry::{dart_iso, parse_time};
 use crate::logins::Logins;
+use crate::note_kinds;
 use crate::notes::{Note, Notes, keys as note_keys};
+use crate::person_notes::{
+    Birthday, PersonAddress, PersonEmail, PersonNotes, PersonPhone, keys as person_keys, street_of,
+};
 use crate::places::Places;
+use crate::relations::{Relation, Relations, keys as relation_keys, kinds as relation_kinds};
 use crate::routines::{Routine, Routines, heads_up_keys, keys as routine_keys};
 use crate::schedule::{ClockTime, Day, Occurrence, Recurrence, Schedule, Until, WallClock};
 use crate::signing::device_id_from_key;
@@ -34,15 +41,28 @@ use crate::text_format;
 use crate::text_tags;
 use crate::{Error, Result};
 
-/// The full names of the AXT types Old Brain Fix writes and takes.
+/// The full names of the AXT types Old Brain Fix writes or maps.
 pub mod types {
     pub const NOTE: &str = "axt.example.v1.Note";
     pub const TASK: &str = "axt.example.v1.Task";
     pub const APPOINTMENT: &str = "axt.example.v1.Appointment";
+    pub const PERSON: &str = "axt.example.v1.Person";
 
-    /// The types a file's records are taken from.
-    pub const TAKEN: [&str; 3] = [NOTE, TASK, APPOINTMENT];
+    /// The types a record of becomes a Note of their own kind; a record
+    /// of any other type becomes a Plain Note of its fields (ADR 0085).
+    pub const TAKEN: [&str; 4] = [NOTE, TASK, APPOINTMENT, PERSON];
+
+    /// The types whose Note an update gives the record's Reminder or
+    /// Routine, or none.
+    pub(super) const SCHEDULED: [&str; 3] = [NOTE, TASK, APPOINTMENT];
 }
+
+mod key;
+pub mod nearby;
+mod state;
+
+pub use key::{SEED_BYTES as AXT_SEED_BYTES, SETTING as AXT_KEY_SETTING};
+pub use state::AxtState;
 
 pub mod keys {
     /// On a Note taken from an AXT file: `{"id":…,"sender":…,"type":…,
@@ -116,6 +136,46 @@ pub struct AxtNoteDraft {
     pub done_at: Option<DateTime<Utc>>,
     /// Minutes before each Occurrence, ascending.
     pub heads_ups: Vec<i64>,
+    /// The fields of a `Person`; `None` for every other type.
+    pub person: Option<AxtPersonDraft>,
+    /// The record's relations to other records, in its order.
+    pub relations: Vec<AxtRelationDraft>,
+}
+
+/// The fields a record of `Person` gives its Person (ADR 0075, 0085), as
+/// the Dart core's `AxtPersonDraft`: the name parts on one line each,
+/// trimmed, `None` for none; the birthday of a day there is, with or
+/// without its year; and the phone numbers, email addresses and postal
+/// addresses in the record's order, an item without its number, address
+/// or any part left out.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AxtPersonDraft {
+    pub prefix: Option<String>,
+    pub given_name: Option<String>,
+    pub middle_name: Option<String>,
+    pub family_name: Option<String>,
+    pub suffix: Option<String>,
+    pub birthday: Option<Birthday>,
+    pub phones: Vec<PersonPhone>,
+    pub emails: Vec<PersonEmail>,
+    pub addresses: Vec<PersonAddress>,
+}
+
+/// A relation a record holds to another record (AXT `spec/fields.md`,
+/// section 11), as it may become a Relation of its Note (ADR 0072, 0085),
+/// as the Dart core's `AxtRelationDraft`: its `id`, the relation's UUID
+/// as 32 lower-case hexadecimal digits, its `kind`, the `target` record's
+/// id as written, the `sender` that record names, as hexadecimal text,
+/// `None` for the file's own, and its `note`. A relation to a thing
+/// outside AXT, one whose kind is no name and one whose note is longer
+/// than [`relation_keys::MAX_NOTE_BYTES`] are none.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AxtRelationDraft {
+    pub id: String,
+    pub kind: String,
+    pub target: String,
+    pub sender: Option<String>,
+    pub note: String,
 }
 
 /// What a record of a file is to the Notes taken from that sender before
@@ -124,8 +184,8 @@ pub struct AxtNoteDraft {
 /// wrote it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AxtRecordKind {
-    /// A record no Note was taken from: a `Note`, `Task` or `Appointment`
-    /// that came in whole, to become a new Note.
+    /// A record no Note was taken from, of any type, that came in
+    /// whole, to become a new Note.
     New,
     /// A later version of a record a Note was taken from: it rewrites the
     /// Note's text and its Reminder or Routine.
@@ -139,8 +199,8 @@ pub enum AxtRecordKind {
     Refused,
     /// A version of the record no later than the one taken: nothing to do.
     Stale,
-    /// Nothing to take: a record of a type not taken, one the library
-    /// refused, or a deletion of a record no Note was taken from.
+    /// Nothing to take: a record the library refused, or a deletion of a
+    /// record no Note was taken from.
     None,
 }
 
@@ -161,8 +221,8 @@ impl AxtRecordKind {
 /// One record of an AXT file, as its last message the library applied
 /// leaves it: its `id` as its sender wrote it, its `version`, its
 /// `type_name` when it came in whole, and `result`, what the library made
-/// of that message (`APPLIED`, or why not). A record of a type this app
-/// takes has its `draft`; a deletion has none. `kind` says what it is to
+/// of that message (`APPLIED`, or why not). A record that came in whole
+/// has its `draft`; a deletion has none. `kind` says what it is to
 /// the Notes taken before, `note_id` which Note it updates, deletes or
 /// may not change, and `kept` whether the user changed that Note since it
 /// was taken or last updated, so that nothing changes.
@@ -179,9 +239,8 @@ pub struct AxtRecord {
 }
 
 impl AxtRecord {
-    /// Whether it becomes a new Note when taken: a `Note`, `Task` or
-    /// `Appointment` that came in whole, under an id no Note was taken
-    /// from.
+    /// Whether it becomes a new Note when taken: a record that came in
+    /// whole, under an id no Note was taken from.
     pub fn taken(&self) -> bool {
         self.kind == AxtRecordKind::New
     }
@@ -210,6 +269,31 @@ struct Taken {
     entry: crate::entry::Entry,
 }
 
+/// The Note `taken` from a record that `sender` changes, as the Dart
+/// core's `_ofSender`: of those it took the one of the highest version,
+/// the first by id where they tie; `None` when all came from other
+/// senders.
+fn of_sender<'a>(taken: &'a [Taken], sender: &str) -> Option<&'a Taken> {
+    let mut target: Option<&Taken> = None;
+    for t in taken {
+        if t.from.sender != sender {
+            continue;
+        }
+        if target.is_none_or(|h| t.from.version > h.from.version) {
+            target = Some(t);
+        }
+    }
+    target
+}
+
+/// What taking writes ([`Store::axt_take_with`]): the records chosen,
+/// each as it is to the Notes taken before now, and the Note taken from
+/// each record of the file's sender, by the record id in lower case.
+struct Plan {
+    records: Vec<AxtRecord>,
+    targets: HashMap<String, String>,
+}
+
 /// What an AXT file holds, checked as a whole and read, nothing taken
 /// yet, as the Dart core's `AxtFile`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -220,10 +304,20 @@ pub struct AxtFile {
     pub short_fingerprint: String,
     /// The app name its manifest gives.
     pub app_name: Option<String>,
-    /// Whether the key is one of the user's own Devices'.
+    /// Whether the key is the user's own: their Profile's AXT key, or one
+    /// of their own Devices' keys (ADR 0084).
     pub from_own_device: bool,
     /// Each record once, where its last message lies in the file.
     pub records: Vec<AxtRecord>,
+    /// Whether the person is asked before it is taken (ADR 0085): its
+    /// sender is none the library's state here remembers, or it is a
+    /// file of the user's own, which would make every Note again. A file
+    /// of a remembered sender is taken whole without asking.
+    pub asks: bool,
+    /// The file as it was read, which [`Store::axt_take_with`] applies
+    /// through the library; `None` for none, which is then taken without
+    /// the library.
+    pub bytes: Option<Vec<u8>>,
 }
 
 impl AxtFile {
@@ -253,12 +347,14 @@ fn axt_error(e: axt_protocol::Error) -> Error {
     Error::Invalid(format!("axt: {e}"))
 }
 
-/// The three types as the library reads them: Note, Task, Appointment.
+/// The four types as the library reads them: Note, Task, Appointment,
+/// Person.
 pub fn type_descriptions() -> Result<Vec<TypeDescription>> {
     Ok(vec![
         ax::Note::description().map_err(axt_error)?,
         ax::Task::description().map_err(axt_error)?,
         ax::Appointment::description().map_err(axt_error)?,
+        ax::Person::description().map_err(axt_error)?,
     ])
 }
 
@@ -288,11 +384,11 @@ fn take(type_name: &str, purpose: &str, de: &str) -> Value {
     ])
 }
 
-/// The manifest Old Brain Fix writes into every AXT file, without its
-/// revision, as the Dart core's `axtManifest`; with `any_type`, the one
-/// a file is read with, so that the records of a type not taken are
-/// listed by their names.
-fn manifest(any_type: bool) -> Value {
+/// The manifest Old Brain Fix writes into every AXT file and reads every
+/// file with, without its revision, as the Dart core's `axtManifest`
+/// (ADR 0085): it takes Appointments, Tasks, Notes and Persons, each with
+/// its sentence, and any other type; it sends Notes and Tasks.
+fn manifest() -> Value {
     record(vec![
         ("app_name", s("Old Brain Fix")),
         ("app_url", Value::Null),
@@ -315,18 +411,36 @@ fn manifest(any_type: bool) -> Value {
                     "A Note becomes a Note.",
                     "Eine Notiz wird zu einer Notiz.",
                 ),
+                take(
+                    types::PERSON,
+                    "A Person becomes a Person with its names, birthday, phone numbers, \
+                     email and postal addresses.",
+                    "Eine Person wird zu einer Person mit ihren Namen, Geburtstag, \
+                     Telefonnummern, E-Mail-Adressen und Anschriften.",
+                ),
             ]),
         ),
         (
             "any_type",
-            if any_type {
-                record(vec![
-                    ("purpose", s("Any other type is listed as not taken.")),
-                    ("purpose_translations", Value::Map(BTreeMap::new())),
-                ])
-            } else {
-                Value::Null
-            },
+            record(vec![
+                (
+                    "purpose",
+                    s(
+                        "Any other type becomes a Note that shows its fields by their names, \
+                       filed into Unsorted.",
+                    ),
+                ),
+                (
+                    "purpose_translations",
+                    Value::Map(BTreeMap::from([(
+                        "de".to_string(),
+                        s(
+                            "Jeder andere Typ wird zu einer Notiz, die seine Felder mit ihren \
+                           Namen zeigt, abgelegt in Unsortiert.",
+                        ),
+                    )])),
+                ),
+            ]),
         ),
         (
             "sends",
@@ -349,9 +463,10 @@ fn manifest(any_type: bool) -> Value {
     ])
 }
 
-/// The manifest Old Brain Fix writes into every AXT file.
+/// The manifest Old Brain Fix writes into every AXT file and reads every
+/// file with.
 pub fn axt_manifest() -> Value {
-    manifest(false)
+    manifest()
 }
 
 /// The AXT id of the Note `note_id` as a record of `type_name`, as the
@@ -398,9 +513,9 @@ pub fn record_id(note_id: &str, type_name: &str) -> String {
     )
 }
 
-/// The key-value store the library keeps its state in for one file: in
-/// memory only, as nothing of it outlives the file (ADR 0056).
-#[derive(Default)]
+/// The key-value store the library keeps its state in while it reads a
+/// file: in memory only, as nothing of it outlives the file (ADR 0056).
+#[derive(Default, Clone)]
 struct MemoryStore {
     values: BTreeMap<String, Vec<u8>>,
 }
@@ -444,20 +559,55 @@ impl AxtStore for MemoryStore {
     }
 }
 
+impl MemoryStore {
+    /// The descriptions the library kept of the types of the file it
+    /// applied, under `description/…` (ADR 0085), in their JSON form by
+    /// their full names, as the Dart core's `descriptions`; of two of one
+    /// name, the one whose fingerprint sorts first.
+    fn descriptions(&self) -> BTreeMap<String, Json> {
+        let mut found: Vec<(String, String, Json)> = Vec::new();
+        for (key, value) in &self.values {
+            if !key.starts_with("description/") {
+                continue;
+            }
+            let Ok(json) = serde_json::from_slice::<Json>(value) else {
+                continue;
+            };
+            if let Ok(description) = TypeDescription::from_json(&json)
+                && json.is_object()
+            {
+                let print = hex::encode(description.fingerprint().0);
+                found.push((print, description.name().to_string(), json));
+            }
+        }
+        found.sort_by(|a, b| a.0.cmp(&b.0));
+        let mut by_name = BTreeMap::new();
+        for (_, name, json) in found {
+            by_name.entry(name).or_insert(json);
+        }
+        by_name
+    }
+}
+
 fn system_time(at: DateTime<Utc>) -> SystemTime {
     match u64::try_from(at.timestamp_millis()) {
-        Ok(ms) => UNIX_EPOCH + StdDuration::from_millis(ms),
+        Ok(ms) => UNIX_EPOCH
+            .checked_add(StdDuration::from_millis(ms))
+            .unwrap_or(UNIX_EPOCH),
         Err(_) => UNIX_EPOCH,
     }
 }
 
 impl Store {
     /// The AXT file of the Notes `note_ids`, in their order, signed with
-    /// this Device's key, as the Dart core's `AxtFiles.write`: each as an
-    /// AXT `Note`, or as a `Task` when it has a Reminder or Routine. An
-    /// id that is no Note, or one in the trash or merged into another, is
-    /// left out. Its record id is [`record_id`], its version a stamp of
-    /// the store's now, above every version a file of it had before. A
+    /// the Profile's AXT key, made here when none counts (ADR 0084), or,
+    /// without an own Profile, with this Device's key, as the Dart core's
+    /// `AxtFiles.write`: each as an AXT `Note`, or as a `Task` when it
+    /// has a Reminder or Routine. An id that is no Note, or one in the
+    /// trash or merged into another, is left out. Its record id is
+    /// [`record_id`], its version the one it had while it is the same,
+    /// otherwise a stamp of the store's now above every version this
+    /// Device gave before, kept in the library's state ([`AxtState`]). A
     /// Login goes with its username and addresses as lines of its text,
     /// as [`Store::axt_write_with`] without its secrets.
     pub fn axt_write(&self, note_ids: &[String]) -> Result<Vec<u8>> {
@@ -469,6 +619,54 @@ impl Store {
     /// the export asks.
     pub fn axt_write_with(&self, note_ids: &[String], secrets: bool) -> Result<Vec<u8>> {
         let descriptions = type_descriptions()?;
+        let values = self.axt_outgoing(note_ids, secrets)?;
+        let mut records = Vec::new();
+        for (id, type_name, value) in values {
+            let description = descriptions
+                .iter()
+                .find(|d| d.name() == type_name)
+                .ok_or_else(|| Error::Invalid(format!("axt: no type {type_name}")))?;
+            records.push(OutgoingRecord::new(id, description, value));
+        }
+        let seed = self.axt_sending_seed()?;
+        let at = self.now();
+        let mut config = NodeConfig::new(manifest());
+        config.readers = descriptions.clone();
+        config.clock = Box::new(move || system_time(at));
+        // The state read, the file written and what changed written back
+        // in one transaction: nothing else of the store between.
+        self.batch(|| {
+            let mut node = AxtNode::open(
+                AxtState::load(self)?,
+                SigningSeed::new(seed),
+                EncryptionSeed::new(box_secret_of(&seed)),
+                config,
+            );
+            let file = node.write_file(&records, None, false).map_err(axt_error)?;
+            node.store_mut().commit(self)?;
+            Ok(file)
+        })
+    }
+
+    /// The key this Device sends with ([`Store::axt_write`]): the
+    /// Profile's AXT key, made where none counts yet, or this Device's key
+    /// without an own Profile.
+    fn axt_sending_seed(&self) -> Result<[u8; 32]> {
+        Ok(
+            match self.make_axt_key(&mut crate::backup::system_random)? {
+                Some(seed) => seed,
+                None => *self.signing_key()?.seed(),
+            },
+        )
+    }
+
+    /// The record id, type and value of each of `note_ids` in the lists,
+    /// as [`Store::axt_write_with`] sends them, in their order.
+    fn axt_outgoing(
+        &self,
+        note_ids: &[String],
+        secrets: bool,
+    ) -> Result<Vec<(String, &'static str, Value)>> {
         let notes = Notes::new(self);
         let by_note = self.axt_routines_by_note()?;
         let mut values = Vec::new();
@@ -485,26 +683,7 @@ impl Store {
             let (type_name, value) = record_of(&note, routines, changed, login.as_deref());
             values.push((record_id(id, type_name), type_name, value));
         }
-        let at = self.now();
-        let seed = *self.signing_key()?.seed();
-        let mut config = NodeConfig::new(manifest(false));
-        config.readers = descriptions.clone();
-        config.clock = Box::new(move || system_time(at));
-        let mut node = AxtNode::open(
-            MemoryStore::default(),
-            SigningSeed::new(seed),
-            EncryptionSeed::new(box_secret_of(&seed)),
-            config,
-        );
-        let mut records = Vec::new();
-        for (id, type_name, value) in values {
-            let description = descriptions
-                .iter()
-                .find(|d| d.name() == type_name)
-                .ok_or_else(|| Error::Invalid(format!("axt: no type {type_name}")))?;
-            records.push(OutgoingRecord::new(id, description, value));
-        }
-        node.write_file(&records, None, false).map_err(axt_error)
+        Ok(values)
     }
 
     /// The AXT type and value the Note `note_id` goes as
@@ -562,15 +741,18 @@ impl Store {
 
     /// Reads the AXT file `bytes`, as the Dart core's `AxtFiles.read`:
     /// checks it as a whole, signatures and all, and reads each of its
-    /// records, applying nothing. Times in a zone are put on this
-    /// Device's wall clock by `wall_clock`. [`NotAnAxtFile`] for a file
-    /// the library rejects as a whole.
+    /// records, applying nothing. A record of a type none of
+    /// [`types::TAKEN`] reads by the description its sender wrote into the
+    /// file (ADR 0085). Times in a zone are put on this Device's wall
+    /// clock by `wall_clock`. Whether it [`AxtFile::asks`] is read from
+    /// the library's state here, which stays as it is. [`NotAnAxtFile`]
+    /// for a file the library rejects as a whole.
     pub fn axt_read(
         &self,
         bytes: &[u8],
         wall_clock: &WallClock,
     ) -> Result<std::result::Result<AxtFile, NotAnAxtFile>> {
-        let mut config = NodeConfig::new(manifest(true));
+        let mut config = NodeConfig::new(manifest());
         config.readers = type_descriptions()?;
         let now = self.now();
         config.clock = Box::new(move || system_time(now));
@@ -598,6 +780,7 @@ impl Store {
                 |_, _, _| Ok(None),
             )
             .map_err(axt_error)?;
+        let descriptions = node.store().descriptions();
         // Each record once, as the file leaves it: a later message of the
         // same id that the library applied replaces what came before, and
         // moves to where it lies.
@@ -623,7 +806,10 @@ impl Store {
                     type_name: Some(t),
                     value: Some(value),
                     ..
-                }) if *id == r.id => (Some(t.clone()), draft_of(t, value, wall_clock)),
+                }) if *id == r.id => (
+                    Some(t.clone()),
+                    draft_of(t, value, wall_clock, descriptions.get(t)),
+                ),
                 _ => (None, None),
             };
             records.push(AxtRecord {
@@ -638,13 +824,57 @@ impl Store {
             });
         }
         let key = hex::decode(&preview.sender).unwrap_or_default();
+        let own = self.axt_own_sender(&key)?;
         Ok(Ok(AxtFile {
-            from_own_device: self.written_by_own(&device_id_from_key(&key))?,
+            from_own_device: own,
             records: self.axt_classified(&preview.sender, &records)?,
+            asks: own || self.axt_first_contact(bytes)?,
+            bytes: Some(bytes.to_vec()),
             sender: preview.sender,
             short_fingerprint: preview.short_fingerprint,
             app_name: preview.app_name,
         }))
+    }
+
+    /// The library on `store` with the key this Device receives with, as
+    /// the Dart core's `_receiving`: the AXT key that counts here, or this
+    /// Device's key while there is none. Nothing is made for it, so
+    /// reading a file writes nothing.
+    fn axt_receiving<S: AxtStore>(&self, store: S) -> Result<AxtNode<S>> {
+        let seed = match self.axt_key()? {
+            Some(seed) => seed,
+            None => *self.signing_key()?.seed(),
+        };
+        let mut config = NodeConfig::new(manifest());
+        config.readers = type_descriptions()?;
+        let now = self.now();
+        config.clock = Box::new(move || system_time(now));
+        Ok(AxtNode::open(
+            store,
+            SigningSeed::new(seed),
+            EncryptionSeed::new(box_secret_of(&seed)),
+            config,
+        ))
+    }
+
+    /// Whether the library's state here knows no sender of the file
+    /// `bytes` (ADR 0085): read only, nothing of it is written.
+    fn axt_first_contact(&self, bytes: &[u8]) -> Result<bool> {
+        let node = self.axt_receiving(AxtState::load(self)?)?;
+        Ok(node.inspect(bytes).map_or(true, |p| p.first_contact))
+    }
+
+    /// Whether `key` signs the user's own files, as the Dart core's
+    /// `_ownSender`: the AXT key that counts here, or, for a file written
+    /// before it (ADR 0084), one of the own Devices' keys.
+    fn axt_own_sender(&self, key: &[u8]) -> Result<bool> {
+        if self
+            .axt_public_key()?
+            .is_some_and(|axt| axt.as_slice() == key)
+        {
+            return Ok(true);
+        }
+        self.written_by_own(&device_id_from_key(key))
     }
 
     /// `records` of a file of `sender`, each with what it is to the Notes
@@ -659,7 +889,7 @@ impl Store {
         let mut out = Vec::with_capacity(records.len());
         for r in records {
             let held = taken.get(&r.id).map(Vec::as_slice).unwrap_or(&[]);
-            out.push(self.axt_classify(r, sender, held, &mut own)?);
+            out.push(self.axt_classify(r, sender, held, &mut own, false)?);
         }
         Ok(out)
     }
@@ -710,6 +940,7 @@ impl Store {
         sender: &str,
         taken: &[Taken],
         own: &mut HashMap<String, bool>,
+        live: bool,
     ) -> Result<AxtRecord> {
         let Some(first) = taken.first() else {
             let kind = if r.draft.is_some() {
@@ -719,16 +950,7 @@ impl Store {
             };
             return Ok(r.classified(kind, None, false));
         };
-        let mut target: Option<&Taken> = None;
-        for t in taken {
-            if t.from.sender != sender {
-                continue;
-            }
-            if target.is_none_or(|h| t.from.version > h.from.version) {
-                target = Some(t);
-            }
-        }
-        let Some(target) = target else {
+        let Some(target) = of_sender(taken, sender) else {
             return Ok(r.classified(AxtRecordKind::Refused, Some(&first.note_id), false));
         };
         let note_id = Some(target.note_id.as_str());
@@ -739,9 +961,21 @@ impl Store {
         if !deletion && !data {
             return Ok(r.classified(AxtRecordKind::Refused, note_id, false));
         }
-        if r.version <= target.from.version {
+        // A record of a live connection has no version: the library
+        // judged it already, and the Note keeps the version it was taken
+        // or last updated with, so an older file stays older.
+        let live_record;
+        let r = if live {
+            live_record = AxtRecord {
+                version: target.from.version,
+                ..r.clone()
+            };
+            &live_record
+        } else if r.version <= target.from.version {
             return Ok(r.classified(AxtRecordKind::Stale, note_id, false));
-        }
+        } else {
+            r
+        };
         let kind = if deletion {
             AxtRecordKind::Deletion
         } else {
@@ -783,35 +1017,121 @@ impl Store {
         Ok(false)
     }
 
-    /// Takes the records of `file` whose ids are among `ids`, as the Dart
-    /// core's `AxtFiles.take`: in the file's order, all in one batch, each
-    /// as it is to the Notes taken before now, whatever `file` said when
-    /// it was read. A new one becomes a new Note of this Device's,
-    /// captured now, filed into the Area or Topic `place` or left in
-    /// Unsorted with `None`, with its Reminder or Routine written, not
-    /// spawned, its first Occurrence Done when the record says so, its
-    /// Heads-ups, and where it came from ([`AxtFrom`]); an update
-    /// rewrites the text of the Note taken from it and its Reminder or
-    /// Routine to the record's, bringing it back from the trash a
-    /// deletion put it in; a deletion moves that Note to the trash with
-    /// its Reminders and Routines; one whose Note the user changed since
-    /// (`kept`), one refused and one stale change nothing. An update or a
-    /// deletion keeps the record's version in [`AxtFrom`], written last.
-    /// Returns the new Notes' ids. Refused before anything is written for
-    /// a place that is no Area or Topic, where this Device may not write,
-    /// or may not make Reminders and Routines, or may not change a Note to
-    /// update or delete.
+    /// Takes the records of `file` whose ids are among `ids`, as
+    /// [`Store::axt_take_with`] takes them without the library, as the
+    /// Dart core's `AxtFiles.take`: whatever the sender, the library's
+    /// state here stays as it is, and the next file of the sender asks
+    /// again.
     pub fn axt_take(
         &self,
         file: &AxtFile,
         ids: &[String],
         place: Option<&str>,
     ) -> Result<Vec<String>> {
-        let records: Vec<AxtRecord> = self
-            .axt_classified(&file.sender, &file.records)?
-            .into_iter()
-            .filter(|r| ids.contains(&r.id))
-            .collect();
+        let plan = self.axt_plan(&file.sender, &file.records, ids, place, false)?;
+        self.batch(|| self.axt_write_plan(&file.sender, &plan, place))
+    }
+
+    /// Takes the records of `file` whose ids are among `ids`, as the Dart
+    /// core's `AxtFiles.takeWith`: in the file's order, all in one batch,
+    /// each as it is to the Notes taken before now, whatever `file` said
+    /// when it was read. A new one becomes a new Note of this Device's,
+    /// captured now: a `Note`, `Task` or `Appointment` filed into the Area
+    /// or Topic `place` or left in Unsorted with `None`, with its Reminder
+    /// or Routine written, not spawned, its first Occurrence Done when the
+    /// record says so, and its Heads-ups; a `Person` filed so, made a
+    /// Person with its fields, its birthday with its Routine as the Person
+    /// page sets it (ADR 0076); a record of any other type a Plain Note of
+    /// its fields in Unsorted, whatever `place` is (ADR 0085). An update
+    /// rewrites the text of the Note taken from it, and its Reminder or
+    /// Routine to the record's, or a Person's fields to the record's,
+    /// bringing it back from the trash a deletion put it in; a deletion
+    /// moves that Note to the trash with its Reminders and Routines; one
+    /// whose Note the user changed since (`kept`), one refused and one
+    /// stale change nothing.
+    ///
+    /// The record's relations to records of the same sender that Notes
+    /// were taken from become Relations of its Note, new or updated (ADR
+    /// 0072), written after every Note; where each came from
+    /// ([`AxtFrom`]), with the record's version, is written last.
+    ///
+    /// The file is applied through the library on its state here
+    /// ([`AxtState`]), in the same transaction as the Notes, with
+    /// `remember` or when the library remembers its sender already: the
+    /// sender is then remembered, and of the records chosen only those the
+    /// library hands on as applied, merged or withdrawn are taken, so a
+    /// record no later than the one it holds is taken neither. Without
+    /// `remember`, a file of a sender not remembered is taken as
+    /// [`Store::axt_take`] takes it. A file of the user's own never goes
+    /// through the library.
+    ///
+    /// Returns the new Notes' ids. Refused before anything is written, the
+    /// library's state included, for a place that is no Area or Topic,
+    /// where this Device may not write, or may not make Reminders and
+    /// Routines, or may not change a Note to update or delete, and for
+    /// bytes the library no longer takes as a whole.
+    pub fn axt_take_with(
+        &self,
+        file: &AxtFile,
+        ids: &[String],
+        place: Option<&str>,
+        remember: bool,
+    ) -> Result<Vec<String>> {
+        let bytes = match &file.bytes {
+            Some(bytes) if !file.from_own_device => bytes,
+            _ => return self.axt_take(file, ids, place),
+        };
+        self.batch(|| {
+            let mut node = self.axt_receiving(AxtState::load(self)?)?;
+            let preview = node
+                .inspect(bytes)
+                .map_err(|_| Error::Invalid("axt: no AXT file".into()))?;
+            if preview.first_contact && !remember {
+                return self.axt_take(file, ids, place);
+            }
+            let mut handed = HashSet::new();
+            node.apply(
+                &preview,
+                true,
+                |_, change| {
+                    handed.insert(change.id);
+                    Ok(())
+                },
+                |_, _, _| Ok(None),
+            )
+            .map_err(axt_error)?;
+            let chosen: Vec<String> = ids
+                .iter()
+                .filter(|id| handed.contains(*id))
+                .cloned()
+                .collect();
+            let plan = self.axt_plan(&file.sender, &file.records, &chosen, place, false)?;
+            node.store_mut()
+                .commit_with(self, || self.axt_write_plan(&file.sender, &plan, place))
+        })
+    }
+
+    /// The records of `records` of `sender` whose ids are among `chosen`,
+    /// each as it is to the Notes taken before now, and the Note taken
+    /// from each record of `sender`, by its id in lower case, as the Dart
+    /// core's `_plan`: checked before anything is written. `live` for the
+    /// records of a live connection ([`nearby`]), which have no version
+    /// of their own.
+    fn axt_plan(
+        &self,
+        sender: &str,
+        records: &[AxtRecord],
+        chosen: &[String],
+        place: Option<&str>,
+        live: bool,
+    ) -> Result<Plan> {
+        let mut own = HashMap::new();
+        let taken = self.axt_taken_by_record(&mut own)?;
+        let mut classified = Vec::new();
+        for r in records.iter().filter(|r| chosen.contains(&r.id)) {
+            let held = taken.get(&r.id).map(Vec::as_slice).unwrap_or(&[]);
+            classified.push(self.axt_classify(r, sender, held, &mut own, live)?);
+        }
         if let Some(place) = place {
             if !Places::new(self).is_place(place)? {
                 return Err(Error::Invalid(format!("{place} is no Area or Topic")));
@@ -826,7 +1146,7 @@ impl Store {
             Some(place) => self.area_of(place)?,
             None => None,
         };
-        let scheduled = records
+        let scheduled = classified
             .iter()
             .any(|r| r.taken() && r.draft.as_ref().is_some_and(|d| d.schedule.is_some()));
         if scheduled && !self.may_manage(area.as_deref())? {
@@ -835,7 +1155,7 @@ impl Store {
                 place.unwrap_or_default()
             )));
         }
-        for r in &records {
+        for r in &classified {
             let (true, false, Some(note_id)) = (r.changes(), r.kept, r.note_id.as_deref()) else {
                 continue;
             };
@@ -851,39 +1171,171 @@ impl Store {
                 )));
             }
         }
+        let mut held: Vec<(&String, &Vec<Taken>)> = taken.iter().collect();
+        held.sort_by(|a, b| a.0.cmp(b.0));
+        let mut targets = HashMap::new();
+        for (id, notes) in held {
+            if let Some(t) = of_sender(notes, sender) {
+                targets.insert(id.to_lowercase(), t.note_id.clone());
+            }
+        }
+        Ok(Plan {
+            records: classified,
+            targets,
+        })
+    }
+
+    /// Writes `plan` of a file of `sender`, new Notes in `place`, as the
+    /// Dart core's `_write`: the Notes first, then their Relations, then
+    /// where each came from, so all a record brought lies before what
+    /// says so and is no change of the user's. Returns the new Notes'
+    /// ids.
+    fn axt_write_plan(
+        &self,
+        sender: &str,
+        plan: &Plan,
+        place: Option<&str>,
+    ) -> Result<Vec<String>> {
         self.batch(|| {
-            let notes = Notes::new(self);
             let mut made = Vec::new();
-            for record in &records {
+            let mut targets = plan.targets.clone();
+            let mut holders: Vec<(String, &AxtNoteDraft)> = Vec::new();
+            let mut froms: Vec<(String, AxtFrom)> = Vec::new();
+            for record in &plan.records {
                 let note_id = record.note_id.as_deref();
                 match (record.kind, &record.draft, &record.type_name, note_id) {
                     (AxtRecordKind::New, Some(draft), Some(type_name), _) => {
-                        let note = notes.capture_as(&draft.text, &draft.format, place, None)?;
-                        if let Some(schedule) = &draft.schedule {
-                            self.axt_write_routine(&note.id, schedule, draft)?;
-                        }
-                        // Last, so that what the record wrote lies before
-                        // it and is no change of the user's.
+                        let id = self.axt_make(type_name, draft, place)?;
+                        made.push(id.clone());
+                        targets.insert(record.id.to_lowercase(), id.clone());
+                        holders.push((id.clone(), draft));
                         let from = AxtFrom {
-                            sender: file.sender.clone(),
+                            sender: sender.to_string(),
                             id: record.id.clone(),
                             type_name: type_name.clone(),
                             version: record.version,
                         };
-                        self.append(&note.id, keys::FROM, Some(&from.encode()), None)?;
-                        made.push(note.id);
+                        froms.push((id, from));
                     }
                     (AxtRecordKind::Update, Some(draft), _, Some(note_id)) if !record.kept => {
-                        self.axt_update(note_id, draft, record.version)?;
+                        if let Some(from) = self.axt_update(note_id, draft)? {
+                            holders.push((note_id.to_string(), draft));
+                            let version = record.version;
+                            froms.push((note_id.to_string(), AxtFrom { version, ..from }));
+                        }
                     }
                     (AxtRecordKind::Deletion, _, _, Some(note_id)) if !record.kept => {
-                        self.axt_delete(note_id, record.version)?;
+                        if let Some(from) = self.axt_delete(note_id)? {
+                            let version = record.version;
+                            froms.push((note_id.to_string(), AxtFrom { version, ..from }));
+                        }
                     }
                     _ => {}
                 }
             }
+            for (holder, draft) in &holders {
+                self.axt_relate(holder, &draft.relations, sender, &targets)?;
+            }
+            for (note_id, from) in &froms {
+                self.append(note_id, keys::FROM, Some(&from.encode()), None)?;
+            }
             Ok(made)
         })
+    }
+
+    /// A new Note of a record of `type_name` as `draft` makes it, in
+    /// `place`; one of a type none of [`types::TAKEN`] in Unsorted.
+    fn axt_make(
+        &self,
+        type_name: &str,
+        draft: &AxtNoteDraft,
+        place: Option<&str>,
+    ) -> Result<String> {
+        let place = if types::TAKEN.contains(&type_name) {
+            place
+        } else {
+            None
+        };
+        let note = Notes::new(self).capture_as(&draft.text, &draft.format, place, None)?;
+        if let Some(schedule) = &draft.schedule {
+            self.axt_write_routine(&note.id, schedule, draft)?;
+        }
+        if let Some(person) = &draft.person {
+            PersonNotes::new(self).make(&note.id)?;
+            self.axt_set_person(&note.id, person)?;
+        }
+        Ok(note.id)
+    }
+
+    /// Sets the fields of the Person `note_id` to `person`, as the Person
+    /// page sets them: a field `person` leaves empty taken off.
+    fn axt_set_person(&self, note_id: &str, person: &AxtPersonDraft) -> Result<()> {
+        let persons = PersonNotes::new(self);
+        for (field, value) in [
+            (person_keys::PREFIX, &person.prefix),
+            (person_keys::GIVEN_NAME, &person.given_name),
+            (person_keys::MIDDLE_NAME, &person.middle_name),
+            (person_keys::FAMILY_NAME, &person.family_name),
+            (person_keys::SUFFIX, &person.suffix),
+        ] {
+            persons.set_text(note_id, field, value.as_deref())?;
+        }
+        persons.set_phones(note_id, &person.phones)?;
+        persons.set_emails(note_id, &person.emails)?;
+        persons.set_addresses(note_id, &person.addresses)?;
+        persons.set_birthday(note_id, person.birthday)
+    }
+
+    /// Gives the Note `holder` the `relations` of its record of `sender`
+    /// it does not hold yet (ADR 0085), as the Dart core's `_relate`: each
+    /// to the Note taken from a record of the same sender (`targets`, by
+    /// the record id in lower case), under the relation's own id. One to
+    /// a record of another sender, to a record no Note was taken from or
+    /// to its own Note is left out, as is one under an id it holds, one of
+    /// a kind and target it holds already, and one past the
+    /// [`relation_keys::MAX_PER_NOTE`]th.
+    fn axt_relate(
+        &self,
+        holder: &str,
+        relations: &[AxtRelationDraft],
+        sender: &str,
+        targets: &HashMap<String, String>,
+    ) -> Result<()> {
+        if relations.is_empty() {
+            return Ok(());
+        }
+        let held = Relations::new(self).held_by(holder)?;
+        let mut ids: HashSet<String> = held.iter().map(|r| r.id.clone()).collect();
+        let mut pairs: HashSet<(String, String)> = held
+            .iter()
+            .map(|r| (r.kind.clone(), r.target.clone()))
+            .collect();
+        let mut count = held.len();
+        for r in relations {
+            if r.sender.as_deref().is_some_and(|s| s != sender) {
+                continue;
+            }
+            let Some(target) = targets.get(&r.target.to_lowercase()) else {
+                continue;
+            };
+            let pair = (r.kind.clone(), target.clone());
+            if target == holder || ids.contains(&r.id) || pairs.contains(&pair) {
+                continue;
+            }
+            if count >= relation_keys::MAX_PER_NOTE {
+                return Ok(());
+            }
+            self.append(
+                holder,
+                &relation_keys::of(&r.id),
+                Some(&Relation::value(&r.kind, target, &r.note)),
+                None,
+            )?;
+            ids.insert(r.id.clone());
+            pairs.insert(pair);
+            count = count.saturating_add(1);
+        }
+        Ok(())
     }
 
     /// The Reminders and Routines of the Note `note_id` not in the trash,
@@ -908,16 +1360,18 @@ impl Store {
         Ok(live)
     }
 
-    /// Rewrites the Note `note_id` to `draft`, the record of `version`, as
-    /// the Dart core's `_update`: its text when it differs, its first
-    /// Reminder or Routine to the record's schedule, Heads-ups and first
-    /// Occurrence Done or not, one written where it had none, every other
-    /// one in the trash.
-    fn axt_update(&self, note_id: &str, draft: &AxtNoteDraft, version: i64) -> Result<()> {
+    /// Rewrites the Note `note_id` to `draft`, bringing it back from the
+    /// trash, as the Dart core's `_update`: its text when it differs; of a
+    /// `Note`, `Task` or `Appointment` its first Reminder or Routine to
+    /// the record's schedule, Heads-ups and first Occurrence Done or not,
+    /// one written where it had none, every other one in the trash; of a
+    /// `Person` its fields. Where it came from; `None`, and nothing
+    /// written, for a Note that is none or came from no file.
+    fn axt_update(&self, note_id: &str, draft: &AxtNoteDraft) -> Result<Option<AxtFrom>> {
         let notes = Notes::new(self);
         let routines = Routines::new(self);
         let (Some(note), Some(from)) = (notes.by_id(note_id)?, self.axt_from(note_id)?) else {
-            return Ok(());
+            return Ok(None);
         };
         if note.is_trashed() {
             routines.restore_note(note_id)?;
@@ -929,6 +1383,15 @@ impl Store {
         };
         if !text.is_empty() && (note.shown_text().trim() != text || note.text_format != format) {
             notes.edit_as(note_id, text, &draft.format)?;
+        }
+        if let Some(person) = &draft.person {
+            if PersonNotes::new(self).may_change(note_id)? {
+                self.axt_set_person(note_id, person)?;
+            }
+            return Ok(Some(from));
+        }
+        if !types::SCHEDULED.contains(&from.type_name.as_str()) {
+            return Ok(Some(from));
         }
         let live = self.axt_routines_of(note_id)?;
         match (&draft.schedule, live.split_first()) {
@@ -960,17 +1423,18 @@ impl Store {
                 }
             }
         }
-        self.axt_bump(note_id, &from, version)
+        Ok(Some(from))
     }
 
     /// Moves the Note `note_id` to the trash with its Reminders and
     /// Routines, as [`Routines::trash_note`] does, for the record's
-    /// deletion of `version`, as the Dart core's `_delete`; one in the
-    /// trash already stays there.
-    fn axt_delete(&self, note_id: &str, version: i64) -> Result<()> {
+    /// deletion, as the Dart core's `_delete`; one in the trash already
+    /// stays there. Where it came from; `None`, and nothing written, for
+    /// a Note that is none or came from no file.
+    fn axt_delete(&self, note_id: &str) -> Result<Option<AxtFrom>> {
         let notes = Notes::new(self);
         let (Some(note), Some(from)) = (notes.by_id(note_id)?, self.axt_from(note_id)?) else {
-            return Ok(());
+            return Ok(None);
         };
         if !note.is_trashed() {
             let live = self.axt_routines_of(note_id)?;
@@ -985,18 +1449,7 @@ impl Store {
                 self.append(&r.id, routine_keys::TRASHED_WITH, Some(note_id), None)?;
             }
         }
-        self.axt_bump(note_id, &from, version)
-    }
-
-    /// The [`AxtFrom`] of the Note `note_id` at `version`, written last,
-    /// so that what the record changed lies before it.
-    fn axt_bump(&self, note_id: &str, from: &AxtFrom, version: i64) -> Result<()> {
-        let from = AxtFrom {
-            version,
-            ..from.clone()
-        };
-        self.append(note_id, keys::FROM, Some(&from.encode()), None)
-            .map(drop)
+        Ok(Some(from))
     }
 
     /// A Reminder or Routine of the Note `note_id` on `schedule`, written,
@@ -1269,8 +1722,16 @@ fn joined(parts: &[String]) -> String {
 }
 
 /// The Note a record of `type_name` with `value` makes, as the Dart
-/// core's `_draft`.
-fn draft_of(type_name: &str, value: &Value, wall_clock: &WallClock) -> Option<AxtNoteDraft> {
+/// core's `_draft`; one of a type none of [`types::TAKEN`] by its
+/// `description`, the JSON form its sender wrote into the file, `None`
+/// when none came with it (ADR 0085).
+fn draft_of(
+    type_name: &str,
+    value: &Value,
+    wall_clock: &WallClock,
+    description: Option<&Json>,
+) -> Option<AxtNoteDraft> {
+    let relations = relations_of(value.field("relations"));
     let plain = |text: String| AxtNoteDraft {
         text,
         format: text_format::PLAIN.to_string(),
@@ -1278,6 +1739,8 @@ fn draft_of(type_name: &str, value: &Value, wall_clock: &WallClock) -> Option<Ax
         done: false,
         done_at: None,
         heads_ups: Vec::new(),
+        person: None,
+        relations: relations.clone(),
     };
     match type_name {
         types::NOTE => {
@@ -1352,7 +1815,460 @@ fn draft_of(type_name: &str, value: &Value, wall_clock: &WallClock) -> Option<Ax
                 ..plain(body)
             })
         }
+        types::PERSON => {
+            let person = person_of(value);
+            let parts: Vec<&str> = [
+                &person.prefix,
+                &person.given_name,
+                &person.middle_name,
+                &person.family_name,
+                &person.suffix,
+            ]
+            .into_iter()
+            .filter_map(|p| p.as_deref())
+            .collect();
+            let name = match line(&text_of(value, "display_name")) {
+                Some(shown) => shown,
+                None if !parts.is_empty() => parts.join(" "),
+                None => "Person".to_string(),
+            };
+            let text = note_kinds::join(&name, text_of(value, "notes").trim());
+            Some(AxtNoteDraft {
+                person: Some(person),
+                ..plain(text)
+            })
+        }
+        _ => {
+            let object = description.and_then(|d| members(d.get("kind"), "axt.ObjectField"));
+            let fields = fields_of(object);
+            let relations = fields
+                .iter()
+                .filter(|f| brick_of(f) == Some("axt.RelationField"))
+                .filter_map(|f| f.get("name").and_then(Json::as_str))
+                .flat_map(|name| relations_of(value.field(name)))
+                .collect();
+            Some(AxtNoteDraft {
+                relations,
+                ..plain(any_text(type_name, description, object, &fields, value))
+            })
+        }
+    }
+}
+
+/// `text` on one line, its line breaks as spaces, trimmed; `None` when
+/// nothing is left, as the Dart core's `_line`.
+fn line(text: &str) -> Option<String> {
+    let flat = text.replace("\r\n", " ").replace(['\r', '\n'], " ");
+    let kept = flat.trim();
+    (!kept.is_empty()).then(|| kept.to_string())
+}
+
+/// `value` without the union around it, as the Dart library hands it.
+fn bare(value: &Value) -> &Value {
+    match value {
+        Value::Union { value, .. } => bare(value),
+        other => other,
+    }
+}
+
+/// The text of the field `name` of the record `value`, as it is; empty
+/// when it is none.
+fn raw_text<'a>(value: &'a Value, name: &str) -> &'a str {
+    match value.field(name).map(bare) {
+        Some(Value::String(s)) => s,
+        _ => "",
+    }
+}
+
+/// The fields of a `Person` `value` (ADR 0075, 0085), as the Dart core's
+/// `_personOf`.
+fn person_of(value: &Value) -> AxtPersonDraft {
+    let items = |field: &str| -> Vec<&Value> {
+        match value.field(field).map(bare) {
+            Some(Value::Array(items)) => items.iter().map(bare).collect(),
+            _ => Vec::new(),
+        }
+    };
+    let part = |v: &Value, name: &str| line(raw_text(v, name)).unwrap_or_default();
+    AxtPersonDraft {
+        prefix: line(raw_text(value, "prefix")),
+        given_name: line(raw_text(value, "given_name")),
+        middle_name: line(raw_text(value, "middle_name")),
+        family_name: line(raw_text(value, "family_name")),
+        suffix: line(raw_text(value, "suffix")),
+        birthday: value.field("birthday").map(bare).and_then(birthday_of),
+        phones: items("phones")
+            .into_iter()
+            .filter_map(|p| {
+                line(raw_text(p, "number")).map(|number| PersonPhone {
+                    label: part(p, "label"),
+                    number,
+                })
+            })
+            .collect(),
+        emails: items("emails")
+            .into_iter()
+            .filter_map(|e| {
+                line(raw_text(e, "address")).map(|address| PersonEmail {
+                    label: part(e, "label"),
+                    address,
+                })
+            })
+            .collect(),
+        addresses: items("addresses")
+            .into_iter()
+            .map(|a| PersonAddress {
+                label: part(a, "label"),
+                street: street_of(&lines(raw_text(a, "street"))),
+                postal_code: part(a, "postal_code"),
+                locality: part(a, "locality"),
+                region: part(a, "region"),
+                country: part(a, "country"),
+            })
+            .filter(|a| !a.is_empty())
+            .collect(),
+    }
+}
+
+/// The birthday an AXT `Date` `date` holds, as the Dart core's
+/// `_birthdayOf`: a day there is, with or without its year; `None` for a
+/// month or a year alone.
+fn birthday_of(date: &Value) -> Option<Birthday> {
+    let month = u32::try_from(int_of(date, "month")?).ok()?;
+    let day = u32::try_from(int_of(date, "day")?).ok()?;
+    let year = match int_of(date, "year") {
+        Some(y) => Some(i32::try_from(y).ok()?),
+        None => None,
+    };
+    let birthday = Birthday { year, month, day };
+    birthday.is_valid().then_some(birthday)
+}
+
+/// The integer of the field `name` of `value`; `None` for none.
+fn int_of(value: &Value, name: &str) -> Option<i64> {
+    match value.field(name).map(bare) {
+        Some(Value::Int(n)) => Some(i64::from(*n)),
+        Some(Value::Long(n)) => Some(*n),
         _ => None,
+    }
+}
+
+/// `text` with its line breaks as LF.
+fn lines(text: &str) -> String {
+    text.replace("\r\n", "\n").replace('\r', "\n")
+}
+
+/// The relations of a record `value` of a field of relations, as the
+/// Dart core's `_relationsOf` (AXT `spec/fields.md`, section 11), in
+/// their order; one to a thing outside AXT, one of an id that is no UUID,
+/// of a kind that is no name and of a note longer than
+/// [`relation_keys::MAX_NOTE_BYTES`] left out.
+fn relations_of(value: Option<&Value>) -> Vec<AxtRelationDraft> {
+    let Some(Value::Array(items)) = value.map(bare) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for item in items.iter().map(bare) {
+        let (Some(Value::String(id)), Some(Value::String(kind)), Some(to)) = (
+            item.field("id").map(bare),
+            item.field("kind").map(bare),
+            item.field("target").map(bare),
+        ) else {
+            continue;
+        };
+        let Some(Value::String(target)) = to.field("id").map(bare) else {
+            continue;
+        };
+        if to.field("uri").is_some() {
+            continue;
+        }
+        let note = raw_text(item, "note").to_string();
+        let digits = id.replace('-', "").to_lowercase();
+        let hex32 = digits.len() == 32
+            && digits
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+        if !hex32 || !relation_kinds::is_name(kind) || note.len() > relation_keys::MAX_NOTE_BYTES {
+            continue;
+        }
+        out.push(AxtRelationDraft {
+            id: digits,
+            kind: kind.clone(),
+            target: target.clone(),
+            sender: match to.field("sender").map(bare) {
+                Some(Value::Fixed(key) | Value::Bytes(key)) => Some(hex::encode(key)),
+                _ => None,
+            },
+            note,
+        });
+    }
+    out
+}
+
+/// The members of the brick `kind` holds when it is `brick`, as a
+/// description's JSON form holds them: `{"axt.ObjectField": {…}}`.
+fn members<'a>(kind: Option<&'a Json>, brick: &str) -> Option<&'a Json> {
+    kind?.get(brick).filter(|m| m.is_object())
+}
+
+/// The full name of the brick of the description of a `field`.
+fn brick_of(field: &Json) -> Option<&str> {
+    let kind = field.get("kind")?.as_object()?;
+    if kind.len() != 1 {
+        return None;
+    }
+    kind.keys().next().map(String::as_str)
+}
+
+/// The fields of an `object`'s members, in their order.
+fn fields_of(object: Option<&Json>) -> Vec<&Json> {
+    object
+        .and_then(|o| o.get("fields"))
+        .and_then(Json::as_array)
+        .map(|fields| fields.iter().filter(|f| f.is_object()).collect())
+        .unwrap_or_default()
+}
+
+/// The label of the texts of `of`: a field, a symbol or a type; empty for
+/// none.
+fn label_of(of: Option<&Json>) -> &str {
+    of.and_then(|o| o.get("texts"))
+        .and_then(|t| t.get("label"))
+        .and_then(Json::as_str)
+        .unwrap_or("")
+}
+
+/// The text of a record `value` of `type_name` none of
+/// [`types::TAKEN`], by its `description` (ADR 0085), as the Dart core's
+/// `_anyText`: first the shown value of the field its object names as
+/// its title, the type's label or the last part of its name; then each
+/// other field whose shown value is not empty, as `<label>: <value>`, a
+/// line each.
+fn any_text(
+    type_name: &str,
+    description: Option<&Json>,
+    object: Option<&Json>,
+    fields: &[&Json],
+    value: &Value,
+) -> String {
+    let title = object
+        .and_then(|o| o.get("title"))
+        .and_then(Json::as_str)
+        .unwrap_or("");
+    let mut head = String::new();
+    let mut out = Vec::new();
+    for field in fields {
+        let name = field.get("name").and_then(Json::as_str).unwrap_or("");
+        let shown = shown(field, value.field(name));
+        if !title.is_empty() && name == title {
+            head = shown;
+        } else if !shown.is_empty() {
+            let label = label_of(Some(field));
+            out.push(format!(
+                "{}: {shown}",
+                if label.is_empty() { name } else { label }
+            ));
+        }
+    }
+    if head.is_empty() {
+        head = label_of(description).to_string();
+    }
+    if head.is_empty() {
+        head = type_name
+            .rsplit('.')
+            .next()
+            .unwrap_or(type_name)
+            .to_string();
+    }
+    std::iter::once(head)
+        .chain(out)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// The shown value of `value` of the field `field` describes (ADR
+/// 0085), as the Dart core's `_shown`; empty for none, for a value not of
+/// its kind, and for a relation, an extension and bytes.
+fn shown(field: &Json, value: Option<&Value>) -> String {
+    let (Some(brick), Some(value)) = (brick_of(field), value.map(bare)) else {
+        return String::new();
+    };
+    if matches!(value, Value::Null) {
+        return String::new();
+    }
+    let members = members(field.get("kind"), brick);
+    let member = |name: &str| members.and_then(|m| m.get(name));
+    let joined = |parts: Vec<String>| {
+        parts
+            .into_iter()
+            .filter(|p| !p.is_empty())
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    match (brick, value) {
+        ("axt.BooleanField", Value::Boolean(b)) => if *b { "yes" } else { "no" }.to_string(),
+        ("axt.IntField" | "axt.LongField", Value::Int(n)) => n.to_string(),
+        ("axt.IntField" | "axt.LongField", Value::Long(n)) => n.to_string(),
+        ("axt.DoubleField", Value::Double(x)) => double_text(*x),
+        ("axt.EnumField", Value::Enum { symbol, .. }) => {
+            let label = member("symbols")
+                .and_then(Json::as_array)
+                .into_iter()
+                .flatten()
+                .filter(|s| s.get("symbol").and_then(Json::as_str) == Some(symbol.as_str()))
+                .map(|s| label_of(Some(s)))
+                .find(|l| !l.is_empty());
+            label.unwrap_or(symbol).to_string()
+        }
+        ("axt.DateField", Value::Record(_)) => date_text(value),
+        ("axt.DateTimeField", Value::Record(_)) => {
+            let (day, time) = (date_text(value), time_text(value));
+            if day.is_empty() || time.is_empty() {
+                return String::new();
+            }
+            match value.field("zone").map(bare) {
+                Some(Value::String(zone)) if !zone.is_empty() => format!("{day} {time} {zone}"),
+                _ => format!("{day} {time}"),
+            }
+        }
+        ("axt.TimeField", Value::Record(_)) => time_text(value),
+        ("axt.DurationField", Value::Record(_)) => duration_text(value),
+        ("axt.ListField", Value::Array(items)) => match member("items") {
+            Some(item) => joined(items.iter().map(|v| shown(item, Some(v))).collect()),
+            None => String::new(),
+        },
+        ("axt.MapField", Value::Map(entries)) => match member("values") {
+            Some(item) => joined(
+                entries
+                    .iter()
+                    .map(|(k, v)| match shown(item, Some(v)) {
+                        s if s.is_empty() => s,
+                        s => format!("{k}: {s}"),
+                    })
+                    .collect(),
+            ),
+            None => String::new(),
+        },
+        ("axt.ObjectField", Value::Record(_)) => joined(
+            fields_of(members)
+                .into_iter()
+                .map(|f| {
+                    let name = f.get("name").and_then(Json::as_str).unwrap_or("");
+                    shown(f, value.field(name))
+                })
+                .collect(),
+        ),
+        ("axt.RelationField" | "axt.ExtensionField" | "axt.BytesField", _) => String::new(),
+        (_, Value::String(s)) if !is_known_brick(brick) => lines(s).trim().to_string(),
+        _ => String::new(),
+    }
+}
+
+/// Whether `brick` is one [`shown`] reads by its own rule, not as text.
+fn is_known_brick(brick: &str) -> bool {
+    matches!(
+        brick,
+        "axt.BooleanField"
+            | "axt.IntField"
+            | "axt.LongField"
+            | "axt.DoubleField"
+            | "axt.EnumField"
+            | "axt.DateField"
+            | "axt.DateTimeField"
+            | "axt.TimeField"
+            | "axt.DurationField"
+            | "axt.ListField"
+            | "axt.MapField"
+            | "axt.ObjectField"
+    )
+}
+
+/// `n` with at least `width` digits.
+fn digits(n: i64, width: usize) -> String {
+    format!("{n:0width$}")
+}
+
+/// An AXT `Date` or the date of a `DateTime` `value`, as the Dart core's
+/// `_date`: `YYYY-MM-DD`, `--MM-DD` without a year, `YYYY-MM` without a
+/// day, `YYYY` alone, `--MM` for a month alone; empty for none.
+fn date_text(value: &Value) -> String {
+    let y = int_of(value, "year").map(|n| digits(n, 4));
+    let m = int_of(value, "month").map(|n| digits(n, 2));
+    let d = int_of(value, "day").map(|n| digits(n, 2));
+    match (y, m, d) {
+        (Some(y), Some(m), Some(d)) => format!("{y}-{m}-{d}"),
+        (None, Some(m), Some(d)) => format!("--{m}-{d}"),
+        (Some(y), Some(m), None) => format!("{y}-{m}"),
+        (Some(y), None, _) => y,
+        (None, Some(m), None) => format!("--{m}"),
+        _ => String::new(),
+    }
+}
+
+/// The time of day of an AXT `Time` or `DateTime` `value`, `HH:MM`, as
+/// the Dart core's `_time`; empty for none.
+fn time_text(value: &Value) -> String {
+    match (int_of(value, "hour"), int_of(value, "minute")) {
+        (Some(h), Some(m)) => format!("{}:{}", digits(h, 2), digits(m, 2)),
+        _ => String::new(),
+    }
+}
+
+/// An AXT `Duration` `value` as ISO 8601 writes it (AXT `spec/time.md`,
+/// section 7), as the Dart core's `axtDuration`: its parts never carried
+/// into each other, `P1M2DT3H`, `-PT15M` for one that reaches back,
+/// `PT0S` for none, seconds with their milliseconds where there are some
+/// (`PT1.5S`).
+pub fn duration_text(value: &Value) -> String {
+    let part = |name: &str| int_of(value, name).unwrap_or(0);
+    let parts = [part("months"), part("days"), part("millis")];
+    let back = parts.iter().any(|p| *p < 0);
+    let [months, days, millis] = parts.map(i64::unsigned_abs);
+    if months == 0 && days == 0 && millis == 0 {
+        return "PT0S".to_string();
+    }
+    let mut out = String::from(if back { "-P" } else { "P" });
+    if months > 0 {
+        out.push_str(&format!("{months}M"));
+    }
+    if days > 0 {
+        out.push_str(&format!("{days}D"));
+    }
+    if millis > 0 {
+        out.push('T');
+        let hours = millis / 3_600_000;
+        let minutes = millis / 60_000 % 60;
+        let seconds = millis / 1000 % 60;
+        let ms = millis % 1000;
+        if hours > 0 {
+            out.push_str(&format!("{hours}H"));
+        }
+        if minutes > 0 {
+            out.push_str(&format!("{minutes}M"));
+        }
+        if seconds > 0 || ms > 0 {
+            let fraction = if ms == 0 {
+                String::new()
+            } else {
+                format!(".{ms:03}").trim_end_matches('0').to_string()
+            };
+            out.push_str(&format!("{seconds}{fraction}S"));
+        }
+    }
+    out
+}
+
+/// A double `x` as both cores show it (ADR 0085), as the Dart core's
+/// `axtDouble`: its shortest digits that read back to it, in plain
+/// decimal without an exponent, without a fraction where it has none;
+/// `NaN`, `Infinity` and `-Infinity` as they are.
+pub fn double_text(x: f64) -> String {
+    if x.is_nan() {
+        "NaN".to_string()
+    } else if x.is_infinite() {
+        if x > 0.0 { "Infinity" } else { "-Infinity" }.to_string()
+    } else {
+        format!("{x}")
     }
 }
 
@@ -1475,3 +2391,15 @@ mod tests;
 
 #[cfg(test)]
 mod update_tests;
+
+#[cfg(test)]
+mod key_tests;
+
+#[cfg(test)]
+mod types_tests;
+
+#[cfg(test)]
+mod senders_tests;
+
+#[cfg(test)]
+mod nearby_tests;

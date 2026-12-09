@@ -115,6 +115,10 @@ void main() {
     expect(ticked(tester, ids[2]), isTrue);
 
     // What it acts on is the two shown, nothing unseen.
+    // In ⋮ where the bar is full (obf-1033).
+    if (key('selection-trash').evaluate().isEmpty) {
+      await tap(tester, key('bar-more'));
+    }
     await tap(tester, key('selection-trash'));
     expect(
       [for (final id in ids) notes.byId(id)?.isTrashed],

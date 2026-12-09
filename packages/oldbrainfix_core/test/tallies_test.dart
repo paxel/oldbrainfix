@@ -258,7 +258,8 @@ void main() {
       final (note, [reps]) = tally(ann, 'Push-ups', ['times']);
       tallies.add(note, values: {reps: 20});
       final into = notes.capture('Sport');
-      notes.merge(note, into.id);
+      // As a version before obf-1236 merged any Kinds.
+      ann.append(note, NoteKeys.merged, into.id);
       final merged = tallies.byNote(into.id)!;
       expect(merged.fields.single.noteId, note);
       expect(tallies.entries(into.id).single.values, {reps: 20});
@@ -289,7 +290,8 @@ void main() {
       );
       final elsewhere = tallies.add(other, values: {pages: 12});
       final into = notes.capture('Sport');
-      notes.merge(note, into.id);
+      // As a version before obf-1236 merged any Kinds.
+      ann.append(note, NoteKeys.merged, into.id);
       final newer = tallies.add(
         into.id,
         values: {reps: 5},
@@ -702,6 +704,41 @@ void main() {
         () => tallies.makeMetWith('Ben', prefix: 'Met with', check: ' '),
         throwsArgumentError,
       );
+      expect(ann.allEntries(), hasLength(before));
+    });
+
+    test('"Met with" a Person links its Tally to the Person, a new one '
+        'made by its name (obf-1244)', () {
+      final tallies = Tallies(ann);
+      final persons = PersonNotes(ann);
+      final friends = Places(ann).addArea('Friends').id;
+      final anna = persons.add(' Anna Weber ', place: friends);
+      expect(persons.isPerson(anna), isTrue);
+      expect(Notes(ann).byId(anna)?.text, 'Anna Weber');
+      expect(Notes(ann).byId(anna)?.place, friends);
+      final note = tallies.makeMetWithPerson(
+        anna,
+        prefix: 'Met with',
+        check: 'Met',
+      );
+      expect(Notes(ann).byId(note)?.text, 'Met with Anna Weber');
+      expect(
+        [for (final f in tallies.byNote(note)!.fields) (f.name, f.check)],
+        [('Met', true)],
+      );
+      // The Tally holds it; the Person shows it the other way.
+      final held = Relations(ann).heldBy(note).single;
+      expect((held.kind, held.target), (RelationKinds.met, anna));
+      final shown = Relations(ann).of(anna).single;
+      expect((shown.outgoing, shown.other.id), (false, note));
+      // Nothing is written for a Note that is no Person, or no name.
+      final plain = Notes(ann).capture('Anna').id;
+      final before = ann.allEntries().length;
+      expect(
+        () => tallies.makeMetWithPerson(plain, prefix: 'Met', check: 'Met'),
+        throwsArgumentError,
+      );
+      expect(() => persons.add('  '), throwsArgumentError);
       expect(ann.allEntries(), hasLength(before));
     });
 

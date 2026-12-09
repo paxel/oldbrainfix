@@ -1,0 +1,1625 @@
+{
+  "lists": {
+    "note:00000000000000000000000000000004": {
+      "making": "00000000000000000000000000000005",
+      "lines": [
+        {
+          "id": "line:00000000000000000000000000000006",
+          "text": "Socks",
+          "checked": false,
+          "checkedAt": null,
+          "parent": null,
+          "order": "V"
+        },
+        {
+          "id": "line:00000000000000000000000000000007",
+          "text": "Shirts",
+          "checked": false,
+          "checkedAt": null,
+          "parent": null,
+          "order": "W"
+        },
+        {
+          "id": "line:00000000000000000000000000000008",
+          "text": "Blue",
+          "checked": false,
+          "checkedAt": null,
+          "parent": "line:00000000000000000000000000000007",
+          "order": "X"
+        }
+      ],
+      "checkedCount": 0,
+      "count": 3
+    },
+    "note:00000000000000000000000000000009": {
+      "making": "0000000000000000000000000000000a",
+      "lines": [
+        {
+          "id": "line:00000000000000000000000000000022",
+          "text": "Added later",
+          "checked": false,
+          "checkedAt": null,
+          "parent": null,
+          "order": "V"
+        },
+        {
+          "id": "line:0000000000000000000000000000000b",
+          "text": "Tent",
+          "checked": false,
+          "checkedAt": null,
+          "parent": null,
+          "order": "Y"
+        },
+        {
+          "id": "line:0000000000000000000000000000000c",
+          "text": "Pegs",
+          "checked": false,
+          "checkedAt": null,
+          "parent": "line:0000000000000000000000000000000b",
+          "order": "Z"
+        },
+        {
+          "id": "line:0000000000000000000000000000000d",
+          "text": "Lamp",
+          "checked": true,
+          "checkedAt": "2026-01-01T10:01:01.000Z",
+          "parent": null,
+          "order": "a"
+        }
+      ],
+      "checkedCount": 1,
+      "count": 4
+    },
+    "note:00000000000000000000000000000023": {
+      "making": "00000000000000000000000000000024",
+      "lines": [
+        {
+          "id": "line:00000000000000000000000000000025",
+          "text": "Sea",
+          "checked": false,
+          "checkedAt": null,
+          "parent": null,
+          "order": "V"
+        }
+      ],
+      "checkedCount": 0,
+      "count": 1
+    },
+    "note:00000000000000000000000000000026": {
+      "making": "00000000000000000000000000000027",
+      "lines": [
+        {
+          "id": "line:00000000000000000000000000000028",
+          "text": "Bee",
+          "checked": false,
+          "checkedAt": null,
+          "parent": null,
+          "order": "X"
+        }
+      ],
+      "checkedCount": 0,
+      "count": 1
+    },
+    "note:00000000000000000000000000000029": {
+      "making": "0000000000000000000000000000002a",
+      "lines": [
+        {
+          "id": "line:0000000000000000000000000000002b",
+          "text": "Ay",
+          "checked": false,
+          "checkedAt": null,
+          "parent": null,
+          "order": "W"
+        }
+      ],
+      "checkedCount": 0,
+      "count": 1
+    }
+  },
+  "ofNotes": [
+    "note:00000000000000000000000000000004",
+    "note:00000000000000000000000000000009",
+    "note:00000000000000000000000000000023",
+    "note:00000000000000000000000000000026",
+    "note:00000000000000000000000000000029"
+  ],
+  "mayMake": {
+    "note:00000000000000000000000000000002": true,
+    "note:00000000000000000000000000000003": false,
+    "note:00000000000000000000000000000004": false,
+    "note:00000000000000000000000000000009": false,
+    "note:0000000000000000000000000000000e": false,
+    "note:00000000000000000000000000000013": false,
+    "note:00000000000000000000000000000019": false,
+    "note:0000000000000000000000000000001b": false,
+    "note:0000000000000000000000000000001d": false,
+    "note:0000000000000000000000000000001f": false,
+    "note:00000000000000000000000000000021": false,
+    "note:00000000000000000000000000000023": false,
+    "note:00000000000000000000000000000026": false,
+    "note:00000000000000000000000000000029": false,
+    "note:0000000000000000000000000000002c": true,
+    "note:0000000000000000000000000000002f": false,
+    "note:00000000000000000000000000000030": true,
+    "note:00000000000000000000000000000031": true,
+    "note:00000000000000000000000000000032": true,
+    "note:00000000000000000000000000000036": true,
+    "note:00000000000000000000000000000039": true,
+    "note:0000000000000000000000000000003b": false,
+    "note:0000000000000000000000000000003c": false,
+    "note:0000000000000000000000000000003d": true,
+    "note:0000000000000000000000000000003e": true,
+    "note:0000000000000000000000000000003f": true
+  },
+  "agenda": [
+    {
+      "note": "note:00000000000000000000000000000004",
+      "open": 3,
+      "count": 3,
+      "shows": "lines"
+    },
+    {
+      "note": "note:00000000000000000000000000000009",
+      "open": 3,
+      "count": 4,
+      "shows": "lines"
+    },
+    {
+      "note": "note:00000000000000000000000000000023",
+      "open": 1,
+      "count": 1,
+      "shows": "lines"
+    },
+    {
+      "note": "note:00000000000000000000000000000026",
+      "open": 1,
+      "count": 1,
+      "shows": "lines"
+    },
+    {
+      "note": "note:00000000000000000000000000000029",
+      "open": 1,
+      "count": 1,
+      "shows": "lines"
+    }
+  ],
+  "onAgenda": {
+    "note:00000000000000000000000000000002": "lines",
+    "note:00000000000000000000000000000003": "lines",
+    "note:00000000000000000000000000000004": "lines",
+    "note:00000000000000000000000000000009": "lines",
+    "note:0000000000000000000000000000000e": "lines",
+    "note:00000000000000000000000000000013": "lines",
+    "note:00000000000000000000000000000019": "lines",
+    "note:0000000000000000000000000000001b": "lines",
+    "note:0000000000000000000000000000001d": "lines",
+    "note:0000000000000000000000000000001f": "lines",
+    "note:00000000000000000000000000000021": "lines",
+    "note:00000000000000000000000000000023": "lines",
+    "note:00000000000000000000000000000026": "lines",
+    "note:00000000000000000000000000000029": "lines",
+    "note:0000000000000000000000000000002c": "lines",
+    "note:0000000000000000000000000000002f": "lines",
+    "note:00000000000000000000000000000030": "lines",
+    "note:00000000000000000000000000000031": "lines",
+    "note:00000000000000000000000000000032": "lines",
+    "note:00000000000000000000000000000036": "lines",
+    "note:00000000000000000000000000000039": "lines",
+    "note:0000000000000000000000000000003b": "lines",
+    "note:0000000000000000000000000000003c": "lines",
+    "note:0000000000000000000000000000003d": "lines",
+    "note:0000000000000000000000000000003e": "lines",
+    "note:0000000000000000000000000000003f": "lines"
+  },
+  "mayShowOnAgenda": {
+    "note:00000000000000000000000000000002": false,
+    "note:00000000000000000000000000000003": false,
+    "note:00000000000000000000000000000004": true,
+    "note:00000000000000000000000000000009": true,
+    "note:0000000000000000000000000000000e": false,
+    "note:00000000000000000000000000000013": false,
+    "note:00000000000000000000000000000019": false,
+    "note:0000000000000000000000000000001b": false,
+    "note:0000000000000000000000000000001d": false,
+    "note:0000000000000000000000000000001f": false,
+    "note:00000000000000000000000000000021": false,
+    "note:00000000000000000000000000000023": true,
+    "note:00000000000000000000000000000026": true,
+    "note:00000000000000000000000000000029": true,
+    "note:0000000000000000000000000000002c": false,
+    "note:0000000000000000000000000000002f": false,
+    "note:00000000000000000000000000000030": false,
+    "note:00000000000000000000000000000031": false,
+    "note:00000000000000000000000000000032": false,
+    "note:00000000000000000000000000000036": false,
+    "note:00000000000000000000000000000039": false,
+    "note:0000000000000000000000000000003b": false,
+    "note:0000000000000000000000000000003c": false,
+    "note:0000000000000000000000000000003d": false,
+    "note:0000000000000000000000000000003e": false,
+    "note:0000000000000000000000000000003f": false
+  },
+  "checkedToday": [
+    {
+      "now": "2026-01-01T10:06:41.000Z",
+      "rows": [
+        {
+          "note": "note:00000000000000000000000000000004",
+          "open": 3,
+          "shows": "lines",
+          "checkedToday": []
+        },
+        {
+          "note": "note:00000000000000000000000000000009",
+          "open": 3,
+          "shows": "lines",
+          "checkedToday": [
+            "line:0000000000000000000000000000000d"
+          ]
+        },
+        {
+          "note": "note:00000000000000000000000000000023",
+          "open": 1,
+          "shows": "lines",
+          "checkedToday": []
+        },
+        {
+          "note": "note:00000000000000000000000000000026",
+          "open": 1,
+          "shows": "lines",
+          "checkedToday": []
+        },
+        {
+          "note": "note:00000000000000000000000000000029",
+          "open": 1,
+          "shows": "lines",
+          "checkedToday": []
+        }
+      ]
+    },
+    {
+      "now": "2026-01-02T10:06:41.000Z",
+      "rows": [
+        {
+          "note": "note:00000000000000000000000000000004",
+          "open": 3,
+          "shows": "lines",
+          "checkedToday": []
+        },
+        {
+          "note": "note:00000000000000000000000000000009",
+          "open": 3,
+          "shows": "lines",
+          "checkedToday": []
+        },
+        {
+          "note": "note:00000000000000000000000000000023",
+          "open": 1,
+          "shows": "lines",
+          "checkedToday": []
+        },
+        {
+          "note": "note:00000000000000000000000000000026",
+          "open": 1,
+          "shows": "lines",
+          "checkedToday": []
+        },
+        {
+          "note": "note:00000000000000000000000000000029",
+          "open": 1,
+          "shows": "lines",
+          "checkedToday": []
+        }
+      ]
+    }
+  ],
+  "plain": {
+    "note:00000000000000000000000000000004": "Packing\nSocks\nShirts\n  Blue",
+    "note:00000000000000000000000000000009": "More\nAdded later\nTent\n  Pegs\n✓ Lamp",
+    "note:00000000000000000000000000000023": "C\nSea",
+    "note:00000000000000000000000000000026": "B\nBee",
+    "note:00000000000000000000000000000029": "A\nAy"
+  },
+  "rows": [
+    null,
+    null,
+    {
+      "text": "Socks",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "Blue",
+      "indent": true,
+      "checked": false
+    },
+    {
+      "text": "Red",
+      "indent": true,
+      "checked": false
+    },
+    {
+      "text": "Nbsp",
+      "indent": true,
+      "checked": false
+    },
+    {
+      "text": "Lead nbsp",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "Em space",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "Bom",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "Trailing",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "Tent",
+      "indent": false,
+      "checked": true
+    },
+    {
+      "text": "Pegs",
+      "indent": true,
+      "checked": true
+    },
+    {
+      "text": "✓",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "✓",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "✓x",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "Two spaces",
+      "indent": false,
+      "checked": true
+    },
+    {
+      "text": "✓ Twice",
+      "indent": false,
+      "checked": true
+    }
+  ],
+  "markdownRows": [
+    null,
+    null,
+    {
+      "text": "Socks",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "Blue",
+      "indent": true,
+      "checked": false
+    },
+    {
+      "text": "Red",
+      "indent": true,
+      "checked": false
+    },
+    {
+      "text": "Nbsp",
+      "indent": true,
+      "checked": false
+    },
+    {
+      "text": "Lead nbsp",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "Em space",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "Bom",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "Trailing",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "Tent",
+      "indent": false,
+      "checked": true
+    },
+    {
+      "text": "Pegs",
+      "indent": true,
+      "checked": true
+    },
+    {
+      "text": "✓",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "✓",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "✓x",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "Two spaces",
+      "indent": false,
+      "checked": true
+    },
+    {
+      "text": "✓ Twice",
+      "indent": false,
+      "checked": true
+    },
+    {
+      "text": "Socks",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "Blue",
+      "indent": true,
+      "checked": false
+    },
+    {
+      "text": "Tent",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "Pegs",
+      "indent": true,
+      "checked": true
+    },
+    null,
+    null,
+    {
+      "text": "-Knife",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "Map",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "Big",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "1234567890. Too long",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "12) Paren",
+      "indent": false,
+      "checked": false
+    },
+    null,
+    {
+      "text": "Torch",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "Close",
+      "indent": false,
+      "checked": false
+    },
+    null,
+    {
+      "text": "Three spaces",
+      "indent": true,
+      "checked": false
+    },
+    {
+      "text": "> Four spaces",
+      "indent": true,
+      "checked": false
+    },
+    {
+      "text": "- Both",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "> Both",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "# Heading",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "**Bold**",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "Nbsp",
+      "indent": false,
+      "checked": false
+    },
+    {
+      "text": "Tab",
+      "indent": false,
+      "checked": false
+    }
+  ],
+  "headingNames": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    "Heading",
+    null,
+    null,
+    null,
+    null,
+    "Weekly",
+    "Tab",
+    "Two",
+    "Six",
+    null,
+    null,
+    null,
+    "Indented",
+    "Four spaces",
+    "Title #",
+    "Wide",
+    "Weekly:",
+    "Shopping:",
+    ":",
+    null,
+    "✓ Done:",
+    "- Fruit:",
+    "Fruit :"
+  ],
+  "listsOfText": [
+    {
+      "name": "",
+      "lines": []
+    },
+    {
+      "name": "",
+      "lines": []
+    },
+    {
+      "name": "",
+      "lines": [
+        {
+          "text": "Socks",
+          "indent": false,
+          "checked": false
+        }
+      ]
+    },
+    {
+      "name": "",
+      "lines": [
+        {
+          "text": "Socks",
+          "indent": false,
+          "checked": false
+        }
+      ]
+    },
+    {
+      "name": "",
+      "lines": [
+        {
+          "text": "Socks",
+          "indent": false,
+          "checked": false
+        },
+        {
+          "text": "Tent",
+          "indent": false,
+          "checked": false
+        }
+      ]
+    },
+    {
+      "name": "",
+      "lines": [
+        {
+          "text": "Socks",
+          "indent": false,
+          "checked": false
+        },
+        {
+          "text": "Tent",
+          "indent": false,
+          "checked": false
+        }
+      ]
+    },
+    {
+      "name": "Weekly",
+      "lines": [
+        {
+          "text": "Socks",
+          "indent": false,
+          "checked": false
+        },
+        {
+          "text": "Blue",
+          "indent": true,
+          "checked": false
+        }
+      ]
+    },
+    {
+      "name": "Weekly",
+      "lines": [
+        {
+          "text": "Socks",
+          "indent": false,
+          "checked": false
+        },
+        {
+          "text": "Blue",
+          "indent": true,
+          "checked": false
+        }
+      ]
+    },
+    {
+      "name": "Shopping:",
+      "lines": [
+        {
+          "text": "Milk",
+          "indent": false,
+          "checked": false
+        },
+        {
+          "text": "Eggs",
+          "indent": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "name": "Shopping:",
+      "lines": [
+        {
+          "text": "Milk",
+          "indent": false,
+          "checked": false
+        },
+        {
+          "text": "Eggs",
+          "indent": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "name": "",
+      "lines": [
+        {
+          "text": "# Weekly",
+          "indent": false,
+          "checked": false
+        },
+        {
+          "text": "Socks",
+          "indent": false,
+          "checked": false
+        }
+      ]
+    },
+    {
+      "name": "",
+      "lines": [
+        {
+          "text": "# Weekly",
+          "indent": false,
+          "checked": false
+        },
+        {
+          "text": "Socks",
+          "indent": false,
+          "checked": false
+        }
+      ]
+    },
+    {
+      "name": "",
+      "lines": [
+        {
+          "text": "Socks",
+          "indent": false,
+          "checked": false
+        }
+      ]
+    },
+    {
+      "name": "",
+      "lines": [
+        {
+          "text": "Socks",
+          "indent": false,
+          "checked": false
+        }
+      ]
+    },
+    {
+      "name": "",
+      "lines": [
+        {
+          "text": "- Socks",
+          "indent": false,
+          "checked": false
+        },
+        {
+          "text": "- ✓ Tent",
+          "indent": false,
+          "checked": false
+        }
+      ]
+    },
+    {
+      "name": "",
+      "lines": [
+        {
+          "text": "Socks",
+          "indent": false,
+          "checked": false
+        },
+        {
+          "text": "Tent",
+          "indent": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "name": "Trip",
+      "lines": [
+        {
+          "text": "- Map",
+          "indent": false,
+          "checked": false
+        },
+        {
+          "text": "- Pen",
+          "indent": true,
+          "checked": false
+        }
+      ]
+    },
+    {
+      "name": "Trip",
+      "lines": [
+        {
+          "text": "Map",
+          "indent": false,
+          "checked": false
+        },
+        {
+          "text": "Pen",
+          "indent": true,
+          "checked": false
+        }
+      ]
+    },
+    {
+      "name": "",
+      "lines": [
+        {
+          "text": "Socks",
+          "indent": false,
+          "checked": true
+        },
+        {
+          "text": "Blue",
+          "indent": true,
+          "checked": false
+        }
+      ]
+    },
+    {
+      "name": "",
+      "lines": [
+        {
+          "text": "Socks",
+          "indent": false,
+          "checked": true
+        },
+        {
+          "text": "Blue",
+          "indent": true,
+          "checked": false
+        }
+      ]
+    }
+  ],
+  "split": [
+    "a",
+    "b",
+    "c",
+    "",
+    "d",
+    "",
+    ""
+  ],
+  "after": {
+    "": "V",
+    "V": "W",
+    "Vz": "W",
+    "z": "zV",
+    "zzz": "zzzV",
+    "0V": "1",
+    "Zy": "a"
+  },
+  "between": [
+    [
+      "",
+      "V",
+      "F"
+    ],
+    [
+      "",
+      "1",
+      "0V"
+    ],
+    [
+      "",
+      "0V",
+      "0F"
+    ],
+    [
+      "V",
+      "W",
+      "VV"
+    ],
+    [
+      "V",
+      "V05",
+      "V02"
+    ],
+    [
+      "V",
+      "X",
+      "W"
+    ],
+    [
+      "VV",
+      "W",
+      "VW"
+    ],
+    [
+      "Vz",
+      "W",
+      "VzV"
+    ],
+    [
+      "0",
+      "01",
+      "00V"
+    ],
+    [
+      "y",
+      "z",
+      "yV"
+    ],
+    [
+      "yz",
+      "z",
+      "yzV"
+    ],
+    [
+      "a",
+      "azzzV",
+      "aU"
+    ]
+  ],
+  "valid": {
+    "": false,
+    "V": true,
+    "V0": false,
+    "0": false,
+    "a1": true,
+    "é": false,
+    "a-b": false,
+    "zz": true
+  },
+  "routines": [],
+  "occurrences": {},
+  "now": [
+    {
+      "occurrenceNow": {
+        "note:00000000000000000000000000000004": null,
+        "note:00000000000000000000000000000009": null,
+        "note:00000000000000000000000000000023": null,
+        "note:00000000000000000000000000000026": null,
+        "note:00000000000000000000000000000029": null
+      },
+      "shownNow": {
+        "note:00000000000000000000000000000004": {
+          "making": "00000000000000000000000000000005",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000006",
+              "text": "Socks",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000007",
+              "text": "Shirts",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000008",
+              "text": "Blue",
+              "checked": false,
+              "checkedAt": null,
+              "parent": "line:00000000000000000000000000000007",
+              "order": "X"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 3
+        },
+        "note:00000000000000000000000000000009": {
+          "making": "0000000000000000000000000000000a",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000022",
+              "text": "Added later",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
+            },
+            {
+              "id": "line:0000000000000000000000000000000b",
+              "text": "Tent",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "Y"
+            },
+            {
+              "id": "line:0000000000000000000000000000000c",
+              "text": "Pegs",
+              "checked": false,
+              "checkedAt": null,
+              "parent": "line:0000000000000000000000000000000b",
+              "order": "Z"
+            },
+            {
+              "id": "line:0000000000000000000000000000000d",
+              "text": "Lamp",
+              "checked": true,
+              "checkedAt": "2026-01-01T10:01:01.000Z",
+              "parent": null,
+              "order": "a"
+            }
+          ],
+          "checkedCount": 1,
+          "count": 4
+        },
+        "note:00000000000000000000000000000023": {
+          "making": "00000000000000000000000000000024",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000025",
+              "text": "Sea",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 1
+        },
+        "note:00000000000000000000000000000026": {
+          "making": "00000000000000000000000000000027",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000028",
+              "text": "Bee",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "X"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 1
+        },
+        "note:00000000000000000000000000000029": {
+          "making": "0000000000000000000000000000002a",
+          "lines": [
+            {
+              "id": "line:0000000000000000000000000000002b",
+              "text": "Ay",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "W"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 1
+        }
+      }
+    },
+    {
+      "occurrenceNow": {
+        "note:00000000000000000000000000000004": null,
+        "note:00000000000000000000000000000009": null,
+        "note:00000000000000000000000000000023": null,
+        "note:00000000000000000000000000000026": null,
+        "note:00000000000000000000000000000029": null
+      },
+      "shownNow": {
+        "note:00000000000000000000000000000004": {
+          "making": "00000000000000000000000000000005",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000006",
+              "text": "Socks",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000007",
+              "text": "Shirts",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000008",
+              "text": "Blue",
+              "checked": false,
+              "checkedAt": null,
+              "parent": "line:00000000000000000000000000000007",
+              "order": "X"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 3
+        },
+        "note:00000000000000000000000000000009": {
+          "making": "0000000000000000000000000000000a",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000022",
+              "text": "Added later",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
+            },
+            {
+              "id": "line:0000000000000000000000000000000b",
+              "text": "Tent",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "Y"
+            },
+            {
+              "id": "line:0000000000000000000000000000000c",
+              "text": "Pegs",
+              "checked": false,
+              "checkedAt": null,
+              "parent": "line:0000000000000000000000000000000b",
+              "order": "Z"
+            },
+            {
+              "id": "line:0000000000000000000000000000000d",
+              "text": "Lamp",
+              "checked": true,
+              "checkedAt": "2026-01-01T10:01:01.000Z",
+              "parent": null,
+              "order": "a"
+            }
+          ],
+          "checkedCount": 1,
+          "count": 4
+        },
+        "note:00000000000000000000000000000023": {
+          "making": "00000000000000000000000000000024",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000025",
+              "text": "Sea",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 1
+        },
+        "note:00000000000000000000000000000026": {
+          "making": "00000000000000000000000000000027",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000028",
+              "text": "Bee",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "X"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 1
+        },
+        "note:00000000000000000000000000000029": {
+          "making": "0000000000000000000000000000002a",
+          "lines": [
+            {
+              "id": "line:0000000000000000000000000000002b",
+              "text": "Ay",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "W"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 1
+        }
+      }
+    },
+    {
+      "occurrenceNow": {
+        "note:00000000000000000000000000000004": null,
+        "note:00000000000000000000000000000009": null,
+        "note:00000000000000000000000000000023": null,
+        "note:00000000000000000000000000000026": null,
+        "note:00000000000000000000000000000029": null
+      },
+      "shownNow": {
+        "note:00000000000000000000000000000004": {
+          "making": "00000000000000000000000000000005",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000006",
+              "text": "Socks",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000007",
+              "text": "Shirts",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000008",
+              "text": "Blue",
+              "checked": false,
+              "checkedAt": null,
+              "parent": "line:00000000000000000000000000000007",
+              "order": "X"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 3
+        },
+        "note:00000000000000000000000000000009": {
+          "making": "0000000000000000000000000000000a",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000022",
+              "text": "Added later",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
+            },
+            {
+              "id": "line:0000000000000000000000000000000b",
+              "text": "Tent",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "Y"
+            },
+            {
+              "id": "line:0000000000000000000000000000000c",
+              "text": "Pegs",
+              "checked": false,
+              "checkedAt": null,
+              "parent": "line:0000000000000000000000000000000b",
+              "order": "Z"
+            },
+            {
+              "id": "line:0000000000000000000000000000000d",
+              "text": "Lamp",
+              "checked": true,
+              "checkedAt": "2026-01-01T10:01:01.000Z",
+              "parent": null,
+              "order": "a"
+            }
+          ],
+          "checkedCount": 1,
+          "count": 4
+        },
+        "note:00000000000000000000000000000023": {
+          "making": "00000000000000000000000000000024",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000025",
+              "text": "Sea",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 1
+        },
+        "note:00000000000000000000000000000026": {
+          "making": "00000000000000000000000000000027",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000028",
+              "text": "Bee",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "X"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 1
+        },
+        "note:00000000000000000000000000000029": {
+          "making": "0000000000000000000000000000002a",
+          "lines": [
+            {
+              "id": "line:0000000000000000000000000000002b",
+              "text": "Ay",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "W"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 1
+        }
+      }
+    },
+    {
+      "occurrenceNow": {
+        "note:00000000000000000000000000000004": null,
+        "note:00000000000000000000000000000009": null,
+        "note:00000000000000000000000000000023": null,
+        "note:00000000000000000000000000000026": null,
+        "note:00000000000000000000000000000029": null
+      },
+      "shownNow": {
+        "note:00000000000000000000000000000004": {
+          "making": "00000000000000000000000000000005",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000006",
+              "text": "Socks",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000007",
+              "text": "Shirts",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000008",
+              "text": "Blue",
+              "checked": false,
+              "checkedAt": null,
+              "parent": "line:00000000000000000000000000000007",
+              "order": "X"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 3
+        },
+        "note:00000000000000000000000000000009": {
+          "making": "0000000000000000000000000000000a",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000022",
+              "text": "Added later",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
+            },
+            {
+              "id": "line:0000000000000000000000000000000b",
+              "text": "Tent",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "Y"
+            },
+            {
+              "id": "line:0000000000000000000000000000000c",
+              "text": "Pegs",
+              "checked": false,
+              "checkedAt": null,
+              "parent": "line:0000000000000000000000000000000b",
+              "order": "Z"
+            },
+            {
+              "id": "line:0000000000000000000000000000000d",
+              "text": "Lamp",
+              "checked": true,
+              "checkedAt": "2026-01-01T10:01:01.000Z",
+              "parent": null,
+              "order": "a"
+            }
+          ],
+          "checkedCount": 1,
+          "count": 4
+        },
+        "note:00000000000000000000000000000023": {
+          "making": "00000000000000000000000000000024",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000025",
+              "text": "Sea",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 1
+        },
+        "note:00000000000000000000000000000026": {
+          "making": "00000000000000000000000000000027",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000028",
+              "text": "Bee",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "X"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 1
+        },
+        "note:00000000000000000000000000000029": {
+          "making": "0000000000000000000000000000002a",
+          "lines": [
+            {
+              "id": "line:0000000000000000000000000000002b",
+              "text": "Ay",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "W"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 1
+        }
+      }
+    },
+    {
+      "occurrenceNow": {
+        "note:00000000000000000000000000000004": null,
+        "note:00000000000000000000000000000009": null,
+        "note:00000000000000000000000000000023": null,
+        "note:00000000000000000000000000000026": null,
+        "note:00000000000000000000000000000029": null
+      },
+      "shownNow": {
+        "note:00000000000000000000000000000004": {
+          "making": "00000000000000000000000000000005",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000006",
+              "text": "Socks",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000007",
+              "text": "Shirts",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000008",
+              "text": "Blue",
+              "checked": false,
+              "checkedAt": null,
+              "parent": "line:00000000000000000000000000000007",
+              "order": "X"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 3
+        },
+        "note:00000000000000000000000000000009": {
+          "making": "0000000000000000000000000000000a",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000022",
+              "text": "Added later",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
+            },
+            {
+              "id": "line:0000000000000000000000000000000b",
+              "text": "Tent",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "Y"
+            },
+            {
+              "id": "line:0000000000000000000000000000000c",
+              "text": "Pegs",
+              "checked": false,
+              "checkedAt": null,
+              "parent": "line:0000000000000000000000000000000b",
+              "order": "Z"
+            },
+            {
+              "id": "line:0000000000000000000000000000000d",
+              "text": "Lamp",
+              "checked": true,
+              "checkedAt": "2026-01-01T10:01:01.000Z",
+              "parent": null,
+              "order": "a"
+            }
+          ],
+          "checkedCount": 1,
+          "count": 4
+        },
+        "note:00000000000000000000000000000023": {
+          "making": "00000000000000000000000000000024",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000025",
+              "text": "Sea",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 1
+        },
+        "note:00000000000000000000000000000026": {
+          "making": "00000000000000000000000000000027",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000028",
+              "text": "Bee",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "X"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 1
+        },
+        "note:00000000000000000000000000000029": {
+          "making": "0000000000000000000000000000002a",
+          "lines": [
+            {
+              "id": "line:0000000000000000000000000000002b",
+              "text": "Ay",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "W"
+            }
+          ],
+          "checkedCount": 0,
+          "count": 1
+        }
+      }
+    }
+  ]
+}

@@ -290,7 +290,10 @@ impl SessionMarks {
                 }
                 let counted = offers.entry(key.clone()).or_default();
                 for note_id in ids.iter().collect::<BTreeSet<_>>() {
-                    *counted.entry(note_id.clone()).or_default() += 1;
+                    {
+                        let slot = counted.entry(note_id.clone()).or_default();
+                        *slot = slot.saturating_add(1);
+                    }
                 }
                 offered.entry(key).or_default().extend(ids);
             }
@@ -1103,7 +1106,7 @@ impl<'a> Sessions<'a> {
         }
         let mut i = wanted.len();
         while i > 0 && wanted.len() > count {
-            i -= 1;
+            i = i.saturating_sub(1);
             let Some(id) = wanted.get(i) else {
                 break;
             };
@@ -1181,7 +1184,7 @@ impl<'a> Sessions<'a> {
         for (_, _, ids) in &before {
             for id in ids.iter() {
                 last.insert(id, picked);
-                picked += 1;
+                picked = picked.saturating_add(1);
             }
         }
         let mut entries: HashMap<&str, usize> = HashMap::new();

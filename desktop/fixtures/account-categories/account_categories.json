@@ -1,0 +1,2527 @@
+{
+  "reads": [
+    {
+      "entries": 0,
+      "categories": [
+        {
+          "value": "oldbrainfix.income",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.rent",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.food",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.transport",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.health",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.insurance",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.leisure",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.shopping",
+          "name": null
+        }
+      ],
+      "names": [
+        "Income",
+        "Rent",
+        "Food",
+        "Transport",
+        "Health",
+        "Insurance",
+        "Leisure",
+        "Shopping"
+      ],
+      "namesDe": [
+        "Einkommen",
+        "Miete",
+        "Lebensmittel",
+        "Verkehr",
+        "Gesundheit",
+        "Versicherungen",
+        "Freizeit",
+        "Einkäufe"
+      ],
+      "nameOf": {
+        "oldbrainfix.transfer": "Transfer",
+        "oldbrainfix.food": "Food",
+        "oldbrainfix.income": "Income",
+        "Pets": "Pets",
+        "Bread": "Bread",
+        "Unknown": "Unknown",
+        "oldbrainfix.unknown": "oldbrainfix.unknown"
+      },
+      "rules": [],
+      "forPayee": {
+        "REWE ": null,
+        "Rewe": null,
+        "Bakery": null,
+        "Market": null,
+        "Savings": null,
+        "Bus": null,
+        "Shop": null,
+        "Upper": null,
+        "lines": null,
+        "": null
+      },
+      "values": {
+        "": null,
+        " transfer ": "oldbrainfix.transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "Umbuchung",
+        "FOOD": "oldbrainfix.food",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "Groceries",
+        "pets": "pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "valuesDe": {
+        "": null,
+        " transfer ": "transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "oldbrainfix.transfer",
+        "FOOD": "FOOD",
+        "lebensmittel": "oldbrainfix.food",
+        "Groceries": "Groceries",
+        "pets": "pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "mayAdd": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": false,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": true,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayAddDe": {
+        "": false,
+        " transfer ": true,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": true,
+        "lebensmittel": false,
+        "Groceries": true,
+        "pets": true,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayRename": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": true,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      }
+    },
+    {
+      "entries": 1,
+      "categories": [
+        {
+          "value": "oldbrainfix.income",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.rent",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.food",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.transport",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.health",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.insurance",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.leisure",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.shopping",
+          "name": null
+        },
+        {
+          "value": "Pets",
+          "name": null
+        }
+      ],
+      "names": [
+        "Income",
+        "Rent",
+        "Food",
+        "Transport",
+        "Health",
+        "Insurance",
+        "Leisure",
+        "Shopping",
+        "Pets"
+      ],
+      "namesDe": [
+        "Einkommen",
+        "Miete",
+        "Lebensmittel",
+        "Verkehr",
+        "Gesundheit",
+        "Versicherungen",
+        "Freizeit",
+        "Einkäufe",
+        "Pets"
+      ],
+      "nameOf": {
+        "oldbrainfix.transfer": "Transfer",
+        "oldbrainfix.food": "Food",
+        "oldbrainfix.income": "Income",
+        "Pets": "Pets",
+        "Bread": "Bread",
+        "Unknown": "Unknown",
+        "oldbrainfix.unknown": "oldbrainfix.unknown"
+      },
+      "rules": [],
+      "forPayee": {
+        "REWE ": null,
+        "Rewe": null,
+        "Bakery": null,
+        "Market": null,
+        "Savings": null,
+        "Bus": null,
+        "Shop": null,
+        "Upper": null,
+        "lines": null,
+        "": null
+      },
+      "values": {
+        "": null,
+        " transfer ": "oldbrainfix.transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "Umbuchung",
+        "FOOD": "oldbrainfix.food",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "valuesDe": {
+        "": null,
+        " transfer ": "transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "oldbrainfix.transfer",
+        "FOOD": "FOOD",
+        "lebensmittel": "oldbrainfix.food",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "mayAdd": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": false,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayAddDe": {
+        "": false,
+        " transfer ": true,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": true,
+        "lebensmittel": false,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayRename": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      }
+    },
+    {
+      "entries": 2,
+      "categories": [
+        {
+          "value": "oldbrainfix.income",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.rent",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.food",
+          "name": "Groceries"
+        },
+        {
+          "value": "oldbrainfix.transport",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.health",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.insurance",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.leisure",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.shopping",
+          "name": null
+        },
+        {
+          "value": "Pets",
+          "name": null
+        }
+      ],
+      "names": [
+        "Income",
+        "Rent",
+        "Groceries",
+        "Transport",
+        "Health",
+        "Insurance",
+        "Leisure",
+        "Shopping",
+        "Pets"
+      ],
+      "namesDe": [
+        "Einkommen",
+        "Miete",
+        "Groceries",
+        "Verkehr",
+        "Gesundheit",
+        "Versicherungen",
+        "Freizeit",
+        "Einkäufe",
+        "Pets"
+      ],
+      "nameOf": {
+        "oldbrainfix.transfer": "Transfer",
+        "oldbrainfix.food": "Groceries",
+        "oldbrainfix.income": "Income",
+        "Pets": "Pets",
+        "Bread": "Bread",
+        "Unknown": "Unknown",
+        "oldbrainfix.unknown": "oldbrainfix.unknown"
+      },
+      "rules": [],
+      "forPayee": {
+        "REWE ": null,
+        "Rewe": null,
+        "Bakery": null,
+        "Market": null,
+        "Savings": null,
+        "Bus": null,
+        "Shop": null,
+        "Upper": null,
+        "lines": null,
+        "": null
+      },
+      "values": {
+        "": null,
+        " transfer ": "oldbrainfix.transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "Umbuchung",
+        "FOOD": "FOOD",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "oldbrainfix.food",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "valuesDe": {
+        "": null,
+        " transfer ": "transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "oldbrainfix.transfer",
+        "FOOD": "FOOD",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "oldbrainfix.food",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "mayAdd": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": false,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayAddDe": {
+        "": false,
+        " transfer ": true,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": false,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayRename": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      }
+    },
+    {
+      "entries": 3,
+      "categories": [
+        {
+          "value": "oldbrainfix.income",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.rent",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.food",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.transport",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.health",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.insurance",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.leisure",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.shopping",
+          "name": null
+        },
+        {
+          "value": "Pets",
+          "name": null
+        }
+      ],
+      "names": [
+        "Income",
+        "Rent",
+        "Food",
+        "Transport",
+        "Health",
+        "Insurance",
+        "Leisure",
+        "Shopping",
+        "Pets"
+      ],
+      "namesDe": [
+        "Einkommen",
+        "Miete",
+        "Lebensmittel",
+        "Verkehr",
+        "Gesundheit",
+        "Versicherungen",
+        "Freizeit",
+        "Einkäufe",
+        "Pets"
+      ],
+      "nameOf": {
+        "oldbrainfix.transfer": "Transfer",
+        "oldbrainfix.food": "Food",
+        "oldbrainfix.income": "Income",
+        "Pets": "Pets",
+        "Bread": "Bread",
+        "Unknown": "Unknown",
+        "oldbrainfix.unknown": "oldbrainfix.unknown"
+      },
+      "rules": [],
+      "forPayee": {
+        "REWE ": null,
+        "Rewe": null,
+        "Bakery": null,
+        "Market": null,
+        "Savings": null,
+        "Bus": null,
+        "Shop": null,
+        "Upper": null,
+        "lines": null,
+        "": null
+      },
+      "values": {
+        "": null,
+        " transfer ": "oldbrainfix.transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "Umbuchung",
+        "FOOD": "oldbrainfix.food",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "valuesDe": {
+        "": null,
+        " transfer ": "transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "oldbrainfix.transfer",
+        "FOOD": "FOOD",
+        "lebensmittel": "oldbrainfix.food",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "mayAdd": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": false,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayAddDe": {
+        "": false,
+        " transfer ": true,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": true,
+        "lebensmittel": false,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayRename": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      }
+    },
+    {
+      "entries": 3,
+      "categories": [
+        {
+          "value": "oldbrainfix.income",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.rent",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.food",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.transport",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.health",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.insurance",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.leisure",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.shopping",
+          "name": null
+        },
+        {
+          "value": "Pets",
+          "name": null
+        }
+      ],
+      "names": [
+        "Income",
+        "Rent",
+        "Food",
+        "Transport",
+        "Health",
+        "Insurance",
+        "Leisure",
+        "Shopping",
+        "Pets"
+      ],
+      "namesDe": [
+        "Einkommen",
+        "Miete",
+        "Lebensmittel",
+        "Verkehr",
+        "Gesundheit",
+        "Versicherungen",
+        "Freizeit",
+        "Einkäufe",
+        "Pets"
+      ],
+      "nameOf": {
+        "oldbrainfix.transfer": "Transfer",
+        "oldbrainfix.food": "Food",
+        "oldbrainfix.income": "Income",
+        "Pets": "Pets",
+        "Bread": "Bread",
+        "Unknown": "Unknown",
+        "oldbrainfix.unknown": "oldbrainfix.unknown"
+      },
+      "rules": [],
+      "forPayee": {
+        "REWE ": null,
+        "Rewe": null,
+        "Bakery": null,
+        "Market": null,
+        "Savings": null,
+        "Bus": null,
+        "Shop": null,
+        "Upper": null,
+        "lines": null,
+        "": null
+      },
+      "values": {
+        "": null,
+        " transfer ": "oldbrainfix.transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "Umbuchung",
+        "FOOD": "oldbrainfix.food",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "valuesDe": {
+        "": null,
+        " transfer ": "transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "oldbrainfix.transfer",
+        "FOOD": "FOOD",
+        "lebensmittel": "oldbrainfix.food",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "mayAdd": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": false,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayAddDe": {
+        "": false,
+        " transfer ": true,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": true,
+        "lebensmittel": false,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayRename": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      }
+    },
+    {
+      "entries": 3,
+      "categories": [
+        {
+          "value": "oldbrainfix.income",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.rent",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.food",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.transport",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.health",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.insurance",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.leisure",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.shopping",
+          "name": null
+        },
+        {
+          "value": "Pets",
+          "name": null
+        }
+      ],
+      "names": [
+        "Income",
+        "Rent",
+        "Food",
+        "Transport",
+        "Health",
+        "Insurance",
+        "Leisure",
+        "Shopping",
+        "Pets"
+      ],
+      "namesDe": [
+        "Einkommen",
+        "Miete",
+        "Lebensmittel",
+        "Verkehr",
+        "Gesundheit",
+        "Versicherungen",
+        "Freizeit",
+        "Einkäufe",
+        "Pets"
+      ],
+      "nameOf": {
+        "oldbrainfix.transfer": "Transfer",
+        "oldbrainfix.food": "Food",
+        "oldbrainfix.income": "Income",
+        "Pets": "Pets",
+        "Bread": "Bread",
+        "Unknown": "Unknown",
+        "oldbrainfix.unknown": "oldbrainfix.unknown"
+      },
+      "rules": [],
+      "forPayee": {
+        "REWE ": null,
+        "Rewe": null,
+        "Bakery": null,
+        "Market": null,
+        "Savings": null,
+        "Bus": null,
+        "Shop": null,
+        "Upper": null,
+        "lines": null,
+        "": null
+      },
+      "values": {
+        "": null,
+        " transfer ": "oldbrainfix.transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "Umbuchung",
+        "FOOD": "oldbrainfix.food",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "valuesDe": {
+        "": null,
+        " transfer ": "transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "oldbrainfix.transfer",
+        "FOOD": "FOOD",
+        "lebensmittel": "oldbrainfix.food",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "mayAdd": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": false,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayAddDe": {
+        "": false,
+        " transfer ": true,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": true,
+        "lebensmittel": false,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayRename": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      }
+    },
+    {
+      "entries": 4,
+      "categories": [
+        {
+          "value": "oldbrainfix.income",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.rent",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.food",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.transport",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.health",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.insurance",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.leisure",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.shopping",
+          "name": null
+        },
+        {
+          "value": "Pets",
+          "name": null
+        }
+      ],
+      "names": [
+        "Income",
+        "Rent",
+        "Food",
+        "Transport",
+        "Health",
+        "Insurance",
+        "Leisure",
+        "Shopping",
+        "Pets"
+      ],
+      "namesDe": [
+        "Einkommen",
+        "Miete",
+        "Lebensmittel",
+        "Verkehr",
+        "Gesundheit",
+        "Versicherungen",
+        "Freizeit",
+        "Einkäufe",
+        "Pets"
+      ],
+      "nameOf": {
+        "oldbrainfix.transfer": "Transfer",
+        "oldbrainfix.food": "Food",
+        "oldbrainfix.income": "Income",
+        "Pets": "Pets",
+        "Bread": "Bread",
+        "Unknown": "Unknown",
+        "oldbrainfix.unknown": "oldbrainfix.unknown"
+      },
+      "rules": [
+        {
+          "payee": "rewe",
+          "category": "oldbrainfix.food"
+        }
+      ],
+      "forPayee": {
+        "REWE ": "oldbrainfix.food",
+        "Rewe": "oldbrainfix.food",
+        "Bakery": null,
+        "Market": null,
+        "Savings": null,
+        "Bus": null,
+        "Shop": null,
+        "Upper": null,
+        "lines": null,
+        "": null
+      },
+      "values": {
+        "": null,
+        " transfer ": "oldbrainfix.transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "Umbuchung",
+        "FOOD": "oldbrainfix.food",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "valuesDe": {
+        "": null,
+        " transfer ": "transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "oldbrainfix.transfer",
+        "FOOD": "FOOD",
+        "lebensmittel": "oldbrainfix.food",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "mayAdd": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": false,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayAddDe": {
+        "": false,
+        " transfer ": true,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": true,
+        "lebensmittel": false,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayRename": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      }
+    },
+    {
+      "entries": 4,
+      "categories": [
+        {
+          "value": "oldbrainfix.income",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.rent",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.food",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.transport",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.health",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.insurance",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.leisure",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.shopping",
+          "name": null
+        },
+        {
+          "value": "Pets",
+          "name": null
+        }
+      ],
+      "names": [
+        "Income",
+        "Rent",
+        "Food",
+        "Transport",
+        "Health",
+        "Insurance",
+        "Leisure",
+        "Shopping",
+        "Pets"
+      ],
+      "namesDe": [
+        "Einkommen",
+        "Miete",
+        "Lebensmittel",
+        "Verkehr",
+        "Gesundheit",
+        "Versicherungen",
+        "Freizeit",
+        "Einkäufe",
+        "Pets"
+      ],
+      "nameOf": {
+        "oldbrainfix.transfer": "Transfer",
+        "oldbrainfix.food": "Food",
+        "oldbrainfix.income": "Income",
+        "Pets": "Pets",
+        "Bread": "Bread",
+        "Unknown": "Unknown",
+        "oldbrainfix.unknown": "oldbrainfix.unknown"
+      },
+      "rules": [
+        {
+          "payee": "rewe",
+          "category": "oldbrainfix.food"
+        }
+      ],
+      "forPayee": {
+        "REWE ": "oldbrainfix.food",
+        "Rewe": "oldbrainfix.food",
+        "Bakery": null,
+        "Market": null,
+        "Savings": null,
+        "Bus": null,
+        "Shop": null,
+        "Upper": null,
+        "lines": null,
+        "": null
+      },
+      "values": {
+        "": null,
+        " transfer ": "oldbrainfix.transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "Umbuchung",
+        "FOOD": "oldbrainfix.food",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "valuesDe": {
+        "": null,
+        " transfer ": "transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "oldbrainfix.transfer",
+        "FOOD": "FOOD",
+        "lebensmittel": "oldbrainfix.food",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "mayAdd": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": false,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayAddDe": {
+        "": false,
+        " transfer ": true,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": true,
+        "lebensmittel": false,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayRename": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": true,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      }
+    },
+    {
+      "entries": 6,
+      "categories": [
+        {
+          "value": "oldbrainfix.income",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.rent",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.food",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.transport",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.health",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.insurance",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.leisure",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.shopping",
+          "name": null
+        },
+        {
+          "value": "Pets",
+          "name": null
+        },
+        {
+          "value": "Bread",
+          "name": null
+        }
+      ],
+      "names": [
+        "Income",
+        "Rent",
+        "Food",
+        "Transport",
+        "Health",
+        "Insurance",
+        "Leisure",
+        "Shopping",
+        "Pets",
+        "Bread"
+      ],
+      "namesDe": [
+        "Einkommen",
+        "Miete",
+        "Lebensmittel",
+        "Verkehr",
+        "Gesundheit",
+        "Versicherungen",
+        "Freizeit",
+        "Einkäufe",
+        "Pets",
+        "Bread"
+      ],
+      "nameOf": {
+        "oldbrainfix.transfer": "Transfer",
+        "oldbrainfix.food": "Food",
+        "oldbrainfix.income": "Income",
+        "Pets": "Pets",
+        "Bread": "Bread",
+        "Unknown": "Unknown",
+        "oldbrainfix.unknown": "oldbrainfix.unknown"
+      },
+      "rules": [
+        {
+          "payee": "bakery",
+          "category": "Bread"
+        },
+        {
+          "payee": "rewe",
+          "category": "oldbrainfix.food"
+        }
+      ],
+      "forPayee": {
+        "REWE ": "oldbrainfix.food",
+        "Rewe": "oldbrainfix.food",
+        "Bakery": "Bread",
+        "Market": null,
+        "Savings": null,
+        "Bus": null,
+        "Shop": null,
+        "Upper": null,
+        "lines": null,
+        "": null
+      },
+      "values": {
+        "": null,
+        " transfer ": "oldbrainfix.transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "Umbuchung",
+        "FOOD": "oldbrainfix.food",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "valuesDe": {
+        "": null,
+        " transfer ": "transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "oldbrainfix.transfer",
+        "FOOD": "FOOD",
+        "lebensmittel": "oldbrainfix.food",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "mayAdd": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": false,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": false,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayAddDe": {
+        "": false,
+        " transfer ": true,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": true,
+        "lebensmittel": false,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": false,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayRename": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": false,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      }
+    },
+    {
+      "entries": 8,
+      "categories": [
+        {
+          "value": "oldbrainfix.income",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.rent",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.food",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.transport",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.health",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.insurance",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.leisure",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.shopping",
+          "name": null
+        },
+        {
+          "value": "Pets",
+          "name": null
+        },
+        {
+          "value": "Bread",
+          "name": null
+        }
+      ],
+      "names": [
+        "Income",
+        "Rent",
+        "Food",
+        "Transport",
+        "Health",
+        "Insurance",
+        "Leisure",
+        "Shopping",
+        "Pets",
+        "Bread"
+      ],
+      "namesDe": [
+        "Einkommen",
+        "Miete",
+        "Lebensmittel",
+        "Verkehr",
+        "Gesundheit",
+        "Versicherungen",
+        "Freizeit",
+        "Einkäufe",
+        "Pets",
+        "Bread"
+      ],
+      "nameOf": {
+        "oldbrainfix.transfer": "Transfer",
+        "oldbrainfix.food": "Food",
+        "oldbrainfix.income": "Income",
+        "Pets": "Pets",
+        "Bread": "Bread",
+        "Unknown": "Unknown",
+        "oldbrainfix.unknown": "oldbrainfix.unknown"
+      },
+      "rules": [
+        {
+          "payee": "bakery",
+          "category": "Bread"
+        },
+        {
+          "payee": "market",
+          "category": "oldbrainfix.food"
+        },
+        {
+          "payee": "rewe",
+          "category": "oldbrainfix.food"
+        },
+        {
+          "payee": "savings",
+          "category": "oldbrainfix.transfer"
+        }
+      ],
+      "forPayee": {
+        "REWE ": "oldbrainfix.food",
+        "Rewe": "oldbrainfix.food",
+        "Bakery": "Bread",
+        "Market": "oldbrainfix.food",
+        "Savings": "oldbrainfix.transfer",
+        "Bus": null,
+        "Shop": null,
+        "Upper": null,
+        "lines": null,
+        "": null
+      },
+      "values": {
+        "": null,
+        " transfer ": "oldbrainfix.transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "Umbuchung",
+        "FOOD": "oldbrainfix.food",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "valuesDe": {
+        "": null,
+        " transfer ": "transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "oldbrainfix.transfer",
+        "FOOD": "FOOD",
+        "lebensmittel": "oldbrainfix.food",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "mayAdd": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": false,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": false,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayAddDe": {
+        "": false,
+        " transfer ": true,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": true,
+        "lebensmittel": false,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": false,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayRename": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": false,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      }
+    },
+    {
+      "entries": 11,
+      "categories": [
+        {
+          "value": "oldbrainfix.income",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.rent",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.transport",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.health",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.insurance",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.leisure",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.shopping",
+          "name": null
+        },
+        {
+          "value": "Pets",
+          "name": null
+        },
+        {
+          "value": "Bread",
+          "name": null
+        }
+      ],
+      "names": [
+        "Income",
+        "Rent",
+        "Transport",
+        "Health",
+        "Insurance",
+        "Leisure",
+        "Shopping",
+        "Pets",
+        "Bread"
+      ],
+      "namesDe": [
+        "Einkommen",
+        "Miete",
+        "Verkehr",
+        "Gesundheit",
+        "Versicherungen",
+        "Freizeit",
+        "Einkäufe",
+        "Pets",
+        "Bread"
+      ],
+      "nameOf": {
+        "oldbrainfix.transfer": "Transfer",
+        "oldbrainfix.food": "Food",
+        "oldbrainfix.income": "Income",
+        "Pets": "Pets",
+        "Bread": "Bread",
+        "Unknown": "Unknown",
+        "oldbrainfix.unknown": "oldbrainfix.unknown"
+      },
+      "rules": [
+        {
+          "payee": "bakery",
+          "category": "Bread"
+        },
+        {
+          "payee": "savings",
+          "category": "oldbrainfix.transfer"
+        }
+      ],
+      "forPayee": {
+        "REWE ": null,
+        "Rewe": null,
+        "Bakery": "Bread",
+        "Market": null,
+        "Savings": "oldbrainfix.transfer",
+        "Bus": null,
+        "Shop": null,
+        "Upper": null,
+        "lines": null,
+        "": null
+      },
+      "values": {
+        "": null,
+        " transfer ": "oldbrainfix.transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "Umbuchung",
+        "FOOD": "FOOD",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "valuesDe": {
+        "": null,
+        " transfer ": "transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "oldbrainfix.transfer",
+        "FOOD": "FOOD",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "mayAdd": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": false,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayAddDe": {
+        "": false,
+        " transfer ": true,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": false,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayRename": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": false,
+        "lebensmittel": false,
+        "Groceries": false,
+        "pets": false,
+        "Animals": false,
+        "Bread": false,
+        "Garden": false,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      }
+    },
+    {
+      "entries": 12,
+      "categories": [
+        {
+          "value": "oldbrainfix.income",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.rent",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.transport",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.health",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.insurance",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.leisure",
+          "name": null
+        },
+        {
+          "value": "oldbrainfix.shopping",
+          "name": null
+        },
+        {
+          "value": "Pets",
+          "name": null
+        },
+        {
+          "value": "Bread",
+          "name": null
+        }
+      ],
+      "names": [
+        "Income",
+        "Rent",
+        "Transport",
+        "Health",
+        "Insurance",
+        "Leisure",
+        "Shopping",
+        "Pets",
+        "Bread"
+      ],
+      "namesDe": [
+        "Einkommen",
+        "Miete",
+        "Verkehr",
+        "Gesundheit",
+        "Versicherungen",
+        "Freizeit",
+        "Einkäufe",
+        "Pets",
+        "Bread"
+      ],
+      "nameOf": {
+        "oldbrainfix.transfer": "Transfer",
+        "oldbrainfix.food": "Food",
+        "oldbrainfix.income": "Income",
+        "Pets": "Pets",
+        "Bread": "Bread",
+        "Unknown": "Unknown",
+        "oldbrainfix.unknown": "oldbrainfix.unknown"
+      },
+      "rules": [
+        {
+          "payee": "savings",
+          "category": "oldbrainfix.transfer"
+        }
+      ],
+      "forPayee": {
+        "REWE ": null,
+        "Rewe": null,
+        "Bakery": null,
+        "Market": null,
+        "Savings": "oldbrainfix.transfer",
+        "Bus": null,
+        "Shop": null,
+        "Upper": null,
+        "lines": null,
+        "": null
+      },
+      "values": {
+        "": null,
+        " transfer ": "oldbrainfix.transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "Umbuchung",
+        "FOOD": "FOOD",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "valuesDe": {
+        "": null,
+        " transfer ": "transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "oldbrainfix.transfer",
+        "FOOD": "FOOD",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "Groceries",
+        "pets": "Pets",
+        "Animals": "Animals",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "mayAdd": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": false,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayAddDe": {
+        "": false,
+        " transfer ": true,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": false,
+        "Animals": true,
+        "Bread": false,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayRename": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": false,
+        "lebensmittel": false,
+        "Groceries": false,
+        "pets": false,
+        "Animals": false,
+        "Bread": false,
+        "Garden": false,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      }
+    },
+    {
+      "entries": 15,
+      "categories": [
+        {
+          "value": "Pets",
+          "name": "Animals"
+        },
+        {
+          "value": "Car",
+          "name": null
+        },
+        {
+          "value": "Bread",
+          "name": "Loaf"
+        }
+      ],
+      "names": [
+        "Animals",
+        "Car",
+        "Loaf"
+      ],
+      "namesDe": [
+        "Animals",
+        "Car",
+        "Loaf"
+      ],
+      "nameOf": {
+        "oldbrainfix.transfer": "Transfer",
+        "oldbrainfix.food": "Food",
+        "oldbrainfix.income": "Income",
+        "Pets": "Animals",
+        "Bread": "Loaf",
+        "Unknown": "Unknown",
+        "oldbrainfix.unknown": "oldbrainfix.unknown"
+      },
+      "rules": [
+        {
+          "payee": "Upper",
+          "category": "Pets"
+        },
+        {
+          "payee": "savings",
+          "category": "oldbrainfix.transfer"
+        }
+      ],
+      "forPayee": {
+        "REWE ": null,
+        "Rewe": null,
+        "Bakery": null,
+        "Market": null,
+        "Savings": "oldbrainfix.transfer",
+        "Bus": null,
+        "Shop": null,
+        "Upper": null,
+        "lines": null,
+        "": null
+      },
+      "values": {
+        "": null,
+        " transfer ": "oldbrainfix.transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "Umbuchung",
+        "FOOD": "FOOD",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "Groceries",
+        "pets": "pets",
+        "Animals": "Pets",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "valuesDe": {
+        "": null,
+        " transfer ": "transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "oldbrainfix.transfer",
+        "FOOD": "FOOD",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "Groceries",
+        "pets": "pets",
+        "Animals": "Pets",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "mayAdd": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": true,
+        "Animals": false,
+        "Bread": false,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayAddDe": {
+        "": false,
+        " transfer ": true,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": true,
+        "Animals": false,
+        "Bread": false,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayRename": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": false,
+        "lebensmittel": false,
+        "Groceries": false,
+        "pets": false,
+        "Animals": false,
+        "Bread": false,
+        "Garden": false,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      }
+    },
+    {
+      "entries": 16,
+      "categories": [
+        {
+          "value": "Pets",
+          "name": "Animals"
+        },
+        {
+          "value": "Car",
+          "name": null
+        },
+        {
+          "value": "Bread",
+          "name": "Loaf"
+        },
+        {
+          "value": "Boat",
+          "name": null
+        }
+      ],
+      "names": [
+        "Animals",
+        "Car",
+        "Loaf",
+        "Boat"
+      ],
+      "namesDe": [
+        "Animals",
+        "Car",
+        "Loaf",
+        "Boat"
+      ],
+      "nameOf": {
+        "oldbrainfix.transfer": "Transfer",
+        "oldbrainfix.food": "Food",
+        "oldbrainfix.income": "Income",
+        "Pets": "Animals",
+        "Bread": "Loaf",
+        "Unknown": "Unknown",
+        "oldbrainfix.unknown": "oldbrainfix.unknown"
+      },
+      "rules": [
+        {
+          "payee": "Upper",
+          "category": "Pets"
+        },
+        {
+          "payee": "savings",
+          "category": "oldbrainfix.transfer"
+        }
+      ],
+      "forPayee": {
+        "REWE ": null,
+        "Rewe": null,
+        "Bakery": null,
+        "Market": null,
+        "Savings": "oldbrainfix.transfer",
+        "Bus": null,
+        "Shop": null,
+        "Upper": null,
+        "lines": null,
+        "": null
+      },
+      "values": {
+        "": null,
+        " transfer ": "oldbrainfix.transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "Umbuchung",
+        "FOOD": "FOOD",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "Groceries",
+        "pets": "pets",
+        "Animals": "Pets",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "valuesDe": {
+        "": null,
+        " transfer ": "transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "oldbrainfix.transfer",
+        "FOOD": "FOOD",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "Groceries",
+        "pets": "pets",
+        "Animals": "Pets",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "mayAdd": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": true,
+        "Animals": false,
+        "Bread": false,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayAddDe": {
+        "": false,
+        " transfer ": true,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": true,
+        "Animals": false,
+        "Bread": false,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayRename": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": false,
+        "lebensmittel": false,
+        "Groceries": false,
+        "pets": false,
+        "Animals": false,
+        "Bread": false,
+        "Garden": false,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      }
+    },
+    {
+      "entries": 17,
+      "categories": [
+        {
+          "value": "Pets",
+          "name": "Animals"
+        },
+        {
+          "value": "Car",
+          "name": null
+        },
+        {
+          "value": "Bread",
+          "name": "Loaf"
+        },
+        {
+          "value": "Boat",
+          "name": null
+        }
+      ],
+      "names": [
+        "Animals",
+        "Car",
+        "Loaf",
+        "Boat"
+      ],
+      "namesDe": [
+        "Animals",
+        "Car",
+        "Loaf",
+        "Boat"
+      ],
+      "nameOf": {
+        "oldbrainfix.transfer": "Transfer",
+        "oldbrainfix.food": "Food",
+        "oldbrainfix.income": "Income",
+        "Pets": "Animals",
+        "Bread": "Loaf",
+        "Unknown": "Unknown",
+        "oldbrainfix.unknown": "oldbrainfix.unknown"
+      },
+      "rules": [
+        {
+          "payee": "savings",
+          "category": "oldbrainfix.transfer"
+        }
+      ],
+      "forPayee": {
+        "REWE ": null,
+        "Rewe": null,
+        "Bakery": null,
+        "Market": null,
+        "Savings": "oldbrainfix.transfer",
+        "Bus": null,
+        "Shop": null,
+        "Upper": null,
+        "lines": null,
+        "": null
+      },
+      "values": {
+        "": null,
+        " transfer ": "oldbrainfix.transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "Umbuchung",
+        "FOOD": "FOOD",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "Groceries",
+        "pets": "pets",
+        "Animals": "Pets",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "valuesDe": {
+        "": null,
+        " transfer ": "transfer",
+        "oldbrainfix.transfer": "oldbrainfix.transfer",
+        "Umbuchung": "oldbrainfix.transfer",
+        "FOOD": "FOOD",
+        "lebensmittel": "lebensmittel",
+        "Groceries": "Groceries",
+        "pets": "pets",
+        "Animals": "Pets",
+        "Bread": "Bread",
+        "Garden": "Garden",
+        "oldbrainfix.food": "oldbrainfix.food",
+        "Two\nlines": "Two\nlines"
+      },
+      "mayAdd": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": true,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": true,
+        "Animals": false,
+        "Bread": false,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayAddDe": {
+        "": false,
+        " transfer ": true,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": true,
+        "lebensmittel": true,
+        "Groceries": true,
+        "pets": true,
+        "Animals": false,
+        "Bread": false,
+        "Garden": true,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      },
+      "mayRename": {
+        "": false,
+        " transfer ": false,
+        "oldbrainfix.transfer": false,
+        "Umbuchung": false,
+        "FOOD": false,
+        "lebensmittel": false,
+        "Groceries": false,
+        "pets": false,
+        "Animals": false,
+        "Bread": false,
+        "Garden": false,
+        "oldbrainfix.food": false,
+        "Two\nlines": false
+      }
+    }
+  ],
+  "desk": "c945cbf2a5602002141e2fb9d17054d6",
+  "ben": "ba8112fa4ba3d6f934b2ad2aa0696602",
+  "foreign": {
+    "categories": [
+      {
+        "value": "Pets",
+        "name": "Animals"
+      },
+      {
+        "value": "Car",
+        "name": null
+      },
+      {
+        "value": "Bread",
+        "name": "Loaf"
+      },
+      {
+        "value": "Boat",
+        "name": null
+      }
+    ],
+    "names": [
+      "Animals",
+      "Car",
+      "Loaf",
+      "Boat"
+    ],
+    "namesDe": [
+      "Animals",
+      "Car",
+      "Loaf",
+      "Boat"
+    ],
+    "nameOf": {
+      "oldbrainfix.transfer": "Transfer",
+      "oldbrainfix.food": "Food",
+      "oldbrainfix.income": "Income",
+      "Pets": "Animals",
+      "Bread": "Loaf",
+      "Unknown": "Unknown",
+      "oldbrainfix.unknown": "oldbrainfix.unknown"
+    },
+    "rules": [
+      {
+        "payee": "bus",
+        "category": "oldbrainfix.transport"
+      },
+      {
+        "payee": "savings",
+        "category": "oldbrainfix.transfer"
+      }
+    ],
+    "forPayee": {
+      "REWE ": null,
+      "Rewe": null,
+      "Bakery": null,
+      "Market": null,
+      "Savings": "oldbrainfix.transfer",
+      "Bus": "oldbrainfix.transport",
+      "Shop": null,
+      "Upper": null,
+      "lines": null,
+      "": null
+    },
+    "values": {
+      "": null,
+      " transfer ": "oldbrainfix.transfer",
+      "oldbrainfix.transfer": "oldbrainfix.transfer",
+      "Umbuchung": "Umbuchung",
+      "FOOD": "FOOD",
+      "lebensmittel": "lebensmittel",
+      "Groceries": "Groceries",
+      "pets": "pets",
+      "Animals": "Pets",
+      "Bread": "Bread",
+      "Garden": "Garden",
+      "oldbrainfix.food": "oldbrainfix.food",
+      "Two\nlines": "Two\nlines"
+    },
+    "valuesDe": {
+      "": null,
+      " transfer ": "transfer",
+      "oldbrainfix.transfer": "oldbrainfix.transfer",
+      "Umbuchung": "oldbrainfix.transfer",
+      "FOOD": "FOOD",
+      "lebensmittel": "lebensmittel",
+      "Groceries": "Groceries",
+      "pets": "pets",
+      "Animals": "Pets",
+      "Bread": "Bread",
+      "Garden": "Garden",
+      "oldbrainfix.food": "oldbrainfix.food",
+      "Two\nlines": "Two\nlines"
+    },
+    "mayAdd": {
+      "": false,
+      " transfer ": false,
+      "oldbrainfix.transfer": false,
+      "Umbuchung": true,
+      "FOOD": true,
+      "lebensmittel": true,
+      "Groceries": true,
+      "pets": true,
+      "Animals": false,
+      "Bread": false,
+      "Garden": true,
+      "oldbrainfix.food": false,
+      "Two\nlines": false
+    },
+    "mayAddDe": {
+      "": false,
+      " transfer ": true,
+      "oldbrainfix.transfer": false,
+      "Umbuchung": false,
+      "FOOD": true,
+      "lebensmittel": true,
+      "Groceries": true,
+      "pets": true,
+      "Animals": false,
+      "Bread": false,
+      "Garden": true,
+      "oldbrainfix.food": false,
+      "Two\nlines": false
+    },
+    "mayRename": {
+      "": false,
+      " transfer ": false,
+      "oldbrainfix.transfer": false,
+      "Umbuchung": false,
+      "FOOD": false,
+      "lebensmittel": false,
+      "Groceries": false,
+      "pets": false,
+      "Animals": false,
+      "Bread": false,
+      "Garden": false,
+      "oldbrainfix.food": false,
+      "Two\nlines": false
+    }
+  }
+}

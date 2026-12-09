@@ -1,5 +1,5 @@
 {
-  "now": "2026-01-02T10:01:11.000Z",
+  "now": "2026-01-02T10:01:13.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [],
   "notes": [
@@ -35,7 +35,7 @@
     },
     {
       "id": "note:00000000000000000000000000000002",
-      "text": "# Shopping\n- **oat milk** `#code` #real\n2\\*3 \\[x] \\_y\\_",
+      "text": "# Shopping\n- **oat milk** `#code` #real\n\n-----8<--------\n# Extracted text\n2\\*3 \\[x] \\_y\\_",
       "textFormat": "markdown",
       "textVersion": 1,
       "textEditable": true,
@@ -53,14 +53,18 @@
       "trashed": null,
       "mergedInto": null,
       "spawned": false,
-      "photos": [],
+      "photos": [
+        "18313995c98c1124207f96bfeaf1ad123e60b30f6225242b0f5d45b499d34262"
+      ],
       "recordings": [],
       "transcripts": {},
       "photoTexts": {},
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
+      "removedPhotoTexts": [
+        "18313995c98c1124207f96bfeaf1ad123e60b30f6225242b0f5d45b499d34262"
+      ],
       "wordless": "photo"
     },
     {
@@ -129,7 +133,7 @@
       "textFormat": "markdown",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:00:27.000Z",
+      "captured": "2026-01-01T10:00:29.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -159,7 +163,7 @@
       "textFormat": "markdown",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:00:50.000Z",
+      "captured": "2026-01-01T10:00:52.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -189,7 +193,7 @@
       "textFormat": "code",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:00:55.000Z",
+      "captured": "2026-01-01T10:00:57.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -219,7 +223,7 @@
       "textFormat": "code",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:01:00.000Z",
+      "captured": "2026-01-01T10:01:02.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -249,7 +253,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:01:06.000Z",
+      "captured": "2026-01-01T10:01:08.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -338,7 +342,11 @@
   },
   "untranscribed": [],
   "unreadPhotos": [],
-  "removable": {},
+  "removable": {
+    "note:00000000000000000000000000000002": [
+      "photo/18313995c98c1124207f96bfeaf1ad123e60b30f6225242b0f5d45b499d34262"
+    ]
+  },
   "shares": {
     "note:0000000000000000000000000000000d": {
       "html": null,
@@ -383,10 +391,12 @@
       "text": "Call **mum** later"
     },
     "note:00000000000000000000000000000002": {
-      "html": "<h1>Shopping</h1>\n<ul><li><strong>oat milk</strong> <code>#code</code> #real</li></ul>\n<p>2*3 [x] _y_</p>\n<p>2026-01-01T10:00:21.000Z</p>\n<blockquote><del>old</del> <em>new</em></blockquote>\n",
-      "photos": [],
+      "html": "<h1>Shopping</h1>\n<ul><li><strong>oat milk</strong> <code>#code</code> #real</li></ul>\n<p>-----8&lt;--------</p>\n<h1>Extracted text</h1>\n<p>2*3 [x] _y_</p>\n<p>2026-01-01T10:00:21.000Z</p>\n<blockquote><del>old</del> <em>new</em></blockquote>\n",
+      "photos": [
+        "18313995c98c1124207f96bfeaf1ad123e60b30f6225242b0f5d45b499d34262"
+      ],
       "recordings": [],
-      "text": "# Shopping\n- **oat milk** `#code` #real\n2\\*3 \\[x] \\_y\\_\n\n2026-01-01T10:00:21.000Z\n> ~~old~~ *new*"
+      "text": "# Shopping\n- **oat milk** `#code` #real\n\n-----8<--------\n# Extracted text\n2\\*3 \\[x] \\_y\\_\n\n2026-01-01T10:00:21.000Z\n> ~~old~~ *new*"
     },
     "note:00000000000000000000000000000001": {
       "html": null,

@@ -11,6 +11,7 @@ import 'package:oldbrainfix/src/routine_editor_screen.dart'
     show deviceWallClock;
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'editor_actions.dart';
 import 'reveal.dart';
 
 /// A Note is its kind (#188): a Checklist, Shopping List or Tally shows
@@ -27,6 +28,8 @@ void main() {
     store = Store.inMemory(clock: () => now)
       ..starterSetOffered = true
       ..alarmSetupDone = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     notes = Notes(store);
     places = Places(store);
   });
@@ -89,6 +92,10 @@ void main() {
             .make(id, pool: [pool], count: 1, rule: SessionRule.rolling);
       case NoteKind.login:
         Logins(store).make(id);
+      case NoteKind.person:
+        PersonNotes(store).make(id);
+      case NoteKind.account:
+        AccountNotes(store).make(id, 'EUR');
       case NoteKind.plain:
     }
     notes.edit(id, 'Trip\n$description');
@@ -102,10 +109,11 @@ void main() {
     (NoteKind.shoppingList, 'shopping'),
     (NoteKind.tally, 'tally-fields'),
     (NoteKind.session, 'session-pool'),
+    (NoteKind.account, 'account-card'),
   ]) {
     testWidgets('a ${kind.name} shows its name on top, its description '
-        'folded under it, then its content, the badges, and its Sections and '
-        'Amend below', (tester) async {
+        'folded under it, then its content and its Sections, the badges on '
+        'the bar, and no Amend', (tester) async {
       final id = kindNote(kind);
       await edit(tester, id);
       expect(key('note-text'), findsNothing);
@@ -143,26 +151,28 @@ void main() {
           findsNothing,
         );
       }
-      // Measured on the page, as This Note's heading may push the
-      // badges out of sight of the content (obf-1073).
+      // The badges on the bar under the page, not in it (obf-1239).
+      expect(
+        find.descendant(of: key('editor-groups'), matching: key('note-badges')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(ListView),
+          matching: key('note-badges'),
+        ),
+        findsNothing,
+      );
+      // Measured on the page: the Sections after the content.
       final page = tester.state<ScrollableState>(find.byType(Scrollable).first);
       final contentEnd =
           tester.getBottomLeft(key(content)).dy + page.position.pixels;
-      await reveal(tester, key('note-badges'));
-      expect(
-        tester.getTopLeft(key('note-badges')).dy + page.position.pixels,
-        greaterThanOrEqualTo(contentEnd),
-      );
-      // Measured on the page too: a long content may take the badges
-      // out of the list once the Section is in view.
-      final badgesEnd =
-          tester.getBottomLeft(key('note-badges')).dy + page.position.pixels;
       final section = notes.sections(id).single.id;
       await reveal(tester, key('section-text:$section'));
       expect(
         tester.getTopLeft(key('section-text:$section')).dy +
             page.position.pixels,
-        greaterThan(badgesEnd),
+        greaterThan(contentEnd),
       );
       // In no box, under a tear line (#307).
       expect(

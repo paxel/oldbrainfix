@@ -14,6 +14,11 @@
 //! is decoded or played. A new send picks nobody until the user does,
 //! and an update starts at the person it went to before (#288).
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
+use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
@@ -37,6 +42,7 @@ fn store(seed: u8, author: &str) -> Result<Store, Box<dyn std::error::Error>> {
     let store = Store::in_memory(Box::new(chrono::Utc::now), move || {
         Ok(SigningKey::from_seed([seed; 32]))
     })?;
+    open_note_groups(&store)?;
     store.set_local_setting("author", author)?;
     OwnProfile::new(&store).apply_defaults(author, None)?;
     Ok(store)
@@ -566,6 +572,49 @@ fn an_update_shows_what_changes_and_a_cancellation_trashes_the_note() -> TestRes
     // Again: nothing more to do.
     drop_file(&mut harness, &cancel);
     assert!(shows(&harness, "Already up to date"));
+    Ok(())
+}
+
+#[test]
+fn an_update_of_only_a_ring_shows_new_ring_and_applies_it() -> TestResult {
+    let ann = store(3, "Ann")?;
+    let note = Notes::new(&ann).capture("Dentist", None, None)?;
+    let tuesday = Schedule::new(
+        Day::new(2026, 11, 3),
+        &[ClockTime::new(10, 0).ok_or("time")?],
+        None,
+    )
+    .ok_or("schedule")?;
+    let routine = Routines::new(&ann).spawn(&note.id, &tuesday)?;
+    let desk = store(1, "Ada")?;
+    let first = desk
+        .open_sent_item(&ann.send_note(&note.id, None, false)?)?
+        .map_err(|_| "first")?;
+    let got = desk
+        .accept_sent_item(&first.item, false)?
+        .ok_or("accepted")?;
+
+    Routines::new(&ann).set_renag(&routine.id, Some(chrono::Duration::minutes(7)))?;
+    let dir = tempfile::tempdir()?;
+    let update = dir.path().join("update.oldbrain");
+    std::fs::write(&update, ann.send_note(&note.id, None, false)?)?;
+
+    let mut app = App::new(desk, "en");
+    app.select(Selection::Agenda);
+    let mut harness = window(app);
+    drop_file(&mut harness, &update);
+    assert!(harness.state().previewing());
+    let t = oldbrainfix_gui::l10n::L10n::new("en");
+    let line = format!("New Ring: {}", schedule_text(&t, &tuesday));
+    assert!(shows(&harness, &line), "{line}");
+    assert!(wears(&harness, "Apply update", ButtonKind::Primary));
+    harness.get_by_label("Apply update").click_accesskit();
+    harness.run();
+    let held = harness.state().store();
+    assert_eq!(
+        Routines::new(held).of_note(&got)?[0].renag,
+        Some(chrono::Duration::minutes(7))
+    );
     Ok(())
 }
 

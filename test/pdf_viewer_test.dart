@@ -220,20 +220,16 @@ void main() {
     expect(files.drawn.where((page) => page.index == 2), hasLength(2));
   });
 
-  testWidgets('the Attachment Text is one tap away, and back', (tester) async {
+  testWidgets('the viewer has no text button: the Attachment Text is in '
+      'the Note\'s text (obf-1234)', (tester) async {
     await open(tester, text: 'Lease of the flat, from 1 May 2026.');
-    expect(find.text('Lease of the flat, from 1 May 2026.'), findsNothing);
-    await tap(tester, key('pdf-text'));
-    expect(find.text('Lease of the flat, from 1 May 2026.'), findsOneWidget);
-    expect(find.byType(PageView), findsNothing);
-    await tap(tester, key('pdf-text'));
     expect(find.byType(PageView), findsOneWidget);
+    expect(key('pdf-text'), findsNothing);
+    expect(find.textContaining('Lease of the flat'), findsNothing);
   });
 
-  testWidgets('a PDF read here without text has no text button, and one '
-      'page no page count', (tester) async {
+  testWidgets('a PDF of one page has no page count', (tester) async {
     await open(tester, pages: 1);
-    expect(key('pdf-text'), findsNothing);
     expect(key('pdf-page-of'), findsNothing);
     expect(files.drawn, [(index: 0, width: 800)]);
   });

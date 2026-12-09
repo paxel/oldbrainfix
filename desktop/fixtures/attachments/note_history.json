@@ -4,6 +4,26 @@
       "id": "note:00000000000000000000000000000002",
       "history": [
         {
+          "at": "2026-01-01T10:00:15.000Z",
+          "entity": "note:00000000000000000000000000000002",
+          "kind": "text",
+          "before": "Lease\n\n-----8<--------\n# Extracted text\nRent due\n\n on the first",
+          "after": "Lease\n\n-----8<--------\n# Extracted text\nRent due\n\n on the first\n\n-----8<--------\n# Extracted text\n# Notes\nKeys: 2",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:13.000Z",
+          "entity": "note:00000000000000000000000000000002",
+          "kind": "text",
+          "before": "Lease",
+          "after": "Lease\n\n-----8<--------\n# Extracted text\nRent due\n\n on the first",
+          "format": "plain",
+          "by": null,
+          "mayUse": true
+        },
+        {
           "at": "2026-01-01T10:00:03.000Z",
           "entity": "note:00000000000000000000000000000002",
           "kind": "filed",
@@ -21,7 +41,7 @@
           "after": "Lease",
           "format": "plain",
           "by": null,
-          "mayUse": false
+          "mayUse": true
         }
       ]
     },
@@ -29,14 +49,24 @@
       "id": "note:00000000000000000000000000000003",
       "history": [
         {
-          "at": "2026-01-01T10:00:16.000Z",
+          "at": "2026-01-01T10:00:23.000Z",
+          "entity": "note:00000000000000000000000000000003",
+          "kind": "text",
+          "before": "",
+          "after": "-----8<--------\n# Extracted text\nGrüße aus Bern  😀 ﬁ",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:18.000Z",
           "entity": "note:00000000000000000000000000000003",
           "kind": "captured",
           "before": null,
           "after": "",
           "format": "plain",
           "by": null,
-          "mayUse": false
+          "mayUse": true
         }
       ]
     },
@@ -44,7 +74,27 @@
       "id": "note:00000000000000000000000000000004",
       "history": [
         {
-          "at": "2026-01-01T10:00:22.000Z",
+          "at": "2026-01-01T10:00:34.000Z",
+          "entity": "note:00000000000000000000000000000004",
+          "kind": "text",
+          "before": "Bills\n\n-----8<--------\n# Extracted text\nCosts\nRent\t950.5",
+          "after": "Bills\n\n-----8<--------\n# Extracted text\nCosts\nRent\t950.5\n\n-----8<--------\n# Extracted text\nPower bill March",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:32.000Z",
+          "entity": "note:00000000000000000000000000000004",
+          "kind": "text",
+          "before": "Bills",
+          "after": "Bills\n\n-----8<--------\n# Extracted text\nCosts\nRent\t950.5",
+          "format": "plain",
+          "by": null,
+          "mayUse": true
+        },
+        {
+          "at": "2026-01-01T10:00:25.000Z",
           "entity": "note:00000000000000000000000000000004",
           "kind": "filed",
           "before": null,
@@ -54,14 +104,14 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-01T10:00:22.000Z",
+          "at": "2026-01-01T10:00:25.000Z",
           "entity": "note:00000000000000000000000000000004",
           "kind": "captured",
           "before": null,
           "after": "Bills",
           "format": "plain",
           "by": null,
-          "mayUse": false
+          "mayUse": true
         }
       ]
     },
@@ -69,7 +119,7 @@
       "id": "note:00000000000000000000000000000005",
       "history": [
         {
-          "at": "2026-01-01T10:00:42.000Z",
+          "at": "2026-01-01T10:00:46.000Z",
           "entity": "note:00000000000000000000000000000006",
           "kind": "mergedIn",
           "before": null,
@@ -79,7 +129,7 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-01T10:00:33.000Z",
+          "at": "2026-01-01T10:00:37.000Z",
           "entity": "note:00000000000000000000000000000005",
           "kind": "captured",
           "before": null,
@@ -94,7 +144,7 @@
       "id": "note:00000000000000000000000000000006",
       "history": [
         {
-          "at": "2026-01-01T10:00:37.000Z",
+          "at": "2026-01-01T10:00:41.000Z",
           "entity": "note:00000000000000000000000000000006",
           "kind": "captured",
           "before": null,
@@ -109,7 +159,7 @@
       "id": "note:00000000000000000000000000000007",
       "history": [
         {
-          "at": "2026-01-01T10:00:50.000Z",
+          "at": "2026-01-01T10:00:54.000Z",
           "entity": "note:00000000000000000000000000000007",
           "kind": "trashed",
           "before": null,
@@ -119,7 +169,7 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-01T10:00:44.000Z",
+          "at": "2026-01-01T10:00:48.000Z",
           "entity": "note:00000000000000000000000000000007",
           "kind": "captured",
           "before": null,

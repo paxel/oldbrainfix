@@ -30,6 +30,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::NodeT;
 use egui_kittest::kittest::Queryable;
 use oldbrainfix_core::logins::Logins;
+use oldbrainfix_core::relations::{Relations, kinds};
 use oldbrainfix_core::{
     DeviceSettings, Notes, PersonSettings, Places, SigningKey, Store, parse_time,
 };
@@ -188,19 +189,31 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
             "note-format-bar",
             "note-login-code",
             "note-outline",
-            "note-replace"
+            "note-replace",
+            "note-show-formatted",
+            "note-rich-paste",
+            "note-split",
+            "note-relate",
+            "note-parts",
+            "note-read-pages",
+            "note-person",
+            "note-person-birthday",
+            "note-person-vcards",
+            "note-account",
+            "note-import-statement"
         ]
     );
     assert_eq!(
         due(&store, spotlight::ROUTINE_EDITOR)?,
-        ["routine-heads-ups"]
+        ["routine-heads-ups", "routine-ring", "routine-own-sound"]
     );
     assert_eq!(
         due(&store, spotlight::SETTINGS)?,
         [
             "settings-show-tips",
             "settings-grammar",
-            "settings-tips-switch"
+            "settings-tips-switch",
+            "settings-categories"
         ]
     );
     // obf-1065's ⋮ of an Area or a Topic came after.
@@ -209,6 +222,19 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
         ["list-place-more", "list-selection"]
     );
     assert_eq!(due(&store, spotlight::UNSORTED)?, ["unsorted-selection"]);
+    // 1.1.0's tip of the calendar file (obf-1248).
+    assert_eq!(
+        due(&store, spotlight::ALL_ROUTINES)?,
+        ["all-routines-export"]
+    );
+    // 1.1.0's tips of the Ask panel's model box (obf-1249) and New chat
+    // (obf-1232).
+    assert_eq!(due(&store, spotlight::ASK)?, ["ask-model", "ask-new-chat"]);
+    // 1.1.0's tip of Grooming's empty Areas and Topics (obf-1250).
+    assert_eq!(due(&store, spotlight::GROOMING)?, ["grooming-empty-places"]);
+    // 1.1.0's tips of apps nearby and an app's first AXT file (obf-1033).
+    assert_eq!(due(&store, spotlight::IMPORTS)?, ["imports-nearby"]);
+    assert_eq!(due(&store, spotlight::AXT)?, ["axt-remember"]);
     // Once only.
     spotlight::show_again(&store)?;
     assert!(!spotlight::seed(&store, false)?);
@@ -372,6 +398,126 @@ fn esc_ends_the_tour_and_leaves_the_dialog_beneath_open() -> TestResult {
     harness.run();
     assert_eq!(harness.state().spotlight_showing(), None);
     assert!(harness.state().quick_note_open());
+    Ok(())
+}
+
+/// File ▸ Import…'s tip lights "Take from an app nearby" (obf-1033), a
+/// dialog's tip as a page's; Esc ends the tour and leaves the dialog
+/// open.
+#[test]
+fn the_imports_tip_points_at_apps_nearby() -> TestResult {
+    let store = store()?;
+    let mut harness = window(&store, Selection::Agenda)?;
+    click(&mut harness, "Skip")?;
+    harness.get_by_label("File").click();
+    harness.step();
+    harness.step();
+    harness.get_by_label("Import…").click();
+    harness.run();
+    assert_eq!(harness.state().spotlight_showing(), Some("imports-nearby"));
+    let button = harness
+        .get_all_by_role_and_label(Role::Button, "Take from an app nearby")
+        .last()
+        .ok_or("no Take from an app nearby")?
+        .rect();
+    let lit = harness.state().spotlight_lit().ok_or("nothing lit")?;
+    assert!(lit.contains_rect(button), "{lit:?} {button:?}");
+    harness.key_press(Key::Escape);
+    harness.run();
+    assert_eq!(harness.state().spotlight_showing(), None);
+    assert!(says(&harness, "Apps nearby"));
+    Ok(())
+}
+
+/// An app's first AXT file lights "Always take from this sender"
+/// (obf-1033); a click beside the card ends the tour and leaves the
+/// dialog open.
+#[test]
+fn the_axt_tip_points_at_always_take_from_this_sender() -> TestResult {
+    let store = store()?;
+    let mut harness = window(&store, Selection::Agenda)?;
+    click(&mut harness, "Skip")?;
+    let catalog = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../oldbrainfix-core/tests/axt/catalog.axt");
+    harness.input_mut().dropped_files = vec![Arc::new(Dropped(catalog)) as egui::DroppedFileHandle];
+    harness.run();
+    assert_eq!(harness.state().spotlight_showing(), Some("axt-remember"));
+    let tick = harness
+        .get_all_by_role_and_label(Role::CheckBox, "Always take from this sender")
+        .last()
+        .ok_or("no tick")?
+        .rect();
+    let lit = harness.state().spotlight_lit().ok_or("nothing lit")?;
+    assert!(lit.contains_rect(tick), "{lit:?} {tick:?}");
+    click_at(&mut harness, Pos2::new(1270.0, 790.0));
+    assert_eq!(harness.state().spotlight_showing(), None);
+    assert!(due(&store, spotlight::AXT)?.is_empty());
+    assert!(harness.query_all_by_label("Accept").next().is_some());
+    Ok(())
+}
+
+/// A file dropped in by its path, as eframe hands one over (egui 0.37).
+#[derive(Debug)]
+struct Dropped(std::path::PathBuf);
+
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
+}
+
+/// The Ask panel's tip lights its model box (obf-1249); Anthropic
+/// without a key lists nothing, so nothing goes out.
+#[test]
+fn the_ask_panels_tip_points_at_its_model_box() -> TestResult {
+    let store = store()?;
+    store.set_ai_on(true)?;
+    let harness = window(&store, Selection::Ask)?;
+    assert_eq!(harness.state().spotlight_showing(), Some("ask-model"));
+    let model = harness
+        .query_all_by(|n| n.role() == Role::TextInput && n.label().as_deref() == Some("Model"))
+        .next()
+        .ok_or("no model box")?
+        .rect();
+    let lit = harness.state().spotlight_lit().ok_or("nothing lit")?;
+    assert!(lit.contains_rect(model), "{lit:?} {model:?}");
+    Ok(())
+}
+
+/// Once a thread is open, the Ask panel's next tip lights New chat
+/// (obf-1232).
+#[test]
+fn the_ask_panels_next_tip_points_at_new_chat_once_a_thread_is_open() -> TestResult {
+    let store = store()?;
+    store.set_ai_on(true)?;
+    let thread = [oldbrainfix_core::ask_thread::ThreadEntry {
+        question: "Where is my passport?".into(),
+        answer: oldbrainfix_core::ask::Answer {
+            text: "In the blue folder.".into(),
+            notes: Vec::new(),
+            read: Vec::new(),
+            cut: false,
+            unchecked: false,
+        },
+        provider: "Anthropic".into(),
+        model: "claude".into(),
+        kept: None,
+        added: None,
+    }];
+    oldbrainfix_core::ask_thread::keep_thread(&store, &thread)?;
+    let mut harness = window(&store, Selection::Ask)?;
+    assert_eq!(harness.state().spotlight_showing(), Some("ask-model"));
+    click(&mut harness, "Next")?;
+    assert_eq!(harness.state().spotlight_showing(), Some("ask-new-chat"));
+    let new_chat = harness
+        .get_by_role_and_label(Role::Button, "New chat")
+        .rect();
+    let lit = harness.state().spotlight_lit().ok_or("nothing lit")?;
+    assert!(lit.contains_rect(new_chat), "{lit:?} {new_chat:?}");
     Ok(())
 }
 
@@ -758,6 +904,25 @@ fn on_a_quiet_day_the_tip_of_quiet_today_stays_due() -> TestResult {
 }
 
 #[test]
+fn all_routines_explains_export_into_a_calendar() -> TestResult {
+    let store = store()?;
+    let mut harness = window(&store, Selection::AllRoutines)?;
+    harness.run_steps(4);
+    assert_eq!(
+        harness.state().spotlight_showing(),
+        Some("all-routines-export")
+    );
+    assert!(says(
+        &harness,
+        "Saves all Routines and Reminders as one calendar file for your calendar app."
+    ));
+    click(&mut harness, "Got it")?;
+    assert_eq!(harness.state().spotlight_showing(), None);
+    assert!(due(&store, spotlight::ALL_ROUTINES)?.is_empty());
+    Ok(())
+}
+
+#[test]
 fn the_selection_bars_tip_shows_once_two_cards_are_selected() -> TestResult {
     let store = store()?;
     let house = Places::new(&store).add_area("Household")?;
@@ -785,6 +950,30 @@ fn the_selection_bars_tip_shows_once_two_cards_are_selected() -> TestResult {
     assert!(says(
         &harness,
         "Each button here acts on all selected cards; Select all selects the whole list."
+    ));
+    Ok(())
+}
+
+/// Grooming's tip (obf-1250) points at the empty Areas and Topics, and
+/// waits while there are none.
+#[test]
+fn groomings_tip_points_at_the_empty_places_and_waits_without_them() -> TestResult {
+    let store = store()?;
+    let mut harness = window(&store, Selection::Grooming)?;
+    harness.run_steps(4);
+    assert_eq!(harness.state().spotlight_showing(), None);
+    assert_eq!(due(&store, spotlight::GROOMING)?, ["grooming-empty-places"]);
+    drop(harness);
+    Places::new(&store).add_area("Health")?;
+    let mut harness = window(&store, Selection::Grooming)?;
+    harness.run_steps(4);
+    assert_eq!(
+        harness.state().spotlight_showing(),
+        Some("grooming-empty-places")
+    );
+    assert!(says(
+        &harness,
+        "Areas and Topics that hold no Note show here; Do it deletes the ticked ones."
     ));
     Ok(())
 }
@@ -863,5 +1052,98 @@ fn the_note_dialogs_tour_points_at_the_format_bar_outline_and_replace() -> TestR
     harness.key_press_modifiers(Modifiers::COMMAND, Key::F);
     harness.run_steps(10);
     assert_eq!(walk(&mut harness)?, ["note-replace"]);
+    Ok(())
+}
+
+#[test]
+fn the_note_dialogs_tour_points_at_show_as_formatted_text() -> TestResult {
+    let store = store()?;
+    let note = Notes::new(&store).capture(
+        "Lease\n\n-----8<--------\n# Extracted text\n# Rent\n**900**",
+        None,
+        None,
+    )?;
+    let mut harness = window(&store, Selection::Unsorted)?;
+    click(&mut harness, "Skip")?;
+    harness.state_mut().edit_note(&note.id);
+    harness.run();
+    let shown = walk(&mut harness)?;
+    assert!(shown.contains(&"note-show-formatted"), "{shown:?}");
+    assert!(!due(&store, spotlight::NOTE_DIALOG)?.contains(&"note-show-formatted"));
+    Ok(())
+}
+
+#[test]
+fn the_note_dialogs_tour_points_at_the_text_a_rich_paste_goes_into() -> TestResult {
+    // obf-1174: the tip of a rich paste, on the Note's text being edited.
+    let store = store()?;
+    let note = Notes::new(&store).capture("Plan", None, None)?;
+    let mut harness = window(&store, Selection::Unsorted)?;
+    click(&mut harness, "Skip")?;
+    harness.state_mut().edit_note(&note.id);
+    harness.run();
+    let shown = walk(&mut harness)?;
+    assert!(shown.contains(&"note-rich-paste"), "{shown:?}");
+    assert!(!due(&store, spotlight::NOTE_DIALOG)?.contains(&"note-rich-paste"));
+    Ok(())
+}
+
+#[test]
+fn the_note_dialogs_tour_points_at_the_text_split_to_own_note_takes_from() -> TestResult {
+    // obf-1236: the tip of Split to own Note, on a Plain Note's text.
+    let store = store()?;
+    let note = Notes::new(&store).capture("Plan", None, None)?;
+    let mut harness = window(&store, Selection::Unsorted)?;
+    click(&mut harness, "Skip")?;
+    harness.state_mut().edit_note(&note.id);
+    harness.run();
+    let shown = walk(&mut harness)?;
+    assert!(shown.contains(&"note-split"), "{shown:?}");
+    assert!(!due(&store, spotlight::NOTE_DIALOG)?.contains(&"note-split"));
+    Ok(())
+}
+
+#[test]
+fn the_note_dialogs_tour_points_at_relate_to() -> TestResult {
+    // obf-1237: the tip of Relate to…, under Add of a Note this Device
+    // may change.
+    let store = store()?;
+    let note = Notes::new(&store).capture("Day one", None, None)?;
+    let mut harness = window(&store, Selection::Unsorted)?;
+    click(&mut harness, "Skip")?;
+    harness.state_mut().edit_note(&note.id);
+    harness.run();
+    let shown = walk(&mut harness)?;
+    assert!(shown.contains(&"note-relate"), "{shown:?}");
+    assert!(!due(&store, spotlight::NOTE_DIALOG)?.contains(&"note-relate"));
+    Ok(())
+}
+
+#[test]
+fn the_note_dialogs_tour_points_at_a_parts_handle() -> TestResult {
+    // obf-1238: the tip on the first part below a Note, where its parts
+    // have their handles; none on a Note with one part, which has none.
+    let store = store()?;
+    let notes = Notes::new(&store);
+    let trip = notes.capture("Paris trip", None, None)?;
+    let relations = Relations::new(&store);
+    let day = notes.capture("Day one", None, None)?;
+    relations.relate(&day.id, &trip.id, kinds::PART_OF, "")?;
+    let mut harness = window(&store, Selection::Unsorted)?;
+    click(&mut harness, "Skip")?;
+    harness.state_mut().edit_note(&trip.id);
+    harness.run();
+    let shown = walk(&mut harness)?;
+    assert!(!shown.contains(&"note-parts"), "{shown:?}");
+    assert!(due(&store, spotlight::NOTE_DIALOG)?.contains(&"note-parts"));
+    let two = notes.capture("Day two", None, None)?;
+    relations.relate(&two.id, &trip.id, kinds::PART_OF, "")?;
+    harness.state_mut().close_note();
+    harness.run();
+    harness.state_mut().edit_note(&trip.id);
+    harness.run();
+    let shown = walk(&mut harness)?;
+    assert!(shown.contains(&"note-parts"), "{shown:?}");
+    assert!(!due(&store, spotlight::NOTE_DIALOG)?.contains(&"note-parts"));
     Ok(())
 }

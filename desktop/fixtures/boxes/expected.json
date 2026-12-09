@@ -1,11 +1,11 @@
 {
-  "now": "2026-01-02T10:00:33.000Z",
+  "now": "2026-01-02T10:00:35.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [],
   "notes": [
     {
       "id": "note:00000000000000000000000000000001",
-      "text": "Trip a☐󠁵󠁸󠁰󠀰󠁿passport\n✅️󠁰󠀰󠁶󠁫󠁿 tickets \n☐󠀹󠁦󠀵󠁦󠁿 charger ☐󠁳󠁦󠁡󠁩󠁿\n❌󠁪󠀹󠀰󠁰󠁿 from a photo",
+      "text": "Trip a☐󠁵󠁸󠁰󠀰󠁿passport\n✅️󠁰󠀰󠁶󠁫󠁿 tickets \n☐󠀹󠁦󠀵󠁦󠁿 charger ☐󠁳󠁦󠁡󠁩󠁿\n\n-----8<--------\n# Extracted text\n❌󠁪󠀹󠀰󠁰󠁿 from a photo",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
@@ -23,14 +23,18 @@
       "trashed": null,
       "mergedInto": null,
       "spawned": false,
-      "photos": [],
+      "photos": [
+        "056e5233d3dee0b769c03187acc26bce141b15c8b299443a006a4cd3d1fd36e4"
+      ],
       "recordings": [],
       "transcripts": {},
       "photoTexts": {},
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
+      "removedPhotoTexts": [
+        "056e5233d3dee0b769c03187acc26bce141b15c8b299443a006a4cd3d1fd36e4"
+      ],
       "wordless": "photo"
     },
     {
@@ -165,7 +169,11 @@
   },
   "untranscribed": [],
   "unreadPhotos": [],
-  "removable": {},
+  "removable": {
+    "note:00000000000000000000000000000001": [
+      "photo/056e5233d3dee0b769c03187acc26bce141b15c8b299443a006a4cd3d1fd36e4"
+    ]
+  },
   "shares": {
     "note:00000000000000000000000000000007": {
       "html": "<ul><li>☐ a <code>☐</code> <a href=\"https://x.org/☐\">☐ b</a></li></ul>\n<table><thead><tr><th>✅ c</th><th>d</th></tr></thead></table>\n",
@@ -175,9 +183,11 @@
     },
     "note:00000000000000000000000000000001": {
       "html": null,
-      "photos": [],
+      "photos": [
+        "056e5233d3dee0b769c03187acc26bce141b15c8b299443a006a4cd3d1fd36e4"
+      ],
       "recordings": [],
-      "text": "Trip a✅passport\n✅ tickets \n☐ charger ❌\n❌ from a photo\n\n2026-01-01T10:00:20.000Z\n❌ insurance\n\n2026-01-01T10:00:26.000Z\n☐ shoes"
+      "text": "Trip a✅passport\n✅ tickets \n☐ charger ❌\n\n-----8<--------\n# Extracted text\n❌ from a photo\n\n2026-01-01T10:00:20.000Z\n❌ insurance\n\n2026-01-01T10:00:26.000Z\n☐ shoes"
     }
   },
   "search": {

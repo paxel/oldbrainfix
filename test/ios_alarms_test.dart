@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
 import 'package:oldbrainfix/src/alarm_platform.dart';
 import 'package:oldbrainfix/src/app.dart';
+import 'package:oldbrainfix/src/ring_sounds.dart';
 import 'package:oldbrainfix/src/setup_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -17,6 +18,9 @@ void main() {
   late Map<String, bool> granted;
   late List<Map<Object?, Object?>> pending;
   late List<MethodCall> calls;
+
+  /// The sounds of one's own the Kotlin side holds, by their hashes.
+  late Set<String> held;
   var now = DateTime(2026, 10, 24, 9);
   final today = Day(2026, 10, 24);
 
@@ -30,6 +34,7 @@ void main() {
     granted = {'notifications': true, 'alarms': true};
     pending = [];
     calls = [];
+    held = {};
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
@@ -55,6 +60,20 @@ void main() {
               return false;
             case 'arm':
               return null;
+            // Android's keeping of the sounds of one's own (obf-1258):
+            // it answers the hashes it lacks.
+            case 'keepSounds':
+              final planned = (call.arguments as List<Object?>).cast<String>();
+              held.removeWhere((hash) => !planned.contains(hash));
+              return [
+                for (final hash in planned)
+                  if (!held.contains(hash)) hash,
+              ];
+            case 'putSound':
+              held.add(
+                (call.arguments as Map<Object?, Object?>)['hash']! as String,
+              );
+              return null;
           }
           // Not on the iPhone yet, as the Agenda widget (#242).
           throw MissingPluginException();
@@ -71,6 +90,70 @@ void main() {
   test('offer no choice of sound: iOS has no sound picker (#244)', () {
     expect(IosAlarms().choosesSound, isFalse);
     expect(AndroidAlarms().choosesSound, isTrue);
+  });
+
+  test('play no sound to listen to: the Swift side plays no shipped one '
+      'yet (obf-1256)', () async {
+    expect(IosAlarms().previewsSound, isFalse);
+    expect(AndroidAlarms().previewsSound, isTrue);
+    // Android's Listen asks the channel by the sound's name, null for the
+    // Device's own; a platform without it leaves the editor as it was.
+    await AndroidAlarms().preview('bell');
+    await AndroidAlarms().preview(null);
+    expect(
+      [
+        for (final c in calls)
+          if (c.method == 'preview') c.arguments,
+      ],
+      ['bell', null],
+    );
+  });
+
+  test("pick and record no sound of one's own on the iPhone, and hand "
+      "none over (obf-1258)", () async {
+    expect(IosAlarms().ownSounds, isFalse);
+    expect(AndroidAlarms().ownSounds, isTrue);
+    await IosAlarms().keepOwnSounds({'a' * 64}, (_) => Uint8List(1));
+    expect(calls, isEmpty);
+  });
+
+  test("Android hands over the bytes of only the sounds of one's own it "
+      'lacks, each once (obf-1258)', () async {
+    final (a, b) = ('a' * 64, 'b' * 64);
+    held = {b, 'c' * 64};
+    final read = <String>[];
+    await AndroidAlarms().keepOwnSounds({b, a}, (hash) {
+      read.add(hash);
+      return Uint8List.fromList([1, 2, 3]);
+    });
+    expect([for (final c in calls) c.method], ['keepSounds', 'putSound']);
+    expect(calls.first.arguments, [a, b]);
+    expect(calls.last.arguments, {
+      'hash': a,
+      'bytes': Uint8List.fromList([1, 2, 3]),
+    });
+    expect(read, [a]);
+    expect(held, {a, b});
+  });
+
+  test("the answer to picking or recording a sound of one's own reads as "
+      'what it came to (obf-1258)', () {
+    final bytes = Uint8List.fromList([0, 0, 0, 8]);
+    final made = ownSoundAnswerOf({
+      'bytes': bytes,
+      'ms': 4100,
+      'name': 'A.m4a',
+    });
+    expect(made, isA<OwnSoundMade>());
+    made as OwnSoundMade;
+    expect((made.bytes, made.ms, made.name), (bytes, 4100, 'A.m4a'));
+    final recorded = ownSoundAnswerOf({'bytes': bytes, 'ms': 900});
+    expect((recorded as OwnSoundMade?)?.name, isNull);
+    final long = ownSoundAnswerOf({'refused': 'long', 'ms': 42000});
+    expect((long as OwnSoundTooLong?)?.ms, 42000);
+    expect(ownSoundAnswerOf({'refused': 'sound'}), isA<OwnSoundNoSound>());
+    expect(ownSoundAnswerOf(null), isNull);
+    expect(ownSoundAnswerOf({'ms': 3}), isNull);
   });
 
   Schedule daily(List<ClockTime> times) => Schedule(
@@ -187,6 +270,115 @@ void main() {
     // 22:00 to 08:00 unless changed (obf-1045).
     expect(first['quiet'], [22, 0, 8, 0]);
     expect(arm['headsUps'], isEmpty);
+  });
+
+  testWidgets('each alarm hands over the sound its plan names (obf-1255)', (
+    tester,
+  ) async {
+    routines.create('pills', daily([at(20)]));
+    const bell = 'content://media/internal/audio/media/42';
+    store.alarmSound = bell;
+    await start(tester);
+
+    var arm = named('arm').last.arguments as Map<Object?, Object?>;
+    var alarms = [
+      for (final a in arm['alarms'] as List<Object?>)
+        a as Map<Object?, Object?>,
+    ];
+    expect(alarms, isNotEmpty);
+    expect([for (final a in alarms) a['sound']], everyElement(bell));
+    expect(arm['sound'], bell);
+
+    // The app's own: named by no alarm, as the platform's JSON drops a
+    // null.
+    store.alarmSound = null;
+    await tester.pumpWidget(const SizedBox());
+    await start(tester);
+    arm = named('arm').last.arguments as Map<Object?, Object?>;
+    alarms = [
+      for (final a in arm['alarms'] as List<Object?>)
+        a as Map<Object?, Object?>,
+    ];
+    expect(alarms, isNotEmpty);
+    expect([
+      for (final a in alarms) a.containsKey('sound'),
+    ], everyElement(isFalse));
+    expect(arm['sound'], isNull);
+  });
+
+  testWidgets("a Routine's shipped sound reaches the channel by its name, "
+      "in place of the Device's (obf-1256)", (tester) async {
+    final pills = routines.create('pills', daily([at(20)]));
+    routines.create('bins', daily([at(19)]));
+    routines.setSound(pills.id, 'bell');
+    store.alarmSound = 'content://media/internal/audio/media/42';
+    await start(tester);
+
+    final arm = named('arm').last.arguments as Map<Object?, Object?>;
+    final alarms = [
+      for (final a in arm['alarms'] as List<Object?>)
+        a as Map<Object?, Object?>,
+    ];
+    final ofPills = [
+      for (final a in alarms)
+        if (a['routine'] == pills.id) a['sound'],
+    ];
+    expect(ofPills, isNotEmpty);
+    expect(ofPills, everyElement('shipped:bell'));
+    expect([
+      for (final a in alarms)
+        if (a['routine'] != pills.id) a['sound'],
+    ], everyElement('content://media/internal/audio/media/42'));
+  });
+
+  testWidgets("a Routine's sound of one's own reaches Android by its hash, "
+      'its bytes handed over before the plan (obf-1258)', (tester) async {
+    final pills = routines.create('pills', daily([at(20)]));
+    final bytes = Uint8List.fromList([
+      0,
+      0,
+      0,
+      0x10,
+      ...'ftypM4A '.codeUnits,
+      1,
+      2,
+    ]);
+    routines.setOwnSound(pills.id, bytes, name: 'Pills.m4a', ms: 4000);
+    final hash = routines.byId(pills.id)?.ownSound?.hash ?? '';
+    await tester.pumpWidget(
+      OldBrainFixApp(store: store, alarms: AndroidAlarms()),
+    );
+    await tester.pumpAndSettle();
+
+    final methods = [for (final c in calls) c.method];
+    expect(methods.indexOf('putSound'), lessThan(methods.lastIndexOf('arm')));
+    final put = named('putSound').single.arguments as Map<Object?, Object?>;
+    expect(put['hash'], hash);
+    expect(put['bytes'], bytes);
+    final arm = named('arm').last.arguments as Map<Object?, Object?>;
+    expect([
+      for (final a in arm['alarms'] as List<Object?>)
+        (a as Map<Object?, Object?>)['sound'],
+    ], everyElement('own:$hash'));
+  });
+
+  testWidgets("the iPhone gets the plan of a sound of one's own and no "
+      'bytes (obf-1258)', (tester) async {
+    final pills = routines.create('pills', daily([at(20)]));
+    final bytes = Uint8List.fromList([
+      0,
+      0,
+      0,
+      0x10,
+      ...'ftypM4A '.codeUnits,
+      1,
+      2,
+    ]);
+    routines.setOwnSound(pills.id, bytes, ms: 4000);
+    await start(tester);
+    expect(named('keepSounds'), isEmpty);
+    expect(named('putSound'), isEmpty);
+    expect(named('arm'), isNotEmpty);
   });
 
   testWidgets('the Heads-ups reach the channel apart from the alarms, on '

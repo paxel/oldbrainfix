@@ -6,6 +6,11 @@ fn utc_wall(utc: DateTime<Utc>) -> chrono::NaiveDateTime {
     utc.naive_utc()
 }
 
+/// No sound of one's own here.
+fn no_sounds(_: &str) -> Option<Vec<u8>> {
+    None
+}
+
 fn alarm(at: &str, ends: &str, escalation: Option<i64>) -> oldbrainfix_core::Result<PlannedAlarm> {
     let day = Day::new(2026, 1, 1);
     let moment = WallMoment {
@@ -26,6 +31,7 @@ fn alarm(at: &str, ends: &str, escalation: Option<i64>) -> oldbrainfix_core::Res
         text: Some("Pills".into()),
         wordless: Wordless::Photo,
         wordless_name: String::new(),
+        sound: None,
     })
 }
 
@@ -184,6 +190,92 @@ fn an_alarm_in_the_quiet_hours_shows_without_any_sound() -> oldbrainfix_core::Re
         })
         .collect();
     assert_eq!(sounds, [(false, true), (false, true), (false, true)]);
+    Ok(())
+}
+
+#[test]
+fn the_sound_the_plan_names_rings_not_the_devices_setting() -> oldbrainfix_core::Result<()> {
+    // obf-1255: nothing is chosen on the Device, yet the first alarm that
+    // rings names a file, and that file rings.
+    let notifier = crate::notify::RecordingNotifier::default();
+    let changed = Arc::new(AtomicU64::new(0));
+    let mut alerts = Alerts::new(Box::new(notifier), L10n::new("en"), changed);
+    let ringer = crate::ring::RecordingRinger::default();
+    alerts.set_ringer(Box::new(ringer.clone()));
+    let dir = tempfile::tempdir()?;
+    let bell = dir.path().join("bell.wav");
+    let tone = crate::media::wav(&[0.5, -0.5, 0.25, -0.25].repeat(400));
+    std::fs::write(&bell, &tone)?;
+    let named = PlannedAlarm {
+        sound: bell.to_str().map(str::to_string),
+        ..alarm("2026-01-01T09:00:00.000Z", "2026-01-01T12:00:00.000Z", None)?
+    };
+    let t = |s: &str| parse_time(s);
+    let now = t("2026-01-01T09:00:30.000Z")?;
+    assert!(alerts.show_due(
+        std::slice::from_ref(&named),
+        t("2026-01-01T08:59:00.000Z")?,
+        now,
+        &utc_wall,
+        &no_sounds
+    ));
+    assert_eq!(ringer.take(), [tone]);
+    // Naming none, it rings the app's own.
+    let own = PlannedAlarm {
+        sound: None,
+        ..named
+    };
+    assert!(alerts.show_due(
+        &[own],
+        t("2026-01-01T08:59:00.000Z")?,
+        now,
+        &utc_wall,
+        &no_sounds
+    ));
+    assert_eq!(ringer.take(), [crate::ring::OWN_SOUND.to_vec()]);
+    Ok(())
+}
+
+#[test]
+fn a_shipped_sound_the_plan_names_rings_but_not_when_escalated() -> oldbrainfix_core::Result<()> {
+    // obf-1256: a Routine's Ring names Bell; Bell rings, the Device's
+    // own setting aside.
+    let notifier = crate::notify::RecordingNotifier::default();
+    let changed = Arc::new(AtomicU64::new(0));
+    let mut alerts = Alerts::new(Box::new(notifier), L10n::new("en"), changed);
+    let ringer = crate::ring::RecordingRinger::default();
+    alerts.set_ringer(Box::new(ringer.clone()));
+    let bell = PlannedAlarm {
+        sound: Some("shipped:bell".into()),
+        ..alarm(
+            "2026-01-01T09:00:00.000Z",
+            "2026-01-01T12:00:00.000Z",
+            Some(2),
+        )?
+    };
+    let t = |s: &str| parse_time(s);
+    let before = t("2026-01-01T08:59:00.000Z")?;
+    let now = t("2026-01-01T09:00:30.000Z")?;
+    assert!(alerts.show_due(
+        std::slice::from_ref(&bell),
+        before,
+        now,
+        &utc_wall,
+        &no_sounds
+    ));
+    let bytes = crate::ring::shipped_sound("bell")
+        .ok_or(oldbrainfix_core::Error::Invalid("no bell".into()))?;
+    assert_eq!(ringer.take(), [bytes.to_vec()]);
+    // Escalated, the system's alarm sound rings, not the Ring's.
+    let later = t("2026-01-01T09:30:30.000Z")?;
+    assert!(alerts.show_due(
+        &[bell],
+        t("2026-01-01T09:29:00.000Z")?,
+        later,
+        &utc_wall,
+        &no_sounds
+    ));
+    assert!(ringer.take().is_empty());
     Ok(())
 }
 

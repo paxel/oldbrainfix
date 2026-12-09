@@ -4,6 +4,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'findings.dart';
 import 'logins.dart';
 import 'notes.dart';
+import 'person_notes.dart';
 import 'store.dart';
 import 'tallies.dart';
 import 'text_boxes.dart';
@@ -27,8 +28,9 @@ abstract final class SearchIndex {
   /// The version of what the rows hold; another one is built anew. 2:
   /// the texts folded, no longer only lowered (obf-1047). 3: a Login's
   /// username and addresses too (obf-1195), read again from entries an
-  /// older version took in without them.
-  static const version = 3;
+  /// older version took in without them. 4: a Person's names, company,
+  /// email addresses and phone numbers too (obf-1241).
+  static const version = 4;
 
   /// The entities whose texts, at some time, held [wanted], folded and
   /// not empty, and those the shown pending sets change: every
@@ -64,7 +66,8 @@ abstract final class SearchIndex {
   /// null for a field search does not read. A `text` is read as a Note's
   /// with its boxes as written, a Section's and a Line's. A Login's
   /// username and addresses are read, never its password or one-time
-  /// code (ADR 0064).
+  /// code (ADR 0064); a Person's names and company as they are, its email
+  /// addresses and phone numbers a line each (ADR 0075).
   static String? textOf(String field, String? value) {
     if (value == null) return null;
     if (field == NoteKeys.text) {
@@ -83,10 +86,21 @@ abstract final class SearchIndex {
     if (field == TallyKeys.line ||
         field == LoginKeys.username ||
         field == LoginKeys.addresses ||
+        _personTexts.contains(field) ||
         field.startsWith(NoteKeys.transcriptPrefix) ||
         field.startsWith(NoteKeys.ocrPrefix) ||
         field.startsWith(NoteKeys.fileTextPrefix)) {
       return Findings.fold(value);
+    }
+    if (field == PersonKeys.emails) {
+      return Findings.fold(
+        [for (final e in PersonNotes.emailsOf(value)) e.address].join('\n'),
+      );
+    }
+    if (field == PersonKeys.phones) {
+      return Findings.fold(
+        [for (final p in PersonNotes.phonesOf(value)) p.number].join('\n'),
+      );
     }
     if (field.startsWith(NoteKeys.filePrefix)) {
       final hash = field.substring(NoteKeys.filePrefix.length);
@@ -156,10 +170,24 @@ abstract final class SearchIndex {
     }
   }
 
+  /// A Person's fields [textOf] reads as they are.
+  static const _personTexts = {
+    PersonKeys.prefix,
+    PersonKeys.givenName,
+    PersonKeys.middleName,
+    PersonKeys.familyName,
+    PersonKeys.suffix,
+    PersonKeys.company,
+  };
+
   /// The fields [textOf] reads, as SQL.
   static const _read =
       "(field IN ('${NoteKeys.text}', '${TallyKeys.line}', "
-      "'${LoginKeys.username}', '${LoginKeys.addresses}') "
+      "'${LoginKeys.username}', '${LoginKeys.addresses}', "
+      "'${PersonKeys.prefix}', '${PersonKeys.givenName}', "
+      "'${PersonKeys.middleName}', '${PersonKeys.familyName}', "
+      "'${PersonKeys.suffix}', '${PersonKeys.company}', "
+      "'${PersonKeys.emails}', '${PersonKeys.phones}') "
       "OR substr(field, 1, ${NoteKeys.transcriptPrefix.length}) = "
       "'${NoteKeys.transcriptPrefix}' "
       "OR substr(field, 1, ${NoteKeys.ocrPrefix.length}) = "

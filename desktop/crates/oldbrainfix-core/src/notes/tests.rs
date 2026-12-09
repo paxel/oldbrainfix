@@ -1,3 +1,7 @@
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 
 #[test]
@@ -31,9 +35,15 @@ fn a_note_without_words_is_titled_by_what_it_holds() -> Result<()> {
     // A file gone while its text stays still counts, as versions before
     // obf-1084 removed one.
     let memo = notes.capture_with("", None, None, &[], &[voice(4)])?;
-    notes.set_transcript(&memo.id, &memo.recordings[0], "call the bank")?;
-    store.append(&memo.id, &keys::audio(&memo.recordings[0]), None, None)?;
-    notes.set_photo_text(&both.id, &both.photos[0], "RECEIPT")?;
+    let heard = &memo.recordings[0];
+    store.append(
+        &memo.id,
+        &keys::transcript(heard),
+        Some("call the bank"),
+        None,
+    )?;
+    store.append(&memo.id, &keys::audio(heard), None, None)?;
+    store.append(&both.id, &keys::ocr(&both.photos[0]), Some("RECEIPT"), None)?;
     store.append(&both.id, &keys::photo(&both.photos[0]), None, None)?;
     assert_eq!(notes.by_id(&memo.id)?.map(|n| n.recordings.len()), Some(0));
     assert_eq!(wordless(&memo.id)?, Some(Wordless::VoiceRecording));
@@ -43,7 +53,7 @@ fn a_note_without_words_is_titled_by_what_it_holds() -> Result<()> {
 }
 
 #[test]
-fn a_note_without_text_of_its_own_is_named_by_its_transcript_or_photo_text() -> Result<()> {
+fn a_note_without_typed_text_is_named_by_the_text_read_out_of_its_files() -> Result<()> {
     let store = crate::store::tests::store();
     let notes = Notes::new(&store);
     let named = |id: &str| -> Result<Option<(String, String)>> {
@@ -52,48 +62,48 @@ fn a_note_without_text_of_its_own_is_named_by_its_transcript_or_photo_text() -> 
             .map(|n| (n.shown_name(), n.calendar_text())))
     };
     let pair = |name: &str, calendar: &str| Some((name.to_string(), calendar.to_string()));
-    // The first line names it, the whole is the calendar's; nothing is
-    // copied into the Note, and its recording gone the Transcript stays.
+    // As its own text, from the first line with words after the block's
+    // header, for the calendar too.
     let memo = notes.capture_with("", None, None, &[], &[voice(1)])?;
-    let call = "\n  Call the plumber  \r\nabout the leak\n";
+    let call = "\n  Call the plumber  \nabout the leak\n";
     notes.set_transcript(&memo.id, &memo.recordings[0], call)?;
-    let whole = "Call the plumber  \r\nabout the leak";
-    assert_eq!(named(&memo.id)?, pair("Call the plumber", whole));
-    assert_eq!(notes.by_id(&memo.id)?.map(|n| n.text), Some(String::new()));
-    // As versions before obf-1084 removed a recording.
-    store.append(&memo.id, &keys::audio(&memo.recordings[0]), None, None)?;
-    assert_eq!(named(&memo.id)?, pair("Call the plumber", whole));
-    // Its own text while it has any.
-    let groceries = notes.capture_with("Groceries", None, None, &[], &[voice(2)])?;
+    let read = extracted("Call the plumber  \nabout the leak");
+    assert_eq!(notes.by_id(&memo.id)?.map(|n| n.text), Some(read.clone()));
+    let name = "Call the plumber  \nabout the leak";
+    assert_eq!(named(&memo.id)?, pair(name, name));
+    // Not by a Transcript a version before kept beside it.
+    let old = notes.capture_with("", None, None, &[], &[voice(2)])?;
+    let plumber = Some("Call the plumber");
+    store.append(
+        &old.id,
+        &keys::transcript(&old.recordings[0]),
+        plumber,
+        None,
+    )?;
+    assert_eq!(named(&old.id)?, pair("", ""));
+    assert_eq!(
+        notes.by_id(&old.id)?.map(|n| n.wordless()),
+        Some(Wordless::VoiceRecording)
+    );
+    // By its own text first while it has any.
+    let groceries = notes.capture_with("Groceries", None, None, &[], &[voice(3)])?;
     notes.set_transcript(&groceries.id, &groceries.recordings[0], "Milk")?;
-    assert_eq!(named(&groceries.id)?, pair("Groceries", "Groceries"));
-    // The first Transcript with words, before any Photo Text.
-    let both = notes.capture_with("", None, None, &[photo(1)], &[voice(3), voice(4)])?;
-    notes.set_photo_text(&both.id, &both.photos[0], "RECEIPT")?;
-    assert_eq!(named(&both.id)?, pair("RECEIPT", "RECEIPT"));
-    notes.set_transcript(&both.id, &both.recordings[0], "")?;
-    notes.set_transcript(&both.id, &both.recordings[1], "Second words")?;
-    assert_eq!(named(&both.id)?, pair("Second words", "Second words"));
-    // In the order added, not in the order of the hashes.
-    let ab = notes.capture_with("", None, None, &[], &[voice(5), voice(6)])?;
-    let ba = notes.capture_with("", None, None, &[], &[voice(6), voice(5)])?;
-    let (five, six) = (&ab.recordings[0], &ab.recordings[1]);
-    assert_eq!(&ba.recordings, &[six.clone(), five.clone()]);
-    for note in [&ab, &ba] {
-        notes.set_transcript(&note.id, five, "Five")?;
-        notes.set_transcript(&note.id, six, "Six")?;
+    let text = format!("Groceries\n\n{}", extracted("Milk"));
+    assert_eq!(named(&groceries.id)?, pair(&text, &text));
+    // By nothing while nothing was read out of it, titled by what it
+    // holds.
+    let untranscribed = notes.capture_with("", None, None, &[], &[voice(4)])?;
+    let silent = notes.capture_with("", None, None, &[], &[voice(5)])?;
+    notes.set_transcript(&silent.id, &silent.recordings[0], "  ")?;
+    for id in [&untranscribed.id, &silent.id] {
+        assert_eq!(named(id)?, pair("", ""));
+        assert_eq!(
+            notes.by_id(id)?.map(|n| n.wordless()),
+            Some(Wordless::VoiceRecording)
+        );
     }
-    assert_eq!(named(&ab.id)?, pair("Five", "Five"));
-    assert_eq!(named(&ba.id)?, pair("Six", "Six"));
-    // A Photo Text while no Transcript has words.
-    let receipt = notes.capture_with("", None, None, &[photo(2)], &[])?;
-    let read = "  RECEIPT\nTotal 12,50  ";
-    notes.set_photo_text(&receipt.id, &receipt.photos[0], read)?;
-    assert_eq!(named(&receipt.id)?, pair("RECEIPT", "RECEIPT\nTotal 12,50"));
-    // Neither: titled by what it holds.
-    let untranscribed = notes.capture_with("", None, None, &[], &[voice(7)])?;
-    assert_eq!(named(&untranscribed.id)?, pair("", ""));
-    // The calendar takes the whole as the description.
+    // The calendar takes the first line with words after the header as
+    // the title, the text from there as the description.
     let pills = notes.capture_with("", None, None, &[], &[voice(8)])?;
     notes.set_transcript(&pills.id, &pills.recordings[0], "Pills\nthe blue")?;
     let ten = crate::schedule::ClockTime::new(10, 0)
@@ -153,10 +163,11 @@ fn a_note_of_files_without_words_is_titled_by_its_first_files_name() -> Result<(
         titled(&with_voice.id)?,
         Some((Wordless::VoiceRecording, String::new()))
     );
-    // The file went, its text stayed: still titled by it.
+    // The file went, its text a version before kept beside it stayed:
+    // still titled by it.
     let rent = notes.capture_with_files("", None, None, &[], &[], &[file("Rent.txt", &[6])])?;
     let hash = rent.attachments[0].hash.clone();
-    notes.set_attachment_text(&rent.id, &hash, "500 EUR")?;
+    store.append(&rent.id, &keys::file_text(&hash), Some("500 EUR"), None)?;
     notes.remove_attachment(&rent.id, &hash)?;
     assert_eq!(notes.by_id(&rent.id)?.map(|n| n.attachments.len()), Some(0));
     assert_eq!(titled(&rent.id)?, file_of("Rent.txt"));
@@ -420,21 +431,40 @@ fn set_format_puts_a_plain_or_formatted_text_into_code_and_back()
 }
 
 #[test]
-fn a_transcript_taken_over_into_a_formatted_text_reads_as_itself() -> Result<()> {
+fn a_photo_text_read_out_into_a_formatted_text_reads_as_itself() -> Result<()> {
     let store = crate::store::tests::store();
     let notes = Notes::new(&store);
-    let note = notes.capture_as("**Todo**", crate::text_format::MARKDOWN, None, None)?;
-    let written = notes.take_over(&note.id, "2*3*4 and #tag_x\n- not a list ", true)?;
-    assert_eq!(written, "**Todo**\n2\\*3\\*4 and #tag_x\n\\- not a list");
+    let note = notes.capture_full(
+        "**Todo**",
+        crate::text_format::MARKDOWN,
+        None,
+        None,
+        &[photo(1)],
+        &[],
+        &[],
+    )?;
+    notes.set_photo_text(&note.id, &note.photos[0], "2*3*4 and #tag_x\n- not a list ")?;
     let got = notes
         .by_id(&note.id)?
         .ok_or(Error::Invalid("gone".into()))?;
-    assert_eq!(got.text, written);
-    assert_eq!(got.visible_text(), "Todo\n2*3*4 and #tag_x\n- not a list");
-    assert_eq!(notes.take_over(&note.id, "*x*", false)?, "\\*x\\*");
+    assert_eq!(
+        got.text,
+        format!(
+            "**Todo**\n\n{}",
+            extracted("2\\*3\\*4 and #tag_x\n\\- not a list")
+        )
+    );
+    assert!(
+        got.visible_text()
+            .ends_with("Extracted text\n2*3*4 and #tag_x\n- not a list")
+    );
     // Into a plain text it goes as it is.
-    let plain = notes.capture("Plain", None, None)?;
-    assert_eq!(notes.take_over(&plain.id, "*x*", true)?, "Plain\n*x*");
+    let plain = notes.capture_with("Plain", None, None, &[photo(2)], &[])?;
+    notes.set_photo_text(&plain.id, &plain.photos[0], "*x*")?;
+    let read = notes
+        .by_id(&plain.id)?
+        .ok_or(Error::Invalid("gone".into()))?;
+    assert_eq!(read.text, format!("Plain\n\n{}", extracted("*x*")));
     Ok(())
 }
 
@@ -586,14 +616,60 @@ fn voice(n: u8) -> Vec<u8> {
     vec![0x52, 0x49, 0x46, 0x46, n]
 }
 
-/// A Note with a photo and a recording, both with their text.
-fn with_texts(store: &Store, place: Option<&str>, n: u8) -> Result<(String, String, String)> {
+/// `text` as a block read out of a file puts it into a plain Note's text
+/// (obf-1234).
+fn extracted(text: &str) -> String {
+    format!("{}\n{text}", extracted_text::HEADER)
+}
+
+/// The wall clock at UTC.
+fn wall(utc: DateTime<Utc>) -> chrono::NaiveDateTime {
+    utc.naive_utc()
+}
+
+/// A Note with a photo and a recording; with `old`, their texts beside
+/// them as versions before obf-1234 kept them, else read out into its
+/// text.
+fn with_texts(
+    store: &Store,
+    place: Option<&str>,
+    n: u8,
+    old: bool,
+) -> Result<(String, String, String)> {
     let notes = Notes::new(store);
     let note = notes.capture_with("Dentist", place, None, &[photo(n)], &[voice(n)])?;
     let (p, r) = (note.photos[0].clone(), note.recordings[0].clone());
-    notes.set_photo_text(&note.id, &p, "Dr. Weber, Mon 9-12")?;
-    notes.set_transcript(&note.id, &r, "Bring the old X-ray")?;
+    if old {
+        store.append(&note.id, &keys::ocr(&p), Some("Dr. Weber, Mon 9-12"), None)?;
+        store.append(
+            &note.id,
+            &keys::transcript(&r),
+            Some("Bring the old X-ray"),
+            None,
+        )?;
+    } else {
+        notes.set_photo_text(&note.id, &p, "Dr. Weber, Mon 9-12")?;
+        notes.set_transcript(&note.id, &r, "Bring the old X-ray")?;
+    }
     Ok((note.id, p, r))
+}
+
+/// The text of a Note `with_texts` captured, its texts read out.
+fn dentist() -> String {
+    format!(
+        "Dentist\n\n{}\n\n{}",
+        extracted("Dr. Weber, Mon 9-12"),
+        extracted("Bring the old X-ray")
+    )
+}
+
+/// The fields of the entries `store` wrote after `mark`.
+fn fields_after(store: &Store, mark: i64) -> Result<Vec<String>> {
+    Ok(store
+        .entries_after(mark)?
+        .into_iter()
+        .map(|e| e.field)
+        .collect())
 }
 
 /// The blobs `to` lacks, carried over from `from`.
@@ -669,44 +745,40 @@ fn household(
     Ok((area, private))
 }
 
-const PHOTO_KEPT: &str = "Dentist\n\nDr. Weber, Mon 9-12";
-
 /// The Transcript `with_texts` gives a recording, by its hash.
 fn heard(r: &str) -> BTreeMap<String, String> {
     BTreeMap::from([(r.to_string(), "Bring the old X-ray".to_string())])
 }
 
 #[test]
-fn a_removed_photos_text_becomes_a_paragraph_and_a_removed_recordings_transcript_stays()
--> TestResult {
+fn the_photo_and_recording_go_and_the_text_read_out_of_them_stays_in_the_notes_text() -> TestResult
+{
     let ann = Devices::new().device(1, "Ann")?;
     let notes = Notes::new(&ann);
-    let (id, p, r) = with_texts(&ann, None, 1)?;
+    let (id, p, r) = with_texts(&ann, None, 1, false)?;
+    assert_eq!(note(&ann, &id)?.text, dentist());
     assert!(notes.may_remove_photo(&id, &p)?);
     assert!(notes.may_remove_recording(&id, &r)?);
+    let mark = ann.current_seq()?;
     notes.remove_photo(&id, &p)?;
+    assert_eq!(
+        fields_after(&ann, mark)?,
+        vec![keys::photo(&p)],
+        "the photo's field alone"
+    );
     let mark = ann.current_seq()?;
     notes.remove_recording(&id, &r)?;
-    let read = note(&ann, &id)?;
-    assert!(read.photos.is_empty() && read.recordings.is_empty());
-    assert_eq!(read.text, PHOTO_KEPT);
-    // No Photo Text is left of the photo (obf-1084).
-    assert!(read.removed_photos.is_empty() && read.photo_texts.is_empty());
-    assert_eq!(ann.current(&id, &keys::ocr(&p))?, None);
-    // The Transcript stays as it was, its recording gone (obf-1207).
-    assert_eq!(read.removed_recordings, vec![r.clone()]);
-    assert_eq!(read.transcripts, heard(&r));
-    assert!(read.removed_transcripts.is_empty());
-    let written: Vec<String> = ann
-        .entries_after(mark)?
-        .into_iter()
-        .map(|e| e.field)
-        .collect();
     assert_eq!(
-        written,
+        fields_after(&ann, mark)?,
         vec![keys::audio(&r)],
         "the recording's field alone"
     );
+    let read = note(&ann, &id)?;
+    assert!(read.photos.is_empty() && read.recordings.is_empty());
+    assert_eq!(read.text, dentist());
+    assert!(read.removed_photos.is_empty() && read.removed_recordings.is_empty());
+    assert!(read.photo_texts.is_empty() && read.transcripts.is_empty());
+    assert!(read.removed_transcripts.is_empty());
     assert_eq!(ann.photo(&p), None);
     assert_eq!(ann.audio(&r), None);
     assert!(ann.missing_blobs()?.is_empty(), "not wanted back");
@@ -721,98 +793,120 @@ fn a_removed_photos_text_becomes_a_paragraph_and_a_removed_recordings_transcript
 }
 
 #[test]
-fn a_transcript_kept_beside_its_removed_recording_still_names_the_note() -> TestResult {
+fn a_photo_or_recording_goes_whether_it_was_read_or_not_and_nothing_is_left_of_it() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let n = notes.capture_with("", None, None, &[photo(1), photo(2)], &[voice(1)])?;
+    let (p1, p2, r) = (&n.photos[0], &n.photos[1], &n.recordings[0]);
+    assert!(notes.set_photo_text(&n.id, p2, "   ")?);
+    assert!(
+        notes.remove_photo(&n.id, r).is_err(),
+        "a recording is no photo"
+    );
+    assert!(!notes.may_remove_photo("note:none", p1)?);
+    for hash in [p1, p2] {
+        assert!(notes.may_remove_photo(&n.id, hash)?);
+        notes.remove_photo(&n.id, hash)?;
+        assert_eq!(ann.photo(hash), None);
+    }
+    let other = notes.capture_with("Hum", None, None, &[], &[voice(2)])?;
+    let hum = &other.recordings[0];
+    notes.set_transcript(&other.id, hum, "Words")?;
+    for (id, hash) in [(&n.id, r), (&other.id, hum)] {
+        assert!(notes.may_remove_recording(id, hash)?);
+        notes.remove_recording(id, hash)?;
+        let read = note(&ann, id)?;
+        assert!(read.recordings.is_empty() && read.removed_recordings.is_empty());
+        assert!(read.removed_transcripts.is_empty());
+        assert_eq!(ann.audio(hash), None);
+    }
+    let read = note(&ann, &n.id)?;
+    assert!(read.photos.is_empty() && read.removed_photos.is_empty());
+    assert_eq!(read.text, "");
+    assert_eq!(
+        note(&ann, &other.id)?.text,
+        format!("Hum\n\n{}", extracted("Words"))
+    );
+    assert!(notes.remove_recording(&n.id, r).is_err(), "gone already");
+    assert!(!notes.may_remove_recording("note:none", r)?);
+    Ok(())
+}
+
+#[test]
+fn a_transcript_kept_beside_its_removed_recording_does_not_name_the_note_and_is_moved_in()
+-> TestResult {
     let ann = Devices::new().device(1, "Ann")?;
     let notes = Notes::new(&ann);
     let n = notes.capture_with("", None, None, &[], &[voice(1)])?;
-    notes.set_transcript(&n.id, &n.recordings[0], "Call the bank\nabout the loan")?;
-    notes.remove_recording(&n.id, &n.recordings[0])?;
+    let r = &n.recordings[0];
+    let call = "Call the bank\nabout the loan";
+    ann.append(&n.id, &keys::transcript(r), Some(call), None)?;
+    notes.remove_recording(&n.id, r)?;
     let read = note(&ann, &n.id)?;
     assert_eq!(read.text, "");
-    assert_eq!(read.shown_name(), "Call the bank");
-    assert_eq!(read.calendar_text(), "Call the bank\nabout the loan");
+    assert_eq!(read.removed_recordings, vec![r.clone()]);
+    assert_eq!(read.shown_name(), "");
+    assert_eq!(read.calendar_text(), "");
     assert_eq!(read.wordless(), Wordless::VoiceRecording);
+    assert_eq!(found(&ann, "loan")?, vec![n.id.clone()]);
+    assert_eq!(notes.move_extracted_texts(&wall)?, 1);
+    let read = note(&ann, &n.id)?;
+    assert_eq!(read.text, extracted(call));
+    assert!(read.removed_recordings.is_empty() && read.transcripts.is_empty());
     assert_eq!(found(&ann, "loan")?, vec![n.id.clone()]);
     Ok(())
 }
 
 #[test]
-fn the_transcript_of_a_removed_recording_may_go_and_nothing_is_left() -> TestResult {
+fn the_words_read_out_are_edited_and_deleted_as_typed_text_and_not_read_out_again() -> TestResult {
     let ann = Devices::new().device(1, "Ann")?;
     let notes = Notes::new(&ann);
-    let (id, _, r) = with_texts(&ann, None, 1)?;
-    assert!(notes.may_remove_transcript(&id, &r)?);
-    notes.remove_recording(&id, &r)?;
-    assert!(notes.may_remove_transcript(&id, &r)?);
-    notes.remove_transcript(&id, &r)?;
-    let read = note(&ann, &id)?;
-    assert!(read.recordings.is_empty() && read.removed_recordings.is_empty());
-    assert!(read.removed_transcripts.is_empty() && read.transcripts.is_empty());
-    assert_eq!(ann.current(&id, &keys::transcript(&r))?, None);
-    assert!(found(&ann, "x-ray")?.is_empty());
-    assert!(!notes.may_remove_transcript(&id, &r)?);
-    assert!(notes.remove_transcript(&id, &r).is_err());
-    // Nothing transcribes it again: its bytes are gone.
-    assert!(notes.untranscribed()?.is_empty());
-    Ok(())
-}
-
-#[test]
-fn into_a_formatted_text_the_words_go_escaped() -> TestResult {
-    let ann = Devices::new().device(1, "Ann")?;
-    let notes = Notes::new(&ann);
-    let (id, p, _) = with_texts(&ann, None, 1)?;
-    notes.set_format(&id, text_format::MARKDOWN)?;
-    notes.set_photo_text(&id, &p, "2*3 = _six_")?;
-    notes.remove_photo(&id, &p)?;
-    let read = note(&ann, &id)?;
-    assert_eq!(read.text_format, text_format::MARKDOWN);
-    assert_eq!(read.visible_text(), "Dentist\n\n2*3 = _six_");
-    Ok(())
-}
-
-#[test]
-fn the_kept_words_are_edited_and_deleted_as_typed_text() -> TestResult {
-    let ann = Devices::new().device(1, "Ann")?;
-    let notes = Notes::new(&ann);
-    let (id, p, _) = with_texts(&ann, None, 1)?;
+    let (id, p, _) = with_texts(&ann, None, 1, false)?;
     notes.remove_photo(&id, &p)?;
     assert_eq!(found(&ann, "weber")?, vec![id.clone()]);
-    notes.edit(&id, "Dentist\n\nDr. Weber, Tue 9-12")?;
-    assert_eq!(note(&ann, &id)?.text, "Dentist\n\nDr. Weber, Tue 9-12");
+    let tuesday = format!("Dentist\n\n{}", extracted("Dr. Weber, Tue 9-12"));
+    notes.edit(&id, &tuesday)?;
+    assert_eq!(note(&ann, &id)?.text, tuesday);
     notes.edit(&id, "Dentist")?;
     let read = note(&ann, &id)?;
     assert_eq!(read.text, "Dentist");
-    assert!(read.photo_texts.is_empty() && read.removed_photos.is_empty());
+    assert!(read.photo_texts.is_empty() && read.transcripts.is_empty());
     assert!(found(&ann, "weber")?.is_empty());
+    assert!(found(&ann, "x-ray")?.is_empty());
+    assert!(notes.untranscribed()?.is_empty(), "read once");
+    assert_eq!(notes.move_extracted_texts(&wall)?, 0);
+    assert_eq!(note(&ann, &id)?.text, "Dentist");
     Ok(())
 }
 
 #[test]
-fn a_text_in_a_format_not_known_here_refuses_the_photos_removal() -> TestResult {
+fn a_text_in_a_format_not_known_here_takes_nothing_read_out_while_its_files_go() -> TestResult {
     let ann = Devices::new().device(1, "Ann")?;
     let notes = Notes::new(&ann);
-    let (id, p, r) = with_texts(&ann, None, 1)?;
+    let n = notes.capture_with("Dentist", None, None, &[photo(1)], &[voice(1)])?;
+    let (p, r) = (&n.photos[0], &n.recordings[0]);
     let future = r#"{"format":"x-future","text":"T"}"#;
-    ann.append(&id, keys::TEXT, Some(future), None)?;
-    assert!(!notes.may_remove_photo(&id, &p)?);
+    ann.append(&n.id, keys::TEXT, Some(future), None)?;
     let mark = ann.current_seq()?;
-    assert!(notes.remove_photo(&id, &p).is_err());
-    assert!(ann.entries_after(mark)?.is_empty());
-    // Its texts may still go on their own; the files stay.
-    assert!(notes.may_remove_photo_text(&id, &p)?);
-    // The recording's removal leaves the text alone (obf-1207).
-    assert!(notes.may_remove_recording(&id, &r)?);
-    notes.remove_recording(&id, &r)?;
-    assert_eq!(note(&ann, &id)?.removed_recordings, vec![r.clone()]);
+    assert!(!notes.set_photo_text(&n.id, p, "Dr. Weber")?);
+    assert!(ann.entries_after(mark)?.is_empty(), "nothing written");
+    assert!(notes.may_remove_photo(&n.id, p)?);
+    assert!(notes.may_remove_recording(&n.id, r)?);
+    notes.remove_photo(&n.id, p)?;
+    notes.remove_recording(&n.id, r)?;
+    assert_eq!(
+        fields_after(&ann, mark)?,
+        vec![keys::photo(p), keys::audio(r)]
+    );
+    assert_eq!(ann.current(&n.id, keys::TEXT)?.as_deref(), Some(future));
     Ok(())
 }
 
 #[test]
-fn a_file_removed_before_keeps_its_text_beside_the_note() -> TestResult {
+fn a_file_removed_before_keeps_its_text_beside_the_note_until_it_is_moved_in() -> TestResult {
     let ann = Devices::new().device(1, "Ann")?;
     let notes = Notes::new(&ann);
-    let (id, p, r) = with_texts(&ann, None, 1)?;
+    let (id, p, r) = with_texts(&ann, None, 1, true)?;
     // As versions before obf-1084 wrote a removal.
     ann.append(&id, &keys::photo(&p), None, None)?;
     ann.append(&id, &keys::audio(&r), None, None)?;
@@ -824,51 +918,14 @@ fn a_file_removed_before_keeps_its_text_beside_the_note() -> TestResult {
         read.photo_texts.get(&p).map(String::as_str),
         Some("Dr. Weber, Mon 9-12")
     );
-    assert_eq!(
-        read.transcripts.get(&r).map(String::as_str),
-        Some("Bring the old X-ray")
-    );
+    assert_eq!(read.transcripts, heard(&r));
     assert_eq!(found(&ann, "weber")?, vec![id.clone()]);
-    assert!(!notes.may_remove_photo_text(&id, &p)?);
-    assert!(notes.may_remove_transcript(&id, &r)?);
-    Ok(())
-}
-
-#[test]
-fn a_photo_without_a_text_is_not_removed_and_a_recording_goes_without_one() -> TestResult {
-    let ann = Devices::new().device(1, "Ann")?;
-    let notes = Notes::new(&ann);
-    let n = notes.capture_with("", None, None, &[photo(1), photo(2)], &[voice(1)])?;
-    let (p1, p2, r) = (&n.photos[0], &n.photos[1], &n.recordings[0]);
-    notes.set_photo_text(&n.id, p2, "   ")?;
-    for hash in [p1, p2] {
-        assert!(!notes.may_remove_photo(&n.id, hash)?);
-        assert!(notes.remove_photo(&n.id, hash).is_err());
-    }
-    assert!(
-        notes.remove_photo(&n.id, r).is_err(),
-        "a recording is no photo"
-    );
-    assert!(!notes.may_remove_photo("note:none", p1)?);
-    assert_eq!(note(&ann, &n.id)?.photos, n.photos);
-    assert!(ann.photo(p1).is_some());
-    // Not transcribed, or its Transcript removed: it goes all the same,
-    // and nothing is left of it (obf-1207).
-    let other = notes.capture_with("Hum", None, None, &[], &[voice(2)])?;
-    let hum = &other.recordings[0];
-    notes.set_transcript(&other.id, hum, "Words")?;
-    notes.remove_transcript(&other.id, hum)?;
-    for (id, hash) in [(&n.id, r), (&other.id, hum)] {
-        assert!(notes.may_remove_recording(id, hash)?);
-        notes.remove_recording(id, hash)?;
-        let read = note(&ann, id)?;
-        assert!(read.recordings.is_empty() && read.removed_recordings.is_empty());
-        assert!(read.removed_transcripts.is_empty());
-        assert_eq!(ann.audio(hash), None);
-        assert!(!notes.may_remove_transcript(id, hash)?);
-    }
-    assert!(notes.remove_recording(&n.id, r).is_err(), "gone already");
-    assert!(!notes.may_remove_recording("note:none", r)?);
+    assert_eq!(notes.move_extracted_texts(&wall)?, 1);
+    let read = note(&ann, &id)?;
+    assert_eq!(read.text, dentist());
+    assert!(read.removed_photos.is_empty() && read.removed_recordings.is_empty());
+    assert!(read.photo_texts.is_empty() && read.transcripts.is_empty());
+    assert_eq!(found(&ann, "weber")?, vec![id.clone()]);
     Ok(())
 }
 
@@ -876,35 +933,36 @@ fn a_photo_without_a_text_is_not_removed_and_a_recording_goes_without_one() -> T
 fn the_bytes_stay_while_another_note_shows_the_same_photo() -> TestResult {
     let ann = Devices::new().device(1, "Ann")?;
     let notes = Notes::new(&ann);
-    let (id, p, _) = with_texts(&ann, None, 1)?;
+    let (id, p, _) = with_texts(&ann, None, 1, false)?;
     let other = notes.capture_with("Same card", None, None, &[photo(1)], &[])?;
     assert_eq!(other.photos, vec![p.clone()]);
     notes.remove_photo(&id, &p)?;
     assert_eq!(ann.photo(&p), Some(photo(1)));
     assert!(ann.removed_blobs()?.is_empty());
+    assert_eq!(note(&ann, &other.id)?.photos, vec![p.clone()]);
+    Ok(())
+}
+
+#[test]
+fn a_merged_note_keeps_the_text_in_its_section() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let (id, p, r) = with_texts(&ann, None, 1, false)?;
     let target = notes.capture("Health", None, None)?;
-    notes.merge(&other.id, &target.id)?;
-    notes.set_photo_text(&other.id, &p, "Same card")?;
-    notes.remove_photo(&other.id, &p)?;
-    let section = notes.sections(&target.id)?;
-    assert_eq!(section[0].text, "Same card\n\nSame card");
-    assert!(section[0].removed_photos.is_empty() && section[0].photo_texts.is_empty());
-    // A merged Note's recording goes and its Transcript stays in its
-    // Section (obf-1207).
-    let (dentist, _, r) = with_texts(&ann, None, 2)?;
-    notes.merge(&dentist, &target.id)?;
-    notes.remove_recording(&dentist, &r)?;
-    let section = notes.sections(&target.id)?;
-    let merged = section
-        .iter()
-        .find(|s| s.id == dentist)
-        .ok_or("the merged Section")?;
-    assert!(merged.recordings.is_empty());
-    assert_eq!(merged.removed_recordings, vec![r.clone()]);
-    assert_eq!(merged.transcripts, heard(&r));
-    assert!(notes.may_remove_transcript(&dentist, &r)?);
+    notes.merge(&id, &target.id)?;
+    assert!(notes.may_remove_photo(&id, &p)?);
+    notes.remove_photo(&id, &p)?;
+    notes.remove_recording(&id, &r)?;
+    let sections = notes.sections(&target.id)?;
+    let section = sections.first().ok_or("the Section")?;
+    assert!(section.photos.is_empty() && section.removed_photos.is_empty());
+    assert_eq!(section.text, dentist());
+    assert!(section.photo_texts.is_empty());
+    assert!(section.recordings.is_empty() && section.removed_recordings.is_empty());
+    assert!(section.transcripts.is_empty());
     assert_eq!(note(&ann, &target.id)?.text, "Health");
-    assert_eq!(ann.photo(&p), None, "gone with the last Note showing it");
+    assert_eq!(ann.photo(&p), None);
+    assert_eq!(found(&ann, "weber")?, vec![target.id.clone()]);
     Ok(())
 }
 
@@ -913,7 +971,7 @@ fn the_removal_reaches_another_own_device() -> TestResult {
     let devices = Devices::new();
     let ann = devices.device(1, "Ann")?;
     let desk = devices.device(3, "Ann")?;
-    let (id, p, r) = with_texts(&ann, None, 1)?;
+    let (id, p, r) = with_texts(&ann, None, 1, false)?;
     exchange(&desk, &ann, None)?;
     assert!(desk.photo(&p).is_some() && desk.audio(&r).is_some());
     Notes::new(&ann).remove_photo(&id, &p)?;
@@ -923,10 +981,9 @@ fn the_removal_reaches_another_own_device() -> TestResult {
     for store in [&ann, &desk] {
         let read = note(store, &id)?;
         assert!(read.photos.is_empty() && read.recordings.is_empty());
-        assert_eq!(read.text, PHOTO_KEPT);
-        assert!(read.photo_texts.is_empty());
-        assert_eq!(read.removed_recordings, vec![r.clone()]);
-        assert_eq!(read.transcripts, heard(&r));
+        assert_eq!(read.text, dentist());
+        assert!(read.photo_texts.is_empty() && read.transcripts.is_empty());
+        assert!(read.removed_recordings.is_empty());
         assert_eq!(store.photo(&p), None);
         assert_eq!(store.audio(&r), None);
         assert!(store.missing_blobs()?.is_empty());
@@ -937,27 +994,31 @@ fn the_removal_reaches_another_own_device() -> TestResult {
 }
 
 #[test]
-fn photos_removed_on_two_devices_at_once_are_a_conflict_that_keeps_both() -> TestResult {
+fn texts_read_out_on_two_devices_at_once_are_a_conflict_that_keeps_both() -> TestResult {
     let devices = Devices::new();
     let ann = devices.device(1, "Ann")?;
     let desk = devices.device(3, "Ann")?;
-    let (id, p, r) = with_texts(&ann, None, 1)?;
-    let second = Notes::new(&ann).add_photo(&id, &photo(2))?;
-    Notes::new(&ann).set_photo_text(&id, &second, "Room 4")?;
+    let n = Notes::new(&ann).capture_with("Dentist", None, None, &[photo(1), photo(2)], &[])?;
+    let (p1, p2) = (&n.photos[0], &n.photos[1]);
     exchange(&desk, &ann, None)?;
-    Notes::new(&ann).remove_photo(&id, &p)?;
-    Notes::new(&desk).remove_photo(&id, &second)?;
-    // A recording removed meanwhile is none of it (obf-1207).
-    Notes::new(&desk).remove_recording(&id, &r)?;
+    Notes::new(&ann).set_photo_text(&n.id, p1, "Dr. Weber, Mon 9-12")?;
+    Notes::new(&ann).remove_photo(&n.id, p1)?;
+    Notes::new(&desk).set_photo_text(&n.id, p2, "Room 4")?;
+    Notes::new(&desk).remove_photo(&n.id, p2)?;
     exchange(&desk, &ann, None)?;
-    let conflict = ann.conflict_on(&id, keys::TEXT)?.ok_or("a Conflict")?;
+    let conflict = ann.conflict_on(&n.id, keys::TEXT)?.ok_or("a Conflict")?;
     let mut texts: Vec<String> = conflict.versions.iter().map(|v| v.text().text).collect();
     texts.sort();
-    assert_eq!(
-        texts,
-        ["Dentist\n\nDr. Weber, Mon 9-12", "Dentist\n\nRoom 4"]
-    );
-    assert_eq!(note(&ann, &id)?.transcripts, heard(&r));
+    let mut want = vec![
+        format!("Dentist\n\n{}", extracted("Dr. Weber, Mon 9-12")),
+        format!("Dentist\n\n{}", extracted("Room 4")),
+    ];
+    want.sort();
+    assert_eq!(texts, want);
+    // Photos removed meanwhile are none.
+    assert!(ann.conflict_on(&n.id, &keys::photo(p1))?.is_none());
+    assert!(ann.conflict_on(&n.id, &keys::photo(p2))?.is_none());
+    assert!(note(&ann, &n.id)?.photos.is_empty());
     Ok(())
 }
 
@@ -967,27 +1028,31 @@ fn a_removal_in_a_shared_area_reaches_the_member_and_the_manager() -> TestResult
     let ann = devices.device(1, "Ann")?;
     let ben = devices.device(2, "Ben")?;
     let (area, _) = household(&ann, &ben)?;
-    let (id, p, _) = with_texts(&ann, Some(&area), 1)?;
-    let (own, own_p, own_r) = with_texts(&ben, Some(&area), 2)?;
+    let (id, p, _) = with_texts(&ann, Some(&area), 1, false)?;
+    let (own, own_p, own_r) = with_texts(&ben, Some(&area), 2, false)?;
     exchange(&ben, &ann, None)?;
     assert!(ben.photo(&p).is_some() && ann.photo(&own_p).is_some());
     assert!(!Notes::new(&ben).may_remove_photo(&id, &p)?);
     Notes::new(&ann).remove_photo(&id, &p)?;
     // A Member removes from their own Note, a Manager from anyone's.
+    assert!(Notes::new(&ben).may_remove_photo(&own, &own_p)?);
     Notes::new(&ben).remove_photo(&own, &own_p)?;
     exchange(&ben, &ann, None)?;
+    assert!(Notes::new(&ann).may_remove_recording(&own, &own_r)?);
     Notes::new(&ann).remove_recording(&own, &own_r)?;
     exchange(&ben, &ann, None)?;
     for store in [&ann, &ben] {
-        assert_eq!(note(store, &id)?.text, PHOTO_KEPT);
-        assert!(note(store, &id)?.photo_texts.is_empty());
-        assert_eq!(note(store, &own)?.text, PHOTO_KEPT);
+        let read = note(store, &id)?;
+        assert!(read.photos.is_empty());
+        assert_eq!(read.text, dentist());
+        assert!(read.photo_texts.is_empty());
         let own_note = note(store, &own)?;
-        assert!(own_note.photo_texts.is_empty());
-        assert_eq!(own_note.transcripts, heard(&own_r));
+        assert_eq!(own_note.text, dentist());
+        assert!(own_note.photo_texts.is_empty() && own_note.transcripts.is_empty());
         assert_eq!(store.photo(&p), None);
         assert_eq!(store.photo(&own_p), None);
         assert_eq!(store.audio(&own_r), None);
+        assert!(store.missing_blobs()?.is_empty());
         assert_eq!(found(store, "weber")?.len(), 2);
     }
     Ok(())
@@ -999,8 +1064,9 @@ fn a_members_removal_on_anothers_note_is_refused_and_ignored() -> TestResult {
     let ann = devices.device(1, "Ann")?;
     let ben = devices.device(2, "Ben")?;
     let (area, _) = household(&ann, &ben)?;
-    let (id, p, r) = with_texts(&ann, Some(&area), 1)?;
+    let (id, p, r) = with_texts(&ann, Some(&area), 1, true)?;
     exchange(&ben, &ann, None)?;
+    assert!(!Notes::new(&ben).may_remove_photo(&id, &p)?);
     let mark = ben.current_seq()?;
     assert!(Notes::new(&ben).remove_photo(&id, &p).is_err());
     assert!(Notes::new(&ben).remove_recording(&id, &r).is_err());
@@ -1026,12 +1092,70 @@ fn a_members_removal_on_anothers_note_is_refused_and_ignored() -> TestResult {
 }
 
 #[test]
+fn a_members_sound_of_ones_own_on_a_shared_routine_is_ignored_and_its_bytes_stay() -> TestResult {
+    use crate::routines::{OWN_SOUND_KIND, Routines, keys as routine_keys};
+    use crate::schedule::{ClockTime, Day, Frequency, Recurrence, Schedule};
+    let devices = Devices::new();
+    let ann = devices.device(1, "Ann")?;
+    let ben = devices.device(2, "Ben")?;
+    let (area, _) = household(&ann, &ben)?;
+    let pills = Notes::new(&ann).capture("Pills", Some(&area), None)?.id;
+    let eight: Vec<ClockTime> = ClockTime::new(8, 0).into_iter().collect();
+    let daily = Recurrence::every(Frequency::Daily, 1);
+    let schedule = Schedule::new(Day::new(2026, 3, 1), &eight, Some(daily)).ok_or("daily")?;
+    let routine = Routines::new(&ann).spawn(&pills, &schedule)?.id;
+    let ours = b"\0\0\0\x18ftypM4A \0\0\0\0ann".to_vec();
+    Routines::new(&ann).set_own_sound(&routine, &ours, Some("Pills.m4a"), 2000)?;
+    let x = sound_of(&ann, &routine)?;
+    assert!(ann.blob_in(&format!("sound/{x}"), &HashSet::from([area.clone()]))?);
+    exchange(&ben, &ann, None)?;
+    assert_eq!(ben.sound(&x), Some(ours.clone()), "it went to the Member");
+    // As a modified app would write it: Ben's own sound in its place,
+    // Ann's let go.
+    let theirs = b"\0\0\0\x18ftypM4A \0\0\0\0ben".to_vec();
+    let y = ben.put_sound(&theirs)?;
+    ben.append(
+        &routine,
+        &routine_keys::sound_file(&y),
+        Some("{\"ms\":1}"),
+        None,
+    )?;
+    ben.append(
+        &routine,
+        routine_keys::SOUND,
+        Some(&format!("own:{y}")),
+        None,
+    )?;
+    ben.append(&routine, &routine_keys::sound_file(&x), None, None)?;
+    ben.drop_removed_blobs()?;
+    exchange(&ben, &ann, None)?;
+    for store in [&ann, &ben] {
+        assert_eq!(sound_of(store, &routine)?, x);
+        assert_eq!(store.sound(&x), Some(ours.clone()));
+        assert!(store.removed_blobs()?.is_empty());
+        assert!(store.missing_blobs()?.is_empty());
+        assert!(!store.knows_blob(&format!("{OWN_SOUND_KIND}/{y}"))?);
+    }
+    assert_eq!(ann.sound(&y), None, "never taken in");
+    Ok(())
+}
+
+/// The hash of the sound of one's own the Routine `id` rings with.
+fn sound_of(store: &Store, id: &str) -> Result<String> {
+    crate::routines::Routines::new(store)
+        .by_id(id)?
+        .and_then(|r| r.own_sound)
+        .map(|o| o.hash)
+        .ok_or_else(|| Error::Invalid(format!("no own sound on {id}")))
+}
+
+#[test]
 fn another_persons_removal_outside_a_shared_area_keeps_the_bytes() -> TestResult {
     let devices = Devices::new();
     let ann = devices.device(1, "Ann")?;
     let ben = devices.device(2, "Ben")?;
     let (area, private) = household(&ann, &ben)?;
-    let (id, p, _) = with_texts(&ann, Some(&area), 1)?;
+    let (id, p, _) = with_texts(&ann, Some(&area), 1, false)?;
     exchange(&ben, &ann, None)?;
     // Ann takes the Note out of the Shared Area; Ben has not seen it
     // and writes a removal as a modified app would.
@@ -1045,16 +1169,15 @@ fn another_persons_removal_outside_a_shared_area_keeps_the_bytes() -> TestResult
 }
 
 #[test]
-fn a_members_removal_of_the_transcript_of_anothers_removed_recording_is_ignored() -> TestResult {
+fn a_members_removal_of_the_transcript_kept_beside_anothers_removed_recording_is_ignored()
+-> TestResult {
     let devices = Devices::new();
     let ann = devices.device(1, "Ann")?;
     let ben = devices.device(2, "Ben")?;
     let (area, _) = household(&ann, &ben)?;
-    let (id, _, r) = with_texts(&ann, Some(&area), 1)?;
+    let (id, _, r) = with_texts(&ann, Some(&area), 1, true)?;
     Notes::new(&ann).remove_recording(&id, &r)?;
     exchange(&ben, &ann, None)?;
-    assert!(!Notes::new(&ben).may_remove_transcript(&id, &r)?);
-    assert!(Notes::new(&ben).remove_transcript(&id, &r).is_err());
     // As a modified app would write it.
     ben.append(&id, &keys::transcript(&r), None, None)?;
     exchange(&ben, &ann, None)?;
@@ -1063,155 +1186,6 @@ fn a_members_removal_of_the_transcript_of_anothers_removed_recording_is_ignored(
         assert_eq!(read.removed_recordings, vec![r.clone()]);
         assert_eq!(read.transcripts, heard(&r));
     }
-    // Its Manager may.
-    assert!(Notes::new(&ann).may_remove_transcript(&id, &r)?);
-    Ok(())
-}
-
-#[test]
-fn a_removed_text_goes_its_file_stays_and_it_is_not_read_again() -> TestResult {
-    let ann = Devices::new().device(1, "Ann")?;
-    let notes = Notes::new(&ann);
-    let (id, p, r) = with_texts(&ann, None, 1)?;
-    assert!(notes.may_remove_photo_text(&id, &p)?);
-    assert!(notes.may_remove_transcript(&id, &r)?);
-    notes.remove_photo_text(&id, &p)?;
-    notes.remove_transcript(&id, &r)?;
-    let read = note(&ann, &id)?;
-    assert_eq!(read.photos, vec![p.clone()]);
-    assert_eq!(read.recordings, vec![r.clone()]);
-    assert!(read.photo_texts.is_empty() && read.transcripts.is_empty());
-    assert_eq!(read.removed_photo_texts, vec![p.clone()]);
-    assert_eq!(read.removed_transcripts, vec![r.clone()]);
-    assert!(read.removed_photos.is_empty() && read.removed_recordings.is_empty());
-    assert!(ann.photo(&p).is_some() && ann.audio(&r).is_some());
-    assert!(found(&ann, "weber")?.is_empty());
-    assert!(found(&ann, "x-ray")?.is_empty());
-    assert!(notes.unread_photos()?.is_empty());
-    assert!(notes.untranscribed()?.is_empty());
-    // Without a text the file may not go either.
-    assert!(!notes.may_remove_photo(&id, &p)?);
-    assert!(!notes.may_remove_photo_text(&id, &p)?);
-    assert_eq!(ann.current(&id, &keys::transcript(&r))?, None);
-    // Transcribing or reading again brings a text back.
-    notes.set_photo_text(&id, &p, "Dr. Weber, Tue 9-12")?;
-    notes.set_transcript(&id, &r, "Bring the new X-ray")?;
-    let read = note(&ann, &id)?;
-    assert!(read.removed_photo_texts.is_empty() && read.removed_transcripts.is_empty());
-    assert_eq!(found(&ann, "tue")?, vec![id.clone()]);
-    assert_eq!(found(&ann, "new x-ray")?, vec![id.clone()]);
-    Ok(())
-}
-
-#[test]
-fn a_missing_or_empty_text_or_one_without_its_file_is_not_removed() -> TestResult {
-    let ann = Devices::new().device(1, "Ann")?;
-    let notes = Notes::new(&ann);
-    let n = notes.capture_with("", None, None, &[photo(1), photo(2)], &[voice(1)])?;
-    let (p1, p2, r) = (&n.photos[0], &n.photos[1], &n.recordings[0]);
-    notes.set_photo_text(&n.id, p2, "")?;
-    for hash in [p1, p2] {
-        assert!(!notes.may_remove_photo_text(&n.id, hash)?);
-        assert!(notes.remove_photo_text(&n.id, hash).is_err());
-    }
-    assert!(!notes.may_remove_transcript(&n.id, r)?);
-    assert!(notes.remove_transcript(&n.id, r).is_err());
-    assert!(
-        notes.remove_photo_text(&n.id, r).is_err(),
-        "a recording is no photo"
-    );
-    assert!(!notes.may_remove_transcript("note:none", r)?);
-    let (id, p, _) = with_texts(&ann, None, 3)?;
-    notes.remove_photo(&id, &p)?;
-    assert!(!notes.may_remove_photo_text(&id, &p)?);
-    assert!(notes.remove_photo_text(&id, &p).is_err());
-    Ok(())
-}
-
-#[test]
-fn a_removed_text_shows_in_the_section_and_reaches_another_own_device() -> TestResult {
-    let devices = Devices::new();
-    let ann = devices.device(1, "Ann")?;
-    let desk = devices.device(3, "Ann")?;
-    let notes = Notes::new(&ann);
-    let (id, p, r) = with_texts(&ann, None, 1)?;
-    let target = notes.capture("Health", None, None)?;
-    notes.merge(&id, &target.id)?;
-    exchange(&desk, &ann, None)?;
-    notes.remove_transcript(&id, &r)?;
-    Notes::new(&desk).remove_photo_text(&id, &p)?;
-    exchange(&desk, &ann, None)?;
-    for store in [&ann, &desk] {
-        let section = Notes::new(store).sections(&target.id)?;
-        assert_eq!(section[0].removed_transcripts, vec![r.clone()]);
-        assert_eq!(section[0].removed_photo_texts, vec![p.clone()]);
-        assert!(store.photo(&p).is_some() && store.audio(&r).is_some());
-        assert!(Notes::new(store).untranscribed()?.is_empty());
-        assert!(Notes::new(store).unread_photos()?.is_empty());
-        assert!(found(store, "weber")?.is_empty());
-    }
-    Ok(())
-}
-
-#[test]
-fn a_members_text_removal_on_anothers_note_is_refused_and_ignored() -> TestResult {
-    let devices = Devices::new();
-    let ann = devices.device(1, "Ann")?;
-    let ben = devices.device(2, "Ben")?;
-    let (area, _) = household(&ann, &ben)?;
-    let (id, p, r) = with_texts(&ann, Some(&area), 1)?;
-    let (own, own_p, own_r) = with_texts(&ben, Some(&area), 2)?;
-    exchange(&ben, &ann, None)?;
-    assert!(!Notes::new(&ben).may_remove_transcript(&id, &r)?);
-    assert!(Notes::new(&ben).remove_transcript(&id, &r).is_err());
-    // As a modified app would write them.
-    ben.append(&id, &keys::transcript(&r), None, None)?;
-    ben.append(&id, &keys::ocr(&p), None, None)?;
-    // A Member removes from their own Note, a Manager from anyone's.
-    Notes::new(&ben).remove_photo_text(&own, &own_p)?;
-    Notes::new(&ann).remove_transcript(&own, &own_r)?;
-    exchange(&ben, &ann, None)?;
-    for store in [&ann, &ben] {
-        let read = note(store, &id)?;
-        assert_eq!(
-            read.transcripts.get(&r).map(String::as_str),
-            Some("Bring the old X-ray")
-        );
-        assert_eq!(
-            read.photo_texts.get(&p).map(String::as_str),
-            Some("Dr. Weber, Mon 9-12")
-        );
-        assert!(read.removed_transcripts.is_empty());
-        let own = note(store, &own)?;
-        assert_eq!(own.removed_photo_texts, vec![own_p.clone()]);
-        assert_eq!(own.removed_transcripts, vec![own_r.clone()]);
-    }
-    Ok(())
-}
-
-#[test]
-fn a_members_machine_still_gives_anothers_note_its_texts() -> TestResult {
-    let devices = Devices::new();
-    let ann = devices.device(1, "Ann")?;
-    let ben = devices.device(2, "Ben")?;
-    let (area, _) = household(&ann, &ben)?;
-    let shed =
-        Notes::new(&ann).capture_with("Shed", Some(&area), None, &[photo(4)], &[voice(4)])?;
-    exchange(&ben, &ann, None)?;
-    Notes::new(&ben).set_photo_text(&shed.id, &shed.photos[0], "Spare key")?;
-    Notes::new(&ben).set_transcript(&shed.id, &shed.recordings[0], "Oil the door")?;
-    exchange(&ben, &ann, None)?;
-    let read = note(&ann, &shed.id)?;
-    assert_eq!(
-        read.photo_texts.get(&shed.photos[0]).map(String::as_str),
-        Some("Spare key")
-    );
-    assert_eq!(
-        read.transcripts
-            .get(&shed.recordings[0])
-            .map(String::as_str),
-        Some("Oil the door")
-    );
     Ok(())
 }
 
@@ -1222,7 +1196,7 @@ fn a_removed_photo_leaves_the_shared_folder() -> TestResult {
     let ann = devices.device(1, "Ann")?;
     let desk = devices.device(3, "Ann")?;
     exchange(&desk, &ann, None)?;
-    let (id, p, r) = with_texts(&ann, None, 1)?;
+    let (id, p, r) = with_texts(&ann, None, 1, false)?;
     let mut folder = MemoryFolder::default();
     let blobs = |folder: &MemoryFolder| folder.dirs.get("blobs").map_or(0, |b| b.len());
     folder_sync(&ann, &mut folder, &mut random_nonce)?;
@@ -1235,7 +1209,7 @@ fn a_removed_photo_leaves_the_shared_folder() -> TestResult {
     folder_sync(&desk, &mut folder, &mut random_nonce)?;
     assert_eq!(desk.photo(&p), None);
     assert!(desk.audio(&r).is_some());
-    assert_eq!(note(&desk, &id)?.text, "Dentist\n\nDr. Weber, Mon 9-12");
+    assert_eq!(note(&desk, &id)?.text, dentist());
     Ok(())
 }
 
@@ -2258,6 +2232,33 @@ fn new_file<'b>(name: &'b str, bytes: &'b [u8], pages: Option<u64>) -> NewFile<'
 }
 
 #[test]
+fn the_text_of_a_word_document_goes_in_as_markdown_and_as_it_reads_without_formats() -> TestResult {
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let files = [
+        new_file("Lease.docx", b"docx", None),
+        new_file("Plain.docx", b"plain", None),
+        new_file("Lease.txt", b"txt", None),
+    ];
+    let note = notes.capture_with_files("Lease", None, None, &[], &[], &files)?;
+    let h = |i: usize| note.attachments[i].hash.clone();
+    notes.set_attachment_text(&note.id, &h(0), "# Lease\n**900** \\* 2")?;
+    notes.set_attachment_text(&note.id, &h(1), "3 \\* 4")?;
+    notes.set_attachment_text(&note.id, &h(2), "# Lease\n3 * 4")?;
+    let read = notes.by_id(&note.id)?.ok_or("note")?;
+    assert_eq!(
+        read.text,
+        format!(
+            "Lease\n\n{}\n\n{}\n\n{}",
+            extracted("# Lease\n**900** \\* 2"),
+            extracted("3 * 4"),
+            extracted("# Lease\n3 * 4")
+        )
+    );
+    Ok(())
+}
+
+#[test]
 fn a_file_is_attached_as_it_is_and_waits_to_be_read_where_its_kind_allows() -> TestResult {
     let store = crate::store::tests::store();
     let notes = Notes::new(&store);
@@ -2304,13 +2305,15 @@ fn a_file_is_attached_as_it_is_and_waits_to_be_read_where_its_kind_allows() -> T
         hashes(notes.unread_attachments(true)?),
         [h(0), h(1), h(2), h(3)]
     );
-    notes.set_attachment_text(&note.id, &h(0), "  Rent \r\n\r\n\r\n due ")?;
-    notes.set_attachment_text(&note.id, &h(2), "")?;
+    assert!(notes.set_attachment_text(&note.id, &h(0), "  Rent \r\n\r\n\r\n due ")?);
+    assert!(notes.set_attachment_text(&note.id, &h(2), "")?);
     let read = notes.by_id(&note.id)?.ok_or("note")?;
     assert_eq!(
-        read.attachment_texts.get(&h(0)).map(String::as_str),
-        Some("Rent\n\n due")
+        read.text,
+        format!("Papers\n\n{}", extracted("Rent\n\n due"))
     );
+    assert!(read.attachment_texts.is_empty());
+    assert_eq!(read.removed_attachment_texts, [h(0), h(2)]);
     assert_eq!(hashes(notes.unread_attachments(true)?), [h(1), h(3)]);
     assert!(
         notes
@@ -2373,7 +2376,8 @@ fn a_note_made_from_a_file_alone_shows_the_file() -> TestResult {
 }
 
 #[test]
-fn removing_a_files_text_keeps_the_file_and_removing_a_file_keeps_its_text() -> TestResult {
+fn a_file_goes_whether_read_or_not_its_text_read_out_stays_and_reading_again_adds_a_block()
+-> TestResult {
     let store = crate::store::tests::store();
     let notes = Notes::new(&store);
     let note = notes.capture_with_files(
@@ -2391,41 +2395,35 @@ fn removing_a_files_text_keeps_the_file_and_removing_a_file_keeps_its_text() -> 
     let [lease, bill, zip] = [0, 1, 2].map(|i| note.attachments[i].hash.clone());
     notes.set_attachment_text(&note.id, &lease, "Rent due")?;
     notes.set_attachment_text(&note.id, &bill, "Power bill")?;
-    // Nothing would be left of a file without a text (ADR 0020).
-    assert!(!notes.may_remove_attachment(&note.id, &zip)?);
-    assert!(notes.remove_attachment(&note.id, &zip).is_err());
-    notes.remove_attachment_text(&note.id, &bill)?;
+    let both = format!("{}\n\n{}", extracted("Rent due"), extracted("Power bill"));
     let read = notes.by_id(&note.id)?.ok_or("note")?;
-    assert_eq!(read.removed_attachment_texts, vec![bill.clone()]);
-    assert!(read.attachments.iter().any(|a| a.hash == bill));
-    assert!(notes.has_file(&bill));
-    assert!(
-        !notes
-            .unread_attachments(true)?
-            .iter()
-            .any(|b| b.hash == bill)
-    );
-    assert!(!notes.may_remove_attachment_text(&note.id, &bill)?);
+    assert_eq!(read.text, both);
+    assert!(read.attachment_texts.is_empty());
+    assert_eq!(read.removed_attachment_texts, [lease.clone(), bill.clone()]);
+    assert!(notes.unread_attachments(true)?.is_empty());
+    assert!(notes.may_remove_attachment(&note.id, &zip)?);
+    notes.remove_attachment(&note.id, &zip)?;
+    let mark = store.current_seq()?;
     notes.remove_attachment(&note.id, &lease)?;
-    let read = notes.by_id(&note.id)?.ok_or("note")?;
-    assert!(!read.attachments.iter().any(|a| a.hash == lease));
-    let removed: Vec<&str> = read
-        .removed_attachments
-        .iter()
-        .map(|a| a.name.as_str())
-        .collect();
-    assert_eq!(removed, ["Lease.txt"]);
     assert_eq!(
-        read.attachment_texts.get(&lease).map(String::as_str),
-        Some("Rent due")
+        fields_after(&store, mark)?,
+        vec![keys::file(&lease)],
+        "the file's field alone"
     );
+    let read = notes.by_id(&note.id)?.ok_or("note")?;
+    let held: Vec<&str> = read.attachments.iter().map(|a| a.hash.as_str()).collect();
+    assert_eq!(held, [bill.as_str()]);
+    assert!(read.removed_attachments.is_empty());
+    assert_eq!(read.text, both);
     assert_eq!(notes.file_bytes(&lease), None, "its bytes go");
     assert!(!store.knows_blob(&format!("file/{lease}"))?);
     assert!(store.missing_blobs()?.is_empty());
-    // Reading the text again ends its removal.
+    assert!(!notes.may_remove_attachment(&note.id, &lease)?);
     notes.set_attachment_text(&note.id, &bill, "Power bill, March")?;
-    let read = notes.by_id(&note.id)?.ok_or("note")?;
-    assert!(read.removed_attachment_texts.is_empty());
+    assert_eq!(
+        notes.by_id(&note.id)?.ok_or("note")?.text,
+        format!("{both}\n\n{}", extracted("Power bill, March"))
+    );
     Ok(())
 }
 
@@ -2527,15 +2525,14 @@ fn a_file_and_its_text_travel_to_the_other_device() -> TestResult {
     Notes::new(&desk).set_attachment_text(&scan.id, &hash, "Page one\n\nPage two")?;
     exchange(&desk, &phone, None)?;
     let read = note(&phone, &scan.id)?;
-    assert_eq!(
-        read.attachment_texts.get(&hash).map(String::as_str),
-        Some("Page one\n\nPage two")
-    );
+    assert_eq!(read.text, extracted("Page one\n\nPage two"));
+    assert!(Notes::new(&phone).unread_attachments(true)?.is_empty());
     Ok(())
 }
 
 #[test]
-fn a_members_machine_gives_anothers_file_its_text_and_only_the_owner_removes_it() -> TestResult {
+fn a_members_machine_leaves_anothers_file_to_the_owners_and_a_text_of_his_beside_it_is_ignored()
+-> TestResult {
     let devices = Devices::new();
     let ann = devices.device(1, "Ann")?;
     let ben = devices.device(2, "Ben")?;
@@ -2553,12 +2550,35 @@ fn a_members_machine_gives_anothers_file_its_text_and_only_the_owner_removes_it(
     )?;
     let [docx, bill] = [0, 1].map(|i| lease.attachments[i].hash.clone());
     Notes::new(&ann).set_attachment_text(&lease.id, &bill, "Power bill")?;
+    let own = Notes::new(&ben).capture_with_files(
+        "Receipt",
+        Some(&area),
+        None,
+        &[],
+        &[],
+        &[new_file("Receipt.txt", b"receipt", None)],
+    )?;
+    let receipt = own.attachments[0].hash.clone();
     exchange(&ben, &ann, None)?;
-    // Ben's machine reads the file for Ann's Note.
-    Notes::new(&ben).set_attachment_text(&lease.id, &docx, "Rent due")?;
-    assert!(!Notes::new(&ben).may_remove_attachment_text(&lease.id, &bill)?);
-    // As a modified app would write them: a removal and a file of his.
-    ben.append(&lease.id, &keys::file_text(&bill), None, None)?;
+    let hashes = |store: &Store| -> Result<Vec<String>> {
+        Ok(Notes::new(store)
+            .unread_attachments(true)?
+            .into_iter()
+            .map(|b| b.hash)
+            .collect())
+    };
+    assert_eq!(hashes(&ben)?, std::slice::from_ref(&receipt));
+    assert_eq!(hashes(&ann)?, [receipt.clone(), docx.clone()]);
+    let mark = ben.current_seq()?;
+    assert!(!Notes::new(&ben).set_attachment_text(&lease.id, &docx, "Rent due")?);
+    assert!(ben.entries_after(mark)?.is_empty(), "nothing written");
+    assert!(Notes::new(&ben).set_attachment_text(&own.id, &receipt, "Paid")?);
+    // As a version before obf-1234 wrote it, then a modified app: a
+    // removal, a text of his and a file of his.
+    ben.append(&lease.id, &keys::file_text(&docx), Some("Rent due"), None)?;
+    ben.append(&lease.id, &keys::file_text(&docx), None, None)?;
+    let gone = StoredText::of(text_format::PLAIN, "Gone", text_format::VERSION).encode();
+    ben.append(&lease.id, keys::TEXT, Some(&gone), None)?;
     ben.append(
         &lease.id,
         &keys::file(&"b".repeat(64)),
@@ -2566,18 +2586,27 @@ fn a_members_machine_gives_anothers_file_its_text_and_only_the_owner_removes_it(
         None,
     )?;
     exchange(&ben, &ann, None)?;
+    let read = format!("Lease\n\n{}", extracted("Power bill"));
     for store in [&ann, &ben] {
-        let read = note(store, &lease.id)?;
-        assert_eq!(
-            read.attachment_texts.get(&docx).map(String::as_str),
-            Some("Rent due")
-        );
-        assert_eq!(
-            read.attachment_texts.get(&bill).map(String::as_str),
-            Some("Power bill")
-        );
-        assert!(read.removed_attachment_texts.is_empty());
-        assert_eq!(read.attachments.len(), 2, "his file on her Note is ignored");
+        let note = note(store, &lease.id)?;
+        assert_eq!(note.text, read);
+        assert!(note.attachment_texts.is_empty(), "his text is ignored");
+        assert_eq!(note.attachments.len(), 2, "his file on her Note is ignored");
+    }
+    assert_eq!(Notes::new(&ben).move_extracted_texts(&wall)?, 0, "not his");
+    assert_eq!(
+        Notes::new(&ann).move_extracted_texts(&wall)?,
+        0,
+        "his is no text"
+    );
+    assert_eq!(hashes(&ann)?, std::slice::from_ref(&docx));
+    assert!(Notes::new(&ann).set_attachment_text(&lease.id, &docx, "Rent")?);
+    exchange(&ben, &ann, None)?;
+    for store in [&ann, &ben] {
+        let note = note(store, &lease.id)?;
+        assert_eq!(note.text, format!("{read}\n\n{}", extracted("Rent")));
+        assert!(note.attachment_texts.is_empty());
+        assert_eq!(note.removed_attachment_texts, [docx.clone(), bill.clone()]);
     }
     Ok(())
 }
@@ -2887,12 +2916,18 @@ fn seed_media(store: &Store, n: u8) -> Result<Vec<String>> {
         let note =
             notes.capture_with(kind, None, None, &[photo(n + 3 + i)], &[voice(n + 2 + i)])?;
         let (p, r) = (&note.photos[0], &note.recordings[0]);
+        if kind == "removed text" {
+            // As versions before obf-1234 kept a text beside, then
+            // removed it.
+            for field in [keys::ocr(p), keys::transcript(r)] {
+                store.append(&note.id, &field, Some("Text"), None)?;
+                store.append(&note.id, &field, None, None)?;
+            }
+            continue;
+        }
         notes.set_photo_text(&note.id, p, "Text")?;
         notes.set_transcript(&note.id, r, "Words")?;
-        if kind == "removed text" {
-            notes.remove_photo_text(&note.id, p)?;
-            notes.remove_transcript(&note.id, r)?;
-        } else if kind == "removed" {
+        if kind == "removed" {
             notes.remove_photo(&note.id, p)?;
             notes.remove_recording(&note.id, r)?;
         }
@@ -2967,7 +3002,8 @@ fn the_reads_for_the_media_waiting_do_not_grow_with_the_notes() -> TestResult {
 }
 
 #[test]
-fn a_text_removal_written_by_one_who_may_not_leaves_the_media_waiting() -> TestResult {
+fn a_text_removal_written_by_one_who_may_not_leaves_the_media_waiting_for_the_owners_device()
+-> TestResult {
     let devices = Devices::new();
     let ann = devices.device(1, "Ann")?;
     let ben = devices.device(2, "Ben")?;
@@ -2981,14 +3017,757 @@ fn a_text_removal_written_by_one_who_may_not_leaves_the_media_waiting() -> TestR
     ben.append(&note.id, &keys::ocr(&p), None, None)?;
     ben.append(&note.id, &keys::transcript(&r), None, None)?;
     exchange(&ben, &ann, None)?;
-    for store in [&ann, &ben] {
-        let notes = Notes::new(store);
-        let blob = |hash: &str| Blob {
-            note_id: note.id.clone(),
-            hash: hash.to_string(),
-        };
-        assert_eq!(notes.unread_photos()?, vec![blob(&p)]);
-        assert_eq!(notes.untranscribed()?, vec![blob(&r)]);
+    let blob = |hash: &str| Blob {
+        note_id: note.id.clone(),
+        hash: hash.to_string(),
+    };
+    assert_eq!(Notes::new(&ann).unread_photos()?, vec![blob(&p)]);
+    assert_eq!(Notes::new(&ann).untranscribed()?, vec![blob(&r)]);
+    // Ben's Device does not read them into Ann's Note (obf-1234).
+    assert!(Notes::new(&ben).unread_photos()?.is_empty());
+    assert!(Notes::new(&ben).untranscribed()?.is_empty());
+    Ok(())
+}
+
+// ------------------------------- text read out of files (obf-1234)
+
+/// The field and value of each entry `store` wrote after `mark`.
+fn written_after(store: &Store, mark: i64) -> Result<Vec<(String, Option<String>)>> {
+    Ok(store
+        .entries_after(mark)?
+        .into_iter()
+        .map(|e| (e.field, e.value))
+        .collect())
+}
+
+#[test]
+fn reading_a_file_out_appends_a_block_escaped_into_markdown_only_and_nulls_the_field() -> TestResult
+{
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let said = "2*3 = _six_\n- not a list";
+    let cases = [
+        (text_format::PLAIN, "Plain", said),
+        (
+            text_format::MARKDOWN,
+            "**Bold**",
+            "2\\*3 = \\_six\\_\n\\- not a list",
+        ),
+        (text_format::CODE, "x = 1;", said),
+    ];
+    for (n, (format, text, body)) in (1u8..).zip(cases) {
+        let note = notes.capture_full(text, format, None, None, &[], &[voice(n)], &[])?;
+        let hash = note.recordings[0].clone();
+        let mark = ann.current_seq()?;
+        assert!(notes.set_transcript(&note.id, &hash, &format!("  {said} \n"))?);
+        let read = notes.by_id(&note.id)?.ok_or("the Note")?;
+        assert_eq!(read.text_format, format);
+        assert_eq!(
+            read.text,
+            format!("{text}\n\n{}\n{body}", extracted_text::HEADER)
+        );
+        let stored = StoredText::of(format, &read.text, text_format::VERSION).encode();
+        let mut written = written_after(&ann, mark)?;
+        written.sort();
+        let mut want = vec![
+            (keys::TEXT.to_string(), Some(stored)),
+            (keys::transcript(&hash), None),
+        ];
+        want.sort();
+        assert_eq!(written, want);
+        assert!(read.transcripts.is_empty());
+        assert_eq!(read.removed_transcripts, [hash]);
     }
+    assert!(notes.untranscribed()?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_markdown_note_shows_the_text_read_out_as_it_was_said() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let note = notes.capture_full(
+        "**Todo**",
+        text_format::MARKDOWN,
+        None,
+        None,
+        &[photo(1)],
+        &[],
+        &[],
+    )?;
+    notes.set_photo_text(&note.id, &note.photos[0], "2*3 and #tag\n- x")?;
+    let read = notes.by_id(&note.id)?.ok_or("the Note")?;
+    assert!(
+        read.visible_text()
+            .ends_with("Extracted text\n2*3 and #tag\n- x")
+    );
+    Ok(())
+}
+
+#[test]
+fn reading_a_file_out_gives_an_empty_note_the_block_as_its_whole_text_named_by_its_first_line_with_words()
+-> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let note = notes.capture_with("", None, None, &[photo(1)], &[])?;
+    assert_eq!(note.shown_name(), "");
+    notes.set_photo_text(&note.id, &note.photos[0], "RECEIPT\nTotal 12,50")?;
+    let read = notes.by_id(&note.id)?.ok_or("the Note")?;
+    assert_eq!(read.text, extracted("RECEIPT\nTotal 12,50"));
+    assert_eq!(read.shown_name(), "RECEIPT\nTotal 12,50");
+    assert_eq!(read.calendar_text(), "RECEIPT\nTotal 12,50");
+    assert_eq!(found(&ann, "total 12")?, vec![note.id.clone()]);
+    Ok(())
+}
+
+#[test]
+fn reading_a_file_out_with_no_words_appends_nothing_and_marks_the_file_read() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let note = notes.capture_full(
+        "Shed",
+        text_format::PLAIN,
+        None,
+        None,
+        &[photo(1)],
+        &[voice(1)],
+        &[new_file("Blank.txt", b"blank", None)],
+    )?;
+    let p = note.photos[0].clone();
+    let r = note.recordings[0].clone();
+    let f = note.attachments[0].hash.clone();
+    assert_eq!(notes.unread_photos()?.len(), 1);
+    assert_eq!(notes.untranscribed()?.len(), 1);
+    assert_eq!(notes.unread_attachments(true)?.len(), 1);
+    let mark = ann.current_seq()?;
+    assert!(notes.set_photo_text(&note.id, &p, "")?);
+    assert!(notes.set_transcript(&note.id, &r, " \n ")?);
+    assert!(notes.set_attachment_text(&note.id, &f, "\n\n")?);
+    assert_eq!(
+        written_after(&ann, mark)?,
+        [
+            (keys::ocr(&p), None),
+            (keys::transcript(&r), None),
+            (keys::file_text(&f), None),
+        ]
+    );
+    let read = notes.by_id(&note.id)?.ok_or("the Note")?;
+    assert_eq!(read.text, "Shed");
+    assert_eq!(read.removed_photo_texts, [p]);
+    assert_eq!(read.removed_transcripts, [r]);
+    assert_eq!(read.removed_attachment_texts, [f]);
+    assert!(notes.unread_photos()?.is_empty());
+    assert!(notes.untranscribed()?.is_empty());
+    assert!(notes.unread_attachments(true)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_file_read_again_adds_one_more_block_the_earlier_one_as_edited() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let note = notes.capture_with("Card", None, None, &[photo(1)], &[])?;
+    let p = &note.photos[0];
+    notes.set_photo_text(&note.id, p, "Dr. Weber")?;
+    let edited = format!("Card\n\n{}", extracted("Dr. Weber, Mon 9-12"));
+    notes.edit(&note.id, &edited)?;
+    notes.set_photo_text(&note.id, p, "Dr. Weber")?;
+    assert_eq!(
+        notes.by_id(&note.id)?.ok_or("the Note")?.text,
+        format!("{edited}\n\n{}", extracted("Dr. Weber"))
+    );
+    Ok(())
+}
+
+#[test]
+fn a_file_read_out_into_a_merged_note_lands_in_its_section() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let target = notes.capture("Health", None, None)?;
+    let merged = notes.capture_with("Dentist", None, None, &[photo(1)], &[])?;
+    notes.merge(&merged.id, &target.id)?;
+    let waiting = Blob {
+        note_id: merged.id.clone(),
+        hash: merged.photos[0].clone(),
+    };
+    assert_eq!(notes.unread_photos()?, [waiting]);
+    notes.set_photo_text(&merged.id, &merged.photos[0], "Room 12")?;
+    let sections = notes.sections(&target.id)?;
+    let section = sections.first().ok_or("the Section")?;
+    assert_eq!(section.text, format!("Dentist\n\n{}", extracted("Room 12")));
+    assert_eq!(note(&ann, &target.id)?.text, "Health");
+    Ok(())
+}
+
+#[test]
+fn reading_a_file_out_is_refused_for_a_text_in_a_format_not_known_here() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let note = notes.capture_full(
+        "Shed",
+        text_format::PLAIN,
+        None,
+        None,
+        &[photo(1)],
+        &[voice(1)],
+        &[new_file("Lease.txt", b"lease", None)],
+    )?;
+    let future = r#"{"format":"x-future","text":"T"}"#;
+    ann.append(&note.id, keys::TEXT, Some(future), None)?;
+    assert!(!notes.by_id(&note.id)?.ok_or("the Note")?.text_editable);
+    assert!(notes.unread_photos()?.is_empty());
+    assert!(notes.untranscribed()?.is_empty());
+    assert!(notes.unread_attachments(true)?.is_empty());
+    let mark = ann.current_seq()?;
+    assert!(!notes.set_photo_text(&note.id, &note.photos[0], "A")?);
+    assert!(!notes.set_transcript(&note.id, &note.recordings[0], "B")?);
+    assert!(!notes.set_attachment_text(&note.id, &note.attachments[0].hash, "C")?);
+    assert!(ann.entries_after(mark)?.is_empty(), "nothing written");
+    assert_eq!(ann.current(&note.id, keys::TEXT)?.as_deref(), Some(future));
+    Ok(())
+}
+
+#[test]
+fn removing_a_photo_recording_or_file_leaves_the_text_read_out_of_it_alone() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let note = notes.capture_full(
+        "Shed",
+        text_format::PLAIN,
+        None,
+        None,
+        &[photo(1)],
+        &[voice(1)],
+        &[new_file("Lease.txt", b"lease", None)],
+    )?;
+    let p = note.photos[0].clone();
+    let r = note.recordings[0].clone();
+    let f = note.attachments[0].hash.clone();
+    notes.set_photo_text(&note.id, &p, "Photo")?;
+    notes.set_transcript(&note.id, &r, "Voice")?;
+    notes.set_attachment_text(&note.id, &f, "File")?;
+    let text = notes.by_id(&note.id)?.ok_or("the Note")?.text;
+    assert_eq!(
+        text,
+        format!(
+            "Shed\n\n{}\n\n{}\n\n{}",
+            extracted("Photo"),
+            extracted("Voice"),
+            extracted("File")
+        )
+    );
+    let mark = ann.current_seq()?;
+    notes.remove_photo(&note.id, &p)?;
+    notes.remove_recording(&note.id, &r)?;
+    notes.remove_attachment(&note.id, &f)?;
+    assert_eq!(
+        written_after(&ann, mark)?,
+        [
+            (keys::photo(&p), None),
+            (keys::audio(&r), None),
+            (keys::file(&f), None),
+        ]
+    );
+    let read = notes.by_id(&note.id)?.ok_or("the Note")?;
+    assert_eq!(read.text, text);
+    assert!(read.photos.is_empty() && read.recordings.is_empty());
+    assert!(read.attachments.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_members_device_reads_nothing_into_anothers_note_and_into_their_own_it_does() -> TestResult {
+    let devices = Devices::new();
+    let ann = devices.device(1, "Ann")?;
+    let ben = devices.device(2, "Ben")?;
+    let (area, _) = household(&ann, &ben)?;
+    let hers = Notes::new(&ann).capture_full(
+        "Shed",
+        text_format::PLAIN,
+        Some(&area),
+        None,
+        &[photo(1)],
+        &[voice(1)],
+        &[new_file("Lease.txt", b"lease", None)],
+    )?;
+    let his = Notes::new(&ben).capture_full(
+        "Garage",
+        text_format::PLAIN,
+        Some(&area),
+        None,
+        &[photo(2)],
+        &[voice(2)],
+        &[new_file("Bill.txt", b"bill", None)],
+    )?;
+    exchange(&ben, &ann, None)?;
+    let listed = |store: &Store| -> Result<Vec<String>> {
+        let notes = Notes::new(store);
+        let mut out = notes.unread_photos()?;
+        out.extend(notes.untranscribed()?);
+        out.extend(notes.unread_attachments(true)?);
+        Ok(out.into_iter().map(|b| b.note_id).collect())
+    };
+    assert_eq!(
+        listed(&ben)?,
+        [his.id.clone(), his.id.clone(), his.id.clone()]
+    );
+    let of = |ids: &[String], id: &str| ids.iter().filter(|i| *i == id).count();
+    let hers_listed = listed(&ann)?;
+    assert_eq!(of(&hers_listed, &his.id), 3);
+    assert_eq!(of(&hers_listed, &hers.id), 3);
+
+    let theirs = Notes::new(&ben);
+    let mark = ben.current_seq()?;
+    assert!(!theirs.set_photo_text(&hers.id, &hers.photos[0], "Photo")?);
+    assert!(!theirs.set_transcript(&hers.id, &hers.recordings[0], "Voice")?);
+    assert!(!theirs.set_attachment_text(&hers.id, &hers.attachments[0].hash, "File")?);
+    assert!(ben.entries_after(mark)?.is_empty(), "nothing written");
+
+    assert!(theirs.set_photo_text(&his.id, &his.photos[0], "Mine")?);
+    assert_eq!(
+        note(&ben, &his.id)?.text,
+        format!("Garage\n\n{}", extracted("Mine"))
+    );
+
+    exchange(&ben, &ann, None)?;
+    assert_eq!(note(&ann, &hers.id)?.text, "Shed");
+    assert_eq!(of(&listed(&ann)?, &hers.id), 3);
+    assert!(Notes::new(&ann).set_photo_text(&hers.id, &hers.photos[0], "Photo")?);
+    exchange(&ben, &ann, None)?;
+    assert_eq!(
+        note(&ben, &hers.id)?.text,
+        format!("Shed\n\n{}", extracted("Photo"))
+    );
+    Ok(())
+}
+
+#[test]
+fn a_text_a_members_device_wrote_beside_anothers_file_is_ignored_and_on_his_own_note_moved()
+-> TestResult {
+    let devices = Devices::new();
+    let ann = devices.device(1, "Ann")?;
+    let ben = devices.device(2, "Ben")?;
+    let (area, _) = household(&ann, &ben)?;
+    let hers = Notes::new(&ann).capture_full(
+        "Shed",
+        text_format::PLAIN,
+        Some(&area),
+        None,
+        &[photo(1)],
+        &[voice(1)],
+        &[new_file("Lease.txt", b"lease", None)],
+    )?;
+    let his = Notes::new(&ben).capture_full(
+        "Garage",
+        text_format::PLAIN,
+        Some(&area),
+        None,
+        &[photo(2)],
+        &[],
+        &[],
+    )?;
+    exchange(&ben, &ann, None)?;
+    let (shot, heard, file) = (
+        hers.photos[0].clone(),
+        hers.recordings[0].clone(),
+        hers.attachments[0].hash.clone(),
+    );
+    // As a version before obf-1234 or a modified app would write them.
+    ben.append(&hers.id, &keys::ocr(&shot), Some("Rude"), None)?;
+    ben.append(&hers.id, &keys::transcript(&heard), Some("Rude"), None)?;
+    ben.append(&hers.id, &keys::file_text(&file), Some("Rude"), None)?;
+    ben.append(&his.id, &keys::ocr(&his.photos[0]), Some("His"), None)?;
+    exchange(&ben, &ann, None)?;
+    for store in [&ann, &ben] {
+        let note = note(store, &hers.id)?;
+        assert_eq!(note.text, "Shed");
+        assert!(note.photo_texts.is_empty());
+        assert!(note.transcripts.is_empty());
+        assert!(note.attachment_texts.is_empty());
+        assert!(found(store, "Rude")?.is_empty());
+    }
+    assert_eq!(Notes::new(&ben).move_extracted_texts(&wall)?, 1, "his own");
+    exchange(&ben, &ann, None)?;
+    let mark = ann.current_seq()?;
+    assert_eq!(Notes::new(&ann).move_extracted_texts(&wall)?, 0);
+    assert!(ann.entries_after(mark)?.is_empty(), "nothing written");
+
+    let notes = Notes::new(&ann);
+    let pairs = |list: Vec<Blob>| -> Vec<(String, String)> {
+        list.into_iter().map(|b| (b.note_id, b.hash)).collect()
+    };
+    assert_eq!(
+        pairs(notes.unread_photos()?),
+        [(hers.id.clone(), shot.clone())]
+    );
+    assert_eq!(
+        pairs(notes.untranscribed()?),
+        [(hers.id.clone(), heard.clone())]
+    );
+    assert_eq!(
+        pairs(notes.unread_attachments(true)?),
+        [(hers.id.clone(), file.clone())]
+    );
+    assert!(notes.set_photo_text(&hers.id, &shot, "Photo")?);
+    assert!(notes.set_transcript(&hers.id, &heard, "Voice")?);
+    assert!(notes.set_attachment_text(&hers.id, &file, "File")?);
+    exchange(&ben, &ann, None)?;
+    for store in [&ann, &ben] {
+        assert_eq!(
+            note(store, &hers.id)?.text,
+            format!(
+                "Shed\n\n{}\n\n{}\n\n{}",
+                extracted("Photo"),
+                extracted("Voice"),
+                extracted("File")
+            )
+        );
+        assert_eq!(
+            note(store, &his.id)?.text,
+            format!("Garage\n\n{}", extracted("His"))
+        );
+        assert_eq!(Notes::new(store).move_extracted_texts(&wall)?, 0);
+    }
+    Ok(())
+}
+
+/// A Note in `format` holding a photo, a recording and a file:
+/// (id, photo, recording, file).
+fn held(store: &Store, text: &str, format: &str, n: u8) -> Result<[String; 4]> {
+    let name = format!("Lease {n}.txt");
+    let bytes = format!("lease {n}");
+    let note = Notes::new(store).capture_full(
+        text,
+        format,
+        None,
+        None,
+        &[photo(n)],
+        &[voice(n)],
+        &[new_file(&name, bytes.as_bytes(), None)],
+    )?;
+    Ok([
+        note.id,
+        note.photos[0].clone(),
+        note.recordings[0].clone(),
+        note.attachments[0].hash.clone(),
+    ])
+}
+
+#[test]
+fn moving_the_old_texts_appends_each_escaped_into_markdown_only_and_nothing_the_second_time()
+-> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let plain = held(&ann, "Plain", text_format::PLAIN, 1)?;
+    let markdown = held(&ann, "**Bold**", text_format::MARKDOWN, 2)?;
+    let code = held(&ann, "x = 1;", text_format::CODE, 3)?;
+    for [id, p, _, _] in [&plain, &markdown, &code] {
+        ann.append(id, &keys::ocr(p), Some(" 2*3 "), None)?;
+    }
+    assert_eq!(notes.move_extracted_texts(&wall)?, 3);
+    assert_eq!(
+        note(&ann, &plain[0])?.text,
+        format!("Plain\n\n{}", extracted("2*3"))
+    );
+    assert_eq!(
+        note(&ann, &markdown[0])?.text,
+        format!("**Bold**\n\n{}", extracted("2\\*3"))
+    );
+    assert_eq!(
+        note(&ann, &code[0])?.text,
+        format!("x = 1;\n\n{}", extracted("2*3"))
+    );
+    for [id, p, _, _] in [&plain, &markdown, &code] {
+        let read = note(&ann, id)?;
+        assert!(read.photo_texts.is_empty());
+        assert_eq!(&read.removed_photo_texts, std::slice::from_ref(p));
+        assert_eq!(ann.current(id, &keys::ocr(p))?, None);
+    }
+    let mark = ann.current_seq()?;
+    assert_eq!(notes.move_extracted_texts(&wall)?, 0);
+    assert!(ann.entries_after(mark)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn moving_takes_the_texts_of_one_note_in_the_order_their_fields_were_first_written() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let [id, p, r, f] = held(&ann, "Shed", text_format::PLAIN, 1)?;
+    ann.append(&id, &keys::transcript(&r), Some(""), None)?;
+    ann.append(&id, &keys::file_text(&f), Some("File"), None)?;
+    ann.append(&id, &keys::ocr(&p), Some("Photo"), None)?;
+    ann.append(&id, &keys::transcript(&r), Some("Voice"), None)?;
+    let mark = ann.current_seq()?;
+    assert_eq!(notes.move_extracted_texts(&wall)?, 1);
+    assert_eq!(
+        note(&ann, &id)?.text,
+        format!(
+            "Shed\n\n{}\n\n{}\n\n{}",
+            extracted("Voice"),
+            extracted("File"),
+            extracted("Photo")
+        )
+    );
+    let mut fields = fields_after(&ann, mark)?;
+    fields.sort();
+    let mut want = vec![
+        keys::TEXT.to_string(),
+        keys::transcript(&r),
+        keys::file_text(&f),
+        keys::ocr(&p),
+    ];
+    want.sort();
+    assert_eq!(fields, want);
+    Ok(())
+}
+
+#[test]
+fn moving_takes_the_texts_of_removed_files_too() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let [id, p, r, f] = held(&ann, "Shed", text_format::PLAIN, 1)?;
+    ann.append(&id, &keys::ocr(&p), Some("Photo"), None)?;
+    ann.append(&id, &keys::photo(&p), None, None)?;
+    ann.append(&id, &keys::transcript(&r), Some("Voice"), None)?;
+    ann.append(&id, &keys::audio(&r), None, None)?;
+    ann.append(&id, &keys::file_text(&f), Some("File"), None)?;
+    ann.append(&id, &keys::file(&f), None, None)?;
+    let read = note(&ann, &id)?;
+    assert_eq!(read.removed_photos, std::slice::from_ref(&p));
+    assert_eq!(read.removed_recordings, std::slice::from_ref(&r));
+    assert_eq!(read.removed_attachments.len(), 1);
+    assert_eq!(notes.move_extracted_texts(&wall)?, 1);
+    let read = note(&ann, &id)?;
+    assert_eq!(
+        read.text,
+        format!(
+            "Shed\n\n{}\n\n{}\n\n{}",
+            extracted("Photo"),
+            extracted("Voice"),
+            extracted("File")
+        )
+    );
+    assert!(read.removed_photos.is_empty() && read.removed_recordings.is_empty());
+    assert!(read.removed_attachments.is_empty());
+    assert!(read.photo_texts.is_empty() && read.transcripts.is_empty());
+    assert!(read.attachment_texts.is_empty());
+    Ok(())
+}
+
+#[test]
+fn moving_leaves_an_empty_text_as_it_is() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let [empty, empty_p, empty_r, _] = held(&ann, "Empty", text_format::PLAIN, 1)?;
+    let [mixed, mixed_p, _, mixed_f] = held(&ann, "Mixed", text_format::PLAIN, 2)?;
+    ann.append(&empty, &keys::ocr(&empty_p), Some(""), None)?;
+    ann.append(&empty, &keys::transcript(&empty_r), Some(" \n "), None)?;
+    ann.append(&mixed, &keys::ocr(&mixed_p), Some(""), None)?;
+    ann.append(&mixed, &keys::file_text(&mixed_f), Some("File"), None)?;
+    assert_eq!(notes.move_extracted_texts(&wall)?, 1);
+    assert_eq!(note(&ann, &empty)?.text, "Empty");
+    assert_eq!(
+        ann.current(&empty, &keys::ocr(&empty_p))?.as_deref(),
+        Some("")
+    );
+    assert_eq!(
+        ann.current(&empty, &keys::transcript(&empty_r))?.as_deref(),
+        Some(" \n ")
+    );
+    assert_eq!(
+        note(&ann, &mixed)?.text,
+        format!("Mixed\n\n{}", extracted("File"))
+    );
+    assert_eq!(
+        ann.current(&mixed, &keys::ocr(&mixed_p))?.as_deref(),
+        Some("")
+    );
+    assert_eq!(ann.current(&mixed, &keys::file_text(&mixed_f))?, None);
+    assert_eq!(notes.move_extracted_texts(&wall)?, 0);
+    Ok(())
+}
+
+#[test]
+fn moving_skips_a_note_whose_text_is_in_a_format_not_known_here() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let [id, p, _, _] = held(&ann, "Shed", text_format::PLAIN, 1)?;
+    let future = r#"{"format":"x-future","text":"T"}"#;
+    ann.append(&id, keys::TEXT, Some(future), None)?;
+    ann.append(&id, &keys::ocr(&p), Some("Photo"), None)?;
+    let mark = ann.current_seq()?;
+    assert_eq!(notes.move_extracted_texts(&wall)?, 0);
+    assert!(ann.entries_after(mark)?.is_empty());
+    assert_eq!(ann.current(&id, &keys::ocr(&p))?.as_deref(), Some("Photo"));
+    assert_eq!(ann.current(&id, keys::TEXT)?.as_deref(), Some(future));
+    Ok(())
+}
+
+#[test]
+fn moving_skips_anothers_note_on_a_members_device_and_the_owners_moves_it() -> TestResult {
+    let devices = Devices::new();
+    let ann = devices.device(1, "Ann")?;
+    let ben = devices.device(2, "Ben")?;
+    let (area, _) = household(&ann, &ben)?;
+    let hers = Notes::new(&ann).capture_with("Shed", Some(&area), None, &[photo(1)], &[])?;
+    let his = Notes::new(&ben).capture_with("Garage", Some(&area), None, &[photo(2)], &[])?;
+    ann.append(&hers.id, &keys::ocr(&hers.photos[0]), Some("Hers"), None)?;
+    ben.append(&his.id, &keys::ocr(&his.photos[0]), Some("His"), None)?;
+    exchange(&ben, &ann, None)?;
+    let mark = ben.current_seq()?;
+    assert_eq!(Notes::new(&ben).move_extracted_texts(&wall)?, 1, "his own");
+    let entities: BTreeSet<String> = ben
+        .entries_after(mark)?
+        .into_iter()
+        .map(|e| e.entity)
+        .collect();
+    assert_eq!(entities, BTreeSet::from([his.id.clone()]));
+    assert_eq!(note(&ben, &hers.id)?.text, "Shed");
+    exchange(&ben, &ann, None)?;
+    assert_eq!(
+        Notes::new(&ann).move_extracted_texts(&wall)?,
+        1,
+        "hers alone left"
+    );
+    exchange(&ben, &ann, None)?;
+    for store in [&ann, &ben] {
+        assert_eq!(
+            note(store, &hers.id)?.text,
+            format!("Shed\n\n{}", extracted("Hers"))
+        );
+        assert_eq!(
+            note(store, &his.id)?.text,
+            format!("Garage\n\n{}", extracted("His"))
+        );
+        assert_eq!(Notes::new(store).move_extracted_texts(&wall)?, 0);
+    }
+    Ok(())
+}
+
+#[test]
+fn moving_on_two_own_devices_before_they_sync_moves_each_text_once_on_each() -> TestResult {
+    let devices = Devices::new();
+    let ann = devices.device(1, "Ann")?;
+    let desk = devices.device(3, "Ann")?;
+    let [id, p, _, _] = held(&ann, "Shed", text_format::PLAIN, 1)?;
+    ann.append(&id, &keys::ocr(&p), Some("Photo"), None)?;
+    exchange(&desk, &ann, None)?;
+    assert_eq!(Notes::new(&ann).move_extracted_texts(&wall)?, 1);
+    assert_eq!(Notes::new(&desk).move_extracted_texts(&wall)?, 1);
+    exchange(&desk, &ann, None)?;
+    for store in [&ann, &desk] {
+        assert_eq!(
+            note(store, &id)?.text,
+            format!("Shed\n\n{}", extracted("Photo"))
+        );
+        assert!(store.conflict_on(&id, keys::TEXT)?.is_none());
+        assert_eq!(Notes::new(store).move_extracted_texts(&wall)?, 0);
+    }
+    Ok(())
+}
+
+#[test]
+fn moving_takes_the_texts_of_a_note_in_the_trash_too() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let [id, p, _, _] = held(&ann, "Old", text_format::PLAIN, 1)?;
+    ann.append(&id, &keys::ocr(&p), Some("Photo"), None)?;
+    notes.trash(&id)?;
+    assert_eq!(notes.move_extracted_texts(&wall)?, 1);
+    notes.restore(&id)?;
+    assert_eq!(
+        note(&ann, &id)?.text,
+        format!("Old\n\n{}", extracted("Photo"))
+    );
+    Ok(())
+}
+
+/// Ann's Device with a Shopping List "Groceries" holding Flour, and its
+/// id.
+fn groceries() -> std::result::Result<(Store, String), Box<dyn std::error::Error>> {
+    let ann = Devices::new().device(1, "Ann")?;
+    let list = Notes::new(&ann).capture("Groceries\nFlour", None, None)?.id;
+    crate::ShoppingLists::new(&ann).make(&list)?;
+    Ok((ann, list))
+}
+
+/// The Lines of the Shopping List `list` as they show.
+fn lines_of(store: &Store, list: &str) -> Result<Vec<String>> {
+    Ok(crate::ShoppingLists::new(store)
+        .by_note(list, &wall)?
+        .map(|l| l.lines)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|l| l.text)
+        .collect())
+}
+
+#[test]
+fn moving_a_voice_captures_transcript_adds_the_items_said_to_the_list_it_owes() -> TestResult {
+    let (ann, list) = groceries()?;
+    let (notes, lists) = (Notes::new(&ann), crate::ShoppingLists::new(&ann));
+    let capture = notes.capture_with("", None, None, &[], &[voice(1)])?;
+    lists.add_voice_capture(&list, &capture.id, &wall)?;
+    assert_eq!(lists.owed_to(&capture.id)?, Some(list.clone()));
+    let said = Some("Milk und Eggs");
+    ann.append(
+        &capture.id,
+        &keys::transcript(&capture.recordings[0]),
+        said,
+        None,
+    )?;
+    assert_eq!(notes.move_extracted_texts(&wall)?, 1);
+    assert_eq!(lines_of(&ann, &list)?, ["Flour", "Milk", "Eggs"]);
+    assert_eq!(lists.owed_to(&capture.id)?, None);
+    let sections = notes.sections(&list)?;
+    let section = sections.first().ok_or("the Section")?;
+    assert_eq!(section.text, extracted("Milk und Eggs"));
+    Ok(())
+}
+
+#[test]
+fn moving_adds_the_items_said_of_each_transcript_of_a_voice_capture() -> TestResult {
+    let (ann, list) = groceries()?;
+    let (notes, lists) = (Notes::new(&ann), crate::ShoppingLists::new(&ann));
+    let capture = notes.capture_with("", None, None, &[], &[voice(1)])?;
+    notes.add_recording(&capture.id, &voice(2))?;
+    let hashes = note(&ann, &capture.id)?.recordings;
+    lists.add_voice_capture(&list, &capture.id, &wall)?;
+    ann.append(
+        &capture.id,
+        &keys::transcript(&hashes[0]),
+        Some("Milk"),
+        None,
+    )?;
+    ann.append(
+        &capture.id,
+        &keys::transcript(&hashes[1]),
+        Some("Tea"),
+        None,
+    )?;
+    assert_eq!(notes.move_extracted_texts(&wall)?, 1);
+    assert_eq!(lines_of(&ann, &list)?, ["Flour", "Milk", "Tea"]);
+    assert_eq!(lists.owed_to(&capture.id)?, None);
+    Ok(())
+}
+
+#[test]
+fn moving_still_owes_the_items_of_a_recording_not_transcribed_yet() -> TestResult {
+    let (ann, list) = groceries()?;
+    let (notes, lists) = (Notes::new(&ann), crate::ShoppingLists::new(&ann));
+    let capture = notes.capture_with("", None, None, &[], &[voice(1)])?;
+    notes.add_recording(&capture.id, &voice(2))?;
+    let hashes = note(&ann, &capture.id)?.recordings;
+    lists.add_voice_capture(&list, &capture.id, &wall)?;
+    ann.append(
+        &capture.id,
+        &keys::transcript(&hashes[0]),
+        Some("Milk"),
+        None,
+    )?;
+    assert_eq!(notes.move_extracted_texts(&wall)?, 1);
+    assert_eq!(lines_of(&ann, &list)?, ["Flour", "Milk"]);
+    assert_eq!(lists.owed_to(&capture.id)?, Some(list.clone()));
     Ok(())
 }

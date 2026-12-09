@@ -1,3 +1,7 @@
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 use crate::checklists::tests::{TestResult, exchange, invite, own_exchange, send};
 use crate::routines::Routines;
@@ -77,6 +81,12 @@ fn weekly(store: &Store, note: &str) -> Made<()> {
         lists.set_reappear(&line.id, Reappear::FALLBACK)?;
     }
     Ok(())
+}
+
+/// `text` as a block read out of a file puts it into a plain Note's text
+/// (obf-1234).
+fn extracted(text: &str) -> String {
+    format!("{}\n{text}", crate::extracted_text::HEADER)
 }
 
 fn shown(store: &Store, note: &str) -> Made<Vec<String>> {
@@ -1392,7 +1402,7 @@ fn a_file_naming_another_list_is_no_sent_item() -> TestResult {
     let ann = clock.device(1, "Ann")?;
     let note = shopping(&ann, "Shop\nMilk", None)?;
     let item = ann.sent_item_of(&note, false)?;
-    let payload = item.encode();
+    let payload = item.encode()?;
     assert!(crate::sent::SentItem::parse(&payload).is_some_and(|i| i.shopping));
     let other = payload.replacen("\"list\":\"shopping\"", "\"list\":\"pantry\"", 1);
     assert_ne!(other, payload);
@@ -1650,7 +1660,8 @@ fn only_shopping_lists_take_an_agenda_choice() -> TestResult {
     notes.trash(&trashed)?;
     let merged = shopping(&ann, "Merged\nOne", None)?;
     let into = notes.capture("Into", None, None)?.id;
-    notes.merge(&merged, &into)?;
+    // As a version before obf-1236 merged any Kinds.
+    ann.append(&merged, crate::notes::keys::MERGED, Some(&into), None)?;
     let errands = shopping(&ann, "Errands\nStamps", None)?;
     Routines::new(&ann).spawn(
         &errands,
@@ -1823,18 +1834,26 @@ fn a_voice_capture_adds_the_items_said_once_its_transcript_comes_once() -> TestR
     let voice = notes.capture_with("", None, None, &[], &[recording(1)])?;
     let hash = voice.recordings[0].clone();
     lists.add_voice_capture(&list, &voice.id, &wall)?;
-    assert!(lists.add_owed_lines(&voice.id, &wall)?.is_empty());
+    assert!(lists.add_owed_lines(&voice.id, "", &wall)?.is_empty());
     assert_eq!(shown(&store, &list)?, ["Flour"]);
+    assert_eq!(lists.owed_to(&voice.id)?, Some(list.clone()), "still waits");
 
-    notes.set_transcript(&voice.id, &hash, "Butter, flour und Eier")?;
-    lists.add_owed_lines(&voice.id, &wall)?;
+    let said = "Butter, flour und Eier";
+    assert!(notes.set_transcript(&voice.id, &hash, said)?);
+    lists.add_owed_lines(&voice.id, said, &wall)?;
     assert_eq!(shown(&store, &list)?, ["Flour", "Butter", "Eier"]);
     assert_eq!(lists.owed_to(&voice.id)?, None);
+    let read = notes.by_id(&voice.id)?.ok_or("the Note")?;
+    assert_eq!(read.text, extracted(said));
 
     // Struck, and transcribed again: it stays struck.
     lists.check(&id_of(&store, &list, "Butter")?, &wall)?;
     notes.set_transcript(&voice.id, &hash, "Butter und Tee")?;
-    assert!(lists.add_owed_lines(&voice.id, &wall)?.is_empty());
+    assert!(
+        lists
+            .add_owed_lines(&voice.id, "Butter und Tee", &wall)?
+            .is_empty()
+    );
     assert_eq!(shown(&store, &list)?, ["Flour", "Eier", "~Butter"]);
     Ok(())
 }
@@ -1853,12 +1872,12 @@ fn a_voice_capture_transcribed_already_adds_the_items_at_once() -> TestResult {
 }
 
 #[test]
-fn a_voice_capture_makes_no_line_of_a_transcript_its_text_holds_but_adds_the_items() -> TestResult {
-    // The quick note puts the Transcript into the text (obf-1082).
+fn a_voice_capture_makes_no_line_of_a_text_read_out_but_adds_the_items_said_in_each() -> TestResult
+{
     let store = Clock::new()?.store(1)?;
     let (notes, lists) = (Notes::new(&store), ShoppingLists::new(&store));
     let list = shopping(&store, "Groceries\nFlour", None)?;
-    let voice = notes.capture_with("Sugar\n\n Salt and tea ", None, None, &[], &[recording(1)])?;
+    let voice = notes.capture_with("Sugar", None, None, &[], &[recording(1)])?;
     notes.add_recording(&voice.id, &recording(2))?;
     let hashes = notes.by_id(&voice.id)?.ok_or("the Note")?.recordings;
     notes.set_transcript(&voice.id, &hashes[0], "Salt and tea")?;
@@ -1870,45 +1889,43 @@ fn a_voice_capture_makes_no_line_of_a_transcript_its_text_holds_but_adds_the_ite
     );
     assert_eq!(lists.owed_to(&voice.id)?, None);
     let merged = notes.by_id(&voice.id)?.ok_or("the Note")?;
-    assert_eq!(merged.text, "Sugar\n\n Salt and tea ");
+    assert_eq!(
+        merged.text,
+        format!(
+            "Sugar\n\n{}\n\n{}",
+            extracted("Salt and tea"),
+            extracted("Milk und Honey")
+        )
+    );
     Ok(())
 }
 
 #[test]
-fn a_voice_capture_adds_the_items_its_text_holds_once_the_other_recording_is_transcribed()
+fn a_voice_capture_adds_the_items_read_out_at_once_those_of_the_other_recording_once_transcribed()
 -> TestResult {
     let store = Clock::new()?.store(1)?;
     let (notes, lists) = (Notes::new(&store), ShoppingLists::new(&store));
     let list = shopping(&store, "Groceries\nFlour", None)?;
-    let voice = notes.capture_with("Salt and tea", None, None, &[], &[recording(1)])?;
+    let voice = notes.capture_with("Bread", None, None, &[], &[recording(1)])?;
     notes.add_recording(&voice.id, &recording(2))?;
     let hashes = notes.by_id(&voice.id)?.ok_or("the Note")?.recordings;
     notes.set_transcript(&voice.id, &hashes[0], "Salt and tea")?;
     lists.add_voice_capture(&list, &voice.id, &wall)?;
-    assert_eq!(shown(&store, &list)?, ["Flour"]);
+    assert_eq!(shown(&store, &list)?, ["Flour", "Bread", "Salt", "tea"]);
+    assert_eq!(lists.owed_to(&voice.id)?, Some(list.clone()));
     notes.set_transcript(&voice.id, &hashes[1], "Milk")?;
-    lists.add_owed_lines(&voice.id, &wall)?;
-    assert_eq!(shown(&store, &list)?, ["Flour", "Salt", "tea", "Milk"]);
-    Ok(())
-}
-
-#[test]
-fn a_voice_capture_adds_none_of_a_transcript_its_text_held_as_a_line_before_it_came() -> TestResult
-{
-    let store = Clock::new()?.store(1)?;
-    let (notes, lists) = (Notes::new(&store), ShoppingLists::new(&store));
-    let list = shopping(&store, "Groceries\nFlour", None)?;
-    let voice = notes.capture_with("Tea and jam", None, None, &[], &[recording(1)])?;
-    lists.add_voice_capture(&list, &voice.id, &wall)?;
-    notes.set_transcript(&voice.id, &voice.recordings[0], "Tea and jam")?;
-    lists.add_owed_lines(&voice.id, &wall)?;
-    assert_eq!(shown(&store, &list)?, ["Flour", "Tea and jam"]);
+    lists.add_owed_lines(&voice.id, "Milk", &wall)?;
+    assert_eq!(
+        shown(&store, &list)?,
+        ["Flour", "Bread", "Salt", "tea", "Milk"]
+    );
     assert_eq!(lists.owed_to(&voice.id)?, None);
     Ok(())
 }
 
 #[test]
-fn a_voice_capture_brings_back_the_struck_lines_its_text_and_transcript_both_name() -> TestResult {
+fn a_voice_capture_brings_back_the_struck_lines_its_typed_text_and_text_read_out_name() -> TestResult
+{
     let store = Clock::new()?.store(1)?;
     let (notes, lists) = (Notes::new(&store), ShoppingLists::new(&store));
     let list = shopping(&store, "Groceries\nFlour", None)?;
@@ -1917,28 +1934,29 @@ fn a_voice_capture_brings_back_the_struck_lines_its_text_and_transcript_both_nam
         lists.check(&line, &wall)?;
     }
     assert_eq!(shown(&store, &list)?, ["Flour", "~Milk", "~Eggs"]);
-    let voice = notes.capture_with("Milk\nEggs", None, None, &[], &[recording(1)])?;
-    notes.set_transcript(&voice.id, &voice.recordings[0], "Milk\nEggs")?;
+    let voice = notes.capture_with("Milk", None, None, &[], &[recording(1)])?;
+    notes.set_transcript(&voice.id, &voice.recordings[0], "Eggs")?;
     lists.add_voice_capture(&list, &voice.id, &wall)?;
     assert_eq!(shown(&store, &list)?, ["Flour", "Milk", "Eggs"]);
     Ok(())
 }
 
 #[test]
-fn a_voice_capture_adds_a_transcript_held_only_in_part_of_a_line() -> TestResult {
+fn a_voice_capture_adds_the_items_said_beside_a_typed_line_holding_them_in_part() -> TestResult {
     let store = Clock::new()?.store(1)?;
     let (notes, lists) = (Notes::new(&store), ShoppingLists::new(&store));
     let list = shopping(&store, "Groceries\nFlour", None)?;
     let voice = notes.capture_with("Milchreis", None, None, &[], &[recording(1)])?;
     lists.add_voice_capture(&list, &voice.id, &wall)?;
     notes.set_transcript(&voice.id, &voice.recordings[0], "Milch")?;
-    lists.add_owed_lines(&voice.id, &wall)?;
+    lists.add_owed_lines(&voice.id, "Milch", &wall)?;
     assert_eq!(shown(&store, &list)?, ["Flour", "Milchreis", "Milch"]);
     Ok(())
 }
 
 #[test]
-fn a_voice_capture_waits_for_every_recording_then_adds_in_their_order() -> TestResult {
+fn a_voice_capture_adds_the_items_of_each_recording_as_transcribed_and_owes_nothing_after_the_last()
+-> TestResult {
     let store = Clock::new()?.store(1)?;
     let (notes, lists) = (Notes::new(&store), ShoppingLists::new(&store));
     let list = shopping(&store, "Groceries\nFlour", None)?;
@@ -1947,11 +1965,13 @@ fn a_voice_capture_waits_for_every_recording_then_adds_in_their_order() -> TestR
     let hashes = notes.by_id(&voice.id)?.ok_or("the Note")?.recordings;
     lists.add_voice_capture(&list, &voice.id, &wall)?;
     notes.set_transcript(&voice.id, &hashes[1], "Tea")?;
-    lists.add_owed_lines(&voice.id, &wall)?;
-    assert_eq!(shown(&store, &list)?, ["Flour"]);
+    lists.add_owed_lines(&voice.id, "Tea", &wall)?;
+    assert_eq!(shown(&store, &list)?, ["Flour", "Tea"]);
+    assert_eq!(lists.owed_to(&voice.id)?, Some(list.clone()));
     notes.set_transcript(&voice.id, &hashes[0], "Milk")?;
-    lists.add_owed_lines(&voice.id, &wall)?;
-    assert_eq!(shown(&store, &list)?, ["Flour", "Milk", "Tea"]);
+    lists.add_owed_lines(&voice.id, "Milk", &wall)?;
+    assert_eq!(shown(&store, &list)?, ["Flour", "Tea", "Milk"]);
+    assert_eq!(lists.owed_to(&voice.id)?, None);
     Ok(())
 }
 
@@ -1978,7 +1998,7 @@ fn a_voice_capture_owes_nothing_once_unmerged_or_the_list_is_plain() -> TestResu
     lists.add_voice_capture(&list, &voice.id, &wall)?;
     notes.undo_merge(&voice.id)?;
     notes.set_transcript(&voice.id, &voice.recordings[0], "Tea")?;
-    assert!(lists.add_owed_lines(&voice.id, &wall)?.is_empty());
+    assert!(lists.add_owed_lines(&voice.id, "Tea", &wall)?.is_empty());
     assert_eq!(lists.owed_to(&voice.id)?, None);
     assert_eq!(shown(&store, &list)?, ["Flour"]);
 
@@ -1986,7 +2006,7 @@ fn a_voice_capture_owes_nothing_once_unmerged_or_the_list_is_plain() -> TestResu
     lists.add_voice_capture(&list, &other.id, &wall)?;
     lists.to_plain(&list, &wall)?;
     notes.set_transcript(&other.id, &other.recordings[0], "Tea")?;
-    assert!(lists.add_owed_lines(&other.id, &wall)?.is_empty());
+    assert!(lists.add_owed_lines(&other.id, "Tea", &wall)?.is_empty());
     assert_eq!(lists.owed_to(&other.id)?, None);
     Ok(())
 }

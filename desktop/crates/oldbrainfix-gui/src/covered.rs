@@ -101,7 +101,7 @@ fn opened(ctx: &Context, key: Id) -> Vec<usize> {
         let Some(opened) = opens.get_mut(&key) else {
             return Vec::new();
         };
-        if away || opened.pass + 1 < pass {
+        if away || opened.pass.saturating_add(1) < pass {
             opens.remove(&key);
             return Vec::new();
         }
@@ -231,7 +231,11 @@ pub fn hide_in_job(job: &mut LayoutJob, text: &str, cursor: Option<(usize, usize
     }
     ranges.sort_unstable();
     let sections = std::mem::take(&mut job.sections);
-    let mut out = Vec::with_capacity(sections.len() + ranges.len() * 2);
+    let mut out = Vec::with_capacity(
+        sections
+            .len()
+            .saturating_add(ranges.len().saturating_mul(2)),
+    );
     for section in sections {
         let (start, end) = (section.byte_range.start.0, section.byte_range.end.0);
         let mut at = start;

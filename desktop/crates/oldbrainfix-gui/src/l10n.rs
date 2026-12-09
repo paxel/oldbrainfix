@@ -20,6 +20,7 @@ pub fn wordless(t: &L10n, wordless: Wordless, name: &str) -> String {
         Wordless::Checklist => t.checklist_heading().to_string(),
         Wordless::ShoppingList => t.shopping_heading().to_string(),
         Wordless::Login => t.kind_login().to_string(),
+        Wordless::Person => t.kind_person().to_string(),
     }
 }
 

@@ -241,7 +241,9 @@ There are three kinds, and an action takes the first that fits.
   (#272), Frog and Session in every spawn menu, New Session, Tally and
   Session in the kind badge, "Make it a Tally", the format bar, and
   roles when sharing and in People.
-  What exists shows and works as in Advanced. Never chosen is Advanced.
+  What exists shows and works as in Advanced, but for one setting: a
+  Ring's Re-nag and Escalation are set in Advanced only, and still ring
+  in Simple (obf-1257). Never chosen is Advanced.
 
 ### Clicks and taps
 
@@ -543,6 +545,23 @@ There are three kinds, and an action takes the first that fits.
   A Transcript or Photo Text shows whole under its recording or photo,
   dimmed and labelled "Transcript" or "Photo Text", so it never reads as
   typed text.
+- **A long Note reads in Reading pages** (obf-1240, ADR 0074), on the
+  phone and the desktop alike: a Plain Note's own text longer than
+  one page shows a page of about 25 lines on the phone's detailed card,
+  and on the desktop where the Note dialog shows it as it reads (a
+  formatted text not being edited, a text this Device may not change)
+  and in a Note window's reading view; a plain text the dialog edits is
+  a field and stays whole, and so does the desktop's card. Its
+  Sections, parts and Linked from follow on every page. Under the page stand Back and Next, text buttons with a
+  chevron, greyed on the first and the last page, "Page 2 of 5"
+  between them, then Whole Note, wrapping onto a second row where a
+  phone is narrow. A page turned shows from its top. Whole Note shows
+  the whole text of every long Note instead, with Read in pages under
+  it, a setting of the Device (ADR 0008). Editing always shows the
+  whole text and opens at the page read, the keyboard down on the
+  phone; the current place of a search's card and of the find bar
+  turns to its page. A text of one page shows as before, with none of
+  them.
 - **A recording and its Transcript are removed each on its own**
   (obf-1207, Q53, Q54), on the phone and the desktop alike: under a
   recording with a Transcript stand Remove generated text, Remove
@@ -577,7 +596,25 @@ There are three kinds, and an action takes the first that fits.
   kind keeps them below as its diary part (#188), each under its tear
   line on the page. Everything a Section does stays: its text edited
   in place, its line's dialog, who edited it and when, its photos,
-  recordings, files, Transcripts and Photo Texts.
+  recordings, files, Transcripts and Photo Texts. **A Section's own
+  buttons stand beside it** (obf-1236, Q21): in the Note editor, the
+  Note dialog and a Note's own window each Section this Device may edit
+  has, at the right of its meta line, its own Text format button, the
+  format badge's icon and dialog for its text alone, a Code text's
+  language included; the Note's badge changes only the Note's own text.
+- **Split to own Note** (obf-1236): while part of the text of a Plain
+  Note or of one of its Sections this Device may edit is marked, not
+  all of it, the phone's selection toolbar and the desktop's right-click
+  menu of the text offer Split to own Note. It makes the marked text a
+  Plain Note in the Note's Area or Topic, and "Moved to its own Note"
+  offers Open and Undo, one step that puts the text back and the new
+  Note in the trash.
+- **Merge into… offers only what may merge** (obf-1236): its picker
+  lists only the Notes the Note, or every ticked Note, may merge into by
+  Kind (a Plain Note into a Plain Note, a list into a list of its kind,
+  a Login into a Login of the same username and address); a Note whose
+  Kind never merges, a Tally or a Session, has no Merge into…, and a
+  selection holding one greys it.
 - **A Note shows the Notes that link to it** (obf-1035, Q22): at its
   end, after its Sections, "Linked from" in the weak text colour, then
   one row per Note whose text or Sections hold an App link to it, the
@@ -589,6 +626,38 @@ There are three kinds, and an action takes the first that fits.
   there. Only Notes this reader may see: none from the trash, merged
   ones, a Shared Area they are no member of, or a closed locked Area.
   On a desktop card a row takes its own click, not the card's.
+- **A Note shows its parts below it as one document** (obf-1238, ADR
+  0073): in the Note editor, the Note dialog and a Note's own window,
+  after its own Sections and files, each Note that is Part of it, in the
+  order kept with it, under a tear line as a Section and in no box of
+  its own, with its own Kind and its own buttons (its text as it reads,
+  a Checklist's or Shopping List's Lines to tick, a Tally's entries and
+  charts; boxes in its text tick as on its card); its first line or
+  name is its title and opens it in its own editor, never edited in
+  place. Where this Device may change the Note and it has two parts or
+  more, each part has a drag handle that moves it, the order written at
+  once, and Move up, Move down, Move to the start and Move to the end
+  for the keyboard and screen readers (the phone's reorder actions, the
+  desktop's ⋮ "Move …" on each part, greyed where it cannot go); the remove
+  button, "Take out of this document", takes it out of the document
+  where this Device may change the part, which stays a Note, and
+  "Relation removed" offers Undo. Only one level: a part's parts are not
+  shown under it. The desktop's reading view shows the parts too,
+  tickable, without handle, ⋮ or remove. The note of a "Part of"
+  Relation is not shown on the Note the part belongs to.
+- **A Note shows its Relations** (obf-1237, ADR 0072): after its
+  Sections and parts and before Linked from, "Related" in the weak text
+  colour (obf-1238), then one row per Relation that is none of its
+  parts, its wording from this Note's side ("Part of", "Written about
+  in", a kind another app wrote by its name) and the other Note's first line with words, the Relation's note
+  under it, and under a "Met" one with a Tally that Tally's first Check
+  field's "Last: …" and "This week … · this month … · this year …" in
+  the weak colour (obf-1244); a tap or click opens that Note, and a remove button stands
+  where this Device may change the Note holding it. In the Note editor,
+  the Note dialog and a Note's own window, only while it has one. Only
+  Notes this reader may see, as for Linked from. **Relate to…** under
+  Add picks the other Note as Merge into… does, then the kind, worded
+  from this Note's side, and an optional note.
 - **The compact view is a glance, by the Note's kind** (#189): a Plain
   Note its first line and the two lines after it, a Checklist its name
   and how many Lines are open ("3 of 7 open"), a Shopping List its name
@@ -712,8 +781,8 @@ There are three kinds, and an action takes the first that fits.
   field and the description its own field; nothing is rewritten for the
   display, and leaving both unchanged writes nothing.
 - **The Note editor shows each setting of the Note as a badge** (#160),
-  in one wrapping row under the text and its Sections (#307), or under
-  the kind's content for a Note of a kind (#188), like a shield: left an icon for *which
+  in one wrapping row under This Note on the editor's bar or rail
+  (obf-1239), like a shield: left an icon for *which
   setting* the badge is, the same for every value (one for the kind,
   one for the Importance, …), right its value (#192), as an **icon**
   where the setting has a fixed set of values (the text
@@ -886,7 +955,11 @@ There are three kinds, and an action takes the first that fits.
   stays when the Note is not saved; Cancel makes nothing and stays. A
   place File into… does not list (deleted, a Topic of a closed locked
   Area, a Shared Area the Device left) is not offered among the recent
-  ones either.
+  ones either. On the phone the Areas are a tree (obf-1262): folded,
+  but for the Area the Note sits in, open with its place marked; a tap
+  on an Area's name files into it, the arrow beside it shows or hides
+  its Topics with "New Topic…" at their end, and while the filter has
+  text every Area it shows is open.
 - **Add to Note…** (#308), from capture or an answer of Ask (#316), and
   the page of an Unsorted Note's Merge into… (obf-1014), is
   a filter over the Notes, the core's search (focused on the desktop,
@@ -954,6 +1027,29 @@ There are three kinds, and an action takes the first that fits.
   still sets their own, and nobody else sees them: the editor opens for
   them with everything else shown, not edited, and its Save keeps only
   the Heads-ups. Saved with the editor's Save.
+- **The Routine editor has a Ring section** (obf-1256, ADR 0086): after
+  the Heads-ups, "Ring" holds the sound the Routine rings with, in
+  Simple and Advanced: "This Device's sound" first, then the sounds that
+  ship with the app from gentle to urgent (Chime, Bell, Marimba, Pulse,
+  Rising beeps, Urgent) as a choice, and "Listen" plays the one chosen
+  where the platform can. In Advanced (obf-1257) its Re-nag and
+  Escalation follow under Listen, each with its heading, summary and
+  choices as their sections had them; there are no Re-nag or Escalation
+  sections of their own any more. Folded on the phone, open on the
+  desktop, Re-nag and Escalation indented under the sound there. A Ring
+  saved by a newer version says so in place of the sound's choice, shows
+  Re-nag and Escalation without their choices and cannot be changed; a
+  Member who may not change the Routine sees it, not edited. Saved with
+  the editor's Save. A sound of one's own (obf-1258) is one more choice
+  after the shipped ones, shown by its file's name or "Recording" and its
+  length ("Pills.m4a · 0:04"); under the choice a row "Own sound" with
+  "Pick a file…" and "Record", "Stop" and the running time up to 0:30
+  while recording. A file of 30 seconds or longer, or one without a
+  sound, is refused with the reason under the row. In a Shared Area a
+  chosen sound of one's own says that everyone there hears it and that it
+  syncs to their Devices. The iPhone offers neither button and says that
+  it rings with its own notification sound; a Member who may not change
+  the Routine gets neither either.
 - **A new Reminder offers its chips** (#271): on the phone and the
   desktop, a new Reminder, or a new Routine set to Once in Simple, shows
   a wrapping row of chips under the When line: In 1 h, Tonight (until
@@ -1137,6 +1233,15 @@ There are three kinds, and an action takes the first that fits.
   moves sideways. **A paste that looks like code** into a Plain Note's
   text in the Note editor formats nothing and puts "Keep as code" under
   the text, with a cross that lets the paste be; Capture never asks.
+- **A rich paste keeps its formats** (obf-1174, ADR 0033): HTML on the
+  clipboard pasted into a Note's, a description's or a Section's text in
+  the Note editor goes into a formatted text as Markdown at once; into a
+  plain text it asks once "Make this a formatted text?" with No and Yes
+  (filled), Yes pasting with the formats, No the words, Back, Esc or a
+  tap beside it nothing. Ctrl+Shift+V on the desktop pastes the words
+  alone; a Code text, a table's cell, Capture and every other field take
+  the words; a paste that looks like code keeps "Keep as code". Phone:
+  `TwoRowTextField.richPaste`. Desktop: `rich_paste.rs`.
 - **Code is coloured by its language** (obf-1036, ADR 0054): a Code text
   with a language and a code block whose fence names a language a
   grammar knows are drawn in the syntax colours wherever they show
@@ -1620,7 +1725,14 @@ There are three kinds, and an action takes the first that fits.
   the last one not answered, ends the thread, which scrolls to it once
   it is asked and once it comes back. Start over in the bar drops
   them; leaving the page and a restart keep them, on this phone only
-  (obf-1228). **The questions asked are a history, as fish's**
+  (obf-1228). **New chat** in the bar before Start over, shown as Start
+  over is, keeps the thread among the earlier chats and leaves an empty
+  one; **Chats** between them, shown while there are earlier chats and
+  no question runs, opens a page of the earlier chats, the one left
+  last first, each named by its first question, and the one tapped
+  becomes the thread, the one before going first among the earlier
+  chats; at most 50 are kept, on this phone only, as the thread is
+  (`askChats`, obf-1232, ADR 0082). **The questions asked are a history, as fish's**
   (obf-1231): the last 100 asked on this phone, kept as a local setting
   (`askHistory`, never synced, never in the log, in no Backup), an
   immediate repeat once, and Start over leaves them. Up of a hardware
@@ -1922,13 +2034,26 @@ There are three kinds, and an action takes the first that fits.
   Merge into…, which adds it to another Note, and Add to a Shopping
   List; the format bar rides on the keyboard.
 - **The Note editor's actions stand in four named groups** (obf-1073),
-  as in the desktop's Note dialog: **This Note**, the row of badges
-  under the text; at the page's end, after all the Note holds, **Add**
-  ("+", Voice, Photo, Gallery, Paste, Attach a file…, Add a part),
+  as in the desktop's Note dialog, **on a bar at the page's bottom, not
+  in the Note** (obf-1239): above the keyboard and what rides on it (the
+  format bar and the bottom row), each group folded to its icon over its
+  name in the accent, as a text button with its icon, side by side across the width; a tap
+  opens it in place above the bar, on the accent's tint, and folds it
+  again, a screen reader hearing its name, a button and whether it is
+  open. Open groups stand one under another, each under its heading,
+  at most a third of the page high and moving on their own; the text
+  takes the rest and moves on its own. In a room under 320 high while
+  the keyboard is open, as a phone held sideways, the bar gives way to
+  the text until the keyboard closes. Whether each group is open is
+  kept on this Device (local setting `editorGroupOpen:<group>`, never
+  synced), all folded at first. Folded, the tips of what a group holds
+  point at its fold. **This Note**, the row of badges; **Add**
+  ("+", Voice, Photo, Gallery, Paste, Attach a file…, Add a part,
+  Relate to…),
   **Share** (Send to a person, Share to an app, Export as Pack…, Export
   as AXT file…, obf-1145) and
   **Tidy** (Merge into…, Add to a Shopping List, Move to trash, the
-  last filled on the error colour, obf-1099). Each group is a small heading, read as a
+  last filled on the error colour, obf-1099). Open, each group is a small heading, read as a
   heading, over its compact buttons side by side, wrapping; a group
   with nothing this Device may do shows nothing. The top bar keeps
   Undo, Redo and Find first, then the calendar, History and Revert all
@@ -2400,7 +2525,7 @@ There are three kinds, and an action takes the first that fits.
   its find bar.
 - **The Amend box shows only when asked** (obf-1072, C15c): the Note
   editor has no "Add to Note" field or button of its own. An existing
-  Note has **Add a part** (`post_add`) last under Add at the page's end
+  Note has **Add a part** (`post_add`) under Add on the editor's bar
   (obf-1073), for everyone who may Amend it, and so has a card's ⋮ ▸
   Add (obf-1014); it opens the box "Add a part" with its format bar,
   "What's new?" and Add. A Note
@@ -2774,7 +2899,8 @@ There are three kinds, and an action takes the first that fits.
   its name as a heading over its description, a Checklist's or Shopping
   List's Lines under them, the struck ones last), its photos, and each
   Section's text under a tear line with its photos. It has no badge,
-  field, button, capture line or Keep on top; the button stays, pressed,
+  field, button, capture line or Keep on top, but Back, Next and Whole
+  Note under a long Note's text (obf-1240); the button stays, pressed,
   as the way back. Recordings, files, Transcripts, Photo Texts, the Due
   lines and a Tally's or Session's content stay in the Note to edit. Boxes
   and Lines tick as on a card; tags, links, tables and photos open as
@@ -3194,7 +3320,13 @@ There are three kinds, and an action takes the first that fits.
   as a local setting (`askThread`, never synced, never in the log, in
   no Backup), a Note Hidden from AI since left out, until Start over
   drops them (obf-1228); a question still asked or not answered is not
-  kept. While an AI Task waits, a line says that its
+  kept. Before Start over, New chat, shown as Start over is, keeps the
+  thread among the earlier chats and leaves an empty one, and Chats
+  after it, shown while there are earlier chats and no question runs,
+  is a menu of the earlier chats, the one left last first, each
+  named by its first question; the one clicked becomes the thread, the
+  one before going first among them; at most 50 are kept, on this
+  computer only, as the thread is (`askChats`, obf-1232, ADR 0082). While an AI Task waits, a line says that its
   changes wait for review and stay on this computer until decided,
   beside Review. The provider's
   card in the AI settings sits before the AI port's: the protocol as
@@ -3461,22 +3593,30 @@ There are three kinds, and an action takes the first that fits.
   list starts right at the line, so what scrolls goes under the line
   and no edge in the page's or the dialog's colour cuts it.
 - **The Note dialog's buttons stand in four named groups** (obf-1073,
-  C16), as in the phone's Note editor, in a Note's own window too:
-  **This Note**, the badges under the Note's text (Kind, Importance,
+  C16), as in the phone's Note editor, in a Note's own window too,
+  **on a rail along the editor's right edge, not in the Note**
+  (obf-1239): a third of the dialog or window wide, at least 150 and
+  at most 240, the groups one under another, each folded to its icon
+  and its name, a text button (`design::text_button`), until a click
+  opens it in place, its buttons under its fold; a screen reader hears its
+  name, a button and whether it is open. The rail moves on its own
+  where the open groups are taller than it, and the text takes the
+  rest and moves on its own. Whether each group is open is kept on
+  this Device (local setting `editorGroupOpen:<group>`, as the phone
+  names it, never synced), all folded at first. Folded, the tips of
+  what a group holds point at its fold.
+  **This Note**, the badges of the Note (Kind, Importance,
   Area and Topic, Captured, Show on the Agenda, Hidden from AI and the
-  others a Note has), with Make it a Tally in Advanced; at the dialog's
-  end, after the Note's files, Sections and Linked from, **Add** ("+"
+  others a Note has), with Make it a Tally in Advanced; **Add** ("+"
   with Remind me…, Frog and Session…, Voice, Paste, Attach a file…, Add
-  a part), **Share** (Send to a person, Copy text, Save as Markdown…,
+  a part, Relate to…), **Share** (Send to a person, Copy text, Save as Markdown…,
   Export as Pack…, Export as AXT file…, obf-1145) and
   **Tidy** (Merge into…, Add to a Shopping List, Move to trash in the
-  error colour). Each group is a small strong heading, read as a
-  heading, over its compact buttons side by side, wrapping; the groups
-  stand side by side where the dialog is wide enough, else one under
-  another. A group with nothing this Device may do shows nothing, and
+  error colour). Open, a group's compact buttons stand side by side,
+  wrapping. A group with nothing this Device may do shows nothing, and
   a Note in the trash shows This Note and Restore only. While a
   recording runs, its time and the big stop button stand over the
-  groups. The desktop takes no photo, so Add has no Photo.
+  groups, at the rail's top. The desktop takes no photo, so Add has no Photo.
 - **A Login shows its fields under its name and description**
   (obf-1195, ADR 0064), in the Note dialog and a Note's own window, as
   a list's Lines do: Addresses (a field, one a line, and under it each
@@ -3837,8 +3977,8 @@ There are three kinds, and an action takes the first that fits.
   the quick note's "Open in the editor", has no "Add a part" while that dialog stays open;
   opened again later, it has it. Where this Device may amend the Note,
   **"Add a part"** stands last under Add (obf-1073); a click opens the
-  box in its place, above the groups Add, Share and Tidy, its field
-  taking the keyboard, and opening it is no step of Undo; Add a part in
+  box at the Note's end, scrolled into view, its field taking the
+  keyboard (obf-1239), and opening it is no step of Undo; Add a part in
   a card's Add ▸ opens the Note dialog with the box so (obf-1014).
   The box stays while it holds text and goes once "Add" added
   the Section or the Note is left, which adds what was typed, as ever.

@@ -217,6 +217,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get fileIntoNewTopic => 'Neues Thema …';
 
   @override
+  String get fileIntoUnfold => 'Themen darin zeigen';
+
+  @override
+  String get fileIntoFold => 'Themen darin ausblenden';
+
+  @override
   String get fileIntoNoMatch => 'Kein Bereich und kein Thema passt.';
 
   @override
@@ -1309,6 +1315,75 @@ class AppLocalizationsDe extends AppLocalizations {
   String get escalationAfter => 'Nach so oft unbeachtetem Wiederklingeln';
 
   @override
+  String get ringHeading => 'Klingeln';
+
+  @override
+  String get ringExplain =>
+      'Android-Telefone und der Desktop klingeln diese Routine mit diesem Ton statt mit ihrem eigenen; ein iPhone behält vorerst seinen eigenen Ton. Ein Gerät mit ausgeschalteten Benachrichtigungen oder in seiner Ruhezeit bleibt still, und die Eskalation klingelt mit dem Alarmton des Systems.';
+
+  @override
+  String get ringSound => 'Ton';
+
+  @override
+  String get ringDeviceSound => 'Ton dieses Geräts';
+
+  @override
+  String get ringListen => 'Anhören';
+
+  @override
+  String get ringSoundChime => 'Gong';
+
+  @override
+  String get ringSoundBell => 'Glocke';
+
+  @override
+  String get ringSoundMarimba => 'Marimba';
+
+  @override
+  String get ringSoundPulse => 'Puls';
+
+  @override
+  String get ringSoundRising => 'Steigende Töne';
+
+  @override
+  String get ringSoundUrgent => 'Dringend';
+
+  @override
+  String get ringOwnSound => 'Eigener Ton';
+
+  @override
+  String get ringOwnRecording => 'Aufnahme';
+
+  @override
+  String get ringOwnPick => 'Datei wählen …';
+
+  @override
+  String get ringOwnRecord => 'Aufnehmen';
+
+  @override
+  String get ringOwnStop => 'Stopp';
+
+  @override
+  String ringOwnTooLong(String length) {
+    return 'Dieser Ton dauert $length. Ein eigener Ton muss kürzer als 30 Sekunden sein.';
+  }
+
+  @override
+  String get ringOwnNoSound =>
+      'Diese Datei enthält keinen Ton, den Old Brain Fix abspielen kann.';
+
+  @override
+  String get ringOwnNoMicrophone => 'Kein Mikrofon zum Aufnehmen.';
+
+  @override
+  String get ringOwnShared =>
+      'Alle in diesem geteilten Bereich hören diesen Ton, und er wird auf ihre Geräte synchronisiert.';
+
+  @override
+  String get ringOwnIphone =>
+      'Dieses iPhone klingelt weiterhin mit seinem eigenen Benachrichtigungston.';
+
+  @override
   String get nudgeHeading => 'Erinnere mich ans Einsortieren in';
 
   @override
@@ -1622,9 +1697,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get transcribing => 'Wird transkribiert …';
-
-  @override
-  String get noWordsHeard => 'Keine Worte erkannt.';
 
   @override
   String get historyTitle => 'Verlauf';
@@ -1966,6 +2038,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settingsAlarms => 'Alarme';
+
+  @override
+  String get notificationsHere => 'Benachrichtigungen auf diesem Handy';
+
+  @override
+  String get notificationsHereDetail =>
+      'Routinen, Erinnerungen, Vorwarnungen und Stupser klingeln hier. Aus bleibt dieses Handy still, und die Agenda zeigt weiter alles.';
 
   @override
   String get settingsAlarmSetupDetail =>
@@ -2865,6 +2944,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String sentItemRerung(String schedule) {
+    return 'Neues Klingeln: $schedule';
+  }
+
+  @override
   String sentItemRoutineAdded(String schedule) {
     return 'Neu: $schedule';
   }
@@ -3442,18 +3526,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get removeRecording => 'Aufnahme entfernen';
 
   @override
-  String get removePhotoKeepText => 'Foto entfernen, Text behalten';
+  String get removePhotoKeepText => 'Foto entfernen';
 
   @override
   String get removeRecordingQuestion => 'Diese Aufnahme entfernen?';
 
   @override
-  String get removePhotoQuestion =>
-      'Dieses Foto entfernen und seine Worte im Text behalten?';
-
-  @override
-  String get removeMediaDetail =>
-      'Die Datei verschwindet von all deinen Geräten und bei allen, mit denen du den Bereich der Notiz teilst. Ihre Worte kommen in den Text und werden wie getippter Text bearbeitet oder gelöscht.';
+  String get removePhotoQuestion => 'Dieses Foto entfernen?';
 
   @override
   String get removeAttachmentDetail =>
@@ -3519,22 +3598,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Angabe bleibt an der Notiz. Ein Verwalter des Bereichs kann sie entfernen.';
 
   @override
-  String get replaceNoteText => 'Notiztext ersetzen';
-
-  @override
-  String get appendToNoteText => 'An Notiztext anhängen';
-
-  @override
-  String get removeGeneratedText => 'Erkannten Text entfernen';
-
-  @override
   String get transcribeAgain => 'Erneut transkribieren';
 
   @override
   String get readTextAgain => 'Text erneut lesen';
-
-  @override
-  String get removeTranscriptQuestion => 'Dieses Transkript entfernen?';
 
   @override
   String get removePhotoTextQuestion => 'Diesen Fototext entfernen?';
@@ -3542,10 +3609,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get removeGeneratedTextDetail =>
       'Die Suche findet den Text auf keinem deiner Geräte mehr. Die Datei bleibt, und der Text lässt sich daraus neu erkennen.';
-
-  @override
-  String get removeLoneTranscriptDetail =>
-      'Die Suche findet es auf keinem deiner Geräte mehr. Seine Aufnahme wurde entfernt, es lässt sich also nicht neu erkennen.';
 
   @override
   String get transcribeAgainFailed =>
@@ -4088,6 +4151,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tallyMetField => 'Getroffen';
+
+  @override
+  String get tallyMetWithHint => 'Name, oder unten eine Person wählen';
+
+  @override
+  String get tallyMetWithNewPerson => 'Neue Person';
 
   @override
   String sessionCardNext(String when) {
@@ -4782,12 +4851,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get showNotesFull => 'Detailansichten zeigen';
-
-  @override
-  String get transcriptLabel => 'Transkript';
-
-  @override
-  String get photoTextLabel => 'Fototext';
 
   @override
   String get settingsTyping => 'Schreiben';
@@ -6126,6 +6189,227 @@ class AppLocalizationsDe extends AppLocalizations {
   String get kindLogin => 'Zugang';
 
   @override
+  String get kindPerson => 'Person';
+
+  @override
+  String get kindAccount => 'Konto';
+
+  @override
+  String get accountCurrency => 'Währung';
+
+  @override
+  String get accountCurrencyHint => 'z. B. EUR';
+
+  @override
+  String get accountCurrencyInvalid =>
+      'Eine Währung hat drei Buchstaben; gib eine wie EUR ein.';
+
+  @override
+  String accountBalance(String amount) {
+    return 'Kontostand $amount';
+  }
+
+  @override
+  String get accountAllAccounts => 'Alle Konten';
+
+  @override
+  String get accountAddTransaction => 'Buchung hinzufügen';
+
+  @override
+  String get accountTransactions => 'Buchungen';
+
+  @override
+  String get accountNoTransactions => 'Noch keine Buchungen.';
+
+  @override
+  String accountOlderTransactions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ältere Buchungen',
+      one: '1 ältere Buchung',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountOlderMonths => 'Ältere Monate';
+
+  @override
+  String get accountIncome => 'Einnahmen';
+
+  @override
+  String get accountSpending => 'Ausgaben';
+
+  @override
+  String get accountNoCategory => 'Ohne Kategorie';
+
+  @override
+  String get accountTransfer => 'Umbuchung';
+
+  @override
+  String get accountNewTransaction => 'Neue Buchung';
+
+  @override
+  String get accountTransaction => 'Buchung';
+
+  @override
+  String get accountDate => 'Datum';
+
+  @override
+  String get accountSpent => 'Ausgegeben';
+
+  @override
+  String get accountReceived => 'Erhalten';
+
+  @override
+  String get accountAmount => 'Betrag';
+
+  @override
+  String accountAmountInvalid(String example) {
+    return 'Kein Betrag; gib einen wie $example ein.';
+  }
+
+  @override
+  String get accountPayee => 'Zahlungspartner';
+
+  @override
+  String get accountCategory => 'Kategorie';
+
+  @override
+  String get accountText => 'Text';
+
+  @override
+  String get undoTransactionDeleted => 'Buchung gelöscht';
+
+  @override
+  String get personNotePicture => 'Bild';
+
+  @override
+  String get personNoteUsePicture => 'Als Bild nehmen';
+
+  @override
+  String get personNotePrefix => 'Titel';
+
+  @override
+  String get personNoteGivenName => 'Vorname';
+
+  @override
+  String get personNoteMiddleName => 'Weitere Vornamen';
+
+  @override
+  String get personNoteFamilyName => 'Nachname';
+
+  @override
+  String get personNoteSuffix => 'Namenszusatz';
+
+  @override
+  String get personNoteBirthday => 'Geburtstag';
+
+  @override
+  String get personNoteDay => 'Tag';
+
+  @override
+  String get personNoteMonth => 'Monat';
+
+  @override
+  String get personNoteYear => 'Jahr';
+
+  @override
+  String personNoteDayMonth(int day, String month) {
+    return '$day. $month';
+  }
+
+  @override
+  String get personNoteNoSuchDay =>
+      'Diesen Tag gibt es nicht: der Geburtstag bleibt, wie er war.';
+
+  @override
+  String get personNotePhones => 'Telefonnummern';
+
+  @override
+  String get personNoteEmails => 'E-Mail-Adressen';
+
+  @override
+  String get personNoteAddresses => 'Adressen';
+
+  @override
+  String get personNoteLabel => 'Bezeichnung';
+
+  @override
+  String get personNoteLabelHint => 'z. B. mobil / privat / Arbeit';
+
+  @override
+  String get personNotePhone => 'Telefonnummer';
+
+  @override
+  String get personNoteEmail => 'E-Mail-Adresse';
+
+  @override
+  String get personNoteStreet => 'Straße';
+
+  @override
+  String get personNotePostalCode => 'Postleitzahl';
+
+  @override
+  String get personNoteCity => 'Ort';
+
+  @override
+  String get personNoteRegion => 'Region';
+
+  @override
+  String get personNoteCountry => 'Land';
+
+  @override
+  String get personNoteAddPhone => 'Telefonnummer hinzufügen';
+
+  @override
+  String get personNoteAddEmail => 'E-Mail-Adresse hinzufügen';
+
+  @override
+  String get personNoteAddAddress => 'Adresse hinzufügen';
+
+  @override
+  String get personNoteRemovePhone => 'Telefonnummer entfernen';
+
+  @override
+  String get personNoteRemoveEmail => 'E-Mail-Adresse entfernen';
+
+  @override
+  String get personNoteRemoveAddress => 'Adresse entfernen';
+
+  @override
+  String get personNoteCompany => 'Firma';
+
+  @override
+  String get personNoteRole => 'Position';
+
+  @override
+  String get personNoteWebsite => 'Webseite';
+
+  @override
+  String get personNoteCall => 'Anrufen';
+
+  @override
+  String get personNoteWriteEmail => 'E-Mail schreiben';
+
+  @override
+  String get personNoteOpenWebsite => 'Im Browser öffnen';
+
+  @override
+  String get peopleAreaOfferTitle => 'Ein Bereich für deine Personen?';
+
+  @override
+  String get peopleAreaOfferText =>
+      'Ein Bereich namens Personen hält deine Personen beisammen. Diese Person kommt hinein.';
+
+  @override
+  String get peopleAreaMake => 'Bereich Personen anlegen';
+
+  @override
+  String get peopleAreaName => 'Personen';
+
+  @override
   String get noteName => 'Name';
 
   @override
@@ -6197,6 +6481,16 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get keepAsCode => 'Als Code behalten';
+
+  @override
+  String get richPasteQuestion => 'Daraus einen formatierten Text machen?';
+
+  @override
+  String get richPasteBody =>
+      'Das Eingefügte hat Formate wie Überschriften, Fett, Listen oder Tabellen. Ein formatierter Text behält sie; Nein fügt nur die Wörter ein.';
+
+  @override
+  String get showAsFormattedText => 'Als formatierten Text zeigen';
 
   @override
   String get codeLanguage => 'Sprache';
@@ -6513,6 +6807,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String helpWhatsNewTitle(String version) {
     return 'Neu in $version';
   }
+
+  @override
+  String get helpWhatsNewGuide => 'In der Anleitung';
 
   @override
   String get exportAsPack => 'Als Paket exportieren…';
@@ -6918,12 +7215,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get undoPackFromRemoved => '„Von“ entfernt';
 
   @override
-  String get undoTranscriptRemoved => 'Transkript entfernt';
-
-  @override
-  String get undoPhotoTextRemoved => 'Fototext entfernt';
-
-  @override
   String get undoSkipped => 'Ausgelassen';
 
   @override
@@ -7094,9 +7385,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get attachFile => 'Datei anhängen …';
 
   @override
-  String get attachmentTextLabel => 'Anhangtext';
-
-  @override
   String get attachmentTextFromComputer => 'Der Text folgt vom Computer.';
 
   @override
@@ -7176,14 +7464,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Nichts wurde geschrieben; die Datei liegt noch, wo sie war.';
 
   @override
-  String get removeFileKeepText => 'Anhang entfernen, Text behalten';
+  String get removeFileKeepText => 'Anhang entfernen';
 
   @override
-  String get removeFileQuestion =>
-      'Diesen Anhang entfernen und seinen Anhangtext behalten?';
-
-  @override
-  String get undoAttachmentTextRemoved => 'Anhangtext entfernt';
+  String get removeFileQuestion => 'Diesen Anhang entfernen?';
 
   @override
   String get fileReadAgainFailed =>
@@ -7688,6 +7972,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Eine Vorwarnung meldet sich vorher, etwa 20 Min. davor.';
 
   @override
+  String get spotRoutineRing =>
+      'Der Ton dieser Routine auf Android und dem Desktop; ein iPhone nutzt vorerst seinen.';
+
+  @override
+  String get spotRoutineOwnSound =>
+      'Eine Tondatei oder Aufnahme unter 30 Sekunden, mit der diese Routine klingelt.';
+
+  @override
   String get spotRoutineSave =>
       'Speichern behält den Zeitplan; Zurück speichert ihn auch.';
 
@@ -7738,6 +8030,18 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotSettingsPasswords =>
       'Hier füllen deine Zugänge Passwörter in anderen Apps aus, und Websites speichern Passkeys darin.';
+
+  @override
+  String get spotCalendarAgenda =>
+      'Zeigt die Termine deines Kalenders bei deinen Routinen in der Agenda.';
+
+  @override
+  String get spotEditorShowFormatted =>
+      'Zeigt den aus einem Dokument gelesenen Text mit Überschriften, Fett und Listen.';
+
+  @override
+  String get spotEditorRichPaste =>
+      'Aus Word, Teams oder einer Webseite eingefügter Text behält Überschriften, Fett, Listen und Tabellen.';
 
   @override
   String get editorUndo => 'Rückgängig';
@@ -8694,4 +8998,663 @@ class AppLocalizationsDe extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get splitToOwnNote => 'In eigene Notiz auslagern';
+
+  @override
+  String get splitDone => 'In eine eigene Notiz verschoben';
+
+  @override
+  String get splitOpen => 'Öffnen';
+
+  @override
+  String get sectionTextFormat => 'Textformat dieses Abschnitts';
+
+  @override
+  String get spotEditorSplit =>
+      'Markiere Text, dann macht „In eigene Notiz auslagern“ daraus eine eigene Notiz.';
+
+  @override
+  String get relateTo => 'Beziehung zu …';
+
+  @override
+  String get relations => 'Zusammenhänge';
+
+  @override
+  String get relateHow => 'Wie hängen sie zusammen?';
+
+  @override
+  String get relate => 'In Beziehung setzen';
+
+  @override
+  String get relationNoteHint => 'Zu dieser Beziehung (optional)';
+
+  @override
+  String get relationNoteTooLong =>
+      'Zu lang für eine Beziehung. Kürze den Text.';
+
+  @override
+  String get removeRelation => 'Beziehung entfernen';
+
+  @override
+  String get undoRelationRemoved => 'Beziehung entfernt';
+
+  @override
+  String get noNoteToRelateTo =>
+      'Es gibt keine andere Notiz für eine Beziehung.';
+
+  @override
+  String relationLine(String kind, String note) {
+    return '$kind: $note';
+  }
+
+  @override
+  String get relationRelated => 'Hängt zusammen mit';
+
+  @override
+  String get relationPartOf => 'Teil von';
+
+  @override
+  String get relationHasPart => 'Hat als Teil';
+
+  @override
+  String get relationAbout => 'Über';
+
+  @override
+  String get relationWrittenAboutIn => 'Behandelt in';
+
+  @override
+  String get relationMet => 'Getroffen';
+
+  @override
+  String get relationFollows => 'Folgt auf';
+
+  @override
+  String get relationFollowedBy => 'Gefolgt von';
+
+  @override
+  String get spotEditorRelate =>
+      'Verbinde diese Notiz mit einer anderen, etwa einen Tag mit seiner Reise.';
+
+  @override
+  String get partTakeOut => 'Aus diesem Dokument nehmen';
+
+  @override
+  String get spotEditorParts =>
+      'Die Teile einer Notiz stehen darunter. Zieh einen am Griff an eine andere Stelle.';
+
+  @override
+  String get spotEditorPerson =>
+      'Eine Person hält Namen, Geburtstag, Telefonnummern und Adressen; die Suche findet sie daran.';
+
+  @override
+  String get spotEditorPersonBirthday =>
+      'Ein Geburtstag erinnert jedes Jahr, ganztägig; seine Routine kannst du löschen.';
+
+  @override
+  String get spotEditorAccount =>
+      'Kontostand und Monatssummen der Buchungen in einer Währung; eine Umbuchung in beiden Konten eintragen.';
+
+  @override
+  String get readPageBack => 'Zurück';
+
+  @override
+  String get readPageNext => 'Weiter';
+
+  @override
+  String readPageOf(int page, int pages) {
+    return 'Seite $page von $pages';
+  }
+
+  @override
+  String get readWholeNote => 'Ganze Notiz';
+
+  @override
+  String get readInPages => 'In Seiten lesen';
+
+  @override
+  String get spotReadPages =>
+      'Eine lange Notiz liest sich in Seiten. Ganze Notiz zeigt sie auf einmal.';
+
+  @override
+  String get importPeople => 'Personen';
+
+  @override
+  String get importPeopleReading => 'Die Personen werden angelegt …';
+
+  @override
+  String get importContacts => 'Kontakte importieren';
+
+  @override
+  String get importContactsDetail =>
+      'Wähle Leute aus den Kontakten dieses Telefons. Jede wird eine Person im Bereich Personen; nichts bleibt verbunden.';
+
+  @override
+  String get importVcards => 'Eine vCard-Datei importieren';
+
+  @override
+  String get importVcardsDetail =>
+      'Jeder Kontakt einer .vcf-Datei wird eine Person im Bereich Personen.';
+
+  @override
+  String get exportVcards => 'Personen als vCard exportieren';
+
+  @override
+  String get exportVcardsDetail =>
+      'Alle deine Personen in einer .vcf-Datei, für ein Adressbuch.';
+
+  @override
+  String get writeAllToPhone => 'Alle ins Telefon schreiben';
+
+  @override
+  String get writeAllToPhoneDetail =>
+      'Fügt jede Person den Kontakten dieses Telefons hinzu, jedes Mal als neuen Kontakt.';
+
+  @override
+  String get writeToPhone => 'Ins Telefon schreiben';
+
+  @override
+  String get contactsNone => 'Dieses Telefon hat keine Kontakte.';
+
+  @override
+  String get contactsNoName => '(ohne Namen)';
+
+  @override
+  String contactsImport(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen importieren',
+      one: '1 Person importieren',
+      zero: 'Importieren',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get contactsNotAllowed => 'Die Kontakte konnten nicht gelesen werden.';
+
+  @override
+  String get contactsNotAllowedCause =>
+      'Old Brain Fix darf die Kontakte dieses Telefons nicht nutzen.';
+
+  @override
+  String get contactsNotAllowedFix =>
+      'Erlaube Old Brain Fix die Kontakte in den Einstellungen des Telefons und versuch es dann noch einmal.';
+
+  @override
+  String get contactsWriteNotAllowed =>
+      'Nichts wurde in die Kontakte des Telefons geschrieben.';
+
+  @override
+  String get contactsWriteFailed =>
+      'Die Kontakte konnten nicht geschrieben werden.';
+
+  @override
+  String get contactsWriteFailedCause =>
+      'Die Kontakte des Telefons haben sie nicht angenommen.';
+
+  @override
+  String contactsWritten(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count Personen wurden den Kontakten dieses Telefons hinzugefügt.',
+      one: '1 Person wurde den Kontakten dieses Telefons hinzugefügt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String peopleAdded(int count, String area) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen kamen in den Bereich $area.',
+      one: '1 Person kam in den Bereich $area.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String peopleSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Karten nannten niemanden und wurden übersprungen.',
+      one: '1 Karte nannte niemanden und wurde übersprungen.',
+      zero: 'Keine Karte wurde übersprungen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get peopleNothing => 'Keine Person zum Importieren gefunden.';
+
+  @override
+  String get peopleNothingCause =>
+      'Die Datei hält keine vCard, die eine Person nennt.';
+
+  @override
+  String get peopleNothingFix =>
+      'Wähle eine .vcf-Datei, die ein Adressbuch exportiert hat. Nichts wurde geändert.';
+
+  @override
+  String get vcardsFailed => 'Die vCard-Datei konnte nicht gelesen werden.';
+
+  @override
+  String get vcardsFailedCause =>
+      'Sie war nicht lesbar oder ist größer als 32 MB.';
+
+  @override
+  String get vcardsFailedFix =>
+      'Nichts wurde importiert. Exportiere die Kontakte noch einmal und importiere die neue Datei.';
+
+  @override
+  String get peopleFailed => 'Die Personen konnten nicht alle angelegt werden.';
+
+  @override
+  String get peopleFailedCause =>
+      'Sie auf diesem Gerät zu schreiben ist fehlgeschlagen.';
+
+  @override
+  String get peopleFailedFix =>
+      'Die schon angelegten Personen bleiben. Importiere den Rest noch einmal.';
+
+  @override
+  String get vcardsNoPeople => 'Es gibt keine Person zum Schreiben.';
+
+  @override
+  String get vcardsNotSent => 'Die vCard-Datei wurde nicht gesendet.';
+
+  @override
+  String get vcardsNotSentCause =>
+      'Die Datei konnte auf diesem Telefon nicht geschrieben werden.';
+
+  @override
+  String get spotImportsPeople =>
+      'Personen kommen aus den Kontakten dieses Telefons oder einer vCard-Datei in den Bereich Personen.';
+
+  @override
+  String get contactsWrittenDone => 'In die Kontakte des Telefons geschrieben.';
+
+  @override
+  String get categoryIncome => 'Einkommen';
+
+  @override
+  String get categoryRent => 'Miete';
+
+  @override
+  String get categoryFood => 'Lebensmittel';
+
+  @override
+  String get categoryTransport => 'Verkehr';
+
+  @override
+  String get categoryHealth => 'Gesundheit';
+
+  @override
+  String get categoryInsurance => 'Versicherungen';
+
+  @override
+  String get categoryLeisure => 'Freizeit';
+
+  @override
+  String get categoryShopping => 'Einkäufe';
+
+  @override
+  String get settingsCategories => 'Kategorien';
+
+  @override
+  String get categoriesHint =>
+      'Die Kategorien, nach denen deine Buchungen summiert werden, gleich auf all deinen Geräten. Ein neuer Name zeigt sich an jeder Buchung der Kategorie.';
+
+  @override
+  String get categoryAdd => 'Kategorie hinzufügen';
+
+  @override
+  String get categoryRenameTitle => 'Kategorie umbenennen';
+
+  @override
+  String get categoryTransferBuiltIn =>
+      'Eingebaut: Geld zwischen deinen eigenen Konten';
+
+  @override
+  String get categoryNameTaken =>
+      'Diesen Namen hat schon eine andere Kategorie.';
+
+  @override
+  String get categoryNameReserved =>
+      'Ein Name darf nicht mit „oldbrainfix.“ beginnen.';
+
+  @override
+  String categoryRemoveTitle(String name) {
+    return '$name entfernen?';
+  }
+
+  @override
+  String get categoryRemoveText =>
+      'Ihre Buchungen behalten sie. Ihre Zahlungspartnerregeln werden entfernt.';
+
+  @override
+  String get payeeRulesHeading => 'Zahlungspartnerregeln';
+
+  @override
+  String get payeeRulesHint =>
+      'Speicherst du eine Buchung mit Zahlungspartner und Kategorie, bekommt jede spätere Buchung dieses Zahlungspartners diese Kategorie.';
+
+  @override
+  String get payeeRulesNone => 'Noch keine Zahlungspartnerregeln.';
+
+  @override
+  String get payeeRuleRemoved => 'Zahlungspartnerregel entfernt';
+
+  @override
+  String get spotSettingsCategories =>
+      'Kategorien deiner Buchungen umbenennen, hinzufügen oder entfernen; Zahlungspartnerregeln füllen sie aus.';
+
+  @override
+  String get accountImportStatement => 'Kontoauszug importieren';
+
+  @override
+  String get statementColumnsTitle => 'Importspalten';
+
+  @override
+  String get statementColumnsHint =>
+      'Wähle die Spalten der Datei. Sie werden für dieses Konto gemerkt.';
+
+  @override
+  String get statementColumnChoose => 'Spalte wählen';
+
+  @override
+  String get statementColumnNone => 'Keine';
+
+  @override
+  String get statementFirstRow => 'Erste Zeile';
+
+  @override
+  String get statementNoRow => 'Mit diesen Spalten ist keine Zeile lesbar.';
+
+  @override
+  String get statementImport => 'Importieren';
+
+  @override
+  String statementImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Buchungen importiert',
+      one: '1 Buchung importiert',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statementThere(int count) {
+    return '$count schon vorhanden';
+  }
+
+  @override
+  String statementNotRead(int count) {
+    return '$count nicht lesbar';
+  }
+
+  @override
+  String statementNothing(String details) {
+    return 'Nichts importiert: $details.';
+  }
+
+  @override
+  String get statementNoneRead =>
+      'Nichts importiert: Keine Zeile des Kontoauszugs war lesbar.';
+
+  @override
+  String statementOtherCurrency(String statement, String account) {
+    return 'Nichts importiert: Der Kontoauszug ist in $statement, das Konto führt $account.';
+  }
+
+  @override
+  String get statementNone =>
+      'Diese Datei ist kein Kontoauszug (CAMT oder CSV).';
+
+  @override
+  String get statementUnreadable => 'Die Datei ließ sich nicht lesen.';
+
+  @override
+  String get spotEditorImportStatement =>
+      'Den CAMT- oder CSV-Kontoauszug deiner Bank importieren; schon vorhandene Buchungen werden übersprungen.';
+
+  @override
+  String get phoneAskModelsNone =>
+      'Keine Liste vom Anbieter. Gib den Namen des Modells ein.';
+
+  @override
+  String phoneAskModelRemove(String model) {
+    return '$model aus der Liste entfernen';
+  }
+
+  @override
+  String get spotAskModel =>
+      'Wähle das Modell aus der Liste des Anbieters oder tippe seinen Namen; es bleibt gewählt.';
+
+  @override
+  String get phoneAskNewChat => 'Neue Unterhaltung';
+
+  @override
+  String get phoneAskChats => 'Unterhaltungen';
+
+  @override
+  String get spotAskNewChat =>
+      '„Neue Unterhaltung“ legt diese Unterhaltung unter „Unterhaltungen“ ab, wo du sie später wieder öffnest.';
+
+  @override
+  String groomingEmptyPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count leere Bereiche und Themen',
+      one: '1 leerer Bereich oder leeres Thema',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groomingEmptyPlacesProposal =>
+      'Erledigen löscht die angehakten. Eine Notiz im Papierkorb bleibt dort.';
+
+  @override
+  String get spotGroomingEmptyPlaces =>
+      'Bereiche und Themen ohne Notiz stehen hier; „Erledigen“ löscht die angehakten.';
+
+  @override
+  String groomingEmptyDeleteQuestion(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count leere Bereiche und Themen löschen?',
+      one: '1 leeren Bereich oder leeres Thema löschen?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groomingEmptyDeleteBody =>
+      'Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String get axtTypePerson => 'Person';
+
+  @override
+  String get axtRemember => 'Von diesem Absender immer übernehmen';
+
+  @override
+  String get axtAccept => 'Annehmen';
+
+  @override
+  String get axtDecline => 'Ablehnen';
+
+  @override
+  String axtTakenFrom(int count, String app) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Einträge von $app übernommen',
+      one: '1 Eintrag von $app übernommen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String axtTakenFromNoName(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Einträge von einer App ohne Namen übernommen',
+      one: '1 Eintrag von einer App ohne Namen übernommen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearbyHeading => 'Apps in der Nähe';
+
+  @override
+  String get nearbyTake => 'Von einer App in der Nähe übernehmen';
+
+  @override
+  String get nearbyTakeDetail =>
+      'Eine andere App im selben WLAN scannt einen Code und sendet ihre Einträge hierher.';
+
+  @override
+  String get nearbyTakeHint =>
+      'Scanne diesen Code in der anderen App; ihre Einträge kommen nach Unsortiert.';
+
+  @override
+  String nearbyTakenCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Einträge übernommen',
+      one: '1 Eintrag übernommen',
+      zero: 'Noch keine Einträge übernommen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearbyAskTitle(String app) {
+    return 'Einträge von $app übernehmen?';
+  }
+
+  @override
+  String get nearbyAskTitleNoName =>
+      'Einträge von einer App ohne Namen übernehmen?';
+
+  @override
+  String nearbyAskText(String fingerprint) {
+    return 'Ihr Schlüssel ist $fingerprint. Nimmst du an, kommen ihre Einträge von nun an ohne Nachfrage.';
+  }
+
+  @override
+  String get nearbyOwnDevice =>
+      'Das war dein eigenes Gerät: Nichts wurde übernommen.';
+
+  @override
+  String get nearbyNotListening =>
+      'Apps in der Nähe können gerade nichts hierher senden.';
+
+  @override
+  String get nearbyNotListeningTitle => 'Kein Empfang';
+
+  @override
+  String get nearbyNotListeningCause =>
+      'Dieses Telefon konnte in seinem lokalen Netz nicht empfangen.';
+
+  @override
+  String get nearbyNotListeningFix =>
+      'Verbinde dich mit einem WLAN und öffne die Seite noch einmal.';
+
+  @override
+  String get nearbySend => 'An eine App in der Nähe senden…';
+
+  @override
+  String get nearbySendTitle => 'An eine App in der Nähe senden';
+
+  @override
+  String get nearbySendHint =>
+      'Öffne „Von einer App in der Nähe übernehmen“ in der anderen App und scanne ihren Code.';
+
+  @override
+  String get nearbyScan => 'Ihren Code scannen';
+
+  @override
+  String nearbySending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Wird gesendet… $count Einträge gesendet',
+      one: 'Wird gesendet… 1 Eintrag gesendet',
+      zero: 'Wird gesendet…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearbySent(int count, int answered) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Einträge gesendet, $answered beantwortet',
+      one: '1 Eintrag gesendet, $answered beantwortet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearbyNotSent => 'Die Notizen wurden nicht gesendet.';
+
+  @override
+  String get nearbyNotSentTitle => 'Notizen nicht gesendet';
+
+  @override
+  String get nearbyNoCode =>
+      'Das Bild enthält keinen Code einer App in der Nähe.';
+
+  @override
+  String get nearbyNoCodeFix =>
+      'Scanne den Code, den die andere App unter „Von einer App in der Nähe übernehmen“ zeigt.';
+
+  @override
+  String get nearbyOwnCode =>
+      'Dieser Code gehört zu einem deiner eigenen Geräte; die Notizen sind dort schon.';
+
+  @override
+  String get nearbyOwnCodeFix => 'Scanne stattdessen den Code der anderen App.';
+
+  @override
+  String get nearbyDeclined => 'Die andere App hat keine davon angenommen.';
+
+  @override
+  String get nearbyDeclinedFix =>
+      'Sieh nach, was die andere App annimmt, oder sende stattdessen eine AXT-Datei.';
+
+  @override
+  String get nearbyNotConnected => 'Die andere App war nicht erreichbar.';
+
+  @override
+  String get nearbyNotConnectedFix =>
+      'Beide im selben WLAN? Lass ihre Seite offen und scanne noch einmal.';
+
+  @override
+  String get nearbyBrokeOff => 'Das Senden brach ab.';
+
+  @override
+  String get spotImportsNearby =>
+      'Eine andere App im selben WLAN sendet ihre Einträge per Code hierher.';
+
+  @override
+  String get spotAxtRemember =>
+      'Angehakt kommen die späteren Dateien dieser App ohne Nachfrage.';
 }

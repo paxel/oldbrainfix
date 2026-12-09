@@ -212,7 +212,7 @@ The files are bundled as the RustO project publishes them; the only change to Pa
 whisper.cpp
 ggml
 
-whisper.cpp and its ggml library, https://github.com/ggml-org/whisper.cpp, release v1.9.5, the CPU parts compiled in unchanged.
+whisper.cpp and its ggml library, https://github.com/ggml-org/whisper.cpp, release v1.9.6, the CPU parts compiled in unchanged.
 
 MIT License
 

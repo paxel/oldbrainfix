@@ -2,9 +2,9 @@
 //! dropped onto the window or picked, held in the quick note until the
 //! Note is saved, a row each on the card and in the Note dialog with the
 //! icon of its kind, its name, its size and its pages, opened with the
-//! system's program for it, and its Attachment Text dimmed under it.
+//! system's program for it; its Attachment Text goes into the Note's
+//! text (obf-1234).
 
-use std::collections::BTreeMap;
 use std::path::Path;
 
 use egui::{Id, RichText, Role, Sense, Ui, WidgetInfo};
@@ -14,7 +14,7 @@ use oldbrainfix_core::{Attachment, NewFile, pdf};
 
 use crate::icons;
 use crate::l10n::L10n;
-use crate::media_view::{self, Generated, Offers};
+use crate::media_view::{self, Offers};
 use crate::pack_view;
 use crate::theme;
 
@@ -201,54 +201,20 @@ pub fn open_click(ui: &mut Ui, t: &L10n, file: &Attachment, rect: egui::Rect, id
         .clicked()
 }
 
-/// The Attachment Text `text` of a file on a card, dimmed so it does not
-/// read as typed text: its first three lines in the compact view, whole
-/// under the words "Attachment Text" in the detailed one. Nothing while
-/// it is not read, or found nothing.
-pub fn card_text(ui: &mut Ui, t: &L10n, text: Option<&String>, compact: bool) {
-    let Some(text) = text.filter(|s| !s.trim().is_empty()) else {
-        return;
-    };
-    let weak = ui.visuals().weak_text_color();
-    if compact {
-        let lines: Vec<&str> = text.lines().take(3).collect();
-        let cut = text.lines().count() > 3;
-        let mut shown = lines.join("\n");
-        if cut {
-            shown.push('…');
-        }
-        ui.label(RichText::new(shown).color(weak));
-        return;
-    }
-    ui.vertical(|ui| {
-        ui.spacing_mut().item_spacing.y = 2.0;
-        ui.label(RichText::new(t.attachment_text_label()).small().color(weak));
-        crate::find_marks::said_label(ui, text, weak, false);
-    });
-}
-
-/// The files of a Note or Section on a card, `(shown, removed, texts)`:
-/// each file's row with its Attachment Text under it, then the texts of
-/// those removed while their texts stay; `compact` as in the compact
-/// view, `large` naming the one file as the card's title, for a Note
-/// made from it alone. Each file shown comes back with where its row
-/// lies, for its click.
+/// The files of a Note or Section on a card: each file's row; what was
+/// read out of them is in the text (obf-1234). `large` names the one
+/// file as the card's title, for a Note made from it alone. Each file
+/// shown comes back with where its row lies, for its click.
 pub fn card_files(
     ui: &mut Ui,
     t: &L10n,
-    (files, removed, texts): (&[Attachment], &[Attachment], &BTreeMap<String, String>),
-    compact: bool,
+    files: &[Attachment],
     large: bool,
 ) -> Vec<(Attachment, egui::Rect)> {
-    let mut shown = Vec::new();
-    for file in files {
-        shown.push((file.clone(), row(ui, t, file, large)));
-        card_text(ui, t, texts.get(&file.hash), compact);
-    }
-    for file in removed {
-        card_text(ui, t, texts.get(&file.hash), compact);
-    }
-    shown
+    files
+        .iter()
+        .map(|file| (file.clone(), row(ui, t, file, large)))
+        .collect()
 }
 
 /// What was asked of a file in the Note dialog.
@@ -256,62 +222,36 @@ pub fn card_files(
 pub enum Asked {
     /// Opening it with the system's program.
     Open(String),
-    /// Removing it and keeping its Attachment Text (ADR 0020).
+    /// Removing it; only the file goes (obf-1234).
     Remove(String),
-    /// Something of its Attachment Text.
-    Text(Generated),
+    /// Reading its text again into the Note's text (obf-1234).
+    Again(String),
 }
 
-/// The files of a Note or Section in the Note dialog, `(shown, removed,
-/// texts)`: each file's row, which opens it, its Attachment Text under
-/// it, dimmed, labelled and selecting to be copied (#255), the buttons
-/// `offers` gives for it by hash, and "Remove Attachment, keep text";
-/// then the texts of the files removed while their texts stay. What was
-/// asked comes back.
+/// The files of a Note or Section in the Note dialog: each file's row,
+/// which opens it, and under it what `offers` gives for it by hash,
+/// "Read the text again" and "Remove Attachment". What was read out of
+/// them is in the text (obf-1234). What was asked comes back.
 pub fn editor_files(
     ui: &mut Ui,
     t: &L10n,
-    (files, removed, texts): (&[Attachment], &[Attachment], &BTreeMap<String, String>),
+    files: &[Attachment],
     of: &str,
     offers: &dyn Fn(&str) -> Offers,
 ) -> Option<Asked> {
-    let weak = ui.visuals().weak_text_color();
     let mut asked = None;
-    let shown_text = |ui: &mut Ui, said: &String| {
-        ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing.y = 2.0;
-            ui.label(RichText::new(t.attachment_text_label()).small().color(weak));
-            crate::find_marks::said_label(ui, said, weak, true);
-        });
-    };
     for file in files {
         let offered = offers(&file.hash);
         let rect = row(ui, t, file, false);
         if open_click(ui, t, file, rect, Id::unique(("file", of, &file.hash))) {
             asked = Some(Asked::Open(file.hash.clone()));
         }
-        let said = texts.get(&file.hash);
-        if let Some(said) = said.filter(|s| !s.trim().is_empty()) {
-            shown_text(ui, said);
-        }
-        if let Some(text) = media_view::generated_buttons(ui, t, &file.hash, said, offered, true) {
-            asked = Some(Asked::Text(text));
+        if media_view::again_button(ui, t, offered, true) {
+            asked = Some(Asked::Again(file.hash.clone()));
         }
         if offered.remove_file && theme::destructive(ui, true, t.remove_file_keep_text()).clicked()
         {
             asked = Some(Asked::Remove(file.hash.clone()));
-        }
-    }
-    for file in removed {
-        let Some(said) = texts.get(&file.hash).filter(|s| !s.trim().is_empty()) else {
-            continue;
-        };
-        shown_text(ui, said);
-        let offered = offers(&file.hash);
-        if let Some(text) =
-            media_view::generated_buttons(ui, t, &file.hash, Some(said), offered, true)
-        {
-            asked = Some(Asked::Text(text));
         }
     }
     asked

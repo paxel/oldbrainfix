@@ -288,10 +288,10 @@ fn hash_keys(h: &yaml_rust2::yaml::Hash) -> impl Iterator<Item = Option<&str>> {
 /// what comes after it; a `{{` without a name after it is part of what
 /// comes before.
 fn next_variable(text: &str) -> Option<(&str, &str, &str)> {
-    let mut from = 0;
+    let mut from: usize = 0;
     loop {
-        let open = from + text.get(from..)?.find("{{")?;
-        let after = text.get(open + 2..)?;
+        let open = from.saturating_add(text.get(from..)?.find("{{")?);
+        let after = text.get(open.saturating_add(2)..)?;
         let len = after
             .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
             .unwrap_or(after.len());
@@ -301,7 +301,7 @@ fn next_variable(text: &str) -> Option<(&str, &str, &str)> {
         {
             return Some((text.get(..open)?, name, rest));
         }
-        from = open + 1;
+        from = open.saturating_add(1);
     }
 }
 
@@ -361,7 +361,7 @@ fn variables(raw: Option<&Yaml>) -> Refused<HashMap<String, String>> {
         }
         let mut known = HashMap::new();
         for n in names {
-            let v = resolve(&n, depth + 1, source, done)?;
+            let v = resolve(&n, depth.saturating_add(1), source, done)?;
             known.insert(n, v);
         }
         let out = substitute(text, &known)?;
@@ -392,7 +392,7 @@ impl Compiler<'_> {
             include_prototype: true,
             ..Context::default()
         });
-        self.contexts.len() - 1
+        self.contexts.len().saturating_sub(1)
     }
 
     fn context_mut(&mut self, c: Ctx) -> Refused<&mut Context> {
@@ -574,7 +574,7 @@ impl Compiler<'_> {
                 }
             }
             self.patterns.push(pattern);
-            let p = self.patterns.len() - 1;
+            let p = self.patterns.len().saturating_sub(1);
             self.context_mut(c)?.items.push(Item::Pattern(p));
         }
         Ok(())
@@ -690,7 +690,9 @@ impl Grammar {
         let mut at = 0;
         while at < text.len() {
             let rest = text.get(at..).unwrap_or_default();
-            let end = rest.find('\n').map_or(text.len(), |n| at + n + 1);
+            let end = rest
+                .find('\n')
+                .map_or(text.len(), |n| at.saturating_add(n).saturating_add(1));
             let line = text.get(at..end).unwrap_or_default();
             if line.chars().count() <= MAX_COLOURED_LINE {
                 self.line(line, at, &mut stack, &mut painted);
@@ -701,9 +703,9 @@ impl Grammar {
         let mut k = 0;
         while k < painted.len() {
             let c = painted.get(k).copied().unwrap_or(0);
-            let mut e = k + 1;
+            let mut e = k.saturating_add(1);
             while painted.get(e) == Some(&c) {
-                e += 1;
+                e = e.saturating_add(1);
             }
             if let Some(colour) = (c as usize)
                 .checked_sub(1)
@@ -740,18 +742,19 @@ impl Grammar {
     fn line(&self, line: &str, offset: usize, stack: &mut Vec<Ctx>, painted: &mut [u8]) {
         let mut paint = |start: usize, end: usize, colour: Option<CodeColour>| {
             if let Some(colour) = colour
-                && let Some(range) = painted.get_mut(offset + start..offset + end)
+                && let Some(range) =
+                    painted.get_mut(offset.saturating_add(start)..offset.saturating_add(end))
             {
-                let v = CodeColour::ALL
+                let v = (CodeColour::ALL
                     .iter()
                     .position(|c| *c == colour)
-                    .unwrap_or(0) as u8
-                    + 1;
+                    .unwrap_or(0) as u8)
+                    .saturating_add(1);
                 range.fill(v);
             }
         };
         let mut pos = 0;
-        let mut empties = 0;
+        let mut empties: usize = 0;
         let mut cached_for: Option<Ctx> = None;
         let mut cache: Vec<Option<Found>> = Vec::new();
         let mut searched_from: Vec<Option<usize>> = Vec::new();
@@ -801,7 +804,7 @@ impl Grammar {
             };
             paint(pos, best.start, content);
             if best.end == pos {
-                empties += 1;
+                empties = empties.saturating_add(1);
                 if empties > MAX_EMPTY {
                     return;
                 }
@@ -814,13 +817,15 @@ impl Grammar {
                 Action::Set => pattern.targets.len().saturating_sub(1),
                 _ => 0,
             };
-            if stack.len() + grows > MAX_STACK {
+            if stack.len().saturating_add(grows) > MAX_STACK {
                 action = Action::None;
             }
             if action == Action::Pop && stack.len() == 1 {
                 action = Action::None;
             }
-            let below = stack.get(..stack.len() - 1).unwrap_or_default();
+            let below = stack
+                .get(..stack.len().saturating_sub(1))
+                .unwrap_or_default();
             // The scopes the match's own text has.
             let mut base: Vec<&[String]> = match action {
                 Action::None | Action::Push => self.scopes(stack),
@@ -1022,9 +1027,9 @@ const MAX_LOOKBEHIND: u32 = 1000;
 fn width(n: &Node) -> Option<u32> {
     match n {
         Node::Seq(terms) => {
-            let mut sum = 0;
+            let mut sum: u32 = 0;
             for t in terms {
-                sum += width(t)?;
+                sum = sum.saturating_add(width(t)?);
                 if sum > MAX_LOOKBEHIND {
                     return None;
                 }
@@ -1110,7 +1115,7 @@ impl Parser<'_> {
     }
 
     fn peek_at(&self, k: usize) -> Option<u32> {
-        self.s.get(self.i + k).copied()
+        self.s.get(self.i.saturating_add(k)).copied()
     }
 
     fn at(&self, text: &str) -> bool {
@@ -1121,8 +1126,8 @@ impl Parser<'_> {
 
     fn parse(&mut self) -> Refused<CodeRegex> {
         // Leading flags: (?x), (?i), (?xi), (?ix), in any number.
-        while self.i + 2 < self.s.len() && self.at("(?") {
-            let mut k = self.i + 2;
+        while self.i.saturating_add(2) < self.s.len() && self.at("(?") {
+            let mut k = self.i.saturating_add(2);
             let (mut x, mut ic) = (false, false);
             while let Some(c) = self.s.get(k).copied().filter(|c| *c == 0x78 || *c == 0x69) {
                 if c == 0x78 {
@@ -1130,14 +1135,14 @@ impl Parser<'_> {
                 } else {
                     ic = true;
                 }
-                k += 1;
+                k = k.saturating_add(1);
             }
-            if k == self.i + 2 || self.s.get(k) != Some(&0x29) {
+            if k == self.i.saturating_add(2) || self.s.get(k) != Some(&0x29) {
                 break;
             }
             self.extended |= x;
             self.fold |= ic;
-            self.i = k + 1;
+            self.i = k.saturating_add(1);
         }
         let root = self.alt()?;
         if self.i < self.s.len() {
@@ -1155,10 +1160,10 @@ impl Parser<'_> {
         }
         while let Some(c) = self.peek() {
             if c == 0x20 || (0x09..=0x0D).contains(&c) {
-                self.i += 1;
+                self.i = self.i.saturating_add(1);
             } else if c == 0x23 {
                 while self.peek().is_some_and(|c| c != 0x0A) {
-                    self.i += 1;
+                    self.i = self.i.saturating_add(1);
                 }
             } else {
                 return;
@@ -1169,7 +1174,7 @@ impl Parser<'_> {
     fn alt(&mut self) -> Refused<Vec<Node>> {
         let mut alts = vec![self.seq()?];
         while self.peek() == Some(0x7C) {
-            self.i += 1;
+            self.i = self.i.saturating_add(1);
             alts.push(self.seq()?);
         }
         Ok(alts)
@@ -1193,15 +1198,15 @@ impl Parser<'_> {
     fn quantified(&mut self, atom: Node) -> Refused<Node> {
         let (min, max) = match self.peek() {
             Some(0x2A) => {
-                self.i += 1;
+                self.i = self.i.saturating_add(1);
                 (0, None)
             }
             Some(0x2B) => {
-                self.i += 1;
+                self.i = self.i.saturating_add(1);
                 (1, None)
             }
             Some(0x3F) => {
-                self.i += 1;
+                self.i = self.i.saturating_add(1);
                 (0, Some(1))
             }
             Some(0x7B) => match self.braces()? {
@@ -1213,7 +1218,7 @@ impl Parser<'_> {
         let mut lazy = false;
         if self.peek() == Some(0x3F) {
             lazy = true;
-            self.i += 1;
+            self.i = self.i.saturating_add(1);
         }
         if matches!(self.peek(), Some(0x2B | 0x2A | 0x3F)) {
             return self.refuse("a possessive or doubled quantifier");
@@ -1249,10 +1254,9 @@ impl Parser<'_> {
 
     /// `{n}`, `{n,}` or `{n,m}`, read; none, and the place as it was, for
     /// a `{` that is a literal.
-    #[allow(clippy::type_complexity)]
     fn braces(&mut self) -> Refused<Option<(u32, Option<u32>)>> {
         let keep = self.i;
-        self.i += 1;
+        self.i = self.i.saturating_add(1);
         if self.peek() == Some(0x2C) {
             return self.refuse("a quantifier {,n}");
         }
@@ -1260,9 +1264,9 @@ impl Parser<'_> {
             let from = p.i;
             let mut v: u32 = 0;
             while let Some(d) = p.peek().filter(|c| (0x30..=0x39).contains(c)) {
-                v = v * 10 + (d - 0x30);
-                p.i += 1;
-                if p.i - from > 4 {
+                v = v.saturating_mul(10).saturating_add(d.saturating_sub(0x30));
+                p.i = p.i.saturating_add(1);
+                if p.i.saturating_sub(from) > 4 {
                     return None;
                 }
             }
@@ -1274,14 +1278,14 @@ impl Parser<'_> {
         };
         let mut max = Some(min);
         if self.peek() == Some(0x2C) {
-            self.i += 1;
+            self.i = self.i.saturating_add(1);
             max = number(self);
         }
         if self.peek() != Some(0x7D) {
             self.i = keep;
             return Ok(None);
         }
-        self.i += 1;
+        self.i = self.i.saturating_add(1);
         if max.is_some_and(|m| m < min) {
             return self.refuse("a quantifier {n,m} with m < n");
         }
@@ -1303,11 +1307,11 @@ impl Parser<'_> {
         for (lo, hi) in ranges {
             let (a, b) = (lo.max(0x61), hi.min(0x7A));
             if a <= b {
-                out.push((a - 0x20, b - 0x20));
+                out.push((a.saturating_sub(0x20), b.saturating_sub(0x20)));
             }
             let (x, y) = (lo.max(0x41), hi.min(0x5A));
             if x <= y {
-                out.push((x + 0x20, y + 0x20));
+                out.push((x.saturating_add(0x20), y.saturating_add(0x20)));
             }
         }
         out
@@ -1321,18 +1325,18 @@ impl Parser<'_> {
             0x28 => self.group(),
             0x5B => self.class(),
             0x2E => {
-                self.i += 1;
+                self.i = self.i.saturating_add(1);
                 Ok(Node::Set {
                     negated: true,
                     ranges: vec![(0x0A, 0x0A)],
                 })
             }
             0x5E => {
-                self.i += 1;
+                self.i = self.i.saturating_add(1);
                 Ok(Node::Anchor(AnchorKind::Start))
             }
             0x24 => {
-                self.i += 1;
+                self.i = self.i.saturating_add(1);
                 Ok(Node::Anchor(AnchorKind::End))
             }
             0x5C => self.escape(),
@@ -1341,18 +1345,18 @@ impl Parser<'_> {
                 if self.brace_ahead()? {
                     return self.refuse("a quantifier without anything before it");
                 }
-                self.i += 1;
+                self.i = self.i.saturating_add(1);
                 Ok(self.literal(c))
             }
             _ => {
-                self.i += 1;
+                self.i = self.i.saturating_add(1);
                 Ok(self.literal(c))
             }
         }
     }
 
     fn group(&mut self) -> Refused<Node> {
-        self.i += 1;
+        self.i = self.i.saturating_add(1);
         let mut kind = GroupKind::Capture;
         if self.peek() == Some(0x3F) {
             let (k, len) = if self.at("?:") {
@@ -1369,15 +1373,15 @@ impl Parser<'_> {
                 return self.refuse("a group (? of a kind not read");
             };
             kind = k;
-            self.i += len;
+            self.i = self.i.saturating_add(len);
         } else {
-            self.groups += 1;
+            self.groups = self.groups.saturating_add(1);
         }
         let body = Node::Alt(self.alt()?);
         if self.peek() != Some(0x29) {
             return self.refuse("a ( not closed");
         }
-        self.i += 1;
+        self.i = self.i.saturating_add(1);
         if !matches!(kind, GroupKind::Capture | GroupKind::Plain) && has_capture(&body) {
             return self.refuse("a capture in a lookaround");
         }
@@ -1388,7 +1392,7 @@ impl Parser<'_> {
     }
 
     fn escape(&mut self) -> Refused<Node> {
-        self.i += 1;
+        self.i = self.i.saturating_add(1);
         let Some(c) = self.peek() else {
             return self.refuse("a \\ at the end");
         };
@@ -1410,7 +1414,7 @@ impl Parser<'_> {
                 return Ok(self.literal(c));
             }
         };
-        self.i += 1;
+        self.i = self.i.saturating_add(1);
         Ok(node)
     }
 
@@ -1419,7 +1423,7 @@ impl Parser<'_> {
         let Some(c) = self.peek() else {
             return self.refuse("a \\ at the end");
         };
-        self.i += 1;
+        self.i = self.i.saturating_add(1);
         match c {
             0x74 => return Ok(0x09),
             0x6E => return Ok(0x0A),
@@ -1430,17 +1434,20 @@ impl Parser<'_> {
             0x61 => return Ok(0x07),
             0x78 => {
                 if self.peek() == Some(0x7B) {
-                    self.i += 1;
+                    self.i = self.i.saturating_add(1);
                     let from = self.i;
                     let mut v: u32 = 0;
                     while let Some(d) = self.peek().and_then(hex) {
                         v = v.saturating_mul(16).saturating_add(d);
-                        self.i += 1;
+                        self.i = self.i.saturating_add(1);
                     }
-                    if self.i == from || self.i - from > 6 || self.peek() != Some(0x7D) {
+                    if self.i == from
+                        || self.i.saturating_sub(from) > 6
+                        || self.peek() != Some(0x7D)
+                    {
                         return self.refuse("a \\x{…} not closed");
                     }
-                    self.i += 1;
+                    self.i = self.i.saturating_add(1);
                     return self.scalar(v);
                 }
                 let v = self.hex_digits(2)?;
@@ -1462,13 +1469,13 @@ impl Parser<'_> {
     }
 
     fn hex_digits(&mut self, n: usize) -> Refused<u32> {
-        let mut v = 0;
+        let mut v: u32 = 0;
         for _ in 0..n {
             let Some(d) = self.peek().and_then(hex) else {
                 return self.refuse("a short hex escape");
             };
-            v = v * 16 + d;
-            self.i += 1;
+            v = v.saturating_mul(16).saturating_add(d);
+            self.i = self.i.saturating_add(1);
         }
         Ok(v)
     }
@@ -1481,11 +1488,11 @@ impl Parser<'_> {
     }
 
     fn class(&mut self) -> Refused<Node> {
-        self.i += 1;
+        self.i = self.i.saturating_add(1);
         let mut negated = false;
         if self.peek() == Some(0x5E) {
             negated = true;
-            self.i += 1;
+            self.i = self.i.saturating_add(1);
         }
         let mut ranges = Vec::new();
         let mut first = true;
@@ -1494,7 +1501,7 @@ impl Parser<'_> {
                 return self.refuse("a [ not closed");
             };
             if c == 0x5D && !first {
-                self.i += 1;
+                self.i = self.i.saturating_add(1);
                 break;
             }
             first = false;
@@ -1505,7 +1512,7 @@ impl Parser<'_> {
                 return self.refuse("&& in a class");
             }
             let lo = if c == 0x5C {
-                self.i += 1;
+                self.i = self.i.saturating_add(1);
                 let Some(e) = self.peek() else {
                     return self.refuse("a \\ at the end");
                 };
@@ -1516,7 +1523,7 @@ impl Parser<'_> {
                     _ => None,
                 };
                 if let Some(set) = set {
-                    self.i += 1;
+                    self.i = self.i.saturating_add(1);
                     ranges.extend_from_slice(set);
                     continue;
                 }
@@ -1525,14 +1532,14 @@ impl Parser<'_> {
                 }
                 self.char()?
             } else {
-                self.i += 1;
+                self.i = self.i.saturating_add(1);
                 c
             };
             if self.peek() == Some(0x2D) && self.peek_at(1).is_some_and(|n| n != 0x5D) {
-                self.i += 1;
+                self.i = self.i.saturating_add(1);
                 let hi = match self.peek() {
                     Some(0x5C) => {
-                        self.i += 1;
+                        self.i = self.i.saturating_add(1);
                         if matches!(
                             self.peek(),
                             Some(0x77 | 0x64 | 0x73 | 0x57 | 0x44 | 0x53 | 0x62 | 0x42)
@@ -1543,7 +1550,7 @@ impl Parser<'_> {
                     }
                     Some(0x5B) => return self.refuse("a [ in a class"),
                     Some(h) => {
-                        self.i += 1;
+                        self.i = self.i.saturating_add(1);
                         h
                     }
                     None => return self.refuse("a [ not closed"),

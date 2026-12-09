@@ -123,7 +123,14 @@ fn rows(
     });
     if open {
         for child in &node.children {
-            rows(ui, t, tones, (child, depth + 1), unfolded, asked);
+            rows(
+                ui,
+                t,
+                tones,
+                (child, depth.saturating_add(1)),
+                unfolded,
+                asked,
+            );
         }
     }
 }
@@ -187,14 +194,14 @@ pub fn most_used_row(ui: &mut Ui, t: &L10n, tags: &[String], height: f32) -> Opt
     let gap = ui.spacing().item_spacing.x;
     let all = t.all_tags();
     let mut room = ui.available_width() - Chip::new(all).width(ui);
-    let mut fit = 0;
+    let mut fit: usize = 0;
     for tag in tags {
         let wide = Chip::new(tag).width(ui) + gap;
         if wide > room {
             break;
         }
         room -= wide;
-        fit += 1;
+        fit = fit.saturating_add(1);
     }
     let mut asked = None;
     let row = ui.horizontal(|ui| {

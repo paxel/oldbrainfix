@@ -3,6 +3,10 @@
 //! keeps the user's own as local settings, signed and bound to the keys
 //! of the user's own Devices, and syncs it with them (#48).
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use std::collections::HashSet;
 use std::io::Cursor;
 
@@ -86,7 +90,7 @@ impl Profile {
     /// none.
     pub fn parse(text: &str) -> Option<Profile> {
         #[cfg(test)]
-        tests::PARSED.with(|n| n.set(n.get() + 1));
+        tests::PARSED.with(|n| n.set(n.get().saturating_add(1)));
         let json: Value = serde_json::from_str(text).ok()?;
         let map = json.as_object()?;
         let newer = newer_record(map);
@@ -135,7 +139,7 @@ impl Profile {
             id: self.id.clone(),
             name: name.unwrap_or_else(|| self.name.clone()),
             picture: picture.unwrap_or_else(|| self.picture.clone()),
-            version: self.version + 1,
+            version: self.version.saturating_add(1),
         }
     }
 }
@@ -231,7 +235,7 @@ pub fn sanitize_name(raw: &str) -> String {
     for (i, &c) in kept.iter().enumerate() {
         let visible_before = visible(out.last().copied());
         if is_joiner(c) {
-            if !visible_before || !visible(kept.get(i + 1).copied()) {
+            if !visible_before || !visible(kept.get(i.saturating_add(1)).copied()) {
                 continue;
             }
         } else if is_selector(c) && !visible_before {
@@ -259,7 +263,7 @@ fn trim(runes: &[u32]) -> &[u32] {
     let end = runes
         .iter()
         .rposition(|&c| !is_whitespace(c))
-        .map_or(start, |e| e + 1);
+        .map_or(start, |e| e.saturating_add(1));
     // `end` is past `start` whenever a rune was kept, else equal to it.
     runes.get(start..end).unwrap_or(&[])
 }
@@ -291,7 +295,11 @@ pub fn color(id: &str) -> u32 {
     let [first, ..] = <[u8; 32]>::from(hash);
     // Modulo the length of a non-empty table: always one of its colours.
     COLORS
-        .get(usize::from(first) % COLORS.len())
+        .get(
+            usize::from(first)
+                .checked_rem(COLORS.len())
+                .unwrap_or_default(),
+        )
         .copied()
         .unwrap_or(COLORS[0])
 }
@@ -311,11 +319,14 @@ pub fn short_code(id: &str, first_key: &[u8]) -> String {
         .take(5)
         .fold(0u64, |a, b| (a << 8) | u64::from(*b));
     let mut out = String::new();
-    for i in 0..8 {
+    for i in 0_u32..8 {
         if i == 4 {
             out.push('-');
         }
-        out.push(crate::base32_symbol(CODE_ALPHABET, bits >> (35 - 5 * i)));
+        out.push(crate::base32_symbol(
+            CODE_ALPHABET,
+            bits >> 35_u32.saturating_sub(i.saturating_mul(5)),
+        ));
     }
     out
 }
@@ -385,8 +396,8 @@ fn middle_square(bytes: &[u8], max_edge: u32) -> Option<Vec<u8>> {
     let size = image.width().min(image.height());
     square(
         &image,
-        i64::from((image.width() - size) / 2),
-        i64::from((image.height() - size) / 2),
+        i64::from(image.width().saturating_sub(size) / 2),
+        i64::from(image.height().saturating_sub(size) / 2),
         i64::from(size),
     )
 }
@@ -394,8 +405,8 @@ fn middle_square(bytes: &[u8], max_edge: u32) -> Option<Vec<u8>> {
 fn square(image: &DynamicImage, left: i64, top: i64, size: i64) -> Option<Vec<u8>> {
     let (width, height) = (i64::from(image.width()), i64::from(image.height()));
     let edge = size.clamp(1, width.min(height));
-    let x = left.clamp(0, width - edge);
-    let y = top.clamp(0, height - edge);
+    let x = left.clamp(0, width.saturating_sub(edge));
+    let y = top.clamp(0, height.saturating_sub(edge));
     let edge = u32::try_from(edge).ok()?;
     let cropped = image.crop_imm(u32::try_from(x).ok()?, u32::try_from(y).ok()?, edge, edge);
     let resized = cropped.resize_exact(
@@ -407,7 +418,12 @@ fn square(image: &DynamicImage, left: i64, top: i64, size: i64) -> Option<Vec<u8
     // A JPEG has no transparency: what shows through goes on white.
     let rgb = RgbImage::from_fn(PICTURE_EDGE, PICTURE_EDGE, |x, y| {
         let [r, g, b, a] = rgba.get_pixel(x, y).0;
-        let over = |c: u8| ((u16::from(c) * u16::from(a) + 255 * (255 - u16::from(a))) / 255) as u8;
+        let over = |c: u8| {
+            (u16::from(c)
+                .saturating_mul(u16::from(a))
+                .saturating_add(255_u16.saturating_sub(u16::from(a)).saturating_mul(255))
+                / 255) as u8
+        };
         image::Rgb([over(r), over(g), over(b)])
     });
     let mut out = Vec::new();

@@ -3,7 +3,9 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
 import 'l10n.dart';
+import 'account_note_view.dart';
 import 'login_view.dart';
+import 'person_note_view.dart';
 import 'routine_editor_screen.dart';
 import 'schedule_text.dart';
 import 'tally_view.dart';
@@ -21,8 +23,10 @@ import 'unit_system.dart';
 /// skipped and how many runs of all of them were Done and skipped this
 /// week (#269), weeks from
 /// [weekStart], or without a Routine how many it picks; of a Login its
-/// username and first address, never a secret (obf-1195). Nothing for a
-/// Note that is none of them.
+/// username and first address, never a secret (obf-1195); of a Person its
+/// company and job title, birthday, first phone number and first email
+/// address (obf-1241); of an Account its balance (obf-1245). Nothing for
+/// a Note that is none of them.
 class CardGlances {
   final Store store;
   final AppLocalizations t;
@@ -59,6 +63,8 @@ class CardGlances {
   late final _routines = Routines(store);
   late final _sessions = Sessions(store);
   late final _logins = Logins(store);
+  late final _persons = PersonNotes(store);
+  late final _accounts = AccountNotes(store);
   late final _system = deviceUnitSystem(store);
 
   /// The lines of the Note [noteId]; with its [kind] as already read, a
@@ -88,18 +94,38 @@ class CardGlances {
     }
     final setup = _sessions.setupOf(noteId);
     if (setup == null) {
-      // One read of its kind before the Login's fields (obf-1195),
-      // none when the card read it already.
-      final login = switch (kind) {
-        final known? => known == NoteKind.login,
-        null =>
-          parseListKind(store.current(noteId, ChecklistKeys.kind))?.list ==
-              LoginKeys.login,
+      // One read of its kind before the fields of a Login (obf-1195), a
+      // Person (obf-1241) or an Account (obf-1245), none when the card
+      // read it already.
+      final shown = switch (kind) {
+        final known? => known,
+        null => switch (parseListKind(store.current(noteId, ChecklistKeys.kind))
+            ?.list) {
+          LoginKeys.login => NoteKind.login,
+          PersonKeys.person => NoteKind.person,
+          AccountKeys.account => NoteKind.account,
+          _ => NoteKind.plain,
+        },
       };
-      if (!login) return const [];
-      return switch (_logins.byNote(noteId)) {
-        final login? => loginGlance(login),
-        null => const [],
+      return switch (shown) {
+        NoteKind.login => switch (_logins.byNote(noteId)) {
+          final login? => loginGlance(login),
+          null => const [],
+        },
+        NoteKind.person => switch (_persons.byNote(noteId)) {
+          final person? => personGlance(t, locale, person),
+          null => const [],
+        },
+        NoteKind.account => switch (_accounts.byNote(noteId)) {
+          final account? => accountGlance(
+            t,
+            decimal,
+            account,
+            _accounts.balance(noteId),
+          ),
+          null => const [],
+        },
+        _ => const [],
       };
     }
     final runs = _sessions.ofNote(noteId);

@@ -136,7 +136,10 @@ void main() {
     expect(keyed('nudgeRepeat'), findsOneWidget);
     expect(keyed('quietHours'), findsOneWidget);
     expect(shown(en.nudgeSettingsExplain), findsOneWidget);
-    expect(shown(en.settingsAlarms), findsNothing);
+    // Of Alarms only Notifications on this phone, which names Nudges
+    // (obf-1261).
+    expect(keyed('notificationsHere'), findsOneWidget);
+    expect(keyed('renagDevice'), findsNothing);
   });
 
   testWidgets('Simple and Advanced sit under Complexity, found by it', (

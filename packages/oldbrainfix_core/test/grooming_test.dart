@@ -73,6 +73,7 @@ void main() {
           other,
           '$mergeable',
         ],
+        EmptyPlaces(:final places) => ['emptyPlaces', ...places],
       },
   ];
 
@@ -309,18 +310,23 @@ void main() {
       ]);
       final area = summary.areaId ?? (throw StateError('no Area'));
       final made = now;
-      places.addArea('Home');
+      final home = places.addArea('Home').id;
       expect(shown(), [
         ['importArea', area, '2'],
+        ['emptyPlaces', home],
       ]);
-      final group = search().single as ImportArea;
+      final group = search().first as ImportArea;
       expect(group.name, 'From Notes');
       expect(group.since.isAfter(made), isFalse);
-      expect(shown(closed: {area}), isEmpty);
+      expect(shown(closed: {area}), [
+        ['emptyPlaces', home],
+      ]);
       for (final note in notes.inside(area)) {
         notes.unfile(note.id);
       }
-      expect(shown(), isEmpty);
+      expect(shown(), [
+        ['emptyPlaces', area, home],
+      ]);
     });
 
     test("the mark of an Import another person's Device wrote counts for "
@@ -339,9 +345,122 @@ void main() {
         ann.allEntries().map((e) => e.id),
         containsAll(forged.map((e) => e.id)),
       );
-      expect(Grooming(ann).search(wallClock: wall), isEmpty);
+      List<GroomingGroup> found() =>
+          [...?Grooming(ann).search(wallClock: wall)]
+            ..removeWhere((group) => group is EmptyPlaces);
+      expect(found(), isEmpty);
       ann.append('note:own', ImportKeys.importArea, inbox);
-      expect(Grooming(ann).search(wallClock: wall), hasLength(1));
+      expect(found(), hasLength(1));
+    });
+  });
+
+  group('empty places', () {
+    /// The places of the group of empty places, none when there is none.
+    List<String> empty({
+      Store? of,
+      Set<String> closed = const {},
+      Set<String> locked = const {},
+    }) => [
+      for (final group
+          in Grooming(of ?? store)
+                  .search(wallClock: wall, closed: closed, locked: locked) ??
+              const <GroomingGroup>[])
+        if (group is EmptyPlaces) ...group.places,
+    ];
+
+    test('an empty Area is one row with its Topics, else each empty Topic '
+        'is; a Note in the trash holds no place, a merged one does', () {
+      final hobbies = places.addArea('Hobbies').id;
+      places.addTopic(hobbies, 'Knitting');
+      final diary = places.addArea('Diary').id;
+      final dreams = places.addTopic(diary, 'Dreams').id;
+      final walks = places.addTopic(diary, 'Walks').id;
+      capture('Rain all day', place: walks);
+      final old = places.addArea('Old').id;
+      notes.trash(capture('Receipt', place: old));
+      final merged = places.addArea('Merged').id;
+      notes.merge(capture('Tyre pressure', place: merged), capture('Bicycle'));
+      expect(shown(), [
+        ['emptyPlaces', dreams, hobbies, old],
+      ]);
+    });
+
+    test('the help Area, the Area for people, a locked or closed Area and '
+        'a Legacy space are never offered', () {
+      for (final id in [HelpNotes.areaId('ann'), HelpNotes.areaId('ben')]) {
+        store.append(id, PlaceKeys.type, PlaceKeys.typeArea);
+        store.append(id, PlaceKeys.name, 'Old Brain Fix');
+      }
+      PersonNotes(store).makePeopleArea('People');
+      final vault = places.addArea('Vault').id;
+      places.addTopic(vault, 'Codes');
+      final diary = places.addArea('Diary').id;
+      expect(empty(), [diary, vault]);
+      expect(empty(closed: {diary}, locked: {vault}), isEmpty);
+      store.setLocalSetting(Store.legacySpaceKey, 'ann');
+      expect(empty(), isEmpty);
+      final group = EmptyPlaces(places: [diary, vault]);
+      expect(Grooming(store).deleteEmpty(group, group.places), isEmpty);
+      expect(places.areaById(diary), isNotNull);
+    });
+
+    test('a Shared Area is offered only where it is managed', () {
+      final clock = ticking();
+      final ann = device(clock, 'Ann');
+      final ben = device(clock, 'Ben');
+      final household = ann.share(Places(ann).addArea('Household').id);
+      final club = ann.share(Places(ann).addArea('Club').id);
+      exchange(ben, ann, inviting: Invite(household, role: AreaRole.member));
+      exchange(ben, ann, inviting: Invite(club, role: AreaRole.manager));
+      expect(Places(ben).areaById(household), isNotNull);
+      expect(empty(of: ann), [club, household]);
+      expect(empty(of: ben), [club]);
+      final group = EmptyPlaces(places: [club, household]);
+      expect(Grooming(ben).deleteEmpty(group, group.places), [club]);
+      expect(Places(ben).areaById(household), isNotNull);
+    });
+
+    test('Do it deletes what is still empty, an Area with its Topics, and '
+        'leaves a Note in the trash filed where it was', () {
+      final hobbies = places.addArea('Hobbies').id;
+      final knitting = places.addTopic(hobbies, 'Knitting').id;
+      final diary = places.addArea('Diary').id;
+      final dreams = places.addTopic(diary, 'Dreams').id;
+      capture('Rain all day', place: diary);
+      final old = places.addArea('Old').id;
+      final receipt = capture('Receipt', place: old);
+      notes.trash(receipt);
+      final park = places.addArea('Park').id;
+      final group = search().last as EmptyPlaces;
+      expect(group.places, [dreams, hobbies, old, park]);
+      capture('Scarf', place: knitting);
+      final done = Grooming(store)
+          .deleteEmpty(group, [old, dreams, hobbies, 'area:elsewhere']);
+      expect(done, [dreams, old]);
+      expect(places.topicById(dreams), isNull);
+      expect(places.areaById(old), isNull);
+      expect(places.areaById(hobbies), isNotNull);
+      expect(places.areaById(park), isNotNull);
+      expect(store.current(receipt, NoteKeys.place), old);
+      final grooming = Grooming(store);
+      expect(grooming.deleteEmpty(group, [park], locked: {park}), isEmpty);
+      expect(grooming.deleteEmpty(group, [park], closed: {park}), isEmpty);
+      expect(places.areaById(park), isNotNull);
+      expect(grooming.deleteEmpty(group, [park]), [park]);
+    });
+
+    test('a Topic whose Area goes in the same Do it goes with it', () {
+      final hobbies = places.addArea('Hobbies').id;
+      final knitting = places.addTopic(hobbies, 'Knitting').id;
+      final group = EmptyPlaces(places: [hobbies, knitting]);
+      expect(Grooming(store).deleteEmpty(group, group.places), [hobbies]);
+      expect(
+        [
+          for (final e in store.history(knitting))
+            if (e.field == PlaceKeys.type) e.value,
+        ],
+        [PlaceKeys.typeTopic, null],
+      );
     });
   });
 

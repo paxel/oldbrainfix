@@ -1,6 +1,7 @@
 import 'checklists.dart';
 import 'device_settings.dart';
 import 'entry.dart';
+import 'extracted_text.dart';
 import 'notes.dart';
 import 'profiles.dart';
 import 'schedule.dart';
@@ -32,8 +33,8 @@ abstract final class ShoppingKeys {
   static const agenda = 'shopping';
 
   /// On a voice capture merged into a Shopping List (#311): the Note id
-  /// of the list it still owes the Lines of its Transcripts; cleared
-  /// once they are added, so they are added once.
+  /// of the list it still owes the Lines of its Transcripts not read yet;
+  /// cleared once every recording was read, so they are added once.
   static const owesLines = 'owesLines';
 }
 
@@ -938,16 +939,17 @@ class ShoppingLists {
       rune == 0xfeff;
 
   /// Adds the voice capture [noteId] to the Shopping List [listId]
-  /// (#311), all in one batch: each line of its text that is not blank
-  /// becomes a Line as [addLines] makes it, but the lines of a Transcript
-  /// the text holds, which the quick note puts there (obf-1082), and the
-  /// Note, with its text
-  /// and recordings, goes where the list lies and is merged into it, so
-  /// its recordings stay on the list as a Section, to be listened to. It
-  /// owes the list the items said in its Transcripts ([spokenItems]),
-  /// added at once when every recording has one, else once the last one
-  /// comes ([addOwedLines]). Refused as [add] and [Notes.merge] refuse.
-  /// Returns the ids of the Lines added, brought back or found now.
+  /// (#311), all in one batch: each line not blank of its text before the
+  /// first text read out of its files ([ExtractedText.split]) becomes a
+  /// Line as [addLines] makes it, the items said in each text read out
+  /// ([spokenItems]) after them, and the Note, with its text and
+  /// recordings, goes where the list lies and is merged into it, so its
+  /// recordings stay on the list as a Section, to be listened to. A
+  /// recording not transcribed yet owes the list its items said, added
+  /// when it is ([addOwedLines]). Refused as [add] and [Notes.merge]
+  /// refuse, but a voice capture, a Plain Note, merges into the list
+  /// whatever its Kind ([Notes.mergeAsSection]). Returns the ids of the
+  /// Lines added, brought back or found now.
   List<String> addVoiceCapture(
     String listId,
     String noteId,
@@ -962,8 +964,13 @@ class ShoppingLists {
     if (note == null || note.isTrashed || note.isMerged) {
       throw ArgumentError.value(noteId, 'noteId', 'not a Note in the lists');
     }
+    final (typed, read) = ExtractedText.split(note.shownText);
     return store.batch(() {
-      final typed = addLines(listId, _untranscribed(note), wallClock);
+      final added = [
+        ...addLines(listId, typed, wallClock),
+        for (final said in read)
+          for (final item in spokenItems(said)) add(listId, item, wallClock),
+      ];
       final place = into.place;
       if (note.place != place) {
         if (place == null) {
@@ -972,9 +979,9 @@ class ShoppingLists {
           notes.file(noteId, place);
         }
       }
-      notes.merge(noteId, listId);
+      notes.mergeAsSection(noteId, listId);
       store.append(noteId, ShoppingKeys.owesLines, listId);
-      return [...typed, ...addOwedLines(noteId, wallClock)];
+      return [...added, ...addOwedLines(noteId, '', wallClock)];
     });
   }
 
@@ -984,20 +991,15 @@ class ShoppingLists {
   String? owedTo(String noteId) =>
       store.current(noteId, ShoppingKeys.owesLines);
 
-  /// Adds the items said in the Transcripts of the voice capture
-  /// [noteId] to the Shopping List it owes them ([owedTo]), once every
-  /// recording has a Transcript or a removed one, recording by recording
-  /// in their order, each as [add] adds it, and clears what it owes in
-  /// the same batch, so they are added once (#311). A Transcript the
-  /// Note's text holds ([_holdsTranscript]) whose lines are each a Line of
-  /// the list already adds those lines as [add] does, a struck one brought
-  /// back, and not its items said: it came after [addVoiceCapture] made
-  /// those lines of the text Lines (obf-1082). While a recording waits
-  /// for its Transcript nothing is written. A Note no longer merged
-  /// into that list, in the trash, or a list that can no longer be added
-  /// to owes nothing any more: that is cleared, and no Line is added.
-  /// Returns the ids of the Lines added, brought back or found.
-  List<String> addOwedLines(String noteId, WallClock wallClock) {
+  /// Adds the items said in [said], a Transcript of the voice capture
+  /// [noteId] just read out, to the Shopping List it owes them
+  /// ([owedTo]), each as [add] adds it, and clears what it owes in the
+  /// same batch once none of its recordings waits for its Transcript, so
+  /// they are added once (#311). A Note no longer merged into that list,
+  /// in the trash, or a list that can no longer be added to owes nothing
+  /// any more: that is cleared, and no Line is added. Returns the ids of
+  /// the Lines added, brought back or found.
+  List<String> addOwedLines(String noteId, String said, WallClock wallClock) {
     final listId = owedTo(noteId);
     if (listId == null) return const [];
     final note = Notes(store).byId(noteId);
@@ -1007,32 +1009,16 @@ class ShoppingLists {
       settled();
       return const [];
     }
-    if (note.recordings.any(
-      (hash) =>
-          !note.transcripts.containsKey(hash) &&
-          !note.removedTranscripts.contains(hash),
-    )) {
-      return const [];
-    }
-    final text = note.shownText;
+    final waits = note.recordings.any(
+      // Read means null: a text beside it is still to be moved in.
+      (hash) => !note.removedTranscripts.contains(hash),
+    );
     try {
       return store.batch(() {
-        final lines = {
-          for (final line
-              in byNote(listId, wallClock)?.lines ?? const <ShoppingLine>[])
-            nameKey(line.text),
-        };
-        bool typed(String said) =>
-            _holdsTranscript(text, said) &&
-            _heardRows(said).every((row) => lines.contains(nameKey(row)));
         final added = [
-          for (final hash in note.recordings)
-            if (note.transcripts[hash] case final said?)
-              for (final item
-                  in typed(said) ? _heardRows(said) : spokenItems(said))
-                add(listId, item, wallClock),
+          for (final item in spokenItems(said)) add(listId, item, wallClock),
         ];
-        settled();
+        if (!waits) settled();
         return added;
       });
     } on StateError {
@@ -1042,41 +1028,6 @@ class ShoppingLists {
     }
     settled();
     return const [];
-  }
-
-  /// Whether the text [text] holds the Transcript [said] (obf-1082):
-  /// each of its lines not blank is a line of [text], both trimmed, so a
-  /// Transcript "Milch" is not held by "Milchreis". A blank one is held
-  /// by none.
-  static bool _holdsTranscript(String text, String said) {
-    final rows = {for (final row in splitLines(text)) row.trim()};
-    final heard = _heardRows(said);
-    return heard.isNotEmpty && heard.every(rows.contains);
-  }
-
-  /// The lines of the Transcript [said] that are not blank, trimmed.
-  static List<String> _heardRows(String said) => [
-    for (final row in splitLines(said))
-      if (row.trim().isNotEmpty) row.trim(),
-  ];
-
-  /// The text of the voice capture [note] without the lines of each
-  /// Transcript it holds ([_holdsTranscript]): the quick note puts a
-  /// Transcript into its text too (obf-1082), and its items said come
-  /// split ([addOwedLines]), not as a line of the text.
-  static String _untranscribed(Note note) {
-    final text = note.shownText;
-    final heard = {
-      for (final hash in note.recordings)
-        if (note.transcripts[hash] case final said?
-            when _holdsTranscript(text, said))
-          ..._heardRows(said),
-    };
-    if (heard.isEmpty) return text;
-    return [
-      for (final row in splitLines(text))
-        if (!heard.contains(row.trim())) row,
-    ].join('\n');
   }
 
   /// Renames the Line [lineId].

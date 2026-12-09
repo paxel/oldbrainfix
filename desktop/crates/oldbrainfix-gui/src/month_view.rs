@@ -43,7 +43,12 @@ const CELL: f32 = 40.0;
 
 /// The month's long name and its year, "November 2026".
 pub fn month_title(t: &L10n, first: Day) -> String {
-    let month = match first.month {
+    format!("{} {}", month_long(t, first.month), first.year)
+}
+
+/// The long name of `month`, 1 for January to 12 for December.
+pub fn month_long(t: &L10n, month: u32) -> &'static str {
+    match month {
         1 => t.month_long_jan(),
         2 => t.month_long_feb(),
         3 => t.month_long_mar(),
@@ -56,13 +61,16 @@ pub fn month_title(t: &L10n, first: Day) -> String {
         10 => t.month_long_oct(),
         11 => t.month_long_nov(),
         _ => t.month_long_dec(),
-    };
-    format!("{month} {}", first.year)
+    }
 }
 
 /// The days of the month shown, from its first.
 fn days_of(first: Day) -> i64 {
-    first.days_until(Day::new(first.year, i64::from(first.month) + 1, 1))
+    first.days_until(Day::new(
+        first.year,
+        i64::from(first.month).saturating_add(1),
+        1,
+    ))
 }
 
 /// The month's name between the arrows to the month before and after,
@@ -82,7 +90,7 @@ pub fn grid(
     ui.allocate_ui(egui::vec2(width, CELL), |ui| {
         ui.horizontal(|ui| {
             if icon_button(ui, icons::CHEVRON_LEFT, t.month_previous(), text).clicked() {
-                let before = Day::new(first.year, i64::from(first.month) - 1, 1);
+                let before = Day::new(first.year, i64::from(first.month).saturating_sub(1), 1);
                 actions.push(MonthAction::Show(before));
             }
             let title = month_title(t, first);
@@ -93,7 +101,7 @@ pub fn grid(
                 |ui| ui.heading(RichText::new(title).color(text)),
             );
             if icon_button(ui, icons::CHEVRON_RIGHT, t.month_next(), text).clicked() {
-                let after = Day::new(first.year, i64::from(first.month) + 1, 1);
+                let after = Day::new(first.year, i64::from(first.month).saturating_add(1), 1);
                 actions.push(MonthAction::Show(after));
             }
         });
@@ -110,13 +118,16 @@ pub fn grid(
             );
         }
     });
-    let lead = i64::from(first.weekday()) - 1;
+    let lead = i64::from(first.weekday()).saturating_sub(1);
     let length = days_of(first);
-    let weeks = (lead + length + 6) / 7;
+    let weeks = lead.saturating_add(length).saturating_add(6) / 7;
     for week in 0..weeks {
         ui.horizontal(|ui| {
             for column in 0..7 {
-                let index = week * 7 + column - lead;
+                let index = week
+                    .saturating_mul(7)
+                    .saturating_add(column)
+                    .saturating_sub(lead);
                 if index < 0 || index >= length {
                     ui.allocate_exact_size(egui::vec2(CELL, CELL), Sense::hover());
                     continue;

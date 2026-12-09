@@ -218,6 +218,19 @@ void main() {
     expect(store.allEntries(), isEmpty, reason: 'settings are never logged');
   });
 
+  test('notifications show until this Device switches them off, under the '
+      'desktop\'s key (obf-1261)', () {
+    final store = Store.inMemory();
+    addTearDown(store.close);
+    expect(store.alertsOn, isTrue);
+    store.alertsOn = false;
+    expect(store.alertsOn, isFalse);
+    expect(store.localSetting('alertsOff'), 'true');
+    store.alertsOn = true;
+    expect(store.alertsOn, isTrue);
+    expect(store.allEntries(), isEmpty, reason: 'settings are never logged');
+  });
+
   test('the Agenda strikes through what is checked until this Device hides '
       'it (#217)', () {
     final store = Store.inMemory();

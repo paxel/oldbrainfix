@@ -29,7 +29,9 @@ use std::sync::mpsc::{Receiver, Sender};
 use std::time::Instant;
 
 use oldbrainfix_core::file_text::{self, FileKind, FileReading};
-use oldbrainfix_core::{Blob, Notes, Places, ShoppingLists, Store, TranscriptPrompts, pdf};
+use oldbrainfix_core::{
+    Blob, Notes, Places, ShoppingLists, Store, TranscriptPrompts, markdown, pdf,
+};
 use oldbrainfix_whisper::Prompts;
 use parking_lot::Mutex;
 use rten_tensor::prelude::*;
@@ -101,31 +103,32 @@ impl Kind {
         }
     }
 
-    /// Keeps `text` for `blob`, unless its Note let go of it meanwhile;
-    /// whether it did. A voice capture said into a Shopping List gets the
-    /// items said as Lines with its last Transcript, once (#311), the days
-    /// on this computer's clock.
+    /// Puts `text` for `blob` into its Note's text (obf-1234), unless its
+    /// Note let go of the file meanwhile or is not this computer's to
+    /// change, when its owner's Device reads it; whether it did. A voice
+    /// capture said into a Shopping List gets the items said as Lines with
+    /// its last Transcript, once (#311), the days on this computer's clock.
     fn keep(self, store: &Store, blob: &Blob, text: &str) -> oldbrainfix_core::Result<bool> {
         let notes = Notes::new(store);
         let Some(note) = notes.by_id(&blob.note_id)? else {
             return Ok(false);
         };
         match self {
-            Kind::Transcripts if note.recordings.contains(&blob.hash) => {
-                store.batch(|| {
-                    notes.set_transcript(&blob.note_id, &blob.hash, text)?;
-                    ShoppingLists::new(store).add_owed_lines(&blob.note_id, &local_wall)
-                })?;
-            }
+            Kind::Transcripts if note.recordings.contains(&blob.hash) => store.batch(|| {
+                if !notes.set_transcript(&blob.note_id, &blob.hash, text)? {
+                    return Ok(false);
+                }
+                ShoppingLists::new(store).add_owed_lines(&blob.note_id, text, &local_wall)?;
+                Ok(true)
+            }),
             Kind::PhotoTexts if note.photos.contains(&blob.hash) => {
-                notes.set_photo_text(&blob.note_id, &blob.hash, text)?;
+                notes.set_photo_text(&blob.note_id, &blob.hash, text)
             }
             Kind::AttachmentTexts if note.attachments.iter().any(|a| a.hash == blob.hash) => {
-                notes.set_attachment_text(&blob.note_id, &blob.hash, text)?;
+                notes.set_attachment_text(&blob.note_id, &blob.hash, text)
             }
-            _ => return Ok(false),
+            _ => Ok(false),
         }
-        Ok(true)
     }
 }
 
@@ -288,7 +291,7 @@ fn run(
                     .into_iter()
                     .filter(|b| !skipped.contains(&b.hash));
                 let next = waiting.next();
-                left += waiting.count();
+                left = left.saturating_add(waiting.count());
                 next
             });
             let Some(blob) = next else {
@@ -297,9 +300,9 @@ fn run(
             {
                 let mut busy = asked.busy.lock();
                 let since = busy.map_or_else(Instant::now, |(since, ..)| since);
-                *busy = Some((since, read, read + 1 + left));
+                *busy = Some((since, read, read.saturating_add(1).saturating_add(left)));
             }
-            read += 1;
+            read = read.saturating_add(1);
             let Some(bytes) = kind.bytes(&notes, &blob.hash) else {
                 skipped.insert(blob.hash.clone());
                 if is_again {
@@ -344,7 +347,7 @@ fn settle(notes: &Notes, asked: &Asked, skipped: &HashSet<String>, changed: &dyn
         while let Some((then, _)) = waiters.get(i) {
             match read_all(notes, then, skipped) {
                 Some(read) => ready.push((waiters.remove(i).1, read)),
-                None => i += 1,
+                None => i = i.saturating_add(1),
             }
         }
     }
@@ -378,8 +381,9 @@ fn read_all(notes: &Notes, note_id: &str, skipped: &HashSet<String>) -> Option<b
 
 /// The Attachment Text of the file `bytes` of `kind` (ADR 0047): a PDF
 /// page by page, at most one page's scan in memory, each scan read by
-/// `engine` as a photo is, the pages joined with a blank line between
-/// them; a page whose scan cannot be read gives none. A file that does
+/// `engine` as a photo is and escaped into Markdown as the pages' own
+/// texts are Markdown (obf-1235), the pages joined with a blank line
+/// between them; a page whose scan cannot be read gives none. A file that does
 /// not read as its kind says gives an empty text.
 pub fn attachment_text(kind: FileKind, bytes: &[u8], engine: &mut dyn Engine) -> String {
     match file_text::read(kind, bytes) {
@@ -394,8 +398,10 @@ pub fn attachment_text(kind: FileKind, bytes: &[u8], engine: &mut dyn Engine) ->
                 let Some(page) = pdf.page(index) else {
                     continue;
                 };
+                // A page's own text is Markdown already (obf-1235); a
+                // scan's reads as it was read.
                 pages.push(match page.scan {
-                    Some(scan) => engine.read(scan).unwrap_or_default(),
+                    Some(scan) => markdown::escape(&engine.read(scan).unwrap_or_default()),
                     None => page.text,
                 });
             }

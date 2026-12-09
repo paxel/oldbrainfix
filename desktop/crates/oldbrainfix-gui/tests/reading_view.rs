@@ -14,7 +14,9 @@
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
-    clippy::indexing_slicing
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::string_slice
 )]
 
 use std::sync::Arc;
@@ -315,6 +317,8 @@ fn the_keys_of_a_page_scroll_the_reading_view() -> TestResult {
     let store = store()?;
     let text = vec![LONG; 40].join("\n\n");
     let note = recipe(&store, &text, None)?;
+    // Whole, not in pages (obf-1240), so it is longer than the window.
+    store.set_local_setting(oldbrainfix_gui::read_pages::WHOLE, "true")?;
     let mut harness = alone(&store, &note, egui::vec2(800.0, 600.0));
     harness.key_press(Key::F9);
     harness.run();

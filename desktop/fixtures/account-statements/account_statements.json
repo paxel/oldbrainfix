@@ -1,0 +1,820 @@
+{
+  "steps": [
+    {
+      "read": "camt053-02.xml",
+      "account": "Giro",
+      "kind": "ready",
+      "statement": "camt",
+      "rows": [
+        {
+          "date": "2026-01-03",
+          "amount": -2345,
+          "payee": "REWE Markt GmbH",
+          "text": "Kartenzahlung REWE Sagt Danke 2026-01-03 18:02",
+          "reference": "2026010312345"
+        },
+        {
+          "date": "2026-01-05",
+          "amount": -320,
+          "payee": "Café Kranz",
+          "text": null,
+          "reference": null
+        },
+        {
+          "date": "2026-01-05",
+          "amount": -320,
+          "payee": "Café Kranz",
+          "text": null,
+          "reference": null
+        },
+        {
+          "date": "2026-01-28",
+          "amount": 250000,
+          "payee": "Example & Sons GmbH",
+          "text": "Gehalt Januar",
+          "reference": null
+        },
+        {
+          "date": "2026-01-15",
+          "amount": -5499,
+          "payee": "Stadtwerke",
+          "text": "Abschlag Strom Januar",
+          "reference": "E2E-STROM-01"
+        },
+        {
+          "date": "2026-01-17",
+          "amount": -8000,
+          "payee": null,
+          "text": "SAMMEL-LASTSCHRIFT",
+          "reference": "BATCH-0117"
+        },
+        {
+          "date": "2026-01-30",
+          "amount": 1500,
+          "payee": "Bea Example",
+          "text": null,
+          "reference": null
+        }
+      ],
+      "refused": 1,
+      "otherCurrency": "USD",
+      "columns": null
+    },
+    {
+      "imported": "Giro",
+      "added": [
+        "transaction:00000000000000000000000000000007",
+        "transaction:00000000000000000000000000000008",
+        "transaction:00000000000000000000000000000009",
+        "transaction:0000000000000000000000000000000a",
+        "transaction:0000000000000000000000000000000b",
+        "transaction:0000000000000000000000000000000c",
+        "transaction:0000000000000000000000000000000d"
+      ],
+      "skipped": 0,
+      "refused": 1,
+      "otherCurrency": "USD",
+      "entries": 61
+    },
+    {
+      "read": "camt053-02.xml",
+      "account": "Giro",
+      "kind": "ready",
+      "statement": "camt",
+      "rows": [
+        {
+          "date": "2026-01-03",
+          "amount": -2345,
+          "payee": "REWE Markt GmbH",
+          "text": "Kartenzahlung REWE Sagt Danke 2026-01-03 18:02",
+          "reference": "2026010312345"
+        },
+        {
+          "date": "2026-01-05",
+          "amount": -320,
+          "payee": "Café Kranz",
+          "text": null,
+          "reference": null
+        },
+        {
+          "date": "2026-01-05",
+          "amount": -320,
+          "payee": "Café Kranz",
+          "text": null,
+          "reference": null
+        },
+        {
+          "date": "2026-01-28",
+          "amount": 250000,
+          "payee": "Example & Sons GmbH",
+          "text": "Gehalt Januar",
+          "reference": null
+        },
+        {
+          "date": "2026-01-15",
+          "amount": -5499,
+          "payee": "Stadtwerke",
+          "text": "Abschlag Strom Januar",
+          "reference": "E2E-STROM-01"
+        },
+        {
+          "date": "2026-01-17",
+          "amount": -8000,
+          "payee": null,
+          "text": "SAMMEL-LASTSCHRIFT",
+          "reference": "BATCH-0117"
+        },
+        {
+          "date": "2026-01-30",
+          "amount": 1500,
+          "payee": "Bea Example",
+          "text": null,
+          "reference": null
+        }
+      ],
+      "refused": 1,
+      "otherCurrency": "USD",
+      "columns": null
+    },
+    {
+      "imported": "Giro",
+      "added": [],
+      "skipped": 7,
+      "refused": 1,
+      "otherCurrency": "USD",
+      "entries": 61
+    },
+    {
+      "read": "camt053-08.xml",
+      "account": "Giro",
+      "kind": "ready",
+      "statement": "camt",
+      "rows": [
+        {
+          "date": "2026-01-03",
+          "amount": -2345,
+          "payee": "REWE Markt GmbH",
+          "text": null,
+          "reference": "2026010312345"
+        },
+        {
+          "date": "2026-01-05",
+          "amount": -320,
+          "payee": "Café Kranz",
+          "text": null,
+          "reference": null
+        },
+        {
+          "date": "2026-02-01",
+          "amount": -85000,
+          "payee": "Hausverwaltung Schmidt",
+          "text": "Miete <Februar> & Nebenkosten",
+          "reference": "2026020100042"
+        },
+        {
+          "date": "2026-02-04",
+          "amount": -450,
+          "payee": null,
+          "text": "Parkhaus",
+          "reference": "N-4"
+        }
+      ],
+      "refused": 1,
+      "otherCurrency": null,
+      "columns": null
+    },
+    {
+      "imported": "Giro",
+      "added": [
+        "transaction:0000000000000000000000000000000e",
+        "transaction:0000000000000000000000000000000f"
+      ],
+      "skipped": 2,
+      "refused": 1,
+      "otherCurrency": null,
+      "entries": 74
+    },
+    {
+      "read": "sparkasse-utf8.csv",
+      "account": "Giro",
+      "kind": "table",
+      "separator": ";",
+      "columns": [
+        "Auftragskonto",
+        "Buchungstag",
+        "Valutadatum",
+        "Buchungstext",
+        "Verwendungszweck",
+        "Beguenstigter/Zahlungspflichtiger",
+        "Kontonummer/IBAN",
+        "Betrag",
+        "Waehrung",
+        "Info"
+      ],
+      "suggested": {
+        "date": "Buchungstag",
+        "amount": "Betrag",
+        "payee": "Beguenstigter/Zahlungspflichtiger",
+        "text": "Verwendungszweck"
+      },
+      "preview": {
+        "date": "2026-02-02",
+        "amount": -4120,
+        "payee": "REWE Markt GmbH",
+        "text": "REWE SAGT DANKE",
+        "reference": null
+      }
+    },
+    {
+      "imported": "Giro",
+      "added": [
+        "transaction:00000000000000000000000000000010",
+        "transaction:00000000000000000000000000000011",
+        "transaction:00000000000000000000000000000012"
+      ],
+      "skipped": 0,
+      "refused": 1,
+      "otherCurrency": null,
+      "entries": 94
+    },
+    {
+      "read": "sparkasse-1252.csv",
+      "account": "Giro",
+      "kind": "ready",
+      "statement": "csv",
+      "rows": [
+        {
+          "date": "2026-02-02",
+          "amount": -4120,
+          "payee": "REWE Markt GmbH",
+          "text": "REWE SAGT DANKE",
+          "reference": null
+        },
+        {
+          "date": "2026-03-04",
+          "amount": -380,
+          "payee": "Bäckerei Müller",
+          "text": "Brötchen",
+          "reference": null
+        },
+        {
+          "date": "2026-03-10",
+          "amount": 123450,
+          "payee": "Bea Example",
+          "text": "Rückzahlung",
+          "reference": null
+        }
+      ],
+      "refused": 0,
+      "otherCurrency": null,
+      "columns": "{\"amount\":\"Betrag\",\"date\":\"Buchungstag\",\"payee\":\"Beguenstigter/Zahlungspflichtiger\",\"text\":\"Verwendungszweck\"}"
+    },
+    {
+      "imported": "Giro",
+      "added": [
+        "transaction:00000000000000000000000000000013",
+        "transaction:00000000000000000000000000000014"
+      ],
+      "skipped": 1,
+      "refused": 0,
+      "otherCurrency": null,
+      "entries": 106
+    },
+    {
+      "undone": [
+        "transaction:00000000000000000000000000000013",
+        "transaction:00000000000000000000000000000014"
+      ],
+      "entries": 108
+    },
+    {
+      "read": "sparkasse-1252.csv",
+      "account": "Giro",
+      "kind": "ready",
+      "statement": "csv",
+      "rows": [
+        {
+          "date": "2026-02-02",
+          "amount": -4120,
+          "payee": "REWE Markt GmbH",
+          "text": "REWE SAGT DANKE",
+          "reference": null
+        },
+        {
+          "date": "2026-03-04",
+          "amount": -380,
+          "payee": "Bäckerei Müller",
+          "text": "Brötchen",
+          "reference": null
+        },
+        {
+          "date": "2026-03-10",
+          "amount": 123450,
+          "payee": "Bea Example",
+          "text": "Rückzahlung",
+          "reference": null
+        }
+      ],
+      "refused": 0,
+      "otherCurrency": null,
+      "columns": "{\"amount\":\"Betrag\",\"date\":\"Buchungstag\",\"payee\":\"Beguenstigter/Zahlungspflichtiger\",\"text\":\"Verwendungszweck\"}"
+    },
+    {
+      "imported": "Giro",
+      "added": [
+        "transaction:00000000000000000000000000000015",
+        "transaction:00000000000000000000000000000016"
+      ],
+      "skipped": 1,
+      "refused": 0,
+      "otherCurrency": null,
+      "entries": 120
+    },
+    {
+      "read": "sparkasse-short.csv",
+      "account": "Giro",
+      "kind": "table",
+      "separator": ";",
+      "columns": [
+        "Buchungstag",
+        "Betrag",
+        "Name"
+      ],
+      "suggested": {
+        "date": "Buchungstag",
+        "amount": "Betrag",
+        "payee": "Name",
+        "text": null
+      },
+      "preview": {
+        "date": "2026-03-05",
+        "amount": -100,
+        "payee": "Kiosk",
+        "text": null,
+        "reference": null
+      }
+    },
+    {
+      "read": "usd-comma.csv",
+      "account": "Checking",
+      "kind": "table",
+      "separator": ",",
+      "columns": [
+        "Date",
+        "Description",
+        "Amount",
+        "Running Bal."
+      ],
+      "suggested": {
+        "date": "Date",
+        "amount": "Amount",
+        "payee": null,
+        "text": "Description"
+      },
+      "preview": {
+        "date": "2026-01-13",
+        "amount": -4510,
+        "payee": null,
+        "text": "Grocery Outlet, Inc",
+        "reference": null
+      }
+    },
+    {
+      "imported": "Checking",
+      "added": [
+        "transaction:00000000000000000000000000000017",
+        "transaction:00000000000000000000000000000018",
+        "transaction:00000000000000000000000000000019",
+        "transaction:0000000000000000000000000000001a"
+      ],
+      "skipped": 0,
+      "refused": 0,
+      "otherCurrency": null,
+      "entries": 141
+    },
+    {
+      "read": "tab-slash.csv",
+      "account": "Cash",
+      "kind": "table",
+      "separator": "\t",
+      "columns": [
+        "Datum",
+        "Betrag",
+        "Name",
+        "Memo"
+      ],
+      "suggested": {
+        "date": "Datum",
+        "amount": "Betrag",
+        "payee": "Name",
+        "text": "Memo"
+      },
+      "preview": {
+        "date": "2026-01-13",
+        "amount": -500,
+        "payee": "Kiosk",
+        "text": "Zeitung",
+        "reference": null
+      }
+    },
+    {
+      "imported": "Cash",
+      "added": [
+        "transaction:0000000000000000000000000000001b",
+        "transaction:0000000000000000000000000000001c"
+      ],
+      "skipped": 0,
+      "refused": 1,
+      "otherCurrency": null,
+      "entries": 152
+    },
+    {
+      "read": "tab-slash.csv",
+      "account": "Cash",
+      "kind": "ready",
+      "statement": "csv",
+      "rows": [
+        {
+          "date": "2026-01-13",
+          "amount": -500,
+          "payee": "Kiosk",
+          "text": null,
+          "reference": null
+        },
+        {
+          "date": "2026-01-02",
+          "amount": -1200,
+          "payee": "Markt",
+          "text": null,
+          "reference": null
+        }
+      ],
+      "refused": 1,
+      "otherCurrency": null,
+      "columns": "{\"amount\":\"Betrag\",\"date\":\"Datum\",\"payee\":\"Name\"}"
+    },
+    {
+      "read": "not-camt.xml",
+      "account": "Giro",
+      "kind": "none"
+    },
+    {
+      "read": "one-column.csv",
+      "account": "Giro",
+      "kind": "none"
+    }
+  ],
+  "accounts": {
+    "Giro": {
+      "balance": 513017,
+      "columns": "{\"amount\":\"Betrag\",\"date\":\"Buchungstag\",\"payee\":\"Beguenstigter/Zahlungspflichtiger\",\"text\":\"Verwendungszweck\"}",
+      "transactions": [
+        {
+          "id": "transaction:00000000000000000000000000000016",
+          "date": "2026-03-10",
+          "amount": 123450,
+          "payee": "Bea Example",
+          "category": null,
+          "text": "Rückzahlung",
+          "reference": null
+        },
+        {
+          "id": "transaction:00000000000000000000000000000015",
+          "date": "2026-03-04",
+          "amount": -380,
+          "payee": "Bäckerei Müller",
+          "category": null,
+          "text": "Brötchen",
+          "reference": null
+        },
+        {
+          "id": "transaction:00000000000000000000000000000012",
+          "date": "2026-02-27",
+          "amount": 250000,
+          "payee": "Example & Sons GmbH",
+          "category": null,
+          "text": "Gehalt Februar",
+          "reference": null
+        },
+        {
+          "id": "transaction:00000000000000000000000000000011",
+          "date": "2026-02-16",
+          "amount": -5499,
+          "payee": "Stadtwerke",
+          "category": null,
+          "text": "Abschlag Strom Februar",
+          "reference": null
+        },
+        {
+          "id": "transaction:0000000000000000000000000000000f",
+          "date": "2026-02-04",
+          "amount": -450,
+          "payee": null,
+          "category": null,
+          "text": "Parkhaus",
+          "reference": "N-4"
+        },
+        {
+          "id": "transaction:00000000000000000000000000000010",
+          "date": "2026-02-02",
+          "amount": -4120,
+          "payee": "REWE Markt GmbH",
+          "category": "oldbrainfix.food",
+          "text": "REWE SAGT DANKE",
+          "reference": null
+        },
+        {
+          "id": "transaction:0000000000000000000000000000000e",
+          "date": "2026-02-01",
+          "amount": -85000,
+          "payee": "Hausverwaltung Schmidt",
+          "category": null,
+          "text": "Miete <Februar> & Nebenkosten",
+          "reference": "2026020100042"
+        },
+        {
+          "id": "transaction:0000000000000000000000000000000d",
+          "date": "2026-01-30",
+          "amount": 1500,
+          "payee": "Bea Example",
+          "category": null,
+          "text": null,
+          "reference": null
+        },
+        {
+          "id": "transaction:0000000000000000000000000000000a",
+          "date": "2026-01-28",
+          "amount": 250000,
+          "payee": "Example & Sons GmbH",
+          "category": null,
+          "text": "Gehalt Januar",
+          "reference": null
+        },
+        {
+          "id": "transaction:0000000000000000000000000000000c",
+          "date": "2026-01-17",
+          "amount": -8000,
+          "payee": null,
+          "category": null,
+          "text": "SAMMEL-LASTSCHRIFT",
+          "reference": "BATCH-0117"
+        },
+        {
+          "id": "transaction:0000000000000000000000000000000b",
+          "date": "2026-01-15",
+          "amount": -5499,
+          "payee": "Stadtwerke",
+          "category": null,
+          "text": "Abschlag Strom Januar",
+          "reference": "E2E-STROM-01"
+        },
+        {
+          "id": "transaction:00000000000000000000000000000009",
+          "date": "2026-01-05",
+          "amount": -320,
+          "payee": "Café Kranz",
+          "category": null,
+          "text": null,
+          "reference": null
+        },
+        {
+          "id": "transaction:00000000000000000000000000000008",
+          "date": "2026-01-05",
+          "amount": -320,
+          "payee": "Café Kranz",
+          "category": null,
+          "text": null,
+          "reference": null
+        },
+        {
+          "id": "transaction:00000000000000000000000000000007",
+          "date": "2026-01-03",
+          "amount": -2345,
+          "payee": "REWE Markt GmbH",
+          "category": "oldbrainfix.food",
+          "text": "Kartenzahlung REWE Sagt Danke 2026-01-03 18:02",
+          "reference": "2026010312345"
+        }
+      ]
+    },
+    "Checking": {
+      "balance": 73284,
+      "columns": "{\"amount\":\"Amount\",\"date\":\"Date\",\"text\":\"Description\"}",
+      "transactions": [
+        {
+          "id": "transaction:0000000000000000000000000000001a",
+          "date": "2026-01-21",
+          "amount": 1250,
+          "payee": null,
+          "category": null,
+          "text": "Refund",
+          "reference": null
+        },
+        {
+          "id": "transaction:00000000000000000000000000000019",
+          "date": "2026-01-20",
+          "amount": -123456,
+          "payee": null,
+          "category": null,
+          "text": "Rent",
+          "reference": null
+        },
+        {
+          "id": "transaction:00000000000000000000000000000017",
+          "date": "2026-01-13",
+          "amount": -4510,
+          "payee": null,
+          "category": null,
+          "text": "Grocery Outlet, Inc",
+          "reference": null
+        },
+        {
+          "id": "transaction:00000000000000000000000000000018",
+          "date": "2026-01-02",
+          "amount": 200000,
+          "payee": null,
+          "category": null,
+          "text": "Payroll",
+          "reference": null
+        }
+      ]
+    },
+    "Cash": {
+      "balance": -1700,
+      "columns": "{\"amount\":\"Betrag\",\"date\":\"Datum\",\"payee\":\"Name\"}",
+      "transactions": [
+        {
+          "id": "transaction:0000000000000000000000000000001b",
+          "date": "2026-01-13",
+          "amount": -500,
+          "payee": "Kiosk",
+          "category": null,
+          "text": null,
+          "reference": null
+        },
+        {
+          "id": "transaction:0000000000000000000000000000001c",
+          "date": "2026-01-02",
+          "amount": -1200,
+          "payee": "Markt",
+          "category": null,
+          "text": null,
+          "reference": null
+        }
+      ]
+    }
+  },
+  "decoded": {
+    "camt053-02.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Document xmlns=\"urn:iso:std:iso:20022:tech:xsd:camt.053.001.02\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <BkToCstmrStmt>\n    <GrpHdr>\n      <MsgId>STMT-2026-01</MsgId>\n      <CreDtTm>2026-02-01T06:00:00</CreDtTm>\n    </GrpHdr>\n    <Stmt>\n      <Id>2026-01</Id>\n      <ElctrncSeqNb>1</ElctrncSeqNb>\n      <CreDtTm>2026-02-01T06:00:00</CreDtTm>\n      <Acct>\n        <Id><IBAN>DE02120300000000202051</IBAN></Id>\n        <Ccy>EUR</Ccy>\n        <Ownr><Nm>Ada Example</Nm></Ownr>\n      </Acct>\n      <Bal>\n        <Tp><CdOrPrtry><Cd>PRCD</Cd></CdOrPrtry></Tp>\n        <Amt Ccy=\"EUR\">1000.00</Amt>\n        <CdtDbtInd>CRDT</CdtDbtInd>\n        <Dt><Dt>2025-12-31</Dt></Dt>\n      </Bal>\n      <!-- A card payment at the supermarket. -->\n      <Ntry>\n        <Amt Ccy=\"EUR\">23.45</Amt>\n        <CdtDbtInd>DBIT</CdtDbtInd>\n        <Sts>BOOK</Sts>\n        <BookgDt><Dt>2026-01-03</Dt></BookgDt>\n        <ValDt><Dt>2026-01-03</Dt></ValDt>\n        <AcctSvcrRef>2026010312345</AcctSvcrRef>\n        <BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>CCRD</Cd><SubFmlyCd>POSD</SubFmlyCd></Fmly></Domn></BkTxCd>\n        <NtryDtls>\n          <TxDtls>\n            <Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs>\n            <AmtDtls><TxAmt><Amt Ccy=\"EUR\">23.45</Amt></TxAmt></AmtDtls>\n            <RltdPties>\n              <Dbtr><Nm>Ada Example</Nm></Dbtr>\n              <Cdtr><Nm>REWE Markt GmbH</Nm></Cdtr>\n            </RltdPties>\n            <RmtInf>\n              <Ustrd>Kartenzahlung REWE Sagt Danke</Ustrd>\n              <Ustrd>2026-01-03 18:02</Ustrd>\n            </RmtInf>\n          </TxDtls>\n        </NtryDtls>\n        <AddtlNtryInf>KARTENZAHLUNG</AddtlNtryInf>\n      </Ntry>\n      <Ntry>\n        <Amt Ccy=\"EUR\">3.20</Amt>\n        <CdtDbtInd>DBIT</CdtDbtInd>\n        <Sts>BOOK</Sts>\n        <BookgDt><Dt>2026-01-05</Dt></BookgDt>\n        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Café Kranz</Nm></Cdtr></RltdPties></TxDtls></NtryDtls>\n      </Ntry>\n      <Ntry>\n        <Amt Ccy=\"EUR\">3.20</Amt>\n        <CdtDbtInd>DBIT</CdtDbtInd>\n        <Sts>BOOK</Sts>\n        <BookgDt><Dt>2026-01-05</Dt></BookgDt>\n        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Café Kranz</Nm></Cdtr></RltdPties></TxDtls></NtryDtls>\n      </Ntry>\n      <Ntry>\n        <Amt Ccy=\"EUR\">2500.00</Amt>\n        <CdtDbtInd>CRDT</CdtDbtInd>\n        <Sts>BOOK</Sts>\n        <BookgDt><Dt>2026-01-28</Dt></BookgDt>\n        <NtryDtls>\n          <TxDtls>\n            <Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs>\n            <RltdPties><Dbtr><Nm>Example &amp; Sons GmbH</Nm></Dbtr></RltdPties>\n            <RmtInf><Ustrd>Gehalt Januar</Ustrd></RmtInf>\n          </TxDtls>\n        </NtryDtls>\n      </Ntry>\n      <Ntry>\n        <Amt Ccy=\"EUR\">54.99</Amt>\n        <CdtDbtInd>DBIT</CdtDbtInd>\n        <Sts>BOOK</Sts>\n        <BookgDt><Dt>2026-01-15</Dt></BookgDt>\n        <NtryDtls>\n          <TxDtls>\n            <Refs><MndtId>M-123</MndtId><EndToEndId>E2E-STROM-01</EndToEndId></Refs>\n            <RltdPties><Cdtr><Nm>Stadtwerke</Nm></Cdtr></RltdPties>\n            <RmtInf><Ustrd>Abschlag Strom\n              Januar</Ustrd></RmtInf>\n          </TxDtls>\n        </NtryDtls>\n      </Ntry>\n      <Ntry>\n        <Amt Ccy=\"EUR\">7.00</Amt>\n        <CdtDbtInd>DBIT</CdtDbtInd>\n        <Sts>PDNG</Sts>\n        <BookgDt><Dt>2026-01-31</Dt></BookgDt>\n      </Ntry>\n      <Ntry>\n        <NtryRef>BATCH-0117</NtryRef>\n        <Amt Ccy=\"EUR\">80.00</Amt>\n        <CdtDbtInd>DBIT</CdtDbtInd>\n        <Sts>BOOK</Sts>\n        <BookgDt><Dt>2026-01-17</Dt></BookgDt>\n        <NtryDtls>\n          <Btch><NbOfTxs>2</NbOfTxs><TtlAmt Ccy=\"EUR\">80.00</TtlAmt></Btch>\n          <TxDtls>\n            <Refs><EndToEndId>A-1</EndToEndId></Refs>\n            <RltdPties><Cdtr><Nm>Sportverein</Nm></Cdtr></RltdPties>\n          </TxDtls>\n          <TxDtls>\n            <Refs><EndToEndId>A-2</EndToEndId></Refs>\n            <RltdPties><Cdtr><Nm>Musikschule</Nm></Cdtr></RltdPties>\n          </TxDtls>\n        </NtryDtls>\n        <AddtlNtryInf>SAMMEL-LASTSCHRIFT</AddtlNtryInf>\n      </Ntry>\n      <Ntry>\n        <Amt Ccy=\"USD\">12.00</Amt>\n        <CdtDbtInd>DBIT</CdtDbtInd>\n        <Sts>BOOK</Sts>\n        <BookgDt><Dt>2026-01-20</Dt></BookgDt>\n      </Ntry>\n      <Ntry>\n        <Amt>15</Amt>\n        <CdtDbtInd>CRDT</CdtDbtInd>\n        <ValDt><DtTm>2026-01-30T23:59:59</DtTm></ValDt>\n        <NtryDtls><TxDtls><RltdPties><Dbtr><Nm>  Bea\n          Example </Nm></Dbtr></RltdPties></TxDtls></NtryDtls>\n      </Ntry>\n    </Stmt>\n  </BkToCstmrStmt>\n</Document>\n",
+    "camt053-08.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<doc:Document xmlns:doc=\"urn:iso:std:iso:20022:tech:xsd:camt.053.001.08\">\n  <doc:BkToCstmrStmt>\n    <doc:GrpHdr><doc:MsgId>STMT-2026-02</doc:MsgId></doc:GrpHdr>\n    <doc:Stmt>\n      <doc:Id>2026-02</doc:Id>\n      <doc:Acct><doc:Id><doc:IBAN>DE02120300000000202051</doc:IBAN></doc:Id><doc:Ccy>EUR</doc:Ccy></doc:Acct>\n      <doc:Ntry>\n        <doc:Amt Ccy=\"EUR\">23.45</doc:Amt>\n        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>\n        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>\n        <doc:BookgDt><doc:Dt>2026-01-03</doc:Dt></doc:BookgDt>\n        <doc:AcctSvcrRef>2026010312345</doc:AcctSvcrRef>\n        <doc:NtryDtls><doc:TxDtls><doc:RltdPties><doc:Cdtr><doc:Pty><doc:Nm>REWE Markt GmbH</doc:Nm></doc:Pty></doc:Cdtr></doc:RltdPties></doc:TxDtls></doc:NtryDtls>\n      </doc:Ntry>\n      <doc:Ntry>\n        <doc:Amt Ccy=\"EUR\">3.20</doc:Amt>\n        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>\n        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>\n        <doc:BookgDt><doc:Dt>2026-01-05</doc:Dt></doc:BookgDt>\n        <doc:NtryDtls><doc:TxDtls><doc:RltdPties><doc:Cdtr><doc:Pty><doc:Nm>Café Kranz</doc:Nm></doc:Pty></doc:Cdtr></doc:RltdPties></doc:TxDtls></doc:NtryDtls>\n      </doc:Ntry>\n      <doc:Ntry>\n        <doc:Amt Ccy=\"EUR\">850.00</doc:Amt>\n        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>\n        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>\n        <doc:BookgDt><doc:DtTm>2026-02-01T09:30:00+01:00</doc:DtTm></doc:BookgDt>\n        <doc:AcctSvcrRef>2026020100042</doc:AcctSvcrRef>\n        <doc:NtryDtls>\n          <doc:TxDtls>\n            <doc:Refs><doc:AcctSvcrRef>TX-77</doc:AcctSvcrRef></doc:Refs>\n            <doc:RltdPties><doc:Cdtr><doc:Pty><doc:Nm>Hausverwaltung Schmidt</doc:Nm></doc:Pty></doc:Cdtr></doc:RltdPties>\n            <doc:RmtInf><doc:Ustrd><![CDATA[Miete <Februar> & Nebenkosten]]></doc:Ustrd></doc:RmtInf>\n          </doc:TxDtls>\n        </doc:NtryDtls>\n      </doc:Ntry>\n      <doc:Ntry>\n        <doc:Amt Ccy=\"EUR\">19.99</doc:Amt>\n        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>\n        <doc:Sts><doc:Cd>PDNG</doc:Cd></doc:Sts>\n        <doc:BookgDt><doc:Dt>2026-02-03</doc:Dt></doc:BookgDt>\n      </doc:Ntry>\n      <doc:Ntry>\n        <doc:Amt Ccy=\"EUR\">4.500</doc:Amt>\n        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>\n        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>\n        <doc:BookgDt><doc:Dt>2026-02-04</doc:Dt></doc:BookgDt>\n        <doc:NtryRef>N-4</doc:NtryRef>\n        <doc:AddtlNtryInf>Parkhaus</doc:AddtlNtryInf>\n      </doc:Ntry>\n      <doc:Ntry>\n        <doc:Amt Ccy=\"EUR\">1.005</doc:Amt>\n        <doc:CdtDbtInd>CRDT</doc:CdtDbtInd>\n        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>\n        <doc:BookgDt><doc:Dt>2026-02-05</doc:Dt></doc:BookgDt>\n      </doc:Ntry>\n    </doc:Stmt>\n  </doc:BkToCstmrStmt>\n</doc:Document>\n",
+    "sparkasse-utf8.csv": "\"Auftragskonto\";\"Buchungstag\";\"Valutadatum\";\"Buchungstext\";\"Verwendungszweck\";\"Beguenstigter/Zahlungspflichtiger\";\"Kontonummer/IBAN\";\"Betrag\";\"Waehrung\";\"Info\"\n\"DE02120300000000202051\";\"02.02.26\";\"02.02.26\";\"KARTENZAHLUNG\";\"REWE SAGT DANKE\";\"REWE Markt GmbH\";\"\";\"-41,20\";\"EUR\";\"Umsatz gebucht\"\n\"DE02120300000000202051\";\"16.02.26\";\"16.02.26\";\"LASTSCHRIFT\";\"Abschlag Strom\nFebruar\";\"Stadtwerke\";\"DE00\";\"-54,99\";\"EUR\";\"Umsatz gebucht\"\n\"\";\"\";\"\";\"\";\"\";\"\";\"\";\"\";\"\";\"\"\n\"DE02120300000000202051\";\"27.02.26\";\"27.02.26\";\"GUTSCHRIFT\";\"Gehalt Februar\";\"Example & Sons GmbH\";\"DE11\";\"2.500,00\";\"EUR\";\"Umsatz gebucht\"\n\"DE02120300000000202051\";\"28.02.26\";\"28.02.26\";\"ABSCHLUSS\";\"Abschluss\";\"\";\"\";\"siehe Anlage\";\"EUR\";\"Umsatz vorgemerkt\"\n",
+    "sparkasse-1252.csv": "Umsätze Girokonto;Zeitraum: 01.02.2026 - 15.03.2026\nKontostand vom 15.03.2026:;2.345,67 €\n\nBuchungstag;Valutadatum;Verwendungszweck;Beguenstigter/Zahlungspflichtiger;Betrag;Waehrung\n02.02.2026;02.02.2026;REWE SAGT DANKE;REWE Markt GmbH;-41,20;EUR\n04.03.2026;04.03.2026;Brötchen;Bäckerei Müller;-3,80 €;EUR\n10.03.2026;10.03.2026;Rückzahlung;Bea Example;1.234,5;EUR\n",
+    "usd-comma.csv": "Date,Description,Amount,Running Bal.\n01/13/2026,\"Grocery Outlet, Inc\",-45.10,\"1,954.90\"\n01/02/2026,Payroll,\"2,000.00\",\"2,000.00\"\n1/20/2026,Rent,\"-1,234.56\",720.34\n1/21/2026,Refund,12.5,732.84\n",
+    "tab-slash.csv": "Datum\tBetrag\tName\tMemo\n13/01/2026\t-5,00\tKiosk\tZeitung\n02/01/2026\t-12,00\tMarkt\t\n\t\t\t\n31/02/2026\t-1,00\tNobody\tno such day\n",
+    "sparkasse-short.csv": "Buchungstag;Betrag;Name\n05.03.2026;-1,00;Kiosk\n",
+    "not-camt.xml": "<?xml version=\"1.0\"?>\n<rss><channel><title>News</title></channel></rss>\n",
+    "one-column.csv": "Milk\nBread\nEggs\n"
+  },
+  "amounts": {
+    "EUR": {
+      "-12,50": -1250,
+      "12,50-": -1250,
+      "+3": 300,
+      "1.234,56 €": 123456,
+      "1,234.56": 123456,
+      "1'234.50 EUR": 123450,
+      "1 234,5": 123450,
+      "1.234": 123400,
+      "1.234.567": 123456700,
+      "12,501": 1250100,
+      "12,5000": 1250,
+      "12,5011": null,
+      ".5": 50,
+      "1.5": 150,
+      "": null,
+      "abc": null,
+      "1.2,3,4": null,
+      "--1": null,
+      "+1-": null,
+      "1-2": null,
+      "10000000000000": 1000000000000000,
+      "10000000000000,01": null,
+      "٣": null
+    },
+    "KWD": {
+      "-12,50": -12500,
+      "12,50-": -12500,
+      "+3": 3000,
+      "1.234,56 €": 1234560,
+      "1,234.56": 1234560,
+      "1'234.50 EUR": 1234500,
+      "1 234,5": 1234500,
+      "1.234": 1234,
+      "1.234.567": 1234567000,
+      "12,501": 12501,
+      "12,5000": 12500,
+      "12,5011": null,
+      ".5": 500,
+      "1.5": 1500,
+      "": null,
+      "abc": null,
+      "1.2,3,4": null,
+      "--1": null,
+      "+1-": null,
+      "1-2": null,
+      "10000000000000": null,
+      "10000000000000,01": null,
+      "٣": null
+    },
+    "JPY": {
+      "-12,50": null,
+      "12,50-": null,
+      "+3": 3,
+      "1.234,56 €": null,
+      "1,234.56": null,
+      "1'234.50 EUR": null,
+      "1 234,5": null,
+      "1.234": 1234,
+      "1.234.567": 1234567,
+      "12,501": 12501,
+      "12,5000": null,
+      "12,5011": null,
+      ".5": null,
+      "1.5": null,
+      "": null,
+      "abc": null,
+      "1.2,3,4": null,
+      "--1": null,
+      "+1-": null,
+      "1-2": null,
+      "10000000000000": 10000000000000,
+      "10000000000000,01": null,
+      "٣": null
+    }
+  },
+  "dates": {
+    "false": {
+      " 2026-01-05 ": "2026-01-05",
+      "2026-01-05T10:00:00Z": "2026-01-05",
+      "2026-01-05 10:00": "2026-01-05",
+      "2026-01-05X": null,
+      "05.01.2026 10:00": null,
+      "5.1.2026": "2026-01-05",
+      "05.01.26": "2026-01-05",
+      "31.2.2026": null,
+      "5.1.026": null,
+      "5/1/2026": "2026-01-05",
+      "13/1/2026": "2026-01-13",
+      "5/1/26": null,
+      "1.2.3.4": null,
+      "2026-1-5": null,
+      "2024-02-29": "2024-02-29",
+      "2025-02-29": null,
+      "５.1.2026": null,
+      "": null
+    },
+    "true": {
+      " 2026-01-05 ": "2026-01-05",
+      "2026-01-05T10:00:00Z": "2026-01-05",
+      "2026-01-05 10:00": "2026-01-05",
+      "2026-01-05X": null,
+      "05.01.2026 10:00": null,
+      "5.1.2026": "2026-01-05",
+      "05.01.26": "2026-01-05",
+      "31.2.2026": null,
+      "5.1.026": null,
+      "5/1/2026": "2026-05-01",
+      "13/1/2026": null,
+      "5/1/26": null,
+      "1.2.3.4": null,
+      "2026-1-5": null,
+      "2024-02-29": "2024-02-29",
+      "2025-02-29": null,
+      "５.1.2026": null,
+      "": null
+    }
+  },
+  "camtAmounts": {
+    "12.50": 1250,
+    " 7 ": 700,
+    "4.500": 450,
+    "1.005": null,
+    ".5": null,
+    "5.": null,
+    "-5": null,
+    "1,5": null,
+    "1000000000000000.00": null
+  },
+  "storedColumns": {
+    "{\"date\":\" Tag \",\"amount\":\"Betrag\",\"payee\":\"\"}": "{\"amount\":\"Betrag\",\"date\":\"Tag\"}",
+    "{\"date\":\"Tag\",\"amount\":\"Betrag\",\"text\":null,\"x\":1}": "{\"amount\":\"Betrag\",\"date\":\"Tag\"}",
+    "{\"amount\":\"Betrag\",\"date\":\"Tag\",\"payee\":\"Name\",\"text\":\"Zweck\"}": "{\"amount\":\"Betrag\",\"date\":\"Tag\",\"payee\":\"Name\",\"text\":\"Zweck\"}",
+    "": null,
+    "[]": null,
+    "\"x\"": null,
+    "{\"date\":\"Tag\"}": null,
+    "{\"date\":\"\",\"amount\":\"Betrag\"}": null,
+    "{\"date\":\"Tag\",\"amount\":1}": null,
+    "{\"date\":\"Tag\",\"amount\":\"Betrag\",\"payee\":2}": null
+  }
+}

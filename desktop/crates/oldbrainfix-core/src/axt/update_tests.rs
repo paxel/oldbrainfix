@@ -1,6 +1,10 @@
 //! Later files of the same sender (obf-1147), as the Dart core's
 //! `axt_updates_test.dart`.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 use crate::store::tests::ticking;
 use crate::text_format::{self, StoredText};
@@ -33,11 +37,15 @@ fn read(store: &Store, bytes: &[u8]) -> Made<AxtFile> {
     Ok(store.axt_read(bytes, &utc)?.map_err(|_| "no AXT file")?)
 }
 
-/// A file signed with the key of `sender` holding `records`, written as
-/// the library writes any file, at `sender`'s now: what Old Brain Fix
-/// does not write itself, such as a deletion.
+/// A file signed with the key `sender` signs AXT files with (ADR 0084)
+/// holding `records`, written as the library writes any file, at
+/// `sender`'s now: what Old Brain Fix does not write itself, such as a
+/// deletion.
 fn file_of(sender: &Store, records: &[OutgoingRecord]) -> Made<Vec<u8>> {
-    let seed = *sender.signing_key()?.seed();
+    let seed = match sender.make_axt_key(&mut crate::backup::system_random)? {
+        Some(seed) => seed,
+        None => *sender.signing_key()?.seed(),
+    };
     let mut config = NodeConfig::new(axt_manifest());
     config.readers = type_descriptions()?;
     let at = sender.now();

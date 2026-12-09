@@ -138,6 +138,13 @@ class FakePhotos implements PhotoPlatform {
   /// did not take.
   final copiedHtml = <({String text, String html})>[];
 
+  /// The HTML beside the clipboard's text for the next rich paste, with
+  /// that text (obf-1174); null as if it held none.
+  ({String text, String html})? clipboardWithHtml;
+
+  /// How often the clipboard's HTML was read.
+  var htmlReads = 0;
+
   FakePhotos({this.nextPhoto, this.nextPicked = const []});
 
   /// Another app shares [item] while the app runs.
@@ -196,5 +203,11 @@ class FakePhotos implements PhotoPlatform {
   Future<bool> copyHtml(String text, String html) async {
     copiedHtml.add((text: text, html: html));
     return copiesHtml;
+  }
+
+  @override
+  Future<({String text, String html})?> clipboardHtml() async {
+    htmlReads++;
+    return clipboardWithHtml;
   }
 }

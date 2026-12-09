@@ -11,6 +11,7 @@ import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.view.WindowManager
@@ -18,6 +19,7 @@ import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 import java.util.TimeZone
 import java.util.concurrent.CountDownLatch
 
@@ -81,6 +83,25 @@ class MainActivity : FlutterActivity() {
 
     /** The answer to the alarm sound's "pickSound", until the sound picker comes back. */
     private var soundAnswer: MethodChannel.Result? = null
+
+    /** The answer to a sound of one's own's "pick" (obf-1258), until the file picker comes back. */
+    private var ringSoundAnswer: MethodChannel.Result? = null
+
+    /** Whether the microphone records a sound of one's own (obf-1258). */
+    private var ringRecording = false
+
+    /** A recording of a sound of one's own that stopped by itself, for "stop" to take. */
+    private var ringRecorded: Voice.Stopped? = null
+
+    /** Stops the recording of a sound of one's own at [RingSounds.RECORD_MS]. */
+    private val ringRecordLimit = Runnable {
+        if (ringRecording) {
+            ringRecorded = voice.stop()
+            recordingEnded()
+        }
+    }
+
+    private val ringRecordHandler by lazy { Handler(mainLooper) }
 
     /** The answer to the bundle's "share", until the user is back from the share chooser. */
     private var shareAnswer: MethodChannel.Result? = null
@@ -252,6 +273,7 @@ class MainActivity : FlutterActivity() {
                             ),
                         )
                     }
+                    "html" -> result.success(Clipboards.html(this@MainActivity))
                     else -> result.notImplemented()
                 }
             }
@@ -289,6 +311,23 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+        // A sound of one's own for a Routine's Ring (obf-1258): a file
+        // picked or a recording made, converted to what every Device
+        // keeps, or refused with the reason.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, RING_SOUNDS_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "allow" -> requestMicrophone(result)
+                    "pick" -> pickRingSound(result)
+                    "record" -> result.success(recordRingSound())
+                    "stop" -> stopRingSound(result)
+                    "drop" -> {
+                        dropRingSound()
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         speechChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SPEECH_CHANNEL).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -569,6 +608,24 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // People in and out of the phone's contacts (obf-1242), each
+        // permission asked when it is used.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CONTACTS_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                val args = call.arguments as? Map<*, *> ?: emptyMap<Any, Any>()
+                when (call.method) {
+                    "allowRead" -> requestContacts(Contacts.READ, REQUEST_CONTACTS_READ, result)
+                    "allowWrite" -> requestContacts(Contacts.WRITE, REQUEST_CONTACTS_WRITE, result)
+                    "list" -> inBackground(result) { Contacts.list(this) }
+                    "read" -> inBackground(result) {
+                        Contacts.read(this, (args["ids"] as? List<*>).orEmpty().filterIsInstance<String>())
+                    }
+                    "write" -> inBackground(result) {
+                        Contacts.write(this, (args["people"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>())
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         // Why the process died last time, as Android 11+ remembers it: a
         // battery saver's kill is not a crash and gets no report.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, EXIT_CHANNEL)
@@ -739,6 +796,8 @@ class MainActivity : FlutterActivity() {
         shareAnswer = null
         if (active === this) active = null
         recordingEnded()
+        ringRecordHandler.removeCallbacks(ringRecordLimit)
+        ringRecorded?.file?.delete()
         voice.release()
         speech.release()
         ocr.release()
@@ -834,6 +893,77 @@ class MainActivity : FlutterActivity() {
         }
         filesAnswer?.success(emptyList<Map<String, String?>>())
         filesAnswer = result
+    }
+
+    /**
+     * Opens the system's file picker for a sound file (obf-1258), which
+     * needs no storage permission; it comes back converted in
+     * [onActivityResult].
+     */
+    private fun pickRingSound(result: MethodChannel.Result) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("audio/*")
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQUEST_RING_SOUND)
+        } catch (_: ActivityNotFoundException) {
+            return result.success(null)
+        }
+        ringSoundAnswer?.success(null)
+        ringSoundAnswer = result
+    }
+
+    /**
+     * Records a sound of one's own with the voice Notes' recorder, which
+     * stops by itself at [RingSounds.RECORD_MS]; whether it records. A
+     * voice Note recording keeps the microphone.
+     */
+    private fun recordRingSound(): Boolean {
+        if (ringRecording || voice.recording) return false
+        dropRingSound()
+        val started = VoiceStart.run(voice::start, ::recordingStarted)
+        if (!started) return false
+        ringRecording = true
+        ringRecordHandler.postDelayed(ringRecordLimit, RingSounds.RECORD_MS)
+        return true
+    }
+
+    /** Ends the recording of a sound of one's own and answers it converted, cut at [RingSounds.RECORD_MS]. */
+    private fun stopRingSound(result: MethodChannel.Result) {
+        ringRecordHandler.removeCallbacks(ringRecordLimit)
+        if (!ringRecording) return result.success(null)
+        ringRecording = false
+        val stopped = ringRecorded ?: voice.stop()
+        ringRecorded = null
+        recordingEnded()
+        if (stopped == null) return result.success(RingSounds.answer(RingSounds.Converted.NoSound, null))
+        val work = File(cacheDir, RingSounds.DIR)
+        inBackground(result) {
+            try {
+                val whole = stopped.clean || Voice.complete(stopped.file.readBytes())
+                val converted = if (whole) {
+                    RingSounds.convert(work, RingSounds.RECORD_MS) { it.setDataSource(stopped.file.path) }
+                } else {
+                    RingSounds.Converted.NoSound
+                }
+                RingSounds.answer(converted, null)
+            } finally {
+                stopped.file.delete()
+            }
+        }
+    }
+
+    /** Ends the recording of a sound of one's own without keeping it. */
+    private fun dropRingSound() {
+        ringRecordHandler.removeCallbacks(ringRecordLimit)
+        if (ringRecording) {
+            ringRecording = false
+            voice.stop()?.file?.delete()
+            recordingEnded()
+        }
+        ringRecorded?.file?.delete()
+        ringRecorded = null
     }
 
     /**
@@ -1014,6 +1144,18 @@ class MainActivity : FlutterActivity() {
             if (resultCode != Activity.RESULT_OK || uri == null) return answer.success(null)
             return inBackground(answer) { Bundles.copy(this, uri) }
         }
+        if (requestCode == REQUEST_RING_SOUND) {
+            val answer = ringSoundAnswer ?: return
+            ringSoundAnswer = null
+            val uri = data?.data
+            if (resultCode != Activity.RESULT_OK || uri == null) return answer.success(null)
+            val work = File(cacheDir, RingSounds.DIR)
+            return inBackground(answer) {
+                val name = Files.nameOf(this, uri)
+                val converted = RingSounds.convert(work, null) { it.setDataSource(this, uri, null) }
+                RingSounds.answer(converted, name)
+            }
+        }
         if (requestCode == REQUEST_SOUND) {
             val answer = soundAnswer ?: return
             soundAnswer = null
@@ -1143,6 +1285,14 @@ class MainActivity : FlutterActivity() {
         requestPermissions(arrayOf(permission), code)
     }
 
+    /** Asks for the contacts [permission] (obf-1242); answers whether it is allowed now. */
+    private fun requestContacts(permission: String, code: Int, result: MethodChannel.Result) {
+        if (Contacts.granted(this, permission)) return result.success(true)
+        contextAnswers.remove(code)?.success(false)
+        contextAnswers[code] = result
+        requestPermissions(arrayOf(permission), code)
+    }
+
     /** Asks to read and write calendars for the mirror; answers whether both are allowed now. */
     private fun requestMirror(result: MethodChannel.Result) {
         if (CalendarMirror.granted(this)) return result.success(true)
@@ -1161,6 +1311,8 @@ class MainActivity : FlutterActivity() {
             REQUEST_CALENDAR -> contextAnswers.remove(requestCode)?.success(Calendar.granted(this))
             REQUEST_BLUETOOTH -> contextAnswers.remove(requestCode)?.success(Bluetooth.granted(this))
             REQUEST_CALENDAR_MIRROR -> contextAnswers.remove(requestCode)?.success(CalendarMirror.granted(this))
+            REQUEST_CONTACTS_READ -> contextAnswers.remove(requestCode)?.success(Contacts.granted(this, Contacts.READ))
+            REQUEST_CONTACTS_WRITE -> contextAnswers.remove(requestCode)?.success(Contacts.granted(this, Contacts.WRITE))
             REQUEST_MICROPHONE -> {
                 microphoneAnswer?.success(Voice.granted(this))
                 microphoneAnswer = null
@@ -1303,6 +1455,7 @@ class MainActivity : FlutterActivity() {
         private const val PHOTO_CHANNEL = "io.github.paxel.oldbrainfix/photos"
         private const val CONTEXT_CHANNEL = "io.github.paxel.oldbrainfix/context"
         private const val VOICE_CHANNEL = "io.github.paxel.oldbrainfix/voice"
+        private const val RING_SOUNDS_CHANNEL = "io.github.paxel.oldbrainfix/ringSounds"
         private const val CAPTURE_CHANNEL = "io.github.paxel.oldbrainfix/capture"
         private const val SHORTCUTS_CHANNEL = "io.github.paxel.oldbrainfix/shortcuts"
         private const val SPEECH_CHANNEL = "io.github.paxel.oldbrainfix/speech"
@@ -1310,6 +1463,7 @@ class MainActivity : FlutterActivity() {
         private const val FILES_CHANNEL = "io.github.paxel.oldbrainfix/files"
         private const val PRINT_CHANNEL = "io.github.paxel.oldbrainfix/print"
         private const val CALENDAR_CHANNEL = "io.github.paxel.oldbrainfix/calendar"
+        private const val CONTACTS_CHANNEL = "io.github.paxel.oldbrainfix/contacts"
         private const val LOCK_CHANNEL = "io.github.paxel.oldbrainfix/lock"
         private const val EXIT_CHANNEL = "io.github.paxel.oldbrainfix/exit"
         private const val DEVICE_CHANNEL = "io.github.paxel.oldbrainfix/device"
@@ -1326,12 +1480,15 @@ class MainActivity : FlutterActivity() {
         private const val REQUEST_PICTURE = 7
         private const val REQUEST_GALLERY = 8
         private const val REQUEST_FILES = 16
+        private const val REQUEST_CONTACTS_READ = 17
+        private const val REQUEST_CONTACTS_WRITE = 18
         private const val REQUEST_CALENDAR = 10
         private const val REQUEST_BLUETOOTH = 11
         private const val REQUEST_MICROPHONE = 12
         private const val REQUEST_CALENDAR_MIRROR = 13
         private const val REQUEST_SOUND = 14
         private const val REQUEST_ZIP = 15
+        private const val REQUEST_RING_SOUND = 19
         private var active: MainActivity? = null
 
         /** Marks the launch from the full-screen alarm's notification. */

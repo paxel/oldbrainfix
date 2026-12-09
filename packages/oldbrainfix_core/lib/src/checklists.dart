@@ -1,3 +1,5 @@
+import 'package:meta/meta.dart';
+
 import 'entry.dart';
 import 'markdown.dart';
 import 'notes.dart';
@@ -54,6 +56,12 @@ abstract final class ChecklistKeys {
 
   /// When it was deleted; absent or null while it is not.
   static const trashed = 'trashed';
+
+  /// The Note a Line came from when its list was merged into another of
+  /// the same kind (obf-1236), so Undo merge takes it back; null once it
+  /// went back, or the Note it came from before when that one was merged
+  /// in too.
+  static const from = 'from';
 
   /// On a Routine spawned from a Checklist's Note: the check of the Line
   /// [lineId] for [occurrence], its value when it was checked, null when
@@ -1331,4 +1339,153 @@ String writeLine(
     store.append(id, SentKeys.received, received, date: now);
   }
   return id;
+}
+
+/// Moves the Lines of the lists [sources], just merged into the list
+/// [target] of the same kind, to [target] (obf-1236), inside a batch:
+/// each Line not deleted of a source's making, in the order its keys
+/// place them, after the target's last Line, each after the one before,
+/// so a group stays under its parent. A Line gets the target as its
+/// Note, the target's making, a new key and its source as [ChecklistKeys.from];
+/// its id stays, and with it its checks and History. A source's first
+/// Line, which shows at the top whatever its indent says, stays at the
+/// top. Into a Shopping List a name it has already, open, struck or
+/// gone, compared as [ShoppingLists.nameKey] compares, is not moved: an
+/// open one brings the target's back when that is checked, as adding the
+/// name does. Read without a wall clock, a Line is open while it was not
+/// checked last. A source or target that is no list moves nothing.
+@internal
+void moveMergedLines(Store store, List<String> sources, String target) {
+  final into = parseListKind(store.current(target, ChecklistKeys.kind));
+  if (into == null) return;
+  final shopping = into.list == ShoppingKeys.shopping;
+  final held = _linesOf(store, target, into.making);
+  String? last;
+  for (final (_, fields) in held) {
+    final key = fields[ChecklistKeys.order];
+    if (key != null &&
+        LineOrder.isValid(key) &&
+        (last == null || key.compareTo(last) > 0)) {
+      last = key;
+    }
+  }
+  // The target's names, the Line of each that `add` would find (the
+  // first open one, else the first), and whether it is checked.
+  final names = <String, ({String id, bool checked})>{};
+  if (shopping) {
+    for (final (id, fields) in held) {
+      final checked = fields[ChecklistKeys.checked] != null;
+      final name = ShoppingLists.nameKey(
+        StoredText.read(fields[ChecklistKeys.text]).text,
+      );
+      if (names[name] case final known? when !known.checked || checked) {
+        continue;
+      }
+      names[name] = (id: id, checked: checked);
+    }
+  }
+  for (final source in sources) {
+    final from = parseListKind(store.current(source, ChecklistKeys.kind));
+    if (from == null || from.list != into.list) continue;
+    for (final (i, (id, fields)) in _linesOf(
+      store,
+      source,
+      from.making,
+    ).indexed) {
+      final open = fields[ChecklistKeys.checked] == null;
+      if (shopping) {
+        final name = ShoppingLists.nameKey(
+          StoredText.read(fields[ChecklistKeys.text]).text,
+        );
+        if (names[name] case final known?) {
+          if (open && known.checked) {
+            store.append(known.id, ChecklistKeys.checked, null);
+            names[name] = (id: known.id, checked: false);
+          }
+          continue;
+        }
+        names[name] = (id: id, checked: !open);
+      }
+      final key = LineOrder.place(last, null);
+      last = key;
+      store.append(id, ChecklistKeys.note, target);
+      store.append(id, ChecklistKeys.made, into.making);
+      store.append(id, ChecklistKeys.order, key);
+      store.append(id, ChecklistKeys.from, source);
+      if (i == 0 && fields[ChecklistKeys.indent] == 'true') {
+        store.append(id, ChecklistKeys.indent, null);
+      }
+    }
+  }
+}
+
+/// Takes the Lines [moveMergedLines] moved from [source] into [target]
+/// back to [source], whose Merge is undone (obf-1236), inside a batch:
+/// each Line of [target] that came from [source] gets [source] as its
+/// Note again, its making, and as [ChecklistKeys.from] what that held
+/// before, so a Line that came into [source] by an earlier Merge goes on
+/// back with that one's Undo. Their keys stay, and with them their order.
+/// Lines added to [source] since stay where they are.
+@internal
+void returnMergedLines(Store store, String source, String target) {
+  final ids = store.everWith(ChecklistKeys.from, source);
+  if (ids.isEmpty) return;
+  final making = parseListKind(store.current(source, ChecklistKeys.kind));
+  final read = store.currentFieldsOf(ids);
+  final back = [
+    for (final id in ids)
+      if (read[id] case final fields?
+          when fields[ChecklistKeys.type] == ChecklistKeys.typeLine &&
+              fields[ChecklistKeys.note] == target &&
+              fields[ChecklistKeys.from] == source)
+        (id, fields),
+  ]..sort(_byPlace);
+  for (final (id, _) in back) {
+    final earlier = [
+      for (final e in store.history(id))
+        if (e.field == ChecklistKeys.from) e,
+    ]..sort(Store.latestWins);
+    store.append(id, ChecklistKeys.note, source);
+    if (making != null) {
+      store.append(id, ChecklistKeys.made, making.making);
+    }
+    store.append(
+      id,
+      ChecklistKeys.from,
+      earlier.length < 2 ? null : earlier[earlier.length - 2].value,
+    );
+  }
+}
+
+/// The Lines not deleted of the Note [noteId] in its making [making],
+/// with their current fields, in the order their keys place them.
+List<(String, Map<String, String?>)> _linesOf(
+  Store store,
+  String noteId,
+  String making,
+) {
+  final ids = store.everWith(ChecklistKeys.note, noteId);
+  final read = store.currentFieldsOf(ids);
+  return [
+    for (final id in ids)
+      if (read[id] case final fields?
+          when fields[ChecklistKeys.type] == ChecklistKeys.typeLine &&
+              fields[ChecklistKeys.note] == noteId &&
+              fields[ChecklistKeys.made] == making &&
+              fields[ChecklistKeys.trashed] == null)
+        (id, fields),
+  ]..sort(_byPlace);
+}
+
+/// Lines by their keys, as [Checklists] places them: a valid key first,
+/// then by key and by id.
+int _byPlace(
+  (String, Map<String, String?>) a,
+  (String, Map<String, String?>) b,
+) {
+  final (ak, bk) = (a.$2[ChecklistKeys.order], b.$2[ChecklistKeys.order]);
+  final (av, bv) = (LineOrder.isValid(ak), LineOrder.isValid(bk));
+  if (av != bv) return av ? -1 : 1;
+  final byKey = (ak ?? '').compareTo(bk ?? '');
+  return byKey != 0 ? byKey : a.$1.compareTo(b.$1);
 }

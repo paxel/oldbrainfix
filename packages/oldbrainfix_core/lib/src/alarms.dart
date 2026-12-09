@@ -203,6 +203,23 @@ class QuietDays {
         );
 }
 
+/// What [PlannedAlarm.sound] starts with when it names a shipped sound,
+/// the name after it (obf-1256).
+const shippedSoundPrefix = 'shipped:';
+
+/// The shipped sound [planned], a [PlannedAlarm.sound], names: one of
+/// [shippedSounds]; null when it names none, or a name not known here.
+String? shippedSoundOf(String? planned) {
+  if (planned == null || !planned.startsWith(shippedSoundPrefix)) return null;
+  final name = planned.substring(shippedSoundPrefix.length);
+  return shippedSounds.contains(name) ? name : null;
+}
+
+/// What a [PlannedAlarm] rings in place of a sound of one's own whose
+/// bytes are not here (obf-1258): the app's own chime, as where the file
+/// cannot play.
+const ownSoundMissing = '${shippedSoundPrefix}chime';
+
 /// Why an alarm fires.
 enum AlarmKind {
   /// An Occurrence is due.
@@ -216,7 +233,8 @@ enum AlarmKind {
 /// fires at [at] and then Re-nags every [renag], up to [endsAt], when
 /// the Occurrence counts as Missed. With [escalation] on, every firing
 /// from [escalatesAt] on is a full-screen alarm with sound. A firing in
-/// [quiet] shows without sound ([silentAt]).
+/// [quiet] shows without sound ([silentAt]); every other one, but an
+/// escalated one, rings with [sound].
 class PlannedAlarm {
   final AlarmKind kind;
   final String routineId;
@@ -259,6 +277,15 @@ class PlannedAlarm {
   /// ([Note.wordlessName]); empty otherwise.
   final String wordlessName;
 
+  /// The sound it rings with, as this Device names it: the one its sound
+  /// picker chose ([DeviceSettings.alarmSound]); null for the app's own
+  /// sound (obf-1255). For a Routine with a Ring of its own, the shipped
+  /// sound it names, [shippedSoundPrefix] and its name (obf-1256), or its
+  /// sound of one's own, [RoutineKeys.ownSoundPrefix] and its hash
+  /// ([ownSoundOf], obf-1258). An escalated firing keeps the system's
+  /// alarm sound.
+  final String? sound;
+
   const PlannedAlarm({
     required this.kind,
     required this.routineId,
@@ -273,7 +300,26 @@ class PlannedAlarm {
     required this.text,
     this.wordless = Wordless.photo,
     this.wordlessName = '',
+    this.sound,
   });
+
+  /// The same alarm ringing [sound] instead.
+  PlannedAlarm _ringing(String sound) => PlannedAlarm(
+    kind: kind,
+    routineId: routineId,
+    occurrence: occurrence,
+    at: at,
+    wall: wall,
+    renag: renag,
+    escalation: escalation,
+    ends: ends,
+    endsAt: endsAt,
+    quiet: quiet,
+    text: text,
+    wordless: wordless,
+    wordlessName: wordlessName,
+    sound: sound,
+  );
 
   /// Names the alarm for good: one per kind and Occurrence.
   String get id => '${kind.name}:${snoozeKey(routineId, occurrence)}';
@@ -311,7 +357,8 @@ class PlannedAlarm {
       '$id at ${at.toIso8601String()} every ${renag.inMinutes} min '
       'until ${endsAt.toIso8601String()}'
       '${escalation == null ? '' : ' escalating after $escalation'}'
-      '${quiet == null ? '' : ' silent in $quiet'}';
+      '${quiet == null ? '' : ' silent in $quiet'}'
+      '${sound == null ? '' : ' ringing $sound'}';
 }
 
 /// The key a snooze of [occurrence] of the Routine [routineId] is kept
@@ -334,7 +381,10 @@ String snoozeKey(String routineId, Occurrence occurrence) =>
 /// [snoozes] are this Device's (ADR 0008), keyed by [snoozeKey]. An
 /// Occurrence that starts on one of the [quietDays] has no alarm, and
 /// one that began before the quiet stretch [now] lies in Re-nags again
-/// from its end, at the first Re-nag after it (obf-1044).
+/// from its end, at the first Re-nag after it (obf-1044). Each rings with
+/// its Routine's shipped sound ([Routine.sound], obf-1256) or sound of
+/// one's own as stored (obf-1258), else with [sound], this Device's, null
+/// for the app's own (obf-1255).
 List<PlannedAlarm> alarmPlan({
   required List<(Routine, Note?)> routines,
   required Map<String, DateTime> snoozes,
@@ -344,6 +394,7 @@ List<PlannedAlarm> alarmPlan({
   ClockTime? allDayFrom,
   QuietHours? quiet,
   QuietDays quietDays = QuietDays.none,
+  String? sound,
 }) {
   final from = allDayFrom ?? DeviceSettings.defaultAllDayFrom;
   final today = Day.today(now, wallClock);
@@ -413,6 +464,11 @@ List<PlannedAlarm> alarmPlan({
           text: note?.shownName,
           wordless: note?.wordless ?? Wordless.photo,
           wordlessName: note?.wordlessName ?? '',
+          sound: switch (routine.sound) {
+            final own? when ownSoundOf(own) != null => own,
+            final name? => '$shippedSoundPrefix$name',
+            null => sound,
+          },
         ),
       );
       planned++;
@@ -796,11 +852,13 @@ class Alarms {
 
   /// The alarm plan at the store's now, on [wallClock], over [routines]
   /// when the caller has read [Routines.all] already (#228). None in a
-  /// Legacy space (obf-1202): its Routines and Reminders do not ring.
+  /// Legacy space (obf-1202): its Routines and Reminders do not ring. A
+  /// sound of one's own whose bytes are not here (yet) rings the app's
+  /// own chime, [ownSoundMissing] (obf-1258).
   List<PlannedAlarm> plan(WallClock wallClock, {List<Routine>? routines}) {
     if (store.isLegacySpace) return const [];
     final read = Routines(store);
-    return alarmPlan(
+    final plan = alarmPlan(
       routines: [for (final r in routines ?? read.all()) (r, read.note(r))],
       snoozes: snoozes,
       now: store.clock(),
@@ -809,7 +867,16 @@ class Alarms {
       allDayFrom: store.allDayFrom,
       quiet: store.quietHoursOn ? store.quietHours : null,
       quietDays: store.quietDays,
+      sound: store.alarmSound,
     );
+    return [
+      for (final a in plan)
+        if (ownSoundOf(a.sound) case final hash?
+            when !store.hasBlob(ownSoundKind, hash))
+          a._ringing(ownSoundMissing)
+        else
+          a,
+    ];
   }
 
   /// The Heads-ups at the store's now, on [wallClock] (obf-1046): of each

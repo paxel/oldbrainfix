@@ -14,8 +14,10 @@ import 'fake_photos.dart';
 import 'fake_voice.dart';
 
 /// The Note editor's actions in the four groups of the desktop's Note
-/// dialog (obf-1073): This Note, its badges under the text; Add, Share
-/// and Tidy at the page's end; the bar keeps its editing actions.
+/// dialog (obf-1073): This Note, its badges, Add, Share and Tidy, on a
+/// bar at the page's bottom, each folded to its icon and name until a
+/// tap opens it, kept open on this Device (obf-1239); the top bar keeps
+/// its editing actions.
 void main() {
   late Store store;
   late Notes notes;
@@ -76,6 +78,7 @@ void main() {
   testWidgets('four named groups in order, each with its own, and the bar '
       'keeps Undo, Redo, Find, History and Revert', (tester) async {
     final id = notes.capture('oil the hinge').id;
+    openEditorGroups(store);
     await edit(tester, id);
 
     expect(
@@ -120,7 +123,7 @@ void main() {
         reason: group,
       );
     }
-    // At the page's end, one after another.
+    // On the bar, one under another.
     for (final (i, (group, _)) in groups.indexed.skip(2)) {
       expect(
         tester.getTopLeft(key(group)).dy,
@@ -136,12 +139,14 @@ void main() {
       'editor-paste',
       'attach-file',
       'editor-add-part',
+      'editor-relate',
     ]);
     expect(members(tester, 'editor-group-share'), [
       'send-note-file',
       'share-note',
       'pack-note',
       'axt-note',
+      'nearby-note',
     ]);
     expect(members(tester, 'editor-group-tidy'), [
       'editor-merge',
@@ -175,6 +180,7 @@ void main() {
   testWidgets('Move to trash is filled on the error colour, the others '
       'outlined (obf-1099)', (tester) async {
     final id = notes.capture('oil the hinge').id;
+    openEditorGroups(store);
     await edit(tester, id);
     await revealInEditor(tester, key('editor-trash'));
     final scheme = Theme.of(tester.element(key('editor-trash'))).colorScheme;
@@ -203,6 +209,7 @@ void main() {
   testWidgets('a screen reader reads each heading on its own', (tester) async {
     final semantics = tester.ensureSemantics();
     final id = notes.capture('oil the hinge').id;
+    openEditorGroups(store);
     await edit(tester, id);
     await revealInEditor(tester, key('badge-add'));
     expect(
@@ -214,7 +221,14 @@ void main() {
         hasTapAction: true,
       ),
     );
-    expect(find.bySemanticsLabel('Add'), findsOneWidget);
+    // Its heading over its buttons, the fold on the bar beside it.
+    expect(
+      find.descendant(
+        of: key('editor-group-add'),
+        matching: find.bySemanticsLabel('Add'),
+      ),
+      findsOneWidget,
+    );
     // A section's heading, 16 medium (obf-1124).
     final heading = tester
         .widget<Text>(
@@ -227,5 +241,114 @@ void main() {
     expect(heading?.fontSize, 16);
     expect(heading?.fontWeight, FontWeight.w500);
     semantics.dispose();
+  });
+
+  testWidgets('the groups start folded on a bar at the bottom, a tap opens '
+      'one in place, and this Device keeps it open (obf-1239)', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final id = notes.capture('oil the hinge').id;
+    await edit(tester, id);
+    final bar = key('editor-groups');
+    final screen = tester.getRect(find.byType(NoteEditorScreen));
+    // On the window, under the Note's text, which moves on its own.
+    expect(tester.getRect(bar).bottom, screen.bottom);
+    expect(
+      tester.getRect(bar).top,
+      greaterThanOrEqualTo(tester.getRect(find.byType(ListView)).bottom),
+    );
+    expect(
+      find.descendant(of: find.byType(ListView), matching: key('badge-kind')),
+      findsNothing,
+    );
+    for (final (name, heading, icon) in [
+      ('this-note', 'This Note', Icons.tune),
+      ('add', 'Add', Icons.add),
+      ('share', 'Share', Icons.share_outlined),
+      ('tidy', 'Tidy', Icons.cleaning_services_outlined),
+    ]) {
+      final fold = key('editor-fold-$name');
+      expect(
+        find.descendant(of: fold, matching: find.text(heading)),
+        findsOneWidget,
+        reason: name,
+      );
+      expect(
+        find.descendant(of: fold, matching: find.byIcon(icon)),
+        findsOneWidget,
+        reason: name,
+      );
+      expect(key('editor-group-$name'), findsNothing, reason: name);
+    }
+    expect(
+      tester.getSemantics(key('editor-fold-add')),
+      isSemantics(
+        label: 'Add',
+        isButton: true,
+        hasExpandedState: true,
+        isExpanded: false,
+        hasTapAction: true,
+      ),
+    );
+
+    await tester.tap(key('editor-fold-add'));
+    await tester.pumpAndSettle();
+    // Open in place, over the bar, the others still folded.
+    expect(key('editor-group-add'), findsOneWidget);
+    expect(key('editor-group-share'), findsNothing);
+    expect(
+      tester.getRect(key('editor-groups-open')).bottom,
+      lessThanOrEqualTo(tester.getRect(key('editor-fold-add')).top),
+    );
+    // At most a third of the page, moving on its own.
+    expect(
+      tester.getRect(key('editor-groups-open')).height,
+      lessThanOrEqualTo(screen.height / 3),
+    );
+    expect(
+      tester.getSemantics(key('editor-fold-add')),
+      isSemantics(
+        label: 'Add',
+        isButton: true,
+        hasExpandedState: true,
+        isExpanded: true,
+        hasTapAction: true,
+      ),
+    );
+    expect(store.localSetting(editorGroupOpenSetting('add')), 'true');
+
+    // Open again the next time on this Device, until folded.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await edit(tester, id);
+    expect(key('editor-group-add'), findsOneWidget);
+    await tester.tap(key('editor-fold-add'));
+    await tester.pumpAndSettle();
+    expect(key('editor-group-add'), findsNothing);
+    expect(store.localSetting(editorGroupOpenSetting('add')), isNull);
+    semantics.dispose();
+  });
+
+  testWidgets('the bar stands above the keyboard and the format bar on it '
+      '(obf-1239)', (tester) async {
+    store.advanced = true;
+    final id = notes.capture('oil the hinge').id;
+    await edit(tester, id);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.tap(key('note-text'));
+    await tester.pumpAndSettle();
+    final formats = find.byKey(const ValueKey('format-bar'));
+    expect(formats, findsOneWidget);
+    final bar = tester.getRect(key('editor-groups'));
+    expect(bar.bottom, lessThanOrEqualTo(tester.getRect(formats).top));
+    expect(bar.overlaps(tester.getRect(formats)), isFalse);
+
+    // The keyboard gone, the bar is back at the bottom.
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(key('editor-groups')).bottom,
+      tester.getRect(find.byType(NoteEditorScreen)).bottom,
+    );
   });
 }

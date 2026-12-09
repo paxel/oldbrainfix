@@ -69,9 +69,9 @@ pub(crate) fn is_instant(text: &str) -> bool {
     {
         return false;
     }
-    match b.len() - 20 {
+    match b.len().saturating_sub(20) {
         0 => true,
-        n => (2..=7).contains(&n) && at(19, b'.') && digits(20..b.len() - 1),
+        n => (2..=7).contains(&n) && at(19, b'.') && digits(20..b.len().saturating_sub(1)),
     }
 }
 
@@ -193,7 +193,10 @@ impl Store {
         let mut out = Vec::new();
         for entity in self.entities_with_prefix(PREFIX)? {
             if let Some(name) = self.own_current(&entity, BLOCKED, &mut own)? {
-                out.push((entity[PREFIX.len()..].to_string(), name));
+                out.push((
+                    entity.get(PREFIX.len()..).unwrap_or_default().to_string(),
+                    name,
+                ));
             }
         }
         Ok(out)
@@ -309,7 +312,7 @@ impl Store {
         let mut own: HashMap<String, bool> = HashMap::new();
         let mut entities = Vec::new();
         for entity in self.entities_with_prefix(PREFIX)? {
-            if self.resolve_person(&entity[PREFIX.len()..])? == person
+            if self.resolve_person(entity.get(PREFIX.len()..).unwrap_or_default())? == person
                 && self.own_current(&entity, BLOCKED, &mut own)?.is_some()
             {
                 entities.push(entity);

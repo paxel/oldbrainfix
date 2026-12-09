@@ -251,21 +251,21 @@
 <guide-box name="share-to-app">
 <h2>Hand a Note to another app</h2>
 <p>Pass a Note's text, photos and recordings to a messenger, mail or another program.</p>
-<box-tab device="phone" alt="The boiler's card in the Household with Share open, offering Send to a person, Share to an app, Copy text, Export as Pack… and Export as AXT file…">
+<box-tab device="phone" alt="The boiler's card in the Household with Share open, offering Send to a person, Share to an app, Copy text, Export as Pack…, Export as AXT file… and Send to an app nearby…">
 <li>Tap ⋮ on the Note's card.</li>
 <li>Tap <strong>Share</strong> ▸ <strong>Share to an app</strong>.</li>
 <li>Pick the app.</li>
 </box-tab>
-<box-tab device="desktop" alt="The bike lock's Note open as a dialog, with Send to a person, Copy text, Save as Markdown…, Export as Pack… and Export as AXT file… under Share">
+<box-tab device="desktop" alt="The bike lock's Note open as a dialog, with Send to a person, Copy text, Save as Markdown…, Export as Pack…, Export as AXT file… and Send to an app nearby… under Share on the rail at the right">
 <li>Double-click the Note's card.</li>
-<li>Click <strong>Copy text</strong> or <strong>Save as Markdown…</strong> under <strong>Share</strong>.</li>
+<li>Click <strong>Share</strong> ▸ <strong>Copy text</strong> or <strong>Save as Markdown…</strong>.</li>
 <li>Paste the text, or open the file, in the other program.</li>
 </box-tab>
 <box-more>
 <p>
-  <strong>Share</strong> in a Note's ⋮ on its card, and Share at the end of the Note editor, hold two ways
-  to hand a Note on, beside <strong>Copy text</strong>, <strong>Export as Pack…</strong> and
-  <strong>Export as AXT file…</strong>.
+  <strong>Share</strong> in a Note's ⋮ on its card, and Share on the Note editor's bar, hold two ways
+  to hand a Note on, beside <strong>Copy text</strong>, <strong>Export as Pack…</strong>,
+  <strong>Export as AXT file…</strong> and <strong>Send to an app nearby…</strong>.
   <strong>Share to an app</strong> hands the Note to another app, such as a messenger or mail: its
   text and its Sections, each under its date, and the photos and recordings this Device holds, as
   files. Nothing of it is encrypted, and the other side needs no Old Brain Fix.
@@ -279,7 +279,8 @@
   the Note, Topic or Area, such as "Health.axt"; several selected Notes go under the day's date.
   Each Note goes with its text, and with its first Reminder or Routine as a task; its Sections,
   the Lines of a list, a Tally's entries, its photos, recordings, files and other Reminders stay
-  behind. Nothing of it is encrypted.
+  behind. Nothing of it is encrypted. All your Devices sign their AXT files with one key, so the
+  other app sees you as one sender, whichever Device wrote the file.
 </p>
 <p>
   On the desktop it asks where to save the file first. An Area holds it under
@@ -287,19 +288,10 @@
   selected into one file.
 </p>
 <p>
-  An AXT file another app wrote comes in the other way: on the phone, tap it in the messenger or
-  the file manager, or share it to Old Brain Fix. Its page says who it is from, "From your own
-  Device" for a file of yours, else the app's name as the file gives it, with the key's short
-  code to compare with the sender. Every note, task and appointment in it is ticked, a task or
-  appointment with its Reminder or Routine; what Old Brain Fix does not take is listed greyed under
-  <strong>Not taken</strong>. <strong>Take them into</strong> is Unsorted at first; tap it to pick an
-  Area or Topic. <strong>Take it</strong> makes the ticked ones Notes there.
-</p>
-<p>
-  A later file from the same sender changes what you took from it: "Updates “Dentist”" rewrites
-  that Note, "Moves “Dentist” to the trash" puts it in the Trash. Where you changed the Note since,
-  your change stays: the line is greyed and says "Kept your change". A file from anyone else cannot
-  change or delete it, and taking the same file twice changes nothing the second time.
+  An AXT file another app wrote comes in the other way, and an app on the same Wi-Fi can send
+  its records without a file: see <a href="#take-records-from-another-app">Take records from
+  another app</a> and <a href="#exchange-records-with-an-app-nearby">Exchange records with an app
+  nearby</a>.
 </p>
 <p>
   On the desktop, click <strong>File ▸ Open ▸ AXT file…</strong>, drop the file onto the window,
@@ -338,21 +330,23 @@
 </box-tab>
 <box-tab device="desktop" alt="Send this Note as a dialog: Who gets it? with Lena, encrypted and Anyone, not encrypted">
 <li>Double-click the Note's card.</li>
-<li>Click <strong>Send to a person</strong>.</li>
+<li>Click <strong>Share</strong> ▸ <strong>Send to a person</strong>.</li>
 <li>Pick who gets it, then click <strong>Send</strong>.</li>
 <li>Choose where to save the file, then send it.</li>
 </box-tab>
 <box-more>
 <p>
-  <strong>Send to a person</strong>, under Share in a Note's ⋮ and under Share at the end of the Note editor, sends the Note as a
+  <strong>Send to a person</strong>, under Share in a Note's ⋮ and under Share on the Note editor's bar, sends the Note as a
   Sent Item to another person with Old Brain Fix, outside any Shared Area. "Who gets it?" offers
   each person whose Device's keys are known here, "{name}, encrypted", and <strong>Anyone, not
   encrypted</strong>: whoever gets that file can read it. "It carries the text, the Sections and the
-  Routines and Reminders; no photos, recordings or where it was captured." When people are listed,
+  Routines and Reminders; no photos, recordings or where it was captured." Each Routine and Reminder
+  takes its Ring along, a sound of your own with its file too. When people are listed,
   nobody is picked at first, so <strong>Send</strong> waits until you pick who gets it; an update
   starts at the person you last sent the Note to from this Device. <strong>Send</strong>
   hands the file to the app you pick. Sending the same Note again sends it as an update;
   <strong>Send a cancellation instead</strong> lets them move it to their trash, with its alarms off.
+  An update keeps a sound, Re-nag or Escalation they changed.
 </p>
 <p>
   On the desktop, <strong>Send to a person</strong> in the Note editor saves the Sent Item as a file to send
@@ -433,13 +427,14 @@
 <p>
   The tree shows only what you started from: a Note, a Topic's Notes, or an Area's Notes and its
   Topics. Each Note brings what it is: its text, Amends, kind, the Lines of a list unticked, a Tally's
-  fields, a Session's Tallies, its Routines and an open Frog. It never brings Tally entries, ticks,
+  fields, a Session's Tallies, its Routines with their Ring, a sound of your own with its file too,
+  and an open Frog. It never brings Tally entries, ticks,
   check-offs, where and when it was captured, or its History. Notes other people wrote in a Shared
   Area are offered too. Only the names of the Areas and Topics go along.
 </p>
 <p>
   Everything starts ticked but Reminders, photos and recordings; Photo Texts and Transcripts go
-  without their files. Ticking a Session ticks the Tallies it picks from, also those of other Areas,
+  along in the Note's text. Ticking a Session ticks the Tallies it picks from, also those of other Areas,
   which show under it; a Session whose Tallies are all unticked is unticked too.
   <strong>Tick all</strong> and <strong>Untick all</strong> are on the bar, on the desktop over the
   tree, and the size above the tree follows your ticks. A locked Area asks to be unlocked first.
@@ -469,7 +464,7 @@
 <p>
   A Pack opened with Old Brain Fix shows the same tree, everything ticked. <strong>Add</strong> puts
   the copies into new Areas and Topics, never into one you have: where an Area of that name exists,
-  the new one is called "Health (Pack)". Routines start on the day you add them, and a Reminder
+  the new one is called "Health (Pack)". Routines start on the day you add them with the Ring they came with, and a Reminder
   already past is left out. Opening the same Pack twice adds the copies twice.
 </p>
 <p>
@@ -479,6 +474,81 @@
   the Note editor, on the desktop the Note dialog; on the phone the announcement at the top, "“From”
   label removed", brings it back with a tap, on the desktop Ctrl+Z or Edit ▸ Undo. A Pack changed after it was signed, and one from a person you blocked, do not
   open.
+</p>
+</box-more>
+</guide-box>
+
+<guide-box name="axt-accept" data-tickets="obf-1033">
+<h2>Take records from another app</h2>
+<p>Make Notes of the records another app wrote into an AXT file.</p>
+<box-tab device="phone" alt="An AXT file from cat-a-log: its records ticked, Always take from this sender ticked, Accept and Decline">
+<li>Tap the AXT file in the messenger or file manager.</li>
+<li>Untick what you don't want.</li>
+<li>Tap <strong>Accept</strong>.</li>
+</box-tab>
+<box-tab device="desktop" alt="An AXT file from cat-a-log in a dialog: its records ticked, Always take from this sender ticked, Accept and Decline">
+<li>Click <strong>File ▸ Open ▸ AXT file…</strong>, or drop the file onto the window.</li>
+<li>Untick what you don't want.</li>
+<li>Click <strong>Accept</strong>.</li>
+</box-tab>
+<box-more>
+<p>
+  The first file of an app shows its name, as the file gives it, and its key's short code to
+  compare with the sender. Every record becomes a Note: an appointment a Note with a Reminder at
+  its start, a task one with its Reminder or Routine, a note a Note, a person a Person with names,
+  birthday, phone numbers, email and postal addresses. A record of any other type becomes a Note
+  that shows its fields with their names, such as "Licence plate: B-AB 123", and lands in
+  Unsorted; Search finds it. Links between the records become Relations between their Notes.
+  <strong>Take them into</strong> is Unsorted at first; tap it, on the desktop click a place, to
+  pick an Area or Topic.
+</p>
+<p>
+  <strong>Always take from this sender</strong> is ticked at first: the app's later files are then
+  taken on opening, into Unsorted, without this page, and the announcement at the top says how many
+  records came in. Unticked, the next file asks again. <strong>Decline</strong> takes nothing. This
+  is remembered on this Device only; a file of your own always asks.
+</p>
+<p>
+  A later file from the same sender changes what you took from it: "Updates “Dentist”" rewrites
+  that Note, "Moves “Dentist” to the trash" puts it in the Trash. Where you changed the Note since,
+  your change stays: the line is greyed and says "Kept your change". A file from anyone else cannot
+  change or delete it, and taking the same file twice changes nothing the second time.
+</p>
+</box-more>
+</guide-box>
+
+<guide-box name="app-nearby" data-tickets="obf-1033">
+<h2>Exchange records with an app nearby</h2>
+<p>Take records from, or send Notes to, an app on the same Wi-Fi by its code.</p>
+<box-tab device="phone" alt="Take from an app nearby: a QR code for the other app to scan, and the count of records taken">
+<li>Tap <strong>Search and browse</strong> on the Agenda.</li>
+<li>Tap <strong>⋮ ▸ Import…</strong> in the top bar.</li>
+<li>Tap <strong>Take from an app nearby</strong>.</li>
+<li>Scan the code with the other app.</li>
+<li>Tap <strong>Accept</strong> when it asks about the app.</li>
+</box-tab>
+<box-tab device="desktop" alt="Take from an app nearby: a QR code and its text for the other app, and the count of records taken">
+<li>Click <strong>File ▸ Import…</strong>.</li>
+<li>Click <strong>Take from an app nearby</strong>.</li>
+<li>Scan the code with the other app.</li>
+<li>Click <strong>Accept</strong> when it asks about the app.</li>
+</box-tab>
+<box-more>
+<p>
+  The page shows a QR code while it is open. The other app scans it and sends its records straight
+  over your local network, encrypted, without the internet; they come into Unsorted as from an AXT
+  file, and the page counts them. An app you accepted once sends without asking from then on.
+  Closing the page ends the exchange.
+</p>
+<p>
+  The other way, <strong>Send to an app nearby…</strong> stands after Export as AXT file… on a Note,
+  a selection, a Topic and an Area. It asks the passwords question as the export does, then scans
+  the other app's code with the camera, or from a picture; on the desktop paste the code's text the
+  other app shows. The Notes go as in an AXT file, and the announcement says how many were sent.
+</p>
+<p>
+  Both apps must be on the same network, and the other app must speak AXT. A code of one of your
+  own Devices is refused: sync carries your Notes there already.
 </p>
 </box-more>
 </guide-box>

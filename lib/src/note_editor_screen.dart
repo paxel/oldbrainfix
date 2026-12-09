@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/rendering.dart' show RenderEditable;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
+import 'account_note_view.dart';
 import 'announcements.dart';
 import 'app_links.dart' show LinkedFrom;
 import 'app_lock.dart';
@@ -14,10 +16,12 @@ import 'area_look.dart';
 import 'areas_screen.dart';
 import 'attachment_views.dart';
 import 'axt_export.dart';
+import 'axt_nearby_screens.dart';
 import 'big_screen.dart';
 import 'box_ids.dart';
 import 'capture_screen.dart' show insertAtCursor, pourIntoShopping;
 import 'calendar_platform.dart';
+import 'contacts_platform.dart';
 import 'checklist_view.dart';
 import 'context_platform.dart';
 import 'drafts.dart';
@@ -44,10 +48,14 @@ import 'occurrence_answers.dart';
 import 'ocr_platform.dart';
 import 'pack_screen.dart';
 import 'page_bar.dart';
+import 'people_cards.dart';
+import 'person_note_view.dart';
 import 'photo_platform.dart';
 import 'photo_views.dart';
 import 'place_names.dart';
 import 'profile.dart' show profileDisplayName;
+import 'parts_view.dart';
+import 'relations_view.dart';
 import 'routine_editor_screen.dart';
 import 'schedule_text.dart';
 import 'selection_toolbar.dart';
@@ -61,7 +69,6 @@ import 'shopping_pick_screen.dart';
 import 'sorting_unsorted.dart';
 import 'speech_platform.dart';
 import 'spotlight.dart';
-import 'system_bars.dart';
 import 'tap_mark.dart';
 import 'text_images.dart';
 import 'tally_entry_screen.dart';
@@ -69,6 +76,7 @@ import 'tally_field_screen.dart';
 import 'table_screen.dart';
 import 'tally_view.dart';
 import 'text_marks_view.dart';
+import 'text_pages_view.dart';
 import 'two_row_text_field.dart';
 import 'voice_platform.dart';
 import 'voice_recorder.dart';
@@ -111,7 +119,9 @@ Future<void> openNote(
 /// What the calendar offers for [note], with [text] as typed in place
 /// of its text: the Note on its own at a time the calendar app lets the
 /// user pick, each event of its Routines and Reminders, and all of those
-/// events as one calendar file when there are any.
+/// events as one calendar file when there are any. As for
+/// [Note.calendarText], [text] goes from the first line with words after
+/// the header of a block it starts with (obf-1234).
 NoteCalendar noteCalendar(
   BuildContext context,
   Routines routines,
@@ -119,7 +129,7 @@ NoteCalendar noteCalendar(
   String text = '',
 }) {
   final t = context.t;
-  final typed = text.trim();
+  final typed = ExtractedText.unheaded(text).trim();
   final owned = routines.ofNote(note.id);
   final events = [
     for (final routine in owned) ...eventsOf(context, routines, routine),
@@ -218,16 +228,14 @@ void removePackFrom(BuildContext context, Store store, String noteId) {
 
 /// Asks once whether the photo ([photo]) or voice recording [hash] of
 /// the Note or Section [noteId] goes, with the verb on the button in the
-/// error colour, and removes it; whether it did. A photo's words go into
-/// the text there (obf-1084); a recording's Transcript stays as it is
-/// (obf-1207). [removing] runs just before.
+/// error colour, and removes it; whether it did. Only the file goes: the
+/// text read out of it stays in the text there (obf-1234).
 Future<bool> removeMedia(
   BuildContext context,
   Notes notes,
   String noteId,
   String hash, {
   required bool photo,
-  VoidCallback? removing,
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
@@ -236,7 +244,7 @@ Future<bool> removeMedia(
           ? context.t.removePhotoQuestion
           : context.t.removeRecordingQuestion,
       detail: photo
-          ? context.t.removeMediaDetail
+          ? context.t.removeAttachmentDetail
           : context.t.removeRecordingDetail,
     ),
   );
@@ -245,7 +253,6 @@ Future<bool> removeMedia(
       ? notes.mayRemovePhoto(noteId, hash)
       : notes.mayRemoveRecording(noteId, hash);
   if (confirmed != true || !allowed) return false;
-  removing?.call();
   if (photo) {
     notes.removePhoto(noteId, hash);
   } else {
@@ -255,8 +262,8 @@ Future<bool> removeMedia(
 }
 
 /// Asks once whether the Attachment [hash] of the Note or Section
-/// [noteId] goes while its Attachment Text stays (ADR 0020, #267), and
-/// removes it; whether it did.
+/// [noteId] goes, the text read out of it staying in the text there
+/// (ADR 0020, #267, obf-1234), and removes it; whether it did.
 Future<bool> removeAttachment(
   BuildContext context,
   Notes notes,
@@ -278,107 +285,8 @@ Future<bool> removeAttachment(
   return true;
 }
 
-/// Removes the Attachment Text of the file [hash] of the Note or Section
-/// [noteId] while the file stays, without asking, and offers to undo it
-/// at the top (#268); whether it did (ADR 0025). The undo writes the text
-/// back.
-bool removeAttachmentText(
-  BuildContext context,
-  Notes notes,
-  String noteId,
-  String hash,
-) {
-  final text = notes.byId(noteId)?.attachmentTexts[hash];
-  if (!notes.mayRemoveAttachmentText(noteId, hash) || text == null) {
-    return false;
-  }
-  notes.removeAttachmentText(noteId, hash);
-  AnnouncementsScope.of(context)
-      ?.offerUndo(context.t.undoAttachmentTextRemoved, () {
-        // Read again meanwhile, or the file gone: nothing to bring back.
-        final now = notes.byId(noteId);
-        final removed =
-            now != null &&
-            now.attachments.any((a) => a.hash == hash) &&
-            now.removedAttachmentTexts.contains(hash);
-        if (!removed || !notes.store.mayChange(noteId)) return;
-        notes.setAttachmentText(noteId, hash, text);
-      });
-  return true;
-}
-
-/// Removes the Photo Text ([photo]) or Transcript of the photo or voice
-/// recording [hash] of the Note or Section [noteId] while the file stays,
-/// without asking, and offers to undo it at the top (#268); whether it
-/// did (ADR 0025). The undo writes the text back.
-bool removeGeneratedText(
-  BuildContext context,
-  Notes notes,
-  String noteId,
-  String hash, {
-  required bool photo,
-}) {
-  final allowed = photo
-      ? notes.mayRemovePhotoText(noteId, hash)
-      : notes.mayRemoveTranscript(noteId, hash);
-  final note = notes.byId(noteId);
-  final text = photo ? note?.photoTexts[hash] : note?.transcripts[hash];
-  if (!allowed || text == null) return false;
-  if (photo) {
-    notes.removePhotoText(noteId, hash);
-  } else {
-    notes.removeTranscript(noteId, hash);
-  }
-  final t = context.t;
-  AnnouncementsScope.of(context)
-      ?.offerUndo(photo ? t.undoPhotoTextRemoved : t.undoTranscriptRemoved, () {
-        // Made again meanwhile, or the file gone: nothing to bring back.
-        final now = notes.byId(noteId);
-        final removed = photo
-            ? now != null &&
-                  now.photos.contains(hash) &&
-                  now.removedPhotoTexts.contains(hash)
-            : now != null &&
-                  now.recordings.contains(hash) &&
-                  now.removedTranscripts.contains(hash);
-        if (!removed || !notes.store.mayChange(noteId)) return;
-        if (photo) {
-          notes.setPhotoText(noteId, hash, text);
-        } else {
-          notes.setTranscript(noteId, hash, text);
-        }
-      });
-  return true;
-}
-
-/// Asks once whether the Transcript [hash] of the Note or Section
-/// [noteId], whose recording was removed, goes (obf-1207): it cannot be
-/// made again, so it is no step to undo (#268). Removes it; whether it
-/// did.
-Future<bool> removeLoneTranscript(
-  BuildContext context,
-  Notes notes,
-  String noteId,
-  String hash,
-) async {
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (context) => _RemoveDialog(
-      title: context.t.removeTranscriptQuestion,
-      detail: context.t.removeLoneTranscriptDetail,
-    ),
-  );
-  // A sync while the dialog was open may have taken it already.
-  if (confirmed != true || !notes.mayRemoveTranscript(noteId, hash)) {
-    return false;
-  }
-  notes.removeTranscript(noteId, hash);
-  return true;
-}
-
-/// The photos and recordings of the Note [noteId] that this Device may
-/// remove, a photo's text going into the Note's and a recording's
-/// Transcript staying, for its card's ⋮ menu; a merged Note's Sections
+/// The photos, recordings and files of the Note [noteId] that this
+/// Device may remove, for its card's ⋮ menu; a merged Note's Sections
 /// are not on the card and are left to the editor.
 List<MediaRemoval> mediaRemovals(
   BuildContext context,
@@ -388,19 +296,17 @@ List<MediaRemoval> mediaRemovals(
 ) {
   final note = notes.byId(noteId);
   if (note == null) return const [];
-  MediaRemoval removal(String hash, String? text, {required bool photo}) => (
+  MediaRemoval removal(String hash, {required bool photo}) => (
     kind: photo ? RemovedMedia.photo : RemovedMedia.recording,
     hash: hash,
-    text: text ?? '',
+    text: '',
     run: () => then(removeMedia(context, notes, noteId, hash, photo: photo)),
   );
   return [
     for (final hash in note.photos)
-      if (notes.mayRemovePhoto(noteId, hash))
-        removal(hash, note.photoTexts[hash], photo: true),
+      if (notes.mayRemovePhoto(noteId, hash)) removal(hash, photo: true),
     for (final hash in note.recordings)
-      if (notes.mayRemoveRecording(noteId, hash))
-        removal(hash, note.transcripts[hash], photo: false),
+      if (notes.mayRemoveRecording(noteId, hash)) removal(hash, photo: false),
     // Its files too (#267), named by the file, not its text.
     for (final file in note.attachments)
       if (notes.mayRemoveAttachment(noteId, file.hash))
@@ -482,6 +388,7 @@ NoteActions noteActions(
         id,
       ], title: axtNoteTitle(notes.store, id)),
     ),
+    onSendNearby: () => unawaited(sendToNearby(context, notes.store, [id])),
     packFrom: from == null ? null : profileDisplayName(context.t, from.name),
     onRemovePackFrom: from == null || !placed.changes
         ? null
@@ -540,8 +447,14 @@ NoteActions noteActions(
       }
 
       return (
-        // A Login becomes no Tally either (obf-1195).
-        isList: list != null || shops || Logins(notes.store).isLogin(id),
+        // A Login becomes no Tally either (obf-1195), nor a Person
+        // (obf-1241) or an Account (obf-1245).
+        isList:
+            list != null ||
+            shops ||
+            Logins(notes.store).isLogin(id) ||
+            PersonNotes(notes.store).isPerson(id) ||
+            AccountNotes(notes.store).isAccount(id),
         make: lists.mayMake(id) ? () => run(makeChecklist) : null,
         makeShopping: shopping.mayMake(id) ? () => run(makeShoppingList) : null,
         toPlain:
@@ -791,10 +704,43 @@ class NoteEditorScreen extends StatefulWidget {
   State<NoteEditorScreen> createState() => _NoteEditorScreenState();
 }
 
+/// The Note editor's groups on the bar at its bottom (obf-1073,
+/// obf-1239), by name, in their order.
+const editorGroups = ['this-note', 'add', 'share', 'tidy'];
+
+/// The room under which the Note editor's bar of groups yields to the
+/// text while the keyboard is open (obf-1239).
+const shortRoom = 320.0;
+
+/// The local setting that keeps the group [name] of [editorGroups] open
+/// in the Note editor (obf-1239), 'true' then; nothing kept is folded.
+/// This Device's alone, never synced.
+String editorGroupOpenSetting(String name) => 'editorGroupOpen:$name';
+
+/// One group of the Note editor's bar (obf-1239): its [name] of
+/// [editorGroups], its heading and icon, the tips among its children
+/// with whether each shows, and its children.
+typedef _EditorGroup = ({
+  String name,
+  String heading,
+  IconData icon,
+  List<(String, bool)> spots,
+  List<Widget> children,
+});
+
 /// The texts of the Note editor's fields: the Note's as typed, of a
 /// Note of a kind its name and description joined, and each Section's
 /// by its id.
 typedef _Texts = ({String note, Map<String, String> sections});
+
+/// The Relations of a Note as its editor reads them: every one but its
+/// parts (obf-1237), its parts in their order and whether this Device
+/// may order them (obf-1238).
+typedef _ReadRelations = ({
+  List<ShownRelation> related,
+  List<ShownRelation> parts,
+  bool orders,
+});
 
 class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// Its tags are highlighted as they are typed (ADR 0032), a formatted
@@ -843,24 +789,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   Frog? _frog;
 
   /// The photos and recordings, by the Note or Section they belong to,
-  /// that this Device may remove: a photo while its text goes into the
-  /// text there, a recording while its Transcript stays (obf-1207).
+  /// that this Device may remove, the text read out of them staying in
+  /// the text there (obf-1234).
   Set<(String, String)> _removable = const {};
 
   /// The files of the Note and of its Sections, as for [_removable], this
-  /// Device may remove while their texts stay, and whose texts it may
-  /// remove or read again (#267).
+  /// Device may remove, and whose texts it may read again (#267).
   Set<(String, String)> _fileRemovable = const {};
-  Set<(String, String)> _fileTextRemovable = const {};
   Set<(String, String)> _fileReadable = const {};
 
   /// The photos and recordings, as for [_removable], whose texts this
-  /// Device may remove while they stay; the recordings removed while
-  /// their Transcripts stay too (obf-1207).
-  Set<(String, String)> _textRemovable = const {};
-
-  /// The photos and recordings, as for [_removable], whose texts this
-  /// Device may make again: their files are here.
+  /// Device may read out again: their files are here, and the text they
+  /// go into may take them.
   Set<(String, String)> _remakeable = const {};
 
   /// Those being made again now.
@@ -869,9 +809,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// The captured details, by the Note or Section they belong to, that
   /// this Device may remove while the capture time stays (ADR 0037).
   Set<(String, CapturedDetail)> _capturedRemovable = const {};
-
-  /// The Note and Sections whose text this Device may change, by id.
-  Set<String> _textChangeable = const {};
 
   /// The fields of the Sections whose text this Device may edit (#183),
   /// by the Section's id, each holding its text as stored, the ids of its
@@ -907,6 +844,35 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   NoteKind _kind = NoteKind.plain;
   Set<NoteKind> _kinds = const {};
 
+  /// Whether the Note's Kind ever merges ([Notes.kindMerges], obf-1236):
+  /// else Tidy has no Merge into….
+  bool _merges = true;
+
+  /// The texts, by the id of the Note or a Section, whose toolbar above
+  /// marked text offers Split to own Note (obf-1236).
+  Set<String> _splits = const {};
+
+  /// Whether Add offers Relate to… (obf-1237): this Device may change
+  /// the Note, in the lists, with room for one more Relation.
+  bool _relates = false;
+
+  /// The Relations of the Note shown at its end (obf-1237), but those to
+  /// a closed locked Area's Notes and its parts.
+  List<ShownRelation> _relations = const [];
+
+  /// The Notes holding those of [_relations] this Device may remove.
+  Set<String> _relationsRemovable = const {};
+
+  /// The parts of the Note shown below it as one document (obf-1238), in
+  /// their order, but those of a closed locked Area.
+  List<ShownRelation> _parts = const [];
+
+  /// The parts this Device may take out of the document.
+  Set<String> _partsRemovable = const {};
+
+  /// Whether this Device may order the parts.
+  bool _ordersParts = false;
+
   /// Whether a paste that looks like code waits for "Keep as code"
   /// under the text (#213), until it is taken or closed.
   bool _offersCode = false;
@@ -914,6 +880,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// What was pasted when [_offersCode] was offered: its first line may
   /// name its language (obf-1036).
   String _pastedCode = '';
+
+  /// Whether "Show as formatted text" stands under the text (obf-1235):
+  /// while a Plain Note's text this Device may change is plain and a
+  /// block read out into it uses a format ([ExtractedText.offersFormatting]).
+  final _offersFormatting = ValueNotifier(false);
 
   /// A Session Note's setup (#191), and its pool and count as its page
   /// edits them; null for any other Note.
@@ -962,6 +933,26 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   String _foundIn = '';
   final _scroll = ScrollController();
 
+  /// The groups open on the bar at the page's bottom (obf-1239), by
+  /// name, as this Device keeps them: all folded at first.
+  late final _openGroups = {
+    for (final name in editorGroups)
+      if (widget.notes.store.localSetting(editorGroupOpenSetting(name)) ==
+          'true')
+        name,
+  };
+
+  /// Opens the group [name] on the bar, or folds it, and keeps that on
+  /// this Device (obf-1239).
+  void _toggleGroup(String name) {
+    final store = widget.notes.store;
+    final opens = !_openGroups.contains(name);
+    setState(() => opens ? _openGroups.add(name) : _openGroups.remove(name));
+    opens
+        ? store.setLocalSetting(editorGroupOpenSetting(name), 'true')
+        : store.removeLocalSetting(editorGroupOpenSetting(name));
+  }
+
   /// What is selected in each Section's text only read, by its id: the
   /// words Search in the toolbar above it finds (obf-1055).
   final _readSelected = <String, String>{};
@@ -977,6 +968,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// what is stored: no typing for Undo.
   var _quiet = 0;
 
+  /// The Note's text as stored when its fields last took it, and each
+  /// Section's with a field by its id: what tells the blocks read out of
+  /// a file since (obf-1234), which [_carryReadOut] puts into the fields.
+  String? _noteTaken;
+  final _sectionTaken = <String, String>{};
+
+  /// Whether [_carryReadOut] is to run once the change of the log that
+  /// asked for it is done.
+  var _carrySoon = false;
+
   @override
   void initState() {
     super.initState();
@@ -989,14 +990,21 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       if (find.at case final at?) _hitAt = NoteHit.indexOf(_hits, at);
       _showHits();
       WidgetsBinding.instance.addPostFrameCallback((_) => _revealHit());
+    } else if (!widget.typeText && !widget.typeLines) {
+      // Opens at the page of its text that was read (obf-1240).
+      if (readLineOf(widget.noteId) case final line?) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _revealLine(line));
+      }
     }
     _texts = _fieldTexts();
     _text
       ..addListener(_typed)
       ..addListener(_findTyped)
       ..addListener(_textChanged)
-      ..addListener(_placedChanged);
+      ..addListener(_placedChanged)
+      ..addListener(_formattingChanged);
     _placedChanged();
+    _formattingChanged();
     _name
       ..addListener(_typed)
       ..addListener(_nameTyped)
@@ -1004,6 +1012,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       ..addListener(_textChanged);
     _history.addListener(_historyChanged);
     _descriptionFocus.addListener(_descriptionFocused);
+    widget.notes.store.addListener(_logChanged);
     _lifecycle = AppLifecycleListener(onStateChange: _lifecycleChanged);
     // Fire and forget: a draft cut off mid-write reads as none, and
     // anything else reaches the crash guard.
@@ -1024,6 +1033,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     if (lock != _lock) {
       _lock = lock;
       _readShopping();
+      _setRelations(_readRelations());
     }
     final linked = LinkedFromScope.of(context);
     if (linked != _linkedFromCache) {
@@ -1046,6 +1056,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   @override
   void dispose() {
+    widget.notes.store.removeListener(_logChanged);
     _linkedFromCache?.removeListener(_linkedFromRead);
     _announcements?.undone.removeListener(_undone);
     _history.dispose();
@@ -1055,6 +1066,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _name.dispose();
     _descriptionFocus.dispose();
     _pasteEmpty.dispose();
+    _offersFormatting.dispose();
     _placedPhotos.dispose();
     _findWords.dispose();
     _findFocus.dispose();
@@ -1352,6 +1364,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final lists = Checklists(widget.notes.store);
     final shopping = ShoppingLists(widget.notes.store);
     final logins = Logins(widget.notes.store);
+    final persons = PersonNotes(widget.notes.store);
     _onAgenda =
         checklistOnAgendaEntry(lists, widget.noteId, _reload) ??
         shoppingOnAgendaEntry(shopping, widget.noteId, _reload);
@@ -1384,6 +1397,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         if (listed && advanced) NoteKind.tally,
         if (listed && advanced) NoteKind.session,
         if (logins.mayMake(widget.noteId)) NoteKind.login,
+        if (persons.mayMake(widget.noteId)) NoteKind.person,
+        if (AccountNotes(widget.notes.store).mayMake(widget.noteId))
+          NoteKind.account,
       },
       NoteKind.checklist => {
         if (plainable) NoteKind.plain,
@@ -1398,6 +1414,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       NoteKind.session => {if (listed) NoteKind.plain},
       // Back to a Plain Note, its fields lines of its text (obf-1195).
       NoteKind.login => {if (logins.mayChange(widget.noteId)) NoteKind.plain},
+      // Back to a Plain Note, its fields kept unseen (obf-1241).
+      NoteKind.person => {if (persons.mayChange(widget.noteId)) NoteKind.plain},
+      // An Account stays an Account, so its Transactions never hide
+      // (obf-1245).
+      NoteKind.account => const {},
     };
     _sections = widget.notes.sections(widget.noteId);
     _sectionBeside = {
@@ -1425,36 +1446,28 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final notes = widget.notes;
     final store = notes.store;
     final files = [
-      if (note != null)
-        (note.id, note.photos, note.recordings, note.removedRecordings),
+      if (note != null) (note.id, note.photos, note.recordings),
       for (final section in _sections)
-        (
-          section.id,
-          section.photos,
-          section.recordings,
-          section.removedRecordings,
-        ),
+        (section.id, section.photos, section.recordings),
     ];
     _removable = {
-      for (final (id, photos, recordings, _) in files) ...[
+      for (final (id, photos, recordings) in files) ...[
         for (final hash in photos)
           if (notes.mayRemovePhoto(id, hash)) (id, hash),
         for (final hash in recordings)
           if (notes.mayRemoveRecording(id, hash)) (id, hash),
       ],
     };
-    _textRemovable = {
-      for (final (id, photos, recordings, removed) in files) ...[
-        for (final hash in photos)
-          if (notes.mayRemovePhotoText(id, hash)) (id, hash),
-        for (final hash in [...recordings, ...removed])
-          if (notes.mayRemoveTranscript(id, hash)) (id, hash),
-      ],
+    // Read out again only into a text that may take it (obf-1234): one
+    // in a format known here, of a Note this Device may change.
+    final takes = {
+      if (note != null && note.textEditable) note.id,
+      for (final section in _sections)
+        if (section.textEditable) section.id,
     };
-    // Not of a removed recording: its bytes are gone.
     _remakeable = {
-      for (final (id, photos, recordings, _) in files)
-        if (store.mayChange(id)) ...[
+      for (final (id, photos, recordings) in files)
+        if (takes.contains(id) && store.mayChange(id)) ...[
           for (final hash in photos)
             if (notes.photoBytes(hash) != null) (id, hash),
           for (final hash in recordings)
@@ -1470,14 +1483,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         for (final file in files)
           if (notes.mayRemoveAttachment(id, file.hash)) (id, file.hash),
     };
-    _fileTextRemovable = {
-      for (final (id, files) in attached)
-        for (final file in files)
-          if (notes.mayRemoveAttachmentText(id, file.hash)) (id, file.hash),
-    };
     _fileReadable = {
       for (final (id, files) in attached)
-        if (store.mayChange(id))
+        if (takes.contains(id) && store.mayChange(id))
           for (final file in files)
             // Not one left to a computer (Q645).
             if (file.kind.hasText && !file.computer) (id, file.hash),
@@ -1486,12 +1494,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       for (final id in [?note?.id, for (final section in _sections) section.id])
         for (final detail in CapturedDetail.values)
           if (notes.mayRemoveCaptured(id, detail)) (id, detail),
-    };
-    _textChangeable = {
-      if (_placed case final placed? when placed.changes)
-        if (placed.note.textEditable) placed.note.id,
-      for (final section in _sections)
-        if (section.textEditable && store.mayChange(section.id)) section.id,
     };
     // Ticks wherever this Device holds a role, unless in the trash.
     final ticks = note != null && !note.isTrashed;
@@ -1520,8 +1522,24 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         (note?.boxes.isNotEmpty ?? false) ||
         _sections.any((section) => section.boxes.isNotEmpty);
     _loadSectionTexts(editable: note != null && !note.isTrashed);
+    _merges = notes.kindMerges(widget.noteId);
+    _relates =
+        listed &&
+        Relations(store).heldBy(widget.noteId).length < RelationKeys.maxPerNote;
+    _setRelations(_readRelations());
+    // A Plain Note's own text and each of its Sections' with a field, a
+    // Plain Note merged into it too (obf-1236).
+    final kinds = NoteKinds(store);
+    _splits = _kind != NoteKind.plain || note == null || note.isTrashed
+        ? const {}
+        : {
+            if (changes && note.textEditable) note.id,
+            for (final id in _sectionTexts.keys)
+              if (notes.byId(id) == null || kinds.of(id) == NoteKind.plain) id,
+          };
     // What the find bar found, in the Note as read now.
     if (_finding) _findAll();
+    _formattingChanged();
   }
 
   /// Opens the find bar (obf-1047), finding [words] when given, else what
@@ -1578,6 +1596,41 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   /// Scrolls the place shown into sight; a folded description it lies in
   /// unfolds first, without the cursor.
+  /// Scrolls the line [line] of the Note's text to the top of the page,
+  /// as far as the page scrolls: where its page was read (obf-1240). The
+  /// cursor stays where it was and the keyboard down.
+  void _revealLine(int line) {
+    if (!mounted) return;
+    final offset = TextPages.span(_text.text, (first: line, last: line)).$1;
+    RenderEditable? editable;
+    void visit(Element element) {
+      if (editable != null) return;
+      if (element.widget.key == const ValueKey('note-text')) {
+        void inside(RenderObject render) {
+          if (editable != null) return;
+          if (render is RenderEditable) {
+            editable = render;
+          } else {
+            render.visitChildren(inside);
+          }
+        }
+
+        if (element.findRenderObject() case final render?) inside(render);
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    (context as Element).visitChildren(visit);
+    final found = editable;
+    if (found == null || !_scroll.hasClients) return;
+    final caret = found.getLocalRectForCaret(TextPosition(offset: offset));
+    final room = _scroll.position.viewportDimension * 0.9;
+    found.showOnScreen(
+      rect: Rect.fromLTWH(caret.left, caret.top, caret.width, room),
+    );
+  }
+
   void _revealHit([bool down = true]) {
     if (!mounted || _hits.isEmpty) return;
     final hit = _hits[_hitAt];
@@ -1605,10 +1658,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   /// Finds the find bar's words in the Note as the page shows it, the
   /// fields as they hold their texts now, in the page's order: the
-  /// Note's text, then, for a plain Note, its Sections, then its photos'
-  /// Photo Texts, its recordings' Transcripts and its files' names and
-  /// Attachment Texts; a Note of a kind's Sections come last. Each
-  /// Section is its text and then its media.
+  /// Note's text, then, for a plain Note, its Sections, then its files'
+  /// names; a Note of a kind's Sections come last. Each Section is its
+  /// text and then its files' names.
   void _findAll() {
     _foundIn = _findSource();
     final note = _placed?.note;
@@ -1620,48 +1672,17 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       return;
     }
     final format = note.textFormat;
-    List<NoteHit> media(
-      String? section, {
-      required List<String> photos,
-      required List<String> removedPhotos,
-      required Map<String, String> photoTexts,
-      required List<String> recordings,
-      required List<String> removedRecordings,
-      required Map<String, String> transcripts,
-      required List<Attachment> files,
-      required List<Attachment> removedFiles,
-      required Map<String, String> fileTexts,
-    }) {
-      List<NoteHit> find(FindingPart part, String key, String text) =>
-          NoteHit.inText(
-            text,
-            TextFormats.plain,
-            query,
-            part: part,
-            key: key,
-            section: section,
-          );
-      return [
-        for (final hash in [...photos, ...removedPhotos])
-          ...find(FindingPart.photoText, hash, photoTexts[hash] ?? ''),
-        for (final hash in [...recordings, ...removedRecordings])
-          ...find(FindingPart.transcript, hash, transcripts[hash] ?? ''),
-        for (final file in files) ...[
-          ...find(FindingPart.fileName, file.hash, file.name),
-          ...find(
-            FindingPart.attachmentText,
-            file.hash,
-            fileTexts[file.hash] ?? '',
-          ),
-        ],
-        for (final file in removedFiles)
-          ...find(
-            FindingPart.attachmentText,
-            file.hash,
-            fileTexts[file.hash] ?? '',
-          ),
-      ];
-    }
+    List<NoteHit> media(String? section, List<Attachment> files) => [
+      for (final file in files)
+        ...NoteHit.inText(
+          file.name,
+          TextFormats.plain,
+          query,
+          part: FindingPart.fileName,
+          key: file.hash,
+          section: section,
+        ),
+    ];
 
     List<NoteHit> ofSection(Section section) => [
       if (_sectionTexts[section.id] case final field?)
@@ -1679,18 +1700,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           part: FindingPart.text,
           section: section.id,
         ),
-      ...media(
-        section.id,
-        photos: section.photos,
-        removedPhotos: section.removedPhotos,
-        photoTexts: section.photoTexts,
-        recordings: section.recordings,
-        removedRecordings: section.removedRecordings,
-        transcripts: section.transcripts,
-        files: section.attachments,
-        removedFiles: section.removedAttachments,
-        fileTexts: section.attachmentTexts,
-      ),
+      ...media(section.id, section.attachments),
     ];
     final hits = [
       if (_named) ...[
@@ -1705,18 +1715,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         ...NoteHit.inField(_text, format, query),
         for (final section in _sections) ...ofSection(section),
       ],
-      ...media(
-        null,
-        photos: note.photos,
-        removedPhotos: note.removedPhotos,
-        photoTexts: note.photoTexts,
-        recordings: note.recordings,
-        removedRecordings: note.removedRecordings,
-        transcripts: note.transcripts,
-        files: note.attachments,
-        removedFiles: note.removedAttachments,
-        fileTexts: note.attachmentTexts,
-      ),
+      ...media(null, note.attachments),
       if (_named)
         for (final section in _sections) ...ofSection(section),
     ];
@@ -1778,6 +1777,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     for (final id in [..._sectionTexts.keys]) {
       if (ids.contains(id)) continue;
       final gone = _sectionTexts.remove(id);
+      _sectionTaken.remove(id);
       // Its field lets go of it in the next frame.
       if (gone != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) => gone.dispose());
@@ -1793,8 +1793,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           ..addListener(_findTyped)
           ..addListener(_textChanged),
       );
+      _sectionTaken.putIfAbsent(section.id, () => section.text);
       field.boxes = _sectionTicking[section.id];
       field.photos = section.photos;
+      // Its own format and language (obf-1236).
+      field.code = section.textFormat == TextFormats.code;
+      field.codeLanguage = section.codeLanguage;
     }
   }
 
@@ -1876,11 +1880,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     setState(() {
       _load();
       _show();
-      for (final section in _sections) {
-        if (_sectionTexts[section.id] case final field?) {
-          _takeStored(field, section.text);
-        }
-      }
+      _takeSections();
     });
   }
 
@@ -1897,14 +1897,19 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _text.code = !_named && note?.textFormat == TextFormats.code;
     _text.codeLanguage = note?.codeLanguage;
     _quietly(() => _setTyped(note?.text ?? ''));
+    _noteTaken = note?.text;
+    _formattingChanged();
   }
 
   /// Writes the text when it changed; a blank text keeps the old one.
-  /// The draft goes either way: the log now holds what counts. What was
+  /// Text read out of a file meanwhile goes into the fields first
+  /// ([_carryReadOut]). The draft goes either way: the log now holds what
+  /// counts. What was
   /// typed into the Lines is stored first, by anyone who may add them;
   /// the Sections' texts after it ([_saveSections]).
   void _saveText() {
     _draftTimer?.cancel();
+    _carryReadOut();
     _lines.keep();
     _saveNoteText();
     _saveSections();
@@ -1936,6 +1941,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
     _load();
     final stored = _placed?.note.text;
+    _noteTaken = stored ?? _noteTaken;
     if (!_named || stored == null) {
       _takeStored(_text, stored);
       return;
@@ -1967,11 +1973,149 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
     if (!saved) return;
     _load();
+    _takeSections();
+  }
+
+  /// Takes the text of each Section with a field as it is stored back into
+  /// its field, as [_takeStored] does.
+  void _takeSections() {
     for (final section in _sections) {
       if (_sectionTexts[section.id] case final field?) {
         _takeStored(field, section.text);
+        _sectionTaken[section.id] = section.text;
       }
     }
+  }
+
+  /// The log changed: text read out of a file into the Note or a Section
+  /// meanwhile goes into its field ([_carryReadOut]), once the change is
+  /// done and what the editor wrote itself is taken.
+  void _logChanged() {
+    if (_carrySoon) return;
+    _carrySoon = true;
+    scheduleMicrotask(() {
+      _carrySoon = false;
+      if (!mounted) return;
+      if (_carryReadOut()) {
+        setState(_load);
+        return;
+      }
+      _showRelations();
+    });
+  }
+
+  /// The Relations of the Note as the log has them now (obf-1237), its
+  /// parts apart in their order (obf-1238), but those to a Note of a
+  /// closed locked Area; cheap, the core keeps them until the log changes.
+  _ReadRelations _readRelations() {
+    final book = Relations(widget.notes.store);
+    final closed = _lock?.closedAreas ?? const <String>{};
+    return (
+      related: book.relatedOf(widget.noteId, closed: closed),
+      parts: book.partsOf(widget.noteId, closed: closed),
+      orders: book.mayOrderParts(widget.noteId),
+    );
+  }
+
+  /// Takes [read] as the Relations and parts shown, with who may remove
+  /// them.
+  void _setRelations(_ReadRelations read) {
+    final book = Relations(widget.notes.store);
+    _relations = read.related;
+    _relationsRemovable = {
+      for (final shown in read.related)
+        if (book.mayRemove(shown.relation.holder)) shown.relation.holder,
+    };
+    _parts = read.parts;
+    _partsRemovable = {
+      for (final shown in read.parts)
+        if (book.mayRemove(shown.relation.holder)) shown.relation.holder,
+    };
+    _ordersParts = read.orders;
+  }
+
+  /// Shows the Relations and parts read again after a change of the log,
+  /// such as a sync, where they changed.
+  void _showRelations() {
+    final read = _readRelations();
+    bool same(ShownRelation a, ShownRelation b) =>
+        a.relation.id == b.relation.id &&
+        a.relation.holder == b.relation.holder &&
+        a.relation.kind == b.relation.kind &&
+        a.relation.note == b.relation.note &&
+        a.outgoing == b.outgoing &&
+        a.other.id == b.other.id &&
+        a.other.text == b.other.text &&
+        a.other.textFormat == b.other.textFormat;
+    bool sameAll(List<ShownRelation> a, List<ShownRelation> b) =>
+        a.length == b.length &&
+        [for (var i = 0; i < a.length; i++) same(a[i], b[i])].every((s) => s);
+    // A "Met" one shows its Tally's ticks, which change apart from it
+    // (obf-1244).
+    if (read.orders == _ordersParts &&
+        sameAll(read.related, _relations) &&
+        sameAll(read.parts, _parts) &&
+        !read.related.any((r) => r.relation.kind == RelationKinds.met)) {
+      return;
+    }
+    setState(() => _setRelations(read));
+  }
+
+  /// Puts the parts in [order], the ids of those shown, at once
+  /// (obf-1238); what is typed is saved first.
+  void _orderParts(List<String> order) {
+    _saveText();
+    try {
+      Relations(widget.notes.store).orderParts(widget.noteId, order);
+    } on ArgumentError {
+      // A sync changed the parts or the right meanwhile: they show as
+      // they are now.
+    }
+    _reload();
+  }
+
+  /// Relate to… (obf-1237): what is typed is saved first; the Relation
+  /// made shows at the Note's end.
+  Future<void> _relate() async {
+    _saveText();
+    await relateNote(context, widget.notes, widget.places, widget.noteId);
+    if (!mounted) return;
+    _reload();
+  }
+
+  /// Puts the blocks read out of a file ([ExtractedText]) that were
+  /// appended to the stored text of the Note or of a Section with a field
+  /// since the field took it after what the field holds (obf-1234), the
+  /// cursor where it was: the next save keeps both what was typed and
+  /// them. A Note of a kind takes them into its description. Whether
+  /// there were any.
+  bool _carryReadOut() {
+    final notes = widget.notes;
+    var carried = false;
+    void carry(TagTextController field, String? taken, String stored) {
+      if (taken == null) return;
+      final added = ExtractedText.appended(taken, stored);
+      // Only blocks: what the editor wrote itself is no news to it.
+      if (!added.startsWith(ExtractedText.scissors)) return;
+      _quietly(
+        () => field.value = field.value.copyWith(
+          text: ExtractedText.append(field.text, added),
+        ),
+      );
+      carried = true;
+    }
+
+    if (notes.byId(widget.noteId) case final note? when note.textEditable) {
+      carry(_text, _noteTaken, note.text);
+      _noteTaken = note.text;
+    }
+    for (final MapEntry(key: id, value: field) in _sectionTexts.entries) {
+      if (notes.section(id) case final section? when section.textEditable) {
+        carry(field, _sectionTaken[id], section.text);
+        _sectionTaken[id] = section.text;
+      }
+    }
+    return carried;
   }
 
   /// Takes the text as it was kept ([stored]) back into [field], its new
@@ -2298,11 +2442,24 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// take, a formatted text never plain again (ADR 0033); a Code text's
   /// language under them (obf-1036), No language and each one the app
   /// knows, the person's own too (obf-1037), as radio buttons, a tap
-  /// writing it and closing.
-  Future<void> _editFormat() async {
-    final note = _placed?.note;
-    if (note == null) return;
-    final current = note.textFormat;
+  /// writing it and closing. With [section], the same for that Section's
+  /// text alone, from the button beside its meta line (obf-1236).
+  Future<void> _editFormat({String? section}) async {
+    final ({String textFormat, String? codeLanguage})? now;
+    if (section == null) {
+      final note = _placed?.note;
+      now = note == null
+          ? null
+          : (textFormat: note.textFormat, codeLanguage: note.codeLanguage);
+    } else {
+      final read = widget.notes.section(section);
+      now = read == null
+          ? null
+          : (textFormat: read.textFormat, codeLanguage: read.codeLanguage);
+    }
+    if (now == null) return;
+    final current = now.textFormat;
+    final language = now.codeLanguage;
     final t = context.t;
     final grammars = widget.notes.store.grammars;
     Widget formats(BuildContext context) => ChoiceChips<String>(
@@ -2339,7 +2496,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   // A language this Device does not know is kept: none
                   // is marked until another is picked.
                   RadioColumn<String>(
-                    value: note.codeLanguage ?? '',
+                    value: language ?? '',
                     options: [
                       RadioOption(
                         key: const ValueKey('code-language-none'),
@@ -2354,7 +2511,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                         ),
                     ],
                     onChanged: (scope) {
-                      _setCodeLanguage(scope);
+                      _setCodeLanguage(scope, section: section);
                       Navigator.of(context).pop();
                     },
                   ),
@@ -2363,22 +2520,28 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       ),
     );
     if (!mounted || picked == null || picked == current) return;
-    _setFormat(picked);
+    _setFormat(picked, section: section);
   }
 
   /// Writes the language the Code text is coloured by, [scope] or none
-  /// for an empty one (obf-1036), and shows it so.
-  void _setCodeLanguage(String scope) {
-    final before = _placed?.note.codeLanguage ?? '';
-    widget.notes.setCodeLanguage(widget.noteId, scope);
+  /// for an empty one (obf-1036), and shows it so; with [section] that
+  /// Section's own (obf-1236).
+  void _setCodeLanguage(String scope, {String? section}) {
+    final notes = widget.notes;
+    String? language() => section == null
+        ? _placed?.note.codeLanguage
+        : notes.section(section)?.codeLanguage;
+    if (section != null && !notes.mayEditSection(section)) return;
+    final before = language() ?? '';
+    notes.setCodeLanguage(section ?? widget.noteId, scope);
     if (before != scope) {
       _history.record(
-        undo: () => _setCodeLanguage(before),
-        redo: () => _setCodeLanguage(scope),
+        undo: () => _setCodeLanguage(before, section: section),
+        redo: () => _setCodeLanguage(scope, section: section),
       );
     }
     setState(_load);
-    _text.codeLanguage = _placed?.note.codeLanguage;
+    if (section == null) _text.codeLanguage = language();
   }
 
   /// "Keep as code" after a paste that looks like code: the whole text
@@ -2394,20 +2557,32 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   /// Puts the Note's text, as typed, into [format] (#213) and shows it
-  /// so.
-  void _setFormat(String format) {
+  /// so; with [section] that Section's text alone (obf-1236), the Note's
+  /// own as it was.
+  void _setFormat(String format, {String? section}) {
     _saveText();
-    final before = _placed?.note.textFormat;
-    widget.notes.setFormat(widget.noteId, format);
+    final notes = widget.notes;
+    String? stored() => section == null
+        ? _placed?.note.textFormat
+        : notes.section(section)?.textFormat;
+    if (section != null && !notes.mayEditSection(section)) return;
+    final before = stored();
+    notes.setFormat(section ?? widget.noteId, format);
     // A formatted text never becomes plain again (ADR 0033): that step
     // has no way back.
     if (before != null &&
         before != format &&
         !(before == TextFormats.plain && format == TextFormats.markdown)) {
       _history.record(
-        undo: () => _setFormat(before),
-        redo: () => _setFormat(format),
+        undo: () => _setFormat(before, section: section),
+        redo: () => _setFormat(format, section: section),
       );
+    }
+    if (section != null) {
+      setState(_load);
+      _sectionTexts[section]?.markdown = stored() == TextFormats.markdown;
+      _takeSections();
+      return;
     }
     _offersCode = false;
     setState(_load);
@@ -2431,6 +2606,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       (NoteKind.session, NoteKind.plain) => _unmakeSession(),
       (NoteKind.login, NoteKind.plain) => _unmakeLogin(),
       (NoteKind.plain, NoteKind.login) => _makeLogin(),
+      (NoteKind.person, NoteKind.plain) => _unmakePerson(),
+      (NoteKind.plain, NoteKind.person) => _makePerson(),
       (NoteKind.shoppingList, NoteKind.plain) => shoppingListToPlain(notes, id),
       (_, NoteKind.plain) => checklistToPlain(notes, id),
       (NoteKind.plain, NoteKind.checklist) => makeChecklist(notes, id),
@@ -2438,6 +2615,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       (NoteKind.plain, NoteKind.tally) => await makeTally(context, notes, id),
       (NoteKind.plain, NoteKind.session) => await _makeSession(),
       (_, NoteKind.checklist || NoteKind.shoppingList) => _switchList(),
+      // Asks for its currency first, so after every arm that reads the
+      // context (obf-1245).
+      (NoteKind.plain, NoteKind.account) => await _makeAccount(),
       _ => false,
     };
     // Between a Plain Note and the two lists there is a way back
@@ -2451,12 +2631,17 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       );
     }
     if (!mounted || !changed) return;
-    // The first Login offers the Area for passwords (obf-1195), before
-    // a sorting moves on from the Note it left Unsorted with.
-    if (kind == NoteKind.login) {
+    // The first Login offers the Area for passwords (obf-1195), the
+    // first Person the Area for people (obf-1241), before a sorting moves
+    // on from the Note it left Unsorted with.
+    if (kind == NoteKind.login || kind == NoteKind.person) {
       setState(_load);
       _show();
-      await offerPasswordsArea(context, widget.notes.store, id);
+      if (kind == NoteKind.login) {
+        await offerPasswordsArea(context, widget.notes.store, id);
+      } else {
+        await offerPeopleArea(context, widget.notes.store, id);
+      }
       if (!mounted) return;
     }
     if (_movedOn(before)) return;
@@ -2480,6 +2665,43 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final logins = Logins(widget.notes.store);
     if (!logins.mayChange(widget.noteId)) return false;
     logins.toPlain(widget.noteId);
+    return true;
+  }
+
+  /// Makes the Plain Note a Person (obf-1241): its text stays, its first
+  /// line the name and the rest the description; fields it had as a
+  /// Person before come back. Whether it did.
+  bool _makePerson() {
+    final persons = PersonNotes(widget.notes.store);
+    if (!persons.mayMake(widget.noteId)) return false;
+    persons.make(widget.noteId);
+    return true;
+  }
+
+  /// Makes the Plain Note an Account (obf-1245) in the currency asked
+  /// for, its field holding the one of this Device's region; its text
+  /// stays, its first line the name. Whether it did.
+  Future<bool> _makeAccount() async {
+    final accounts = AccountNotes(widget.notes.store);
+    if (!accounts.mayMake(widget.noteId)) return false;
+    final code = await askAccountCurrency(
+      context,
+      WidgetsBinding.instance.platformDispatcher.locale.countryCode,
+    );
+    if (code == null || !mounted || !accounts.mayMake(widget.noteId)) {
+      return false;
+    }
+    accounts.make(widget.noteId, code);
+    return true;
+  }
+
+  /// Makes the Person a Plain Note again (obf-1241), its fields kept
+  /// unseen; what was typed in them is written first ([_saveText]).
+  /// Whether it did.
+  bool _unmakePerson() {
+    final persons = PersonNotes(widget.notes.store);
+    if (!persons.mayChange(widget.noteId)) return false;
+    persons.toPlain(widget.noteId);
     return true;
   }
 
@@ -2700,6 +2922,26 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     ),
   );
 
+  /// Under the text while a block read out into the plain text uses a
+  /// format (obf-1235): one tap shows the whole text as formatted text,
+  /// as the format badge does, its words as written (ADR 0033).
+  Widget _formattingOffer(AppLocalizations t) => Padding(
+    key: const ValueKey('formatting-offer'),
+    padding: const EdgeInsets.only(top: 8),
+    child: Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Spotlight(
+        id: 'editor-show-formatted',
+        child: TextButton.icon(
+          key: const ValueKey('show-formatted'),
+          onPressed: () => _setFormat(TextFormats.markdown),
+          icon: Icon(textFormatIcon(TextFormats.markdown)),
+          label: Text(t.showAsFormattedText),
+        ),
+      ),
+    ),
+  );
+
   /// The "From …" badge's menu at the finger [at]: Remove “From [name]”,
   /// which removes it (#164) without asking; the announcement at the top
   /// undoes it (#268).
@@ -2914,14 +3156,15 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
   }
 
-  /// The Note's actions at the end of the page in three of the four
-  /// groups the desktop's Note dialog has (obf-1073), This Note, its
-  /// badges, standing under the text: **Add**, "+" with Remind me…,
-  /// Voice, Photo, Gallery, Paste, Attach a file and Add a part;
-  /// **Share**, Send to a person, Share to an app and Export as Pack…;
-  /// **Tidy**, Merge into…, Add to a Shopping List and Move to trash. A
-  /// group with nothing this Device may do shows nothing.
-  List<Widget> _groups(
+  /// The Note's actions in three of the four groups the desktop's Note
+  /// dialog has (obf-1073), on the bar at the page's bottom after This
+  /// Note (obf-1239): **Add**, "+" with Remind me…, Voice, Photo,
+  /// Gallery, Paste, Attach a file, Add a part and Relate to…;
+  /// **Share**, Send to a person, Share to an app, Export as Pack… and
+  /// Export as AXT file…; **Tidy**, Merge into…, Add to a Shopping List
+  /// and Move to trash. A group with nothing this Device may do shows
+  /// nothing.
+  List<_EditorGroup> _groups(
     AppLocalizations t,
     PlacedNote placed,
     Note note,
@@ -2938,62 +3181,82 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     ) = placed;
     final photos = PhotoScope.of(context);
     return [
-      ?_group(const ValueKey('editor-group-add'), t.add, [
-        // In a Shared Area only a Manager sets them up (ADR 0013).
-        if (schedules) Spotlight(id: 'editor-remind', child: _addButton(t)),
-        if (changes) ...[
-          // What the quick note offered before (#352).
-          if (VoiceScope.of(context).available)
-            _groupButton(
-              key: const ValueKey('editor-voice'),
-              label: t.voice,
-              onPressed: () => unawaited(_record()),
-              icon: Icons.mic_none,
+      ?_group(
+        'add',
+        t.add,
+        Icons.add,
+        [
+          ('editor-remind', schedules),
+          ('editor-add-part', _amends && !widget.made),
+          ('editor-relate', _relates),
+        ],
+        [
+          // In a Shared Area only a Manager sets them up (ADR 0013).
+          if (schedules) Spotlight(id: 'editor-remind', child: _addButton(t)),
+          if (changes) ...[
+            // What the quick note offered before (#352).
+            if (VoiceScope.of(context).available)
+              _groupButton(
+                key: const ValueKey('editor-voice'),
+                label: t.voice,
+                onPressed: () => unawaited(_record()),
+                icon: Icons.mic_none,
+              ),
+            if (photos.available)
+              _groupButton(
+                key: const ValueKey('editor-photo'),
+                label: t.photo,
+                onPressed: () => unawaited(_takePhoto()),
+                icon: Icons.photo_camera_outlined,
+              ),
+            if (photos.pickable)
+              _groupButton(
+                key: const ValueKey('editor-gallery'),
+                label: t.gallery,
+                onPressed: () => unawaited(_pickPhotos()),
+                icon: Icons.photo_library_outlined,
+              ),
+            if (photos.pasteable && editable)
+              _groupButton(
+                key: const ValueKey('editor-paste'),
+                label: t.paste,
+                onPressed: () => unawaited(_paste()),
+                icon: Icons.content_paste,
+              ),
+            if (FileScope.of(context).pickable)
+              _groupButton(
+                key: const ValueKey('attach-file'),
+                label: t.attachFile,
+                onPressed: () => unawaited(_attachFile()),
+                icon: Icons.attach_file,
+              ),
+          ],
+          // Opens the Amend box, only when asked (obf-1072); in a Shared
+          // Area also for a Member, who changes only their own Notes
+          // (ADR 0013).
+          if (_amends && !widget.made)
+            Spotlight(
+              id: 'editor-add-part',
+              child: _groupButton(
+                key: const ValueKey('editor-add-part'),
+                label: t.addAPart,
+                onPressed: () => unawaited(_amend()),
+                icon: Icons.post_add,
+              ),
             ),
-          if (photos.available)
-            _groupButton(
-              key: const ValueKey('editor-photo'),
-              label: t.photo,
-              onPressed: () => unawaited(_takePhoto()),
-              icon: Icons.photo_camera_outlined,
-            ),
-          if (photos.pickable)
-            _groupButton(
-              key: const ValueKey('editor-gallery'),
-              label: t.gallery,
-              onPressed: () => unawaited(_pickPhotos()),
-              icon: Icons.photo_library_outlined,
-            ),
-          if (photos.pasteable && editable)
-            _groupButton(
-              key: const ValueKey('editor-paste'),
-              label: t.paste,
-              onPressed: () => unawaited(_paste()),
-              icon: Icons.content_paste,
-            ),
-          if (FileScope.of(context).pickable)
-            _groupButton(
-              key: const ValueKey('attach-file'),
-              label: t.attachFile,
-              onPressed: () => unawaited(_attachFile()),
-              icon: Icons.attach_file,
+          if (_relates)
+            Spotlight(
+              id: 'editor-relate',
+              child: _groupButton(
+                key: const ValueKey('editor-relate'),
+                label: t.relateTo,
+                onPressed: () => unawaited(_relate()),
+                icon: Icons.hub_outlined,
+              ),
             ),
         ],
-        // Opens the Amend box, only when asked (obf-1072); in a Shared
-        // Area also for a Member, who changes only their own Notes
-        // (ADR 0013).
-        if (_amends && !widget.made)
-          Spotlight(
-            id: 'editor-add-part',
-            child: _groupButton(
-              key: const ValueKey('editor-add-part'),
-              label: t.addAPart,
-              onPressed: () => unawaited(_amend()),
-              icon: Icons.post_add,
-            ),
-          ),
-      ]),
-      ?_group(const ValueKey('editor-group-share'), t.share, [
+      ),
+      ?_group('share', t.share, Icons.share_outlined, const [], [
         _groupButton(
           key: const ValueKey('send-note-file'),
           label: t.sendToPerson,
@@ -3021,6 +3284,20 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           },
           icon: Icons.inventory_2_outlined,
         ),
+        // A Person into the phone's contacts, a new contact each time
+        // (obf-1242).
+        if (_kind == NoteKind.person && ContactsScope.of(context).available)
+          _groupButton(
+            key: const ValueKey('editor-write-to-phone'),
+            label: t.writeToPhone,
+            onPressed: () {
+              _saveText();
+              unawaited(
+                writeToPhone(context, widget.notes.store, [widget.noteId]),
+              );
+            },
+            icon: Icons.phone_android_outlined,
+          ),
         _groupButton(
           key: const ValueKey('axt-note'),
           label: t.exportAsAxt,
@@ -3035,51 +3312,192 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           },
           icon: Icons.upload_file_outlined,
         ),
+        _groupButton(
+          key: const ValueKey('nearby-note'),
+          label: t.nearbySend,
+          onPressed: () {
+            _saveText();
+            unawaited(
+              sendToNearby(context, widget.notes.store, [widget.noteId]),
+            );
+          },
+          icon: Icons.wifi_tethering,
+        ),
       ]),
-      ?_group(const ValueKey('editor-group-tidy'), t.editorGroupTidy, [
-        if (changes) ...[
-          _groupButton(
-            key: const ValueKey('editor-merge'),
-            label: t.mergeInto,
-            onPressed: _merge,
-            icon: Icons.call_merge,
-          ),
-          ?_shoppingAction(t, note, changes),
-          _groupButton(
-            key: const ValueKey('editor-trash'),
-            label: t.moveToTrash,
-            onPressed: _trash,
-            icon: Icons.delete_outline,
-            warns: true,
-          ),
+      ?_group(
+        'tidy',
+        t.editorGroupTidy,
+        Icons.cleaning_services_outlined,
+        const [],
+        [
+          if (changes) ...[
+            // A Tally or Session never merges (obf-1236).
+            if (_merges)
+              _groupButton(
+                key: const ValueKey('editor-merge'),
+                label: t.mergeInto,
+                onPressed: _merge,
+                icon: Icons.call_merge,
+              ),
+            ?_shoppingAction(t, note, changes),
+            _groupButton(
+              key: const ValueKey('editor-trash'),
+              label: t.moveToTrash,
+              onPressed: _trash,
+              icon: Icons.delete_outline,
+              warns: true,
+            ),
+          ],
         ],
-      ]),
+      ),
     ];
   }
 
-  /// One group of [_groups] under its [heading], its [children] side by
-  /// side where they fit; none without children.
-  Widget? _group(Key key, String heading, List<Widget> children) =>
-      children.isEmpty
+  /// The group [name] of the bar (obf-1073, obf-1239) under its
+  /// [heading] and [icon], its [children] side by side where they fit;
+  /// [spots] the tips among them, each with whether it shows, which
+  /// point at the group's fold while it is folded. None without
+  /// children.
+  _EditorGroup? _group(
+    String name,
+    String heading,
+    IconData icon,
+    List<(String, bool)> spots,
+    List<Widget> children,
+  ) => children.isEmpty
       ? null
-      : Padding(
-          key: key,
-          padding: const EdgeInsets.only(bottom: 16),
+      : (
+          name: name,
+          heading: heading,
+          icon: icon,
+          spots: spots,
+          children: children,
+        );
+
+  /// The bar at the page's bottom (obf-1239), above the keyboard and what
+  /// rides on it: each of [groups] folded to its icon and name side by
+  /// side, a tap opening it in place above the bar, the groups open one
+  /// under another and moving on their own at most a third of the
+  /// [room] the page has high.
+  Widget _groupsBar(List<_EditorGroup> groups, double room) {
+    // In a short room with the keyboard open, as a phone held sideways,
+    // the bar gives the text its place until the keyboard closes.
+    final typing = View.of(context).viewInsets.bottom > 0;
+    if (groups.isEmpty || (typing && room < shortRoom)) {
+      return const SizedBox.shrink();
+    }
+    final high = room / 3;
+    final scheme = Theme.of(context).colorScheme;
+    final open = [
+      for (final group in groups)
+        if (_openGroups.contains(group.name)) group,
+    ];
+    return ValueListenableBuilder<double>(
+      valueListenable: TwoRowTextField.riding,
+      builder: (context, riding, bar) => Padding(
+        padding: EdgeInsets.only(bottom: riding),
+        child: bar,
+      ),
+      child: Material(
+        key: const ValueKey('editor-groups'),
+        color: scheme.surfaceContainer,
+        child: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.paddingOf(context).bottom,
+          ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // A heading of its own for a screen reader, not read as a
-              // part of the first button.
-              Semantics(
-                container: true,
-                header: true,
-                child: Text(heading, style: sectionHeading(context)),
+              const Divider(height: 1),
+              if (open.isNotEmpty)
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: high),
+                  child: SingleChildScrollView(
+                    key: const ValueKey('editor-groups-open'),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [for (final group in open) _openGroup(group)],
+                    ),
+                  ),
+                ),
+              Row(
+                children: [
+                  for (final group in groups)
+                    Expanded(
+                      child: _fold(group, _openGroups.contains(group.name)),
+                    ),
+                ],
               ),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 8, children: children),
             ],
           ),
-        );
+        ),
+      ),
+    );
+  }
+
+  /// The open [group]: its heading, read as a heading, over its buttons.
+  Widget _openGroup(_EditorGroup group) => Padding(
+    key: ValueKey('editor-group-${group.name}'),
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // A heading of its own for a screen reader, not read as a part
+        // of the first button.
+        Semantics(
+          container: true,
+          header: true,
+          child: Text(group.heading, style: sectionHeading(context)),
+        ),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: group.children),
+      ],
+    ),
+  );
+
+  /// The fold of [group] on the bar, its icon over its name in the
+  /// accent's colour, on the accent's tint while [open]; a tap opens or
+  /// folds it. Folded, the tips of what it holds point at it.
+  Widget _fold(_EditorGroup group, bool open) {
+    final scheme = Theme.of(context).colorScheme;
+    final Widget fold = Semantics(
+      button: true,
+      expanded: open,
+      child: InkWell(
+        key: ValueKey('editor-fold-${group.name}'),
+        onTap: () => _toggleGroup(group.name),
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          decoration: BoxDecoration(
+            color: open ? scheme.primary.withValues(alpha: 0.12) : null,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(group.icon, size: 22, color: scheme.primary),
+              const SizedBox(height: 2),
+              Text(
+                group.heading,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelMedium
+                    ?.copyWith(color: scheme.primary),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (open) return fold;
+    return group.spots.reversed.fold(
+      fold,
+      (child, spot) => Spotlight(id: spot.$1, on: spot.$2, child: child),
+    );
+  }
 
   /// A compact button of a group (obf-1073), its icon and its words;
   /// [warns] fills it on the error colour, as Delete (obf-1099).
@@ -3346,41 +3764,22 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   /// Removes the photo ([photo]) or recording [hash] of the Note or
-  /// Section [id] after asking once. A photo's words go into the text
-  /// there, which the fields then show, as one step for Undo (obf-1084);
-  /// a recording's Transcript stays as it is, no text changing
-  /// (obf-1207).
+  /// Section [id] after asking once; the text read out of it stays in
+  /// the text (obf-1234).
   Future<void> _removeMedia(String id, String hash, bool photo) async {
     _saveText();
-    if (!photo) {
-      final removed = await removeMedia(
-        context,
-        widget.notes,
-        id,
-        hash,
-        photo: false,
-      );
-      if (mounted && removed) _reload();
-      return;
-    }
-    var stored = _storedTexts();
     final removed = await removeMedia(
       context,
       widget.notes,
       id,
       hash,
       photo: photo,
-      // What a sync wrote while the dialog was open is no part of it.
-      removing: () => stored = _storedTexts(),
     );
-    if (!mounted || !removed) return;
-    _recordStored(stored);
-    _showStored(id);
+    if (mounted && removed) _reload();
   }
 
   /// The button under the photo ([photo]) or recording [hash] of the
-  /// Note or Section [id] that removes it, a photo keeping its words in
-  /// the text, a recording its Transcript; none when it may not go.
+  /// Note or Section [id] that removes it; none when it may not go.
   List<Widget> _removeButton(String id, String hash, {required bool photo}) {
     if (!_removable.contains((id, hash))) return const [];
     final t = context.t;
@@ -3395,8 +3794,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     ];
   }
 
-  /// The actions under a generated text, its photo, recording or file
-  /// (obf-1107): side by side where they fit, wrapping, as a group's
+  /// The actions under a photo, recording or file (obf-1107): side by side where they fit, wrapping, as a group's
   /// buttons; none without [buttons].
   List<Widget> _actionRow(List<Widget> buttons) => buttons.isEmpty
       ? const []
@@ -3407,35 +3805,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           ),
         ];
 
-  /// Makes the Transcript or Photo Text [generated] the text of the Note
-  /// or Section [id], or adds it on a line of its own after the text
-  /// there ([append]); the Note's field then shows the result.
-  void _takeOver(String id, String generated, {required bool append}) {
-    _saveText();
-    final target = widget.notes.byId(id);
-    if (target == null || !target.textEditable) return;
-    final stored = _storedTexts();
-    // Into a formatted text it goes escaped, reading as itself.
-    widget.notes.takeOver(id, generated, append: append);
-    _recordStored(stored);
-    _showStored(id);
-  }
-
-  /// Reads the Note again and puts the stored text of the Note or
-  /// Section [id] into its field, or the next save would put the old one
-  /// back.
-  void _showStored(String id) {
-    setState(_load);
-    if (id == widget.noteId) _show();
-    if ((_sectionTexts[id], widget.notes.section(id)) case (
-      final field?,
-      final section?,
-    )) {
-      field.markdown = section.textFormat == TextFormats.markdown;
-      _quietly(() => field.text = section.text);
-    }
-  }
-
   /// The texts of the Note and of its Sections as stored, by id.
   Map<String, String> _storedTexts() => {
     if (widget.notes.byId(widget.noteId) case final note?) note.id: note.text,
@@ -3444,8 +3813,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   };
 
   /// Takes what changed in the stored texts since [before] as a step for
-  /// Undo (obf-1051), such as a text History brought back or a
-  /// Transcript taken over: Undo writes the earlier ones as new edits.
+  /// Undo (obf-1051), such as a text History brought back: Undo writes the earlier ones as new edits.
   void _recordStored(Map<String, String> before) {
     final after = _storedTexts();
     final was = <String, String>{};
@@ -3482,41 +3850,17 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
     setState(_load);
     _show();
-    for (final section in _sections) {
-      if (_sectionTexts[section.id] case final field?) {
-        _takeStored(field, section.text);
-      }
-    }
+    _takeSections();
   }
 
-  /// Removes the Photo Text ([photo]) or Transcript of [hash] of the Note
-  /// or Section [id] without asking; the file stays, and the announcement
-  /// at the top undoes it (#268). The Transcript of a recording removed
-  /// before cannot be made again: it goes after asking once (obf-1207).
-  Future<void> _removeGenerated(String id, String hash, bool photo) async {
-    _saveText();
-    final notes = widget.notes;
-    if (!photo && notes.byId(id)?.removedRecordings.contains(hash) == true) {
-      if (await removeLoneTranscript(context, notes, id, hash) && mounted) {
-        _reload();
-      }
-      return;
-    }
-    if (removeGeneratedText(context, notes, id, hash, photo: photo)) {
-      _reload();
-    }
-  }
-
-  /// The files of the Note or Section [id] (#267): each with its
-  /// Attachment Text, Replace and Append for a text that says something,
-  /// Remove for the text and for the file where this Device may, and
-  /// Read the text again; then the texts of the files removed while their
-  /// texts stay, under their names.
+  /// The files of the Note or Section [id] (#267): each with Read the
+  /// text again and Remove where this Device may. Their texts are in the
+  /// text (obf-1234).
   List<Widget> _fileParts(
     String id,
     List<Attachment> files,
     Map<String, String> texts,
-    List<Attachment> removed,
+    List<String> removedTexts,
   ) {
     final t = context.t;
     Widget button(
@@ -3533,26 +3877,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       icon: icon,
       warns: warns,
     );
-    List<Widget> takeOver(String hash, String? text) => [
-      if (text != null &&
-          text.trim().isNotEmpty &&
-          _textChangeable.contains(id)) ...[
-        button(
-          'replace-text',
-          hash,
-          Icons.swap_horiz,
-          t.replaceNoteText,
-          () => _takeOver(id, text, append: false),
-        ),
-        button(
-          'append-text',
-          hash,
-          Icons.playlist_add,
-          t.appendToNoteText,
-          () => _takeOver(id, text, append: true),
-        ),
-      ],
-    ];
     return [
       for (final file in files) ...[
         const SizedBox(height: 16),
@@ -3560,30 +3884,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           key: ValueKey('file:${file.hash}'),
           file: file,
           noteId: id,
-          text: texts[file.hash],
         ),
-        AttachmentText(file: file, text: texts[file.hash]),
+        AttachmentTextLater(
+          file: file,
+          read: attachmentRead(texts, removedTexts, file.hash),
+        ),
         ..._actionRow([
-          ...takeOver(file.hash, texts[file.hash]),
-          if (_fileTextRemovable.contains((id, file.hash)))
-            button(
-              'remove-text',
-              file.hash,
-              Icons.backspace_outlined,
-              t.removeGeneratedText,
-              () {
-                _saveText();
-                if (removeAttachmentText(
-                  context,
-                  widget.notes,
-                  id,
-                  file.hash,
-                )) {
-                  _reload();
-                }
-              },
-              warns: true,
-            ),
           if (_fileReadable.contains((id, file.hash)))
             button(
               'again',
@@ -3613,16 +3919,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               warns: true,
             ),
         ]),
-      ],
-      // Removed, the file shows no more; its text stays.
-      for (final file in removed) ...[
-        const SizedBox(height: 16),
-        GeneratedTextLabel(
-          key: ValueKey('removed-file:${file.hash}'),
-          label: file.name.isEmpty ? t.attachmentTextLabel : file.name,
-          child: AttachmentText(file: file, text: texts[file.hash]),
-        ),
-        ..._actionRow(takeOver(file.hash, texts[file.hash])),
       ],
     ];
   }
@@ -3662,6 +3958,23 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final placed = _text.markdown ? placedPhotos(text) : const <String>[];
     if (listEquals(placed, _placedPhotos.value)) return;
     _placedPhotos.value = placed;
+  }
+
+  /// Whether to offer "Show as formatted text" for the text as typed now
+  /// ([_offersFormatting]): where the format badge may change it, a
+  /// Plain Note's whole text in the field, not formatted while typing.
+  void _formattingChanged() {
+    final placed = _placed;
+    final note = placed?.note;
+    _offersFormatting.value =
+        placed != null &&
+        note != null &&
+        placed.changes &&
+        note.textEditable &&
+        _kind == NoteKind.plain &&
+        !_named &&
+        !_text.markdown &&
+        ExtractedText.offersFormatting(note.textFormat, _text.text);
   }
 
   /// What the format bar's Image places (obf-1183), asked at [at], the
@@ -3880,17 +4193,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
   }
 
-  /// The buttons under the Photo Text ([photo]) or Transcript [text] of
-  /// [hash] of the Note or Section [id], for [_actionRow]: Replace and Append
-  /// for a text that says something, Remove for one this Device may
-  /// remove, and again while the file is here and an engine runs. Only
-  /// "again" shows for a removed text.
-  List<Widget> _generatedButtons(
-    String id,
-    String hash,
-    String? text, {
-    required bool photo,
-  }) {
+  /// The button under the photo ([photo]) or recording [hash] of the
+  /// Note or Section [id], for [_actionRow], that reads its text out
+  /// again into the text (obf-1234), while the file is here and an engine
+  /// runs.
+  List<Widget> _againButton(String id, String hash, {required bool photo}) {
     final t = context.t;
     // RustO is tried until it is known not to run; Whisper needs a model.
     final engine = photo
@@ -3900,44 +4207,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           }
         : SpeechScope.of(context)?.model.current != null;
     final remaking = _remaking.contains((id, hash));
-    Widget button(
-      String key,
-      IconData icon,
-      String label,
-      VoidCallback? run, {
-      bool warns = false,
-    }) => _groupButton(
-      key: ValueKey('$key:$hash'),
-      label: label,
-      onPressed: run,
-      icon: icon,
-      warns: warns,
-    );
     return [
-      if (text != null &&
-          text.trim().isNotEmpty &&
-          _textChangeable.contains(id)) ...[
-        button(
-          'replace-text',
-          Icons.swap_horiz,
-          t.replaceNoteText,
-          () => _takeOver(id, text, append: false),
-        ),
-        button(
-          'append-text',
-          Icons.playlist_add,
-          t.appendToNoteText,
-          () => _takeOver(id, text, append: true),
-        ),
-      ],
-      if (_textRemovable.contains((id, hash)))
-        button(
-          'remove-text',
-          Icons.backspace_outlined,
-          t.removeGeneratedText,
-          () => _removeGenerated(id, hash, photo),
-          warns: true,
-        ),
       if (engine && _remakeable.contains((id, hash)))
         OutlinedButton.icon(
           key: ValueKey('again:$hash'),
@@ -3974,6 +4244,127 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
   }
 
+  /// The toolbar's Split to own Note for the text [id], the Note's or a
+  /// Section's, as its field holds [value] (obf-1236): while a part with
+  /// words is marked, not all of it, in a text that may split.
+  List<ContextMenuButtonItem> _splitItems(String id, TextEditingValue value) {
+    final selection = value.selection;
+    if (!_splits.contains(id) || !selection.isValid || selection.isCollapsed) {
+      return const [];
+    }
+    final text = value.text;
+    final marked = withoutIds(selection.textInside(text));
+    final rest = withoutIds(
+      selection.textBefore(text) + selection.textAfter(text),
+    );
+    if (marked.trim().isEmpty || rest.trim().isEmpty) return const [];
+    return [
+      ContextMenuButtonItem(
+        label: context.t.splitToOwnNote,
+        onPressed: () => _split(id),
+      ),
+    ];
+  }
+
+  /// Split to own Note (obf-1236): what is typed is saved, then the part
+  /// marked in the field of the text [id] becomes a Note of its own, and
+  /// the top says so with Open, which opens it, and Undo, which puts the
+  /// text back and the new Note in the trash, one step as the editor's
+  /// Undo also takes it.
+  void _split(String id) {
+    final field = id == widget.noteId ? _text : _sectionTexts[id];
+    if (field == null) return;
+    _saveText();
+    final notes = widget.notes;
+    String? stored() =>
+        id == widget.noteId ? notes.byId(id)?.text : notes.section(id)?.text;
+    final before = stored();
+    // The field holds the stored text with the blanks typed around it;
+    // saving kept the marked part marked.
+    final value = field.value;
+    final selection = value.selection;
+    final typed = value.text;
+    if (before == null ||
+        !selection.isValid ||
+        selection.isCollapsed ||
+        typed.trim() != before) {
+      return;
+    }
+    final lead = typed.length - typed.trimLeft().length;
+    final start = (selection.start - lead).clamp(0, before.length);
+    final end = (selection.end - lead).clamp(0, before.length);
+    final Note made;
+    try {
+      made = notes.splitToOwnNote(id, start, end);
+    } on ArgumentError {
+      return;
+    } on StateError {
+      return;
+    }
+    final after = stored() ?? before;
+    _showStored();
+    final store = notes.store;
+    final own = id == widget.noteId;
+    final places = widget.places;
+    // Writes [text] back and moves the new Note to the trash, or out of
+    // it, in one batch; also once the editor is closed.
+    void put(String text, {required bool trashed}) {
+      if (mounted) _saveText();
+      store.batch(() {
+        if (own) {
+          final note = notes.byId(id);
+          if (note != null &&
+              note.textEditable &&
+              note.text != text &&
+              store.mayChange(id)) {
+            notes.edit(id, text);
+          }
+        } else if (notes.mayEditSection(id) &&
+            notes.section(id)?.text != text) {
+          notes.editSection(id, text);
+        }
+        final split = notes.byId(made.id);
+        if (split == null || !store.mayChange(made.id)) return;
+        if (trashed && !split.isTrashed) notes.trash(made.id);
+        if (!trashed && split.isTrashed) notes.restore(made.id);
+      });
+      if (mounted) _showStored();
+    }
+
+    _history.record(
+      undo: () => put(before, trashed: true),
+      redo: () => put(after, trashed: false),
+    );
+    final t = context.t;
+    final navigator = Navigator.of(context);
+    AnnouncementsScope.of(context)?.offerUndo(
+      t.splitDone,
+      () => put(before, trashed: true),
+      also: (
+        t.splitOpen,
+        () {
+          final split = notes.byId(made.id);
+          if (split == null || split.isTrashed || split.isMerged) return;
+          final at = mounted ? context : navigator.context;
+          if (!at.mounted) return;
+          unawaited(openNote(at, notes, places, split));
+        },
+      ),
+    );
+  }
+
+  /// Shows the Note and its Sections as stored, the Note's text and each
+  /// Section's with a field taken into the fields as [_takeStored] does.
+  void _showStored() {
+    setState(_load);
+    final note = _placed?.note;
+    if (note != null && !_named) {
+      _takeStored(_text, note.text);
+      _noteTaken = note.text;
+    }
+    _takeSections();
+  }
+
   /// The Section [section], the [i]th of the Note [note], as the Note's
   /// text reads on (#307): a tear line, its text, edited in place where
   /// this Device may (#183), its photos, recordings and files, and its
@@ -4003,6 +4394,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           onBox: (start, at) => _tapBox(start, at, section: section.id),
           formats: true,
           onFormatted: () => setState(_saveText),
+          // A paste from Word, Teams or a web page keeps its formats
+          // (obf-1174).
+          richPaste: true,
+          selectionItems: (value) => _splitItems(section.id, value),
           style: Theme.of(context).textTheme.bodyLarge,
           // It sits where its text was read before.
           decoration: const InputDecoration(
@@ -4034,6 +4429,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             style: Theme.of(context).textTheme.bodyLarge,
             boxes: section.boxes,
             source: section.text,
+            // Coloured by its own language (obf-1236).
+            language: section.codeLanguage,
             ticking: _sectionTicking[section.id],
             // What the find bar found in it (obf-1047).
             found: _findMarks[(section.id, FindingPart.text, '')],
@@ -4044,45 +4441,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         ),
       for (final hash in section.photos) ...[
         const SizedBox(height: 8),
-        // A photo placed in the text shows there (obf-1183); its Photo
-        // Text and buttons stay here.
+        // A photo placed in the text shows there (obf-1183); its buttons
+        // stay here.
         if (_sectionBeside[section.id]?.contains(hash) ?? true)
           NotePhoto(
             key: ValueKey(hash),
             hash: hash,
             onTap: () => viewPhoto(context, hash),
           ),
-        PhotoText(
-          key: ValueKey('ocr:$hash'),
-          noteId: section.id,
-          hash: hash,
-          photoText: section.photoTexts[hash],
-        ),
         ..._actionRow([
-          ..._generatedButtons(
-            section.id,
-            hash,
-            section.photoTexts[hash],
-            photo: true,
-          ),
+          ..._againButton(section.id, hash, photo: true),
           ..._removeButton(section.id, hash, photo: true),
         ]),
-      ],
-      for (final hash in section.removedPhotos) ...[
-        PhotoText(
-          key: ValueKey('ocr:$hash'),
-          noteId: section.id,
-          hash: hash,
-          photoText: section.photoTexts[hash],
-        ),
-        ..._actionRow(
-          _generatedButtons(
-            section.id,
-            hash,
-            section.photoTexts[hash],
-            photo: true,
-          ),
-        ),
       ],
       for (final hash in section.recordings) ...[
         const SizedBox(height: 8),
@@ -4092,56 +4462,46 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           noteId: widget.noteId,
           compact: false,
         ),
-        TranscriptText(
+        Transcribing(
           key: ValueKey('transcript:$hash'),
-          noteId: section.id,
           hash: hash,
-          transcript: section.transcripts[hash],
           compact: false,
         ),
         ..._actionRow([
-          ..._generatedButtons(
-            section.id,
-            hash,
-            section.transcripts[hash],
-            photo: false,
-          ),
+          ..._againButton(section.id, hash, photo: false),
           ..._removeButton(section.id, hash, photo: false),
         ]),
-      ],
-      for (final hash in section.removedRecordings) ...[
-        TranscriptText(
-          key: ValueKey('transcript:$hash'),
-          noteId: section.id,
-          hash: hash,
-          transcript: section.transcripts[hash],
-          compact: false,
-        ),
-        ..._actionRow(
-          _generatedButtons(
-            section.id,
-            hash,
-            section.transcripts[hash],
-            photo: false,
-          ),
-        ),
       ],
       // A merged Note's files travel with it (ADR 0047).
       ..._fileParts(
         section.id,
         section.attachments,
         section.attachmentTexts,
-        section.removedAttachments,
+        section.removedAttachmentTexts,
       ),
       const SizedBox(height: 4),
       // Its details, each removable on its own, in the same dialog as the
-      // Note's Captured badge (#170).
-      CaptureLine.ofSection(
-        section,
-        key: ValueKey('captured-line:${section.id}'),
-        when: when,
-        after: i == 0 ? note.captured : _sections[i - 1].context.captured,
-        onTap: () => _showCaptured(when, section: section.id),
+      // Note's Captured badge (#170); a Plain Note's Section this Device
+      // may edit has its own Text format button at its right (obf-1236).
+      Row(
+        children: [
+          Expanded(
+            child: CaptureLine.ofSection(
+              section,
+              key: ValueKey('captured-line:${section.id}'),
+              when: when,
+              after: i == 0 ? note.captured : _sections[i - 1].context.captured,
+              onTap: () => _showCaptured(when, section: section.id),
+            ),
+          ),
+          if (_kind == NoteKind.plain && _sectionTexts.containsKey(section.id))
+            IconButton(
+              key: ValueKey('section-format:${section.id}'),
+              tooltip: context.t.sectionTextFormat,
+              icon: const Icon(textFormatBadgeIcon),
+              onPressed: () => _editFormat(section: section.id),
+            ),
+        ],
       ),
     ];
   }
@@ -4182,6 +4542,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               onBox: _tapBox,
               formats: true,
               onFormatted: () => setState(_saveText),
+              richPaste: true,
               onImage: _imagesToPlace,
               style: small,
               decoration: InputDecoration(
@@ -4279,6 +4640,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             noteId: widget.noteId,
           ),
         shown,
+        // A Person's fields come under its description (obf-1241).
+        if (_kind == NoteKind.person)
+          PersonSection(
+            key: const ValueKey('person-fields'),
+            notes: widget.notes,
+            noteId: widget.noteId,
+            typed: _lines,
+          ),
       ],
     );
   }
@@ -4485,19 +4854,41 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                         : _searchAll,
                   ),
                 Expanded(
-                  child: FindScope(
-                    marks: _findMarks,
-                    child: SelectionSearchScope(
-                      onSearch: _openFind,
-                      child: _body(
-                        t,
-                        placed,
-                        note,
-                        editable,
-                        when,
-                        place,
-                        colour,
-                      ),
+                  child: LayoutBuilder(
+                    builder: (context, room) => Column(
+                      children: [
+                        Expanded(
+                          child: FindScope(
+                            marks: _findMarks,
+                            child: SelectionSearchScope(
+                              onSearch: _openFind,
+                              child: _body(t, placed, note, editable, when),
+                            ),
+                          ),
+                        ),
+                        // The groups on the window, not in the Note: the
+                        // text takes the rest and moves on its own
+                        // (obf-1239); the groups open take at most a third.
+                        _groupsBar([
+                          ?_group(
+                            'this-note',
+                            t.editorGroupThisNote,
+                            Icons.tune,
+                            [
+                              ('editor-kind', true),
+                              ('editor-place', true),
+                              ('editor-favourite', _star != null),
+                              (
+                                'editor-code-language',
+                                placed.changes &&
+                                    note.textFormat == TextFormats.code,
+                              ),
+                            ],
+                            [_badges(placed, when, place, colour)],
+                          ),
+                          ..._groups(t, placed, note, editable),
+                        ], room.maxHeight),
+                      ],
                     ),
                   ),
                 ),
@@ -4526,13 +4917,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     Note note,
     bool editable,
     DateFormat when,
-    String place,
-    Color? colour,
   ) {
     final changes = placed.changes;
     return ListView(
       controller: _scroll,
-      padding: clearOfSystemBars(context, const EdgeInsets.all(16)),
+      // The bar of groups under it keeps clear of the system's bars.
+      padding:
+          const EdgeInsets.all(16) +
+          MediaQuery.paddingOf(context).copyWith(bottom: 0),
       children: [
         if (!note.textEditable) ...[
           const NewerFormatNote(key: ValueKey('note-newer-format')),
@@ -4567,40 +4959,55 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   _nameAndDescription(note, editable: editable)
                 else
                   // The Format bar shows only while typing; its tip
-                  // points at the text it formats (obf-1214).
+                  // points at the text it formats (obf-1214), as the
+                  // tip of a rich paste does (obf-1174).
                   Spotlight(
-                    id: 'editor-format-bar',
-                    on: editable && widget.notes.store.advanced,
-                    child: TwoRowTextField(
-                      key: const ValueKey('note-text'),
-                      controller: _text,
-                      twoRows: _twoRows,
-                      readOnly: !editable,
-                      autofocus: widget.typeText && editable,
-                      // ☐ goes in at the cursor; a tap on a box ticks it,
-                      // also where the text is only read (ADR 0035).
-                      boxes: true,
-                      bar: widget.notes.store.advanced,
-                      onBox: _tapBox,
-                      // The first format is written at once (ADR 0033).
-                      formats: true,
-                      onFormatted: () => setState(_saveText),
-                      // Image places one of its photos in it (obf-1183).
-                      onImage: _imagesToPlace,
-                      // A paste that looks like code offers it (#213).
-                      onCodePasted:
-                          editable &&
-                              _kind == NoteKind.plain &&
-                              note.textFormat != TextFormats.code
-                          ? (pasted) => setState(() {
-                              _offersCode = true;
-                              _pastedCode = pasted;
-                            })
-                          : null,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                      decoration: const InputDecoration(
-                        filled: false,
-                        border: InputBorder.none,
+                    id: 'editor-split',
+                    on: _splits.contains(widget.noteId),
+                    child: Spotlight(
+                      id: 'editor-rich-paste',
+                      on: editable && note.textFormat != TextFormats.code,
+                      child: Spotlight(
+                        id: 'editor-format-bar',
+                        on: editable && widget.notes.store.advanced,
+                        child: TwoRowTextField(
+                          key: const ValueKey('note-text'),
+                          // Split to own Note on marked text (obf-1236).
+                          selectionItems: (value) =>
+                              _splitItems(widget.noteId, value),
+                          controller: _text,
+                          twoRows: _twoRows,
+                          readOnly: !editable,
+                          autofocus: widget.typeText && editable,
+                          // ☐ goes in at the cursor; a tap on a box ticks it,
+                          // also where the text is only read (ADR 0035).
+                          boxes: true,
+                          bar: widget.notes.store.advanced,
+                          onBox: _tapBox,
+                          // The first format is written at once (ADR 0033).
+                          formats: true,
+                          onFormatted: () => setState(_saveText),
+                          // Image places one of its photos in it (obf-1183).
+                          onImage: _imagesToPlace,
+                          // A paste from Word, Teams or a web page keeps its
+                          // formats (obf-1174).
+                          richPaste: true,
+                          // A paste that looks like code offers it (#213).
+                          onCodePasted:
+                              editable &&
+                                  _kind == NoteKind.plain &&
+                                  note.textFormat != TextFormats.code
+                              ? (pasted) => setState(() {
+                                  _offersCode = true;
+                                  _pastedCode = pasted;
+                                })
+                              : null,
+                          style: Theme.of(context).textTheme.bodyLarge,
+                          decoration: const InputDecoration(
+                            filled: false,
+                            border: InputBorder.none,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -4633,6 +5040,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   notes: widget.notes,
                   noteId: widget.noteId,
                 ),
+                // An Account's balance, Transactions and months
+                // (obf-1245).
+                EditorAccount(
+                  key: const ValueKey('account-editor-card'),
+                  notes: widget.notes,
+                  noteId: widget.noteId,
+                ),
                 // A Note of a kind keeps them below, as its diary part
                 // (#188).
                 if (!_named) ...[
@@ -4645,6 +5059,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           ),
         ),
         if (_offersCode && !_named) _codeOffer(t),
+        // Under the text, as the code offer: the text is one field, so
+        // nothing stands between its lines (obf-1235).
+        ValueListenableBuilder(
+          valueListenable: _offersFormatting,
+          builder: (context, offers, _) =>
+              offers ? _formattingOffer(t) : const SizedBox.shrink(),
+        ),
         if (_sessionDraft case final draft?) ...[
           const SizedBox(height: 16),
           SessionNoteSetup(
@@ -4656,11 +5077,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         ],
         // A Session's panels keep their own space under them.
         if (_sessionDraft == null) const SizedBox(height: 16),
-        ?_group(
-          const ValueKey('editor-group-this-note'),
-          t.editorGroupThisNote,
-          [_badges(placed, when, place, colour)],
-        ),
         // Its past runs (#264), under its settings.
         if (_sessionDraft != null) ...[
           const SizedBox(height: 16),
@@ -4672,7 +5088,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         for (final hash in note.photos) ...[
           const SizedBox(height: 16),
           // A photo placed in the text shows there, not again here
-          // (obf-1183); its Photo Text and buttons stay.
+          // (obf-1183); its buttons stay.
           ValueListenableBuilder(
             key: ValueKey('beside:$hash'),
             valueListenable: _placedPhotos,
@@ -4684,38 +5100,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     onTap: () => viewPhoto(context, hash),
                   ),
           ),
-          PhotoText(
-            key: ValueKey('ocr:$hash'),
-            noteId: note.id,
-            hash: hash,
-            photoText: note.photoTexts[hash],
-          ),
           ..._actionRow([
-            ..._generatedButtons(
-              note.id,
-              hash,
-              note.photoTexts[hash],
-              photo: true,
-            ),
+            ..._againButton(note.id, hash, photo: true),
             ..._removeButton(note.id, hash, photo: true),
           ]),
-        ],
-        // Removed, the file shows no more; its text stays.
-        for (final hash in note.removedPhotos) ...[
-          PhotoText(
-            key: ValueKey('ocr:$hash'),
-            noteId: note.id,
-            hash: hash,
-            photoText: note.photoTexts[hash],
-          ),
-          ..._actionRow(
-            _generatedButtons(
-              note.id,
-              hash,
-              note.photoTexts[hash],
-              photo: true,
-            ),
-          ),
         ],
         for (final hash in note.recordings) ...[
           const SizedBox(height: 16),
@@ -4728,45 +5116,21 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               compact: false,
             ),
           ),
-          TranscriptText(
+          Transcribing(
             key: ValueKey('transcript:$hash'),
-            noteId: note.id,
             hash: hash,
-            transcript: note.transcripts[hash],
             compact: false,
           ),
           ..._actionRow([
-            ..._generatedButtons(
-              note.id,
-              hash,
-              note.transcripts[hash],
-              photo: false,
-            ),
+            ..._againButton(note.id, hash, photo: false),
             ..._removeButton(note.id, hash, photo: false),
           ]),
-        ],
-        for (final hash in note.removedRecordings) ...[
-          TranscriptText(
-            key: ValueKey('transcript:$hash'),
-            noteId: note.id,
-            hash: hash,
-            transcript: note.transcripts[hash],
-            compact: false,
-          ),
-          ..._actionRow(
-            _generatedButtons(
-              note.id,
-              hash,
-              note.transcripts[hash],
-              photo: false,
-            ),
-          ),
         ],
         ..._fileParts(
           note.id,
           note.attachments,
           note.attachmentTexts,
-          note.removedAttachments,
+          note.removedAttachmentTexts,
         ),
         // A Note of a kind's Sections, its diary part under all else
         // (#188), each under a tear line in no box, its text where
@@ -4781,6 +5145,31 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 children: _sectionPart(i, section, note, when),
               ),
             ),
+        // Its parts after its Sections and files, as one document
+        // (obf-1238).
+        PartsPart(
+          notes: widget.notes,
+          parts: _parts,
+          orders: _ordersParts,
+          removable: _partsRemovable,
+          onOrder: _orderParts,
+          onRemove: (relation) {
+            _saveText();
+            removeRelation(context, widget.notes.store, relation);
+            _reload();
+          },
+        ),
+        // After its Sections and parts, before Linked from (obf-1237).
+        RelationsPart(
+          store: widget.notes.store,
+          relations: _relations,
+          removable: _relationsRemovable,
+          onRemove: (relation) {
+            _saveText();
+            removeRelation(context, widget.notes.store, relation);
+            _reload();
+          },
+        ),
         // At the Note's end, after its Sections (obf-1035).
         if (_linkedFrom.isEmpty)
           LinkedFrom(linking: _linkedFrom)
@@ -4789,10 +5178,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             id: 'editor-linked-from',
             child: LinkedFrom(linking: _linkedFrom),
           ),
-        // What may be done with it, after all it holds (obf-1073).
-        const SizedBox(height: 8),
-        ..._groups(t, placed, note, editable),
-        const SizedBox(height: 8),
       ],
     );
   }
@@ -4843,6 +5228,8 @@ IconData kindIcon(NoteKind kind) => switch (kind) {
   NoteKind.tally => Icons.bar_chart,
   NoteKind.session => Icons.event_repeat,
   NoteKind.login => Icons.vpn_key,
+  NoteKind.person => Icons.person,
+  NoteKind.account => Icons.account_balance_wallet,
 };
 
 /// The kind [kind] in words.
@@ -4853,6 +5240,8 @@ String kindName(AppLocalizations t, NoteKind kind) => switch (kind) {
   NoteKind.tally => t.tallyHeading,
   NoteKind.session => t.session,
   NoteKind.login => t.kindLogin,
+  NoteKind.person => t.kindPerson,
+  NoteKind.account => t.kindAccount,
 };
 
 /// Says that a text is in a format this version does not know and shows

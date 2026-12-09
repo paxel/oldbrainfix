@@ -54,7 +54,10 @@ impl<'a> TagTree<'a> {
                 let mut level = &mut root;
                 for (part, spelling) in parts.iter().zip(written) {
                     let held = level.parts.entry(part.clone()).or_default();
-                    *held.spellings.entry(spelling.clone()).or_default() += 1;
+                    {
+                        let slot = held.spellings.entry(spelling.clone()).or_default();
+                        *slot = slot.saturating_add(1);
+                    }
                     held.notes.insert(note.id.clone());
                     level = &mut held.under;
                 }
@@ -102,7 +105,9 @@ impl<'a> TagTree<'a> {
             let mut tags = Vec::new();
             for (format, text) in &texts {
                 for found in tags_in(format, text) {
-                    let written = text.get(found.start + 1..found.end).unwrap_or_default();
+                    let written = text
+                        .get(found.start.saturating_add(1)..found.end)
+                        .unwrap_or_default();
                     let parts = found.tag.get(1..).unwrap_or_default();
                     tags.push((
                         parts.split('/').map(str::to_string).collect(),

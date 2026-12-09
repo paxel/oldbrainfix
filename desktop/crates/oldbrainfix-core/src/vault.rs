@@ -36,7 +36,11 @@ use crate::notes::{self, Attachment, Note, Notes, Section, keys as note_keys};
 use crate::people::PersonFilter;
 use crate::places::{Area, Places, Topic, keys as place_keys};
 use crate::profile::OwnProfile;
-use crate::routines::{Routines, keys as routine_keys};
+use crate::routines::{
+    OWN_SOUND_KIND, OWN_SOUND_MAX_BYTES, OwnSound, Routines, is_iso_media, keys as routine_keys,
+    own_sound_of,
+};
+use crate::saturating::SaturatingAdd;
 use crate::schedule::WallClock;
 use crate::search::lower_case;
 use crate::sessions::{Sessions, keys as session_keys};
@@ -61,6 +65,11 @@ const MARK: &str = "oldbrainfix";
 /// The folder beside a Note's file holding its photos, recordings and
 /// attached files; no Area or Topic is written under this name.
 pub const ATTACHMENTS: &str = "attachments";
+
+/// The property of a Routine or Reminder naming its sound of one's own
+/// (obf-1258): its hash, name and length as its field holds them and the
+/// path of its file beside the Note's attachments.
+const OWN_SOUND: &str = "ownSound";
 
 /// The line before what the app draws for the other tool only.
 const SHOWN: &str = "<!-- oldbrainfix:shown -->";
@@ -145,7 +154,7 @@ impl Taken {
     /// `stem` with `extension`, or with " (2)", " (3)" and so on before
     /// it, the first not taken; taken from now on.
     fn take(&mut self, stem: &str, extension: &str) -> String {
-        let mut n = 1;
+        let mut n: usize = 1;
         loop {
             let name = if n == 1 {
                 format!("{stem}{extension}")
@@ -155,7 +164,7 @@ impl Taken {
             if self.0.insert(lower_case(&name)) {
                 return name;
             }
-            n += 1;
+            n = n.saturating_add(1);
         }
     }
 }
@@ -191,7 +200,8 @@ pub fn safe_name(text: &str, fallback: &str) -> String {
     }
     let mut cut = String::new();
     for c in out.trim_matches(['.', ' ']).chars() {
-        if cut.chars().count() >= NAME_CHARS || cut.len() + c.len_utf8() > NAME_BYTES {
+        if cut.chars().count() >= NAME_CHARS || cut.len().saturating_add(c.len_utf8()) > NAME_BYTES
+        {
             break;
         }
         cut.push(c);
@@ -242,17 +252,17 @@ fn percent_decoded(text: &str) -> Option<String> {
     let mut i = 0;
     while let Some(&b) = bytes.get(i) {
         let hex = bytes
-            .get(i + 1..i + 3)
+            .get(i.saturating_add(1)..i.saturating_add(3))
             .and_then(|h| std::str::from_utf8(h).ok())
             .and_then(|h| u8::from_str_radix(h, 16).ok());
         match (b, hex) {
             (b'%', Some(byte)) => {
                 out.push(byte);
-                i += 3;
+                i = i.saturating_add(3);
             }
             _ => {
                 out.push(b);
-                i += 1;
+                i = i.saturating_add(1);
             }
         }
     }
@@ -271,7 +281,7 @@ fn relative(from: &[String], to: &[String], file: &str) -> String {
 
 /// The file ending of the photo `bytes`, as the desktop names one.
 fn photo_extension(bytes: &[u8]) -> &'static str {
-    let tag = |at: usize| bytes.get(at..at + 4).unwrap_or_default();
+    let tag = |at: usize| bytes.get(at..at.saturating_add(4)).unwrap_or_default();
     match tag(0) {
         b"\x89PNG" => "png",
         b"GIF8" => "gif",
@@ -283,7 +293,7 @@ fn photo_extension(bytes: &[u8]) -> &'static str {
 /// The file ending of the voice recording `bytes`, as the desktop names
 /// one: WAV, Ogg, MP3, else AAC in MPEG-4.
 fn recording_extension(bytes: &[u8]) -> &'static str {
-    let tag = |at: usize| bytes.get(at..at + 4).unwrap_or_default();
+    let tag = |at: usize| bytes.get(at..at.saturating_add(4)).unwrap_or_default();
     let byte = |at: usize| bytes.get(at).copied().unwrap_or(0);
     if tag(0) == b"RIFF" && tag(8) == b"WAVE" {
         "wav"
@@ -534,7 +544,7 @@ pub fn export_with(
 
 /// A new folder in `parent` for a vault of `day`.
 fn new_folder(parent: &Path, day: &str) -> Result<PathBuf> {
-    let mut n = 1;
+    let mut n: usize = 1;
     loop {
         let name = if n == 1 {
             format!("oldbrainfix-vault-{day}")
@@ -544,7 +554,7 @@ fn new_folder(parent: &Path, day: &str) -> Result<PathBuf> {
         let path = parent.join(name);
         match std::fs::create_dir(&path) {
             Ok(()) => return Ok(path),
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => n += 1,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => n = n.saturating_add(1),
             Err(e) => return Err(e.into()),
         }
     }
@@ -649,7 +659,7 @@ fn write_plan(
     }
     let own = OwnProfile::new(store).get()?.map(|p| p.name);
     let mut beside: HashMap<Vec<String>, Beside> = HashMap::new();
-    let (mut files, mut missing) = (0, 0);
+    let (mut files, mut missing) = (0_usize, 0_usize);
     for (i, p) in plan.iter().enumerate() {
         let dir = p.dir.iter().fold(root.to_path_buf(), |d, c| d.join(c));
         std::fs::create_dir_all(&dir)?;
@@ -668,9 +678,9 @@ fn write_plan(
                          removed: bool| {
             let w = write_blob(store, &dir, held, (kind, hash), text, file, removed)?;
             if w.drawn.is_some() {
-                files += 1;
+                files = files.saturating_add(1);
             } else if !removed {
-                missing += 1;
+                missing = missing.saturating_add(1);
             }
             Ok::<Written, Error>(w)
         };
@@ -712,6 +722,28 @@ fn write_plan(
             Some((name, relative(&p.dir, &t.dir, &t.file)))
         };
         let (mut props, kind_drawn) = properties(store, p, own.as_deref(), &pool_link, secrets)?;
+        // The sounds of one's own of its Routines and Reminders go beside
+        // its attachments, each file once (obf-1258).
+        for (key, value) in props.iter_mut() {
+            if !matches!(*key, "routines" | "reminders") {
+                continue;
+            }
+            for r in value.as_array_mut().into_iter().flatten() {
+                let Some(sound) = r.get_mut(OWN_SOUND).and_then(Value::as_object_mut) else {
+                    continue;
+                };
+                let Some(hash) = sound
+                    .get("hash")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+                else {
+                    continue;
+                };
+                let w = write(OWN_SOUND_KIND, &hash, None, None, false)?;
+                let path = w.property.get("path").cloned().unwrap_or(Value::Null);
+                sound.insert("path".into(), path);
+            }
+        }
         if !attachments.is_empty() {
             props.push(("attachments", Value::Array(attachments)));
         }
@@ -733,7 +765,7 @@ fn write_plan(
         out.push_str(&body);
         out.push('\n');
         std::fs::write(dir.join(&p.file), out)?;
-        progress(i + 1, plan.len());
+        progress(i.saturating_add(1), plan.len());
     }
     Ok((files, missing))
 }
@@ -843,6 +875,10 @@ fn write_blob(
                         &format!("recording-{}", short(hash)),
                         &format!(".{}", recording_extension(&bytes)),
                     ),
+                    // A Routine's sound of one's own (obf-1258).
+                    (OWN_SOUND_KIND, _) => {
+                        held.taken.take(&format!("sound-{}", short(hash)), ".m4a")
+                    }
                     (_, Some(a)) => {
                         let clean = safe_name(&a.name, "file");
                         match clean.rsplit_once('.') {
@@ -1006,10 +1042,26 @@ fn properties(
             routine_keys::SCHEDULE_VERSION,
             routine_keys::RENAG,
             routine_keys::ESCALATION,
+            // Its Ring (obf-1256), a later one as it came.
+            routine_keys::SOUND,
+            routine_keys::RING_VERSION,
         ] {
             if let Some(value) = fields.get(key) {
                 out.insert(key.into(), json!(value));
             }
+        }
+        // Its sound of one's own (obf-1258): `write_plan` writes its file
+        // beside the Note's attachments and adds the path.
+        if let Some(own) = &r.own_sound {
+            let mut sound = Map::new();
+            sound.insert("hash".into(), json!(own.hash));
+            if let Some(ms) = own.ms {
+                sound.insert("ms".into(), json!(ms));
+            }
+            if let Some(name) = &own.name {
+                sound.insert("name".into(), json!(name));
+            }
+            out.insert(OWN_SOUND.into(), Value::Object(sound));
         }
         if let Some(at) = r.scheduled_at {
             out.insert("scheduled".into(), json!(dart_iso(at)));
@@ -1079,7 +1131,10 @@ fn kind_properties(
 ) -> Result<Option<String>> {
     let id = &note.id;
     match NoteKind::of(store, id)? {
-        NoteKind::Plain => Ok(None),
+        // A Person goes as its text alone until its export comes
+        // (obf-1241, ADR 0075), and so does an Account, without its
+        // currency and Transactions (obf-1245, ADR 0078).
+        NoteKind::Plain | NoteKind::Person | NoteKind::Account => Ok(None),
         NoteKind::Login => {
             let Some(login) = Logins::new(store).by_note(id)? else {
                 return Ok(None);
@@ -1377,7 +1432,7 @@ pub fn rebuild(
     let mut read = Vec::new();
     for (i, (dir, file, path)) in found.iter().enumerate() {
         read.push(read_file(path, dir, file, now)?);
-        progress(i + 1, found.len());
+        progress(i.saturating_add(1), found.len());
     }
     let skipped = read.iter().filter(|r| matches!(r, Read::Skipped)).count();
     let mut ours: Vec<Ours> = Vec::new();
@@ -1414,17 +1469,32 @@ pub fn rebuild(
         .collect();
     // The files are kept before the log names them, one at a time.
     let mut held: Vec<Vec<Vec<Held>>> = Vec::new();
-    let (mut files, mut missing) = (0, 0);
+    let (mut files, mut missing) = (0_usize, 0_usize);
+    let mut sounds: HashMap<String, String> = HashMap::new();
     for o in &ours {
+        for r in list(o.props.get("routines")).chain(list(o.props.get("reminders"))) {
+            match own_sound_held(store, &root, &o.dir, r)? {
+                Some((old, hash)) => {
+                    files = files.saturating_add(1);
+                    sounds.insert(old, hash);
+                }
+                None if own_sound_of(r.get(routine_keys::SOUND).and_then(Value::as_str))
+                    .is_some() =>
+                {
+                    missing = missing.saturating_add(1);
+                }
+                None => {}
+            }
+        }
         let mut lists = vec![held_of(store, &root, &o.dir, o.props.get("attachments"))?];
         for (s, _) in &o.sections {
             lists.push(held_of(store, &root, &o.dir, s.get("attachments"))?);
         }
         for h in lists.iter().flatten() {
             if h.hash.is_some() {
-                files += 1;
+                files = files.saturating_add(1);
             } else if !h.removed {
-                missing += 1;
+                missing = missing.saturating_add(1);
             }
         }
         held.push(lists);
@@ -1446,7 +1516,15 @@ pub fn rebuild(
                 dir: &o.dir,
             };
             let lists = held.get(k).map(Vec::as_slice).unwrap_or_default();
-            write_ours(store, o, &note, place.as_deref(), &relink, lists, now)?;
+            write_ours(
+                store,
+                o,
+                &note,
+                place.as_deref(),
+                &relink,
+                (lists, &sounds),
+                now,
+            )?;
         }
         for (e, id) in elsewhere.iter().zip(&foreign_ids) {
             let area = e.dir.first().map_or(root_area, String::as_str);
@@ -1468,7 +1546,7 @@ pub fn rebuild(
     });
     made?;
     Ok(Rebuilt {
-        notes: ours.len() + elsewhere.len(),
+        notes: ours.len().saturating_add(elsewhere.len()),
         elsewhere: elsewhere.len(),
         files,
         missing,
@@ -1593,7 +1671,9 @@ fn ours(dir: &[String], file: &str, props: &[(String, Option<Value>)], body: &st
         let Some(at) = rest.rfind(&marker) else {
             continue;
         };
-        let after = rest.get(at + marker.len()..).unwrap_or_default();
+        let after = rest
+            .get(at.saturating_add(marker.len())..)
+            .unwrap_or_default();
         // The date line, then the blank line, as written.
         let after = after.split_once('\n').map_or("", |(_, a)| a);
         let after = after.strip_prefix('\n').unwrap_or(after);
@@ -2011,6 +2091,43 @@ fn held_of(
     Ok(out)
 }
 
+/// Keeps the sound of one's own the Routine or Reminder `r` of a Note's
+/// file in the folder `dir` of the vault `root` names (obf-1258), when
+/// its file lies inside the vault, weighs at most
+/// [`OWN_SOUND_MAX_BYTES`] and is an ISO media file: its id as the file
+/// says and the hash it is kept under; `None` for a Routine without one,
+/// or whose file is not found or refused.
+fn own_sound_held(
+    store: &Store,
+    root: &Path,
+    dir: &[String],
+    r: &Value,
+) -> Result<Option<(String, String)>> {
+    let (Some(old), Some(_)) = (
+        r.get("id").and_then(Value::as_str),
+        own_sound_of(r.get(routine_keys::SOUND).and_then(Value::as_str)),
+    ) else {
+        return Ok(None);
+    };
+    let Some(file) = r
+        .get(OWN_SOUND)
+        .and_then(|s| s.get("path"))
+        .and_then(Value::as_str)
+        .and_then(|path| inside(root, dir, path))
+        .filter(|file| {
+            std::fs::metadata(file)
+                .is_ok_and(|m| m.is_file() && m.len() <= OWN_SOUND_MAX_BYTES as u64)
+        })
+    else {
+        return Ok(None);
+    };
+    let bytes = std::fs::read(&file)?;
+    if !is_iso_media(&bytes) {
+        return Ok(None);
+    }
+    Ok(Some((old.to_string(), store.put_sound(&bytes)?)))
+}
+
 /// The file `path` names from a Note's file in the folder `dir` of the
 /// vault `root`, when it lies inside the vault, links followed; `None`
 /// for a path out of it, absolute, with `..`, `\`, `:` or a control
@@ -2060,7 +2177,7 @@ type KeyOf = fn(&str) -> String;
 /// stays (ADR 0020), when it has one.
 fn write_held(store: &Store, id: &str, held: &[Held], at: DateTime<Utc>) -> Result<()> {
     let date = Some(at);
-    let later = Some(at + chrono::Duration::microseconds(1));
+    let later = Some(at.saturating_add(chrono::Duration::microseconds(1)));
     for h in held {
         let (field, text_field): (KeyOf, KeyOf) = match h.kind {
             "photo" => (note_keys::photo, note_keys::ocr),
@@ -2112,7 +2229,7 @@ fn write_ours(
     note: &str,
     place: Option<&str>,
     relink: &Relink,
-    held: &[Vec<Held>],
+    (held, sounds): (&[Vec<Held>], &HashMap<String, String>),
     now: DateTime<Utc>,
 ) -> Result<()> {
     let p = &o.props;
@@ -2175,7 +2292,10 @@ fn write_ours(
             store.append(&id, note_keys::TYPE, Some(note_keys::TYPE_NOTE), s_date)?;
             store.append(&id, note_keys::CAPTURED, Some(&dart_iso(s_at)), s_date)?;
             store.append(&id, note_keys::TEXT, Some(&s_text), s_date)?;
-            let files = held.get(k + 1).map(Vec::as_slice).unwrap_or_default();
+            let files = held
+                .get(k.saturating_add(1))
+                .map(Vec::as_slice)
+                .unwrap_or_default();
             write_held(store, &id, files, s_at)?;
             store.append(&id, note_keys::MERGED, Some(note), s_date)?;
         } else {
@@ -2187,7 +2307,7 @@ fn write_ours(
     }
     write_kind(store, o, note, relink, at, now)?;
     for r in routines {
-        write_routine(store, r, note, relink, at, now)?;
+        write_routine(store, r, note, relink, sounds, (at, now))?;
     }
     for f in list(p.get("frogs")) {
         let id = format!("{}{}", frog_keys::PREFIX, store.new_id()?);
@@ -2279,7 +2399,7 @@ fn write_kind(
             // Fields show in the order they were added, then by id: each a
             // moment after the one before, as the file lists them.
             for (i, f) in list(tally.get("fields")).enumerate() {
-                let date = Some(at + chrono::Duration::microseconds(i as i64));
+                let date = Some(at.saturating_add(chrono::Duration::microseconds(i as i64)));
                 let Some(field) = f
                     .get("id")
                     .and_then(Value::as_str)
@@ -2363,7 +2483,7 @@ fn write_kind(
                         };
                         store.append(
                             &id,
-                            &tally_keys::set_value(i + 1, &field),
+                            &tally_keys::set_value(i.saturating_add(1), &field),
                             Some(v),
                             e_date,
                         )?;
@@ -2430,22 +2550,20 @@ fn write_kind(
 }
 
 /// Writes the Routine or Reminder `r` of the Note `note`: its schedule,
-/// dated when it was last scheduled, its own Re-nag and escalation, and
-/// its check-offs, skips, Line checks and a Session's picks and entries,
+/// dated when it was last scheduled, its own Re-nag, escalation and Ring
+/// (obf-1256) with its sound of one's own when its file came back
+/// (`sounds`, obf-1258), and its check-offs, skips, Line checks and a Session's picks and entries,
 /// each by the new ids of what it names.
 fn write_routine(
     store: &Store,
     r: &Value,
     note: &str,
     relink: &Relink,
-    at: DateTime<Utc>,
-    now: DateTime<Utc>,
+    sounds: &HashMap<String, String>,
+    (at, now): (DateTime<Utc>, DateTime<Utc>),
 ) -> Result<()> {
-    let Some(id) = r
-        .get("id")
-        .and_then(Value::as_str)
-        .and_then(|old| relink.id(old))
-    else {
+    let old = r.get("id").and_then(Value::as_str);
+    let Some(id) = old.and_then(|old| relink.id(old)) else {
         return Ok(());
     };
     let text = |k: &str| r.get(k).and_then(Value::as_str);
@@ -2473,10 +2591,26 @@ fn write_routine(
         routine_keys::SCHEDULE_VERSION,
         routine_keys::RENAG,
         routine_keys::ESCALATION,
+        routine_keys::SOUND,
+        routine_keys::RING_VERSION,
     ] {
-        if let Some(value) = text(key) {
-            store.append(&id, key, Some(value), date)?;
+        let Some(value) = text(key) else {
+            continue;
+        };
+        // A sound of one's own only with its file, kept before, under the
+        // hash of what the file holds now (obf-1258).
+        if key == routine_keys::SOUND && own_sound_of(Some(value)).is_some() {
+            let Some(hash) = old.and_then(|old| sounds.get(old)) else {
+                continue;
+            };
+            let read = OwnSound::read(hash, r.get(OWN_SOUND).map(Value::to_string).as_deref());
+            let field = routine_keys::sound_file(hash);
+            store.append(&id, &field, Some(&read.value()), date)?;
+            let sound = format!("{}{hash}", routine_keys::OWN_SOUND_PREFIX);
+            store.append(&id, key, Some(&sound), date)?;
+            continue;
         }
+        store.append(&id, key, Some(value), date)?;
     }
     let marks = |name: &str| {
         r.get(name)

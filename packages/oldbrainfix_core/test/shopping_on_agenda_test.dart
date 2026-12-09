@@ -206,7 +206,8 @@ void main() {
       notes.trash(trashed);
       final merged = shopping(ann, 'Merged\nOne');
       final into = notes.capture('Into').id;
-      notes.merge(merged, into);
+      // As a version before obf-1236 merged any Kinds.
+      ann.append(merged, NoteKeys.merged, into);
       final errands = shopping(ann, 'Errands\nStamps');
       Routines(ann).spawn(errands, Schedule(start: Day(2026, 3, 5)));
       for (final id in [plain, trip, trashed, merged, into]) {

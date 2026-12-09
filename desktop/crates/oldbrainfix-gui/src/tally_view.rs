@@ -39,6 +39,7 @@ use crate::setting_badges::BadgeValue::{self, Icon, Text};
 use crate::setting_badges::{badge, badge_row, switch_icon};
 use crate::tally_unit_match::{self, UnitNames};
 use crate::theme::{self, Tones};
+use oldbrainfix_core::saturating::{SaturatingAdd, SaturatingSub};
 
 /// The local setting that keeps "Removed entries" open, the phone's.
 pub const REMOVED_OPEN: &str = "tallyRemovedOpen";
@@ -420,7 +421,7 @@ fn values_lines(t: &L10n, tally: &Tally, entry: &TallyEntry, system: UnitSystem)
         lines.extend(
             sets.into_iter()
                 .enumerate()
-                .map(|(i, line)| format!("{}. {line}", i + 1)),
+                .map(|(i, line)| format!("{}. {line}", i.saturating_add(1))),
         );
     }
     lines
@@ -714,10 +715,12 @@ fn entry_row(
     if !shown.changes {
         return;
     }
+    // Its id holds the layer: a Tally shows on its card and, as a part,
+    // below another Note in the Note dialog over it (obf-1238).
     let open = ui
         .interact(
             body.response.rect,
-            Id::unique(("tally entry", &entry.id)),
+            Id::unique(("tally entry", ui.layer_id(), &entry.id)),
             Sense::click(),
         )
         .on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -805,7 +808,7 @@ fn chart(
         let count = shown.len();
         for (i, bucket) in shown.iter().enumerate() {
             let Some(value) = bucket.value else { continue };
-            let right = rect.right() - (count - 1 - i) as f32 * SLOT;
+            let right = rect.right() - count.saturating_sub(1).saturating_sub(i) as f32 * SLOT;
             let (a, b) = (zero, y(value));
             painter.rect_filled(
                 egui::Rect::from_min_max(
@@ -844,15 +847,15 @@ fn chart(
 /// `at`, moved to the day `day` on `wall` at the same time of day.
 pub fn moved_to(at: DateTime<Utc>, day: Day, wall: &WallClock) -> DateTime<Utc> {
     let from = Day::of(wall(at));
-    let moved = at + Duration::days(from.days_until(day));
+    let moved = at.saturating_add(Duration::days(from.days_until(day)));
     // Across a change of the clocks the time of day is off by the change.
-    let mut drift = wall(at).time() - wall(moved).time();
+    let mut drift = wall(at).time().signed_duration_since(wall(moved).time());
     if drift > Duration::hours(12) {
-        drift -= Duration::days(1);
+        drift = drift.saturating_sub(Duration::days(1));
     } else if drift < Duration::hours(-12) {
-        drift += Duration::days(1);
+        drift = drift.saturating_add(Duration::days(1));
     }
-    moved + drift
+    moved.saturating_add(drift)
 }
 
 /// What the user asked of the field page or the entry page.
@@ -866,11 +869,14 @@ pub enum FormIntent {
     Delete,
 }
 
-/// The field page or the entry page in its dialog over the window.
+/// The field page, the entry page or a Transaction's form (obf-1245) in
+/// its dialog over the window.
 #[derive(Debug, Clone)]
 pub enum TallyForm {
     Field(FieldForm),
     Entry(EntryForm),
+    /// A Transaction of an Account (obf-1245), in the same dialog.
+    Transaction(crate::account_view::TransactionForm),
 }
 
 impl TallyForm {
@@ -879,6 +885,7 @@ impl TallyForm {
         match self {
             TallyForm::Field(form) => &form.note_id,
             TallyForm::Entry(form) => &form.note_id,
+            TallyForm::Transaction(form) => &form.note_id,
         }
     }
 
@@ -887,17 +894,26 @@ impl TallyForm {
         matches!(self, TallyForm::Field(form) if form.capturing)
     }
 
-    pub fn show(&mut self, ui: &mut Ui, t: &L10n, tones: Tones) -> Option<FormIntent> {
+    /// The page; `store` answers what a Transaction's form looks up as
+    /// it is typed (obf-1246).
+    pub fn show(
+        &mut self,
+        ui: &mut Ui,
+        t: &L10n,
+        tones: Tones,
+        store: &Store,
+    ) -> Option<FormIntent> {
         match self {
             TallyForm::Field(form) => form.show(ui, t, tones),
             TallyForm::Entry(form) => form.show(ui, t, tones),
+            TallyForm::Transaction(form) => form.show(ui, t, tones, store),
         }
     }
 }
 
 /// The heading of a page and its bar: Save, Cancel and, with `delete`,
 /// Delete, last.
-fn page_bar(ui: &mut Ui, t: &L10n, heading: &str, delete: bool) -> Option<FormIntent> {
+pub(crate) fn page_bar(ui: &mut Ui, t: &L10n, heading: &str, delete: bool) -> Option<FormIntent> {
     let mut intent = None;
     crate::design::dialog_title(ui, heading);
     ui.horizontal_wrapped(|ui| {
@@ -915,7 +931,7 @@ fn page_bar(ui: &mut Ui, t: &L10n, heading: &str, delete: bool) -> Option<FormIn
 }
 
 /// An error under its field, in red.
-fn field_error(ui: &mut Ui, error: &str) {
+pub(crate) fn field_error(ui: &mut Ui, error: &str) {
     ui.label(RichText::new(error).color(ui.visuals().error_fg_color));
 }
 
@@ -1551,7 +1567,7 @@ impl EntryForm {
             self.focus = self
                 .fields
                 .first()
-                .map(|f| value_key(self.sets.len() - 1, &f.id));
+                .map(|f| value_key(self.sets.len().saturating_sub(1), &f.id));
         }
     }
 
@@ -1750,10 +1766,10 @@ impl EntryForm {
                 for (i, set) in self.sets.iter_mut().enumerate() {
                     if in_sets {
                         ui.horizontal(|ui| {
-                            let words = t.tally_set(i as i64 + 1);
+                            let words = t.tally_set((i as i64).saturating_add(1));
                             ui.label(RichText::new(words).strong());
                             if i > 0 {
-                                let remove = t.tally_remove_set(i as i64 + 1);
+                                let remove = t.tally_remove_set((i as i64).saturating_add(1));
                                 if icon_button(ui, icons::REMOVE, &remove, text).clicked() {
                                     removed = Some(i);
                                 }

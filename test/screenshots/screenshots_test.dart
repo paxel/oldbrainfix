@@ -19,6 +19,7 @@
 //   flutter test test/screenshots --run-skipped --concurrency=1 \
 //     --plain-name 'guide frames'
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -29,6 +30,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
+import 'package:oldbrainfix/src/account_note_view.dart' show categoryWords;
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
 import 'package:oldbrainfix/src/ask_screen.dart';
@@ -37,6 +39,8 @@ import 'package:oldbrainfix/src/appointments.dart';
 import 'package:oldbrainfix/src/alarm_platform.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/areas_screen.dart';
+import 'package:oldbrainfix/src/axt_nearby_screens.dart';
+import 'package:oldbrainfix/src/axt_open_screen.dart';
 import 'package:oldbrainfix/src/big_screen.dart';
 import 'package:oldbrainfix/src/browser.dart';
 import 'package:oldbrainfix/src/bundle_platform.dart';
@@ -83,8 +87,10 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../backup_test.dart' show DirFolders, quickKey;
 import '../bundle_test.dart' show FakeBundles;
+import '../editor_actions.dart';
 import '../fake_alarms.dart';
 import '../fake_appointments.dart';
+import '../fake_files.dart';
 import '../fake_ask.dart';
 import '../fake_photos.dart';
 import '../fake_speech.dart';
@@ -183,6 +189,7 @@ typedef _Texts = ({
   String packStretch,
   String askQuestion,
   String askAnswer,
+  List<(String, String)> askChats,
 });
 
 const _en = (
@@ -274,6 +281,10 @@ const _en = (
   packStretch: 'Stretch after running',
   askQuestion: 'Where is the spare key?',
   askAnswer: 'The spare key is with the [Müllers on the 2nd floor](%s).',
+  askChats: [
+    ('Where is my passport?', 'In the blue folder in the desk.'),
+    ('What is the wifi password?', 'It is on the back of the router.'),
+  ],
 );
 
 const _de = (
@@ -365,6 +376,13 @@ const _de = (
   packStretch: 'Nach dem Laufen dehnen',
   askQuestion: 'Wo ist der Ersatzschlüssel?',
   askAnswer: 'Der Ersatzschlüssel liegt bei [Müllers im 2. Stock](%s).',
+  askChats: [
+    ('Wo ist mein Reisepass?', 'In der blauen Mappe im Schreibtisch.'),
+    (
+      'Wie lautet das WLAN-Passwort?',
+      'Es steht auf der Rückseite des Routers.',
+    ),
+  ],
 );
 
 /// A store seeded with a believable household, work and car life in
@@ -398,6 +416,30 @@ class _GuideFiles implements FilePlatform {
 
 /// The print service of an Android phone, turned on (#293), as Settings
 /// shows its row in every frame.
+/// Listening for apps nearby in a guide frame: a fixed code, nothing
+/// coming (obf-1033).
+final class _GuideNearby implements NearbyTaking {
+  @override
+  String get code =>
+      'axt:1?k=4f1c2a9be07d3356a8c1d2e4f5a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e'
+      '&a=192.168.1.24:41733';
+
+  @override
+  int get taken => 0;
+
+  @override
+  Stream<AxtNearbyEvent> get events => const Stream.empty();
+
+  @override
+  Future<void> accept(int connection) async {}
+
+  @override
+  Future<void> decline(int connection) async {}
+
+  @override
+  Future<void> close() async {}
+}
+
 class _GuidePrinting implements PrintPlatform {
   const _GuidePrinting();
 
@@ -1064,6 +1106,7 @@ Future<AppLocalizations> _start(
   AppointmentSource appointments = const NoAppointments(),
   SpeechPlatform speech = const NoSpeech(),
   PrintPlatform printing = const _GuidePrinting(),
+  FilePlatform files = const _GuideFiles(),
   Size screen = _screen,
   FakeViewPadding padding = FakeViewPadding.zero,
   bool bigScreen = false,
@@ -1086,7 +1129,7 @@ Future<AppLocalizations> _start(
         alarms: alarms ?? FakeAlarms(),
         voice: FakeVoice(),
         photos: FakePhotos(),
-        files: const _GuideFiles(),
+        files: files,
         printing: printing,
         bundles: bundles,
         folders: folders,
@@ -1725,6 +1768,32 @@ void main() {
             expect(find.text(t.groomingDuplicates(2)), findsWidgets);
           });
 
+          // Empty Areas and Topics (obf-1250): Health planted and never
+          // used, and the Household's Garden, each a ticked row.
+          boxFrame('capture-and-sort', 'empty-places', (tester) async {
+            final seeded = seed();
+            Places(seeded.store)
+                .plantStarterSet({'household', 'garden', 'health', 'doctor'});
+            final t = await start(tester, seeded);
+            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await _tap(tester, find.byKey(const ValueKey('grooming-row')));
+            expect(find.byType(GroomingScreen), findsOneWidget);
+            final group = find.byKey(const ValueKey('grooming-empty-places'));
+            await tester.scrollUntilVisible(
+              group,
+              300,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(GroomingScreen),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+            Scrollable.ensureVisible(tester.element(group));
+            await tester.pumpAndSettle();
+            expect(find.text(t.groomingEmptyPlaces(2)), findsOneWidget);
+          });
+
           /// The boiler's Note, with its two Amends, in the Note editor.
           Future<void> boilerEditor(WidgetTester tester) async {
             final t = await start(tester, seed());
@@ -1737,7 +1806,12 @@ void main() {
 
           boxFrame('capture-and-sort', 'edit', (tester) async {
             await boilerEditor(tester);
-            // The row of badges under the text (#160).
+            // The row of badges under This Note, opened on the bar (#160,
+            // obf-1239).
+            await revealInEditor(
+              tester,
+              find.byKey(const ValueKey('note-badges')),
+            );
             expect(find.byKey(const ValueKey('note-badges')), findsOneWidget);
           });
 
@@ -1795,14 +1869,57 @@ void main() {
             await tester.pumpAndSettle();
           });
 
+          // Re-nag and Escalation in the snack's Ring (obf-1257).
           boxFrame('routines-and-agenda', 're-nag', (tester) async {
             await snackEditor(tester);
-            for (final key in ['renag', 'escalation', 'escalationOn']) {
+            for (final key in ['ring', 'escalationOn']) {
               final control = find.byKey(ValueKey(key));
               await reveal(tester, control);
               await _tap(tester, control);
             }
             await reveal(tester, find.byKey(const ValueKey('escalationAfter')));
+          });
+
+          // The snack's Ring open with Bell picked, and Listen (obf-1256).
+          boxFrame('routines-and-agenda', 'ring', (tester) async {
+            await snackEditor(tester);
+            final ring = find.byKey(const ValueKey('ring'));
+            await reveal(tester, ring);
+            await _tap(tester, ring);
+            final bell = find.byKey(const ValueKey('ringSound-bell'));
+            await reveal(tester, bell);
+            await _tap(tester, bell);
+            // The Ring's heading at the top, its Re-nag and Escalation
+            // (obf-1257) below Listen.
+            final heading = find
+                .descendant(of: ring, matching: find.byType(ListTile))
+                .first;
+            await Scrollable.ensureVisible(tester.element(heading));
+            await tester.pumpAndSettle();
+          });
+
+          // The snack's Ring open with a sound of one's own picked as
+          // Snack.m4a, and Pick a file… and Record under it (obf-1258).
+          boxFrame('routines-and-agenda', 'own-sound', (tester) async {
+            final seeded = seed();
+            Routines(seeded.store).setOwnSound(
+              seeded.snack.id,
+              Uint8List.fromList([0, 0, 0, 0x18, ...'ftypM4A '.codeUnits]),
+              name: 'Snack.m4a',
+              ms: 4000,
+            );
+            await start(tester, seeded);
+            await tester.longPress(find.text(texts.snack).first);
+            await tester.pumpAndSettle();
+            await _tap(tester, find.byKey(const ValueKey('row-schedule')));
+            final ring = find.byKey(const ValueKey('ring'));
+            await reveal(tester, ring);
+            await _tap(tester, ring);
+            // The choices at the top, Pick a file… and Record below.
+            await reveal(tester, find.byKey(const ValueKey('ringOwn')));
+            final sound = find.byKey(const ValueKey('ringSound'));
+            await Scrollable.ensureVisible(tester.element(sound));
+            await tester.pumpAndSettle();
           });
 
           // The boiler's notification tapped: the Agenda with its row
@@ -2024,7 +2141,8 @@ void main() {
             await boilerEditor(tester);
             // The kind badge's choices for a plain Note (#188).
             final kind = find.byKey(const ValueKey('badge-kind'));
-            await reveal(tester, kind);
+            // Its group on the bar opened first (obf-1239).
+            await revealInEditor(tester, kind);
             await _tap(tester, kind);
             expect(
               find.byKey(const ValueKey('kind-checklist')),
@@ -2048,7 +2166,8 @@ void main() {
             await tester.pumpAndSettle();
             expect(find.byType(NoteEditorScreen), findsOneWidget);
             final agenda = find.byKey(const ValueKey('badge-agenda'));
-            await reveal(tester, agenda);
+            // Its group on the bar opened first (obf-1239).
+            await revealInEditor(tester, agenda);
             await _tap(tester, agenda);
           });
 
@@ -2087,9 +2206,13 @@ void main() {
             return t;
           }
 
-          /// The card's text of [text], as drawn on the list.
-          Finder cardText(String text) =>
-              find.byWidgetPredicate((w) => w is MarkedText && w.text == text);
+          /// The card's text of [text], as drawn on the list, the blocks
+          /// read out of its files after it included (obf-1234).
+          Finder cardText(String text) => find.byWidgetPredicate(
+            (w) =>
+                w is MarkedText &&
+                (w.text == text || w.text.startsWith('$text\n')),
+          );
 
           /// Scrolls the Household's list to [finder].
           Future<void> scrollTo(WidgetTester tester, Finder finder) async {
@@ -2136,7 +2259,8 @@ void main() {
             await tester.pumpAndSettle();
             expect(find.byType(NoteEditorScreen), findsOneWidget);
             final format = find.byKey(const ValueKey('badge-format'));
-            await reveal(tester, format);
+            // Its group on the bar opened first (obf-1239).
+            await revealInEditor(tester, format);
             await _tap(tester, format);
           });
 
@@ -2284,8 +2408,8 @@ void main() {
 
           boxFrame(texts175, 'photo-text', (tester) async {
             await formattedNotes(tester);
-            // The receipt's card, its photo decoded, its Photo Text under
-            // it.
+            // The receipt's card, its photo decoded, its Photo Text at the
+            // end of its text (obf-1234).
             final receipt = cardText(texts.receipt);
             await scrollTo(tester, receipt);
             await tester.runAsync(
@@ -2297,7 +2421,7 @@ void main() {
           });
 
           // A Note of one PDF alone, as its card (#267): its name and
-          // size, and its Attachment Text under it.
+          // size, and its Attachment Text in its text (obf-1234).
           boxFrame(texts175, 'attachment', (tester) async {
             final seeded = seed();
             final notes = Notes(seeded.store);
@@ -2631,6 +2755,40 @@ void main() {
             expect(find.byType(PackImportScreen), findsOneWidget);
           });
 
+          // Records of other apps (obf-1033): cat-a-log's first file
+          // asking with "Always take from this sender", and the code
+          // another app on the same Wi-Fi scans, a fixed one here.
+          boxFrame(sharing176, 'axt-accept', (tester) async {
+            await sharingApp(
+              tester,
+              _Seeded(texts),
+              waiting: File(
+                'desktop/crates/oldbrainfix-core/tests/axt/catalog.axt',
+              ).readAsBytesSync(),
+              waitingName: 'cat-a-log.axt',
+            );
+            expect(find.byType(AxtOpenScreen), findsOneWidget);
+            expect(find.byKey(const ValueKey('axt-remember')), findsOneWidget);
+          });
+
+          boxFrame(sharing176, 'app-nearby', (tester) async {
+            final seeded = _Seeded(texts);
+            await sharingApp(tester, seeded);
+            final context = tester.element(find.byType(Navigator).first);
+            unawaited(
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => NearbyTakeScreen(
+                    store: seeded.store,
+                    open: (_) async => _GuideNearby(),
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byKey(const ValueKey('nearby-qr')), findsOneWidget);
+          });
+
           boxFrame(sharing176, 'pairing', (tester) async {
             final t = await sharingApp(tester, _Seeded(texts));
             await openSync(tester, t);
@@ -2955,6 +3113,136 @@ void main() {
             expect(find.text(t.settingsIntro), findsOneWidget);
           });
 
+          // Settings ▸ Categories (obf-1246): the starter set with one
+          // renamed, some removed and one added, "Transfer" built in, and
+          // a payee rule, all on one screen.
+          boxFrame('lists-tallies-sessions-frogs', 'categories', (
+            tester,
+          ) async {
+            final seeded = seed();
+            final german = language == 'de';
+            final words = categoryWords(
+              lookupAppLocalizations(Locale(language)),
+            );
+            AccountCategories(seeded.store)
+              ..renameCategory(
+                AccountCategoryKeys.food,
+                german ? 'Lebensmittel und Drogerie' : 'Groceries',
+                shown: words,
+              )
+              ..removeCategory(AccountCategoryKeys.health)
+              ..removeCategory(AccountCategoryKeys.insurance)
+              ..removeCategory(AccountCategoryKeys.leisure)
+              ..removeCategory(AccountCategoryKeys.shopping)
+              ..addCategory(german ? 'Haustiere' : 'Pets', shown: words)
+              ..rememberCategory(
+                payee: german ? 'Tierarzt Müller' : 'Vet Miller',
+                category: german ? 'Haustiere' : 'Pets',
+                shown: words,
+              );
+            final t = await start(tester, seeded);
+            await openSettings(tester, t);
+            // The rule at the bottom, the list above it.
+            final rule = find.byKey(
+              ValueKey(
+                german ? 'payee-rule-tierarzt müller' : 'payee-rule-vet miller',
+              ),
+            );
+            await Scrollable.ensureVisible(tester.element(rule), alignment: 1);
+            await tester.pumpAndSettle();
+            expect(rule.hitTestable(), findsOneWidget);
+            expect(
+              find
+                  .byKey(ValueKey('category-${AccountCategoryKeys.food}'))
+                  .hitTestable(),
+              findsOneWidget,
+            );
+          });
+
+          // Import statement on an Account's page (obf-1247): a bank's CSV
+          // file picked, its Import columns asked, each suggested by the
+          // header, and the first row as it would come in.
+          boxFrame('lists-tallies-sessions-frogs', 'import-statement', (
+            tester,
+          ) async {
+            final seeded = seed();
+            final german = language == 'de';
+            final notes = Notes(seeded.store);
+            final household = Places(seeded.store)
+                .areas()
+                .firstWhere((a) => a.starter == 'household')
+                .id;
+            final giro = notes.capture(
+              german
+                  ? 'Girokonto\nDas Konto für Miete, Lohn und Einkäufe'
+                  : 'Current account\nThe account for rent, salary and '
+                        'shopping',
+              place: household,
+            );
+            AccountNotes(seeded.store).make(giro.id, 'EUR');
+            final dir = Directory.systemTemp.createTempSync('obf-frame-');
+            addTearDown(() => dir.deleteSync(recursive: true));
+            final files = FakeFiles(dir)
+              ..nextPicked = [
+                (
+                  name: german ? 'Umsaetze.csv' : 'statement.csv',
+                  bytes: Uint8List.fromList(
+                    utf8.encode(
+                      german
+                          ? 'Kontonummer;DE12 5001 0517 0648 4898 90\n'
+                                '\n'
+                                'Buchungstag;Valuta;Zahlungsempfänger;'
+                                'Verwendungszweck;Betrag;Währung\n'
+                                '02.12.2026;02.12.2026;Stadtwerke Bonn;'
+                                'Abschlag Strom Dezember;-62,00;EUR\n'
+                                '01.12.2026;01.12.2026;Hausverwaltung Kern;'
+                                'Miete Dezember;-820,00;EUR\n'
+                          : 'Account,DE12 5001 0517 0648 4898 90\n'
+                                '\n'
+                                'Booking date,Value date,Payee,Purpose,'
+                                'Amount,Currency\n'
+                                '2026-12-02,2026-12-02,City Power,'
+                                'Electricity December,-62.00,EUR\n'
+                                '2026-12-01,2026-12-01,Kern Lettings,'
+                                'Rent December,-820.00,EUR\n',
+                    ),
+                  ),
+                  type: 'text/csv',
+                ),
+              ];
+            final t = await _start(
+              tester,
+              boundary,
+              language,
+              seeded.store,
+              _guideDpr,
+              files: files,
+            );
+            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await _tap(tester, find.text(t.starterHousehold));
+            final name = find.text(german ? 'Girokonto' : 'Current account');
+            await tester.scrollUntilVisible(
+              name,
+              300,
+              scrollable: notesList.first,
+            );
+            await tester.pumpAndSettle();
+            await tester.longPress(name);
+            await tester.pumpAndSettle();
+            expect(find.byType(NoteEditorScreen), findsOneWidget);
+            final import = find.byKey(
+              const ValueKey('account-import-statement'),
+            );
+            await tester.ensureVisible(import);
+            await tester.pumpAndSettle();
+            await _tap(tester, import);
+            expect(dir.listSync(), isEmpty);
+            expect(
+              find.byKey(const ValueKey('statement-preview')),
+              findsOneWidget,
+            );
+          });
+
           // Send feedback (#214), with words and the phone's facts held:
           // the page as Settings opens it.
           boxFrame(privacy177, 'feedback', (tester) async {
@@ -3035,12 +3323,22 @@ void main() {
 
           boxFrame(desktop178, 'note-dialog', (tester) async {
             await boilerEditor(tester);
+            // Its badges under This Note, opened on the bar (obf-1239).
+            await revealInEditor(
+              tester,
+              find.byKey(const ValueKey('note-badges')),
+            );
             expect(find.byKey(const ValueKey('note-badges')), findsOneWidget);
           });
 
           // The phone shows one Note at a time: its editor (#287).
           boxFrame(desktop178, 'note-window', (tester) async {
             await boilerEditor(tester);
+            // Its badges under This Note, opened on the bar (obf-1239).
+            await revealInEditor(
+              tester,
+              find.byKey(const ValueKey('note-badges')),
+            );
             expect(find.byKey(const ValueKey('note-badges')), findsOneWidget);
           });
 
@@ -3153,6 +3451,89 @@ void main() {
             FocusManager.instance.primaryFocus?.unfocus();
             await tester.pumpAndSettle();
             expect(find.byKey(ValueKey('ask-source-0-${key.id}')), findsOne);
+          });
+
+          // The model asked (obf-1249): the box over the question field
+          // open, with the models a local Ollama lists, each with its x,
+          // the provider allowed before.
+          boxFrame(desktop178, 'ask-model', (tester) async {
+            final seeded = seed();
+            final ollama = AskProvider.entered(
+              AskProtocol.openai,
+              url: 'http://192.168.1.20:11434/v1',
+              model: 'qwen3:4b',
+            );
+            final store = seeded.store
+              ..askOn = true
+              ..allowAsking(ollama);
+            final provider = FakeProvider(
+              models: ['qwen2.5:3b', 'qwen3:4b', 'llama3.2:3b', 'gemma3:4b'],
+            );
+            await start(tester, seeded);
+            unawaited(
+              Navigator.of(tester.element(find.byType(AgendaScreen))).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AskScreen(
+                    store: store,
+                    bot: fakeBots(ollama),
+                    transport: provider,
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            await _tap(
+              tester,
+              find.descendant(
+                of: find.byKey(const ValueKey('ask-model')),
+                matching: find.byIcon(Icons.arrow_drop_down),
+              ),
+            );
+            expect(
+              find.byKey(const ValueKey('ask-model-row-llama3.2:3b')),
+              findsOne,
+            );
+          });
+
+          // The earlier chats (obf-1232): the Chats page with two chats
+          // left with New chat, the one left last first.
+          boxFrame(desktop178, 'ask-chats', (tester) async {
+            final seeded = seed();
+            final store = seeded.store..allowAsking(fakeClaude);
+            // Left the oldest first, so the first of askChats is left last.
+            for (final (question, answer) in texts.askChats.reversed) {
+              store
+                ..keepAskThread([
+                  AskThreadEntry(
+                    question: question,
+                    answer: AskAnswer(text: answer, notes: const []),
+                    provider: fakeClaude.name,
+                    model: fakeClaude.model,
+                  ),
+                ])
+                ..newAskChat();
+            }
+            await start(tester, seeded);
+            unawaited(
+              Navigator.of(tester.element(find.byType(AgendaScreen))).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AskScreen(
+                    store: store,
+                    bot: fakeBots(),
+                    transport: FakeProvider(),
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            await _tap(tester, find.byKey(const ValueKey('ask-chats')));
+            expect(
+              find.descendant(
+                of: find.byKey(const ValueKey('ask-chat-0')),
+                matching: find.text(texts.askChats.first.$1),
+              ),
+              findsOne,
+            );
           });
 
           // Syncing from away (#267): the computer's Tailscale name as its

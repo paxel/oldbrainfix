@@ -1,3 +1,7 @@
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use std::io::Write;
 
 use super::*;
@@ -389,4 +393,32 @@ fn names_and_numbers_referred_to_are_followed() {
     );
     let pages = read(&bytes).unwrap();
     assert_eq!(pages[0].scan.as_deref(), Some(&jpeg[..]));
+}
+
+#[test]
+fn headings_bold_italic_and_bullets_come_as_markdown() {
+    let bytes = pdf(
+        &[
+            b("<< /Type /Catalog /Pages 2 0 R >>"),
+            b("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
+            b(
+                "<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R /F2 5 0 R /F3 6 0 R >> >> /Contents 7 0 R >>",
+            ),
+            b(HELVETICA),
+            b("<< /Type /Font /Subtype /Type1 /BaseFont /ABCDEF+Arial-BoldMT /Encoding /WinAnsiEncoding >>"),
+            b("<< /Type /Font /Subtype /Type1 /BaseFont /Times,Italic /Encoding /WinAnsiEncoding >>"),
+            stream(
+                "",
+                b"BT /F2 24 Tf 72 760 Td (Lease) Tj ET \
+                  BT /F1 12 Tf 72 720 Td (Pay ) Tj /F2 12 Tf (900) Tj /F1 12 Tf ( ) Tj /F3 12 Tf (now) Tj ET \
+                  BT /F1 12 Tf 72 700 Td (\\225 Keys) Tj ET \
+                  BT /F1 12 Tf 72 680 Td (a_b * c) Tj ET",
+            ),
+        ],
+        "",
+    );
+    assert_eq!(
+        texts(&bytes),
+        vec!["# Lease\nPay **900** *now*\n- Keys\na_b \\* c".to_string()]
+    );
 }

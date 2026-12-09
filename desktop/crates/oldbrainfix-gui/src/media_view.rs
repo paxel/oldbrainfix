@@ -1,14 +1,13 @@
-//! How photos, voice recordings, their Transcripts and the speech model
-//! show in the window and the capture popup: photos as pictures, in the
-//! editor with their Photo Texts under them, a play button per recording
-//! with its Transcript under it, the texts of those removed while their
-//! texts stay (ADR 0020), the buttons under each Transcript and Photo
-//! Text that take it over, remove it or make it again (ADR 0025), the
+//! How photos, voice recordings and the speech model show in the window
+//! and the capture popup: photos as pictures, a play button per
+//! recording, "Transcribing…" while one is transcribed, the buttons that
+//! read a file's text again into the Note's text or remove the file
+//! (obf-1234; nothing read out of a file shows beside it), the
 //! right-click menu that gets a photo out (#149), the microphone's
 //! button and the one big stop button (UI laws, "Capture"), and the
 //! speech model's card in the Settings.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::time::Duration;
 
 use egui::{ColorImage, RichText, Role, Sense, TextureHandle, TextureOptions, Ui, WidgetInfo};
@@ -143,7 +142,7 @@ pub fn thumbnails(
             }
         }
         if hashes.len() > max {
-            let more = (hashes.len() - max) as i64;
+            let more = hashes.len().saturating_sub(max) as i64;
             ui.label(RichText::new(t.more_photos(more)).color(weak));
         }
     });
@@ -352,85 +351,43 @@ fn close_button(ui: &mut Ui, t: &L10n, rect: egui::Rect) -> bool {
     clicked
 }
 
-/// A Transcript or Photo Text `said` whole on a full card, dimmed under
-/// its small `label`, so it never reads as typed text (#114); the places
-/// a search found in it marked (obf-1047). A line that is no text of the
-/// file, as "Transcribing…", comes as a [`Said::Line`] instead.
-fn labelled(ui: &mut Ui, label: &str, said: Said<'_>) {
-    let weak = ui.visuals().weak_text_color();
-    ui.vertical(|ui| {
-        ui.spacing_mut().item_spacing.y = 2.0;
-        ui.label(RichText::new(label).small().color(weak));
-        match said {
-            Said::Text(said) => {
-                crate::find_marks::said_label(ui, said, weak, false);
-            }
-            Said::Line(line) => {
-                ui.label(line.color(weak));
-            }
-        }
-    });
-}
-
-/// The Photo Text `said` of a photo placed in a text (obf-1183), under
-/// it as under a photo on a full card.
-pub(crate) fn photo_text(ui: &mut Ui, t: &L10n, said: &str) {
-    labelled(ui, t.photo_text_label(), Said::Text(said));
-}
-
-/// What shows under a recording or photo: its text, or a line in its
-/// place such as "Transcribing…".
-enum Said<'a> {
-    Text(&'a str),
-    Line(Box<RichText>),
-}
-
-impl Said<'_> {
-    /// `line` in italics, in a text's place.
-    fn line(line: &str) -> Said<'static> {
-        Said::Line(Box::new(RichText::new(line).italics()))
+/// "Transcribing…" under the recording `hash` while it is the one
+/// `transcribing`, dimmed and in italics; nothing otherwise. Its
+/// Transcript goes into the Note's text (obf-1234), not under it. In the
+/// Note dialog, `selects`, it selects to be copied (#255).
+fn transcribing_line(ui: &mut Ui, t: &L10n, hash: &str, transcribing: Option<&str>, selects: bool) {
+    if transcribing != Some(hash) {
+        return;
+    }
+    let line = RichText::new(t.transcribing())
+        .italics()
+        .color(ui.visuals().weak_text_color());
+    if selects {
+        crate::read_text::shown(ui, |ui| crate::read_text::label(ui, egui::Label::new(line)));
+    } else {
+        ui.label(line);
     }
 }
 
 /// The photos and voice recordings of a Note or Section in full on a
-/// card (#114), each `(shown, removed, texts)`: each photo with its Photo
-/// Text under it, each recording with its Transcript, "Transcribing…"
-/// while the one `transcribing` is being made or "No words heard." for
-/// an empty one, then the texts of those removed while their texts stay
-/// (ADR 0020); every text whole, dimmed and labelled. Each photo shown
-/// comes back with where it lies.
+/// card (#114): each photo, then each recording with "Transcribing…"
+/// while the one `transcribing` is being made. What was read out of them
+/// is in the text (obf-1234). Each photo shown comes back with where it
+/// lies.
 pub fn whole_media(
     ui: &mut Ui,
     t: &L10n,
     (cache, store): (&mut PhotoCache, &Store),
-    (photos, removed_photos, photo_texts): (&[String], &[String], &BTreeMap<String, String>),
-    (recordings, removed_recordings, transcripts): (
-        &[String],
-        &[String],
-        &BTreeMap<String, String>,
-    ),
+    photos: &[String],
+    recordings: &[String],
     transcribing: Option<&str>,
 ) -> Vec<(String, egui::Rect)> {
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
     let mut shown = Vec::new();
-    fn said<'a>(texts: &'a BTreeMap<String, String>, hash: &str) -> Option<Said<'a>> {
-        texts
-            .get(hash)
-            .filter(|s| !s.trim().is_empty())
-            .map(|s| Said::Text(s))
-    }
     for hash in photos {
         if let Some(rect) = card_photo(ui, t, (&mut *cache, store), hash) {
             shown.push((hash.clone(), rect));
-        }
-        if let Some(said) = said(photo_texts, hash) {
-            labelled(ui, t.photo_text_label(), said);
-        }
-    }
-    for hash in removed_photos {
-        if let Some(said) = said(photo_texts, hash) {
-            labelled(ui, t.photo_text_label(), said);
         }
     }
     for hash in recordings {
@@ -438,26 +395,13 @@ pub fn whole_media(
             icons::show(ui, icons::MIC, 16.0, weak);
             ui.label(RichText::new(t.voice_recording()).color(text));
         });
-        let line = match transcripts.get(hash) {
-            Some(said) if said.is_empty() => Some(Said::line(t.no_words_heard())),
-            Some(said) => Some(Said::Text(said)),
-            None if transcribing == Some(hash.as_str()) => Some(Said::line(t.transcribing())),
-            None => None,
-        };
-        if let Some(line) = line {
-            labelled(ui, t.transcript_label(), line);
-        }
-    }
-    for hash in removed_recordings {
-        if let Some(said) = said(transcripts, hash) {
-            labelled(ui, t.transcript_label(), said);
-        }
+        transcribing_line(ui, t, hash, transcribing, false);
     }
     shown
 }
 
-/// What a generated text was made from: a photo's Photo Text, a voice
-/// recording's Transcript or an attached file's Attachment Text.
+/// What a text read out of a file was made from: a photo's Photo Text,
+/// a voice recording's Transcript or an attached file's Attachment Text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Made {
     Photo,
@@ -465,78 +409,32 @@ pub enum Made {
     File,
 }
 
-/// What the editor offers under a photo or voice recording and its
-/// text, by its hash; nothing on a card.
+/// What the editor offers under a photo, voice recording or file, by its
+/// hash; nothing on a card.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Offers {
-    /// "Replace Note text" and "Append to Note text": the text of its
-    /// Note or Section may change (ADR 0025).
-    pub take_over: bool,
-    /// "Remove generated text" (ADR 0025).
-    pub remove_text: bool,
     /// "Transcribe again" or "Read the text again" while the file is
-    /// here, an engine runs and the Note may change: `Some(true)` while
-    /// it is being made, when the button rests.
+    /// here, an engine runs and the text it goes into may take it: one
+    /// more block appended (obf-1234). `Some(true)` while it is being
+    /// made, when the button rests.
     pub again: Option<bool>,
-    /// The button that removes the file: a photo's or file's text stays
-    /// (ADR 0020), a recording's Transcript too (obf-1207).
+    /// The button that removes the file; only the file goes (obf-1234).
     pub remove_file: bool,
 }
 
-/// What was asked of a Transcript or Photo Text, by its file's hash.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Generated {
-    /// Make it the Note's text (`append` false) or add it on a line of
-    /// its own after the Note's text.
-    TakeOver { hash: String, append: bool },
-    /// Remove it; the file stays.
-    Remove(String),
-    /// Make it again from the file.
-    Again(String),
-}
-
-/// The buttons under the Photo Text (`photo`) or Transcript `said` of
-/// `hash`, one per line, in the phone's order: Replace and Append for a
-/// text that says something, Remove, and "again". Only "again" shows for
-/// a removed text, which has none.
-pub fn generated_buttons(
-    ui: &mut Ui,
-    t: &L10n,
-    hash: &str,
-    said: Option<&String>,
-    offers: Offers,
-    photo: bool,
-) -> Option<Generated> {
-    let text = ui.visuals().text_color();
-    let mut asked = None;
-    if offers.take_over && said.is_some_and(|s| !s.trim().is_empty()) {
-        for (append, label) in [
-            (false, t.replace_note_text()),
-            (true, t.append_to_note_text()),
-        ] {
-            if ui.button(RichText::new(label).color(text)).clicked() {
-                asked = Some(Generated::TakeOver {
-                    hash: hash.to_string(),
-                    append,
-                });
-            }
-        }
-    }
-    if offers.remove_text && theme::destructive(ui, true, t.remove_generated_text()).clicked() {
-        asked = Some(Generated::Remove(hash.to_string()));
-    }
-    if let Some(busy) = offers.again {
-        let label = if photo {
-            t.read_text_again()
-        } else {
-            t.transcribe_again()
-        };
-        let again = egui::Button::new(RichText::new(label).color(text));
-        if ui.add_enabled(!busy, again).clicked() {
-            asked = Some(Generated::Again(hash.to_string()));
-        }
-    }
-    asked
+/// "Transcribe again" or, for a `photo`, "Read the text again" under
+/// the file, as `offers` has it; whether it was clicked.
+pub fn again_button(ui: &mut Ui, t: &L10n, offers: Offers, photo: bool) -> bool {
+    let Some(busy) = offers.again else {
+        return false;
+    };
+    let label = if photo {
+        t.read_text_again()
+    } else {
+        t.transcribe_again()
+    };
+    let again = egui::Button::new(RichText::new(label).color(ui.visuals().text_color()));
+    ui.add_enabled(!busy, again).clicked()
 }
 
 /// What was asked of a photo.
@@ -544,26 +442,24 @@ pub fn generated_buttons(
 pub enum Photo {
     /// Showing it full screen.
     View(String),
-    /// Removing it and keeping its Photo Text (ADR 0020).
+    /// Removing it; only the photo goes (obf-1234).
     Remove(String),
-    /// Something of its Photo Text.
-    Text(Generated),
+    /// Reading its text again into the Note's text (obf-1234).
+    Again(String),
     /// Handing it out (#149).
     Out(String, Out),
 }
 
 /// The photos `hashes` one under the other, as wide as there is room,
-/// each with its Photo Text from `photo_texts` under it, as the phone's
-/// editor shows it, the buttons it `offers` for that text, and the
-/// button that removes the photo and keeps its Photo Text (ADR 0020).
-/// A click on a photo shows it full screen; a right-click offers what
-/// [`out_menu`] offers. What was clicked comes back.
+/// as the phone's editor shows them, each with what it `offers`: "Read
+/// the text again" and the button that removes it. A click on a photo
+/// shows it full screen; a right-click offers what [`out_menu`] offers.
+/// What was clicked comes back.
 pub fn photos(
     ui: &mut Ui,
     t: &L10n,
     (cache, store): (&mut PhotoCache, &Store),
     hashes: &[String],
-    photo_texts: &BTreeMap<String, String>,
     offers: &dyn Fn(&str) -> Offers,
 ) -> Option<Photo> {
     let weak = ui.visuals().weak_text_color();
@@ -595,50 +491,12 @@ pub fn photos(
                 });
             }
         }
-        // A photo without text, or not read yet, shows none.
-        let said = photo_texts.get(hash);
-        if let Some(said) = said.filter(|s| !s.trim().is_empty()) {
-            crate::find_marks::said_label(ui, said, weak, true);
-        }
-        if let Some(asked) = generated_buttons(ui, t, hash, said, offered, true) {
-            clicked = Some(Photo::Text(asked));
+        if again_button(ui, t, offered, true) {
+            clicked = Some(Photo::Again(hash.clone()));
         }
         if offered.remove_file && theme::destructive(ui, true, t.remove_photo_keep_text()).clicked()
         {
             clicked = Some(Photo::Remove(hash.clone()));
-        }
-    }
-    clicked
-}
-
-/// The texts of the photos and voice recordings removed while their
-/// texts stay (ADR 0020), where the files were: each Photo Text of
-/// `photos` and Transcript of `recordings` that is not empty, with the
-/// buttons it `offers` by hash and whether it is a photo's. What was
-/// asked of a Photo Text (`true`) or Transcript comes back. In the Note
-/// dialog, `selects`, each text selects to be copied (#255).
-pub fn removed_texts(
-    ui: &mut Ui,
-    t: &L10n,
-    (photos, photo_texts): (&[String], &BTreeMap<String, String>),
-    (recordings, transcripts): (&[String], &BTreeMap<String, String>),
-    offers: &dyn Fn(&str, bool) -> Offers,
-    selects: bool,
-) -> Option<(bool, Generated)> {
-    let weak = ui.visuals().weak_text_color();
-    let texts = photos
-        .iter()
-        .map(|h| (h, photo_texts.get(h), true))
-        .chain(recordings.iter().map(|h| (h, transcripts.get(h), false)));
-    let mut clicked = None;
-    for (hash, said, photo) in texts {
-        let Some(said) = said.filter(|s| !s.trim().is_empty()) else {
-            continue;
-        };
-        crate::find_marks::said_label(ui, said, weak, selects);
-        if let Some(asked) = generated_buttons(ui, t, hash, Some(said), offers(hash, photo), photo)
-        {
-            clicked = Some((photo, asked));
         }
     }
     clicked
@@ -649,10 +507,10 @@ pub fn removed_texts(
 pub enum Recording {
     /// Its play or stop button.
     Play(String),
-    /// Removing it; its Transcript stays (obf-1207).
+    /// Removing it; only the recording goes (obf-1234).
     Remove(String),
-    /// Something of its Transcript.
-    Text(Generated),
+    /// Transcribing it again into the Note's text (obf-1234).
+    Again(String),
     /// Playing every recording at this speed from now on, 1 being normal
     /// speed.
     Speed(f64),
@@ -660,17 +518,15 @@ pub enum Recording {
 
 /// What shows of the voice recordings `hashes`: a play or stop button
 /// each with the playback `speed` beside it, which opens the speeds to
-/// choose from, and its Transcript, "Transcribing…" while it is being
-/// made, or "No words heard." for an empty one, none for a removed one;
-/// under it the buttons it `offers` for its Transcript and the one that
-/// removes the recording while its Transcript stays (obf-1207). What
+/// choose from, and "Transcribing…" while it is being made; its
+/// Transcript is in the text (obf-1234). Under it what it `offers`:
+/// "Transcribe again" and the button that removes the recording. What
 /// was clicked comes back, `None` without buttons. With `selects`, in
-/// the Note dialog, each Transcript selects to be copied (#255).
+/// the Note dialog, "Transcribing…" selects to be copied (#255).
 pub fn recordings(
     ui: &mut Ui,
     t: &L10n,
     hashes: &[String],
-    transcripts: &BTreeMap<String, String>,
     (playing, transcribing, speed): (Option<&str>, Option<&str>, f64),
     (buttons, selects): (bool, bool),
     offers: &dyn Fn(&str) -> Offers,
@@ -698,32 +554,10 @@ pub fn recordings(
             }
             ui.label(RichText::new(t.voice_recording()).color(text));
         });
-        let line = match transcripts.get(hash) {
-            Some(said) if said.is_empty() => Some(Said::line(t.no_words_heard())),
-            Some(said) => Some(Said::Text(said)),
-            None if transcribing == Some(hash.as_str()) => Some(Said::line(t.transcribing())),
-            None => None,
-        };
-        // In the Note dialog it selects to be copied (#255); the places
-        // found marked (obf-1047).
-        match line {
-            Some(Said::Text(said)) => {
-                crate::find_marks::said_label(ui, said, weak, selects);
-            }
-            Some(Said::Line(line)) if selects => {
-                crate::read_text::shown(ui, |ui| {
-                    crate::read_text::label(ui, egui::Label::new(line.color(weak)))
-                });
-            }
-            Some(Said::Line(line)) => {
-                ui.label(line.color(weak));
-            }
-            None => {}
-        }
+        transcribing_line(ui, t, hash, transcribing, selects);
         let offered = offers(hash);
-        let said = transcripts.get(hash);
-        if let Some(asked) = generated_buttons(ui, t, hash, said, offered, false) {
-            clicked = Some(Recording::Text(asked));
+        if again_button(ui, t, offered, false) {
+            clicked = Some(Recording::Again(hash.clone()));
         }
         if offered.remove_file && theme::destructive(ui, true, t.remove_recording()).clicked() {
             clicked = Some(Recording::Remove(hash.clone()));

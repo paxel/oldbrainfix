@@ -46,6 +46,33 @@
       }
     },
     {
+      "name": "Formats.docx",
+      "type": "",
+      "bytes": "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",
+      "kind": "docx",
+      "read": {
+        "text": "# Lease\n## Rent and more\n## Deep\n**Body**\nPay **900 €** ***now***, see [**the site**](https://example.org/a%20b). 3 \\* 4 = 12 \\| x_y_z file odd top\n*lean*\n *two* off\n- first\n    1. inner\n1. \\- one\nno mark\nnot listed\n- unknown list\n\n| Item | Cost\\|€ |  | Due |\n| --- | --- | --- | --- |\n| Rent warm x | **900** in |  |  |\n\n\\# not a heading\nin a box\nBox: after"
+      }
+    },
+    {
+      "name": "Plain.docx",
+      "type": "",
+      "bytes": "UEsDBBQAAAgIAAAAIVwvOrbTQAAAAGUAAAARAAAAd29yZC9kb2N1bWVudC54bWyzKbcqsLMptyoCESV2xgpaCiYKtgqGRjoKifFJCol5KQrRFbE2+iBJEFkEJsFakPXpKuTllygkKuRkFpdgKgYAUEsBAhQAFAAACAgAAAAhXC86ttNAAAAAZQAAABEACQAAAAAAAAAAAKQBAAAAAHdvcmQvZG9jdW1lbnQueG1sVVQFAAEAuVVpUEsFBgAAAAABAAEASAAAAG8AAAAAAA==",
+      "kind": "docx",
+      "read": {
+        "text": "3 \\* 4 = 12, a_b and \\[x]\n\\- not a list"
+      }
+    },
+    {
+      "name": "Formats.odt",
+      "type": "",
+      "bytes": "UEsDBBQAAAgIAAAAIVwvhOVbDQMAAMoKAAALAAAAY29udGVudC54bWyVVtuO2yAQ/RWLd5qbqqqWg9qqfVtV+7A/gO1xzC4GivEmkfrxFRcbEjub9CUxw8w5M4cZ7EI2Dasgr2U1dCAMrqQwIAwpwgYdjOyoYRXuzZlDTwr3n7vfzD8L2sEevWxQWDe0Y/y8RwZOBo0BdoGVlgq0YdBnjcwbKQw+Aju0Zo9KyWu0IsUqwR9jF8i2i2QhAUW1rcWFYZ/dr061Fj5Bv8x+twg4BtzL/st6jaaSHMceCak7yh+v6XkmoKKaHjRV7V0VA6UsOfszwFRKFBjTnlFxS2ZbXs5ZHzS7UOZpg0gRHTi8Ax+lHboSdOY3rX2PphrE0OHGKmCscXULohw4B3MBsb3tLeaE07mlhE70mLNThxSrmz0dNkpZn6fOt+Eha6Np9QY1rloqDnYGHLRf1VjDgUkRjDVwMHGpiOR1sXL+ioSH6OM3roG8dZm09VLJwXAmALvTsAKTJ6A9BII2JLPsvEPkJ4C69iW/pbgGUOSZnjNfbq+o8OROzjBXLxtEvq7XWUCzToH8hv8WESGPqXtGTaCg2Ykz8Za3Gpo96ijjRub0W/mpBkTsMoTRkcLnU+1R7JlLjFf6TvtKM2XyEyKvfQSYzsSfzbyy5w0ilPOPq98h0hstxWGcEAG41EDfVqSUpk3LDM8q5G6nbU56NWwt0Bp0iFDELiOMr8BN7YWfszAD3RQXD3ZkV6STejzt0WgDk+zwBQYTAnQkd6p9GGBappez9bgx/XEuksQ/3Jy40wyXe32LyBPrDdSZlYiJQ6igXeBchFXEHGXoASENBH3sI/bXhe8fQjNriwL5ChK/aCAgHhVmyunmuShOmcj8NXrNfkNQQ0sOufslRbLAWh4vDRVwPnXR9xQ+QuDgdGXJPLC/sXEl+dCJHmtQQA3UdmIn4B9/H0Cu5DtoqLGDdZz2nfKfpJ/Xa/9qSOJmRWt5vJf8ziafYFgJ7sfYr5s06j6zlseZZle0k4r3bulNENlf0b4bH5r8U3o604fC0hDPUpuXm1qm1Glj0rtlfE/b5o9vbT9t497sg/UfUEsDBBQAAAgIAAAAIVw8WXZtbQAAAMAAAAAKAAAAc3R5bGVzLnhtbF2OQQrEMAhFr1Lcl+yDyW4OElJlhKSGxsL09sO0DQzdqO8jvI/KLJn8onmvtNrc7SjUI975wHP7c07XvaZKAV61veFOOFUpRwCjj0HE6+0Hc9u00WZCfWL1rMMTQCwVyeAiuj9FRPfwD372/AJQSwECFAAUAAAICAAAACFcL4TlWw0DAADKCgAACwAJAAAAAAAAAAAApAEAAAAAY29udGVudC54bWxVVAUAAQC5VWlQSwECFAAUAAAICAAAACFcPFl2bW0AAADAAAAACgAJAAAAAAAAAAAApAE2AwAAc3R5bGVzLnhtbFVUBQABALlVaVBLBQYAAAAAAgACAIMAAADLAwAAAAA=",
+      "kind": "odt",
+      "read": {
+        "text": "# Lease\n## Deep\n# None\nPay **900** *now* at [mail](mailto:a@b.de)  js\n*all* **strong**\n**both**\nhead\n1. one\nmore\n  - inner\n    - third\n## Listed heading\na note\n1. two end\n- plain bullet\n\n| A | B\\| | B\\| |\n| --- | --- | --- |\n| **1** x |  |  |\n| **1** x |  |  |\n\nafter"
+      }
+    },
+    {
       "name": "Costs.xlsx",
       "type": "",
       "bytes": "UEsDBBQAAAgIAAAAIVzHYdsvYwAAAK0AAAAPAAAAeGwvd29ya2Jvb2sueG1ssynPL8pOys/PVqjIzckrtiqyVSpSsrMpzkhNLSmG0gp5ibmptkrO+cUlxUoKYCnPFFslIyWFIqvMFFulIs8UIyV9VMWuuQUllUgKjNEV+OWXpCKbZoik2BCkWB/mBn2YE+0AUEsDBBQAAAgIAAAAIVzLewbfVwAAAM0AAAAaAAAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHOzCUrNSSzJzM8rzsgsKLazQeYqeKbYKhV5phgqKYQkFqWnltgqlecXZRdnpKaWFOuDKUO9itwcJX3s+owQ+vQrcvTR9Rrh02uM0KuHodMYplMf2bnFdgBQSwMEFAAACAgAAAAhXClGQrFAAAAAZwAAABQAAAB4bC9zaGFyZWRTdHJpbmdzLnhtbLMpLi6xsynOtLMpsQtKzSux0S+xs9EH8UG4CCQckF8OES2CCqQWIfgBGSAlmel5+UWpKVBhkBjUCH0Qq7jEDgBQSwMEFAAACAgAAAAhXD6bxXY6AAAAUAAAABgAAAB4bC93b3Jrc2hlZXRzL3NoZWV0MS54bWyzKc8vyi7OSE0tsbMBUy6JJYl2NkX55XY2yQoltkrFJUVKdjZldhU2+mV2NvrJdjb6YEl9JNX6CEMAUEsDBBQAAAgIAAAAIVz9FmLNmAAAACwBAAAYAAAAeGwvd29ya3NoZWV0cy9zaGVldDIueG1sVZDbCsIwDIbvfYqSW8Gs6i6ENDDxDXyCrgwcygpt6Hx86dR2u8rhT74caPbhGR/DIEyLuVmxTMHPKhjQwOSy02lQYiACU+KGMDGh+2nXXJX40jaHtigY/FwwxwVT+pVWpc5hpoiBfoHojbCBnP6QcXqN03CXAExjZBK2u55QmDCH373KsOa9YtYb9jW7mXIGZMLVJ7A+6ANQSwMEFAAACAgAAAAhXMuYaiQZAAAAIwAAABgAAAB4bC93b3Jrc2hlZXRzL3NoZWV0My54bWyzKc8vyi7OSE0tsbMBUy6JJYn6djb6CHEAUEsBAhQAFAAACAgAAAAhXMdh2y9jAAAArQAAAA8ACQAAAAAAAAAAAKQBAAAAAHhsL3dvcmtib29rLnhtbFVUBQABALlVaVBLAQIUABQAAAgIAAAAIVzLewbfVwAAAM0AAAAaAAkAAAAAAAAAAACkAZAAAAB4bC9fcmVscy93b3JrYm9vay54bWwucmVsc1VUBQABALlVaVBLAQIUABQAAAgIAAAAIVwpRkKxQAAAAGcAAAAUAAkAAAAAAAAAAACkAR8BAAB4bC9zaGFyZWRTdHJpbmdzLnhtbFVUBQABALlVaVBLAQIUABQAAAgIAAAAIVw+m8V2OgAAAFAAAAAYAAkAAAAAAAAAAACkAZEBAAB4bC93b3Jrc2hlZXRzL3NoZWV0MS54bWxVVAUAAQC5VWlQSwECFAAUAAAICAAAACFc/RZizZgAAAAsAQAAGAAJAAAAAAAAAAAApAEBAgAAeGwvd29ya3NoZWV0cy9zaGVldDIueG1sVVQFAAEAuVVpUEsBAhQAFAAACAgAAAAhXMuYaiQZAAAAIwAAABgACQAAAAAAAAAAAKQBzwIAAHhsL3dvcmtzaGVldHMvc2hlZXQzLnhtbFVUBQABALlVaVBLBQYAAAAABgAGAM8BAAAeAwAAAAA=",
@@ -60,7 +87,7 @@
       "bytes": "UEsDBBQAAAgIAAAAIVwVpmJvAgEAACECAAALAAAAY29udGVudC54bWx1UjtuwzAMvYqh3ZDboouhEOh/6SVkiYmNKJJh0UUCdGhv0S0X6BG65UDtEQpLSgS4zUKRj3yPJCjhlstOYa2dGjdoqVTOEloCkRJyJLeR1KnS086gBxHeOlgOgp+tS4nG6d1JjXBLICZb0yDVGnWpWmlXk25AY6TLAVedswnUaJBy2IMzWvBQ30Nyck1MzIUi+n/TtghabiTTWSwNvqBZsAsGzyg9pgZtGqaHmziqjyy1YFeMw23aSjYc7qIfxJoB5ZrDfZFIvbTwkCT9FMzFqu0l4/A4h6+rinF4zWvH9flpqqfh8HXYY/Gz/3hLZA7fn++ZcTzVxMyHi/c55v78g19QSwECFAAUAAAICAAAACFcFaZibwIBAAAhAgAACwAJAAAAAAAAAAAApAEAAAAAY29udGVudC54bWxVVAUAAQC5VWlQSwUGAAAAAAEAAQBCAAAAKwEAAAAA",
       "kind": "odt",
       "read": {
-        "text": "Lease\nA   B\tC\nD E F                                                                                                    |\n\nGrüße 😀 ﬁ"
+        "text": "# Lease\nA   B\tC\nD E F                                                                                                    \\|\n\nGrüße 😀 ﬁ"
       }
     },
     {
@@ -128,85 +155,99 @@
       "name": "Brief.PDF",
       "type": "",
       "kind": "pdf",
-      "mediaType": "application/pdf"
+      "mediaType": "application/pdf",
+      "markdown": true
     },
     {
       "name": "a.docx",
       "type": "application/zip",
       "kind": "docx",
-      "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "markdown": true
     },
     {
       "name": "a.XLSX",
       "type": "",
       "kind": "xlsx",
-      "mediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      "mediaType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "markdown": false
     },
     {
       "name": "a.odt",
       "type": "",
       "kind": "odt",
-      "mediaType": "application/vnd.oasis.opendocument.text"
+      "mediaType": "application/vnd.oasis.opendocument.text",
+      "markdown": true
     },
     {
       "name": "a.Ods",
       "type": "",
       "kind": "ods",
-      "mediaType": "application/vnd.oasis.opendocument.spreadsheet"
+      "mediaType": "application/vnd.oasis.opendocument.spreadsheet",
+      "markdown": false
     },
     {
       "name": "notes.markdown",
       "type": "",
       "kind": "text",
-      "mediaType": "text/markdown"
+      "mediaType": "text/markdown",
+      "markdown": false
     },
     {
       "name": "a.text",
       "type": "",
       "kind": "text",
-      "mediaType": "text/plain"
+      "mediaType": "text/plain",
+      "markdown": false
     },
     {
       "name": "t.tsv",
       "type": "",
       "kind": "text",
-      "mediaType": "text/tab-separated-values"
+      "mediaType": "text/tab-separated-values",
+      "markdown": false
     },
     {
       "name": "scan",
       "type": "application/pdf",
       "kind": "pdf",
-      "mediaType": "application/octet-stream"
+      "mediaType": "application/octet-stream",
+      "markdown": true
     },
     {
       "name": "plan.dwg",
       "type": "application/pdf",
       "kind": "pdf",
-      "mediaType": "application/octet-stream"
+      "mediaType": "application/octet-stream",
+      "markdown": true
     },
     {
       "name": "plan.dwg",
       "type": "",
       "kind": "other",
-      "mediaType": "application/octet-stream"
+      "mediaType": "application/octet-stream",
+      "markdown": false
     },
     {
       "name": "README",
       "type": "text/markdown",
       "kind": "text",
-      "mediaType": "application/octet-stream"
+      "mediaType": "application/octet-stream",
+      "markdown": false
     },
     {
       "name": "noending.",
       "type": "text/plain",
       "kind": "text",
-      "mediaType": "application/octet-stream"
+      "mediaType": "application/octet-stream",
+      "markdown": false
     },
     {
       "name": "a.pdf.zip",
       "type": "",
       "kind": "other",
-      "mediaType": "application/zip"
+      "mediaType": "application/zip",
+      "markdown": false
     }
   ],
   "values": [
@@ -587,6 +628,85 @@
         "c"
       ],
       "joined": "a\n\nb\n\nc"
+    }
+  ],
+  "blocks": [
+    {
+      "format": "plain",
+      "text": " # Lease\n\n**900** \\| x \n",
+      "block": "-----8<--------\n# Extracted text\n# Lease\n\n**900** \\| x"
+    },
+    {
+      "format": "plain",
+      "text": "3 \\* 4 = 12, a_b and \\[x\\]\n\\- not a list",
+      "block": "-----8<--------\n# Extracted text\n3 * 4 = 12, a_b and [x]\n- not a list"
+    },
+    {
+      "format": "plain",
+      "text": "",
+      "block": "-----8<--------\n# Extracted text\n"
+    },
+    {
+      "format": "markdown",
+      "text": " # Lease\n\n**900** \\| x \n",
+      "block": "-----8<--------\n# Extracted text\n# Lease\n\n**900** \\| x"
+    },
+    {
+      "format": "markdown",
+      "text": "3 \\* 4 = 12, a_b and \\[x\\]\n\\- not a list",
+      "block": "-----8<--------\n# Extracted text\n3 \\* 4 = 12, a_b and \\[x\\]\n\\- not a list"
+    },
+    {
+      "format": "markdown",
+      "text": "",
+      "block": "-----8<--------\n# Extracted text\n"
+    },
+    {
+      "format": "code",
+      "text": " # Lease\n\n**900** \\| x \n",
+      "block": "-----8<--------\n# Extracted text\n# Lease\n\n**900** \\| x"
+    },
+    {
+      "format": "code",
+      "text": "3 \\* 4 = 12, a_b and \\[x\\]\n\\- not a list",
+      "block": "-----8<--------\n# Extracted text\n3 * 4 = 12, a_b and [x]\n- not a list"
+    },
+    {
+      "format": "code",
+      "text": "",
+      "block": "-----8<--------\n# Extracted text\n"
+    }
+  ],
+  "offers": [
+    {
+      "format": "plain",
+      "text": "Call Ann\n\n-----8<--------\n# Extracted text\n# Lease",
+      "offers": true
+    },
+    {
+      "format": "markdown",
+      "text": "-----8<--------\n# Extracted text\n# Lease",
+      "offers": false
+    },
+    {
+      "format": "plain",
+      "text": "-----8<--------\n# Extracted text\n3 \\* 4",
+      "offers": false
+    },
+    {
+      "format": "plain",
+      "text": "# Typed\n\n-----8<--------\n# Extracted text\nplain",
+      "offers": false
+    },
+    {
+      "format": "plain",
+      "text": "-----8<--------\n# Extracted text\nA\n\n-----8<--------\n# Extracted text\n- item",
+      "offers": true
+    },
+    {
+      "format": "plain",
+      "text": "- typed, no block",
+      "offers": false
     }
   ]
 }

@@ -131,6 +131,8 @@ pub fn page(
             let export = ui.add_enabled_ui(!rows.is_empty(), |ui| {
                 icon_button(ui, icons::EXPORT, t.export_calendar_file(), text)
             });
+            // Its tip (obf-1248).
+            crate::spotlight::anchor(ui, "export-calendar", export.inner.rect);
             if export.inner.clicked() {
                 actions.push(AllRoutinesAction::Export);
             }

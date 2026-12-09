@@ -10,7 +10,7 @@ members = [
 
 # The version equals the pubspec's (a test in oldbrainfix-core checks it).
 [workspace.package]
-version = "1.0.1"
+version = "1.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/paxel/oldbrainfix"
@@ -32,6 +32,10 @@ todo = "deny"
 unimplemented = "deny"
 unreachable = "deny"
 indexing_slicing = "deny"
+string_slice = "deny"
+arithmetic_side_effects = "deny"
+dbg_macro = "deny"
+allow_attributes = "deny"
 
 # RustO is far too slow unoptimised, also in `cargo test`.
 [profile.dev.package.rusto-rs]

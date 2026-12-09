@@ -124,7 +124,8 @@ impl Store {
         let mut people = Vec::new();
         for (key, value) in self.local_settings_with_prefix(TRANSPORT_PREFIX)? {
             if value == Transport::Bundle.name() {
-                let id = self.resolve_person(&key[TRANSPORT_PREFIX.len()..])?;
+                let id =
+                    self.resolve_person(key.get(TRANSPORT_PREFIX.len()..).unwrap_or_default())?;
                 if !people.contains(&id) {
                     people.push(id);
                 }

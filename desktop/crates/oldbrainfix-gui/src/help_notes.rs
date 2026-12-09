@@ -112,7 +112,7 @@ pub fn quick_start_lines(t: &L10n) -> Vec<String> {
 pub fn quick_start_description(t: &L10n) -> String {
     let mut lines = vec![t.help_quick_start_places_title().to_string()];
     for (i, place) in quick_start_places(t).iter().enumerate() {
-        lines.push(format!("{}. {place}", i + 1));
+        lines.push(format!("{}. {place}", i.saturating_add(1)));
     }
     lines.push(String::new());
     lines.extend(
@@ -194,6 +194,7 @@ pub fn make_due(store: &Store, t: &L10n, version: &str, fresh: bool) -> Result<V
     let texts = HelpTexts {
         area_name: t.help_area_name().to_string(),
         whats_new_title: Box::new(|v| t.help_whats_new_title(v)),
+        whats_new_guide: t.help_whats_new_guide().to_string(),
     };
     HelpNotes::new(store).make_due(
         version,

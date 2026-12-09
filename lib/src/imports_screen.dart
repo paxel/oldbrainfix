@@ -8,8 +8,11 @@ import '../l10n/app_localizations.dart';
 import 'announcements.dart';
 import 'app_lock.dart';
 import 'areas_screen.dart';
+import 'axt_nearby_screens.dart';
 import 'big_screen.dart';
 import 'browser.dart';
+import 'bundle_platform.dart';
+import 'contacts_platform.dart';
 import 'failure_dialog.dart';
 import 'file_platform.dart';
 import 'folder_import.dart';
@@ -21,16 +24,22 @@ import 'l10n.dart';
 import 'login_view.dart';
 import 'page_bar.dart';
 import 'password_import.dart';
+import 'people_cards.dart';
 import 'place_names.dart';
 import 'run_over.dart';
 import 'settings_search.dart';
+import 'spotlight.dart';
 import 'system_bars.dart';
 import 'tap_mark.dart';
 
 /// The page Import… in the Areas list's ⋮ opens (obf-1096): the Import
 /// of a folder, of a Google Keep export (ADR 0036) and, where a file can
 /// be picked, of the CSV export of passwords (obf-1199), each a row on
-/// one card, beside the app in [ImportJobsScope] (obf-1061). Offered only
+/// one card, beside the app in [ImportJobsScope] (obf-1061), and below
+/// them People in and out (obf-1242): the phone's contacts and vCard
+/// files into the Area for people, every Person into a vCard file or the
+/// phone's contacts, and last "Take from an app nearby" (obf-1033).
+/// Offered only
 /// where a folder can be picked ([offered]).
 class ImportsScreen extends StatefulWidget {
   final Store store;
@@ -521,6 +530,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
           ImportKind.folder => context.t.importFolder,
           ImportKind.keep => context.t.importKeep,
           ImportKind.passwords => context.t.importPasswords,
+          ImportKind.people => context.t.importPeople,
         }),
         // The two answers stacked full width, Cancel below (UI laws).
         content: SingleChildScrollView(
@@ -655,6 +665,64 @@ class _ImportsScreenState extends State<ImportsScreen> {
   /// The pages [_showImport] opened of each Import.
   static final _pages = Expando<List<Route<void>>>();
 
+  /// The rows that bring People in and out (obf-1242), each where this
+  /// Device can: the phone's contacts, a vCard file picked, every Person
+  /// as a vCard file, and every Person into the phone's contacts. The
+  /// Persons of a closed locked Area stay out.
+  List<Widget> _peopleRows(BuildContext context) {
+    final t = context.t;
+    final store = widget.store;
+    final contacts = ContactsScope.of(context).available;
+    Widget row(
+      String key,
+      IconData icon,
+      String title,
+      String detail,
+      Future<void> Function() run,
+    ) => ListTile(
+      key: ValueKey(key),
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: Text(detail),
+      // Long work, marked again at its end (UI laws).
+      onTap: () => unawaited(TapMarks.track(context, run())),
+    );
+    return [
+      if (contacts)
+        row(
+          'importContacts',
+          Icons.contacts_outlined,
+          t.importContacts,
+          t.importContactsDetail,
+          () => importPhoneContacts(context, store, widget.trail),
+        ),
+      if (FileScope.of(context).pickable)
+        row(
+          'importVcards',
+          Icons.contact_page_outlined,
+          t.importVcards,
+          t.importVcardsDetail,
+          () => importVcardFile(context, store, widget.trail),
+        ),
+      if (BundleScope.of(context).available)
+        row(
+          'exportVcards',
+          Icons.upload_file_outlined,
+          t.exportVcards,
+          t.exportVcardsDetail,
+          () => exportVcards(context, store, shownPersons(context, store)),
+        ),
+      if (contacts)
+        row(
+          'writeAllToPhone',
+          Icons.phone_android_outlined,
+          t.writeAllToPhone,
+          t.writeAllToPhoneDetail,
+          () => writeToPhone(context, store, shownPersons(context, store)),
+        ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.t;
@@ -703,6 +771,36 @@ class _ImportsScreenState extends State<ImportsScreen> {
                   ),
               ],
             ),
+          if (_peopleRows(context) case final rows when rows.isNotEmpty) ...[
+            SettingsHeading(t.importPeople),
+            // Its tip (obf-1242) stands on the section's card.
+            Spotlight(
+              id: 'imports-people',
+              child: SettingsSection(children: rows),
+            ),
+          ],
+          SettingsHeading(t.nearbyHeading),
+          // Its tip (obf-1033) stands on the row.
+          Spotlight(
+            id: 'imports-nearby',
+            child: SettingsSection(
+              children: [
+                ListTile(
+                  key: const ValueKey('importNearby'),
+                  leading: const Icon(Icons.wifi_tethering),
+                  title: Text(t.nearbyTake),
+                  subtitle: Text(t.nearbyTakeDetail),
+                  onTap: () => unawaited(
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => NearbyTakeScreen(store: widget.store),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

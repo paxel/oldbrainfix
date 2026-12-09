@@ -3,6 +3,10 @@
 //! as the Dart core's `markdown_lists_test.dart`: `‸` is the cursor, `«`
 //! and `»` the ends of a selection.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 
 /// Texts and the level of each line, `L` for a bullet, `L:N` for a

@@ -379,10 +379,10 @@ impl AiPort {
     /// Answers every tool call that waits, on this computer's clock
     /// `wall`; returns how many.
     pub fn answer_waiting(&self, store: &Store, wall: &WallClock) -> usize {
-        let mut answered = 0;
+        let mut answered: usize = 0;
         while let Some(call) = self.next_call() {
             call.answer(store, &self.task, wall);
-            answered += 1;
+            answered = answered.saturating_add(1);
         }
         answered
     }

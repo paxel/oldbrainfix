@@ -29,7 +29,9 @@ class SpotlightItem {
 
 /// The tips of every screen, in the order its tour shows them. A ticket
 /// that adds something to a screen adds that thing's tip to its screen
-/// here, and never adds it to [before070].
+/// here, and never adds it to [before070]. The tip of a changelog's
+/// Added entry has `// tip for obf-NNNN` above it, the entry's ticket,
+/// which `tool/feature_help_check.py` looks for (obf-1248, ADR 0070).
 final Map<String, List<SpotlightItem>> spotlightManifest = {
   'agenda': [
     SpotlightItem('agenda-plus', (t) => t.spotAgendaPlus),
@@ -52,6 +54,27 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('editor-favourite', (t) => t.spotEditorFavourite),
     SpotlightItem('editor-format-bar', (t) => t.spotEditorFormatBar),
     SpotlightItem('editor-login-code', (t) => t.spotEditorLoginCode),
+    // tip for obf-1235: one tap shows a text read out as Markdown formatted.
+    SpotlightItem('editor-show-formatted', (t) => t.spotEditorShowFormatted),
+    // tip for obf-1174: a paste from Word, Teams or a web page keeps its formats.
+    SpotlightItem('editor-rich-paste', (t) => t.spotEditorRichPaste),
+    // tip for obf-1236: marked text split off into a Note of its own.
+    SpotlightItem('editor-split', (t) => t.spotEditorSplit),
+    // tip for obf-1237: a Note related to another, both showing it.
+    SpotlightItem('editor-relate', (t) => t.spotEditorRelate),
+    // tip for obf-1238: a Note's parts below it as one document.
+    SpotlightItem('editor-parts', (t) => t.spotEditorParts),
+    // tip for obf-1241: a Person keeps names, birthday, phone numbers and addresses.
+    SpotlightItem('editor-person', (t) => t.spotEditorPerson),
+    // tip for obf-1243: a birthday reminds every year by a Routine of its own.
+    SpotlightItem('editor-person-birthday', (t) => t.spotEditorPersonBirthday),
+    // tip for obf-1245: an Account keeps transactions in one currency with balance and monthly sums; a transfer is two transactions in "Transfer".
+    SpotlightItem('editor-account', (t) => t.spotEditorAccount),
+    // tip for obf-1247: a bank's CAMT or CSV statement imported into an Account; what is already there is skipped.
+    SpotlightItem(
+      'editor-import-statement',
+      (t) => t.spotEditorImportStatement,
+    ),
     // Last, as the UI laws say (obf-1072).
     SpotlightItem('editor-add-part', (t) => t.spotEditorAddPart),
   ],
@@ -67,6 +90,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('area-search', (t) => t.spotAreaSearch),
     SpotlightItem('area-add', (t) => t.spotAreaAdd),
     SpotlightItem('area-compact', (t) => t.spotCardsView),
+    // tip for obf-1240: a long Note's text reads in pages on its card.
+    SpotlightItem('area-pages', (t) => t.spotReadPages),
   ],
   'unsorted': [
     SpotlightItem('unsorted-card', (t) => t.spotUnsortedCard),
@@ -76,15 +101,50 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('routine-sentence', (t) => t.spotRoutineSentence),
     SpotlightItem('routine-times', (t) => t.spotRoutineTimes),
     SpotlightItem('routine-heads-ups', (t) => t.spotRoutineHeadsUps),
+    // tip for obf-1256: the sound the Routine rings with on Android and the desktop.
+    SpotlightItem('routine-ring', (t) => t.spotRoutineRing),
+    // tip for obf-1258: Pick a file… and Record make a sound of one's own.
+    SpotlightItem('routine-own-sound', (t) => t.spotRoutineOwnSound),
     SpotlightItem('routine-save', (t) => t.spotRoutineSave),
   ],
   'settings': [
     SpotlightItem('settings-search', (t) => t.spotSettingsSearch),
     SpotlightItem('settings-show-tips', (t) => t.spotSettingsShowTips),
     SpotlightItem('settings-features', (t) => t.spotSettingsFeatures),
+    // tip for obf-1246: the categories of transactions renamed, added or removed; payee rules fill them in.
+    SpotlightItem('settings-categories', (t) => t.spotSettingsCategories),
     SpotlightItem('settings-grammar', (t) => t.spotSettingsGrammar),
     SpotlightItem('settings-tips-switch', (t) => t.spotSettingsTipsSwitch),
     SpotlightItem('settings-passwords', (t) => t.spotSettingsPasswords),
+  ],
+  // The page Grooming (obf-1209), its tip waiting while nothing is empty.
+  'grooming': [
+    // tip for obf-1250: empty Areas and Topics, ticked, deleted by Do it.
+    SpotlightItem('grooming-empty-places', (t) => t.spotGroomingEmptyPlaces),
+  ],
+  // The Calendar page.
+  // The Imports page (obf-1096).
+  'imports': [
+    // tip for obf-1242: People from the phone's contacts or a vCard file, and back.
+    SpotlightItem('imports-people', (t) => t.spotImportsPeople),
+    // tip for obf-1033: another app on the same Wi-Fi sends its records here by a code.
+    SpotlightItem('imports-nearby', (t) => t.spotImportsNearby),
+  ],
+  // The page of an AXT file opened (obf-1146).
+  'axt': [
+    // tip for obf-1033: ticked, the app's later files come in without asking.
+    SpotlightItem('axt-remember', (t) => t.spotAxtRemember),
+  ],
+  'calendar': [
+    // tip for obf-1248: what connects the calendar to the Agenda.
+    SpotlightItem('calendar-agenda', (t) => t.spotCalendarAgenda),
+  ],
+  // The Ask page.
+  'ask': [
+    // tip for obf-1249: the model picked from the provider's list or typed, kept for later questions.
+    SpotlightItem('ask-model', (t) => t.spotAskModel),
+    // tip for obf-1232: New chat keeps the chat under Chats to open again.
+    SpotlightItem('ask-new-chat', (t) => t.spotAskNewChat),
   ],
 };
 

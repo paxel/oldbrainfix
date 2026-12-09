@@ -77,7 +77,7 @@ impl TrashEmptying {
         self.running.is_none()
             && self
                 .counted
-                .is_some_and(|(notes, routines)| notes + routines > 0)
+                .is_some_and(|(notes, routines)| notes.saturating_add(routines) > 0)
     }
 
     /// Whether the counts want reading at the log's mark `seq`: they

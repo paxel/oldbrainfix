@@ -40,10 +40,10 @@ build() {
     mkdir -p "$out"
 
     # A static library for this build only: Android's cargo-ndk build
-    # keeps the crate's own cdylib.
-    cargo rustc --locked --release --lib \
-        --manifest-path "$root/android/ocr/Cargo.toml" \
-        --target "$triple" --crate-type staticlib
+    # keeps the crate's own cdylib. From the crate's folder, so rustup
+    # takes the toolchain its rust-toolchain.toml pins.
+    (cd "$root/android/ocr" && cargo rustc --locked --release --lib \
+        --target "$triple" --crate-type staticlib)
     cp "$root/android/ocr/target/$triple/release/liboldbrainfix_ocr.a" "$out/"
 
     cmake_dir="$root/build/ios-whisper/$sdk"

@@ -16,6 +16,7 @@ use oldbrainfix_core::{
 
 use crate::l10n::L10n;
 use crate::undo::Undo;
+use oldbrainfix_core::saturating::SaturatingAdd;
 
 /// What can be answered for an Occurrence now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -147,7 +148,7 @@ pub fn answer(
     let changed = match answer {
         Answer::Snooze(minutes) => {
             if now.snooze {
-                let until = store.now() + Duration::minutes(minutes);
+                let until = store.now().saturating_add(Duration::minutes(minutes));
                 alarms.apply_snooze(routine, &occurrence.key(), until)?;
             }
             return Ok(None);

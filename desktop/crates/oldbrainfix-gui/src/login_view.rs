@@ -485,7 +485,8 @@ fn one_time_code(
             let into = now.timestamp_subsec_millis().min(999);
             let frame =
                 Duration::try_from_secs_f32(ui.input(|i| i.predicted_dt)).unwrap_or_default();
-            let next = Duration::from_millis(u64::from(1000 - into)) + frame;
+            let next = Duration::from_millis(u64::from(1000_u32.saturating_sub(into)))
+                .saturating_add(frame);
             ui.ctx().request_repaint_after(next);
         } else if let Some(link) = stored {
             // Kept as written, as a text made a Login gave it.

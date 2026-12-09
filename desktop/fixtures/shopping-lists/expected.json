@@ -1,5 +1,5 @@
 {
-  "now": "2026-02-01T11:39:53.000Z",
+  "now": "2026-02-01T11:40:08.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [],
   "notes": [
@@ -337,7 +337,7 @@
     },
     {
       "id": "note:00000000000000000000000000000039",
-      "text": "",
+      "text": "-----8<--------\n# Extracted text\nButter, flour und 1,5 Liter Milch.",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
@@ -359,21 +359,19 @@
       "recordings": [
         "c35d14c0e618f79d8ae181904e1ef74f6c58242eb1286101213b5ea37b04af7c"
       ],
-      "transcripts": {
-        "c35d14c0e618f79d8ae181904e1ef74f6c58242eb1286101213b5ea37b04af7c": "Butter, flour und 1,5 Liter Milch."
-      },
+      "transcripts": {},
       "photoTexts": {},
       "removedPhotos": [],
       "removedRecordings": [],
-      "removedTranscripts": [],
+      "removedTranscripts": [
+        "c35d14c0e618f79d8ae181904e1ef74f6c58242eb1286101213b5ea37b04af7c"
+      ],
       "removedPhotoTexts": [],
-      "wordless": "voiceRecording",
-      "shownName": "Butter, flour und 1,5 Liter Milch.",
-      "calendarText": "Butter, flour und 1,5 Liter Milch."
+      "wordless": "voiceRecording"
     },
     {
       "id": "note:0000000000000000000000000000003c",
-      "text": "Honey\n\nTea and jam",
+      "text": "Honey\n\n-----8<--------\n# Extracted text\nTea and jam",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
@@ -395,19 +393,19 @@
       "recordings": [
         "46202a23f8af6d723bfbd8433d16e8026f556bfaf52ba5e40d914518f4cfcdd0"
       ],
-      "transcripts": {
-        "46202a23f8af6d723bfbd8433d16e8026f556bfaf52ba5e40d914518f4cfcdd0": "Tea and jam"
-      },
+      "transcripts": {},
       "photoTexts": {},
       "removedPhotos": [],
       "removedRecordings": [],
-      "removedTranscripts": [],
+      "removedTranscripts": [
+        "46202a23f8af6d723bfbd8433d16e8026f556bfaf52ba5e40d914518f4cfcdd0"
+      ],
       "removedPhotoTexts": [],
       "wordless": "voiceRecording"
     },
     {
       "id": "note:00000000000000000000000000000040",
-      "text": "Rice and oats",
+      "text": "Rice and oats\n\n-----8<--------\n# Extracted text\nRice and oats",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
@@ -429,13 +427,13 @@
       "recordings": [
         "6c34d28c3152469851535d0e084d7518aef7ef8f4a6c5c8a19215c771f4b36f5"
       ],
-      "transcripts": {
-        "6c34d28c3152469851535d0e084d7518aef7ef8f4a6c5c8a19215c771f4b36f5": "Rice and oats"
-      },
+      "transcripts": {},
       "photoTexts": {},
       "removedPhotos": [],
       "removedRecordings": [],
-      "removedTranscripts": [],
+      "removedTranscripts": [
+        "6c34d28c3152469851535d0e084d7518aef7ef8f4a6c5c8a19215c771f4b36f5"
+      ],
       "removedPhotoTexts": [],
       "wordless": "voiceRecording"
     }
@@ -492,7 +490,7 @@
       {
         "id": "note:00000000000000000000000000000039",
         "noteId": "note:00000000000000000000000000000034",
-        "text": "",
+        "text": "-----8<--------\n# Extracted text\nButter, flour und 1,5 Liter Milch.",
         "textFormat": "plain",
         "textVersion": 1,
         "textEditable": true,
@@ -509,21 +507,21 @@
         "recordings": [
           "c35d14c0e618f79d8ae181904e1ef74f6c58242eb1286101213b5ea37b04af7c"
         ],
-        "transcripts": {
-          "c35d14c0e618f79d8ae181904e1ef74f6c58242eb1286101213b5ea37b04af7c": "Butter, flour und 1,5 Liter Milch."
-        },
+        "transcripts": {},
         "photoTexts": {},
         "removedPhotos": [],
         "removedRecordings": [],
-        "removedTranscripts": [],
+        "removedTranscripts": [
+          "c35d14c0e618f79d8ae181904e1ef74f6c58242eb1286101213b5ea37b04af7c"
+        ],
         "removedPhotoTexts": [],
-        "modified": null,
+        "modified": "2026-01-31T11:38:39.000Z",
         "editedBy": null
       },
       {
         "id": "note:0000000000000000000000000000003c",
         "noteId": "note:00000000000000000000000000000034",
-        "text": "Honey\n\nTea and jam",
+        "text": "Honey\n\n-----8<--------\n# Extracted text\nTea and jam",
         "textFormat": "plain",
         "textVersion": 1,
         "textEditable": true,
@@ -540,21 +538,21 @@
         "recordings": [
           "46202a23f8af6d723bfbd8433d16e8026f556bfaf52ba5e40d914518f4cfcdd0"
         ],
-        "transcripts": {
-          "46202a23f8af6d723bfbd8433d16e8026f556bfaf52ba5e40d914518f4cfcdd0": "Tea and jam"
-        },
+        "transcripts": {},
         "photoTexts": {},
         "removedPhotos": [],
         "removedRecordings": [],
-        "removedTranscripts": [],
+        "removedTranscripts": [
+          "46202a23f8af6d723bfbd8433d16e8026f556bfaf52ba5e40d914518f4cfcdd0"
+        ],
         "removedPhotoTexts": [],
-        "modified": null,
+        "modified": "2026-01-31T11:39:04.000Z",
         "editedBy": null
       },
       {
         "id": "note:00000000000000000000000000000040",
         "noteId": "note:00000000000000000000000000000034",
-        "text": "Rice and oats",
+        "text": "Rice and oats\n\n-----8<--------\n# Extracted text\nRice and oats",
         "textFormat": "plain",
         "textVersion": 1,
         "textEditable": true,
@@ -571,15 +569,15 @@
         "recordings": [
           "6c34d28c3152469851535d0e084d7518aef7ef8f4a6c5c8a19215c771f4b36f5"
         ],
-        "transcripts": {
-          "6c34d28c3152469851535d0e084d7518aef7ef8f4a6c5c8a19215c771f4b36f5": "Rice and oats"
-        },
+        "transcripts": {},
         "photoTexts": {},
         "removedPhotos": [],
         "removedRecordings": [],
-        "removedTranscripts": [],
+        "removedTranscripts": [
+          "6c34d28c3152469851535d0e084d7518aef7ef8f4a6c5c8a19215c771f4b36f5"
+        ],
         "removedPhotoTexts": [],
-        "modified": null,
+        "modified": "2026-01-31T11:39:50.000Z",
         "editedBy": null
       }
     ],
@@ -605,16 +603,13 @@
       "audio/a49955dd65e686efb989db9c45ca0a8a7954dbd740a2600de1d81960a679264e"
     ],
     "note:00000000000000000000000000000039": [
-      "audio/c35d14c0e618f79d8ae181904e1ef74f6c58242eb1286101213b5ea37b04af7c",
-      "transcript/c35d14c0e618f79d8ae181904e1ef74f6c58242eb1286101213b5ea37b04af7c"
+      "audio/c35d14c0e618f79d8ae181904e1ef74f6c58242eb1286101213b5ea37b04af7c"
     ],
     "note:0000000000000000000000000000003c": [
-      "audio/46202a23f8af6d723bfbd8433d16e8026f556bfaf52ba5e40d914518f4cfcdd0",
-      "transcript/46202a23f8af6d723bfbd8433d16e8026f556bfaf52ba5e40d914518f4cfcdd0"
+      "audio/46202a23f8af6d723bfbd8433d16e8026f556bfaf52ba5e40d914518f4cfcdd0"
     ],
     "note:00000000000000000000000000000040": [
-      "audio/6c34d28c3152469851535d0e084d7518aef7ef8f4a6c5c8a19215c771f4b36f5",
-      "transcript/6c34d28c3152469851535d0e084d7518aef7ef8f4a6c5c8a19215c771f4b36f5"
+      "audio/6c34d28c3152469851535d0e084d7518aef7ef8f4a6c5c8a19215c771f4b36f5"
     ]
   },
   "shares": {
@@ -627,7 +622,7 @@
         "46202a23f8af6d723bfbd8433d16e8026f556bfaf52ba5e40d914518f4cfcdd0",
         "6c34d28c3152469851535d0e084d7518aef7ef8f4a6c5c8a19215c771f4b36f5"
       ],
-      "text": "Market\n\n2026-01-31T11:38:15.000Z\nSugar\n\n2026-01-31T11:38:31.000Z\nButter, flour und 1,5 Liter Milch.\n\n2026-01-31T11:38:59.000Z\nHoney\n\nTea and jam\n\n2026-01-31T11:39:34.000Z\nRice and oats"
+      "text": "Market\n\n2026-01-31T11:38:15.000Z\nSugar\n\n2026-01-31T11:38:31.000Z\n-----8<--------\n# Extracted text\nButter, flour und 1,5 Liter Milch.\n\n2026-01-31T11:38:59.000Z\nHoney\n\n-----8<--------\n# Extracted text\nTea and jam\n\n2026-01-31T11:39:34.000Z\nRice and oats\n\n-----8<--------\n# Extracted text\nRice and oats"
     },
     "note:0000000000000000000000000000002c": {
       "html": null,

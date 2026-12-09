@@ -6,14 +6,17 @@
 //! as it closes, also with the main window, and its size kept for the
 //! next; a Note going to the trash closes its window, the one Ctrl+Z bringing it back; Keep on
 //! top puts it over the other windows, greyed with the reason on
-//! Wayland. It shows the Note dialog's four groups (obf-1073).
+//! Wayland. It shows the Note dialog's four groups (obf-1073) on its
+//! rail (obf-1239).
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
-    clippy::indexing_slicing
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::string_slice
 )]
 
 use std::sync::Arc;
@@ -25,6 +28,7 @@ use egui::{Key, Modifiers, WindowLevel};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::{Harness, Node};
 use oldbrainfix_core::{Notes, OwnProfile, Routines, SigningKey, Store};
+use oldbrainfix_gui::app::open_note_groups;
 use oldbrainfix_gui::window_sizes;
 use oldbrainfix_gui::{App, Selection};
 
@@ -41,6 +45,7 @@ fn store() -> Result<(Arc<Store>, String, String), Box<dyn std::error::Error>> {
     let clock =
         Box::new(move || start + Duration::microseconds(ticks.fetch_add(1, Ordering::SeqCst)));
     let store = Store::in_memory(clock, || Ok(SigningKey::from_seed([6; 32])))?;
+    open_note_groups(&store)?;
     OwnProfile::new(&store).apply_defaults("Desk", None)?;
     let milk = Notes::new(&store).capture("Milk", None, None)?.id;
     let stamps = Notes::new(&store).capture("Stamps", None, None)?.id;
@@ -303,8 +308,8 @@ fn a_note_window_shows_the_dialogs_four_groups() -> TestResult {
     right_pick(&mut harness, "Milk", OPEN);
     assert_eq!(harness.state().note_windows(), [milk.as_str()]);
     let headings: Vec<String> = harness
-        .query_all_by(|n| n.role() == Role::Heading)
-        .filter_map(|n| n.accesskit_node().value())
+        .query_all_by(|n| n.data().is_expanded() == Some(true))
+        .filter_map(|n| n.accesskit_node().label())
         .collect();
     for name in ["This Note", "Add", "Share", "Tidy"] {
         assert!(headings.iter().any(|h| h == name), "{headings:?}");
@@ -325,5 +330,80 @@ fn a_note_window_shows_the_dialogs_four_groups() -> TestResult {
         .click_accesskit();
     harness.run();
     assert_eq!(harness.query_all_by_label("Add a part").count(), 1);
+    Ok(())
+}
+
+#[test]
+fn a_note_window_has_a_sections_format_button_and_split_to_own_note() -> TestResult {
+    // obf-1236: as in the Note dialog.
+    let (store, milk, _) = store()?;
+    let notes = Notes::new(&store);
+    let section = notes.amend(&milk, "echo hi")?;
+    let mut harness = window(&store, true);
+    right_pick(&mut harness, "Milk", OPEN);
+    assert_eq!(harness.state().note_windows(), [milk.as_str()]);
+    harness
+        .query_all_by_label("Text format of this Section")
+        .next()
+        .ok_or("the Section's format button")?
+        .click_accesskit();
+    harness.run();
+    harness
+        .query_all_by_role_and_label(Role::RadioButton, "Code")
+        .next()
+        .ok_or("Code in the dialog")?
+        .click_accesskit();
+    harness.run();
+    let now = notes.section_by_id(&section.id)?.ok_or("the Section")?;
+    assert_eq!(now.text_format, "code");
+    assert_eq!(notes.by_id(&milk)?.ok_or("Milk")?.text_format, "plain");
+    // "hi" of the Section marked and split off; the window's top
+    // offers Undo, which puts it back. Its field takes the keyboard in
+    // the window first.
+    harness
+        .query_all_by(|n| {
+            n.role() == Role::MultilineTextInput && n.value().as_deref() == Some("echo hi")
+        })
+        .next()
+        .ok_or("the Section's field")?
+        .click();
+    harness.run();
+    let id = egui::Id::unique(("section text", &section.id));
+    let mut state =
+        egui::widgets::text_edit::TextEditState::load(&harness.ctx, id).unwrap_or_default();
+    let range =
+        egui::text::CCursorRange::two(egui::text::CCursor::new(5), egui::text::CCursor::new(7));
+    state.cursor.set_char_range(Some(range));
+    state.store(&harness.ctx, id);
+    harness.run();
+    harness
+        .query_all_by(|n| {
+            n.role() == Role::MultilineTextInput && n.value().as_deref() == Some("echo hi")
+        })
+        .next()
+        .ok_or("the Section's field")?
+        .click_secondary();
+    harness.run();
+    harness
+        .query_all_by_role_and_label(Role::Button, "Split to own Note")
+        .next_back()
+        .ok_or("Split to own Note")?
+        .click();
+    harness.run();
+    assert_eq!(
+        notes.section_by_id(&section.id)?.ok_or("the Section")?.text,
+        "echo"
+    );
+    assert!(harness.query_by_label("Moved to its own Note").is_some());
+    harness
+        .query_all_by_role_and_label(Role::Button, "Undo")
+        .find(|n| !n.accesskit_node().is_disabled())
+        .ok_or("Undo at the top")?
+        .click();
+    harness.run();
+    assert_eq!(
+        notes.section_by_id(&section.id)?.ok_or("the Section")?.text,
+        "echo hi"
+    );
     Ok(())
 }

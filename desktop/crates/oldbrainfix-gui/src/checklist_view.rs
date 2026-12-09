@@ -33,6 +33,7 @@ use std::collections::{HashMap, HashSet};
 
 use egui::{Frame, Id, Key, KeyboardShortcut, Modifiers, Rect, RichText, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::logins::Logins;
+use oldbrainfix_core::person_notes::PersonNotes;
 use oldbrainfix_core::sent::SentLine;
 use oldbrainfix_core::{
     Checklist, Checklists, DeletedLine, Line, ListOnAgenda, Note, RoutineOccurrence, Sessions,
@@ -196,7 +197,11 @@ pub fn line_drop(rows: &[DragRow], dragged: &str, pos: egui::Pos2) -> Option<Lin
     // The rows of its level, each with the rows of its group under it.
     let mut blocks: Vec<(usize, Rect)> = Vec::new();
     if in_group {
-        let start = rows.get(..at)?.iter().rposition(|r| !r.in_group)? + 1;
+        let start = rows
+            .get(..at)?
+            .iter()
+            .rposition(|r| !r.in_group)?
+            .saturating_add(1);
         for (i, row) in rows.iter().enumerate().skip(start) {
             if !row.in_group {
                 break;
@@ -224,7 +229,7 @@ pub fn line_drop(rows: &[DragRow], dragged: &str, pos: egui::Pos2) -> Option<Lin
         .iter()
         .filter(|(i, _)| middle(*i).is_some_and(|y| y < pos.y))
         .count();
-    if slot == from || slot == from + 1 {
+    if slot == from || slot == from.saturating_add(1) {
         return None;
     }
     let (before, y) = match blocks.get(slot) {
@@ -412,6 +417,9 @@ pub struct CardMenu {
     pub to_plain: bool,
     pub make_login: bool,
     pub login_to_plain: bool,
+    /// Making it a Person and back (obf-1241).
+    pub make_person: bool,
+    pub person_to_plain: bool,
 }
 
 /// Reads what the card menu of `note` offers, its Checklist as it shows
@@ -433,6 +441,7 @@ pub fn card_menu(
     // A Session Note becomes no list (ADR 0039).
     let session = Sessions::new(store).is_session_note(&note.id)?;
     let logins = Logins::new(store);
+    let persons = PersonNotes::new(store);
     Ok(CardMenu {
         note: note.id.clone(),
         make: list.is_none() && !session && lists.may_make(&note.id)?,
@@ -443,6 +452,8 @@ pub fn card_menu(
         to_plain,
         make_login: logins.may_make(&note.id)?,
         login_to_plain: logins.may_change(&note.id)?,
+        make_person: persons.may_make(&note.id)?,
+        person_to_plain: persons.may_change(&note.id)?,
     })
 }
 
@@ -466,7 +477,7 @@ fn neighbours(list: &Checklist, line: &Line) -> (Option<String>, bool) {
         .checked_sub(1)
         .and_then(|i| level.get(i))
         .map(|l| l.id.clone());
-    (before, at + 1 < level.len())
+    (before, at.saturating_add(1) < level.len())
 }
 
 /// The steps the menu of `line` offers, as `list` stands.
@@ -508,7 +519,7 @@ pub fn new_line_steps(rows: &[TypedLine], at: usize) -> Vec<LineStep> {
     // Its level: the Lines of its group, or those at the top.
     let level: Vec<usize> = if in_group {
         let head = lines.iter().take(me).rposition(|(_, g)| !g).unwrap_or(0);
-        (head + 1..lines.len())
+        (head.saturating_add(1)..lines.len())
             .take_while(|&i| grouped(i))
             .collect()
     } else {
@@ -523,7 +534,7 @@ pub fn new_line_steps(rows: &[TypedLine], at: usize) -> Vec<LineStep> {
     if on > 0 {
         steps.push(LineStep::Up);
     }
-    if on + 1 < level.len() {
+    if on.saturating_add(1) < level.len() {
         steps.push(LineStep::Down);
     }
     if !in_group && me > 0 {
@@ -552,7 +563,7 @@ pub fn move_down(store: &Store, list: &Checklist, line: &Line) -> oldbrainfix_co
     let Some(at) = level.iter().position(|l| l.id == line.id) else {
         return Ok(());
     };
-    if let Some(past) = level.get(at + 2) {
+    if let Some(past) = level.get(at.saturating_add(2)) {
         return lists.move_line(&line.id, Some(&past.id));
     }
     if !line.in_group() {
@@ -566,7 +577,7 @@ pub fn move_down(store: &Store, list: &Checklist, line: &Line) -> oldbrainfix_co
     else {
         return Ok(());
     };
-    let before = list.lines.get(last + 1).map(|l| l.id.clone());
+    let before = list.lines.get(last.saturating_add(1)).map(|l| l.id.clone());
     lists.move_line(&line.id, before.as_deref())?;
     lists.indent(&line.id, true)
 }
@@ -601,7 +612,7 @@ pub fn move_before(
     else {
         return Ok(());
     };
-    let after = list.lines.get(last + 1).map(|l| l.id.clone());
+    let after = list.lines.get(last.saturating_add(1)).map(|l| l.id.clone());
     lists.move_line(&line.id, after.as_deref())?;
     lists.indent(&line.id, true)
 }
@@ -1140,7 +1151,7 @@ pub fn section(
                 .and_then(|at| at.checked_sub(1))
                 .and_then(|at| fields.get(at))
                 .copied();
-            let below = at.and_then(|at| fields.get(at + 1)).copied();
+            let below = at.and_then(|at| fields.get(at.saturating_add(1))).copied();
             line_editing::field(
                 ui,
                 t,

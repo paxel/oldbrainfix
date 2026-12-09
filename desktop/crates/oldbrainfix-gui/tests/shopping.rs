@@ -23,6 +23,7 @@
 //! choose it, and a click on a Line's row opens the Note, on the heading
 //! with the keyboard in a new Line after the open ones (#276).
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -62,6 +63,7 @@ fn device(seed: u8, name: &str) -> Result<(Store, Moment), Box<dyn std::error::E
         DateTime::<Utc>::from_timestamp(ticks.fetch_add(1, Ordering::SeqCst), 0).unwrap_or_default()
     });
     let store = Store::in_memory(clock, move || Ok(SigningKey::from_seed([seed; 32])))?;
+    open_note_groups(&store)?;
     store.set_local_setting("author", name)?;
     OwnProfile::new(&store).apply_defaults(name, None)?;
     Ok((store, moment))
@@ -449,7 +451,15 @@ fn enter_adds_a_line_where_it_was_typed_and_a_name_there_brings_its_line_back() 
     lists.check(&line_id(&store, &note, "Bread")?, &utc)?;
     let mut harness = window(&store, Some(&note));
     // No field and no "Add" at the top: the Lines are typed in place.
-    assert!(!shows(&harness, "Add"));
+    // The Add group's fold on the rail is no button above the list.
+    assert!(
+        harness
+            .query_all_by(
+                |n| n.label().as_deref() == Some("Add") && n.data().is_expanded().is_none()
+            )
+            .next()
+            .is_none()
+    );
     assert!(!shows(&harness, "Add Line"));
     assert_eq!(rows(&harness), ["Milk", "Apples", "Bread"]);
     // Enter at the end of a Line starts an empty one under it, and the

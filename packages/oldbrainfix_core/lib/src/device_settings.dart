@@ -105,6 +105,7 @@ extension DeviceSettings on Store {
   static const _agendaCalendar = 'agendaCalendar';
   static const _agendaCalendars = 'agendaCalendars';
   static const _streaksOff = 'streaksOff';
+  static const _alertsOff = 'alertsOff';
   static const _agendaHideChecked = 'agendaHideChecked';
   static const _fatFingers = 'fatFingers';
   static const _textSize = 'textSize';
@@ -302,6 +303,13 @@ extension DeviceSettings on Store {
   bool get bluetoothContextOn => localSetting(_bluetoothContext) == 'true';
 
   set bluetoothContextOn(bool on) => setLocalSetting(_bluetoothContext, '$on');
+
+  /// Whether this Device shows notifications for Occurrences, Heads-ups
+  /// and Nudges ("Notifications on this phone", obf-1261); on unless
+  /// switched off. The desktop core keeps the same key, `alerts_on`.
+  bool get alertsOn => localSetting(_alertsOff) != 'true';
+
+  set alertsOn(bool on) => setLocalSetting(_alertsOff, '${!on}');
 
   /// Whether this Device shows Streaks; on unless switched off. Adherence
   /// shows either way.

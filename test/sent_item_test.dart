@@ -583,6 +583,26 @@ void main() {
       expect(Notes(phone).all(), hasLength(1), reason: 'no second Note');
     });
 
+    testWidgets('an update of only a Ring shows "New Ring" and applies it '
+        '(obf-1259)', (tester) async {
+      final (note, got) = acceptedFromAnn();
+      Routines(ann).setRenag(
+        Routines(ann).ofNote(note.id).single.id,
+        const Duration(minutes: 7),
+      );
+      files.waiting.add(fileFrom(note));
+      await app(tester);
+
+      expect(find.textContaining('New Ring: '), findsOneWidget);
+      expect(find.text('Apply update'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('accept-sent')));
+      await tester.pumpAndSettle();
+      expect(
+        Routines(phone).ofNote(got).single.renag,
+        const Duration(minutes: 7),
+      );
+    });
+
     testWidgets('a cancellation trashes the Note and its alarms', (
       tester,
     ) async {

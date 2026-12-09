@@ -30,6 +30,9 @@ class Fake implements AskTransport {
     final (status, body) = replies.removeAt(0);
     return ProviderReply(status, body is String ? body : jsonEncode(body));
   }
+
+  @override
+  Future<ProviderReply> get(ProviderRequest request) => post(request);
 }
 
 const anthropic = AskProvider(
@@ -792,4 +795,119 @@ void main() {
       expect(seen, ['POST /v1/messages', 'sk-test', '{"model":"m"}']);
     },
   );
+
+  test('the models are listed with the key and no Note (obf-1249)', () async {
+    final fake = Fake([
+      {
+        'object': 'list',
+        'data': [
+          {'id': 'qwen3:4b', 'object': 'model'},
+        ],
+      },
+    ]);
+    expect(await listAskModels(openai('sk-or-test'), fake), ['qwen3:4b']);
+    final request = fake.sent.single;
+    expect(request.url, 'http://localhost:11434/v1/models');
+    expect(request.headers, [('authorization', 'Bearer sk-or-test')]);
+    expect(request.body, '');
+    expect(askModelsRequest(openai()).headers, isEmpty);
+    final claude = askModelsRequest(anthropic);
+    expect(claude.url, anthropicModelsUrl);
+    expect(claude.headers, [
+      ('x-api-key', 'sk-test'),
+      ('anthropic-version', anthropicVersion),
+    ]);
+    // No reply: the network, as a question's.
+    await expectLater(
+      listAskModels(anthropic, Fake([])),
+      throwsA(
+        isA<AskError>().having((e) => e.failure, 'failure', AskFailure.network),
+      ),
+    );
+  });
+
+  test('a provider without a model may list its models (obf-1249)', () {
+    final unnamed = AskProvider.entered(AskProtocol.openai);
+    expect(unnamed.unready, AskUnready.noModel);
+    expect(unnamed.unlisted, isNull);
+    final far = AskProvider.entered(
+      AskProtocol.openai,
+      url: 'http://api.example.com/v1',
+    );
+    expect(far.unready, AskUnready.noModel);
+    expect(far.unlisted, AskUnready.badUrl);
+    expect(
+      AskProvider.entered(AskProtocol.anthropic).unlisted,
+      AskUnready.noKey,
+    );
+    expect(anthropic.unlisted, isNull);
+  });
+
+  test('the models reply names each id once and fails as a question does '
+      '(obf-1249)', () {
+    expect(
+      askModelsOf(
+        const ProviderReply(
+          200,
+          '{"object":"list","data":[{"id":"qwen3:4b"},"llama3.2",'
+          '{"id":"\\u00a0llama3.2\\u00a0"},{"id":"qwen3:4b"},{"id":""},'
+          '{"id":7},{"object":"model"}]}',
+        ),
+      ),
+      ['qwen3:4b', 'llama3.2'],
+    );
+    expect(
+      () => askModelsOf(const ProviderReply(401, '{"error":{"message":"no"}}')),
+      throwsA(const AskError(AskFailure.key, message: 'no')),
+    );
+    expect(
+      () => askModelsOf(const ProviderReply(500, '{"error":"boom"}')),
+      throwsA(
+        const AskError(AskFailure.provider, message: 'boom', status: 500),
+      ),
+    );
+    expect(
+      () => askModelsOf(const ProviderReply(200, '{"models":[]}')),
+      throwsA(const AskError(AskFailure.unreadable, message: 'no data')),
+    );
+    expect(
+      () => askModelsOf(const ProviderReply(200, '<html>')),
+      throwsA(
+        isA<AskError>().having(
+          (e) => e.failure,
+          'failure',
+          AskFailure.unreadable,
+        ),
+      ),
+    );
+    expect(offeredAskModels(['a', 'b', 'c'], ['b', 'x']), ['a', 'c']);
+  });
+
+  test('the web gets the models and follows no redirect (obf-1249)', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final seen = <String>[];
+    server.listen((request) async {
+      seen
+        ..add('${request.method} ${request.uri.path}')
+        ..add(request.headers.value('authorization') ?? '')
+        ..add(await utf8.decodeStream(request));
+      request.response
+        ..statusCode = 302
+        ..headers.set('location', 'http://127.0.0.1:${server.port}/elsewhere')
+        ..headers.contentType = ContentType.json
+        ..write('{"error":{"message":"moved"}}');
+      await request.response.close();
+    });
+    final provider = AskProvider(
+      protocol: AskProtocol.openai,
+      url: 'http://127.0.0.1:${server.port}/v1',
+      model: '',
+      key: 'sk-test',
+    );
+    final reply = await const WebTransport().get(askModelsRequest(provider));
+    // The key goes to the address entered only.
+    expect(reply.status, 302);
+    expect(seen, ['GET /v1/models', 'Bearer sk-test', '']);
+  });
 }

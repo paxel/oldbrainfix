@@ -97,8 +97,6 @@ void main() {
       expect(field.text, 'Shelf\n${line(hash)}\n');
       expect(find.byType(TextImage), findsOneWidget);
       expect(key(hash), findsNothing);
-      // Its Photo Text stays where it was.
-      expect(key('ocr:$hash'), findsOneWidget);
 
       await leave(tester);
       final note = notes.byId(id)!;

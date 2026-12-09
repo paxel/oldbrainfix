@@ -68,8 +68,8 @@ pub fn wiki_links(text: &str) -> Vec<WikiLink> {
     let mut found = Vec::new();
     let mut from = 0;
     while let Some(open) = text.get(from..).and_then(|rest| rest.find("[[")) {
-        let start = from + open;
-        let body = start + 2;
+        let start = from.saturating_add(open);
+        let body = start.saturating_add(2);
         let Some(rest) = text.get(body..) else {
             break;
         };
@@ -80,9 +80,13 @@ pub fn wiki_links(text: &str) -> Vec<WikiLink> {
             from = body;
             continue;
         };
-        let end = body + close + 2;
-        let embed = start > 0 && text.get(start - 1..start) == Some("!");
-        let start = if embed { start - 1 } else { start };
+        let end = body.saturating_add(close).saturating_add(2);
+        let embed = start > 0 && text.get(start.saturating_sub(1)..start) == Some("!");
+        let start = if embed {
+            start.saturating_sub(1)
+        } else {
+            start
+        };
         if !inside(start)
             && let Some((target, heading, label)) = rest.get(..close).and_then(wiki_link)
         {
@@ -118,8 +122,8 @@ pub fn pictures(text: &str) -> Vec<Picture> {
     let mut found = Vec::new();
     let mut from = 0;
     while let Some(open) = text.get(from..).and_then(|rest| rest.find("![")) {
-        let start = from + open;
-        from = start + 2;
+        let start = from.saturating_add(open);
+        from = start.saturating_add(2);
         if text.get(from..).is_some_and(|r| r.starts_with('[')) {
             continue;
         }
@@ -132,7 +136,10 @@ pub fn pictures(text: &str) -> Vec<Picture> {
         else {
             continue;
         };
-        let Some(after) = rest.get(close + 1..).filter(|r| r.starts_with('(')) else {
+        let Some(after) = rest
+            .get(close.saturating_add(1)..)
+            .filter(|r| r.starts_with('('))
+        else {
             continue;
         };
         let Some(shut) = after
@@ -146,7 +153,11 @@ pub fn pictures(text: &str) -> Vec<Picture> {
             Some(rest) => rest.split('>').next().unwrap_or_default(),
             None => inner.split([' ', '\t']).next().unwrap_or_default(),
         };
-        let end = from + close + 1 + shut + 1;
+        let end = from
+            .saturating_add(close)
+            .saturating_add(1)
+            .saturating_add(shut)
+            .saturating_add(1);
         if !path.is_empty() && !inside(start) {
             found.push(Picture {
                 start,
@@ -218,17 +229,17 @@ pub fn percent_decoded(text: &str) -> String {
     let mut at = 0;
     while let Some(&b) = bytes.get(at) {
         let hex = bytes
-            .get(at + 1..at + 3)
+            .get(at.saturating_add(1)..at.saturating_add(3))
             .and_then(|h| std::str::from_utf8(h).ok())
             .and_then(|h| u8::from_str_radix(h, 16).ok());
         match hex {
             Some(byte) if b == b'%' => {
                 out.push(byte);
-                at += 3;
+                at = at.saturating_add(3);
             }
             _ => {
                 out.push(b);
-                at += 1;
+                at = at.saturating_add(1);
             }
         }
     }

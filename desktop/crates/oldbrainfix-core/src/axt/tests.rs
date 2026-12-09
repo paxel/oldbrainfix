@@ -1,3 +1,7 @@
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 use crate::store::tests::ticking;
 use crate::{OwnProfile, SigningKey, text_format};
@@ -185,8 +189,8 @@ fn catalog_file() -> Made<Vec<u8>> {
         ("relations", Value::Array(Vec::new())),
         ("extensions", Value::Array(Vec::new())),
     ]);
-    let [_, task_type, appointment_type] = descriptions.as_slice() else {
-        return Err("three types".into());
+    let [_, task_type, appointment_type, _] = descriptions.as_slice() else {
+        return Err("four types".into());
     };
     Ok(node
         .write_file(
@@ -274,7 +278,8 @@ fn a_file_of_one_device_comes_back_as_the_notes_it_was_written_from() -> TestRes
         .to_vec();
     let bytes = ann.axt_write(&ids)?;
     let file = read(&ben, &bytes)?;
-    assert_eq!(file.sender, hex::encode(ann.signing_key()?.public_key()));
+    let axt = ann.axt_public_key()?.ok_or("an AXT key")?;
+    assert_eq!(file.sender, hex::encode(axt));
     assert_eq!(file.app_name.as_deref(), Some("Old Brain Fix"));
     assert!(!file.from_own_device);
     assert!(file.not_taken().is_empty());
@@ -354,7 +359,7 @@ fn a_second_file_of_the_same_note_is_a_later_version() -> TestResult {
 }
 
 #[test]
-fn another_apps_file_an_appointment_a_task_done_and_a_type_not_taken() -> TestResult {
+fn another_apps_file_an_appointment_a_task_done_and_a_type_of_its_own() -> TestResult {
     let ben = device(2, "Ben")?;
     let file = read(&ben, &catalog_file()?)?;
     assert_eq!(file.app_name.as_deref(), Some("cat-a-log"));
@@ -372,10 +377,14 @@ fn another_apps_file_an_appointment_a_task_done_and_a_type_not_taken() -> TestRe
         Some("FREQ=MONTHLY")
     );
     assert!(food.done);
-    let memo = file.not_taken();
-    assert_eq!(memo.len(), 1);
-    assert_eq!(memo[0].type_name.as_deref(), Some("org.example.Memo"));
-    assert_eq!(memo[0].result, "APPLIED");
+    // By the last part of its name and its field's name (ADR 0085).
+    let memo = taken[2];
+    assert_eq!(memo.type_name.as_deref(), Some("org.example.Memo"));
+    assert_eq!(memo.result, "APPLIED");
+    let draft = memo.draft.as_ref().ok_or("memo")?;
+    assert_eq!(draft.text, "Memo\ntext: Not for Old Brain Fix");
+    assert_eq!(draft.format, text_format::PLAIN);
+    assert!(file.not_taken().is_empty());
     Ok(())
 }
 
@@ -408,7 +417,17 @@ fn the_chosen_records_become_notes_with_where_they_came_from() -> TestResult {
         task.done_at(&Occurrence::new(Day::new(2026, 11, 18), None))
             .is_some()
     );
-    let memo = file.not_taken()[0].id.clone();
+    // A type of its own goes into Unsorted, whatever the place.
+    let memo = taken[2].id.clone();
+    let other = ben.axt_take(&file, std::slice::from_ref(&memo), Some(&vet.id))?;
+    let other = Notes::new(&ben).by_id(&other[0])?.ok_or("memo")?;
+    assert_eq!(other.place, None);
+    assert_eq!(other.text, "Memo\ntext: Not for Old Brain Fix");
+    assert_eq!(
+        ben.axt_from(&other.id)?.map(|f| f.type_name).as_deref(),
+        Some("org.example.Memo")
+    );
+    // Taken once, it is not made again.
     assert!(ben.axt_take(&file, &[memo], None)?.is_empty());
     let before = ben.all_entries()?.len();
     assert!(
@@ -516,7 +535,8 @@ impl Receiver {
 }
 
 #[test]
-fn another_app_that_keeps_what_it_took_takes_every_later_file_as_an_update() -> TestResult {
+fn another_app_that_keeps_what_it_took_takes_every_later_file_of_a_changed_note_as_an_update()
+-> TestResult {
     let ann = device(1, "Ann")?;
     let n = notes(&ann)?;
     let mut receiver = Receiver::open()?;
@@ -561,10 +581,14 @@ fn another_app_that_keeps_what_it_took_takes_every_later_file_as_an_update() -> 
     );
     Routines::new(&ann).trash(&reminder.id)?;
     assert!(updated(send(&mut receiver, &n.plain, types::NOTE)?));
-    // Sent beside a Note changed later, then alone.
+    // Sent beside a Note changed later, then alone: the same record at
+    // the same version, as the library's state keeps it (ADR 0084).
     Notes::new(&ann).edit(&n.formatted, "# Garden\nWater the roses")?;
     receiver.take(&ann.axt_write(&[n.plain.clone(), n.formatted.clone()])?)?;
-    assert!(updated(send(&mut receiver, &n.plain, types::NOTE)?));
+    assert_eq!(
+        send(&mut receiver, &n.plain, types::NOTE)?.as_deref(),
+        Some("DUPLICATE")
+    );
     Ok(())
 }
 

@@ -22,7 +22,7 @@ pub fn picture(file: &File, number: u32) -> Option<Vec<u8>> {
         filters.last().map(Vec::as_slice),
         Some(b"DCTDecode" | b"DCT")
     ) {
-        return file.decoded_until(&object, filters.len() - 1);
+        return file.decoded_until(&object, filters.len().saturating_sub(1));
     }
     if filters.iter().any(|f| f != b"FlateDecode" && f != b"Fl") {
         return None;
@@ -63,7 +63,7 @@ fn raw_png(file: &File, dict: &Dict, pixels: &[u8]) -> Option<Vec<u8>> {
         .is_some_and(|first| first > 0.5);
     let (channels, rows): (usize, Vec<Vec<u8>>) = match (bits, components) {
         (8, 1 | 3) => {
-            let row = width * components;
+            let row = width.saturating_mul(components);
             let rows = pixels
                 .chunks(row)
                 .take(height)
@@ -73,14 +73,17 @@ fn raw_png(file: &File, dict: &Dict, pixels: &[u8]) -> Option<Vec<u8>> {
         }
         (8, 4) => {
             let rows = pixels
-                .chunks(width * 4)
+                .chunks(width.saturating_mul(4))
                 .take(height)
                 .map(|r| {
                     r.chunks(4)
                         .flat_map(|p| match p {
                             [c, m, y, k] => {
                                 let rgb = |v: u8| {
-                                    ((255 - u16::from(v)) * (255 - u16::from(*k)) / 255) as u8
+                                    (255_u16
+                                        .saturating_sub(u16::from(v))
+                                        .saturating_mul(255_u16.saturating_sub(u16::from(*k)))
+                                        / 255) as u8
                                 };
                                 [rgb(*c), rgb(*m), rgb(*y)]
                             }
@@ -101,7 +104,9 @@ fn raw_png(file: &File, dict: &Dict, pixels: &[u8]) -> Option<Vec<u8>> {
                         .map(|x| {
                             // An image mask paints black where its bit
                             // is 0, as gray does.
-                            let bit = r.get(x / 8).is_some_and(|b| b >> (7 - x % 8) & 1 == 1);
+                            let bit = r
+                                .get(x / 8)
+                                .is_some_and(|b| b >> 7_usize.saturating_sub(x % 8) & 1 == 1);
                             if bit { 255 } else { 0 }
                         })
                         .collect()
@@ -111,12 +116,16 @@ fn raw_png(file: &File, dict: &Dict, pixels: &[u8]) -> Option<Vec<u8>> {
         }
         _ => return None,
     };
-    if rows.len() < height || rows.iter().any(|r| r.len() < width * channels) {
+    if rows.len() < height
+        || rows
+            .iter()
+            .any(|r| r.len() < width.saturating_mul(channels))
+    {
         return None;
     }
     let rows = if inverted {
         rows.into_iter()
-            .map(|r| r.into_iter().map(|v| 255 - v).collect())
+            .map(|r| r.into_iter().map(|v| u8::MAX.saturating_sub(v)).collect())
             .collect()
     } else {
         rows
@@ -151,10 +160,11 @@ fn components(file: &File, dict: &Dict) -> Option<usize> {
 
 /// `rows` of `channels` (1 gray, 3 RGB) bytes a pixel as a PNG.
 pub fn png(width: usize, height: usize, channels: usize, rows: &[Vec<u8>]) -> Option<Vec<u8>> {
-    let mut raw = Vec::with_capacity(height * (width * channels + 1));
+    let mut raw =
+        Vec::with_capacity(height.saturating_mul(width.saturating_mul(channels).saturating_add(1)));
     for row in rows.iter().take(height) {
         raw.push(0);
-        raw.extend_from_slice(row.get(..width * channels)?);
+        raw.extend_from_slice(row.get(..width.saturating_mul(channels))?);
     }
     let mut zlib = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
     zlib.write_all(&raw).ok()?;

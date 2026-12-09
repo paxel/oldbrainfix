@@ -1,3 +1,7 @@
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 use crate::signing::verify_signature;
 use chrono::TimeZone;
@@ -280,6 +284,7 @@ fn a_database_a_newer_version_saved_is_not_opened_and_nothing_changes() -> Resul
     std::fs::remove_dir_all(dir.path().join("photos"))?;
     std::fs::remove_dir_all(dir.path().join("audio"))?;
     std::fs::remove_dir_all(dir.path().join("files"))?;
+    std::fs::remove_dir_all(dir.path().join("sounds"))?;
     for newer in [2, 1000, -1] {
         set_version(&path, newer)?;
         let before = files(dir.path())?;
@@ -293,6 +298,7 @@ fn a_database_a_newer_version_saved_is_not_opened_and_nothing_changes() -> Resul
         assert_eq!(files(dir.path())?, before, "{newer}");
         assert!(!dir.path().join("photos").exists());
         assert!(!dir.path().join("files").exists());
+        assert!(!dir.path().join("sounds").exists());
         assert_eq!(version_of(&path)?, newer);
     }
     set_version(&path, 1)?;

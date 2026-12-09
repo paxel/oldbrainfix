@@ -1,0 +1,154 @@
+{
+  "notes": [
+    {
+      "id": "note:00000000000000000000000000000001",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:48.000Z",
+          "entity": "note:00000000000000000000000000000001",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000008",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:13.000Z",
+          "entity": "note:00000000000000000000000000000001",
+          "kind": "kind",
+          "before": null,
+          "after": "person",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:01.000Z",
+          "entity": "note:00000000000000000000000000000001",
+          "kind": "captured",
+          "before": null,
+          "after": "Anna Schmidt\nMet at the yoga class",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000002",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:56.000Z",
+          "entity": "note:00000000000000000000000000000002",
+          "kind": "kind",
+          "before": null,
+          "after": "person",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:55.000Z",
+          "entity": "note:00000000000000000000000000000002",
+          "kind": "kind",
+          "before": "person",
+          "after": null,
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:34.000Z",
+          "entity": "note:00000000000000000000000000000002",
+          "kind": "kind",
+          "before": null,
+          "after": "person",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:05.000Z",
+          "entity": "note:00000000000000000000000000000002",
+          "kind": "captured",
+          "before": null,
+          "after": "Ben",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000003",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:09.000Z",
+          "entity": "note:00000000000000000000000000000003",
+          "kind": "captured",
+          "before": null,
+          "after": "Call Anna about the yoga class",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:0000000000000000000000000000000b",
+      "history": [
+        {
+          "at": "2026-01-01T10:01:15.000Z",
+          "entity": "note:0000000000000000000000000000000b",
+          "kind": "captured",
+          "before": null,
+          "after": "Met with Anna Schmidt",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:0000000000000000000000000000000e",
+      "history": [
+        {
+          "at": "2026-01-01T10:01:30.000Z",
+          "entity": "note:0000000000000000000000000000000e",
+          "kind": "kind",
+          "before": null,
+          "after": "person",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:26.000Z",
+          "entity": "note:0000000000000000000000000000000e",
+          "kind": "captured",
+          "before": null,
+          "after": "Carla",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000010",
+      "history": [
+        {
+          "at": "2026-01-01T10:01:33.000Z",
+          "entity": "note:00000000000000000000000000000010",
+          "kind": "captured",
+          "before": null,
+          "after": "Treffen mit Carla",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    }
+  ]
+}

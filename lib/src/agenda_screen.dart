@@ -29,6 +29,7 @@ import 'browser_add.dart';
 import 'capture_fan.dart';
 import 'capture_requests.dart';
 import 'capture_screen.dart';
+import 'contacts_platform.dart';
 import 'frogs_screen.dart';
 import 'held_sent_items_screen.dart';
 import 'home_pages.dart';
@@ -41,6 +42,7 @@ import 'note_card.dart';
 import 'note_editor_screen.dart';
 import 'occurrence_answers.dart';
 import 'page_bar.dart';
+import 'people_cards.dart';
 import 'place_names.dart';
 import 'nudge_screen.dart';
 import 'photo_platform.dart';
@@ -821,6 +823,21 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
         if (!mounted) return;
         if (shared != null) {
           _closeFan();
+          // A contact shared from the contacts app becomes a Person
+          // (obf-1242), not a Note with an Attachment.
+          if (shared.holdsNoNote &&
+              shared.files.isNotEmpty &&
+              shared.files.every(isVcardFile)) {
+            await importVcards(
+              Navigator.of(context, rootNavigator: true),
+              AnnouncementsScope.of(context),
+              context.t,
+              widget.notes.store,
+              widget.trail,
+              shared.files,
+            );
+            continue;
+          }
           await captureNote(
             context,
             widget.notes,
@@ -1741,6 +1758,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                     showPlace: true,
                     onFile: () => _file(captured.note),
                     onMerge: () => _merge(captured.note),
+                    merges: () => widget.notes.kindMerges(captured.note.id),
                     // Only a Manager spawns in a Shared Area (ADR 0013).
                     onSchedule: captured.schedules
                         ? (spawn) => _schedule(captured.note, spawn)
@@ -1768,6 +1786,8 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                     ),
                     tally: widget.notes,
                     session: widget.notes,
+                    person: widget.notes,
+                    account: widget.notes,
                     kind: () =>
                         NoteKinds(widget.notes.store).of(captured.note.id),
                     glance: () => glances.of(captured.note.id),

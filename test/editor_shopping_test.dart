@@ -12,6 +12,7 @@ import 'package:oldbrainfix/src/shopping_pick_screen.dart';
 import 'package:oldbrainfix/src/speech_platform.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'editor_actions.dart';
 import 'fake_photos.dart';
 import 'fake_speech.dart';
 import 'fake_voice.dart';
@@ -39,6 +40,7 @@ void main() {
           )
           ..starterSetOffered = true
           ..alarmSetupDone = true;
+    openEditorGroups(store);
     notes = Notes(store);
     lists = ShoppingLists(store);
     speech = FakeSpeech(installed: WhisperModel.base.sha256);
@@ -60,8 +62,7 @@ void main() {
   ];
 
   Future<void> start(WidgetTester tester) async {
-    // Tall, so the editor's groups at the page's end show without
-    // scrolling (obf-1073).
+    // Tall, so the editor's groups show without scrolling (obf-1073).
     tester.view
       ..physicalSize = const Size(1280, 1600)
       ..devicePixelRatio = 1;

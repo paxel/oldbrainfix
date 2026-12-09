@@ -5,17 +5,20 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import '../l10n/app_localizations.dart';
 import 'announcements.dart';
 import 'app_lock.dart';
+import 'area_look.dart' show topicMark;
 import 'areas_screen.dart';
 import 'big_screen.dart';
 import 'browser.dart';
 import 'folder_platform.dart';
 import 'import_run.dart';
 import 'l10n.dart';
+import 'look.dart' show DestructiveButton;
 import 'note_card.dart';
 import 'note_editor_screen.dart';
 import 'page_bar.dart';
 import 'place_names.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
+import 'spotlight.dart';
 import 'system_bars.dart';
 
 /// The page of the place Grooming, from the top of the Areas list
@@ -62,8 +65,10 @@ LongWork<List<GroomingGroup>?> groomingSearchJob(
 /// one subject (obf-1210) merges the others into the Note kept first,
 /// saying so at the top. Two Areas or Topics of one name (obf-1221) show
 /// what each holds; Do it merges the second into the first, Turn round
-/// swaps the two, and Rename names the second anew. Swipe right goes
-/// back.
+/// swaps the two, and Rename names the second anew. The empty Areas and
+/// Topics (obf-1250) are rows with a box each, all ticked; a tap on a
+/// row opens the place, and Do it, asked once, deletes the ticked ones,
+/// with no undo as Delete has none. Swipe right goes back.
 class GroomingScreen extends StatefulWidget {
   final Notes notes;
   final Places places;
@@ -99,6 +104,13 @@ class _GroomingScreenState extends State<GroomingScreen> {
 
   /// The places of one name this Device may rename, by id.
   Set<String> _renamable = const {};
+
+  /// Each empty place shown, by its id: its Area, the Topic of a Topic,
+  /// and how many Topics an Area takes with it.
+  Map<String, _EmptyRow> _empty = const {};
+
+  /// The empty places whose box the person unticked: Do it keeps them.
+  final _unticked = <String>{};
 
   /// The [groupKey]s of the places of one name whose offer is turned
   /// round: the one kept is merged into the other.
@@ -204,7 +216,43 @@ class _GroomingScreenState extends State<GroomingScreen> {
       ]))
         placed.note.id: placed,
     };
-    _groups = groups;
+    _empty = {
+      for (final group in groups)
+        if (group case EmptyPlaces(:final places))
+          for (final id in places) id: ?_emptyRow(id),
+    };
+    // A place gone meanwhile, as one merged, leaves its row.
+    _groups = [
+      for (final group in groups)
+        if (group is EmptyPlaces)
+          ?_emptyOnly(group, _empty.containsKey)
+        else
+          group,
+    ];
+  }
+
+  /// The row of the empty place [id] as read now; null once it is gone.
+  _EmptyRow? _emptyRow(String id) {
+    final places = widget.places;
+    if (places.areaById(id) case final area?) {
+      return (area: area, topic: null, topics: places.topics(id).length);
+    }
+    if (places.topicById(id) case final topic?) {
+      if (places.areaById(topic.areaId) case final area?) {
+        return (area: area, topic: topic, topics: 0);
+      }
+    }
+    return null;
+  }
+
+  /// [group] with only the places [keep] keeps; null for none.
+  static EmptyPlaces? _emptyOnly(
+    EmptyPlaces group,
+    bool Function(String id) keep,
+  ) {
+    final places = group.places.where(keep).toList();
+    if (places.length == group.places.length) return group;
+    return places.isEmpty ? null : EmptyPlaces(places: places);
   }
 
   /// [group] done, if any, and the places of one name that no longer
@@ -242,8 +290,11 @@ class _GroomingScreenState extends State<GroomingScreen> {
     if (!mounted || groups == null || lock == null) return;
     final closed = lock.closedAreas;
     if (closed.isEmpty) return;
+    bool closedRow(String id) => closed.contains(_empty[id]?.area.id);
     bool touches(GroomingGroup group) => switch (group) {
       ImportArea(:final areaId) => closed.contains(areaId),
+      // Only its rows of a closed Area go.
+      EmptyPlaces(:final places) => places.any(closedRow),
       // Two Areas stay, as their names show while closed.
       SameName(:final areaId) => areaId != null && closed.contains(areaId),
       _ => _notesOf(group).any((note) {
@@ -266,7 +317,10 @@ class _GroomingScreenState extends State<GroomingScreen> {
     setState(
       () => _groups = [
         for (final group in groups)
-          if (!touches(group)) group,
+          if (group is EmptyPlaces && touches(group))
+            ?_emptyOnly(group, (id) => !closedRow(id))
+          else if (!touches(group))
+            group,
       ],
     );
   }
@@ -291,8 +345,81 @@ class _GroomingScreenState extends State<GroomingScreen> {
         _merged(group, grooming.mergeGroup(group));
       case SameName():
         _merge(group);
+      case EmptyPlaces(:final places):
+        final ticked = [
+          for (final id in places)
+            if (!_unticked.contains(id)) id,
+        ];
+        // Deleting for good asks once (UI laws); Cancel keeps them all.
+        if (!await _confirmDelete(ticked.length) || !mounted) return;
+        // Each is read again: one that holds a Note now stays.
+        grooming.deleteEmpty(
+          group,
+          ticked,
+          closed: _lock?.closedAreas ?? const {},
+          locked: _store.lockedAreas,
+        );
+        // A place of one name deleted takes its group with it.
+        _settle(group);
     }
   }
+
+  /// Asks once whether to delete the [count] ticked empty places, as the
+  /// Areas list asks before Delete; true when the person confirmed.
+  Future<bool> _confirmDelete(int count) async {
+    final t = context.t;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.groomingEmptyDeleteQuestion(count)),
+        content: Text(t.groomingEmptyDeleteBody),
+        actions: [
+          TextButton(
+            key: const ValueKey('grooming-empty-cancel'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(t.cancel),
+          ),
+          DestructiveButton(
+            key: const ValueKey('grooming-empty-delete'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(t.delete),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
+  }
+
+  /// A tap on the row of an empty place opens it, as the Areas list
+  /// does; back, the rows are read again, as a Note filed there meanwhile
+  /// leaves it to Do it, which reads it again.
+  Future<void> _openEmpty(_EmptyRow row) async {
+    if (row.topic case final topic?) {
+      widget.trail.choseTopic(topic);
+      await Navigator.of(context).push(
+        BrowserRoute<void>(
+          place: ShownPlace.topic(topic.id),
+          builder: (_) => TopicScreen(
+            notes: widget.notes,
+            places: widget.places,
+            topicId: topic.id,
+          ),
+        ),
+      );
+    } else {
+      await _openArea(row.area.id);
+    }
+    if (!mounted) return;
+    _settle(null);
+  }
+
+  void _tick(String id, bool? ticked) => setState(() {
+    if (ticked ?? false) {
+      _unticked.remove(id);
+    } else {
+      _unticked.add(id);
+    }
+  });
 
   /// The two places of one name in [group] as shown: the one merged into
   /// first, the one merged second.
@@ -463,6 +590,10 @@ class _GroomingScreenState extends State<GroomingScreen> {
                   id: groupKey(group),
                   shown: _shownOf(t, day, group),
                   lines: group is SameName ? _linesOf(t, group) : const [],
+                  rows: group is EmptyPlaces ? _emptyRows(t, group) : const [],
+                  spotlight: group is EmptyPlaces
+                      ? 'grooming-empty-places'
+                      : null,
                   notes: [
                     for (final note in _notesOf(group)) ?_placed[note.id],
                   ],
@@ -471,6 +602,10 @@ class _GroomingScreenState extends State<GroomingScreen> {
                   onDoIt: group is SameName && !group.mergeable
                       ? null
                       : () => _doIt(group),
+                  // Greyed while no box is ticked.
+                  mayDo:
+                      group is! EmptyPlaces ||
+                      group.places.any((id) => !_unticked.contains(id)),
                   onTurn:
                       group is SameName &&
                           group.mergeable &&
@@ -546,7 +681,46 @@ class _GroomingScreenState extends State<GroomingScreen> {
         (true, _) => t.groomingSameTopicsProposal,
       },
     ),
+    EmptyPlaces(:final places) => (
+      title: t.groomingEmptyPlaces(places.length),
+      proposal: t.groomingEmptyPlacesProposal,
+    ),
   };
+
+  /// The rows of the empty places in [group], each with its box: an Area
+  /// by its mark and name, saying when its Topics go with it; a Topic as
+  /// Favourites shows one, its Area under its name.
+  List<Widget> _emptyRows(AppLocalizations t, EmptyPlaces group) => [
+    for (final id in group.places)
+      if (_empty[id] case final row?)
+        placeRow(
+          key: ValueKey('grooming-place-$id'),
+          title: switch (row.topic) {
+            final topic? => topicName(t, topic),
+            null => areaName(t, row.area),
+          },
+          subtitle: switch (row.topic) {
+            _? => areaName(t, row.area),
+            null when row.topics > 0 => t.topicsGoToo,
+            null => null,
+          },
+          leading: switch (row.topic) {
+            final topic? =>
+              topicMark(context, row.area, topic) ?? areaMark(row.area),
+            null => areaMark(row.area),
+          },
+          onTap: () => _openEmpty(row),
+          trailing: Checkbox(
+            key: ValueKey('grooming-tick-$id'),
+            value: !_unticked.contains(id),
+            semanticLabel: switch (row.topic) {
+              final topic? => topicName(t, topic),
+              null => areaName(t, row.area),
+            },
+            onChanged: (ticked) => _tick(id, ticked),
+          ),
+        ),
+  ];
 
   /// What each of two places of one name holds, the first, then the
   /// second.
@@ -573,19 +747,22 @@ class _GroomingScreenState extends State<GroomingScreen> {
 }
 
 /// The Notes [group] is about, as its cards show them: none for an import
-/// Area, whose Notes its page shows, nor for places of one name.
+/// Area, whose Notes its page shows, nor for places of one name or empty
+/// places.
 List<Note> _notesOf(GroomingGroup group) => switch (group) {
   Duplicates(:final notes) => notes,
   Junk(:final notes) => notes,
   ImportArea() => const [],
   MergeGroup(:final notes) => notes,
   SameName() => const [],
+  EmptyPlaces() => const [],
 };
 
 /// The part of the keys of [group]'s widgets that tells it from the
 /// others: its kind and the Note kept, the kind of junk or the Area;
 /// older versions and one subject by the Note they are merged into;
-/// places of one name by the two as found, turned round or not.
+/// places of one name by the two as found, turned round or not; the
+/// empty places, one group at most, by their kind alone.
 @visibleForTesting
 String groupKey(GroomingGroup group) => switch (group) {
   Duplicates(:final keep) => 'duplicates-$keep',
@@ -594,7 +771,12 @@ String groupKey(GroomingGroup group) => switch (group) {
   OlderVersions(:final keep) => 'versions-$keep',
   OneSubject(:final keep) => 'subject-$keep',
   SameName(:final keep, :final other) => 'same-$keep-$other',
+  EmptyPlaces() => 'empty-places',
 };
+
+/// An empty place as its row shows it: its Area, the Topic of a Topic,
+/// and the number of Topics an empty Area takes with it.
+typedef _EmptyRow = ({Area area, Topic? topic, int topics});
 
 /// "Searching…" with a spinner while the search runs.
 class _Searching extends StatelessWidget {
@@ -619,13 +801,17 @@ class _Searching extends StatelessWidget {
 }
 
 /// One group: its title and what Do it does, the [lines] of places of
-/// one name, its Notes as compact cards naming their place, then Later,
-/// Rename, Turn round and Do it, those it has. No card around them, as a
-/// card never holds a card.
+/// one name, its Notes as compact cards naming their place, or the [rows]
+/// of empty places, then Later, Rename, Turn round and Do it, those it
+/// has. No card around them, as a card never holds a card.
 class _GroupView extends StatelessWidget {
   final String id;
   final ({String title, String proposal}) shown;
   final List<String> lines;
+  final List<Widget> rows;
+
+  /// The tip its title carries, if any.
+  final String? spotlight;
   final List<PlacedNote> notes;
   final DateFormat when;
   final ValueChanged<Note> onOpen;
@@ -633,6 +819,9 @@ class _GroupView extends StatelessWidget {
   /// Null where the group may not be done, as places of one name that
   /// may not be merged.
   final VoidCallback? onDoIt;
+
+  /// Whether Do it may be tapped now; greyed when not.
+  final bool mayDo;
   final VoidCallback? onTurn;
   final ({String label, VoidCallback onTap})? rename;
   final VoidCallback onLater;
@@ -642,10 +831,13 @@ class _GroupView extends StatelessWidget {
     required this.id,
     required this.shown,
     required this.lines,
+    required this.rows,
+    required this.spotlight,
     required this.notes,
     required this.when,
     required this.onOpen,
     required this.onDoIt,
+    required this.mayDo,
     required this.onTurn,
     required this.rename,
     required this.onLater,
@@ -655,18 +847,22 @@ class _GroupView extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t;
     final text = Theme.of(context).textTheme;
+    final title = Padding(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
+      child: Semantics(
+        header: true,
+        child: Text(shown.title, style: text.titleMedium),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
-            child: Semantics(
-              header: true,
-              child: Text(shown.title, style: text.titleMedium),
-            ),
-          ),
+          if (spotlight case final id?)
+            Spotlight(id: id, child: title)
+          else
+            title,
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
             child: Text(shown.proposal, style: text.bodyMedium),
@@ -676,6 +872,7 @@ class _GroupView extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
               child: Text(line, style: text.bodyMedium),
             ),
+          ...rows,
           for (final placed in notes)
             NoteCard(
               key: ValueKey('grooming-note-${placed.note.id}'),
@@ -725,7 +922,7 @@ class _GroupView extends StatelessWidget {
                 if (onDoIt case final onDoIt?)
                   OutlinedButton.icon(
                     key: ValueKey('grooming-do-$id'),
-                    onPressed: onDoIt,
+                    onPressed: mayDo ? onDoIt : null,
                     icon: const Icon(Icons.check),
                     label: Text(t.groomingDoIt),
                   ),

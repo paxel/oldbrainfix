@@ -52,7 +52,7 @@
   <a href="#sort-while-capturing">Sort while capturing</a>).
 </p>
 <ul>
-  <li><strong>Voice</strong>: the elapsed time runs above one big <strong>Stop</strong> button. There is no holding a button. A pause is ignored unless <strong>Settings ▸ Capture ▸ End a recording after a pause</strong> is set on this Device to 2, 3, 5 or 10 s: then, once you have said something and stay silent that long, the recording ends and is kept as Stop keeps it, in the editor too. After Stop you are back on the quick note with the recording above the text and can type. With a speech model, "Transcribing…" and a moving line show under the recording; the Transcript then goes into the text, as a new paragraph after what you typed, once you pause typing for a second, and stays folded under the recording as <strong>Transcript</strong>. Leaving before it is done saves the Note without it in the text; the recording gets its Transcript all the same. The screen stays on while recording. Locked anyway, the iPhone goes on recording until you stop it or such a pause ends it; on Android, locking the phone or leaving the app ends the recording and keeps it. The first time, the app explains why it needs the microphone and asks for it.</li>
+  <li><strong>Voice</strong>: the elapsed time runs above one big <strong>Stop</strong> button. There is no holding a button. A pause is ignored unless <strong>Settings ▸ Capture ▸ End a recording after a pause</strong> is set on this Device to 2, 3, 5 or 10 s: then, once you have said something and stay silent that long, the recording ends and is kept as Stop keeps it, in the editor too. After Stop you are back on the quick note with the recording above the text and can type. With a speech model, "Transcribing…" and a moving line show under the recording; the Transcript then goes into the text, after what you typed under the lines <code>-----8&lt;--------</code> and <code># Extracted text</code>, once you pause typing for a second. Leaving before it is done saves the Note without it; the Transcript goes into the Note's text all the same. The screen stays on while recording. Locked anyway, the iPhone goes on recording until you stop it or such a pause ends it; on Android, locking the phone or leaving the app ends the recording and keeps it. The first time, the app explains why it needs the microphone and asks for it.</li>
   <li><strong>Photo</strong>, <strong>Gallery</strong> and <strong>File</strong>: what was taken or picked shows above the text field, and the text becomes optional ("A few words about it (optional)").</li>
   <li><strong>Paste</strong>: the clipboard is read only on this tap. Its text goes into the field, its picture into the Note as a photo. When it holds neither, a line above the field says so.</li>
   <li><strong>Open in the editor</strong> saves the Note at once, Unsorted with a Nudge in 1 h, and opens it in the Note editor in place of the quick note, with everything the editor offers. Filing it there drops the Nudge, as filing always does. Leaving the editor goes back to where the capture was opened from. It waits until something is typed, recorded or picked, and behind the App Lock it is not offered, as the editor shows the Areas.</li>
@@ -105,13 +105,13 @@
 <box-tab device="phone" alt="The Note editor opened with Open in the editor from the quick note, the typed text and its badges">
 <li>Tap <strong>+</strong> ▸ <strong>Text</strong> and type.</li>
 <li>Tap <strong>Open in the editor</strong>.</li>
-<li>Tap the place badge and pick an Area.</li>
+<li>Tap <strong>This Note</strong> ▸ the place badge, then an Area.</li>
 <li>Tap Back.</li>
 </box-tab>
 <box-tab device="desktop" alt="The Note dialog opened with Open in the editor from the quick note, the typed text and its badges">
 <li>Press Ctrl+N and type.</li>
 <li>Click <strong>Open in the editor</strong>.</li>
-<li>Click the place badge and pick an Area.</li>
+<li>Click <strong>This Note</strong> ▸ the place badge, then an Area.</li>
 <li>Press Esc.</li>
 </box-tab>
 <box-more>
@@ -120,7 +120,7 @@
   Nudge buttons and <strong>Open in the editor</strong>, nothing else. Open in the editor saves the Note,
   Unsorted with a Nudge in 1 h, and opens it in the Note editor, on the desktop in the Note dialog, where everything else
   is: under <strong>This Note</strong> the badges for the Kind, the place (File into…) and the
-  Importance; the format bar; at the end of the page or the dialog, under <strong>Tidy</strong>,
+  Importance; the format bar; on the bar at the bottom of the page, on the desktop on the rail at the dialog's right, under <strong>Tidy</strong>,
   <strong>Merge into…</strong>, which adds it to a Note you already have as a Section, and under
   <strong>Add</strong> "+" with <strong>Remind me…</strong>, in Advanced also Frog and Session,
   and the buttons to add more:
@@ -233,7 +233,8 @@
 <li>Tap the Nudge, or <strong>x Unsorted</strong> on the Agenda.</li>
 <li>Tap <strong>Select</strong> and tick the Notes.</li>
 <li>Tap the folder, <strong>File into…</strong>, in the bar.</li>
-<li>Pick the Area or Topic.</li>
+<li>Open the Area by its arrow.</li>
+<li>Tap the Area or a Topic in it.</li>
 </box-tab>
 <box-tab device="desktop" alt="Unsorted in the desktop app, both of its cards selected, with File into… in the bar above them">
 <li>Click the Nudge, or <strong>Unsorted</strong> in the sidebar.</li>
@@ -253,6 +254,7 @@
   "Nudge again after" (1 h unless changed). In the Quiet Hours, 22:00 to 08:00 unless changed, Nudges
   wait until they end; Routines and Reminders still come on time, but without sound unless Escalation
   is on, and only the first ring of an all-day one waits too (see <a href="routines-and-agenda.html">Routines, Reminders and the Agenda</a>).
+  The switch "Notifications on this phone" in Settings under "Alarms" turns them off on this phone.
 </p>
 <p>
   On the desktop the Nudge shows as a notification, such as "3 Notes are Unsorted", "Click to sort
@@ -275,6 +277,13 @@
   On the card of an Unsorted Note, on the phone and on the desktop, <strong>Merge into…</strong>
   merges the Note into the one picked, which it then shows as a Section, the Notes added to last at
   the top; it has the same name as on a filed Note's card and in the Note editor.
+</p>
+<p>
+  <strong>Merge into…</strong> offers only the Notes a Note may go into: a Plain Note into a Plain
+  Note, a Checklist into a Checklist and a Shopping List into a Shopping List, whose Lines then go to
+  the end of the other's when both are in one Area or neither in a Shared Area, a name the Shopping List has already not twice, and a Login only into a
+  Login with the same username and an address in common. A Tally and a Session have no Merge into….
+  Undo brings the merged Note back, a list's Lines with it.
 </p>
 <p>
   A Note opened from Unsorted, or on the phone from "Waiting to be sorted", moves on once it is
@@ -321,7 +330,10 @@
 <p>
   File into… starts with a filter: typing shows the Areas and Topics whose names hold the text.
   Above the Areas, "Filed into recently" lists the last three Areas or Topics this Device filed
-  into. The Areas stand in your own order, as on the Areas list. <strong>New Topic…</strong> under
+  into. The Areas stand in your own order, as on the Areas list. On the phone they are folded, but
+  for the one the Note is in, open with its place marked: the arrow beside an Area shows or hides
+  its Topics, a tap on its name files into the Area, and while the filter has text every Area with
+  a hit is open. <strong>New Topic…</strong> under
   an Area and <strong>New Area…</strong> at the end ask for a name, New Area… with the typed text filled in, then make the Topic or Area and file the Note
   into it. New
   Topic… is there in Advanced only, and in a Shared Area only for a Manager. On the phone, a locked
@@ -408,7 +420,7 @@
 </box-tab>
 <box-more>
 <p>
-  Grooming finds six kinds of groups. Exact duplicates are Notes of the same Kind and text, with
+  Grooming finds seven kinds of groups; the empty Areas and Topics have a box of their own below. Exact duplicates are Notes of the same Kind and text, with
   the same photos, recordings and files, the same Lines and, for a Login, every field the same,
   its password too, and without an Amend. The same text in one place on different days is a diary
   and no duplicate. Junk is an empty Note, one without text, recording, photo, file, Routine,
@@ -471,19 +483,50 @@
 </box-more>
 </guide-box>
 
-<guide-box name="edit">
+<guide-box name="empty-places" data-tickets="obf-1250">
+<h2>Delete empty Areas and Topics</h2>
+<p>Let Grooming delete the Areas and Topics that hold no Notes.</p>
+<box-tab device="phone" alt="Grooming with empty Areas and Topics, each with a tick box">
+<li>Tap <strong>Search and browse</strong> on the Agenda.</li>
+<li>Tap <strong>Grooming</strong> under Favourites.</li>
+<li>Untick each Area or Topic you want to keep.</li>
+<li>Tap <strong>Do it</strong> under the empty Areas and Topics.</li>
+<li>Tap <strong>Delete</strong>.</li>
+</box-tab>
+<box-tab device="desktop" alt="Grooming in the desktop app with empty Areas and Topics, each with a tick box">
+<li>Click <strong>Grooming</strong> above the Trash in the sidebar.</li>
+<li>Untick each Area or Topic you want to keep.</li>
+<li>Click <strong>Do it</strong> under the empty Areas and Topics.</li>
+<li>Click <strong>Delete</strong>.</li>
+</box-tab>
+<box-more>
+<p>
+  An Area or Topic is empty when no Note outside the trash is filed in it, and for an Area in none
+  of its Topics either; a Note merged into another still counts. An empty Area is one row, and its
+  Topics are deleted with it. A tap or click on a row's name opens the place. Grooming looks again
+  before it deletes, so a place that got a Note meanwhile stays. A Note in the trash stays there and
+  comes back Unsorted when you restore it.
+</p>
+<p>
+  The app's own Area "Old Brain Fix", the Area for people, a locked Area and a Shared Area you do not
+  manage are never offered. Do it asks once, as deleting a place cannot be undone.
+</p>
+</box-more>
+</guide-box>
+
+<guide-box name="edit" data-tickets="obf-1236 obf-1237 obf-1238 obf-1240">
 <h2 id="the-note-editor">Change a Note</h2>
 <p>Change a Note's text and its settings.</p>
-<box-tab device="phone" alt="The Note editor with the text and two dated Sections under it in one box, then under This Note the badges Plain Note, Important, Household, the capture time, the text format and Hidden from AI">
+<box-tab device="phone" alt="The Note editor with the text and two dated Sections under it in one box, and on the bar at the bottom This Note open with the badges Plain Note, Important, Household, the capture time, the text format and Hidden from AI, beside Add, Share and Tidy folded">
 <li>Long-press the Note's card.</li>
 <li>Change the text.</li>
-<li>Tap a badge to change its setting.</li>
+<li>Tap <strong>This Note</strong> ▸ a badge to change its setting.</li>
 <li>Tap Back.</li>
 </box-tab>
 <box-tab device="desktop" alt="The Household's Notes with the kitchen tap's Note open in the Note dialog with its badges">
 <li>Double-click the Note's card.</li>
 <li>Change the text.</li>
-<li>Click a badge to change its setting.</li>
+<li>Click <strong>This Note</strong> ▸ a badge to change its setting.</li>
 <li>Press Esc.</li>
 </box-tab>
 <box-more>
@@ -501,7 +544,17 @@
   <a href="routines-and-agenda.html">Routines, Reminders and the Agenda</a>).
 </p>
 <p>
-  The Note's settings sit under the text and its Sections, or under the Lines or the Tally, in one row of badges under <strong>This Note</strong>.
+  A long Note reads in pages of about 25 lines, each ending where a paragraph ends: on the phone on
+  its card, on the desktop in the reading view and in the Note dialog while its text is not being
+  edited; the desktop's cards show it whole. Under the text,
+  <strong>Back</strong> and <strong>Next</strong> turn the pages, "Page 2 of 5" between them.
+  <strong>Whole Note</strong> shows the whole text of every long Note instead, until
+  <strong>Read in pages</strong>; each Device keeps its own choice. The editor always shows the
+  whole text and opens at the page you read. A search, and on the desktop the find bar, turn to
+  the page with the place found.
+</p>
+<p>
+  The Note's settings are a row of badges under <strong>This Note</strong>, the first group on the editor's bar.
   Each starts with the setting's icon, the same whatever its value, then shows the value: as an icon
   where the setting has a few fixed values, such as the Importance, Show on the Agenda and
   Show ticks, and as short text otherwise, such as "Household" or "Every day · 08:00". The kind comes
@@ -530,10 +583,14 @@
   setting and value, such as "Importance: Important".
 </p>
 <p>
-  On the phone, the Note's actions follow at the end of the page in three more groups, as in the
-  Note dialog on the desktop: <strong>Add</strong> with "+", <strong>Voice</strong>,
+  On the phone, the Note's groups stand on a bar at the bottom of the page, above the keyboard
+  and the format bar: <strong>This Note</strong>, <strong>Add</strong>, <strong>Share</strong> and
+  <strong>Tidy</strong>, each folded to its icon and name. A tap opens a group above the bar, and
+  another tap folds it; the phone keeps each group open or folded as you left it. The text takes the
+  rest of the page and scrolls on its own, and open groups take at most a third of it, scrolling
+  on their own. Besides This Note there are <strong>Add</strong> with "+", <strong>Voice</strong>,
   <strong>Photo</strong>, <strong>Gallery</strong>, <strong>Paste</strong>, <strong>Attach a
-  file…</strong> and <strong>Add a part</strong>; <strong>Share</strong> with <strong>Send to a
+  file…</strong>, <strong>Add a part</strong> and <strong>Relate to…</strong>; <strong>Share</strong> with <strong>Send to a
   person</strong>, <strong>Share to an app</strong>, <strong>Export as Pack…</strong> and
   <strong>Export as AXT file…</strong>; <strong>Tidy</strong> with <strong>Merge into…</strong>, <strong>Add to a Shopping List</strong>
   and <strong>Move to trash</strong>. Voice, Photo, Gallery, Paste and Attach a file… show where the
@@ -542,10 +599,11 @@
   <strong>History</strong> and <strong>Revert all changes</strong>.
 </p>
 <p>
-  In the Note dialog on the desktop, and in a Note's own window, the same three groups follow the
-  Note's files, Sections and Linked from, side by side where the dialog is wide enough:
-  <strong>Add</strong> with "+", <strong>Voice</strong>, <strong>Paste</strong>, <strong>Attach a
-  file…</strong> and <strong>Add a part</strong>; <strong>Share</strong> with <strong>Send to a
+  In the Note dialog on the desktop, and in a Note's own window, the same four groups stand on a
+  rail along the right edge, one under another, each folded to its icon and name until a click
+  opens it in place; the computer keeps each open or folded. The text takes the rest and scrolls on
+  its own: <strong>Add</strong> with "+", <strong>Voice</strong>, <strong>Paste</strong>, <strong>Attach a
+  file…</strong>, <strong>Add a part</strong> and <strong>Relate to…</strong>; <strong>Share</strong> with <strong>Send to a
   person</strong>, <strong>Copy text</strong>, <strong>Save as Markdown…</strong> and <strong>Export as
   Pack…</strong>; <strong>Tidy</strong> with <strong>Merge into…</strong>, <strong>Add to a Shopping
   List</strong> and <strong>Move to trash</strong>. The desktop takes no photos; a picture comes in
@@ -560,7 +618,13 @@
   Ann". The text before every edit stays in the log.
 </p>
 <p>
-  On the phone, <strong>Add a part</strong> under <strong>Add</strong> at the end of the page adds a
+  Beside each Section you may edit, at the right of its capture line, stands its own
+  <strong>Text format</strong> button: <strong>Plain text</strong>, <strong>Formatted text</strong>
+  or <strong>Code</strong>, with the language of a Code text, for that Section's text alone. The
+  Note's Text format badge changes only the Note's own text.
+</p>
+<p>
+  On the phone, <strong>Add a part</strong> under <strong>Add</strong> on the bar at the bottom adds a
   Section: it opens <strong>Add a part</strong> with "What's new?", and <strong>Add</strong> puts
   what was typed under the Note with its own time and place. The editor shows no field for it until
   then. A Note just made, in the editor opened by <strong>Open in the editor</strong> or by a list's
@@ -594,6 +658,46 @@
   top. Esc, its cross or a click beside it close it and keep the text. <strong>Copy text</strong>,
   in the dialog and under Share in the card's ⋮, copies the Note's text, a list's Lines as Markdown tasks; text that is only read can
   be selected and copied.
+</p>
+<p>
+  To move part of a Plain Note's text into a Note of its own, mark it, then tap
+  <strong>Split to own Note</strong> in the toolbar above it on the phone, or right-click it and
+  click <strong>Split to own Note</strong> on the desktop.
+</p>
+<p>
+  Split to own Note is there for a Plain Note, in its own text and in the text of each Section you
+  may edit, while part of the text is marked, not all of it. The marked text leaves the Note and
+  becomes a Plain Note of its own, in the same Area or Topic, or Unsorted like the Note, in the same
+  text format; a Note Hidden from AI makes it hidden too. A photo placed in the marked text stays
+  in the Note.
+</p>
+<p>
+  "Moved to its own Note" then offers <strong>Open</strong>, which opens the new Note, and
+  <strong>Undo</strong>, which puts the text back and the new Note in the trash.
+</p>
+<p>
+  To link a Note to another with a meaning, tap or click <strong>Relate to…</strong> under
+  <strong>Add</strong>, pick the other Note, then how they are related, from this Note's side:
+  <strong>Related to</strong>, <strong>Part of</strong>, <strong>About</strong>, <strong>Met</strong>
+  or <strong>Follows</strong>, with a note about it if you like, and <strong>Relate</strong>.
+</p>
+<p>
+  Both Notes then list the Relation under <strong>Related</strong>, after their Sections and before
+  Linked from, each in its own words: a day that is part of a trip says "Part of" the trip; About
+  reads "Written about in" and Follows "Followed by" on the other Note, while Related to and Met read
+  the same on both. A Met to a Tally, as Met with someone… makes one, also shows when that Tally
+  was last ticked and how often this week, month and year. A tap or click opens the other Note; the remove button takes the Relation off
+  both, where you may change the Note it was made on. A kind another app wrote shows by its name. A
+  Relation to a Note in the trash, merged, in a locked Area while it is closed, or one you may not
+  see, is not shown.
+</p>
+<p>
+  A Note with parts reads as one document: the trip shows each day that is part of it below its own
+  text and Sections, under a tear line, with the day's own text and buttons, so a Checklist's Lines
+  tick and a Tally counts right there. Tap or click a part's first line to change it in its own
+  editor. With two parts or more, drag one by its handle to put it elsewhere, or use Move up and Move down; the order
+  stays with the Note and syncs. <strong>Take out of this document</strong> beside a part takes it out of the document; the part stays a Note of its own. A
+  part's own parts are not shown under it.
 </p>
 </box-more>
 </guide-box>

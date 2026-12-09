@@ -8,9 +8,9 @@
 //! the Profile, or declines and nothing is kept.
 //!
 //! What travels is the Note's text, the texts of its Sections, the
-//! schedules of its Routines and Reminders and the Lines of its
-//! Checklist or Shopping List; never its Capture Context, photos or voice
-//! recordings.
+//! schedules of its Routines and Reminders with their Rings, a sound of
+//! one's own with its bytes (obf-1259), and the Lines of its Checklist or
+//! Shopping List; never its Capture Context, photos or voice recordings.
 
 use std::collections::{HashMap, HashSet};
 
@@ -30,7 +30,10 @@ use crate::note_kinds::NoteKind;
 use crate::notes::keys as note_keys;
 use crate::pending::PendingSet;
 use crate::profile::{Profile, SentProfile, SignedProfile, short_code};
-use crate::routines::keys as routine_keys;
+use crate::routines::{
+    OWN_SOUND_MAX_BYTES, RingCopy, keys as routine_keys, let_go_own_sounds, own_sound_of,
+    write_ring_copy,
+};
 use crate::shopping_lists::{Reappear, ShoppingLists, keys as shopping_keys};
 use crate::signing::{KeyRecord, SigningKey, verify_signature};
 use crate::store::{ACCEPTED_PENDING_PREFIX, Fields, Store};
@@ -80,8 +83,14 @@ fn listed(json: &Value) -> bool {
     json.get("format").and_then(Value::as_i64) == Some(LIST_FORMAT)
 }
 
-/// A file larger than this is no Sent Item: it holds only texts.
-pub const MAX_BYTES: usize = 1 << 20;
+/// A file larger than this is no Sent Item: 16 MiB, room for its texts
+/// and the sounds of one's own of its Rings ([`MAX_SOUND_BYTES`]), twice
+/// in base64 when it is encrypted (obf-1259).
+pub const MAX_BYTES: usize = 1 << 24;
+
+/// The most bytes of sounds of one's own a Sent Item carries, together
+/// (obf-1259): a Ring whose sound would go beyond goes without it.
+pub const MAX_SOUND_BYTES: usize = OWN_SOUND_MAX_BYTES;
 
 /// The kind a cancellation says it is; an item says none.
 const CANCEL_KIND: &str = "cancel";
@@ -128,12 +137,14 @@ pub struct SentSection {
     pub version: i64,
 }
 
-/// A Routine or Reminder of a Sent Item: the sender's id and its
-/// schedule.
+/// A Routine or Reminder of a Sent Item: the sender's id, its schedule
+/// and its Ring (obf-1259).
 #[derive(Debug, Clone, PartialEq)]
 pub struct SentRoutine {
     pub id: String,
     pub schedule: Schedule,
+    /// Its Ring; `None` for none, as from a version before.
+    pub ring: Option<RingCopy>,
 }
 
 /// A Line of a Sent Item's Checklist or Shopping List: the sender's id
@@ -198,7 +209,7 @@ impl SentItem {
     /// without them is read as plain, version 1. A Shopping List's note
     /// says so under `list`, and each of its Lines its reappear time; a
     /// Login's its fields under `login`.
-    pub fn encode(&self) -> String {
+    pub fn encode(&self) -> Result<String> {
         let sections: Vec<Value> = self
             .sections
             .iter()
@@ -219,14 +230,17 @@ impl SentItem {
             .iter()
             .map(|r| {
                 let mut pairs = vec![("id", json!(r.id))];
+                if let Some(ring) = r.ring.as_ref().filter(|ring| !ring.later) {
+                    pairs.push(("ring", ring.to_json(true, &|_| None)?));
+                }
                 if let Some(rule) = &r.schedule.rule {
                     pairs.push(("rule", json!(rule.format())));
                 }
                 pairs.push(("start", json!(r.schedule.start.to_string())));
                 pairs.push(("times", json!(times(&r.schedule))));
-                object(pairs)
+                Ok(object(pairs))
             })
-            .collect();
+            .collect::<Result<_>>()?;
         let mut note = vec![("format", json!(self.text_format))];
         if let Some(lines) = &self.lines {
             let lines: Vec<Value> = lines
@@ -280,7 +294,7 @@ impl SentItem {
             ("routines", Value::Array(routines)),
             ("version", json!(self.version)),
         ]);
-        object(pairs).to_string()
+        Ok(object(pairs).to_string())
     }
 
     /// The item `text` holds; none when it is none.
@@ -326,9 +340,14 @@ impl SentItem {
             if rule.is_some() {
                 fields.push((routine_keys::RULE.to_string(), rule));
             }
+            let ring = match r.get("ring") {
+                None | Some(Value::Null) => None,
+                Some(ring) => Some(RingCopy::from_json(ring)?),
+            };
             routines.push(SentRoutine {
                 id: r.get("id")?.as_str()?.to_string(),
                 schedule: Routines::schedule_of(&Fields::new(fields))?,
+                ring,
             });
         }
         // A Shopping List's says so; any other list, or one without
@@ -607,7 +626,7 @@ impl Store {
             .and_then(|json| {
                 let id = json.get("id")?.as_str()?.to_string();
                 let version = json.get("version")?.as_i64()?;
-                (!id.is_empty()).then_some((id, version + 1))
+                (!id.is_empty()).then_some((id, version.saturating_add(1)))
             });
         let (id, version) = match held {
             Some(held) => held,
@@ -619,6 +638,24 @@ impl Store {
         }
         let mut routines = Routines::new(self).of_note(note_id)?;
         routines.sort_by(|a, b| a.id.cmp(&b.id));
+        // Their sounds of one's own in this order, while they fit.
+        let mut sent = Vec::new();
+        let mut room = MAX_SOUND_BYTES;
+        for r in routines {
+            let mut bytes = None;
+            if let Some(own) = &r.own_sound
+                && let Some(held) = self.sound(&own.hash)
+                && held.len() <= room
+            {
+                room = room.saturating_sub(held.len());
+                bytes = Some(held);
+            }
+            sent.push(SentRoutine {
+                ring: RingCopy::of(&r, bytes, None),
+                id: r.id,
+                schedule: r.schedule,
+            });
+        }
         let list = Checklists::new(self).by_note(note_id)?;
         let bought = ShoppingLists::new(self).by_note(note_id, &sent_wall)?;
         let shopping = list.is_none() && bought.is_some();
@@ -676,13 +713,7 @@ impl Store {
                     version: s.text_version,
                 })
                 .collect(),
-            routines: routines
-                .into_iter()
-                .map(|r| SentRoutine {
-                    id: r.id,
-                    schedule: r.schedule,
-                })
-                .collect(),
+            routines: sent,
             lines,
             shopping,
             login,
@@ -856,6 +887,12 @@ impl Store {
         }
         let (state, changes) = self.judge(item, held.as_ref())?;
         let now = self.now();
+        // The bytes of a sound of one's own a changed Ring lets go.
+        let resounds = changes.as_ref().is_some_and(|c| {
+            c.rerung
+                .iter()
+                .any(|r| r.parts.iter().any(|(f, _)| *f == routine_keys::SOUND))
+        });
         let writes = matches!(
             state,
             SentItemState::Fresh | SentItemState::Update | SentItemState::Cancel
@@ -891,6 +928,9 @@ impl Store {
         }
         if let Some(id) = pending {
             self.forget_pending_set(id)?;
+        }
+        if writes && resounds {
+            self.drop_removed_blobs()?;
         }
         if writes && note.is_some() {
             self.keep_sender(item, verified)?;
@@ -1067,6 +1107,47 @@ impl Store {
                 Some(_) => {}
             }
         }
+        // A Ring's parts the receiver left as the sender sent them last
+        // take the sender's; those they changed stay (obf-1259). A Ring of
+        // a later version, here or in the file, is left alone.
+        let mut rerung = Vec::new();
+        let none = RingCopy::default();
+        for r in &item.routines {
+            let ring = r.ring.as_ref().unwrap_or(&none);
+            let Some((_, held)) = theirs.iter().find(|(f, _)| *f == r.id) else {
+                continue;
+            };
+            if !live(held) || held.ring_newer || ring.later {
+                continue;
+            }
+            let current = self.current_fields(&held.id)?;
+            let sent = self.last_sent(
+                &held.id,
+                &[
+                    routine_keys::SOUND,
+                    routine_keys::RENAG,
+                    routine_keys::ESCALATION,
+                ],
+            )?;
+            let parts: Vec<(&'static str, Option<String>)> = ring
+                .parts()
+                .into_iter()
+                .filter(|(field, incoming)| {
+                    let here = current.get(field);
+                    let last = sent.get(*field).and_then(|e| e.value.as_deref());
+                    incoming.as_deref() != here && here == last
+                })
+                .collect();
+            if !parts.is_empty() {
+                rerung.push(SentRering {
+                    routine: held.id.clone(),
+                    schedule: held.schedule.clone(),
+                    from: r.id.clone(),
+                    parts,
+                    ring: ring.clone(),
+                });
+            }
+        }
         let routines_removed = theirs
             .into_iter()
             .filter(|(from, r)| !item.routines.iter().any(|s| s.id == *from) && live(r))
@@ -1083,6 +1164,7 @@ impl Store {
                 .cloned()
                 .collect(),
             rescheduled,
+            rerung,
             routines_added,
             routines_removed,
             restores,
@@ -1195,9 +1277,20 @@ impl Store {
     /// newest text written with its link, as accepting and applying write both
     /// at once. Only what one's own Devices wrote counts.
     fn last_sent_text(&self, note_id: &str) -> Result<Option<StoredText>> {
+        Ok(self
+            .last_sent(note_id, &[note_keys::TEXT])?
+            .get(note_keys::TEXT)
+            .map(|e| StoredText::read(e.value.as_deref())))
+    }
+
+    /// The newest entry of each of `fields` of `id` written with its
+    /// link, at the moment of a [`keys::RECEIVED`] entry, by one of the
+    /// user's own Devices; absent for a field none was written of. For a
+    /// Routine, the parts of the Ring the sender last sent (obf-1259).
+    fn last_sent(&self, id: &str, fields: &[&str]) -> Result<HashMap<String, crate::Entry>> {
         let mut own = HashMap::new();
         let mut history = Vec::new();
-        for e in self.history(note_id)? {
+        for e in self.history(id)? {
             if self.written_by_own_in(&e.device, &mut own)? {
                 history.push(e);
             }
@@ -1207,16 +1300,16 @@ impl Store {
             .filter(|e| e.field == keys::RECEIVED)
             .map(|e| e.date_at)
             .collect();
-        let mut last: Option<&crate::Entry> = None;
-        for e in &history {
-            if e.field != note_keys::TEXT || !linked.contains(&e.date_at) {
+        let mut last: HashMap<String, crate::Entry> = HashMap::new();
+        for e in history {
+            if !fields.contains(&e.field.as_str()) || !linked.contains(&e.date_at) {
                 continue;
             }
-            if last.is_none_or(|l| e.date_at >= l.date_at) {
-                last = Some(e);
+            if last.get(&e.field).is_none_or(|l| e.date_at >= l.date_at) {
+                last.insert(e.field.clone(), e);
             }
         }
-        Ok(last.map(|e| StoredText::read(e.value.as_deref())))
+        Ok(last)
     }
 
     /// A new Note in Unsorted for `item`, captured now.
@@ -1233,7 +1326,7 @@ impl Store {
         }
         // Written as they are, not spawned: the Note stays in Unsorted.
         for r in &item.routines {
-            self.write_routine(&id, r)?;
+            self.write_routine(&id, r, now)?;
         }
         if let Some(lines) = &item.lines {
             if item.shopping {
@@ -1379,8 +1472,11 @@ impl Store {
         for r in &changes.rescheduled {
             routines.write_schedule(&r.routine, &r.after)?;
         }
+        for r in &changes.rerung {
+            self.write_rering(r, now)?;
+        }
         for r in &changes.routines_added {
-            self.write_routine(note_id, r)?;
+            self.write_routine(note_id, r, now)?;
         }
         for r in &changes.routines_removed {
             self.append(&r.id, routine_keys::TRASHED, Some(&at), None)?;
@@ -1467,7 +1563,12 @@ impl Store {
 
     /// A Routine or Reminder of the Note `note_id` as `routine` is,
     /// knowing the sender's id for it; written, not spawned.
-    fn write_routine(&self, note_id: &str, routine: &SentRoutine) -> Result<()> {
+    fn write_routine(
+        &self,
+        note_id: &str,
+        routine: &SentRoutine,
+        now: DateTime<Utc>,
+    ) -> Result<()> {
         let id = format!("routine:{}", self.new_id()?);
         let schedule = &routine.schedule;
         self.append(
@@ -1487,7 +1588,43 @@ impl Store {
         if let Some(rule) = &schedule.rule {
             self.append(&id, routine_keys::RULE, Some(&rule.format()), None)?;
         }
-        self.append(&id, keys::RECEIVED, Some(&routine.id), None)?;
+        if let Some(ring) = &routine.ring {
+            write_ring_copy(self, &id, ring, Some(now))?;
+        }
+        self.append(&id, keys::RECEIVED, Some(&routine.id), Some(now))?;
+        Ok(())
+    }
+
+    /// Gives the Routine of `rering` the parts of the Ring it changes, at
+    /// `now`, with its link again, so they count as sent (obf-1259): a
+    /// sound of one's own with its bytes and field, and every other sound
+    /// of one's own it held let go, as [`Routines::set_own_sound`] does.
+    fn write_rering(&self, rering: &SentRering, now: DateTime<Utc>) -> Result<()> {
+        let id = rering.routine.as_str();
+        let at = Some(now);
+        for (field, value) in &rering.parts {
+            if *field != routine_keys::SOUND {
+                self.append(id, field, value.as_deref(), at)?;
+                continue;
+            }
+            let hash = own_sound_of(value.as_deref());
+            if let Some(own) = &rering.ring.own
+                && hash == Some(own.hash.as_str())
+            {
+                if let Some(bytes) = &rering.ring.bytes {
+                    self.put_sound(bytes)?;
+                }
+                self.append(
+                    id,
+                    &routine_keys::sound_file(&own.hash),
+                    Some(&own.value()),
+                    at,
+                )?;
+            }
+            self.append(id, field, value.as_deref(), at)?;
+            let_go_own_sounds(self, id, hash, at)?;
+        }
+        self.append(id, keys::RECEIVED, Some(&rering.from), at)?;
         Ok(())
     }
 }
@@ -1571,9 +1708,26 @@ pub struct SentReschedule {
     pub after: Schedule,
 }
 
+/// A Routine or Reminder an update gives another Ring (obf-1259): the
+/// one here, its schedule, the sender's id for it, and the parts it
+/// changes, only those the receiver left as the sender sent them last.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SentRering {
+    pub routine: String,
+    pub schedule: Schedule,
+    pub from: String,
+    /// The parts it changes by their fields, [`routine_keys::SOUND`],
+    /// [`routine_keys::RENAG`] or [`routine_keys::ESCALATION`], to the
+    /// values the log gets, `None` for none.
+    pub parts: Vec<(&'static str, Option<String>)>,
+    /// The Ring they come from, with the bytes of a sound of one's own.
+    pub ring: RingCopy,
+}
+
 /// What applying an update changes on the Note accepted before. What the
 /// receiver added stays: their Sections, Routines and Reminders, Done
-/// marks, Importance and where the Note is filed.
+/// marks, Importance and where the Note is filed, and every part of a
+/// Ring they changed (obf-1259).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SentItemChanges {
     /// The Note's text here, when the update replaces it: only when the
@@ -1584,6 +1738,8 @@ pub struct SentItemChanges {
     /// Sections the sender added since; none is ever taken away.
     pub sections_added: Vec<SentSection>,
     pub rescheduled: Vec<SentReschedule>,
+    /// The sender's Routines and Reminders here whose Ring changes.
+    pub rerung: Vec<SentRering>,
     pub routines_added: Vec<SentRoutine>,
     /// The sender's Routines and Reminders here that they took away: they
     /// go to the trash, restorable.
@@ -1613,6 +1769,7 @@ impl SentItemChanges {
         self.text_before.is_none()
             && self.sections_added.is_empty()
             && self.rescheduled.is_empty()
+            && self.rerung.is_empty()
             && self.routines_added.is_empty()
             && self.routines_removed.is_empty()
             && !self.restores
@@ -1636,7 +1793,7 @@ pub fn encode(
     to: &[[u8; BOX_KEY_BYTES]],
     random: &mut dyn FnMut(usize) -> Result<Vec<u8>>,
 ) -> Result<Vec<u8>> {
-    let payload = item.encode();
+    let payload = item.encode()?;
     let listed = item.lines.is_some();
     let mut pairs = Vec::new();
     if listed {
@@ -1991,11 +2148,11 @@ impl Store {
         if opened.trust != SenderTrust::Unknown {
             return Ok(Ok(Received::Opened(Box::new(opened))));
         }
-        let signed = opened.item.encode();
+        let signed = opened.item.encode()?;
         for set in self.held_sets()? {
             if self
                 .read_held(&set)?
-                .is_some_and(|read| read.item.encode() == signed)
+                .is_some_and(|read| read.item.encode().is_ok_and(|e| e == signed))
             {
                 return Ok(Ok(Received::Held(held_of(&set, &opened.sender))));
             }

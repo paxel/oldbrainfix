@@ -137,14 +137,15 @@ void main() {
     );
   });
 
-  testWidgets('"Met with someone…" on the New Tally page asks the name and '
-      'makes the person\'s Tally of one Check field "Met"', (tester) async {
+  testWidgets('"Met with someone…" on the New Tally page makes a Person of '
+      'the name typed and the Tally of one Check field "Met" linked to it '
+      '(obf-1244)', (tester) async {
     await startAtNotes(tester);
     await tap(tester, find.byTooltip('Add here'));
     await tap(tester, key('addFan-tally'));
     expect(find.byType(TallyFormScreen), findsOneWidget);
 
-    // Leaving the name's dialog makes nothing.
+    // Leaving the dialog makes nothing.
     await tap(tester, key('tally-form-met-with'));
     expect(find.text('Who did you meet?'), findsOneWidget);
     await tap(tester, find.text('Cancel'));
@@ -152,21 +153,51 @@ void main() {
     expect(notes.all(), isEmpty);
 
     await tap(tester, key('tally-form-met-with'));
-    await tester.enterText(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byType(TextField),
-      ),
-      'Anna',
-    );
-    await tap(tester, find.text('Create'));
+    await tester.enterText(key('met-with-name'), 'Anna');
+    await tap(tester, key('met-with-new-person'));
+    // The first Person offers the Area for people, which takes it.
+    expect(key('people-area-offer'), findsOneWidget);
+    await tap(tester, key('people-area-make'));
 
     expect(find.byType(TallyFormScreen), findsNothing);
-    final note = notes.all().single;
+    final persons = PersonNotes(store);
+    final anna = notes.all().singleWhere((n) => persons.isPerson(n.id));
+    expect(anna.text, 'Anna');
+    final people = Places(store).areas().single;
+    expect((people.name, anna.place), ('People', people.id));
+    final note = notes.all().singleWhere((n) => n.id != anna.id);
     expect(note.text, 'Met with Anna');
+    expect(note.place, isNull);
     final field = tallies.byNote(note.id)!.fields.single;
     expect((field.name, field.check), ('Met', true));
+    final held = Relations(store).heldBy(note.id).single;
+    expect((held.kind, held.target), (RelationKinds.met, anna.id));
     expect(find.text('Not yet'), findsOneWidget);
+  });
+
+  testWidgets('"Met with someone…" picks a Person listed by what is typed '
+      '(obf-1244)', (tester) async {
+    final persons = PersonNotes(store);
+    final anna = persons.add('Anna Weber');
+    final ben = persons.add('Ben');
+    await startAtNotes(tester);
+    await tap(tester, find.byTooltip('Add here'));
+    await tap(tester, key('addFan-tally'));
+    await tap(tester, key('tally-form-met-with'));
+    expect(key('met-with-person:$anna'), findsOneWidget);
+    expect(key('met-with-person:$ben'), findsOneWidget);
+    await tester.enterText(key('met-with-name'), 'web');
+    await tester.pumpAndSettle();
+    expect(key('met-with-person:$ben'), findsNothing);
+    await tap(tester, key('met-with-person:$anna'));
+
+    expect(find.byType(TallyFormScreen), findsNothing);
+    expect(key('people-area-offer'), findsNothing);
+    final note = notes.all().singleWhere(
+      (n) => n.text == 'Met with Anna Weber',
+    );
+    expect(Relations(store).heldBy(note.id).single.target, anna);
+    expect(notes.all(), hasLength(3));
   });
 
   testWidgets('a tap that switches a Tally with a Check field to compact '

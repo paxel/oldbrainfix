@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::file::{File, MAX_DECODED};
-use crate::font::Font;
+use crate::font::{Font, Style};
 use crate::object::{Dict, Lexer, Obj, find, is_white};
 
 type Matrix = [f64; 6];
@@ -36,9 +36,35 @@ const MAX_OPERATORS: usize = 5_000_000;
 #[derive(Default)]
 pub struct Shown {
     pub text: String,
+    /// The same text by its lines, with its fonts' styles and sizes
+    /// (obf-1235).
+    pub lines: Vec<Line>,
     /// The largest picture drawn: the stream's object number, its
     /// pixels.
     pub picture: Option<(u32, u64)>,
+}
+
+/// A line of text a page shows: its runs in the order shown, each in
+/// the style of its font, and the size of its largest text other than
+/// blanks, in device space.
+#[derive(Debug, Default)]
+pub struct Line {
+    pub runs: Vec<(String, Style)>,
+    pub size: f64,
+}
+
+impl Line {
+    /// Adds `text` in `style`, of `size`, to the line: to its last run
+    /// when that has the style.
+    fn push(&mut self, text: &str, style: Style, size: f64) {
+        if text.chars().any(|c| !c.is_whitespace()) && size > self.size {
+            self.size = size;
+        }
+        match self.runs.last_mut() {
+            Some((run, held)) if *held == style => run.push_str(text),
+            _ => self.runs.push((text.to_string(), style)),
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -110,7 +136,7 @@ impl<'f, 'b> Runner<'f, 'b> {
                 }
                 continue;
             };
-            self.operators += 1;
+            self.operators = self.operators.saturating_add(1);
             if self.operators > MAX_OPERATORS {
                 return;
             }
@@ -238,14 +264,27 @@ impl<'f, 'b> Runner<'f, 'b> {
                 let out = &mut self.shown.text;
                 if (y - last_y).abs() > 0.5 * tall {
                     out.push('\n');
+                    self.shown.lines.push(Line::default());
                 } else if x - last_x > 0.15 * size.max(1e-9)
                     && !out.ends_with([' ', '\n'])
                     && !text.starts_with(' ')
                 {
                     out.push(' ');
+                    // A space between runs belongs to the one before.
+                    if let Some((run, _)) =
+                        self.shown.lines.last_mut().and_then(|l| l.runs.last_mut())
+                    {
+                        run.push(' ');
+                    }
                 }
             }
             self.shown.text.push_str(&text);
+            if self.shown.lines.is_empty() {
+                self.shown.lines.push(Line::default());
+            }
+            if let Some(line) = self.shown.lines.last_mut() {
+                line.push(&text, font.style, size);
+            }
         }
         let s = &self.state;
         for glyph in &glyphs {
@@ -325,7 +364,7 @@ impl<'f, 'b> Runner<'f, 'b> {
                     let matrix = [n(0), n(1), n(2), n(3), n(4), n(5)];
                     self.state.ctm = times(&matrix, &self.state.ctm);
                 }
-                self.run(&data, inner.as_ref().or(resources), depth + 1);
+                self.run(&data, inner.as_ref().or(resources), depth.saturating_add(1));
                 self.state = saved.0;
                 self.stack.truncate(saved.1);
             }
@@ -342,15 +381,15 @@ fn skip_inline_image(lexer: &mut Lexer) {
             break;
         }
     }
-    let mut from = lexer.pos + 1;
+    let mut from = lexer.pos.saturating_add(1);
     while let Some(at) = find(lexer.bytes, b"EI", from) {
         let before = at.checked_sub(1).and_then(|i| lexer.bytes.get(i)).copied();
-        let after = lexer.bytes.get(at + 2).copied();
+        let after = lexer.bytes.get(at.saturating_add(2)).copied();
         if before.is_some_and(is_white) && after.is_none_or(is_white) {
-            lexer.pos = at + 2;
+            lexer.pos = at.saturating_add(2);
             return;
         }
-        from = at + 2;
+        from = at.saturating_add(2);
     }
     lexer.pos = lexer.bytes.len();
 }

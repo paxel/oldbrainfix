@@ -11,6 +11,8 @@ import 'package:oldbrainfix/src/text_marks_view.dart';
 import 'package:oldbrainfix/src/two_row_text_field.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'editor_actions.dart';
+
 /// A Code text (#213): a Plain Note's whole text in monospace exactly as
 /// written, unwrapped, nothing in it a format, a box or a tag; set in the
 /// editor's text format badge, and offered for a paste that looks like
@@ -25,6 +27,8 @@ void main() {
     store = Store.inMemory(clock: () => DateTime.utc(2026, 10, 30, 8))
       ..starterSetOffered = true
       ..alarmSetupDone = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     notes = Notes(store);
   });
   tearDown(() => store.close());

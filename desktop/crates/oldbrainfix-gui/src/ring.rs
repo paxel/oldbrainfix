@@ -2,15 +2,46 @@
 //! Fix's own chime, which `tool/alarm_sound.py` synthesizes for the phone
 //! too, or a sound file chosen in the Settings (ADR 0008). The app plays
 //! it itself through rodio, so the notification stays silent; an
-//! escalated alarm keeps the system's alarm sound instead.
+//! escalated alarm keeps the system's alarm sound instead. A Routine with
+//! a Ring of its own names one of the sounds that ship with the app
+//! (obf-1256, ADR 0086), built into the binary here: it rings that one.
+//! One with a sound of its own (obf-1258) rings its bytes from the store,
+//! or the own chime where they are missing or do not play, never nothing.
 
 use std::borrow::Cow;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 
+use oldbrainfix_core::alarms::{SHIPPED_SOUND_PREFIX, own_sound_of};
+use oldbrainfix_core::routines::keys::OWN_SOUND_PREFIX;
+use oldbrainfix_core::routines::{OWN_SOUND_MAX_BYTES, is_iso_media};
+
 /// Old Brain Fix's own chime, as the phone rings it.
 pub static OWN_SOUND: &[u8] =
     include_bytes!("../../../../android/app/src/main/res/raw/obf_alarm.wav");
+
+/// The sounds that ship beside the own chime, synthesized by
+/// `tool/alarm_sound.py` as the phone rings them (obf-1256).
+static BELL: &[u8] = include_bytes!("../../../../android/app/src/main/res/raw/ring_bell.wav");
+static MARIMBA: &[u8] = include_bytes!("../../../../android/app/src/main/res/raw/ring_marimba.wav");
+static PULSE: &[u8] = include_bytes!("../../../../android/app/src/main/res/raw/ring_pulse.wav");
+static RISING: &[u8] = include_bytes!("../../../../android/app/src/main/res/raw/ring_rising.wav");
+static URGENT: &[u8] = include_bytes!("../../../../android/app/src/main/res/raw/ring_urgent.wav");
+
+/// The bytes of the shipped sound `name`, one of
+/// [`oldbrainfix_core::routines::SHIPPED_SOUNDS`]; `None` for a name not
+/// known here. `chime` is the own chime.
+pub fn shipped_sound(name: &str) -> Option<&'static [u8]> {
+    match name {
+        "chime" => Some(OWN_SOUND),
+        "bell" => Some(BELL),
+        "marimba" => Some(MARIMBA),
+        "pulse" => Some(PULSE),
+        "rising" => Some(RISING),
+        "urgent" => Some(URGENT),
+        _ => None,
+    }
+}
 
 /// Which sound rings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -19,12 +50,56 @@ pub enum Rung {
     Own,
     /// The sound file chosen in the Settings.
     Chosen,
+    /// A sound that ships with the app, named by a Routine's Ring.
+    Shipped,
+    /// A sound of one's own a Routine's Ring names (obf-1258).
+    OwnSound,
 }
 
-/// The sound to ring for the file `chosen`, and which it is: the file
-/// when it can be read and plays, the own chime when none is chosen, the
-/// file is gone, or it is no sound the desktop can play.
+/// The sound to ring for the `planned` one, as [`alarm_sound`], but a
+/// sound of one's own, `own:<hash>`, is the bytes `sounds` holds of that
+/// hash when they play, else the own chime (obf-1258); a malformed
+/// `own:` rings the own chime too.
+pub fn planned_sound(
+    planned: Option<&str>,
+    sounds: &dyn Fn(&str) -> Option<Vec<u8>>,
+) -> (Cow<'static, [u8]>, Rung) {
+    if let Some(hash) = own_sound_of(planned) {
+        return own_sound(sounds(hash));
+    }
+    if planned.is_some_and(|p| p.starts_with(OWN_SOUND_PREFIX)) {
+        return (Cow::Borrowed(OWN_SOUND), Rung::Own);
+    }
+    alarm_sound(planned)
+}
+
+/// `bytes`, a sound of one's own, when there are, are what a Device keeps
+/// as one (an ISO media file of at most [`OWN_SOUND_MAX_BYTES`], as
+/// `set_own_sound` takes it) and play, else the own chime (obf-1258): a
+/// file another Device wrote rings no longer than one made here.
+pub fn own_sound(bytes: Option<Vec<u8>>) -> (Cow<'static, [u8]>, Rung) {
+    match bytes {
+        Some(bytes)
+            if bytes.len() <= OWN_SOUND_MAX_BYTES && is_iso_media(&bytes) && plays(&bytes) =>
+        {
+            (Cow::Owned(bytes), Rung::OwnSound)
+        }
+        _ => (Cow::Borrowed(OWN_SOUND), Rung::Own),
+    }
+}
+
+/// The sound to ring for `chosen`, and which it is: for a planned
+/// `shipped:<name>` ([`SHIPPED_SOUND_PREFIX`]) that shipped sound, the
+/// own chime for a name not known here; else the file when it can be
+/// read and plays, the own chime when none is chosen, the file is gone,
+/// or it is no sound the desktop can play.
 pub fn alarm_sound(chosen: Option<&str>) -> (Cow<'static, [u8]>, Rung) {
+    if let Some(name) = chosen.and_then(|c| c.strip_prefix(SHIPPED_SOUND_PREFIX)) {
+        return match shipped_sound(name) {
+            Some(bytes) => (Cow::Borrowed(bytes), Rung::Shipped),
+            None => (Cow::Borrowed(OWN_SOUND), Rung::Own),
+        };
+    }
     if let Some(path) = chosen
         && let Ok(bytes) = std::fs::read(path)
         && plays(&bytes)
@@ -47,6 +122,9 @@ pub trait Ringer: Send {
 
 /// The system's default speakers, through rodio, on a thread of their
 /// own: a sink is opened for each ring and closed once it played out.
+/// Its clones play through the same thread, so the editor's Listen
+/// (obf-1256) and an Occurrence ringing never play over each other.
+#[derive(Clone)]
 pub struct SpeakerRinger {
     sounds: Sender<Vec<u8>>,
 }

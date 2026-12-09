@@ -7,6 +7,11 @@
 //! keyboard. Unsorted and the trash have a search of their own, which
 //! Ctrl+F reaches.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
+use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -36,6 +41,7 @@ fn store() -> Result<Store, Box<dyn std::error::Error>> {
     let ticks = Arc::new(AtomicI64::new(0));
     let clock = Box::new(move || start + Duration::seconds(ticks.fetch_add(1, Ordering::SeqCst)));
     let store = Store::in_memory(clock, || Ok(SigningKey::from_seed([3; 32])))?;
+    open_note_groups(&store)?;
     OwnProfile::new(&store).apply_defaults("Ann", None)?;
     Places::new(&store).add_area("Household")?;
     let notes = Notes::new(&store);

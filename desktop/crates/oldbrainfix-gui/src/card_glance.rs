@@ -82,12 +82,12 @@ pub fn read(
                 continue;
             }
             let mut next: Option<Occurrence> = None;
-            let (mut done, mut skipped) = (0, 0);
+            let (mut done, mut skipped) = (0_i64, 0_i64);
             for run in &runs {
                 let routine = &run.routine;
                 let history = routines.history(routine, wall, history_view::week_start(t))?;
-                done += history.this_week.done as i64;
-                skipped += history.this_week.skipped as i64;
+                done = done.saturating_add(history.this_week.done as i64);
+                skipped = skipped.saturating_add(history.this_week.skipped as i64);
                 // The Routine's own Occurrences, those Tomorrow added
                 // among them (#269).
                 let mut upcoming = routine.schedule.next(history.today, 64);

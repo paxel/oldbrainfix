@@ -165,13 +165,16 @@ const _androidScheme = 'android://';
 /// by a reader written by hand, the same in both cores.
 abstract final class PasswordExports {
   /// The rows of the CSV [text] (RFC 4180), its line breaks `\n`: fields
-  /// apart by commas, a field starting with a quote running to the next
-  /// quote not doubled, `""` a quote, line breaks and commas inside it
-  /// kept. What follows a closing quote up to the next comma is kept as
-  /// written, and a quote that does not start a field is a quote. A last
-  /// line without a line break is a row too; a quote never closed runs
-  /// to the end.
-  static List<List<String>> records(String text) {
+  /// apart by commas, or by [separator] when given (one ASCII character
+  /// other than a quote and LF, as a bank statement's `;` and tab,
+  /// obf-1247), a field starting with a quote running to the next quote
+  /// not doubled, `""` a quote, line breaks and separators inside it
+  /// kept. What follows a closing quote up to the next separator is kept
+  /// as written, and a quote that does not start a field is a quote. A
+  /// last line without a line break is a row too; a quote never closed
+  /// runs to the end.
+  static List<List<String>> records(String text, {String separator = ','}) {
+    final apart = separator.codeUnitAt(0);
     final records = <List<String>>[];
     var record = <String>[];
     final field = StringBuffer();
@@ -199,7 +202,7 @@ abstract final class PasswordExports {
           break;
         }
         start = false;
-      } else if (c == _comma) {
+      } else if (c == apart) {
         record.add(field.toString());
         field.clear();
         start = true;
@@ -215,7 +218,7 @@ abstract final class PasswordExports {
         var end = i;
         while (end < text.length) {
           final d = text.codeUnitAt(end);
-          if (d == _comma || d == _newline) break;
+          if (d == apart || d == _newline) break;
           end++;
         }
         field.write(text.substring(i, end));
@@ -387,6 +390,5 @@ abstract final class PasswordExports {
   ]);
 
   static const _quote = 0x22;
-  static const _comma = 0x2c;
   static const _newline = 0x0a;
 }

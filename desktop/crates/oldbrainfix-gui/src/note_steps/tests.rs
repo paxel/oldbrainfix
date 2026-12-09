@@ -18,6 +18,7 @@ fn state(text: &str, importance: Importance) -> State {
             ticks: false,
             tally: None,
             session: None,
+            sections: BTreeMap::new(),
         },
     }
 }

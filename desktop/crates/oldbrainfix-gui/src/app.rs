@@ -72,11 +72,18 @@ use egui::{
     Color32, FontId, Frame, Id, Key, Margin, Modifiers, PointerButton, PopupCloseBehavior,
     RichText, Role, Sense, TextEdit, Ui, WidgetInfo,
 };
+use oldbrainfix_core::account_categories::AccountCategories;
+use oldbrainfix_core::account_notes::{AccountNotes, account_currencies};
+use oldbrainfix_core::account_statements::{
+    AccountStatements, StatementImport, StatementReading, StatementRows, keys as statement_keys,
+};
 use oldbrainfix_core::ai_port::{AiPort, Reach, Wake, docker_bridge};
 use oldbrainfix_core::ai_tools::ToolOutput;
+use oldbrainfix_core::alarms::SHIPPED_SOUND_PREFIX;
 use oldbrainfix_core::app_link::AppLink;
 use oldbrainfix_core::ask::{self, Conversation, Provider, ToolCall};
 use oldbrainfix_core::ask_thread;
+use oldbrainfix_core::axt::nearby::{NearbyRefused, NearbySend, NearbySent, NearbyTake};
 use oldbrainfix_core::backup;
 use oldbrainfix_core::bundle::BundleResult;
 use oldbrainfix_core::cards::{self, CardOpened};
@@ -90,7 +97,9 @@ use oldbrainfix_core::note_kinds::{self, NoteKind};
 use oldbrainfix_core::offers::{self, HeldAreaOffer, OfferError, Transport};
 use oldbrainfix_core::one_time_codes::OneTimeCode;
 use oldbrainfix_core::packs::{self, OpenedPack, Pack, PackError, PackFrom, PackTicks};
+use oldbrainfix_core::person_notes::{PersonNote, PersonNotes};
 use oldbrainfix_core::profile::ProfileChoice;
+use oldbrainfix_core::relations::Relations;
 use oldbrainfix_core::routines::{HeadsUpUnit, heads_up_keys, routines_by_name};
 use oldbrainfix_core::sent::{
     self, HeldSentItem, OpenError, Opened, Received, Recipient, SenderTrust, SentItemState,
@@ -98,6 +107,7 @@ use oldbrainfix_core::sent::{
 use oldbrainfix_core::settings::RECORDING_PAUSE_CHOICES;
 use oldbrainfix_core::share::{self, NoteShare};
 use oldbrainfix_core::sync::SETTINGS_SOURCE;
+use oldbrainfix_core::vcards::{self, PersonCards};
 use oldbrainfix_core::{
     AREA_ICON_GROUPS, AgendaRow, Alarms, Area, AreaAccess, AreaRole, Attachment, Blob, BoxState,
     Boxes, CaptureContext, CapturedDetail, CardTaken, Checklist, ChecklistAgendaRow, Checklists,
@@ -106,11 +116,12 @@ use oldbrainfix_core::{
     OwnProfile, Person, PersonFilter, PersonSettings, Places, Profile, QuietHours, Routine,
     RoutineOccurrence, Routines, Search, Section, SessionSetup, Sessions, ShoppingLine,
     ShoppingList, ShoppingLists, ShoppingOnAgenda, ShownBox, SpeechModelChoice, SpeechModelSource,
-    Store, Tallies, TextSize, ThemeChoice, Topic, UnitSystem, bundle, markdown, text_boxes,
-    text_format,
+    Store, Tallies, TextSize, ThemeChoice, Topic, UnitSystem, bundle, extracted_text, markdown,
+    text_boxes, text_format,
 };
 
 use crate::about_view;
+use crate::account_view::{self, AccountAction, AccountShown, TransactionForm};
 use crate::add_to_note::{self, NoteAsk, NotePicker};
 use crate::ai_view::{self, AiAction, Client, ReviewShown};
 use crate::alerts::{AgendaWanted, CATCH_UP_KEY, CHANGES_KEY, Event, NUDGE_KEY, OccurrenceWanted};
@@ -121,6 +132,7 @@ use crate::ask_view::{self, AskAsked, AskFields, AskPanel, AskSetting};
 use crate::attachment_view::{self, HeldFile};
 use crate::auto_sync::Syncing;
 use crate::autostart::Autostart;
+use crate::axt_nearby::{self, SendAsk, SendShown, TakeAsk, TakeShown};
 use crate::axt_view::{self, AxtAsk, AxtOf, AxtOpened};
 use crate::background;
 use crate::backup_view::{
@@ -131,6 +143,7 @@ use crate::capture_choices::{self, CaptureChoices, Captured, Held, ListTitle, Qu
 use crate::card_glance;
 use crate::card_occurrences::{self, CardOccurrence, OpenAsked};
 use crate::card_selection::CardSelection;
+use crate::category_view::{self, CategoriesShown, CategoryAsk};
 use crate::cell_pick;
 use crate::checklist_view::{
     self, CardMenu, ChecklistAction, ChecklistShown, LineStep, RemovedAsk, ShownLine,
@@ -150,7 +163,7 @@ use crate::folder_sync;
 use crate::format_bar::{self, Format};
 use crate::frogs_view::{self, FrogAction, FrogShown, NoteFrog};
 use crate::grooming_view::{
-    self, GroomingAsked, GroomingPlace, GroomingShown, GroupShown, NoteShown,
+    self, GroomingAsked, GroomingPlace, GroomingShown, GroupShown, NoteShown, PlaceShown,
 };
 use crate::hang_watch;
 use crate::help_notes;
@@ -171,7 +184,7 @@ use crate::media::{
     photo_extension, photo_from_file,
 };
 use crate::media_view::{
-    self, Generated, Made, Offers, Out, Photo, PhotoCache, Recording, Speech, Viewed, Viewer,
+    self, Made, Offers, Out, Photo, PhotoCache, Recording, Speech, Viewed, Viewer,
 };
 use crate::month_view::{self, MonthAction};
 use crate::names::{TakenNames, area_name, offered_area_name, topic_name};
@@ -180,14 +193,20 @@ use crate::note_history_view;
 use crate::note_steps::{self, LinesKept, See, State, Steps};
 use crate::note_window::{self, Alone, Shown};
 use crate::occurrence_answers::{self, Answer, Answers};
+use crate::own_sound;
 use crate::pack_view::{self, PackAsk};
+use crate::parts_view::{self, PartAsk, Parts};
 use crate::paste;
+use crate::person_note_view::{self, PersonAsk, PersonShown};
 use crate::person_view::{self, Comparing, PersonAction, PersonView, SendBack};
 use crate::photo_out;
 use crate::profile_view::{self, CardForm, ProfileAction, ProfileView, Square};
+use crate::read_pages;
 use crate::read_text;
+use crate::relations_view::{self, KindAsk};
+use crate::rich_paste;
 use crate::ring::{self, Rung};
-use crate::routine_editor::{Intent, RENAG_CHOICES, RoutineEditor};
+use crate::routine_editor::{Intent, OwnAsk, RENAG_CHOICES, RoutineEditor};
 use crate::running::{self, Abort, Ended, Job, JobId};
 use crate::schedule_text::{agenda_day_text, day_text, occurrence_time, schedule_text};
 use crate::search_aside::{Searching, Work};
@@ -202,6 +221,7 @@ use crate::shopping_view::{self, ShopStep, ShoppingAction, ShoppingShown};
 use crate::speech::{self, SpeechModel, Status as SpeechStatus};
 use crate::spotlight::{self, Spotlights};
 use crate::starter_set_view;
+use crate::statement_view::{self, ColumnsForm};
 use crate::sync_line;
 use crate::sync_view::{
     JoinFailure, Joiner, SyncAction, SyncHost, bundle_import_why, bundle_result_text, device_name,
@@ -226,6 +246,7 @@ use crate::unsorted_steps::{self, MovedOn, Sorting};
 use crate::vault_view::{self, VaultDone, VaultJob};
 use crate::window_sizes;
 use oldbrainfix_core::backlinks::Backlinks;
+use oldbrainfix_core::saturating::SaturatingSub;
 use oldbrainfix_core::tag_tree::TagTree;
 
 /// What a place was left with (#278), for back and forward to show it
@@ -247,6 +268,15 @@ const MADE_HIDDEN_LASTS: f64 = 10.0;
 #[derive(Debug, Clone)]
 struct MadeHidden {
     list: Selection,
+    shown_since: Option<f64>,
+}
+
+/// "Moved to its own Note" at the top after Split to own Note
+/// (obf-1236): the Note made, and since when the top says so, once it
+/// does. It shows while the window's undo is still that split.
+#[derive(Debug, Clone)]
+struct SplitOffer {
+    made: String,
     shown_since: Option<f64>,
 }
 
@@ -802,6 +832,8 @@ struct CardsRead {
     card_tallies: HashMap<String, TallyShown>,
     card_sessions: HashMap<String, SessionCardShown>,
     card_logins: HashMap<String, LoginCard>,
+    card_persons: HashMap<String, PersonNote>,
+    card_accounts: HashMap<String, AccountShown>,
 }
 
 impl CardsRead {
@@ -830,6 +862,8 @@ impl CardsRead {
             card_tallies: view.card_tallies.clone(),
             card_sessions: view.card_sessions.clone(),
             card_logins: view.card_logins.clone(),
+            card_persons: view.card_persons.clone(),
+            card_accounts: view.card_accounts.clone(),
         }
     }
 }
@@ -857,6 +891,26 @@ type CardsArrived = (CardsKey, oldbrainfix_core::Result<CardsRead>);
 /// What a dialog's search found on its thread (obf-1068): the Notes by
 /// id and the title they show under.
 type DialogFound = oldbrainfix_core::Result<Vec<(String, String)>>;
+
+/// What a dialog's search offers (obf-1068): what the Notes merged may go
+/// into, what the Notes added may be added to, or what the Note may be
+/// given a Relation to (obf-1237).
+enum DialogOffer {
+    Merge(Vec<String>),
+    AddTo(Vec<String>),
+    Relate(String),
+}
+
+impl DialogOffer {
+    /// The Notes it offers for `query`.
+    fn find(&self, store: &Store, t: &L10n, query: &str) -> DialogFound {
+        match self {
+            DialogOffer::Merge(merging) => merge_candidates(store, t, query, merging),
+            DialogOffer::AddTo(adding) => add_to_note::offered(store, t, query, adding),
+            DialogOffer::Relate(note) => relate_candidates(store, t, query, note),
+        }
+    }
+}
 
 /// What an [`Action`] can change of what shows (obf-1069), told by
 /// [`Reads::of`]: what is not named reads it all again.
@@ -891,16 +945,21 @@ impl Reads {
             | Action::Badge(_) => Reads::Detail,
             // A letter in a dialog's search changes only the dialog
             // (obf-1068).
-            Action::MergeQuery | Action::AddToNotePicked(NoteAsk::Find) => Reads::Nothing,
+            Action::MergeQuery | Action::RelateQuery | Action::AddToNotePicked(NoteAsk::Find) => {
+                Reads::Nothing
+            }
             // Only the Note's steps, or a question about them (obf-1051).
             Action::WholeStep { .. } | Action::AskRevert => Reads::Nothing,
             // Only the find bar or the cursor of the Note open (obf-1180).
             Action::FindReplace | Action::GoToHeading(_) => Reads::Nothing,
             // Only a question, with the counts read beside (obf-1095).
             Action::AskEmptyTrash => Reads::Nothing,
-            // Only hides a group of Grooming's (obf-1209), or swaps its
-            // two places of one name (obf-1221).
-            Action::Grooming(GroomingAsked::Later(_) | GroomingAsked::Turn(_)) => Reads::Nothing,
+            // Only hides a group of Grooming's (obf-1209), swaps its two
+            // places of one name (obf-1221) or ticks an empty place's box
+            // (obf-1250).
+            Action::Grooming(
+                GroomingAsked::Later(_) | GroomingAsked::Turn(_) | GroomingAsked::Tick(_),
+            ) => Reads::Nothing,
             _ => Reads::All,
         }
     }
@@ -951,17 +1010,13 @@ struct View {
     mine: std::collections::HashMap<String, String>,
     /// What this Device may do to the selected Note.
     may: NoteMay,
-    /// The photos and voice recordings of the selected Note and its
-    /// Sections this Device may remove, a photo's text going into the
-    /// text (ADR 0020), a recording's Transcript staying (obf-1207), by
-    /// Note id and hash.
+    /// The photos, voice recordings and files of the selected Note and
+    /// its Sections this Device may remove, the text read out of them
+    /// staying in the text (obf-1234), by Note id and hash.
     removable: HashSet<(String, String)>,
-    /// Those, as for `removable`, whose Transcripts and Photo Texts this
-    /// Device may remove while they stay (ADR 0025), and the recordings
-    /// removed while their Transcripts stay (obf-1207).
-    text_removable: HashSet<(String, String)>,
-    /// Those, as for `removable`, whose texts this Device may make
-    /// again: their files are here and the Note is its to change.
+    /// Those, as for `removable`, this Device may read out again into
+    /// the text (obf-1234): their files are here, and the text they go
+    /// into is one this Device may change in a format known here.
     remakeable: HashSet<(String, String)>,
     /// The selected Note and its Sections whose text this Device may
     /// change, by id.
@@ -978,6 +1033,12 @@ struct View {
     /// (obf-1035), newest first, read once per read for the full cards,
     /// the Note dialog and its window; a Note none links to is not in it.
     linked_from: BTreeMap<String, Vec<Note>>,
+    /// The Relations of the selected Note (obf-1237), read once per read
+    /// for the Note dialog and its window, never for the cards.
+    relations: Vec<relations_view::RelationRow>,
+    /// The parts of the selected Note in their order (obf-1238), read
+    /// with it for the Note dialog and its window, never for the cards.
+    parts: Parts,
     /// The Checklists of the Notes listed that are one, read in one pass
     /// for the cards as they show now, each with whether this Device may
     /// check its Lines (#120, #121).
@@ -1000,6 +1061,12 @@ struct View {
     /// The Notes listed that are a Login, with what their cards show
     /// under their name: their username and first address (obf-1195).
     card_logins: HashMap<String, LoginCard>,
+    /// The Notes listed that are a Person, with what their cards show
+    /// under their name (obf-1241).
+    card_persons: HashMap<String, PersonNote>,
+    /// The Notes listed that are an Account, with their balance,
+    /// Transactions and months (obf-1245).
+    card_accounts: HashMap<String, AccountShown>,
     /// The Notes listed whose text this Device may change from their
     /// cards, a table full screen (#128): its to change, not in the
     /// trash, in a format known here.
@@ -1101,6 +1168,15 @@ struct View {
     /// Device may make the selected Note one (obf-1195).
     login: Option<LoginShown>,
     makes_login: bool,
+    /// The Person of the selected Note while it is one, and whether this
+    /// Device may make the selected Note one (obf-1241).
+    person_note: Option<PersonShown>,
+    makes_person: bool,
+    /// The Account of the selected Note while it is one, with "All
+    /// accounts", and whether this Device may make the selected Note one
+    /// (obf-1245).
+    account: Option<AccountShown>,
+    makes_account: bool,
     /// The Frog view's open and Done Frogs, while it shows, and whether
     /// its "Done" section is open.
     frogs_open: Vec<FrogShown>,
@@ -1161,6 +1237,9 @@ struct View {
     /// The starred Areas and Topics, while Favourites shows (obf-1208);
     /// its Notes are the list's cards.
     favourite_places: (Vec<Area>, Vec<Topic>),
+    /// The person's categories and payee rules, while the Settings show
+    /// (obf-1246).
+    categories: Option<CategoriesShown>,
 }
 
 impl View {
@@ -1183,7 +1262,7 @@ impl View {
         if up {
             at.checked_sub(1)
         } else {
-            (at + 1 < self.areas.len()).then_some(at + 1)
+            (at.saturating_add(1) < self.areas.len()).then_some(at.saturating_add(1))
         }
     }
 }
@@ -1193,10 +1272,10 @@ impl View {
 /// number of Areas below the last (#280): its index once taken out,
 /// none in the gaps beside it, where it stays and nothing is written.
 fn area_dropped_at(from: usize, slot: usize) -> Option<usize> {
-    if slot == from || slot == from + 1 {
+    if slot == from || slot == from.saturating_add(1) {
         None
     } else if slot > from {
-        Some(slot - 1)
+        Some(slot.saturating_sub(1))
     } else {
         Some(slot)
     }
@@ -1258,12 +1337,37 @@ enum Dialog {
     /// The offer after the first Login, the Note with this id, was made
     /// (obf-1195): an Area of their own for passwords, Hidden from AI.
     PasswordsArea(String),
+    /// The offer after the first Person, the Note with this id, was made
+    /// (obf-1241): an Area of their own for people.
+    PeopleArea(String),
+    /// The currency of the plain Note `note`, to be made an Account
+    /// (obf-1245), as typed; `wrong` once Create found no code in it.
+    AccountCurrency {
+        note: String,
+        code: String,
+        wrong: bool,
+    },
     /// The offer after an Import of passwords made the Area with this id
     /// (obf-1199): that Area Hidden from AI, as the Area for passwords is.
     PasswordsImport(String),
     /// "Remove the one-time code?" of the Login with this id (obf-1196),
     /// which no step undoes.
     RemoveOneTimeCode(String),
+    /// The Import columns of a CSV statement picked for an Account
+    /// (obf-1247), as picked so far.
+    ImportColumns(Box<ColumnsForm>),
+    /// The name of a new category, or the new name of the category
+    /// `value` of the person's list, as typed (obf-1246).
+    CategoryName {
+        value: Option<String>,
+        name: String,
+    },
+    /// "Remove …?" of the category `value`, shown as `name` (obf-1246):
+    /// its payee rules go with it, and no step brings it back.
+    RemoveCategory {
+        value: String,
+        name: String,
+    },
     /// "Name a legacy contact" (obf-1201): the Devices that can be named,
     /// each with who it is, as read when it opened, and the one picked.
     NameLegacy {
@@ -1345,6 +1449,24 @@ enum Dialog {
         query: String,
         others: Vec<(String, String)>,
     },
+    /// Relate to… (obf-1237): picking the Note the Note `note` is given
+    /// a Relation to, by id and text, as Merge into… picks.
+    Relate {
+        note: String,
+        query: String,
+        others: Vec<(String, String)>,
+    },
+    /// "How is it related?" (obf-1237): the kind of the Relation the
+    /// Note `note` is given to the Note `other`, named `name`, the kinds
+    /// it holds to that Note already, and the Relation's note as typed.
+    RelateKind {
+        note: String,
+        other: String,
+        name: String,
+        kind: &'static str,
+        held: Vec<String>,
+        text: String,
+    },
     /// Sharing the Area `area`: the role the other person gets, and the
     /// People it can go to from afar (#108).
     Share {
@@ -1421,6 +1543,12 @@ enum Dialog {
     /// An AXT file opened (obf-1146): its records, ticked, and where
     /// they go.
     AxtOpened(Box<AxtOpened>),
+    /// Take from an app nearby (obf-1033): the code, how many came in,
+    /// and the apps it asks about.
+    NearbyTake(Box<TakeShown>),
+    /// Send to an app nearby… (obf-1033): the code pasted and how many
+    /// went.
+    NearbySend(Box<SendShown>),
     PackOpened {
         opened: Box<OpenedPack>,
         ticks: PackTicks,
@@ -1451,18 +1579,12 @@ enum Dialog {
         retry: Box<Action>,
     },
     /// Whether the photo, voice recording or file `hash` of the Note
-    /// `note` goes while its text or Transcript stays (ADR 0020,
-    /// obf-1207).
+    /// `note` goes; the text read out of it stays in the text (ADR 0020,
+    /// obf-1234).
     RemoveMedia {
         note: String,
         hash: String,
         made: Made,
-    },
-    /// Whether the Transcript of the recording `hash` of the Note `note`,
-    /// removed before, goes: it cannot be made again (obf-1207).
-    RemoveTranscript {
-        note: String,
-        hash: String,
     },
     /// Whether the captured `detail` of the Note or Section `id` goes
     /// while the capture time stays (ADR 0037).
@@ -1545,6 +1667,13 @@ enum Dialog {
         notes: usize,
         routines: usize,
     },
+    /// "Delete 3 empty Areas and Topics?" (obf-1250): asked once before
+    /// Grooming's Do it deletes the ticked empty places of the group
+    /// `key` names, `count` of them.
+    DeleteEmpty {
+        key: String,
+        count: usize,
+    },
     /// "Discard changes?" on leaving an edit dialog whose change can't be
     /// saved (#275).
     Discard(Leave),
@@ -1568,6 +1697,9 @@ enum NoteBadge {
     Kind,
     /// A Plain Note's text format: plain, formatted or code (#213).
     Format,
+    /// The text format of the Note's Section at this place in its list,
+    /// opened from the button beside its meta line (obf-1236).
+    SectionFormat(usize),
     OnAgenda,
     /// A Shopping List's "Show on the Agenda", its three ways (#186).
     ShoppingOnAgenda,
@@ -1780,6 +1912,9 @@ enum Action {
     /// Shows the Note window's reading view, or the Note to edit again
     /// (#322), what was typed kept first.
     ReadingView(bool),
+    /// Shows long Notes whole on this Device, or in pages again
+    /// (obf-1240).
+    ReadWhole(bool),
     /// Opens the small editor of a badge of the Note dialog, or closes
     /// it (#160).
     Badge(Option<NoteBadge>),
@@ -2041,6 +2176,26 @@ enum Action {
     /// Colours the Note's Code text by the grammar of this scope, or by
     /// none (obf-1036).
     SetCodeLanguage(Option<String>),
+    /// Split to own Note (obf-1236) in the right-click menu of the text
+    /// of the Note open, or of its Section `section`: the field held
+    /// `typed`, whose bytes `start..end` were selected.
+    Split {
+        section: Option<String>,
+        typed: String,
+        start: usize,
+        end: usize,
+    },
+    /// Open of "Moved to its own Note": the Note split off (obf-1236).
+    SplitOpen,
+    /// Undo of "Moved to its own Note" (obf-1236), the split while the
+    /// window's undo still is it.
+    SplitUndo,
+    /// Puts the text of the Section of this id, as typed, into this
+    /// format (obf-1236), as [`Action::SetTextFormat`] the Note's.
+    SetSectionFormat(String, &'static str),
+    /// Colours the Code text of the Section of this id by the grammar of
+    /// this scope, or by none (obf-1236).
+    SetSectionLanguage(String, Option<String>),
     /// A paste that looks like code into the Note's text: "Keep as code"
     /// under it (#213), with the language guessed for what was pasted
     /// (obf-1036), or, without, that offer closed.
@@ -2112,6 +2267,25 @@ enum Action {
     StartMerge,
     /// The merge dialog's search changed.
     MergeQuery,
+    /// Relate to… for the Note with this id (obf-1237).
+    StartRelate(String),
+    /// Relate to…'s search changed.
+    RelateQuery,
+    /// The Note picked in Relate to…, whose kind is asked next.
+    RelatePick(String),
+    /// Gives the Note the Relation "How is it related?" says.
+    Relate,
+    /// Removes the Relation `id` the Note `holder` holds.
+    RemoveRelation {
+        holder: String,
+        id: String,
+    },
+    /// Sets the order of the parts of the Note `note` (obf-1238), the
+    /// ids of all it shows.
+    OrderParts {
+        note: String,
+        order: Vec<String>,
+    },
     CloseDialog,
     /// Adds the custom Heads-up typed to the Routine editor (obf-1087).
     AddCustomHeadsUp,
@@ -2168,6 +2342,29 @@ enum Action {
     UnmakeLogin(String),
     /// What the page of the Login open asked (obf-1195).
     Login(LoginAsk),
+    /// Makes the plain Note with this id a Person, its text kept
+    /// (obf-1241).
+    MakePerson(String),
+    /// Makes the Person with this id a plain Note again, its fields kept
+    /// unseen (obf-1241).
+    UnmakePerson(String),
+    /// What the page of the Person open asked (obf-1241).
+    PersonNote(PersonAsk),
+    /// Makes the Area for people and files the Person with this id into
+    /// it, as the offer after the first Person asks (obf-1241).
+    MakePeopleArea(String),
+    /// Asks the currency of the plain Note with this id, to make it an
+    /// Account (obf-1245).
+    AskAccount(String),
+    /// Makes the Note of the currency dialog an Account in the currency
+    /// typed (obf-1245).
+    MakeAccount,
+    /// What was asked of an Account on its card or in the Note dialog
+    /// (obf-1245).
+    Account(AccountAction),
+    /// Imports the statement of the Import columns dialog with the
+    /// columns picked, and closes it (obf-1247).
+    ImportStatementRows,
     /// Makes the Area for passwords, Hidden from AI, and files the Login
     /// with this id into it, as the offer after the first Login asks
     /// (obf-1195).
@@ -2260,6 +2457,14 @@ enum Action {
     AddGrammar,
     /// Remove beside the person's grammar of this scope (obf-1037).
     RemoveGrammar(String),
+    /// What was asked on Settings ▸ Categories (obf-1246).
+    Category(CategoryAsk),
+    /// Takes the name typed into the dialog that adds or renames a
+    /// category (obf-1246).
+    SaveCategoryName,
+    /// Removes the category of this value and its payee rules, as its
+    /// question asked (obf-1246).
+    RemoveCategory(String),
     /// "Show tips again" (obf-1043): every screen shows its tips again on
     /// this Device.
     ShowTipsAgain,
@@ -2294,6 +2499,16 @@ enum Action {
     OpenAxt,
     /// Take it or Cancel in an AXT file's dialog (obf-1146).
     Axt(AxtAsk),
+    /// Take from an app nearby in File ▸ Import… (obf-1033): listens and
+    /// shows its code.
+    NearbyTake,
+    /// Accept, Decline or Close in the take dialog of apps nearby.
+    NearbyTaking(TakeAsk),
+    /// Send to an app nearby… (obf-1033): the Notes, or those of the
+    /// Area or Topic, to the app whose code is pasted.
+    SendNearby(AxtOf),
+    /// Send, Cancel or back from its failure in the send dialog.
+    NearbySending(SendAsk),
     /// Removes the "From …" badge of the Note (#165), without asking
     /// (#268).
     RemovePackFrom(String),
@@ -2317,6 +2532,9 @@ enum Action {
     CancelBlock,
     /// Keeps whether the "Blocked" section of People is open.
     BlockedOpen(bool),
+    /// Opens the group of the Note's rail named, or folds it, and keeps
+    /// that on this Device (obf-1239).
+    GroupOpen(&'static str, bool),
     /// Asks to compare the sender's short code in person, and what that
     /// came to: whether the codes match.
     CompareCodes,
@@ -2357,19 +2575,16 @@ enum Action {
     },
     /// Takes the person asked about out of the Area.
     RemovePerson,
-    /// Asks whether the photo (`photo`) or voice recording `hash` of the
-    /// Note `note`, the selected one or one merged into it, goes while
-    /// its text stays.
+    /// Asks whether the photo, voice recording or file `hash` of the
+    /// Note `note`, the selected one or one merged into it, goes.
     AskRemoveMedia {
         note: String,
         hash: String,
         made: Made,
     },
-    /// Removes the photo or recording asked about and keeps its text.
+    /// Removes the photo, recording or file asked about; nothing else
+    /// changes (obf-1234).
     RemoveMedia,
-    /// Removes the Transcript asked about, its recording removed before
-    /// (obf-1207).
-    RemoveTranscript,
     /// Asks whether the captured `detail` of the Note or Section `id`,
     /// the selected Note or one of its Sections, goes (ADR 0037).
     AskRemoveCaptured {
@@ -2378,26 +2593,9 @@ enum Action {
     },
     /// Removes the captured detail asked about; the capture time stays.
     RemoveCaptured,
-    /// Makes the Photo Text (`photo`) or Transcript of `hash` the text of
-    /// the Note `note`, the selected one or one merged into it, or adds
-    /// it on a line of its own after that text (`append`) (ADR 0025).
-    TakeOver {
-        note: String,
-        hash: String,
-        made: Made,
-        append: bool,
-    },
-    /// Removes the Photo Text (`photo`) or Transcript of `hash` of the
-    /// Note `note` while its file stays, without asking (#268); asks
-    /// first for the Transcript of a recording removed before
-    /// (obf-1207).
-    RemoveText {
-        note: String,
-        hash: String,
-        made: Made,
-    },
-    /// Reads the photo (`photo`) or transcribes the recording `hash` of
-    /// the Note `note` again.
+    /// Reads the photo or file, or transcribes the recording, `hash` of
+    /// the Note `note` again, its text appended to the Note's text as one
+    /// more block (obf-1234).
     Again {
         note: String,
         hash: String,
@@ -2602,6 +2800,10 @@ pub struct App {
     text_of: Option<String>,
     name: String,
     text_kinded: bool,
+    /// The shown Note's text as stored when [`App::carry_read_out`] last
+    /// looked, or when its field took it: what tells the blocks read out
+    /// of a file since (obf-1234).
+    text_taken: Option<String>,
     /// Whether its text is being edited: a formatted text shows its
     /// source in the field meanwhile, and as it reads otherwise (#127).
     text_editing: bool,
@@ -2713,6 +2915,8 @@ pub struct App {
     card_spawns: Option<CardSpawns>,
     /// What is typed into the fields of the Login open (obf-1195).
     login_typed: login_view::Typed,
+    /// What is typed into the fields of the Person open (obf-1241).
+    person_typed: person_note_view::Typed,
     /// The region the system reports, an ISO country code, which picks
     /// the units Tallies show unless this Device chose them.
     region: Option<String>,
@@ -2768,6 +2972,9 @@ pub struct App {
     hotkey_recording: HotkeyRecording,
     /// The microphone, the speakers and the clipboard, where there are.
     recorder: Option<Box<dyn Recorder>>,
+    /// Whether the microphone records a sound of one's own for the
+    /// Routine editor's Ring (obf-1258), not a voice Note.
+    own_recording: bool,
     player: Option<Box<dyn Player>>,
     /// The recording playing, by its hash.
     playing: Option<String>,
@@ -2790,6 +2997,9 @@ pub struct App {
     /// Whether the Note dialog's last Paste found nothing, said in grey
     /// under its button until the Note dialog closes (#352).
     note_paste_empty: bool,
+    /// The groups open on the rail of the Note dialog and a Note's own
+    /// window (obf-1239), as this Device keeps them.
+    groups_open: Vec<&'static str>,
     /// The pictures pasted, chosen or dropped, held on the capture field
     /// until its Note is saved.
     held_photos: Vec<Vec<u8>>,
@@ -2913,6 +3123,13 @@ pub struct App {
     pack_saver: FileSaver,
     /// Asks where to save an AXT file (obf-1145).
     axt_saver: FileSaver,
+    /// Asks the system's dialog for a vCard file to import, and where to
+    /// save the one of every Person (obf-1242).
+    vcard_picker: FolderPicker,
+    vcard_saver: FileSaver,
+    /// Asks the system's dialog for a bank statement to import into an
+    /// Account (obf-1247).
+    statement_picker: FolderPicker,
     /// Asks where to save the text of Send feedback (#214).
     feedback_saver: FileSaver,
     /// What Send feedback says of this computer, and its page's state
@@ -2922,6 +3139,12 @@ pub struct App {
     pack_opener: FolderPicker,
     /// Asks which AXT file to open (obf-1146).
     axt_opener: FolderPicker,
+    /// Listening for apps nearby while its dialog shows (obf-1033).
+    nearby_take: Option<NearbyTake>,
+    /// Notes going to an app nearby while its dialog shows (obf-1033).
+    nearby_send: Option<NearbySend>,
+    /// Where to listen for apps nearby; the core's choice when `None`.
+    nearby_address: Option<std::net::IpAddr>,
     /// Asks where to save a calendar file, of one Routine or of all.
     calendar_saver: FileSaver,
     /// Asks where to save a Note as Markdown (#129).
@@ -2944,6 +3167,9 @@ pub struct App {
     /// A Note just made that the person filter of the list hides
     /// (obf-1070): said at the top once back in the list, with "Show".
     made_hidden: Option<MadeHidden>,
+    /// The offer after Split to own Note (obf-1236), "Moved to its own
+    /// Note" with Open and Undo, at the top for [`MADE_HIDDEN_LASTS`].
+    split_offer: Option<SplitOffer>,
     /// The section of the Settings an app link opened them at (#261),
     /// scrolled to for the frames it is kept, while the dialog finds its
     /// size.
@@ -3024,6 +3250,9 @@ pub struct App {
     /// The question asked off the window's thread, its tools answered
     /// on it.
     ask_run: Option<AskRun>,
+    /// The provider's models listed off the window's thread (obf-1249),
+    /// for the provider they come for.
+    ask_listing: Option<AskListing>,
     /// What the Ask panel's requests go through: the network, or a fake
     /// provider in the tests.
     ask_transport: Arc<dyn ask::Transport>,
@@ -3032,6 +3261,9 @@ pub struct App {
     ask_fields: Option<AskFields>,
     /// Asks the system's dialog for an alarm sound file, titled as given.
     sound_picker: FolderPicker,
+    /// Plays the sound the Routine editor's Listen asks for (obf-1256),
+    /// shared with the Note windows; without one nothing plays.
+    ringer: Option<Arc<std::sync::Mutex<Box<dyn ring::Ringer>>>>,
     /// Asks the system's dialog for a grammar file, titled as given
     /// (obf-1037).
     grammar_picker: FolderPicker,
@@ -3125,6 +3357,11 @@ struct AskRun {
     /// (#317).
     read: Vec<String>,
 }
+
+/// The provider's models listed off the window's thread (obf-1249): the
+/// provider they are listed for, and where they arrive, none for a
+/// listing that failed.
+type AskListing = (ask_view::ListedFor, std::sync::mpsc::Receiver<Vec<String>>);
 
 /// What comes from the thread asking.
 enum AskArrived {
@@ -3298,6 +3535,13 @@ fn zip_dialog(title: &str) -> rfd::FileDialog {
         .add_filter(title, &["zip"])
 }
 
+/// The dialogs' filter for vCard files (obf-1242).
+fn vcard_dialog(title: &str) -> rfd::FileDialog {
+    rfd::FileDialog::new()
+        .set_title(title)
+        .add_filter("vCard", &["vcf", "VCF", "vcard"])
+}
+
 /// The open dialog's filter for the CSV export of passwords (obf-1199).
 fn csv_dialog(title: &str) -> rfd::FileDialog {
     rfd::FileDialog::new()
@@ -3381,6 +3625,8 @@ fn calendar_dialog(title: &str) -> rfd::FileDialog {
 /// the phone's `calendarFileName`.
 const CALENDAR_EXTENSION: &str = "ics";
 const CALENDAR_FILE_NAME: &str = "oldbrainfix.ics";
+/// The name an exported vCard file is proposed under (obf-1242).
+const VCARD_FILE_NAME: &str = "people.vcf";
 
 /// The region of a system locale such as `en-US`, `de_DE.UTF-8` or
 /// `zh-Hans-CN`: its two-letter country code, or `None` when it names
@@ -3437,6 +3683,7 @@ impl App {
         let read_at = store.now();
         // Normal speed when it cannot be read.
         let speed = DeviceSettings::new(&store).playback_speed().unwrap_or(1.0);
+        let groups_open = groups_open(&store);
         // The system's when it cannot be read.
         let theme = DeviceSettings::new(&store).theme().unwrap_or_default();
         // Normal when it cannot be read.
@@ -3495,6 +3742,7 @@ impl App {
             amend_wanted: None,
             text: String::new(),
             text_of: None,
+            text_taken: None,
             name: String::new(),
             text_kinded: false,
             text_editing: false,
@@ -3534,6 +3782,7 @@ impl App {
             tally_whose: HashMap::new(),
             lines: TypedLines::default(),
             login_typed: login_view::Typed::default(),
+            person_typed: person_note_view::Typed::default(),
             card_menu: None,
             card_spawns: None,
             region: region_of(sys_locale::get_locale().as_deref()),
@@ -3559,6 +3808,7 @@ impl App {
             hotkey_text: String::new(),
             hotkey_recording: HotkeyRecording::default(),
             recorder: None,
+            own_recording: false,
             player: None,
             playing: None,
             playing_note: None,
@@ -3567,6 +3817,7 @@ impl App {
             recording_into: None,
             pause_watch: None,
             note_paste_empty: false,
+            groups_open,
             held_photos: Vec::new(),
             held_files: Vec::new(),
             held_problems: Vec::new(),
@@ -3628,6 +3879,14 @@ impl App {
             card_saver: Box::new(|title, name| card_dialog(title).set_file_name(name).saved_file()),
             pack_saver: Box::new(|title, name| pack_dialog(title).set_file_name(name).saved_file()),
             axt_saver: Box::new(|title, name| axt_dialog(title).set_file_name(name).saved_file()),
+            vcard_picker: Box::new(|title| vcard_dialog(title).picked_file()),
+            // Any file: a CAMT statement and a CSV file go by many names.
+            statement_picker: Box::new(|title| {
+                rfd::FileDialog::new().set_title(title).picked_file()
+            }),
+            vcard_saver: Box::new(|title, name| {
+                vcard_dialog(title).set_file_name(name).saved_file()
+            }),
             feedback_saver: Box::new(|title, name| {
                 rfd::FileDialog::new()
                     .set_title(title)
@@ -3639,6 +3898,9 @@ impl App {
             feedback: FeedbackForm::default(),
             pack_opener: Box::new(|title| pack_dialog(title).picked_file()),
             axt_opener: Box::new(|title| axt_dialog(title).picked_file()),
+            nearby_take: None,
+            nearby_send: None,
+            nearby_address: None,
             calendar_saver: Box::new(|title, name| {
                 calendar_dialog(title).set_file_name(name).saved_file()
             }),
@@ -3661,6 +3923,7 @@ impl App {
             notice: None,
             notice_dialog: None,
             made_hidden: None,
+            split_offer: None,
             settings_section: None,
             settings_query: String::new(),
             settings_find: false,
@@ -3698,12 +3961,14 @@ impl App {
             ai_port: None,
             ask: AskPanel::default(),
             ask_run: None,
+            ask_listing: None,
             ask_transport: Arc::new(ask::Web::new()),
             ask_fields: None,
             redraw: None,
             shown: true,
             ai_copied: None,
             sound_picker: Box::new(|title| sound_dialog(title).picked_file()),
+            ringer: None,
             // Any file: a grammar's name ends in `.sublime-syntax`, but
             // one saved under another is read all the same (obf-1037).
             grammar_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).picked_file()),
@@ -3948,6 +4213,12 @@ impl App {
     /// dialog; tests hand in a path.
     pub fn set_sound_picker(&mut self, picker: FolderPicker) {
         self.sound_picker = picker;
+    }
+
+    /// Plays what the Routine editor's Listen asks for through `ringer`
+    /// (obf-1256): the speakers, or a recording in the tests.
+    pub fn set_ringer(&mut self, ringer: Box<dyn ring::Ringer>) {
+        self.ringer = Some(Arc::new(std::sync::Mutex::new(ringer)));
     }
 
     /// Asks `picker` for the grammar file "Add grammar…" adds instead of
@@ -4569,6 +4840,9 @@ impl App {
         backup_view::restore_answered(&self.store)?;
         self.welcome = None;
         (self.profile_defaults)(&self.store)?;
+        // Restored or synced in, texts earlier versions kept beside files
+        // go into their Notes now, as at a start (obf-1234).
+        Notes::new(&self.store).move_extracted_texts(&*self.wall)?;
         // Right after the first start: no What's new (#180), only the
         // version recorded. When that fails the start goes on, as at
         // launch.
@@ -4621,12 +4895,18 @@ impl App {
     /// shown, none while a dialog, menu, photo or table lies over it, the
     /// window is hidden or the first start's view shows, and none on the
     /// Agenda until its first read is in (obf-1214): Quiet today shows
-    /// only once it is known whether today is quiet.
+    /// only once it is known whether today is quiet. Of the dialogs only
+    /// File ▸ Import… and an app's first AXT file have tips (obf-1033).
     fn spotlight_screen(&self, ctx: &egui::Context) -> Option<(&'static str, String)> {
+        let over = match &self.dialog {
+            None => None,
+            Some(Dialog::Import) => Some(spotlight::IMPORTS),
+            Some(Dialog::AxtOpened(opened)) if opened.asks() => Some(spotlight::AXT),
+            Some(_) => return None,
+        };
         if !self.spotlights.on()
             || self.welcome.is_some()
             || self.alone.is_some()
-            || self.dialog.is_some()
             || self.badge.is_some()
             || self.viewer.is_some()
             || self.table.is_some()
@@ -4634,6 +4914,9 @@ impl App {
             || !self.drawn(ctx)
         {
             return None;
+        }
+        if let Some(screen) = over {
+            return Some((screen, String::new()));
         }
         let screen = match self.top_dialog() {
             Some(TopDialog::Editor) if self.editor.is_some() => spotlight::ROUTINE_EDITOR,
@@ -4648,6 +4931,9 @@ impl App {
                 Selection::Agenda if self.agenda_waiting() => return None,
                 Selection::Agenda => spotlight::AGENDA,
                 Selection::Unsorted => spotlight::UNSORTED,
+                Selection::AllRoutines => spotlight::ALL_ROUTINES,
+                Selection::Ask => spotlight::ASK,
+                Selection::Grooming => spotlight::GROOMING,
                 Selection::Place(id) => return Some((spotlight::LIST, id.clone())),
                 _ => return None,
             },
@@ -4697,6 +4983,19 @@ impl App {
         self.axt_saver = saver;
     }
 
+    /// Hands in the dialogs asking for a vCard file to import and where
+    /// to save one (obf-1242); tests hand in paths.
+    pub fn set_vcard_files(&mut self, picker: FolderPicker, saver: FileSaver) {
+        self.vcard_picker = picker;
+        self.vcard_saver = saver;
+    }
+
+    /// Hands in the dialog asking for a bank statement to import into an
+    /// Account (obf-1247); tests hand in paths.
+    pub fn set_statement_picker(&mut self, picker: FolderPicker) {
+        self.statement_picker = picker;
+    }
+
     /// Hands in the dialog asking which Pack to open (#165).
     pub fn set_pack_opener(&mut self, opener: FolderPicker) {
         self.pack_opener = opener;
@@ -4705,6 +5004,19 @@ impl App {
     /// Hands in the dialog asking which AXT file to open (obf-1146).
     pub fn set_axt_opener(&mut self, opener: FolderPicker) {
         self.axt_opener = opener;
+    }
+
+    /// Listens for apps nearby on `address` (obf-1033), as a test on the
+    /// loopback does, rather than where the core chooses.
+    pub fn set_nearby_address(&mut self, address: std::net::IpAddr) {
+        self.nearby_address = Some(address);
+    }
+
+    /// The take dialog of apps nearby showing `code`, listening nowhere
+    /// (obf-1033): the guide's frame, whose code never changes.
+    pub fn show_nearby_code(&mut self, code: &str) {
+        self.nearby_take = None;
+        self.dialog = Some(Dialog::NearbyTake(Box::new(TakeShown::new(code))));
     }
 
     /// Hands in the dialog asking where to save a calendar file.
@@ -5535,6 +5847,7 @@ impl App {
             Importing::Folder(name) | Importing::Markdown(name) | Importing::Passwords(name) => {
                 self.t.running_import(name)
             }
+            Importing::People { name, .. } => self.t.running_import(name),
             Importing::Keep => self.t.running_import_keep().to_string(),
         }
     }
@@ -5554,7 +5867,7 @@ impl App {
     /// clock shows it.
     fn since_text(&self, at: std::time::Instant) -> String {
         let ago = chrono::Duration::from_std(at.elapsed()).unwrap_or_default();
-        let then = (self.wall)(self.store.now() - ago);
+        let then = (self.wall)(self.store.now().saturating_sub(ago));
         self.t.running_since(&then.format("%H:%M").to_string())
     }
 
@@ -5834,6 +6147,121 @@ impl App {
         Ok(())
     }
 
+    /// Makes a Person of each card of the vCard file at `path` (obf-1242),
+    /// filed into the Area for people, made as "People" when there is
+    /// none, beside the window as the other Imports run
+    /// ([`FolderImport::start_people`]); its end says how many went
+    /// where ([`App::announce_people_imported`]). A file of no card
+    /// naming anybody, too large or not to be read is announced as failed
+    /// at once.
+    fn import_vcards(&mut self, path: &std::path::Path) {
+        let t = self.t;
+        let bytes = std::fs::metadata(path).and_then(|m| {
+            if m.len() > vcards::MAX_BYTES as u64 {
+                Err(std::io::Error::other("larger than the largest read"))
+            } else {
+                std::fs::read(path)
+            }
+        });
+        let bytes = match bytes {
+            Ok(bytes) => bytes,
+            Err(e) => {
+                self.announce_failure(
+                    t.vcards_failed(),
+                    t.import_failed_title(),
+                    (t.vcards_failed_cause(), t.vcards_failed_fix()),
+                    format!("vcard: {e}"),
+                );
+                return;
+            }
+        };
+        let read = vcards::read(&vcards::decode(&bytes));
+        if read.cards.is_empty() {
+            self.announce_failure(
+                t.people_nothing(),
+                t.import_nothing_title(),
+                (t.people_nothing_cause(), t.people_nothing_fix()),
+                t.people_skipped(read.skipped as i64),
+            );
+            return;
+        }
+        let area = t.desk_people_area_name().to_string();
+        let open = self.import_store();
+        self.import
+            .start_people(open, read.cards, (folder_name(path), read.skipped), area);
+        self.slow_started(Slow::Import);
+    }
+
+    /// Announces how an Import of People ended (obf-1242): "Import
+    /// finished.", a click showing how many Persons went into which Area
+    /// and how many cards were skipped, with a way into the Area; or that
+    /// it failed. Stopped before its first Person it says nothing here:
+    /// [`App::import_stopped`] does.
+    fn announce_people_imported(&mut self, imported: Imported, skipped: usize) {
+        let t = self.t;
+        let summary = match imported {
+            Ok(summary) => summary,
+            Err(details) => {
+                self.announce_failure(
+                    t.vcards_failed(),
+                    t.import_failed_title(),
+                    (t.vcards_failed_cause(), t.vcards_failed_fix()),
+                    details,
+                );
+                return;
+            }
+        };
+        let Some(area) = summary.area_id else {
+            return;
+        };
+        let shown = match Places::new(&self.store).area_by_id(&area) {
+            Ok(Some(made)) => area_name(&t, &made),
+            _ => String::new(),
+        };
+        let mut details = t.people_added(summary.notes as i64, &shown);
+        if skipped > 0 {
+            details.push('\n');
+            details.push_str(&t.people_skipped(skipped as i64));
+        }
+        self.notice = Some(t.import_finished().to_string());
+        self.notice_dialog = Some((
+            t.import_finished().to_string(),
+            Dialog::Imported { details, area },
+        ));
+    }
+
+    /// Export people as vCard… (obf-1242): every Person in one vCard 3.0
+    /// file, saved where the system's dialog says; with none, it says so
+    /// and asks nothing.
+    fn export_vcards(&mut self) -> oldbrainfix_core::Result<()> {
+        let t = self.t;
+        let cards = PersonCards::new(&self.store);
+        let mut going = Vec::new();
+        for id in cards.persons()? {
+            going.extend(cards.card_of(&id)?);
+        }
+        if going.is_empty() {
+            self.notice = Some(t.vcards_no_people().to_string());
+            return Ok(());
+        }
+        let Some(mut path) = (self.vcard_saver)(t.desk_vcards_save_title(), VCARD_FILE_NAME) else {
+            return Ok(());
+        };
+        if path.extension().is_none() {
+            path.set_extension("vcf");
+        }
+        match std::fs::write(&path, vcards::write(&going)) {
+            Ok(()) => self.notice = Some(t.desk_vcards_saved().to_string()),
+            Err(e) => self.announce_failure(
+                t.desk_vcards_not_saved(),
+                t.desk_vcards_not_saved(),
+                (t.desk_vcards_not_saved_cause(), t.nothing_lost_fix()),
+                format!("vcard: {e}"),
+            ),
+        }
+        Ok(())
+    }
+
     /// Opens the AXT file at `path` (obf-1146): read off the window's
     /// thread, its records then shown in their dialog.
     fn open_axt(&mut self, path: std::path::PathBuf) {
@@ -5861,6 +6289,9 @@ impl App {
             Ok(AxtOpened::new(file, places, names))
         });
         match shown {
+            // A Remembered sender's file is taken whole, nothing shown
+            // (obf-1033); one refused shows its dialog, nothing lost.
+            Ok(opened) if !opened.file.asks && self.take_remembered(&opened.file) => {}
             Ok(opened) => self.dialog = Some(Dialog::AxtOpened(Box::new(opened))),
             Err(e) => self.announce_failure(
                 t.axt_not_opened(),
@@ -5884,9 +6315,11 @@ impl App {
         let picked = opened.picked();
         let (changes, changed) = (opened.picks_changes(), opened.changes_picked());
         let before = self.store.current_seq().ok();
+        // Ticked, the sender is remembered with the take (obf-1033).
+        let remember = opened.remembers();
         match self
             .store
-            .axt_take(&opened.file, &picked, opened.place_id())
+            .axt_take_with(&opened.file, &picked, opened.place_id(), remember)
         {
             Ok(made) => {
                 self.dialog = None;
@@ -5894,7 +6327,7 @@ impl App {
                 self.notice = Some(if made.is_empty() && !wrote {
                     t.axt_nothing_changed().to_string()
                 } else if changes {
-                    t.axt_records_taken((made.len() + changed) as i64)
+                    t.axt_records_taken(made.len().saturating_add(changed) as i64)
                 } else {
                     t.axt_taken(made.len() as i64)
                 });
@@ -5926,6 +6359,289 @@ impl App {
                 (t.axt_not_written_cause(), t.nothing_lost_fix()),
                 format!("axt: {e}"),
             );
+        }
+    }
+
+    /// Reads again what records taken outside an action changed, and
+    /// wakes the alarms and the sync for them.
+    fn nearby_wrote(&mut self) {
+        self.refresh();
+        if let Some(wake) = &self.wake {
+            drop(wake.send(Event::Wake));
+        }
+    }
+
+    /// A Remembered sender's file (obf-1033): every record that makes or
+    /// changes a Note taken into Unsorted, through the library, nothing
+    /// shown, how many came in and from whom said at the top, or that
+    /// nothing changed; false, nothing written, when the core refused
+    /// them, so that the dialog shows which.
+    fn take_remembered(&mut self, file: &oldbrainfix_core::axt::AxtFile) -> bool {
+        let t = self.t;
+        let picks = axt_view::remembered_picks(file);
+        let before = self.store.current_seq().ok();
+        let Ok(made) = self.store.axt_take_with(file, &picks, None, true) else {
+            return false;
+        };
+        let wrote = before.is_none_or(|b| self.store.current_seq().ok() != Some(b));
+        let count = axt_view::remembered_count(file, &made);
+        let app = file.app_name.as_deref().map(str::trim).unwrap_or("");
+        self.notice = Some(if !wrote || count == 0 {
+            t.axt_nothing_changed().to_string()
+        } else if app.is_empty() {
+            t.axt_taken_from_no_name(count as i64)
+        } else {
+            t.axt_taken_from(count as i64, app)
+        });
+        self.nearby_wrote();
+        true
+    }
+
+    /// Take from an app nearby (obf-1033): listens and shows its dialog
+    /// over the Import's; one that cannot listen is announced, why behind
+    /// the click.
+    fn nearby_listen(&mut self) {
+        let t = self.t;
+        match self.store.axt_nearby_take(self.nearby_address) {
+            Ok(take) => {
+                let shown = TakeShown::new(take.code());
+                self.nearby_take = Some(take);
+                self.dialog = Some(Dialog::NearbyTake(Box::new(shown)));
+            }
+            Err(e) => {
+                self.dialog = None;
+                self.announce_failure(
+                    t.nearby_not_listening(),
+                    t.nearby_not_listening_title(),
+                    (t.nearby_not_listening_cause(), t.nearby_not_listening_fix()),
+                    format!("nearby: {e}"),
+                );
+            }
+        }
+    }
+
+    /// Accept, Decline or Close in the take dialog; an app gone meanwhile
+    /// has nothing to answer.
+    fn nearby_taking(&mut self, asked: TakeAsk) {
+        let connection = match asked {
+            TakeAsk::Close => {
+                // Back to File ▸ Import…, which opened it; listening ends
+                // with the dialog (App::nearby_arrived).
+                self.dialog = Some(Dialog::Import);
+                return;
+            }
+            TakeAsk::Accept(connection) => {
+                if let Some(take) = self.nearby_take.as_mut() {
+                    drop(take.accept(connection));
+                }
+                connection
+            }
+            TakeAsk::Decline(connection) => {
+                if let Some(take) = &self.nearby_take {
+                    drop(take.decline(connection));
+                }
+                connection
+            }
+        };
+        if let Some(Dialog::NearbyTake(shown)) = &mut self.dialog {
+            shown.answered(connection);
+        }
+    }
+
+    /// Send to an app nearby… (obf-1033): the Notes of `of`, the trash and
+    /// merged ones left out, as for an AXT file; with none there the top
+    /// says so and nothing is asked. Logins among them ask first whether
+    /// their secrets go along (obf-1200); then the dialog for the other
+    /// app's code.
+    fn send_nearby(&mut self, of: AxtOf) -> oldbrainfix_core::Result<()> {
+        let t = self.t;
+        let again = Action::SendNearby(of.clone());
+        let ids = match of {
+            AxtOf::Notes(ids) => {
+                let notes = Notes::new(&self.store);
+                let mut going = Vec::new();
+                for id in ids {
+                    if let Some(note) = notes.by_id(&id)?
+                        && !note.is_trashed()
+                        && !note.is_merged()
+                    {
+                        going.push(note.id);
+                    }
+                }
+                going
+            }
+            AxtOf::Place(place) => axt_view::notes_of(&self.store, &place)?,
+        };
+        if ids.is_empty() {
+            self.notice = Some(t.axt_no_notes().to_string());
+            return Ok(());
+        }
+        let logins = Logins::new(&self.store).holds_logins(&ids)?;
+        let Some(secrets) = self.login_secrets(logins, again) else {
+            return Ok(());
+        };
+        self.dialog = Some(Dialog::NearbySend(Box::new(SendShown::new(ids, secrets))));
+        self.focus = true;
+        Ok(())
+    }
+
+    /// Send, Cancel or back from a failure in the send dialog. Send
+    /// connects to the app of the code pasted; a code that is none is said
+    /// under the field, one of the user's own over the dialog with why,
+    /// the code kept.
+    fn nearby_sending(&mut self, asked: SendAsk) -> oldbrainfix_core::Result<()> {
+        let t = self.t;
+        let Some(Dialog::NearbySend(shown)) = &mut self.dialog else {
+            return Ok(());
+        };
+        match asked {
+            SendAsk::Cancel => {
+                // Sending ends with the dialog (App::nearby_arrived).
+                self.dialog = None;
+                return Ok(());
+            }
+            SendAsk::Back => {
+                shown.failed = None;
+                return Ok(());
+            }
+            SendAsk::Send => {}
+        }
+        let code = shown.code.trim().to_string();
+        let failed = |cause: &str, fix: &str, details: &str| axt_nearby::Failed {
+            cause: cause.to_string(),
+            fix: fix.to_string(),
+            details: format!("nearby: {details}"),
+        };
+        match self.store.axt_nearby_send(&code, &shown.ids, shown.secrets) {
+            Ok(Ok(send)) => {
+                shown.sending = Some(0);
+                self.nearby_send = Some(send);
+            }
+            // A form field's answer, under the field (UI laws).
+            Ok(Err(NearbyRefused::NoCode)) => shown.not_a_code = true,
+            Ok(Err(NearbyRefused::OwnDevice)) => {
+                let (cause, fix) = (t.nearby_own_code(), t.nearby_own_code_fix());
+                shown.failed = Some(failed(cause, fix, "own code"));
+            }
+            Err(e) => {
+                let details = e.to_string();
+                let (cause, fix) = (t.nearby_broke_off(), t.nothing_lost_fix());
+                shown.failed = Some(failed(cause, fix, &details));
+            }
+        }
+        Ok(())
+    }
+
+    /// How sending to an app nearby ended: sent, the dialog closes and the
+    /// top says how many went; anything else is said over the dialog with
+    /// why, the code kept for another try.
+    fn nearby_sent(&mut self, end: NearbySent) {
+        let t = self.t;
+        let (cause, fix, details) = match end {
+            NearbySent::Sent { sent, acknowledged } => {
+                self.dialog = None;
+                self.notice = Some(t.nearby_sent(sent as i64, acknowledged as i64));
+                return;
+            }
+            NearbySent::Declined => (t.nearby_declined(), t.nearby_declined_fix(), "declined"),
+            NearbySent::NotConnected => (
+                t.nearby_not_connected(),
+                t.nearby_not_connected_fix(),
+                "no answer",
+            ),
+            NearbySent::OwnDevice => (t.nearby_own_code(), t.nearby_own_code_fix(), "own key"),
+            NearbySent::Failed { message } => {
+                self.nearby_send_failed(t.nearby_broke_off(), t.nothing_lost_fix(), &message);
+                return;
+            }
+        };
+        self.nearby_send_failed(cause, fix, details);
+    }
+
+    /// Says over the send dialog that nothing went, `cause` and `fix`.
+    fn nearby_send_failed(&mut self, cause: &str, fix: &str, details: &str) {
+        if let Some(Dialog::NearbySend(shown)) = &mut self.dialog {
+            shown.sending = None;
+            shown.failed = Some(axt_nearby::Failed {
+                cause: cause.to_string(),
+                fix: fix.to_string(),
+                details: format!("nearby: {details}"),
+            });
+        }
+    }
+
+    /// Apps nearby, each frame (obf-1033): listening polled while its
+    /// dialog shows, the records that came taken into Unsorted, an app it
+    /// does not know asked about there; ended with its dialog, however
+    /// that closed, a question still open declined with it. Sending
+    /// polled the same way, its end said.
+    fn nearby_arrived(&mut self, ctx: &egui::Context) {
+        let pace = std::time::Duration::from_millis(300);
+        let taking = matches!(self.dialog, Some(Dialog::NearbyTake(_)));
+        if !taking && let Some(take) = self.nearby_take.take() {
+            // What came while it closed is taken too.
+            match take.close(&self.store, &*self.wall) {
+                Ok(_) => self.nearby_wrote(),
+                Err(e) => self.error = Some(format!("nearby: {e}")),
+            }
+        }
+        if let Some(take) = self.nearby_take.as_mut() {
+            let before = take.taken();
+            match take.poll(&self.store, &*self.wall) {
+                Ok(events) => {
+                    let taken = take.taken();
+                    let mut own = false;
+                    if let Some(Dialog::NearbyTake(shown)) = &mut self.dialog {
+                        own = shown.heard(&events, taken);
+                    }
+                    if own {
+                        self.notice = Some(self.t.nearby_own_device().to_string());
+                    }
+                    if taken != before {
+                        self.nearby_wrote();
+                    }
+                    ctx.request_repaint_after(pace);
+                }
+                Err(e) => {
+                    let t = self.t;
+                    self.nearby_take = None;
+                    self.dialog = None;
+                    self.announce_failure(
+                        t.nearby_not_listening(),
+                        t.nearby_not_listening_title(),
+                        (t.nearby_not_listening_cause(), t.nearby_not_listening_fix()),
+                        format!("nearby: {e}"),
+                    );
+                }
+            }
+        }
+        let sending = matches!(self.dialog, Some(Dialog::NearbySend(_)));
+        if !sending && let Some(send) = self.nearby_send.take() {
+            send.close();
+        }
+        if let Some(send) = self.nearby_send.as_mut() {
+            match send.poll(&self.store) {
+                Ok(None) => {
+                    let sent = send.sent();
+                    if let Some(Dialog::NearbySend(shown)) = &mut self.dialog {
+                        shown.sending = Some(sent);
+                    }
+                    ctx.request_repaint_after(pace);
+                }
+                Ok(Some(end)) => {
+                    self.nearby_send = None;
+                    self.nearby_sent(end);
+                }
+                Err(e) => {
+                    self.nearby_send = None;
+                    let t = self.t;
+                    self.nearby_send_failed(
+                        t.nearby_broke_off(),
+                        t.nothing_lost_fix(),
+                        &e.to_string(),
+                    );
+                }
+            }
         }
     }
 
@@ -7590,18 +8306,23 @@ impl App {
         (self.cards_key_now().as_ref() == Some(&key)).then_some(cards)
     }
 
-    /// The search of Merge into… or Add to Note…, whichever shows: the
-    /// Notes it offers, found on the thread.
+    /// The search of Merge into…, Add to Note… or Relate to…, whichever
+    /// shows: the Notes it offers, found on the thread.
     fn dialog_search_arrived(&mut self, ctx: &egui::Context, open: &StoreOpener) {
         // Merge into… offers what the Notes merged may go into, Add to
-        // Note… what the Note added alone may be added to.
-        let (query, merging, alone) = match &self.dialog {
-            Some(Dialog::Merge { notes, query, .. }) => (query.clone(), Some(notes.clone()), None),
+        // Note… what the Note added alone may be added to, Relate to…
+        // what the Note may be given a Relation to (obf-1237).
+        let (query, offer) = match &self.dialog {
+            Some(Dialog::Merge { notes, query, .. }) => {
+                (query.clone(), DialogOffer::Merge(notes.clone()))
+            }
             Some(Dialog::AddToNote { picker, .. }) => (
                 picker.query().to_string(),
-                None,
-                picker.alone().map(str::to_string),
+                DialogOffer::AddTo(picker.adding().to_vec()),
             ),
+            Some(Dialog::Relate { note, query, .. }) => {
+                (query.clone(), DialogOffer::Relate(note.clone()))
+            }
             // Another dialog, or none: the next starts on its own.
             _ => {
                 self.dialog_searching = Searching::default();
@@ -7613,23 +8334,13 @@ impl App {
         // typed since the last search is searched here at once.
         let enter = ctx.input(|i| i.key_pressed(egui::Key::Enter));
         let arrived = if enter && query != self.dialog_searching.searched() {
-            let found = match &merging {
-                Some(merging) => merge_candidates(&self.store, &t, &query, merging),
-                None => add_to_note::offered(&self.store, &t, &query, alone.as_deref()),
-            };
+            let found = offer.find(&self.store, &t, &query);
             Some((query, found))
         } else {
             let open = open.clone();
             let start = |query: &str| -> Option<Work<DialogFound>> {
                 let query = query.to_string();
-                Some(match merging {
-                    Some(merging) => {
-                        Box::new(move || merge_candidates(&open(), &t, &query, &merging))
-                    }
-                    None => Box::new(move || {
-                        add_to_note::offered(&open(), &t, &query, alone.as_deref())
-                    }),
-                })
+                Some(Box::new(move || offer.find(&open(), &t, &query)))
             };
             self.dialog_searching.frame(ctx, &query, start)
         };
@@ -7647,6 +8358,7 @@ impl App {
         match &mut self.dialog {
             Some(Dialog::Merge { others, .. }) => *others = found,
             Some(Dialog::AddToNote { picker, .. }) => picker.set_found(found),
+            Some(Dialog::Relate { others, .. }) => *others = found,
             _ => {}
         }
     }
@@ -7927,6 +8639,7 @@ impl App {
     /// The Ask panel (#267): its provider, the question field and the
     /// answers.
     fn ask_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        self.ask_list_models();
         let Some(provider) = &self.view.ask_provider else {
             return;
         };
@@ -7938,6 +8651,82 @@ impl App {
         let mut asked = Vec::new();
         ask_view::page(ui, &self.t, tones, &mut self.ask, shown, &mut asked);
         actions.extend(asked.into_iter().map(Action::Ask));
+    }
+
+    /// Asks the provider for the models it offers (obf-1249) once the
+    /// panel shows with nothing over it, with the AI on and a provider
+    /// that may be listed, and again once its protocol, base URL or key
+    /// changed; off the window's thread when it can be woken, else here
+    /// and at once, as in the tests. What arrives for another provider is
+    /// dropped, and a failure leaves the box without rows, to be typed
+    /// into. A Legacy space asks nothing (obf-1202).
+    fn ask_list_models(&mut self) {
+        if let Some((listed_for, arrives)) = &self.ask_listing {
+            match arrives.try_recv() {
+                Ok(listed) => {
+                    if self.ask.listed_for.as_ref() == Some(listed_for) {
+                        self.ask.listed = listed;
+                    }
+                    self.ask_listing = None;
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {}
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => self.ask_listing = None,
+            }
+        }
+        let Some(provider) = &self.view.ask_provider else {
+            return;
+        };
+        // Not while the AI settings are typed into over it: a half-typed
+        // address or key is not asked.
+        if self.legacy_space.is_some()
+            || !self.view.ai_on
+            || self.top_dialog().is_some()
+            || provider.unlisted().is_some()
+        {
+            return;
+        }
+        let listed_for = ask_view::listed_for(provider);
+        if self.ask.listed_for.as_ref() == Some(&listed_for) {
+            return;
+        }
+        let provider = provider.clone();
+        self.ask.listed_for = Some(listed_for.clone());
+        self.ask.listed.clear();
+        match self.store.ask_models_removed() {
+            Ok(removed) => self.ask.removed = removed,
+            Err(e) => self.error = Some(e.to_string()),
+        }
+        let Some(redraw) = self.redraw.clone() else {
+            self.ask.listed = match self.store.ask_models(&*self.ask_transport) {
+                Ok(Ok(listed)) => listed,
+                _ => Vec::new(),
+            };
+            return;
+        };
+        let (to_window, arrives) = std::sync::mpsc::channel();
+        let transport = self.ask_transport.clone();
+        std::thread::spawn(move || {
+            let listed = ask::list_models(&provider, &*transport).unwrap_or_default();
+            drop(to_window.send(listed));
+            redraw();
+        });
+        self.ask_listing = Some((listed_for, arrives));
+    }
+
+    /// Makes `model` the model asked from now on (obf-1249), back on the
+    /// list if it was taken off; the AI settings read it anew.
+    fn ask_pick_model(&mut self, model: &str) -> oldbrainfix_core::Result<()> {
+        let model = model.trim();
+        if model.is_empty() {
+            return Ok(());
+        }
+        let removed = self.store.ask_models_removed()?;
+        if self.store.ask_provider()?.model != model || removed.iter().any(|m| m == model) {
+            self.store.set_ask_model(model)?;
+        }
+        self.ask.removed = self.store.ask_models_removed()?;
+        self.ask_fields = None;
+        Ok(())
     }
 
     /// Lets the Ask panel's requests go through `transport`, as the tests
@@ -7970,6 +8759,33 @@ impl App {
                 self.ask.failed = None;
                 self.ask.focus = true;
                 ask_thread::drop_thread(&self.store)?;
+                self.ask.chats = self.ask_chats()?;
+            }
+            // The thread goes first among the earlier chats; what is
+            // typed stays in the field (obf-1232).
+            AskAsked::NewChat => {
+                if self.ask_run.is_some() {
+                    return Ok(());
+                }
+                self.keep_ask_thread()?;
+                ask_thread::new_chat(&self.store)?;
+                self.ask.exchanges.clear();
+                self.ask.failed = None;
+                self.ask.focus = true;
+                self.ask.chats = self.ask_chats()?;
+            }
+            // The chat picked is the thread, the one shown before going
+            // first among the earlier chats (obf-1232).
+            AskAsked::OpenChat(at) => {
+                if self.ask_run.is_some() {
+                    return Ok(());
+                }
+                self.keep_ask_thread()?;
+                let thread = ask_thread::open_chat(&self.store, at)?;
+                self.ask.exchanges = self.ask_shown(thread)?;
+                self.ask.failed = None;
+                self.ask.scroll = true;
+                self.ask.chats = self.ask_chats()?;
             }
             AskAsked::Keep(at) => {
                 let Some(asked) = self.ask.exchanges.get(at) else {
@@ -8028,6 +8844,12 @@ impl App {
                 }
             }
             AskAsked::OpenNote(id) => self.act(Action::SelectNote(id))?,
+            AskAsked::Model(model) => self.ask_pick_model(&model)?,
+            // The model asked stays asked (obf-1249).
+            AskAsked::RemoveModel(model) => {
+                self.store.remove_ask_model(&model)?;
+                self.ask.removed = self.store.ask_models_removed()?;
+            }
             AskAsked::Review => self.act(Action::Ai(AiAction::Review))?,
             AskAsked::Settings => self.act(Action::OpenAiSettings(Some(ASK_SECTION)))?,
             AskAsked::Details => {
@@ -8048,6 +8870,11 @@ impl App {
     /// the window's thread when it can be woken, else here and at once,
     /// as in the tests.
     fn ask_question(&mut self) -> oldbrainfix_core::Result<()> {
+        // The model typed into the box is the one asked (obf-1249).
+        if std::mem::take(&mut self.ask.model_typed) {
+            let model = self.ask.model.clone();
+            self.ask_pick_model(&model)?;
+        }
         let question = self.ask.question.trim().to_string();
         let provider = self.store.ask_provider()?;
         // A Legacy space's Notes go to no provider (obf-1202).
@@ -8274,20 +9101,36 @@ impl App {
     fn ask_left(&mut self) {
         self.ask_finished();
         self.ask = AskPanel::default();
+        self.ask_listing = None;
     }
 
     /// The list shows the Ask panel: its thread comes back as this Device
     /// kept it (obf-1228), the Notes now Hidden from AI or gone left out
     /// by the core and the titles read again, scrolled to the newest,
-    /// with the questions asked for Up and Down (obf-1231). A Legacy
-    /// space asks nothing and keeps no thread (obf-1202).
+    /// with the questions asked for Up and Down (obf-1231) and the
+    /// earlier chats for Chats (obf-1232). A Legacy space asks nothing
+    /// and keeps no thread (obf-1202).
     fn ask_restore(&mut self) -> oldbrainfix_core::Result<()> {
         if self.legacy_space.is_some() {
             return Ok(());
         }
+        let thread = ask_thread::thread(&self.store)?;
+        self.ask.exchanges = self.ask_shown(thread)?;
+        self.ask.history = ask_thread::history(&self.store)?;
+        self.ask.chats = self.ask_chats()?;
+        self.ask.scroll = true;
+        Ok(())
+    }
+
+    /// `thread` as the Ask panel shows it, the titles read again
+    /// (obf-1228).
+    fn ask_shown(
+        &self,
+        thread: Vec<ask_thread::ThreadEntry>,
+    ) -> oldbrainfix_core::Result<Vec<ask_view::Asked>> {
         let notes = Notes::new(&self.store);
         let mut exchanges = Vec::new();
-        for entry in ask_thread::thread(&self.store)? {
+        for entry in thread {
             let added = match &entry.added {
                 Some(id) => {
                     let title = row_title(&self.t, notes.by_id(id)?.as_ref());
@@ -8307,10 +9150,24 @@ impl App {
                 model: entry.model,
             });
         }
-        self.ask.exchanges = exchanges;
-        self.ask.history = ask_thread::history(&self.store)?;
-        self.ask.scroll = true;
-        Ok(())
+        Ok(exchanges)
+    }
+
+    /// The earlier chats as Chats lists them, by the first line of each
+    /// one's first question (obf-1232).
+    fn ask_chats(&self) -> oldbrainfix_core::Result<Vec<String>> {
+        Ok(ask_thread::chats(&self.store)?
+            .iter()
+            .filter_map(|chat| chat.first())
+            .map(|entry| {
+                entry
+                    .question
+                    .lines()
+                    .next()
+                    .unwrap_or_default()
+                    .to_string()
+            })
+            .collect())
     }
 
     /// The LAN session the Sync dialogs host.
@@ -8400,9 +9257,10 @@ impl App {
         self.kick();
     }
 
-    /// Whether a voice recording runs.
+    /// Whether a voice recording runs; not one of a sound of one's own
+    /// for the Routine editor (obf-1258).
     pub fn recording(&self) -> bool {
-        self.recorder.as_ref().is_some_and(|r| r.recording())
+        !self.own_recording && self.recorder.as_ref().is_some_and(|r| r.recording())
     }
 
     /// The text the Notes shown are searched for.
@@ -8675,7 +9533,7 @@ impl App {
     /// gone falls back to All Notes.
     fn refresh(&mut self) {
         hang_watch::step("refresh");
-        self.refreshes += 1;
+        self.refreshes = self.refreshes.saturating_add(1);
         // The Lines of a Note left: stored, those left empty dropped
         // (#141).
         let left = match &self.lines.note {
@@ -8861,6 +9719,7 @@ impl App {
         if shown.map(|n| &n.id) != self.text_of.as_ref() {
             let stored = shown.map(|n| n.text.clone()).unwrap_or_default();
             self.text_of = shown.map(|n| n.id.clone());
+            self.text_taken = shown.map(|n| n.text.clone());
             self.text_kinded = kinded;
             self.put_typed(stored);
             // Its steps start as it opens (obf-1051).
@@ -8899,9 +9758,14 @@ impl App {
                     .entry(section.id.clone())
                     .or_insert_with(|| SectionField {
                         text: section.text.clone(),
+                        taken: section.text.clone(),
                         ..SectionField::default()
                     });
             }
+        }
+        // Read out of a file meanwhile, into the fields open (obf-1234).
+        if let Err(e) = self.carry_read_out() {
+            self.error = Some(e.to_string());
         }
         // "To full editor": the Note's text takes the keyboard (#142).
         if let Some(wanted) = self.edit_wanted.take()
@@ -8924,7 +9788,7 @@ impl App {
         if main {
             self.read_agenda_aside();
             // Read anew: the Note windows read too (#287).
-            self.seen_writes = self.writes.fetch_add(1, Ordering::SeqCst) + 1;
+            self.seen_writes = self.writes.fetch_add(1, Ordering::SeqCst).saturating_add(1);
         }
         self.kick();
     }
@@ -9019,7 +9883,7 @@ impl App {
     /// Device may do to it, their Sections, links, today's Occurrences,
     /// lists, Tallies and Sessions and their view.
     fn read_cards(&self, areas: &[(Area, Vec<Topic>)]) -> oldbrainfix_core::Result<CardsRead> {
-        self.card_reads.set(self.card_reads.get() + 1);
+        self.card_reads.set(self.card_reads.get().saturating_add(1));
         read_cards(
             &self.store,
             &self.cards_ask(self.searching.searched(), areas),
@@ -9163,6 +10027,8 @@ impl App {
             card_tallies,
             card_sessions,
             card_logins,
+            card_persons,
+            card_accounts,
         } = cards;
         // A card in the trash shows none, also kept from the Note shown
         // last.
@@ -9210,6 +10076,18 @@ impl App {
             }
             _ => None,
         };
+        // The parts of the Note shown alone (obf-1238), before their
+        // boxes are read with the rest.
+        let parts = match &detail {
+            Some((p, _)) if !p.note.is_trashed() => parts_view::read(
+                store,
+                &p.note.id,
+                &self.tally_whose,
+                (self.unit_system()?, history_view::week_start(&self.t)),
+                &*self.wall,
+            )?,
+            _ => Parts::default(),
+        };
         // Every text with boxes listed or shown, with the Note it is of
         // and whether that is in the trash.
         let mut texts: Vec<(&str, &[ShownBox], &str, bool)> = Vec::new();
@@ -9225,6 +10103,10 @@ impl App {
             for section in of_note.chain(detailed) {
                 texts.push((&section.id, &section.boxes, &note.id, note.is_trashed()));
             }
+        }
+        for row in &parts.rows {
+            let part = row.note();
+            texts.push((&part.id, &part.boxes, &part.id, part.is_trashed()));
         }
         let (box_looks, box_ticks, show_ticks) = self.box_looks(&texts)?;
         let kept_open = |prefix: &str| -> oldbrainfix_core::Result<HashSet<String>> {
@@ -9280,6 +10162,15 @@ impl App {
             },
             None => NoteMay::default(),
         };
+        // Those of the Note shown alone, none of the cards' (obf-1237).
+        let relations = match &detail {
+            Some((p, _)) if !p.note.is_trashed() => relations_view::read(
+                store,
+                &p.note.id,
+                (&*self.wall, history_view::week_start(&self.t)),
+            )?,
+            _ => Vec::new(),
+        };
         let (checklist, makes_checklist) = match &detail {
             Some((p, _)) if !p.note.is_trashed() => (
                 checklist_view::read(store, &p.note, may.changes, &*self.wall)?,
@@ -9331,8 +10222,33 @@ impl App {
             Some((p, _)) if !p.note.is_trashed() => Logins::new(store).may_make(&p.note.id)?,
             _ => false,
         };
+        // Its fields only while it is a Person, in the trash too, to read
+        // (obf-1241).
+        let person_note = match &detail {
+            Some((p, _)) if kind == Some(NoteKind::Person) => {
+                person_note_view::read(store, &p.note.id)?
+            }
+            _ => None,
+        };
+        let makes_person = match &detail {
+            Some((p, _)) if !p.note.is_trashed() => PersonNotes::new(store).may_make(&p.note.id)?,
+            _ => false,
+        };
+        // Its balance, Transactions and months only while it is an
+        // Account, in the trash too, to read (obf-1245).
+        let account = match &detail {
+            Some((p, _)) if kind == Some(NoteKind::Account) => {
+                account_view::read(store, &t, &p.note.id, true)?
+            }
+            _ => None,
+        };
+        let makes_account = match &detail {
+            Some((p, _)) if !p.note.is_trashed() => {
+                AccountNotes::new(store).may_make(&p.note.id)?
+            }
+            _ => false,
+        };
         let mut removable = HashSet::new();
-        let mut text_removable = HashSet::new();
         let mut remakeable = HashSet::new();
         let mut text_changeable = HashSet::new();
         let mut captured_removable = HashSet::new();
@@ -9358,16 +10274,15 @@ impl App {
             let note = (&p.note.id, &p.note.photos, &p.note.recordings);
             let merged = sections.iter().map(|s| (&s.id, &s.photos, &s.recordings));
             for (id, photos, recordings) in std::iter::once(note).chain(merged) {
-                let changes = self.store.may_change(id)?;
+                // Read out again only into a text that may take it
+                // (obf-1234).
+                let takes = text_changeable.contains(id) && self.store.may_change(id)?;
                 for hash in photos {
                     let key = (id.clone(), hash.clone());
                     if notes.may_remove_photo(id, hash)? {
                         removable.insert(key.clone());
                     }
-                    if notes.may_remove_photo_text(id, hash)? {
-                        text_removable.insert(key.clone());
-                    }
-                    if changes && notes.photo_bytes(hash).is_some() {
+                    if takes && notes.photo_bytes(hash).is_some() {
                         remakeable.insert(key);
                     }
                 }
@@ -9376,22 +10291,8 @@ impl App {
                     if notes.may_remove_recording(id, hash)? {
                         removable.insert(key.clone());
                     }
-                    if notes.may_remove_transcript(id, hash)? {
-                        text_removable.insert(key.clone());
-                    }
-                    if changes && notes.recording_bytes(hash).is_some() {
+                    if takes && notes.recording_bytes(hash).is_some() {
                         remakeable.insert(key);
-                    }
-                }
-            }
-            // The Transcripts of recordings removed while they stay
-            // (obf-1207): removed after asking, never made again.
-            let note = (&p.note.id, &p.note.removed_recordings);
-            let merged = sections.iter().map(|s| (&s.id, &s.removed_recordings));
-            for (id, removed) in std::iter::once(note).chain(merged) {
-                for hash in removed {
-                    if notes.may_remove_transcript(id, hash)? {
-                        text_removable.insert((id.clone(), hash.clone()));
                     }
                 }
             }
@@ -9400,16 +10301,13 @@ impl App {
             let note = (&p.note.id, &p.note.attachments);
             let merged = sections.iter().map(|s| (&s.id, &s.attachments));
             for (id, files) in std::iter::once(note).chain(merged) {
-                let changes = self.store.may_change(id)?;
+                let takes = text_changeable.contains(id) && self.store.may_change(id)?;
                 for file in files {
                     let key = (id.clone(), file.hash.clone());
                     if notes.may_remove_attachment(id, &file.hash)? {
                         removable.insert(key.clone());
                     }
-                    if notes.may_remove_attachment_text(id, &file.hash)? {
-                        text_removable.insert(key.clone());
-                    }
-                    if changes && file.kind().has_text() && notes.has_file(&file.hash) {
+                    if takes && file.kind().has_text() && notes.has_file(&file.hash) {
                         remakeable.insert(key);
                     }
                 }
@@ -9561,7 +10459,6 @@ impl App {
             mine,
             may,
             removable,
-            text_removable,
             remakeable,
             text_changeable,
             captured_removable,
@@ -9569,6 +10466,8 @@ impl App {
             table_ticking: self.table_ticking(&box_looks, &box_ticks)?,
             sections,
             linked_from,
+            relations,
+            parts,
             checklists,
             shopping_lists,
             tallies,
@@ -9576,6 +10475,8 @@ impl App {
             sessions,
             card_sessions,
             card_logins,
+            card_persons,
+            card_accounts,
             card_changes,
             card_may,
             hidden_notes,
@@ -9618,6 +10519,10 @@ impl App {
             makes_session,
             login,
             makes_login,
+            person_note,
+            makes_person,
+            account,
+            makes_account,
             frogs_open,
             all_routines,
             all_newer,
@@ -9661,6 +10566,10 @@ impl App {
                 (shown.areas, shown.topics)
             } else {
                 (Vec::new(), Vec::new())
+            },
+            categories: match self.pages.contains(&Page::Settings) {
+                true => Some(category_view::read(store, &t)?),
+                false => None,
             },
         })
     }
@@ -9900,7 +10809,7 @@ impl App {
         // What a Note window did, the main window and the others read
         // (#287).
         if self.alone.is_some() {
-            self.seen_writes = self.writes.fetch_add(1, Ordering::SeqCst) + 1;
+            self.seen_writes = self.writes.fetch_add(1, Ordering::SeqCst).saturating_add(1);
         }
     }
 
@@ -9911,8 +10820,10 @@ impl App {
                 | Action::NewTopic(_)
                 | Action::Rename(_)
                 | Action::StartMerge
+                | Action::StartRelate(_)
                 | Action::AskMergeNotes(_)
                 | Action::Share(_)
+                | Action::Category(CategoryAsk::Add | CategoryAsk::Rename { .. })
         ) {
             self.focus = true;
         }
@@ -9985,6 +10896,7 @@ impl App {
                     alone.reading = on;
                 }
             }
+            Action::ReadWhole(on) => read_pages::set_whole(&self.store, on)?,
             Action::Badge(open) => self.badge = open,
             Action::Add(kind) => self.add(kind)?,
             Action::CreateNamed => self.create_named()?,
@@ -9994,6 +10906,7 @@ impl App {
                     Leave::Editor => self.editor.as_ref().map(RoutineEditor::leaving),
                     Leave::TallyForm => self.tally_form.as_ref().map(|form| match form {
                         TallyForm::Entry(form) => form.leaving(),
+                        TallyForm::Transaction(form) => form.leaving(),
                         TallyForm::Field(_) => Leaving::Close,
                     }),
                     Leave::TallyPage => self.tally_page.as_ref().map(TallyPage::leaving),
@@ -10017,11 +10930,15 @@ impl App {
                             editor.show_what_to_fix();
                         }
                     }
-                    Leave::TallyForm => {
-                        if let Some(TallyForm::Entry(form)) = &mut self.tally_form {
+                    Leave::TallyForm => match &mut self.tally_form {
+                        Some(TallyForm::Entry(form)) => {
                             form.show_what_to_fix();
                         }
-                    }
+                        Some(TallyForm::Transaction(form)) => {
+                            form.show_what_to_fix();
+                        }
+                        _ => {}
+                    },
                     Leave::TallyPage => {
                         if let Some(page) = &mut self.tally_page {
                             page.show_what_to_fix();
@@ -10062,6 +10979,10 @@ impl App {
                         && matches!(undo, Undo::Notes(_) | Undo::Merged(_))
                     {
                         self.notice = None;
+                    }
+                    if matches!(undo, Undo::Split { .. }) {
+                        self.undo_split(undo)?;
+                        return Ok(());
                     }
                     self.save_text()?;
                     undo.apply(&self.store)?;
@@ -10205,6 +11126,8 @@ impl App {
             }
             Action::AddToNotePicked(asked) => self.add_to_note_picked(asked)?,
             Action::StopRecording => self.end_recording()?,
+            // Not while it records a sound of one's own (obf-1258).
+            Action::Record if self.own_recording => {}
             Action::Record => {
                 // Onto the Note open in the window's Note dialog (#352),
                 // where this Device may change it.
@@ -10436,7 +11359,12 @@ impl App {
                     self.ask_fields = None;
                 }
                 AskSetting::Url(url) => self.store.set_ask_url(&url)?,
-                AskSetting::Model(model) => self.store.set_ask_model(&model)?,
+                AskSetting::Model(model) => {
+                    self.store.set_ask_model(&model)?;
+                    // Typed, a model taken off the list comes back
+                    // (obf-1249).
+                    self.ask.removed = self.store.ask_models_removed()?;
+                }
                 AskSetting::Key(key) => self.store.set_ask_key(&key)?,
                 AskSetting::Thinks(thinks) => self.store.set_ask_thinks(thinks)?,
             },
@@ -10521,6 +11449,29 @@ impl App {
             Action::FormatText(Some(section)) => self.save_section_formatted(&section)?,
             Action::SetTextFormat(format) => self.set_text_format(format)?,
             Action::SetCodeLanguage(language) => self.set_code_language(language.as_deref())?,
+            Action::SetSectionFormat(id, format) => self.set_section_format(&id, format)?,
+            Action::Split {
+                section,
+                typed,
+                start,
+                end,
+            } => self.split_to_own_note(section, &typed, (start, end))?,
+            Action::SplitOpen => {
+                if let Some(offer) = self.split_offer.take() {
+                    self.act(Action::FollowLink(AppLink::Note(offer.made)))?;
+                }
+            }
+            Action::SplitUndo => {
+                self.split_offer = None;
+                if matches!(self.undo, Some(Undo::Split { .. }))
+                    && let Some(undo) = self.undo.take()
+                {
+                    self.undo_split(undo)?;
+                }
+            }
+            Action::SetSectionLanguage(id, language) => {
+                Notes::new(&self.store).set_code_language(&id, language.as_deref())?;
+            }
             Action::OfferCode(offer, guess) => {
                 self.code_offer = offer.then(|| self.text_of.clone()).flatten();
                 self.code_guess = guess.filter(|_| offer);
@@ -10773,6 +11724,88 @@ impl App {
                     if let Some(Dialog::Merge { others, .. }) = &mut self.dialog {
                         *others = found;
                     }
+                }
+            }
+            Action::StartRelate(note) => {
+                let others = relate_candidates(&self.store, &self.t, "", &note)?;
+                self.dialog = Some(Dialog::Relate {
+                    note,
+                    query: String::new(),
+                    others,
+                });
+            }
+            // As Merge into…'s, on the search's thread where there is one.
+            Action::RelateQuery if self.agenda_reads.is_some() => {}
+            Action::RelateQuery => {
+                if let Some(Dialog::Relate { note, query, .. }) = &self.dialog {
+                    let found = relate_candidates(&self.store, &self.t, query, note)?;
+                    if let Some(Dialog::Relate { others, .. }) = &mut self.dialog {
+                        *others = found;
+                    }
+                }
+            }
+            Action::RelatePick(other) => {
+                if let Some(Dialog::Relate { note, others, .. }) = &self.dialog {
+                    let note = note.clone();
+                    let name = others
+                        .iter()
+                        .find(|(id, _)| *id == other)
+                        .map(|(_, name)| name.clone())
+                        .unwrap_or_default();
+                    // A kind it holds to that Note already is greyed: the
+                    // core makes no second one.
+                    let held: Vec<String> = Relations::new(&self.store)
+                        .held_by(&note)?
+                        .into_iter()
+                        .filter(|r| r.target == other)
+                        .map(|r| r.kind)
+                        .collect();
+                    self.dialog = Some(Dialog::RelateKind {
+                        note,
+                        other,
+                        name,
+                        kind: relations_view::first_free(&held),
+                        held,
+                        text: String::new(),
+                    });
+                    self.focus = true;
+                }
+            }
+            Action::Relate => {
+                if let Some(Dialog::RelateKind {
+                    note,
+                    other,
+                    kind,
+                    text,
+                    ..
+                }) = self.dialog.take()
+                {
+                    Relations::new(&self.store).relate(&note, &other, kind, text.trim())?;
+                }
+            }
+            // At once, as a deletion that comes back (#268): Ctrl+Z makes
+            // it again.
+            Action::RemoveRelation { holder, id } => {
+                let relations = Relations::new(&self.store);
+                let held = relations.held_by(&holder)?.into_iter().find(|r| r.id == id);
+                if let Some(relation) = held {
+                    relations.remove(&holder, &id)?;
+                    self.undo = Some(Undo::Relation {
+                        holder,
+                        target: relation.target,
+                        kind: relation.kind,
+                        note: relation.note,
+                    });
+                }
+            }
+            // At once, as a Line moved by its handle (#283). A sync may
+            // have changed the parts meanwhile: the core refuses an order
+            // that is no longer theirs, and the read shows them as they
+            // are now.
+            Action::OrderParts { note, order } => {
+                match Relations::new(&self.store).order_parts(&note, &order) {
+                    Err(oldbrainfix_core::Error::Invalid(_)) => {}
+                    done => done?,
                 }
             }
             Action::CloseDialog => self.close_dialog()?,
@@ -11057,6 +12090,87 @@ impl App {
                 }
             }
             Action::Login(asked) => self.login_action(asked)?,
+            Action::MakePerson(id) => {
+                // A sync while the dialog was open may have changed it.
+                if PersonNotes::new(&self.store).may_make(&id)? {
+                    self.save_text()?;
+                    PersonNotes::new(&self.store).make(&id)?;
+                    self.show_kind_written(&id)?;
+                    // The first one offers an Area for people, unless
+                    // another dialog shows.
+                    if self.dialog.is_none()
+                        && PersonNotes::new(&self.store).offers_people_area(&id)?
+                    {
+                        self.dialog = Some(Dialog::PeopleArea(id));
+                    }
+                }
+            }
+            Action::UnmakePerson(id) => {
+                if PersonNotes::new(&self.store).may_change(&id)? {
+                    // What is typed into its fields is kept first.
+                    self.save_text()?;
+                    PersonNotes::new(&self.store).to_plain(&id)?;
+                    self.show_kind_written(&id)?;
+                }
+            }
+            Action::PersonNote(asked) => self.person_note_action(asked)?,
+            Action::AskAccount(id) => {
+                // A sync meanwhile may have changed it.
+                if AccountNotes::new(&self.store).may_make(&id)? {
+                    // The currency of this Device's region first.
+                    let code = self
+                        .region
+                        .as_deref()
+                        .and_then(account_currencies::for_region)
+                        .unwrap_or_default();
+                    self.dialog = Some(Dialog::AccountCurrency {
+                        note: id,
+                        code: code.to_string(),
+                        wrong: false,
+                    });
+                    self.focus = true;
+                }
+            }
+            Action::MakeAccount => {
+                if let Some(Dialog::AccountCurrency { note, code, wrong }) = &mut self.dialog {
+                    match account_currencies::code_of(code) {
+                        // Said under the field; the dialog stays.
+                        None => {
+                            *wrong = true;
+                            self.focus = true;
+                        }
+                        Some(code) => {
+                            let note = note.clone();
+                            self.dialog = None;
+                            // A sync while the dialog was open may have
+                            // changed it.
+                            if AccountNotes::new(&self.store).may_make(&note)? {
+                                self.save_text()?;
+                                AccountNotes::new(&self.store).make(&note, &code)?;
+                                self.show_kind_written(&note)?;
+                            }
+                        }
+                    }
+                }
+            }
+            Action::Account(asked) => self.account_action(asked)?,
+            Action::ImportStatementRows => {
+                if let Some(Dialog::ImportColumns(form)) = &self.dialog
+                    && let Some(rows) = form.rows()
+                {
+                    let note = form.note_id.clone();
+                    self.dialog = None;
+                    self.import_statement_rows(&note, &rows)?;
+                }
+            }
+            Action::MakePeopleArea(id) => {
+                self.dialog = None;
+                let name = self.t.desk_people_area_name();
+                // A sync while the dialog was open may have changed it.
+                if PersonNotes::new(&self.store).is_person(&id)? {
+                    PersonNotes::new(&self.store).make_people_area(name, Some(&id))?;
+                }
+            }
             Action::RemoveOneTimeCode(id) => {
                 self.dialog = None;
                 let logins = Logins::new(&self.store);
@@ -11192,6 +12306,30 @@ impl App {
                         self.focus = true;
                     }
                 }
+                // The shipped sound chosen, or this Device's own as an
+                // Occurrence rings it; the editor stays open.
+                Intent::Listen(sound) => {
+                    let planned = match sound {
+                        Some(name) => Some(format!("{SHIPPED_SOUND_PREFIX}{name}")),
+                        None => DeviceSettings::new(&self.store).alarm_sound()?,
+                    };
+                    if let Some(ringer) = &self.ringer
+                        && let Ok(mut ringer) = ringer.lock()
+                    {
+                        ringer.ring(ring::alarm_sound(planned.as_deref()).0);
+                    }
+                }
+                // The sound of one's own offered, as an Occurrence rings
+                // it: the own chime where it is missing (obf-1258).
+                Intent::ListenOwn => {
+                    let bytes = self.editor.as_ref().and_then(|e| e.own_bytes(&self.store));
+                    if let Some(ringer) = &self.ringer
+                        && let Ok(mut ringer) = ringer.lock()
+                    {
+                        ringer.ring(ring::own_sound(bytes).0);
+                    }
+                }
+                Intent::OwnSound(asked) => self.own_sound_asked(asked),
                 // The History shows in the list, the editor left.
                 Intent::History(id) => {
                     self.editor = None;
@@ -11288,6 +12426,18 @@ impl App {
             Action::RemoveGrammar(scope) => {
                 PersonSettings::new(&self.store).remove_grammar(&scope)?
             }
+            Action::Category(asked) => self.category_asked(asked)?,
+            Action::SaveCategoryName => self.save_category_name()?,
+            Action::RemoveCategory(value) => {
+                self.dialog = None;
+                AccountCategories::new(&self.store).remove_category(&value)?;
+                // No rule fills a category the person no longer has: one
+                // removed before stays removed.
+                if matches!(&self.undo, Some(Undo::PayeeRule { category, .. }) if *category == value)
+                {
+                    self.undo = None;
+                }
+            }
             Action::ShowTipsAgain => {
                 spotlight::show_again(&self.store)?;
                 self.spotlights.set_tips(true);
@@ -11352,6 +12502,19 @@ impl App {
                 if !self.import.running() {
                     self.dialog = Some(Dialog::ImportKeep);
                 }
+            }
+            Action::Sync(SyncAction::ImportVcards) => {
+                self.dialog = None;
+                // One Import at a time; its button is greyed meanwhile.
+                if !self.import.running()
+                    && let Some(file) = (self.vcard_picker)(self.t.desk_vcards_open_title())
+                {
+                    self.import_vcards(&file);
+                }
+            }
+            Action::Sync(SyncAction::ExportVcards) => {
+                self.dialog = None;
+                self.export_vcards()?;
             }
             Action::Sync(SyncAction::ImportPasswords) => {
                 // One Import at a time; its button is greyed meanwhile.
@@ -11467,6 +12630,19 @@ impl App {
             }
             Action::Axt(AxtAsk::Cancel) => self.dialog = None,
             Action::Axt(AxtAsk::Take) => self.take_axt()?,
+            // A Legacy space listens for nobody (obf-1202): the main
+            // window takes the records into the user's own Notes.
+            Action::NearbyTake if self.legacy_space.is_some() => {
+                self.dialog = None;
+                self.for_main.push(Action::NearbyTake);
+            }
+            Action::NearbyTake => self.nearby_listen(),
+            Action::NearbyTaking(asked) => self.nearby_taking(asked),
+            Action::SendNearby(of) => {
+                self.save_text()?;
+                self.send_nearby(of)?;
+            }
+            Action::NearbySending(asked) => self.nearby_sending(asked)?,
             Action::OpenPack => {
                 if let Some(path) = (self.pack_opener)(self.t.pack_open_title()) {
                     self.open_file(&path);
@@ -11561,6 +12737,16 @@ impl App {
                 Some(Dialog::Person { asking, .. }) => *asking = None,
                 _ => {}
             },
+            Action::GroupOpen(name, open) => {
+                let setting = group_open_setting(name);
+                self.groups_open.retain(|n| *n != name);
+                if open {
+                    self.store.set_local_setting(&setting, "true")?;
+                    self.groups_open.push(name);
+                } else {
+                    self.store.remove_local_setting(&setting)?;
+                }
+            }
             Action::BlockedOpen(open) => {
                 self.store
                     .set_local_setting(BLOCKED_OPEN, if open { "true" } else { "false" })?;
@@ -11712,40 +12898,29 @@ impl App {
             Action::RemoveMedia => {
                 if let Some(Dialog::RemoveMedia { note, hash, made }) = self.dialog.take() {
                     // A sync while the dialog was open may have taken it
-                    // already.
-                    let mut into_text = false;
-                    if made == Made::Photo {
-                        if notes.may_remove_photo(&note, &hash)? {
-                            notes.remove_photo(&note, &hash)?;
-                            into_text = true;
-                        }
-                    } else if made == Made::File {
-                        if notes.may_remove_attachment(&note, &hash)? {
-                            notes.remove_attachment(&note, &hash)?;
-                        }
-                    } else if notes.may_remove_recording(&note, &hash)? {
-                        if self.playing.as_deref() == Some(hash.as_str()) {
-                            if let Some(player) = &mut self.player {
-                                player.stop();
+                    // already. Only the file goes (obf-1234).
+                    match made {
+                        Made::Photo => {
+                            if notes.may_remove_photo(&note, &hash)? {
+                                notes.remove_photo(&note, &hash)?;
                             }
-                            self.playing = None;
                         }
-                        // Its Transcript stays as it is (obf-1207).
-                        notes.remove_recording(&note, &hash)?;
-                    }
-                    // A photo's words went into the text (obf-1084): the
-                    // field shows them, a step Ctrl+Z takes back.
-                    if into_text && let Some(removed) = notes.by_id(&note)? {
-                        self.show_written(&note, removed.text);
-                    }
-                }
-            }
-            Action::RemoveTranscript => {
-                if let Some(Dialog::RemoveTranscript { note, hash }) = self.dialog.take() {
-                    // A sync while the dialog was open may have taken it
-                    // already.
-                    if notes.may_remove_transcript(&note, &hash)? {
-                        notes.remove_transcript(&note, &hash)?;
+                        Made::File => {
+                            if notes.may_remove_attachment(&note, &hash)? {
+                                notes.remove_attachment(&note, &hash)?;
+                            }
+                        }
+                        Made::Recording => {
+                            if notes.may_remove_recording(&note, &hash)? {
+                                if self.playing.as_deref() == Some(hash.as_str()) {
+                                    if let Some(player) = &mut self.player {
+                                        player.stop();
+                                    }
+                                    self.playing = None;
+                                }
+                                notes.remove_recording(&note, &hash)?;
+                            }
+                        }
                     }
                 }
             }
@@ -11756,74 +12931,6 @@ impl App {
             Action::RemoveCaptured => {
                 if let Some(Dialog::RemoveCaptured { id, detail }) = self.dialog.take() {
                     self.remove_captured(&id, detail)?;
-                }
-            }
-            Action::TakeOver {
-                note,
-                hash,
-                made,
-                append,
-            } => {
-                self.save_text()?;
-                let notes = Notes::new(&self.store);
-                let Some(target) = notes.by_id(&note)? else {
-                    return Ok(());
-                };
-                let texts = match made {
-                    Made::Photo => &target.photo_texts,
-                    Made::Recording => &target.transcripts,
-                    Made::File => &target.attachment_texts,
-                };
-                let Some(generated) = texts.get(&hash).filter(|g| !g.trim().is_empty()) else {
-                    return Ok(());
-                };
-                if !target.text_editable || !self.store.may_change(&note)? {
-                    return Ok(());
-                }
-                // As the phone joins them, escaped into a formatted text
-                // (ADR 0033).
-                let written = notes.take_over(&note, generated, append)?;
-                self.show_written(&note, written);
-            }
-            Action::RemoveText { note, hash, made } => {
-                self.save_text()?;
-                let notes = Notes::new(&self.store);
-                // Without its recording it cannot be made again: asked
-                // once, no step to undo (obf-1207).
-                let lone = made == Made::Recording
-                    && notes
-                        .by_id(&note)?
-                        .is_some_and(|n| n.removed_recordings.contains(&hash));
-                if lone {
-                    self.dialog = Some(Dialog::RemoveTranscript { note, hash });
-                    return Ok(());
-                }
-                // The text is kept for the undo, which writes it back.
-                let held = notes.by_id(&note)?.and_then(|n| {
-                    let texts = match made {
-                        Made::Photo => n.photo_texts,
-                        Made::Recording => n.transcripts,
-                        Made::File => n.attachment_texts,
-                    };
-                    texts.get(&hash).cloned()
-                });
-                let may = match made {
-                    Made::Photo => notes.may_remove_photo_text(&note, &hash)?,
-                    Made::Recording => notes.may_remove_transcript(&note, &hash)?,
-                    Made::File => notes.may_remove_attachment_text(&note, &hash)?,
-                };
-                if let Some(text) = held.filter(|_| may) {
-                    match made {
-                        Made::Photo => notes.remove_photo_text(&note, &hash)?,
-                        Made::Recording => notes.remove_transcript(&note, &hash)?,
-                        Made::File => notes.remove_attachment_text(&note, &hash)?,
-                    }
-                    self.undo = Some(Undo::Text {
-                        note,
-                        hash,
-                        made,
-                        text,
-                    });
                 }
             }
             Action::Again { note, hash, made } => {
@@ -11931,10 +13038,20 @@ impl App {
     /// back; the group goes either way, as Do it reads it again and does
     /// less where it changed since. Places merged are said by their group
     /// going, and nothing undoes it (ADR 0067). Turn round swaps the two
-    /// places of one name; Rename asks for a new name as Rename does.
+    /// places of one name; Rename asks for a new name as Rename does. Of
+    /// the empty Areas and Topics (obf-1250) Do it asks once, then
+    /// Delete deletes the ticked ones, each read again first, with no
+    /// undo as Delete has none, and Cancel keeps them and the ticks; a
+    /// group of places of one name whose place went goes with it. A click
+    /// on an empty place's name shows it.
     fn grooming_asked(&mut self, asked: GroomingAsked) -> oldbrainfix_core::Result<()> {
         let key = match asked {
             GroomingAsked::Open(id) => return self.act(Action::SelectNote(id)),
+            GroomingAsked::OpenPlace(id) => return self.act(Action::Select(Selection::Place(id))),
+            GroomingAsked::Tick(id) => {
+                self.grooming.tick(&id);
+                return Ok(());
+            }
             GroomingAsked::Later(key) => {
                 self.grooming.put_off(&key);
                 return Ok(());
@@ -11944,7 +13061,28 @@ impl App {
                 return Ok(());
             }
             GroomingAsked::Rename(id) => return self.act(Action::Rename(id)),
+            // The empty places are deleted for good: asked once first
+            // (UI laws, #268), the ticks kept on Cancel.
+            GroomingAsked::DoIt(key)
+                if matches!(
+                    self.grooming.group(&key),
+                    Some(oldbrainfix_core::GroomingGroup::EmptyPlaces { .. })
+                ) =>
+            {
+                let count = self.grooming_empty_ticked(&key).len();
+                if count > 0 && self.dialog.is_none() {
+                    self.dialog = Some(Dialog::DeleteEmpty { key, count });
+                }
+                return Ok(());
+            }
             GroomingAsked::DoIt(key) => key,
+            GroomingAsked::Delete(key) => {
+                if !matches!(self.dialog, Some(Dialog::DeleteEmpty { .. })) {
+                    return Ok(());
+                }
+                self.dialog = None;
+                key
+            }
         };
         let Some(group) = self.grooming.take(&key) else {
             return Ok(());
@@ -11961,6 +13099,14 @@ impl App {
         if let oldbrainfix_core::GroomingGroup::ImportArea(area) = &group {
             let to = Selection::Place(area.area_id.clone());
             return self.act(Action::Select(to));
+        }
+        if let oldbrainfix_core::GroomingGroup::EmptyPlaces { places } = &group {
+            let ticked = self.grooming_empty_picked(places);
+            // As the search: the desktop has no Area Locks.
+            let none = HashSet::new();
+            oldbrainfix_core::Grooming::new(&self.store)
+                .delete_empty(&group, &ticked, &none, &none)?;
+            return self.grooming.settle(&self.store);
         }
         let kept = match &group {
             oldbrainfix_core::GroomingGroup::OlderVersions(v) => Some((&v.keep, &v.notes)),
@@ -11993,7 +13139,8 @@ impl App {
                 oldbrainfix_core::GroomingGroup::ImportArea(_)
                 | oldbrainfix_core::GroomingGroup::OlderVersions(_)
                 | oldbrainfix_core::GroomingGroup::OneSubject(_)
-                | oldbrainfix_core::GroomingGroup::SameName(_) => Vec::new(),
+                | oldbrainfix_core::GroomingGroup::SameName(_)
+                | oldbrainfix_core::GroomingGroup::EmptyPlaces { .. } => Vec::new(),
             }
         };
         let t = self.t;
@@ -12501,6 +13648,32 @@ impl App {
         Ok(())
     }
 
+    /// Does what the page of the Person open asked (obf-1241): keeps what
+    /// is typed into its fields; copies a phone number or an email
+    /// address, as kept; opens its website; makes one of the Note's photos
+    /// its picture. Copied says nothing (UI laws).
+    fn person_note_action(&mut self, asked: PersonAsk) -> oldbrainfix_core::Result<()> {
+        if let PersonAsk::Open(url) = asked {
+            self.open_url = Some(url);
+            return Ok(());
+        }
+        self.person_typed.keep(&self.store)?;
+        let Some(note) = self.person_typed.note().map(str::to_string) else {
+            return Ok(());
+        };
+        match asked {
+            PersonAsk::Copy(text) => self.put_copy(text, None),
+            PersonAsk::Picture(hash) => {
+                let persons = PersonNotes::new(&self.store);
+                if persons.may_change(&note)? {
+                    persons.set_photo(&note, Some(&hash))?;
+                }
+            }
+            PersonAsk::Keep | PersonAsk::Open(_) => {}
+        }
+        Ok(())
+    }
+
     /// Puts the password or the one-time code `text` on the clipboard
     /// (obf-1195, obf-1196), as text alone, to be emptied after
     /// [`login_view::CLIPBOARD_SECONDS`].
@@ -12965,6 +14138,7 @@ impl App {
                     },
                     TallyForm::Field(form) => form.save(&self.store)?,
                     TallyForm::Entry(form) => form.save(&self.store, &*self.wall)?,
+                    TallyForm::Transaction(form) => form.save(&self.store)?,
                 };
                 if saved {
                     self.tally_form = None;
@@ -12977,14 +14151,21 @@ impl App {
                 }
                 self.tally_form = None;
             }
-            FormIntent::Delete => {
-                if let TallyForm::Entry(form) = form
-                    && let Some(entry) = &form.entry
-                {
-                    let id = entry.id.clone();
-                    self.delete_entry(&id)?;
+            FormIntent::Delete => match form {
+                TallyForm::Entry(form) => {
+                    if let Some(entry) = &form.entry {
+                        let id = entry.id.clone();
+                        self.delete_entry(&id)?;
+                    }
                 }
-            }
+                TallyForm::Transaction(form) => {
+                    if let Some(transaction) = &form.transaction {
+                        let id = transaction.id.clone();
+                        self.delete_transaction(&id)?;
+                    }
+                }
+                TallyForm::Field(_) => {}
+            },
         }
         Ok(())
     }
@@ -13077,6 +14258,10 @@ impl App {
     /// is held on the capture field instead, so it is never lost, and the
     /// failure is told.
     fn end_recording(&mut self) -> oldbrainfix_core::Result<()> {
+        // A sound of one's own is the Routine editor's (obf-1258).
+        if self.own_recording {
+            return Ok(());
+        }
         let into = self.recording_into.take();
         self.pause_watch = None;
         let Some(bytes) = self
@@ -13119,6 +14304,80 @@ impl App {
             return;
         }
         ctx.request_repaint_after(std::time::Duration::from_secs_f64(PauseWatch::EVERY));
+    }
+
+    /// What the Routine editor's Ring asks of a sound of one's own
+    /// (obf-1258): the system's dialog for a file, converted beside the
+    /// window; the microphone started, refused where there is none or it
+    /// records a voice Note; or stopped, its recording converted.
+    fn own_sound_asked(&mut self, asked: OwnAsk) {
+        match asked {
+            OwnAsk::Pick => {
+                let picked = (self.sound_picker)(self.t.desk_ring_own_pick());
+                if let (Some(path), Some(editor)) = (picked, &mut self.editor) {
+                    editor.convert_file(path);
+                }
+            }
+            OwnAsk::Record => {
+                let busy =
+                    self.own_recording || self.recorder.as_ref().is_some_and(|r| r.recording());
+                let started = !busy && self.recorder.as_mut().is_some_and(|r| r.start());
+                let Some(editor) = &mut self.editor else {
+                    if started && let Some(recorder) = &mut self.recorder {
+                        drop(recorder.stop());
+                    }
+                    return;
+                };
+                if started {
+                    self.own_recording = true;
+                    editor.set_recording(Some(std::time::Duration::ZERO));
+                } else {
+                    editor.refuse_microphone();
+                }
+            }
+            OwnAsk::Stop => self.stop_own_recording(),
+        }
+    }
+
+    /// Ends the recording of a sound of one's own and hands it to the
+    /// Routine editor to convert, or lets it go with the editor gone.
+    fn stop_own_recording(&mut self) {
+        if !std::mem::take(&mut self.own_recording) {
+            return;
+        }
+        let recorded = self.recorder.as_mut().and_then(|r| r.stop());
+        if let Some(editor) = &mut self.editor {
+            editor.convert_recorded(recorded);
+        }
+    }
+
+    /// Before each frame while a sound of one's own records (obf-1258):
+    /// the editor told how long it runs, and the recording stopped at
+    /// [`own_sound::RECORD_LIMIT`], when the microphone ended it, or
+    /// with the editor gone, so the microphone never stays on.
+    fn watch_own_recording(&mut self, ctx: &egui::Context) {
+        if !self.own_recording {
+            return;
+        }
+        let elapsed = self
+            .recorder
+            .as_ref()
+            .filter(|r| r.recording())
+            .map(|r| r.elapsed());
+        match (elapsed, &mut self.editor) {
+            (Some(elapsed), Some(editor)) if elapsed < own_sound::RECORD_LIMIT => {
+                editor.set_recording(Some(elapsed));
+                // The time on every half second, the limit not missed by
+                // more than a quarter.
+                let left = own_sound::RECORD_LIMIT.saturating_sub(elapsed);
+                let wait = left.clamp(
+                    std::time::Duration::from_millis(250),
+                    std::time::Duration::from_millis(500),
+                );
+                ctx.request_repaint_after(wait);
+            }
+            _ => self.stop_own_recording(),
+        }
     }
 
     /// Ends a recording into a Note no longer open in the Note dialog
@@ -13232,6 +14491,207 @@ impl App {
         Ok(())
     }
 
+    /// Does what was asked on Settings ▸ Categories (obf-1246): Add and
+    /// Rename ask for the name, Remove on a category asks once, Remove
+    /// on a payee rule goes at once and Ctrl+Z brings it back.
+    fn category_asked(&mut self, asked: CategoryAsk) -> oldbrainfix_core::Result<()> {
+        match asked {
+            CategoryAsk::Add => {
+                self.dialog = Some(Dialog::CategoryName {
+                    value: None,
+                    name: String::new(),
+                });
+            }
+            CategoryAsk::Rename { value, name } => {
+                self.dialog = Some(Dialog::CategoryName {
+                    value: Some(value),
+                    name,
+                });
+            }
+            CategoryAsk::Remove { value, name } => {
+                self.dialog = Some(Dialog::RemoveCategory { value, name });
+            }
+            CategoryAsk::RemoveRule(rule) => {
+                AccountCategories::new(&self.store).remove_payee_rule(&rule.payee)?;
+                self.undo = Some(Undo::PayeeRule {
+                    payee: rule.payee,
+                    category: rule.category,
+                });
+            }
+        }
+        Ok(())
+    }
+
+    /// Adds the category named in its dialog, or renames the one it
+    /// renames, and closes it. A name the core refuses, as a sync brought
+    /// it in meanwhile, leaves the dialog open with the text typed, which
+    /// says why under it.
+    fn save_category_name(&mut self) -> oldbrainfix_core::Result<()> {
+        let Some(Dialog::CategoryName { value, name }) = &self.dialog else {
+            return Ok(());
+        };
+        let categories = AccountCategories::new(&self.store);
+        let words = account_view::category_words(&self.t);
+        let saved = match value {
+            Some(value) => categories.rename_category(value, name, &words),
+            None => categories.add_category(name, &words),
+        };
+        match saved {
+            Err(oldbrainfix_core::Error::Invalid(_)) => self.focus = true,
+            saved => {
+                saved?;
+                self.dialog = None;
+            }
+        }
+        Ok(())
+    }
+
+    /// Does what was asked of an Account on its card or in the Note
+    /// dialog (obf-1245).
+    fn account_action(&mut self, asked: AccountAction) -> oldbrainfix_core::Result<()> {
+        let keep = |store: &Store, setting: String, shown: bool| match shown {
+            true => store.set_local_setting(&setting, "true"),
+            false => store.remove_local_setting(&setting),
+        };
+        match asked {
+            AccountAction::Add(note) => self.open_transaction(&note, None)?,
+            AccountAction::ImportStatement(note) => {
+                let picked = (self.statement_picker)(self.t.account_import_statement());
+                if let Some(file) = picked {
+                    self.import_statement(&note, &file)?;
+                }
+            }
+            AccountAction::Edit { note, id } => self.open_transaction(&note, Some(&id))?,
+            AccountAction::Delete(id) => self.delete_transaction(&id)?,
+            AccountAction::AllShown(note, shown) => {
+                let setting = account_view::transactions_shown_setting(&note);
+                keep(&self.store, setting, shown)?;
+            }
+            AccountAction::MonthsShown(note, shown) => {
+                keep(
+                    &self.store,
+                    account_view::months_shown_setting(&note),
+                    shown,
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Imports the bank statement `file` into the Account of `note`
+    /// (obf-1247, ADR 0080): a CAMT statement, and a CSV file the
+    /// Account's remembered Import columns read, at once; any other CSV
+    /// file once its Import columns are picked in their dialog. A file
+    /// too big, or none, says so at the top, as one that can't be read.
+    fn import_statement(
+        &mut self,
+        note: &str,
+        file: &std::path::Path,
+    ) -> oldbrainfix_core::Result<()> {
+        let t = self.t;
+        let read = std::fs::metadata(file).and_then(|m| {
+            // Too big is no statement either.
+            if m.len() > statement_keys::MAX_BYTES as u64 {
+                Ok(None)
+            } else {
+                std::fs::read(file).map(Some)
+            }
+        });
+        let bytes = match read {
+            Ok(Some(bytes)) => bytes,
+            Ok(None) => {
+                self.notice = Some(t.statement_none().to_string());
+                return Ok(());
+            }
+            Err(_) => {
+                self.notice = Some(t.statement_unreadable().to_string());
+                return Ok(());
+            }
+        };
+        let statements = AccountStatements::new(&self.store);
+        // Since the pick, a sync may have taken what this Device may.
+        if !statements.may_import(note)? {
+            return Ok(());
+        }
+        match statements.read(note, &bytes)? {
+            StatementReading::NoStatement => {
+                self.notice = Some(t.statement_none().to_string());
+            }
+            StatementReading::Ready(rows) => self.import_statement_rows(note, &rows)?,
+            StatementReading::Table(table) => {
+                let currency = AccountNotes::new(&self.store)
+                    .by_note(note)?
+                    .and_then(|account| account.currency);
+                let form = ColumnsForm::new(note, currency, table);
+                self.dialog = Some(Dialog::ImportColumns(Box::new(form)));
+            }
+        }
+        Ok(())
+    }
+
+    /// Imports `rows` into the Account of `note` and says at the top what
+    /// came in, was already there or did not read (obf-1247); Ctrl+Z and
+    /// Edit ▸ Undo take back what came in. Rows of which none read add
+    /// nothing and say so.
+    fn import_statement_rows(
+        &mut self,
+        note: &str,
+        rows: &StatementRows,
+    ) -> oldbrainfix_core::Result<()> {
+        let statements = AccountStatements::new(&self.store);
+        // A sync while the dialog was open may have taken what it may.
+        if !statements.may_import(note)? {
+            return Ok(());
+        }
+        let done = match rows.rows.is_empty() {
+            true => StatementImport {
+                added: Vec::new(),
+                skipped: 0,
+                refused: rows.refused,
+                other_currency: rows.other_currency.clone(),
+            },
+            false => statements.import_rows(note, rows)?,
+        };
+        let currency = AccountNotes::new(&self.store)
+            .by_note(note)?
+            .and_then(|account| account.currency);
+        self.notice = Some(statement_view::said(&self.t, &done, currency.as_deref()));
+        if !done.added.is_empty() {
+            self.undo = Some(Undo::Statement(done.added));
+        }
+        Ok(())
+    }
+
+    /// Opens the form of the Transaction `id` of the Account of `note`,
+    /// or of a new one, in its dialog over the window (obf-1245).
+    fn open_transaction(&mut self, note: &str, id: Option<&str>) -> oldbrainfix_core::Result<()> {
+        let today = Day::today(self.store.now(), &*self.wall);
+        let Some(form) = TransactionForm::new(&self.store, &self.t, (note, id), today)? else {
+            return Ok(());
+        };
+        self.save_text()?;
+        self.editor = None;
+        self.tally_form = Some(TallyForm::Transaction(form));
+        Ok(())
+    }
+
+    /// Removes the Transaction `id` without asking, and closes its form
+    /// if it shows; Ctrl+Z brings it back (#268), with no announcement
+    /// (obf-1245).
+    fn delete_transaction(&mut self, id: &str) -> oldbrainfix_core::Result<()> {
+        let accounts = AccountNotes::new(&self.store);
+        if accounts.may_change_transaction(id)? {
+            accounts.trash_transaction(id)?;
+            self.undo = Some(Undo::Transaction(id.to_string()));
+        }
+        if let Some(TallyForm::Transaction(form)) = &self.tally_form
+            && form.transaction.as_ref().is_some_and(|t| t.id == id)
+        {
+            self.tally_form = None;
+        }
+        Ok(())
+    }
+
     /// Removes the Tally's entry `id` without asking, and closes its page
     /// if it shows; Ctrl+Z and "Removed entries" bring it back (#268).
     fn delete_entry(&mut self, id: &str) -> oldbrainfix_core::Result<()> {
@@ -13277,7 +14737,7 @@ impl App {
             self.blank = None;
             self.leave_note()?;
         }
-        self.windows_opened += 1;
+        self.windows_opened = self.windows_opened.saturating_add(1);
         let serial = self.windows_opened;
         let mut app = App::alone_app(self.store.clone(), self.t, id, (self.pin_works, serial));
         app.wall = self.wall.clone();
@@ -13287,6 +14747,7 @@ impl App {
         app.seen_changes = self.seen_changes;
         app.wake = self.wake.clone();
         app.redraw = self.redraw.clone();
+        app.ringer = self.ringer.clone();
         app.writes = self.writes.clone();
         app.seen_writes = self.writes.load(Ordering::SeqCst);
         // Its crash copies on the same thread (obf-1178).
@@ -13550,7 +15011,11 @@ impl App {
             };
             // The current place, or the next that may change here.
             let picked = (0..count)
-                .map(|step| (from + step) % count)
+                .map(|step| {
+                    from.saturating_add(step)
+                        .checked_rem(count)
+                        .unwrap_or_default()
+                })
                 .find_map(|i| Some((i, found.get(i)?, text_of(found.get(i)?)?)));
             let Some((index, place, (section, text, format))) = picked else {
                 return Ok(());
@@ -13689,7 +15154,8 @@ impl App {
             }
             NewKind::Tally => {
                 let system = self.unit_system()?;
-                self.tally_page = Some(TallyPage::new(place, false, system));
+                let persons = crate::tally_page::persons_of(&self.store)?;
+                self.tally_page = Some(TallyPage::new(place, false, system).with_persons(persons));
             }
             NewKind::Session => {
                 // The Tallies of where it goes; from All Notes, any.
@@ -13788,6 +15254,10 @@ impl App {
                 let Some(id) = page.save(&self.store)? else {
                     return Ok(());
                 };
+                // A Person "Met with someone…" made that is the first
+                // offers the Area for people, as the first Person does
+                // (obf-1244).
+                let made = page.made_person.take();
                 if page.for_session {
                     match (&mut self.editor, &self.view.session_setup) {
                         (Some(editor), _) => editor.add_made_tally(&id, page.name()),
@@ -13803,6 +15273,12 @@ impl App {
                     self.say_if_filter_hides(&id)?;
                 }
                 self.tally_page = None;
+                if let Some(person) = made
+                    && self.dialog.is_none()
+                    && PersonNotes::new(&self.store).offers_people_area(&person)?
+                {
+                    self.dialog = Some(Dialog::PeopleArea(person));
+                }
             }
         }
         Ok(())
@@ -14123,11 +15599,16 @@ impl App {
     /// each of its Sections' (#183); an emptied text goes back to what it
     /// was.
     fn save_text(&mut self) -> oldbrainfix_core::Result<()> {
+        // Text read out of a file meanwhile goes into the fields first, so
+        // the save keeps both it and what was typed (obf-1234).
+        self.carry_read_out()?;
         // What was typed into its Lines first, by anyone who may add them
         // (#141).
         self.lines.keep(&self.store, &*self.wall)?;
-        // What is typed into a Login's fields (obf-1195).
+        // What is typed into a Login's fields (obf-1195), and a
+        // Person's (obf-1241).
         self.login_typed.keep(&self.store)?;
+        self.person_typed.keep(&self.store)?;
         self.save_note_text()?;
         self.save_sections()?;
         // Kept in the log: its crash copy goes (obf-1178).
@@ -14179,6 +15660,19 @@ impl App {
                 .as_ref()
                 .map(|shown| (shown.tally.bar, shown.tally.sets)),
             session: view.session_setup.clone(),
+            sections: view
+                .detail
+                .as_ref()
+                .map_or(&[][..], |(_, s)| s)
+                .iter()
+                .filter(|s| self.section_texts.contains_key(&s.id))
+                .map(|s| {
+                    (
+                        s.id.clone(),
+                        (s.text_format.clone(), s.code_language.clone()),
+                    )
+                })
+                .collect(),
         };
         Some(State { typed, kept })
     }
@@ -14329,6 +15823,21 @@ impl App {
         if now.kept.language != to.kept.language {
             self.set_code_language(to.kept.language.as_deref())?;
         }
+        // Each Section's format and language, its own (obf-1236).
+        for (section, (format, language)) in &to.kept.sections {
+            let Some((was_format, was_language)) = now.kept.sections.get(section) else {
+                continue;
+            };
+            if was_format != format {
+                let known = [text_format::PLAIN, text_format::MARKDOWN, text_format::CODE];
+                if let Some(format) = known.into_iter().find(|f| f == format) {
+                    self.set_section_format(section, format)?;
+                }
+            }
+            if was_language != language {
+                Notes::new(&self.store).set_code_language(section, language.as_deref())?;
+            }
+        }
         // The texts as a save keeps them.
         if !note_steps::same_text(&self.typed_text(), &to.typed.text) {
             self.put_typed(to.typed.text.clone());
@@ -14472,7 +15981,7 @@ impl App {
         // Their order, a move at a time, from the first Line out of place;
         // a move that changes nothing ends it.
         let mut last = None;
-        for _ in 0..=2 * to.lines.len() {
+        for _ in 0..=to.lines.len().saturating_mul(2) {
             let Some((now, movable)) = read()? else {
                 break;
             };
@@ -14669,12 +16178,76 @@ impl App {
                 && now.text != text
             {
                 let typed = field.text.clone();
-                let before = &typed[..typed.len() - typed.trim_start().len()];
-                let after = &typed[typed.trim_end().len()..];
+                let before = typed
+                    .get(..typed.len().saturating_sub(typed.trim_start().len()))
+                    .unwrap_or_default();
+                let after = typed.get(typed.trim_end().len()..).unwrap_or_default();
                 field.text = format!("{before}{}{after}", now.text);
             }
         }
         Ok(())
+    }
+
+    /// Puts the blocks read out of a file ([`extracted_text`]) appended
+    /// to the stored text of the shown Note, or of a Section with a field,
+    /// since [`App::carry_read_out`] last looked after what the field
+    /// holds (obf-1234), as the phone's `_carryReadOut`: the next save
+    /// keeps both what was typed and them. A Note of a kind takes them
+    /// into its description. A block the field ends with already, as
+    /// after it took the stored text, is no news to it, nor is anything
+    /// but a block. No step for Undo of its own (obf-1051). Whether there
+    /// were any.
+    fn carry_read_out(&mut self) -> oldbrainfix_core::Result<bool> {
+        let notes = Notes::new(&self.store);
+        // What `stored` appended to `taken` that `field` lacks.
+        let news = |taken: &str, stored: &str, field: &str| {
+            let added = extracted_text::appended(taken, stored);
+            let held = text_boxes::strip(field);
+            (added.starts_with(extracted_text::SCISSORS)
+                && !held.trim_end().ends_with(added.as_str()))
+            .then_some(added)
+        };
+        let mut into_note = None;
+        if let Some(id) = &self.text_of
+            && let Some(note) = notes.by_id(id)?
+            && note.text_editable
+        {
+            let taken = self.text_taken.replace(note.text.clone());
+            if let Some(added) = taken.and_then(|t| news(&t, &note.text, &self.text)) {
+                self.text = extracted_text::append(&self.text, &added);
+                into_note = Some(added);
+            }
+        }
+        let mut into_sections = Vec::new();
+        for (id, field) in &mut self.section_texts {
+            let Some(section) = notes.section_by_id(id)? else {
+                continue;
+            };
+            if !section.text_editable {
+                continue;
+            }
+            let taken = std::mem::replace(&mut field.taken, section.text.clone());
+            if let Some(added) = news(&taken, &section.text, &field.text) {
+                field.text = extracted_text::append(&field.text, &added);
+                into_sections.push((id.clone(), added));
+            }
+        }
+        if into_note.is_none() && into_sections.is_empty() {
+            return Ok(false);
+        }
+        if let Some(steps) = &mut self.steps {
+            steps.carried(|typed| {
+                if let Some(added) = &into_note {
+                    typed.text = extracted_text::append(&typed.text, added);
+                }
+                for (id, added) in &into_sections {
+                    if let Some(text) = typed.sections.get_mut(id) {
+                        *text = extracted_text::append(text, added);
+                    }
+                }
+            });
+        }
+        Ok(true)
     }
 
     /// The shown Note's text as typed: of a Note of a kind its name and
@@ -14684,16 +16257,6 @@ impl App {
             note_kinds::join(&self.name, &self.text)
         } else {
             self.text.clone()
-        }
-    }
-
-    /// Puts `written`, the text the Note or Section `note` has now, into
-    /// its field, or the next save would put the old one back (#183).
-    fn show_written(&mut self, note: &str, written: String) {
-        if self.text_of.as_deref() == Some(note) {
-            self.put_typed(written);
-        } else if let Some(field) = self.section_texts.get_mut(note) {
-            field.text = written;
         }
     }
 
@@ -14843,6 +16406,107 @@ impl App {
         Ok(())
     }
 
+    /// Puts the text of the Section `id` into `format` on its own
+    /// (obf-1236), what is typed in it kept first, as
+    /// [`App::set_text_format`] does the Note's; its field then holds the
+    /// text as it is stored.
+    fn set_section_format(&mut self, id: &str, format: &str) -> oldbrainfix_core::Result<()> {
+        self.save_text()?;
+        let notes = Notes::new(&self.store);
+        notes.set_format(id, format)?;
+        if let Some(now) = notes.section_by_id(id)?
+            && let Some(field) = self.section_texts.get_mut(id)
+        {
+            field.text = now.text;
+        }
+        Ok(())
+    }
+
+    /// Split to own Note (obf-1236): what is typed is kept first, then
+    /// the part `start..end` of `typed`, the text of the Note open or of
+    /// its Section `section` as its field held it, found in the text as it
+    /// is stored, goes into a Note of its own. The field holds what is
+    /// left; the window's undo takes it back, and "Moved to its own Note"
+    /// at the top offers Open and Undo. The Note's own steps start again
+    /// from here, as for a Tally made (obf-1051): their Undo would put the
+    /// text back without the Note going.
+    fn split_to_own_note(
+        &mut self,
+        section: Option<String>,
+        typed: &str,
+        (start, end): (usize, usize),
+    ) -> oldbrainfix_core::Result<()> {
+        let Some(note) = self.text_of.clone() else {
+            return Ok(());
+        };
+        self.save_text()?;
+        let id = section.unwrap_or(note);
+        let notes = Notes::new(&self.store);
+        let stored = match notes.by_id(&id)? {
+            Some(note) if !note.is_merged() => note.text,
+            _ => match notes.section_by_id(&id)? {
+                Some(section) => section.text,
+                None => return Ok(()),
+            },
+        };
+        let range = stored_range(typed, &stored, (start, end));
+        if !text_menu::splittable(&stored, range) {
+            return Ok(());
+        }
+        let made = match notes.split_to_own_note(&id, range.0, range.1) {
+            Ok(made) => made,
+            // Changed meanwhile, by a sync: nothing split.
+            Err(oldbrainfix_core::Error::Invalid(_)) => return Ok(()),
+            Err(e) => return Err(e),
+        };
+        self.put_stored(&id)?;
+        self.undo = Some(Undo::Split {
+            from: id,
+            text: stored,
+            made: made.id.clone(),
+        });
+        self.split_offer = Some(SplitOffer {
+            made: made.id,
+            shown_since: None,
+        });
+        self.steps = None;
+        Ok(())
+    }
+
+    /// Takes back the Split to own Note `undo` holds (obf-1236): what is
+    /// typed kept first, then the text back and the Note made in the
+    /// trash; the field holds the text again, and the Note's steps start
+    /// from here.
+    fn undo_split(&mut self, undo: Undo) -> oldbrainfix_core::Result<()> {
+        let Undo::Split { from, .. } = &undo else {
+            return Ok(());
+        };
+        let from = from.clone();
+        self.split_offer = None;
+        self.save_text()?;
+        undo.apply(&self.store)?;
+        self.put_stored(&from)?;
+        self.steps = None;
+        Ok(())
+    }
+
+    /// Puts the text of the Note open, or of its Section `id`, as it is
+    /// stored into its field, which forgets its own typing.
+    fn put_stored(&mut self, id: &str) -> oldbrainfix_core::Result<()> {
+        let notes = Notes::new(&self.store);
+        if self.text_of.as_deref() == Some(id) {
+            if let Some(now) = notes.by_id(id)? {
+                self.put_typed(now.text);
+            }
+        } else if let Some(field) = self.section_texts.get_mut(id)
+            && let Some(now) = notes.section_by_id(id)?
+        {
+            field.text = now.text;
+        }
+        self.fields_forget = true;
+        Ok(())
+    }
+
     /// Adds the grammar in the file at `path` for the person (obf-1037):
     /// one refused, or a file that does not read, says why under "Add
     /// grammar…" and adds nothing; one added clears that.
@@ -14854,7 +16518,7 @@ impl App {
             .into_owned();
         // One byte over the most a grammar may have is enough to refuse
         // it: a huge file is never read whole.
-        let limit = oldbrainfix_core::person_settings::MAX_GRAMMAR_BYTES as u64 + 1;
+        let limit = (oldbrainfix_core::person_settings::MAX_GRAMMAR_BYTES as u64).saturating_add(1);
         let mut bytes = Vec::new();
         let read = std::fs::File::open(path).and_then(|f| f.take(limit).read_to_end(&mut bytes));
         let added = match read {
@@ -14927,8 +16591,10 @@ impl App {
             if let Some(now) = notes.by_id(&note.id)?
                 && now.text != text
             {
-                let before = &typed[..typed.len() - typed.trim_start().len()];
-                let after = &typed[typed.trim_end().len()..];
+                let before = typed
+                    .get(..typed.len().saturating_sub(typed.trim_start().len()))
+                    .unwrap_or_default();
+                let after = typed.get(typed.trim_end().len()..).unwrap_or_default();
                 let kept = format!("{before}{}{after}", now.text);
                 self.put_typed(kept);
             }
@@ -15191,6 +16857,8 @@ impl App {
         self.ask_arrived(ui.ctx());
         // A Legacy copy opened beside the window (obf-1202).
         self.legacy_arrived(ui.ctx());
+        // Apps nearby while their dialogs show (obf-1033).
+        self.nearby_arrived(ui.ctx());
         // However its page went, what a Backup opened held goes with it.
         self.backup_notes_left();
         self.feedback.busy = self.pack_saving();
@@ -15207,7 +16875,7 @@ impl App {
             .is_some_and(|c| c != self.seen_changes);
         // Or a Note window did something (#287).
         let changed = changed || self.writes.load(Ordering::SeqCst) != self.seen_writes;
-        let due = changed || self.store.now() - self.read_at >= Duration::seconds(30);
+        let due = changed || self.store.now().saturating_sub(self.read_at) >= Duration::seconds(30);
         // Not while the Note open is typed into, here or in a window of its
         // own, which this window's frame draws too (obf-1179): read once
         // the typing rested.
@@ -15374,6 +17042,9 @@ impl App {
                         Importing::Keep => self.announce_keep_imported(imported, fill_in),
                         Importing::Passwords(name) => {
                             offer = self.announce_passwords_imported(&name, imported);
+                        }
+                        Importing::People { skipped, .. } => {
+                            self.announce_people_imported(imported, skipped);
                         }
                         Importing::Markdown(name) => {
                             self.announce_markdown_imported(&name, imported, fill_in);
@@ -15619,8 +17290,17 @@ impl App {
                 i.pointer.button_pressed(PointerButton::Extra1)
                     || (!typing && i.consume_key(Modifiers::ALT, Key::ArrowLeft))
             });
+            // Over the Settings, Ctrl+Z outside a text field takes back a
+            // payee rule removed there (obf-1246), and nothing else.
+            let rule_back = !typing
+                && self.pages.last() == Some(&Page::Settings)
+                && matches!(self.undo, Some(Undo::PayeeRule { .. }));
             if let Some(top) = self.top_dialog().filter(|_| back) {
                 actions.push(top.back());
+            } else if rule_back
+                && ui.input_mut(|i| !i.modifiers.shift && i.consume_key(Modifiers::COMMAND, Key::Z))
+            {
+                actions.push(Action::Undo);
             }
         } else if self.dialog.is_none() {
             let typing = ui.ctx().text_edit_focused();
@@ -16076,7 +17756,7 @@ impl App {
             viewer.forward = true;
             return;
         }
-        self.viewers_opened += 1;
+        self.viewers_opened = self.viewers_opened.saturating_add(1);
         let size = window_sizes::note_window_size(&self.store);
         let wake = self.redraw.clone();
         let viewer = md_view::Viewer::open(file, self.viewers_opened, size, wake);
@@ -16345,7 +18025,7 @@ impl App {
             ),
         }
         // The new Area shows here at once, in the Note windows too.
-        self.seen_writes = self.writes.fetch_add(1, Ordering::SeqCst) + 1;
+        self.seen_writes = self.writes.fetch_add(1, Ordering::SeqCst).saturating_add(1);
         self.refresh();
     }
 
@@ -16447,7 +18127,7 @@ impl App {
             .map(|c| c.load(Ordering::SeqCst))
             .is_some_and(|c| c != self.seen_changes)
             || self.writes.load(Ordering::SeqCst) != self.seen_writes;
-        let due = changed || self.store.now() - self.read_at >= Duration::seconds(30);
+        let due = changed || self.store.now().saturating_sub(self.read_at) >= Duration::seconds(30);
         // Not while its Note is typed into: read once the typing rested
         // (obf-1179).
         let typing = self.typing_note(ui.ctx());
@@ -16831,6 +18511,8 @@ impl App {
             .linked_from
             .get(&note.id)
             .map_or(&[][..], Vec::as_slice);
+        let relations = self.view.relations.as_slice();
+        let parts = &self.view.parts;
         let no_boxes = BoxLook::default();
         let box_looks = &self.view.box_looks;
         let box_ticks = &self.view.box_ticks;
@@ -16846,6 +18528,8 @@ impl App {
         if let Some(to) = alone.scroll_to.take() {
             scroll = scroll.vertical_scroll_offset(to);
         }
+        // A page turned comes back to its top (obf-1240).
+        let mut turned = false;
         let output = scroll.show(ui, |ui| {
             // The bar's width as room on the right, so the bar never
             // draws over the card's edge (obf-1120).
@@ -16895,17 +18579,28 @@ impl App {
                         read_part(ui, &t, part, shown, boxes, None, actions);
                     }
                 } else if !note.text.trim().is_empty() {
-                    let shown = ((all, READ_SIZE), wide);
+                    // A long one in pages (obf-1240), the page read kept.
+                    let format = note.text_format.as_str();
+                    let whole = read_pages::whole(ui.ctx(), store);
+                    let page = read_pages::shown(ui.ctx(), &note.id, (&note.text, format), whole);
+                    let shown = ((page.map_or(all, |p| p.range), READ_SIZE), wide);
                     // Its images show its photos (obf-1183).
                     let mut photos = TextPhotos {
                         t,
                         cache: &mut *cache,
                         store,
                         photos: &note.photos,
-                        texts: &note.photo_texts,
                     };
                     let boxes = (looks(&note.id), ticks);
                     read_part(ui, &t, part, shown, boxes, Some(&mut photos), actions);
+                    let (asked, turn) =
+                        read_pages::row(ui, &t, (&note.id, &note.text, format), page);
+                    if let Some(read_pages::Asked::Whole(on)) = asked {
+                        actions.push(Action::ReadWhole(on));
+                    }
+                    turned |= turn;
+                    // Edited again, its text opens at the page read.
+                    read_pages::ask_reveal(ui.ctx(), &note.id);
                 }
                 if let Some(shown) = checklist {
                     let on = shown.list.on.as_ref();
@@ -16965,7 +18660,6 @@ impl App {
                             cache: &mut *cache,
                             store,
                             photos: &section.photos,
-                            texts: &section.photo_texts,
                         };
                         let boxes = (looks(&section.id), ticks);
                         read_part(ui, &t, part, shown, boxes, Some(&mut photos), actions);
@@ -16973,11 +18667,28 @@ impl App {
                     let beside = section.photos_beside();
                     read_photos(ui, &t, (cache, store), &section.id, &beside, actions);
                 }
+                // After the Sections, read as they are, none moved or taken
+                // out (obf-1238).
+                let boxes = (box_looks, box_ticks);
+                let drawn = (&mut *cache, store);
+                note_parts(
+                    ui,
+                    (&t, tones),
+                    (&note.id, parts, false),
+                    boxes,
+                    drawn,
+                    actions,
+                );
+                // After the Sections and parts, read only (obf-1237).
+                relations_view::show(ui, &t, &note.id, relations, false);
                 // At its end, after the Sections (obf-1035).
                 app_links::linked_from(ui, &t, &note.id, linked_from);
             });
             ui.add_space(24.0);
         });
+        if turned {
+            alone.scroll_to = Some(0.0);
+        }
         alone.scrolled = note_window::Scrolled {
             offset: output.state.clamped_offset().y,
             page: output.inner_rect.height(),
@@ -17162,6 +18873,11 @@ impl App {
                             if ui.button(axt).clicked() {
                                 picked = Some(Action::ExportAxt(AxtOf::Place(area.id.clone())));
                             }
+                            // To an app nearby (obf-1033).
+                            let nearby = RichText::new(t.nearby_send()).color(text);
+                            if ui.button(nearby).clicked() {
+                                picked = Some(Action::SendNearby(AxtOf::Place(area.id.clone())));
+                            }
                         });
                         // In no Shared Area, or to take the mark off (#267).
                         if let Some(asked) = hidden_entry(ui, &t, &self.view, &area.id) {
@@ -17205,6 +18921,9 @@ impl App {
                             // Its Notes for another app (obf-1145).
                             let axt = Action::ExportAxt(AxtOf::Place(topic.id.clone()));
                             items.push((t.export_as_axt(), axt));
+                            // To an app nearby (obf-1033).
+                            let nearby = Action::SendNearby(AxtOf::Place(topic.id.clone()));
+                            items.push((t.nearby_send(), nearby));
                             // The user's own star (obf-1208).
                             items.push(star_item(&t, &self.view, &topic.id));
                             if manages {
@@ -17327,7 +19046,27 @@ impl App {
     /// (#145).
     fn announcements(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         self.playing_bar(ui, tones, actions);
-        if self.made_hidden_shows(ui) {
+        if self.split_offer_shows(ui) {
+            // Split to own Note done (obf-1236), before what waits: Open
+            // opens the Note made, a click on the words undoes, as Undo.
+            let t = self.t;
+            egui::Panel::top("announcement")
+                .frame(Frame::NONE.inner_margin(Margin::same(12)).fill(tones.card))
+                .show(ui, |ui| {
+                    let colour = ui.visuals().text_color();
+                    ui.horizontal(|ui| {
+                        let text = RichText::new(t.split_done()).color(colour);
+                        let said = ui.add(egui::Label::new(text).sense(egui::Sense::click()));
+                        let open = ui.button(RichText::new(t.split_open()).strong().color(colour));
+                        let undo = ui.button(RichText::new(t.undo()).strong().color(colour));
+                        if open.clicked() {
+                            actions.push(Action::SplitOpen);
+                        } else if said.clicked() || undo.clicked() {
+                            actions.push(Action::SplitUndo);
+                        }
+                    });
+                });
+        } else if self.made_hidden_shows(ui) {
             // A Note made that the filter hides, back in its list
             // (obf-1070), before what waits; the click shows it.
             let t = self.t;
@@ -17548,6 +19287,29 @@ impl App {
         }
     }
 
+    /// Whether "Moved to its own Note" shows at the top (obf-1236): while
+    /// the window's undo is still that split, for [`MADE_HIDDEN_LASTS`]
+    /// from when it first showed, after which it goes by itself.
+    fn split_offer_shows(&mut self, ui: &Ui) -> bool {
+        let Some(offer) = &mut self.split_offer else {
+            return false;
+        };
+        let current = matches!(&self.undo, Some(Undo::Split { made, .. }) if *made == offer.made);
+        if !current {
+            self.split_offer = None;
+            return false;
+        }
+        let now = ui.input(|i| i.time);
+        let since = *offer.shown_since.get_or_insert(now);
+        let left = MADE_HIDDEN_LASTS - (now - since);
+        if left <= 0.0 {
+            self.split_offer = None;
+            return false;
+        }
+        ui.ctx().request_repaint_after_secs(left as f32);
+        true
+    }
+
     /// Whether "Made, hidden by the filter" shows at the top (obf-1070):
     /// once the main window's list it was made in is back in front, for
     /// [`MADE_HIDDEN_LASTS`] from then, after which it goes by itself.
@@ -17670,11 +19432,29 @@ impl App {
     /// outside the trash; none where nothing is.
     fn merge_action(&self) -> Option<Action> {
         if self.note_menu().is_some_and(|n| n.changes) {
-            return Some(Action::StartMerge);
+            return self.kind_merges().then_some(Action::StartMerge);
         }
         let chosen = self.menu_cards();
-        (!chosen.is_empty() && self.selection != Selection::Trash)
+        // None while one of them is of a Kind that never merges
+        // (obf-1236).
+        let never = chosen.iter().any(|id| {
+            self.view.tallies.contains(id)
+                || self.view.sessions.contains(id)
+                || self.view.card_persons.contains_key(id)
+                || self.view.card_accounts.contains_key(id)
+        });
+        (!chosen.is_empty() && !never && self.selection != Selection::Trash)
             .then_some(Action::AskMergeNotes(chosen))
+    }
+
+    /// Whether the Note open is of a Kind that ever merges (obf-1236):
+    /// not a Tally, a Session, a Person (obf-1241) or an Account
+    /// (obf-1245), which have no Merge into….
+    fn kind_merges(&self) -> bool {
+        !matches!(
+            self.view.kind,
+            Some(NoteKind::Tally | NoteKind::Session | NoteKind::Person | NoteKind::Account)
+        )
     }
 
     /// The keys over the cards of a Note list (#274), as the pointer
@@ -18012,7 +19792,7 @@ impl App {
             DeviceSettings::new(&self.store).filed_into(place)?;
         }
         self.cards.end();
-        let stayed = ids.len() - moving.len();
+        let stayed = ids.len().saturating_sub(moving.len());
         let t = self.t;
         if stayed == 0 {
             return Ok(());
@@ -18666,8 +20446,10 @@ impl App {
         {
             ctx.memory_mut(|m| m.surrender_focus(focused));
         }
-        // Esc is the dialog's while nothing lies over it.
+        // Esc is the dialog's while nothing lies over it, nor the
+        // question of a rich paste (obf-1174).
         let top = self.top_dialog() == Some(TopDialog::Note)
+            && !rich_paste::asking(ctx)
             && self.dialog.is_none()
             && self.badge.is_none()
             && self.viewer.is_none()
@@ -19062,52 +20844,21 @@ impl App {
             // The formats the text may take, a formatted one never plain
             // again (ADR 0033); a pick sets it at once and closes (#213).
             NoteBadge::Format => {
-                let known = [text_format::PLAIN, text_format::MARKDOWN, text_format::CODE];
-                let current = known
-                    .into_iter()
-                    .find(|f| *f == note.text_format)
-                    .unwrap_or(text_format::PLAIN);
-                let setting = t.badge_text_format();
-                badge_dialog(ctx, shown, (icons::TEXT_FORMAT, None), setting, |ui| {
-                    let mut picked = current;
-                    let options = known
-                        .into_iter()
-                        .filter(|f| *f != text_format::PLAIN || current != text_format::MARKDOWN)
-                        .map(|f| (f, text_format_look(&t, f).1.to_string()));
-                    if chip_row(ui, &mut picked, options) {
-                        if picked != current {
-                            actions.push(Action::SetTextFormat(picked));
-                        }
-                        actions.push(Action::Badge(None));
-                    }
-                    // A Code text's language beside it (obf-1036): none or
-                    // a grammar's, the current one picked; a pick colours
-                    // it at once and closes. One not known here shows as
-                    // none until another is picked.
-                    if current == text_format::CODE {
-                        let stored = note.code_language.as_deref().filter(|l| !l.is_empty());
-                        let grammars = text_marks_view::grammars(ui.ctx());
-                        let shows = grammars.by_scope(stored).map(|g| g.scope.as_str());
-                        ui.label(RichText::new(t.code_language()).strong());
-                        let mut language = shows;
-                        let options = std::iter::once((None, t.code_language_none().to_string()))
-                            .chain(
-                                grammars
-                                    .all
-                                    .iter()
-                                    .map(|g| (Some(g.scope.as_str()), g.name.clone())),
-                            );
-                        // Too many for chips: one per line (#226).
-                        if radio_column(ui, &mut language, options) {
-                            if language != stored {
-                                let language = language.map(str::to_string);
-                                actions.push(Action::SetCodeLanguage(language));
-                            }
-                            actions.push(Action::Badge(None));
-                        }
-                    }
-                })
+                let now = (note.text_format.as_str(), note.code_language.as_deref());
+                format_dialog(ctx, shown, now, None, actions)
             }
+            // A Section's own, for its text alone (obf-1236).
+            NoteBadge::SectionFormat(at) => match sections.get(at) {
+                Some(section) => {
+                    let now = (
+                        section.text_format.as_str(),
+                        section.code_language.as_deref(),
+                    );
+                    format_dialog(ctx, shown, now, Some(&section.id), actions)
+                }
+                // Gone meanwhile.
+                None => true,
+            },
             // A Checklist's (#219) or a Shopping List's (#186) three ways.
             NoteBadge::OnAgenda | NoteBadge::ShoppingOnAgenda => {
                 let checklist = open == NoteBadge::OnAgenda;
@@ -19323,6 +21074,16 @@ impl App {
     /// page save a change that can be saved and ask about one that can't;
     /// the field page, and Cancel on any, close without saving.
     fn editor_dialog(&mut self, ctx: &egui::Context, tones: Tones, actions: &mut Vec<Action>) {
+        self.watch_own_recording(ctx);
+        if let Some(editor) = &mut self.editor
+            && editor.shared().is_none()
+        {
+            let area = editor
+                .area_entity()
+                .and_then(|entity| self.store.area_of(entity).ok().flatten());
+            let shared = area.is_some_and(|area| self.store.is_shared(&area).unwrap_or(false));
+            editor.set_shared(shared);
+        }
         if self.editor.is_none() && self.tally_form.is_none() {
             return;
         }
@@ -19345,11 +21106,15 @@ impl App {
                 ui.set_width(size.x);
                 ui.set_height(size.y);
                 if let Some(editor) = &mut self.editor {
+                    // The Ring's Re-nag and Escalation in Advanced only
+                    // (obf-1257); never chosen counts as Advanced.
+                    editor.person_advanced =
+                        PersonSettings::new(&self.store).advanced().unwrap_or(true);
                     asked = editor
                         .show(ui, &t, tones, shown_now, &now)
                         .map(Action::Editor);
                 } else if let Some(form) = &mut self.tally_form {
-                    asked = form.show(ui, &t, tones).map(Action::TallyForm);
+                    asked = form.show(ui, &t, tones, &self.store).map(Action::TallyForm);
                 }
             });
         actions.extend(asked);
@@ -19739,6 +21504,11 @@ impl App {
             let along = (chosen.len() >= 2).then(|| Along {
                 changed: count(&self.view.card_may) as i64,
                 all: chosen.len() as i64,
+                merges: count(&self.view.tallies).saturating_add(count(&self.view.sessions)) == 0
+                    && !chosen.iter().any(|id| {
+                        self.view.card_persons.contains_key(id)
+                            || self.view.card_accounts.contains_key(id)
+                    }),
             });
             // Ctrl (Cmd on macOS) and Shift as the card is clicked (#148).
             let modifiers = ui.input(|i| i.modifiers);
@@ -19778,12 +21548,12 @@ impl App {
                     };
                     let (mut from, mut room) = (at, 0.0);
                     while from > 0 && room < reach {
-                        from -= 1;
+                        from = from.saturating_sub(1);
                         room += least(from);
                     }
                     let (mut to, mut room) = (at, 0.0);
-                    while to + 1 < self.view.notes.len() && room < reach {
-                        to += 1;
+                    while to.saturating_add(1) < self.view.notes.len() && room < reach {
+                        to = to.saturating_add(1);
                         room += least(to);
                     }
                     from..=to
@@ -19806,7 +21576,7 @@ impl App {
                     }
                     continue;
                 }
-                self.cards_laid_out += 1;
+                self.cards_laid_out = self.cards_laid_out.saturating_add(1);
                 // Its places found, once per card laid out and search, not
                 // in the search itself (obf-1047).
                 let found = if searched.is_empty() {
@@ -19853,6 +21623,8 @@ impl App {
                     session: self.view.sessions.contains(id),
                     session_shown: self.view.card_sessions.get(id),
                     login: self.view.card_logins.get(id),
+                    person: self.view.card_persons.get(id),
+                    account: self.view.card_accounts.get(id),
                     menu: self.card_menu.as_ref(),
                     spawns: self.card_spawns.as_ref(),
                     changes: self.view.card_changes.contains(id),
@@ -19927,6 +21699,7 @@ impl App {
                         .map(|asked| Action::CardTally(id.clone(), asked)),
                 );
                 actions.extend(clicks.session.into_iter().map(Action::Session));
+                actions.extend(clicks.account.into_iter().map(Action::Account));
                 if let Some(picked) = clicks.picked {
                     // The right-click's File into…, Merge into…,
                     // Importance, Move to trash and Restore act on the
@@ -19943,6 +21716,9 @@ impl App {
                         Action::RestoreNotes(_) => Action::RestoreNotes(along()),
                         Action::ExportAxt(AxtOf::Notes(_)) => {
                             Action::ExportAxt(AxtOf::Notes(along()))
+                        }
+                        Action::SendNearby(AxtOf::Notes(_)) => {
+                            Action::SendNearby(AxtOf::Notes(along()))
                         }
                         other => other,
                     });
@@ -20170,6 +21946,12 @@ impl App {
             .iter()
             .filter(|p| chosen.contains(&p.note.id))
             .all(|p| p.note.is_unsorted());
+        let merges = !chosen.iter().any(|id| {
+            self.view.tallies.contains(id)
+                || self.view.sessions.contains(id)
+                || self.view.card_persons.contains_key(id)
+                || self.view.card_accounts.contains_key(id)
+        });
         ui.add_enabled_ui(self.top_dialog().is_none(), |ui| {
             let bar = ui.horizontal_wrapped(|ui| {
                 let text = ui.visuals().text_color();
@@ -20193,7 +21975,10 @@ impl App {
                 if files && button(ui, t.file_into()) {
                     actions.push(Action::AskFileInto(chosen.clone()));
                 }
-                if changes && button(ui, t.merge_into()) {
+                // Greyed while one of them is of a Kind that never merges
+                // (obf-1236).
+                let merge = egui::Button::new(RichText::new(t.merge_into()).color(text));
+                if changes && ui.add_enabled(merges, merge).clicked() {
                     actions.push(if unsorted {
                         Action::AskAddToNote(chosen.clone())
                     } else {
@@ -20213,6 +21998,10 @@ impl App {
                 }
                 if button(ui, t.export_as_axt()) {
                     actions.push(Action::ExportAxt(AxtOf::Notes(chosen.clone())));
+                }
+                // To an app nearby (obf-1033).
+                if button(ui, t.nearby_send()) {
+                    actions.push(Action::SendNearby(AxtOf::Notes(chosen.clone())));
                 }
                 if changes && theme::destructive(ui, true, t.move_to_trash()).clicked() {
                     actions.push(Action::TrashNotes(chosen.clone()));
@@ -20380,13 +22169,22 @@ impl App {
                 acts,
                 Action::ExportPack(id.clone()),
             )];
-            // Its Notes for another app (obf-1145).
-            let axt = [(
-                t.export_as_axt(),
-                None,
-                acts,
-                Action::ExportAxt(AxtOf::Place(id.clone())),
-            )];
+            // Its Notes for another app (obf-1145), also to one nearby
+            // (obf-1033).
+            let axt = [
+                (
+                    t.export_as_axt(),
+                    None,
+                    acts,
+                    Action::ExportAxt(AxtOf::Place(id.clone())),
+                ),
+                (
+                    t.nearby_send(),
+                    None,
+                    acts,
+                    Action::SendNearby(AxtOf::Place(id.clone())),
+                ),
+            ];
             // The user's own star, whatever their role (obf-1208).
             let (label, starred) = star_item(&t, &self.view, id);
             let star = [(label, None, acts, starred)];
@@ -20699,6 +22497,9 @@ impl App {
         // Its fields follow the Login open (obf-1195).
         self.login_typed
             .follow(self.view.login.as_ref().map(|shown| &shown.login));
+        // And those of the Person open (obf-1241).
+        self.person_typed
+            .follow(self.view.person_note.as_ref().map(|shown| &shown.person));
         let Some((placed, sections)) = &self.view.detail else {
             return;
         };
@@ -20707,6 +22508,7 @@ impl App {
         // name and its description, its content under them in the same
         // card (#188, obf-1071).
         let kinded = self.view.kind.is_some_and(|k| k != NoteKind::Plain);
+        let kind_merges = self.kind_merges();
         let linked = &self.view.routines;
         let newer_routines = self.view.newer_routines;
         let tally = self.view.tally.as_ref();
@@ -20718,6 +22520,9 @@ impl App {
         let typed = &mut self.lines;
         let login = self.view.login.as_ref();
         let login_typed = &mut self.login_typed;
+        let person = self.view.person_note.as_ref();
+        let person_typed = &mut self.person_typed;
+        let account = self.view.account.as_ref();
         let note_frog = self.view.note_frog.as_ref();
         let may = self.view.may;
         let t = self.t;
@@ -20728,6 +22533,8 @@ impl App {
             .linked_from
             .get(&note.id)
             .map_or(&[][..], Vec::as_slice);
+        let relations = self.view.relations.as_slice();
+        let parts = &self.view.parts;
         // "Keep as code" under a paste that looks like code (#213).
         let offers_code = self.code_offer.is_some()
             && self.code_offer == self.text_of
@@ -20781,10 +22588,12 @@ impl App {
         // dialog, as a Note's own window only borrows the microphone
         // while it draws (#287).
         let alone = self.alone.is_some();
+        // A sound of one's own recording is the Routine editor's
+        // (obf-1258), no voice Note's.
         let recording = self
             .recorder
             .as_ref()
-            .filter(|r| r.recording())
+            .filter(|r| r.recording() && !self.own_recording)
             .map(|r| r.elapsed());
         let has_recorder = self.recorder.is_some() && !alone;
         let has_clipboard = self.clipboard.is_some();
@@ -20812,6 +22621,220 @@ impl App {
         } else {
             Vec::new()
         };
+        // Each setting as its badge, in one wrapping row under This Note
+        // (#160).
+        let shown = BadgesShown {
+            placed,
+            routines: linked,
+            newer: newer_routines,
+            kind: &kind,
+            on_agenda: checklist.and_then(|c| c.on_agenda),
+            shopping_on_agenda: shopping.and_then(|s| s.on_agenda),
+            ticks: has_boxes.then_some(show_ticks),
+            hidden: self.view.note_hidden,
+            starred: {
+                let on = self.view.starred.contains(&note.id);
+                (on || (!trashed && !note.is_merged())).then_some(on)
+            },
+            session: session_setup.map(|s| (s, makes_session)),
+            may,
+            frog: note_frog,
+            advanced: self.view.advanced,
+        };
+        // With "Make a Tally" after them: only a Note in the lists becomes
+        // a Tally (ADR 0028); one that is adds entries in its Tally part.
+        // A Checklist, a Shopping List or a Session is no Tally (ADR 0030,
+        // ADR 0039).
+        let tallies = self.view.advanced
+            && may.changes
+            && !trashed
+            && tally.is_none()
+            && checklist.is_none()
+            && shopping.is_none()
+            && session_setup.is_none()
+            && login.is_none()
+            && !note.is_merged()
+            && note.text_format != text_format::CODE;
+        // Only when asked by "Add a part" (obf-1072); what is typed keeps
+        // it open.
+        let asked = !trashed && may.amends && (*amend_open || !amend.trim().is_empty());
+        // This Note, its badges (obf-1073), then Add, Share and Tidy, each
+        // only with something this Device may do; a Note in the trash has
+        // This Note alone.
+        let note_id = &note.id;
+        let adds_part = may.amends && !asked && !just_made;
+        let changes = may.changes && !trashed;
+        let mut groups = Vec::new();
+        {
+            let shown = &shown;
+            let draw = move |ui: &mut Ui, actions: &mut Vec<Action>| {
+                note_badges(ui, (&t, tones), shown, actions);
+                if tallies && group_button(ui, None, t.make_tally()).clicked() {
+                    actions.push(Action::Tally(TallyAction::Make(note_id.clone())));
+                }
+            };
+            // Folded, the tips of its badges point at its fold.
+            let mut spots = vec!["note-kind", "note-place"];
+            if changes
+                && kind.kind == NoteKind::Plain
+                && note.text_editable
+                && note.text_format == text_format::CODE
+            {
+                spots.push("note-format-code");
+            }
+            if shown.starred.is_some() {
+                spots.push("note-favourite");
+            }
+            let heading = t.editor_group_this_note();
+            groups.push(ActionGroup::new(
+                "this-note",
+                heading,
+                icons::TUNE,
+                spots,
+                draw,
+            ));
+        }
+        if !trashed && (may.schedules || may.changes || adds_part) {
+            let shown = &shown;
+            let (amend_open, amend_focus) = (&mut *amend_open, &mut *amend_focus);
+            let draw = move |ui: &mut Ui, actions: &mut Vec<Action>| {
+                // In a Shared Area only a Manager sets them up (ADR
+                // 0013).
+                if may.schedules {
+                    add_badge(ui, (&t, tones), shown, actions);
+                }
+                // A recording, the clipboard and files of any kind
+                // onto this Note (#352), as a drop on the dialog
+                // brings them (#267).
+                if may.changes {
+                    let idle = recording.is_none();
+                    if has_recorder
+                        && idle
+                        && group_button(ui, Some(icons::MIC), t.voice()).clicked()
+                    {
+                        actions.push(Action::Record);
+                    }
+                    if has_clipboard
+                        && idle
+                        && group_button(ui, Some(icons::PASTE), t.paste()).clicked()
+                    {
+                        actions.push(Action::PasteOntoNote);
+                    }
+                    let attach = t.attach_file();
+                    if group_button(ui, Some(icons::ATTACH_FILE), attach).clicked() {
+                        actions.push(Action::AttachFiles);
+                    }
+                }
+                // Opens the Amend box, the field taking the
+                // keyboard.
+                if adds_part && group_button(ui, None, t.add_a_part()).clicked() {
+                    *amend_open = true;
+                    *amend_focus = true;
+                    ui.ctx().request_repaint();
+                }
+                // Picks another Note, then the kind (obf-1237).
+                if may.changes {
+                    let relate = group_button(ui, None, t.desk_relate_to());
+                    crate::spotlight::anchor(ui, "note-relate", relate.rect);
+                    if relate.clicked() {
+                        actions.push(Action::StartRelate(note_id.clone()));
+                    }
+                }
+            };
+            let mut spots = Vec::new();
+            if may.schedules {
+                spots.push("note-add-badge");
+            }
+            if may.changes {
+                spots.push("note-relate");
+            }
+            groups.push(ActionGroup::new("add", t.add(), icons::ADD, spots, draw));
+        }
+        if !trashed && may.amends {
+            let draw = move |ui: &mut Ui, actions: &mut Vec<Action>| {
+                if group_button(ui, None, t.send_to_person()).clicked() {
+                    actions.push(Action::StartSend(note_id.clone()));
+                }
+                // To another app (#129).
+                if group_button(ui, None, t.copy_text()).clicked() {
+                    actions.push(Action::CopyAsText(note_id.clone()));
+                }
+                if group_button(ui, None, t.save_as_markdown()).clicked() {
+                    actions.push(Action::SaveAsMarkdown(note_id.clone()));
+                }
+                // Copies of it for another person (#165).
+                let pack = Some(pack_view::PACK_ICON);
+                if group_button(ui, pack, t.export_as_pack()).clicked() {
+                    actions.push(Action::ExportPack(note_id.clone()));
+                }
+                // For another app (obf-1145).
+                if group_button(ui, None, t.export_as_axt()).clicked() {
+                    actions.push(Action::ExportAxt(AxtOf::Notes(vec![note_id.clone()])));
+                }
+                // To an app nearby (obf-1033).
+                if group_button(ui, None, t.nearby_send()).clicked() {
+                    actions.push(Action::SendNearby(AxtOf::Notes(vec![note_id.clone()])));
+                }
+            };
+            let icon = icons::SHARE;
+            groups.push(ActionGroup::new("share", t.share(), icon, Vec::new(), draw));
+        }
+        if changes {
+            let lists = &lists;
+            // None for a Tally or a Session (obf-1236).
+            let merges = kind_merges;
+            let draw = move |ui: &mut Ui, actions: &mut Vec<Action>| {
+                if merges && group_button(ui, None, t.merge_into()).clicked() {
+                    actions.push(Action::StartMerge);
+                }
+                // Its lines into a Shopping List there is (#352), the
+                // one used last at the top (#276).
+                if !lists.is_empty() {
+                    let label = RichText::new(t.add_to_shopping_list()).color(text);
+                    ui.menu_button(label, |ui| {
+                        if let Some(list) = capture_choices::shopping_picker(ui, &t, None, lists) {
+                            actions.push(Action::PourIntoShopping(list));
+                        }
+                    });
+                }
+                if theme::destructive(ui, true, t.move_to_trash()).clicked() {
+                    actions.push(Action::Trash);
+                }
+            };
+            let (heading, icon) = (t.editor_group_tidy(), icons::TIDY);
+            groups.push(ActionGroup::new("tidy", heading, icon, Vec::new(), draw));
+        }
+        // The groups on the window, not in the Note (obf-1239): a rail
+        // along the right edge, the text taking the rest and moving on
+        // its own.
+        let rail = (ui.available_width() * 0.3).clamp(RAIL_MIN, RAIL_MAX);
+        egui::Panel::right(ui.scope_id().with("note rail"))
+            .exact_size(rail)
+            .resizable(false)
+            .frame(Frame::NONE.inner_margin(Margin {
+                left: 12,
+                ..Margin::ZERO
+            }))
+            .show(ui, |ui| {
+                egui::ScrollArea::vertical()
+                    .id_salt("note rail")
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        ui.spacing_mut().item_spacing.y = GROUP_SPACING.y;
+                        // A recording running ends by one big stop button,
+                        // over the groups (#352).
+                        if has_recorder
+                            && let Some(elapsed) = recording
+                            && media_view::recording_stop(ui, &t, elapsed)
+                        {
+                            actions.push(Action::StopRecording);
+                        }
+                        rail_groups(ui, &self.groups_open, groups, actions);
+                        if paste_empty {
+                            paste::empty_line(ui, &t);
+                        }
+                    });
+            });
         egui::ScrollArea::vertical()
             .id_salt("note")
             .auto_shrink([false, false])
@@ -20857,8 +22880,10 @@ impl App {
                                         section: true,
                                         stored: &section.text,
                                         formatted: section.text_format == text_format::MARKDOWN,
-                                        code: false,
-                                        language: None,
+                                        // A Code text coloured by its own
+                                        // language (obf-1236).
+                                        code: section.text_format == text_format::CODE,
+                                        language: section.code_language.as_deref(),
                                         offers_code: false,
                                         bar: self.view.advanced,
                                         boxes: look,
@@ -20874,9 +22899,10 @@ impl App {
                                             cache: &mut *cache,
                                             store,
                                             photos: &section.photos,
-                                            texts: &section.photo_texts,
                                         }),
                                         adds_photo: false,
+                                        splits: !kinded,
+                                        pages: None,
                                     };
                                     let state = (
                                         &mut field.text,
@@ -20885,6 +22911,24 @@ impl App {
                                         &mut field.select,
                                     );
                                     edited_text(ui, (t, tones), shown, state, actions);
+                                } else if section.text_format == text_format::CODE
+                                    && !section.text.is_empty()
+                                {
+                                    // Only read, a Code text moves sideways in
+                                    // its own language's colours (obf-1236).
+                                    ui.style_mut().interaction.selectable_labels = true;
+                                    let all = (0, section.text.len());
+                                    let look = (Some(theme::CONTENT), text);
+                                    read_text::shown(ui, |ui| {
+                                        text_marks_view::code_text_label(
+                                            ui,
+                                            (&section.text, section.code_language.as_deref()),
+                                            all,
+                                            look,
+                                            (false, true),
+                                        )
+                                    });
+                                    ui.style_mut().interaction.selectable_labels = false;
                                 } else if !section.text.is_empty() {
                                     // Its boxes tick; only read, its text selects
                                     // to be copied (#183). A formatted one reads
@@ -20898,7 +22942,6 @@ impl App {
                                         cache: &mut *cache,
                                         store,
                                         photos: &section.photos,
-                                        texts: &section.photo_texts,
                                     };
                                     let spots = read_text::shown(ui, |ui| {
                                         text_marks_view::picture_label(
@@ -20961,21 +23004,9 @@ impl App {
                                 let beside = section.photos_beside();
                                 let media = Media {
                                     id: &section.id,
-                                    photos: (
-                                        &beside,
-                                        &section.removed_photos,
-                                        &section.photo_texts,
-                                    ),
-                                    recordings: (
-                                        &section.recordings,
-                                        &section.removed_recordings,
-                                        &section.transcripts,
-                                    ),
-                                    files: (
-                                        &section.attachments,
-                                        &section.removed_attachments,
-                                        &section.attachment_texts,
-                                    ),
+                                    photos: &beside,
+                                    recordings: &section.recordings,
+                                    files: &section.attachments,
                                 };
                                 let shown = (&mut *cache, &**store, offering);
                                 editor_media(
@@ -20998,9 +23029,30 @@ impl App {
                                     Some(before),
                                 );
                                 let edited = section_edited(&t, section);
-                                if capture_meta(ui, &t, &line, edited.as_deref(), true) {
+                                // A Section of a Plain Note this Device may
+                                // edit has its own Text format button at the
+                                // right of its meta line (obf-1236).
+                                let formats = !kinded && section_texts.contains_key(&section.id);
+                                let (captured, format) =
+                                    egui::containers::Sides::new().shrink_left().show(
+                                        ui,
+                                        |ui| capture_meta(ui, &t, &line, edited.as_deref(), true),
+                                        |ui| {
+                                            formats.then(|| {
+                                                let icon =
+                                                    text_format_look(&t, &section.text_format).0;
+                                                let weak = ui.visuals().weak_text_color();
+                                                icon_button(ui, icon, t.section_text_format(), weak)
+                                                    .clicked()
+                                            })
+                                        },
+                                    );
+                                if captured {
                                     actions
                                         .push(Action::Badge(Some(NoteBadge::SectionCaptured(at))));
+                                }
+                                if format == Some(true) {
+                                    actions.push(Action::Badge(Some(NoteBadge::SectionFormat(at))));
                                 }
                             });
                         }
@@ -21036,7 +23088,27 @@ impl App {
                             // text reads as it is formatted (#127); it selects
                             // to be copied (#183).
                             ui.style_mut().interaction.selectable_labels = true;
-                            let all = (0, note.text.len());
+                            // A long one in pages (obf-1240).
+                            let format = note.text_format.as_str();
+                            let whole = read_pages::whole(ui.ctx(), store);
+                            let read = (note.text.as_str(), format);
+                            let page = read_pages::shown(ui.ctx(), &note.id, read, whole);
+                            let all = page.map_or((0, note.text.len()), |p| p.range);
+                            let turns =
+                                |ui: &mut Ui, top: egui::Rect, actions: &mut Vec<Action>| {
+                                    let read = (note.id.as_str(), note.text.as_str(), format);
+                                    let (asked, turned) = read_pages::row(ui, &t, read, page);
+                                    if let Some(read_pages::Asked::Whole(on)) = asked {
+                                        actions.push(Action::ReadWhole(on));
+                                    }
+                                    if turned {
+                                        ui.scroll_to_rect(top, Some(egui::Align::TOP));
+                                    }
+                                };
+                            // Where its top lies, for a page turned to
+                            // come back to.
+                            let top =
+                                egui::Rect::from_min_size(ui.cursor().min, egui::Vec2::splat(1.0));
                             // A Code text moves sideways (#213).
                             if note.text_format == text_format::CODE {
                                 let look = (Some(theme::CONTENT), text);
@@ -21049,6 +23121,7 @@ impl App {
                                         (false, true),
                                     )
                                 });
+                                turns(ui, top, actions);
                                 return;
                             }
                             // Its images show its photos (obf-1183).
@@ -21057,7 +23130,6 @@ impl App {
                                 cache: &mut *cache,
                                 store,
                                 photos: &note.photos,
-                                texts: &note.photo_texts,
                             };
                             let spots = read_text::shown(ui, |ui| {
                                 text_marks_view::picture_label(
@@ -21111,6 +23183,7 @@ impl App {
                                 actions.push(Action::SearchFor(tag));
                             }
                             text_marks_view::link_clicks(ui, of, &spots.links);
+                            turns(ui, top, actions);
                             return;
                         }
                         let code = note.text_format == text_format::CODE;
@@ -21140,14 +23213,22 @@ impl App {
                                 cache: &mut *cache,
                                 store,
                                 photos: &note.photos,
-                                texts: &note.photo_texts,
                             }),
                             adds_photo: true,
+                            // A Plain Note's own text (obf-1236).
+                            splits: !note.is_merged(),
+                            // Read in pages (obf-1240).
+                            pages: Some(read_pages::whole(ui.ctx(), store)),
                         };
                         let state = (&mut *edited, &mut *editing, &mut *focus, &mut *select);
                         edited_text(ui, (t, tones), field, state, actions);
                         if offers_code {
                             code_offer(ui, &t, actions);
+                        }
+                        // Under it, as the code offer, while a block read
+                        // out into the plain text uses a format (obf-1235).
+                        if offers_formatting(ui, note, edited.as_str()) {
+                            formatting_offer(ui, &t, actions);
                         }
                     });
                     if !kinded {
@@ -21182,6 +23263,22 @@ impl App {
                         login_view::page(ui, (&t, now), shown, login_typed, &mut asked);
                         actions.extend(asked.into_iter().map(Action::Login));
                     }
+                    // Its fields, nothing while the Note is no Person
+                    // (obf-1241).
+                    if let Some(shown) = person {
+                        let mut asked = Vec::new();
+                        let photos = (&mut *cache, &**store);
+                        person_note_view::page(ui, &t, photos, shown, person_typed, &mut asked);
+                        actions.extend(asked.into_iter().map(Action::PersonNote));
+                    }
+                    // Its balance, "All accounts", its Transactions and
+                    // months, nothing while the Note is no Account
+                    // (obf-1245).
+                    if let Some(shown) = account {
+                        let mut asked = Vec::new();
+                        account_view::card(ui, &t, shown, true, &mut asked);
+                        actions.extend(asked.into_iter().map(Action::Account));
+                    }
                 });
                 // A Session's pool and count, each change written at once;
                 // its picks and history show on its card (#191).
@@ -21196,49 +23293,6 @@ impl App {
                         actions.push(Action::SessionPoolTally);
                     }
                 }
-                // Each setting as its badge, in one wrapping row under the
-                // text and the kind's content (#160).
-                let shown = BadgesShown {
-                    placed,
-                    routines: linked,
-                    newer: newer_routines,
-                    kind: &kind,
-                    on_agenda: checklist.and_then(|c| c.on_agenda),
-                    shopping_on_agenda: shopping.and_then(|s| s.on_agenda),
-                    ticks: has_boxes.then_some(show_ticks),
-                    hidden: self.view.note_hidden,
-                    starred: {
-                        let on = self.view.starred.contains(&note.id);
-                        (on || (!trashed && !note.is_merged())).then_some(on)
-                    },
-                    session: session_setup.map(|s| (s, makes_session)),
-                    may,
-                    frog: note_frog,
-                    advanced: self.view.advanced,
-                };
-                // Under their heading (obf-1073), with "Make a Tally"
-                // after them: only a Note in the lists becomes a Tally (ADR
-                // 0028); one that is adds entries in its Tally part above.
-                // A Checklist, a Shopping List or a Session is no Tally
-                // (ADR 0030, ADR 0039).
-                let tallies = self.view.advanced
-                    && may.changes
-                    && !trashed
-                    && tally.is_none()
-                    && checklist.is_none()
-                    && shopping.is_none()
-                    && session_setup.is_none()
-                    && login.is_none()
-                    && !note.is_merged()
-                    && note.text_format != text_format::CODE;
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = GROUP_SPACING.y;
-                    group_heading(ui, t.editor_group_this_note());
-                    note_badges(ui, (&t, tones), &shown, actions);
-                    if tallies && group_button(ui, None, t.make_tally()).clicked() {
-                        actions.push(Action::Tally(TallyAction::Make(note.id.clone())));
-                    }
-                });
                 // A Session's past runs (#264), under its settings.
                 if session_setup.is_some() {
                     embossed(ui, tones, false, None, |ui| {
@@ -21252,28 +23306,14 @@ impl App {
                     true => note.photos.clone(),
                     false => note.photos_beside(),
                 };
-                let media = [
-                    &beside,
-                    &note.recordings,
-                    &note.removed_photos,
-                    &note.removed_recordings,
-                ];
-                let files = !note.attachments.is_empty() || !note.removed_attachments.is_empty();
-                if media.iter().any(|m| !m.is_empty()) || files {
+                if !beside.is_empty() || !note.recordings.is_empty() || !note.attachments.is_empty()
+                {
                     embossed(ui, tones, false, None, |ui| {
                         let media = Media {
                             id: &note.id,
-                            photos: (&beside, &note.removed_photos, &note.photo_texts),
-                            recordings: (
-                                &note.recordings,
-                                &note.removed_recordings,
-                                &note.transcripts,
-                            ),
-                            files: (
-                                &note.attachments,
-                                &note.removed_attachments,
-                                &note.attachment_texts,
-                            ),
+                            photos: &beside,
+                            recordings: &note.recordings,
+                            files: &note.attachments,
                         };
                         let shown = (&mut *cache, &**store, offering);
                         editor_media(
@@ -21295,6 +23335,30 @@ impl App {
                             draw_sections(ui, &mut *cache, tones.background, actions)
                         });
                 }
+                // After its Sections and files, on the page as a Note of a
+                // kind's Sections are, so they read as one document
+                // (obf-1238).
+                if !parts.rows.is_empty() {
+                    Frame::NONE
+                        .inner_margin(Margin::symmetric(16, 0))
+                        .show(ui, |ui| {
+                            note_parts(
+                                ui,
+                                (&t, tones),
+                                (&note.id, parts, !trashed),
+                                (box_looks, box_ticks),
+                                (&mut *cache, &**store),
+                                actions,
+                            );
+                        });
+                }
+                // After its Sections and parts, before Linked from
+                // (obf-1237).
+                if let Some((holder, id)) =
+                    relations_view::show(ui, &t, &note.id, relations, !trashed)
+                {
+                    actions.push(Action::RemoveRelation { holder, id });
+                }
                 // At the Note's end, after its Sections (obf-1035).
                 app_links::linked_from(ui, &t, &note.id, linked_from);
                 if trashed {
@@ -21308,9 +23372,7 @@ impl App {
                     }
                     return;
                 }
-                // Only when asked by "Add a part" (obf-1072); what is
-                // typed keeps it open.
-                let asked = may.amends && (*amend_open || !amend.trim().is_empty());
+                // Only when asked by "Add a part" (obf-1072).
                 if asked {
                     embossed(ui, tones, false, None, |ui| {
                         // The format bar goes with the field (UI laws), as on
@@ -21380,7 +23442,8 @@ impl App {
                         // Not in the dialog's first, sizing pass, which
                         // drops a focus: opened with the dialog from a
                         // card's Add a part (obf-1014).
-                        if !ui.is_sizing_pass() && std::mem::take(amend_focus) {
+                        let focused_now = !ui.is_sizing_pass() && std::mem::take(amend_focus);
+                        if focused_now {
                             match amend_select.take() {
                                 Some(range) => format_bar::select(ui, id, amend, range),
                                 None => ui.memory_mut(|m| m.request_focus(id)),
@@ -21417,6 +23480,11 @@ impl App {
                             .show(ui);
                         covered::follow_cursor(ui, id, amend, laid);
                         let field = output.response.response.clone();
+                        // Opened from the rail, it comes into view on a long
+                        // Note (obf-1239).
+                        if focused_now {
+                            field.scroll_to_me(Some(egui::Align::Center));
+                        }
                         if let Some(grids) = grids {
                             let shown = (&output, &mut *amend);
                             let ticks: table_grid::Ticks<'_> = (false, &|_| false);
@@ -21506,111 +23574,6 @@ impl App {
                         pins.keep(ui);
                     });
                 }
-                // A recording running ends by one big stop button, over
-                // the groups (#352).
-                if has_recorder
-                    && let Some(elapsed) = recording
-                    && media_view::recording_stop(ui, &t, elapsed)
-                {
-                    actions.push(Action::StopRecording);
-                }
-                // Add, Share and Tidy at the Note's end (obf-1073), each
-                // only with something this Device may do.
-                let note_id = &note.id;
-                let parts = may.amends && !asked && !just_made;
-                let mut groups = Vec::new();
-                if may.schedules || may.changes || parts {
-                    let shown = &shown;
-                    let draw = move |ui: &mut Ui, actions: &mut Vec<Action>| {
-                        // In a Shared Area only a Manager sets them up (ADR
-                        // 0013).
-                        if may.schedules {
-                            add_badge(ui, (&t, tones), shown, actions);
-                        }
-                        // A recording, the clipboard and files of any kind
-                        // onto this Note (#352), as a drop on the dialog
-                        // brings them (#267).
-                        if may.changes {
-                            let idle = recording.is_none();
-                            if has_recorder
-                                && idle
-                                && group_button(ui, Some(icons::MIC), t.voice()).clicked()
-                            {
-                                actions.push(Action::Record);
-                            }
-                            if has_clipboard
-                                && idle
-                                && group_button(ui, Some(icons::PASTE), t.paste()).clicked()
-                            {
-                                actions.push(Action::PasteOntoNote);
-                            }
-                            let attach = t.attach_file();
-                            if group_button(ui, Some(icons::ATTACH_FILE), attach).clicked() {
-                                actions.push(Action::AttachFiles);
-                            }
-                        }
-                        // Opens the Amend box, the field taking the
-                        // keyboard.
-                        if parts && group_button(ui, None, t.add_a_part()).clicked() {
-                            *amend_open = true;
-                            *amend_focus = true;
-                            ui.ctx().request_repaint();
-                        }
-                    };
-                    groups.push(ActionGroup::new("add", t.add(), draw));
-                }
-                if may.amends {
-                    let draw = move |ui: &mut Ui, actions: &mut Vec<Action>| {
-                        if group_button(ui, None, t.send_to_person()).clicked() {
-                            actions.push(Action::StartSend(note_id.clone()));
-                        }
-                        // To another app (#129).
-                        if group_button(ui, None, t.copy_text()).clicked() {
-                            actions.push(Action::CopyAsText(note_id.clone()));
-                        }
-                        if group_button(ui, None, t.save_as_markdown()).clicked() {
-                            actions.push(Action::SaveAsMarkdown(note_id.clone()));
-                        }
-                        // Copies of it for another person (#165).
-                        let pack = Some(pack_view::PACK_ICON);
-                        if group_button(ui, pack, t.export_as_pack()).clicked() {
-                            actions.push(Action::ExportPack(note_id.clone()));
-                        }
-                        // For another app (obf-1145).
-                        if group_button(ui, None, t.export_as_axt()).clicked() {
-                            actions.push(Action::ExportAxt(AxtOf::Notes(vec![note_id.clone()])));
-                        }
-                    };
-                    groups.push(ActionGroup::new("share", t.share(), draw));
-                }
-                if may.changes {
-                    let lists = &lists;
-                    let draw = move |ui: &mut Ui, actions: &mut Vec<Action>| {
-                        if group_button(ui, None, t.merge_into()).clicked() {
-                            actions.push(Action::StartMerge);
-                        }
-                        // Its lines into a Shopping List there is (#352), the
-                        // one used last at the top (#276).
-                        if !lists.is_empty() {
-                            let label = RichText::new(t.add_to_shopping_list()).color(text);
-                            ui.menu_button(label, |ui| {
-                                if let Some(list) =
-                                    capture_choices::shopping_picker(ui, &t, None, lists)
-                                {
-                                    actions.push(Action::PourIntoShopping(list));
-                                }
-                            });
-                        }
-                        if theme::destructive(ui, true, t.move_to_trash()).clicked() {
-                            actions.push(Action::Trash);
-                        }
-                    };
-                    groups.push(ActionGroup::new("tidy", t.editor_group_tidy(), draw));
-                }
-                action_groups(ui, note_id, groups, actions);
-                if paste_empty {
-                    paste::empty_line(ui, &t);
-                }
             });
     }
 
@@ -21619,6 +23582,8 @@ impl App {
         let focus = self.focus;
         let saving = self.pack_saving();
         let legacy_opening = self.legacy_opening.is_some();
+        // What the category typed is checked against (obf-1246).
+        let store = self.store.clone();
         let Some(dialog) = &mut self.dialog else {
             self.focus = false;
             return;
@@ -21786,7 +23751,55 @@ impl App {
                     }
                     Dialog::Delete(deleting) => delete_form(ui, &t, deleting, actions),
                     Dialog::Merge { query, others, .. } => {
-                        merge_form(ui, &t, tones, (query, focus), others, actions);
+                        let asks = (
+                            t.merge_into(),
+                            Action::MergeQuery,
+                            Action::Merge as NotePick,
+                        );
+                        merge_form(
+                            ui,
+                            &t,
+                            tones,
+                            (query, focus),
+                            (others.as_slice(), asks),
+                            actions,
+                        );
+                    }
+                    // As Merge into… picks (obf-1237).
+                    Dialog::Relate { query, others, .. } => {
+                        let asks = (
+                            t.desk_relate_to(),
+                            Action::RelateQuery,
+                            Action::RelatePick as NotePick,
+                        );
+                        merge_form(
+                            ui,
+                            &t,
+                            tones,
+                            (query, focus),
+                            (others.as_slice(), asks),
+                            actions,
+                        );
+                    }
+                    Dialog::RelateKind {
+                        name,
+                        kind,
+                        held,
+                        text,
+                        ..
+                    } => {
+                        let asked = relations_view::kind_form(
+                            ui,
+                            &t,
+                            (name.as_str(), focus),
+                            (kind, held.as_slice()),
+                            text,
+                        );
+                        match asked {
+                            Some(KindAsk::Relate) => actions.push(Action::Relate),
+                            Some(KindAsk::Cancel) => actions.push(Action::CloseDialog),
+                            None => {}
+                        }
                     }
                     Dialog::Share { area, role, afar } => {
                         let shown = view
@@ -21903,6 +23916,27 @@ impl App {
                         axt_view::opened_form(ui, &t, opened, &mut asked);
                         actions.extend(asked.map(Action::Axt));
                     }
+                    Dialog::NearbyTake(shown) => {
+                        let mut asked = None;
+                        axt_nearby::take_form(ui, (&t, tones), shown, &mut asked);
+                        actions.extend(asked.map(Action::NearbyTaking));
+                    }
+                    // Why the last try failed stands over the code, Close
+                    // back to it (UI laws, "Announcements").
+                    Dialog::NearbySend(shown) => match &shown.failed {
+                        Some(failed) => {
+                            let cause = (failed.cause.as_str(), failed.fix.as_str());
+                            let heading = t.nearby_not_sent_title();
+                            if failure_form(ui, &t, heading, cause, &failed.details) {
+                                actions.push(Action::NearbySending(SendAsk::Back));
+                            }
+                        }
+                        None => {
+                            let mut asked = None;
+                            axt_nearby::send_form(ui, &t, (shown, focus), &mut asked);
+                            actions.extend(asked.map(Action::NearbySending));
+                        }
+                    },
                     Dialog::PackOpened {
                         opened,
                         ticks,
@@ -22011,9 +24045,10 @@ impl App {
                             },
                         );
                         let text = ui.visuals().text_color();
+                        // The text read out of it stays (obf-1234), as the
+                        // phone says.
                         let detail = match made {
-                            Made::File => t.remove_attachment_detail(),
-                            Made::Photo => t.remove_media_detail(),
+                            Made::File | Made::Photo => t.remove_attachment_detail(),
                             Made::Recording => t.remove_recording_detail(),
                         };
                         ui.label(RichText::new(detail).color(text));
@@ -22021,18 +24056,6 @@ impl App {
                             cancel(ui, &t, actions);
                             if destructive(ui, t.remove()) {
                                 actions.push(Action::RemoveMedia);
-                            }
-                        });
-                    }
-                    Dialog::RemoveTranscript { .. } => {
-                        title(ui, t.remove_transcript_question());
-                        let text = ui.visuals().text_color();
-                        let detail = t.remove_lone_transcript_detail();
-                        ui.label(RichText::new(detail).color(text));
-                        ui.horizontal(|ui| {
-                            cancel(ui, &t, actions);
-                            if destructive(ui, t.remove()) {
-                                actions.push(Action::RemoveTranscript);
                             }
                         });
                     }
@@ -22189,6 +24212,19 @@ impl App {
                                 t.import_passwords_open(),
                                 Action::Sync(SyncAction::ImportPasswords),
                             ),
+                            // People in and out (obf-1242).
+                            (
+                                matches!(importing, Some(Importing::People { .. })),
+                                (t.import_vcards_detail(), t.import_people_reading()),
+                                t.desk_import_vcards_open(),
+                                Action::Sync(SyncAction::ImportVcards),
+                            ),
+                            (
+                                false,
+                                (t.export_vcards_detail(), t.export_vcards_detail()),
+                                t.desk_export_vcards_open(),
+                                Action::Sync(SyncAction::ExportVcards),
+                            ),
                         ];
                         for (running, (detail, reading), label, asked) in imports {
                             let button = egui::Button::new(RichText::new(label).color(text));
@@ -22210,6 +24246,21 @@ impl App {
                             };
                             ui.label(RichText::new(said).small().color(weak));
                         }
+                        // Records of another app on the same network
+                        // (obf-1033), as the phone's last section.
+                        ui.add_space(8.0);
+                        ui.label(RichText::new(t.nearby_heading()).strong());
+                        let nearby = ui.add_sized(
+                            [ui.available_width(), 32.0],
+                            egui::Button::new(RichText::new(t.nearby_take()).color(text)),
+                        );
+                        // Its tip (obf-1033) stands on the button.
+                        spotlight::anchor(ui, "imports-nearby", nearby.rect);
+                        if nearby.clicked() {
+                            actions.push(Action::NearbyTake);
+                        }
+                        let detail = RichText::new(t.nearby_take_detail()).small().color(weak);
+                        ui.label(detail);
                         // It may be left: the Import goes on (obf-1061).
                         if importing.is_some() {
                             ui.label(RichText::new(t.import_goes_on_desktop()).color(text));
@@ -22297,6 +24348,26 @@ impl App {
                             }
                         });
                     }
+                    // Asked once, after the first Person (obf-1241); Not
+                    // now, Esc and a click beside it leave it as it is.
+                    // The currency of a new Account (obf-1245): Cancel,
+                    // Esc and a click beside it leave the Note plain.
+                    Dialog::AccountCurrency { code, wrong, .. } => {
+                        currency_form(ui, &t, (code, focus), wrong, actions);
+                    }
+                    Dialog::PeopleArea(note) => {
+                        title(ui, t.desk_people_area_question());
+                        let text = ui.visuals().text_color();
+                        ui.label(RichText::new(t.desk_people_area_detail()).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            if design::row_button(ui, t.not_now()).clicked() {
+                                actions.push(Action::CloseDialog);
+                            }
+                            if theme::main_action(ui, true, t.desk_people_area_make()) {
+                                actions.push(Action::MakePeopleArea(note.clone()));
+                            }
+                        });
+                    }
                     // Asked once an Import of passwords made its Area
                     // (obf-1199); Not now, Esc and a click beside it leave
                     // it as it is.
@@ -22353,6 +24424,38 @@ impl App {
                                 }
                             });
                         }
+                    }
+                    // Cancel imports nothing (obf-1247).
+                    Dialog::ImportColumns(form) => {
+                        form.show(ui, &t);
+                        ui.horizontal(|ui| {
+                            cancel(ui, &t, actions);
+                            if theme::main_action(ui, form.ready(), t.statement_import()) {
+                                actions.push(Action::ImportStatementRows);
+                            }
+                        });
+                    }
+                    Dialog::CategoryName { value, name } => {
+                        category_name_form(
+                            ui,
+                            &t,
+                            &store,
+                            (value.as_deref(), name, focus),
+                            actions,
+                        );
+                    }
+                    // Asked once (obf-1246): its payee rules go with it,
+                    // and nothing brings it back.
+                    Dialog::RemoveCategory { value, name } => {
+                        title(ui, &t.category_remove_title(name));
+                        let text = ui.visuals().text_color();
+                        ui.label(RichText::new(t.category_remove_text()).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            cancel(ui, &t, actions);
+                            if destructive(ui, t.remove()) {
+                                actions.push(Action::RemoveCategory(value.clone()));
+                            }
+                        });
                     }
                     // Asked once (obf-1201): a contact named again gets a
                     // new Legacy Sheet.
@@ -22456,12 +24559,26 @@ impl App {
                             &t.desk_trash_empty_question(&trash_counts(&t, *notes, *routines)),
                         );
                         let text = ui.visuals().text_color();
-                        let detail = t.desk_trash_empty_detail((*notes + *routines) as i64);
+                        let detail =
+                            t.desk_trash_empty_detail((*notes).saturating_add(*routines) as i64);
                         ui.label(RichText::new(detail).color(text));
                         ui.horizontal_wrapped(|ui| {
                             cancel(ui, &t, actions);
                             if destructive(ui, t.desk_trash_delete_for_good()) {
                                 actions.push(Action::EmptyTrash);
+                            }
+                        });
+                    }
+                    // Asked once, as it cannot be undone (UI laws, #268).
+                    Dialog::DeleteEmpty { key, count } => {
+                        title(ui, &t.grooming_empty_delete_question(*count as i64));
+                        let text = ui.visuals().text_color();
+                        ui.label(RichText::new(t.grooming_empty_delete_body()).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            cancel(ui, &t, actions);
+                            if destructive(ui, t.delete()) {
+                                let asked = GroomingAsked::Delete(key.clone());
+                                actions.push(Action::Grooming(asked));
                             }
                         });
                     }
@@ -22688,7 +24805,7 @@ impl App {
             // the smallest window, it goes to the line under the bar, at
             // the right, and the bar stays in the window.
             let advanced = self.view.advanced;
-            let buttons = 2 + usize::from(advanced);
+            let buttons = usize::from(advanced).saturating_add(2);
             let icons_room = buttons as f32 * 32.0 - 4.0;
             let beside = ui.available_width() >= icons_room + quiet_width;
             let room = icons_room + if beside { quiet_width } else { 0.0 };
@@ -23522,9 +25639,45 @@ impl App {
                         }
                     }
                     GroomingGroup::SameName(s) => self.grooming_same(key, s),
+                    GroomingGroup::EmptyPlaces { places } => {
+                        self.grooming_empty(key, places, (dark, weak))
+                    }
                 }
             })
+            // Empty places none of which the sidebar knows show nothing.
+            .filter(|shown| shown.spot.is_none() || !shown.places.is_empty())
             .collect()
+    }
+
+    /// The empty places of the group `key` names (obf-1250) that Do it
+    /// deletes: those ticked that have their row.
+    fn grooming_empty_ticked(&self, key: &str) -> Vec<String> {
+        match self.grooming.group(key) {
+            Some(oldbrainfix_core::GroomingGroup::EmptyPlaces { places }) => {
+                self.grooming_empty_picked(places)
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// Of the empty places `places`, those ticked that have their row: a
+    /// place without one is kept.
+    fn grooming_empty_picked(&self, places: &[String]) -> Vec<String> {
+        places
+            .iter()
+            .filter(|id| self.grooming.ticked(id) && self.grooming_empty_shown(id))
+            .cloned()
+            .collect()
+    }
+
+    /// Whether the empty place `id` (obf-1250) has its row: an Area the
+    /// sidebar shows, or a Topic of one.
+    fn grooming_empty_shown(&self, id: &str) -> bool {
+        self.view.area(id).is_some()
+            || self
+                .view
+                .topic(id)
+                .is_some_and(|topic| self.view.area(&topic.area_id).is_some())
     }
 
     /// A group of two Areas, or two Topics of one Area, of one name as it
@@ -23572,10 +25725,58 @@ impl App {
                 t.grooming_same_first(kind, &holds(into)),
                 t.grooming_same_second(kind, &holds(from)),
             ],
-            notes: Vec::new(),
             do_it: s.mergeable,
             turn: grooming_view::may_turn(s),
             rename,
+            ..GroupShown::doable()
+        }
+    }
+
+    /// The empty Areas and Topics as they show (obf-1250), as the
+    /// phone's: how many, what Do it does, and a row for each with its
+    /// box. An Area by its mark and name, saying when its Topics go with
+    /// it; a Topic with its Area, as Favourites names it, its mark in the
+    /// Area's colour. One no longer in the sidebar shows no row.
+    fn grooming_empty(
+        &self,
+        key: String,
+        ids: &[String],
+        (dark, weak): (bool, Color32),
+    ) -> GroupShown {
+        let t = self.t;
+        let places: Vec<PlaceShown> = ids
+            .iter()
+            .filter_map(|id| {
+                let (name, under, area, icon) = if let Some(area) = self.view.area(id) {
+                    let topics = self.view.areas.iter().find(|(a, _)| a.id == *id);
+                    let under = topics
+                        .is_some_and(|(_, topics)| !topics.is_empty())
+                        .then(|| t.topics_go_too().to_string());
+                    (area_name(&t, area), under, area, area.icon.as_deref())
+                } else {
+                    let topic = self.view.topic(id)?;
+                    let area = self.view.area(&topic.area_id)?;
+                    let name = format!("{} / {}", area_name(&t, area), topic_name(&t, topic));
+                    (name, None, area, topic.icon.as_deref())
+                };
+                let colour = area_colour(area.colour.as_deref(), dark).unwrap_or(weak);
+                Some(PlaceShown {
+                    id: id.clone(),
+                    name,
+                    under,
+                    icon: icons::area_icon(icon).map(|i| (i, colour)),
+                    ticked: self.grooming.ticked(id),
+                })
+            })
+            .collect();
+        GroupShown {
+            key,
+            proposal: t.grooming_empty_places(places.len() as i64),
+            spot: Some("grooming-empty-places"),
+            lines: vec![t.grooming_empty_places_proposal().to_string()],
+            may_do: places.iter().any(|p| p.ticked),
+            places,
+            ..GroupShown::doable()
         }
     }
 
@@ -23695,7 +25896,7 @@ impl App {
         self.settings_section = self
             .settings_section
             .take()
-            .and_then(|(s, frames)| (frames > 1).then_some((s, frames - 1)));
+            .and_then(|(s, frames)| (frames > 1).then_some((s, frames.saturating_sub(1))));
         ui.heading(RichText::new(t.ai_settings_title()).color(text));
         ui.add_space(8.0);
         egui::ScrollArea::vertical()
@@ -23827,6 +26028,7 @@ impl App {
             .unwrap_or(false);
         let grammars = text_marks_view::grammars(ui.ctx());
         let grammar_refused = self.grammar_refused.clone();
+        let categories = self.view.categories.clone().unwrap_or_default();
         let quick = self.view.capture_quick;
         let advanced = self.view.advanced;
         // The section an app link opened the Settings at (#261).
@@ -23834,7 +26036,7 @@ impl App {
         self.settings_section = self
             .settings_section
             .take()
-            .and_then(|(s, frames)| (frames > 1).then_some((s, frames - 1)));
+            .and_then(|(s, frames)| (frames > 1).then_some((s, frames.saturating_sub(1))));
         let heading = |ui: &mut Ui, words: &str, slug: &str| {
             let shown = ui.label(RichText::new(words).strong());
             if section.as_deref() == Some(slug) {
@@ -24344,6 +26546,17 @@ impl App {
                     }
                     if let Some(refused) = &grammar_refused {
                         ui.label(RichText::new(refused).color(ui.visuals().error_fg_color));
+                    }
+                });
+            }
+            // The person's categories and payee rules (obf-1246), on all
+            // of their own Devices.
+            if category_view::shows(&t, &categories, q) {
+                found = true;
+                embossed(ui, tones, false, None, |ui| {
+                    heading(ui, t.settings_categories(), category_view::SECTION);
+                    if let Some(asked) = category_view::section(ui, &t, &categories, q) {
+                        actions.push(Action::Category(asked));
                     }
                 });
             }
@@ -25179,6 +27392,44 @@ fn cancel(ui: &mut Ui, t: &L10n, actions: &mut Vec<Action>) {
 /// open (#90), the phone's.
 const BLOCKED_OPEN: &str = "peopleBlockedOpen";
 
+/// The groups of the rail of the Note dialog and a Note's own window
+/// (obf-1073, obf-1239), by name, in their order, as the phone's Note
+/// editor names them.
+const NOTE_GROUPS: [&str; 4] = ["this-note", "add", "share", "tidy"];
+
+/// The local setting that keeps the group `name` of [`NOTE_GROUPS`] open
+/// on the rail (obf-1239), "true" then; nothing kept is folded. This
+/// Device's alone, never synced.
+fn group_open_setting(name: &str) -> String {
+    format!("editorGroupOpen:{name}")
+}
+
+/// Keeps every group of the Note's rail open on `store`'s Device
+/// (obf-1239), as the person may leave them: for a kittest or a frame
+/// of what they hold.
+pub fn open_note_groups(store: &Store) -> oldbrainfix_core::Result<()> {
+    for name in NOTE_GROUPS {
+        store.set_local_setting(&group_open_setting(name), "true")?;
+    }
+    Ok(())
+}
+
+/// The groups of [`NOTE_GROUPS`] `store`'s Device keeps open; none
+/// where it cannot tell.
+fn groups_open(store: &Store) -> Vec<&'static str> {
+    NOTE_GROUPS
+        .into_iter()
+        .filter(|name| {
+            store
+                .local_setting(&group_open_setting(name))
+                .ok()
+                .flatten()
+                .as_deref()
+                == Some("true")
+        })
+        .collect()
+}
+
 /// Where the AI port's announcement opens the AI settings (#279, #335):
 /// at the AI port's card, which no app link names.
 const AI_PORT_SECTION: &str = "ai port";
@@ -25230,7 +27481,8 @@ fn compact_setting(key: &str) -> String {
 /// The Notes the Notes `merging` can be merged into that the core's
 /// search finds for `query`, by id and the title they show under: a
 /// single one is not offered itself, several are, as one of them picked
-/// takes the others in (#273).
+/// takes the others in (#273); only those each may merge into by Kind
+/// ([`merges_into`], obf-1236).
 fn merge_candidates(
     store: &Store,
     t: &L10n,
@@ -25241,12 +27493,81 @@ fn merge_candidates(
         [one] => Some(one.as_str()),
         _ => None,
     };
-    Ok(Search::new(store)
-        .notes(query, None)?
-        .into_iter()
-        .filter(|n| Some(n.id.as_str()) != alone)
-        .map(|n| (n.id.clone(), row_title(t, Some(&n))))
-        .collect())
+    let mut offered = Vec::new();
+    for n in Search::new(store).notes(query, None)? {
+        if Some(n.id.as_str()) == alone || !merges_into(store, merging, &n.id)? {
+            continue;
+        }
+        offered.push((n.id.clone(), row_title(t, Some(&n))));
+    }
+    Ok(offered)
+}
+
+/// The Notes the core's search finds for `query` that the Note `note`
+/// may be given a Relation to (obf-1237), by id and the title they show
+/// under, newest first: every other Note neither in the trash nor merged
+/// ([`Relations::may_relate`]), none at all where this Device may not
+/// change `note`.
+fn relate_candidates(
+    store: &Store,
+    t: &L10n,
+    query: &str,
+    note: &str,
+) -> oldbrainfix_core::Result<Vec<(String, String)>> {
+    let relations = Relations::new(store);
+    let mut offered = Vec::new();
+    for n in Search::new(store).notes(query, None)? {
+        if relations.may_relate(note, &n.id)? {
+            offered.push((n.id.clone(), row_title(t, Some(&n))));
+        }
+    }
+    Ok(offered)
+}
+
+/// Whether the Notes `merging` may all go into the Note `into` by their
+/// Kinds (obf-1236), as Merge into… and Add to Note… offer it: each but
+/// `into` itself as [`Notes::may_merge_into`] says, or Plain into Plain,
+/// whose Kinds always fit, where Hidden from AI meeting a Shared Area is
+/// asked after the pick (#267). With none, as for an Ask answer, a
+/// Plain Note: whether `into` is Plain.
+pub(crate) fn merges_into(
+    store: &Store,
+    merging: &[String],
+    into: &str,
+) -> oldbrainfix_core::Result<bool> {
+    let plain =
+        |id: &str| Ok::<_, oldbrainfix_core::Error>(NoteKind::of(store, id)? == NoteKind::Plain);
+    if merging.is_empty() {
+        return plain(into);
+    }
+    let notes = Notes::new(store);
+    for id in merging.iter().filter(|id| *id != into) {
+        if !notes.may_merge_into(id, into)? && !(plain(id)? && plain(into)?) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// The bytes `start..end` of `typed`, a field's text, in `stored`, the
+/// text a save made of it (obf-1236): trimmed, and its new boxes given
+/// ids (ADR 0035), followed as the field's cursor follows a save.
+fn stored_range(typed: &str, stored: &str, (start, end): (usize, usize)) -> (usize, usize) {
+    let lead = typed.len().saturating_sub(typed.trim_start().len());
+    let old = typed.trim();
+    let chars = |at: usize| {
+        let at = at.saturating_sub(lead).min(old.len());
+        old.get(..at)
+            .map_or_else(|| old.chars().count(), |s| s.chars().count())
+    };
+    let byte = |at: usize| {
+        let at = text_marks_view::followed(old, stored, chars(at));
+        stored
+            .char_indices()
+            .nth(at)
+            .map_or(stored.len(), |(b, _)| b)
+    };
+    (byte(start), byte(end))
 }
 
 /// Whether the cards of the list kept under `key` show compact, and
@@ -25452,6 +27773,28 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
             card_logins.insert(id.clone(), card);
         }
     }
+    // What a Person's card shows under its name (obf-1241).
+    let mut card_persons = HashMap::new();
+    for id in listed
+        .iter()
+        .filter(|id| !tallies.contains(*id) && !sessions.contains(*id))
+        .filter(|id| !card_logins.contains_key(*id))
+    {
+        if let Some(card) = person_note_view::card_of(store, id)? {
+            card_persons.insert(id.clone(), card);
+        }
+    }
+    // An Account's balance, Transactions and months (obf-1245).
+    let mut card_accounts = HashMap::new();
+    for id in listed
+        .iter()
+        .filter(|id| !tallies.contains(*id) && !sessions.contains(*id))
+        .filter(|id| !card_logins.contains_key(*id) && !card_persons.contains_key(*id))
+    {
+        if let Some(card) = account_view::read(store, &ask.t, id, false)? {
+            card_accounts.insert(id.clone(), card);
+        }
+    }
     Ok(CardsRead {
         notes: placed,
         sections,
@@ -25469,6 +27812,8 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         card_tallies,
         card_sessions,
         card_logins,
+        card_persons,
+        card_accounts,
     })
 }
 
@@ -25606,6 +27951,88 @@ fn name_form(
         cancel(ui, t, actions);
         if theme::main_action(ui, ready, verb) {
             actions.push(done);
+        }
+    });
+}
+
+/// Asks for the name of a new category, or the new name of the category
+/// `value` (obf-1246), as the phone's `_CategoryNameDialog`: why the core
+/// refuses the name typed shows under the field as it is typed, and
+/// greys the button out. Enter takes it.
+fn category_name_form(
+    ui: &mut Ui,
+    t: &L10n,
+    store: &Store,
+    (value, name, focus): (Option<&str>, &mut String, bool),
+    actions: &mut Vec<Action>,
+) {
+    let (heading, verb) = match value {
+        Some(_) => (t.category_rename_title(), t.rename()),
+        None => (t.category_add(), t.add()),
+    };
+    let heading = design::dialog_title(ui, heading);
+    let field = focused_field(ui, t, (&mut *name, focus), "category name", t.name_hint())
+        .labelled_by(heading.id);
+    let categories = AccountCategories::new(store);
+    let words = account_view::category_words(t);
+    // Unread, the core decides on Save.
+    let free = match value {
+        Some(value) => categories.may_rename(value, name, &words),
+        None => categories.may_add(name, &words),
+    }
+    .unwrap_or(true);
+    let refused = (!free).then(|| category_view::refusal(t, name)).flatten();
+    if let Some(refused) = refused {
+        ui.label(RichText::new(refused).color(ui.visuals().error_fg_color));
+    }
+    let ready = free && !name.trim().is_empty();
+    if field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+        match ready {
+            true => actions.push(Action::SaveCategoryName),
+            false => field.request_focus(),
+        }
+    }
+    ui.horizontal(|ui| {
+        cancel(ui, t, actions);
+        if theme::main_action(ui, ready, verb) {
+            actions.push(Action::SaveCategoryName);
+        }
+    });
+}
+
+/// Asks for the currency of a new Account (obf-1245): its field holds
+/// the code typed, at first that of this Device's region, and takes only
+/// a code of three letters, said under it once Create found none. Enter
+/// takes it.
+fn currency_form(
+    ui: &mut Ui,
+    t: &L10n,
+    (code, focus): (&mut String, bool),
+    wrong: &mut bool,
+    actions: &mut Vec<Action>,
+) {
+    let heading = design::dialog_title(ui, t.account_currency());
+    let field = focused_field(
+        ui,
+        t,
+        (&mut *code, focus),
+        "account currency",
+        t.account_currency_hint(),
+    )
+    .labelled_by(heading.id);
+    if field.changed() {
+        *wrong = false;
+    }
+    if *wrong {
+        ui.label(RichText::new(t.account_currency_invalid()).color(ui.visuals().error_fg_color));
+    }
+    if field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+        actions.push(Action::MakeAccount);
+    }
+    ui.horizontal(|ui| {
+        cancel(ui, t, actions);
+        if theme::main_action(ui, true, t.create()) {
+            actions.push(Action::MakeAccount);
         }
     });
 }
@@ -26248,6 +28675,9 @@ fn sent_item_form(
                         &schedule_text(t, &r.after),
                     ));
                 }
+                for r in &changes.rerung {
+                    line(t.sent_item_rerung(&schedule_text(t, &r.schedule)));
+                }
                 for r in &changes.routines_added {
                     line(t.sent_item_routine_added(&schedule_text(t, &r.schedule)));
                 }
@@ -26687,18 +29117,28 @@ fn delete_form(ui: &mut Ui, t: &L10n, deleting: &Deleting, actions: &mut Vec<Act
     });
 }
 
+/// What picks a Note in [`merge_form`]: the Action for the Note of this
+/// id.
+type NotePick = fn(String) -> Action;
+
+/// What [`merge_form`] is about: its title, the Action telling that what
+/// is typed changed, and the one for the Note picked.
+type NoteAsks<'a> = (&'a str, Action, NotePick);
+
 /// Picks the Note to merge the selected one into, from every other Note,
-/// newest first, narrowed by what their text holds.
+/// newest first, narrowed by what their text holds; under the title
+/// `heading` the same picks the Note of a Relation (obf-1237), `asked`
+/// telling that what is typed changed and `pick` the Note picked.
 fn merge_form(
     ui: &mut Ui,
     t: &L10n,
     tones: Tones,
     (query, focus): (&mut String, bool),
-    others: &[(String, String)],
+    (others, (heading, asked, pick)): (&[(String, String)], NoteAsks<'_>),
     actions: &mut Vec<Action>,
 ) {
     let weak = ui.visuals().weak_text_color();
-    title(ui, t.merge_into());
+    title(ui, heading);
     // On its band, so the Notes scroll under its line (obf-1088).
     let field = theme::search_band(ui, |ui| {
         focused_field(
@@ -26710,7 +29150,7 @@ fn merge_form(
         )
     });
     if field.changed() {
-        actions.push(Action::MergeQuery);
+        actions.push(asked);
     }
     // Ctrl+Enter merges into the first Note found, once something is
     // typed to find it by (#277).
@@ -26718,7 +29158,7 @@ fn merge_form(
         && let Some((id, _)) = others.first()
         && theme::ctrl_enter(ui)
     {
-        actions.push(Action::Merge(id.clone()));
+        actions.push(pick(id.clone()));
     }
     // The core's search, as on the phone: Transcripts, Photo Texts and
     // Sections count too.
@@ -26740,7 +29180,7 @@ fn merge_form(
             ui.add_space(4.0);
             for (id, text) in shown {
                 if merge_row(ui, tones, text).clicked() {
-                    actions.push(Action::Merge(id.clone()));
+                    actions.push(pick(id.clone()));
                 }
             }
         });
@@ -28079,7 +30519,7 @@ fn missed_card(
                     });
                 }
                 if routine.count() > MISSED_SHOWN {
-                    let more = t.missed_more((routine.count() - MISSED_SHOWN) as i64);
+                    let more = t.missed_more(routine.count().saturating_sub(MISSED_SHOWN) as i64);
                     ui.label(RichText::new(more).small().color(weak));
                 }
             });
@@ -28566,6 +31006,8 @@ impl KindShown {
                     choices
                         .extend((view.makes_session && view.advanced).then_some(NoteKind::Session));
                     choices.extend(view.makes_login.then_some(NoteKind::Login));
+                    choices.extend(view.makes_person.then_some(NoteKind::Person));
+                    choices.extend(view.makes_account.then_some(NoteKind::Account));
                 }
                 NoteKind::Checklist => {
                     choices.extend(plain(view.checklist.as_ref().is_some_and(|l| l.plain)));
@@ -28586,6 +31028,14 @@ impl KindShown {
                     let changes = view.login.as_ref().is_some_and(|l| l.changes);
                     choices.extend(changes.then_some(NoteKind::Plain));
                 }
+                // Back to a plain Note, its fields kept unseen (obf-1241).
+                NoteKind::Person => {
+                    let changes = view.person_note.as_ref().is_some_and(|p| p.changes);
+                    choices.extend(changes.then_some(NoteKind::Plain));
+                }
+                // An Account stays an Account, so its Transactions never
+                // hide behind a plain Note (obf-1245).
+                NoteKind::Account => {}
             }
         }
         KindShown { kind, choices }
@@ -28608,6 +31058,7 @@ fn kind_action(id: &str, from: NoteKind, to: NoteKind) -> Action {
     match to {
         NoteKind::Plain if from == NoteKind::Session => Action::UnmakeSession(id),
         NoteKind::Plain if from == NoteKind::Login => Action::UnmakeLogin(id),
+        NoteKind::Plain if from == NoteKind::Person => Action::UnmakePerson(id),
         NoteKind::Plain if from == NoteKind::ShoppingList => {
             Action::Shopping(ShoppingAction::ToPlain(id))
         }
@@ -28617,6 +31068,9 @@ fn kind_action(id: &str, from: NoteKind, to: NoteKind) -> Action {
         NoteKind::Tally => Action::Tally(TallyAction::Make(id)),
         NoteKind::Session => Action::MakeSession(id),
         NoteKind::Login => Action::MakeLogin(id),
+        NoteKind::Person => Action::MakePerson(id),
+        // Its currency asked first (obf-1245).
+        NoteKind::Account => Action::AskAccount(id),
     }
 }
 
@@ -28641,6 +31095,39 @@ fn code_offer(ui: &mut Ui, t: &L10n, actions: &mut Vec<Action>) {
     });
 }
 
+/// Whether "Show as formatted text" goes under `note`'s text as typed,
+/// `typed` ([`extracted_text::offers_formatting`], obf-1235): never while
+/// the text is not plain or holds no block read out, else worked out
+/// again only once the text changed, not in every frame.
+fn offers_formatting(ui: &Ui, note: &Note, typed: &str) -> bool {
+    let format = note.text_format.as_str();
+    if format != text_format::PLAIN || !typed.contains(extracted_text::SCISSORS) {
+        return false;
+    }
+    let at = Id::unique(("offers formatting", &note.id));
+    let key = Id::unique(typed);
+    if let Some((was, offers)) = ui.data(|d| d.get_temp::<(Id, bool)>(at))
+        && was == key
+    {
+        return offers;
+    }
+    let offers = extracted_text::offers_formatting(format, typed);
+    ui.data_mut(|d| d.insert_temp(at, (key, offers)));
+    offers
+}
+
+/// Under the Note's text while a block read out into the plain text uses
+/// a format (obf-1235): one click shows the whole text as formatted text,
+/// as the Text format badge does, its words as written (ADR 0033).
+fn formatting_offer(ui: &mut Ui, t: &L10n, actions: &mut Vec<Action>) {
+    let (icon, _) = text_format_look(t, text_format::MARKDOWN);
+    let button = design::text_button(ui, icon, t.show_as_formatted_text());
+    spotlight::anchor(ui, "note-show-formatted", button.rect);
+    if button.clicked() {
+        actions.push(Action::SetTextFormat(text_format::MARKDOWN));
+    }
+}
+
 /// The value icon of the text format `format` in its badge, and the
 /// format in words (#213).
 fn text_format_look(t: &L10n, format: &str) -> (char, &'static str) {
@@ -28651,6 +31138,71 @@ fn text_format_look(t: &L10n, format: &str) -> (char, &'static str) {
     }
 }
 
+/// The Text format dialog of the Note's badge (#213), or of the
+/// Section `section`'s own button (obf-1236), whose text is `now` in its
+/// format and Code language: the formats it may take, a formatted one
+/// never plain again (ADR 0033), a pick setting it at once and closing;
+/// a Code text's language beside it (obf-1036). Whether it closed.
+fn format_dialog(
+    ctx: &egui::Context,
+    shown: (&L10n, Tones),
+    (format, language): (&str, Option<&str>),
+    section: Option<&String>,
+    actions: &mut Vec<Action>,
+) -> bool {
+    let t = shown.0;
+    let known = [text_format::PLAIN, text_format::MARKDOWN, text_format::CODE];
+    let current = known
+        .into_iter()
+        .find(|f| *f == format)
+        .unwrap_or(text_format::PLAIN);
+    let setting = t.badge_text_format();
+    badge_dialog(ctx, shown, (icons::TEXT_FORMAT, None), setting, |ui| {
+        let mut picked = current;
+        let options = known
+            .into_iter()
+            .filter(|f| *f != text_format::PLAIN || current != text_format::MARKDOWN)
+            .map(|f| (f, text_format_look(t, f).1.to_string()));
+        if chip_row(ui, &mut picked, options) {
+            if picked != current {
+                actions.push(match section {
+                    Some(id) => Action::SetSectionFormat(id.clone(), picked),
+                    None => Action::SetTextFormat(picked),
+                });
+            }
+            actions.push(Action::Badge(None));
+        }
+        // A Code text's language beside it (obf-1036): none or a
+        // grammar's, the current one picked; a pick colours it at once
+        // and closes. One not known here shows as none until another is
+        // picked.
+        if current == text_format::CODE {
+            let stored = language.filter(|l| !l.is_empty());
+            let grammars = text_marks_view::grammars(ui.ctx());
+            let shows = grammars.by_scope(stored).map(|g| g.scope.as_str());
+            ui.label(RichText::new(t.code_language()).strong());
+            let mut language = shows;
+            let options = std::iter::once((None, t.code_language_none().to_string())).chain(
+                grammars
+                    .all
+                    .iter()
+                    .map(|g| (Some(g.scope.as_str()), g.name.clone())),
+            );
+            // Too many for chips: one per line (#226).
+            if radio_column(ui, &mut language, options) {
+                if language != stored {
+                    let language = language.map(str::to_string);
+                    actions.push(match section {
+                        Some(id) => Action::SetSectionLanguage(id.clone(), language),
+                        None => Action::SetCodeLanguage(language),
+                    });
+                }
+                actions.push(Action::Badge(None));
+            }
+        }
+    })
+}
+
 fn kind_look(t: &L10n, kind: NoteKind) -> (char, &'static str) {
     match kind {
         NoteKind::Plain => (icons::ALL_NOTES, t.kind_plain()),
@@ -28659,6 +31211,8 @@ fn kind_look(t: &L10n, kind: NoteKind) -> (char, &'static str) {
         NoteKind::Tally => (icons::TALLY, t.tally_heading()),
         NoteKind::Session => (icons::SESSION, t.session()),
         NoteKind::Login => (icons::LOGIN, t.kind_login()),
+        NoteKind::Person => (icons::PERSON, t.kind_person()),
+        NoteKind::Account => (icons::ACCOUNT, t.kind_account()),
     }
 }
 
@@ -28666,21 +31220,27 @@ fn kind_look(t: &L10n, kind: NoteKind) -> (char, &'static str) {
 /// rows, and between two buttons side by side (obf-1073).
 const GROUP_SPACING: egui::Vec2 = egui::vec2(8.0, 8.0);
 
-/// Room between two groups side by side (obf-1073).
-const GROUP_GAP: f32 = 32.0;
-
 /// How tall a group's buttons are at least, as one with its icon is, so
 /// a row of them lines up (obf-1073).
 const GROUP_BUTTON_HEIGHT: f32 = 26.0;
 
+/// How wide the rail of groups is at least and at most (obf-1239), a
+/// third of the Note dialog or the window between.
+const RAIL_MIN: f32 = 150.0;
+const RAIL_MAX: f32 = 240.0;
+
 /// What draws a group's compact buttons (obf-1073), adding what they ask.
 type GroupDraw<'a> = Box<dyn FnOnce(&mut Ui, &mut Vec<Action>) + 'a>;
 
-/// One of the Note dialog's groups of actions (obf-1073): its heading
-/// and what draws its compact buttons, its width kept by `key`.
+/// One of the Note dialog's groups of actions (obf-1073): its name of
+/// [`NOTE_GROUPS`], its heading and icon, the tips that point at its
+/// fold while it is folded (obf-1239), and what draws its compact
+/// buttons.
 struct ActionGroup<'a> {
     key: &'static str,
     heading: &'a str,
+    icon: char,
+    spots: Vec<&'static str>,
     draw: GroupDraw<'a>,
 }
 
@@ -28688,67 +31248,61 @@ impl<'a> ActionGroup<'a> {
     fn new(
         key: &'static str,
         heading: &'a str,
+        icon: char,
+        spots: Vec<&'static str>,
         draw: impl FnOnce(&mut Ui, &mut Vec<Action>) + 'a,
     ) -> ActionGroup<'a> {
         ActionGroup {
             key,
             heading,
+            icon,
+            spots,
             draw: Box::new(draw),
         }
     }
 }
 
-/// The groups of the Note `of` (obf-1073), side by side where they fit:
-/// each as wide as it was drawn last for that Note, which shows in the
-/// dialog or in its own window, one not drawn yet on a line of its own;
-/// a group wider than the dialog takes its line alone, its buttons
-/// wrapping.
-fn action_groups(ui: &mut Ui, of: &str, groups: Vec<ActionGroup<'_>>, actions: &mut Vec<Action>) {
-    let room = ui.available_width();
-    let mut rows: Vec<Vec<(Id, ActionGroup<'_>)>> = Vec::new();
-    let mut used = 0.0;
+/// The groups of the Note open on the rail along the editor's right
+/// edge (obf-1239), one under another: each folded to its icon and name
+/// until a click opens it in place, its buttons under its fold, wrapping;
+/// `open` the groups this Device keeps open. Folded, the tips of what a
+/// group holds point at its fold.
+fn rail_groups(
+    ui: &mut Ui,
+    open: &[&'static str],
+    groups: Vec<ActionGroup<'_>>,
+    actions: &mut Vec<Action>,
+) {
     for group in groups {
-        let id = Id::unique(("note group", of, group.key));
-        let wide = ui.data(|d| d.get_temp::<f32>(id)).unwrap_or(room);
-        match rows.last_mut() {
-            Some(row) if used + GROUP_GAP + wide <= room => {
-                row.push((id, group));
-                used += GROUP_GAP + wide;
-            }
-            _ => {
-                rows.push(vec![(id, group)]);
-                used = wide;
+        let shown = open.contains(&group.key);
+        let fold = group_fold(ui, (group.icon, group.heading), shown);
+        if fold.clicked() {
+            actions.push(Action::GroupOpen(group.key, !shown));
+        }
+        if shown {
+            ui.scope(|ui| {
+                ui.spacing_mut().item_spacing = GROUP_SPACING;
+                ui.spacing_mut().interact_size.y = GROUP_BUTTON_HEIGHT;
+                ui.horizontal_wrapped(|ui| (group.draw)(ui, actions));
+            });
+            ui.add_space(GROUP_SPACING.y);
+        } else {
+            for spot in group.spots {
+                spotlight::anchor(ui, spot, fold.rect);
             }
         }
     }
-    for row in rows {
-        ui.horizontal_top(|ui| {
-            ui.spacing_mut().item_spacing.x = GROUP_GAP;
-            for (id, group) in row {
-                let drawn = ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing = GROUP_SPACING;
-                    ui.spacing_mut().interact_size.y = GROUP_BUTTON_HEIGHT;
-                    group_heading(ui, group.heading);
-                    ui.horizontal_wrapped(|ui| (group.draw)(ui, actions));
-                });
-                // Laid out anew once its width changed.
-                let wide = drawn.response.rect.width();
-                let was = ui.data(|d| d.get_temp::<f32>(id));
-                if was.is_none_or(|was| (was - wide).abs() > 0.5) {
-                    ui.data_mut(|d| d.insert_temp(id, wide));
-                    ui.ctx().request_repaint();
-                }
-            }
-        });
-    }
 }
 
-/// A group's heading (obf-1073), small and strong, read as a heading.
-fn group_heading(ui: &mut Ui, heading: &str) {
-    let shown = ui.label(RichText::new(heading).strong());
-    ui.ctx().accesskit_node_builder(shown.id, |node| {
-        node.set_role(egui::accesskit::Role::Heading);
+/// The fold of a group on the rail (obf-1239): its icon and its name,
+/// a text button of the design system (obf-1081); a screen reader hears
+/// its name and whether it is open.
+fn group_fold(ui: &mut Ui, (icon, name): (char, &str), open: bool) -> egui::Response {
+    let fold = design::text_button(ui, icon, name);
+    ui.ctx().accesskit_node_builder(fold.id, |node| {
+        node.set_expanded(open);
     });
+    fold
 }
 
 /// A compact button of a group (obf-1073): `icon`, where it has one,
@@ -29075,23 +31629,18 @@ fn frog_badge(
     });
 }
 
-/// The photos and voice recordings of the Note `id`, or of a Note merged
-/// into it, each as `(shown, removed, texts)`.
+/// The photos, voice recordings and Attachments (#267) of the Note `id`,
+/// or of a Note merged into it.
 struct Media<'a> {
     id: &'a str,
-    photos: (&'a [String], &'a [String], &'a BTreeMap<String, String>),
-    recordings: (&'a [String], &'a [String], &'a BTreeMap<String, String>),
-    /// Its Attachments (#267).
-    files: (
-        &'a [Attachment],
-        &'a [Attachment],
-        &'a BTreeMap<String, String>,
-    ),
+    photos: &'a [String],
+    recordings: &'a [String],
+    files: &'a [Attachment],
 }
 
-/// What the editor may offer under the photos and recordings it shows
-/// and their texts: the Transcripts are made again by `transcriber`,
-/// the Photo Texts by `reader`, each one given only while it can.
+/// What the editor may offer under the photos, recordings and files it
+/// shows: the Transcripts are made again by `transcriber`, the Photo
+/// Texts by `reader`, each one given only while it can.
 struct Offering<'a> {
     view: &'a View,
     transcriber: Option<&'a Enricher>,
@@ -29102,7 +31651,7 @@ struct Offering<'a> {
 
 impl Offering<'_> {
     /// What shows under the photo, recording or file `hash` of the Note
-    /// or Section `id` (ADR 0020, ADR 0025).
+    /// or Section `id` (ADR 0020, obf-1234).
     fn offers(&self, id: &str, hash: &str, made: Made) -> Offers {
         let key = (id.to_string(), hash.to_string());
         let engine = match made {
@@ -29111,8 +31660,6 @@ impl Offering<'_> {
             Made::File => self.files,
         };
         Offers {
-            take_over: self.view.text_changeable.contains(id),
-            remove_text: self.view.text_removable.contains(&key),
             again: engine
                 .filter(|_| self.view.remakeable.contains(&key))
                 .map(|e| e.busy_with(hash)),
@@ -29121,11 +31668,10 @@ impl Offering<'_> {
     }
 }
 
-/// What the editor shows of `media`: the photos with their Photo Texts,
-/// the recordings with their play buttons and playback `speed` while
-/// `can_play`, the texts of those removed where the files were
-/// (ADR 0020), and under each text and file the buttons `offering`
-/// gives (ADR 0025).
+/// What the editor shows of `media`: the photos, the recordings with
+/// their play buttons and playback `speed` while `can_play`, and the
+/// files, under each the buttons `offering` gives: read again into the
+/// text and remove (obf-1234).
 fn editor_media(
     ui: &mut Ui,
     t: &L10n,
@@ -29135,39 +31681,28 @@ fn editor_media(
     actions: &mut Vec<Action>,
 ) {
     let id = media.id;
-    let (photos, removed_photos, photo_texts) = media.photos;
-    let (recordings, removed_recordings, transcripts) = media.recordings;
     let ask = |hash: String, made: Made| Action::AskRemoveMedia {
         note: id.to_string(),
         hash,
         made,
     };
-    let text = |asked: Generated, made: Made| {
-        let note = id.to_string();
-        match asked {
-            Generated::TakeOver { hash, append } => Action::TakeOver {
-                note,
-                hash,
-                made,
-                append,
-            },
-            Generated::Remove(hash) => Action::RemoveText { note, hash, made },
-            Generated::Again(hash) => Action::Again { note, hash, made },
-        }
+    let again = |hash: String, made: Made| Action::Again {
+        note: id.to_string(),
+        hash,
+        made,
     };
     let photo_offers = |hash: &str| offering.offers(id, hash, Made::Photo);
-    match media_view::photos(ui, t, (cache, store), photos, photo_texts, &photo_offers) {
+    match media_view::photos(ui, t, (cache, store), media.photos, &photo_offers) {
         Some(Photo::View(hash)) => actions.push(Action::ViewPhoto(hash)),
         Some(Photo::Remove(hash)) => actions.push(ask(hash, Made::Photo)),
-        Some(Photo::Text(asked)) => actions.push(text(asked, Made::Photo)),
+        Some(Photo::Again(hash)) => actions.push(again(hash, Made::Photo)),
         Some(Photo::Out(hash, out)) => actions.push(Action::PhotoOut(hash, out)),
         None => {}
     }
     let asked = media_view::recordings(
         ui,
         t,
-        recordings,
-        transcripts,
+        media.recordings,
         (playing, transcribing, speed),
         (can_play, true),
         &|hash| offering.offers(id, hash, Made::Recording),
@@ -29175,19 +31710,9 @@ fn editor_media(
     match asked {
         Some(Recording::Play(hash)) => actions.push(Action::Play(hash)),
         Some(Recording::Remove(hash)) => actions.push(ask(hash, Made::Recording)),
-        Some(Recording::Text(asked)) => actions.push(text(asked, Made::Recording)),
+        Some(Recording::Again(hash)) => actions.push(again(hash, Made::Recording)),
         Some(Recording::Speed(speed)) => actions.push(Action::Speed(speed)),
         None => {}
-    }
-    if let Some((photo, asked)) = media_view::removed_texts(
-        ui,
-        t,
-        (removed_photos, photo_texts),
-        (removed_recordings, transcripts),
-        &|hash, photo| offering.offers(id, hash, made_of(photo)),
-        true,
-    ) {
-        actions.push(text(asked, made_of(photo)));
     }
     // Its files after them (#267).
     let file_offers = |hash: &str| offering.offers(id, hash, Made::File);
@@ -29196,14 +31721,9 @@ fn editor_media(
             actions.push(Action::OpenAttachment(id.to_string(), hash));
         }
         Some(attachment_view::Asked::Remove(hash)) => actions.push(ask(hash, Made::File)),
-        Some(attachment_view::Asked::Text(asked)) => actions.push(text(asked, Made::File)),
+        Some(attachment_view::Asked::Again(hash)) => actions.push(again(hash, Made::File)),
         None => {}
     }
-}
-
-/// A photo's (`photo`) or a recording's text.
-fn made_of(photo: bool) -> Made {
-    if photo { Made::Photo } else { Made::Recording }
 }
 
 /// What a card needs to show its photos and recordings.
@@ -29252,6 +31772,12 @@ struct CardLook<'a> {
     /// What a Login shows under its name and description, its username
     /// and first address (obf-1195); `None` for a Note that is no Login.
     login: Option<&'a LoginCard>,
+    /// What a Person shows under its name and description (obf-1241);
+    /// `None` for a Note that is no Person.
+    person: Option<&'a PersonNote>,
+    /// What an Account shows under its name and description (obf-1245);
+    /// `None` for a Note that is no Account.
+    account: Option<&'a AccountShown>,
     menu: Option<&'a CardMenu>,
     /// What that menu offers of Routines, read as it opens (#281).
     spawns: Option<&'a CardSpawns>,
@@ -29290,6 +31816,9 @@ struct CardLook<'a> {
 struct Along {
     changed: i64,
     all: i64,
+    /// Whether none of them is of a Kind that never merges, a Tally or a
+    /// Session: Merge into… is greyed otherwise (obf-1236).
+    merges: bool,
 }
 
 /// What a card's menu offers of the Note's Routines (#281): Remind me…
@@ -29374,6 +31903,8 @@ struct CardClicks {
     tally: Vec<TallyAction>,
     /// What was asked of the picks on a Session Note's full card (#191).
     session: Vec<SessionAction>,
+    /// What was asked of an Account on its full card (obf-1245).
+    account: Vec<AccountAction>,
     /// The Note opened at a place a search found in it (obf-1114).
     found: Option<Action>,
 }
@@ -29534,7 +32065,7 @@ pub(crate) fn list_scroll<R>(
         && at + 0.5 < offset
         && frames > 0
     {
-        ui.data_mut(|d| d.insert_temp(restore_id, (offset, frames - 1)));
+        ui.data_mut(|d| d.insert_temp(restore_id, (offset, frames.saturating_sub(1))));
     }
     ui.data_mut(|d| d.insert_temp(Id::unique(LIST_OFFSET), at));
     output
@@ -29829,6 +32360,13 @@ struct EditedText<'a> {
     /// Whether Image's "Add a photo…" adds one to the Note: in its own
     /// text, not a Section's.
     adds_photo: bool,
+    /// Whether its right-click menu has Split to own Note (obf-1236): the
+    /// text of a Plain Note, or of a Section of one, this Device edits.
+    splits: bool,
+    /// Whether it reads in pages while it is not edited, a Plain Note's
+    /// own text (obf-1240), with whether this Device shows long Notes
+    /// whole; none for any other text.
+    pages: Option<bool>,
 }
 
 /// How far a pinned format bar or Save stays from the edge of what
@@ -30292,8 +32830,12 @@ fn edited_text(
     if formatted && !*editing {
         // As it reads; a click on it edits its source. A drag selects its
         // words, as in a text only shown, and a copy takes their formats
-        // along (obf-1175); its tables' cells are picked by no drag.
-        let all = (0, edited.len());
+        // along (obf-1175); its tables' cells are picked by no drag. A
+        // long Note's own text in pages (obf-1240).
+        let page = edit.pages.and_then(|whole| {
+            read_pages::shown(ui.ctx(), of, (edited, text_format::MARKDOWN), whole)
+        });
+        let all = page.map_or((0, edited.len()), |p| p.range);
         let tables = TableRoom {
             edits: true,
             ..TableRoom::default()
@@ -30317,6 +32859,11 @@ fn edited_text(
         if open.on_hover_cursor(egui::CursorIcon::Text).clicked() {
             *editing = true;
             *focus = true;
+            // Edited whole, at the page read (obf-1240).
+            if let Some(page) = page.filter(|p| p.page > 0) {
+                *select = Some((page.range.0, page.range.0));
+                read_pages::ask_reveal(ui.ctx(), of);
+            }
         }
         let spots = shown.inner;
         let marked = Id::unique(("field", of));
@@ -30369,6 +32916,17 @@ fn edited_text(
             actions.push(Action::SearchFor(tag));
         }
         text_marks_view::link_clicks(ui, marked, &spots.links);
+        if edit.pages.is_some() {
+            let read = (of, edited.as_str(), text_format::MARKDOWN);
+            let (asked, turned) = read_pages::row(ui, &t, read, page);
+            if let Some(read_pages::Asked::Whole(on)) = asked {
+                actions.push(Action::ReadWhole(on));
+            }
+            // A page turned comes back to its top.
+            if turned {
+                ui.scroll_to_rect(shown.response.rect, Some(egui::Align::TOP));
+            }
+        }
     } else {
         // Its tags in the accent colour, a formatted text's
         // marks dimmed; a click on a tag places the cursor,
@@ -30516,8 +33074,13 @@ fn edited_text(
         // Pasted, a text that looks like code offers it and formats
         // nothing (#213); else pasted with a format, a plain text
         // becomes a formatted one (ADR 0033).
-        // With the language guessed for it (obf-1036).
-        let pasted_code = (edit.offers_code && focused)
+        // With the language guessed for it (obf-1036). A rich paste
+        // goes in as Markdown or waits for the question first, and
+        // Ctrl+Shift+V pastes the words alone (obf-1174).
+        let rich = focused
+            && !as_code
+            && rich_paste::take(ui, id, (formatted, edit.offers_code), selected);
+        let pasted_code = (edit.offers_code && focused && !rich)
             .then(|| {
                 ui.input(|i| {
                     i.events.iter().find_map(|e| match e {
@@ -30619,6 +33182,25 @@ fn edited_text(
                     .inner
             }
         };
+        // Opened from a page read, that page's first line on top
+        // (obf-1240).
+        if let Some(at) = read_pages::reveal(ui.ctx(), of, edited) {
+            let chars = edited.get(..at).map_or(0, |s| s.chars().count());
+            let cursor = egui::text::CCursor::new(chars);
+            let rect = output.galley.pos_from_cursor(cursor);
+            let rect = rect.translate(output.galley_pos.to_vec2());
+            ui.scroll_to_rect(rect, Some(egui::Align::TOP));
+        }
+        // A paste from Word, Teams or a web page keeps its formats here
+        // (obf-1174): the tip points at the Note's own text.
+        if own_text && !as_code {
+            spotlight::anchor(ui, "note-rich-paste", output.response.response.rect);
+        }
+        // Marked, a Plain Note's text splits off into a Note of its own
+        // (obf-1236): the tip points at the Note's own text.
+        if own_text && edit.splits {
+            spotlight::anchor(ui, "note-split", output.response.response.rect);
+        }
         // Its right-click menu, with the bar's formats for a selection
         // in a formatted text (#253).
         let offered: &[Format] = if formatted && edit.bar && !as_code {
@@ -30626,8 +33208,16 @@ fn edited_text(
         } else {
             &[]
         };
-        match text_menu::menu(ui, &t, &output.response.response, edited, offered) {
+        let entries = (offered, edit.splits);
+        match text_menu::note_menu(ui, &t, &output.response.response, edited, entries) {
             Some(MenuPick::Format(format)) => picked = Some(format),
+            // Split to own Note (obf-1236), the field's text saved first.
+            Some(MenuPick::Split(start, end)) => actions.push(Action::Split {
+                section: section(),
+                typed: edited.clone(),
+                start,
+                end,
+            }),
             // Remove ring or Remove arrow (obf-1184), an edit of the text
             // as a format is.
             Some(MenuPick::Doodle(which)) => {
@@ -30736,11 +33326,14 @@ fn edited_text(
         // and so does the keyboard going into a cell of its
         // grids or back.
         let away = menu.beside && picked.is_none() && !output.response.response.has_focus();
+        // Nor while a rich paste waits for its question (obf-1174),
+        // which took the keyboard.
         let lost = (output.response.response.lost_focus() || away)
             && picked.is_none()
             && !grid.holds
             && !images.holds
-            && !menu.open;
+            && !menu.open
+            && !rich_paste::waits(ui.ctx(), id);
         if lost || grid.left {
             *editing = false;
             actions.push(Action::SaveText);
@@ -30827,6 +33420,26 @@ fn edited_text(
         }
     }
     pins.field_end(ui);
+    // "Make this a formatted text?" after a rich paste into a plain text
+    // (obf-1174): Yes pastes its Markdown into the text made formatted, No
+    // its words; either is a step of the Note's Undo, as Image's is.
+    if let Some(answer) = rich_paste::question(ui, (&t, tones), id) {
+        let (changed, cursor) = rich_paste::pasted(edited, &answer);
+        let before = std::mem::replace(edited, changed);
+        format_bar::select(ui, id, edited, (cursor, cursor));
+        *editing = true;
+        *focus = true;
+        *select = Some((cursor, cursor));
+        actions.push(Action::WholeStep {
+            section: section(),
+            before,
+        });
+        actions.push(if answer.formatted {
+            format_text()
+        } else {
+            Action::SaveText
+        });
+    }
     // A photo picked in Image's menu goes in at the cursor on a line of
     // its own, the text formatted from then on; "Add a photo…" asks for
     // a picture file first (obf-1183).
@@ -31032,14 +33645,14 @@ fn kinded_text(
             spots.extend(label);
         }
         let description = note_kinds::description(whole);
-        let start = whole.len() - description.len();
+        let start = whole.len().saturating_sub(description.len());
         if let Some((from, to)) = first_line(description) {
             let id = Id::unique(("description open", &note.id));
             let open = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
             let range = if open {
                 (start, whole.len())
             } else {
-                (start + from, start + to)
+                (start.saturating_add(from), start.saturating_add(to))
             };
             let small = (Some(DESCRIPTION_SIZE), weak);
             let drawn = folded_row(ui, open, |ui| {
@@ -31108,6 +33721,8 @@ fn kinded_text(
             ground: tones.card,
             pictures: None,
             adds_photo: false,
+            splits: false,
+            pages: None,
         };
         edited_text(
             ui,
@@ -31333,28 +33948,18 @@ fn found_in(note: &Note, sections: &[Section], texts: bool) -> u64 {
     let names = |files: &[oldbrainfix_core::Attachment]| -> Vec<String> {
         files.iter().map(|f| f.name.clone()).collect()
     };
-    let part = |text: &str, media: [&BTreeMap<String, String>; 3], files: Vec<String>| {
-        Id::unique((text, media, files)).value()
-    };
-    let mut keys = vec![
-        u64::from(texts),
-        part(
-            &note.text,
-            [&note.transcripts, &note.photo_texts, &note.attachment_texts],
-            names(&note.attachments),
-        ),
-    ];
+    let part = |text: &str, files: Vec<String>| Id::unique((text, files)).value();
+    let mut keys = vec![u64::from(texts), part(&note.text, names(&note.attachments))];
     for s in sections {
-        let media = [&s.transcripts, &s.photo_texts, &s.attachment_texts];
-        keys.push(part(&s.text, media, names(&s.attachments)));
+        keys.push(part(&s.text, names(&s.attachments)));
     }
     Id::unique(keys).value()
 }
 
 /// Where `finding` lies as [`find_marks::Current`] names it: in the text
 /// of `note` or of one of its `sections` as it is drawn, a text's
-/// source, a Transcript, a Photo Text, an Attachment Text or a file's
-/// name; with `split`, the Note's own text as its name and description
+/// source or a file's name; none in a Transcript, Photo Text or
+/// Attachment Text, which shows only in the text (obf-1234); with `split`, the Note's own text as its name and description
 /// are drawn apart (#188).
 fn finding_text(
     note: &Note,
@@ -31370,7 +33975,7 @@ fn finding_text(
         let whole = note.text.as_str();
         let name = note_kinds::name(whole);
         let description = note_kinds::description(whole);
-        let from = whole.len() - description.len();
+        let from = whole.len().saturating_sub(description.len());
         // Where the description begins as the whole text shows.
         let shown = find_marks::shown_of(whole.get(..from).unwrap_or_default())
             .0
@@ -31384,14 +33989,9 @@ fn finding_text(
         Some(id) => Some(sections.iter().find(|s| &s.id == id)?),
         None => None,
     };
-    let (text, transcripts, photo_texts, attachment_texts) = match section {
-        Some(s) => (&s.text, &s.transcripts, &s.photo_texts, &s.attachment_texts),
-        None => (
-            &note.text,
-            &note.transcripts,
-            &note.photo_texts,
-            &note.attachment_texts,
-        ),
+    let text = match section {
+        Some(s) => &s.text,
+        None => &note.text,
     };
     let files = match section {
         Some(s) => s.attachments.iter(),
@@ -31400,9 +34000,9 @@ fn finding_text(
     let key = finding.key.as_str();
     let said = match finding.part {
         FindingPart::Text => text.as_str(),
-        FindingPart::Transcript => transcripts.get(key)?.as_str(),
-        FindingPart::PhotoText => photo_texts.get(key)?.as_str(),
-        FindingPart::AttachmentText => attachment_texts.get(key)?.as_str(),
+        FindingPart::Transcript | FindingPart::PhotoText | FindingPart::AttachmentText => {
+            return None;
+        }
         FindingPart::FileName => files.into_iter().find(|f| f.hash == key)?.name.as_str(),
     };
     Some(at(said, finding.start))
@@ -31490,6 +34090,168 @@ fn read_part(
     });
 }
 
+/// How the boxes of the parts shown show, by text, and which of them
+/// this Device may tick.
+type PartsBoxes<'a> = (&'a HashMap<String, BoxLook>, &'a HashSet<String>);
+
+/// The parts `parts` of the Note `of` below it as one document
+/// (obf-1238, ADR 0073), in their order: each under a tear line as a
+/// Section, in no box of its own, its first line with its buttons
+/// ([`parts_view::head`]), then its text as it reads and its kind's
+/// content, ticked and counted in place ([`part_body`]). With `edits`,
+/// a part dragged by its handle shows where it goes; taken out or moved,
+/// what was asked goes into `actions`. Nothing while it has none.
+fn note_parts(
+    ui: &mut Ui,
+    (t, tones): (&L10n, Tones),
+    (of, parts, edits): (&str, &Parts, bool),
+    boxes: PartsBoxes<'_>,
+    (cache, store): (&mut PhotoCache, &Store),
+    actions: &mut Vec<Action>,
+) {
+    if parts.rows.is_empty() {
+        return;
+    }
+    let mut asked = None;
+    let mut drawn = Vec::new();
+    for (at, row) in parts.rows.iter().enumerate() {
+        let block = ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 8.0;
+            theme::tear_line(ui);
+            if let Some(head) = parts_view::head(ui, t, (parts, at), edits) {
+                asked = Some(head);
+            }
+            part_body(ui, (t, tones), row, boxes, (&mut *cache, store), actions);
+        });
+        drawn.push(checklist_view::DragRow {
+            id: row.note().id.clone(),
+            in_group: false,
+            rect: block.response.rect,
+        });
+    }
+    if edits
+        && parts.moves()
+        && let Some(order) = parts_view::drop_shown(ui, tones, &drawn)
+    {
+        asked = Some(order);
+    }
+    match asked {
+        Some(PartAsk::Remove { holder, id }) => actions.push(Action::RemoveRelation { holder, id }),
+        Some(PartAsk::Order(order)) => actions.push(Action::OrderParts {
+            note: of.to_string(),
+            order,
+        }),
+        None => {}
+    }
+}
+
+/// What a part shows under its first line, as its detailed card does
+/// (obf-1238), never edited here: its text after that line as it reads,
+/// its boxes ticking where this Device may, its tags, links, tables and
+/// images as in the reading view; a Checklist's or Shopping List's Lines
+/// to tick, a Tally's entries and charts with its entry button.
+fn part_body(
+    ui: &mut Ui,
+    (t, tones): (&L10n, Tones),
+    row: &parts_view::PartRow,
+    (looks, ticks): PartsBoxes<'_>,
+    (cache, store): (&mut PhotoCache, &Store),
+    actions: &mut Vec<Action>,
+) {
+    let note = row.note();
+    let text = note.text.as_str();
+    // A Note of a kind under its name, a Plain Note under its first line
+    // with words; not the line break after it. One whose first line
+    // opens a code block, which a card's first line passes, reads all of
+    // it, so nothing of it is lost.
+    let start = if row.kinded {
+        note_kinds::name(text).len()
+    } else {
+        let formatted = note.text_format == text_format::MARKDOWN;
+        match (first_line(text), card_first_line(text, formatted)) {
+            (Some((first, _)), Some((line, end))) if first == line => end,
+            (Some(_), Some(_)) => 0,
+            _ => text.len(),
+        }
+    };
+    let rest = text.get(start..).unwrap_or_default();
+    let start = start
+        .saturating_add(rest.len())
+        .saturating_sub(rest.trim_start_matches(['\n', '\r']).len());
+    if text
+        .get(start..)
+        .is_some_and(|rest| !rest.trim().is_empty())
+    {
+        let no_boxes = BoxLook::default();
+        let look = looks.get(&note.id).unwrap_or(&no_boxes);
+        let ticked = ticked_in(&note.boxes);
+        let ticks: (bool, &dyn Fn(&str) -> bool) = (ticks.contains(&note.id), &ticked);
+        let part = (
+            note.id.as_str(),
+            text,
+            &*note.text_format,
+            note.code_language.as_deref(),
+        );
+        let wide = ui.max_rect().x_range();
+        // Its images show its photos (obf-1183).
+        let mut photos = TextPhotos {
+            t: *t,
+            cache: &mut *cache,
+            store,
+            photos: &note.photos,
+        };
+        let shown = (((start, text.len()), theme::CONTENT), wide);
+        read_part(
+            ui,
+            t,
+            part,
+            shown,
+            (look, ticks),
+            Some(&mut photos),
+            actions,
+        );
+    }
+    let of = format!("part {}", note.id);
+    if let Some((list, checks)) = &row.checklist {
+        let on = list.on.as_ref();
+        let lines = checklist_view::shown_lines(list);
+        let lines = checklist_view::as_clicked(ui.ctx(), &lines, on);
+        let boxes = checklist_view::card_lines(ui, tones, &lines);
+        if let Some((line, checked)) = checklist_view::card_checks(ui, tones, &of, &boxes, *checks)
+        {
+            let check = ChecklistAction::Check(line, checked, on.cloned());
+            actions.push(Action::Checklist(check));
+        }
+    }
+    if let Some((list, checks)) = &row.shopping {
+        // Its open Lines, the struck ones under them.
+        let lines = shopping_view::shown_lines(t, list);
+        let (open, struck): (Vec<_>, Vec<_>) = lines.into_iter().partition(|l| !l.checked);
+        let open = checklist_view::as_clicked(ui.ctx(), &open, None);
+        let struck = checklist_view::as_clicked(ui.ctx(), &struck, None);
+        let mut boxes = checklist_view::card_lines(ui, tones, &open);
+        if !struck.is_empty() {
+            let said = t.shopping_struck_count(struck.len() as i64);
+            let weak = ui.visuals().weak_text_color();
+            ui.label(RichText::new(said).color(weak));
+            boxes.extend(checklist_view::card_lines(ui, tones, &struck));
+        }
+        if let Some((line, checked)) = checklist_view::card_checks(ui, tones, &of, &boxes, *checks)
+        {
+            actions.push(Action::Shopping(ShoppingAction::Check(line, checked)));
+        }
+    }
+    if let Some(shown) = &row.tally {
+        let mut asked = Vec::new();
+        ui.scope(|ui| tally_view::card(ui, t, shown, &mut asked));
+        actions.extend(
+            asked
+                .into_iter()
+                .map(|asked| Action::CardTally(note.id.clone(), asked)),
+        );
+    }
+}
+
 /// The photos `hashes` of the Note or Section `of` in the reading view
 /// (#322), each as wide as the card, as on a full card, a click showing
 /// it full screen.
@@ -31519,21 +34281,23 @@ fn read_photos(
 #[derive(Debug, Clone, Default)]
 struct SectionField {
     text: String,
+    /// Its text as stored when [`App::carry_read_out`] last looked, or
+    /// when the field was made (obf-1234).
+    taken: String,
     editing: bool,
     focus: bool,
     select: Option<(usize, usize)>,
 }
 
-/// The text of a Note or Section and its photos and voice recordings,
-/// each as `(shown, removed, texts)`.
+/// The text of a Note or Section and its photos and voice recordings.
 struct Part<'a> {
     id: &'a str,
     text: &'a str,
     format: &'a str,
     /// The scope of the grammar a Code text is coloured by (obf-1036).
     language: Option<&'a str>,
-    photos: (&'a [String], &'a [String], &'a BTreeMap<String, String>),
-    recordings: (&'a [String], &'a [String], &'a BTreeMap<String, String>),
+    photos: &'a [String],
+    recordings: &'a [String],
 }
 
 impl<'a> Part<'a> {
@@ -31543,12 +34307,8 @@ impl<'a> Part<'a> {
             text: &note.text,
             format: &note.text_format,
             language: note.code_language.as_deref(),
-            photos: (&note.photos, &note.removed_photos, &note.photo_texts),
-            recordings: (
-                &note.recordings,
-                &note.removed_recordings,
-                &note.transcripts,
-            ),
+            photos: &note.photos,
+            recordings: &note.recordings,
         }
     }
 
@@ -31558,22 +34318,15 @@ impl<'a> Part<'a> {
             text: &section.text,
             format: &section.text_format,
             language: None,
-            photos: (
-                &section.photos,
-                &section.removed_photos,
-                &section.photo_texts,
-            ),
-            recordings: (
-                &section.recordings,
-                &section.removed_recordings,
-                &section.transcripts,
-            ),
+            photos: &section.photos,
+            recordings: &section.recordings,
         }
     }
 }
 
 /// The text, photos and recordings of a Note or Section in full on a
-/// card (#114), with their Transcripts and Photo Texts; the photos shown
+/// card (#114), what was read out of them in the text (obf-1234); the
+/// photos shown
 /// with where they lie, those placed in its text among them (obf-1183),
 /// the others under it.
 fn whole(
@@ -31583,13 +34336,12 @@ fn whole(
     (cache, store, transcribing): ShownMedia,
     (look, marks, words): (&BoxLook, &mut Spots, &mut Vec<egui::Rect>),
 ) -> Vec<(String, egui::Rect)> {
-    let (photos, removed, texts) = part.photos;
+    let photos = part.photos;
     let mut placed = TextPhotos {
         t: *t,
         cache: &mut *cache,
         store,
         photos,
-        texts,
     };
     card_words(ui, words, |ui| {
         card_text(
@@ -31611,7 +34363,7 @@ fn whole(
         ui,
         t,
         (cache, store),
-        (&beside, removed, texts),
+        &beside,
         part.recordings,
         transcribing,
     ));
@@ -31656,19 +34408,6 @@ fn card_text(
     }
 }
 
-/// Whether `note`, without words, goes by a Photo Text of a photo it
-/// still shows (obf-1049), which its compact card shows nowhere else; the
-/// Texts of its recordings and of its removed photos show on it already.
-/// The phone's `_namedByPhoto`.
-fn named_by_photo(note: &Note) -> bool {
-    let words = |text: Option<&String>| text.is_some_and(|t| !t.trim().is_empty());
-    let heard = |hashes: &[String]| hashes.iter().any(|h| words(note.transcripts.get(h)));
-    note.visible_text().trim().is_empty()
-        && !heard(&note.recordings)
-        && !heard(&note.removed_recordings)
-        && note.photos.iter().any(|h| words(note.photo_texts.get(h)))
-}
-
 /// How the tables of the Note or Section `id` show on its card
 /// (obf-1048): folded to their first rows, under the id its card takes
 /// their clicks with.
@@ -31708,7 +34447,7 @@ fn card_findings(ui: &mut Ui, t: &L10n, found: &[Finding]) -> FoundRows {
                 drawn.rows.push((shown.rect, said));
             }
             if found.len() > CARD_FINDINGS {
-                let words = t.desk_find_more((found.len() - CARD_FINDINGS) as i64);
+                let words = t.desk_find_more(found.len().saturating_sub(CARD_FINDINGS) as i64);
                 let button = design::text_button_under(ui, icons::SEARCH, &words);
                 drawn.more = Some((button, words));
             }
@@ -31782,10 +34521,11 @@ fn finding_job(ui: &Ui, t: &L10n, finding: &Finding) -> egui::text::LayoutJob {
     let mut job = egui::text::LayoutJob::default();
     let what = match finding.part {
         FindingPart::Text => None,
-        FindingPart::Transcript => Some(t.transcript_label()),
-        FindingPart::PhotoText => Some(t.photo_text_label()),
-        FindingPart::FileName => Some(t.attachment()),
-        FindingPart::AttachmentText => Some(t.attachment_text_label()),
+        // By the file it was read out of, as the phone's icon says
+        // (obf-1234).
+        FindingPart::Transcript => Some(t.voice_recording()),
+        FindingPart::PhotoText => Some(t.photo()),
+        FindingPart::FileName | FindingPart::AttachmentText => Some(t.attachment()),
     };
     if let Some(what) = what {
         let small = FontId::proportional(theme::content(ui, 12.0));
@@ -31853,12 +34593,12 @@ fn card_kinded_text(
         marks.extend(label);
     }
     let description = note_kinds::description(text);
-    let start = text.len() - description.len();
+    let start = text.len().saturating_sub(description.len());
     let (from, to) = first_line(description)?;
     let range = if unfolded {
         (start, text.len())
     } else {
-        (start + from, start + to)
+        (start.saturating_add(from), start.saturating_add(to))
     };
     let small = (Some(13.0), weak);
     let drawn = folded_row(ui, unfolded, |ui| {
@@ -31947,6 +34687,7 @@ fn note_card(
     let mut tally_rect = None;
     let mut tally_asked = Vec::new();
     let mut session_asked = Vec::new();
+    let mut account_asked = Vec::new();
     // Where the boxes of today's Occurrences lie (#215).
     let mut today_rects = Vec::new();
     // The places a search found in it, inside it (obf-1114).
@@ -31983,11 +34724,12 @@ fn note_card(
             // the check mark of a card selected along, kept while it is
             // not, so selecting one moves nothing.
             let gap = ui.spacing().item_spacing.x;
-            let count = 2 + [!note.is_trashed(), look.switches, look.hidden, look.starred]
+            let count = [!note.is_trashed(), look.switches, look.hidden, look.starred]
                 .into_iter()
                 .filter(|b| *b)
-                .count();
-            let buttons = count as f32 * 24.0 + (count - 1) as f32 * gap;
+                .count()
+                .saturating_add(2);
+            let buttons = count as f32 * 24.0 + count.saturating_sub(1) as f32 * gap;
             ui.horizontal_top(|ui| {
                 let width = (ui.available_width() - buttons - gap - marker).max(0.0);
                 ui.vertical(|ui| {
@@ -32050,7 +34792,12 @@ fn note_card(
                                 }
                                 (None, None) => None,
                             };
-                            if lines.is_some() || look.tally || look.session || look.login.is_some()
+                            if lines.is_some()
+                                || look.tally
+                                || look.session
+                                || look.login.is_some()
+                                || look.person.is_some()
+                                || look.account.is_some()
                             {
                                 // Its name as its title, its description folded
                                 // under it (#188), its Lines right under them.
@@ -32107,6 +34854,17 @@ fn note_card(
                                 if let Some(login) = look.login {
                                     login_view::card_rows(ui, login);
                                 }
+                                if let Some(person) = look.person {
+                                    person_note_view::card_rows(ui, t, person, true);
+                                }
+                                // Its buttons and rows take their own
+                                // clicks (obf-1245).
+                                if let Some(shown) = look.account {
+                                    let drawn = ui.scope(|ui| {
+                                        account_view::card(ui, t, shown, false, &mut account_asked)
+                                    });
+                                    tally_rect = Some(drawn.response.rect);
+                                }
                                 shown.extend(media_view::whole_media(
                                     ui,
                                     t,
@@ -32121,12 +34879,8 @@ fn note_card(
                                 let spots = (boxes, &mut marks, &mut words);
                                 shown.extend(whole(ui, t, part, media, spots));
                             }
-                            let files = (
-                                note.attachments.as_slice(),
-                                note.removed_attachments.as_slice(),
-                                &note.attachment_texts,
-                            );
-                            let drawn = attachment_view::card_files(ui, t, files, false, alone);
+                            let drawn =
+                                attachment_view::card_files(ui, t, &note.attachments, alone);
                             files_shown
                                 .extend(drawn.into_iter().map(|(f, r)| (note.id.clone(), f, r)));
                             // Each part's Capture Context under its text (#170).
@@ -32142,12 +34896,8 @@ fn note_card(
                                 let boxes = look.boxes.look(part.id);
                                 let into = (boxes, &mut spots, &mut words);
                                 shown.extend(whole(ui, t, part, media, into));
-                                let files = (
-                                    section.attachments.as_slice(),
-                                    section.removed_attachments.as_slice(),
-                                    &section.attachment_texts,
-                                );
-                                let drawn = attachment_view::card_files(ui, t, files, false, false);
+                                let drawn =
+                                    attachment_view::card_files(ui, t, &section.attachments, false);
                                 files_shown.extend(
                                     drawn.into_iter().map(|(f, r)| (section.id.clone(), f, r)),
                                 );
@@ -32179,6 +34929,8 @@ fn note_card(
                         || look.tally
                         || look.session
                         || look.login.is_some()
+                        || look.person.is_some()
+                        || look.account.is_some()
                     {
                         // Its name, then how many Lines are open, or the Tally's
                         // totals today, or the Session's next run and week (#191).
@@ -32206,6 +34958,10 @@ fn note_card(
                             shopping_view::card_count(ui, t, list);
                         } else if let Some(login) = look.login {
                             login_view::card_rows(ui, login);
+                        } else if let Some(person) = look.person {
+                            person_note_view::card_rows(ui, t, person, false);
+                        } else if let Some(account) = look.account {
+                            account_view::card_rows(ui, t, account);
                         }
                         card_glance_lines(ui, look.glance);
                         return;
@@ -32245,13 +35001,7 @@ fn note_card(
                         return;
                     }
                     card_glance_lines(ui, look.glance);
-                    // Without words it shows what it holds instead, named by
-                    // the first line of a photo's text when it has one
-                    // (obf-1049).
-                    if named_by_photo(note) {
-                        let name = RichText::new(note.shown_name()).size(16.0).color(text);
-                        ui.add(egui::Label::new(name).truncate());
-                    }
+                    // Without words it shows what it holds instead.
                     if !note.photos.is_empty() {
                         media_view::thumbnails(ui, t, photos, store, &note.photos, 64.0, 3);
                     }
@@ -32259,26 +35009,12 @@ fn note_card(
                         ui,
                         t,
                         &note.recordings,
-                        &note.transcripts,
                         (None, transcribing, 1.0),
                         (false, false),
                         &|_| Offers::default(),
                     );
-                    media_view::removed_texts(
-                        ui,
-                        t,
-                        (&note.removed_photos, &note.photo_texts),
-                        (&note.removed_recordings, &note.transcripts),
-                        &|_, _| Offers::default(),
-                        false,
-                    );
                     // Its files (#267): one alone is the card, titled by its name.
-                    let files = (
-                        note.attachments.as_slice(),
-                        note.removed_attachments.as_slice(),
-                        &note.attachment_texts,
-                    );
-                    let drawn = attachment_view::card_files(ui, t, files, true, alone);
+                    let drawn = attachment_view::card_files(ui, t, &note.attachments, alone);
                     files_shown.extend(drawn.into_iter().map(|(f, r)| (note.id.clone(), f, r)));
                 });
                 ui.allocate_ui_with_layout(
@@ -32515,6 +35251,10 @@ fn note_card(
             || plain(t.export_as_axt()),
             |a| t.desk_export_notes_axt(a.all),
         );
+        let send_nearby = along.map_or_else(
+            || plain(t.nearby_send()),
+            |a| t.desk_send_notes_nearby(a.all),
+        );
         let merge_into = along.map_or_else(
             || plain(t.merge_into()),
             |a| t.desk_merge_notes_into(a.changed),
@@ -32526,7 +35266,13 @@ fn note_card(
         let pack_from = placed.pack_from.as_ref().filter(|_| look.changes);
         let hidden = spawns.and_then(|s| s.hidden);
         let kinds = menu.is_some_and(|m| {
-            m.make || m.make_shopping || m.to_plain || m.make_login || m.login_to_plain
+            m.make
+                || m.make_shopping
+                || m.to_plain
+                || m.make_login
+                || m.login_to_plain
+                || m.make_person
+                || m.person_to_plain
         });
         let on_agenda =
             menu.is_some_and(|m| m.on_agenda.is_some() || m.shopping_on_agenda.is_some());
@@ -32565,11 +35311,18 @@ fn note_card(
                             if menu.make_login && entry(ui, t.desk_make_login()) {
                                 picked = Some(Action::MakeLogin(note.id.clone()));
                             }
+                            // A Person's (obf-1241).
+                            if menu.make_person && entry(ui, t.desk_make_person()) {
+                                picked = Some(Action::MakePerson(note.id.clone()));
+                            }
                             if let Some(asked) = checklist_view::card_to_plain(ui, t, menu) {
                                 picked = Some(Action::Checklist(asked));
                             }
                             if menu.login_to_plain && entry(ui, t.checklist_to_plain()) {
                                 picked = Some(Action::UnmakeLogin(note.id.clone()));
+                            }
+                            if menu.person_to_plain && entry(ui, t.checklist_to_plain()) {
+                                picked = Some(Action::UnmakePerson(note.id.clone()));
                             }
                         });
                     }
@@ -32665,19 +35418,30 @@ fn note_card(
             if entry(ui, &export_axt) {
                 picked = Some(Action::ExportAxt(AxtOf::Notes(one())));
             }
+            // To an app nearby, with the cards selected along (obf-1033).
+            if entry(ui, &send_nearby) {
+                picked = Some(Action::SendNearby(AxtOf::Notes(one())));
+            }
         });
         let unchecks = menu.is_some_and(|m| m.uncheck_all);
         if look.may || unchecks {
             ui.menu_button(RichText::new(t.editor_group_tidy()).color(text), |ui| {
                 // On an Unsorted Note's card the Merge is picked as a
                 // capture picks its Note (#308).
-                if look.may {
+                // None on a Tally, a Session or a Person, whose Kind never
+                // merges, greyed for a selection holding one (obf-1236,
+                // obf-1241).
+                let never =
+                    look.tally || look.session || look.person.is_some() || look.account.is_some();
+                if look.may && (along.is_some() || !never) {
                     let merge = if note.is_unsorted() {
                         Action::AskAddToNote(one())
                     } else {
                         Action::AskMergeNotes(one())
                     };
-                    if entry(ui, &merge_into) {
+                    let merges = along.is_none_or(|a| a.merges);
+                    let button = egui::Button::new(RichText::new(&merge_into).color(text));
+                    if ui.add_enabled(merges, button).clicked() {
                         picked = Some(merge);
                     }
                 }
@@ -32843,6 +35607,7 @@ fn note_card(
         picked,
         tally: tally_asked,
         session: session_asked,
+        account: account_asked,
         found,
     }
 }
@@ -32863,25 +35628,36 @@ fn same_table((from, at): (&str, usize), to: &str) -> Option<usize> {
 /// follow.
 fn next_lines(text: &str, from: usize) -> Option<(usize, usize)> {
     let rest = text.get(from..)?;
-    let start = from + rest.len() - rest.trim_start().len();
+    let start = from
+        .saturating_add(rest.len())
+        .saturating_sub(rest.trim_start().len());
     let after = text.get(start..)?;
     if after.is_empty() {
         return None;
     }
     let end = match after.match_indices('\n').nth(1) {
-        Some((at, _)) => start + at,
+        Some((at, _)) => start.saturating_add(at),
         None => text.len(),
     };
     let lines = text.get(start..end)?.trim_end();
-    Some((start, start + lines.len()))
+    Some((start, start.saturating_add(lines.len())))
 }
 
 /// Where the first line a compact card shows of `text` lies, in bytes:
-/// [`first_line`], or, a formatted text opening with a code block, the
-/// first line with words after its opening fence, which shows nothing
-/// (#212).
+/// [`first_line`] after the header of a block read out of a file the
+/// text starts with ([`extracted_text::name_start`], obf-1234), or, a
+/// formatted text opening with a code block, the first line with words
+/// after its opening fence, which shows nothing (#212).
 fn card_first_line(text: &str, formatted: bool) -> Option<(usize, usize)> {
-    let line = first_line(text)?;
+    let from = extracted_text::name_start(text);
+    let (a, b) = text.get(from..).and_then(first_line)?;
+    // The line itself without the blanks it ends with.
+    let b = a.saturating_add(
+        text.get(from.saturating_add(a)..from.saturating_add(b))?
+            .trim_end()
+            .len(),
+    );
+    let line = (from.saturating_add(a), from.saturating_add(b));
     if formatted
         && let Some(block) = markdown::parsed(text).get(markdown::line_at(text, line.0))
         && block
@@ -32890,7 +35666,7 @@ fn card_first_line(text: &str, formatted: bool) -> Option<(usize, usize)> {
             .is_some_and(|c| c.first_line == block.line)
         && let Some((a, b)) = text.get(block.end..).and_then(first_line)
     {
-        return Some((block.end + a, block.end + b));
+        return Some((block.end.saturating_add(a), block.end.saturating_add(b)));
     }
     Some(line)
 }
@@ -32907,10 +35683,10 @@ fn card_glance_lines(ui: &mut Ui, glance: &[String]) {
 /// in bytes: the text's first line with words, none for a text without
 /// any.
 fn first_line(text: &str) -> Option<(usize, usize)> {
-    let start = text.len() - text.trim_start().len();
+    let start = text.len().saturating_sub(text.trim_start().len());
     let rest = text.get(start..)?;
     let line = rest.trim_end().lines().next()?;
-    Some((start, start + line.len()))
+    Some((start, start.saturating_add(line.len())))
 }
 
 #[cfg(test)]

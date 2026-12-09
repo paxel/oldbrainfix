@@ -11,6 +11,7 @@ import 'app_lock.dart';
 import 'area_deletion.dart';
 import 'area_look.dart';
 import 'axt_export.dart';
+import 'axt_nearby_screens.dart';
 import 'big_screen.dart';
 import 'browser.dart';
 import 'browser_add.dart';
@@ -545,6 +546,12 @@ class _AreasScreenState extends State<AreasScreen>
           for (final note in Notes(store).inside(area.id)) note.id,
         ], title: areaName(t, area));
         if (!mounted) return;
+      case _AreaAction.nearby:
+        final store = widget.places.store;
+        await sendToNearby(context, store, [
+          for (final note in Notes(store).inside(area.id)) note.id,
+        ]);
+        if (!mounted) return;
       case _AreaAction.people:
         await Navigator.of(context).push(
           MaterialPageRoute<void>(
@@ -789,7 +796,8 @@ class _AreasScreenState extends State<AreasScreen>
   }
 
   /// Export's second menu of [area]'s menu, opened where [anchor] is:
-  /// Export as Pack… and Export as AXT file… (obf-1208).
+  /// Export as Pack… and Export as AXT file… (obf-1208), and Send to an
+  /// app nearby… (obf-1033).
   void _exportMenu(BuildContext anchor, Area area) {
     if (!anchor.mounted) return;
     final t = context.t;
@@ -804,6 +812,11 @@ class _AreasScreenState extends State<AreasScreen>
           key: ValueKey('area-axt-${area.id}'),
           value: () => unawaited(_act(area, _AreaAction.axt)),
           child: Text(t.exportAsAxt),
+        ),
+        PopupMenuItem(
+          key: ValueKey('area-nearby-${area.id}'),
+          value: () => unawaited(_act(area, _AreaAction.nearby)),
+          child: Text(t.nearbySend),
         ),
       ]),
     );
@@ -1060,12 +1073,13 @@ enum _AreaAction {
   export,
   pack,
   axt,
+  nearby,
   people,
   hideFromAi,
   delete,
 }
 
-enum _TopicAction { star, rename, look, pack, axt, delete }
+enum _TopicAction { star, rename, look, pack, axt, nearby, delete }
 
 /// The browser's second level, one Area: its Topics and the diary of
 /// its Notes without a Topic, with a search field over its Notes and
@@ -1342,6 +1356,12 @@ class _AreaScreenState extends State<AreaScreen>
           for (final note in Notes(store).inside(topic.id)) note.id,
         ], title: topicName(t, topic));
         if (!mounted) return;
+      case _TopicAction.nearby:
+        final store = widget.places.store;
+        await sendToNearby(context, store, [
+          for (final note in Notes(store).inside(topic.id)) note.id,
+        ]);
+        if (!mounted) return;
       case _TopicAction.delete:
         final go = await confirmDeleteTopic(
           context,
@@ -1406,6 +1426,11 @@ class _AreaScreenState extends State<AreaScreen>
                 key: ValueKey('topic-axt-${topic.id}'),
                 value: _TopicAction.axt,
                 child: Text(t.exportAsAxt),
+              ),
+              PopupMenuItem(
+                key: ValueKey('topic-nearby-${topic.id}'),
+                value: _TopicAction.nearby,
+                child: Text(t.nearbySend),
               ),
               if (_manages)
                 PopupMenuItem(
@@ -1981,7 +2006,8 @@ Future<bool> fileNote(
 
 /// One Area or Topic as the browser lists it, for the place Favourites
 /// (obf-1208): an embossed row with [leading], [title] and [subtitle],
-/// a padlock while [locked].
+/// a padlock while [locked], and [trailing] where its menu would be, as
+/// the box of an empty place in Grooming (obf-1250).
 Widget placeRow({
   Key? key,
   required String title,
@@ -1989,6 +2015,7 @@ Widget placeRow({
   Widget? leading,
   required VoidCallback onTap,
   bool locked = false,
+  Widget? trailing,
 }) => _PlaceRow(
   key: key,
   title: title,
@@ -1996,7 +2023,7 @@ Widget placeRow({
   leading: leading,
   onTap: onTap,
   locked: locked,
-  menu: null,
+  menu: trailing,
 );
 
 /// [area]'s icon in its colour, as on its row in the Areas list.

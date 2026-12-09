@@ -26,6 +26,7 @@ class ImportScreen extends StatelessWidget {
           ImportKind.folder => t.importFolder,
           ImportKind.keep => t.importKeep,
           ImportKind.passwords => t.importPasswords,
+          ImportKind.people => t.importPeople,
         },
       ),
       body: ListenableBuilder(
@@ -60,6 +61,7 @@ class ImportScreen extends StatelessWidget {
                           ImportKind.folder => t.importReading,
                           ImportKind.keep => t.importKeepReading,
                           ImportKind.passwords => t.importPasswordsReading,
+                          ImportKind.people => t.importPeopleReading,
                         }
                       : t.importWritten(job.written, of),
                   key: const ValueKey('importCount'),

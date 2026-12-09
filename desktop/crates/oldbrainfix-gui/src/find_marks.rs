@@ -221,10 +221,10 @@ pub fn shown_of(text: &str) -> (String, Vec<(usize, usize)>) {
             if !id_char(c.1) {
                 return None;
             }
-            len += c.1.len_utf8();
+            len = len.saturating_add(c.1.len_utf8());
             c = chars.next()?;
         }
-        (c.1 == CANCEL).then_some(len + CANCEL.len_utf8())
+        (c.1 == CANCEL).then_some(len.saturating_add(CANCEL.len_utf8()))
     };
     if !text.chars().any(|c| (c as u32) >= TAG_BASE && c <= CANCEL) {
         return (text.to_string(), Vec::new());
@@ -234,14 +234,14 @@ pub fn shown_of(text: &str) -> (String, Vec<(usize, usize)>) {
     let mut from = 0;
     let mut at = 0;
     while let Some(c) = text.get(at..).and_then(|s| s.chars().next()) {
-        at += c.len_utf8();
+        at = at.saturating_add(c.len_utf8());
         if !glyphs.contains(&c) {
             continue;
         }
         if let Some(len) = id_after(at) {
             shown.push_str(text.get(from..at).unwrap_or_default());
             cuts.push((shown.len(), len));
-            at += len;
+            at = at.saturating_add(len);
             from = at;
         }
     }
@@ -252,11 +252,12 @@ pub fn shown_of(text: &str) -> (String, Vec<(usize, usize)>) {
 /// The byte of the source a byte `at` of its shown text came from, by
 /// the `cuts` of [`shown_of`]: past every id cut before or at it.
 pub fn source_at(cuts: &[(usize, usize)], at: usize) -> usize {
-    at + cuts
-        .iter()
-        .take_while(|(cut, _)| *cut <= at)
-        .map(|(_, len)| len)
-        .sum::<usize>()
+    at.saturating_add(
+        cuts.iter()
+            .take_while(|(cut, _)| *cut <= at)
+            .map(|(_, len)| len)
+            .sum::<usize>(),
+    )
 }
 
 /// `job`'s sections cut at the bytes `ranges` of its text, each range on
@@ -267,7 +268,11 @@ pub fn mark_job(job: &mut LayoutJob, ranges: &[(usize, usize, bool)], dark: bool
         return;
     }
     let sections = std::mem::take(&mut job.sections);
-    let mut out = Vec::with_capacity(sections.len() + ranges.len() * 2);
+    let mut out = Vec::with_capacity(
+        sections
+            .len()
+            .saturating_add(ranges.len().saturating_mul(2)),
+    );
     for section in sections {
         let (start, end) = (section.byte_range.start.0, section.byte_range.end.0);
         let hidden = section.format.color == Color32::TRANSPARENT;

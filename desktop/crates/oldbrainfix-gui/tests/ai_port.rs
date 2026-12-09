@@ -23,14 +23,19 @@
 //! The set-ups of Tallies, Checklists and Shopping Lists, Frogs and
 //! Sessions (#168) show in groups of their own, before and after; how a
 //! Shopping List (#186) or a Checklist (#219) shows on the Agenda in the
-//! words of its choice.
+//! words of its choice. An Account's Import columns (obf-1247) show
+//! under the Account's name, each column in words. The person's
+//! categories and payee rules (obf-1246) show by the names shown, the
+//! built-in ones in the app's language.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
-    clippy::indexing_slicing
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::string_slice
 )]
 
 use std::sync::Arc;
@@ -40,6 +45,9 @@ use std::time::{Duration as StdDuration, Instant};
 use chrono::{DateTime, Duration, Utc};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
+use oldbrainfix_core::account_categories::{AccountCategories, keys as category_keys};
+use oldbrainfix_core::account_notes::AccountNotes;
+use oldbrainfix_core::account_statements::{AccountStatements, ImportColumns};
 use oldbrainfix_core::ai_port::{Reach, docker_bridge};
 use oldbrainfix_core::schedule::{ClockTime, Day, Schedule};
 use oldbrainfix_core::tallies::Tallies;
@@ -393,6 +401,252 @@ fn the_set_ups_of_tallies_lists_frogs_and_sessions_show_in_groups_of_their_own()
 }
 
 #[test]
+fn a_login_the_task_makes_shows_its_password_covered_until_clicked_and_a_star() -> TestResult {
+    let store = device()?;
+    let t = L10n::new("en");
+    let notes = Notes::new(&store);
+    let bank = notes.capture("Bank\nuser: ann", None, None)?.id;
+    let milk = notes.capture("Milk", None, None)?.id;
+    let task = store.open_ai_task()?;
+    let wall = |at: DateTime<Utc>| at.naive_utc();
+    for (name, args) in [
+        ("make_login", json!({"id": bank, "password": "hunter2"})),
+        ("set_favourite", json!({"id": milk, "favourite": true})),
+    ] {
+        let out = store.ai_tool(&task, name, &args, &wall)?;
+        assert!(!out.is_error, "{name}: {out:?}");
+    }
+
+    let mut harness = window(App::new(store.clone(), "en"));
+    assert_eq!(harness.state().selection(), &Selection::AiReview);
+    assert!(shows(&harness, t.ai_kind_login()));
+    assert!(shows(&harness, &t.ai_after(t.kind_login())));
+    assert!(shows(&harness, t.desk_login_username()));
+    assert!(shows(&harness, &t.ai_after("ann")));
+    assert!(shows(&harness, t.desk_login_password()));
+    let anywhere = |harness: &Harness<'_, App>, words: &str| {
+        harness
+            .query_all_by(|n| {
+                n.label().is_some_and(|l| l.contains(words))
+                    || n.value().is_some_and(|v| v.contains(words))
+            })
+            .next()
+            .is_some()
+    };
+    assert!(!anywhere(&harness, "hunter2"), "covered");
+    assert!(!shows(&harness, t.desk_covered_shown()));
+    assert!(shows(&harness, t.favourite()));
+    assert!(shows(&harness, &t.ai_after(t.setting_on())));
+
+    // A click shows it, and opens no Note.
+    harness
+        .get_all_by_label(t.desk_covered_text())
+        .last()
+        .ok_or("the covered password")?
+        .click();
+    harness.run_steps(4);
+    assert!(!harness.state().note_open(), "no Note opens");
+    assert_eq!(harness.state().selected_note(), None);
+    assert!(shows(&harness, t.desk_covered_shown()));
+    // A click on a card elsewhere opens its Note, as before: the first
+    // card of the Login, which files it, titled as the log has it.
+    harness
+        .get_all_by_role_and_label(egui::accesskit::Role::Button, "Bank\nuser: ann")
+        .next()
+        .ok_or("the card of Bank")?
+        .click();
+    harness.run_steps(4);
+    assert_eq!(harness.state().selected_note(), Some(bank.as_str()));
+    assert!(harness.state().note_open());
+    Ok(())
+}
+
+#[test]
+fn a_person_the_task_makes_shows_each_field_by_its_name() -> TestResult {
+    let store = device()?;
+    let t = L10n::new("en");
+    let ann = Notes::new(&store).capture("Ann Smith", None, None)?.id;
+    let task = store.open_ai_task()?;
+    let wall = |at: DateTime<Utc>| at.naive_utc();
+    let args = json!({
+        "id": ann,
+        "givenName": "Ann",
+        "birthday": "1980-05-03",
+        "phones": [{"label": "mobile", "number": "0170 1234"}],
+    });
+    let out = store.ai_tool(&task, "make_person", &args, &wall)?;
+    assert!(!out.is_error, "{out:?}");
+
+    let harness = window(App::new(store.clone(), "en"));
+    assert_eq!(harness.state().selection(), &Selection::AiReview);
+    assert!(shows(&harness, t.ai_kind_person()));
+    assert!(shows(&harness, &t.ai_after(t.kind_person())));
+    assert!(shows(&harness, t.desk_person_given_name()));
+    assert!(shows(&harness, &t.ai_after("Ann")));
+    assert!(shows(&harness, t.desk_person_birthday()));
+    assert!(shows(&harness, &t.ai_after("3 May 1980")));
+    assert!(shows(&harness, t.desk_person_phones()));
+    assert!(shows(&harness, &t.ai_after("mobile: 0170 1234")));
+    // Its birthday Routine (obf-1243) waits among the Routines.
+    assert!(shows(&harness, t.ai_kind_routine()));
+    Ok(())
+}
+
+#[test]
+fn an_account_the_task_makes_shows_under_accounts_changed() -> TestResult {
+    let store = device()?;
+    let t = L10n::new("en");
+    let wallet = Notes::new(&store).capture("Wallet", None, None)?.id;
+    let task = store.open_ai_task()?;
+    let wall = |at: DateTime<Utc>| at.naive_utc();
+    let args = json!({"id": wallet, "currency": "EUR"});
+    let out = store.ai_tool(&task, "make_account", &args, &wall)?;
+    assert!(!out.is_error, "{out:?}");
+
+    let harness = window(App::new(store.clone(), "en"));
+    assert_eq!(harness.state().selection(), &Selection::AiReview);
+    assert!(shows(&harness, t.ai_kind_account()));
+    assert!(shows(&harness, &t.ai_after(t.kind_account())));
+    assert!(shows(&harness, t.account_currency()));
+    assert!(shows(&harness, &t.ai_after("EUR")));
+    Ok(())
+}
+
+#[test]
+fn import_columns_show_under_the_accounts_name_in_words() -> TestResult {
+    let t = L10n::new("en");
+    let columns = ImportColumns::of(
+        "Buchungstag",
+        "Betrag",
+        Some("Name"),
+        Some("Verwendungszweck"),
+    )
+    .ok_or("columns")?;
+    let said = "Date Buchungstag, Amount Betrag, Payee Name, Text Verwendungszweck";
+    // One Account: the item is titled with it, the line "Import columns".
+    let store = device()?;
+    let giro = Notes::new(&store).capture("Giro", None, None)?.id;
+    AccountNotes::new(&store).make(&giro, "EUR")?;
+    let task = store.open_ai_task()?;
+    let statements = AccountStatements::new(&store);
+    store.drafting(&task, || {
+        statements.set_import_columns(&giro, Some(&columns))
+    })?;
+    let harness = window(App::new(store.clone(), "en"));
+    assert_eq!(harness.state().selection(), &Selection::AiReview);
+    assert!(shows(&harness, t.ai_kind_account()));
+    assert!(harness.query_all_by_label("Giro").next().is_some());
+    assert!(
+        harness
+            .query_all_by_label(t.statement_columns_title())
+            .next()
+            .is_some()
+    );
+    assert!(shows(&harness, &t.ai_before(t.conflict_empty())));
+    assert!(shows(&harness, &t.ai_after(said)));
+    assert!(!shows(&harness, "importColumns@"));
+    assert!(!shows(&harness, "\"amount\""));
+
+    // Two Accounts in one task: each line names its own.
+    let store = device()?;
+    let notes = Notes::new(&store);
+    let accounts = AccountNotes::new(&store);
+    let giro = notes.capture("Giro", None, None)?.id;
+    let wallet = notes.capture("Wallet", None, None)?.id;
+    accounts.make(&giro, "EUR")?;
+    accounts.make(&wallet, "EUR")?;
+    let task = store.open_ai_task()?;
+    let statements = AccountStatements::new(&store);
+    store.drafting(&task, || {
+        statements.set_import_columns(&giro, Some(&columns))?;
+        statements.set_import_columns(&wallet, Some(&columns))
+    })?;
+    let harness = window(App::new(store.clone(), "en"));
+    assert!(harness.query_all_by_label("Giro, Wallet").next().is_some());
+    for line in ["Import columns · Giro", "Import columns · Wallet"] {
+        assert!(harness.query_all_by_label(line).next().is_some(), "{line}");
+    }
+    Ok(())
+}
+
+#[test]
+fn categories_and_payee_rules_show_by_the_names_shown() -> TestResult {
+    let store = device()?;
+    let t = L10n::new("de");
+    // A rule kept before the task, to Food.
+    AccountCategories::new(&store).set_payee_rule("Bus", Some(category_keys::FOOD))?;
+    let task = store.open_ai_task()?;
+    let wall = |at: DateTime<Utc>| at.naive_utc();
+    for (tool, args) in [
+        ("add_category", json!({"name": "Pets"})),
+        (
+            "rename_category",
+            json!({"category": "Food", "name": "Groceries"}),
+        ),
+        (
+            "set_payee_rule",
+            json!({"payee": " REWE ", "category": "Groceries"}),
+        ),
+        (
+            "set_payee_rule",
+            json!({"payee": "Bus", "category": "Transport"}),
+        ),
+    ] {
+        let out = store.ai_tool(&task, tool, &args, &wall)?;
+        assert!(!out.is_error, "{tool}: {out:?}");
+    }
+
+    let harness = window(App::new(store.clone(), "de"));
+    assert_eq!(harness.state().selection(), &Selection::AiReview);
+    assert!(shows(&harness, t.ai_kind_categories()));
+    assert!(
+        harness
+            .query_all_by_label(t.settings_categories())
+            .next()
+            .is_some()
+    );
+    let starters = [
+        t.category_income(),
+        t.category_rent(),
+        t.category_food(),
+        t.category_transport(),
+        t.category_health(),
+        t.category_insurance(),
+        t.category_leisure(),
+        t.category_shopping(),
+    ];
+    assert!(shows(&harness, &t.ai_before(&starters.join(", "))));
+    let mut after = starters.to_vec();
+    after[2] = "Groceries";
+    after.push("Pets");
+    assert!(shows(&harness, &t.ai_after(&after.join(", "))));
+    // A rule by its payee and the category's name, as the task leaves
+    // the list.
+    let rule = |payee: &str, category: &str| {
+        format!(
+            "{} {payee}, {} {category}",
+            t.account_payee(),
+            t.account_category()
+        )
+    };
+    assert!(shows(&harness, t.payee_rules_heading()));
+    assert!(shows(&harness, &t.ai_before(t.conflict_empty())));
+    assert!(shows(&harness, &t.ai_after(&rule("rewe", "Groceries"))));
+    assert!(shows(
+        &harness,
+        &t.ai_before(&rule("bus", t.category_food()))
+    ));
+    assert!(shows(
+        &harness,
+        &t.ai_after(&rule("bus", t.category_transport()))
+    ));
+    assert!(!shows(&harness, "oldbrainfix."));
+    assert!(!shows(&harness, "payeeRule@"));
+    assert!(!shows(&harness, "\"value\""));
+    Ok(())
+}
+
+#[test]
 fn how_a_shopping_list_shows_on_the_agenda_reads_in_the_words_of_the_choice() -> TestResult {
     let store = device()?;
     let t = L10n::new("en");
@@ -555,6 +809,7 @@ fn review_with(mine_wins: bool, synced: bool) -> Harness<'static, ()> {
                     mine_wins,
                     synced,
                     diff: false,
+                    secret: false,
                 }],
             }],
         )],

@@ -1,3 +1,7 @@
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 use crate::alarms::Alarms;
 use crate::lan::{
@@ -206,6 +210,42 @@ fn member_with(prepare: impl FnOnce(&Store, &str) -> Made<Vec<String>>) -> Made<
         reminder: reminder.id,
         more,
     })
+}
+
+#[test]
+fn a_members_birthday_of_their_own_person_makes_no_routine() -> TestResult {
+    use crate::person_notes::{Birthday, PersonNotes};
+    // A Member may change a Person they wrote, but not its Routines
+    // (obf-1243, ADR 0013): its birthday is written without one, here
+    // and in an AI Task.
+    let shared = member_with(|_, _| Ok(Vec::new()))?;
+    let ben = &shared.ben;
+    let cleo = Notes::new(ben)
+        .capture("Cleo", Some(&shared.area), None)?
+        .id;
+    let persons = PersonNotes::new(ben);
+    persons.make(&cleo)?;
+    let birthday = Birthday {
+        year: None,
+        month: 4,
+        day: 1,
+    };
+    persons.set_birthday(&cleo, Some(birthday))?;
+    assert_eq!(
+        persons.by_note(&cleo)?.ok_or("a Person")?.birthday,
+        Some(birthday)
+    );
+    assert!(persons.birthday_routines(&cleo)?.is_empty());
+    let task = ben.open_ai_task()?;
+    let out = ben.ai_tool(
+        &task,
+        "set_person",
+        &serde_json::json!({"id": cleo, "birthday": "1990-04-02"}),
+        &|t: DateTime<Utc>| t.naive_utc(),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    assert!(persons.birthday_routines(&cleo)?.is_empty());
+    Ok(())
 }
 
 #[test]
@@ -971,4 +1011,181 @@ fn alarms_fire_as_the_log_has_them_until_the_task_is_accepted() -> TestResult {
 
 fn occurrence_key(day: i64) -> String {
     crate::schedule::Occurrence::new(Day::new(2026, 1, day), ClockTime::new(10, 0)).key()
+}
+
+#[test]
+fn an_ai_task_never_writes_a_transaction() -> TestResult {
+    use crate::account_notes::{AccountNotes, keys as account_keys, transaction_keys};
+    use crate::schedule::Day;
+    let store = store();
+    let note = Notes::new(&store).capture("Giro", None, None)?.id;
+    let accounts = AccountNotes::new(&store);
+    accounts.make(&note, "EUR")?;
+    let own = accounts.add(
+        &note,
+        Day::new(2026, 1, 1),
+        -100,
+        Some("Bakery"),
+        None,
+        None,
+    )?;
+    let task = store.open_ai_task()?;
+    // What no tool does, as a tool that tried would: refused at the draft
+    // (ADR 0078 keeps Transactions read-only for the AI, as ADR 0026 a
+    // Tally's entries).
+    let add = store.drafting(&task, || {
+        accounts.add(&note, Day::new(2026, 1, 2), -1, None, None, None)
+    });
+    assert!(add.is_err());
+    let edit = store.drafting(&task, || {
+        accounts.edit_transaction(&own.id, own.date, -1, None, None, None)
+    });
+    assert!(edit.is_err());
+    assert!(
+        store
+            .drafting(&task, || accounts.trash_transaction(&own.id))
+            .is_err()
+    );
+    let raw = store.drafting(&task, || {
+        store
+            .append(&own.id, transaction_keys::PAYEE, Some("x"), None)
+            .map(drop)
+    });
+    assert!(raw.is_err());
+    // Nor the currency of an Account made already.
+    let currency = store.drafting(&task, || {
+        store
+            .append(&note, account_keys::CURRENCY, Some("JPY"), None)
+            .map(drop)
+    });
+    assert!(currency.is_err());
+    assert!(store.ai_review(&task)?.is_empty());
+    assert_eq!(
+        accounts.transaction_by_id(&own.id)?.map(|t| t.amount),
+        Some(-100)
+    );
+    Ok(())
+}
+
+#[test]
+fn of_the_persons_settings_an_ai_task_writes_only_categories_kept_and_payee_rules() -> TestResult {
+    use crate::account_categories::{AccountCategories, ShownWords};
+    use crate::person_settings::keys as settings;
+    // The starter set with "Pets" after it, and the same with "Boat" and
+    // a name: every value kept.
+    let starters = r#"{"value":"oldbrainfix.income"},{"value":"oldbrainfix.rent"},{"value":"oldbrainfix.food"},{"value":"oldbrainfix.transport"},{"value":"oldbrainfix.health"},{"value":"oldbrainfix.insurance"},{"value":"oldbrainfix.leisure"},{"value":"oldbrainfix.shopping"}"#;
+    let with_pets = format!(r#"[{starters},{{"name":"Animals","value":"Pets"}}]"#);
+    let with_boat = format!(r#"[{starters},{{"value":"Pets"}},{{"value":"Boat"}}]"#);
+    let without_boat = format!(r#"[{starters},{{"value":"Pets"}}]"#);
+
+    // Nothing stored: the starter set is what the list holds.
+    let fresh = store();
+    let task = fresh.open_ai_task()?;
+    let draft = |field: &str, value: Option<&str>| {
+        fresh.drafting(&task, || {
+            fresh.append(settings::ENTITY, field, value, None).map(drop)
+        })
+    };
+    assert!(draft(category_keys::CATEGORIES, Some(r#"[{"value":"Pets"}]"#)).is_err());
+    assert!(draft(category_keys::CATEGORIES, Some(&with_pets)).is_ok());
+
+    let store = store();
+    AccountCategories::new(&store).add_category("Pets", &ShownWords::new())?;
+    let task = store.open_ai_task()?;
+    let draft = |field: &str, value: Option<&str>| {
+        store.drafting(&task, || {
+            store.append(settings::ENTITY, field, value, None).map(drop)
+        })
+    };
+    // No other setting of the person.
+    let day = settings::quiet_day(Day::new(2026, 1, 1));
+    let grammar = settings::grammar("source.x");
+    for (field, value) in [
+        (settings::FEATURES, settings::SIMPLE),
+        (settings::AREA_ORDER, "[]"),
+        (settings::TRASH_DONE_REMINDER, settings::ON),
+        (day.as_str(), settings::ON),
+        (grammar.as_str(), "name: x"),
+        ("payeeRule", "Pets"),
+    ] {
+        assert!(draft(field, Some(value)).is_err(), "{field}");
+    }
+    // Nor the fields of another entity of settings.
+    let other = store.drafting(&task, || {
+        store
+            .append(
+                "settings:other",
+                category_keys::CATEGORIES,
+                Some(&with_boat),
+                None,
+            )
+            .map(drop)
+    });
+    assert!(other.is_err());
+    // A list without a value it held is refused: one of the starter
+    // set, the person's own, and the starter set read for none.
+    for value in [
+        Some(r#"[{"value":"Pets"}]"#),
+        Some(&format!(r#"[{starters}]"#)),
+        Some("not a list"),
+        None,
+    ] {
+        assert!(
+            draft(category_keys::CATEGORIES, value).is_err(),
+            "{value:?}"
+        );
+    }
+    assert!(store.ai_review(&task)?.is_empty());
+    // Every value kept, one added: drafted; then what the task added
+    // itself stays too.
+    assert!(draft(category_keys::CATEGORIES, Some(&with_boat)).is_ok());
+    assert!(draft(category_keys::CATEGORIES, Some(&without_boat)).is_err());
+    assert!(draft(&category_keys::payee_rule("rewe"), Some("Pets")).is_ok());
+    assert!(draft(&category_keys::payee_rule("bus"), None).is_ok());
+    let review = store.ai_review(&task)?;
+    let kinds: Vec<AiChangeKind> = review.groups.iter().map(|(kind, _)| *kind).collect();
+    assert_eq!(kinds, [AiChangeKind::Categories]);
+    // Shown right after the Accounts in the review.
+    assert!(AiChangeKind::Account < AiChangeKind::Categories);
+    assert!(AiChangeKind::Categories < AiChangeKind::Frog);
+    Ok(())
+}
+
+#[test]
+fn an_ai_task_writes_the_import_columns_of_an_account_it_sees_alone() -> TestResult {
+    use crate::account_notes::AccountNotes;
+    use crate::account_statements::keys::import_columns;
+    use crate::person_settings::keys as settings;
+    let store = store();
+    let notes = Notes::new(&store);
+    let accounts = AccountNotes::new(&store);
+    let giro = notes.capture("Giro", None, None)?.id;
+    accounts.make(&giro, "EUR")?;
+    let secret = notes.capture("Secret account", None, None)?.id;
+    accounts.make(&secret, "EUR")?;
+    store.set_hidden_from_ai(&secret, true)?;
+    let plain = notes.capture("Plain", None, None)?.id;
+    let task = store.open_ai_task()?;
+    let draft = |entity: &str, note: &str, value: Option<&str>| {
+        store.drafting(&task, || {
+            store
+                .append(entity, &import_columns(note), value, None)
+                .map(drop)
+        })
+    };
+    let columns = r#"{"amount":"Betrag","date":"Buchungstag"}"#;
+    // Not of a Plain Note, of none, of an Account Hidden from AI, set or
+    // forgotten, nor on another entity of settings.
+    assert!(draft(settings::ENTITY, &plain, Some(columns)).is_err());
+    assert!(draft(settings::ENTITY, "note:none", Some(columns)).is_err());
+    assert!(draft(settings::ENTITY, &secret, Some(columns)).is_err());
+    assert!(draft(settings::ENTITY, &secret, None).is_err());
+    assert!(draft("settings:other", &giro, Some(columns)).is_err());
+    assert!(store.ai_review(&task)?.is_empty());
+    assert!(draft(settings::ENTITY, &giro, Some(columns)).is_ok());
+    let review = store.ai_review(&task)?;
+    let kinds: Vec<AiChangeKind> = review.groups.iter().map(|(kind, _)| *kind).collect();
+    // Reviewed with the Accounts.
+    assert_eq!(kinds, [AiChangeKind::Account]);
+    Ok(())
 }

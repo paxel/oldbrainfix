@@ -2,7 +2,51 @@
 
 Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `CHANGELOG.md` und `OLDER_CHANGES.md` im Wurzelverzeichnis, in einer Datei: die aktuelle Version oben ohne Datum, die veröffentlichten darunter mit dem Datum ihres Tags. Die Seite "Was ist neu" der Dokumentation wird daraus gebaut; eine englische Version ohne deutschen Abschnitt lässt den Bau fehlschlagen.
 
-## [1.0.1]
+## [1.1.0]
+
+### Neu
+
+- Die Kalenderseite auf dem Handy und Exportieren auf dem Desktop erklären sich mit einem Tipp, und „Neu in …“ verlinkt Neues mit der Anleitung. ([obf-1248](https://github.com/paxel/oldbrainfix/issues/560))
+- Aus Word-, OpenDocument- und PDF-Dateien gelesener Text behält Überschriften, Fett, Kursiv und Listen, aus Word und OpenDocument auch Tabellen und Links. ([obf-1235](https://github.com/paxel/oldbrainfix/issues/569))
+- Aus Word, Teams oder einer Webseite eingefügter Text behält Überschriften, Fett, Kursiv, Listen, Tabellen, Links und Code. ([obf-1174](https://github.com/paxel/oldbrainfix/issues/497))
+- „In eigene Notiz auslagern“ macht den markierten Text einer Notiz oder eines Abschnitts zu einer eigenen Notiz im selben Bereich oder Thema. ([obf-1236](https://github.com/paxel/oldbrainfix/issues/566))
+- „Beziehung zu …“ verbindet eine Notiz mit einer anderen: hängt zusammen, Teil von, über, getroffen oder folgt auf, mit Anmerkung; beide Notizen zeigen sie. ([obf-1237](https://github.com/paxel/oldbrainfix/issues/570))
+- Eine Notiz zeigt die Notizen, die Teil von ihr sind, unter sich als ein Dokument, jede mit ihren eigenen Knöpfen, in einer Reihenfolge zum Ziehen. ([obf-1238](https://github.com/paxel/oldbrainfix/issues/571))
+- Eine lange Notiz liest sich in Seiten von etwa 25 Zeilen mit Zurück und Weiter, oder mit einem Schalter ganz. ([obf-1240](https://github.com/paxel/oldbrainfix/issues/573))
+- Eine Notiz kann eine Person sein, mit Namen, Geburtstag, Telefonnummern, E-Mails und Adressen; die Suche findet sie, die erste bietet einen Bereich Personen an. ([obf-1241](https://github.com/paxel/oldbrainfix/issues/561))
+- Der Geburtstag einer Person erinnert jedes Jahr mit einer ganztägigen Routine an der Person, die mit dem Geburtstag mitzieht und sich löschen lässt. ([obf-1243](https://github.com/paxel/oldbrainfix/issues/575))
+- Personen kommen aus den Kontakten des Telefons, einem geteilten Kontakt oder einer vCard-Datei und gehen als vCard oder in die Kontakte hinaus. ([obf-1242](https://github.com/paxel/oldbrainfix/issues/574))
+- Eine Notiz kann ein Konto in einer Währung sein, das Buchungen hält und Kontostand und Summen je Kategorie und Monat zeigt. ([obf-1245](https://github.com/paxel/oldbrainfix/issues/562))
+- Deine eigene Liste von Kategorien, beginnend mit Lebensmittel, Miete und mehr, lässt sich umbenennen, und die Kategorie eines Zahlungspartners füllt seine nächsten Buchungen. ([obf-1246](https://github.com/paxel/oldbrainfix/issues/577))
+- Ein Konto importiert Kontoauszüge aus CAMT- oder CSV-Dateien, merkt sich die Spalten einer CSV-Datei und überspringt Buchungen, die schon da sind. ([obf-1247](https://github.com/paxel/oldbrainfix/issues/578))
+- Fragen wählt das Modell für jede Frage aus den Modellen deines Anbieters, und das gewählte Modell bleibt, bis du ein anderes wählst. ([obf-1249](https://github.com/paxel/oldbrainfix/issues/563))
+- Fragen behält mehrere Unterhaltungen: „Neue Unterhaltung“ beginnt eine leere, und „Unterhaltungen“ öffnet eine frühere wieder, nur auf diesem Gerät. ([obf-1232](https://github.com/paxel/oldbrainfix/issues/559))
+- Das Aufräumen bietet an, leere Bereiche und Themen zu löschen, nie den Bereich „Old Brain Fix“ oder einen geteilten Bereich, den du nicht verwaltest. ([obf-1250](https://github.com/paxel/oldbrainfix/issues/565))
+- Jeder Eintrag einer AXT-Datei wird zur Notiz: eine Person zur Person, jeder andere Typ zu einer Notiz seiner Felder, Verknüpfungen zu Beziehungen. ([obf-1033](https://github.com/paxel/oldbrainfix/issues/340))
+- Eine App, die du mit „Von diesem Absender immer übernehmen“ annimmst, bekommt ihre späteren AXT-Dateien beim Öffnen übernommen, ohne erneute Frage. ([obf-1033](https://github.com/paxel/oldbrainfix/issues/340))
+- „Von einer App in der Nähe übernehmen“ und „An eine App in der Nähe senden…“ tauschen Einträge per QR-Code im lokalen Netz aus. ([obf-1033](https://github.com/paxel/oldbrainfix/issues/340))
+- Eine Routine oder Erinnerung kann mit einem eigenen Ton aus sechs mitgelieferten klingeln, auf Android-Telefonen und dem Desktop. ([obf-1256](https://github.com/paxel/oldbrainfix/issues/302))
+- Eine Routine kann auch mit einer gewählten Tondatei oder einer eigenen Aufnahme unter 30 Sekunden klingeln, auf Android-Telefonen und dem Desktop. ([obf-1258](https://github.com/paxel/oldbrainfix/issues/304))
+
+### Geändert
+
+- Die Knopfgruppen des Editors stehen eingeklappt auf einer Leiste unten, am Desktop rechts, und öffnen sich an ihrem Platz. ([obf-1239](https://github.com/paxel/oldbrainfix/issues/572))
+- „Treffen mit jemandem …“ verbindet die Strichliste mit einer gewählten oder neuen Person; die Person zeigt, wann und wie oft ihr euch trefft. ([obf-1244](https://github.com/paxel/oldbrainfix/issues/576))
+- AXT-Dateien all deiner Geräte tragen einen Schlüssel, sodass andere Apps dich als einen Absender sehen, gleich welches Gerät sie schrieb. ([obf-1254](https://github.com/paxel/oldbrainfix/issues/370))
+- In Erweitert hält das Klingeln einer Routine auch Erneut erinnern und Eskalation; Einfach zeigt nur den Ton und lässt beide wie eingestellt klingeln. ([obf-1257](https://github.com/paxel/oldbrainfix/issues/303))
+- Pakete und gesendete Notizen nehmen das Klingeln jeder Routine mit, einen eigenen Ton mit seiner Datei; eine Aktualisierung lässt geänderte Teile stehen. ([obf-1259](https://github.com/paxel/oldbrainfix/issues/305))
+- Auf dem Handy zeigt Ablegen in … die Bereiche eingeklappt, den Bereich der Notiz offen; der Pfeil eines Bereichs zeigt seine Themen. ([obf-1262](https://github.com/paxel/oldbrainfix/issues/582))
+- Transkripte nutzen whisper.cpp v1.9.6. ([obf-1253](https://github.com/paxel/oldbrainfix/issues/568))
+
+### Behoben
+
+- Aus einem PDF, Foto oder einer Aufnahme gelesener Text kommt sofort in die Notiz, auch in eine leere, und bleibt beim Entfernen der Datei. ([obf-1234](https://github.com/paxel/oldbrainfix/issues/567))
+- Der KI-Port des Desktops legt Zugänge mit Benutzername, Passwort, Adressen und Einmalcode an, ändert sie und markiert Favoriten, jeweils zur Prüfung. ([obf-1260](https://github.com/paxel/oldbrainfix/issues/580))
+- Jeder Abschnitt hat seinen eigenen Knopf für das Textformat; Zusammenführen verbindet nur einfache Notizen, Listen einer Art oder Zugänge mit gleichem Benutzernamen und gleicher Adresse. ([obf-1236](https://github.com/paxel/oldbrainfix/issues/566))
+- Unter Linux bleibt das Desktop-Fenster nicht mehr eingefroren stehen, wenn es geschlossen wird, während ein Notiz-Fenster oder das Erfassungsfenster offen ist. ([obf-1251](https://github.com/paxel/oldbrainfix/issues/481))
+- Handy und iPhone können still bleiben, während deine anderen Geräte klingeln, mit „Benachrichtigungen auf diesem Handy“ in den Einstellungen, wie am Desktop. ([obf-1261](https://github.com/paxel/oldbrainfix/issues/581))
+
+## [1.0.1] - 2026-12-06
 
 ### Neu
 

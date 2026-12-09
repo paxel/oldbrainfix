@@ -25,7 +25,8 @@
 /// Missed Summary and the histories at held moments (`not_today.json`);
 /// the quiet day scenario the quiet days read and at held moments the
 /// alarms, Heads-ups, Nudge, Missed Summary and histories
-/// (`quiet_day.json`). A scenario with photos and voice recordings writes their bytes as the
+/// (`quiet_day.json`); the Ring scenario each Routine's Ring and the
+/// sound each alarm names (`rings.json`). A scenario with photos and voice recordings writes their bytes as the
 /// store keeps them, under `photos/<hash>` and `audio/<hash>`. Next to
 /// them: the store's schema, a signed entry with awkward text, the
 /// question-mark scatter, RRULEs with their Occurrences and the
@@ -155,6 +156,122 @@ final _scenarios = <Scenario>[
       );
       notes.editSection(moved.id, 'Moved to Thursday');
     },
+  ),
+  (
+    name: 'merge-kinds',
+    about:
+        'Merge by Kind (obf-1236): which Notes may merge into which, Plain '
+        'Notes of two formats, Checklists and Shopping Lists in an Area, '
+        'Logins of one account and of two, a Tally and a Session; a '
+        'Checklist merged into another, its Lines moved with their group '
+        'and check, a Line added to it after and the Merge undone; a '
+        'Shopping List merged into another that has some of its names, '
+        'open and struck, and undone; three lists merged in a chain and '
+        'undone from the middle, two merged at once and undone; Sections '
+        'put in a text format and Code language of their own; parts split '
+        'into Notes of their own from a plain Note in an Area, a formatted '
+        'one with a box ticked and text of more than one byte before it, '
+        'an Amend in code, a merged Note and a Note Hidden from AI. '
+        '`merge_kinds.json` holds what was read after each step.',
+    build: _mergeKinds,
+  ),
+  (
+    name: 'persons',
+    about:
+        'The Person kind (obf-1241): "Anna Schmidt" made a Person and '
+        'offered the Area People, its name parts, company, role, website, '
+        'a birthday with its year, phones, emails and postal addresses set '
+        'with blanks, lines without their value and the same twice; "Ben" '
+        'made one with a birthday on 29 February without a year, then no '
+        'more offered the Area; each birthday made a yearly all-day Routine '
+        'on its Person (obf-1243); the Area People made with Anna filed into '
+        'it; refused: a field of no line, a number of two lines, a day '
+        'there is not and a photo the Note does not hold; values as no app '
+        'writes them: phones that are no JSON, emails that are no list, '
+        'addresses with an item that is no object and a part that is a '
+        'number, birthdays of no day; Ben back to a Plain Note and made '
+        'again, his fields with him; Anna\'s birthday Routine deleted and '
+        'not made again for the same birthday, made anew for a new one, '
+        'given a time that a further birthday keeps, and trashed with the '
+        'birthday taken off; Ben\'s Occurrences in 2027 and 2028; "Met with" '
+        '(obf-1244) a Tally holding "met" to Anna, "Carla" made a Person '
+        'with hers, refused for a Plain Note and a name without words. '
+        '`persons.json` holds what was read after each step, which Notes '
+        'may merge and what search finds.',
+    build: _persons,
+  ),
+  (
+    name: 'accounts',
+    about:
+        'The Account kind (obf-1245): "Giro" made an Account in EUR, '
+        '"Tokyo trip" in JPY, "Kuwait" in KWD and "Old book" in EUR with a '
+        'currency that is no code written over it; Transactions added with '
+        'payee, category and text, one a transfer, two on one day, one with '
+        'an older day added later, one with an emoji category and one with '
+        'a fullwidth letter; one changed, one removed and brought back, one '
+        'removed for good; refused: currencies that are no code, a Note made '
+        'twice, a Checklist, a Transaction on a Plain Note, an amount beyond '
+        '10^15 and a payee of two lines; values as no app writes them: '
+        'amounts with a dot, leading zeros, minus zero and beyond 10^15, a '
+        'day there is not, none at all and a Transaction of a Plain Note. '
+        '`accounts.json` holds what was read after each step, the months of '
+        'a range, the totals, amounts shown and read for each currency, the '
+        'sums held at the 64-bit limits, the decimals of every currency and '
+        'the currency of every region.',
+    build: _accounts,
+  ),
+  (
+    name: 'account-categories',
+    about:
+        'The person\'s categories and payee rules (obf-1246, ADR 0079): the '
+        'starter set read, nothing written; "Pets" added; Food renamed '
+        '"Groceries", back to "Food", which takes the name off, and Rent '
+        'to "Rent", which writes nothing; refused: names empty, of two '
+        'lines, built in, taken in another case and folding to "Transfer", '
+        'in English and German; Save with "REWE " and Food learning a rule, '
+        'with "Rewe" and food again writing nothing, with Bakery and a new '
+        'category "Bread", with Market and FOOD, with Savings and Transfer; '
+        'Food removed with its two rules; Bakery\'s rule removed; a '
+        '`categories` value and rules as no app writes them; "Boat" added '
+        'over them. `account_categories.json` holds after each step the '
+        'list, the names shown in English and German, the rules, what '
+        'payees, typed names and Add read as; then, read with the second '
+        'Device of the writer paired as its own, its rule (`desk.jsonl`) '
+        'and Ben\'s list and rules, later and counting for nothing '
+        '(`ben.jsonl`), the same once more (`foreign`).',
+    build: _accountCategories,
+  ),
+  (
+    name: 'account-statements',
+    about:
+        'Importing bank statements (obf-1247, ADR 0080): Accounts "Giro" in '
+        'EUR, "Checking" in USD and "Cash" in EUR, and a payee rule for '
+        'REWE. Giro imports a camt.053.001.02 statement (a card payment, two '
+        'equal coffees on one day, a salary with NOTPROVIDED, a direct debit '
+        'known by its EndToEndId, a pending entry, a batch booking, one in '
+        'dollars and a credit with only a value date and time), the same '
+        'again, which adds nothing, and an overlapping camt.053.001.08 one '
+        'with namespace prefixes; a CSV in UTF-8 with a byte order mark, '
+        'its columns suggested and remembered; a CSV in Windows-1252 with a '
+        'preamble, read by them, undone and imported again; a short CSV that '
+        'asks again. Checking imports a CSV of commas, quoted thousands and '
+        'slash dates month first; Cash a tab-separated one of slash dates '
+        'day first, its columns chosen. XML that is no CAMT and a CSV of one '
+        'column are no statement. `account_statements.json` holds each '
+        'reading and import, the Accounts after, every input decoded '
+        '(`inputs/`), and amounts, days and stored columns as read.',
+    build: _accountStatements,
+  ),
+  (
+    name: 'person-cards',
+    about:
+        'People from vCard files (obf-1242): the cards of a vCard 2.1 file '
+        'as a phone writes it and of a 3.0 file made Persons, which makes '
+        'the Area for people "People"; then an Area "Zoo" with its icon, '
+        'and the cards of a 4.0 file going into "People", first by name. '
+        '`person_cards.json` holds where they went, the card of each '
+        'Person and the vCard file of all of them.',
+    build: _personCards,
   ),
   (
     name: 'formats',
@@ -341,8 +458,8 @@ final _scenarios = <Scenario>[
     about:
         'Formatted texts: one captured so and edited, a plain one formatted '
         'at an edit that stays formatted when edited as plain, one '
-        'formatted as it is, an Amend formatted, a Transcript\'s words '
-        'taken over escaped, a formatted Note made a Checklist and back, '
+        'formatted as it is, an Amend formatted, a Photo Text read out '
+        'into it escaped under its header (obf-1234), a formatted Note made a Checklist and back, '
         'a plain text holding marks, searched as written, a table '
         'whose cell was set, written anew; a script captured as code, its '
         'glyph no box, that stays code when edited as formatted, a '
@@ -363,7 +480,11 @@ final _scenarios = <Scenario>[
       final eggs = notes.capture('- eggs\n- ~~bread~~');
       notes.setFormat(eggs.id, markdown);
       notes.amend(shop.id, '> ~~old~~ *new*', format: markdown);
-      notes.takeOver(shop.id, '2*3 [x] _y_', append: true);
+      notes.setPhotoText(
+        shop.id,
+        notes.addPhoto(shop.id, _photo(61)),
+        '2*3 [x] _y_',
+      );
       final packing = notes.capture(
         '**Packing**\n- socks\n  - wool',
         format: markdown,
@@ -406,7 +527,7 @@ final _scenarios = <Scenario>[
         'copies one, whose copy gets an id of its own; a formatted Note '
         'whose code and link address keep their glyphs and whose table '
         'cell is ticked; an Amend and a Note merged in, each ticked; a '
-        'Transcript\'s words taken over.',
+        'Photo Text read out into it (obf-1234).',
     build: (store) {
       final notes = Notes(store);
       final boxes = Boxes(store);
@@ -446,7 +567,11 @@ final _scenarios = <Scenario>[
       boxes.tick(shoes.id, shoes.boxes.single.id, BoxState.done);
       notes.merge(shoes.id, trip.id);
       boxes.tick(shoes.id, shoes.boxes.single.id, BoxState.open);
-      notes.takeOver(trip.id, '❌ from a photo', append: true);
+      notes.setPhotoText(
+        trip.id,
+        notes.addPhoto(trip.id, _photo(62)),
+        '❌ from a photo',
+      );
     },
   ),
   (
@@ -1049,6 +1174,46 @@ final _scenarios = <Scenario>[
     },
   ),
   (
+    name: 'relations',
+    about:
+        'Relations between Notes (obf-1237): an Area Health with a Topic '
+        'Back, an Area Family shared, Ben\'s Device given a role there as a '
+        'Member; "Trip to Rome" with two days part of it, the second '
+        'following the first, "Anna" met there with a note, "Physio '
+        'exercises" in Back about Anna and the trip related to "Milk" in '
+        'Family; refused: the same Relation again, one to itself, to a Note '
+        'that is not there, kinds that are no names and a note too long; '
+        'written as no app writes them: a kind no app here knows with a key '
+        'more, a value that is no JSON, one pointing at an Area, one at '
+        'its own Note and one whose note is a number; the Relation to Milk '
+        'removed; a day moved to the trash and back; a Note related to Anna '
+        'merged into the trip and the Merge undone. `relations.json` holds '
+        'after each length of the log what each Note shows, the same with '
+        'Health closed, what each holds, where a Relation may be made and '
+        'removed; then, read with Ben\'s Relation on Milk, which counts for '
+        'nothing (`ben.jsonl`), the same once more (`foreign`).',
+    build: _relationsScenario,
+  ),
+  (
+    name: 'parts',
+    about:
+        'A Note shown with its parts as one document (obf-1238): an Area '
+        'Health; "Trip to Rome" with three days part of it, the third in '
+        'Health, the first also part of "Italy", the trip related to '
+        '"Anna"; a second Relation of the second day to the trip, as two '
+        'Devices make one at once; the parts ordered third, first, second, '
+        'then only the first two given, the third keeping its place, then '
+        'the same order once more, which writes nothing; refused: a part '
+        'twice, a Note that is no part and the trip itself; written as no '
+        'app writes it: an order naming a Note not there, an empty name '
+        'and no Note; the first day moved to the trash and back; the order '
+        'removed; "Italy" moved to the trash. `parts.json` holds after each '
+        'length of the log each Note\'s parts in order, the same with '
+        'Health closed, its other Relations, the order it holds and '
+        'whether its parts may be ordered.',
+    build: _partsScenario,
+  ),
+  (
     name: 'grooming',
     about:
         'Grooming (obf-1209): Areas From Keep, Secrets (locked), Diary and '
@@ -1065,12 +1230,17 @@ final _scenarios = <Scenario>[
         'to the first; "Recipes" in Secrets and its "(conflicted copy '
         '2026-08-18)"; "Packing list" and its "18-08-2026 (conflict 2)"; two '
         'Notes about a lighthouse with many rare words in common; two Logins '
-        'of "ada" for bank.example; a Checklist and a Plain Note "Holiday". '
-        '`grooming.json` holds the Area taken as locked, the groups Grooming '
-        'finds before and after Do it on each group of duplicates, junk, '
-        'older versions and one subject, with the length of the log each '
-        'read was made at, and the Notes each Do it moved to the Trash or '
-        'merged.',
+        'of "ada" for bank.example; a Checklist and a Plain Note "Holiday"; '
+        'then (obf-1250) an Area Hobbies with an empty Topic Knitting, an '
+        'empty Topic Dreams in Diary and Codes in Secrets, an Area Old '
+        'receipts holding only a Note in the trash, an Area Bikes holding '
+        'only a Note merged into one filed nowhere, an empty help Area and '
+        'an empty Area for people. `grooming.json` holds the Area taken as '
+        'locked, the groups Grooming finds before and after Do it on each '
+        'group of duplicates, junk, older versions, one subject and empty '
+        'places, with the length of the log each read was made at, and the '
+        'Notes each Do it moved to the Trash or merged and the places it '
+        'deleted.',
     build: (store) {
       final places = Places(store);
       final notes = Notes(store);
@@ -1173,6 +1343,20 @@ final _scenarios = <Scenario>[
       }
       checklists.make(notes.capture('Holiday\nPack').id);
       notes.capture('Holiday\nFlights booked');
+      places.addTopic(places.addArea('Hobbies').id, 'Knitting');
+      places.addTopic(diary, 'Dreams');
+      places.addTopic(secrets, 'Codes');
+      final receipts = places.addArea('Old receipts').id;
+      notes.trash(notes.capture('Receipt 2019', place: receipts).id);
+      final bikes = places.addArea('Bikes').id;
+      notes.merge(
+        notes.capture('Tyre pressure', place: bikes).id,
+        notes.capture('Bicycle repair').id,
+      );
+      final help = HelpNotes.areaId('ada');
+      store.append(help, PlaceKeys.type, PlaceKeys.typeArea);
+      store.append(help, PlaceKeys.name, 'Old Brain Fix');
+      PersonNotes(store).makePeopleArea('People');
       void read() => _groomingReads.add({
         'entries': store.allEntries().length,
         'groups': _groomingOf(store),
@@ -1193,6 +1377,10 @@ final _scenarios = <Scenario>[
             break;
           case MergeGroup():
             _groomingDone.add(grooming.mergeGroup(group));
+          case EmptyPlaces():
+            _groomingDone.add(
+              grooming.deleteEmpty(group, group.places, locked: {secrets}),
+            );
         }
       }
       read();
@@ -1208,8 +1396,9 @@ final _scenarios = <Scenario>[
         'Area "Old Brain Fix"; that What\'s new deleted, with no version '
         'recorded, an update makes the What\'s new of 0.4.0 in English and '
         'nothing deleted again; the Area deleted, an update to 0.5.0 makes '
-        'it again with its What\'s new. `help.json` holds the ids each step '
-        'made.',
+        'it again with its What\'s new, formatted, its notes escaped and its '
+        'links to the guide under "In the guide" (obf-1248). `help.json` '
+        'holds the ids each step made.',
     build: (store) {
       store.applyProfileDefaults(name: 'Ada');
       final help = HelpNotes(store);
@@ -1550,19 +1739,19 @@ final _scenarios = <Scenario>[
         'empty ones for nothing found; a Note with a Photo Text and one '
         'with an untranscribed recording merged into another; a trashed '
         'Note whose media waits for nothing; a photo from another Device '
-        'whose bytes are not here; a photo that may be removed; a photo '
-        'removed and its Photo Text kept as the Note\'s text, '
-        'its bytes kept for the other Note showing it; a merged Note\'s '
-        'photo removed, its bytes gone, its text kept as a paragraph of '
-        'the text, none left beside it (obf-1084); a recording removed, '
-        'its bytes gone, its Transcript kept beside the Note as it was '
-        '(obf-1207); Notes without words titled as a photo or as a voice '
-        'recording, one with an empty Transcript; a Note merged into that '
-        'one whose Photo Text was removed and whose Transcript was removed '
-        'and transcribed again; Notes without text of their own named by '
-        'their first Transcript with words before a Photo Text, by the '
-        'order their recordings were added, and by a Transcript whose '
-        'recording was removed (obf-1049).',
+        'whose bytes are not here; every text read out going into its '
+        'Note\'s text at once under its header, the field left null, an '
+        'empty Note getting it as its whole text (obf-1234); a photo '
+        'removed, its bytes kept for the other Note showing it, and a '
+        'merged Note\'s photo removed, its bytes gone, and a recording '
+        'removed, each leaving the text as it is; Notes without words '
+        'titled as a photo or as a voice recording, one with an empty '
+        'Transcript; a Note merged into that one transcribed again, a '
+        'second block added; texts versions before kept beside files, of '
+        'a removed photo, recording and file too, moved into their Notes '
+        'once, a plain, a formatted and a code Note, an empty text left '
+        'as it is, a Note in a format not known here skipped, and a '
+        'second move that changes nothing.',
     build: (store) {
       final notes = Notes(store);
       final receipt = notes.capture('', photos: [_photo(1)]);
@@ -1625,8 +1814,6 @@ final _scenarios = <Scenario>[
       notes.setPhotoText(bike.id, frame, 'Frame no. 4711');
       notes.setTranscript(bike.id, lock, 'Lock code is one two');
       notes.merge(bike.id, hum.id);
-      notes.removePhotoText(bike.id, frame);
-      notes.removeTranscript(bike.id, lock);
       notes.setTranscript(bike.id, lock, 'Lock code 1234');
       final plumber = notes.capture(
         '',
@@ -1654,9 +1841,44 @@ final _scenarios = <Scenario>[
       }
       final ferns = notes.capture('', recordings: [_recording(12)]);
       notes.setTranscript(ferns.id, ferns.recordings.single, 'Water the ferns');
-      // As versions before obf-1084 removed it, and removeRecording does
-      // again (obf-1207): the Transcript stays.
-      store.append(ferns.id, NoteKeys.audio(ferns.recordings.single), null);
+      notes.removeRecording(ferns.id, ferns.recordings.single);
+      // Texts versions before obf-1234 kept beside files, moved once.
+      final kept = notes.capture(
+        'Kept',
+        photos: [_photo(63)],
+        recordings: [_recording(63)],
+      );
+      store
+        ..append(kept.id, NoteKeys.ocr(kept.photos.single), ' Gate 4 ')
+        ..append(
+          kept.id,
+          NoteKeys.transcript(kept.recordings.single),
+          'Meet at gate four',
+        )
+        ..append(kept.id, NoteKeys.photo(kept.photos.single), null);
+      final quiet = notes.capture('', recordings: [_recording(64)]);
+      store.append(quiet.id, NoteKeys.transcript(quiet.recordings.single), '');
+      final formatted = notes.capture('**Plan**', format: TextFormats.markdown);
+      final plan = notes.attachFile(
+        formatted.id,
+        NewFile(name: 'plan.txt', bytes: _bytesOf('1. *step*')),
+      );
+      store
+        ..append(formatted.id, NoteKeys.fileText(plan), '1. *step*')
+        ..append(formatted.id, NoteKeys.file(plan), null);
+      final script = notes.capture('echo hi', format: TextFormats.code);
+      final shot = notes.addPhoto(script.id, _photo(64));
+      store.append(script.id, NoteKeys.ocr(shot), '# done');
+      final later = notes.capture('', photos: [_photo(65)]);
+      store
+        ..append(
+          later.id,
+          NoteKeys.text,
+          '{"format":"later","v":1,"text":"Later"}',
+        )
+        ..append(later.id, NoteKeys.ocr(later.photos.single), 'Not mine');
+      notes.moveExtractedTexts(_europe);
+      notes.moveExtractedTexts(_europe);
       store.dropRemovedBlobs();
     },
   ),
@@ -1964,7 +2186,8 @@ final _scenarios = <Scenario>[
         at: DateTime.utc(2025, 11, 30, 21),
       );
       final evenings = notes.capture('Evenings').id;
-      notes.merge(reading, evenings);
+      // As a version before obf-1236 merged any Kinds.
+      store.append(reading, NoteKeys.merged, evenings);
       tallies.add(evenings, values: {pages: 8}, line: 'Novel');
       // As #200 wrote a multiplier.
       final sets = tallies.addField(gym, name: 'Sets');
@@ -2321,7 +2544,8 @@ final _scenarios = <Scenario>[
       final old = make('Old list\nBox');
       notes.trash(old);
       final merged = make('Merged\nCord');
-      notes.merge(merged, notes.capture('Kept').id);
+      // As a version before obf-1236 merged any Kinds.
+      store.append(merged, NoteKeys.merged, notes.capture('Kept').id);
       final packing = make('Packing\nSocks\nShirts');
       lists.setOnAgenda(packing, ListOnAgenda.count);
       final spare = make('Spare\n✓ Cord');
@@ -2554,7 +2778,7 @@ final _scenarios = <Scenario>[
         ..move(line(errands, 'Milk'), wall);
       // Said into a list (#311): a voice capture with a typed line still
       // owing the items of its Transcript, and one transcribed since,
-      // which added them once.
+      // which added them once, its Transcript read out into its text.
       final market = notes.capture('Market\nFlour').id;
       lists.make(market);
       final waiting = notes.capture('Sugar', recordings: [_recording(31)]);
@@ -2566,14 +2790,12 @@ final _scenarios = <Scenario>[
         said.recordings.single,
         'Butter, flour und 1,5 Liter Milch.',
       );
-      lists.addOwedLines(said.id, wall);
-      // Said into the quick note (obf-1082): its text holds the Transcript,
-      // whose line is no Line, the items said split instead; and a typed
-      // line made a Line before the same words came as its Transcript.
-      final heard = notes.capture(
-        'Honey\n\nTea and jam',
-        recordings: [_recording(33)],
-      );
+      lists.addOwedLines(said.id, 'Butter, flour und 1,5 Liter Milch.', wall);
+      // Transcribed before (obf-1234): its text holds the Transcript under
+      // the header, whose items said are split, the header no Line; and a
+      // typed line made a Line before the same words came as its
+      // Transcript, whose items said come too.
+      final heard = notes.capture('Honey', recordings: [_recording(33)]);
       notes.setTranscript(heard.id, heard.recordings.single, 'Tea and jam');
       lists.addVoiceCapture(market, heard.id, wall);
       final typed = notes.capture(
@@ -2582,7 +2804,7 @@ final _scenarios = <Scenario>[
       );
       lists.addVoiceCapture(market, typed.id, wall);
       notes.setTranscript(typed.id, typed.recordings.single, 'Rice and oats');
-      lists.addOwedLines(typed.id, wall);
+      lists.addOwedLines(typed.id, 'Rice and oats', wall);
     },
   ),
   (
@@ -2878,7 +3100,12 @@ final _scenarios = <Scenario>[
         'grant of a later structure and one a Member; this Device then '
         'granted a role not known itself, granting a Device of its own and '
         'renaming the Area, neither of which counts; Overrides of version '
-        '1 and of a later one.',
+        '1 and of a later one; Rings of a later version, by their version, '
+        'by a sound not known and by an empty one, the first with its own '
+        'Re-nag and Escalation (obf-1257), and one of version 1 written '
+        'out (obf-1256); a sound of one\'s own named by a hash of capital '
+        'letters, of a later version, and one by a hash as written, which '
+        'is not (obf-1258).',
     build: (store) {
       final notes = Notes(store);
       final pills = notes.capture('Take the pills');
@@ -2960,6 +3187,39 @@ final _scenarios = <Scenario>[
           'Cara C.',
         );
         store.append('${OverrideKeys.prefix}cara', OverrideKeys.version, '2');
+      });
+      // Rings of a later version (obf-1256), and version 1 written out.
+      const ring = {
+        RoutineKeys.start: '2026-01-01',
+        RoutineKeys.times: '09:00',
+        RoutineKeys.rule: 'FREQ=DAILY',
+      };
+      later('routine:ring-later', pills.id, {
+        ...ring,
+        RoutineKeys.sound: 'bell',
+        RoutineKeys.renag: '15',
+        RoutineKeys.escalation: '2',
+        RoutineKeys.ringVersion: '2',
+      });
+      later('routine:ring-unknown', pills.id, {
+        ...ring,
+        RoutineKeys.sound: 'cowbell',
+      });
+      later('routine:ring-empty', pills.id, {...ring, RoutineKeys.sound: ''});
+      later('routine:ring-one', pills.id, {
+        ...ring,
+        RoutineKeys.sound: 'marimba',
+        RoutineKeys.ringVersion: '1',
+      });
+      // A sound of one's own named by a hash of upper-case hex is of a
+      // later Ring; a well-formed one is not, bytes or none (obf-1258).
+      later('routine:ring-own-bad', pills.id, {
+        ...ring,
+        RoutineKeys.sound: 'own:${'0123456789ABCDEF' * 4}',
+      });
+      later('routine:ring-own', pills.id, {
+        ...ring,
+        RoutineKeys.sound: 'own:${'0123456789abcdef' * 4}',
       });
     },
   ),
@@ -3176,7 +3436,6 @@ final _scenarios = <Scenario>[
       final [xlsx, txt] = [for (final a in bills.attachments) a.hash];
       notes.setAttachmentText(bills.id, xlsx, 'Costs\nRent\t950.5');
       notes.setAttachmentText(bills.id, txt, 'Power bill March');
-      notes.removeAttachmentText(bills.id, xlsx);
       notes.removeAttachment(bills.id, txt);
       final target = notes.capture('Moving');
       final plan = notes.capture(
@@ -3211,7 +3470,140 @@ final _scenarios = <Scenario>[
       );
     },
   ),
+  (
+    name: 'rings',
+    about:
+        'A Routine\'s Ring (obf-1256): Routines ringing with a shipped '
+        'sound, one set twice to the same, one escalating with a sound and '
+        'a Re-nag interval of its own (obf-1257), one without, an all-day '
+        'one given a sound and back the Device\'s, and one with its own '
+        'Re-nag and Escalation whose Ring a later version wrote.',
+    build: (store) {
+      final routines = Routines(store);
+      final daily = Recurrence.parse('FREQ=DAILY');
+      final pills = routines.create(
+        'Take the pills',
+        Schedule(start: Day(2026, 1, 1), times: [_at(8), _at(20)], rule: daily),
+      );
+      routines.setSound(pills.id, 'marimba');
+      routines.setSound(pills.id, 'marimba');
+      final door = routines.create(
+        'Lock the door',
+        Schedule(start: Day(2026, 1, 1), times: [_at(21)], rule: daily),
+      );
+      routines.setEscalation(door.id, 2);
+      routines.setSound(door.id, 'urgent');
+      routines.setRenag(door.id, const Duration(minutes: 5));
+      routines.create(
+        'Water the plants',
+        Schedule(start: Day(2026, 1, 1), times: [_at(18)], rule: daily),
+      );
+      final walk = routines.create(
+        'Walk',
+        Schedule(start: Day(2026, 1, 1), times: const [], rule: daily),
+      );
+      routines.setSound(walk.id, 'bell');
+      routines.setSound(walk.id, null);
+      final stretch = routines.create(
+        'Stretch',
+        Schedule(start: Day(2026, 1, 2), times: [_at(9)], rule: daily),
+      );
+      routines.setSound(stretch.id, 'pulse');
+      routines.setRenag(stretch.id, const Duration(minutes: 20));
+      routines.setEscalation(stretch.id, 1);
+      // As a later version writes it.
+      store.append(stretch.id, RoutineKeys.ringVersion, '2');
+    },
+  ),
+  (
+    name: 'own-sounds',
+    about:
+        'Sounds of one\'s own (obf-1258): a Routine ringing with a picked '
+        'file, set twice to the same; one with a recording, then a picked '
+        'file in its place; one with a sound of its own, then a shipped '
+        'one; one ringing the first one\'s sound and then none, which keeps '
+        'its bytes; one whose sound a later version wrote with a name to '
+        'clean, no whole milliseconds and no bytes; and one in a Shared '
+        'Area with Ben as its Member. `sounds/` holds the bytes kept. Read '
+        'again with entries from elsewhere: the writer\'s second Device '
+        'chose the chime for the door meanwhile (`desk.jsonl`) and this '
+        'Device\'s next change lets the sound left behind go '
+        '(`next.jsonl`); Ben, as a modified app would, rings a sound of his '
+        'own on the shared Routine (`ben.jsonl`), which counts for nothing '
+        '(`own_sounds.json`).',
+    build: (store) {
+      final routines = Routines(store);
+      final daily = Recurrence.parse('FREQ=DAILY');
+      Schedule at(int hour) =>
+          Schedule(start: Day(2026, 1, 1), times: [_at(hour)], rule: daily);
+      final pills = routines.create('Take the pills', at(8)).id;
+      routines
+        ..setOwnSound(
+          pills,
+          _ownSound('pills'),
+          name: 'C:\\x\\Pills\u202E.m4a',
+          ms: 4000,
+        )
+        ..setOwnSound(pills, _ownSound('pills'), ms: 1);
+      final door = routines.create('Lock the door', at(21)).id;
+      routines
+        ..setOwnSound(door, _ownSound('door'), ms: 2500)
+        ..setOwnSound(
+          door,
+          _ownSound('door, picked'),
+          name: 'Door.m4a',
+          ms: 29999,
+        );
+      final walk = routines.create('Walk', at(10)).id;
+      routines
+        ..setOwnSound(walk, _ownSound('walk'), ms: 1000)
+        ..setSound(walk, 'bell');
+      final water = routines.create('Water the plants', at(18)).id;
+      routines
+        ..setOwnSound(water, _ownSound('pills'), ms: 4000)
+        ..setSound(water, null);
+      // As a later version writes it, its bytes never here.
+      final odd = routines.create('Stretch', at(9)).id;
+      final hash = 'e' * 64;
+      store
+        ..append(
+          odd,
+          RoutineKeys.soundFile(hash),
+          r'{"ms":3.5,"name":"/x/../y\u0007z.m4a "}',
+        )
+        ..append(odd, RoutineKeys.sound, '${RoutineKeys.ownSoundPrefix}$hash');
+      final family = store.share(Places(store).addArea('Family').id);
+      final ben = deviceIdFromKey(SigningKey.fromSeed(_restoredSeed).publicKey);
+      store.invite(family, ben, role: AreaRole.member, profile: ben);
+      final cat = routines
+          .spawn(Notes(store).capture('Feed the cat', place: family).id, at(7))
+          .id;
+      routines.setOwnSound(cat, _ownSound('cat'), name: 'Cat.m4a', ms: 2000);
+      _ownSoundIds
+        ..clear()
+        ..addAll({'door': door, 'cat': cat});
+    },
+  ),
 ];
+
+/// The bytes of an `.m4a` as a sound of one's own holds them (obf-1258):
+/// `ftyp` at byte 4, then [tail] to tell them apart.
+Uint8List _ownSound(String tail) => Uint8List.fromList([
+  0,
+  0,
+  0,
+  0x18,
+  ...utf8.encode('ftypM4A '),
+  0,
+  0,
+  0,
+  0,
+  ...utf8.encode(tail),
+]);
+
+/// The Routines of the `own-sounds` scenario the entries from elsewhere
+/// write on.
+final _ownSoundIds = <String, String>{};
 
 /// [text] as bytes.
 Uint8List _bytesOf(String text) => Uint8List.fromList(utf8.encode(text));
@@ -3229,6 +3621,118 @@ final _attachmentInputs = {
   'Costs.xlsx': _zipOf(_workbook),
   'Plan.ods': _zipOf({'content.xml': '<a/>'}),
 };
+
+/// Rich pastes (obf-1174): the HTML and the text of a clipboard and the
+/// Markdown pasted, null where the text is pasted as it is.
+List<Map<String, Object?>> _htmlMarkdown() {
+  const own =
+      '# Plan\n- **bold** ==marked== ~~gone~~\n| a | b |\n| --- | --- |';
+  final cases = <(String, String)>[
+    (
+      '<p>A <b>bold</b> and <i>italic</i> <s>gone</s> <code>x = 1</code> '
+          '<a href="https://example.org">link</a>.</p>',
+      'A bold and italic gone x = 1 link.',
+    ),
+    (
+      '<h1>Title</h1><h3>Small</h3><ul><li>one</li><li>two<ul><li>deeper'
+          '<ul><li>deepest<ul><li>too deep</li></ul></li></ul></li></ul>'
+          '</li></ul><ol><li>first<li>second</ol>',
+      '',
+    ),
+    (
+      '<table><tr><th>Name</th><th>Age</th></tr><tr><td colspan="2">Both '
+          '<b>x</b></td></tr><tr><td>Ann</td><td><code>a|b</code></td></tr>'
+          '<tr><td><table><tr><td>inner</td></tr></table></td><td>'
+          '<pre>p  re\nline</pre></td></tr><tr><td></td></tr></table>',
+      '',
+    ),
+    (
+      '<p>Run:</p><pre><code>\nif x:\n    y()\n```\n\n</code></pre>'
+          '<pre>  </pre><pre>a<br>b<span style="color:red">c</span></pre>',
+      '',
+    ),
+    (
+      '<meta charset="utf-8"><b style="font-weight:normal;" '
+          'id="docs-internal-guid-1"><p dir="ltr"><span style="font-weight:'
+          '700;">Strong</span><span style="font-weight:400;"> words</span>'
+          '</p><ul><li dir="ltr"><p dir="ltr"><span style="font-style:'
+          'italic">item</span></p><p>more</p></li></ul></b>',
+      'Strong words',
+    ),
+    (
+      '<html><head><style>p {margin:0}</style><title>x</title></head>'
+          '<body lang=DE><p class=MsoNormal><b>Plan</b><o:p></o:p></p>'
+          "<p class=MsoListParagraphCxSpFirst style='mso-list:l0 level1 "
+          "lfo1'><![if !supportLists]><span>1.<span>&nbsp;&nbsp; </span>"
+          '</span><![endif]>Eggs<o:p></o:p></p><p class=MsoListParagraph'
+          "CxSpMiddle style='mso-list:l0 level2 lfo1'><![if !support"
+          "Lists]><span style='font-family:\"Courier New\"'>o<span>&nbsp; "
+          '</span></span><![endif]>Milk</p><p style="mso-list:l1 level4 '
+          'lfo2"><![if !supportLists]>a)<![endif]>deep</p>'
+          '<p class=MsoNormal>&nbsp;</p><p class=MsoNormal>Gr&uuml;&szlig;e'
+          "<br style='mso-special-character:line-break'><![if !support"
+          'LineBreakNewLine]><br><![endif]></p></body></html>',
+      'Plan\nEggs\nMilk',
+    ),
+    (
+      '<div><div>Hi *all* # 1. [x]<br>see <em>this</em><br></div>'
+          '<div><br></div><div>bye</div></div>',
+      '',
+    ),
+    ('<p>Just <span>words</span></p>', 'Just words'),
+    (
+      '<p>* no item, _no_ *mark* [x](y) | a | b ~~ `</p><p># no heading</p>'
+          '<p>1. no number</p>',
+      '* no item',
+    ),
+    (
+      '<p><u>under</u> <img src="x.png"> <a href="javascript:x()">no</a></p>',
+      '',
+    ),
+    (Markdown.html(own), own),
+    ('<html><body>${Markdown.html(own)}</body></html>', own),
+    (Markdown.html(own), 'other text'),
+    (
+      '<script>if (a < b) document.write("<b>x</b>")</script><!-- <b>no</b> '
+          '--><P>1 < 2 and <STRONG>yes</STRONG> &amp; &unknown; &#x1F600; '
+          '&#128512; &#0; &#xD800;</P><style>b{}</STYLE><p>😀 <i>ü</i></p>',
+      '',
+    ),
+    (
+      '<p style="text-decoration: underline line-through">struck</p>'
+          '<p><del style="text-decoration:none">kept</del> <em style='
+          '"font-style:normal">plain</em> <span style="font-weight: bolder">'
+          'b</span><span style="font-style:oblique 10deg">i</span></p>',
+      '',
+    ),
+    (
+      '<p><a href=https://example.org/a_(b)>unquoted</a> <a href="mailto:'
+          'x@y.org">mail</a> <a href="https://x.org/a b">space</a> '
+          '<a>none</a> <a href="https://x.org/(">open</a></p>',
+      '',
+    ),
+    (
+      '<p>``tick`` <code>`a``</code> <b><code>c</code></b> <code> s </code>'
+          '</p><h2><b>Bold</b> <code>head</code><br>line</h2>',
+      '',
+    ),
+    ('<p>a\r\n  b\t<b>  c  </b>  d</p>\r\n<p>   </p>', ''),
+    ('<p><b>unended', ''),
+    ('<p><b>cut</b> <i', ''),
+    ('<p><!-- open', ''),
+    ('<li>outside a list <b>x</b></li><p>after</p>', ''),
+    ('<blockquote><p><b>quoted</b></p></blockquote><hr><p>end</p>', ''),
+    ('', ''),
+  ];
+  return [
+    for (final (html, text) in cases)
+      {
+        'html': html,
+        'text': text,
+        'markdown': FileTexts.pastedMarkdown(html, text),
+      },
+  ];
+}
 
 /// The texts of attached files, the kinds of names and the values of
 /// attached files as both cores read them (ADR 0047).
@@ -3286,6 +3790,175 @@ Map<String, Object?> _fileTexts() {
     ),
     ('Broken.docx', '', _bytesOf('PK\u0003\u0004 broken')),
     ('no-part.docx', '', _zipOf({'other.xml': '<w:t>x</w:t>'})),
+    (
+      'Formats.docx',
+      '',
+      _zipOf({
+        'word/document.xml':
+            '<w:document xmlns:w="w" xmlns:r="r"><w:body>'
+            '<w:p><w:pPr><w:pStyle w:val="Title"/></w:pPr><w:r><w:rPr>'
+            '<w:b/></w:rPr><w:t>Lease</w:t></w:r></w:p>'
+            '<w:p><w:pPr><w:pStyle w:val="berschrift2"/><w:tabs><w:tab/>'
+            '</w:tabs></w:pPr><w:r><w:t>Rent</w:t><w:br/><w:t>and more'
+            '</w:t></w:r></w:p>'
+            '<w:p><w:pPr><w:pStyle w:val="Heading5"/></w:pPr><w:r><w:t>'
+            'Deep</w:t></w:r></w:p>'
+            '<w:p><w:pPr><w:pStyle w:val="berschrift2"/><w:outlineLvl '
+            'w:val="9"/></w:pPr><w:r><w:t>Body</w:t></w:r></w:p>'
+            '<w:p><w:r><w:t xml:space="preserve">Pay </w:t></w:r><w:r>'
+            '<w:rPr><w:b/></w:rPr><w:t xml:space="preserve">900 € </w:t>'
+            '</w:r><w:r><w:rPr><w:b/><w:i/></w:rPr><w:t>now</w:t></w:r>'
+            '<w:r><w:t>, see </w:t></w:r><w:hyperlink r:id="rId9"><w:r>'
+            '<w:rPr><w:rStyle w:val="Strong"/></w:rPr><w:t>the site</w:t>'
+            '</w:r></w:hyperlink><w:r><w:t>. 3 * 4 = 12 | x_y_z </w:t>'
+            '</w:r><w:hyperlink r:id="rId8"><w:r><w:t>file</w:t></w:r>'
+            '</w:hyperlink><w:hyperlink r:id="rId7"><w:r><w:t> odd </w:t>'
+            '</w:r></w:hyperlink><w:hyperlink w:anchor="top"><w:r><w:t>'
+            'top</w:t></w:r></w:hyperlink></w:p>'
+            '<w:p><w:r><w:rPr><w:b w:val="0"/><w:i w:val="true"/></w:rPr>'
+            '<w:t>lean</w:t><w:br/><w:t xml:space="preserve"> two </w:t>'
+            '</w:r><w:r><w:rPr><w:rStyle w:val="Strong"/><w:b '
+            'w:val="false"/></w:rPr><w:t>off</w:t></w:r></w:p>'
+            '<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/>'
+            '</w:numPr></w:pPr><w:r><w:t>first</w:t></w:r></w:p>'
+            '<w:p><w:pPr><w:numPr><w:ilvl w:val="3"/><w:numId w:val="1"/>'
+            '</w:numPr></w:pPr><w:r><w:t>inner</w:t></w:r></w:p>'
+            '<w:p><w:pPr><w:pStyle w:val="ListNumber"/></w:pPr><w:r><w:t>'
+            '- one</w:t></w:r></w:p>'
+            '<w:p><w:pPr><w:numPr><w:numId w:val="3"/></w:numPr></w:pPr>'
+            '<w:r><w:t>no mark</w:t></w:r></w:p>'
+            '<w:p><w:pPr><w:numPr><w:numId w:val="0"/></w:numPr></w:pPr>'
+            '<w:r><w:t>not listed</w:t></w:r></w:p>'
+            '<w:p><w:pPr><w:numPr><w:numId w:val="7"/></w:numPr></w:pPr>'
+            '<w:r><w:t>unknown list</w:t></w:r></w:p>'
+            '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Item</w:t></w:r></w:p></w:tc>'
+            '<w:tc><w:tcPr><w:gridSpan w:val="2"/></w:tcPr><w:p><w:r><w:t>'
+            'Cost|€</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Due'
+            '</w:t></w:r></w:p></w:tc></w:tr>'
+            '<w:tr><w:tc><w:p><w:r><w:t>Rent</w:t></w:r></w:p><w:p><w:r>'
+            '<w:t>warm</w:t><w:tab/><w:t>x</w:t></w:r></w:p></w:tc><w:tc>'
+            '<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>900</w:t></w:r></w:p>'
+            '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>in</w:t></w:r></w:p></w:tc>'
+            '</w:tr></w:tbl></w:tc></w:tr><w:tr><w:tc><w:p/></w:tc></w:tr>'
+            '</w:tbl>'
+            '<w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>'
+            '<w:p><w:r><w:t># not a heading</w:t></w:r></w:p>'
+            '<w:p><w:r><w:t>Box: </w:t></w:r><w:r><w:pict><w:txbxContent>'
+            '<w:p><w:r><w:t>in a box</w:t></w:r></w:p></w:txbxContent>'
+            '</w:pict></w:r><w:r><w:t>after</w:t></w:r></w:p>'
+            '</w:body></w:document>',
+        'word/styles.xml':
+            '<w:styles xmlns:w="w"><w:style w:type="paragraph" '
+            'w:styleId="berschrift2"><w:name w:val="heading 2"/><w:pPr>'
+            '<w:outlineLvl w:val="1"/><w:rPr><w:i/></w:rPr></w:pPr><w:rPr>'
+            '<w:b/></w:rPr></w:style><w:style w:type="paragraph" '
+            'w:styleId="Heading5"><w:name w:val="Heading 5"/><w:basedOn '
+            'w:val="Normal"/></w:style><w:style w:type="paragraph" '
+            'w:styleId="Normal"><w:name w:val="Normal"/></w:style>'
+            '<w:style w:type="character" w:styleId="Strong"><w:name '
+            'w:val="Strong"/><w:rPr><w:b/></w:rPr></w:style>'
+            '<w:style w:type="paragraph" w:styleId="ListNumber"><w:name '
+            'w:val="List Number"/><w:basedOn w:val="Loop"/><w:pPr><w:numPr>'
+            '<w:numId w:val="2"/></w:numPr></w:pPr></w:style>'
+            '<w:style w:type="paragraph" w:styleId="Loop"><w:basedOn '
+            'w:val="ListNumber"/></w:style></w:styles>',
+        'word/numbering.xml':
+            '<w:numbering xmlns:w="w"><w:abstractNum w:abstractNumId="0">'
+            '<w:lvl w:ilvl="0"><w:numFmt w:val="bullet"/></w:lvl><w:lvl '
+            'w:ilvl="3"><w:numFmt w:val="lowerLetter"/></w:lvl>'
+            '</w:abstractNum><w:abstractNum w:abstractNumId="5"><w:lvl '
+            'w:ilvl="0"><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum>'
+            '<w:abstractNum w:abstractNumId="6"><w:lvl w:ilvl="0"><w:numFmt '
+            'w:val="none"/></w:lvl></w:abstractNum><w:num w:numId="1">'
+            '<w:abstractNumId w:val="0"/></w:num><w:num w:numId="2">'
+            '<w:abstractNumId w:val="5"/></w:num><w:num w:numId="3">'
+            '<w:abstractNumId w:val="6"/><w:lvlOverride w:ilvl="0"><w:lvl '
+            'w:ilvl="0"><w:numFmt w:val="decimal"/></w:lvl></w:lvlOverride>'
+            '</w:num></w:numbering>',
+        'word/_rels/document.xml.rels':
+            '<Relationships><Relationship Id="rId9" Type="hyperlink" '
+            'Target=" https://example.org/a b " TargetMode="External"/>'
+            '<Relationship Id="rId8" Target="file:///etc/passwd"/>'
+            '<Relationship Id="rId7" Target="HTTP://x.org/(a"/>'
+            '</Relationships>',
+      }),
+    ),
+    (
+      'Plain.docx',
+      '',
+      _zipOf({
+        'word/document.xml':
+            '<w:p><w:r><w:t>3 * 4 = 12, a_b and [x]</w:t></w:r></w:p>'
+            '<w:p><w:r><w:t>- not a list</w:t></w:r></w:p>',
+      }),
+    ),
+    (
+      'Formats.odt',
+      '',
+      _zipOf({
+        'content.xml':
+            '<office:document-content><office:automatic-styles>'
+            '<style:style style:name="T1" style:family="text">'
+            '<style:text-properties fo:font-weight="bold"/></style:style>'
+            '<style:style style:name="T2" style:family="text" '
+            'style:parent-style-name="Emph"/>'
+            '<style:style style:name="T3" style:family="text">'
+            '<style:text-properties fo:font-weight="700" '
+            'fo:font-style="normal"/></style:style>'
+            '<style:style style:name="P1" style:family="paragraph">'
+            '<style:text-properties fo:font-style="oblique" '
+            'style:font-weight-asian="bold"/></style:style>'
+            '<text:list-style style:name="L1"><text:list-level-style-number '
+            'text:level="1" style:num-format="1"/><text:list-level-style-bullet '
+            'text:level="2"/><text:list-level-style-number text:level="3" '
+            'style:num-format=""/></text:list-style>'
+            '</office:automatic-styles><office:body><office:text>'
+            '<text:tracked-changes><text:changed-region><text:deletion>'
+            '<text:p>old</text:p></text:deletion></text:changed-region>'
+            '</text:tracked-changes>'
+            '<text:h text:outline-level="1">Lease</text:h>'
+            '<text:h text:outline-level="3">Deep</text:h><text:h>None</text:h>'
+            '<text:p>Pay <text:span text:style-name="T1">900 </text:span>'
+            '<text:span text:style-name="T2">now</text:span> at <text:a '
+            'xlink:href="mailto:a@b.de">mail</text:a><text:s text:c="2"/>'
+            '<text:a xlink:href="javascript:x">js</text:a></text:p>'
+            '<text:p text:style-name="P1">all <text:span '
+            'text:style-name="T3">strong<text:line-break/>both</text:span>'
+            '</text:p>'
+            '<text:list text:style-name="L1"><text:list-header><text:p>head'
+            '</text:p></text:list-header><text:list-item><text:p>one'
+            '</text:p><text:p>more</text:p><text:list><text:list-item>'
+            '<text:p>inner</text:p><text:list><text:list-item><text:p>third'
+            '</text:p></text:list-item></text:list></text:list-item>'
+            '</text:list></text:list-item><text:list-item><text:h '
+            'text:outline-level="2">Listed heading</text:h></text:list-item>'
+            '<text:list-item><text:p>two <text:note><text:note-body><text:p>'
+            'a note</text:p></text:note-body></text:note>end</text:p>'
+            '</text:list-item></text:list>'
+            '<text:list><text:list-item><text:p>plain bullet</text:p>'
+            '</text:list-item></text:list>'
+            '<table:table><table:table-row><table:table-cell><text:p>A'
+            '</text:p></table:table-cell><table:table-cell '
+            'table:number-columns-repeated="2"><text:p>B|</text:p>'
+            '</table:table-cell><table:covered-table-cell/>'
+            '<table:table-cell table:number-columns-repeated="500"/>'
+            '</table:table-row><table:table-row '
+            'table:number-columns-repeated="3"><table:table-cell '
+            'table:number-columns-repeated="3"/></table:table-row>'
+            '<table:table-row table:number-rows-repeated="2">'
+            '<table:table-cell><text:p><text:span text:style-name="T1">1'
+            '</text:span></text:p><text:list><text:list-item><text:p>x'
+            '</text:p></text:list-item></text:list></table:table-cell>'
+            '</table:table-row></table:table>'
+            '<text:p>after</text:p></office:text></office:body>'
+            '</office:document-content>',
+        'styles.xml':
+            '<office:document-styles><office:styles><style:style '
+            'style:name="Emph" style:family="text"><style:text-properties '
+            'fo:font-style="italic"/></style:style></office:styles>'
+            '</office:document-styles>',
+      }),
+    ),
     ('Costs.xlsx', '', _zipOf(_workbook)),
     (
       'Brief',
@@ -3427,6 +4100,7 @@ Map<String, Object?> _fileTexts() {
           'type': type,
           'kind': FileTexts.kindOf(name, type).name,
           'mediaType': FileTexts.mediaTypeOf(name),
+          'markdown': FileTexts.kindOf(name, type).givesMarkdown,
         },
     ],
     'values': [
@@ -3475,6 +4149,42 @@ Map<String, Object?> _fileTexts() {
         ['a\n\n\n\nb', 'c'],
       ])
         {'pages': pages, 'joined': FileTexts.joinPages(pages)},
+    ],
+    'blocks': [
+      for (final format in [
+        TextFormats.plain,
+        TextFormats.markdown,
+        TextFormats.code,
+      ])
+        for (final text in [
+          ' # Lease\n\n**900** \\| x \n',
+          '3 \\* 4 = 12, a_b and \\[x\\]\n\\- not a list',
+          '',
+        ])
+          {
+            'format': format,
+            'text': text,
+            'block': ExtractedText.markdownBlock(format, text),
+          },
+    ],
+    'offers': [
+      for (final (format, text) in [
+        (TextFormats.plain, 'Call Ann\n\n${ExtractedText.header}\n# Lease'),
+        (TextFormats.markdown, '${ExtractedText.header}\n# Lease'),
+        (TextFormats.plain, '${ExtractedText.header}\n3 \\* 4'),
+        (TextFormats.plain, '# Typed\n\n${ExtractedText.header}\nplain'),
+        (
+          TextFormats.plain,
+          '${ExtractedText.header}\nA\n\n'
+              '${ExtractedText.header}\n- item',
+        ),
+        (TextFormats.plain, '- typed, no block'),
+      ])
+        {
+          'format': format,
+          'text': text,
+          'offers': ExtractedText.offersFormatting(format, text),
+        },
     ],
   };
 }
@@ -3574,6 +4284,306 @@ const _laterSchedules = <Map<String, String>>[
   {},
 ];
 
+/// Planned sounds as the plan names them, and as it may not.
+const _plannedSounds = <String?>[
+  null,
+  'shipped:chime',
+  'shipped:bell',
+  'shipped:marimba',
+  'shipped:pulse',
+  'shipped:rising',
+  'shipped:urgent',
+  'shipped:',
+  'shipped:cowbell',
+  'shipped:Bell',
+  'Shipped:bell',
+  'bell',
+  'content://media/internal/audio/media/42',
+  '/home/ada/bell.wav',
+];
+
+/// What the `rings` scenario comes to (obf-1256): the shipped sounds,
+/// each Routine's Ring read, what [_plannedSounds] name, and at held
+/// moments with this Device's sound and Quiet Hours the sound each alarm
+/// of the plan names, on [_europe]. Leaves the clock held as it was.
+Map<String, Object?> _rings(Store store) {
+  final routines = Routines(store);
+  final ids = store.entitiesOfType(RoutineKeys.typeRoutine)..sort();
+  final held = _held;
+  final checks = <(DateTime, Map<String, String>)>[
+    // Monday 08:00 in winter time: the app's own sound and Re-nag
+    // interval, Quiet Hours off.
+    (
+      DateTime.utc(2026, 1, 5, 7),
+      {
+        'alarmSound': '',
+        'quietHours': '',
+        'quietHoursOff': 'true',
+        'renagMinutes': '',
+      },
+    ),
+    // The same moment with this Device's sound, in Quiet Hours around
+    // the pills' morning.
+    (
+      DateTime.utc(2026, 1, 5, 7),
+      {
+        'alarmSound': 'content://media/internal/audio/media/42',
+        'quietHours': '07:30-08:30',
+        'quietHoursOff': '',
+        'renagMinutes': '30',
+      },
+    ),
+  ];
+  final result = {
+    'shippedSounds': shippedSounds,
+    'routines': [
+      for (final id in ids)
+        if (routines.byId(id) case final r?)
+          {
+            'id': r.id,
+            'sound': r.sound,
+            'renagMinutes': r.renag?.inMinutes,
+            'escalation': r.escalation,
+            'ringNewer': r.ringNewer,
+          },
+    ],
+    'shippedSoundOf': [
+      for (final planned in _plannedSounds) [planned, shippedSoundOf(planned)],
+    ],
+    'checks': [
+      for (final (now, local) in checks)
+        () {
+          _held = now;
+          for (final MapEntry(:key, :value) in local.entries) {
+            store.setLocalSetting(key, value);
+          }
+          final plan = Alarms(store).plan(_europe);
+          return {
+            'now': now.toIso8601String(),
+            'local': local,
+            'alarmCount': plan.length,
+            // Each Routine's sounds over the whole plan, as first named.
+            'sounds': {
+              for (final id in ids)
+                id: [
+                  ...{
+                    for (final a in plan)
+                      if (a.routineId == id) a.sound,
+                  },
+                ],
+            },
+            // Each Routine's Re-nag intervals over the whole plan, in
+            // minutes, as first named (obf-1257).
+            'renags': {
+              for (final id in ids)
+                id: [
+                  ...{
+                    for (final a in plan)
+                      if (a.routineId == id) a.renag.inMinutes,
+                  },
+                ],
+            },
+            'alarms': [
+              for (final a in plan.take(_alarmsShown))
+                {
+                  'id': a.id,
+                  'escalation': a.escalation,
+                  'renagMinutes': a.renag.inMinutes,
+                  'quiet': a.quiet?.toString(),
+                  'silent': a.silentAt(a.at, _europe),
+                  'sound': a.sound,
+                  'shipped': shippedSoundOf(a.sound),
+                },
+            ],
+          };
+        }(),
+    ],
+  };
+  _held = held;
+  return result;
+}
+
+/// Sounds a plan or a Routine may name, and the hash [ownSoundOf] reads
+/// in each (obf-1258).
+final _ownSoundsNamed = <String?>[
+  null,
+  'own:${'0123456789abcdef' * 4}',
+  'own:${'0123456789ABCDEF' * 4}',
+  'own:${'0' * 63}',
+  'own:${'0' * 65}',
+  'own:${'0' * 63}g',
+  'own:',
+  'Own:${'0' * 64}',
+  ' own:${'0' * 64}',
+  'shipped:chime',
+  'bell',
+];
+
+/// Carriers of a sound of one's own as another Device may have written
+/// them, read as data (obf-1258).
+const _ownSoundCarriers = <String?>[
+  null,
+  '',
+  'not json',
+  '[1]',
+  '{}',
+  '{"ms":4000}',
+  '{"ms":0,"name":"a.m4a"}',
+  '{"ms":-1,"name":"a.m4a"}',
+  '{"ms":3.5}',
+  '{"ms":3.0}',
+  '{"ms":4e3}',
+  '{"ms":"4000"}',
+  '{"ms":true}',
+  '{"ms":9007199254740992}',
+  '{"ms":9007199254740993}',
+  r'{"name":"C:\\x\\Pills\u202E.m4a"}',
+  r'{"name":"/x/../y\u0007z.m4a "}',
+  '{"name":""}',
+  '{"name":".."}',
+  '{"name":" "}',
+  '{"name":7}',
+  '{"name":null,"ms":5}',
+];
+
+/// What the `own-sounds` scenario comes to (obf-1258): each Routine read,
+/// the sounds the plan names with the bytes here (the writer's store) and
+/// without (its log alone), the blobs missing and let go, [ownSoundOf]
+/// and carriers read as data; then read again with the entries from
+/// elsewhere, written to `desk.jsonl` and `ben.jsonl`, before and after
+/// this Device's next change (`next.jsonl`).
+Map<String, Object?> _ownSounds(Store writer, Directory out) {
+  List<Object?> read(Store store) {
+    final routines = Routines(store);
+    return [
+      for (final id in store.entitiesOfType(RoutineKeys.typeRoutine)..sort())
+        if (routines.byId(id) case final r?)
+          {
+            'id': r.id,
+            'sound': r.sound,
+            'ownSound': switch (r.ownSound) {
+              null => null,
+              final o => {'hash': o.hash, 'name': o.name, 'ms': o.ms},
+            },
+            'ringNewer': r.ringNewer,
+          },
+    ];
+  }
+
+  Map<String, Object?> blobs(Store store) => {
+    'missing': store.missingBlobs(),
+    'removed': store.removedBlobs(),
+  };
+  // Each Routine's sounds over the whole plan, as first named.
+  Map<String, Object?> planned(Store store) {
+    final plan = Alarms(store).plan(_europe);
+    return {
+      for (final id in store.entitiesOfType(RoutineKeys.typeRoutine)..sort())
+        id: [
+          ...{
+            for (final a in plan)
+              if (a.routineId == id) a.sound,
+          },
+        ],
+    };
+  }
+
+  String id(String name) =>
+      _ownSoundIds[name] ?? (throw StateError('no $name'));
+  final bare = Store.inMemory(
+    clock: _clock,
+    newKey: () => SigningKey.fromSeed(_seed),
+  );
+  final desk = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 2, 9),
+    newKey: () => SigningKey.fromSeed(_joinerSeed),
+  )..setLocalSetting('author', 'Ada');
+  final ben = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 2, 10),
+    newKey: () => SigningKey.fromSeed(_restoredSeed),
+  )..setLocalSetting('author', 'Ben');
+  final reader = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 3),
+    newKey: () => SigningKey.fromSeed(_seed),
+  )..setLocalSetting('author', 'Ada');
+  try {
+    for (final e in writer.allEntries()) {
+      bare.insert(e);
+    }
+    final result = <String, Object?>{
+      'ids': {'door': id('door'), 'cat': id('cat')},
+      'routines': read(writer),
+      'with': {'planned': planned(writer), ...blobs(writer)},
+      'without': {'planned': planned(bare), ...blobs(bare)},
+      'ownSoundOf': [
+        for (final named in _ownSoundsNamed) [named, ownSoundOf(named)],
+      ],
+      'carriers': [
+        for (final value in _ownSoundCarriers)
+          () {
+            final o = OwnSound.read('a' * 64, value);
+            return [
+              value,
+              {'name': o.name, 'ms': o.ms, 'value': o.value},
+            ];
+          }(),
+      ],
+    };
+    // The writer's second Device chose the chime for the door meanwhile.
+    desk.append(id('door'), RoutineKeys.sound, 'chime');
+    // Ben rings a sound of his own on the shared Routine, the Owner's let
+    // go, as a modified app would.
+    final cat = id('cat');
+    final theirs = ben.putSound(_ownSound('ben'));
+    final ours = writer.current(cat, RoutineKeys.sound);
+    ben
+      ..append(cat, RoutineKeys.soundFile(theirs), '{"ms":1}')
+      ..append(cat, RoutineKeys.sound, '${RoutineKeys.ownSoundPrefix}$theirs');
+    if (ownSoundOf(ours) case final hash?) {
+      ben.append(cat, RoutineKeys.soundFile(hash), null);
+    }
+    _write(File('${out.path}/desk.jsonl'), _log(desk));
+    _write(File('${out.path}/ben.jsonl'), _log(ben));
+    for (final e in [
+      ...writer.allEntries(),
+      ...desk.allEntries(),
+      ...ben.allEntries(),
+    ]) {
+      reader.insert(e);
+    }
+    reader.rememberDevice(
+      PairedDevice(
+        id: desk.deviceId,
+        name: 'Desk',
+        fingerprint: '',
+        host: null,
+        port: null,
+        lastSync: DateTime.utc(2026, 1, 2, 12),
+      ),
+    );
+    final before = {
+      'routines': read(reader),
+      ...blobs(reader),
+      'knowsTheirs': reader.knowsBlob('$ownSoundKind/$theirs'),
+    };
+    final mark = reader.currentSeq();
+    Routines(reader).setSound(id('door'), 'bell');
+    _writeAfter(reader, mark, File('${out.path}/next.jsonl'));
+    return {
+      ...result,
+      'desk': desk.deviceId,
+      'ben': ben.deviceId,
+      'before': before,
+      'after': {'routines': read(reader), ...blobs(reader)},
+    };
+  } finally {
+    bare.close();
+    desk.close();
+    ben.close();
+    reader.close();
+  }
+}
+
 /// What the values of a later version in the `markers` log come to.
 Map<String, Object?> _markers(Store store) {
   final routines = Routines(store);
@@ -3593,6 +4603,18 @@ Map<String, Object?> _markers(Store store) {
     'scheduleIsNewer': {
       for (final id in ids)
         id: Routines.scheduleIsNewer(store.currentFields(id)),
+    },
+    // Each Routine's Ring as read, a later one with no sound (obf-1256).
+    'rings': {
+      for (final id in ids)
+        if (routines.byId(id) case final r?)
+          id: {
+            'sound': r.sound,
+            'renagMinutes': r.renag?.inMinutes,
+            'escalation': r.escalation,
+            'ringNewer': r.ringNewer,
+            'isNewer': Routines.ringIsNewer(store.currentFields(id)),
+          },
     },
     'areaName': Places(store).areaById(area)?.name,
     'people': [
@@ -4868,12 +5890,6 @@ Map<String, Object?> _note(Note note) => {
   ),
   if (note.attachments.isNotEmpty) 'aloneFile': note.aloneFile?.hash,
   if (note.wordless == Wordless.file) 'wordlessName': note.wordlessName,
-  // The name a Note without text of its own is shown by (obf-1049): only
-  // when it is not its text as it shows (obf-1190).
-  if (note.calendarText.isNotEmpty && note.calendarText != note.screenText) ...{
-    'shownName': note.shownName,
-    'calendarText': note.calendarText,
-  },
 };
 
 /// The attached files of a Note or Section, only when it has any, so a
@@ -4964,25 +5980,15 @@ Map<String, Object?> _section(Section section) => {
   },
 };
 
-/// The photos and recordings of [note] this Device may remove, as
-/// `photo/<hash>` and `audio/<hash>`, and the texts it may remove and
-/// keep the file of, as `ocr/<hash>` and `transcript/<hash>`, the
-/// Transcripts of removed recordings after them (obf-1207).
+/// The photos, recordings and files of [note] this Device may remove, as
+/// `photo/<hash>`, `audio/<hash>` and `file/<hash>`.
 List<String> _removable(Notes notes, Note note) => [
   for (final hash in note.photos)
     if (notes.mayRemovePhoto(note.id, hash)) 'photo/$hash',
   for (final hash in note.recordings)
     if (notes.mayRemoveRecording(note.id, hash)) 'audio/$hash',
-  for (final hash in note.photos)
-    if (notes.mayRemovePhotoText(note.id, hash)) 'ocr/$hash',
-  for (final hash in note.recordings)
-    if (notes.mayRemoveTranscript(note.id, hash)) 'transcript/$hash',
-  for (final hash in note.removedRecordings)
-    if (notes.mayRemoveTranscript(note.id, hash)) 'transcript/$hash',
   for (final a in note.attachments)
     if (notes.mayRemoveAttachment(note.id, a.hash)) 'file/${a.hash}',
-  for (final a in note.attachments)
-    if (notes.mayRemoveAttachmentText(note.id, a.hash)) 'fileText/${a.hash}',
 ];
 
 List<Map<String, String>> _blobs(List<({String noteId, String hash})> list) => [
@@ -5217,8 +6223,9 @@ List<Map<String, Object?>> _conflicts(List<Conflict> conflicts) => [
     },
 ];
 
-/// Writes the photos and voice recordings [store] holds as it keeps
-/// them, one file per blob named by its hash, under [out].
+/// Writes the photos, voice recordings, files and sounds of one's own
+/// [store] holds as it keeps them, one file per blob named by its hash,
+/// under [out].
 void _writeBlobs(Store store, Directory out) {
   for (final id in store.entitiesOfType(NoteKeys.typeNote)) {
     final note = Notes(store).byId(id);
@@ -5236,6 +6243,15 @@ void _writeBlobs(Store store, Directory out) {
         file.writeAsBytesSync(held);
       }
     }
+  }
+  // A Routine's sound of one's own (obf-1258).
+  for (final id in store.entitiesOfType(RoutineKeys.typeRoutine)) {
+    final hash = Routines(store).byId(id)?.ownSound?.hash;
+    final held = hash == null ? null : store.sound(hash);
+    if (hash == null || held == null) continue;
+    final file = File('${out.path}/sounds/$hash');
+    file.parent.createSync(recursive: true);
+    file.writeAsBytesSync(held);
   }
 }
 
@@ -5550,6 +6566,7 @@ Map<String, Object?> _alarms(Store store) {
     'quietHours': '',
     'quietHoursOff': '',
     'nudgeRepeatMinutes': '',
+    'alarmSound': '',
   };
   final checks = <(DateTime, Map<String, String>)>[
     // Saturday 22:30 in winter time: the Nudge waits for the morning
@@ -5570,11 +6587,17 @@ Map<String, Object?> _alarms(Store store) {
         }),
       },
     ),
-    // Sunday 09:00, just after the clock jumped; never seen, Re-nag and
-    // repeat of this Device set.
+    // Sunday 09:00, just after the clock jumped; never seen, Re-nag,
+    // repeat and sound of this Device set, the sound named by every
+    // alarm (obf-1255).
     (
       DateTime.utc(2026, 3, 29, 7),
-      {...defaults, 'renagMinutes': '20', 'nudgeRepeatMinutes': '30'},
+      {
+        ...defaults,
+        'renagMinutes': '20',
+        'nudgeRepeatMinutes': '30',
+        'alarmSound': 'content://media/internal/audio/media/42',
+      },
     ),
     // In the hour the clock shows twice, the first time round; the Nudge
     // snoozed, Quiet Hours of its own.
@@ -5688,6 +6711,8 @@ Map<String, Object?> _alarms(Store store) {
                     final fires? => a.silentAt(fires, _europe),
                     null => null,
                   },
+                  // This Device's sound, null for the app's own (obf-1255).
+                  'sound': a.sound,
                 },
             ],
             // Heads-ups before the Occurrences (obf-1046).
@@ -6329,6 +7354,1687 @@ final _favouriteIds = <String, String>{};
 /// The ids of the `favourites` scenario each read asks about.
 final _favouriteWatched = <String>[];
 
+/// vCard files as phones and address books write them (obf-1242): a
+/// vCard 2.1 file of Android with Quoted-Printable values, bare types, a
+/// soft line break, a picture in Base64 and a card naming nobody; a 3.0
+/// file of Google with labels of Apple's `X-ABLabel`, escapes and a
+/// birthday without its year; a 4.0 file with Apple's year left out, a
+/// quoted TYPE, a `tel:` number, a PNG as a `data:` address and a long
+/// note, and a card named by its company with a day there is not and a
+/// picture that is only a link.
+const _vcardSamples = [
+  (
+    about: 'android 2.1',
+    text:
+        'BEGIN:VCARD\r\n'
+        'VERSION:2.1\r\n'
+        'N;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:M=C3=BCller;J=C3=BCrgen;;Dr.;\r\n'
+        'FN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Dr. J=C3=BCrgen M=C3=BCller\r\n'
+        'TEL;CELL:+49 171 5550199\r\n'
+        'TEL;HOME;VOICE:030 555 12\r\n'
+        'TEL;WORK;FAX:030 555 13\r\n'
+        'EMAIL;HOME:juergen@example.org\r\n'
+        'ADR;HOME;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:;;Hauptstra=C3=9Fe 1=0AHinterh=\r\n'
+        'aus;Berlin;;10117;Deutschland\r\n'
+        'BDAY:1975-11-02\r\n'
+        'NOTE;ENCODING=QUOTED-PRINTABLE:Kennt Anna vom Chor.=0D=0AMag Tee.\r\n'
+        'PHOTO;ENCODING=BASE64;JPEG:/9j/2wAE\r\n'
+        '  AQL/2Q==\r\n'
+        '\r\n'
+        'END:VCARD\r\n'
+        'BEGIN:VCARD\r\n'
+        'VERSION:2.1\r\n'
+        'NOTE:nobody\r\n'
+        'END:VCARD\r\n',
+  ),
+  (
+    about: 'google 3.0',
+    text:
+        'BEGIN:VCARD\n'
+        'VERSION:3.0\n'
+        'FN:Anna Schmidt\n'
+        'N:Schmidt;Anna;Maria;;\n'
+        'EMAIL;TYPE=INTERNET;TYPE=WORK:anna@rosengarten.example\n'
+        'TEL;TYPE=CELL:+49 171 5550123\n'
+        'item1.TEL:0171 999\n'
+        'item1.X-ABLabel:Handy privat\n'
+        r'item2.ADR:;;Lindenweg 4\nc/o Meier;Berlin;;10115;DE'
+        '\n'
+        r'item2.X-ABLabel:_$!<Home>!$_'
+        '\n'
+        'ORG:Rosengarten GmbH;Einkauf\n'
+        r'TITLE:Gärtnerin\, Leitung'
+        '\n'
+        r'URL:https\://rosengarten.example'
+        '\n'
+        'BDAY:--0503\n'
+        r'NOTE:Met at the yoga class\nLikes roses'
+        '\n'
+        'CATEGORIES:myContacts\n'
+        'END:VCARD\n',
+  ),
+  (
+    about: 'apple 4.0',
+    text:
+        'BEGIN:VCARD\r\n'
+        'VERSION:4.0\r\n'
+        'FN:Ben\r\n'
+        'N:;Ben;;;\r\n'
+        'BDAY;X-APPLE-OMIT-YEAR=1604:1604-02-29\r\n'
+        'TEL;VALUE=uri;TYPE="voice,cell":tel:+49-30-1234\r\n'
+        'EMAIL;TYPE=home,work:ben@example.org\r\n'
+        'PHOTO:data:image/png;base64,iVBORw0KGgoAAAAA\r\n'
+        'NOTE:A very long note that goes on and on so that the line has to be fo\r\n'
+        ' lded when it is written again\\, with ümlauts and an emoji \u{1F642} in it.\r\n'
+        'END:VCARD\r\n'
+        'BEGIN:VCARD\r\n'
+        'VERSION:3.0\r\n'
+        'ORG:Stadtwerke\r\n'
+        'TEL:0800 123\r\n'
+        'BDAY:1990-02-30\r\n'
+        'PHOTO;VALUE=uri:https://example.org/p.jpg\r\n'
+        'END:VCARD\r\n',
+  ),
+];
+
+/// The vCard files read and written again (obf-1242): each sample's
+/// cards and the cards it skipped, and the vCard 3.0 file of its cards;
+/// a file in Latin-1 decoded.
+Map<String, Object?> _vcards() => {
+  'samples': [
+    for (final sample in _vcardSamples)
+      if (VCards.read(sample.text) case final read)
+        {
+          'about': sample.about,
+          'text': sample.text,
+          'cards': [for (final c in read.cards) c.toJson()],
+          'skipped': read.skipped,
+          'written': VCards.write(read.cards),
+        },
+  ],
+  'latin1': {
+    'bytes': base64.encode([0xEF, 0xBB, 0xBF, 0x41]),
+    'text': VCards.decode(Uint8List.fromList([0xEF, 0xBB, 0xBF, 0x41])),
+    'latinBytes': base64.encode([0x46, 0x4E, 0x3A, 0x4A, 0xFC, 0x72, 0x67]),
+    'latinText': VCards.decode(
+      Uint8List.fromList([0x46, 0x4E, 0x3A, 0x4A, 0xFC, 0x72, 0x67]),
+    ),
+  },
+};
+
+/// What the `person-cards` scenario read (obf-1242).
+final _personCardsReads = <String, Object?>{};
+
+/// The `person-cards` scenario (obf-1242).
+void _personCards(Store store) {
+  final cards = PersonCards(store);
+  final places = Places(store);
+  String? areaName(String? id) => id == null ? null : places.areaById(id)?.name;
+  final first = cards.add([
+    ...VCards.read(_vcardSamples[0].text).cards,
+    ...VCards.read(_vcardSamples[1].text).cards,
+  ], 'People');
+  final zoo = places.addArea('Zoo');
+  places.setIcon(zoo.id, PersonNotes.peopleIcon);
+  final second = cards.add(
+    VCards.read(_vcardSamples[2].text).cards,
+    'Personen',
+  );
+  final none = cards.add(const [], 'Nobody');
+  final persons = cards.persons();
+  final all = [for (final id in persons) ?cards.cardOf(id)];
+  _personCardsReads.addAll({
+    'first': {'area': areaName(first.areaId), 'made': first.persons.length},
+    'second': {'area': areaName(second.areaId), 'made': second.persons.length},
+    'none': {'area': none.areaId, 'made': none.persons.length},
+    'areas': {for (final a in places.areas()) a.name: a.icon},
+    'peopleArea': cards.peopleArea()?.name,
+    'persons': [
+      for (final id in persons)
+        {
+          'card': cards.cardOf(id)?.toJson(),
+          'area': areaName(store.current(id, NoteKeys.place)),
+          'birthdayRoutines': PersonNotes(store).birthdayRoutines(id).length,
+        },
+    ],
+    'written': VCards.write(all),
+  });
+}
+
+/// What the `account-categories` scenario read after each of its steps
+/// (obf-1246).
+final _categoryReads = <Map<String, Object?>>[];
+
+/// The German words of the built-in categories, as the app's ARB has
+/// them.
+const _germanCategoryWords = {
+  AccountKeys.transferCategory: 'Umbuchung',
+  AccountCategoryKeys.income: 'Einkommen',
+  AccountCategoryKeys.rent: 'Miete',
+  AccountCategoryKeys.food: 'Lebensmittel',
+  AccountCategoryKeys.transport: 'Verkehr',
+  AccountCategoryKeys.health: 'Gesundheit',
+  AccountCategoryKeys.insurance: 'Versicherungen',
+  AccountCategoryKeys.leisure: 'Freizeit',
+  AccountCategoryKeys.shopping: 'Einkäufe',
+};
+
+/// The values the `account-categories` scenario asks the name of.
+const _categoryProbes = [
+  AccountKeys.transferCategory,
+  AccountCategoryKeys.food,
+  AccountCategoryKeys.income,
+  'Pets',
+  'Bread',
+  'Unknown',
+  'oldbrainfix.unknown',
+];
+
+/// The payees it asks the rule of.
+const _payeeProbes = [
+  'REWE ',
+  'Rewe',
+  'Bakery',
+  'Market',
+  'Savings',
+  'Bus',
+  'Shop',
+  'Upper',
+  'lines',
+  '',
+];
+
+/// The texts it reads as typed into a Transaction's form and as a name
+/// to add.
+const _typedProbes = [
+  '',
+  ' transfer ',
+  'oldbrainfix.transfer',
+  'Umbuchung',
+  'FOOD',
+  'lebensmittel',
+  'Groceries',
+  'pets',
+  'Animals',
+  'Bread',
+  'Garden',
+  'oldbrainfix.food',
+  'Two\nlines',
+];
+
+/// What [store] reads of the person's categories and payee rules
+/// (obf-1246).
+Map<String, Object?> _categoriesOf(Store store) {
+  final categories = AccountCategories(store);
+  final list = categories.categories();
+  const de = _germanCategoryWords;
+  return {
+    'categories': [
+      for (final c in list) {'value': c.value, 'name': c.name},
+    ],
+    'names': [for (final c in list) categories.nameOf(c.value)],
+    'namesDe': [for (final c in list) categories.nameOf(c.value, shown: de)],
+    'nameOf': {for (final v in _categoryProbes) v: categories.nameOf(v)},
+    'rules': [
+      for (final r in categories.payeeRules())
+        {'payee': r.payee, 'category': r.category},
+    ],
+    'forPayee': {
+      for (final p in _payeeProbes) p: categories.categoryForPayee(p),
+    },
+    'values': {for (final t in _typedProbes) t: categories.categoryValue(t)},
+    'valuesDe': {
+      for (final t in _typedProbes) t: categories.categoryValue(t, shown: de),
+    },
+    'mayAdd': {for (final t in _typedProbes) t: categories.mayAdd(t)},
+    'mayAddDe': {
+      for (final t in _typedProbes) t: categories.mayAdd(t, shown: de),
+    },
+    'mayRename': {
+      for (final t in _typedProbes)
+        t: categories.mayRename(AccountCategoryKeys.food, t),
+    },
+  };
+}
+
+/// The `account-categories` scenario (obf-1246).
+void _accountCategories(Store store) {
+  final categories = AccountCategories(store);
+  void read() => _categoryReads.add({
+    'entries': store.allEntries().length,
+    ..._categoriesOf(store),
+  });
+  void refused(void Function() action) {
+    final before = store.allEntries().length;
+    try {
+      action();
+    } on ArgumentError {
+      if (store.allEntries().length == before) return;
+    }
+    throw StateError('not refused');
+  }
+
+  read();
+  categories.addCategory('Pets');
+  read();
+  categories.renameCategory(AccountCategoryKeys.food, ' Groceries ');
+  read();
+  categories.renameCategory(AccountCategoryKeys.food, 'Food');
+  read();
+  categories.renameCategory(AccountCategoryKeys.rent, 'Rent');
+  read();
+  for (final name in [
+    '',
+    'Two\nlines',
+    'oldbrainfix.x',
+    'PETS',
+    ' TRANSFER ',
+  ]) {
+    refused(() => categories.addCategory(name));
+  }
+  refused(
+    () => categories.addCategory('umbuchung', shown: _germanCategoryWords),
+  );
+  refused(
+    () => categories.addCategory('Lebensmittel', shown: _germanCategoryWords),
+  );
+  refused(() => categories.renameCategory(AccountCategoryKeys.food, 'rent'));
+  refused(() => categories.renameCategory(AccountCategoryKeys.food, 'Pets'));
+  refused(
+    () => categories.renameCategory(AccountKeys.transferCategory, 'Moved'),
+  );
+  read();
+  categories.rememberCategory(payee: 'REWE ', category: 'Food');
+  read();
+  categories.rememberCategory(payee: 'Rewe', category: 'food');
+  read();
+  categories.rememberCategory(payee: 'Bakery', category: ' Bread ');
+  read();
+  categories
+    ..rememberCategory(payee: 'Market', category: 'FOOD')
+    ..rememberCategory(payee: 'Savings', category: 'Transfer');
+  read();
+  categories.removeCategory(AccountCategoryKeys.food);
+  read();
+  categories.removePayeeRule('BAKERY');
+  read();
+  store
+    ..append(
+      PersonSettingKeys.entity,
+      AccountCategoryKeys.categories,
+      '[1,{"value":"Pets","name":"Animals"},{"value":"Pets"},'
+      '{"value":"oldbrainfix.transfer"},{"value":" "},{"name":"x"},'
+      '{"value":"Car","name":""},"x",{"value":"Bread","name":"Loaf"},'
+      '{"value":"a\\nb"}]',
+    )
+    ..append(
+      PersonSettingKeys.entity,
+      AccountCategoryKeys.payeeRule('Upper'),
+      'Pets',
+    )
+    ..append(
+      PersonSettingKeys.entity,
+      AccountCategoryKeys.payeeRule('lines'),
+      'a\nb',
+    );
+  read();
+  categories.addCategory('Boat');
+  read();
+  categories.removePayeeRule('Upper');
+  read();
+}
+
+/// The `account-categories` scenario read again with entries from
+/// elsewhere: the writer's second Device, paired as its own, gives Bus
+/// the rule of Transport (`desk.jsonl`); Ben's Device, as a modified app
+/// would and later, writes a list and the rules of Rewe and Shop
+/// (`ben.jsonl`), which count for nothing.
+Map<String, Object?> _categoriesForeign(Store writer, Directory out) {
+  final desk = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 2, 9),
+    newKey: () => SigningKey.fromSeed(_joinerSeed),
+  )..setLocalSetting('author', 'Ada');
+  final ben = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 2, 10),
+    newKey: () => SigningKey.fromSeed(_restoredSeed),
+  )..setLocalSetting('author', 'Ben');
+  final reader = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 3),
+    newKey: () => SigningKey.fromSeed(_seed),
+  );
+  try {
+    desk.append(
+      PersonSettingKeys.entity,
+      AccountCategoryKeys.payeeRule('bus'),
+      AccountCategoryKeys.transport,
+    );
+    ben
+      ..append(
+        PersonSettingKeys.entity,
+        AccountCategoryKeys.categories,
+        '[{"value":"Bens"}]',
+      )
+      ..append(
+        PersonSettingKeys.entity,
+        AccountCategoryKeys.payeeRule('rewe'),
+        'Bens',
+      )
+      ..append(
+        PersonSettingKeys.entity,
+        AccountCategoryKeys.payeeRule('shop'),
+        'Bens',
+      );
+    _write(File('${out.path}/desk.jsonl'), _log(desk));
+    _write(File('${out.path}/ben.jsonl'), _log(ben));
+    for (final e in [
+      ...writer.allEntries(),
+      ...desk.allEntries(),
+      ...ben.allEntries(),
+    ]) {
+      reader.insert(e);
+    }
+    reader.rememberDevice(
+      PairedDevice(
+        id: desk.deviceId,
+        name: 'Desk',
+        fingerprint: '',
+        host: null,
+        port: null,
+        lastSync: DateTime.utc(2026, 1, 2, 12),
+      ),
+    );
+    return {
+      'reads': _categoryReads,
+      'desk': desk.deviceId,
+      'ben': ben.deviceId,
+      'foreign': _categoriesOf(reader),
+    };
+  } finally {
+    desk.close();
+    ben.close();
+    reader.close();
+  }
+}
+
+/// A camt.053.001.02 statement of January as a German bank writes it
+/// (obf-1247): a card payment with two lines of purpose, two equal
+/// coffees on one day without a reference, a salary whose only reference
+/// is NOTPROVIDED, a direct debit known by its EndToEndId, a pending
+/// entry, a batch booking of two, a card payment in dollars and a credit
+/// with only a value date and time.
+const _camt02 = r'''<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <BkToCstmrStmt>
+    <GrpHdr>
+      <MsgId>STMT-2026-01</MsgId>
+      <CreDtTm>2026-02-01T06:00:00</CreDtTm>
+    </GrpHdr>
+    <Stmt>
+      <Id>2026-01</Id>
+      <ElctrncSeqNb>1</ElctrncSeqNb>
+      <CreDtTm>2026-02-01T06:00:00</CreDtTm>
+      <Acct>
+        <Id><IBAN>DE02120300000000202051</IBAN></Id>
+        <Ccy>EUR</Ccy>
+        <Ownr><Nm>Ada Example</Nm></Ownr>
+      </Acct>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>PRCD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">1000.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><Dt>2025-12-31</Dt></Dt>
+      </Bal>
+      <!-- A card payment at the supermarket. -->
+      <Ntry>
+        <Amt Ccy="EUR">23.45</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-01-03</Dt></BookgDt>
+        <ValDt><Dt>2026-01-03</Dt></ValDt>
+        <AcctSvcrRef>2026010312345</AcctSvcrRef>
+        <BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>CCRD</Cd><SubFmlyCd>POSD</SubFmlyCd></Fmly></Domn></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <AmtDtls><TxAmt><Amt Ccy="EUR">23.45</Amt></TxAmt></AmtDtls>
+            <RltdPties>
+              <Dbtr><Nm>Ada Example</Nm></Dbtr>
+              <Cdtr><Nm>REWE Markt GmbH</Nm></Cdtr>
+            </RltdPties>
+            <RmtInf>
+              <Ustrd>Kartenzahlung REWE Sagt Danke</Ustrd>
+              <Ustrd>2026-01-03 18:02</Ustrd>
+            </RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>KARTENZAHLUNG</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">3.20</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-01-05</Dt></BookgDt>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Café Kranz</Nm></Cdtr></RltdPties></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">3.20</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-01-05</Dt></BookgDt>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Café Kranz</Nm></Cdtr></RltdPties></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">2500.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-01-28</Dt></BookgDt>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <RltdPties><Dbtr><Nm>Example &amp; Sons GmbH</Nm></Dbtr></RltdPties>
+            <RmtInf><Ustrd>Gehalt Januar</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">54.99</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-01-15</Dt></BookgDt>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><MndtId>M-123</MndtId><EndToEndId>E2E-STROM-01</EndToEndId></Refs>
+            <RltdPties><Cdtr><Nm>Stadtwerke</Nm></Cdtr></RltdPties>
+            <RmtInf><Ustrd>Abschlag Strom
+              Januar</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">7.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>PDNG</Sts>
+        <BookgDt><Dt>2026-01-31</Dt></BookgDt>
+      </Ntry>
+      <Ntry>
+        <NtryRef>BATCH-0117</NtryRef>
+        <Amt Ccy="EUR">80.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-01-17</Dt></BookgDt>
+        <NtryDtls>
+          <Btch><NbOfTxs>2</NbOfTxs><TtlAmt Ccy="EUR">80.00</TtlAmt></Btch>
+          <TxDtls>
+            <Refs><EndToEndId>A-1</EndToEndId></Refs>
+            <RltdPties><Cdtr><Nm>Sportverein</Nm></Cdtr></RltdPties>
+          </TxDtls>
+          <TxDtls>
+            <Refs><EndToEndId>A-2</EndToEndId></Refs>
+            <RltdPties><Cdtr><Nm>Musikschule</Nm></Cdtr></RltdPties>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>SAMMEL-LASTSCHRIFT</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="USD">12.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-01-20</Dt></BookgDt>
+      </Ntry>
+      <Ntry>
+        <Amt>15</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <ValDt><DtTm>2026-01-30T23:59:59</DtTm></ValDt>
+        <NtryDtls><TxDtls><RltdPties><Dbtr><Nm>  Bea
+          Example </Nm></Dbtr></RltdPties></TxDtls></NtryDtls>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>
+''';
+
+/// A camt.053.001.08 statement with namespace prefixes, overlapping the
+/// one before: the supermarket and one coffee again, then rent with its
+/// day as a date and time and its creditor under `Pty`, a pending entry
+/// by its `Cd`, a purpose in CDATA, an amount with zeros past the cents
+/// and one with more decimals than euros have.
+const _camt08 = r'''<?xml version="1.0" encoding="UTF-8"?>
+<doc:Document xmlns:doc="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <doc:BkToCstmrStmt>
+    <doc:GrpHdr><doc:MsgId>STMT-2026-02</doc:MsgId></doc:GrpHdr>
+    <doc:Stmt>
+      <doc:Id>2026-02</doc:Id>
+      <doc:Acct><doc:Id><doc:IBAN>DE02120300000000202051</doc:IBAN></doc:Id><doc:Ccy>EUR</doc:Ccy></doc:Acct>
+      <doc:Ntry>
+        <doc:Amt Ccy="EUR">23.45</doc:Amt>
+        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>
+        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>
+        <doc:BookgDt><doc:Dt>2026-01-03</doc:Dt></doc:BookgDt>
+        <doc:AcctSvcrRef>2026010312345</doc:AcctSvcrRef>
+        <doc:NtryDtls><doc:TxDtls><doc:RltdPties><doc:Cdtr><doc:Pty><doc:Nm>REWE Markt GmbH</doc:Nm></doc:Pty></doc:Cdtr></doc:RltdPties></doc:TxDtls></doc:NtryDtls>
+      </doc:Ntry>
+      <doc:Ntry>
+        <doc:Amt Ccy="EUR">3.20</doc:Amt>
+        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>
+        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>
+        <doc:BookgDt><doc:Dt>2026-01-05</doc:Dt></doc:BookgDt>
+        <doc:NtryDtls><doc:TxDtls><doc:RltdPties><doc:Cdtr><doc:Pty><doc:Nm>Café Kranz</doc:Nm></doc:Pty></doc:Cdtr></doc:RltdPties></doc:TxDtls></doc:NtryDtls>
+      </doc:Ntry>
+      <doc:Ntry>
+        <doc:Amt Ccy="EUR">850.00</doc:Amt>
+        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>
+        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>
+        <doc:BookgDt><doc:DtTm>2026-02-01T09:30:00+01:00</doc:DtTm></doc:BookgDt>
+        <doc:AcctSvcrRef>2026020100042</doc:AcctSvcrRef>
+        <doc:NtryDtls>
+          <doc:TxDtls>
+            <doc:Refs><doc:AcctSvcrRef>TX-77</doc:AcctSvcrRef></doc:Refs>
+            <doc:RltdPties><doc:Cdtr><doc:Pty><doc:Nm>Hausverwaltung Schmidt</doc:Nm></doc:Pty></doc:Cdtr></doc:RltdPties>
+            <doc:RmtInf><doc:Ustrd><![CDATA[Miete <Februar> & Nebenkosten]]></doc:Ustrd></doc:RmtInf>
+          </doc:TxDtls>
+        </doc:NtryDtls>
+      </doc:Ntry>
+      <doc:Ntry>
+        <doc:Amt Ccy="EUR">19.99</doc:Amt>
+        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>
+        <doc:Sts><doc:Cd>PDNG</doc:Cd></doc:Sts>
+        <doc:BookgDt><doc:Dt>2026-02-03</doc:Dt></doc:BookgDt>
+      </doc:Ntry>
+      <doc:Ntry>
+        <doc:Amt Ccy="EUR">4.500</doc:Amt>
+        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>
+        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>
+        <doc:BookgDt><doc:Dt>2026-02-04</doc:Dt></doc:BookgDt>
+        <doc:NtryRef>N-4</doc:NtryRef>
+        <doc:AddtlNtryInf>Parkhaus</doc:AddtlNtryInf>
+      </doc:Ntry>
+      <doc:Ntry>
+        <doc:Amt Ccy="EUR">1.005</doc:Amt>
+        <doc:CdtDbtInd>CRDT</doc:CdtDbtInd>
+        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>
+        <doc:BookgDt><doc:Dt>2026-02-05</doc:Dt></doc:BookgDt>
+      </doc:Ntry>
+    </doc:Stmt>
+  </doc:BkToCstmrStmt>
+</doc:Document>
+''';
+
+/// A Sparkasse CSV of February in UTF-8 with a byte order mark: `;`,
+/// every field quoted, two-digit years, decimal commas, a purpose over
+/// two lines, an empty row and a row that does not read.
+const _sparkasseUtf8 =
+    '﻿"Auftragskonto";"Buchungstag";"Valutadatum";"Buchungstext";'
+    '"Verwendungszweck";"Beguenstigter/Zahlungspflichtiger";'
+    '"Kontonummer/IBAN";"Betrag";"Waehrung";"Info"\r\n'
+    '"DE02120300000000202051";"02.02.26";"02.02.26";"KARTENZAHLUNG";'
+    '"REWE SAGT DANKE";"REWE Markt GmbH";"";"-41,20";"EUR";'
+    '"Umsatz gebucht"\r\n'
+    '"DE02120300000000202051";"16.02.26";"16.02.26";"LASTSCHRIFT";'
+    '"Abschlag Strom\r\nFebruar";"Stadtwerke";"DE00";"-54,99";"EUR";'
+    '"Umsatz gebucht"\r\n'
+    '"";"";"";"";"";"";"";"";"";""\r\n'
+    '"DE02120300000000202051";"27.02.26";"27.02.26";"GUTSCHRIFT";'
+    '"Gehalt Februar";"Example & Sons GmbH";"DE11";"2.500,00";"EUR";'
+    '"Umsatz gebucht"\r\n'
+    '"DE02120300000000202051";"28.02.26";"28.02.26";"ABSCHLUSS";'
+    '"Abschluss";"";"";"siehe Anlage";"EUR";"Umsatz vorgemerkt"\r\n';
+
+/// The same bank's export of the next weeks in Windows-1252, with umlauts
+/// and a euro sign, a preamble before its header and fewer columns, read
+/// by the names remembered; its first row is there already.
+const _sparkasse1252 =
+    'Umsätze Girokonto;Zeitraum: 01.02.2026 - 15.03.2026\r\n'
+    'Kontostand vom 15.03.2026:;2.345,67 €\r\n'
+    '\r\n'
+    'Buchungstag;Valutadatum;Verwendungszweck;'
+    'Beguenstigter/Zahlungspflichtiger;Betrag;Waehrung\r\n'
+    '02.02.2026;02.02.2026;REWE SAGT DANKE;REWE Markt GmbH;-41,20;EUR\r\n'
+    '04.03.2026;04.03.2026;Brötchen;Bäckerei Müller;-3,80 €;EUR\r\n'
+    '10.03.2026;10.03.2026;Rückzahlung;Bea Example;1.234,5;EUR\r\n';
+
+/// A US bank's CSV: `,`, quoted thousands, slash dates month first, no
+/// payee column.
+const _usdComma =
+    'Date,Description,Amount,Running Bal.\n'
+    '01/13/2026,"Grocery Outlet, Inc",-45.10,"1,954.90"\n'
+    '01/02/2026,Payroll,"2,000.00","2,000.00"\n'
+    '1/20/2026,Rent,"-1,234.56",720.34\n'
+    '1/21/2026,Refund,12.5,732.84\n';
+
+/// A tab-separated CSV with slash dates day first, an empty row and a day
+/// there is not.
+const _tabSlash =
+    'Datum\tBetrag\tName\tMemo\n'
+    '13/01/2026\t-5,00\tKiosk\tZeitung\n'
+    '02/01/2026\t-12,00\tMarkt\t\n'
+    '\t\t\t\n'
+    '31/02/2026\t-1,00\tNobody\tno such day\n';
+
+/// A short CSV whose header holds some of the names remembered.
+const _sparkasseShort =
+    'Buchungstag;Betrag;Name\n'
+    '05.03.2026;-1,00;Kiosk\n';
+
+/// [text] in Windows-1252: its characters below 256 as they are, the
+/// euro sign as 0x80.
+Uint8List _windows1252(String text) => Uint8List.fromList([
+  for (final c in text.codeUnits)
+    if (c == 0x20ac)
+      0x80
+    else if (c < 0x100)
+      c
+    else
+      throw ArgumentError.value(text, 'text', 'not Windows-1252'),
+]);
+
+/// The inputs of the `account-statements` scenario, by name.
+final _statementInputs = <String, Uint8List>{
+  'camt053-02.xml': _bytesOf(_camt02),
+  'camt053-08.xml': _bytesOf(_camt08),
+  'sparkasse-utf8.csv': _bytesOf(_sparkasseUtf8),
+  'sparkasse-1252.csv': _windows1252(_sparkasse1252),
+  'usd-comma.csv': _bytesOf(_usdComma),
+  'tab-slash.csv': _bytesOf(_tabSlash),
+  'sparkasse-short.csv': _bytesOf(_sparkasseShort),
+  'not-camt.xml': _bytesOf(
+    '<?xml version="1.0"?>\n<rss><channel><title>News</title></channel></rss>\n',
+  ),
+  'one-column.csv': _bytesOf('Milk\nBread\nEggs\n'),
+};
+
+/// What the `account-statements` scenario read and did (obf-1247).
+final _statementReads = <String, Object?>{};
+
+Map<String, Object?> _statementRow(StatementRow r) => {
+  'date': '${r.date}',
+  'amount': r.amount,
+  'payee': r.payee,
+  'text': r.text,
+  'reference': r.reference,
+};
+
+Map<String, Object?> _statementRows(StatementRows r) => {
+  'statement': r.kind.name,
+  'rows': [for (final row in r.rows) _statementRow(row)],
+  'refused': r.refused,
+  'otherCurrency': r.otherCurrency,
+  'columns': r.columns?.encode(),
+};
+
+Map<String, Object?> _statementReading(StatementReading reading) =>
+    switch (reading) {
+      StatementReady(:final rows) => {'kind': 'ready', ..._statementRows(rows)},
+      final StatementTable t => {
+        'kind': 'table',
+        'separator': t.separator,
+        'columns': t.columns,
+        'suggested': {
+          'date': t.suggested.date,
+          'amount': t.suggested.amount,
+          'payee': t.suggested.payee,
+          'text': t.suggested.text,
+        },
+        'preview': switch (t.suggested.columns) {
+          final c? => switch (t.preview(c)) {
+            final row? => _statementRow(row),
+            null => null,
+          },
+          null => null,
+        },
+      },
+      NoStatement() => {'kind': 'none'},
+    };
+
+/// The amounts, days and stored columns the scenario reads as written.
+const _amountProbes = [
+  '-12,50',
+  '12,50-',
+  '+3',
+  '1.234,56 €',
+  '1,234.56',
+  "1'234.50 EUR",
+  '1 234,5',
+  '1.234',
+  '1.234.567',
+  '12,501',
+  '12,5000',
+  '12,5011',
+  '.5',
+  '1.5',
+  '',
+  'abc',
+  '1.2,3,4',
+  '--1',
+  '+1-',
+  '1-2',
+  '10000000000000',
+  '10000000000000,01',
+  '٣',
+];
+
+const _dateProbes = [
+  ' 2026-01-05 ',
+  '2026-01-05T10:00:00Z',
+  '2026-01-05 10:00',
+  '2026-01-05X',
+  '05.01.2026 10:00',
+  '5.1.2026',
+  '05.01.26',
+  '31.2.2026',
+  '5.1.026',
+  '5/1/2026',
+  '13/1/2026',
+  '5/1/26',
+  '1.2.3.4',
+  '2026-1-5',
+  '2024-02-29',
+  '2025-02-29',
+  '５.1.2026',
+  '',
+];
+
+const _camtAmountProbes = [
+  '12.50',
+  ' 7 ',
+  '4.500',
+  '1.005',
+  '.5',
+  '5.',
+  '-5',
+  '1,5',
+  '1000000000000000.00',
+];
+
+const _columnProbes = [
+  '{"date":" Tag ","amount":"Betrag","payee":""}',
+  '{"date":"Tag","amount":"Betrag","text":null,"x":1}',
+  '{"amount":"Betrag","date":"Tag","payee":"Name","text":"Zweck"}',
+  '',
+  '[]',
+  '"x"',
+  '{"date":"Tag"}',
+  '{"date":"","amount":"Betrag"}',
+  '{"date":"Tag","amount":1}',
+  '{"date":"Tag","amount":"Betrag","payee":2}',
+];
+
+/// The `account-statements` scenario (obf-1247): three Accounts import
+/// the statements of `inputs/`, in order.
+void _accountStatements(Store store) {
+  final notes = Notes(store);
+  final accounts = AccountNotes(store);
+  final statements = AccountStatements(store);
+  final giro = notes.capture('Giro').id;
+  accounts.make(giro, 'EUR');
+  final checking = notes.capture('Checking').id;
+  accounts.make(checking, 'USD');
+  final cash = notes.capture('Cash').id;
+  accounts.make(cash, 'EUR');
+  AccountCategories(store)
+      .setPayeeRule('REWE Markt GmbH', AccountCategoryKeys.food);
+  final names = {giro: 'Giro', checking: 'Checking', cash: 'Cash'};
+  final steps = <Map<String, Object?>>[];
+  StatementReading read(String account, String file) {
+    final input = _statementInputs[file];
+    if (input == null) throw StateError('no input $file');
+    final reading = statements.read(account, input);
+    steps.add({
+      'read': file,
+      'account': names[account],
+      ..._statementReading(reading),
+    });
+    return reading;
+  }
+
+  StatementImport imported(String account, StatementRows rows) {
+    final done = statements.importRows(account, rows);
+    steps.add({
+      'imported': names[account],
+      'added': done.added,
+      'skipped': done.skipped,
+      'refused': done.refused,
+      'otherCurrency': done.otherCurrency,
+      'entries': store.allEntries().length,
+    });
+    return done;
+  }
+
+  StatementRows ready(StatementReading reading) => switch (reading) {
+    StatementReady(:final rows) => rows,
+    _ => throw StateError('not ready'),
+  };
+  StatementRows chosen(StatementReading reading, [ImportColumns? columns]) {
+    if (reading is! StatementTable) throw StateError('no table');
+    final c = columns ?? reading.suggested.columns;
+    if (c == null) throw StateError('no columns');
+    return reading.rowsWith(c);
+  }
+
+  final january = ready(read(giro, 'camt053-02.xml'));
+  imported(giro, january);
+  imported(giro, ready(read(giro, 'camt053-02.xml')));
+  imported(giro, ready(read(giro, 'camt053-08.xml')));
+  imported(giro, chosen(read(giro, 'sparkasse-utf8.csv')));
+  final march = imported(giro, ready(read(giro, 'sparkasse-1252.csv')));
+  statements.undoImport(march.added);
+  steps.add({'undone': march.added, 'entries': store.allEntries().length});
+  imported(giro, ready(read(giro, 'sparkasse-1252.csv')));
+  read(giro, 'sparkasse-short.csv');
+  imported(checking, chosen(read(checking, 'usd-comma.csv')));
+  imported(
+    cash,
+    chosen(
+      read(cash, 'tab-slash.csv'),
+      const ImportColumns(date: 'Datum', amount: 'Betrag', payee: 'Name'),
+    ),
+  );
+  read(cash, 'tab-slash.csv');
+  read(giro, 'not-camt.xml');
+  read(giro, 'one-column.csv');
+  _statementReads['steps'] = steps;
+  _statementReads['accounts'] = {
+    for (final MapEntry(key: id, value: name) in names.entries)
+      name: {
+        'balance': accounts.balance(id),
+        'columns': statements.importColumns(id)?.encode(),
+        'transactions': [
+          for (final t in accounts.transactions(id))
+            {
+              'id': t.id,
+              'date': '${t.date}',
+              'amount': t.amount,
+              'payee': t.payee,
+              'category': t.category,
+              'text': t.text,
+              'reference': t.reference,
+            },
+        ],
+      },
+  };
+  _statementReads['decoded'] = {
+    for (final MapEntry(:key, :value) in _statementInputs.entries)
+      key: AccountStatements.decode(value),
+  };
+  _statementReads['amounts'] = {
+    for (final currency in ['EUR', 'KWD', 'JPY'])
+      currency: {
+        for (final p in _amountProbes)
+          p: AccountStatements.csvAmount(p, currency),
+      },
+  };
+  _statementReads['dates'] = {
+    for (final monthFirst in [false, true])
+      '$monthFirst': {
+        for (final p in _dateProbes)
+          p: AccountStatements.csvDate(p, monthFirst: monthFirst)?.toString(),
+      },
+  };
+  _statementReads['camtAmounts'] = {
+    for (final p in _camtAmountProbes)
+      p: AccountStatements.camtAmount(p, 'EUR'),
+  };
+  _statementReads['storedColumns'] = {
+    for (final p in _columnProbes) p: ImportColumns.read(p)?.encode(),
+  };
+}
+
+/// What the `accounts` scenario read after each of its steps (obf-1245).
+final _accountsReads = <String, Object?>{};
+
+/// The `accounts` scenario (obf-1245).
+void _accounts(Store store) {
+  final notes = Notes(store);
+  final accounts = AccountNotes(store);
+  final giro = notes.capture('Giro\nThe current account at the bank').id;
+  final yen = notes.capture('Tokyo trip').id;
+  final dinar = notes.capture('Kuwait').id;
+  final old = notes.capture('Old book').id;
+  final plain = notes.capture('Buy bread').id;
+  final packing = notes.capture('Packing').id;
+  Checklists(store).make(packing);
+  final all = [giro, yen, dinar, old, plain, packing];
+  final steps = <Map<String, Object?>>[];
+  _accountsReads['steps'] = steps;
+  Map<String, Object?> transaction(AccountTransaction t) => {
+    'id': t.id,
+    'note': t.noteId,
+    'date': '${t.date}',
+    'amount': t.amount,
+    'payee': t.payee,
+    'category': t.category,
+    'text': t.text,
+    'written': t.written.toUtc().toIso8601String(),
+    'trashed': t.isTrashed,
+    'transfer': t.isTransfer,
+  };
+  Map<String, Object?> month(AccountMonth m) => {
+    'month': m.month,
+    'income': m.income,
+    'spending': m.spending,
+    'categories': [
+      for (final MapEntry(:key, :value) in m.categories.entries)
+        {'category': key, 'sum': value},
+    ],
+  };
+  List<Object?> totals(List<String> ids) => [
+    for (final t in accounts.totals(ids))
+      {'currency': t.currency, 'balance': t.balance},
+  ];
+  void step(String name) => steps.add({
+    'step': name,
+    'notes': {
+      for (final id in all)
+        id: {
+          'kind': NoteKinds(store).of(id).name,
+          'mayMake': accounts.mayMake(id),
+          'mayAddTo': accounts.mayAddTo(id),
+          'account': switch (accounts.byNote(id)) {
+            null => null,
+            final a => {'currency': a.currency, 'decimals': a.decimals},
+          },
+          'transactions': [
+            for (final t in accounts.transactions(id)) transaction(t),
+          ],
+          'balance': accounts.balance(id),
+          'months': [for (final m in accounts.months(id)) month(m)],
+        },
+    },
+    'accounts': accounts.accounts(),
+    'totals': totals(accounts.accounts()),
+  });
+  step('notes');
+  accounts.make(giro, 'EUR');
+  accounts.make(yen, 'JPY');
+  accounts.make(dinar, 'KWD');
+  accounts.make(old, 'EUR');
+  step('made');
+  final refused = <String>[];
+  _accountsReads['refused'] = refused;
+  void refuse(String what, void Function() body) {
+    try {
+      body();
+    } on ArgumentError {
+      refused.add(what);
+    } on StateError {
+      refused.add(what);
+    }
+  }
+
+  refuse('lower case', () => accounts.make(plain, 'eur'));
+  refuse('four letters', () => accounts.make(plain, 'EURO'));
+  refuse('no currency', () => accounts.make(plain, ''));
+  refuse('made twice', () => accounts.make(giro, 'EUR'));
+  refuse('a Checklist', () => accounts.make(packing, 'EUR'));
+  refuse(
+    'a Plain Note',
+    () => accounts.add(plain, date: Day(2026, 1, 5), amount: 100),
+  );
+  refuse(
+    'beyond 10^15',
+    () => accounts.add(
+      giro,
+      date: Day(2026, 1, 5),
+      amount: AccountNotes.maxAmount + 1,
+    ),
+  );
+  refuse(
+    'two lines',
+    () => accounts.add(
+      giro,
+      date: Day(2026, 1, 5),
+      amount: 100,
+      payee: 'Bakery\nSecond',
+    ),
+  );
+  final salary = accounts.add(
+    giro,
+    date: Day(2026, 1, 31),
+    amount: 250000,
+    payee: 'Employer',
+    category: 'Salary',
+  );
+  final bread = accounts.add(
+    giro,
+    date: Day(2026, 2, 2),
+    amount: -350,
+    payee: ' Bakery ',
+    category: 'Food',
+    text: 'Rye bread',
+  );
+  final apples = accounts.add(
+    giro,
+    date: Day(2026, 2, 2),
+    amount: -120,
+    payee: 'Market',
+    category: '🍎',
+  );
+  final moved = accounts.add(
+    giro,
+    date: Day(2026, 2, 10),
+    amount: -50000,
+    category: AccountKeys.transferCategory,
+    text: 'To savings',
+  );
+  final wide = accounts.add(
+    giro,
+    date: Day(2026, 2, 12),
+    amount: -999,
+    category: 'Ａ',
+  );
+  final late = accounts.add(
+    giro,
+    date: Day(2026, 1, 3),
+    amount: AccountNotes.maxAmount,
+    payee: 'Lottery',
+    category: '',
+  );
+  accounts.add(yen, date: Day(2026, 3, 1), amount: -1500, payee: 'Ramen');
+  accounts.add(dinar, date: Day(2026, 3, 1), amount: 12345);
+  accounts.add(old, date: Day(2025, 12, 31), amount: -AccountNotes.maxAmount);
+  step('added');
+  accounts.editTransaction(
+    bread.id,
+    date: Day(2026, 2, 3),
+    amount: -380,
+    payee: 'Bakery',
+    category: 'Food',
+  );
+  accounts.trashTransaction(apples.id);
+  step('changed');
+  accounts.restoreTransaction(apples.id);
+  accounts.trashTransaction(late.id);
+  refuse(
+    'a removed one changed',
+    () => accounts.editTransaction(late.id, date: Day(2026, 1, 3), amount: 1),
+  );
+  refuse(
+    'one not removed restored',
+    () => accounts.restoreTransaction(bread.id),
+  );
+  refuse('no Transaction', () => accounts.trashTransaction(giro));
+  step('restored');
+  // Values as no app writes them.
+  void raw(String id, Map<String, String?> fields) => store.batch(() {
+    for (final MapEntry(:key, :value) in fields.entries) {
+      store.append(id, key, value);
+    }
+  });
+  Map<String, String?> of(String note, String date, String amount) => {
+    TransactionKeys.type: TransactionKeys.typeTransaction,
+    TransactionKeys.note: note,
+    TransactionKeys.date: date,
+    TransactionKeys.amount: amount,
+  };
+  raw('transaction:dot', of(giro, '2026-02-20', '1.5'));
+  raw('transaction:zeros', of(giro, '2026-02-20', '007'));
+  raw('transaction:minus-zero', of(giro, '2026-02-20', '-0'));
+  raw('transaction:beyond', of(giro, '2026-02-20', '1000000000000001'));
+  raw('transaction:no-day', of(giro, '2026-02-30', '100'));
+  raw('transaction:empty', {
+    TransactionKeys.type: TransactionKeys.typeTransaction,
+    TransactionKeys.note: giro,
+  });
+  raw('transaction:plain', of(plain, '2026-02-20', '100'));
+  raw('transaction:zero', of(dinar, '2026-02-20', '0'));
+  raw(old, {AccountKeys.currency: 'euro'});
+  step('raw');
+  _accountsReads['wide'] = transaction(
+    accounts.transactionById(wide.id) ?? (throw StateError('wide')),
+  );
+  _accountsReads['ids'] = [salary.id, moved.id];
+  _accountsReads['ranges'] = {
+    for (final (name, from, until) in [
+      ('february', Day(2026, 2, 1), Day(2026, 2, 28)),
+      ('from', Day(2026, 2, 3), null),
+      ('until', null, Day(2026, 1, 31)),
+      ('none', Day(2027, 1, 1), null),
+    ])
+      name: [
+        for (final m in accounts.months(giro, from: from, until: until))
+          month(m),
+      ],
+  };
+  _accountsReads['totals'] = {
+    'giro and dinar': totals([giro, dinar]),
+    'twice': totals([giro, giro, plain]),
+    'none': totals([]),
+  };
+  const currencies = ['EUR', 'JPY', 'KWD', 'XYZ', null];
+  const shown = [
+    0,
+    1,
+    -1,
+    5,
+    -5,
+    99,
+    100,
+    -100,
+    123456,
+    -123456,
+    AccountNotes.maxAmount,
+    -AccountNotes.maxAmount,
+    0x7fffffffffffffff,
+    -0x8000000000000000,
+  ];
+  _accountsReads['formatted'] = [
+    for (final currency in currencies)
+      for (final amount in shown)
+        {
+          'currency': currency,
+          'amount': amount,
+          'point': AccountNotes.formatAmount(amount, currency),
+          'comma': AccountNotes.formatAmount(
+            amount,
+            currency,
+            decimalSign: ',',
+          ),
+        },
+  ];
+  const typed = [
+    '0',
+    '1',
+    '-1',
+    '+5',
+    '01',
+    '007',
+    '-0',
+    '1.',
+    '.5',
+    '1.5',
+    '1,5',
+    '-1.25',
+    '1.234',
+    '1.234,56',
+    '1 000',
+    ' 12 ',
+    '12a',
+    '',
+    '-',
+    '+',
+    '١٢',
+    '1000000000000000',
+    '1000000000000001',
+    '-1000000000000000',
+    '-1000000000000001',
+    '10000000000000.00',
+    '10000000000000.01',
+    '1000000000000000000000000000000000000000',
+  ];
+  _accountsReads['parsed'] = [
+    for (final currency in currencies)
+      for (final text in typed)
+        {
+          'currency': currency,
+          'typed': text,
+          'amount': AccountNotes.parseAmount(text, currency),
+        },
+  ];
+  _accountsReads['stored'] = {
+    for (final value in [
+      '0',
+      '-0',
+      '12',
+      '-12',
+      '012',
+      '+12',
+      '1.5',
+      ' 1',
+      '',
+      '1000000000000000',
+      '1000000000000001',
+      '-1000000000000000',
+      '-1000000000000001',
+      '99999999999999999999',
+    ])
+      value: AccountNotes.amountOf(value),
+  };
+  const limit = 0x7fffffffffffffff;
+  _accountsReads['held'] = {
+    'over': AccountNotes.addHeld(limit, 1),
+    'under': AccountNotes.addHeld(-limit - 1, -1),
+    'sum': AccountNotes.sumHeld([limit, limit, -1]),
+    'down': AccountNotes.sumHeld([-limit, -limit, 1]),
+    'back': AccountNotes.sumHeld([limit, 1, -10]),
+  };
+  _accountsReads['decimalsTable'] = AccountCurrencies.decimalsTable;
+  _accountsReads['regions'] = AccountCurrencies.regions;
+  _accountsReads['forRegion'] = {
+    for (final region in ['DE', 'de', 'dE', 'JP', 'KW', 'XX', '', 'DEU', 'ü'])
+      region: AccountCurrencies.forRegion(region),
+  };
+  _accountsReads['decimals'] = {
+    for (final code in ['EUR', 'JPY', 'KWD', 'CLF', 'XYZ', 'eur', ''])
+      code: AccountCurrencies.decimals(code),
+  };
+  _accountsReads['codeOf'] = {
+    for (final typed in [' eur ', 'Eur', 'EURO', 'E1R', '', 'ÄBC', 'ｅｕｒ'])
+      typed: AccountCurrencies.codeOf(typed),
+  };
+}
+
+/// What the `persons` scenario read after each of its steps (obf-1241).
+final _personsReads = <String, Object?>{};
+
+/// The `persons` scenario (obf-1241).
+void _persons(Store store) {
+  final notes = Notes(store);
+  final persons = PersonNotes(store);
+  final anna = notes.capture('Anna Schmidt\nMet at the yoga class').id;
+  final ben = notes.capture('Ben').id;
+  final plain = notes.capture('Call Anna about the yoga class').id;
+  final steps = <Map<String, Object?>>[];
+  _personsReads['steps'] = steps;
+  Object? birthday(Birthday? b) =>
+      b == null ? null : {'year': b.year, 'month': b.month, 'day': b.day};
+  void step(String name) => steps.add({
+    'step': name,
+    'notes': {
+      for (final id in [anna, ben, plain])
+        id: {
+          'kind': NoteKinds(store).of(id).name,
+          'mayMake': persons.mayMake(id),
+          'mayChange': persons.mayChange(id),
+          'offersPeopleArea': persons.offersPeopleArea(id),
+          'place': store.current(id, NoteKeys.place),
+          'person': switch (persons.byNote(id)) {
+            null => null,
+            final p => {
+              'prefix': p.prefix,
+              'givenName': p.givenName,
+              'middleName': p.middleName,
+              'familyName': p.familyName,
+              'suffix': p.suffix,
+              'birthday': birthday(p.birthday),
+              'birthdayValue': p.birthday?.value,
+              'phones': [for (final x in p.phones) x.toJson()],
+              'emails': [for (final x in p.emails) x.toJson()],
+              'addresses': [for (final x in p.addresses) x.toJson()],
+              'company': p.company,
+              'role': p.role,
+              'website': p.website,
+              'photo': p.photo,
+              'searchTexts': p.searchTexts,
+            },
+          },
+        },
+    },
+    // The birthday Routines (obf-1243), trashed or not, by id.
+    'routines': {
+      for (final MapEntry(key: id, value: f)
+          in store.currentFieldsOfType(RoutineKeys.typeRoutine).entries)
+        if (f[RoutineKeys.note] == anna || f[RoutineKeys.note] == ben)
+          id: {
+            'note': f[RoutineKeys.note],
+            'start': f[RoutineKeys.start],
+            'times': f[RoutineKeys.times],
+            'rule': f[RoutineKeys.rule],
+            'birthday': f[RoutineKeys.birthday],
+            'trashed': f[RoutineKeys.trashed] != null,
+          },
+    },
+    'birthdayRoutines': {
+      for (final id in [anna, ben])
+        id: [for (final r in persons.birthdayRoutines(id)) r.id],
+    },
+  });
+  final refused = <String>[];
+  _personsReads['refused'] = refused;
+  void refuse(String what, void Function() body) {
+    try {
+      body();
+    } on ArgumentError {
+      refused.add(what);
+    }
+  }
+
+  step('captured');
+  persons.make(anna);
+  step('anna made');
+  persons
+    ..setText(anna, PersonKeys.prefix, ' Dr. ')
+    ..setText(anna, PersonKeys.givenName, 'Anna')
+    ..setText(anna, PersonKeys.middleName, 'Maria')
+    ..setText(anna, PersonKeys.familyName, 'Schmidt')
+    ..setText(anna, PersonKeys.suffix, '')
+    ..setText(anna, PersonKeys.company, 'Rosengarten GmbH')
+    ..setText(anna, PersonKeys.role, 'Gärtnerin')
+    ..setText(anna, PersonKeys.website, 'https://rosengarten.example')
+    ..setBirthday(anna, const Birthday(year: 1980, month: 5, day: 3))
+    ..setPhones(anna, const [
+      PersonPhone(label: ' mobile ', number: '+49 171 5550123 '),
+      PersonPhone(number: '030 1234'),
+      PersonPhone(label: 'mobile', number: '+49 171 5550123'),
+      PersonPhone(label: 'fax', number: '  '),
+    ])
+    ..setEmails(anna, const [
+      PersonEmail(label: 'work', address: 'anna@rosengarten.example'),
+      PersonEmail(
+        label: 'say "hi" \\',
+        address: 'anna.\u201chome\u201d@example.org',
+      ),
+      PersonEmail(label: 'old', address: ' '),
+    ])
+    ..setAddresses(anna, const [
+      PersonAddress(
+        label: 'home',
+        street: ' Lindenweg 4 \n \nc/o Meier',
+        postalCode: '10115',
+        locality: 'Berlin',
+        country: 'DE',
+      ),
+      PersonAddress(label: 'empty'),
+    ]);
+  step('anna set');
+  persons.setText(anna, PersonKeys.givenName, 'Anna');
+  persons.setPhones(anna, [for (final p in persons.byNote(anna)!.phones) p]);
+  step('anna set again');
+  persons.make(ben);
+  persons.setBirthday(ben, const Birthday(month: 2, day: 29));
+  step('ben made');
+  persons.makePeopleArea('People', noteId: anna);
+  _personsReads['area'] = {
+    for (final area in Places(store).areas()) area.name: {'icon': area.icon},
+  };
+  step('area made');
+  refuse('field', () => persons.setText(anna, PersonKeys.photo, 'x'));
+  refuse(
+    'two lines',
+    () => persons.setPhones(anna, const [PersonPhone(number: '1\n2')]),
+  );
+  refuse(
+    'no day',
+    () => persons.setBirthday(anna, const Birthday(month: 2, day: 30)),
+  );
+  refuse('photo', () => persons.setPhoto(anna, 'abc'));
+  store.append(ben, PersonKeys.phones, 'not json');
+  store.append(ben, PersonKeys.emails, '{"address":"ben@example.org"}');
+  store.append(
+    ben,
+    PersonKeys.addresses,
+    '[1,{"locality":"Hamburg","postal_code":20095,"x":true},{"label":"x"}]',
+  );
+  store.append(ben, PersonKeys.birthday, '1981-02-29');
+  step('ben as no app writes');
+  store.append(ben, PersonKeys.birthday, '--13-01');
+  step('ben no month');
+  store.append(ben, PersonKeys.birthday, '--02-29');
+  persons.toPlain(ben);
+  step('ben plain');
+  persons.make(ben);
+  step('ben made again');
+  // The birthday Routine (obf-1243): deleted, it stays deleted until the
+  // birthday changes; moved, it keeps the times the user gave it.
+  final routines = Routines(store);
+  final annas = persons.birthdayRoutines(anna).single.id;
+  routines.trash(annas);
+  step('anna routine trashed');
+  persons.setBirthday(anna, const Birthday(year: 1980, month: 5, day: 3));
+  step('anna same birthday');
+  persons.setBirthday(anna, const Birthday(year: 1980, month: 6, day: 14));
+  step('anna birthday changed');
+  final moved = persons.birthdayRoutines(anna).single;
+  routines.reschedule(
+    moved.id,
+    PersonNotes.birthdaySchedule(
+      const Birthday(month: 6, day: 14),
+      moved.schedule.start.year,
+      times: [ClockTime(9, 0)],
+    ),
+  );
+  step('anna routine timed');
+  persons.setBirthday(anna, const Birthday(month: 7, day: 1));
+  step('anna birthday without year');
+  persons.setBirthday(anna, null);
+  step('anna birthday taken off');
+  final bens = persons.birthdayRoutines(ben).single;
+  _personsReads['benOccurrences'] = [
+    for (final o in bens.between(Day(2027, 1, 1), Day(2028, 12, 31))) o.key,
+  ];
+  _personsReads['mayMerge'] = {
+    'anna into ben': notes.mayMergeInto(anna, ben),
+    'ben into anna': notes.mayMergeInto(ben, anna),
+    'plain into anna': notes.mayMergeInto(plain, anna),
+    'kindMerges': notes.kindMerges(anna),
+  };
+  final search = Search(store);
+  _personsReads['search'] = {
+    for (final query in [
+      'rosengarten',
+      '5550123',
+      'anna@rosengarten',
+      'maria',
+      'gärtnerin',
+      'lindenweg',
+      'hamburg',
+    ])
+      query: [for (final n in search.notes(query)) n.id],
+  };
+  // "Met with …" (obf-1244): a Tally of meeting Anna, holding "met" to
+  // her; "Carla" made a Person for it, with a Tally of meeting her;
+  // refused: a Plain Note and a name without words.
+  final tallies = Tallies(store);
+  final metAnna = tallies.makeMetWithPerson(
+    anna,
+    prefix: 'Met with',
+    check: 'Met',
+  );
+  final carla = persons.add(' Carla ');
+  final metCarla = tallies.makeMetWithPerson(
+    carla,
+    prefix: 'Treffen mit ',
+    check: 'Getroffen',
+  );
+  refuse(
+    'met plain',
+    () => tallies.makeMetWithPerson(plain, prefix: 'Met with', check: 'Met'),
+  );
+  refuse('no name', () => persons.add('  '));
+  _personsReads['metWith'] = {
+    'carla': {
+      'kind': NoteKinds(store).of(carla).name,
+      'text': notes.byId(carla)?.text,
+      'unsorted': notes.byId(carla)?.isUnsorted,
+    },
+    'tallies': {
+      for (final id in [metAnna, metCarla])
+        id: {
+          'text': notes.byId(id)?.text,
+          'fields': [
+            for (final f in tallies.byNote(id)!.fields) [f.name, f.check],
+          ],
+          'relations': [
+            for (final r in Relations(store).heldBy(id))
+              {'kind': r.kind, 'note': r.note, 'target': r.target},
+          ],
+        },
+    },
+  };
+}
+
+/// What the `merge-kinds` scenario read after each of its steps
+/// (obf-1236).
+final _mergeKindsReads = <String, Object?>{};
+
+/// The `merge-kinds` scenario (obf-1236).
+void _mergeKinds(Store store) {
+  final notes = Notes(store);
+  final checklists = Checklists(store);
+  final shopping = ShoppingLists(store);
+  final logins = Logins(store);
+  final home = Places(store).addArea('Home').id;
+  String list(String text, {bool shop = false}) {
+    final id = notes.capture(text, place: home).id;
+    if (shop) {
+      shopping.make(id);
+    } else {
+      checklists.make(id);
+    }
+    return id;
+  }
+
+  String login(String text) {
+    final id = notes.capture(text).id;
+    logins.make(id);
+    return id;
+  }
+
+  final plain = notes.capture('Plain').id;
+  final code = notes.capture('fn main() {}', format: TextFormats.code).id;
+  final packing = list('Packing\nSocks\nShirts\n  Blue');
+  final more = list('More\nTent\n  Pegs\n✓ Lamp');
+  final groceries = list('Groceries\nMilk\nBread\nCheese', shop: true);
+  final market = list('Market\nmilk \nEggs\nBREAD\ncheese', shop: true);
+  final bank = login('Bank\nuser: Ann\nhttps://www.bank.example/login');
+  final same = login('Bank again\nuser:  ann \nhttps://bank.EXAMPLE/');
+  final stranger = login('Bank\nuser: ben\nhttps://bank.example');
+  final reps = notes.capture('Push-ups').id;
+  Tallies(store).addField(reps, name: 'Reps');
+  final sport = notes.capture('Sport').id;
+  Sessions(store)
+      .make(sport, pool: [reps], count: 1, rule: SessionRule.rolling);
+  final named = {
+    'plain': plain,
+    'code': code,
+    'packing': packing,
+    'more': more,
+    'groceries': groceries,
+    'market': market,
+    'bank': bank,
+    'same': same,
+    'stranger': stranger,
+    'reps': reps,
+    'sport': sport,
+  };
+  _mergeKindsReads['mayMerge'] = {
+    for (final a in named.entries)
+      a.key: {
+        for (final b in named.entries)
+          if (a.key != b.key) b.key: notes.mayMergeInto(a.value, b.value),
+      },
+  };
+  _mergeKindsReads['kindMerges'] = {
+    for (final e in named.entries) e.key: notes.kindMerges(e.value),
+  };
+  final steps = <Map<String, Object?>>[];
+  _mergeKindsReads['steps'] = steps;
+  void step(String name) => steps.add({
+    'step': name,
+    'lists': {
+      for (final id in [packing, more])
+        id: [
+          for (final l in checklists.byNote(id)?.lines ?? const <Line>[])
+            '${l.inGroup ? '  ' : ''}${l.text}${l.checked ? ' ✓' : ''}',
+        ],
+    },
+    'lines': {
+      for (final id in store.entitiesOfType(ChecklistKeys.typeLine))
+        id: switch (store.currentFields(id)) {
+          final f => {
+            'text': StoredText.read(f[ChecklistKeys.text]).text,
+            'note': f[ChecklistKeys.note],
+            'order': f[ChecklistKeys.order],
+            'from': f[ChecklistKeys.from],
+            'checked': f[ChecklistKeys.checked] != null,
+            'indent': f[ChecklistKeys.indent] == 'true',
+          },
+        },
+    },
+  });
+
+  step('made');
+  final bought = shopping.byNote(groceries, _europe)!.lines;
+  shopping.check(bought[0].id, _europe);
+  shopping.check(bought[2].id, _europe);
+  shopping.check(shopping.byNote(market, _europe)!.lines[3].id, _europe);
+  notes.merge(more, packing);
+  step('checklist merged');
+  notes.merge(market, groceries);
+  step('shopping list merged');
+  checklists.add(more, 'Added later');
+  notes.undoMerge(more);
+  step('checklist undone');
+  notes.undoMerge(market);
+  step('shopping list undone');
+  final c = list('C\nSea');
+  final b = list('B\nBee');
+  final a = list('A\nAy');
+  notes.merge(a, b);
+  notes.merge(b, c);
+  step('chained');
+  notes.undoMerge(b);
+  step('middle undone');
+  notes.undoMerge(a);
+  step('first undone');
+  notes.mergeAll([a, b], c);
+  step('merged at once');
+  notes.undoMergeAll([a, b]);
+  step('undone at once');
+
+  final note = notes.capture('Notes').id;
+  final rust = notes.amend(note, 'let x = 1;').id;
+  final words = notes.amend(note, 'Some **words**').id;
+  final python = notes.capture('print(1)').id;
+  notes.merge(python, note);
+  notes.setFormat(rust, TextFormats.code);
+  notes.setCodeLanguage(rust, 'source.rust');
+  notes.setFormat(python, TextFormats.code);
+  notes.setCodeLanguage(python, 'source.python');
+  notes.setFormat(words, TextFormats.markdown);
+  _mergeKindsReads['sections'] = [
+    for (final s in notes.sections(note))
+      {
+        'id': s.id,
+        'text': s.text,
+        'textFormat': s.textFormat,
+        'codeLanguage': s.codeLanguage,
+      },
+  ];
+
+  final splits = <Map<String, Object?>>[];
+  _mergeKindsReads['splits'] = splits;
+  void split(String id, int start, int end) {
+    final made = notes.splitToOwnNote(id, start, end);
+    splits.add({
+      'from': id,
+      'made': {
+        'id': made.id,
+        'text': made.text,
+        'shown': made.shownText,
+        'textFormat': made.textFormat,
+        'codeLanguage': made.codeLanguage,
+        'place': made.place,
+        'hidden': store.isMarkedHiddenFromAi(made.id),
+      },
+      'left': notes.section(id)?.text ?? notes.byId(id)?.text,
+    });
+  }
+
+  final calls = notes.capture(
+    'Shopping\nMilk\nEggs\n\nCall Mum\n\nBread',
+    place: home,
+  );
+  final call = calls.text.indexOf('Call');
+  split(calls.id, call, call + 8);
+  final tasks = notes.capture(
+    'Tâsks 🧠 ☐ first\n\n- ☐ Paint\n- ☐ Fix door\n\nDone',
+    format: TextFormats.markdown,
+  );
+  Boxes(store).tick(tasks.id, tasks.boxes.last.id, BoxState.done);
+  split(tasks.id, tasks.text.indexOf('- '), tasks.text.indexOf('\n\nDone'));
+  final project = notes.capture('Project', place: home).id;
+  final fns = notes.amend(project, 'fn a() {}\n\nfn b() {}').id;
+  notes.setFormat(fns, TextFormats.code);
+  notes.setCodeLanguage(fns, 'source.rust');
+  final code2 = notes.section(fns)!.text;
+  split(fns, code2.indexOf('fn b'), code2.length);
+  final tail = notes.capture('Merged in\nTail').id;
+  notes.merge(tail, project);
+  split(tail, 0, 9);
+  final secret = notes.capture('Secret\nPin 1234');
+  store.setHiddenFromAi(secret.id, true);
+  split(secret.id, 7, secret.text.length);
+}
+
 /// What the `place-merge` scenario read after each of its steps.
 final _placeMergeReads = <Map<String, Object>>[];
 
@@ -6364,7 +9070,8 @@ List<Object> _sameNamesOf(Store store) => [
 /// What the `grooming` scenario read after each of its steps.
 final _groomingReads = <Map<String, Object>>[];
 
-/// The Notes each Do it of the `grooming` scenario moved to the Trash.
+/// The Notes each Do it of the `grooming` scenario moved to the Trash or
+/// merged, and the places it deleted.
 final _groomingDone = <List<String>>[];
 
 /// The Area the `grooming` scenario takes as locked.
@@ -6412,8 +9119,288 @@ List<Object> _groomingOf(Store store) => [
         'keep': keep,
         'other': other,
       },
+      EmptyPlaces(:final places) => {'kind': 'emptyPlaces', 'places': places},
     },
 ];
+
+/// What the `relations` scenario read after each of its steps
+/// (obf-1237).
+final _relationReads = <Map<String, Object>>[];
+
+/// The ids of the `relations` scenario its later reads name.
+final _relationIds = <String, String>{};
+
+/// The Notes of the `relations` scenario each read asks about.
+final _relationWatched = <String>[];
+
+/// The `relations` scenario (obf-1237).
+void _relationsScenario(Store store) {
+  final places = Places(store);
+  final notes = Notes(store);
+  final relations = Relations(store);
+  final health = places.addArea('Health').id;
+  final back = places.addTopic(health, 'Back').id;
+  final family = store.share(places.addArea('Family').id);
+  final ben = deviceIdFromKey(SigningKey.fromSeed(_restoredSeed).publicKey);
+  store.invite(family, ben, role: AreaRole.member, profile: ben);
+  final trip = notes.capture('Trip to Rome').id;
+  final day1 = notes.capture('Day one: Colosseum').id;
+  final day2 = notes.capture('Day two: Vatican').id;
+  final anna = notes.capture('Anna').id;
+  final physio = notes.capture('Physio exercises', place: back).id;
+  final milk = notes.capture('Milk', place: family).id;
+  final later = notes.capture('Trip notes, later').id;
+  _relationIds
+    ..clear()
+    ..addAll({'health': health, 'trip': trip, 'milk': milk});
+  _relationWatched
+    ..clear()
+    ..addAll([trip, day1, day2, anna, physio, milk, later, 'note:gone']);
+  void read() => _relationReads.add({
+    'entries': store.allEntries().length,
+    ..._relationsOf(store),
+  });
+  void refused(void Function() body) {
+    try {
+      body();
+    } on ArgumentError {
+      return;
+    }
+    throw StateError('a Relation was not refused');
+  }
+
+  read();
+  relations.relate(day1, trip, RelationKinds.partOf);
+  relations.relate(day2, trip, RelationKinds.partOf);
+  relations.relate(day2, day1, RelationKinds.follows);
+  relations.relate(
+    anna,
+    trip,
+    RelationKinds.met,
+    note: 'At the station "Termini", ünïcode\nand a second line',
+  );
+  relations.relate(physio, anna, RelationKinds.about);
+  final toMilk = relations.relate(trip, milk, RelationKinds.related);
+  read();
+  refused(() => relations.relate(day1, trip, RelationKinds.partOf));
+  refused(() => relations.relate(trip, trip, RelationKinds.related));
+  refused(() => relations.relate(trip, 'note:gone', RelationKinds.related));
+  refused(() => relations.relate(trip, anna, 'related'));
+  refused(() => relations.relate(trip, anna, 'axt.1related'));
+  refused(
+    () => relations.relate(
+      trip,
+      anna,
+      RelationKinds.related,
+      note: 'ü' * (RelationKeys.maxNoteBytes ~/ 2 + 1),
+    ),
+  );
+  store.append(
+    trip,
+    RelationKeys.of('unknown'),
+    '{"kind":"org.example.pet","note":"","target":"$anna","x":1}',
+  );
+  store.append(trip, RelationKeys.of('nojson'), 'not json');
+  store.append(
+    trip,
+    RelationKeys.of('area'),
+    '{"kind":"axt.related","note":"","target":"$health"}',
+  );
+  store.append(
+    anna,
+    RelationKeys.of('itself'),
+    '{"kind":"axt.related","note":"","target":"$anna"}',
+  );
+  store.append(
+    anna,
+    RelationKeys.of('number'),
+    '{"kind":"axt.related","note":7,"target":"$day2"}',
+  );
+  read();
+  relations.remove(trip, toMilk);
+  read();
+  notes.trash(day1);
+  read();
+  notes.restore(day1);
+  read();
+  relations.relate(later, anna, RelationKinds.related);
+  notes.merge(later, trip);
+  read();
+  notes.undoMerge(later);
+  read();
+}
+
+/// What [store] reads of the Relations (obf-1237): what each watched
+/// Note shows, the same with Health closed, what each holds, where a
+/// Relation may be made and removed.
+Map<String, Object> _relationsOf(Store store) {
+  final relations = Relations(store);
+  List<Object> shown(List<ShownRelation> list) => [
+    for (final r in list)
+      {
+        'id': r.relation.id,
+        'holder': r.relation.holder,
+        'target': r.relation.target,
+        'kind': r.relation.kind,
+        'note': r.relation.note,
+        'outgoing': r.outgoing,
+        'other': r.other.id,
+      },
+  ];
+  final closed = {?_relationIds['health']};
+  return {
+    'of': {for (final id in _relationWatched) id: shown(relations.of(id))},
+    'closed': {
+      for (final id in _relationWatched)
+        id: shown(relations.of(id, closed: closed)),
+    },
+    'held': {
+      for (final id in _relationWatched)
+        id: [for (final r in relations.heldBy(id)) r.id],
+    },
+    'mayRelate': {
+      for (final a in _relationWatched)
+        for (final b in _relationWatched)
+          if (a != b) '$a $b': relations.mayRelate(a, b),
+    },
+    'mayRemove': {
+      for (final id in _relationWatched) id: relations.mayRemove(id),
+    },
+  };
+}
+
+/// The `relations` scenario read again with a Relation from elsewhere:
+/// Ben's Device, a Member of Family, gives Ada's Note "Milk" there a
+/// Relation (`ben.jsonl`), which counts for nothing.
+Map<String, Object> _relationsForeign(Store writer, Directory out) {
+  String id(String name) =>
+      _relationIds[name] ?? (throw StateError('no $name'));
+  final ben = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 2, 10),
+    newKey: () => SigningKey.fromSeed(_restoredSeed),
+  )..setLocalSetting('author', 'Ben');
+  final reader = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 3),
+    newKey: () => SigningKey.fromSeed(_seed),
+  );
+  try {
+    ben.append(
+      id('milk'),
+      RelationKeys.of('ben'),
+      Relation.value(RelationKinds.related, id('trip'), 'Ben was here'),
+    );
+    _write(File('${out.path}/ben.jsonl'), _log(ben));
+    for (final e in [...writer.allEntries(), ...ben.allEntries()]) {
+      reader.insert(e);
+    }
+    return {
+      'closed': [id('health')],
+      'reads': _relationReads,
+      'ben': ben.deviceId,
+      'foreign': _relationsOf(reader),
+    };
+  } finally {
+    ben.close();
+    reader.close();
+  }
+}
+
+/// What the `parts` scenario read after each of its steps (obf-1238).
+final _partReads = <Map<String, Object>>[];
+
+/// The Notes of the `parts` scenario each read asks about.
+final _partWatched = <String>[];
+
+/// The Area the `parts` scenario reads closed.
+String? _partsClosed;
+
+/// The `parts` scenario (obf-1238).
+void _partsScenario(Store store) {
+  final places = Places(store);
+  final notes = Notes(store);
+  final relations = Relations(store);
+  final health = places.addArea('Health').id;
+  final trip = notes.capture('Trip to Rome').id;
+  final day1 = notes.capture('Day one: Colosseum').id;
+  final day2 = notes.capture('Day two: Vatican').id;
+  final day3 = notes.capture('Day three: blisters', place: health).id;
+  final italy = notes.capture('Italy').id;
+  final anna = notes.capture('Anna').id;
+  _partsClosed = health;
+  _partWatched
+    ..clear()
+    ..addAll([trip, day1, day2, day3, italy, anna, 'note:gone']);
+  void read() => _partReads.add({
+    'entries': store.allEntries().length,
+    ..._partsOf(store),
+  });
+  void refused(void Function() body) {
+    try {
+      body();
+    } on ArgumentError {
+      return;
+    }
+    throw StateError('an order was not refused');
+  }
+
+  read();
+  for (final day in [day1, day2, day3]) {
+    relations.relate(day, trip, RelationKinds.partOf);
+  }
+  relations.relate(day1, italy, RelationKinds.partOf);
+  relations.relate(trip, anna, RelationKinds.related);
+  read();
+  store.append(
+    day2,
+    RelationKeys.of('second'),
+    Relation.value(RelationKinds.partOf, trip, 'Made at once elsewhere'),
+  );
+  read();
+  relations.orderParts(trip, [day3, day1, day2]);
+  read();
+  relations.orderParts(trip, [day2, day1]);
+  read();
+  relations.orderParts(trip, [day2, day1]);
+  read();
+  refused(() => relations.orderParts(trip, [day1, day1]));
+  refused(() => relations.orderParts(trip, [anna]));
+  refused(() => relations.orderParts(trip, [trip]));
+  store.append(trip, RelationKeys.partsOrder, 'note:gone,,not a note,$day1');
+  read();
+  notes.trash(day1);
+  read();
+  notes.restore(day1);
+  read();
+  store.append(trip, RelationKeys.partsOrder, null);
+  read();
+  notes.trash(italy);
+  read();
+}
+
+/// What [store] reads of the parts (obf-1238): each watched Note's parts
+/// in order, the same with Health closed, its other Relations, the order
+/// it holds and whether its parts may be ordered.
+Map<String, Object> _partsOf(Store store) {
+  final relations = Relations(store);
+  List<Object> shown(List<ShownRelation> list) => [
+    for (final r in list) {'id': r.relation.id, 'other': r.other.id},
+  ];
+  final closed = {?_partsClosed};
+  return {
+    'parts': {for (final id in _partWatched) id: shown(relations.partsOf(id))},
+    'closed': {
+      for (final id in _partWatched)
+        id: shown(relations.partsOf(id, closed: closed)),
+    },
+    'related': {
+      for (final id in _partWatched) id: shown(relations.relatedOf(id)),
+    },
+    'order': {for (final id in _partWatched) id: relations.partsOrderOf(id)},
+    'mayOrder': {
+      for (final id in _partWatched) id: relations.mayOrderParts(id),
+    },
+  };
+}
 
 /// What [store] reads of the stars (obf-1208): what is starred, the place
 /// Favourites, the same with Health closed, and where a star may be set.
@@ -6523,13 +9510,26 @@ Map<String, Object?> _helpAliasProfile() {
 final _helpEnglish = HelpTexts(
   areaName: 'Old Brain Fix',
   whatsNewTitle: (v) => "What's new in $v",
+  whatsNewGuide: 'In the guide',
 );
 final _helpGerman = HelpTexts(
   areaName: 'Old Brain Fix',
   whatsNewTitle: (v) => 'Neu in $v',
+  whatsNewGuide: 'In der Anleitung',
 );
 const _helpBundle = {
-  '0.5.0': {'en': 'Added\n• More.', 'de': 'Neu\n• Mehr.'},
+  '0.5.0': {
+    'en': 'Added\n• More.',
+    'de': 'Neu\n• Mehr.',
+    // Its links to the guide (obf-1248): 0.5.0's What's new is formatted.
+    'guide:en':
+        'calendar-apps#see-your-family-calendar-on-the-agenda See your '
+        'family calendar on the Agenda\n'
+        'routines-and-agenda#use-your-calendar Use [your] calendar',
+    'guide:de':
+        'calendar-apps#deinen-familienkalender-in-der-agenda-sehen Deinen '
+        'Familienkalender in der Agenda sehen',
+  },
   '0.4.0': {'en': 'Added\n• Help Notes.', 'de': 'Neu\n• Hilfe-Notizen.'},
   '0.4.1': {'en': 'Fixed\n• A thing.', 'de': 'Behoben\n• Eine Sache.'},
 };
@@ -7161,11 +10161,26 @@ List<List<String>> _keysWithBackup(Store store) => [
   ..._backupSettings(store),
 ];
 
-/// The backup key [store] holds, with its sealed copy and version.
+/// The backup key [store] holds, with its sealed copy and version, and
+/// its AXT key (ADR 0084).
 List<List<String>> _backupSettings(Store store) => [
-  for (final key in ['backup:key', 'backup:pass', 'backup:version'])
+  for (final key in [
+    AxtKey.setting,
+    'backup:key',
+    'backup:pass',
+    'backup:version',
+  ])
     if (store.localSetting(key) case final value?) [key, value],
 ];
+
+/// The AXT key of bytes counted from [from] for the own Profile of
+/// [store], taken as one sent by another of its Devices.
+void _plantAxtKey(Store store, int from) {
+  final key = base64.encode(List<int>.generate(32, (i) => (from + i) & 0xff));
+  if (!store.takeAxtKey({'key': key, 'profile': store.ownProfile?.id})) {
+    throw StateError('no AXT key planted');
+  }
+}
 
 /// Gives [store] the backup key of bytes counted from [from], with a
 /// sealed copy that is only bytes as well: what travels, not what opens.
@@ -7217,6 +10232,10 @@ void _sync(Directory root) {
     joiner.applyProfileDefaults(name: 'Pixel 7');
     _plantBackupKey(host, 41);
     _plantBackupKey(joiner, 73);
+    // And the AXT keys of their Profiles (ADR 0084): the joiner's gives
+    // way to the kept Profile's.
+    _plantAxtKey(host, 51);
+    _plantAxtKey(joiner, 83);
     // The joiner hosts too: it names its certificate, which the host
     // keeps once the joiner's proof holds.
     joiner.hostIdentity(random: _counted(6000));
@@ -7348,8 +10367,10 @@ Future<void> _folder(Directory root) async {
     );
     NamedPlaces(host).add('Home', Coordinates(52.52, 13.405), radius: 150);
     host.ensureAreaKeys();
-    // Backups set up on the host: its keys file carries the backup key.
+    // Backups set up on the host: its keys file carries the backup key,
+    // and its AXT key (ADR 0084).
     _plantBackupKey(host, 97);
+    _plantAxtKey(host, 57);
 
     _writeDevice(host, out, 'host');
     _writeDevice(joiner, out, 'joiner');
@@ -7531,12 +10552,14 @@ Future<void> _backupFixture(Directory root) async {
     );
     ada.learnKeys([joiner.ownKeyRecord], verifiedDevice: joiner.deviceId);
     joiner.close();
-    // Her Profile, named by her, goes into the Backup and comes back.
+    // Her Profile, named by her, goes into the Backup and comes back,
+    // with its AXT key (ADR 0084).
     ada
       ..applyProfileDefaults(name: 'Desk')
       ..renameOwnProfile('Ada');
-    // The Device settings a Backup carries (obf-1098), the phone's and the
-    // desktop's alone among them, one not offered and one bound to the
+    _plantAxtKey(ada, 61);
+    // The Device settings a Backup carries (obf-1098), the phone's alone
+    // among them, one not offered and one bound to the
     // Device, which stay behind.
     ada.playbackSpeed = 1.5;
     for (final (key, value) in _backupDeviceSettings) {
@@ -7553,6 +10576,7 @@ Future<void> _backupFixture(Directory root) async {
         'device': [
           ..._keySettings(ada),
           for (final (key, value) in ada.localSettingsWithPrefix('backup:')) [key, value],
+          if (ada.localSetting(AxtKey.setting) case final key?) [AxtKey.setting, key],
           ['playbackSpeed', '${ada.playbackSpeed}'],
           for (final (key, value) in _backupDeviceSettings) [key, value],
         ],
@@ -8402,6 +11426,397 @@ void _sentShoppingFixture(Directory root) {
   }
 }
 
+/// What a Routine's Ring reads as in the `sent-ring` and `pack-ring`
+/// fixtures (obf-1259): its parts, whether it is of a later version, its
+/// sound of one's own and whether its bytes are here.
+Map<String, Object?> _ringRead(Store store, Routine r) => {
+  'id': r.id,
+  'start': '${r.schedule.start}',
+  'sound': r.sound,
+  'renag': r.renag?.inMinutes,
+  'escalation': r.escalation,
+  'ringNewer': r.ringNewer,
+  'own': switch (r.ownSound) {
+    final own? => {
+      'hash': own.hash,
+      'name': own.name,
+      'ms': own.ms,
+      'here': store.sound(own.hash) != null,
+    },
+    null => null,
+  },
+};
+
+/// The Rings of the Routines of the Note [note] on [store], by id.
+List<Object?> _ringsOf(Store store, String note) => [
+  for (final r in Routines(
+    store,
+  ).ofNote(note)..sort((a, b) => a.id.compareTo(b.id)))
+    _ringRead(store, r),
+];
+
+/// [payload] signed by [key] as a Sent Item, signed only: as
+/// [encodeSentItem] writes it, for a payload changed by hand.
+Uint8List _signedSentItem(String payload, SigningKey key) => utf8.encode(
+  jsonEncode({
+    'item': payload,
+    'sig': key.sign(utf8.encode('${SentAs.signed}$payload')),
+  }),
+);
+
+/// Ada sends a Note whose Routines and Reminder carry Rings to Ben, a
+/// sound of one's own among them (obf-1259, ADR 0015); he accepts it and
+/// changes a sound and a Re-nag; she changes hers and sends the update,
+/// which changes only the parts he left as she sent them. A Ring of a
+/// later version is not taken, and three damaged Rings make no Sent Item.
+/// Everything after her log is at held clocks.
+void _sentRingFixture(Directory root) {
+  final out = Directory('${root.path}/sent-ring')..createSync(recursive: true);
+  final ada = _store();
+  final ben = Store.inMemory(
+    clock: _clock,
+    newKey: () => SigningKey.fromSeed(_joinerSeed),
+  )..setLocalSetting('author', 'Ben');
+  try {
+    final routines = Routines(ada);
+    final note = Notes(ada).capture('Pills').id;
+    final daily = Recurrence.parse('FREQ=DAILY');
+    final morning = routines
+        .spawn(
+          note,
+          Schedule(
+            start: Day(2026, 1, 1),
+            times: [ClockTime(8, 0)],
+            rule: daily,
+          ),
+        )
+        .id;
+    routines
+      ..setSound(morning, 'bell')
+      ..setRenag(morning, const Duration(minutes: 10))
+      ..setEscalation(morning, 3);
+    final evening = routines
+        .spawn(
+          note,
+          Schedule(
+            start: Day(2026, 1, 1),
+            times: [ClockTime(20, 0)],
+            rule: daily,
+          ),
+        )
+        .id;
+    routines
+      ..setOwnSound(evening, _ownSound('pills'), name: 'Pills.m4a', ms: 2500)
+      ..setEscalation(evening, 2);
+    final refill = routines
+        .spawn(
+          note,
+          Schedule(start: Day(2026, 1, 20), times: [ClockTime(9, 0)]),
+        )
+        .id;
+    _write(File('${out.path}/sender.jsonl'), _log(ada));
+    ada.applyProfileDefaults(name: 'Ada');
+    _write(
+      File('${out.path}/settings.json'),
+      '${_json.convert([
+        for (final (key, value) in ada.localSettingsWithPrefix('profile')) [key, value],
+      ])}\n',
+    );
+
+    var ids = 0xa00;
+    Store.idMaker = () => (++ids).toRadixString(16).padLeft(32, '0');
+    _held = DateTime.utc(2026, 1, 3, 12);
+    var mark = ada.currentSeq();
+    final item = sentItemOf(ada, note);
+    _writeAfter(ada, mark, File('${out.path}/sent.jsonl'));
+    final file = encodeSentItem(item, ada.signingKey);
+    File('${out.path}/ring.$sentItemExtension').writeAsBytesSync(file);
+
+    ids = 0xb00;
+    _held = DateTime.utc(2026, 1, 4, 18);
+    mark = ben.currentSeq();
+    final opened = openSentItem(ben, file);
+    final got =
+        acceptSentItem(ben, opened.item) ??
+        (throw StateError('Ben did not accept it'));
+    _writeAfter(ben, mark, File('${out.path}/accepted.jsonl'));
+    final first = _ringsOf(ben, got);
+
+    // Ben makes the morning ring with the marimba and the evening re-nag
+    // every 5 minutes.
+    String his(Day start, int hour) => Routines(ben)
+        .ofNote(got)
+        .firstWhere(
+          (r) =>
+              r.schedule.start == start && r.schedule.times.first.hour == hour,
+        )
+        .id;
+    ids = 0xc00;
+    _held = DateTime.utc(2026, 1, 5, 9);
+    mark = ben.currentSeq();
+    Routines(ben)
+      ..setSound(his(Day(2026, 1, 1), 8), 'marimba')
+      ..setRenag(his(Day(2026, 1, 1), 20), const Duration(minutes: 5));
+    _writeAfter(ben, mark, File('${out.path}/receiver.jsonl'));
+
+    // Ada: the morning urgent every 15 minutes, the evening a recording
+    // and no Escalation, the Reminder the chime.
+    ids = 0xd00;
+    _held = DateTime.utc(2026, 1, 6, 10);
+    mark = ada.currentSeq();
+    routines
+      ..setSound(morning, 'urgent')
+      ..setRenag(morning, const Duration(minutes: 15))
+      ..setOwnSound(evening, _ownSound('pills, louder'), ms: 3000)
+      ..setEscalation(evening, null)
+      ..setSound(refill, 'chime');
+    _writeAfter(ada, mark, File('${out.path}/changed.jsonl'));
+    _held = DateTime.utc(2026, 1, 6, 11);
+    mark = ada.currentSeq();
+    final update = encodeSentItem(sentItemOf(ada, note), ada.signingKey);
+    _writeAfter(ada, mark, File('${out.path}/update.jsonl'));
+    File('${out.path}/update.$sentItemExtension').writeAsBytesSync(update);
+
+    ids = 0xe00;
+    _held = DateTime.utc(2026, 1, 7, 8);
+    final toUpdate = openSentItem(ben, update);
+    final changes = toUpdate.changes ?? (throw StateError('no update'));
+    mark = ben.currentSeq();
+    acceptSentItem(ben, toUpdate.item);
+    _writeAfter(ben, mark, File('${out.path}/updated.jsonl'));
+    final second = _ringsOf(ben, got);
+    final pillsHash = _ringRead(ada, Routines(ada).byId(evening)!)['own'];
+
+    // Changed by hand and signed again: a Ring of a later version, and a
+    // sound none of the shipped, are not taken; a sound of one's own of
+    // 30 seconds, a Re-nag of 0 and bytes not of the hash named make no
+    // Sent Item.
+    final payload =
+        (jsonDecode(utf8.decode(update)) as Map<String, Object?>)['item']!
+            as String;
+    String changedOnce(String from, String to) {
+      if (!payload.contains(from)) throw StateError('no $from to change');
+      return payload.replaceFirst(from, to);
+    }
+
+    const ring = '"ring":{"escalation":3,"renag":15,"sound":"urgent"}';
+    final ownHash = ownSoundOf(Routines(ada).byId(evening)!.sound)!;
+    final variants = {
+      'later': changedOnce(
+        ring,
+        '"ring":{"escalation":3,"renag":15,"sound":"urgent","v":2}',
+      ),
+      'gong': changedOnce(ring, '"ring":{"renag":15,"sound":"gong"}'),
+      'long': changedOnce('"ms":3000', '"ms":30000'),
+      'zero': changedOnce('"renag":15', '"renag":0'),
+      'mismatch': changedOnce(ownHash, 'e' * 64),
+    };
+    final refused = <String, String>{};
+    for (final MapEntry(key: name, value: changed) in variants.entries) {
+      final bytes = _signedSentItem(
+        changed.replaceFirst(
+          '"id":"${toUpdate.item.id}"',
+          '"id":"${'f' * 31}${name.length}"',
+        ),
+        ada.signingKey,
+      );
+      File('${out.path}/$name.$sentItemExtension').writeAsBytesSync(bytes);
+      try {
+        openSentItem(ben, bytes);
+        refused[name] = 'opened';
+      } on NotASentItem {
+        refused[name] = 'notASentItem';
+      }
+    }
+    // Ben takes the later one: its Routines, the morning without a Ring.
+    ids = 0xf00;
+    _held = DateTime.utc(2026, 1, 8, 7);
+    mark = ben.currentSeq();
+    final laterBytes = File('${out.path}/later.$sentItemExtension')
+        .readAsBytesSync();
+    final laterNote =
+        acceptSentItem(ben, openSentItem(ben, laterBytes).item) ??
+        (throw StateError('Ben did not take the later one'));
+    _writeAfter(ben, mark, File('${out.path}/later.jsonl'));
+
+    _write(
+      File('${out.path}/expected.json'),
+      '${_json.convert({
+        'routines': [
+          for (final r in opened.item.routines) {'id': r.id, 'ring': r.ring?.toJson(withBytes: false), 'size': r.ring?.size},
+        ],
+        'accepted': got,
+        'first': first,
+        'rerung': [
+          for (final r in changes.rerung) {
+              'routine': r.routine,
+              'from': r.from,
+              'parts': [
+                for (final MapEntry(:key, :value) in r.parts.entries) [key, value],
+              ],
+            },
+        ],
+        'empty': changes.isEmpty,
+        'second': second,
+        'adaEvening': pillsHash,
+        'oldSoundHere': ben.sound(ownSoundOf(opened.item.routines[1].ring?.sound)!) != null,
+        'refused': refused,
+        'later': _ringsOf(ben, laterNote),
+      })}\n',
+    );
+  } finally {
+    ada.close();
+    ben.close();
+  }
+}
+
+/// Ada exports her Health as a Pack whose Routines and Reminder carry
+/// Rings, a sound of one's own among them and one whose bytes are not on
+/// her Device (obf-1259, ADR 0043); Ben adds it. A Ring of a later
+/// version is not taken, and a damaged one makes no Pack.
+void _packRingFixture(Directory root) {
+  final out = Directory('${root.path}/pack-ring')..createSync(recursive: true);
+  final ada = _store();
+  final ben = Store.inMemory(
+    clock: _clock,
+    newKey: () => SigningKey.fromSeed(_joinerSeed),
+  )..setLocalSetting('author', 'Ben');
+  DateTime wall(DateTime utc) => utc;
+  try {
+    final routines = Routines(ada);
+    final health = Places(ada).addArea('Health');
+    final note = Notes(ada).capture('Pills', place: health.id).id;
+    final daily = Recurrence.parse('FREQ=DAILY');
+    Schedule at(int hour) => Schedule(
+      start: Day(2026, 1, 1),
+      times: [ClockTime(hour, 0)],
+      rule: daily,
+    );
+    final morning = routines.spawn(note, at(8)).id;
+    routines
+      ..setSound(morning, 'bell')
+      ..setRenag(morning, const Duration(minutes: 10))
+      ..setEscalation(morning, 3);
+    final evening = routines.spawn(note, at(20)).id;
+    routines
+      ..setOwnSound(evening, _ownSound('pills'), name: 'Pills.m4a', ms: 2500)
+      ..setEscalation(evening, 2);
+    final refill = routines
+        .spawn(
+          note,
+          Schedule(start: Day(2026, 1, 20), times: [ClockTime(9, 0)]),
+        )
+        .id;
+    routines.setRenag(refill, const Duration(minutes: 20));
+    // A sound of one's own whose bytes never came here: the Ring goes
+    // without its sound.
+    final walk = routines.spawn(note, at(10)).id;
+    final missing = 'e' * 64;
+    ada
+      ..append(walk, RoutineKeys.soundFile(missing), '{"ms":1000}')
+      ..append(
+        walk,
+        RoutineKeys.sound,
+        '${RoutineKeys.ownSoundPrefix}$missing',
+      );
+    routines.setEscalation(walk, 1);
+    _write(File('${out.path}/sender.jsonl'), _log(ada));
+
+    _held = DateTime.utc(2026, 1, 10, 12);
+    final pack = ada.packOf(health.id);
+    Object? item(PackItem i) => {
+      'key': i.key,
+      'kind': i.kind.name,
+      'note': i.note,
+      'index': i.index,
+      'size': i.size,
+      'children': [for (final c in i.children) item(c)],
+    };
+    final file = ada.writePack(pack, pack.allKeys());
+    File('${out.path}/pack.$packExtension').writeAsBytesSync(file);
+
+    _held = DateTime.utc(2026, 1, 11, 18);
+    var ids = 0x1100;
+    Store.idMaker = () => (++ids).toRadixString(16).padLeft(32, '0');
+    final opened = ben.openPack(file);
+    var mark = ben.currentSeq();
+    ben.addPack(
+      opened,
+      opened.pack.allKeys(),
+      claim: true,
+      wallClock: wall,
+      suffix: 'Pack',
+      noArea: 'From a Pack',
+    );
+    _writeAfter(ben, mark, File('${out.path}/added.jsonl'));
+    String added(Store store) =>
+        Notes(store)
+            .all()
+            .where((n) => n.text == 'Pills')
+            .map((n) => n.id)
+            .reduce((a, b) => a.compareTo(b) > 0 ? a : b);
+    final read = _ringsOf(ben, added(ben));
+
+    // Changed by hand: a Ring of a later version is not taken, a Re-nag
+    // below 1 makes no Pack.
+    final payload =
+        (jsonDecode(utf8.decode(file)) as Map<String, Object?>)['pack']!
+            as String;
+    String changedOnce(String from, String to) {
+      if (!payload.contains(from)) throw StateError('no $from to change');
+      return payload.replaceFirst(from, to);
+    }
+
+    Uint8List packed(String payload) =>
+        utf8.encode(jsonEncode({'pack': payload, 'type': 'oldbrainfix-pack'}));
+    const ring = '"ring":{"escalation":3,"renag":10,"sound":"bell"}';
+    final later = packed(
+      changedOnce(
+        ring,
+        '"ring":{"escalation":3,"renag":10,"sound":"bell","v":2}',
+      ),
+    );
+    final damaged = packed(changedOnce('"renag":10', '"renag":-1'));
+    File('${out.path}/later.$packExtension').writeAsBytesSync(later);
+    File('${out.path}/damaged.$packExtension').writeAsBytesSync(damaged);
+    ids = 0x1200;
+    mark = ben.currentSeq();
+    final openedLater = ben.openPack(later);
+    ben.addPack(
+      openedLater,
+      openedLater.pack.allKeys(),
+      claim: true,
+      wallClock: wall,
+      suffix: 'Pack',
+      noArea: 'From a Pack',
+    );
+    _writeAfter(ben, mark, File('${out.path}/later.jsonl'));
+    final laterRead = _ringsOf(ben, added(ben));
+    var refused = 'opened';
+    try {
+      ben.openPack(damaged);
+    } on NotAPack {
+      refused = 'notAPack';
+    }
+
+    _write(
+      File('${out.path}/expected.json'),
+      '${_json.convert({
+        'items': [for (final i in pack.tree()) item(i)],
+        'allSize': pack.size(pack.allKeys()),
+        'startSize': pack.size(pack.exportTicks()),
+        'rings': [for (final r in opened.pack.notes.single.routines) r.ring?.toJson(withBytes: false)],
+        'read': read,
+        'later': laterRead,
+        'damaged': refused,
+      })}\n',
+    );
+  } finally {
+    ada.close();
+    ben.close();
+  }
+}
+
 /// The Profiles of other people [store] keeps, as its `person:`
 /// settings.
 List<List<String>> _personSettings(Store store) => [
@@ -8651,11 +12066,11 @@ Future<void> _sharedFixture(Directory root) async {
       ..editSection(hot, 'The hot one, it drips');
     _writeAfter(ann, mark, File('${out.path}/captured.jsonl'));
 
-    // Ben, a Member: his own Note, an Amend and its edit, a Done and a
-    // text his machine read count; editing and trashing Ann's Note,
-    // editing her Amend, removing that text or a captured detail of
-    // Ann's, renaming the Area, rescheduling and a Topic and a Routine of
-    // his own are ignored everywhere.
+    // Ben, a Member: his own Note, an Amend and its edit and a Done
+    // count; a text his machine read on Ann's Note (obf-1234), editing
+    // and trashing her Note, editing her Amend, removing that text or a
+    // captured detail of Ann's, renaming the Area, rescheduling and a
+    // Topic and a Routine of his own are ignored everywhere.
     _held = DateTime.utc(2026, 2, 1, 11);
     mark = ben.currentSeq();
     if (Notes(ben).mayRemoveCaptured(toner, CapturedDetail.device)) {
@@ -8681,8 +12096,8 @@ Future<void> _sharedFixture(Directory root) async {
     final oat = Notes(ben).amend(milk.id, 'Oat milk please').id;
     Notes(ben).editSection(oat, 'Oat milk, two litres');
     Routines(ben).markDone(bins.id, Occurrence(Day(2026, 2, 1), _at(8)));
-    // As a modified app would write them: a Photo Text on Ann's Note,
-    // which a Member's machine may add, and its removal, which it may not.
+    // As a version before or a modified app would write them: a Photo
+    // Text on Ann's Note and its removal, neither a Member's to write.
     ben.append(milk.id, NoteKeys.ocr('cd' * 32), 'Oat milk 1,29');
     ben.append(milk.id, NoteKeys.ocr('cd' * 32), null);
     ben.append(toner, NoteKeys.bluetooth, null);
@@ -9074,7 +12489,7 @@ void _blockFixture(Directory root) {
       name: 'Phone',
       hostDevice: ann.deviceId,
     );
-    if (Notes(ann).byId(rude.id)?.text != 'Rude words' ||
+    if (Notes(ann).byId(rude.id)?.text.startsWith('Rude words') != true ||
         !ann.missingBlobs().contains('photo/$hash') ||
         Places(ann).areaById(school)?.name != null ||
         ann.refusalMarks().isNotEmpty ||
@@ -9567,6 +12982,50 @@ void _askToolsFixture(Directory root) {
       LoginKeys.passkey('cred-1'),
       '{"key":"PASSKEYSECRET"}',
     );
+    // A Person (obf-1241): Ask reads its fields and finds it by its
+    // names, company, emails and phone numbers.
+    final anna = notes.capture(
+      'Anna Schmidt\nMet at the yoga class',
+      place: home.id,
+    );
+    final persons = PersonNotes(store);
+    persons.make(anna.id);
+    persons.setText(anna.id, PersonKeys.givenName, 'Anna');
+    persons.setText(anna.id, PersonKeys.familyName, 'Schmidt');
+    persons.setText(anna.id, PersonKeys.company, 'Rosengarten GmbH');
+    persons.setBirthday(anna.id, const Birthday(month: 5, day: 3));
+    persons.setPhones(anna.id, [
+      const PersonPhone(label: 'mobile', number: '+49 171 5550123'),
+    ]);
+    persons.setEmails(anna.id, [
+      const PersonEmail(label: 'work', address: 'anna@rosengarten.example'),
+    ]);
+    persons.setAddresses(anna.id, [
+      const PersonAddress(
+        label: 'home',
+        street: 'Lindenweg 4',
+        postalCode: '10115',
+        locality: 'Berlin',
+        country: 'DE',
+      ),
+    ]);
+    // Relations (obf-1237): read_note names them both ways; one to a
+    // Note Hidden from AI is none.
+    final relations = Relations(store);
+    relations.relate(
+      lease.id,
+      passport.id,
+      RelationKinds.related,
+      note: 'The passport copy is at its end',
+    );
+    relations.relate(physio.id, dentist.id, RelationKinds.follows);
+    relations.relate(passport.id, secret.id, RelationKinds.about);
+    // Parts (obf-1238): read_note names them in their order; a part
+    // Hidden from AI is none.
+    for (final part in [wifi.id, physio.id, secret.id]) {
+      relations.relate(part, lease.id, RelationKinds.partOf);
+    }
+    relations.orderParts(lease.id, [physio.id, secret.id, wifi.id]);
     // Tally entries (obf-1225): Ask reads them, never those of a Tally
     // Hidden from AI.
     tallies.add(
@@ -9585,6 +13044,54 @@ void _askToolsFixture(Directory root) {
       values: {kilos: 81.5},
       at: DateTime.utc(2026, 1, 1, 7),
     );
+    // An Account (obf-1245): Ask reads its Transactions and their sums,
+    // never those of an Account Hidden from AI.
+    final accounts = AccountNotes(store);
+    final giro = notes.capture('Giro\nThe current account', place: home.id);
+    accounts.make(giro.id, 'EUR');
+    accounts.add(
+      giro.id,
+      date: Day(2026, 1, 1),
+      amount: 250000,
+      payee: 'Employer',
+      category: 'Salary',
+    );
+    accounts.add(
+      giro.id,
+      date: Day(2026, 1, 2),
+      amount: -350,
+      payee: 'Bakery',
+      category: 'Food',
+      text: 'Rye bread',
+    );
+    accounts.add(
+      giro.id,
+      date: Day(2025, 12, 30),
+      amount: -50000,
+      category: AccountKeys.transferCategory,
+    );
+    // Categories by the name shown, a built-in one by its English word
+    // (obf-1246): a starter value beside a typed "Food", and one renamed.
+    accounts.add(
+      giro.id,
+      date: Day(2026, 1, 2),
+      amount: -1250,
+      payee: 'Market',
+      category: AccountCategoryKeys.food,
+    );
+    accounts.add(
+      giro.id,
+      date: Day(2026, 1, 1),
+      amount: 2000,
+      payee: 'Bonus',
+      category: AccountCategoryKeys.income,
+    );
+    AccountCategories(store)
+        .renameCategory(AccountCategoryKeys.income, 'Wages');
+    final yen = notes.capture('Yen savings');
+    accounts.make(yen.id, 'JPY');
+    accounts.add(yen.id, date: Day(2026, 1, 1), amount: 1500);
+    store.setHiddenFromAi(yen.id, true);
     final since = _iso(physio.captured);
     final calls = <(String, Object?)>[
       for (final id in [
@@ -9606,6 +13113,9 @@ void _askToolsFixture(Directory root) {
         older.id,
         gone.id,
         bankLogin.id,
+        anna.id,
+        giro.id,
+        yen.id,
         'note:gone',
       ])
         ('read_note', {'id': id}),
@@ -9662,6 +13172,12 @@ void _askToolsFixture(Directory root) {
           'words': ['Tiger-Lily-58', 'OTTERSECRET', 'PASSKEYSECRET'],
         },
       ),
+      (
+        'find_notes',
+        {
+          'words': ['rosengarten', '5550123', 'anna@rosengarten'],
+        },
+      ),
       ('find_notes', {'words': <String>[]}),
       (
         'find_notes',
@@ -9707,6 +13223,13 @@ void _askToolsFixture(Directory root) {
       ('read_tally_entries', {'note': passport.id}),
       ('read_tally_entries', {'note': run.id, 'from': 'May'}),
       ('read_tally_entries', <String, Object?>{}),
+      ('read_transactions', {'note': giro.id}),
+      ('read_transactions', {'note': giro.id, 'from': '2026-01-01'}),
+      ('read_transactions', {'note': giro.id, 'until': '2025-12-31'}),
+      ('read_transactions', {'note': yen.id}),
+      ('read_transactions', {'note': passport.id}),
+      ('read_transactions', {'note': giro.id, 'from': 'May'}),
+      ('read_transactions', <String, Object?>{}),
       ('file_note', {'id': passport.id, 'place': health.id}),
     ];
     final log = StringBuffer();
@@ -9745,6 +13268,45 @@ void _askToolsFixture(Directory root) {
         ],
         'urls': {
           for (final url in ['https://api.deepseek.com', 'http://localhost:11434/v1', 'http://127.0.0.1:1234/v1', 'http://[::1]:8080/v1', 'http://[fe80::1%25eth0]/v1', 'http://[fd00::5]/v1', 'http://[::ffff:192.168.1.2]/v1', 'http://192.168.1.20:11434/v1', 'http://172.31.0.1/v1', 'http://172.32.0.1/v1', 'http://169.254.1.1/v1', 'http://010.0.0.5/v1', 'http://10.0.0.5/v1', 'http://nas.local:11434/v1', 'HTTP://LOCALHOST/v1', 'http://user:pw@localhost/v1', 'http://api.example.com/v1', 'http://8.8.8.8/v1', 'ftp://localhost/v1', 'localhost:11434', 'https://', '']) url: askUrlAllowed(url),
+        },
+        // Listing the provider's models (obf-1249): the requests, the
+        // replies read to the ids or the kind of failure, and what is
+        // offered once the user removed some.
+        'models': {
+          'requests': [
+            for (final provider in [const AskProvider(protocol: AskProtocol.anthropic, url: anthropicUrl, model: '', key: ' sk-ant-test '), const AskProvider(protocol: AskProtocol.openai, url: ' https://openrouter.ai/api/v1/ ', model: 'deepseek-chat', key: 'sk-or-test'), const AskProvider(protocol: AskProtocol.openai, url: 'http://localhost:11434/v1//', model: '', key: ' ')]) () {
+                final request = askModelsRequest(provider);
+                return {
+                  'protocol': provider.protocol.name,
+                  'url': provider.url,
+                  'key': provider.key,
+                  'request': {
+                    'url': request.url,
+                    'headers': [
+                      for (final (name, value) in request.headers) [name, value],
+                    ],
+                    'body': request.body,
+                  },
+                };
+              }(),
+          ],
+          'replies': [
+            for (final (status, body) in [(200, '{"data":[{"type":"model","id":"claude-opus-5-5","display_name":"Claude Opus 5.5","created_at":"2026-11-01T00:00:00Z"},{"type":"model","id":" claude-sonnet-5\\t","display_name":"Claude Sonnet 5","created_at":"2026-10-01T00:00:00Z"},{"type":"model","id":"claude-opus-5-5","display_name":"Claude Opus 5.5"},{"type":"model","id":"","display_name":"Nameless"}],"has_more":false,"first_id":"claude-opus-5-5","last_id":"claude-sonnet-5"}'), (200, '{"object":"list","data":[{"id":"qwen3:4b","object":"model","created":1765000000,"owned_by":"library"},{"id":"\\u00a0llama3.2:latest\\u2003","object":"model"},{"id":"qwen3:4b","object":"model"},{"id":"   ","object":"model"},{"id":7,"object":"model"},{"object":"model"},"gemma3"]}'), (200, '{"data":[]}'), (401, '{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}'), (403, '{"error":"forbidden"}'), (500, '{"error":{"message":"overloaded","type":"server_error"}}'), (404, '<html>404 page not found</html>'), (200, '<html>models</html>'), (200, '{"models":["qwen3:4b"]}'), (200, '[]')]) () {
+                try {
+                  return {'status': status, 'body': body, 'models': askModelsOf(ProviderReply(status, body))};
+                } on AskError catch (e) {
+                  return {'status': status, 'body': body, 'error': e.failure.name, if (e.failure != AskFailure.unreadable) 'message': e.message};
+                }
+              }(),
+          ],
+          'offered': [
+            for (final (listed, removed) in [
+              (['claude-opus-5-5', 'claude-sonnet-5', 'claude-haiku-5'], <String>[]),
+              (['claude-opus-5-5', 'claude-sonnet-5', 'claude-haiku-5'], ['claude-sonnet-5', 'gone-model']),
+              (['qwen3:4b', 'llama3.2:latest'], ['qwen3:4b', 'llama3.2:latest']),
+              (<String>[], ['qwen3:4b']),
+            ]) {'listed': listed, 'removed': removed, 'offered': offeredAskModels(listed, removed)},
+          ],
         },
         'calls': [
           for (final (name, args) in calls) () {
@@ -10200,8 +13762,14 @@ void _packFixture(Directory root) {
       recordings: [_recording(42)],
     );
     final media = notes.byId(route.id)!;
-    notes.setPhotoText(route.id, media.photos.single, 'Park map');
-    notes.setTranscript(route.id, media.recordings.single, 'Turn left');
+    // Texts beside the files, as versions before obf-1234 kept them.
+    ada
+      ..append(route.id, NoteKeys.ocr(media.photos.single), 'Park map')
+      ..append(
+        route.id,
+        NoteKeys.transcript(media.recordings.single),
+        'Turn left',
+      );
     final frog = notes.capture('Fix the bike', place: health.id);
     Frogs(ada).spawn(frog.id);
     final eaten = notes.capture('Buy shoes', place: health.id);
@@ -10590,8 +14158,10 @@ Future<void> _backupNotesFixture(Directory root) async {
     final media = notes.byId(route.id)!;
     final photo = media.photos.single;
     final recording = media.recordings.single;
-    notes.setPhotoText(route.id, photo, 'Park map');
-    notes.setTranscript(route.id, recording, 'Turn left');
+    // Texts beside the files, as versions before obf-1234 kept them.
+    ada
+      ..append(route.id, NoteKeys.ocr(photo), 'Park map')
+      ..append(route.id, NoteKeys.transcript(recording), 'Turn left');
     final bike = notes.capture('Fix the bike', place: health.id);
     Frogs(ada).spawn(bike.id);
     final old = notes.capture('Old list', place: office.id);
@@ -12336,17 +15906,97 @@ Map<String, Object?> _monthMarks() {
   };
 }
 
+/// Long Notes read in pages (obf-1240, ADR 0074): texts split into
+/// pages, plain and formatted, each page by its lines and its text.
+Map<String, Object?> _textPages() {
+  String lines(int count, String word) =>
+      [for (var i = 1; i <= count; i++) '$word $i'].join('\n');
+  final long = 'Ä𝔸 word ' * 120;
+  final table = [
+    '| a | b |',
+    '| --- | --- |',
+    for (var i = 0; i < 12; i++) '| $i | $i |',
+  ].join('\n');
+  final texts = [
+    ('', false),
+    (lines(30, 'line'), false),
+    (lines(31, 'line'), false),
+    (lines(60, 'line'), false),
+    (
+      '${lines(20, 'line')}\n\n${lines(20, 'more')}\n \t\n${lines(20, 'end')}',
+      false,
+    ),
+    ('${lines(3, 'line')}\n\n${lines(40, 'more')}', false),
+    ([for (var i = 0; i < 6; i++) long].join('\n'), false),
+    ([for (var i = 0; i < 50; i++) 'crlf $i'].join('\r\n'), false),
+    ([for (var i = 0; i < 50; i++) 'cr $i'].join('\r'), false),
+    ('${lines(40, 'trailing')}\n\n\n\n', false),
+    (
+      '${lines(20, 'line')}\n```\n${lines(10, 'code')}\n\n```\n${lines(20, 'after')}',
+      true,
+    ),
+    (
+      '${lines(20, 'line')}\n```\n${lines(10, 'code')}\n\n```\n${lines(20, 'after')}',
+      false,
+    ),
+    ('${lines(10, 'line')}\n```\n${lines(60, 'open')}', true),
+    ('${lines(20, 'line')}\n$table\n${lines(20, 'after')}', true),
+    ('${lines(20, 'line')}\n$table\n${lines(20, 'after')}', false),
+    (
+      '${lines(18, 'line')}\n# Part\n${lines(30, 'more')}\n## Next\n${lines(30, 'end')}',
+      true,
+    ),
+    ('${lines(18, 'line')}\n# Part\n${lines(30, 'more')}', false),
+    (
+      '${[for (var i = 1; i <= 40; i++) '$i. item $i'].join('\n')}\n\n- a\n  - b\n> quote',
+      true,
+    ),
+  ];
+  return {
+    'lines': TextPages.lines,
+    'width': TextPages.width,
+    'slack': TextPages.slack,
+    'cases': [
+      for (final (text, formatted) in texts)
+        {
+          'text': text,
+          'formatted': formatted,
+          'pages': [
+            for (final page in TextPages.of(text, formatted: formatted))
+              {
+                'first': page.first,
+                'last': page.last,
+                'text': () {
+                  final (start, end) = TextPages.span(text, page);
+                  return text.substring(start, end);
+                }(),
+              },
+          ],
+        },
+    ],
+  };
+}
+
 /// Formatted Notes holding covered text (obf-1190, ADR 0062), captured
 /// in a fresh store, each with a Reminder and a Heads-up: their text as
 /// it reads and as it shows, their name, their calendar entry and the
 /// texts of their alarm and Heads-up, which a lock screen shows where no
-/// tap uncovers it.
+/// tap uncovers it. Those that start with a block read out of a file are
+/// named from the first line with words after its header (obf-1234).
 Map<String, Object?> _covered() {
   const texts = [
     'Bank PIN ||4711||\nat the **||desk||**',
     '||only covered||',
     '# Wifi\n- pass: ||kiwi 42|| ok',
     'a || b, `||x||` and \\||y||',
+    '-----8<--------\n# Extracted text\nRECEIPT 2\\*3\nTotal',
+    '\n -----8<-------- \n# Extracted text\n\n||PIN 12|| bank\nnext',
+    '-----8<--------\n# Extracted text\n'
+        '-----8<--------\n# Extracted text\nA\n'
+        '-----8<--------\n# Extracted text\nB',
+    '-----8<--------\n# Extracted text\n  \n',
+    '-----8<--------\nNo block',
+    'Shed\n\n-----8<--------\n# Extracted text\nA',
   ];
   var at = DateTime.utc(2026, 12, 3, 8);
   final store = Store.inMemory(
@@ -14993,7 +18643,7 @@ const _axtFiles = '../../desktop/crates/oldbrainfix-core/tests/axt';
 /// A file of another app, signed by a key of its own: an Appointment at
 /// 10:00 in Berlin's winter time with reminders a day and 20 minutes
 /// before it and one after, a Task done on its due day repeating
-/// monthly, and a Memo, a type Old Brain Fix does not take.
+/// monthly, and a Memo, a type no example of AXT names.
 Future<Uint8List> _catalogAxt() async {
   final memo = TypeDescription.fromJson({
     'name': 'memo',
@@ -15240,6 +18890,249 @@ Future<Uint8List> _catalogLaterAxt(String shopping) {
   );
 }
 
+/// The catalog's file of other types (obf-1033, ADR 0085), two days
+/// after its first: a Visit, a type no example of AXT names, with a field
+/// of each kind its text shows and relations, to the Person later in the
+/// file twice under one kind, to a record of another sender, to the
+/// catalog's Appointment taken before, to itself and to a thing outside
+/// AXT; a Person with a relation back; and a Visit without a title.
+Future<Uint8List> _typesAxt() async {
+  Map<String, Object?> field(String name, String label, Object kind) => {
+    'name': name,
+    'doc': 'A field.',
+    'texts': label.isEmpty ? <String, Object?>{} : {'label': label},
+    'kind': kind,
+  };
+  const none = <String, Object?>{};
+  final visit = TypeDescription.fromJson({
+    'name': 'visit',
+    'doc': 'A visit.',
+    'texts': {'label': 'Visit'},
+    'kind': {
+      'axt.ObjectField': {
+        'name': 'org.example.v1.Visit',
+        'version': 1,
+        'title': 'title',
+        'fields': [
+          field('title', 'Title', {'axt.StringField': none}),
+          field('day', 'Day', {'axt.DateField': none}),
+          field('since', 'Since', {'axt.DateField': none}),
+          field('starts', 'Starts', {
+            'axt.DateTimeField': {'anchor': 'LOCAL'},
+          }),
+          field('at', 'At', {'axt.TimeField': none}),
+          field('kind', 'Kind', {
+            'axt.EnumField': {
+              'name': 'VisitKind',
+              'symbols': [
+                {
+                  'symbol': 'CHECK',
+                  'texts': {'label': 'Check-up'},
+                },
+                {'symbol': 'SHOT', 'texts': none},
+              ],
+              'fallback': 'CHECK',
+            },
+          }),
+          field('paid', 'Paid', {'axt.BooleanField': none}),
+          field('weight', 'Weight', {'axt.DoubleField': none}),
+          field('took', 'Took', {'axt.DurationField': none}),
+          field('items', 'Items', {
+            'axt.ListField': {
+              'items': {
+                'name': 'items',
+                'doc': 'One item.',
+                'texts': none,
+                'kind': {
+                  'axt.ObjectField': {
+                    'name': 'VisitItem',
+                    'fields': [
+                      field('name', '', {'axt.StringField': none}),
+                      field('count', '', {'axt.IntField': none}),
+                    ],
+                  },
+                },
+              },
+            },
+          }),
+          field('tags', 'Tags', {
+            'axt.MapField': {
+              'values': {
+                'name': 'tags',
+                'doc': 'A tag.',
+                'texts': none,
+                'kind': {'axt.StringField': none},
+              },
+            },
+          }),
+          field('code', '', {'axt.LongField': none}),
+          field('notes', 'Notes', {
+            'axt.StringField': {'multiline': true},
+          }),
+          field('scan', 'Scan', {'axt.BytesField': none}),
+          field('links', 'Links', {'axt.RelationField': none}),
+        ],
+      },
+    },
+  });
+  final person = TypeDescription.fromJson(jsonDecode(axtPersonDescription));
+  const visitId = '7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f';
+  const adaId = '8d9e0f1a-2b3c-4d4e-9f5a-6b7c8d9e0f1a';
+  const bareId = '9e0f1a2b-3c4d-4e5f-8a6b-7c8d9e0f1a2b';
+  Map<String, Object?> relation(
+    String id,
+    String kind,
+    Map<String, Object?> target, [
+    String note = '',
+  ]) => {
+    'id': id,
+    'kind': kind,
+    'target': target,
+    'note': note,
+    'start': null,
+    'end': null,
+    'attributes': <String, Object?>{},
+  };
+  Map<String, Object?> record(String id, [Uint8List? sender]) => {
+    'id': id,
+    'sender': sender,
+    'type': '',
+    'text': '',
+  };
+  final node = await AxtNode.open(
+    store: _AxtMemory(),
+    signingSeed: Uint8List.fromList(List.generate(32, (i) => 200 - i)),
+    manifest: {
+      'app_name': 'cat-a-log',
+      'app_url': null,
+      'formats': [1],
+      'takes': <Object?>[],
+      'any_type': null,
+      'sends': null,
+      'encryption_key': null,
+      'relay': null,
+    },
+    clock: () => DateTime.utc(2026, 11, 22),
+  );
+  return node.writeFile([
+    OutgoingRecord(visitId, visit, {
+      'title': 'Vet visit',
+      'day': {'year': 2026, 'month': 12, 'day': 24},
+      'since': {'year': null, 'month': 3, 'day': 15},
+      'starts': {
+        'year': 2026,
+        'month': 12,
+        'day': 3,
+        'hour': 10,
+        'minute': 30,
+        'second': 0,
+        'millisecond': 0,
+        'zone': 'Europe/Berlin',
+        'offset_seconds': 3600,
+        'instant_ms': DateTime.utc(2026, 12, 3, 9, 30).millisecondsSinceEpoch,
+      },
+      'at': {'hour': 9, 'minute': 45, 'second': 0, 'millisecond': 0},
+      'kind': 'CHECK',
+      'paid': true,
+      'weight': 4.25,
+      'took': {'months': 1, 'days': 2, 'millis': 10800000},
+      'items': [
+        {'name': 'Food', 'count': 2},
+        {'name': 'Toy', 'count': null},
+      ],
+      'tags': {'size': 'small', 'colour': 'brown'},
+      'code': 1234567890123,
+      'notes': 'First line\r\nSecond line  ',
+      'scan': Uint8List.fromList([1, 2, 3]),
+      'links': [
+        relation(
+          'c1c1c1c1-0000-4000-8000-000000000001',
+          'org.example.v1.patient',
+          record(adaId),
+        ),
+        relation(
+          'c1c1c1c1-0000-4000-8000-000000000002',
+          'org.example.v1.patient',
+          record(adaId),
+        ),
+        relation(
+          'c1c1c1c1-0000-4000-8000-000000000003',
+          'axt.related',
+          record(adaId, Uint8List.fromList(List.filled(32, 7))),
+        ),
+        relation(
+          'C1C1C1C1-0000-4000-8000-000000000004',
+          'axt.related',
+          record('0b9a8f1e-3c2d-4e5f-8a7b-6c5d4e3f2a10'),
+          'Booked then',
+        ),
+        relation(
+          'c1c1c1c1-0000-4000-8000-000000000005',
+          'axt.related',
+          record(visitId),
+        ),
+        relation('c1c1c1c1-0000-4000-8000-000000000006', 'axt.related', {
+          'uri': 'https://example.org/visit',
+          'text': '',
+        }),
+      ],
+    }, withLinks: true),
+    OutgoingRecord(adaId, person, {
+      'display_name': '',
+      'prefix': 'Dr.',
+      'given_name': ' Ada ',
+      'middle_name': '',
+      'family_name': 'Lovelace\nByron',
+      'suffix': '',
+      'birthday': {'year': 1815, 'month': 12, 'day': 10},
+      'phones': [
+        {'label': 'mobile', 'number': ' 0171 555 '},
+        {'label': 'work', 'number': ''},
+      ],
+      'emails': [
+        {'label': '', 'address': 'ada@example.org'},
+      ],
+      'addresses': [
+        {
+          'label': 'home',
+          'street': "12 St James's Square\n\n  Flat 2 ",
+          'postal_code': 'SW1',
+          'locality': 'London',
+          'region': '',
+          'country': 'GB',
+        },
+      ],
+      'notes': 'Met at the museum\n',
+      'relations': [
+        relation(
+          'd2d2d2d2-0000-4000-8000-000000000001',
+          'axt.related',
+          record(visitId),
+          'Yearly',
+        ),
+      ],
+      'extensions': <Object?>[],
+    }, withLinks: true),
+    OutgoingRecord(bareId, visit, {
+      'title': '',
+      'day': null,
+      'since': null,
+      'starts': null,
+      'at': null,
+      'kind': 'SHOT',
+      'paid': false,
+      'weight': 72.0,
+      'took': {'months': 0, 'days': 0, 'millis': -900000},
+      'items': <Object?>[],
+      'tags': <String, Object?>{},
+      'code': null,
+      'notes': null,
+      'scan': null,
+      'links': <Object?>[],
+    }),
+  ]);
+}
+
 /// The library's state for one file, in memory.
 final class _AxtMemory implements AxtStore {
   final _values = <String, Uint8List>{};
@@ -15268,6 +19161,7 @@ Map<String, Object?> _axtFileJson(AxtFile file) => {
   'shortFingerprint': file.shortFingerprint,
   'appName': file.appName,
   'fromOwnDevice': file.fromOwnDevice,
+  'asks': file.asks,
   'records': [
     for (final r in file.records)
       {
@@ -15294,6 +19188,30 @@ Map<String, Object?> _axtFileJson(AxtFile file) => {
             'done': d.done,
             'doneAt': d.doneAt?.toUtc().toIso8601String(),
             'headsUps': d.headsUps,
+            'person': switch (d.person) {
+              null => null,
+              final p => {
+                'prefix': p.prefix,
+                'givenName': p.givenName,
+                'middleName': p.middleName,
+                'familyName': p.familyName,
+                'suffix': p.suffix,
+                'birthday': p.birthday?.value,
+                'phones': [for (final x in p.phones) x.toJson()],
+                'emails': [for (final x in p.emails) x.toJson()],
+                'addresses': [for (final x in p.addresses) x.toJson()],
+              },
+            },
+            'relations': [
+              for (final x in d.relations)
+                {
+                  'id': x.id,
+                  'kind': x.kind,
+                  'target': x.target,
+                  'sender': x.sender,
+                  'note': x.note,
+                },
+            ],
           },
         },
       },
@@ -15317,7 +19235,9 @@ Future<Map<String, Object?>> _axtLater(
   final update = Platform.environment['UPDATE_AXT'] == '1';
   final laterFile = File('${dir.path}/later.axt');
   if (update || !laterFile.existsSync()) {
-    _writeBytes(laterFile, await _adaLaterAxt(ada.signingKey.seed, ids));
+    // Signed with her AXT key, as her other files (ADR 0084).
+    final seed = ada.axtKey ?? (throw StateError('Ada has no AXT key'));
+    _writeBytes(laterFile, await _adaLaterAxt(seed, ids));
   }
   final catalogLaterFile = File('${dir.path}/catalog-later.axt');
   if (update || !catalogLaterFile.existsSync()) {
@@ -15434,6 +19354,75 @@ Future<void> _axtFixture(Directory root) async {
     notes.trash(old);
     final ids = [shopping, garden, dentist, pills, walk, bins, plants, old];
     _write(File('${out.path}/sender.jsonl'), _log(ada));
+    // Her Profile, made after her Notes so their ids stay, and its AXT key
+    // (ADR 0084) of counted bytes, which signs every file of hers.
+    var profileIds = 0x1f00;
+    Store.idMaker = () => (++profileIds).toRadixString(16).padLeft(32, '0');
+    ada.applyProfileDefaults(name: 'Ada');
+    final keep = secretBytes;
+    secretBytes = _counted(8100);
+    try {
+      ada.makeAxtKey();
+    } finally {
+      secretBytes = keep;
+    }
+    final axtKey = {
+      'setting': ada.localSetting(AxtKey.setting),
+      'toSend': ada.axtKeyToSend,
+      'publicKey': switch (ada.axtPublicKey) {
+        final key? => hex(key),
+        null => null,
+      },
+    };
+    // Another Device of hers takes AXT keys as they are sent.
+    profileIds = 0x1f10;
+    final twin = Store.inMemory(
+      clock: _clock,
+      newKey: () =>
+          SigningKey.fromSeed(Uint8List.fromList(List.filled(32, 98))),
+    );
+    final takes = <Map<String, Object?>>[];
+    try {
+      twin.applyProfileDefaults(name: 'Ada');
+      final id = twin.ownProfile?.id;
+      Map<String, Object?> key(int from, String? profile) => {
+        'key': base64.encode(List<int>.generate(32, (i) => (from + i) & 0xff)),
+        'profile': profile,
+      };
+      final unpadded = (key(30, id)['key'] as String).replaceAll('=', '');
+      for (final (name, sent, plant) in <(String, Object?, String?)>[
+        ('none', null, null),
+        ('no map', 'key', null),
+        ('no base64', {'key': 'no base64!', 'profile': id}, null),
+        ('short', {'key': 'AQID', 'profile': id}, null),
+        ('unpadded', {'key': unpadded, 'profile': id}, null),
+        ('key not text', {'key': 5, 'profile': id}, null),
+        ('no key', {'profile': id}, null),
+        ('another Profile', key(50, 'another'), null),
+        ("Ada's", ada.axtKeyToSend, null),
+        ('none held', key(50, id), null),
+        ('the same', key(50, id), null),
+        ('smaller', key(10, id), null),
+        ('larger', key(80, id), null),
+        (
+          'held for a Profile given up',
+          key(10, id),
+          jsonEncode(key(90, 'gone')),
+        ),
+      ]) {
+        if (plant != null) twin.setLocalSetting(AxtKey.setting, plant);
+        takes.add({
+          'case': name,
+          'plant': plant,
+          'sent': sent,
+          'taken': twin.takeAxtKey(sent),
+          'held': twin.localSetting(AxtKey.setting),
+          'toSend': twin.axtKeyToSend,
+        });
+      }
+    } finally {
+      twin.close();
+    }
     final files = AxtFiles(ada);
     final dir = Directory(_axtFiles);
     final update = Platform.environment['UPDATE_AXT'] == '1';
@@ -15453,6 +19442,16 @@ Future<void> _axtFixture(Directory root) async {
       opened[name] = axt;
       read[name] = _axtFileJson(axt);
     }
+    // Both cores' files are Ada's own, by her AXT key.
+    final own = <String, Object?>{
+      for (final name in ['from-dart', 'from-rust'])
+        if (File('${dir.path}/$name.axt') case final file
+            when file.existsSync())
+          name: (await AxtFiles(ada).read(
+            file.readAsBytesSync(),
+            wallClock: (utc) => utc,
+          )).fromOwnDevice,
+    };
     var counted = 0x2000;
     Store.idMaker = () => (++counted).toRadixString(16).padLeft(32, '0');
     final vet = Places(ben).addArea('Vet');
@@ -15502,11 +19501,28 @@ Future<void> _axtFixture(Directory root) async {
             takenCatalog: takenCatalog,
             takenRust: takenRust,
           );
+    // The catalog's file of other types (obf-1033, ADR 0085), written
+    // when it is missing or with `UPDATE_AXT=1`: Ben reads it and takes
+    // every record into Vet, the Visits going into Unsorted.
+    final typesFile = File('${dir.path}/types.axt');
+    if (update || !typesFile.existsSync()) {
+      _writeBytes(typesFile, await _typesAxt());
+    }
+    _held = DateTime.utc(2026, 11, 25, 16);
+    final types = await AxtFiles(ben)
+        .read(typesFile.readAsBytesSync(), wallClock: (utc) => utc);
+    final typesMark = ben.currentSeq();
+    final takenTypes = AxtFiles(ben)
+        .take(types, [for (final r in types.records) r.id], place: vet.id);
+    _writeAfter(ben, typesMark, File('${out.path}/types.jsonl'));
     _write(
       File('${out.path}/expected.json'),
       '${_json.convert({
         'fingerprints': axtTypeFingerprints,
         'manifest': axtManifest,
+        'axtKey': axtKey,
+        'takes': takes,
+        'own': own,
         'notes': ids,
         'ids': {
           for (final id in ids) id: {for (final type in AxtTypes.taken) type: axtRecordId(id, type)},
@@ -15524,6 +19540,16 @@ Future<void> _axtFixture(Directory root) async {
         'plain': plain,
         'fromAfterForeign': fromAfterForeign,
         ...later,
+        'types': {
+          'at': '2026-11-25T16:00:00.000Z',
+          'read': _axtFileJson(types),
+          'taken': takenTypes,
+          'relations': {
+            for (final id in takenTypes) id: [
+                for (final r in Relations(ben).heldBy(id)) [r.id, r.kind, r.target, r.note],
+              ],
+          },
+        },
       })}\n',
     );
   } finally {
@@ -15562,6 +19588,9 @@ Future<void> main(List<String> args) async {
     '- `schedules.json`: RRULEs read, written back or refused, schedules '
     'with their Occurrences, days normalised, and the instants of '
     'wall-clock times around daylight-saving switches in Central Europe.\n'
+    '- `vcards.json`: vCard files of 2.1, 3.0 and 4.0 read into the '
+    'cards of People and written again as vCard 3.0 (obf-1242), and a '
+    'file in Latin-1 and one with a byte order mark decoded.\n'
     '- `ics.json`: Routines and Reminders as calendar files at a held '
     'stamp, the export of all of them and each shared on its own, with '
     'ends by COUNT and UNTIL, timed and all-day events and titles that '
@@ -15578,6 +19607,10 @@ Future<void> main(List<String> args) async {
     'alarm plan, the Missed Summary, what each Note asks to check off, '
     'what the notifications may close and each Routine\'s history, its '
     'Streaks and its Adherence with the skips beside it.\n'
+    '- `rings/rings.json`: what the `rings` log comes to (obf-1256): the '
+    'shipped sounds, each Routine\'s Ring read, what planned sounds name, '
+    'and at a held moment with this Device\'s sound and Quiet Hours the '
+    'sound each alarm of the plan names.\n'
     '- `quiet-day/quiet_day.json`: what the `quiet-day` log comes to '
     '(obf-1044): the quiet days read, and at held moments the quiet '
     'stretch now lies in, the Agenda, the alarm plan, the Heads-ups, the '
@@ -15588,8 +19621,9 @@ Future<void> main(List<String> args) async {
     '`markers` log come to (ADR 0034): the Routines read and those whose '
     'schedule needs a newer version, by Note too, the people of the '
     'shared Area with their roles, what each Device may do there and '
-    'which Areas go to it, the Overrides; grant values, Profile records '
-    'and schedule fields read as known or as of a later version.\n'
+    'which Areas go to it, the Overrides, each Routine\'s Ring '
+    '(obf-1256); grant values, Profile records and schedule fields read '
+    'as known or as of a later version.\n'
     '- `frogs/frogs.json`: each Frog of the `frogs` log, the open ones, '
     'those Done, the rotation, the Frogs of each Note, and the "Eat a '
     'frog" section the day before, on and after the clock held, on the '
@@ -15683,6 +19717,26 @@ Future<void> main(List<String> args) async {
     'adds one; Ada renames, deletes and adds Lines and sends the update; '
     'she turns it back into a plain Note and sends that. Read on a UTC '
     'wall clock.\n'
+    '- `sent-ring/`: Rings in a Sent Item (obf-1259, ADR 0015): Ada\'s log '
+    '(`sender.jsonl`) and Profile settings (`settings.json`) with her Note '
+    'Pills: a Routine ringing the bell every 10 minutes and escalating '
+    'after 3, one ringing her own sound (`_ownSound(\'pills\')`, put '
+    'beside the log) and escalating after 2, and a Reminder without a '
+    'Ring. Sending (`sent.jsonl`, ids from 0xa01, `ring.oldbrain`), Ben '
+    'accepting (`accepted.jsonl`, from 0xb01) and his Rings; he makes the '
+    'morning ring the marimba and the evening re-nag every 5 minutes '
+    '(`receiver.jsonl`, from 0xc01); Ada makes the morning urgent every '
+    '15 minutes, the evening a recording (`_ownSound(\'pills, louder\')`) '
+    'without Escalation and the Reminder the chime (`changed.jsonl`, '
+    'from 0xd01) and sends the update (`update.jsonl`, '
+    '`update.oldbrain`); what it changes (`rerung`), only the parts Ben '
+    'left as sent, and Ben applying it (`updated.jsonl`, from 0xe01), the '
+    'old sound let go. Her update changed by hand and signed again as a '
+    'new Sent Item: a Ring of a later version (`later.oldbrain`, taken '
+    'without it, `later.jsonl` from 0xf01), a sound none of the shipped '
+    '(`gong.oldbrain`), and no Sent Item: a sound of 30 seconds '
+    '(`long.oldbrain`), a Re-nag of 0 (`zero.oldbrain`), bytes not of the '
+    'hash named (`mismatch.oldbrain`).\n'
     '- `sessions/sessions.json`, `session-swap/sessions.json`, '
     '`session-legacy/sessions.json`: the kind of each Note, each Note '
     'that is a Session with its setup, the Routine an older version left '
@@ -15730,13 +19784,21 @@ Future<void> main(List<String> args) async {
     'checked Once, Tallies, a Session, a Frog, Routines with check-offs '
     'and Heads-ups, a Reminder in the trash, Notes an Import, an AXT file '
     'and a Pack brought, a Login with a password, a one-time code and a '
-    'passkey no tool hands out (obf-1195), and a Note, a Tally and an Area '
-    'Hidden from AI; '
+    'passkey no tool hands out (obf-1195), an Account with Transactions '
+    '(obf-1245), one in a category of the starter set and one in a '
+    'category renamed (obf-1246), and a Note, a Tally, an Account and an '
+    'Area Hidden from '
+    'AI; '
     'at a held clock on the European wall clock each tool called with '
     'sample arguments, its output as text and whether it is an error, '
     'with the system prompt, the tools\' schemas, the words the model is '
     'told, the time as it is told it, answers\' links checked against the '
-    'Notes read, and addresses a provider may be asked at or not '
+    'Notes read, addresses a provider may be asked at or not, and the '
+    'listing of the provider\'s models (obf-1249): its requests to '
+    'Anthropic and to OpenAI-compatible providers with and without a key, '
+    'replies of both shapes with a model twice, without a name and in '
+    'spaces read to the models or to a refused key, an error or an '
+    'unreadable reply, and the models offered once some are removed '
     '(`ask_tools.json`).\n'
     '- `later_formats.json`: what files and values of a later version '
     '(ADR 0034) come to: Sent Items, Backup header lines, the opened keys '
@@ -15841,6 +19903,12 @@ Future<void> main(List<String> args) async {
     'another Device may write them, crafted ones among them, read as data; '
     'names and types as kept; who reads a file by its kind, size and '
     'pages (Q645); texts tidied and page texts joined.\n'
+    '- `html_markdown.json`: rich pastes (obf-1174): for each the HTML '
+    'a clipboard carries and its text, and the Markdown pasted, none '
+    'where the text is pasted as it is: Word, Google Docs, Teams and web '
+    'pages, formats by tag and by style, headings, lists, tables, code '
+    'and code blocks, references, comments, scripts, stray and unended '
+    'tags, and this app\'s own copies.\n'
     '- `schedule_sentences.json`: schedules as sentences (ADR 0044) on a '
     'held day: each schedule of the simple editor written in English and '
     'German and read back, texts read as typed with the parts not '
@@ -15856,6 +19924,8 @@ Future<void> main(List<String> args) async {
     'Reminder and a Heads-up, and their text as it reads, as it shows, '
     'their name, their calendar entry and the texts of their alarm and '
     'Heads-up, covered text as dots.\n'
+    '- `text_pages.json`: long Notes read in pages (obf-1240, ADR 0074): '
+    'plain and formatted texts with the lines and the text of each page.\n'
     '- `month_marks.json`: the month calendar: schedules with whether '
     'each is due more than once a week (more than 52 Occurrences in the '
     '52 weeks from its start, COUNT and UNTIL left aside), daily, weekdays, '
@@ -16097,6 +20167,19 @@ Future<void> main(List<String> args) async {
     'then refused: the signed one changed '
     '(`changed.obfpack`), a format to come (`later.obfpack`), and the '
     'signed one after he blocked her (`expected.json`).\n'
+    '- `pack-ring/`: Rings in a Pack (obf-1259, ADR 0043): Ada\'s log '
+    '(`sender.jsonl`) with her Health\'s Note Pills: a Routine ringing the '
+    'bell every 10 minutes and escalating after 3, one ringing her own '
+    'sound (the bytes of the generator\'s `_ownSound(\'pills\')`, put '
+    'beside the log) and escalating after 2, a Reminder re-nagging every '
+    '20 minutes and one whose own sound\'s bytes never came, which goes '
+    'without its sound. At a held clock the tree with its sizes, the '
+    'Rings as the Pack holds them without their bytes, the Pack of '
+    'everything (`pack.obfpack`) and Ben adding it (`added.jsonl`, ids '
+    'from 0x1101) with each Ring he reads; the same Pack with the first '
+    'Ring of a later version (`later.obfpack`), added without that Ring '
+    '(`later.jsonl`, from 0x1201), and with a Re-nag of -1, no Pack '
+    '(`damaged.obfpack`).\n'
     '- `login-exports/`: Logins going out (obf-1200, ADR 0064): Ada\'s '
     'log (`sender.jsonl`) and her Profile settings (`settings.json`): her '
     'Area Passwords with a plain Login holding a password and a one-time '
@@ -16117,7 +20200,7 @@ Future<void> main(List<String> args) async {
     'one, a Reminder Done, Routines at two times of day that BYHOUR and '
     'BYMINUTE say and two they do not, an all-day weekly one with an '
     'UNTIL, a Note with a Reminder and a Routine, and one in the trash; '
-    'the fingerprints of the three types, the manifest, each Note\'s '
+    'the fingerprints of the four types, the manifest, each Note\'s '
     'record id as each of them and the record it goes as '
     '(`expected.json`). The files '
     'beside the desktop core\'s fixture test (`tests/axt/`: '
@@ -16138,7 +20221,17 @@ Future<void> main(List<String> args) async {
     'Garden and Pills kept as he changed them), takes every record of '
     'them an hour later (`later.jsonl`, `takenLater`, '
     '`takenCatalogLater`), and reads Ada\'s again (`laterAgain`, '
-    '`fromAfterLater`).\n'
+    '`fromAfterLater`). Then the catalog\'s file of other types '
+    '(obf-1033, ADR 0085, `tests/axt/types.axt`): a Visit of a type no '
+    'example names, with a date, a date and time, a time, an enum, a '
+    'yes, a double, a duration, a list of objects, a map, a long and '
+    'relations, a Person with a relation back and a Visit without a '
+    'title; Ben reads it (`types.read`, the Visits\' text by their '
+    'fields\' names) and takes every record into Vet (`types.jsonl`, the '
+    'Visits in Unsorted, the Person a Person in Vet, the Relations to the '
+    'Person and back and to the catalog\'s Appointment taken before, '
+    'those to another sender, to itself, of a kind and target held and '
+    'to a thing outside AXT left out).\n'
     '- `block/`: Ann shares her Household with Carol as a Member and '
     'joins the School Carol manages; Carol writes a Note with a photo and '
     'its Photo Text, Amends Ann\'s Note and checks off Ann\'s Routine, and '
@@ -16200,6 +20293,7 @@ Future<void> main(List<String> args) async {
     '${_json.convert(_schedules())}\n',
   );
   _write(File('${root.path}/ics.json'), '${_json.convert(_ics())}\n');
+  _write(File('${root.path}/vcards.json'), '${_json.convert(_vcards())}\n');
   _write(
     File('${root.path}/pair_codes.json'),
     '${_json.convert(_pairCodes())}\n',
@@ -16232,6 +20326,10 @@ Future<void> main(List<String> args) async {
     File('${root.path}/file_texts.json'),
     '${_json.convert(_fileTexts())}\n',
   );
+  _write(
+    File('${root.path}/html_markdown.json'),
+    '${_json.convert(_htmlMarkdown())}\n',
+  );
   _write(File('${root.path}/markdown.json'), '${_json.convert(_markdown())}\n');
   _write(
     File('${root.path}/highlight.json'),
@@ -16251,6 +20349,10 @@ Future<void> main(List<String> args) async {
     '${_json.convert(_monthMarks())}\n',
   );
   _write(File('${root.path}/covered.json'), '${_json.convert(_covered())}\n');
+  _write(
+    File('${root.path}/text_pages.json'),
+    '${_json.convert(_textPages())}\n',
+  );
   _sync(root);
   _conflictsFixture(root);
   await _folder(root);
@@ -16259,6 +20361,7 @@ Future<void> main(List<String> args) async {
   _sentFixture(root);
   _sentChecklistFixture(root);
   _sentShoppingFixture(root);
+  _sentRingFixture(root);
   await _backupFixture(root);
   _successorFixture(root);
   await _legacyFixture(root);
@@ -16281,6 +20384,7 @@ Future<void> main(List<String> args) async {
   _pendingFixture(root);
   await _offerFixture(root);
   _packFixture(root);
+  _packRingFixture(root);
   _loginExportsFixture(root);
   await _backupNotesFixture(root);
   await _axtFixture(root);
@@ -16430,6 +20534,21 @@ Future<void> main(List<String> args) async {
           '${_json.convert(_favouritesForeign(store, out))}\n',
         );
       }
+      if (scenario.name == 'relations') {
+        _write(
+          File('${out.path}/relations.json'),
+          '${_json.convert(_relationsForeign(store, out))}\n',
+        );
+      }
+      if (scenario.name == 'parts') {
+        _write(
+          File('${out.path}/parts.json'),
+          '${_json.convert({
+            'closed': [?_partsClosed],
+            'reads': _partReads,
+          })}\n',
+        );
+      }
       if (scenario.name == 'grooming') {
         _write(
           File('${out.path}/grooming.json'),
@@ -16438,6 +20557,47 @@ Future<void> main(List<String> args) async {
             'reads': _groomingReads,
             'done': _groomingDone,
           })}\n',
+        );
+      }
+      if (scenario.name == 'accounts') {
+        _write(
+          File('${out.path}/accounts.json'),
+          '${_json.convert(_accountsReads)}\n',
+        );
+      }
+      if (scenario.name == 'account-categories') {
+        _write(
+          File('${out.path}/account_categories.json'),
+          '${_json.convert(_categoriesForeign(store, out))}\n',
+        );
+      }
+      if (scenario.name == 'account-statements') {
+        for (final MapEntry(:key, :value) in _statementInputs.entries) {
+          File('${out.path}/inputs/$key')
+            ..parent.createSync(recursive: true)
+            ..writeAsBytesSync(value);
+        }
+        _write(
+          File('${out.path}/account_statements.json'),
+          '${_json.convert(_statementReads)}\n',
+        );
+      }
+      if (scenario.name == 'persons') {
+        _write(
+          File('${out.path}/persons.json'),
+          '${_json.convert(_personsReads)}\n',
+        );
+      }
+      if (scenario.name == 'person-cards') {
+        _write(
+          File('${out.path}/person_cards.json'),
+          '${_json.convert(_personCardsReads)}\n',
+        );
+      }
+      if (scenario.name == 'merge-kinds') {
+        _write(
+          File('${out.path}/merge_kinds.json'),
+          '${_json.convert(_mergeKindsReads)}\n',
         );
       }
       if (scenario.name == 'place-merge') {
@@ -16466,6 +20626,18 @@ Future<void> main(List<String> args) async {
         _write(
           File('${out.path}/kinds.json'),
           '${_json.convert(_kinds(store))}\n',
+        );
+      }
+      if (scenario.name == 'rings') {
+        _write(
+          File('${out.path}/rings.json'),
+          '${_json.convert(_rings(store))}\n',
+        );
+      }
+      if (scenario.name == 'own-sounds') {
+        _write(
+          File('${out.path}/own_sounds.json'),
+          '${_json.convert(_ownSounds(store, out))}\n',
         );
       }
       if (scenario.name == 'markers') {

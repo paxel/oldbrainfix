@@ -14,6 +14,7 @@ import 'package:oldbrainfix/src/text_marks_view.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'card_menu.dart';
+import 'editor_actions.dart';
 import 'held_ticks.dart';
 import 'open_capture.dart';
 
@@ -40,6 +41,8 @@ void main() {
     store = Store.inMemory(clock: () => now)
       ..starterSetOffered = true
       ..alarmSetupDone = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     notes = Notes(store);
   });
   tearDown(() => store.close());
@@ -817,6 +820,8 @@ void main() {
         ..alarmSetupDone = true
         ..applyProfileDefaults(name: 'Pixel')
         ..renameOwnProfile('Ben');
+      // Every group of the editor's bar open, as left (obf-1239).
+      openEditorGroups(ben);
       final house = Places(store).addArea('Household');
       note = notes.capture('☐ Fix the tap', place: house.id).id;
       final area = store.share(house.id);

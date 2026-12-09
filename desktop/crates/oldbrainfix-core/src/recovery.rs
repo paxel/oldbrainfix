@@ -23,16 +23,16 @@ pub fn encode_code(key: &[u8; KEY_BYTES]) -> String {
     let (mut held, mut bits, mut count) = (0u32, 0u32, 0usize);
     let mut put = |value: u32, width: u32, out: &mut String| {
         held = (held << width) | value;
-        bits += width;
+        bits = bits.saturating_add(width);
         while bits >= 5 {
-            bits -= 5;
+            bits = bits.saturating_sub(5);
             if count > 0 && count.is_multiple_of(4) {
                 out.push('-');
             }
             out.push(crate::base32_symbol(ALPHABET, u64::from(held >> bits)));
-            count += 1;
+            count = count.saturating_add(1);
         }
-        held &= (1 << bits) - 1;
+        held &= (1_u32 << bits).saturating_sub(1);
     };
     for b in key {
         put(u32::from(*b), 8, &mut out);
@@ -63,14 +63,14 @@ pub fn decode_code(text: &str) -> Option<[u8; KEY_BYTES]> {
     for c in clean {
         let value = ALPHABET.iter().position(|a| *a == c)? as u32;
         held = (held << 5) | value;
-        bits += 5;
+        bits = bits.saturating_add(5);
         if bits >= 8
             && let Some(slot) = out.get_mut(at)
         {
-            bits -= 8;
+            bits = bits.saturating_sub(8);
             *slot = ((held >> bits) & 0xff) as u8;
-            at += 1;
-            held &= (1 << bits) - 1;
+            at = at.saturating_add(1);
+            held &= (1_u32 << bits).saturating_sub(1);
         }
     }
     let [first, ..] = <[u8; 32]>::from(Sha256::digest(out));
@@ -211,7 +211,7 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
     for word in text.split_whitespace() {
         if line.is_empty() {
             line = word.to_string();
-        } else if units(&line) + 1 + units(word) <= width {
+        } else if units(&line).saturating_add(1).saturating_add(units(word)) <= width {
             line.push(' ');
             line.push_str(word);
         } else {
@@ -311,17 +311,21 @@ fn document(content: &str) -> Vec<u8> {
     let mut offsets = Vec::new();
     for (i, object) in objects.iter().enumerate() {
         offsets.push(out.len());
-        let _ = write!(out, "{} 0 obj\n{object}\nendobj\n", i + 1);
+        let _ = write!(out, "{} 0 obj\n{object}\nendobj\n", i.saturating_add(1));
     }
     let xref = out.len();
-    let _ = write!(out, "xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1);
+    let _ = write!(
+        out,
+        "xref\n0 {}\n0000000000 65535 f \n",
+        objects.len().saturating_add(1)
+    );
     for offset in offsets {
         let _ = writeln!(out, "{offset:010} 00000 n ");
     }
     let _ = write!(
         out,
         "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n",
-        objects.len() + 1
+        objects.len().saturating_add(1)
     );
     out.into_bytes()
 }

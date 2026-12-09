@@ -15,15 +15,18 @@
 //! goes with its Remove after one question while the time stays, and
 //! where this Device may change the Note only (#162). The Amend box
 //! shows only once "Add a part" opened it (obf-1072). The dialog's
-//! buttons stand in four named groups, side by side where they fit
-//! (obf-1073).
+//! buttons stand in four named groups (obf-1073) on a rail along its
+//! right edge, each folded until a click opens it, kept open on this
+//! Device (obf-1239).
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
-    clippy::indexing_slicing
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::string_slice
 )]
 
 use std::sync::Arc;
@@ -42,14 +45,23 @@ use oldbrainfix_core::{
     PairedDevice, PersonSettings, Places, Recurrence, Routines, Schedule, Sessions, ShoppingLists,
     SigningKey, Store, Tallies, TallyRule,
 };
+use oldbrainfix_gui::app::open_note_groups;
 use oldbrainfix_gui::window_sizes::NOTE_DIALOG_SIZE;
 use oldbrainfix_gui::{App, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
+/// A store as [`store_folded`] gives, with every group of the Note's
+/// rail open (obf-1239), as the tests of what they hold need them.
+fn store() -> Result<(Arc<Store>, String), Box<dyn std::error::Error>> {
+    let (store, household) = store_folded()?;
+    open_note_groups(&store)?;
+    Ok((store, household))
+}
+
 /// A store on a clock that moves a microsecond per read, with the Area
 /// Household: the store and the Area's id.
-fn store() -> Result<(Arc<Store>, String), Box<dyn std::error::Error>> {
+fn store_folded() -> Result<(Arc<Store>, String), Box<dyn std::error::Error>> {
     let start = DateTime::parse_from_rfc3339("2026-03-02T11:00:00Z")?.with_timezone(&Utc);
     let ticks = Arc::new(AtomicI64::new(0));
     let clock =
@@ -82,6 +94,14 @@ fn window_of(store: &Arc<Store>, selection: Selection, height: f32) -> Harness<'
 
 fn window(store: &Arc<Store>, selection: Selection) -> Harness<'static, App> {
     window_of(store, selection, 1200.0)
+}
+
+/// Whether a badge whose label starts with `setting` shows.
+fn shows_badge(harness: &Harness<'_, App>, setting: &str) -> bool {
+    harness
+        .query_all_by(|n| n.label().is_some_and(|l| l.starts_with(setting)))
+        .next()
+        .is_some()
 }
 
 fn shows(harness: &Harness<'_, App>, label: &str) -> bool {
@@ -846,7 +866,15 @@ fn a_shopping_list_from_plus_starts_with_one_line_the_cursor_in_it() -> TestResu
             && n.label().as_deref() != Some("Name")
     });
     assert_eq!(lines.count(), 1);
-    assert!(!shows(&harness, "Add"));
+    // The Add group's fold on the rail is no button above the list.
+    assert!(
+        harness
+            .query_all_by(
+                |n| n.label().as_deref() == Some("Add") && n.data().is_expanded().is_none()
+            )
+            .next()
+            .is_none()
+    );
     typed(&mut harness, "Leeks");
     harness.key_press(egui::Key::Enter);
     harness.run();
@@ -1345,6 +1373,7 @@ fn shared_captured() -> Result<(Arc<Store>, String), Box<dyn std::error::Error>>
     let clock =
         Box::new(move || start + Duration::microseconds(ticks.fetch_add(1, Ordering::SeqCst)));
     let ben = Store::in_memory(clock, || Ok(SigningKey::from_seed([5; 32])))?;
+    open_note_groups(&ben)?;
     OwnProfile::new(&ben).apply_defaults("Ben", None)?;
     let area = ann.share(&house)?;
     let request = sync_request_as(
@@ -1396,12 +1425,12 @@ fn a_member_has_no_remove_on_another_persons_note() -> TestResult {
     Ok(())
 }
 
-/// The group headings shown, each with its rect, top to bottom and left
-/// to right (obf-1073).
+/// The folds of the groups shown on the rail (obf-1073, obf-1239), each
+/// with its rect, top to bottom and left to right.
 fn headings(harness: &Harness<'_, App>) -> Vec<(String, egui::Rect)> {
     let mut shown: Vec<(String, egui::Rect)> = harness
-        .query_all_by(|n| n.role() == Role::Heading)
-        .filter_map(|n| Some((n.accesskit_node().value()?, n.rect())))
+        .query_all_by(|n| n.data().is_expanded().is_some())
+        .filter_map(|n| Some((n.accesskit_node().label()?, n.rect())))
         .collect();
     shown.sort_by(|a, b| {
         (a.1.top(), a.1.left())
@@ -1418,8 +1447,8 @@ fn heading_names(harness: &Harness<'_, App>) -> Vec<String> {
         .collect()
 }
 
-/// The heading `label`'s button stands under: the nearest one above it
-/// that begins left of its middle.
+/// The group `label`'s button stands in: the nearest fold above it that
+/// begins left of its middle.
 fn group_of(harness: &Harness<'_, App>, label: &str) -> String {
     let button = harness
         .query_all_by(|n| n.label().is_some_and(|l| l.starts_with(label)))
@@ -1452,6 +1481,7 @@ fn assert_grouped(harness: &Harness<'_, App>) {
         ("Save as Markdown…", "Share"),
         ("Export as Pack…", "Share"),
         ("Export as AXT file…", "Share"),
+        ("Send to an app nearby…", "Share"),
         ("Merge into…", "Tidy"),
         ("Move to trash", "Tidy"),
     ] {
@@ -1487,33 +1517,73 @@ fn the_dialogs_buttons_stand_in_four_named_groups() -> TestResult {
 }
 
 #[test]
-fn the_groups_stand_side_by_side_where_they_fit_and_one_under_another_where_not() -> TestResult {
-    let (store, _) = store()?;
+fn the_groups_start_folded_on_a_rail_at_the_right_and_a_click_opens_one_in_place() -> TestResult {
+    let (store, _) = store_folded()?;
     let tap = Notes::new(&store).capture("Fix the tap", None, None)?.id;
-    store.set_local_setting(NOTE_DIALOG_SIZE, "1200,1000")?;
     let mut harness = window(&store, Selection::All);
     harness.state_mut().select_note(&tap);
     harness.run();
-    let top = |harness: &Harness<'_, App>, name: &str| {
-        headings(harness)
-            .into_iter()
-            .find(|h| h.0 == name)
-            .unwrap()
-            .1
-            .top()
-    };
-    assert_eq!(top(&harness, "Add"), top(&harness, "Share"));
-    assert!(top(&harness, "Add") > top(&harness, "This Note"));
-    assert_grouped(&harness);
+    // Folded, one under another, along the right edge of the text.
+    let folds = headings(&harness);
+    let names: Vec<&str> = folds.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(names, ["This Note", "Add", "Share", "Tidy"]);
+    let text = harness.get_by_label("Note text").rect();
+    for (name, at) in &folds {
+        assert!(at.left() > text.right(), "{name}");
+        assert_eq!(at.left(), folds[0].1.left(), "{name}");
+    }
+    for name in names {
+        let fold = harness.get_by_label(name);
+        assert_eq!(
+            fold.accesskit_node().data().is_expanded(),
+            Some(false),
+            "{name}"
+        );
+    }
+    assert!(!shows_badge(&harness, "Kind:"));
+    assert!(!shows(&harness, "Copy text"));
+    // A click opens it in place, under its fold; the others stay folded.
+    harness.get_by_label("Share").click();
+    harness.run();
+    let share = harness.get_by_label("Share");
+    assert_eq!(share.accesskit_node().data().is_expanded(), Some(true));
+    let copy = harness.get_by_label("Copy text").rect();
+    assert!(copy.top() >= share.rect().bottom());
+    assert!(copy.bottom() <= harness.get_by_label("Tidy").rect().top());
+    assert!(!shows_badge(&harness, "Kind:"));
+    assert_eq!(
+        store.local_setting("editorGroupOpen:share")?.as_deref(),
+        Some("true")
+    );
+    // Open again on this Device, until folded.
     harness.state_mut().close_note();
     harness.run();
-    // As narrow as the dialog goes, one under another.
+    let mut harness = window(&store, Selection::All);
+    harness.state_mut().select_note(&tap);
+    harness.run();
+    assert!(shows(&harness, "Copy text"));
+    harness.get_by_label("Share").click();
+    harness.run();
+    assert!(!shows(&harness, "Copy text"));
+    assert_eq!(store.local_setting("editorGroupOpen:share")?, None);
+    Ok(())
+}
+
+#[test]
+fn as_narrow_as_the_dialog_goes_the_rail_keeps_its_groups_beside_the_text() -> TestResult {
+    let (store, _) = store()?;
+    let tap = Notes::new(&store).capture("Fix the tap", None, None)?.id;
     store.set_local_setting(NOTE_DIALOG_SIZE, "320,1000")?;
     let mut harness = window(&store, Selection::All);
     harness.state_mut().select_note(&tap);
     harness.run();
-    assert!(top(&harness, "Add") < top(&harness, "Share"));
-    assert!(top(&harness, "Share") < top(&harness, "Tidy"));
+    let text = harness.get_by_label("Note text").rect();
+    let folds = headings(&harness);
+    assert_eq!(folds.len(), 4);
+    for (name, at) in &folds {
+        assert!(at.left() > text.right(), "{name}");
+    }
+    assert!(text.width() > 100.0, "{text:?}");
     assert_grouped(&harness);
     Ok(())
 }

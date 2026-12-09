@@ -67,7 +67,7 @@ pub fn blocks(text: &str) -> Vec<TextBlock> {
     let mut i = 0;
     while let Some(line) = lines.get(i) {
         if blank(text, line) {
-            i += 1;
+            i = i.saturating_add(1);
             continue;
         }
         let mut last = line
@@ -77,10 +77,10 @@ pub fn blocks(text: &str) -> Vec<TextBlock> {
             .or_else(|| line.code.as_ref().map(|c| c.last_line))
             .unwrap_or(i);
         while lines
-            .get(last + 1)
+            .get(last.saturating_add(1))
             .is_some_and(|next| joins(next, line.kind))
         {
-            last += 1;
+            last = last.saturating_add(1);
         }
         let end = lines.get(last).map_or(line.end, |l| l.end);
         blocks.push(TextBlock {
@@ -90,7 +90,7 @@ pub fn blocks(text: &str) -> Vec<TextBlock> {
             end,
             kind: line.kind,
         });
-        i = last + 1;
+        i = last.saturating_add(1);
     }
     blocks
 }
@@ -121,7 +121,7 @@ pub fn move_table(text: &str, at: usize, up: bool) -> Option<Change> {
         let cut = found.before.map_or(above.start, |b| b.end);
         let head = part(0, cut);
         let lead = gap(found.before, Some(table), part(cut, above.start));
-        let start = head.len() + lead.len();
+        let start = head.len().saturating_add(lead.len());
         let between = gap(Some(table), Some(other), middle);
         let cut_after = found.after.map_or(below.end, |b| b.start);
         let trail = gap(Some(other), found.after, part(below.end, cut_after));
@@ -129,7 +129,7 @@ pub fn move_table(text: &str, at: usize, up: bool) -> Option<Change> {
         return Some(Change {
             text: format!("{head}{lead}{table_text}{between}{other_text}{trail}{tail}"),
             start,
-            end: start + table_text.len(),
+            end: start.saturating_add(table_text.len()),
         });
     }
     // The block before the table, the other block, the table, the block
@@ -140,12 +140,16 @@ pub fn move_table(text: &str, at: usize, up: bool) -> Option<Change> {
     let cut = found.after.map_or(below.end, |b| b.start);
     let between = gap(Some(other), Some(table), middle);
     let trail = gap(Some(table), found.after, part(below.end, cut));
-    let start = head.len() + lead.len() + other_text.len() + between.len();
+    let start = head
+        .len()
+        .saturating_add(lead.len())
+        .saturating_add(other_text.len())
+        .saturating_add(between.len());
     let rest = part(cut, text.len());
     Some(Change {
         text: format!("{head}{lead}{other_text}{between}{table_text}{trail}{rest}"),
         start,
-        end: start + table_text.len(),
+        end: start.saturating_add(table_text.len()),
     })
 }
 
@@ -157,16 +161,16 @@ pub fn delete_table(text: &str, at: usize) -> Option<Change> {
     let (mut start, mut end) = (table.start, table.end);
     let bytes = text.as_bytes();
     if end < text.len() {
-        end += if text.get(end..)?.starts_with("\r\n") {
+        end = end.saturating_add(if text.get(end..)?.starts_with("\r\n") {
             2
         } else {
             1
-        };
+        });
     } else if start > 0 {
-        let crlf = bytes.get(start - 1) == Some(&b'\n')
+        let crlf = bytes.get(start.saturating_sub(1)) == Some(&b'\n')
             && start >= 2
-            && bytes.get(start - 2) == Some(&b'\r');
-        start -= if crlf { 2 } else { 1 };
+            && bytes.get(start.saturating_sub(2)) == Some(&b'\r');
+        start = start.saturating_sub(if crlf { 2 } else { 1 });
     }
     let text = format!("{}{}", text.get(..start)?, text.get(end..)?);
     Some(Change {
@@ -220,13 +224,17 @@ fn neighbours(text: &str, at: usize, up: bool) -> Option<Neighbours> {
     let table = table::at(text, at.min(text.len()))?;
     let blocks = blocks(text);
     let index = blocks.iter().position(|b| b.first == table.first_line)?;
-    let other = if up { index.checked_sub(1)? } else { index + 1 };
+    let other = if up {
+        index.checked_sub(1)?
+    } else {
+        index.saturating_add(1)
+    };
     let (top, bottom) = if up { (other, index) } else { (index, other) };
     Some(Neighbours {
         table: *blocks.get(index)?,
         other: *blocks.get(other)?,
         before: top.checked_sub(1).and_then(|b| blocks.get(b).copied()),
-        after: blocks.get(bottom + 1).copied(),
+        after: blocks.get(bottom.saturating_add(1)).copied(),
     })
 }
 

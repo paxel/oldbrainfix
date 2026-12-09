@@ -115,8 +115,9 @@ void main() {
       ..speechModelChoice = (name: 'small', source: SpeechModelSource.file)
       ..setLocalSetting('tipsOff', 'true')
       ..setLocalSetting('recordingPauseSeconds', '5')
+      // Notifications on this phone (obf-1261), as the desktop's switch.
+      ..alertsOn = false
       // As the desktop keeps them.
-      ..setLocalSetting('alertsOff', 'true')
       ..setLocalSetting('ask:on', 'true')
       ..setLocalSetting('ask:openai:url', 'https://example.org/v1')
       ..setLocalSetting('captureHotkey', 'Ctrl+Alt+M')
@@ -161,6 +162,7 @@ void main() {
         ..removeWhere((key, _) => key.startsWith('paired:'));
       expect(kept, {
         'agendaHideChecked': 'true',
+        'alertsOff': 'true',
         'allDayFrom': '09:05',
         'appLock': 'true',
         'fatFingers': 'true',
@@ -199,6 +201,7 @@ void main() {
       expect(store.localSetting('successor'), isNotNull);
       expect(store.alarmSound, isNull);
       expect(store.askOn, isFalse);
+      expect(store.alertsOn, isFalse);
     });
 
     test('in one record after the Profile, keys sorted, for either app', () {
@@ -231,6 +234,8 @@ void main() {
     test('each app takes only those it has', () {
       final record = {'alertsOff': 'true', 'twoRowEditorOff': 'true'};
       expect(takenSettings(record, SettingsApp.phone), [
+        // The phone's switch as well since obf-1261.
+        ('alertsOff', 'true'),
         ('twoRowEditorOff', 'true'),
       ]);
       expect(takenSettings(record, SettingsApp.desktop), [

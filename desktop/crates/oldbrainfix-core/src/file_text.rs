@@ -1,7 +1,8 @@
 //! The text of an attached file (ADR 0047), as the Dart core's
 //! `file_text.dart` reads it, character for character: what a file is by
 //! its name and media type, who reads its text (Q645), and the text of
-//! `.docx`, `.xlsx`, `.odt` and `.ods` files (zip and XML, text only)
+//! `.docx` and `.odt` files as Markdown with their formats (obf-1235,
+//! [`markdown`]), of `.xlsx` and `.ods` files (zip and XML, text only)
 //! and of plain text and Markdown. A PDF is read by [`crate::pdf`] on
 //! the desktop and by the phone's own platform; their page texts, a
 //! scanned page's read by the OCR, are joined by [`join_pages`]. Any
@@ -49,6 +50,13 @@ impl FileKind {
     /// Whether a text is read out of a file of this kind.
     pub fn has_text(self) -> bool {
         self != FileKind::Other
+    }
+
+    /// Whether the text read out of a file of this kind is formatted
+    /// text, the subset of Markdown of ADR 0033 (obf-1235): a PDF's, a
+    /// Word document's and an OpenDocument text's.
+    pub fn gives_markdown(self) -> bool {
+        matches!(self, FileKind::Pdf | FileKind::Docx | FileKind::Odt)
     }
 }
 
@@ -156,9 +164,9 @@ pub fn read(kind: FileKind, bytes: &[u8]) -> FileReading {
         FileKind::Pdf => return FileReading::Pdf,
         FileKind::Other => return FileReading::Nothing,
         FileKind::Text => crate::imports::decode(bytes).unwrap_or_default(),
-        FileKind::Docx => zipped(bytes, docx).unwrap_or_default(),
+        FileKind::Docx => zipped(bytes, markdown::docx).unwrap_or_default(),
         FileKind::Xlsx => zipped(bytes, xlsx).unwrap_or_default(),
-        FileKind::Odt => zipped(bytes, odt).unwrap_or_default(),
+        FileKind::Odt => zipped(bytes, markdown::odt).unwrap_or_default(),
         FileKind::Ods => zipped(bytes, ods).unwrap_or_default(),
     };
     FileReading::Text(tidy(&text))
@@ -182,7 +190,7 @@ pub fn join_pages(pages: &[String]) -> String {
 pub fn tidy(text: &str) -> String {
     let unified = text.replace("\r\n", "\n").replace('\r', "\n");
     let mut out = String::new();
-    let mut breaks = 0;
+    let mut breaks: usize = 0;
     for line in unified.split('\n') {
         let line: String = line
             .chars()
@@ -190,7 +198,7 @@ pub fn tidy(text: &str) -> String {
             .collect();
         let line = line.trim_end_matches([' ', '\t']);
         if line.is_empty() {
-            breaks += 1;
+            breaks = breaks.saturating_add(1);
             continue;
         }
         if !out.is_empty() {
@@ -240,34 +248,6 @@ impl Parts<'_> {
         let bytes = bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(&bytes);
         String::from_utf8(bytes.to_vec()).ok()
     }
-}
-
-/// The text of a Word document: each paragraph on a line, tabs and line
-/// breaks as written, deleted text and field codes left out.
-fn docx(parts: &mut Parts) -> String {
-    let Some(xml) = parts.text("word/document.xml") else {
-        return String::new();
-    };
-    let mut out = String::new();
-    let mut in_text = 0usize;
-    for event in Xml::new(&xml) {
-        match event {
-            Event::Start(tag) => match local(tag.name) {
-                "t" if !tag.empty => in_text += 1,
-                "tab" if tag.empty => out.push('\t'),
-                "br" | "cr" | "p" if tag.empty => out.push('\n'),
-                _ => {}
-            },
-            Event::End(name) => match local(name) {
-                "t" => in_text = in_text.saturating_sub(1),
-                "p" => out.push('\n'),
-                _ => {}
-            },
-            Event::Text(text) if in_text > 0 => out.push_str(&text),
-            Event::Text(_) => {}
-        }
-    }
-    out
 }
 
 /// The text of an Excel workbook: each sheet under its name, in the
@@ -329,8 +309,8 @@ fn shared_strings(xml: &str) -> Vec<String> {
             Event::Start(tag) => match local(tag.name) {
                 "si" if tag.empty => out.push(String::new()),
                 "si" => current = Some(String::new()),
-                "t" if !tag.empty => in_text += 1,
-                "rPh" if !tag.empty => in_guide += 1,
+                "t" if !tag.empty => in_text = in_text.saturating_add(1),
+                "rPh" if !tag.empty => in_guide = in_guide.saturating_add(1),
                 _ => {}
             },
             Event::End(name) => match local(name) {
@@ -384,8 +364,8 @@ fn sheet_rows(xml: &str, shared: &[String]) -> Vec<String> {
                     cell = Some((tag.attribute("t").unwrap_or_default(), String::new()));
                     inline.clear();
                 }
-                "v" if !tag.empty => in_value += 1,
-                "t" if !tag.empty => in_text += 1,
+                "v" if !tag.empty => in_value = in_value.saturating_add(1),
+                "t" if !tag.empty => in_text = in_text.saturating_add(1),
                 _ => {}
             },
             Event::End(name) => match local(name) {
@@ -456,56 +436,6 @@ fn one_line(text: &str) -> String {
     spaced.trim_matches(' ').to_string()
 }
 
-/// The text of an OpenDocument text: each paragraph and heading on a
-/// line, its spaces, tabs and line breaks as written, deleted text left
-/// out.
-fn odt(parts: &mut Parts) -> String {
-    let Some(xml) = parts.text("content.xml") else {
-        return String::new();
-    };
-    let mut out = String::new();
-    let (mut in_body, mut in_paragraph, mut in_deleted) = (0usize, 0usize, 0usize);
-    for event in Xml::new(&xml) {
-        match event {
-            Event::Start(tag) => {
-                let name = local(tag.name);
-                if tag.empty {
-                    if in_body > 0 && in_paragraph > 0 && in_deleted == 0 {
-                        inline_mark(&tag, &mut out);
-                    }
-                    if matches!(name, "p" | "h") && in_body > 0 && in_deleted == 0 {
-                        out.push('\n');
-                    }
-                    continue;
-                }
-                match name {
-                    "body" => in_body += 1,
-                    "p" | "h" => in_paragraph += 1,
-                    "tracked-changes" => in_deleted += 1,
-                    _ => {}
-                }
-            }
-            Event::End(name) => match local(name) {
-                "body" => in_body = in_body.saturating_sub(1),
-                "p" | "h" => {
-                    in_paragraph = in_paragraph.saturating_sub(1);
-                    if in_body > 0 && in_deleted == 0 {
-                        out.push('\n');
-                    }
-                }
-                "tracked-changes" => in_deleted = in_deleted.saturating_sub(1),
-                _ => {}
-            },
-            Event::Text(text) => {
-                if in_body > 0 && in_paragraph > 0 && in_deleted == 0 {
-                    out.push_str(&text);
-                }
-            }
-        }
-    }
-    out
-}
-
 /// Writes what the empty OpenDocument element `tag` inside a paragraph
 /// stands for: spaces, a tab or a line break.
 fn inline_mark(tag: &Tag, out: &mut String) {
@@ -566,9 +496,9 @@ fn ods(parts: &mut Parts) -> String {
                         {
                             text.push(' ');
                         }
-                        paragraphs += 1;
+                        paragraphs = paragraphs.saturating_add(1);
                         if !tag.empty {
-                            in_paragraph += 1;
+                            in_paragraph = in_paragraph.saturating_add(1);
                         }
                     }
                     _ if in_paragraph > 0 && tag.empty => {
@@ -654,42 +584,44 @@ fn whole(text: &str) -> Option<usize> {
 }
 
 /// The name of an element or attribute without its namespace prefix.
-fn local(name: &str) -> &str {
+pub(crate) fn local(name: &str) -> &str {
     name.rsplit_once(':').map_or(name, |(_, local)| local)
 }
 
 /// A start tag of an XML element.
-struct Tag<'x> {
-    name: &'x str,
+pub(crate) struct Tag<'x> {
+    pub(crate) name: &'x str,
     /// The raw attributes, between the name and the end of the tag.
     attributes: &'x str,
     /// Whether it closes itself (`<a/>`); no end follows.
-    empty: bool,
+    pub(crate) empty: bool,
 }
 
 impl Tag<'_> {
     /// The value of the attribute `wanted`, by its name without its
     /// prefix, its references resolved.
-    fn attribute(&self, wanted: &str) -> Option<String> {
+    pub(crate) fn attribute(&self, wanted: &str) -> Option<String> {
         let mut rest = self.attributes;
         loop {
             rest = rest.trim_start_matches(is_xml_space);
             let equals = rest.find('=')?;
             let name = rest.get(..equals)?.trim_end_matches(is_xml_space);
-            rest = rest.get(equals + 1..)?.trim_start_matches(is_xml_space);
+            rest = rest
+                .get(equals.saturating_add(1)..)?
+                .trim_start_matches(is_xml_space);
             let quote = rest.chars().next().filter(|q| *q == '"' || *q == '\'')?;
-            let value_end = rest.get(1..)?.find(quote)? + 1;
+            let value_end = rest.get(1..)?.find(quote)?.saturating_add(1);
             let value = rest.get(1..value_end)?;
             if local(name) == wanted {
                 return Some(unescape(value));
             }
-            rest = rest.get(value_end + 1..)?;
+            rest = rest.get(value_end.saturating_add(1)..)?;
         }
     }
 }
 
 /// What an XML text gives, in its order.
-enum Event<'x> {
+pub(crate) enum Event<'x> {
     Start(Tag<'x>),
     End(&'x str),
     Text(String),
@@ -702,13 +634,14 @@ fn is_xml_space(c: char) -> bool {
 /// A small reader of XML, the same in both cores: start tags, end tags
 /// and text with its references resolved; comments, processing
 /// instructions and declarations skipped, CDATA as text. It stops at
-/// the first tag that does not end.
-struct Xml<'x> {
+/// the first tag that does not end. The bank statements read CAMT with
+/// it too (obf-1247).
+pub(crate) struct Xml<'x> {
     rest: &'x str,
 }
 
 impl<'x> Xml<'x> {
-    fn new(xml: &'x str) -> Xml<'x> {
+    pub(crate) fn new(xml: &'x str) -> Xml<'x> {
         Xml { rest: xml }
     }
 }
@@ -729,28 +662,28 @@ impl<'x> Iterator for Xml<'x> {
             }
             if let Some(rest) = self.rest.strip_prefix("<!--") {
                 let end = rest.find("-->")?;
-                self.rest = rest.get(end + 3..)?;
+                self.rest = rest.get(end.saturating_add(3)..)?;
                 continue;
             }
             if let Some(rest) = self.rest.strip_prefix("<![CDATA[") {
                 let end = rest.find("]]>")?;
                 let text = rest.get(..end)?;
-                self.rest = rest.get(end + 3..)?;
+                self.rest = rest.get(end.saturating_add(3)..)?;
                 return Some(Event::Text(text.to_string()));
             }
             if let Some(rest) = self.rest.strip_prefix("<?") {
                 let end = rest.find("?>")?;
-                self.rest = rest.get(end + 2..)?;
+                self.rest = rest.get(end.saturating_add(2)..)?;
                 continue;
             }
             if let Some(rest) = self.rest.strip_prefix("<!") {
                 let end = rest.find('>')?;
-                self.rest = rest.get(end + 1..)?;
+                self.rest = rest.get(end.saturating_add(1)..)?;
                 continue;
             }
             let end = tag_end(self.rest)?;
             let inner = self.rest.get(1..end)?;
-            self.rest = self.rest.get(end + 1..)?;
+            self.rest = self.rest.get(end.saturating_add(1)..)?;
             if let Some(name) = inner.strip_prefix('/') {
                 return Some(Event::End(name.trim_matches(is_xml_space)));
             }
@@ -802,7 +735,7 @@ fn unescape(text: &str) -> String {
         match resolved {
             Some((c, end)) => {
                 out.push(c);
-                rest = rest.get(end + 1..).unwrap_or_default();
+                rest = rest.get(end.saturating_add(1)..).unwrap_or_default();
             }
             None => {
                 out.push('&');
@@ -839,6 +772,11 @@ fn reference(name: &str) -> Option<char> {
     }
     char::from_u32(code)
 }
+
+mod html;
+mod markdown;
+
+pub use html::pasted_markdown;
 
 #[cfg(test)]
 mod tests;

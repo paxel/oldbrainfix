@@ -23,6 +23,20 @@ object Clipboards {
     }.getOrDefault(false)
 
     /**
+     * The clipboard's first item as a rich paste takes it (obf-1174): its
+     * text and the HTML beside it, read only when Paste was tapped in a
+     * text that keeps formats; null where it holds no HTML.
+     */
+    fun html(context: Context): Map<String, String>? = runCatching {
+        val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return null
+        val clip = clipboard.primaryClip ?: return null
+        if (clip.itemCount < 1) return null
+        val item = clip.getItemAt(0)
+        val html = item.htmlText ?: return null
+        mapOf("text" to (item.text?.toString() ?: ""), "html" to html)
+    }.getOrNull()
+
+    /**
      * One item of the clipboard: its [text], and the content [uri] it
      * points to with the MIME [type] its provider says, when it does.
      */

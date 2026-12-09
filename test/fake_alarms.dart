@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:oldbrainfix/src/agenda_widget.dart';
 import 'package:oldbrainfix/src/alarm_platform.dart';
 import 'package:oldbrainfix/src/notification_taps.dart';
+import 'package:oldbrainfix/src/ring_sounds.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 /// An [AlarmPlatform] that records what was armed and answers as told.
@@ -281,5 +283,87 @@ class FakeAlarms implements AlarmPlatform {
   Future<PickedSound?> pickSound(String? current, String title) async {
     pickedFrom.add(current);
     return soundPicked;
+  }
+
+  /// Whether Listen shows (obf-1256); false answers as the iPhone.
+  @override
+  bool previewsSound = true;
+
+  /// The sounds played by [preview], by their names, null for this
+  /// Device's own.
+  final previewed = <String?>[];
+
+  @override
+  Future<void> preview(String? sound) async => previewed.add(sound);
+
+  /// Whether a sound of one's own is picked, recorded and rung
+  /// (obf-1258); false answers as the iPhone.
+  @override
+  bool ownSounds = true;
+
+  /// What Pick a file… answers; null leaves the picker without one.
+  OwnSoundAnswer? ownPicked;
+
+  /// How often Pick a file… opened the picker.
+  int ownPicks = 0;
+
+  @override
+  Future<OwnSoundAnswer?> pickOwnSound() async {
+    ownPicks++;
+    return ownPicked;
+  }
+
+  /// Whether Record gets the microphone.
+  bool recordStarts = true;
+
+  /// Whether a recording runs now.
+  bool recording = false;
+
+  /// What Stop answers.
+  OwnSoundAnswer? ownRecorded;
+
+  /// How often a recording was dropped.
+  int ownDrops = 0;
+
+  @override
+  Future<bool> recordOwnSound() async => recording = recordStarts;
+
+  @override
+  Future<OwnSoundAnswer?> stopOwnSound() async {
+    if (!recording) return null;
+    recording = false;
+    return ownRecorded;
+  }
+
+  @override
+  Future<void> dropOwnSound() async {
+    recording = false;
+    ownDrops++;
+  }
+
+  /// The sounds of one's own Listen played, by their bytes.
+  final previewedOwn = <Uint8List>[];
+
+  @override
+  Future<void> previewOwnSound(Uint8List bytes) async =>
+      previewedOwn.add(bytes);
+
+  /// The sounds of one's own kept, by their hashes, with their bytes.
+  final keptSounds = <String, Uint8List>{};
+
+  /// The hashes of the sounds of one's own handed over at each keeping.
+  final keptRounds = <Set<String>>[];
+
+  @override
+  Future<void> keepOwnSounds(
+    Set<String> hashes,
+    Uint8List? Function(String hash) bytes,
+  ) async {
+    keptRounds.add(hashes);
+    keptSounds.removeWhere((hash, _) => !hashes.contains(hash));
+    for (final hash in hashes) {
+      if (keptSounds.containsKey(hash)) continue;
+      if (bytes(hash) case final kept?) keptSounds[hash] = kept;
+    }
   }
 }

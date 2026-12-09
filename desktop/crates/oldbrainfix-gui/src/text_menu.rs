@@ -16,6 +16,11 @@
 //! right-click on its selection keeps it selected, which a press in a
 //! field otherwise turns into the cursor at the pointer.
 //!
+//! In the text of a Plain Note and of each Section of it this Device may
+//! edit, the menu has Split to own Note while a part of the text with
+//! words is selected, not all of it (obf-1236), done by the field's
+//! caller ([`Pick::Split`]).
+//!
 //! In the fields of the Note open, in the Note dialog and a Note's own
 //! window, the menu also has Find in Note (obf-1055, C9c; obf-1014, C3):
 //! the words selected go into the Note's find bar, as they read. The App says where it is offered with
@@ -60,12 +65,15 @@ pub enum Pick {
     /// Remove ring or Remove arrow (obf-1184): the doodle to take off,
     /// done by the field with [`doodles::remove`].
     Doodle(Which),
+    /// Split to own Note (obf-1236): the bytes `start..end` of the
+    /// field's text selected, for its caller to split off.
+    Split(usize, usize),
 }
 
 /// The menu of the field `response` holding `text`, whose selection the
 /// menu's entries take: Cut, Copy, Paste and Select all done at once.
 pub fn show(ui: &Ui, t: &L10n, response: &Response, text: &str) {
-    if let Some(pick) = entries(ui, t, (response, text), &[], true) {
+    if let Some(pick) = entries(ui, t, (response, text), &[], (true, false)) {
         apply(ui, response.id, text, pick);
     }
 }
@@ -73,7 +81,7 @@ pub fn show(ui: &Ui, t: &L10n, response: &Response, text: &str) {
 /// The menu of the password field `response` holding `text`: Cut and
 /// Copy greyed, as the window copies no password.
 pub fn secret(ui: &Ui, t: &L10n, response: &Response, text: &str) {
-    if let Some(pick) = entries(ui, t, (response, text), &[], false) {
+    if let Some(pick) = entries(ui, t, (response, text), &[], (false, false)) {
         apply(ui, response.id, text, pick);
     }
 }
@@ -88,16 +96,40 @@ pub fn menu(
     text: &str,
     formats: &[Format],
 ) -> Option<Pick> {
-    entries(ui, t, (response, text), formats, true)
+    entries(ui, t, (response, text), formats, (true, false))
 }
 
-/// The menu, Cut and Copy greyed unless the field `copies`.
+/// The menu of [`menu`], with Split to own Note where the field
+/// `splits` (obf-1236): the text of a Plain Note or of a Section of one
+/// this Device may edit.
+pub fn note_menu(
+    ui: &Ui,
+    t: &L10n,
+    response: &Response,
+    text: &str,
+    (formats, splits): (&[Format], bool),
+) -> Option<Pick> {
+    entries(ui, t, (response, text), formats, (true, splits))
+}
+
+/// Whether the bytes `start..end` of `text` may be split off into a
+/// Note of its own (obf-1236): they hold words, and so does the rest.
+pub fn splittable(text: &str, (start, end): (usize, usize)) -> bool {
+    let words = |s: &str| s.chars().any(|c| !c.is_whitespace());
+    match (text.get(..start), text.get(start..end), text.get(end..)) {
+        (Some(before), Some(part), Some(after)) => words(part) && (words(before) || words(after)),
+        _ => false,
+    }
+}
+
+/// The menu, Cut and Copy greyed unless the field `copies`, Split to
+/// own Note where it `splits`.
 fn entries(
     ui: &Ui,
     t: &L10n,
     (response, text): (&Response, &str),
     formats: &[Format],
-    copies: bool,
+    (copies, splits): (bool, bool),
 ) -> Option<Pick> {
     let id = response.id;
     follow(ui, response.dragged());
@@ -137,6 +169,10 @@ fn entries(
             );
         }
         entry(ui, t.menu_select_all(), !text.is_empty(), Pick::SelectAll);
+        if splits && selected && splittable(text, (start, end)) {
+            ui.separator();
+            entry(ui, t.split_to_own_note(), true, Pick::Split(start, end));
+        }
         let offered: Vec<Format> = FORMATS
             .into_iter()
             .filter(|f| formats.contains(f))
@@ -268,7 +304,7 @@ pub fn apply(ui: &Ui, id: Id, text: &str, pick: Pick) {
             format_bar::select(ui, id, text, (0, text.len()));
             return;
         }
-        Pick::Search | Pick::Format(_) | Pick::Doodle(_) => return,
+        Pick::Search | Pick::Format(_) | Pick::Doodle(_) | Pick::Split(..) => return,
     };
     clip_into(ui.ctx(), id, clip);
 }
@@ -291,6 +327,8 @@ pub type ReadClipboard = fn() -> Option<String>;
 pub struct Clips {
     asked: Vec<(ViewportId, Event)>,
     read: Option<ReadClipboard>,
+    /// Where a rich paste reads the clipboard's HTML (obf-1174).
+    read_html: Option<ReadClipboard>,
 }
 
 impl Plugin for Clips {
@@ -320,6 +358,26 @@ impl Plugin for Clips {
 /// `ctx`.
 pub fn read_clipboard_by(ctx: &Context, read: ReadClipboard) {
     ctx.plugin_or_default::<Clips>().lock().read = Some(read);
+}
+
+/// Where a rich paste reads the system clipboard's HTML (obf-1174), for
+/// every window of `ctx`.
+pub fn read_clipboard_html_by(ctx: &Context, read: ReadClipboard) {
+    ctx.plugin_or_default::<Clips>().lock().read_html = Some(read);
+}
+
+/// The system clipboard's text, read now; `None` where it cannot be
+/// read or holds none.
+pub fn clipboard_text(ctx: &Context) -> Option<String> {
+    let read = ctx.plugin_or_default::<Clips>().lock().read;
+    read.and_then(|read| read())
+}
+
+/// The system clipboard's HTML, read now (obf-1174); `None` where it
+/// cannot be read or holds none.
+pub fn clipboard_html(ctx: &Context) -> Option<String> {
+    let read = ctx.plugin_or_default::<Clips>().lock().read_html;
+    read.and_then(|read| read())
 }
 
 /// Gives the field `id` `clip` at the start of its window's next frame,

@@ -732,6 +732,11 @@ class _SentItemScreenState extends State<SentItemScreen> {
                           schedule(r.after),
                         ),
                       ),
+                    for (final r in changes.rerung)
+                      _Line(
+                        icon: Icons.notifications_active_outlined,
+                        text: t.sentItemRerung(schedule(r.schedule)),
+                      ),
                     for (final r in changes.routinesAdded)
                       _Line(
                         icon: Icons.alarm_add,

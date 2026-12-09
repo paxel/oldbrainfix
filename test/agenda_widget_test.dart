@@ -167,8 +167,8 @@ void main() {
       ]);
     });
 
-    test('titles a row of a Note without words by the first line of its '
-        'Transcript or Photo Text (obf-1049)', () {
+    test('titles a row of a Note without words by its own text once its '
+        'Transcript or Photo Text went into it (obf-1049, obf-1234)', () {
       final voice = notes.capture(
         '',
         recordings: [
@@ -181,9 +181,12 @@ void main() {
       notes.setPhotoText(photo.id, photo.photos.single, ' RECEIPT\nTotal');
       routines.spawn(photo.id, daily([ClockTime(9, 0)]));
 
+      // Each from the first line with words after the block's header.
       expect(titles(snapshot().days['2026-10-24']), ['Pills', 'RECEIPT']);
-      // Nothing of it is copied into the Note.
-      expect(notes.byId(voice.id)?.text, '');
+      expect(
+        notes.byId(voice.id)?.text,
+        ExtractedText.block(TextFormats.plain, 'Pills\nblue'),
+      );
     });
 
     test('a Routine in the trash is gone from it', () {

@@ -341,13 +341,17 @@ impl TableView {
         let (text, at) = (self.text.as_str(), self.at);
         let change = match (op, column) {
             (Op::Before, false) => table::insert_row(text, at, index),
-            (Op::After, false) => table::insert_row(text, at, index + 1),
-            (Op::Back, false) if index > 0 => table::move_row(text, at, index, index - 1),
-            (Op::Forward, false) => table::move_row(text, at, index, index + 1),
+            (Op::After, false) => table::insert_row(text, at, index.saturating_add(1)),
+            (Op::Back, false) if index > 0 => {
+                table::move_row(text, at, index, index.saturating_sub(1))
+            }
+            (Op::Forward, false) => table::move_row(text, at, index, index.saturating_add(1)),
             (Op::Before, true) => table::insert_column(text, at, index),
-            (Op::After, true) => table::insert_column(text, at, index + 1),
-            (Op::Back, true) if index > 0 => table::move_column(text, at, index, index - 1),
-            (Op::Forward, true) => table::move_column(text, at, index, index + 1),
+            (Op::After, true) => table::insert_column(text, at, index.saturating_add(1)),
+            (Op::Back, true) if index > 0 => {
+                table::move_column(text, at, index, index.saturating_sub(1))
+            }
+            (Op::Forward, true) => table::move_column(text, at, index, index.saturating_add(1)),
             (Op::Headings, _) => table::toggle_heading_column(text, at),
             (Op::Align(align), _) => table::set_align(text, at, index, align),
             (Op::Delete, _) => {
@@ -565,7 +569,7 @@ impl TableView {
             .map(|&r| heights.get(r).copied().unwrap_or_default())
             .collect();
         let placed = starts(top, &placed);
-        let mut ys = vec![top; heights.len() + 1];
+        let mut ys = vec![top; heights.len().saturating_add(1)];
         for (&r, &y) in order.iter().zip(&placed) {
             if let Some(slot) = ys.get_mut(r) {
                 *slot = y;
@@ -614,7 +618,7 @@ impl TableView {
         };
         // The cells, those that stay on screen last, over the others.
         let (all_rows, all_columns) = if edits {
-            (rows + 1, columns + 1)
+            (rows.saturating_add(1), columns.saturating_add(1))
         } else {
             (rows, columns)
         };
@@ -832,7 +836,10 @@ impl TableView {
                 egui::vec2(NUMBERS, heights.get(r).copied().unwrap_or_default()),
             );
             let (shown, label) = if r < rows {
-                ((r + 1).to_string(), t.table_row(r as i64 + 1))
+                (
+                    r.saturating_add(1).to_string(),
+                    t.table_row((r as i64).saturating_add(1)),
+                )
             } else {
                 ("+".to_string(), t.table_add_row().to_string())
             };
@@ -1127,7 +1134,7 @@ fn op_entries<const N: usize>(
     for (op, words) in items {
         let enabled = match op {
             Op::Back => index > 0,
-            Op::Forward => index + 1 < count,
+            Op::Forward => index.saturating_add(1) < count,
             _ => true,
         };
         let colour = if op == Op::Delete {
@@ -1255,7 +1262,7 @@ fn column_entries(
 /// Where each of the lengths `sizes` begins, one after another from
 /// `first`, and where the last ends.
 fn starts(first: f32, sizes: &[f32]) -> Vec<f32> {
-    let mut out = Vec::with_capacity(sizes.len() + 1);
+    let mut out = Vec::with_capacity(sizes.len().saturating_add(1));
     let mut at = first;
     out.push(at);
     for size in sizes {
@@ -1284,10 +1291,10 @@ pub(crate) fn holds_words(table: &Table, deleting: Deleting) -> bool {
 /// The cell after `(row, column)` in `table`, row by row, the empty row
 /// after the last one included.
 fn next_cell(table: &Table, (row, column): (usize, usize)) -> (usize, usize) {
-    if column + 1 < table.columns() {
-        (row, column + 1)
+    if column.saturating_add(1) < table.columns() {
+        (row, column.saturating_add(1))
     } else if row < table.rows.len() {
-        (row + 1, 0)
+        (row.saturating_add(1), 0)
     } else {
         (row, column)
     }
@@ -1296,9 +1303,9 @@ fn next_cell(table: &Table, (row, column): (usize, usize)) -> (usize, usize) {
 /// The cell before `(row, column)` in `table`, row by row.
 fn previous_cell(table: &Table, (row, column): (usize, usize)) -> (usize, usize) {
     if column > 0 {
-        (row, column.min(table.columns()) - 1)
+        (row, column.min(table.columns()).saturating_sub(1))
     } else if row > 0 {
-        (row - 1, table.columns().saturating_sub(1))
+        (row.saturating_sub(1), table.columns().saturating_sub(1))
     } else {
         (row, column)
     }
@@ -1309,11 +1316,11 @@ pub fn letter(index: usize) -> String {
     let mut name = Vec::new();
     let mut i = index;
     loop {
-        name.push(char::from(b'A' + (i % 26) as u8));
+        name.push(char::from(b'A'.saturating_add((i % 26) as u8)));
         if i < 26 {
             break;
         }
-        i = i / 26 - 1;
+        i = (i / 26).saturating_sub(1);
     }
     name.iter().rev().collect()
 }

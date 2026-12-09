@@ -3,17 +3,22 @@ import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
+import 'area_keys.dart';
 import 'boxes.dart';
 import 'checklists.dart';
 import 'entry.dart';
+import 'extracted_text.dart';
 import 'file_text.dart';
 import 'hidden_from_ai.dart';
 import 'logins.dart';
 import 'markdown.dart';
 import 'named_places.dart';
+import 'note_kinds.dart';
 import 'nudges.dart';
+import 'person_notes.dart';
 import 'places.dart';
 import 'profiles.dart';
+import 'schedule.dart';
 import 'shared_areas.dart';
 import 'shopping_lists.dart';
 import 'store.dart';
@@ -64,7 +69,7 @@ abstract final class NoteKeys {
   /// One field per photo, `photo:<hash>` = [photoAdded], so photos added
   /// on two Devices at once are both kept. The bytes are in the store's
   /// photos, under the hash ([Store.photo]). Null once the photo was
-  /// removed and its Photo Text kept (ADR 0020).
+  /// removed (ADR 0020).
   static const photoPrefix = 'photo:';
   static const photoAdded = 'added';
 
@@ -72,27 +77,25 @@ abstract final class NoteKeys {
 
   /// One field per voice recording, `audio:<hash>` = [audioAdded], as for
   /// photos. The bytes are in the store's audio, under the hash
-  /// ([Store.audio]). Null once the recording was removed and its
-  /// Transcript kept (ADR 0020).
+  /// ([Store.audio]). Null once the recording was removed (ADR 0020).
   static const audioPrefix = 'audio:';
   static const audioAdded = 'added';
 
   static String audio(String hash) => '$audioPrefix$hash';
 
-  /// The Transcript of a voice recording, `transcript:<hash>` = its text,
-  /// on the Note holding `audio:<hash>`, next to the recording and never
-  /// in its place (CONTEXT.md). An empty text means Whisper heard no
-  /// words; absent means not transcribed (yet); null means removed while
-  /// the recording stays (ADR 0025).
+  /// The Transcript of a voice recording, `transcript:<hash>`, on the
+  /// Note holding `audio:<hash>`. Null once it was read out into the
+  /// Note's text (obf-1234, ADR 0025), or removed by a version before;
+  /// absent means not transcribed (yet). A text is one versions before
+  /// obf-1234 kept beside the recording, moved into the Note's text once
+  /// ([Notes.moveExtractedTexts]); an empty one means no words were
+  /// heard.
   static const transcriptPrefix = 'transcript:';
 
   static String transcript(String hash) => '$transcriptPrefix$hash';
 
-  /// The Photo Text of a photo, `ocr:<hash>` = the text RustO recognised
-  /// in it, on the Note holding `photo:<hash>`, next to the photo and
-  /// never in its place (CONTEXT.md). An empty text means no text was
-  /// found; absent means not read (yet); null means removed while the
-  /// photo stays (ADR 0025).
+  /// The Photo Text of a photo, `ocr:<hash>`, on the Note holding
+  /// `photo:<hash>`, as for [transcriptPrefix].
   static const ocrPrefix = 'ocr:';
 
   static String ocr(String hash) => '$ocrPrefix$hash';
@@ -101,15 +104,13 @@ abstract final class NoteKeys {
   /// media type and size as JSON ([Attachment.value]), so files attached
   /// on two Devices at once are both kept. The bytes are in the store's
   /// files, under the hash ([Store.file]). Null once the file was removed
-  /// and its Attachment Text kept, as for photos (ADR 0020).
+  /// (ADR 0020).
   static const filePrefix = 'file:';
 
   static String file(String hash) => '$filePrefix$hash';
 
-  /// The Attachment Text of an attached file, `fileText:<hash>` = the
-  /// text read out of it, on the Note holding `file:<hash>`. An empty
-  /// text means no text was found; absent means not read (yet); null
-  /// means removed while the file stays (ADR 0025).
+  /// The Attachment Text of an attached file, `fileText:<hash>`, on the
+  /// Note holding `file:<hash>`, as for [transcriptPrefix].
   static const fileTextPrefix = 'fileText:';
 
   static String fileText(String hash) => '$fileTextPrefix$hash';
@@ -148,6 +149,10 @@ abstract final class SectionKeys {
   /// [NoteKeys.calendar] and [NoteKeys.bluetooth].
   static const calendar = NoteKeys.calendar;
   static const bluetooth = NoteKeys.bluetooth;
+
+  /// The language of its Code text, as for [NoteKeys.language]
+  /// (obf-1236): each Section has its own.
+  static const language = NoteKeys.language;
 }
 
 /// How much a Note matters (CONTEXT.md).
@@ -158,7 +163,15 @@ enum Importance { unimportant, normal, important }
 /// goes by its name ([Note.wordlessName]); a list without a Name and
 /// any of them by the list it is (#309), and a Login by its kind
 /// (obf-1195).
-enum Wordless { photo, voiceRecording, file, checklist, shoppingList, login }
+enum Wordless {
+  photo,
+  voiceRecording,
+  file,
+  checklist,
+  shoppingList,
+  login,
+  person,
+}
 
 /// The largest file that can be attached: the most a bundle, a Backup and
 /// the local network carry of one (ADR 0003, 0047).
@@ -503,18 +516,18 @@ class Note {
   /// The hashes of its voice recordings, in the order they were added.
   final List<String> recordings;
 
-  /// The Transcripts of its voice recordings, by recording hash; a
-  /// recording not transcribed yet has none.
+  /// The Transcripts of its voice recordings still beside them, by
+  /// recording hash: only those versions before obf-1234 kept there and
+  /// not moved into its text yet ([Notes.moveExtractedTexts]).
   final Map<String, String> transcripts;
 
-  /// The Photo Texts of its photos, by photo hash; a photo not read yet
-  /// has none.
+  /// The Photo Texts of its photos still beside them, as for
+  /// [transcripts].
   final Map<String, String> photoTexts;
 
   /// The hashes of its photos that were removed while their Photo Text
   /// stays, in the order they were added; the text is in [photoTexts].
-  /// Only versions before obf-1084 removed one so; a removal now puts the
-  /// text into the Note's text.
+  /// Only versions before obf-1084 removed one so.
   final List<String> removedPhotos;
 
   /// The hashes of its voice recordings that were removed while their
@@ -522,12 +535,13 @@ class Note {
   /// is in [transcripts].
   final List<String> removedRecordings;
 
-  /// The hashes of its voice recordings whose Transcript was removed
-  /// while the recording stays, in the order they were added; they are
-  /// not transcribed again unless asked to (ADR 0025).
+  /// The hashes of its voice recordings whose Transcript was read out
+  /// into its text (obf-1234), or removed by a version before, while the
+  /// recording stays, in the order they were added; they are not
+  /// transcribed again unless asked to (ADR 0025).
   final List<String> removedTranscripts;
 
-  /// The hashes of its photos whose Photo Text was removed while the
+  /// The hashes of its photos whose Photo Text was read out while the
   /// photo stays, as for [removedTranscripts].
   final List<String> removedPhotoTexts;
 
@@ -535,8 +549,8 @@ class Note {
   /// attached.
   final List<Attachment> attachments;
 
-  /// The Attachment Texts of its files, by file hash; a file not read
-  /// yet, or of a kind without text, has none.
+  /// The Attachment Texts of its files still beside them, as for
+  /// [transcripts].
   final Map<String, String> attachmentTexts;
 
   /// Its files that were removed while their Attachment Text stays, in
@@ -544,7 +558,7 @@ class Note {
   /// [attachmentTexts].
   final List<Attachment> removedAttachments;
 
-  /// The hashes of its files whose Attachment Text was removed while the
+  /// The hashes of its files whose Attachment Text was read out while the
   /// file stays, as for [removedPhotoTexts].
   final List<String> removedAttachmentTexts;
 
@@ -561,6 +575,11 @@ class Note {
   /// which search reads beside its text; never its password or one-time
   /// code. Empty for any other Note.
   final List<String> loginTexts;
+
+  /// The names, company, email addresses and phone numbers of a Person
+  /// (obf-1241, ADR 0075), which search reads beside its text. Empty for
+  /// any other Note.
+  final List<String> personTexts;
 
   const Note({
     required this.id,
@@ -591,6 +610,7 @@ class Note {
     this.boxes = const [],
     this.listKind,
     this.loginTexts = const [],
+    this.personTexts = const [],
   });
 
   /// When the Note was captured.
@@ -659,6 +679,7 @@ class Note {
       ChecklistKeys.checklist => Wordless.checklist,
       ShoppingKeys.shopping => Wordless.shoppingList,
       LoginKeys.login => Wordless.login,
+      PersonKeys.person => Wordless.person,
       _ => Wordless.photo,
     };
   }
@@ -673,44 +694,24 @@ class Note {
   /// The name the Note is shown by where only its words fit: on cards,
   /// the Agenda, in the calendar and in notifications (obf-1049). Its text
   /// as it reads on the screen ([screenText], its covered text as
-  /// [Markdown.coveredMask], obf-1190) while it has any; else the first
-  /// line of [calendarText], the Transcript or Photo Text it goes by;
-  /// empty when it has none of them, and then it is titled by [wordless].
-  /// Nothing of it is copied into the Note.
+  /// [Markdown.coveredMask], obf-1190), text read out of its files
+  /// included (obf-1234), from the first line with words after the
+  /// header of a block it starts with ([ExtractedText.unheaded]); empty
+  /// when it has none, and then it is titled by [wordless].
   String get shownName {
-    final screen = screenText;
-    if (screen.trim().isNotEmpty) return screen;
-    return _standIn.split(RegExp(r'\r?\n')).first.trim();
+    final screen = TextFormats.screen(
+      textFormat,
+      ExtractedText.unheaded(shownText),
+    );
+    return screen.trim().isEmpty ? '' : screen;
   }
 
   /// What a calendar entry of the Note reads, its first line the entry's
   /// title and the whole its description: its text as it reads on the
-  /// screen ([screenText], obf-1190) while it has any, as a calendar
-  /// shows it where no tap uncovers it; else the first Transcript of its
-  /// recordings, else the first Photo Text of its photos, removed ones
-  /// included, each in the order added (obf-1049); empty when it has
-  /// none of them.
-  String get calendarText {
-    final screen = screenText;
-    return screen.trim().isNotEmpty ? screen : _standIn;
-  }
-
-  /// The first Transcript with words, else the first Photo Text with
-  /// words, trimmed; empty when there is none.
-  String get _standIn {
-    for (final (hashes, texts) in [
-      (recordings, transcripts),
-      (removedRecordings, transcripts),
-      (photos, photoTexts),
-      (removedPhotos, photoTexts),
-    ]) {
-      for (final hash in hashes) {
-        final text = texts[hash]?.trim() ?? '';
-        if (text.isNotEmpty) return text;
-      }
-    }
-    return '';
-  }
+  /// screen ([screenText], obf-1190), as a calendar shows it where no tap
+  /// uncovers it, from the first line with words after the header of a
+  /// block it starts with, as [shownName]; empty when it has none.
+  String get calendarText => shownName;
 }
 
 /// A dated part of a Note, added by Amend or Merge (CONTEXT.md).
@@ -767,6 +768,11 @@ class Section {
   /// The boxes of [text] as they show now, as for [Note.boxes].
   final List<ShownBox> boxes;
 
+  /// The language its Code text is coloured by, as for
+  /// [Note.codeLanguage]: its own (obf-1236), a merged Note's that of the
+  /// Note.
+  final String? codeLanguage;
+
   /// When [text] was last edited (#183): the date of the text that shows,
   /// once more than the text it was captured with is kept; null while it
   /// was never edited. Whatever date it shows, [created] stays.
@@ -801,6 +807,7 @@ class Section {
     this.removedAttachments = const [],
     this.removedAttachmentTexts = const [],
     this.boxes = const [],
+    this.codeLanguage,
   });
 
   /// When the Section was captured, by Amend or as the merged Note; an
@@ -1024,21 +1031,132 @@ class Notes {
   /// this Device (yet).
   Uint8List? fileBytes(String hash) => store.file(hash);
 
-  /// Keeps [text], tidied ([FileTexts.tidy]), as the Attachment Text of
-  /// the file [hash] of the Note [noteId], a merged one included, next to
-  /// the file. An empty text records that no text was found, so the file
-  /// is not read again. Given again, as when reading the file again, it
-  /// replaces the Attachment Text, a removed one included.
-  void setAttachmentText(String noteId, String hash, String text) {
+  /// Puts [text], the Attachment Text read out of the file [hash] of the
+  /// Note [noteId], a merged one included, tidied ([FileTexts.tidy]),
+  /// into the Note's text as [_readOut] does; whether it did.
+  /// A text read out of a file of a kind that gives Markdown
+  /// ([FileKind.givesMarkdown]) goes in as formatted text
+  /// ([ExtractedText.markdownBlock], obf-1235).
+  bool setAttachmentText(String noteId, String hash, String text) {
     _requireAttached(noteId, hash);
-    store.append(noteId, NoteKeys.fileText(hash), FileTexts.tidy(text));
+    final markdown =
+        byId(noteId)?.attachments
+            .any((a) => a.hash == hash && a.kind.givesMarkdown) ??
+        false;
+    return _readOut(
+      noteId,
+      NoteKeys.fileText(hash),
+      FileTexts.tidy(text),
+      markdown: markdown,
+    );
+  }
+
+  /// Puts [text], read out of a file of the Note [noteId], into its text
+  /// at once (obf-1234): a block of its own after the text, under
+  /// [ExtractedText.header] ([ExtractedText.block]), whatever its length;
+  /// nothing when it has no words. Its [field], the file's text field,
+  /// becomes null in the same batch: nothing stays beside the file, and
+  /// the file counts as read, so no Device reads it again on its own.
+  /// Read again, the file adds one more block. Whether it did: nothing is
+  /// written, and the file stays unread for the owner's Device, while
+  /// the Note is not this Device's to change ([SharedAreas.mayChange]) or
+  /// its text is in a format not known here (ADR 0018). A [markdown]
+  /// text goes in as formatted text ([ExtractedText.markdownBlock]).
+  bool _readOut(
+    String noteId,
+    String field,
+    String text, {
+    bool markdown = false,
+  }) {
+    final note = byId(noteId);
+    if (note == null || !_mayReadOutInto(note)) return false;
+    store.batch(() {
+      if (text.trim().isNotEmpty) {
+        edit(
+          noteId,
+          ExtractedText.append(
+            note.text,
+            markdown
+                ? ExtractedText.markdownBlock(note.textFormat, text)
+                : ExtractedText.block(note.textFormat, text),
+          ),
+        );
+      }
+      store.append(noteId, field, null);
+    });
+    return true;
+  }
+
+  /// Whether text read out of a file may go into the text of [note]: it
+  /// is in a format known here and the Note is this Device's to change.
+  bool _mayReadOutInto(Note note) =>
+      note.textEditable && store.mayChange(note.id);
+
+  /// Moves every Transcript, Photo Text and Attachment Text still beside
+  /// a file, of a removed file too, into its Note's text (obf-1234), each
+  /// as [_readOut] puts one there, Note by Note in the order of their ids,
+  /// the texts of one Note in the order their fields were first written,
+  /// in one batch per Note; an empty one, of a reading that found
+  /// nothing, stays as it is. Notes this Device may not change, or whose
+  /// text is in a format not known here, are skipped: their owner's
+  /// Device moves them. Run at each start, it moves only what came from
+  /// versions before since. A voice capture still owing a Shopping List
+  /// the items said ([ShoppingLists.owedTo]) gets them added first, as
+  /// [ShoppingLists.addOwedLines] adds them. Returns how many Notes it
+  /// changed.
+  int moveExtractedTexts(WallClock wallClock) {
+    const prefixes = [
+      NoteKeys.transcriptPrefix,
+      NoteKeys.ocrPrefix,
+      NoteKeys.fileTextPrefix,
+    ];
+    final ids = {
+      for (final prefix in prefixes)
+        for (final (id, _) in store.fieldsWithPrefix(prefix)) id,
+    }.toList()..sort();
+    var moved = 0;
+    for (final id in ids) {
+      final fields = store.currentFields(id);
+      if (fields[NoteKeys.type] != NoteKeys.typeNote) continue;
+      final texts = [
+        for (final MapEntry(:key, :value) in fields.entries)
+          if (value != null &&
+              value.trim().isNotEmpty &&
+              prefixes.any(key.startsWith))
+            (key, value),
+      ];
+      if (texts.isEmpty) continue;
+      final note = byId(id);
+      if (note == null || !_mayReadOutInto(note)) continue;
+      store.batch(() {
+        var text = note.text;
+        for (final (_, value) in texts) {
+          text = ExtractedText.append(
+            text,
+            ExtractedText.block(note.textFormat, value),
+          );
+        }
+        edit(id, text);
+        // Each before its field is null, so the owed Lines are settled
+        // only with the last.
+        final shopping = ShoppingLists(store);
+        for (final (key, value) in texts) {
+          store.append(id, key, null);
+          if (key.startsWith(NoteKeys.transcriptPrefix)) {
+            shopping.addOwedLines(id, value, wallClock);
+          }
+        }
+      });
+      moved++;
+    }
+    return moved;
   }
 
   /// The attached files whose text is still to be read, newest capture
-  /// first: those of a kind with text ([FileKind.hasText]) without an
-  /// Attachment Text, nor one that was removed, on every Note not in the
-  /// trash, merged ones included. On a phone ([computer] false) those only
-  /// a computer reads are left out (Q645).
+  /// first: those of a kind with text ([FileKind.hasText]) not read yet,
+  /// on every Note not in the trash, merged ones included, whose text may
+  /// take it ([_readOut]). On a phone ([computer] false) those only a
+  /// computer reads are left out (Q645).
   List<({String noteId, String hash})> unreadAttachments({
     required bool computer,
   }) {
@@ -1047,9 +1165,15 @@ class Notes {
         (computer || !file.computer) &&
         !note.attachmentTexts.containsKey(file.hash) &&
         !note.removedAttachmentTexts.contains(file.hash);
-    final notes = [
+    final waiting = [
       for (final note in _holding(NoteKeys.filePrefix))
-        if (note.attachments.any((a) => waits(note, a))) note,
+        if (note.textEditable && note.attachments.any((a) => waits(note, a)))
+          note,
+    ];
+    final changeable = _changeable([for (final note in waiting) note.id]);
+    final notes = [
+      for (final note in waiting)
+        if (changeable.contains(note.id)) note,
     ];
     // By id within one capture time, so both cores list them alike.
     notes.sort((a, b) {
@@ -1064,21 +1188,18 @@ class Notes {
   }
 
   /// Whether this Device may remove the attached file [hash] of the Note
-  /// [noteId], a merged one included, and keep its Attachment Text beside
-  /// the Note: the file has one that is not empty, and the Note is this
-  /// Device's to change.
+  /// [noteId], a merged one included: the file is there, and the Note is
+  /// this Device's to change.
   bool mayRemoveAttachment(String noteId, String hash) {
     final note = byId(noteId);
     return note != null &&
         note.attachments.any((a) => a.hash == hash) &&
-        _hasText(note.attachmentTexts[hash]) &&
         store.mayChange(noteId);
   }
 
-  /// Removes the attached file [hash] from the Note [noteId] and keeps its
-  /// Attachment Text beside the Note, which search still finds (ADR 0020);
-  /// unlike a photo's text it does not go into the Note's text. Refused
-  /// unless [mayRemoveAttachment].
+  /// Removes the attached file [hash] from the Note [noteId]; nothing
+  /// else changes, its text read out stays in the Note's text (ADR 0020,
+  /// obf-1234). Refused unless [mayRemoveAttachment].
   void removeAttachment(String noteId, String hash) {
     _requireAttached(noteId, hash);
     if (!mayRemoveAttachment(noteId, hash)) {
@@ -1088,74 +1209,50 @@ class Notes {
     store.dropRemovedBlobs();
   }
 
-  /// Whether this Device may remove the Attachment Text of the file
-  /// [hash] of the Note [noteId] and keep the file, as for
-  /// [mayRemovePhotoText].
-  bool mayRemoveAttachmentText(String noteId, String hash) =>
-      mayRemoveAttachment(noteId, hash);
-
-  /// Removes the Attachment Text of the file [hash] from the Note
-  /// [noteId]; the file stays (ADR 0025). Search no longer finds the text,
-  /// and the file is not read again until [setAttachmentText] is given a
-  /// new one. Refused unless [mayRemoveAttachmentText].
-  void removeAttachmentText(String noteId, String hash) {
-    _requireAttached(noteId, hash);
-    if (!mayRemoveAttachmentText(noteId, hash)) {
-      throw StateError('the Attachment Text of $hash may not be removed here');
-    }
-    store.append(noteId, NoteKeys.fileText(hash), null);
-  }
-
   void _requireAttached(String noteId, String hash) {
     if (byId(noteId)?.attachments.any((a) => a.hash == hash) != true) {
       throw ArgumentError.value(hash, 'hash', 'not a file of $noteId');
     }
   }
 
-  /// Keeps [text] as the Transcript of the voice recording [hash] of the
-  /// Note [noteId], a merged one included, next to the recording; the
-  /// recording stays as it is. An empty [text] records that no words
-  /// were heard, so the recording is not transcribed again. Given again,
-  /// as when transcribing again, it replaces the Transcript, a removed
-  /// one included.
-  void setTranscript(String noteId, String hash, String text) {
+  /// Puts [text], the Transcript of the voice recording [hash] of the
+  /// Note [noteId], a merged one included, into the Note's text as
+  /// [_readOut] does; whether it did. The recording stays as it is.
+  bool setTranscript(String noteId, String hash, String text) {
     if (byId(noteId)?.recordings.contains(hash) != true) {
       throw ArgumentError.value(hash, 'hash', 'not a recording of $noteId');
     }
-    store.append(noteId, NoteKeys.transcript(hash), text.trim());
+    return _readOut(noteId, NoteKeys.transcript(hash), text);
   }
 
-  /// The voice recordings without a Transcript, newest capture first:
-  /// those of every Note not in the trash, merged ones included. One
-  /// whose Transcript was removed is not among them.
+  /// The voice recordings not transcribed yet, newest capture first:
+  /// those of every Note not in the trash, merged ones included, whose
+  /// text may take their Transcript ([_readOut]).
   List<({String noteId, String hash})> untranscribed() => _waiting(
     NoteKeys.audioPrefix,
     NoteKeys.audioAdded,
     NoteKeys.transcriptPrefix,
   );
 
-  /// Keeps [text] as the Photo Text of the photo [hash] of the Note
-  /// [noteId], a merged one included, next to the photo; the photo stays
-  /// as it is. An empty [text] records that no text was found, so the
-  /// photo is not read again. Given again, as when reading the text
-  /// again, it replaces the Photo Text, a removed one included.
-  void setPhotoText(String noteId, String hash, String text) {
+  /// Puts [text], the Photo Text of the photo [hash] of the Note
+  /// [noteId], a merged one included, into the Note's text as [_readOut]
+  /// does; whether it did. The photo stays as it is.
+  bool setPhotoText(String noteId, String hash, String text) {
     if (byId(noteId)?.photos.contains(hash) != true) {
       throw ArgumentError.value(hash, 'hash', 'not a photo of $noteId');
     }
-    store.append(noteId, NoteKeys.ocr(hash), text.trim());
+    return _readOut(noteId, NoteKeys.ocr(hash), text);
   }
 
-  /// The photos without a Photo Text, newest capture first: those of
-  /// every Note not in the trash, merged ones included. One whose Photo
-  /// Text was removed is not among them.
+  /// The photos not read yet, newest capture first, as for
+  /// [untranscribed].
   List<({String noteId, String hash})> unreadPhotos() =>
       _waiting(NoteKeys.photoPrefix, NoteKeys.photoAdded, NoteKeys.ocrPrefix);
 
   /// The photos or recordings, fields under [prefix] holding [added],
-  /// without a text under [textPrefix], nor one that was removed, newest
-  /// capture first: those of every Note not in the trash, merged ones
-  /// included. Told from the fields of the Notes holding one, read in one
+  /// without a field under [textPrefix], newest capture first: those of
+  /// every Note not in the trash, merged ones included, whose text may
+  /// take their text ([_readOut]). Told from the fields of the Notes holding one, read in one
   /// query, without making a Note: made one by one, they held the phone
   /// up for each photo or recording read after an import (obf-1094).
   List<({String noteId, String hash})> _waiting(
@@ -1179,19 +1276,40 @@ class Notes {
       }
       final captured = fields[NoteKeys.captured];
       if (captured == null) continue;
-      // Absent means not read yet; empty or null, read or removed.
+      // Absent means not read yet; null or a text, read.
       final hashes = [
         for (final hash in _blobs(fields, prefix, added))
           if (!fields.containsKey('$textPrefix$hash')) hash,
       ];
-      if (hashes.isEmpty) continue;
+      if (hashes.isEmpty || !StoredText.read(fields[NoteKeys.text]).editable) {
+        continue;
+      }
       notes.add((id: id, captured: DateTime.parse(captured), hashes: hashes));
     }
-    notes.sort((a, b) => b.captured.compareTo(a.captured));
+    final changeable = _changeable([for (final note in notes) note.id]);
+    notes
+      ..retainWhere((note) => changeable.contains(note.id))
+      ..sort((a, b) => b.captured.compareTo(a.captured));
     return [
       for (final note in notes)
         for (final hash in note.hashes) (noteId: note.id, hash: hash),
     ];
+  }
+
+  /// Those of the Notes [ids] this Device may change
+  /// ([SharedAreas.mayChange]), their Areas read once for all of them
+  /// and a Note's entries only for a Member (obf-1069).
+  Set<String> _changeable(List<String> ids) {
+    if (ids.isEmpty) return const {};
+    final scopes = store.scopesOf(ids);
+    return {
+      for (final id in ids)
+        if (store.mayChangeIn(switch (scopes[id]) {
+          null || personalScope => null,
+          final area => area,
+        }, () => store.history(id)))
+          id,
+    };
   }
 
   /// The Notes not in the trash, merged ones included, that hold a
@@ -1209,16 +1327,12 @@ class Notes {
   }
 
   /// Whether this Device may remove the photo [hash] of the Note
-  /// [noteId], a merged one included, and keep its Photo Text in the
-  /// Note's text: the photo has one that is not empty, the Note's text is
-  /// in a format known here (ADR 0018), and the Note is this Device's to
-  /// change ([SharedAreas.mayChange]).
+  /// [noteId], a merged one included: the photo is there, and the Note is
+  /// this Device's to change ([SharedAreas.mayChange]).
   bool mayRemovePhoto(String noteId, String hash) {
     final note = byId(noteId);
     return note != null &&
         note.photos.contains(hash) &&
-        _hasText(note.photoTexts[hash]) &&
-        note.textEditable &&
         store.mayChange(noteId);
   }
 
@@ -1233,32 +1347,24 @@ class Notes {
         store.mayChange(noteId);
   }
 
-  /// Removes the photo [hash] from the Note [noteId] and keeps its Photo
-  /// Text as a paragraph of the Note's own text, edited or deleted as
-  /// typed text is (ADR 0020, obf-1084); no Photo Text is left. The edit
-  /// syncs like any other; every Device lets the bytes go once no Note
-  /// refers to them. Refused unless [mayRemovePhoto].
+  /// Removes the photo [hash] from the Note [noteId]; nothing else
+  /// changes, its text read out stays in the Note's text (ADR 0020,
+  /// obf-1234). The edit syncs like any other; every Device lets the
+  /// bytes go once no Note refers to them. Refused unless
+  /// [mayRemovePhoto].
   void removePhoto(String noteId, String hash) {
-    final note = byId(noteId);
-    if (note == null || !note.photos.contains(hash)) {
+    if (byId(noteId)?.photos.contains(hash) != true) {
       throw ArgumentError.value(hash, 'hash', 'not a photo of $noteId');
     }
     if (!mayRemovePhoto(noteId, hash)) {
       throw StateError('the photo $hash of $noteId may not be removed here');
     }
-    store.batch(() {
-      _keepInText(note, note.photoTexts[hash] ?? '');
-      store.append(noteId, NoteKeys.ocr(hash), null);
-      store.append(noteId, NoteKeys.photo(hash), null);
-    });
+    store.append(noteId, NoteKeys.photo(hash), null);
     store.dropRemovedBlobs();
   }
 
-  /// Removes the voice recording [hash] from the Note [noteId]; its
-  /// Transcript, if any, stays as it is, beside the Note among
-  /// [Note.removedRecordings] (ADR 0020, obf-1207). The edit syncs like
-  /// any other; every Device lets the bytes go once no Note refers to
-  /// them. Refused unless [mayRemoveRecording].
+  /// Removes the voice recording [hash] from the Note [noteId], as
+  /// [removePhoto] removes a photo. Refused unless [mayRemoveRecording].
   void removeRecording(String noteId, String hash) {
     if (byId(noteId)?.recordings.contains(hash) != true) {
       throw ArgumentError.value(hash, 'hash', 'not a recording of $noteId');
@@ -1270,75 +1376,6 @@ class Notes {
     }
     store.append(noteId, NoteKeys.audio(hash), null);
     store.dropRemovedBlobs();
-  }
-
-  /// Adds the Photo Text [words] of a photo removed from [note] to its
-  /// text (obf-1084): a paragraph of its own after the text, a blank line
-  /// between, or the whole text when it has none. Into a formatted text
-  /// it goes escaped, reading as itself, as [takeOver] writes it.
-  void _keepInText(Note note, String words) {
-    final taken = TextFormats.literal(note.textFormat, words);
-    final text = note.text;
-    edit(
-      note.id,
-      text.trim().isEmpty ? taken : '${text.trimRight()}\n\n$taken',
-    );
-  }
-
-  /// Whether this Device may remove the Photo Text of the photo [hash]
-  /// of the Note [noteId], a merged one included, and keep the photo:
-  /// the photo is there with a text that is not empty, and the Note is
-  /// this Device's to change ([SharedAreas.mayChange]).
-  bool mayRemovePhotoText(String noteId, String hash) {
-    final note = byId(noteId);
-    return note != null &&
-        note.photos.contains(hash) &&
-        _hasText(note.photoTexts[hash]) &&
-        store.mayChange(noteId);
-  }
-
-  /// Whether this Device may remove the Transcript of the voice
-  /// recording [hash] of the Note [noteId] and keep the recording, as
-  /// for [mayRemovePhotoText]; the Transcript of a recording removed
-  /// while it stays too (obf-1207).
-  bool mayRemoveTranscript(String noteId, String hash) {
-    final note = byId(noteId);
-    return note != null &&
-        (note.recordings.contains(hash) ||
-            note.removedRecordings.contains(hash)) &&
-        _hasText(note.transcripts[hash]) &&
-        store.mayChange(noteId);
-  }
-
-  /// Removes the Photo Text of the photo [hash] from the Note [noteId];
-  /// the photo stays (ADR 0025). Search no longer finds the text, and the
-  /// photo is not read again until [setPhotoText] is given a new one.
-  /// Refused unless [mayRemovePhotoText].
-  void removePhotoText(String noteId, String hash) {
-    if (byId(noteId)?.photos.contains(hash) != true) {
-      throw ArgumentError.value(hash, 'hash', 'not a photo of $noteId');
-    }
-    if (!mayRemovePhotoText(noteId, hash)) {
-      throw StateError('the Photo Text of $hash may not be removed here');
-    }
-    store.append(noteId, NoteKeys.ocr(hash), null);
-  }
-
-  /// Removes the Transcript of the voice recording [hash] from the Note
-  /// [noteId] and keeps the recording, as [removePhotoText] does. Of a
-  /// recording removed before, nothing is left then (obf-1207). Refused
-  /// unless [mayRemoveTranscript].
-  void removeTranscript(String noteId, String hash) {
-    final note = byId(noteId);
-    if (note == null ||
-        !(note.recordings.contains(hash) ||
-            note.removedRecordings.contains(hash))) {
-      throw ArgumentError.value(hash, 'hash', 'not a recording of $noteId');
-    }
-    if (!mayRemoveTranscript(noteId, hash)) {
-      throw StateError('the Transcript of $hash may not be removed here');
-    }
-    store.append(noteId, NoteKeys.transcript(hash), null);
   }
 
   /// Whether a Transcript or Photo Text says anything: an empty one
@@ -1423,22 +1460,34 @@ class Notes {
   /// becomes plain, and nothing is written when the format is the same.
   /// Into code the text goes as it shows, each box in the glyph of its
   /// state and without its id; out of it, its glyphs become boxes.
+  ///
+  /// [noteId] may name a Section too, an Amend or a Note merged into
+  /// another, whose text is put in [format] on its own, by the same rules
+  /// (obf-1236); refused unless [mayEditSection].
   void setFormat(String noteId, String format) {
     _requireFormat(format);
     final note = byId(noteId);
-    if (note == null) {
-      throw ArgumentError.value(noteId, 'noteId', 'not a Note');
+    final ({String text, String shown, String format}) now;
+    if (note != null && !note.isMerged) {
+      if (!note.textEditable) {
+        throw StateError('the text of $noteId is in a format not known here');
+      }
+      now = (text: note.text, shown: note.shownText, format: note.textFormat);
+    } else {
+      final section = _requireSection(noteId);
+      now = (
+        text: section.text,
+        shown: section.shownText,
+        format: section.textFormat,
+      );
     }
-    if (!note.textEditable) {
-      throw StateError('the text of $noteId is in a format not known here');
-    }
-    if (note.textFormat == format ||
-        (note.textFormat == TextFormats.markdown &&
-            format == TextFormats.plain) ||
-        note.text.trim().isEmpty) {
+    if (now.format == format ||
+        (now.format == TextFormats.markdown && format == TextFormats.plain) ||
+        now.text.trim().isEmpty) {
       return;
     }
-    final text = format == TextFormats.code ? note.shownText : note.text;
+    final text = format == TextFormats.code ? now.shown : now.text;
+    // A Section keeps its text under the same key as a Note.
     store.append(
       noteId,
       NoteKeys.text,
@@ -1451,34 +1500,34 @@ class Notes {
   /// empty for none. Nothing is written when it is the same. It stays
   /// with the Note when its text is made plain or formatted, and counts
   /// again once it is code again.
+  ///
+  /// [noteId] may name a Section too, as for [setFormat]: each Section
+  /// has its own language (obf-1236); refused unless [mayEditSection].
   void setCodeLanguage(String noteId, String? language) {
-    final note = byId(noteId);
-    if (note == null) {
-      throw ArgumentError.value(noteId, 'noteId', 'not a Note');
-    }
     final value = language == null || language.isEmpty ? null : language;
-    if (note.codeLanguage == value) return;
+    final note = byId(noteId);
+    final String? now;
+    if (note != null && !note.isMerged) {
+      now = note.codeLanguage;
+    } else {
+      now = _requireSection(noteId).codeLanguage;
+    }
+    if (now == value) return;
+    // A Section keeps its language under the same key as a Note.
     store.append(noteId, NoteKeys.language, value);
   }
 
-  /// Takes the Transcript or Photo Text [generated] over into the text
-  /// of the Note [noteId] (ADR 0025): it becomes the text, or with
-  /// [append] goes on a line of its own after it. Into a formatted text
-  /// it goes as plain text, escaped so that it reads as itself. Gives
-  /// the text written, its boxes with their ids (ADR 0035).
-  String takeOver(String noteId, String generated, {required bool append}) {
-    final note = byId(noteId);
-    if (note == null) {
-      throw ArgumentError.value(noteId, 'noteId', 'not a Note');
+  /// The Section [id], an Amend or a Note merged into another, whose
+  /// text this Device may change ([mayEditSection]).
+  Section _requireSection(String id) {
+    final section = this.section(id);
+    if (section == null) {
+      throw ArgumentError.value(id, 'noteId', 'not a Note or Section');
     }
-    final taken = TextFormats.literal(note.textFormat, generated);
-    final text = note.text;
-    final joined = !append || text.trim().isEmpty
-        ? taken
-        : '${text.trimRight()}\n$taken';
-    edit(noteId, joined);
-    // As written: its glyphs boxes with their ids.
-    return byId(noteId)?.text ?? _text(joined);
+    if (!mayEditSection(id)) {
+      throw StateError('the text of $id may not be changed here');
+    }
+    return section;
   }
 
   /// When the text of the Note [noteId] was last set, by capture or edit;
@@ -1555,6 +1604,220 @@ class Notes {
     store.append(id, SectionKeys.text, value);
   }
 
+  /// Splits the part from [start] to [end] of the text of the Note or
+  /// Section [id] out into a Note of its own (obf-1236), in one batch, and
+  /// gives that Note. [id] is a Plain Note in the lists, or a Section, an
+  /// Amend or a merged Note, of one, whose text is in a format known here
+  /// and which this Device may change ([SharedAreas.mayChange],
+  /// [mayEditSection]). [start] and [end] are offsets into its stored
+  /// [Note.text], in UTF-16 code units; one inside a box, between its
+  /// glyph and the end of its id, takes in the whole box.
+  ///
+  /// The part, as it shows ([Note.shownText]: each box in the glyph of
+  /// its state, without its id), without blank lines at its ends, becomes
+  /// a Note captured now, in the text format of the text and, for a Code
+  /// text, its language, filed where the Note lies (the Note a Section
+  /// belongs to), Unsorted when that is; a formatted text's glyphs become
+  /// boxes of their own. It carries the Hidden from AI mark when the Note,
+  /// the Section's Note or the merged Note carries one of its own. The
+  /// text keeps the rest, its boxes with their ids, the blank lines the
+  /// cut leaves taken down to one, and a whole line cut out leaves none.
+  /// An image placed in a formatted text (ADR 0060) stays in it: its
+  /// photo is the Note's. A doodle (ADR 0061) lies in the text and goes
+  /// with its words; an arrow with one end on each side hangs nothing.
+  ///
+  /// Refused for a range that is empty, outside the text or splitting a
+  /// character, holds nothing but blanks, or holds all the words of the
+  /// text, so nothing would stay; for a Note of another Kind, in the
+  /// trash or merged into one, and for a text this Device may not change.
+  Note splitToOwnNote(String id, int start, int end) {
+    final note = byId(id);
+    final kinds = NoteKinds(store);
+    final ({
+      String text,
+      String format,
+      List<ShownBox> boxes,
+      String? language,
+      String? place,
+      List<String> marked,
+    })
+    from;
+    if (note != null && !note.isMerged) {
+      if (note.isTrashed || kinds.of(id) != NoteKind.plain) {
+        throw ArgumentError.value(id, 'id', 'not a Plain Note in the lists');
+      }
+      if (!note.textEditable) {
+        throw StateError('the text of $id is in a format not known here');
+      }
+      if (!store.mayChange(id)) {
+        throw StateError('the text of $id may not be changed here');
+      }
+      from = (
+        text: note.text,
+        format: note.textFormat,
+        boxes: note.boxes,
+        language: note.codeLanguage,
+        place: note.place,
+        marked: [id],
+      );
+    } else {
+      final section = this.section(id);
+      final held = section == null ? null : byId(section.noteId);
+      final owner = switch (held?.mergedInto) {
+        final into? => byId(into),
+        null => held,
+      };
+      if (section == null ||
+          held == null ||
+          owner == null ||
+          owner.isTrashed ||
+          kinds.of(owner.id) != NoteKind.plain ||
+          (note != null && kinds.of(id) != NoteKind.plain)) {
+        throw ArgumentError.value(id, 'id', 'not a Section of a Plain Note');
+      }
+      if (!mayEditSection(id)) {
+        throw StateError('the text of $id may not be changed here');
+      }
+      from = (
+        text: section.text,
+        format: section.textFormat,
+        boxes: section.boxes,
+        language: section.codeLanguage,
+        place: owner.place,
+        marked: {id, held.id, owner.id}.toList(),
+      );
+    }
+    final text = from.text;
+    if (start < 0 ||
+        end > text.length ||
+        start >= end ||
+        _splitsPair(text, start) ||
+        _splitsPair(text, end)) {
+      throw RangeError('$start to $end is no part of the text of $id');
+    }
+    for (final b in from.boxes) {
+      if (b.sourceStart < start && start < b.sourceEnd) start = b.sourceStart;
+      if (b.sourceStart < end && end < b.sourceEnd) end = b.sourceEnd;
+    }
+    // The images in the part stay, each with its line break, and the
+    // blank lines are taken down where something was cut.
+    final moved = StringBuffer();
+    var rest = text.substring(0, start);
+    var at = start;
+    void keep(int from, int to) {
+      moved.write(text.substring(at, from));
+      final kept = text.substring(from, to);
+      rest = from > at ? _cut(rest, kept) : '$rest$kept';
+      at = to;
+    }
+
+    if (from.format == TextFormats.markdown) {
+      for (final image in MarkdownImages.all(text)) {
+        var to = image.end;
+        if (text.startsWith('\r\n', to)) {
+          to += 2;
+        } else if (text.startsWith('\n', to)) {
+          to += 1;
+        }
+        final kept = (image.start < at ? at : image.start, to > end ? end : to);
+        if (kept.$1 < kept.$2) keep(kept.$1, kept.$2);
+      }
+    }
+    keep(end, text.length);
+    final part = _blankLinesOff(_shownText(moved.toString(), true, from.boxes));
+    if (!_hasWords(part)) {
+      throw ArgumentError.value(id, 'id', 'nothing but blanks marked');
+    }
+    if (!_hasWords(rest)) {
+      throw ArgumentError.value(id, 'id', 'all of its text marked');
+    }
+    final hidden = from.marked.any(store.isMarkedHiddenFromAi);
+    final made = store.batch(() {
+      final made = capture(part, format: from.format, place: from.place);
+      if (from.format == TextFormats.code && from.language != null) {
+        store.append(made.id, NoteKeys.language, from.language);
+      }
+      if (hidden) {
+        store.append(
+          HiddenFromAiKeys.of(made.id),
+          HiddenFromAiKeys.hidden,
+          HiddenFromAiKeys.on,
+        );
+      }
+      // A Section keeps its text under the same key as a Note.
+      store.append(
+        id,
+        NoteKeys.text,
+        StoredText.of(from.format, _boxed(_text(rest), from.format)).encode(),
+      );
+      return made.id;
+    });
+    return byId(made) ??
+        (throw StateError('$made does not read back after it was written'));
+  }
+
+  /// Whether [at] lies between the two halves of a character of [text]
+  /// written as a surrogate pair.
+  static bool _splitsPair(String text, int at) =>
+      at > 0 &&
+      at < text.length &&
+      (text.codeUnitAt(at - 1) & 0xFC00) == 0xD800 &&
+      (text.codeUnitAt(at) & 0xFC00) == 0xDC00;
+
+  /// Whether [c] is a space, a tab or a line break: all [_hasWords],
+  /// [_blankLinesOff] and [_cut] take as blank, the same in both cores.
+  static bool _blank(int c) => c == 0x20 || c == 0x09 || c == 0x0A || c == 0x0D;
+
+  /// Whether [text] holds anything but blanks ([_blank]).
+  static bool _hasWords(String text) => text.codeUnits.any((c) => !_blank(c));
+
+  /// [text] without the blank lines it starts with and the blanks it
+  /// ends with; its first line keeps its indent.
+  static String _blankLinesOff(String text) {
+    var from = 0;
+    var i = 0;
+    while (i < text.length && _blank(text.codeUnitAt(i))) {
+      if (text.codeUnitAt(i) == 0x0A) from = i + 1;
+      i++;
+    }
+    if (i == text.length) return '';
+    var to = text.length;
+    while (to > from && _blank(text.codeUnitAt(to - 1))) {
+      to--;
+    }
+    return text.substring(from, to);
+  }
+
+  /// The text left of [before] and [after] once a part between them was
+  /// cut out: as they are when the cut was inside a line; else the blank
+  /// lines around the cut taken down to one, the line breaks of a whole
+  /// line cut out to one, the indent of the first line after kept.
+  static String _cut(String before, String after) {
+    var to = before.length;
+    var breaks = 0;
+    while (to > 0 && _blank(before.codeUnitAt(to - 1))) {
+      if (before.codeUnitAt(to - 1) == 0x0A) breaks++;
+      to--;
+    }
+    var from = 0;
+    for (var i = 0; i < after.length && _blank(after.codeUnitAt(i)); i++) {
+      if (after.codeUnitAt(i) == 0x0A) {
+        breaks++;
+        from = i + 1;
+      }
+    }
+    if (breaks == 0) return '$before$after';
+    final left = before.substring(0, to);
+    final right = after.substring(from);
+    if (left.isEmpty) return right;
+    if (!_hasWords(right)) return left;
+    final whole =
+        before.endsWith('\n') &&
+        (after.startsWith('\n') || after.startsWith('\r\n'));
+    if (whole) breaks--;
+    return '$left${'\n' * (breaks > 2 ? 2 : breaks)}$right';
+  }
+
   /// Merges the Note [noteId] into the Note [intoId]: it becomes a dated
   /// Section of it, with its own Capture Context, and leaves every list
   /// and Unsorted. Hidden and shared do not meet (#267): a Note Hidden
@@ -1565,7 +1828,37 @@ class Notes {
   /// at its target, which shows it as a Section. Whatever belongs to it,
   /// its Sections and whatever reaches it from other Devices after the
   /// Merge included, travels along.
+  ///
+  /// Only Notes whose Kinds fit merge ([mayMergeInto], obf-1236); the
+  /// others are refused with an [ArgumentError]. A Checklist or Shopping
+  /// List merged into one of its kind gives it its Lines, in the same
+  /// batch ([moveMergedLines]).
   void merge(String noteId, String intoId) {
+    _requireMergeable(noteId, intoId);
+    if (!_kindsMerge(noteId, intoId)) {
+      throw ArgumentError.value(noteId, 'noteId', 'may not merge by its kind');
+    }
+    _refuseHiddenMerge([noteId], intoId);
+    store.batch(() {
+      store.append(noteId, NoteKeys.merged, intoId);
+      moveMergedLines(store, [noteId], intoId);
+    });
+  }
+
+  /// Merges the Note [noteId] into the Note [intoId] as [merge] does,
+  /// whatever their Kinds, and moves no Line: for a voice capture that
+  /// stays on a Shopping List as a Section (#311). Refused as [merge]
+  /// refuses but for the Kinds.
+  @internal
+  void mergeAsSection(String noteId, String intoId) {
+    _requireMergeable(noteId, intoId);
+    _refuseHiddenMerge([noteId], intoId);
+    store.append(noteId, NoteKeys.merged, intoId);
+  }
+
+  /// Refuses to merge [noteId] into [intoId] unless both are Notes in the
+  /// lists and two of them.
+  void _requireMergeable(String noteId, String intoId) {
     for (final (id, name) in [(noteId, 'noteId'), (intoId, 'intoId')]) {
       final note = byId(id);
       if (note == null || note.isTrashed || note.isMerged) {
@@ -1575,8 +1868,79 @@ class Notes {
     if (noteId == intoId) {
       throw ArgumentError.value(intoId, 'intoId', 'the Note itself');
     }
-    _refuseHiddenMerge([noteId], intoId);
-    store.append(noteId, NoteKeys.merged, intoId);
+  }
+
+  /// Whether the Note [noteId] ever merges by its Kind (obf-1236): a
+  /// Plain Note, a Checklist, a Shopping List and a Login do; a Tally, a
+  /// Session, a Person (ADR 0075) and an Account (ADR 0078) never. The
+  /// apps show no Merge into… for one that never does. False for no Note.
+  bool kindMerges(String noteId) =>
+      byId(noteId) != null &&
+      switch (NoteKinds(store).of(noteId)) {
+        NoteKind.plain ||
+        NoteKind.checklist ||
+        NoteKind.shoppingList ||
+        NoteKind.login => true,
+        NoteKind.tally ||
+        NoteKind.session ||
+        NoteKind.person ||
+        NoteKind.account => false,
+      };
+
+  /// Whether this Device may merge the Note [noteId] into the Note
+  /// [intoId] (obf-1236): both in the lists, two of them, [noteId] this
+  /// Device's to change ([SharedAreas.mayChange]), Hidden from AI and a
+  /// Shared Area not meeting ([merge]), and their Kinds fitting: a Plain
+  /// Note into a Plain Note, of any text format; a Checklist into a
+  /// Checklist and a Shopping List into a Shopping List, whose Lines
+  /// move, where this Device may add Lines to the target and both lie in
+  /// one Area or neither in a Shared Area, as a Line is judged by the
+  /// Area of the Note it was made in; a Login into a Login of the same
+  /// account ([Logins.sameAccount]). A Tally, a Session, a Person (ADR
+  /// 0075) and an Account (ADR 0078) never merge, nor any other pair.
+  /// What the apps offer under Merge into….
+  bool mayMergeInto(String noteId, String intoId) {
+    if (noteId == intoId) return false;
+    for (final id in [noteId, intoId]) {
+      final note = byId(id);
+      if (note == null || note.isTrashed || note.isMerged) return false;
+    }
+    if (!store.mayChange(noteId) || !_kindsMerge(noteId, intoId)) {
+      return false;
+    }
+    try {
+      _refuseHiddenMerge([noteId], intoId);
+    } on HiddenFromAiRefused {
+      return false;
+    }
+    return true;
+  }
+
+  /// Whether the Kinds of [noteId] and [intoId] let the one merge into
+  /// the other ([mayMergeInto]).
+  bool _kindsMerge(String noteId, String intoId) {
+    final kinds = NoteKinds(store);
+    final kind = kinds.of(noteId);
+    if (kinds.of(intoId) != kind) return false;
+    switch (kind) {
+      case NoteKind.plain:
+        return true;
+      case NoteKind.checklist || NoteKind.shoppingList:
+        if (!store.mayWriteIn(intoId)) return false;
+        final (from, into) = (store.areaOf(noteId), store.areaOf(intoId));
+        return from == into ||
+            !((from != null && store.isShared(from)) ||
+                (into != null && store.isShared(into)));
+      case NoteKind.login:
+        final logins = Logins(store);
+        final (a, b) = (logins.byNote(noteId), logins.byNote(intoId));
+        return a != null && b != null && Logins.sameAccount(a, b);
+      case NoteKind.tally ||
+          NoteKind.session ||
+          NoteKind.person ||
+          NoteKind.account:
+        return false;
+    }
   }
 
   /// Throws [HiddenFromAiRefused] when merging [noteIds] into [intoId]
@@ -1613,7 +1977,8 @@ class Notes {
   /// the lists and where it was filed, with its Sections, Routines,
   /// Reminders and Frogs, all of which never left it. One entry clears
   /// the pointer [merge] wrote; latest wins, so the user's other Devices
-  /// follow. Refused unless [mayUndoMerge].
+  /// follow. A list takes back the Lines its Merge moved, in the same
+  /// batch ([returnMergedLines], obf-1236). Refused unless [mayUndoMerge].
   void undoMerge(String noteId) {
     if (byId(noteId)?.isMerged != true) {
       throw ArgumentError.value(noteId, 'noteId', 'not a merged Note');
@@ -1621,16 +1986,29 @@ class Notes {
     if (!store.mayChange(noteId)) {
       throw StateError('the Merge of $noteId may not be undone here');
     }
+    store.batch(() => _unmerge(noteId));
+  }
+
+  /// Clears the pointer of the merged Note [noteId] and takes back the
+  /// Lines its Merge moved into the Note it pointed at.
+  void _unmerge(String noteId) {
+    final into = store.current(noteId, NoteKeys.merged);
     store.append(noteId, NoteKeys.merged, null);
+    if (into != null &&
+        parseListKind(store.current(noteId, ChecklistKeys.kind)) != null) {
+      returnMergedLines(store, noteId, into);
+    }
   }
 
   /// Merges every Note of [noteIds] into the Note [intoId] in one batch
   /// (#273), each as [merge] does: all of them or, when one is refused,
   /// none. A Note named twice merges once. Refused for the target among
   /// [noteIds], a Note or target not in the lists, a Note this Device may
-  /// not change ([SharedAreas.mayChange]), and what is Hidden from AI
-  /// meeting a Shared Area as for [merge]. Gives the Notes merged, in the
-  /// order named, for [undoMergeAll].
+  /// not change ([SharedAreas.mayChange]), a Note whose Kind does not fit
+  /// the target's ([mayMergeInto], obf-1236), and what is Hidden from AI
+  /// meeting a Shared Area as for [merge]. The Lines of the lists move
+  /// after every pointer is written ([moveMergedLines]). Gives the Notes
+  /// merged, in the order named, for [undoMergeAll].
   List<String> mergeAll(Iterable<String> noteIds, String intoId) {
     final ids = noteIds.toSet().toList();
     for (final (id, name) in [
@@ -1650,11 +2028,17 @@ class Notes {
         throw StateError('$id may not be merged here');
       }
     }
+    for (final id in ids) {
+      if (!_kindsMerge(id, intoId)) {
+        throw ArgumentError.value(id, 'noteIds', 'may not merge by its kind');
+      }
+    }
     _refuseHiddenMerge(ids, intoId);
     store.batch(() {
       for (final id in ids) {
         store.append(id, NoteKeys.merged, intoId);
       }
+      moveMergedLines(store, ids, intoId);
     });
     return ids;
   }
@@ -1668,7 +2052,7 @@ class Notes {
     store.batch(() {
       for (final id in noteIds.toSet()) {
         if (!mayUndoMerge(id)) continue;
-        store.append(id, NoteKeys.merged, null);
+        _unmerge(id);
         undone.add(id);
       }
     });
@@ -1790,6 +2174,7 @@ class Notes {
       removedAttachments: note.removedAttachments,
       removedAttachmentTexts: note.removedAttachmentTexts,
       boxes: note.boxes,
+      codeLanguage: note.codeLanguage,
       modified: edit?.at,
       editedBy: edit?.by,
     );
@@ -2131,6 +2516,7 @@ class Notes {
               ...Logins.addressesOf(fields[LoginKeys.addresses]),
             ]
           : const [],
+      personTexts: PersonNotes.searchTextsOf(fields),
     );
   }
 
@@ -2306,6 +2692,15 @@ class Notes {
     return count;
   }
 
+  /// The places some Note not in the trash names as its place, merged
+  /// ones too, of any writer (obf-1250): those Grooming never offers as
+  /// empty. Told from the fields of one pass, without making a Note.
+  Set<String> placesHeld() => {
+    for (final fields in _Pass(store).notes.values)
+      if (fields[NoteKeys.captured] != null && fields[NoteKeys.trashed] == null)
+        ?fields[NoteKeys.place],
+  };
+
   /// The Note [id] ends up in at the end of its Merge chain, or null when
   /// it stands alone. A chain stops before a Note this Device does not
   /// hold. A loop, from Devices merging both ways before they synced,
@@ -2360,6 +2755,10 @@ class Notes {
       textEditable: text.editable,
       context: _context(captured, fields, pass),
       boxes: _boxes(id, text, fields),
+      codeLanguage: switch (fields[SectionKeys.language]) {
+        final l? when l.isNotEmpty => l,
+        _ => null,
+      },
       modified: edit?.at,
       editedBy: edit?.by,
     );

@@ -10,6 +10,7 @@ import 'package:oldbrainfix/src/login_view.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'editor_actions.dart';
 import 'reveal.dart';
 
 /// A Login on the phone (obf-1195, ADR 0064): the kind badge makes one of
@@ -34,6 +35,8 @@ void main() {
     store = Store.inMemory(clock: () => now)
       ..starterSetOffered = true
       ..alarmSetupDone = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     notes = Notes(store);
     places = Places(store);
     logins = Logins(store);

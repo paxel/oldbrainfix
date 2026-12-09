@@ -38,21 +38,18 @@ typedef _Drawn = ({int width, Uint8List png});
 /// page shown and their count at the top. The system's own renderer
 /// ([FilePlatform.pdfRender]) draws only the page shown and the one on
 /// either side, as large as they show, the page shown anew when it is
-/// zoomed. The Attachment Text button shows the PDF's [text] instead of
-/// its pages; the ⋮ opens it in another app. The copy at [path] goes
+/// zoomed. The ⋮ opens it in another app. The copy at [path] goes
 /// when the viewer closes, unless another app was handed it.
 class PdfViewerScreen extends StatefulWidget {
   final Attachment file;
   final String path;
   final List<Size> pages;
-  final String? text;
 
   const PdfViewerScreen({
     super.key,
     required this.file,
     required this.path,
     required this.pages,
-    this.text,
   });
 
   @override
@@ -86,18 +83,11 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   /// How far the page shown is zoomed, as its last gesture left it.
   double _scale = 1;
   bool _drawing = false;
-  bool _showText = false;
 
   /// Whether another app was handed the copy, which then stays.
   bool _handed = false;
 
   bool get _zoomed => _scale > 1;
-
-  /// Whether there is a text to show, or word that it follows.
-  bool get _hasText => switch (widget.text) {
-    final text? => text.isNotEmpty,
-    null => widget.file.computer && widget.file.kind.hasText,
-  };
 
   @override
   void initState() {
@@ -260,14 +250,6 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         context,
         title: aloneFileTitle(context, widget.file),
         actions: [
-          if (_hasText)
-            IconButton(
-              key: const ValueKey('pdf-text'),
-              tooltip: t.attachmentTextLabel,
-              isSelected: _showText,
-              icon: const Icon(Icons.subject),
-              onPressed: () => setState(() => _showText = !_showText),
-            ),
           PopupMenuButton<bool>(
             key: const ValueKey('pdf-menu'),
             tooltip: t.more,
@@ -290,33 +272,29 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         ],
       ),
       body: SafeArea(
-        child: _showText
-            ? _textView(context)
-            : Column(
-                children: [
-                  if (count > 1)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Text(
-                        t.pdfPageOf(_page + 1, count),
-                        key: const ValueKey('pdf-page-of'),
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
-                    ),
-                  Expanded(
-                    child: PageView.builder(
-                      controller: _pager,
-                      // A zoomed page pans; it turns again at its size.
-                      physics: _zoomed
-                          ? const NeverScrollableScrollPhysics()
-                          : null,
-                      itemCount: count,
-                      onPageChanged: _turned,
-                      itemBuilder: _pageAt,
-                    ),
-                  ),
-                ],
+        child: Column(
+          children: [
+            if (count > 1)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Text(
+                  t.pdfPageOf(_page + 1, count),
+                  key: const ValueKey('pdf-page-of'),
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
               ),
+            Expanded(
+              child: PageView.builder(
+                controller: _pager,
+                // A zoomed page pans; it turns again at its size.
+                physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
+                itemCount: count,
+                onPageChanged: _turned,
+                itemBuilder: _pageAt,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -358,21 +336,6 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _textView(BuildContext context) {
-    final text = widget.text;
-    return SingleChildScrollView(
-      key: const ValueKey('pdf-text-view'),
-      padding: const EdgeInsets.all(16),
-      child: text == null || text.isEmpty
-          ? AttachmentText(file: widget.file, text: text)
-          : Text(
-              text,
-              key: ValueKey('pdf-text:${widget.file.hash}'),
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
     );
   }
 }

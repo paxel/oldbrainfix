@@ -1,6 +1,10 @@
 {
   "host": [
     [
+      "axt:key",
+      "{\"key\":\"MzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVI=\",\"profile\":\"00000000000000000000000000000005\"}"
+    ],
+    [
       "backup:key",
       "KSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj9AQUJDREVGR0g="
     ],
@@ -14,6 +18,10 @@
     ]
   ],
   "joiner": [
+    [
+      "axt:key",
+      "{\"key\":\"MzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVI=\",\"profile\":\"00000000000000000000000000000005\"}"
+    ],
     [
       "backup:key",
       "KSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj9AQUJDREVGR0g="

@@ -1,3 +1,7 @@
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 use crate::OwnProfile;
 use crate::pairing::PairedDevice;
@@ -126,6 +130,53 @@ fn a_note_goes_out_signed_under_one_id_and_lands_in_unsorted() -> TestResult {
     Ok(())
 }
 
+/// An `.m4a` of `length` bytes, `tail` its last byte.
+fn sound(length: usize, tail: u8) -> Vec<u8> {
+    let mut bytes = vec![0; length];
+    bytes[..12].copy_from_slice(b"\0\0\0\x18ftypM4A ");
+    bytes[length - 1] = tail;
+    bytes
+}
+
+#[test]
+fn sounds_of_ones_own_go_together_up_to_4_mib_the_rest_without() -> TestResult {
+    let ann = device(1);
+    let ben = device(2);
+    let note = Notes::new(&ann).capture("Pills", None, None)?;
+    let routines = Routines::new(&ann);
+    for (time, tail) in [("08:00", 1), ("20:00", 2)] {
+        let schedule = Schedule::new(
+            Day::parse("2026-03-02").ok_or("day")?,
+            &[ClockTime::parse(time).ok_or("time")?],
+            Some(Recurrence::parse("FREQ=DAILY").map_err(|_| "rule")?),
+        )
+        .ok_or("schedule")?;
+        let id = routines.spawn(&note.id, &schedule)?.id;
+        routines.set_own_sound(&id, &sound(3 << 20, tail), None, 1000)?;
+        routines.set_escalation(&id, Some(2))?;
+    }
+    let file = ann.send_note(&note.id, None, false)?;
+    assert!(file.len() <= MAX_BYTES);
+    let item = ben.open_sent_item(&file)?.map_err(|_| "opened")?.item;
+    // In the order of their ids: the first fits, the second would go
+    // beyond 4 MiB and goes without its sound.
+    let rings: Vec<_> = item.routines.iter().map(|r| r.ring.clone()).collect();
+    let sizes: Vec<_> = rings.iter().map(|r| r.as_ref().map(|r| r.size)).collect();
+    assert_eq!(sizes, [Some(3 << 20), Some(0)]);
+    let sounds: Vec<_> = rings
+        .iter()
+        .map(|r| r.as_ref().is_some_and(|r| r.sound.is_some()))
+        .collect();
+    assert_eq!(sounds, [true, false]);
+    let got = ben.accept_sent_item(&item, false)?.ok_or("accepted")?;
+    let taken = Routines::new(&ben).of_note(&got)?;
+    let own: Vec<_> = taken.iter().filter_map(|r| r.own_sound.clone()).collect();
+    assert_eq!(own.len(), 1);
+    assert_eq!(ben.sound(&own[0].hash).map(|b| b.len()), Some(3 << 20));
+    assert!(taken.iter().all(|r| r.escalation == Some(2)));
+    Ok(())
+}
+
 #[test]
 fn a_session_goes_as_a_plain_note_its_routines_with_it() -> TestResult {
     use crate::note_kinds::NoteKind;
@@ -168,7 +219,7 @@ fn a_formatted_text_goes_out_and_arrives_editable() -> TestResult {
     let opened = ben
         .open_sent_item(&ann.send_note(&note.id, None, false)?)?
         .map_err(|_| "opened")?;
-    let payload = opened.item.encode();
+    let payload = opened.item.encode()?;
     assert!(payload.contains(r#""note":{"format":"markdown","sections":["#));
     assert_eq!(opened.item.sections[0].format, text_format::MARKDOWN);
     let got = ben
@@ -197,7 +248,7 @@ fn every_text_travels_in_its_format_and_one_made_here_is_never_overwritten() -> 
     assert_eq!(opened.item.text, "# Heading");
     assert_eq!(opened.item.text_format, "x-future");
     assert_eq!(opened.item.sections[0].format, text_format::PLAIN);
-    let payload = opened.item.encode();
+    let payload = opened.item.encode()?;
     assert!(payload.contains(r#""note":{"format":"x-future","sections":["#));
     assert!(payload.contains(r#","format":"plain","text":"Room 3"}"#));
     // Version 1, the default, is not written.
@@ -643,7 +694,7 @@ fn a_profile_not_bound_to_the_key_that_signed_is_refused() -> TestResult {
         ben.open_sent_item(&file)?.err(),
         Some(OpenError::NotASentItem)
     );
-    let mut json: Value = serde_json::from_str(&item.encode())?;
+    let mut json: Value = serde_json::from_str(&item.encode()?)?;
     if let Some(from) = json.get_mut("from").and_then(Value::as_object_mut) {
         from.remove("profile");
     }

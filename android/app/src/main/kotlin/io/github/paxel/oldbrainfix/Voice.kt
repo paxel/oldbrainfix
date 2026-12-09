@@ -68,6 +68,10 @@ class Voice(private val context: Context) {
         }
     }
 
+    /** Whether a recording runs now. */
+    val recording: Boolean
+        get() = recorder != null
+
     /** A recording ended: its [file], and whether it ended [clean]ly. */
     class Stopped(val file: File, val clean: Boolean)
 

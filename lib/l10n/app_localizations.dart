@@ -452,6 +452,18 @@ abstract class AppLocalizations {
   /// **'New Topic…'**
   String get fileIntoNewTopic;
 
+  /// Arrow beside a folded Area in File into… on the phone (obf-1262): shows the Area's Topics under it
+  ///
+  /// In en, this message translates to:
+  /// **'Show its Topics'**
+  String get fileIntoUnfold;
+
+  /// Arrow beside an open Area in File into… on the phone (obf-1262): hides the Area's Topics again
+  ///
+  /// In en, this message translates to:
+  /// **'Hide its Topics'**
+  String get fileIntoFold;
+
   /// File into… when nothing matches the filter
   ///
   /// In en, this message translates to:
@@ -2006,6 +2018,132 @@ abstract class AppLocalizations {
   /// **'After ignored Re-nags'**
   String get escalationAfter;
 
+  /// Heading of the Routine editor's section on how a Routine or Reminder rings (obf-1256, CONTEXT.md: Ring).
+  ///
+  /// In en, this message translates to:
+  /// **'Ring'**
+  String get ringHeading;
+
+  /// Under the Ring heading of the Routine editor (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'Android phones and the desktop ring this Routine with this sound in place of their own; an iPhone keeps its own sound for now. A Device with notifications off or in its Quiet Hours stays silent, and Escalation rings the system\'s alarm sound.'**
+  String get ringExplain;
+
+  /// Label of the Ring's sound choice in the Routine editor, and the field's name in the AI review (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get ringSound;
+
+  /// The Ring's first choice: no sound of its own, each Device rings with its own alarm sound (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'This Device\'s sound'**
+  String get ringDeviceSound;
+
+  /// Button of the Ring section: plays the sound chosen once (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get ringListen;
+
+  /// Shipped sound `chime`, the app's own alarm sound (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'Chime'**
+  String get ringSoundChime;
+
+  /// Shipped sound `bell` (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'Bell'**
+  String get ringSoundBell;
+
+  /// Shipped sound `marimba` (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'Marimba'**
+  String get ringSoundMarimba;
+
+  /// Shipped sound `pulse` (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'Pulse'**
+  String get ringSoundPulse;
+
+  /// Shipped sound `rising` (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'Rising beeps'**
+  String get ringSoundRising;
+
+  /// Shipped sound `urgent`, the most urgent of the six (obf-1256).
+  ///
+  /// In en, this message translates to:
+  /// **'Urgent'**
+  String get ringSoundUrgent;
+
+  /// In the Routine editor's Ring (obf-1258): before Pick a file… and Record; also the name of the notification channel of an Occurrence ringing with a sound of one's own (CONTEXT.md: Ring).
+  ///
+  /// In en, this message translates to:
+  /// **'Own sound'**
+  String get ringOwnSound;
+
+  /// In the Routine editor's Ring (obf-1258): the choice of a sound of one's own that was recorded, before its length.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get ringOwnRecording;
+
+  /// In the Routine editor's Ring (obf-1258): opens the system's file picker for a sound file.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a file…'**
+  String get ringOwnPick;
+
+  /// In the Routine editor's Ring (obf-1258): records a sound of one's own, up to 30 seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get ringOwnRecord;
+
+  /// In the Routine editor's Ring (obf-1258): ends the recording of a sound of one's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get ringOwnStop;
+
+  /// In the Routine editor's Ring (obf-1258): a file picked lasts 30 seconds or more; its length as m:ss.
+  ///
+  /// In en, this message translates to:
+  /// **'This sound lasts {length}. A sound of your own must be under 30 seconds.'**
+  String ringOwnTooLong(String length);
+
+  /// In the Routine editor's Ring (obf-1258): a file picked or a recording made that holds no sound.
+  ///
+  /// In en, this message translates to:
+  /// **'This file holds no sound Old Brain Fix can play.'**
+  String get ringOwnNoSound;
+
+  /// In the Routine editor's Ring (obf-1258): Record got no microphone: not allowed, or busy.
+  ///
+  /// In en, this message translates to:
+  /// **'No microphone to record with.'**
+  String get ringOwnNoMicrophone;
+
+  /// In the Routine editor's Ring (obf-1258), under a sound of one's own of a Routine in a Shared Area.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone in this Shared Area hears this sound, and it syncs to their Devices.'**
+  String get ringOwnShared;
+
+  /// In the Routine editor's Ring on the iPhone (obf-1258), under a sound of one's own set on another Device: the iPhone does not ring it.
+  ///
+  /// In en, this message translates to:
+  /// **'This iPhone still rings with its own notification sound.'**
+  String get ringOwnIphone;
+
   /// No description provided for @nudgeHeading.
   ///
   /// In en, this message translates to:
@@ -2503,12 +2641,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Transcribing…'**
   String get transcribing;
-
-  /// No description provided for @noWordsHeard.
-  ///
-  /// In en, this message translates to:
-  /// **'No words heard.'**
-  String get noWordsHeard;
 
   /// No description provided for @historyTitle.
   ///
@@ -3055,6 +3187,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Alarms'**
   String get settingsAlarms;
+
+  /// The switch at the top of Settings ▸ Alarms (obf-1261), on by default: off, this phone rings for nothing, as the desktop's "Notifications on this computer" (desktop alertsSwitch).
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications on this phone'**
+  String get notificationsHere;
+
+  /// Under the switch notificationsHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Routines, Reminders, Heads-ups and Nudges ring here. Off, this phone stays silent, and the Agenda still shows everything.'**
+  String get notificationsHereDetail;
 
   /// No description provided for @settingsAlarmSetupDetail.
   ///
@@ -4472,6 +4616,12 @@ abstract class AppLocalizations {
   /// **'{before} → {after}'**
   String sentItemRescheduled(String before, String after);
 
+  /// An update gives a Routine another Ring (obf-1259): its sound, Re-nag or Escalation; only the parts the receiver did not change.
+  ///
+  /// In en, this message translates to:
+  /// **'New Ring: {schedule}'**
+  String sentItemRerung(String schedule);
+
   /// No description provided for @sentItemRoutineAdded.
   ///
   /// In en, this message translates to:
@@ -5390,7 +5540,7 @@ abstract class AppLocalizations {
   /// **'Move this Note and its 1 Reminder to the trash?'**
   String get deleteNoteReminderQuestion;
 
-  /// Button under a voice recording, and entry of the card's menu: removes the recording while its Transcript stays (obf-1207).
+  /// Button under a voice recording, and entry of the card's menu: removes the recording only; its Transcript stays in the Note's text (obf-1207, obf-1234).
   ///
   /// In en, this message translates to:
   /// **'Remove recording'**
@@ -5399,7 +5549,7 @@ abstract class AppLocalizations {
   /// No description provided for @removePhotoKeepText.
   ///
   /// In en, this message translates to:
-  /// **'Remove photo, keep text'**
+  /// **'Remove photo'**
   String get removePhotoKeepText;
 
   /// No description provided for @removeRecordingQuestion.
@@ -5411,14 +5561,8 @@ abstract class AppLocalizations {
   /// No description provided for @removePhotoQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Remove this photo and keep its words in the text?'**
+  /// **'Remove this photo?'**
   String get removePhotoQuestion;
-
-  /// No description provided for @removeMediaDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'The file goes from all your Devices and from everyone you share the Note\'s Area with. Its words go into the text, to be edited or deleted like typed text.'**
-  String get removeMediaDetail;
 
   /// No description provided for @removeAttachmentDetail.
   ///
@@ -5486,41 +5630,17 @@ abstract class AppLocalizations {
   /// **'The detail stays on the Note. A Manager of the Area can remove it.'**
   String get removeCapturedFailedFix;
 
-  /// Button under a Transcript or Photo Text that makes it the Note's text.
-  ///
-  /// In en, this message translates to:
-  /// **'Replace Note text'**
-  String get replaceNoteText;
-
-  /// Button under a Transcript or Photo Text that adds it to the end of the Note's text.
-  ///
-  /// In en, this message translates to:
-  /// **'Append to Note text'**
-  String get appendToNoteText;
-
-  /// Button under a Transcript or Photo Text that removes the text and keeps the recording or photo.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove generated text'**
-  String get removeGeneratedText;
-
-  /// Button under a voice recording that makes its Transcript anew.
+  /// Button under a voice recording that transcribes it again and appends the Transcript to the Note's text as one more block (obf-1234).
   ///
   /// In en, this message translates to:
   /// **'Transcribe again'**
   String get transcribeAgain;
 
-  /// Button under a photo that makes its Photo Text anew.
+  /// Button under a photo or file that reads its text again and appends it to the Note's text as one more block (obf-1234).
   ///
   /// In en, this message translates to:
   /// **'Read the text again'**
   String get readTextAgain;
-
-  /// No description provided for @removeTranscriptQuestion.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove this Transcript?'**
-  String get removeTranscriptQuestion;
 
   /// No description provided for @removePhotoTextQuestion.
   ///
@@ -5533,12 +5653,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search no longer finds the text, on all your Devices. The file stays, and the text can be made from it again.'**
   String get removeGeneratedTextDetail;
-
-  /// Body of the question before removing the Transcript of a recording that was removed (obf-1207).
-  ///
-  /// In en, this message translates to:
-  /// **'Search no longer finds it, on all your Devices. Its recording was removed, so it cannot be made again.'**
-  String get removeLoneTranscriptDetail;
 
   /// Announcement when Transcribe again brought no Transcript.
   ///
@@ -6379,6 +6493,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Met'**
   String get tallyMetField;
+
+  /// The hint in the name field of 'Who did you meet?' (obf-1244): a name typed makes a new Person; the Persons listed under it, matching what is typed, can be picked instead.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, or pick a Person below'**
+  String get tallyMetWithHint;
+
+  /// The button of 'Who did you meet?' (obf-1244) that makes a new Person of the name typed and the Tally of meeting them, linked by the Relation 'Met'.
+  ///
+  /// In en, this message translates to:
+  /// **'New Person'**
+  String get tallyMetWithNewPerson;
 
   /// The compact view of the card of a Note that runs a Session (#189): its next run, a date and a time.
   ///
@@ -7417,18 +7543,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show detailed views'**
   String get showNotesFull;
-
-  /// Small label above a Transcript on a Note card.
-  ///
-  /// In en, this message translates to:
-  /// **'Transcript'**
-  String get transcriptLabel;
-
-  /// Small label above a Photo Text on a Note card.
-  ///
-  /// In en, this message translates to:
-  /// **'Photo Text'**
-  String get photoTextLabel;
 
   /// Section title in Settings for how text is typed.
   ///
@@ -9644,6 +9758,414 @@ abstract class AppLocalizations {
   /// **'Login'**
   String get kindLogin;
 
+  /// The kind of a Note that keeps what the person knows of someone (obf-1241): names, birthday, phone numbers, email and postal addresses; the value of the kind badge, and the name of a Person that has none.
+  ///
+  /// In en, this message translates to:
+  /// **'Person'**
+  String get kindPerson;
+
+  /// The kind of a Note that is the household book of one account (obf-1245): a currency and its Transactions; the value of the kind badge, and the name of an Account that has none.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get kindAccount;
+
+  /// Title of the dialog that asks for an Account's currency when a Plain Note is made one (obf-1245), and the label of its field.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get accountCurrency;
+
+  /// Under the currency field of a new Account (obf-1245): an example of an ISO 4217 code.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. EUR'**
+  String get accountCurrencyHint;
+
+  /// Under the currency field when what is typed is no currency code (obf-1245): the cause and the fix.
+  ///
+  /// In en, this message translates to:
+  /// **'A currency is three letters; type one such as EUR.'**
+  String get accountCurrencyInvalid;
+
+  /// An Account's balance on its card and page (obf-1245), the amount with its currency code, as '1234.50 EUR'.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance {amount}'**
+  String accountBalance(String amount);
+
+  /// On an Account's page while more than one Account shows (obf-1245): the label of the balances of all of them added per currency.
+  ///
+  /// In en, this message translates to:
+  /// **'All accounts'**
+  String get accountAllAccounts;
+
+  /// Button on an Account's card and page (obf-1245): opens the form of a new Transaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add transaction'**
+  String get accountAddTransaction;
+
+  /// Heading of an Account's Transactions on its card and page (obf-1245).
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions'**
+  String get accountTransactions;
+
+  /// Said under the heading Transactions of an Account that has none (obf-1245).
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions yet.'**
+  String get accountNoTransactions;
+
+  /// An Account's older Transactions folded under the latest five, how many (obf-1245); a tap shows or hides them.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 older transaction} other{{count} older transactions}}'**
+  String accountOlderTransactions(int count);
+
+  /// An Account's months before the latest, folded under it (obf-1245); a tap shows or hides them.
+  ///
+  /// In en, this message translates to:
+  /// **'Older months'**
+  String get accountOlderMonths;
+
+  /// A month of an Account (obf-1245): the sum of the money received, transfers left out.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get accountIncome;
+
+  /// A month of an Account (obf-1245): the sum of the money spent, transfers left out.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending'**
+  String get accountSpending;
+
+  /// A month of an Account (obf-1245): the sum of its Transactions without a category.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get accountNoCategory;
+
+  /// The built-in category of a Transaction that moves money between two of the person's own Accounts (obf-1245); the chip on the Transaction form and its name in the sums.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get accountTransfer;
+
+  /// Title of the form of a new Transaction (obf-1245).
+  ///
+  /// In en, this message translates to:
+  /// **'New transaction'**
+  String get accountNewTransaction;
+
+  /// Title of the form of a Transaction that exists (obf-1245).
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction'**
+  String get accountTransaction;
+
+  /// The day a Transaction counts for, on its form (obf-1245).
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get accountDate;
+
+  /// A choice on the Transaction form (obf-1245): money went out of the Account.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get accountSpent;
+
+  /// A choice on the Transaction form (obf-1245): money came into the Account.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get accountReceived;
+
+  /// The amount of a Transaction on its form (obf-1245), without a sign.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get accountAmount;
+
+  /// Under the amount of a Transaction when it is empty or no amount in the Account's currency (obf-1245): the cause and the fix, with an example in the currency.
+  ///
+  /// In en, this message translates to:
+  /// **'Not an amount; type one such as {example}.'**
+  String accountAmountInvalid(String example);
+
+  /// Who got or gave the money of a Transaction, on its form (obf-1245).
+  ///
+  /// In en, this message translates to:
+  /// **'Payee'**
+  String get accountPayee;
+
+  /// The category of a Transaction, on its form (obf-1245).
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get accountCategory;
+
+  /// One line of text of a Transaction, on its form (obf-1245).
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get accountText;
+
+  /// Announced after a Transaction was deleted without asking (obf-1245); its tap restores it.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction deleted'**
+  String get undoTransactionDeleted;
+
+  /// Heading of the row of a Person's picture in the Note editor, one of the Note's photos (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get personNotePicture;
+
+  /// Screen-reader label and tooltip of one of the Note's photos in a Person's Picture row: a tap makes it the Person's picture (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Use as picture'**
+  String get personNoteUsePicture;
+
+  /// Label of the field of a Person's titles before the name, such as Dr. (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Prefix'**
+  String get personNotePrefix;
+
+  /// Label of the field of a Person's given name (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Given name'**
+  String get personNoteGivenName;
+
+  /// Label of the field of a Person's further given names (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Middle name'**
+  String get personNoteMiddleName;
+
+  /// Label of the field of a Person's family name (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Family name'**
+  String get personNoteFamilyName;
+
+  /// Label of the field of what follows a Person's name, such as Jr. (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Suffix'**
+  String get personNoteSuffix;
+
+  /// Heading of a Person's birthday, typed as a day, a month and a year that may stay empty (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Birthday'**
+  String get personNoteBirthday;
+
+  /// Label of the field of the day of a Person's birthday (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get personNoteDay;
+
+  /// Label of the field of the month of a Person's birthday, 1 to 12 (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get personNoteMonth;
+
+  /// Label of the field of the year of a Person's birthday, which may stay empty (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get personNoteYear;
+
+  /// A Person's birthday without its year in words (obf-1241), the year following after a space where known: "3 May"; German "3. Mai".
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {month}'**
+  String personNoteDayMonth(int day, String month);
+
+  /// Shown under a Person's birthday when the day, month and year typed are no day of the calendar; nothing is written (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'There is no such day: the birthday stays as it was.'**
+  String get personNoteNoSuchDay;
+
+  /// Heading of a Person's phone numbers (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Phone numbers'**
+  String get personNotePhones;
+
+  /// Heading of a Person's email addresses (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Email addresses'**
+  String get personNoteEmails;
+
+  /// Heading of a Person's postal addresses (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Postal addresses'**
+  String get personNoteAddresses;
+
+  /// Label of the field of what a Person's phone number, email or postal address is for (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Label'**
+  String get personNoteLabel;
+
+  /// Hint in the field of what a Person's phone number, email or postal address is for (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. mobile / home / work'**
+  String get personNoteLabelHint;
+
+  /// Label of the field of one of a Person's phone numbers (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get personNotePhone;
+
+  /// Label of the field of one of a Person's email addresses (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get personNoteEmail;
+
+  /// Label of the field of the street of a Person's postal address, one or more lines (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Street'**
+  String get personNoteStreet;
+
+  /// Label of the field of the postal code of a Person's postal address (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Postal code'**
+  String get personNotePostalCode;
+
+  /// Label of the field of the city or town of a Person's postal address (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get personNoteCity;
+
+  /// Label of the field of the region or state of a Person's postal address (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get personNoteRegion;
+
+  /// Label of the field of the country of a Person's postal address (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get personNoteCountry;
+
+  /// Button under a Person's phone numbers that adds an empty row for one more (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Add phone number'**
+  String get personNoteAddPhone;
+
+  /// Button under a Person's email addresses that adds an empty row for one more (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Add email address'**
+  String get personNoteAddEmail;
+
+  /// Button under a Person's postal addresses that adds an empty one more (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Add address'**
+  String get personNoteAddAddress;
+
+  /// Tooltip and screen-reader label of the icon button beside one of a Person's phone numbers (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove phone number'**
+  String get personNoteRemovePhone;
+
+  /// Tooltip and screen-reader label of the icon button beside one of a Person's email addresses (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove email address'**
+  String get personNoteRemoveEmail;
+
+  /// Tooltip and screen-reader label of the icon button beside one of a Person's postal addresses (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove address'**
+  String get personNoteRemoveAddress;
+
+  /// Label of the field of the company a Person works for (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get personNoteCompany;
+
+  /// Label of the field of a Person's job title at the company (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Job title'**
+  String get personNoteRole;
+
+  /// Label of the field of a Person's web address (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get personNoteWebsite;
+
+  /// Screen-reader hint of a Person's phone number where it is read: a tap opens the phone app with it (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get personNoteCall;
+
+  /// Screen-reader hint of a Person's email address where it is read: a tap opens the mail app with it (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Write an email'**
+  String get personNoteWriteEmail;
+
+  /// Screen-reader hint of a Person's website where it is read: a tap opens it in the browser (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Open in the browser'**
+  String get personNoteOpenWebsite;
+
+  /// Title of the offer after the first Person is made (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'An Area for your people?'**
+  String get peopleAreaOfferTitle;
+
+  /// Text of the offer after the first Person is made (obf-1241); the Area is neither locked nor hidden from AI.
+  ///
+  /// In en, this message translates to:
+  /// **'An Area named People keeps your Persons together. This Person moves into it.'**
+  String get peopleAreaOfferText;
+
+  /// The button of the offer after the first Person is made that makes the Area People with the Person in it (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Make People Area'**
+  String get peopleAreaMake;
+
+  /// The name of the Area for Persons the app offers when the first Person is made (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get peopleAreaName;
+
   /// The label of the one-line field for the name of a Note of a kind, a Checklist, Shopping List or Tally (#188): the first line of its text, shown as its title.
   ///
   /// In en, this message translates to:
@@ -9775,6 +10297,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep as code'**
   String get keepAsCode;
+
+  /// The title of the question after a paste of rich text (HTML from Word, Teams or a web page) into a plain Note's or Section's text in the Note editor (obf-1174): Yes makes the text a formatted one and pastes with the formats, No pastes the words alone.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this a formatted text?'**
+  String get richPasteQuestion;
+
+  /// The sentences under richPasteQuestion (obf-1174); 'No' as the app's button no names it.
+  ///
+  /// In en, this message translates to:
+  /// **'What you pasted has formats such as headings, bold, lists or tables. A formatted text keeps them; No pastes the words alone.'**
+  String get richPasteBody;
+
+  /// The button under the Note's text in the Note editor while the plain text holds a block of Extracted text that uses a format, read out of a document as Markdown (obf-1235): makes the whole text Formatted text, its words as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as formatted text'**
+  String get showAsFormattedText;
 
   /// The heading of the language choice in the text format badge's dialog while Code is picked (obf-1036): the language a Code text is coloured by.
   ///
@@ -10333,6 +10873,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What\'s new in {version}'**
   String helpWhatsNewTitle(String version);
+
+  /// The heading in a What's new help Note over its links to the guide's sections of the release's new features (obf-1248).
+  ///
+  /// In en, this message translates to:
+  /// **'In the guide'**
+  String get helpWhatsNewGuide;
 
   /// The entry in the menu of an Area, a Topic and a Note that opens the Pack's tree (#164).
   ///
@@ -10958,18 +11504,6 @@ abstract class AppLocalizations {
   /// **'“From” label removed'**
   String get undoPackFromRemoved;
 
-  /// Announced after a Transcript was removed without asking; its tap brings it back.
-  ///
-  /// In en, this message translates to:
-  /// **'Transcript removed'**
-  String get undoTranscriptRemoved;
-
-  /// Announced after a Photo Text was removed without asking; its tap brings it back.
-  ///
-  /// In en, this message translates to:
-  /// **'Photo Text removed'**
-  String get undoPhotoTextRemoved;
-
   /// Announced after Not today ▸ Skip in the app (#269); its tap takes the skip back.
   ///
   /// In en, this message translates to:
@@ -11252,12 +11786,6 @@ abstract class AppLocalizations {
   /// **'Attach a file…'**
   String get attachFile;
 
-  /// Label over the text read out of an attached file, shown dimmed so it does not read as typed text (like Photo Text).
-  ///
-  /// In en, this message translates to:
-  /// **'Attachment Text'**
-  String get attachmentTextLabel;
-
   /// Under an attached file whose text the phone leaves to the user's computer (a PDF of more than 10 pages, or a large file): the computer reads it once it has the file, and the text syncs back.
   ///
   /// In en, this message translates to:
@@ -11372,23 +11900,17 @@ abstract class AppLocalizations {
   /// **'Nothing was written; the file is still where it was.'**
   String get fileNotAttachedFix;
 
-  /// Button under an attached file with an Attachment Text, and entry of the card's menu: removes the file while its text stays (ADR 0020).
+  /// Button under an attached file, and entry of the card's menu: removes the file only; text read out of it stays in the Note's text (ADR 0020, obf-1234).
   ///
   /// In en, this message translates to:
-  /// **'Remove Attachment, keep text'**
+  /// **'Remove Attachment'**
   String get removeFileKeepText;
 
-  /// The question before removing an attached file while its text stays.
+  /// The question before removing an attached file.
   ///
   /// In en, this message translates to:
-  /// **'Remove this Attachment and keep its Attachment Text?'**
+  /// **'Remove this Attachment?'**
   String get removeFileQuestion;
-
-  /// Offer at the top to undo removing an Attachment Text (#268).
-  ///
-  /// In en, this message translates to:
-  /// **'Attachment Text removed'**
-  String get undoAttachmentTextRemoved;
 
   /// Announcement when reading an attached file's text again failed.
   ///
@@ -12194,6 +12716,18 @@ abstract class AppLocalizations {
   /// **'A heads-up tells you ahead of time, such as 20 min before.'**
   String get spotRoutineHeadsUps;
 
+  /// A Spotlight (obf-1043) on the Routine editor's Ring (obf-1256): what it sets.
+  ///
+  /// In en, this message translates to:
+  /// **'The sound it rings with on Android and the desktop; iPhones keep theirs for now.'**
+  String get spotRoutineRing;
+
+  /// A Spotlight (obf-1043) on the Routine editor's Pick a file… and Record (obf-1258): what they make.
+  ///
+  /// In en, this message translates to:
+  /// **'A sound file or recording under 30 seconds for this Routine to ring with.'**
+  String get spotRoutineOwnSound;
+
   /// A Spotlight (obf-1043) on the Routine editor's Save: one sentence of what it does.
   ///
   /// In en, this message translates to:
@@ -12271,6 +12805,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Here your Logins fill passwords in other apps, and sites save passkeys in them.'**
   String get spotSettingsPasswords;
+
+  /// A Spotlight (obf-1043) on the Calendar page's switch Show my calendar's appointments on the Agenda (obf-1248): one sentence of what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows your calendar\'s appointments among your Routines on the Agenda.'**
+  String get spotCalendarAgenda;
+
+  /// A Spotlight (obf-1043) on Show as formatted text under the Note's text in the Note editor (obf-1235): one sentence of what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the text read out of a document with its headings, bold and lists.'**
+  String get spotEditorShowFormatted;
+
+  /// A Spotlight (obf-1043) on the Note's text in the Note editor (obf-1174): a paste of rich text keeps its formats.
+  ///
+  /// In en, this message translates to:
+  /// **'Pasted from Word, Teams or a web page, text keeps headings, bold, lists and tables.'**
+  String get spotEditorRichPaste;
 
   /// In the Note editor's top bar (obf-1051): takes back the last change made since it opened.
   ///
@@ -13555,6 +14107,966 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{kind, select, area{Rename the first} other{Rename the first}}'**
   String groomingSameRenameFirst(String kind);
+
+  /// The entry of the toolbar above marked text in the Note editor (obf-1236): the marked part of a Plain Note's or Section's text becomes a Plain Note of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Split to own Note'**
+  String get splitToOwnNote;
+
+  /// The offer at the top after Split to own Note (obf-1236), followed by 'splitOpen' and 'Undo'.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to its own Note'**
+  String get splitDone;
+
+  /// The word in the offer 'splitDone' at the top whose tap opens the Note just split off (obf-1236).
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get splitOpen;
+
+  /// The tooltip of the button beside a Section's meta line in the Note editor (obf-1236) that opens the Text format dialog for that Section's text alone.
+  ///
+  /// In en, this message translates to:
+  /// **'Text format of this Section'**
+  String get sectionTextFormat;
+
+  /// A Spotlight (obf-1043) on the Note's text in the Note editor (obf-1236): marked text can be split off into a Note of its own. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark text, then Split to own Note makes it a Note of its own.'**
+  String get spotEditorSplit;
+
+  /// The button in the Add group of the Note editor (obf-1237) that opens a page to pick another Note this Note gets a Relation to, and the title of that page.
+  ///
+  /// In en, this message translates to:
+  /// **'Relate to…'**
+  String get relateTo;
+
+  /// The heading over the Relations of a Note at its end in the Note editor (obf-1237), just before Linked from; its parts show above it apart, so it reads Related (obf-1238).
+  ///
+  /// In en, this message translates to:
+  /// **'Related'**
+  String get relations;
+
+  /// The title of the dialog after a Note is picked under Relate to… (obf-1237): the kinds of Relation as radio buttons and a field for its note.
+  ///
+  /// In en, this message translates to:
+  /// **'How is it related?'**
+  String get relateHow;
+
+  /// The button of the dialog 'relateHow' (obf-1237) that gives this Note the Relation chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Relate'**
+  String get relate;
+
+  /// The hint of the field for the note of a Relation in the dialog 'relateHow' (obf-1237).
+  ///
+  /// In en, this message translates to:
+  /// **'About this Relation (optional)'**
+  String get relationNoteHint;
+
+  /// The error under the field for a Relation's note (obf-1237) when it holds more than 4096 bytes; Relate is greyed out meanwhile.
+  ///
+  /// In en, this message translates to:
+  /// **'Too long for a Relation. Shorten the text.'**
+  String get relationNoteTooLong;
+
+  /// The tooltip of the button at the end of a Relation's row in the Note editor (obf-1237) that removes it at once, with an offer to undo at the top.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Relation'**
+  String get removeRelation;
+
+  /// The offer at the top after a Relation was removed in the Note editor (obf-1237), followed by 'Undo'.
+  ///
+  /// In en, this message translates to:
+  /// **'Relation removed'**
+  String get undoRelationRemoved;
+
+  /// The text of the page Relate to… (obf-1237) while it offers no Note.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no other Note to relate to.'**
+  String get noNoteToRelateTo;
+
+  /// A Relation's row in the Note editor (obf-1237): its kind in words, such as 'Part of', then the other Note's first line.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind}: {note}'**
+  String relationLine(String kind, String note);
+
+  /// A Relation's kind axt.related in words (obf-1237), the same both ways.
+  ///
+  /// In en, this message translates to:
+  /// **'Related to'**
+  String get relationRelated;
+
+  /// A Relation's kind part_of in words from the Note that holds it (obf-1237): this Note is part of the other.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of'**
+  String get relationPartOf;
+
+  /// A Relation's kind part_of in words from the Note it points at (obf-1237): this Note has the other as a part.
+  ///
+  /// In en, this message translates to:
+  /// **'Has part'**
+  String get relationHasPart;
+
+  /// A Relation's kind about in words from the Note that holds it (obf-1237): this Note is about the other.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get relationAbout;
+
+  /// A Relation's kind about in words from the Note it points at (obf-1237): this Note is written about in the other.
+  ///
+  /// In en, this message translates to:
+  /// **'Written about in'**
+  String get relationWrittenAboutIn;
+
+  /// A Relation's kind met in words (obf-1237), the same both ways: this Note's person met the other's, such as a person and an event.
+  ///
+  /// In en, this message translates to:
+  /// **'Met'**
+  String get relationMet;
+
+  /// A Relation's kind follows in words from the Note that holds it (obf-1237): this Note comes after the other.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows'**
+  String get relationFollows;
+
+  /// A Relation's kind follows in words from the Note it points at (obf-1237): the other Note comes after this one.
+  ///
+  /// In en, this message translates to:
+  /// **'Followed by'**
+  String get relationFollowedBy;
+
+  /// A Spotlight (obf-1043) on Relate to… in the Note editor (obf-1237). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Relate this Note to another, such as a day to its trip.'**
+  String get spotEditorRelate;
+
+  /// The tooltip of the button beside a part of a Note in the Note editor (obf-1238): it removes the part's Relation "Part of", with Undo; the part stays a Note.
+  ///
+  /// In en, this message translates to:
+  /// **'Take out of this document'**
+  String get partTakeOut;
+
+  /// A Spotlight (obf-1043) on the first part of a Note in the Note editor, shown below it as one document (obf-1238). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'A Note\'s parts show below it. Drag one by its handle to move it.'**
+  String get spotEditorParts;
+
+  /// A Spotlight (obf-1043) on a Person's fields in the Note editor (obf-1241): one sentence of what it keeps. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'A Person keeps names, birthday, phone numbers and addresses; Search finds it by them.'**
+  String get spotEditorPerson;
+
+  /// A Spotlight (obf-1043) on a Person's birthday in the Note editor (obf-1243): a birthday makes a yearly all-day Routine on the Person, which can be deleted. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'A birthday reminds you every year, all day; you can delete its Routine.'**
+  String get spotEditorPersonBirthday;
+
+  /// A Spotlight (obf-1043) on an Account's balance in the Note editor (obf-1245): it keeps Transactions in one currency with balance and monthly sums; a transfer between own Accounts is two Transactions in Transfer. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance and monthly sums of transactions in one currency; record a transfer in both accounts.'**
+  String get spotEditorAccount;
+
+  /// Button under a long Note's text read in pages (obf-1240), on the detailed card: shows the page before. Greyed on the first page.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get readPageBack;
+
+  /// Button under a long Note's text read in pages (obf-1240), on the detailed card: shows the next page. Greyed on the last page.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get readPageNext;
+
+  /// Between Back and Next under a long Note's text read in pages (obf-1240): the page shown and how many there are.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {pages}'**
+  String readPageOf(int page, int pages);
+
+  /// Button after Back, the page number and Next under a long Note's text read in pages (obf-1240): shows the whole text at once instead, on every long Note, until Read in pages. Kept on this Device.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole Note'**
+  String get readWholeNote;
+
+  /// Button under a long Note's whole text once Whole Note was chosen (obf-1240): reads it, and every long Note, in pages again. Kept on this Device.
+  ///
+  /// In en, this message translates to:
+  /// **'Read in pages'**
+  String get readInPages;
+
+  /// A Spotlight (obf-1043) on Back, the page number and Next under a long Note's text on its detailed card (obf-1240). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'A long Note reads in pages. Whole Note shows it all at once.'**
+  String get spotReadPages;
+
+  /// Heading of the section of the Imports page that brings People in and out (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get importPeople;
+
+  /// What the page of an Import of People says while the Persons are made, before it counts them (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'Making the Persons…'**
+  String get importPeopleReading;
+
+  /// Row of the Imports page that picks people of the phone's contacts and makes Persons of them (obf-1242); also the title of the page that picks them.
+  ///
+  /// In en, this message translates to:
+  /// **'Import contacts'**
+  String get importContacts;
+
+  /// Subtitle of 'importContacts' (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'Pick people from this phone\'s contacts. Each becomes a Person in the Area People; nothing stays linked.'**
+  String get importContactsDetail;
+
+  /// Row of the Imports page that makes Persons of the cards of a .vcf file (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a vCard file'**
+  String get importVcards;
+
+  /// Subtitle of 'importVcards' (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Each contact of a .vcf file becomes a Person in the Area People.'**
+  String get importVcardsDetail;
+
+  /// Row of the Imports page that writes every Person into one .vcf file (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Export people as vCard'**
+  String get exportVcards;
+
+  /// Subtitle of 'exportVcards' (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'All your Persons in one .vcf file, for an address book.'**
+  String get exportVcardsDetail;
+
+  /// Row of the Imports page that adds every Person to the phone's contacts as new contacts (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'Write all to phone'**
+  String get writeAllToPhone;
+
+  /// Subtitle of 'writeAllToPhone' (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'Adds every Person to this phone\'s contacts, as new contacts each time.'**
+  String get writeAllToPhoneDetail;
+
+  /// Button in the Share group of a Person's editor that adds it to the phone's contacts as a new contact (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'Write to phone'**
+  String get writeToPhone;
+
+  /// On the page that picks contacts to import when the phone has none (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has no contacts.'**
+  String get contactsNone;
+
+  /// A contact without a name on the page that picks contacts to import (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'(no name)'**
+  String get contactsNoName;
+
+  /// The main button of the page that picks contacts to import, with how many are ticked (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Import} =1{Import 1 person} other{Import {count} people}}'**
+  String contactsImport(int count);
+
+  /// Announced when the contacts permission was not given for an Import of contacts (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'The contacts could not be read.'**
+  String get contactsNotAllowed;
+
+  /// Cause in the dialog behind 'contactsNotAllowed' and 'contactsWriteNotAllowed' (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'Old Brain Fix may not use this phone\'s contacts.'**
+  String get contactsNotAllowedCause;
+
+  /// Fix in the dialog behind 'contactsNotAllowed' and 'contactsWriteNotAllowed' (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Contacts for Old Brain Fix in the phone\'s settings, then try again.'**
+  String get contactsNotAllowedFix;
+
+  /// Announced when the contacts permission was not given for Write to phone (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was written to the phone\'s contacts.'**
+  String get contactsWriteNotAllowed;
+
+  /// Announced when the phone took none of the Persons written to its contacts (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'The contacts could not be written.'**
+  String get contactsWriteFailed;
+
+  /// Cause in the dialog behind 'contactsWriteFailed' (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s contacts did not take them.'**
+  String get contactsWriteFailedCause;
+
+  /// In the dialog behind 'contactsWrittenDone' after Write to phone (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Person was added to this phone\'s contacts.} other{{count} Persons were added to this phone\'s contacts.}}'**
+  String contactsWritten(int count);
+
+  /// In the dialog behind 'importFinished' after contacts or a vCard file were imported (obf-1242), with Open the Area. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Person went into the Area {area}.} other{{count} Persons went into the Area {area}.}}'**
+  String peopleAdded(int count, String area);
+
+  /// After 'peopleAdded' and in the dialog behind 'peopleNothing': cards without any name, company, email or phone number (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No card was skipped.} =1{1 card named nobody and was skipped.} other{{count} cards named nobody and were skipped.}}'**
+  String peopleSkipped(int count);
+
+  /// Announced when contacts or a vCard file held no card naming anybody (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'No person found to import.'**
+  String get peopleNothing;
+
+  /// Cause in the dialog behind 'peopleNothing' (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'The file holds no vCard that names a person.'**
+  String get peopleNothingCause;
+
+  /// Fix in the dialog behind 'peopleNothing' (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a .vcf file an address book exported. Nothing was changed.'**
+  String get peopleNothingFix;
+
+  /// Announced when a vCard file could not be read or is larger than 32 MB (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'The vCard file could not be read.'**
+  String get vcardsFailed;
+
+  /// Cause in the dialog behind 'vcardsFailed' (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be read, or it is larger than 32 MB.'**
+  String get vcardsFailedCause;
+
+  /// Fix in the dialog behind 'vcardsFailed' (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was imported. Export the contacts again and import the new file.'**
+  String get vcardsFailedFix;
+
+  /// Announcement when writing the Persons of an Import of People failed on the way (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'The Persons could not all be made.'**
+  String get peopleFailed;
+
+  /// Cause in the dialog behind 'peopleFailed' (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'Writing them on this Device failed.'**
+  String get peopleFailedCause;
+
+  /// Fix in the dialog behind 'peopleFailed' (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'The Persons made before stay. Import the rest again.'**
+  String get peopleFailedFix;
+
+  /// Announced when Export people as vCard or Write to phone finds no Person (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no Person to write.'**
+  String get vcardsNoPeople;
+
+  /// Announced when the vCard file of the Persons could not be written or handed to an app (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'The vCard file was not sent.'**
+  String get vcardsNotSent;
+
+  /// Cause in the dialog behind 'vcardsNotSent' (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be written on this phone.'**
+  String get vcardsNotSentCause;
+
+  /// A Spotlight (obf-1043) on the People section of the Imports page (obf-1242). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'People come from this phone\'s contacts or a vCard file into the Area People.'**
+  String get spotImportsPeople;
+
+  /// Announced after Write to phone (obf-1242), without values; a tap shows 'contactsWritten'.
+  ///
+  /// In en, this message translates to:
+  /// **'Written to the phone\'s contacts.'**
+  String get contactsWrittenDone;
+
+  /// A built-in category of the starter set (obf-1246): money coming in, such as a salary.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get categoryIncome;
+
+  /// A built-in category of the starter set (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Rent'**
+  String get categoryRent;
+
+  /// A built-in category of the starter set (obf-1246): food and groceries.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get categoryFood;
+
+  /// A built-in category of the starter set (obf-1246): travel, fuel, tickets.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get categoryTransport;
+
+  /// A built-in category of the starter set (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get categoryHealth;
+
+  /// A built-in category of the starter set (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Insurance'**
+  String get categoryInsurance;
+
+  /// A built-in category of the starter set (obf-1246): hobbies and going out.
+  ///
+  /// In en, this message translates to:
+  /// **'Leisure'**
+  String get categoryLeisure;
+
+  /// A built-in category of the starter set (obf-1246): things bought other than food.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping'**
+  String get categoryShopping;
+
+  /// Section title in Settings for the person's categories of Transactions and their payee rules (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get settingsCategories;
+
+  /// The line on top of Settings ▸ Categories (obf-1246). At most two sentences.
+  ///
+  /// In en, this message translates to:
+  /// **'The categories your transactions are summed by, the same on all your Devices. A new name shows on every transaction of the category.'**
+  String get categoriesHint;
+
+  /// The row under the categories in Settings ▸ Categories, and the title of the dialog it opens (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Add category'**
+  String get categoryAdd;
+
+  /// The title of the dialog that renames a category in Settings ▸ Categories (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Rename category'**
+  String get categoryRenameTitle;
+
+  /// Under Transfer in Settings ▸ Categories (obf-1246): it is built in and can be neither renamed nor removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Built in: money between your own accounts'**
+  String get categoryTransferBuiltIn;
+
+  /// Under the name field of Add category or Rename category when the name is taken, Transfer included (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Another category already has this name.'**
+  String get categoryNameTaken;
+
+  /// Under the name field of Add category or Rename category when the name starts with the prefix of the built-in values (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'A name can\'t start with “oldbrainfix.”.'**
+  String get categoryNameReserved;
+
+  /// The question before a category is removed in Settings ▸ Categories (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String categoryRemoveTitle(String name);
+
+  /// The body of the question before a category is removed (obf-1246): two short sentences.
+  ///
+  /// In en, this message translates to:
+  /// **'Its transactions keep it. Its payee rules are removed.'**
+  String get categoryRemoveText;
+
+  /// The heading of the payee rules under the categories in Settings ▸ Categories (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Payee rules'**
+  String get payeeRulesHeading;
+
+  /// The line above the payee rules in Settings ▸ Categories (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'When you save a transaction with a payee and a category, every later transaction of that payee gets that category.'**
+  String get payeeRulesHint;
+
+  /// In Settings ▸ Categories while there is no payee rule (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'No payee rules yet.'**
+  String get payeeRulesNone;
+
+  /// Announced at the top after Remove on a payee rule, with Undo (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Payee rule removed'**
+  String get payeeRuleRemoved;
+
+  /// A Spotlight (obf-1043) on Add category in Settings ▸ Categories (obf-1246). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename, add or remove the categories of your transactions; payee rules fill them in.'**
+  String get spotSettingsCategories;
+
+  /// The button beside Add transaction on an Account's page (obf-1247): imports a bank's CAMT or CSV statement.
+  ///
+  /// In en, this message translates to:
+  /// **'Import statement'**
+  String get accountImportStatement;
+
+  /// The title of the page that asks which columns of a CSV statement hold the date, amount, payee and text (obf-1247).
+  ///
+  /// In en, this message translates to:
+  /// **'Import columns'**
+  String get statementColumnsTitle;
+
+  /// The line on top of the Import columns page (obf-1247). At most two sentences.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the columns of the file. They are remembered for this account.'**
+  String get statementColumnsHint;
+
+  /// In the Date or Amount field of the Import columns page while no column is chosen (obf-1247).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a column'**
+  String get statementColumnChoose;
+
+  /// The choice of no column for the payee or the text on the Import columns page (obf-1247).
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get statementColumnNone;
+
+  /// The heading over the first row of the file as it would be imported, on the Import columns page (obf-1247).
+  ///
+  /// In en, this message translates to:
+  /// **'First row'**
+  String get statementFirstRow;
+
+  /// Under First row on the Import columns page when no row reads with the columns chosen (obf-1247).
+  ///
+  /// In en, this message translates to:
+  /// **'No row can be read with these columns.'**
+  String get statementNoRow;
+
+  /// The filled button of the Import columns page (obf-1247): imports the statement with the columns chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get statementImport;
+
+  /// The first part of what is announced at the top after a statement was imported, with Undo (obf-1247); joined by commas with the counts of statementThere and statementNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 transaction imported} other{{count} transactions imported}}'**
+  String statementImported(int count);
+
+  /// A part of what is announced after a statement import (obf-1247): rows skipped because the account holds them already.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} already there'**
+  String statementThere(int count);
+
+  /// A part of what is announced after a statement import (obf-1247): rows whose date or amount could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} not read'**
+  String statementNotRead(int count);
+
+  /// Announced at the top when a statement import added nothing (obf-1247); details are the counts of statementThere and statementNotRead joined by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing imported: {details}.'**
+  String statementNothing(String details);
+
+  /// Announced at the top when no row of a statement read (obf-1247).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing imported: no row of the statement could be read.'**
+  String get statementNoneRead;
+
+  /// Announced at the top when nothing was imported because the statement is in another currency (obf-1247); both are currency codes such as USD.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing imported: the statement is in {statement}, the account keeps {account}.'**
+  String statementOtherCurrency(String statement, String account);
+
+  /// Announced at the top when the picked file is no statement, or larger than 10 MiB (obf-1247).
+  ///
+  /// In en, this message translates to:
+  /// **'This file is no bank statement (CAMT or CSV).'**
+  String get statementNone;
+
+  /// Announced at the top when the picked statement file could not be read on this Device (obf-1247).
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be read.'**
+  String get statementUnreadable;
+
+  /// A Spotlight (obf-1043) on Import statement on an Account's page (obf-1247). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Import your bank\'s CAMT or CSV statement; transactions already there are skipped.'**
+  String get spotEditorImportStatement;
+
+  /// Weak line in the Ask page's model box while the provider listed no models (obf-1249): not allowed yet, no reply, or none listed.
+  ///
+  /// In en, this message translates to:
+  /// **'No list from the provider. Type the model\'s name.'**
+  String get phoneAskModelsNone;
+
+  /// Tooltip and screen-reader label of the x beside a model in the Ask page's model box (obf-1249); it takes the model off the list on this phone only.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {model} from the list'**
+  String phoneAskModelRemove(String model);
+
+  /// A Spotlight (obf-1043) on the model box above the Ask page's question field (obf-1249). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the model from the provider\'s list or type its name; it stays picked.'**
+  String get spotAskModel;
+
+  /// Bar action of the Ask page (obf-1232) that keeps the thread among the earlier chats and leaves an empty one.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get phoneAskNewChat;
+
+  /// Bar action of the Ask page (obf-1232), and the title of its page listing the earlier chats kept on this phone, the one left last first, to open one again.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get phoneAskChats;
+
+  /// A Spotlight (obf-1043) on New chat in the Ask page's bar (obf-1232). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat keeps this chat under Chats, where you open it again later.'**
+  String get spotAskNewChat;
+
+  /// The title of the group of empty Areas and Topics on the page Grooming (obf-1250): those in which no Note outside the trash is filed; each is a row with a tick box.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 empty Area or Topic} other{{count} empty Areas and Topics}}'**
+  String groomingEmptyPlaces(int count);
+
+  /// Under 'groomingEmptyPlaces' on the page Grooming (obf-1250): what Do it does; every row starts ticked, an unticked place is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'Do it deletes the ticked ones. A Note in the trash stays there.'**
+  String get groomingEmptyPlacesProposal;
+
+  /// A Spotlight (obf-1043) on the group of empty Areas and Topics on the page Grooming (obf-1250): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Areas and Topics that hold no Note show here; Do it deletes the ticked ones.'**
+  String get spotGroomingEmptyPlaces;
+
+  /// The title of the dialog that asks once before Do it deletes the ticked empty Areas and Topics on the page Grooming (obf-1250); its buttons are Cancel and Delete.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delete 1 empty Area or Topic?} other{Delete {count} empty Areas and Topics?}}'**
+  String groomingEmptyDeleteQuestion(int count);
+
+  /// The body of the dialog 'groomingEmptyDeleteQuestion' on the page Grooming (obf-1250).
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be undone.'**
+  String get groomingEmptyDeleteBody;
+
+  /// The type of an AXT record of a Person (obf-1033), shown under the record on the page of an AXT file.
+  ///
+  /// In en, this message translates to:
+  /// **'Person'**
+  String get axtTypePerson;
+
+  /// The tick on the page of an app's first AXT file (obf-1033, ADR 0085), ticked at first: ticked, Accept remembers the sender and its later files come in without asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Always take from this sender'**
+  String get axtRemember;
+
+  /// The button that takes the ticked records of an app's first AXT file (obf-1033), and on the popup of an app nearby lets it send.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get axtAccept;
+
+  /// The button that takes nothing of an app's first AXT file and closes its page (obf-1033); on the popup of an app nearby it closes the connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get axtDecline;
+
+  /// Announced when a file of a Remembered sender was taken on opening, without a page (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 record taken from {app}} other{{count} records taken from {app}}}'**
+  String axtTakenFrom(int count, String app);
+
+  /// As 'axtTakenFrom', for a sender whose file names no app (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 record taken from an app without a name} other{{count} records taken from an app without a name}}'**
+  String axtTakenFromNoName(int count);
+
+  /// The heading of the section on the Imports page that holds 'Take from an app nearby' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Apps nearby'**
+  String get nearbyHeading;
+
+  /// The row on the Imports page and the title of its page (obf-1033): another app on the same local network sends its records after scanning a QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'Take from an app nearby'**
+  String get nearbyTake;
+
+  /// The line under 'nearbyTake' on the Imports page (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Another app on the same Wi-Fi scans a code and sends its records here.'**
+  String get nearbyTakeDetail;
+
+  /// The one line above the QR code on the page 'Take from an app nearby' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this code in the other app; its records come into Unsorted.'**
+  String get nearbyTakeHint;
+
+  /// How many records came in while the page 'Take from an app nearby' is open (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No records taken yet} =1{1 record taken} other{{count} records taken}}'**
+  String nearbyTakenCount(int count);
+
+  /// The title of the popup when an app nearby that this phone does not know connects (obf-1033); its buttons are Decline and Accept.
+  ///
+  /// In en, this message translates to:
+  /// **'Take records from {app}?'**
+  String nearbyAskTitle(String app);
+
+  /// As 'nearbyAskTitle', for an app that gives no name (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Take records from an app without a name?'**
+  String get nearbyAskTitleNoName;
+
+  /// The body of the popup 'nearbyAskTitle' (obf-1033): the app's short key to compare with the one the other app shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Its key is {fingerprint}. Accepted, its records come in without asking from now on.'**
+  String nearbyAskText(String fingerprint);
+
+  /// Announced on the page 'Take from an app nearby' when a Device of the user's own connected; it is closed (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'That was your own Device: nothing was taken.'**
+  String get nearbyOwnDevice;
+
+  /// Announced when the page 'Take from an app nearby' could not start listening (obf-1033); a tap shows why.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps nearby cannot send here now.'**
+  String get nearbyNotListening;
+
+  /// The title of the dialog behind 'nearbyNotListening' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Not listening'**
+  String get nearbyNotListeningTitle;
+
+  /// Why apps nearby cannot send (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'This phone could not listen on its local network.'**
+  String get nearbyNotListeningCause;
+
+  /// What to do about 'nearbyNotListeningCause' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to a Wi-Fi network and open the page again.'**
+  String get nearbyNotListeningFix;
+
+  /// The entry beside 'Export as AXT file…' on a Note, a selection, a Topic and an Area (obf-1033): scans the other app's QR code and sends the Notes over the local network.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to an app nearby…'**
+  String get nearbySend;
+
+  /// The title of the page that scans an app's code and sends the Notes to it (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Send to an app nearby'**
+  String get nearbySendTitle;
+
+  /// The one line on the page 'Send to an app nearby' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Open “Take from an app nearby” in the other app and scan its code.'**
+  String get nearbySendHint;
+
+  /// The button that scans the other app's QR code with the camera (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Scan its code'**
+  String get nearbyScan;
+
+  /// The progress line while Notes go to an app nearby (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Sending…} =1{Sending… 1 record sent} other{Sending… {count} records sent}}'**
+  String nearbySending(int count);
+
+  /// Announced when Notes went to an app nearby (obf-1033): how many went and how many the other app answered.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 record sent, {answered} answered} other{{count} records sent, {answered} answered}}'**
+  String nearbySent(int count, int answered);
+
+  /// Announced when sending to an app nearby did not happen (obf-1033); a tap shows why.
+  ///
+  /// In en, this message translates to:
+  /// **'The Notes were not sent.'**
+  String get nearbyNotSent;
+
+  /// The title of the dialog behind 'nearbyNotSent' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Notes not sent'**
+  String get nearbyNotSentTitle;
+
+  /// Why the Notes were not sent: no AXT code was read (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'The picture holds no code of an app nearby.'**
+  String get nearbyNoCode;
+
+  /// What to do about 'nearbyNoCode' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the code the other app shows under “Take from an app nearby”.'**
+  String get nearbyNoCodeFix;
+
+  /// Why the Notes were not sent: the code or key is the user's own (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'That code is one of your own Devices; the Notes are there already.'**
+  String get nearbyOwnCode;
+
+  /// What to do about 'nearbyOwnCode' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the code of the other app instead.'**
+  String get nearbyOwnCodeFix;
+
+  /// Why the Notes were not sent: the other app declined (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'The other app took none of them.'**
+  String get nearbyDeclined;
+
+  /// What to do about 'nearbyDeclined' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Check what the other app takes, or send an AXT file instead.'**
+  String get nearbyDeclinedFix;
+
+  /// Why the Notes were not sent: no address of the code answered (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'The other app could not be reached.'**
+  String get nearbyNotConnected;
+
+  /// What to do about 'nearbyNotConnected' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Both on the same Wi-Fi? Keep its page open and scan again.'**
+  String get nearbyNotConnectedFix;
+
+  /// Why the Notes were not sent: the connection failed (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Sending broke off.'**
+  String get nearbyBrokeOff;
+
+  /// A Spotlight (obf-1043) on 'Take from an app nearby' on the Imports page (obf-1033). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Another app on the same Wi-Fi sends its records here by a code.'**
+  String get spotImportsNearby;
+
+  /// A Spotlight (obf-1043) on 'Always take from this sender' on the page of an AXT file (obf-1033). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticked, this app\'s later files come in without asking.'**
+  String get spotAxtRemember;
 }
 
 class _AppLocalizationsDelegate

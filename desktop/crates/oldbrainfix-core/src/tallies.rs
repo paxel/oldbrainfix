@@ -12,8 +12,11 @@ use chrono::{DateTime, Utc};
 
 use crate::checklists::{keys as checklist_keys, parse_list_kind};
 use crate::entry::{dart_iso, parse_time};
+use crate::note_kinds;
 use crate::notes::{Notes, keys as note_keys};
 use crate::people::PersonFilter;
+use crate::person_notes::PersonNotes;
+use crate::relations::{Relations, kinds};
 use crate::schedule::{Day, WallClock};
 use crate::store::{Fields, Store, utf16_cmp};
 use crate::tally_units::{self, TallyRule, UnitKind};
@@ -324,22 +327,26 @@ impl Tally {
         week_start: u32,
     ) -> TallyCheckCounts {
         let today = Day::today(now, wall);
-        let week =
-            today.add_days(-(i64::from(today.weekday()) - i64::from(week_start)).rem_euclid(7));
+        let week = today.add_days(
+            i64::from(today.weekday())
+                .saturating_sub(i64::from(week_start))
+                .rem_euclid(7)
+                .saturating_neg(),
+        );
         let mut counts = TallyCheckCounts::default();
         for day in self.tick_days(id, entries, wall) {
             if day > today {
                 continue;
             }
             if week <= day {
-                counts.week += 1;
+                counts.week = counts.week.saturating_add(1);
             }
             if day.year != today.year {
                 continue;
             }
-            counts.year += 1;
+            counts.year = counts.year.saturating_add(1);
             if day.month == today.month {
-                counts.month += 1;
+                counts.month = counts.month.saturating_add(1);
             }
         }
         counts
@@ -393,10 +400,10 @@ impl Tally {
 /// `micro` millionths as a whole number, rounded half away from zero.
 fn round(micro: i64) -> i64 {
     let whole = micro / 1_000_000;
-    if (micro % 1_000_000).abs() * 2 < 1_000_000 {
+    if (micro % 1_000_000).abs().saturating_mul(2) < 1_000_000 {
         whole
     } else {
-        whole + micro.signum()
+        whole.saturating_add(micro.signum())
     }
 }
 
@@ -618,6 +625,40 @@ impl<'a> Tallies<'a> {
             let note = Notes::new(self.store).capture(&name, place, None)?;
             self.add_check(&note.id, check, None)?;
             Ok(note.id)
+        })
+    }
+
+    /// Makes a Tally of the times the user met the Person `person_id`
+    /// (obf-1244), as [`Tallies::make_met_with`] does, named `prefix` and
+    /// the Person's name, the Tally holding the Relation "met"
+    /// ([`kinds::MET`], ADR 0072) to the Person, all at once; returns the
+    /// Tally's Note id. The Tally holds it, being the Note made, so a
+    /// Person this Device may not change can be met too. Refused for a
+    /// Note that is no Person in the lists, or one without a name.
+    pub fn make_met_with_person(
+        &self,
+        person_id: &str,
+        prefix: &str,
+        check: &str,
+        place: Option<&str>,
+    ) -> Result<String> {
+        let person = Notes::new(self.store).by_id(person_id)?;
+        let Some(person) = person.filter(|n| !n.is_trashed() && !n.is_merged()) else {
+            return Err(Error::Invalid(format!(
+                "no Person in the lists: {person_id}"
+            )));
+        };
+        if !PersonNotes::new(self.store).is_person(person_id)? {
+            return Err(Error::Invalid(format!(
+                "no Person in the lists: {person_id}"
+            )));
+        }
+        let text = person.screen_text();
+        let name = note_kinds::name(&text);
+        self.store.batch(|| {
+            let id = self.make_met_with(name, prefix, check, place)?;
+            Relations::new(self.store).relate(&id, person_id, kinds::MET, "")?;
+            Ok(id)
         })
     }
 
@@ -855,7 +896,12 @@ impl<'a> Tallies<'a> {
             }
             for (i, set) in sets.iter().enumerate() {
                 for (field, value) in set {
-                    s.append(&id, &keys::set_value(i + 2, field), Some(value), Some(now))?;
+                    s.append(
+                        &id,
+                        &keys::set_value(i.saturating_add(2), field),
+                        Some(value),
+                        Some(now),
+                    )?;
                 }
             }
             if !text.is_empty() {
@@ -936,7 +982,7 @@ impl<'a> Tallies<'a> {
                     for field in &tally.fields {
                         let key = keys::set_value(set, &field.id);
                         let want = sets
-                            .get(set - 2)
+                            .get(set.saturating_sub(2))
                             .and_then(|row| row.iter().find(|(f, _)| *f == field.id))
                             .map(|(_, v)| v.as_str());
                         if held.get(&key) == want {
@@ -1449,7 +1495,7 @@ fn fold(micros: &[i64], rule: TallyRule) -> Option<i64> {
 fn bucket_start(day: Day, period: TallyPeriod) -> Day {
     match period {
         TallyPeriod::Day => day,
-        TallyPeriod::Week => day.add_days(1 - i64::from(day.weekday())),
+        TallyPeriod::Week => day.add_days(1_i64.saturating_sub(i64::from(day.weekday()))),
         TallyPeriod::Month => Day::new(day.year, i64::from(day.month), 1),
         TallyPeriod::Year => Day::new(day.year, 1, 1),
     }
@@ -1460,8 +1506,8 @@ fn next_bucket(start: Day, period: TallyPeriod) -> Day {
     match period {
         TallyPeriod::Day => start.add_days(1),
         TallyPeriod::Week => start.add_days(7),
-        TallyPeriod::Month => Day::new(start.year, i64::from(start.month) + 1, 1),
-        TallyPeriod::Year => Day::new(start.year + 1, 1, 1),
+        TallyPeriod::Month => Day::new(start.year, i64::from(start.month).saturating_add(1), 1),
+        TallyPeriod::Year => Day::new(start.year.saturating_add(1), 1, 1),
     }
 }
 
@@ -1470,8 +1516,8 @@ fn previous_bucket(start: Day, period: TallyPeriod) -> Day {
     match period {
         TallyPeriod::Day => start.add_days(-1),
         TallyPeriod::Week => start.add_days(-7),
-        TallyPeriod::Month => Day::new(start.year, i64::from(start.month) - 1, 1),
-        TallyPeriod::Year => Day::new(start.year - 1, 1, 1),
+        TallyPeriod::Month => Day::new(start.year, i64::from(start.month).saturating_sub(1), 1),
+        TallyPeriod::Year => Day::new(start.year.saturating_sub(1), 1, 1),
     }
 }
 

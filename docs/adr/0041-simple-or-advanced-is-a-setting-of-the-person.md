@@ -22,7 +22,8 @@ Simple offers making Notes, Checklists, Shopping Lists, Reminders and Routines. 
 - Frog and Session from the spawn menus (a card's, the Note editor's and dialog's "+", the quick note's, the desktop's Note menu) and New Session from All Routines and Reminders;
 - Tally and Session from the kind badge, and "Make it a Tally" from the menus and the quick note;
 - the format bar (☐ and the formats) over the Note's text, its name and description, a Section and Add to Note, and in the quick note, with its switch in Settings ▸ Quick note; a field's own buttons, such as a Line's in and out, stay. The quick note in Simple is the one with that switch off, a plain field; a table's cells keep their bar, as a table only comes from a formatted text that exists; on the desktop Ctrl+B and Ctrl+I still format, as typed Markdown does;
-- the role choice when sharing an Area, which then invites as a Member, and Make Manager and Make Member in People.
+- the role choice when sharing an Area, which then invites as a Member, and Make Manager and Make Member in People;
+- a Routine's Re-nag and Escalation from the Ring section of its editor (obf-1257, ADR 0086), the one setting of something that exists left out: what is set stays and still rings, and Simple keeps the Ring's sound.
 
 The Starter Set still offers its Topics in Simple: they are ticked on the same page, before Start, so they are planted, not made later.
 

@@ -363,7 +363,7 @@ impl Grids {
             let first = typed
                 .get(table.start..)
                 .and_then(|s| s.chars().next())
-                .map_or(table.start, |c| table.start + c.len_utf8());
+                .map_or(table.start, |c| table.start.saturating_add(c.len_utf8()));
             hide_range(&mut job, (table.start, first, table.end), height);
         }
         job
@@ -954,7 +954,7 @@ impl Grids {
                     .and_then(|row| row.cells.get(c))
                     .map(|cell| oldbrainfix_core::text_boxes::strip(&cell.visible()))
                     .unwrap_or_default();
-                let named = t.table_cell(r as i64 + 1, &table_view::letter(c));
+                let named = t.table_cell((r as i64).saturating_add(1), &table_view::letter(c));
                 let label = if words.is_empty() {
                     named
                 } else {
@@ -1016,8 +1016,8 @@ impl Grids {
                 origin + egui::vec2(0.0, y),
                 egui::vec2(NUMBERS, heights.get(r).copied().unwrap_or(0.0)),
             );
-            let label = t.table_row(r as i64 + 1);
-            let shown = (r + 1).to_string();
+            let label = t.table_row((r as i64).saturating_add(1));
+            let shown = r.saturating_add(1).to_string();
             let id = of.with(("row", r));
             let resp = table_view::heading(ui, at, (&shown, &label), id, (tones, weak));
             let menu = (false, None, Sorts::Nothing);
@@ -1076,7 +1076,7 @@ impl Grids {
         let (top, low) = (origin.y, origin.y + bottom);
         let mut dragged: Option<(usize, f32)> = None;
         for c in 0..columns {
-            let x = origin.x + xs.get(c + 1).copied().unwrap_or(0.0);
+            let x = origin.x + xs.get(c.saturating_add(1)).copied().unwrap_or(0.0);
             let border = Rect::from_x_y_ranges(x - BORDER..=x + BORDER, top..=low);
             let resp = ui
                 .interact(border, of.with(("border", c)), Sense::drag())
@@ -1235,7 +1235,7 @@ impl Grids {
         crate::text_menu::show(ui, t, &response, &editing.draft);
         text_marks_view::guard_cursor(ui, id, &mut editing.draft);
         text_marks_view::remember_text(ui, id, &editing.draft);
-        let named = t.table_cell(row as i64 + 1, &table_view::letter(column));
+        let named = t.table_cell((row as i64).saturating_add(1), &table_view::letter(column));
         crate::app::name_field(ui, &response, &named);
         ui.painter().rect_stroke(
             rect,
@@ -1280,13 +1280,17 @@ impl Grids {
         let at = shown.start;
         let change = match (op, column) {
             (Op::Before, false) => table::insert_row(text, at, index),
-            (Op::After, false) => table::insert_row(text, at, index + 1),
-            (Op::Back, false) if index > 0 => table::move_row(text, at, index, index - 1),
-            (Op::Forward, false) => table::move_row(text, at, index, index + 1),
+            (Op::After, false) => table::insert_row(text, at, index.saturating_add(1)),
+            (Op::Back, false) if index > 0 => {
+                table::move_row(text, at, index, index.saturating_sub(1))
+            }
+            (Op::Forward, false) => table::move_row(text, at, index, index.saturating_add(1)),
             (Op::Before, true) => table::insert_column(text, at, index),
-            (Op::After, true) => table::insert_column(text, at, index + 1),
-            (Op::Back, true) if index > 0 => table::move_column(text, at, index, index - 1),
-            (Op::Forward, true) => table::move_column(text, at, index, index + 1),
+            (Op::After, true) => table::insert_column(text, at, index.saturating_add(1)),
+            (Op::Back, true) if index > 0 => {
+                table::move_column(text, at, index, index.saturating_sub(1))
+            }
+            (Op::Forward, true) => table::move_column(text, at, index, index.saturating_add(1)),
             (Op::Align(align), _) => table::set_align(text, at, index, align),
             (Op::Headings, _) => table::toggle_heading_column(text, at),
             // Rows already in that order are no step of Undo.
@@ -1317,18 +1321,20 @@ impl Grids {
             widths.resize(shown.columns(), None);
             match op {
                 Op::Before => widths.insert(index, None),
-                Op::After => widths.insert((index + 1).min(widths.len()), None),
-                Op::Back if index > 0 => widths.swap(index, index - 1),
-                Op::Forward if index + 1 < widths.len() => widths.swap(index, index + 1),
+                Op::After => widths.insert(index.saturating_add(1).min(widths.len()), None),
+                Op::Back if index > 0 => widths.swap(index, index.saturating_sub(1)),
+                Op::Forward if index.saturating_add(1) < widths.len() => {
+                    widths.swap(index, index.saturating_add(1))
+                }
                 _ => {}
             }
         }
         // A row or column put in is edited at once, in its first cell.
         match (op, column) {
             (Op::Before, false) => self.start(ui, text, table, (index, 0), (0, 0)),
-            (Op::After, false) => self.start(ui, text, table, (index + 1, 0), (0, 0)),
+            (Op::After, false) => self.start(ui, text, table, (index.saturating_add(1), 0), (0, 0)),
             (Op::Before, true) => self.start(ui, text, table, (0, index), (0, 0)),
-            (Op::After, true) => self.start(ui, text, table, (0, index + 1), (0, 0)),
+            (Op::After, true) => self.start(ui, text, table, (0, index.saturating_add(1)), (0, 0)),
             _ => self.back_to_field(ui, text),
         }
     }
@@ -1411,7 +1417,7 @@ impl Grids {
         self.renumber(|i| match i.cmp(&index) {
             std::cmp::Ordering::Less => Some(i),
             std::cmp::Ordering::Equal => None,
-            std::cmp::Ordering::Greater => Some(i - 1),
+            std::cmp::Ordering::Greater => Some(i.saturating_sub(1)),
         });
         if !self.state.answered {
             self.back_to_field(ui, text);
@@ -1547,9 +1553,11 @@ impl Step {
                 Some(cell) => Move::Cell(cell, end),
                 None => Move::Out(false),
             },
-            Step::Below if row + 1 < rows => Move::Cell((row + 1, column.min(columns)), end),
+            Step::Below if row.saturating_add(1) < rows => {
+                Move::Cell((row.saturating_add(1), column.min(columns)), end)
+            }
             Step::Below => Move::Out(true),
-            Step::Above if row > 0 => Move::Cell((row - 1, column), end),
+            Step::Above if row > 0 => Move::Cell((row.saturating_sub(1), column), end),
             Step::Above => Move::Out(false),
         }
     }
@@ -1558,10 +1566,10 @@ impl Step {
 /// The cell after `(row, column)` of `table`, row by row; none after the
 /// last.
 fn next(table: &Table, (row, column): (usize, usize)) -> Option<(usize, usize)> {
-    if column + 1 < table.columns() {
-        Some((row, column + 1))
-    } else if row + 1 < table.rows.len() {
-        Some((row + 1, 0))
+    if column.saturating_add(1) < table.columns() {
+        Some((row, column.saturating_add(1)))
+    } else if row.saturating_add(1) < table.rows.len() {
+        Some((row.saturating_add(1), 0))
     } else {
         None
     }
@@ -1571,9 +1579,9 @@ fn next(table: &Table, (row, column): (usize, usize)) -> Option<(usize, usize)> 
 /// the first.
 fn previous(table: &Table, (row, column): (usize, usize)) -> Option<(usize, usize)> {
     if column > 0 {
-        Some((row, column - 1))
+        Some((row, column.saturating_sub(1)))
     } else if row > 0 {
-        Some((row - 1, table.columns().saturating_sub(1)))
+        Some((row.saturating_sub(1), table.columns().saturating_sub(1)))
     } else {
         None
     }
@@ -1679,15 +1687,16 @@ fn draft_char(text: &str, table: &Table, (r, c): (usize, usize), at: usize) -> u
 /// byte `start` of the text, is in the text: without the spaces before
 /// them, each `|` written `\|`.
 fn text_byte(draft: &str, start: usize, at: usize) -> usize {
-    let lead = draft.len() - draft.trim_start_matches([' ', '\t']).len();
-    let kept = written(draft).len() + lead;
+    let lead = draft
+        .len()
+        .saturating_sub(draft.trim_start_matches([' ', '\t']).len());
+    let kept = written(draft).len().saturating_add(lead);
     let to = at.clamp(lead, kept);
-    start
-        + draft.get(lead..to).map_or(0, |s| {
-            s.chars()
-                .map(|c| if c == '|' { 2 } else { c.len_utf8() })
-                .sum()
-        })
+    start.saturating_add(draft.get(lead..to).map_or(0, |s| {
+        s.chars()
+            .map(|c| if c == '|' { 2 } else { c.len_utf8() })
+            .sum()
+    }))
 }
 
 /// What a cell's words read as once written: without the spaces and tabs
@@ -1770,22 +1779,22 @@ pub(crate) fn keep_tables(before: &str, after: &str, raw: &[usize]) -> Option<(S
         .take_while(|(x, y)| x == y)
         .count();
     while !before.is_char_boundary(a) || !after.is_char_boundary(a) {
-        a -= 1;
+        a = a.saturating_sub(1);
     }
     let mut tail = before
         .bytes()
         .rev()
         .zip(after.bytes().rev())
-        .take(most - a)
+        .take(most.saturating_sub(a))
         .take_while(|(x, y)| x == y)
         .count();
-    while !before.is_char_boundary(before.len() - tail)
-        || !after.is_char_boundary(after.len() - tail)
+    while !before.is_char_boundary(before.len().saturating_sub(tail))
+        || !after.is_char_boundary(after.len().saturating_sub(tail))
     {
-        tail -= 1;
+        tail = tail.saturating_sub(1);
     }
-    let b = before.len() - tail;
-    let typed = after.get(a..after.len() - tail)?;
+    let b = before.len().saturating_sub(tail);
+    let typed = after.get(a..after.len().saturating_sub(tail))?;
     if tables.iter().any(|t| a < t.end && b > t.start) {
         return None;
     }
@@ -1799,12 +1808,12 @@ pub(crate) fn keep_tables(before: &str, after: &str, raw: &[usize]) -> Option<(S
             } else {
                 t.start
             };
-            let end = start + t.end - t.start;
+            let end = start.saturating_add(t.end).saturating_sub(t.start);
             now.iter().any(|n| n.start == start && n.end == end)
         })
     };
-    let removed = (b - a) as isize;
-    if whole(after, typed.len() as isize - removed) {
+    let removed = b.saturating_sub(a) as isize;
+    if whole(after, (typed.len() as isize).saturating_sub(removed)) {
         return None;
     }
     let br = line_break(before);
@@ -1813,8 +1822,11 @@ pub(crate) fn keep_tables(before: &str, after: &str, raw: &[usize]) -> Option<(S
     for (lead, trail) in [("", br), (br, ""), (two.as_str(), "")] {
         let put = format!("{lead}{typed}{trail}");
         let text = format!("{head}{put}{rest}");
-        if whole(&text, put.len() as isize - removed) {
-            return Some((text, a + lead.len() + typed.len()));
+        if whole(&text, (put.len() as isize).saturating_sub(removed)) {
+            return Some((
+                text,
+                a.saturating_add(lead.len()).saturating_add(typed.len()),
+            ));
         }
     }
     None
@@ -1823,16 +1835,16 @@ pub(crate) fn keep_tables(before: &str, after: &str, raw: &[usize]) -> Option<(S
 /// The line break `text` uses: its first, `\n` while it has none.
 fn line_break(text: &str) -> &'static str {
     match text.find(['\n', '\r']) {
-        Some(at) if text.get(at..at + 2) == Some("\r\n") => "\r\n",
-        Some(at) if text.get(at..at + 1) == Some("\r") => "\r",
+        Some(at) if text.get(at..at.saturating_add(2)) == Some("\r\n") => "\r\n",
+        Some(at) if text.get(at..at.saturating_add(1)) == Some("\r") => "\r",
         _ => "\n",
     }
 }
 
 /// How long the line break at the byte `at` of `text` is.
 fn break_len(text: &str, at: usize) -> usize {
-    match text.get(at..at + 1) {
-        Some("\r") if text.get(at + 1..at + 2) == Some("\n") => 2,
+    match text.get(at..at.saturating_add(1)) {
+        Some("\r") if text.get(at.saturating_add(1)..at.saturating_add(2)) == Some("\n") => 2,
         Some("\r") | Some("\n") => 1,
         _ => 0,
     }
@@ -1843,14 +1855,14 @@ fn break_len(text: &str, at: usize) -> usize {
 fn line_end(text: &str, at: usize) -> usize {
     text.get(at..)
         .and_then(|s| s.find(['\n', '\r']))
-        .map_or(text.len(), |n| at + n)
+        .map_or(text.len(), |n| at.saturating_add(n))
 }
 
 /// Where the line ending at the byte `end` of `text` begins.
 fn line_start(text: &str, end: usize) -> usize {
     text.get(..end)
         .and_then(|s| s.rfind(['\n', '\r']))
-        .map_or(0, |n| n + 1)
+        .map_or(0, |n| n.saturating_add(1))
 }
 
 fn blank(line: &str) -> bool {
@@ -1867,16 +1879,19 @@ pub(crate) fn leave_after(text: &str, table: &Table) -> (String, usize) {
     let end = table.end;
     let first = break_len(text, end);
     if first == 0 {
-        return (format!("{text}{br}{br}"), text.len() + 2 * br.len());
+        return (
+            format!("{text}{br}{br}"),
+            text.len().saturating_add(br.len().saturating_mul(2)),
+        );
     }
-    let next = end + first;
+    let next = end.saturating_add(first);
     let next_end = line_end(text, next);
     if blank(text.get(next..next_end).unwrap_or_default()) {
         let second = break_len(text, next_end);
         if second == 0 {
-            return (format!("{text}{br}"), text.len() + br.len());
+            return (format!("{text}{br}"), text.len().saturating_add(br.len()));
         }
-        return (text.to_string(), next_end + second);
+        return (text.to_string(), next_end.saturating_add(second));
     }
     (text.to_string(), next)
 }
@@ -1901,20 +1916,20 @@ pub(crate) fn leave_before(text: &str, table: &Table) -> (String, usize) {
     }
     // The line break before the table, and the line before that.
     let above_end = if text.get(..start).is_some_and(|s| s.ends_with("\r\n")) {
-        start - 2
+        start.saturating_sub(2)
     } else {
-        start - 1
+        start.saturating_sub(1)
     };
     let above = line_start(text, above_end);
     let in_table = |at: usize| table::at(text, at).is_some();
     if in_table(above) {
-        return put(2, start + br.len());
+        return put(2, start.saturating_add(br.len()));
     }
     if blank(text.get(above..above_end).unwrap_or_default()) && above > 0 {
         let higher_end = if text.get(..above).is_some_and(|s| s.ends_with("\r\n")) {
-            above - 2
+            above.saturating_sub(2)
         } else {
-            above - 1
+            above.saturating_sub(1)
         };
         if in_table(line_start(text, higher_end)) {
             return put(1, start);
@@ -1928,7 +1943,7 @@ pub(crate) fn leave_before(text: &str, table: &Table) -> (String, usize) {
 /// `height` and the rest as low as they go.
 fn hide_range(job: &mut LayoutJob, (start, first, end): (usize, usize, usize), height: f32) {
     let sections = std::mem::take(&mut job.sections);
-    let mut out = Vec::with_capacity(sections.len() + 3);
+    let mut out = Vec::with_capacity(sections.len().saturating_add(3));
     for section in sections {
         let (a, b) = (section.byte_range.start.0, section.byte_range.end.0);
         let mut cuts = vec![a];
@@ -1999,7 +2014,7 @@ fn paint_cell(
 /// Where each of the lengths `sizes` begins, one after another from
 /// `first`, and where the last ends.
 fn starts(first: f32, sizes: &[f32]) -> Vec<f32> {
-    let mut out = Vec::with_capacity(sizes.len() + 1);
+    let mut out = Vec::with_capacity(sizes.len().saturating_add(1));
     let mut at = first;
     out.push(at);
     for size in sizes {

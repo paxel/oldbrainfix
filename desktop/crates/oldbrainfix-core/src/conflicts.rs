@@ -28,6 +28,7 @@ use crate::entry::{Entry, WireEntry};
 use crate::notes::keys as note_keys;
 use crate::places::keys as place_keys;
 use crate::routines::{Routines, keys as routine_keys};
+use crate::saturating::SaturatingAdd;
 use crate::store::{Fields, Store, utf16_cmp};
 use crate::text_format::StoredText;
 use crate::{Error, Result};
@@ -94,8 +95,12 @@ pub fn decode_context(ctx: &str) -> BTreeMap<String, i64> {
         if colon == 0 {
             continue;
         }
-        if let Ok(dseq) = pair[colon + 1..].parse::<i64>() {
-            seen.insert(pair[..colon].to_string(), dseq);
+        if let Ok(dseq) = pair
+            .get(colon.saturating_add(1)..)
+            .unwrap_or_default()
+            .parse::<i64>()
+        {
+            seen.insert(pair.get(..colon).unwrap_or_default().to_string(), dseq);
         }
     }
     seen
@@ -319,7 +324,7 @@ impl Store {
             if !fields.contains(&e.field.as_str()) {
                 continue;
             }
-            let after = e.date_at + Duration::milliseconds(1);
+            let after = e.date_at.saturating_add(Duration::milliseconds(1));
             if after > date {
                 date = after;
             }

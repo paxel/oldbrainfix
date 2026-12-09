@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
@@ -9,6 +10,7 @@ import 'agenda_reader.dart';
 import 'agenda_widget.dart';
 import 'alarm_platform.dart';
 import 'notification_taps.dart';
+import 'ring_sounds.dart';
 import 'unit_system.dart';
 
 /// Keeps the platform's alarms in step with the core's alarm plan: on
@@ -397,11 +399,26 @@ class AlarmSync extends ChangeNotifier {
     }
     force = force || _forceNext;
     _forceNext = false;
-    if (plan.escalating != _escalating) {
-      _escalating = plan.escalating;
+    // With "Notifications on this phone" off (obf-1261) nothing is armed
+    // here and nothing escalates; the notifications of what rang already
+    // go with those of what is Done. The Agenda's widget still shows.
+    final on = store.alertsOn;
+    final escalating = on && plan.escalating;
+    if (escalating != _escalating) {
+      _escalating = escalating;
       notifyListeners();
     }
-    final AlarmPlanRead(:armed, :headsUps, :done, :nudge, :changes) = plan;
+    final now = store.clock();
+    final armed = on ? plan.armed : const <ArmedAlarm>[];
+    final headsUps = on ? plan.headsUps : const <ArmedHeadsUp>[];
+    final nudge = on ? plan.nudge : null;
+    final changes = on ? plan.changes : null;
+    final done = [
+      ...plan.done,
+      if (!on)
+        for (final a in plan.armed)
+          if (!a.alarm.at.isAfter(now)) (a.alarm.routineId, a.alarm.occurrence),
+    ];
     final sound = store.alarmSound;
     final signature = [
       'sound $sound',
@@ -415,6 +432,19 @@ class AlarmSync extends ChangeNotifier {
     await _show(force: force);
     if (!force && signature == _lastArmed) return;
     _lastArmed = signature;
+    // The bytes of the sounds of one's own the plan rings go first, so
+    // its alarms find them there (obf-1258); a platform that fails them
+    // still gets the plan, rings the chime, and is armed again next time.
+    if (platform.ownSounds) {
+      try {
+        await platform.keepOwnSounds({
+          for (final a in armed) ?ownSoundOf(a.alarm.sound),
+        }, store.sound);
+      } on PlatformException {
+        _lastArmed = null;
+      }
+      if (_disposed) return;
+    }
     await platform.arm(
       armed,
       AlarmLabels(
@@ -438,6 +468,10 @@ class AlarmSync extends ChangeNotifier {
         quietChannel: t.quietChannel,
         headsUpChannel: t.headsUpChannel,
         nudgeChannel: t.nudgeChannel,
+        sounds: {
+          for (final name in shippedSounds) name: shippedSoundName(t, name),
+        },
+        ownSound: t.ringOwnSound,
       ),
       done: done,
       headsUps: headsUps,

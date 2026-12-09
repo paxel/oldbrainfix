@@ -1,0 +1,8 @@
+# CodeQL's paths (#233, obf-1252), for the shared analysis of paxel/gates and the Kotlin job in
+# .github/workflows/codeql.yml. Test code holds fixed keys and secrets on purpose; shipped code
+# keeps every rule. third_party holds the whisper.cpp submodule (#247), upstream's code, scanned
+# by OSV by its commit.
+paths-ignore:
+  - third_party
+  - desktop/crates/*/tests
+  - desktop/crates/**/*tests.rs

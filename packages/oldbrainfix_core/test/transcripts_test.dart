@@ -5,6 +5,8 @@ import 'package:crypto/crypto.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'package:test/test.dart';
 
+import 'remove_media_test.dart' show extracted;
+
 /// Stand-ins for voice recordings: the store keeps any bytes as they are.
 Uint8List recording(int n) =>
     Uint8List.fromList([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, n]);
@@ -30,14 +32,15 @@ void main() {
   }
 
   group('Transcripts', () {
-    test('a Transcript is kept next to its recording, which stays', () {
+    test('a Transcript goes into the Note\'s text, the recording stays', () {
       final note = capture([recording(1)]);
       final hash = note.recordings.single;
-      notes.setTranscript(note.id, hash, '  buy more sauce ');
+      expect(notes.setTranscript(note.id, hash, '  buy more sauce '), isTrue);
       final read = notes.byId(note.id);
-      expect(read?.transcripts, {hash: 'buy more sauce'});
+      expect(read?.text, extracted('buy more sauce'));
+      expect(read?.transcripts, isEmpty);
+      expect(read?.removedTranscripts, [hash]);
       expect(read?.recordings, [hash]);
-      expect(read?.text, '');
       expect(notes.recordingBytes(hash), recording(1));
     });
 
@@ -45,14 +48,15 @@ void main() {
       expect(capture([recording(1)]).transcripts, isEmpty);
     });
 
-    test('each recording of a Note has its own Transcript', () {
+    test('each recording of a Note gives a block of its own, in the order '
+        'transcribed', () {
       final note = capture([recording(1), recording(2)]);
       notes.setTranscript(note.id, hashOf(recording(2)), 'second');
       notes.setTranscript(note.id, hashOf(recording(1)), 'first');
-      expect(notes.byId(note.id)?.transcripts, {
-        hashOf(recording(1)): 'first',
-        hashOf(recording(2)): 'second',
-      });
+      expect(
+        notes.byId(note.id)?.text,
+        '${extracted('second')}\n\n${extracted('first')}',
+      );
     });
 
     test('a Transcript goes only to a recording of that Note', () {
@@ -78,9 +82,8 @@ void main() {
       opened.close();
       final reopened = Store.open('${dir.path}/log.db');
       addTearDown(reopened.close);
-      expect(Notes(reopened).byId(note.id)?.transcripts, {
-        hashOf(recording(1)): 'milk',
-      });
+      expect(Notes(reopened).byId(note.id)?.text, extracted('milk'));
+      expect(Notes(reopened).untranscribed(), isEmpty);
     });
 
     test('a merged Note brings its Transcripts as a Section', () {
@@ -89,12 +92,14 @@ void main() {
       notes.setTranscript(merged.id, hashOf(recording(2)), 'and basil');
       notes.merge(merged.id, into.id);
       final section = notes.sections(into.id).single;
-      expect(section.transcripts, {hashOf(recording(2)): 'and basil'});
-      // Written after the Merge, it still lands next to its recording.
+      expect(section.text, extracted('and basil'));
+      // Written after the Merge, it lands in the target's own text.
       notes.setTranscript(into.id, hashOf(recording(1)), 'sauce please');
-      expect(notes.byId(into.id)?.transcripts, {
-        hashOf(recording(1)): 'sauce please',
-      });
+      expect(
+        notes.byId(into.id)?.text,
+        'sauce\n\n${extracted('sauce please')}',
+      );
+      expect(notes.sections(into.id).single.text, extracted('and basil'));
     });
   });
 

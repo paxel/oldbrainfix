@@ -3,13 +3,18 @@
 /// exchange typed records, written and read through the library
 /// `axt_protocol`. A Note goes as an AXT `Note`, a Note with a Reminder
 /// or Routine as a `Task`; a `Note`, a `Task` and an `Appointment` that
-/// come in become Notes, every other type is listed as not taken. The
-/// desktop core reads and writes the same records (`axt.rs`); the file's
-/// bytes differ, as the library draws its sync marker and the low bits
-/// of each version at random.
+/// come in become Notes, a `Person` a Person, and every other type a
+/// Plain Note of its fields by their names (obf-1033, ADR 0085), each
+/// with the Relations of its record. The desktop core reads and writes
+/// the same records (`axt.rs`); the file's bytes differ, as the library
+/// draws its sync marker and the low bits of each version at random.
+/// Apps nearby exchange the same records over a live connection
+/// (`axt_nearby.dart`).
 library;
 
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -17,12 +22,17 @@ import 'package:axt_protocol/axt_protocol.dart';
 import 'package:axt_protocol/examples.dart' as ax;
 import 'package:crypto/crypto.dart';
 
+import 'axt_key.dart';
+import 'axt_state.dart';
 import 'axt_types.dart';
 import 'entry.dart';
 import 'logins.dart';
+import 'note_kinds.dart';
 import 'notes.dart';
+import 'person_notes.dart';
 import 'places.dart';
 import 'profiles.dart';
+import 'relations.dart';
 import 'routines.dart';
 import 'schedule.dart';
 import 'shared_areas.dart';
@@ -31,14 +41,22 @@ import 'store.dart';
 import 'text_format.dart';
 import 'text_tags.dart';
 
-/// The full names of the AXT types Old Brain Fix writes and takes.
+part 'axt_nearby.dart';
+
+/// The full names of the AXT types Old Brain Fix writes or maps.
 abstract final class AxtTypes {
   static const note = 'axt.example.v1.Note';
   static const task = 'axt.example.v1.Task';
   static const appointment = 'axt.example.v1.Appointment';
+  static const person = 'axt.example.v1.Person';
 
-  /// The types a file's records are taken from.
-  static const taken = {note, task, appointment};
+  /// The types a record of becomes a Note of their own kind; a record of
+  /// any other type becomes a Plain Note of its fields (ADR 0085).
+  static const taken = {note, task, appointment, person};
+
+  /// The types whose Note an update gives the record's Reminder or
+  /// Routine, or none.
+  static const _scheduled = {note, task, appointment};
 }
 
 abstract final class AxtKeys {
@@ -74,6 +92,10 @@ class AxtFrom {
     required this.version,
   });
 
+  /// The same record at [version].
+  AxtFrom _at(int version) =>
+      AxtFrom(sender: sender, id: id, type: type, version: version);
+
   /// Keys sorted, no spaces, the same bytes from both cores.
   String encode() => jsonEncode({
     'id': id,
@@ -108,7 +130,8 @@ class AxtFrom {
 /// A Note as a record of an AXT file makes it, before it is taken: its
 /// [text] in [format], and for a `Task` with a due date or an
 /// `Appointment` its Reminder or Routine, the first Occurrence Done or
-/// not, and the Heads-ups of an `Appointment`.
+/// not, and the Heads-ups of an `Appointment`; for a `Person` its
+/// [person] fields; and the [relations] the record holds (ADR 0085).
 class AxtNoteDraft {
   final String text;
   final String format;
@@ -124,6 +147,12 @@ class AxtNoteDraft {
   /// Minutes before each Occurrence, ascending ([HeadsUpKeys]).
   final List<int> headsUps;
 
+  /// The fields of a `Person`; null for every other type.
+  final AxtPersonDraft? person;
+
+  /// The record's relations to other records, in its order.
+  final List<AxtRelationDraft> relations;
+
   const AxtNoteDraft({
     required this.text,
     required this.format,
@@ -131,6 +160,61 @@ class AxtNoteDraft {
     this.done = false,
     this.doneAt,
     this.headsUps = const [],
+    this.person,
+    this.relations = const [],
+  });
+}
+
+/// The fields a record of `Person` gives its Person (ADR 0075, 0085):
+/// the name parts on one line each, trimmed, null for none; the birthday
+/// of a day there is, with or without its year; and the phone numbers,
+/// email addresses and postal addresses in the record's order, an item
+/// without its number, address or any part left out.
+class AxtPersonDraft {
+  final String? prefix;
+  final String? givenName;
+  final String? middleName;
+  final String? familyName;
+  final String? suffix;
+  final Birthday? birthday;
+  final List<PersonPhone> phones;
+  final List<PersonEmail> emails;
+  final List<PersonAddress> addresses;
+
+  const AxtPersonDraft({
+    this.prefix,
+    this.givenName,
+    this.middleName,
+    this.familyName,
+    this.suffix,
+    this.birthday,
+    this.phones = const [],
+    this.emails = const [],
+    this.addresses = const [],
+  });
+}
+
+/// A relation a record holds to another record (AXT `spec/fields.md`,
+/// section 11), as it may become a Relation of its Note (ADR 0072,
+/// 0085): its [id], the relation's UUID as 32 lower-case hexadecimal
+/// digits, its [kind], the [target] record's id as written, the
+/// [sender] that record names, as hexadecimal text, null for the file's
+/// own, and its [note]. A relation to a thing outside AXT, one whose
+/// kind is no name and one whose note is longer than
+/// [RelationKeys.maxNoteBytes] are none.
+class AxtRelationDraft {
+  final String id;
+  final String kind;
+  final String target;
+  final String? sender;
+  final String note;
+
+  const AxtRelationDraft({
+    required this.id,
+    required this.kind,
+    required this.target,
+    this.sender,
+    this.note = '',
   });
 }
 
@@ -138,8 +222,8 @@ class AxtNoteDraft {
 /// (obf-1147), by the record id and the sender's key their [AxtFrom]
 /// names, as the user's own Devices wrote it.
 enum AxtRecordKind {
-  /// A record no Note was taken from: a `Note`, `Task` or `Appointment`
-  /// that came in whole, to become a new Note.
+  /// A record no Note was taken from, of any type, that came in whole,
+  /// to become a new Note.
   newRecord('new'),
 
   /// A later version of a record a Note was taken from: it rewrites the
@@ -158,8 +242,8 @@ enum AxtRecordKind {
   /// A version of the record no later than the one taken: nothing to do.
   stale('stale'),
 
-  /// Nothing to take: a record of a type not taken, one the library
-  /// refused, or a deletion of a record no Note was taken from.
+  /// Nothing to take: a record the library refused, or a deletion of a
+  /// record no Note was taken from.
   none('none');
 
   /// How the fixtures and the desktop core name it.
@@ -171,8 +255,8 @@ enum AxtRecordKind {
 /// One record of an AXT file, as its last message the library applied
 /// leaves it: its [id] as its sender wrote it, its [version], its [type]
 /// when it came in whole, and [result], what the library made of that
-/// message (`APPLIED`, or why not, such as `VALUE_INVALID`). A record of a
-/// type this app takes has its [draft]; a deletion has none. [kind] says
+/// message (`APPLIED`, or why not, such as `VALUE_INVALID`). A record that
+/// came in whole has its [draft]; a deletion has none. [kind] says
 /// what it is to the Notes taken before, [noteId] which Note it updates,
 /// deletes or may not change, and [kept] whether the user changed that
 /// Note since it was taken or last updated, so that nothing changes.
@@ -197,15 +281,26 @@ class AxtRecord {
     this.kept = false,
   });
 
-  /// Whether it becomes a new Note when taken: a `Note`, `Task` or
-  /// `Appointment` that came in whole, under an id no Note was taken
-  /// from.
+  /// Whether it becomes a new Note when taken: a record that came in
+  /// whole, under an id no Note was taken from.
   bool get taken => kind == AxtRecordKind.newRecord;
 
   /// Whether taking it updates or deletes the Note it was taken as,
   /// unless the user changed that Note since ([kept]).
   bool get changes =>
       kind == AxtRecordKind.update || kind == AxtRecordKind.deletion;
+
+  /// It under the version [at].
+  AxtRecord _at(int at) => AxtRecord(
+    id: id,
+    version: at,
+    type: type,
+    result: result,
+    draft: draft,
+    kind: kind,
+    noteId: noteId,
+    kept: kept,
+  );
 
   AxtRecord _as(AxtRecordKind kind, {String? noteId, bool kept = false}) =>
       AxtRecord(
@@ -224,11 +319,31 @@ class AxtRecord {
 /// of the user's own Devices that says so last.
 typedef _Taken = ({String noteId, AxtFrom from, Entry entry});
 
+/// What taking writes ([AxtFiles.takeWith]): the records chosen, each as
+/// it is to the Notes taken before now, and the Note taken from each
+/// record of the file's sender, by the record id in lower case.
+typedef _Plan = ({List<AxtRecord> records, Map<String, String> targets});
+
+/// The Note [taken] from a record that [sender] changes: of those it
+/// took the one of the highest version, the first by id where they tie;
+/// null when all came from other senders.
+_Taken? _ofSender(List<_Taken> taken, String sender) {
+  _Taken? target;
+  for (final t in taken) {
+    if (t.from.sender != sender) continue;
+    if (target == null || t.from.version > target.from.version) target = t;
+  }
+  return target;
+}
+
 /// What an AXT file holds, checked as a whole and read, nothing taken
 /// yet: its [sender], the key that signed it, as hexadecimal text, with
 /// its [shortFingerprint] to compare; the [appName] its manifest gives;
-/// whether the key is one of the user's own Devices' ([fromOwnDevice]);
-/// and each record once, where its last message lies in the file.
+/// whether the key is the user's own ([fromOwnDevice]): their Profile's
+/// AXT key, or one of their own Devices' keys (ADR 0084); whether it
+/// [asks] before it is taken; each record once, where its last message
+/// lies in the file; and the file's [bytes], which [AxtFiles.takeWith]
+/// applies through the library.
 class AxtFile {
   final String sender;
   final String shortFingerprint;
@@ -236,12 +351,24 @@ class AxtFile {
   final bool fromOwnDevice;
   final List<AxtRecord> records;
 
+  /// Whether the person is asked before it is taken (ADR 0085): its
+  /// sender is none the library's state here remembers, or it is a file
+  /// of the user's own, which would make every Note again. A file of a
+  /// remembered sender is taken whole without asking.
+  final bool asks;
+
+  /// The file as it was read; null for none, which is then taken without
+  /// the library.
+  final Uint8List? bytes;
+
   const AxtFile({
     required this.sender,
     required this.shortFingerprint,
     required this.appName,
     required this.fromOwnDevice,
     required this.records,
+    this.asks = true,
+    this.bytes,
   });
 
   /// The records that become new Notes when taken, in the file's order.
@@ -266,12 +393,13 @@ class AxtFile {
   ];
 }
 
-/// The three types as the library reads them, made once.
+/// The four types as the library reads them, made once.
 final List<TypeDescription> _types = [
   for (final text in [
     axtNoteDescription,
     axtTaskDescription,
     axtAppointmentDescription,
+    axtPersonDescription,
   ])
     TypeDescription.fromJson(jsonDecode(text)),
 ];
@@ -282,11 +410,12 @@ TypeDescription _type(String name) => _types.firstWhere((t) => t.name == name);
 /// 8 bytes a file names it by in hexadecimal digits, which the `axt`
 /// fixture pins to the Rust library's.
 Map<String, String> get axtTypeFingerprints => {
-  for (final t in _types)
-    t.name: hex([
-      for (var i = 0; i < 8; i++) (t.fingerprint >> (8 * i)) & 0xff,
-    ]),
+  for (final t in _types) t.name: _fingerprintOf(t),
 };
+
+/// The fingerprint of [type] as [axtTypeFingerprints] writes it.
+String _fingerprintOf(TypeDescription type) =>
+    hex([for (var i = 0; i < 8; i++) (type.fingerprint >> (8 * i)) & 0xff]);
 
 Map<String, Object?> _take(String type, String purpose, String de) => {
   'type': type,
@@ -296,9 +425,10 @@ Map<String, Object?> _take(String type, String purpose, String de) => {
   'purpose_translations': {'de': de},
 };
 
-/// The manifest Old Brain Fix writes into every AXT file, without its
-/// revision: it takes Appointments, Tasks and Notes, and sends Notes and
-/// Tasks.
+/// The manifest Old Brain Fix writes into every AXT file and reads every
+/// file with, without its revision (ADR 0085): it takes Appointments,
+/// Tasks, Notes and Persons, each with its sentence, and any other type;
+/// it sends Notes and Tasks.
 final Map<String, Object?> axtManifest = {
   'app_name': 'Old Brain Fix',
   'app_url': null,
@@ -319,25 +449,30 @@ final Map<String, Object?> axtManifest = {
       'A Note becomes a Note.',
       'Eine Notiz wird zu einer Notiz.',
     ),
+    _take(
+      AxtTypes.person,
+      'A Person becomes a Person with its names, birthday, phone numbers, '
+          'email and postal addresses.',
+      'Eine Person wird zu einer Person mit ihren Namen, Geburtstag, '
+          'Telefonnummern, E-Mail-Adressen und Anschriften.',
+    ),
   ],
-  'any_type': null,
+  'any_type': {
+    'purpose':
+        'Any other type becomes a Note that shows its fields by their '
+        'names, filed into Unsorted.',
+    'purpose_translations': {
+      'de':
+          'Jeder andere Typ wird zu einer Notiz, die seine Felder mit ihren '
+          'Namen zeigt, abgelegt in Unsortiert.',
+    },
+  },
   'sends': [
     for (final type in [AxtTypes.note, AxtTypes.task])
       {'type': type, 'min_version': 1, 'max_version': 1, 'proposals': false},
   ],
   'encryption_key': null,
   'relay': null,
-};
-
-/// The manifest a file is read with: every type comes in, so that the
-/// records of a type not taken are listed by their names; only the three
-/// of [axtManifest] are ever taken.
-final Map<String, Object?> _readingManifest = {
-  ...axtManifest,
-  'any_type': {
-    'purpose': 'Any other type is listed as not taken.',
-    'purpose_translations': <String, String>{},
-  },
 };
 
 /// The AXT id of the Note [noteId] as a record of [type]: as a `Note`,
@@ -373,8 +508,8 @@ final _changing = {
   Outcome.withdrawn.code,
 };
 
-/// The key-value store the library keeps its state in for one file: in
-/// memory only, as nothing of it outlives the file (ADR 0056).
+/// The key-value store the library keeps its state in while it reads a
+/// file: in memory only, as nothing of it outlives the file (ADR 0056).
 final class _MemoryStore implements AxtStore {
   final _values = <String, Uint8List>{};
 
@@ -409,6 +544,33 @@ final class _MemoryStore implements AxtStore {
       rethrow;
     }
   }
+
+  /// The descriptions the library kept of the types of the file it
+  /// applied, under `description/…` (ADR 0085), in their JSON form by
+  /// their full names; of two of one name, the one whose fingerprint
+  /// sorts first ([axtTypeFingerprints]).
+  Map<String, Map<String, Object?>> descriptions() {
+    final found = <(String, String, Map<String, Object?>)>[];
+    for (final MapEntry(:key, :value) in _values.entries) {
+      if (!key.startsWith('description/')) continue;
+      try {
+        final json = jsonDecode(utf8.decode(value));
+        if (json is! Map<String, Object?>) continue;
+        final type = TypeDescription.fromJson(json);
+        found.add((_fingerprintOf(type), type.name, json));
+      } on FormatException {
+        continue;
+      } on AxtException {
+        continue;
+      }
+    }
+    found.sort((a, b) => a.$1.compareTo(b.$1));
+    final byName = <String, Map<String, Object?>>{};
+    for (final (_, name, json) in found) {
+      byName.putIfAbsent(name, () => json);
+    }
+    return byName;
+  }
 }
 
 /// AXT files of the Notes of one store (ADR 0056).
@@ -418,18 +580,32 @@ class AxtFiles {
   AxtFiles(this.store);
 
   /// The AXT file of the Notes [noteIds], in their order, signed with
-  /// this Device's key: each as an AXT `Note`, or as a `Task` when it
-  /// has a Reminder or Routine ([axtRecordOf]). An id that is no Note,
-  /// or one in the trash or merged into another, is left out. A second
-  /// file of the same Note is an update of the same record: its id is
-  /// [axtRecordId], its version a stamp of the store's now, above every
-  /// version a file of it had before. A Login goes with its username and
-  /// addresses as lines of its text, its password and one-time code only
-  /// with [secrets] (obf-1200).
+  /// the Profile's AXT key, made here when none counts (ADR 0084), or,
+  /// without an own Profile, with this Device's key: each as an AXT
+  /// `Note`, or as a `Task` when it has a Reminder or Routine
+  /// ([axtRecordOf]). An id that is no Note, or one in the trash or
+  /// merged into another, is left out. A second file of the same Note is
+  /// an update of the same record: its id is [axtRecordId], its version
+  /// the one it had while it is the same, otherwise a stamp of the
+  /// store's now above every version this Device gave before, kept in
+  /// the library's state ([AxtState]). A Login goes with its username
+  /// and addresses as lines of its text, its password and one-time code
+  /// only with [secrets] (obf-1200).
   Future<Uint8List> write(
     Iterable<String> noteIds, {
     bool secrets = false,
   }) async {
+    final records = _outgoing(noteIds, secrets);
+    final state = AxtState.load(store);
+    final node = await _sending(state);
+    final file = await node.writeFile(records);
+    state.commit(store);
+    return file;
+  }
+
+  /// The records of the Notes [noteIds] in the lists, as [write] sends
+  /// them, in their order.
+  List<OutgoingRecord> _outgoing(Iterable<String> noteIds, bool secrets) {
     final notes = Notes(store);
     final byNote = _routinesByNote();
     final records = <OutgoingRecord>[];
@@ -446,15 +622,22 @@ class AxtFiles {
       );
       records.add(OutgoingRecord(axtRecordId(id, type), _type(type), value));
     }
+    return records;
+  }
+
+  /// The library on [state] with the key this Device sends with ([write]):
+  /// the Profile's AXT key, made here when none counts, or this Device's
+  /// key without an own Profile; its clock the store's now.
+  Future<AxtNode> _sending(AxtState state) {
+    final seed = store.makeAxtKey() ?? store.signingKey.seed;
     final at = store.clock();
-    final node = await AxtNode.open(
-      store: _MemoryStore(),
-      signingSeed: store.signingKey.seed,
+    return AxtNode.open(
+      store: state,
+      signingSeed: seed,
       manifest: axtManifest,
       readers: _types,
       clock: () => at,
     );
-    return node.writeFile(records);
   }
 
   /// The AXT type and value the Note [noteId] goes as ([write]), a
@@ -548,19 +731,23 @@ class AxtFiles {
   }
 
   /// Reads the AXT file [bytes]: checks it as a whole, signatures and
-  /// all, and reads each of its records, applying nothing. Times in a
-  /// zone are put on this Device's wall clock by [wallClock]. Throws
+  /// all, and reads each of its records, applying nothing. A record of a
+  /// type none of [AxtTypes.taken] reads by the description its sender
+  /// wrote into the file (ADR 0085). Times in a zone are put on this
+  /// Device's wall clock by [wallClock]. Whether it [AxtFile.asks] is
+  /// read from the library's state here, which stays as it is. Throws
   /// [NotAnAxtFile] for a file the library rejects as a whole.
   Future<AxtFile> read(Uint8List bytes, {required WallClock wallClock}) async {
     final random = Random.secure();
+    final memory = _MemoryStore();
     final node = await AxtNode.open(
-      store: _MemoryStore(),
+      store: memory,
       // A key of its own: nothing is signed with it, and no file can
       // pass for one of this reader's own.
       signingSeed: Uint8List.fromList([
         for (var i = 0; i < 32; i++) random.nextInt(256),
       ]),
-      manifest: _readingManifest,
+      manifest: axtManifest,
       readers: _types,
       clock: store.clock,
     );
@@ -577,6 +764,7 @@ class AxtFiles {
       onRecord: (change) async => changes.add(change),
       currentValue: (_, _) async => null,
     );
+    final descriptions = memory.descriptions();
     // Each record once, as the file leaves it: a later message of the
     // same id that the library applied replaces what came before, and
     // moves to where it lies.
@@ -596,17 +784,50 @@ class AxtFiles {
         result: r.result,
         draft: type == null || value == null
             ? null
-            : _draft(type, value, wallClock),
+            : _draft(type, value, wallClock, descriptions[type]),
       );
     }
-    final key = fromHex(preview.sender);
+    final own = _ownSender(fromHex(preview.sender));
     return AxtFile(
       sender: preview.sender,
       shortFingerprint: preview.shortFingerprint,
       appName: preview.appName,
-      fromOwnDevice: store.writtenByOwn(deviceIdFromKey(key)),
+      fromOwnDevice: own,
       records: _classified(preview.sender, read.values.toList()),
+      asks: own || await _firstContact(bytes),
+      bytes: Uint8List.fromList(bytes),
     );
+  }
+
+  /// The library on [state] with the key this Device receives with: the
+  /// AXT key that counts here, or this Device's key while there is none.
+  /// Nothing is made for it, so reading a file writes nothing.
+  Future<AxtNode> _receiving(AxtState state) => AxtNode.open(
+    store: state,
+    signingSeed: store.axtKey ?? store.signingKey.seed,
+    manifest: axtManifest,
+    readers: _types,
+    clock: store.clock,
+  );
+
+  /// Whether the library's state here knows no sender of the file
+  /// [bytes] (ADR 0085): read only, nothing of it is written.
+  Future<bool> _firstContact(Uint8List bytes) async {
+    final node = await _receiving(AxtState.load(store));
+    try {
+      return (await node.inspect(bytes)).firstContact;
+    } on AxtException {
+      return true;
+    }
+  }
+
+  /// Whether [key] signs the user's own files: the AXT key that counts
+  /// here, or, for a file written before it (ADR 0084), one of the own
+  /// Devices' keys.
+  bool _ownSender(Uint8List key) {
+    final axt = store.axtPublicKey;
+    if (axt != null && hex(axt) == hex(key)) return true;
+    return store.writtenByOwn(deviceIdFromKey(key));
   }
 
   /// [records] of a file of [sender], each with what it is to the Notes
@@ -652,18 +873,15 @@ class AxtFiles {
     AxtRecord r,
     String sender,
     List<_Taken> taken,
-    bool Function(String) isOwn,
-  ) {
+    bool Function(String) isOwn, {
+    bool live = false,
+  }) {
     if (taken.isEmpty) {
       return r._as(
         r.draft == null ? AxtRecordKind.none : AxtRecordKind.newRecord,
       );
     }
-    _Taken? target;
-    for (final t in taken) {
-      if (t.from.sender != sender) continue;
-      if (target == null || t.from.version > target.from.version) target = t;
-    }
+    final target = _ofSender(taken, sender);
     if (target == null) {
       return r._as(AxtRecordKind.refused, noteId: taken.first.noteId);
     }
@@ -674,10 +892,13 @@ class AxtFiles {
             r.result == Outcome.withdrawn.code);
     final data = r.draft != null && r.type == target.from.type;
     if (!deletion && !data) return r._as(AxtRecordKind.refused, noteId: noteId);
-    if (r.version <= target.from.version) {
+    // A record of a live connection has no version: the library judged
+    // it already, and the Note keeps the version it was taken or last
+    // updated with, so an older file stays older.
+    if (!live && r.version <= target.from.version) {
       return r._as(AxtRecordKind.stale, noteId: noteId);
     }
-    return r._as(
+    return (live ? r._at(target.from.version) : r)._as(
       deletion ? AxtRecordKind.deletion : AxtRecordKind.update,
       noteId: noteId,
       kept: _changedSince(target, isOwn),
@@ -712,34 +933,116 @@ class AxtFiles {
     return false;
   }
 
+  /// Takes the records of [file] whose ids are among [ids], as
+  /// [takeWith] takes them without the library: whatever the sender,
+  /// the library's state here stays as it is, and the next file of the
+  /// sender asks again.
+  List<String> take(AxtFile file, Iterable<String> ids, {String? place}) {
+    final plan = _plan(file.sender, file.records, ids.toSet(), place);
+    return store.batch(() => _write(file.sender, plan, place));
+  }
+
   /// Takes the records of [file] whose ids are among [ids], in the file's
   /// order, all in one batch, each as it is to the Notes taken before
   /// now, whatever [file] said when it was read ([AxtRecordKind]):
   ///
-  /// - a new one becomes a new Note of this Device's, captured now, filed
-  ///   into the Area or Topic [place] or left in Unsorted with null, with
-  ///   its Reminder or Routine written, not spawned, its first Occurrence
-  ///   Done when the record says so, its Heads-ups, and where it came
-  ///   from ([AxtFrom]);
-  /// - an update rewrites the text of the Note taken from it and its
-  ///   Reminder or Routine to the record's, bringing it back from the
-  ///   trash a deletion put it in;
+  /// - a new one becomes a new Note of this Device's, captured now: a
+  ///   `Note`, `Task` or `Appointment` filed into the Area or Topic
+  ///   [place] or left in Unsorted with null, with its Reminder or
+  ///   Routine written, not spawned, its first Occurrence Done when the
+  ///   record says so, and its Heads-ups; a `Person` filed so, made a
+  ///   Person with its fields, its birthday with its Routine as the
+  ///   Person page sets it (ADR 0076); a record of any other type a Plain
+  ///   Note of its fields in Unsorted, whatever [place] is (ADR 0085);
+  /// - an update rewrites the text of the Note taken from it, and its
+  ///   Reminder or Routine to the record's, or a Person's fields to the
+  ///   record's, bringing it back from the trash a deletion put it in;
   /// - a deletion moves that Note to the trash with its Reminders and
   ///   Routines;
   /// - one whose Note the user changed since ([AxtRecord.kept]), one
   ///   refused and one stale change nothing.
   ///
-  /// An update or a deletion keeps the record's version in [AxtFrom],
-  /// written last. Returns the new Notes' ids. Throws an [ArgumentError]
-  /// for a place that is no Area or Topic and a [StateError] where this
-  /// Device may not write there, may not make Reminders and Routines
-  /// there, or may not change a Note to update or delete, before
-  /// anything is written.
-  List<String> take(AxtFile file, Iterable<String> ids, {String? place}) {
+  /// The record's relations to records of the same sender that Notes
+  /// were taken from become Relations of its Note, new or updated
+  /// (ADR 0072), written after every Note; where each came from
+  /// ([AxtFrom]), with the record's version, is written last.
+  ///
+  /// The file is applied through the library on its state here
+  /// ([AxtState]), in the same transaction as the Notes, with [remember]
+  /// or when the library remembers its sender already: the sender is
+  /// then remembered, and of the records chosen only those the library
+  /// hands on as applied, merged or withdrawn are taken, so a record no
+  /// later than the one it holds is taken neither. Without [remember],
+  /// a file of a sender not remembered is taken as [take] takes it. A
+  /// file of the user's own never goes through the library.
+  ///
+  /// Returns the new Notes' ids. Throws an [ArgumentError] for a place
+  /// that is no Area or Topic and a [StateError] where this Device may
+  /// not write there, may not make Reminders and Routines there, or may
+  /// not change a Note to update or delete, before anything is written,
+  /// the library's state included; [NotAnAxtFile] for bytes the library
+  /// no longer takes as a whole.
+  Future<List<String>> takeWith(
+    AxtFile file,
+    Iterable<String> ids, {
+    String? place,
+    bool remember = false,
+  }) async {
     final chosen = ids.toSet();
-    final records = [
-      for (final r in _classified(file.sender, file.records))
-        if (chosen.contains(r.id)) r,
+    final bytes = file.bytes;
+    if (bytes == null || file.fromOwnDevice) {
+      return take(file, chosen, place: place);
+    }
+    final state = AxtState.load(store);
+    final node = await _receiving(state);
+    final FilePreview preview;
+    try {
+      preview = await node.inspect(bytes);
+    } on AxtException {
+      throw const NotAnAxtFile();
+    }
+    if (preview.firstContact && !remember) {
+      return take(file, chosen, place: place);
+    }
+    final handed = <String>{};
+    await node.apply(
+      preview,
+      acceptSender: true,
+      onRecord: (change) async => handed.add(change.id),
+      currentValue: (_, _) async => null,
+    );
+    final plan = _plan(
+      file.sender,
+      file.records,
+      chosen.intersection(handed),
+      place,
+    );
+    var made = const <String>[];
+    state.commit(store, also: () => made = _write(file.sender, plan, place));
+    return made;
+  }
+
+  /// The records of [records] of [sender] whose ids are among [chosen],
+  /// each as it is to the Notes taken before now, and the Note taken
+  /// from each record of [sender], by its id in lower case: checked
+  /// before anything is written ([takeWith]). [live] for the records of
+  /// a live connection ([AxtNearbyTake]), which have no version of their
+  /// own.
+  _Plan _plan(
+    String sender,
+    List<AxtRecord> records,
+    Set<String> chosen,
+    String? place, {
+    bool live = false,
+  }) {
+    final own = <String, bool>{};
+    bool isOwn(String device) =>
+        own.putIfAbsent(device, () => store.writtenByOwn(device));
+    final taken = _takenByRecord(isOwn);
+    final classified = [
+      for (final r in records)
+        if (chosen.contains(r.id))
+          _classify(r, sender, taken[r.id] ?? const [], isOwn, live: live),
     ];
     if (place != null && !Places(store).isPlace(place)) {
       throw ArgumentError.value(place, 'place', 'not an Area or Topic');
@@ -748,11 +1051,11 @@ class AxtFiles {
       throw StateError('no role in the Shared Area of $place');
     }
     final area = place == null ? null : store.areaOf(place);
-    if (records.any((r) => r.taken && r.draft?.schedule != null) &&
+    if (classified.any((r) => r.taken && r.draft?.schedule != null) &&
         !store.mayManage(area)) {
       throw StateError('not a Manager of the Area of $place');
     }
-    for (final r in records) {
+    for (final r in classified) {
       if (!r.changes || r.kept) continue;
       final noteId = r.noteId;
       if (noteId == null) continue;
@@ -766,47 +1069,141 @@ class AxtFiles {
         throw StateError('not a Manager of the Area of $noteId');
       }
     }
-    final notes = Notes(store);
-    return store.batch(() {
-      final made = <String>[];
-      for (final record in records) {
-        final draft = record.draft;
-        final type = record.type;
-        final noteId = record.noteId;
-        switch (record.kind) {
-          case AxtRecordKind.newRecord when draft != null && type != null:
-            final note = notes.capture(
-              draft.text,
-              format: draft.format,
-              place: place,
-            );
-            if (draft.schedule case final schedule?) {
-              _writeRoutine(note.id, schedule, draft);
-            }
-            // Last, so that what the record wrote lies before it and is
-            // no change of the user's.
-            store.append(
-              note.id,
-              AxtKeys.from,
-              AxtFrom(
-                sender: file.sender,
-                id: record.id,
-                type: type,
-                version: record.version,
-              ).encode(),
-            );
-            made.add(note.id);
-          case AxtRecordKind.update
-              when !record.kept && draft != null && noteId != null:
-            _update(noteId, draft, record.version);
-          case AxtRecordKind.deletion when !record.kept && noteId != null:
-            _delete(noteId, record.version);
-          default:
-            break;
+    return (
+      records: classified,
+      targets: {
+        for (final MapEntry(:key, :value) in taken.entries)
+          if (_ofSender(value, sender) case final t?)
+            key.toLowerCase(): t.noteId,
+      },
+    );
+  }
+
+  /// Writes [plan] of a file of [sender], new Notes in [place]: the
+  /// Notes first, then their Relations, then where each came from, so
+  /// all a record brought lies before what says so and is no change of
+  /// the user's. Returns the new Notes' ids.
+  List<String> _write(String sender, _Plan plan, String? place) =>
+      store.batch(() {
+        final made = <String>[];
+        final targets = {...plan.targets};
+        final holders = <(String, AxtNoteDraft)>[];
+        final froms = <(String, AxtFrom)>[];
+        for (final record in plan.records) {
+          final draft = record.draft;
+          final type = record.type;
+          final noteId = record.noteId;
+          switch (record.kind) {
+            case AxtRecordKind.newRecord when draft != null && type != null:
+              final id = _make(type, draft, place);
+              made.add(id);
+              targets[record.id.toLowerCase()] = id;
+              holders.add((id, draft));
+              froms.add((
+                id,
+                AxtFrom(
+                  sender: sender,
+                  id: record.id,
+                  type: type,
+                  version: record.version,
+                ),
+              ));
+            case AxtRecordKind.update
+                when !record.kept && draft != null && noteId != null:
+              if (_update(noteId, draft) case final from?) {
+                holders.add((noteId, draft));
+                froms.add((noteId, from._at(record.version)));
+              }
+            case AxtRecordKind.deletion when !record.kept && noteId != null:
+              if (_delete(noteId) case final from?) {
+                froms.add((noteId, from._at(record.version)));
+              }
+            default:
+              break;
+          }
         }
-      }
-      return made;
-    });
+        for (final (holder, draft) in holders) {
+          _relate(holder, draft.relations, sender, targets);
+        }
+        for (final (noteId, from) in froms) {
+          store.append(noteId, AxtKeys.from, from.encode());
+        }
+        return made;
+      });
+
+  /// A new Note of a record of [type] as [draft] makes it, in [place];
+  /// one of a type none of [AxtTypes.taken] in Unsorted.
+  String _make(String type, AxtNoteDraft draft, String? place) {
+    final id = Notes(store)
+        .capture(
+          draft.text,
+          format: draft.format,
+          place: AxtTypes.taken.contains(type) ? place : null,
+        )
+        .id;
+    if (draft.schedule case final schedule?) {
+      _writeRoutine(id, schedule, draft);
+    }
+    if (draft.person case final person?) {
+      PersonNotes(store).make(id);
+      _setPerson(id, person);
+    }
+    return id;
+  }
+
+  /// Sets the fields of the Person [noteId] to [person], as the Person
+  /// page sets them: a field [person] leaves empty taken off.
+  void _setPerson(String noteId, AxtPersonDraft person) {
+    final persons = PersonNotes(store);
+    for (final (field, value) in [
+      (PersonKeys.prefix, person.prefix),
+      (PersonKeys.givenName, person.givenName),
+      (PersonKeys.middleName, person.middleName),
+      (PersonKeys.familyName, person.familyName),
+      (PersonKeys.suffix, person.suffix),
+    ]) {
+      persons.setText(noteId, field, value);
+    }
+    persons
+      ..setPhones(noteId, person.phones)
+      ..setEmails(noteId, person.emails)
+      ..setAddresses(noteId, person.addresses)
+      ..setBirthday(noteId, person.birthday);
+  }
+
+  /// Gives the Note [holder] the [relations] of its record of [sender]
+  /// it does not hold yet (ADR 0085): each to the Note taken from a
+  /// record of the same sender ([targets], by the record id in lower
+  /// case), under the relation's own id. One to a record of another
+  /// sender, to a record no Note was taken from or to its own Note is
+  /// left out, as is one under an id it holds, one of a kind and target
+  /// it holds already, and one past the [RelationKeys.maxPerNote]th.
+  void _relate(
+    String holder,
+    List<AxtRelationDraft> relations,
+    String sender,
+    Map<String, String> targets,
+  ) {
+    if (relations.isEmpty) return;
+    final held = Relations(store).heldBy(holder);
+    final ids = {for (final r in held) r.id};
+    final pairs = {for (final r in held) (r.kind, r.target)};
+    var count = held.length;
+    for (final r in relations) {
+      if (r.sender != null && r.sender != sender) continue;
+      final target = targets[r.target.toLowerCase()];
+      if (target == null || target == holder) continue;
+      if (ids.contains(r.id) || pairs.contains((r.kind, target))) continue;
+      if (count >= RelationKeys.maxPerNote) return;
+      store.append(
+        holder,
+        RelationKeys.of(r.id),
+        Relation.value(r.kind, target, r.note),
+      );
+      ids.add(r.id);
+      pairs.add((r.kind, target));
+      count++;
+    }
   }
 
   /// The Reminders and Routines of the Note [noteId] not in the trash,
@@ -823,16 +1220,19 @@ class AxtFiles {
     ];
   }
 
-  /// Rewrites the Note [noteId] to [draft], the record of [version]: its
-  /// text when it differs, its first Reminder or Routine to the record's
+  /// Rewrites the Note [noteId] to [draft], bringing it back from the
+  /// trash: its text when it differs; of a `Note`, `Task` or
+  /// `Appointment` its first Reminder or Routine to the record's
   /// schedule, Heads-ups and first Occurrence Done or not, one written
-  /// where it had none, every other one in the trash.
-  void _update(String noteId, AxtNoteDraft draft, int version) {
+  /// where it had none, every other one in the trash; of a `Person` its
+  /// fields. Returns where it came from; null, and nothing written, for
+  /// a Note that is none or came from no file.
+  AxtFrom? _update(String noteId, AxtNoteDraft draft) {
     final notes = Notes(store);
     final routines = Routines(store);
     final note = notes.byId(noteId);
     final from = this.from(noteId);
-    if (note == null || from == null) return;
+    if (note == null || from == null) return null;
     if (note.isTrashed) routines.restoreNote(noteId);
     final text = draft.text.trim();
     final format = switch (note.textFormat) {
@@ -843,6 +1243,11 @@ class AxtFiles {
         (note.shownText.trim() != text || note.textFormat != format)) {
       notes.edit(noteId, text, format: draft.format);
     }
+    if (draft.person case final person?) {
+      if (PersonNotes(store).mayChange(noteId)) _setPerson(noteId, person);
+      return from;
+    }
+    if (!AxtTypes._scheduled.contains(from.type)) return from;
     final live = _routinesOf(noteId);
     final schedule = draft.schedule;
     if (schedule == null) {
@@ -873,17 +1278,19 @@ class AxtFiles {
         routines.trash(other.id);
       }
     }
-    _bump(noteId, from, version);
+    return from;
   }
 
   /// Moves the Note [noteId] to the trash with its Reminders and
-  /// Routines, as [Routines.trashNote] does, for the record's deletion of
-  /// [version]; one in the trash already stays there.
-  void _delete(String noteId, int version) {
+  /// Routines, as [Routines.trashNote] does, for the record's deletion;
+  /// one in the trash already stays there. Returns where it came from;
+  /// null, and nothing written, for a Note that is none or came from no
+  /// file.
+  AxtFrom? _delete(String noteId) {
     final notes = Notes(store);
     final note = notes.byId(noteId);
     final from = this.from(noteId);
-    if (note == null || from == null) return;
+    if (note == null || from == null) return null;
     if (!note.isTrashed) {
       final live = _routinesOf(noteId);
       notes.trash(noteId);
@@ -897,21 +1304,8 @@ class AxtFiles {
           ..append(r.id, RoutineKeys.trashedWith, noteId);
       }
     }
-    _bump(noteId, from, version);
+    return from;
   }
-
-  /// The [AxtFrom] of the Note [noteId] at [version], written last, so
-  /// that what the record changed lies before it.
-  void _bump(String noteId, AxtFrom from, int version) => store.append(
-    noteId,
-    AxtKeys.from,
-    AxtFrom(
-      sender: from.sender,
-      id: from.id,
-      type: from.type,
-      version: version,
-    ).encode(),
-  );
 
   /// A Reminder or Routine of the Note [noteId] on [schedule], written,
   /// not spawned, as a Sent Item's is.
@@ -1065,16 +1459,20 @@ Map<String, Object?> _map(Object? value) => switch (value) {
   _ => throw StateError('a record is no map'),
 };
 
-/// The Note a record of [type] with [value] makes.
-AxtNoteDraft? _draft(
+/// The Note a record of [type] with [value] makes; one of a type none of
+/// [AxtTypes.taken] by its [description], the JSON form its sender wrote
+/// into the file, null when none came with it (ADR 0085).
+AxtNoteDraft _draft(
   String type,
   Map<String, Object?> value,
   WallClock wallClock,
+  Map<String, Object?>? description,
 ) {
   String text(String field) => switch (value[field]) {
-    final String s => s.replaceAll('\r\n', '\n').replaceAll('\r', '\n'),
+    final String s => _lines(s),
     _ => '',
   };
+  final relations = _relationsOf(value['relations']);
   switch (type) {
     case AxtTypes.note:
       final markdown = value['format'] == 'MARKDOWN';
@@ -1087,7 +1485,7 @@ AxtNoteDraft? _draft(
       }
       final tags = _missingTags(value['tags'], body);
       if (tags.isNotEmpty) body = body.isEmpty ? tags : '$body\n$tags';
-      return AxtNoteDraft(text: body, format: format);
+      return AxtNoteDraft(text: body, format: format, relations: relations);
     case AxtTypes.task:
       final body = [
         text('title').trim(),
@@ -1095,7 +1493,11 @@ AxtNoteDraft? _draft(
       ].where((s) => s.isNotEmpty).join('\n');
       final due = value['due'];
       if (due is! Map<String, Object?>) {
-        return AxtNoteDraft(text: body, format: TextFormats.plain);
+        return AxtNoteDraft(
+          text: body,
+          format: TextFormats.plain,
+          relations: relations,
+        );
       }
       final allDay = value['due_all_day'] == true;
       final start = _wall(due, wallClock, allDay: allDay);
@@ -1115,6 +1517,7 @@ AxtNoteDraft? _draft(
         schedule: schedule,
         done: done,
         doneAt: done ? _instantOf(value['done_at']) : null,
+        relations: relations,
       );
     case AxtTypes.appointment:
       final body = [
@@ -1124,7 +1527,11 @@ AxtNoteDraft? _draft(
       ].where((s) => s.isNotEmpty).join('\n');
       final start = value['start'];
       if (start is! Map<String, Object?>) {
-        return AxtNoteDraft(text: body, format: TextFormats.plain);
+        return AxtNoteDraft(
+          text: body,
+          format: TextFormats.plain,
+          relations: relations,
+        );
       }
       final allDay = value['all_day'] == true;
       final at = _wall(start, wallClock, allDay: allDay);
@@ -1133,9 +1540,411 @@ AxtNoteDraft? _draft(
         format: TextFormats.plain,
         schedule: Schedule(start: at.day, times: [?at.time]),
         headsUps: _headsUps(value['reminders'], allDay: allDay),
+        relations: relations,
+      );
+    case AxtTypes.person:
+      final person = _personOf(value);
+      final parts = [
+        person.prefix,
+        person.givenName,
+        person.middleName,
+        person.familyName,
+        person.suffix,
+      ].nonNulls.join(' ');
+      final name = switch (_line(text('display_name'))) {
+        final shown? => shown,
+        null when parts.isNotEmpty => parts,
+        null => 'Person',
+      };
+      return AxtNoteDraft(
+        text: NoteKinds.join(name, PersonNotes.trimmed(text('notes'))),
+        format: TextFormats.plain,
+        person: person,
+        relations: relations,
       );
   }
-  return null;
+  final object = _members(description?['kind'], 'axt.ObjectField');
+  final fields = _fieldsOf(object);
+  return AxtNoteDraft(
+    text: _anyText(type, description, object, fields, value),
+    format: TextFormats.plain,
+    relations: [
+      for (final field in fields)
+        if (_brick(field) == 'axt.RelationField')
+          if (field['name'] case final String name)
+            ..._relationsOf(value[name]),
+    ],
+  );
+}
+
+/// [text] with its line breaks as LF.
+String _lines(String text) =>
+    text.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+
+/// [text] on one line, its line breaks as spaces, trimmed as Rust's
+/// `str::trim` trims; null when nothing is left.
+String? _line(String text) => PersonNotes.oneLine(
+  text.replaceAll('\r\n', ' ').replaceAll('\r', ' ').replaceAll('\n', ' '),
+);
+
+/// The fields of a `Person` [value] (ADR 0075, 0085).
+AxtPersonDraft _personOf(Map<String, Object?> value) {
+  String text(Map<String, Object?> map, String field) => switch (map[field]) {
+    final String s => s,
+    _ => '',
+  };
+  String? line(String field) => _line(text(value, field));
+  List<Map<String, Object?>> items(String field) => [
+    if (value[field] case final List<Object?> list)
+      for (final item in list)
+        if (item is Map<String, Object?>) item,
+  ];
+  return AxtPersonDraft(
+    prefix: line('prefix'),
+    givenName: line('given_name'),
+    middleName: line('middle_name'),
+    familyName: line('family_name'),
+    suffix: line('suffix'),
+    birthday: _birthdayOf(value['birthday']),
+    phones: [
+      for (final p in items('phones'))
+        if (_line(text(p, 'number')) case final number?)
+          PersonPhone(label: _line(text(p, 'label')) ?? '', number: number),
+    ],
+    emails: [
+      for (final e in items('emails'))
+        if (_line(text(e, 'address')) case final address?)
+          PersonEmail(label: _line(text(e, 'label')) ?? '', address: address),
+    ],
+    addresses: [
+      for (final a in items('addresses'))
+        if (PersonAddress(
+              label: _line(text(a, 'label')) ?? '',
+              street: PersonNotes.streetOf(_lines(text(a, 'street'))),
+              postalCode: _line(text(a, 'postal_code')) ?? '',
+              locality: _line(text(a, 'locality')) ?? '',
+              region: _line(text(a, 'region')) ?? '',
+              country: _line(text(a, 'country')) ?? '',
+            )
+            case final address when !address.isEmpty)
+          address,
+    ],
+  );
+}
+
+/// The birthday an AXT `Date` [date] holds: a day there is, with or
+/// without its year; null for a month or a year alone.
+Birthday? _birthdayOf(Object? date) {
+  if (date is! Map<String, Object?>) return null;
+  final (year, month, day) = (date['year'], date['month'], date['day']);
+  if (month is! int || day is! int) return null;
+  final birthday = Birthday(
+    year: year is int ? year : null,
+    month: month,
+    day: day,
+  );
+  return birthday.isValid ? birthday : null;
+}
+
+/// The relations of a record [value] of a field of relations (AXT
+/// `spec/fields.md`, section 11), in their order; one to a thing outside
+/// AXT, one of an id that is no UUID, of a kind that is no name
+/// ([RelationKinds.isName]) and of a note longer than
+/// [RelationKeys.maxNoteBytes] left out.
+List<AxtRelationDraft> _relationsOf(Object? value) {
+  if (value is! List<Object?>) return const [];
+  final out = <AxtRelationDraft>[];
+  for (final item in value) {
+    if (item
+        case {
+          'id': final String id,
+          'kind': final String kind,
+          'target':
+              {'id': final String target} && final Map<Object?, Object?> to,
+        }
+        when !to.containsKey('uri')) {
+      final digits = id.replaceAll('-', '').toLowerCase();
+      final note = switch (item['note']) {
+        final String n => n,
+        _ => '',
+      };
+      if (!_hex32.hasMatch(digits) ||
+          !RelationKinds.isName(kind) ||
+          utf8.encode(note).length > RelationKeys.maxNoteBytes) {
+        continue;
+      }
+      out.add(
+        AxtRelationDraft(
+          id: digits,
+          kind: kind,
+          target: target,
+          sender: switch (to['sender']) {
+            final List<int> key => hex(key),
+            _ => null,
+          },
+          note: note,
+        ),
+      );
+    }
+  }
+  return out;
+}
+
+/// The members of the brick [kind] holds when it is [brick], as a
+/// description's JSON form holds them: `{"axt.ObjectField": {…}}`.
+Map<String, Object?>? _members(Object? kind, String brick) => switch (kind) {
+  final Map<String, Object?> bricks => switch (bricks[brick]) {
+    final Map<String, Object?> members => members,
+    _ => null,
+  },
+  _ => null,
+};
+
+/// The full name of the brick of the description of a [field].
+String? _brick(Map<String, Object?> field) => switch (field['kind']) {
+  final Map<String, Object?> kind when kind.length == 1 => kind.keys.first,
+  _ => null,
+};
+
+/// The fields of an [object]'s members, in their order.
+List<Map<String, Object?>> _fieldsOf(Map<String, Object?>? object) => [
+  if (object?['fields'] case final List<Object?> fields)
+    for (final f in fields)
+      if (f is Map<String, Object?>) f,
+];
+
+/// The label of the texts of [of]: a field, a symbol or a type; empty for
+/// none.
+String _labelOf(Map<String, Object?>? of) => switch (of?['texts']) {
+  {'label': final String label} => label,
+  _ => '',
+};
+
+/// The text of a record [value] of [type] none of [AxtTypes.taken], by
+/// its [description] (ADR 0085): first the shown value of the field its
+/// object names as its title, the type's label or the last part of its
+/// name; then each other field whose shown value is not empty, as
+/// `<label>: <value>`, a line each.
+String _anyText(
+  String type,
+  Map<String, Object?>? description,
+  Map<String, Object?>? object,
+  List<Map<String, Object?>> fields,
+  Map<String, Object?> value,
+) {
+  final title = switch (object?['title']) {
+    final String t => t,
+    _ => '',
+  };
+  var head = '';
+  final lines = <String>[];
+  for (final field in fields) {
+    final name = switch (field['name']) {
+      final String n => n,
+      _ => '',
+    };
+    final shown = _shown(field, value[name]);
+    if (title.isNotEmpty && name == title) {
+      head = shown;
+    } else if (shown.isNotEmpty) {
+      final label = _labelOf(field);
+      lines.add('${label.isEmpty ? name : label}: $shown');
+    }
+  }
+  if (head.isEmpty) head = _labelOf(description);
+  if (head.isEmpty) head = type.split('.').last;
+  return [head, ...lines].join('\n');
+}
+
+/// The shown value of [value] of the field [field] describes (ADR 0085);
+/// empty for null, for a value not of its kind, and for a relation, an
+/// extension and bytes.
+String _shown(Map<String, Object?> field, Object? value) {
+  final brick = _brick(field);
+  if (brick == null || value == null) return '';
+  final members = _members(field['kind'], brick) ?? const {};
+  switch (brick) {
+    case 'axt.BooleanField':
+      return value is bool ? (value ? 'yes' : 'no') : '';
+    case 'axt.IntField' || 'axt.LongField':
+      return value is int ? '$value' : '';
+    case 'axt.DoubleField':
+      return value is double ? axtDouble(value) : '';
+    case 'axt.EnumField':
+      if (value is! String) return '';
+      for (final symbol in [
+        if (members['symbols'] case final List<Object?> symbols)
+          for (final s in symbols)
+            if (s is Map<String, Object?> && s['symbol'] == value) s,
+      ]) {
+        final label = _labelOf(symbol);
+        if (label.isNotEmpty) return label;
+      }
+      return value;
+    case 'axt.DateField':
+      return value is Map<String, Object?> ? _date(value) : '';
+    case 'axt.DateTimeField':
+      if (value is! Map<String, Object?>) return '';
+      final day = _date(value);
+      final time = _time(value);
+      final zone = switch (value['zone']) {
+        final String z when z.isNotEmpty => ' $z',
+        _ => '',
+      };
+      return day.isEmpty || time.isEmpty ? '' : '$day $time$zone';
+    case 'axt.TimeField':
+      return value is Map<String, Object?> ? _time(value) : '';
+    case 'axt.DurationField':
+      return value is Map<String, Object?> ? axtDuration(value) : '';
+    case 'axt.ListField':
+      final item = switch (members['items']) {
+        final Map<String, Object?> f => f,
+        _ => null,
+      };
+      if (item == null || value is! List<Object?>) return '';
+      return [for (final v in value) _shown(item, v)]
+          .where((s) => s.isNotEmpty)
+          .join(', ');
+    case 'axt.MapField':
+      final item = switch (members['values']) {
+        final Map<String, Object?> f => f,
+        _ => null,
+      };
+      if (item == null || value is! Map<String, Object?>) return '';
+      final keys = value.keys.toList()..sort(_byCodePoints);
+      return [
+        for (final key in keys)
+          if (_shown(item, value[key]) case final shown when shown.isNotEmpty)
+            '$key: $shown',
+      ].join(', ');
+    case 'axt.ObjectField':
+      if (value is! Map<String, Object?>) return '';
+      return [
+        for (final f in _fieldsOf(members))
+          if (f['name'] case final String name)
+            if (_shown(f, value[name]) case final shown when shown.isNotEmpty)
+              shown,
+      ].join(', ');
+    case 'axt.RelationField' || 'axt.ExtensionField' || 'axt.BytesField':
+      return '';
+  }
+  return value is String ? PersonNotes.trimmed(_lines(value)) : '';
+}
+
+/// [a] before [b] by their code points, as Rust orders text.
+int _byCodePoints(String a, String b) {
+  final x = a.runes.toList();
+  final y = b.runes.toList();
+  for (var i = 0; i < x.length && i < y.length; i++) {
+    if (x[i] != y[i]) return x[i].compareTo(y[i]);
+  }
+  return x.length.compareTo(y.length);
+}
+
+/// [n] with at least [width] digits, its sign among them, as Rust's
+/// `{:0width$}` writes it.
+String _digits(int n, int width) =>
+    n < 0 ? '-${'${-n}'.padLeft(width - 1, '0')}' : '$n'.padLeft(width, '0');
+
+/// An AXT `Date` or the date of a `DateTime` [value]: `YYYY-MM-DD`,
+/// `--MM-DD` without a year, `YYYY-MM` without a day, `YYYY` alone,
+/// `--MM` for a month alone; empty for none.
+String _date(Map<String, Object?> value) {
+  final year = value['year'];
+  final month = value['month'];
+  final day = value['day'];
+  final y = year is int ? _digits(year, 4) : null;
+  final m = month is int ? _digits(month, 2) : null;
+  final d = day is int ? _digits(day, 2) : null;
+  return switch ((y, m, d)) {
+    (final y?, final m?, final d?) => '$y-$m-$d',
+    (null, final m?, final d?) => '--$m-$d',
+    (final y?, final m?, null) => '$y-$m',
+    (final y?, null, _) => y,
+    (null, final m?, null) => '--$m',
+    _ => '',
+  };
+}
+
+/// The time of day of an AXT `Time` or `DateTime` [value], `HH:MM`; empty
+/// for none.
+String _time(Map<String, Object?> value) => switch (value) {
+  {'hour': final int h, 'minute': final int m} =>
+    '${_digits(h, 2)}:${_digits(m, 2)}',
+  _ => '',
+};
+
+/// An AXT `Duration` [value] as ISO 8601 writes it (AXT `spec/time.md`,
+/// section 7), its parts never carried into each other: `P1M2DT3H`,
+/// `-PT15M` for one that reaches back, `PT0S` for none, seconds with
+/// their milliseconds where there are some (`PT1.5S`). The desktop core
+/// writes the same.
+String axtDuration(Map<String, Object?> value) {
+  int part(String name) => switch (value[name]) {
+    final int n => n,
+    _ => 0,
+  };
+  final parts = [part('months'), part('days'), part('millis')];
+  final back = parts.any((p) => p < 0);
+  final [months, days, millis] = [for (final p in parts) p.abs()];
+  if (months == 0 && days == 0 && millis == 0) return 'PT0S';
+  final out = StringBuffer(back ? '-P' : 'P');
+  if (months > 0) out.write('${months}M');
+  if (days > 0) out.write('${days}D');
+  if (millis > 0) {
+    out.write('T');
+    final hours = millis ~/ 3600000;
+    final minutes = millis ~/ 60000 % 60;
+    final seconds = millis ~/ 1000 % 60;
+    final ms = millis % 1000;
+    if (hours > 0) out.write('${hours}H');
+    if (minutes > 0) out.write('${minutes}M');
+    if (seconds > 0 || ms > 0) {
+      final fraction = ms == 0
+          ? ''
+          : '.${_digits(ms, 3).replaceFirst(RegExp(r'0+$'), '')}';
+      out.write('$seconds${fraction}S');
+    }
+  }
+  return out.toString();
+}
+
+/// A double [x] as both cores show it (ADR 0085): its shortest digits
+/// that read back to it, in plain decimal without an exponent, without
+/// a fraction where it has none; `NaN`, `Infinity` and `-Infinity` as
+/// they are.
+String axtDouble(double x) {
+  if (x.isNaN) return 'NaN';
+  if (x.isInfinite) return x > 0 ? 'Infinity' : '-Infinity';
+  var text = x.toString();
+  final negative = text.startsWith('-');
+  if (negative) text = text.substring(1);
+  var exponent = 0;
+  final e = text.indexOf('e');
+  if (e >= 0) {
+    exponent = int.parse(text.substring(e + 1));
+    text = text.substring(0, e);
+  }
+  final dot = text.indexOf('.');
+  var digits = dot < 0 ? text : text.replaceFirst('.', '');
+  var point = (dot < 0 ? text.length : dot) + exponent;
+  // Leading zeros moved out of the digits, trailing ones of the fraction
+  // dropped.
+  while (digits.length > 1 && digits.startsWith('0')) {
+    digits = digits.substring(1);
+    point--;
+  }
+  digits = digits.replaceFirst(RegExp(r'0+$'), '');
+  if (digits.isEmpty) return negative ? '-0' : '0';
+  final String plain;
+  if (point <= 0) {
+    plain = '0.${'0' * -point}$digits';
+  } else if (point >= digits.length) {
+    plain = '$digits${'0' * (point - digits.length)}';
+  } else {
+    plain = '${digits.substring(0, point)}.${digits.substring(point)}';
+  }
+  return negative ? '-$plain' : plain;
 }
 
 /// The tags of [tags] ([_tagOf]) not in [body] yet, each

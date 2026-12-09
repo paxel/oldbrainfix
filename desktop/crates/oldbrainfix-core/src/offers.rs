@@ -17,6 +17,7 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use chrono::{DateTime, Utc};
 use serde_json::{Map, Value, json};
 
+use crate::account_notes::transaction_keys;
 use crate::box_keys::{BOX_KEY_BYTES, box_public_of, box_secret_of, hkdf_sha256, x25519};
 use crate::checklists::keys as checklist_keys;
 use crate::entry::{ENTRY_VERSION, Entry, WireEntry};
@@ -795,7 +796,9 @@ impl Store {
                 || (e.entity.starts_with(frog_keys::PREFIX) && is(e, frog_keys::NOTE))
                 || (e.entity.starts_with(tally_keys::ENTRY_PREFIX) && is(e, tally_keys::NOTE))
                 || (e.entity.starts_with(checklist_keys::LINE_PREFIX)
-                    && is(e, checklist_keys::NOTE));
+                    && is(e, checklist_keys::NOTE))
+                || (e.entity.starts_with(transaction_keys::PREFIX)
+                    && is(e, transaction_keys::NOTE));
             if child && e.value.as_deref().is_some_and(|v| notes.contains(v)) {
                 inside.insert(e.entity.as_str());
             }

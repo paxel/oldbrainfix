@@ -1,0 +1,167 @@
+{
+  "samples": [
+    {
+      "about": "android 2.1",
+      "text": "BEGIN:VCARD\r\nVERSION:2.1\r\nN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:M=C3=BCller;J=C3=BCrgen;;Dr.;\r\nFN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Dr. J=C3=BCrgen M=C3=BCller\r\nTEL;CELL:+49 171 5550199\r\nTEL;HOME;VOICE:030 555 12\r\nTEL;WORK;FAX:030 555 13\r\nEMAIL;HOME:juergen@example.org\r\nADR;HOME;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:;;Hauptstra=C3=9Fe 1=0AHinterh=\r\naus;Berlin;;10117;Deutschland\r\nBDAY:1975-11-02\r\nNOTE;ENCODING=QUOTED-PRINTABLE:Kennt Anna vom Chor.=0D=0AMag Tee.\r\nPHOTO;ENCODING=BASE64;JPEG:/9j/2wAE\r\n  AQL/2Q==\r\n\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:2.1\r\nNOTE:nobody\r\nEND:VCARD\r\n",
+      "cards": [
+        {
+          "addresses": [
+            {
+              "country": "Deutschland",
+              "label": "home",
+              "locality": "Berlin",
+              "postal_code": "10117",
+              "region": "",
+              "street": "Hauptstraße 1\nHinterhaus"
+            }
+          ],
+          "birthday": "1975-11-02",
+          "company": null,
+          "emails": [
+            {
+              "address": "juergen@example.org",
+              "label": "home"
+            }
+          ],
+          "familyName": "Müller",
+          "givenName": "Jürgen",
+          "middleName": null,
+          "name": "Dr. Jürgen Müller",
+          "notes": "Kennt Anna vom Chor.\nMag Tee.",
+          "phones": [
+            {
+              "label": "mobile",
+              "number": "+49 171 5550199"
+            },
+            {
+              "label": "home",
+              "number": "030 555 12"
+            },
+            {
+              "label": "work fax",
+              "number": "030 555 13"
+            }
+          ],
+          "photo": "/9j/2wAEAQL/2Q==",
+          "prefix": "Dr.",
+          "role": null,
+          "suffix": null,
+          "website": null
+        }
+      ],
+      "skipped": 1,
+      "written": "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Dr. Jürgen Müller\r\nN:Müller;Jürgen;;Dr.;\r\nBDAY:1975-11-02\r\nTEL;TYPE=CELL:+49 171 5550199\r\nTEL;TYPE=HOME:030 555 12\r\nTEL;TYPE=WORK,FAX:030 555 13\r\nEMAIL;TYPE=HOME:juergen@example.org\r\nADR;TYPE=HOME:;;Hauptstraße 1\\nHinterhaus;Berlin;;10117;Deutschland\r\nNOTE:Kennt Anna vom Chor.\\nMag Tee.\r\nPHOTO;ENCODING=b;TYPE=JPEG:/9j/2wAEAQL/2Q==\r\nEND:VCARD\r\n"
+    },
+    {
+      "about": "google 3.0",
+      "text": "BEGIN:VCARD\nVERSION:3.0\nFN:Anna Schmidt\nN:Schmidt;Anna;Maria;;\nEMAIL;TYPE=INTERNET;TYPE=WORK:anna@rosengarten.example\nTEL;TYPE=CELL:+49 171 5550123\nitem1.TEL:0171 999\nitem1.X-ABLabel:Handy privat\nitem2.ADR:;;Lindenweg 4\\nc/o Meier;Berlin;;10115;DE\nitem2.X-ABLabel:_$!<Home>!$_\nORG:Rosengarten GmbH;Einkauf\nTITLE:Gärtnerin\\, Leitung\nURL:https\\://rosengarten.example\nBDAY:--0503\nNOTE:Met at the yoga class\\nLikes roses\nCATEGORIES:myContacts\nEND:VCARD\n",
+      "cards": [
+        {
+          "addresses": [
+            {
+              "country": "DE",
+              "label": "Home",
+              "locality": "Berlin",
+              "postal_code": "10115",
+              "region": "",
+              "street": "Lindenweg 4\nc/o Meier"
+            }
+          ],
+          "birthday": "--05-03",
+          "company": "Rosengarten GmbH",
+          "emails": [
+            {
+              "address": "anna@rosengarten.example",
+              "label": "work"
+            }
+          ],
+          "familyName": "Schmidt",
+          "givenName": "Anna",
+          "middleName": "Maria",
+          "name": "Anna Schmidt",
+          "notes": "Met at the yoga class\nLikes roses",
+          "phones": [
+            {
+              "label": "mobile",
+              "number": "+49 171 5550123"
+            },
+            {
+              "label": "Handy privat",
+              "number": "0171 999"
+            }
+          ],
+          "photo": null,
+          "prefix": null,
+          "role": "Gärtnerin, Leitung",
+          "suffix": null,
+          "website": "https://rosengarten.example"
+        }
+      ],
+      "skipped": 0,
+      "written": "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Anna Schmidt\r\nN:Schmidt;Anna;Maria;;\r\nORG:Rosengarten GmbH\r\nTITLE:Gärtnerin\\, Leitung\r\nBDAY:--05-03\r\nTEL;TYPE=CELL:+49 171 5550123\r\nitem1.TEL:0171 999\r\nitem1.X-ABLabel:Handy privat\r\nEMAIL;TYPE=WORK:anna@rosengarten.example\r\nADR;TYPE=HOME:;;Lindenweg 4\\nc/o Meier;Berlin;;10115;DE\r\nURL:https://rosengarten.example\r\nNOTE:Met at the yoga class\\nLikes roses\r\nEND:VCARD\r\n"
+    },
+    {
+      "about": "apple 4.0",
+      "text": "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Ben\r\nN:;Ben;;;\r\nBDAY;X-APPLE-OMIT-YEAR=1604:1604-02-29\r\nTEL;VALUE=uri;TYPE=\"voice,cell\":tel:+49-30-1234\r\nEMAIL;TYPE=home,work:ben@example.org\r\nPHOTO:data:image/png;base64,iVBORw0KGgoAAAAA\r\nNOTE:A very long note that goes on and on so that the line has to be fo\r\n lded when it is written again\\, with ümlauts and an emoji 🙂 in it.\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nORG:Stadtwerke\r\nTEL:0800 123\r\nBDAY:1990-02-30\r\nPHOTO;VALUE=uri:https://example.org/p.jpg\r\nEND:VCARD\r\n",
+      "cards": [
+        {
+          "addresses": [],
+          "birthday": "--02-29",
+          "company": null,
+          "emails": [
+            {
+              "address": "ben@example.org",
+              "label": "home work"
+            }
+          ],
+          "familyName": null,
+          "givenName": "Ben",
+          "middleName": null,
+          "name": "Ben",
+          "notes": "A very long note that goes on and on so that the line has to be folded when it is written again, with ümlauts and an emoji 🙂 in it.",
+          "phones": [
+            {
+              "label": "mobile",
+              "number": "+49-30-1234"
+            }
+          ],
+          "photo": "iVBORw0KGgoAAAAA",
+          "prefix": null,
+          "role": null,
+          "suffix": null,
+          "website": null
+        },
+        {
+          "addresses": [],
+          "birthday": null,
+          "company": "Stadtwerke",
+          "emails": [],
+          "familyName": null,
+          "givenName": null,
+          "middleName": null,
+          "name": "Stadtwerke",
+          "notes": "",
+          "phones": [
+            {
+              "label": "",
+              "number": "0800 123"
+            }
+          ],
+          "photo": null,
+          "prefix": null,
+          "role": null,
+          "suffix": null,
+          "website": null
+        }
+      ],
+      "skipped": 0,
+      "written": "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ben\r\nN:;Ben;;;\r\nBDAY:--02-29\r\nTEL;TYPE=CELL:+49-30-1234\r\nEMAIL;TYPE=HOME,WORK:ben@example.org\r\nNOTE:A very long note that goes on and on so that the line has to be folded\r\n  when it is written again\\, with ümlauts and an emoji 🙂 in it.\r\nPHOTO;ENCODING=b;TYPE=PNG:iVBORw0KGgoAAAAA\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nFN:Stadtwerke\r\nN:;;;;\r\nORG:Stadtwerke\r\nTEL:0800 123\r\nEND:VCARD\r\n"
+    }
+  ],
+  "latin1": {
+    "bytes": "77u/QQ==",
+    "text": "A",
+    "latinBytes": "Rk46SvxyZw==",
+    "latinText": "FN:Jürg"
+  }
+}

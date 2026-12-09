@@ -4,8 +4,11 @@
 //! months or years, chosen weekdays, every N months on a day or on the
 //! Nth or last weekday, each but once ending never, on a day or after a
 //! number of times) or as an RRULE in the advanced mode, its start day
-//! and times of day, the next Occurrences, its own Re-nag
-//! interval or this Device's default, and Escalation. A new Session
+//! and times of day, the next Occurrences, its Ring (obf-1256): the sound
+//! every Device rings it with, one shipped with the app or this Device's
+//! own, with Listen to hear it ([`Intent::Listen`]); in Advanced under it
+//! its own Re-nag interval or this Device's default, and Escalation
+//! (obf-1257), which Simple keeps as they are. A new Session
 //! (#104) has its pool, count, weekdays' counts and rule on top of the
 //! schedule ([`SessionDraft`]); Save says under each field what to fix.
 //! A Routine of a Session Note only says when it runs it: the setup lies
@@ -20,14 +23,22 @@
 //! in the phone's bar (Q400). Under the schedule it lists the person's
 //! own Heads-ups, each removable, and offers more (obf-1046); a Member
 //! who may not change the Routine sees the rest without editing it, and
-//! Save keeps only the Heads-ups ([`RoutineEditor::heads_ups_only`]).
+//! Save keeps only the Heads-ups ([`RoutineEditor::heads_ups_only`]). A
+//! Ring a newer version saved is shown so, and kept as it is, its Re-nag
+//! and Escalation too. The Ring offers a sound of one's own (obf-1258): a
+//! file picked or a recording made, converted beside the window
+//! ([`crate::own_sound`]), refused with the reason where it lasts 30
+//! seconds or more or holds no sound; Save stores it, and in a Shared
+//! Area a line says everyone there hears it.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use chrono::{DateTime, Duration, NaiveDateTime, Utc};
 use egui::{Id, RichText, TextEdit, Ui};
 use oldbrainfix_core::alarms::DEFAULT_ESCALATION;
-use oldbrainfix_core::routines::heads_up_keys;
+use oldbrainfix_core::routines::keys::OWN_SOUND_PREFIX;
+use oldbrainfix_core::routines::{OWN_SOUND_KIND, SHIPPED_SOUNDS, heads_up_keys};
 use oldbrainfix_core::schedule::WallClock;
 use oldbrainfix_core::schedule::WeekdayRule;
 use oldbrainfix_core::schedule_sentence::{
@@ -41,11 +52,12 @@ use oldbrainfix_core::{
 
 use crate::all_routines_view::routine_name;
 use crate::app::{chip_row, embossed, icon_button};
-use crate::capture_choices::{ScheduleChoice, SessionChoice};
+use crate::capture_choices::{OwnSoundChoice, ScheduleChoice, SessionChoice};
 use crate::design;
 use crate::icons;
 use crate::l10n::L10n;
 use crate::leave_saves::Leaving;
+use crate::own_sound::{self, Converting, Made, Refusal};
 use crate::schedule_text::{
     clock_text, day_text, heads_up_before, occurrence_time, schedule_text, weekday_long,
     weekday_text,
@@ -53,6 +65,7 @@ use crate::schedule_text::{
 use crate::session_editor::{SessionDraft, SessionIntent};
 use crate::spotlight;
 use crate::theme::{self, Tones};
+use oldbrainfix_core::saturating::SaturatingAdd;
 
 /// The Re-nag intervals offered, in minutes (the phone's choices).
 pub const RENAG_CHOICES: [i64; 5] = [5, 10, 15, 30, 60];
@@ -100,6 +113,14 @@ pub enum Intent {
     History(String),
     /// Ask for a custom Heads-up, a number and a unit (obf-1087).
     CustomHeadsUp,
+    /// Play the shipped sound named, or this Device's own for `None`
+    /// (obf-1256), the editor staying open.
+    Listen(Option<&'static str>),
+    /// Play the sound of one's own offered ([`RoutineEditor::own_bytes`],
+    /// obf-1258), the editor staying open.
+    ListenOwn,
+    /// Pick, record or stop recording a sound of one's own (obf-1258).
+    OwnSound(OwnAsk),
     /// Something asked of a Session's part.
     Session(SessionIntent),
 }
@@ -154,6 +175,21 @@ pub struct RoutineEditor {
     pub renag: Option<i64>,
     /// After how many ignored Re-nags it escalates; `None` when off.
     pub escalation: Option<i64>,
+    /// The shipped sound it rings with, one of [`SHIPPED_SOUNDS`];
+    /// `None` for each Device's own (obf-1256).
+    pub sound: Option<&'static str>,
+    /// Whether its Ring was saved by a newer version: shown so, never
+    /// written ([`Routine::ring_newer`]).
+    ring_newer: bool,
+    /// Whether the person chose Advanced (ADR 0041), never chosen
+    /// counting as Advanced: only then does the Ring show its Re-nag and
+    /// Escalation (obf-1257). Set before each [`RoutineEditor::show`].
+    pub person_advanced: bool,
+    /// The sound Listen was clicked for, for [`RoutineEditor::show`] to
+    /// hand on.
+    listen_asked: Option<Option<&'static str>>,
+    /// The Ring's sound of one's own (obf-1258).
+    own: OwnRing,
     device_renag: i64,
     today: Day,
     /// What is edited now; `None` while it is no schedule.
@@ -220,6 +256,8 @@ struct Edited {
     rule: Option<(bool, String)>,
     renag: Option<i64>,
     escalation: Option<i64>,
+    sound: Option<&'static str>,
+    own: Option<OwnKey>,
     text: String,
     session: Option<SessionChoice>,
     heads_ups: Vec<i64>,
@@ -240,8 +278,8 @@ impl RoutineEditor {
         let today = Day::of(shown);
         let (kind, start, times) = if reminder {
             // The next full hour, today or just after midnight.
-            let next = Day::of(wall(now + Duration::hours(1)));
-            let hour = (chrono::Timelike::hour(&shown) + 1) % 24;
+            let next = Day::of(wall(now.saturating_add(Duration::hours(1))));
+            let hour = chrono::Timelike::hour(&shown).saturating_add(1) % 24;
             (
                 RepeatKind::Once,
                 next,
@@ -278,6 +316,11 @@ impl RoutineEditor {
             time_now: true,
             renag: None,
             escalation: None,
+            sound: None,
+            ring_newer: false,
+            person_advanced: true,
+            listen_asked: None,
+            own: OwnRing::default(),
             device_renag: device_renag.num_minutes(),
             today,
             schedule: None,
@@ -444,6 +487,11 @@ impl RoutineEditor {
             time_now: true,
             renag: routine.renag.map(|r| r.num_minutes()),
             escalation: routine.escalation,
+            sound: shipped_name(routine.sound.as_deref()),
+            ring_newer: routine.ring_newer,
+            person_advanced: true,
+            listen_asked: None,
+            own: OwnRing::of(routine),
             device_renag: device_renag.num_minutes(),
             today,
             schedule: None,
@@ -498,6 +546,89 @@ impl RoutineEditor {
         self.locked
     }
 
+    /// The sound of one's own the Ring offers (obf-1258), and whether it
+    /// is the one chosen.
+    pub fn own_sound(&self) -> Option<(&OwnShown, bool)> {
+        self.own.shown.as_ref().map(|own| (own, self.own.chosen))
+    }
+
+    /// Whether a sound of one's own is being recorded or converted.
+    pub fn own_busy(&self) -> bool {
+        self.own.busy()
+    }
+
+    /// The bytes of the sound of one's own offered, for Listen: the one
+    /// made now, or the one `store` holds; `None` where they are missing.
+    pub fn own_bytes(&self, store: &Store) -> Option<Vec<u8>> {
+        let own = self.own.shown.as_ref()?;
+        match (&own.bytes, &own.hash) {
+            (Some(bytes), _) => Some(bytes.to_vec()),
+            (None, Some(hash)) => store.blob(OWN_SOUND_KIND, hash),
+            (None, None) => None,
+        }
+    }
+
+    /// Converts the sound file at `path` beside the window (obf-1258):
+    /// chosen once done, or refused with the reason.
+    pub fn convert_file(&mut self, path: std::path::PathBuf) {
+        let name = path.file_name().map(|n| n.to_string_lossy().into_owned());
+        self.own.convert(name, move || {
+            // A file larger than any Attachment may be (256 MiB, ADR 0047)
+            // is no sound of under 30 seconds: refused before it is read.
+            let size = std::fs::metadata(&path)
+                .map_err(|_| Refusal::NoSound)?
+                .len();
+            if size > 256 << 20 {
+                return Err(Refusal::NoSound);
+            }
+            let bytes = std::fs::read(&path).map_err(|_| Refusal::NoSound)?;
+            own_sound::convert(bytes)
+        });
+    }
+
+    /// Converts what the microphone recorded, `None` when it heard
+    /// nothing (obf-1258).
+    pub fn convert_recorded(&mut self, recorded: Option<Vec<u8>>) {
+        self.own.recording = None;
+        match recorded {
+            Some(bytes) => self
+                .own
+                .convert(None, move || own_sound::convert_recording(bytes)),
+            None => self.own.refused = Some(OwnRefusal::Sound(Refusal::NoSound)),
+        }
+    }
+
+    /// How long the recording for a sound of one's own runs, `None` when
+    /// none does; the window tells before each frame.
+    pub fn set_recording(&mut self, elapsed: Option<std::time::Duration>) {
+        self.own.recording = elapsed;
+    }
+
+    /// Says there is no microphone to record with.
+    pub fn refuse_microphone(&mut self) {
+        self.own.refused = Some(OwnRefusal::NoMicrophone);
+    }
+
+    /// Whether the Routine lies in a Shared Area, `None` until told.
+    pub fn shared(&self) -> Option<bool> {
+        self.own.shared
+    }
+
+    /// Tells it whether the Routine lies in a Shared Area, which a sound
+    /// of one's own says (obf-1258).
+    pub fn set_shared(&mut self, shared: bool) {
+        self.own.shared = Some(shared);
+    }
+
+    /// The entity whose Area the Routine lies in: the Routine, else its
+    /// Note, else the place a new one is filed in.
+    pub fn area_entity(&self) -> Option<&str> {
+        self.routine
+            .as_deref()
+            .or(self.note.as_ref().map(|n| n.id.as_str()))
+            .or(self.place.as_deref())
+    }
+
     /// The Heads-ups Save writes: those set, ascending, on an all-day
     /// schedule only the whole days among them.
     pub fn kept_heads_ups(&self) -> Vec<i64> {
@@ -544,6 +675,8 @@ impl RoutineEditor {
                 .then(|| (self.advanced, self.rule.trim().to_string())),
             renag: self.renag,
             escalation: self.escalation,
+            sound: self.sound,
+            own: self.own.key(),
             text: self.text.trim().to_string(),
             session: self.session.as_ref().map(SessionDraft::choice),
             heads_ups: self.kept_heads_ups(),
@@ -627,7 +760,7 @@ impl RoutineEditor {
     /// Where `day` lies in its month: the 1st to 4th of its weekday, or
     /// -1 for a 5th, which is the last.
     fn ordinal_of(day: Day) -> i64 {
-        let nth = i64::from((day.day - 1) / 7 + 1);
+        let nth = i64::from((day.day.saturating_sub(1) / 7).saturating_add(1));
         if nth > 4 { -1 } else { nth }
     }
 
@@ -636,7 +769,7 @@ impl RoutineEditor {
         self.until.unwrap_or_else(|| {
             Day::new(
                 self.start.year,
-                i64::from(self.start.month) + 1,
+                i64::from(self.start.month).saturating_add(1),
                 i64::from(self.start.day),
             )
         })
@@ -803,7 +936,8 @@ impl RoutineEditor {
     /// A Routine saves whatever became of its Note; a new one needs a Note
     /// in the lists to spawn from, or a text for one.
     pub fn can_save(&self) -> bool {
-        if self.schedule.is_none() {
+        // A sound of one's own on its way is waited for (obf-1258).
+        if self.schedule.is_none() || self.own.busy() {
             return false;
         }
         if self.routine.is_some() || self.capture.is_some() {
@@ -843,6 +977,8 @@ impl RoutineEditor {
             schedule,
             renag: self.renag.map(Duration::minutes),
             escalation: self.escalation,
+            sound: self.sound.map(str::to_string),
+            own_sound: self.own.pending(),
             session: self.session.as_ref().map(SessionDraft::choice),
             heads_ups: self.kept_heads_ups(),
         })
@@ -899,8 +1035,23 @@ impl RoutineEditor {
             }
             (None, None, None) => routines.create(&self.text, schedule)?.id,
         };
-        routines.set_renag(&id, self.renag.map(Duration::minutes))?;
-        routines.set_escalation(&id, self.escalation)?;
+        // A Ring a newer version saved is kept as it is, also one that
+        // came by sync while the dialog was open: its sound, Re-nag and
+        // Escalation (obf-1257).
+        if routines.by_id(&id)?.is_some_and(|r| !r.ring_newer) {
+            routines.set_renag(&id, self.renag.map(Duration::minutes))?;
+            routines.set_escalation(&id, self.escalation)?;
+            // The sound of one's own kept as it is unless a new one came
+            // (obf-1258).
+            match (
+                self.own.pending(),
+                self.own.chosen && self.own.shown.is_some(),
+            ) {
+                (Some(own), _) => own.set(&routines, &id)?,
+                (None, true) => {}
+                (None, false) => routines.set_sound(&id, self.sound)?,
+            }
+        }
         routines.set_heads_ups(&id, &self.kept_heads_ups())?;
         Ok(Some(id))
     }
@@ -921,6 +1072,8 @@ impl RoutineEditor {
         let text = ui.visuals().text_color();
         let weak = ui.visuals().weak_text_color();
         let once = self.once();
+        self.own.waker = Some(ui.ctx().clone());
+        self.own.take_converted();
         let heading = match (&self.routine, once) {
             _ if self.makes => t.session(),
             _ if self.session.is_some() => t.new_session(),
@@ -1063,12 +1216,21 @@ impl RoutineEditor {
         if std::mem::take(&mut self.custom_asked) {
             intent = Some(Intent::CustomHeadsUp);
         }
+        if let Some(sound) = self.listen_asked.take() {
+            intent = Some(Intent::Listen(sound));
+        }
+        if std::mem::take(&mut self.own.listen) {
+            intent = Some(Intent::ListenOwn);
+        }
+        if let Some(asked) = self.own.asked.take() {
+            intent = Some(Intent::OwnSound(asked));
+        }
         intent
     }
 
     /// The schedule's panels: the repeat with its start and end, the
-    /// times of day, the next Occurrences, the Heads-ups, Re-nag and
-    /// Escalation, all but the Heads-ups not editable while
+    /// times of day, the next Occurrences, the Heads-ups, the Ring, Re-nag
+    /// and Escalation, all but the Heads-ups and Listen not editable while
     /// [`RoutineEditor::locked`]; whether the schedule changed.
     fn schedule_panels(
         &mut self,
@@ -1124,13 +1286,21 @@ impl RoutineEditor {
         design::group_gap(ui);
         let heads_ups = ui.vertical(|ui| self.heads_ups_editor(ui, t));
         spotlight::anchor(ui, "routine-heads-ups", heads_ups.response.rect);
-        ui.add_enabled_ui(open, |ui| {
-            design::group_gap(ui);
-            let renag = ui.vertical(|ui| self.renag_editor(ui, t));
-            spotlight::anchor(ui, "routine-renag", renag.response.rect);
-            design::group_gap(ui);
-            ui.vertical(|ui| self.escalation_editor(ui, t));
-        });
+        design::group_gap(ui);
+        let ring = ui.vertical(|ui| self.ring_editor(ui, t, open));
+        spotlight::anchor(ui, "routine-ring", ring.response.rect);
+        // The Ring's Re-nag and Escalation, in Advanced only (obf-1257).
+        if self.person_advanced {
+            ui.indent("ring parts", |ui| {
+                ui.add_enabled_ui(open, |ui| {
+                    ui.add_space(8.0);
+                    let renag = ui.vertical(|ui| self.renag_editor(ui, t));
+                    spotlight::anchor(ui, "routine-renag", renag.response.rect);
+                    ui.add_space(8.0);
+                    ui.vertical(|ui| self.escalation_editor(ui, t));
+                });
+            });
+        }
         changed
     }
 
@@ -1219,12 +1389,20 @@ impl RoutineEditor {
             let mut at = 0;
             for range in unknown.iter().filter(|r| r.end <= typed.len()) {
                 if range.start > at {
-                    job.append(&typed[at..range.start], 0.0, plain.clone());
+                    job.append(
+                        typed.get(at..range.start).unwrap_or_default(),
+                        0.0,
+                        plain.clone(),
+                    );
                 }
-                job.append(&typed[range.clone()], 0.0, wrong.clone());
+                job.append(
+                    typed.get(range.clone()).unwrap_or_default(),
+                    0.0,
+                    wrong.clone(),
+                );
                 at = range.end;
             }
-            job.append(&typed[at..], 0.0, plain);
+            job.append(typed.get(at..).unwrap_or_default(), 0.0, plain);
             job.wrap.max_width = wrap;
             ui.fonts_mut(|f| f.layout_job(job))
         };
@@ -1290,7 +1468,11 @@ impl RoutineEditor {
             }
             if let Some(suggestion) = picked {
                 let mut typed = self.sentence.clone();
-                let space = if typed[suggestion.range.end..].starts_with(' ') {
+                let space = if typed
+                    .get(suggestion.range.end..)
+                    .unwrap_or_default()
+                    .starts_with(' ')
+                {
                     ""
                 } else {
                     " "
@@ -1299,7 +1481,11 @@ impl RoutineEditor {
                     suggestion.range.clone(),
                     &format!("{}{space}", suggestion.text),
                 );
-                let at = suggestion.range.start + suggestion.text.len() + 1;
+                let at = suggestion
+                    .range
+                    .start
+                    .saturating_add(suggestion.text.len())
+                    .saturating_add(1);
                 self.type_sentence(t, &typed, now);
                 crate::format_bar::select(ui, id, &self.sentence, (at, at));
                 changed = true;
@@ -1625,6 +1811,113 @@ impl RoutineEditor {
         changed
     }
 
+    /// The Ring (obf-1256): the sound as a choice of this Device's, the
+    /// shipped ones and a sound of one's own where there is one
+    /// (obf-1258), editable when `open`, with "Pick a file…" and "Record"
+    /// to make one, and Listen, which plays the one chosen also when not;
+    /// a Ring a newer version saved says so in place of the choice.
+    fn ring_editor(&mut self, ui: &mut Ui, t: &L10n, open: bool) {
+        let text = ui.visuals().text_color();
+        let weak = ui.visuals().weak_text_color();
+        ui.label(RichText::new(t.ring_heading()).strong());
+        ui.label(RichText::new(t.ring_explain()).small().color(weak));
+        ui.label(RichText::new(t.ring_sound()).color(text));
+        if self.ring_newer {
+            ui.label(RichText::new(t.newer_version_needed()).color(weak));
+        } else {
+            ui.add_enabled_ui(open, |ui| {
+                let mut picked = if self.own.chosen && self.own.shown.is_some() {
+                    Picked::Own
+                } else {
+                    Picked::Shipped(self.sound)
+                };
+                let options =
+                    std::iter::once((Picked::Shipped(None), t.ring_device_sound().to_string()))
+                        .chain(SHIPPED_SOUNDS.into_iter().map(|name| {
+                            (Picked::Shipped(Some(name)), sound_name(t, name).to_string())
+                        }))
+                        .chain(
+                            self.own
+                                .shown
+                                .as_ref()
+                                .map(|own| (Picked::Own, own.label(t))),
+                        );
+                if chip_row(ui, &mut picked, options) {
+                    match picked {
+                        Picked::Own => self.own.chosen = true,
+                        Picked::Shipped(sound) => {
+                            self.own.chosen = false;
+                            self.sound = sound;
+                        }
+                    }
+                }
+            });
+            if open {
+                self.own_row(ui, t);
+            }
+            if let Some(refused) = self.own.refused {
+                let error = ui.visuals().error_fg_color;
+                ui.label(RichText::new(refused.text(t)).color(error));
+            }
+            if self.own.chosen && self.own.shown.is_some() && self.own.shared == Some(true) {
+                ui.label(RichText::new(t.desk_ring_own_shared()).small().color(weak));
+            }
+        }
+        if ui
+            .button(RichText::new(t.ring_listen()).color(text))
+            .clicked()
+        {
+            if self.own.chosen && self.own.shown.is_some() {
+                self.own.listen = true;
+            } else {
+                self.listen_asked = Some(self.sound);
+            }
+        }
+    }
+
+    /// "Own sound" with "Pick a file…" and "Record", or "Stop" with the
+    /// time running up to 0:30 while it records (obf-1258).
+    fn own_row(&mut self, ui: &mut Ui, t: &L10n) {
+        let text = ui.visuals().text_color();
+        let row = ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(t.desk_ring_own_sound()).color(text));
+            if let Some(elapsed) = self.own.recording {
+                if ui
+                    .button(RichText::new(t.desk_ring_own_stop()).color(text))
+                    .clicked()
+                {
+                    self.own.asked = Some(OwnAsk::Stop);
+                }
+                let ms = i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX);
+                let limit = own_sound::length_text(oldbrainfix_core::routines::OWN_SOUND_MAX_MS);
+                ui.label(
+                    RichText::new(format!("{} / {limit}", own_sound::length_text(ms))).color(text),
+                );
+                return;
+            }
+            let idle = self.own.converting.is_none();
+            if ui
+                .add_enabled(
+                    idle,
+                    egui::Button::new(RichText::new(t.desk_ring_own_pick()).color(text)),
+                )
+                .clicked()
+            {
+                self.own.asked = Some(OwnAsk::Pick);
+            }
+            if ui
+                .add_enabled(
+                    idle,
+                    egui::Button::new(RichText::new(t.desk_ring_own_record()).color(text)),
+                )
+                .clicked()
+            {
+                self.own.asked = Some(OwnAsk::Record);
+            }
+        });
+        spotlight::anchor(ui, "routine-own-sound", row.response.rect);
+    }
+
     fn renag_editor(&mut self, ui: &mut Ui, t: &L10n) {
         let text = ui.visuals().text_color();
         let weak = ui.visuals().weak_text_color();
@@ -1633,6 +1926,10 @@ impl RoutineEditor {
         ui.label(RichText::new(t.renag_heading()).strong());
         ui.label(RichText::new(t.renag_summary(own.unwrap_or(device))).color(text));
         ui.label(RichText::new(t.renag_explain()).small().color(weak));
+        // A Ring a newer version saved takes no change; its sound says so.
+        if self.ring_newer {
+            return;
+        }
         // A value set elsewhere stays pickable.
         let mut choices: BTreeSet<i64> = RENAG_CHOICES.into_iter().collect();
         choices.extend(own);
@@ -1659,6 +1956,9 @@ impl RoutineEditor {
         };
         ui.label(RichText::new(summary).color(text));
         ui.label(RichText::new(t.escalation_explain()).small().color(weak));
+        if self.ring_newer {
+            return;
+        }
         let mut on = self.escalation.is_some();
         if theme::checkbox(
             ui,
@@ -1684,6 +1984,230 @@ impl RoutineEditor {
     }
 }
 
+/// What the Ring's chips pick: a shipped sound or this Device's own
+/// ([`RoutineEditor::sound`]), or the sound of one's own (obf-1258).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Picked {
+    Shipped(Option<&'static str>),
+    Own,
+}
+
+/// What is asked of a sound of one's own (obf-1258).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OwnAsk {
+    /// "Pick a file…": the system's dialog for a sound file.
+    Pick,
+    /// "Record": the microphone, stopping by itself at
+    /// [`own_sound::RECORD_LIMIT`].
+    Record,
+    /// "Stop": the recording ends and converts.
+    Stop,
+}
+
+/// A sound of one's own the Ring offers (obf-1258): the one the Routine
+/// rings with, or one picked or recorded now that Save stores.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OwnShown {
+    /// The hash of the one the Routine holds; `None` for one made now.
+    pub hash: Option<String>,
+    /// The `.m4a` made now; `None` for the one the Routine holds.
+    pub bytes: Option<Arc<Vec<u8>>>,
+    /// The name of the file picked; `None` for a recording.
+    pub name: Option<String>,
+    /// How long it lasts, when known.
+    pub ms: Option<i64>,
+    /// Which one made now it is, to tell two apart.
+    serial: u32,
+}
+
+impl OwnShown {
+    /// Its chip: its name or "Recording", and how long it lasts,
+    /// `Pills.m4a · 0:04`; a long name cut.
+    fn label(&self, t: &L10n) -> String {
+        let name = match &self.name {
+            Some(name) if name.chars().count() > 40 => {
+                format!("{}…", name.chars().take(39).collect::<String>())
+            }
+            Some(name) => name.clone(),
+            None => t.desk_ring_own_recording().to_string(),
+        };
+        match self.ms {
+            Some(ms) => format!("{name} · {}", own_sound::length_text(ms)),
+            None => name,
+        }
+    }
+}
+
+/// Why a sound of one's own was not taken, as said under the buttons.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OwnRefusal {
+    Sound(Refusal),
+    /// No microphone to record with, or it is busy.
+    NoMicrophone,
+}
+
+impl OwnRefusal {
+    fn text(self, t: &L10n) -> String {
+        match self {
+            OwnRefusal::Sound(Refusal::TooLong { ms }) => {
+                let ms = i64::try_from(ms).unwrap_or(i64::MAX);
+                t.desk_ring_own_too_long(&own_sound::length_text(ms))
+            }
+            OwnRefusal::Sound(Refusal::NoSound) => t.desk_ring_own_no_sound().to_string(),
+            OwnRefusal::NoMicrophone => t.desk_ring_own_no_microphone().to_string(),
+        }
+    }
+}
+
+/// Which sound of one's own Save writes, to tell whether it changed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum OwnKey {
+    /// The one the Routine holds, kept.
+    Kept(String),
+    /// One made now.
+    Made(u32),
+    /// One still being recorded or converted.
+    Busy,
+}
+
+/// The Ring's sound of one's own as the editor holds it (obf-1258).
+#[derive(Debug, Clone, Default)]
+struct OwnRing {
+    /// The one offered.
+    shown: Option<OwnShown>,
+    /// Whether it is the sound chosen.
+    chosen: bool,
+    /// Why the last one picked or recorded was not taken.
+    refused: Option<OwnRefusal>,
+    /// The conversion running.
+    converting: Option<Converting>,
+    /// How long the recording runs, while it does; the window tells.
+    recording: Option<std::time::Duration>,
+    /// What was asked, for [`RoutineEditor::show`] to hand on.
+    asked: Option<OwnAsk>,
+    /// Whether Listen was clicked for it.
+    listen: bool,
+    /// Whether the Routine lies in a Shared Area; `None` until the
+    /// window tells.
+    shared: Option<bool>,
+    /// The serial of the last one made now.
+    serial: u32,
+    /// Wakes the window once a conversion is done.
+    waker: Option<egui::Context>,
+}
+
+impl OwnRing {
+    /// The sound of one's own `routine` rings with, chosen; none for one
+    /// without.
+    fn of(routine: &Routine) -> OwnRing {
+        let shown = routine.own_sound.as_ref().map(|own| OwnShown {
+            hash: Some(own.hash.clone()),
+            bytes: None,
+            name: own.name.clone(),
+            ms: own.ms,
+            serial: 0,
+        });
+        OwnRing {
+            chosen: shown.is_some(),
+            shown,
+            ..OwnRing::default()
+        }
+    }
+
+    /// Whether one is being recorded or converted.
+    fn busy(&self) -> bool {
+        self.converting.is_some() || self.recording.is_some()
+    }
+
+    fn key(&self) -> Option<OwnKey> {
+        if self.busy() {
+            return Some(OwnKey::Busy);
+        }
+        let own = self.shown.as_ref().filter(|_| self.chosen)?;
+        Some(match &own.hash {
+            Some(hash) if own.bytes.is_none() => OwnKey::Kept(hash.clone()),
+            _ => OwnKey::Made(own.serial),
+        })
+    }
+
+    /// The one made now and chosen, for Save to store.
+    fn pending(&self) -> Option<OwnSoundChoice> {
+        let own = self.shown.as_ref().filter(|_| self.chosen)?;
+        Some(OwnSoundChoice {
+            bytes: own.bytes.clone()?,
+            name: own.name.clone(),
+            ms: own.ms.unwrap_or_default(),
+        })
+    }
+
+    /// Takes in what the conversion running came to, once done: the
+    /// sound chosen, or why it was refused.
+    fn take_converted(&mut self) {
+        let Some(converting) = &self.converting else {
+            return;
+        };
+        let Some(made) = converting.take() else {
+            return;
+        };
+        let name = converting.name.clone();
+        self.converting = None;
+        self.took(name, made);
+    }
+
+    fn took(&mut self, name: Option<String>, made: Result<Made, Refusal>) {
+        match made {
+            Ok(made) => {
+                self.serial = self.serial.saturating_add(1);
+                self.shown = Some(OwnShown {
+                    hash: None,
+                    bytes: Some(Arc::new(made.bytes)),
+                    name,
+                    ms: Some(made.ms),
+                    serial: self.serial,
+                });
+                self.chosen = true;
+                self.refused = None;
+            }
+            Err(refusal) => self.refused = Some(OwnRefusal::Sound(refusal)),
+        }
+    }
+
+    fn convert(
+        &mut self,
+        name: Option<String>,
+        convert: impl FnOnce() -> Result<Made, Refusal> + Send + 'static,
+    ) {
+        self.refused = None;
+        self.converting = Some(Converting::start(name, self.waker.clone(), convert));
+    }
+}
+
+/// `stored`, a Routine's [`Routine::sound`], as the shipped name it is;
+/// `None` for none or a name not known here.
+fn shipped_name(stored: Option<&str>) -> Option<&'static str> {
+    SHIPPED_SOUNDS
+        .into_iter()
+        .find(|name| Some(*name) == stored)
+}
+
+/// The words for the shipped sound `name` (obf-1256); a name not known
+/// here as stored.
+pub fn sound_name<'a>(t: &L10n, name: &'a str) -> &'a str {
+    // A sound of one's own by what it is, never its hash (obf-1258).
+    if name.starts_with(OWN_SOUND_PREFIX) {
+        return t.desk_ring_own_sound();
+    }
+    match name {
+        "chime" => t.ring_sound_chime(),
+        "bell" => t.ring_sound_bell(),
+        "marimba" => t.ring_sound_marimba(),
+        "pulse" => t.ring_sound_pulse(),
+        "rising" => t.ring_sound_rising(),
+        "urgent" => t.ring_sound_urgent(),
+        _ => name,
+    }
+}
+
 /// A number from `min` to `max` with a minus and a plus button, each in
 /// a frame ([`design::framed_icon_button`], obf-1112), and its `unit`
 /// after it; whether it changed.
@@ -1698,14 +2222,14 @@ pub(crate) fn stepper(
     let mut changed = false;
     ui.horizontal(|ui| {
         if *value > min && design::framed_icon_button(ui, icons::REMOVE, t.fewer()).clicked() {
-            *value -= 1;
+            *value = (*value).saturating_sub(1);
             changed = true;
         }
         ui.label(RichText::new(value.to_string()).strong());
         if max.is_none_or(|max| *value < max)
             && design::framed_icon_button(ui, icons::ADD, t.more()).clicked()
         {
-            *value += 1;
+            *value = (*value).saturating_add(1);
             changed = true;
         }
         if let Some(unit) = unit {

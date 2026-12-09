@@ -16,6 +16,7 @@ use crate::person_settings::PersonSettings;
 use crate::routines::{
     Routine, Routines, first_occurrence_from, keys, moved_occurrences, occurrences_between,
 };
+use crate::saturating::SaturatingSub;
 use crate::schedule::{ClockTime, Day, Occurrence, Schedule, WallClock};
 use crate::settings::DeviceSettings;
 use crate::store::{Fields, Store};
@@ -67,17 +68,19 @@ pub fn schedule_spans(entries: &[Entry]) -> Vec<ScheduleSpan> {
         let Some(schedule) = schedule else {
             continue;
         };
-        match states.get(i + 1) {
+        match states.get(i.saturating_add(1)) {
             None => spans.push(ScheduleSpan {
                 schedule: schedule.clone(),
                 from: *from,
                 until: None,
             }),
-            Some((next, _)) if *next - *from >= settled => spans.push(ScheduleSpan {
-                schedule: schedule.clone(),
-                from: *from,
-                until: Some(*next),
-            }),
+            Some((next, _)) if (*next).saturating_sub(*from) >= settled => {
+                spans.push(ScheduleSpan {
+                    schedule: schedule.clone(),
+                    from: *from,
+                    until: Some(*next),
+                })
+            }
             Some(_) => {}
         }
     }
@@ -184,7 +187,7 @@ pub struct Adherence {
 impl Adherence {
     /// The share Done, from 0 to 1; `None` when nothing counts yet.
     pub fn share(&self) -> Option<f64> {
-        let counted = self.done + self.missed;
+        let counted = self.done.saturating_add(self.missed);
         (counted > 0).then(|| self.done as f64 / counted as f64)
     }
 }
@@ -204,7 +207,11 @@ pub struct DayTally {
 impl DayTally {
     /// Whether nothing was due that day.
     pub fn is_empty(&self) -> bool {
-        self.done + self.missed + self.open + self.skipped == 0
+        self.done
+            .saturating_add(self.missed)
+            .saturating_add(self.open)
+            .saturating_add(self.skipped)
+            == 0
     }
 }
 
@@ -252,12 +259,14 @@ impl RoutineHistory {
         };
         history.current_streak = history.find_current_streak();
         history.longest_streak = history.find_longest_streak();
-        history.last_seven_days = (0..=6)
+        history.last_seven_days = (0_i64..=6)
             .rev()
-            .map(|i| history.tally(today.add_days(-i)))
+            .map(|i| history.tally(today.add_days(i.saturating_neg())))
             .collect();
-        let into_week = (i64::from(today.weekday()) - i64::from(week_start)).rem_euclid(7);
-        history.this_week = history.adherence(today.add_days(-into_week), today);
+        let into_week = i64::from(today.weekday())
+            .saturating_sub(i64::from(week_start))
+            .rem_euclid(7);
+        history.this_week = history.adherence(today.add_days(into_week.saturating_neg()), today);
         let first = Day::new(today.year, i64::from(today.month), 1);
         history.this_month = history.adherence(first, today);
         history.last_30_days = history.adherence(today.add_days(-29), today);
@@ -273,10 +282,10 @@ impl RoutineHistory {
     }
 
     fn find_current_streak(&self) -> usize {
-        let mut run = 0;
+        let mut run: usize = 0;
         for entry in self.entries.iter().rev() {
             match entry.status {
-                OccurrenceStatus::Done => run += 1,
+                OccurrenceStatus::Done => run = run.saturating_add(1),
                 OccurrenceStatus::Missed => return run,
                 OccurrenceStatus::Skipped | OccurrenceStatus::Open | OccurrenceStatus::Coming => {}
             }
@@ -285,12 +294,12 @@ impl RoutineHistory {
     }
 
     fn find_longest_streak(&self) -> usize {
-        let mut run = 0;
+        let mut run: usize = 0;
         let mut longest = 0;
         for entry in &self.entries {
             match entry.status {
                 OccurrenceStatus::Done => {
-                    run += 1;
+                    run = run.saturating_add(1);
                     longest = longest.max(run);
                 }
                 OccurrenceStatus::Missed => run = 0,
@@ -310,10 +319,12 @@ impl RoutineHistory {
         };
         for entry in self.between(day, day) {
             match entry.status {
-                OccurrenceStatus::Done => tally.done += 1,
-                OccurrenceStatus::Missed => tally.missed += 1,
-                OccurrenceStatus::Skipped => tally.skipped += 1,
-                OccurrenceStatus::Open | OccurrenceStatus::Coming => tally.open += 1,
+                OccurrenceStatus::Done => tally.done = tally.done.saturating_add(1),
+                OccurrenceStatus::Missed => tally.missed = tally.missed.saturating_add(1),
+                OccurrenceStatus::Skipped => tally.skipped = tally.skipped.saturating_add(1),
+                OccurrenceStatus::Open | OccurrenceStatus::Coming => {
+                    tally.open = tally.open.saturating_add(1)
+                }
             }
         }
         tally
@@ -324,9 +335,11 @@ impl RoutineHistory {
         let mut adherence = Adherence::default();
         for entry in self.between(from, to) {
             match entry.status {
-                OccurrenceStatus::Done => adherence.done += 1,
-                OccurrenceStatus::Missed => adherence.missed += 1,
-                OccurrenceStatus::Skipped => adherence.skipped += 1,
+                OccurrenceStatus::Done => adherence.done = adherence.done.saturating_add(1),
+                OccurrenceStatus::Missed => adherence.missed = adherence.missed.saturating_add(1),
+                OccurrenceStatus::Skipped => {
+                    adherence.skipped = adherence.skipped.saturating_add(1)
+                }
                 OccurrenceStatus::Open | OccurrenceStatus::Coming => {}
             }
         }
@@ -367,7 +380,10 @@ impl<'a> Answers<'a> {
 /// the `quiet_days` and is not Done is never Missed: it counts as skipped
 /// from the midnight after its quiet day, open or coming until then
 /// (obf-1044).
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "its inputs are separate values its callers hold; a struct for them would be built only to be taken apart"
+)]
 pub fn routine_history(
     spans: &[ScheduleSpan],
     answers: Answers<'_>,
@@ -418,7 +434,7 @@ pub fn routine_history(
             if occurrence.day > today {
                 break;
             }
-            let next = occurrences.get(i + 1).or(after.as_ref());
+            let next = occurrences.get(i.saturating_add(1)).or(after.as_ref());
             let is_moved = moved.contains(occurrence);
             let wall_start = start_of(occurrence, all_day_from);
             let wall_ends = missed_from(occurrence, next);

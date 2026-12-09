@@ -677,10 +677,10 @@ class PackTreeView extends StatelessWidget {
         start(note.recordings[i].text),
       ),
       (PackItemKind.routine, final i?) => t.packRoutine(
-        scheduleText(t, locale, note.routines[i]),
+        scheduleText(t, locale, note.routines[i].schedule),
       ),
       (PackItemKind.reminder, final i?) => t.packReminder(
-        scheduleText(t, locale, note.routines[i]),
+        scheduleText(t, locale, note.routines[i].schedule),
       ),
       (PackItemKind.frog, _) => t.packFrog,
       // The file's name and size, its text's start, until attached files

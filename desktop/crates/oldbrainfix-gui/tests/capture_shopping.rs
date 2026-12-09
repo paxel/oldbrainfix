@@ -8,6 +8,11 @@
 //! items said in its Transcript become Lines once it is transcribed
 //! (#311); it is not offered without a list, nor for a Note with a photo.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
+use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::time::{Duration as StdDuration, Instant};
@@ -42,6 +47,7 @@ fn store() -> Result<(Arc<Store>, String), Box<dyn std::error::Error>> {
             .unwrap_or_default()
     });
     let store = Store::in_memory(clock, || Ok(SigningKey::from_seed([3; 32])))?;
+    open_note_groups(&store)?;
     OwnProfile::new(&store).apply_defaults("Desk", None)?;
     let list = Notes::new(&store)
         .capture("Groceries\nMilk", None, None)?

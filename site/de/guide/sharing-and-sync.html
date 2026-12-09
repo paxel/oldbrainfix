@@ -263,21 +263,21 @@
 <guide-box name="share-to-app">
 <h2>Eine Notiz an eine andere App geben</h2>
 <p>Gib Text, Fotos und Aufnahmen einer Notiz an einen Messenger, die Mail oder ein anderes Programm.</p>
-<box-tab device="phone" alt="Die Karte der Therme im Haushalt mit offenem Teilen, das An eine Person senden, Mit einer App teilen, Text kopieren, Als Paket exportieren… und Als AXT-Datei exportieren… anbietet">
+<box-tab device="phone" alt="Die Karte der Therme im Haushalt mit offenem Teilen, das An eine Person senden, Mit einer App teilen, Text kopieren, Als Paket exportieren…, Als AXT-Datei exportieren… und An eine App in der Nähe senden… anbietet">
 <li>Tippe ⋮ auf der Karte der Notiz.</li>
 <li>Tippe <strong>Teilen</strong> ▸ <strong>Mit einer App teilen</strong>.</li>
 <li>Wähle die App.</li>
 </box-tab>
-<box-tab device="desktop" alt="Die Notiz zum Fahrradschloss als Dialog offen, mit An eine Person senden, Text kopieren, Als Markdown speichern …, Als Paket exportieren… und Als AXT-Datei exportieren… unter Teilen">
+<box-tab device="desktop" alt="Die Notiz zum Fahrradschloss als Dialog offen, mit An eine Person senden, Text kopieren, Als Markdown speichern …, Als Paket exportieren…, Als AXT-Datei exportieren… und An eine App in der Nähe senden… unter Teilen auf der Leiste rechts">
 <li>Doppelklicke die Karte der Notiz.</li>
-<li>Klicke unter <strong>Teilen</strong> auf <strong>Text kopieren</strong> oder <strong>Als Markdown speichern …</strong>.</li>
+<li>Klicke <strong>Teilen</strong> ▸ <strong>Text kopieren</strong> oder <strong>Als Markdown speichern …</strong>.</li>
 <li>Füge den Text im anderen Programm ein, oder öffne dort die Datei.</li>
 </box-tab>
 <box-more>
 <p>
-  <strong>Teilen</strong> im ⋮ auf der Karte einer Notiz und Teilen am Ende des Notiz-Editors bieten
-  neben <strong>Text kopieren</strong>, <strong>Als Paket exportieren…</strong> und <strong>Als
-  AXT-Datei exportieren…</strong> zwei Wege, eine
+  <strong>Teilen</strong> im ⋮ auf der Karte einer Notiz und Teilen auf der Leiste des Notiz-Editors bieten
+  neben <strong>Text kopieren</strong>, <strong>Als Paket exportieren…</strong>, <strong>Als
+  AXT-Datei exportieren…</strong> und <strong>An eine App in der Nähe senden…</strong> zwei Wege, eine
   Notiz weiterzugeben. <strong>Mit einer App teilen</strong> gibt die Notiz an eine andere App, etwa einen
   Messenger oder die Mail: ihren Text und ihre Abschnitte, jeden unter seinem Datum, und die Fotos und
   Aufnahmen, die dieses Gerät hat, als Dateien. Nichts davon ist verschlüsselt, und die andere Seite
@@ -293,7 +293,9 @@
   „Gesundheit.axt“; mehrere ausgewählte Notizen gehen unter dem Datum des Tages. Jede Notiz geht mit
   ihrem Text, mit ihrer ersten Erinnerung oder Routine als Aufgabe; ihre Abschnitte, die Zeilen
   einer Liste, die Einträge einer Strichliste, ihre Fotos, Aufnahmen, Dateien und übrigen
-  Erinnerungen bleiben hier. Nichts davon ist verschlüsselt.
+  Erinnerungen bleiben hier. Nichts davon ist verschlüsselt. Alle deine Geräte unterschreiben ihre
+  AXT-Dateien mit einem Schlüssel, so sieht die andere App dich als einen Absender, gleich welches
+  Gerät die Datei schrieb.
 </p>
 <p>
   Auf dem Desktop fragt sie zuerst, wo die Datei gespeichert wird. Ein Bereich hat sie unter
@@ -301,22 +303,11 @@
   schreibt sie alle ausgewählten Karten in eine Datei.
 </p>
 <p>
-  Eine AXT-Datei, die eine andere App geschrieben hat, kommt den umgekehrten Weg herein: Tippe sie
-  auf dem Handy im Messenger oder in der Dateiverwaltung an, oder teile sie mit Old Brain Fix. Ihre
-  Seite sagt, von wem sie ist, „Von deinem eigenen Gerät“ für eine Datei von dir, sonst den Namen der
-  App, wie die Datei ihn angibt, mit dem kurzen Code des Schlüssels zum Vergleichen mit dem
-  Absender. Jede Notiz, Aufgabe und jeder Termin darin ist angehakt, eine Aufgabe oder ein Termin
-  mit seiner Erinnerung oder Routine; was Old Brain Fix nicht übernimmt, steht ausgegraut unter
-  <strong>Nicht übernommen</strong>. <strong>Übernehmen nach</strong> ist zuerst Unsortiert; tippe
-  darauf, um einen Bereich oder ein Thema zu wählen. <strong>Übernehmen</strong> macht die
-  angehakten zu Notizen dort.
-</p>
-<p>
-  Eine spätere Datei desselben Absenders ändert, was du von ihm übernommen hast: „Ändert ‚Zahnarzt‘“
-  schreibt diese Notiz neu, „Verschiebt ‚Zahnarzt‘ in den Papierkorb“ legt sie in den Papierkorb.
-  Wo du die Notiz seitdem geändert hast, bleibt deine Änderung: Die Zeile ist ausgegraut und sagt
-  „Deine Änderung bleibt“. Eine Datei von jemand anderem kann sie weder ändern noch löschen, und
-  dieselbe Datei zweimal übernommen ändert beim zweiten Mal nichts.
+  Eine AXT-Datei, die eine andere App geschrieben hat, kommt den umgekehrten Weg herein, und eine
+  App im selben WLAN kann ihre Einträge ohne Datei senden: siehe <a
+  href="#eintraege-aus-einer-anderen-app-uebernehmen">Einträge aus einer anderen App übernehmen</a> und
+  <a href="#eintraege-mit-einer-app-in-der-naehe-austauschen">Einträge mit einer App in der Nähe
+  austauschen</a>.
 </p>
 <p>
   Auf dem Desktop klickst du <strong>Datei ▸ Öffnen ▸ AXT-Datei …</strong>, ziehst die Datei auf das
@@ -357,24 +348,26 @@
 </box-tab>
 <box-tab device="desktop" alt="Diese Notiz senden als Dialog: Wer bekommt sie? mit Lena, verschlüsselt und Irgendwer, unverschlüsselt">
 <li>Doppelklicke die Karte der Notiz.</li>
-<li>Klicke <strong>An eine Person senden</strong>.</li>
+<li>Klicke <strong>Teilen</strong> ▸ <strong>An eine Person senden</strong>.</li>
 <li>Wähle, wer sie bekommt, dann klicke <strong>Senden</strong>.</li>
 <li>Wähle, wo die Datei gespeichert wird, dann schick sie.</li>
 </box-tab>
 <box-more>
 <p>
-  <strong>An eine Person senden</strong>, unter Teilen im ⋮ einer Notiz und unter Teilen am Ende
-  des Notiz-Editors,
+  <strong>An eine Person senden</strong>, unter Teilen im ⋮ einer Notiz und unter Teilen auf der
+  Leiste des Notiz-Editors,
   schickt die Notiz als gesendete Notiz an einen anderen Menschen mit Old Brain Fix, außerhalb jedes
   geteilten Bereichs. „Wer bekommt sie?“ bietet jeden Menschen an, dessen Geräteschlüssel hier bekannt
   sind, „{Name}, verschlüsselt“, und <strong>Irgendwer, unverschlüsselt</strong>: Wer diese Datei
   bekommt, kann sie lesen. „Sie enthält den Text, die Abschnitte und die Routinen und Erinnerungen;
-  keine Fotos, Aufnahmen und nicht, wo sie erfasst wurde.“ Stehen dort Menschen, ist zuerst
+  keine Fotos, Aufnahmen und nicht, wo sie erfasst wurde.“ Jede Routine und Erinnerung nimmt ihr
+  Klingeln mit, auch einen eigenen Ton mit seiner Datei. Stehen dort Menschen, ist zuerst
   niemand gewählt, daher wartet <strong>Senden</strong>, bis du wählst, wer sie bekommt; eine
   Aktualisierung beginnt bei der Person, an die du die Notiz zuletzt von diesem Gerät gesendet hast.
   <strong>Senden</strong> gibt die Datei an die App, die du wählst. Dieselbe Notiz noch einmal zu senden schickt sie als Aktualisierung;
   <strong>Stattdessen eine Absage senden</strong> lässt die andere Person sie mit ausgeschalteten
-  Alarmen in den Papierkorb legen.
+  Alarmen in den Papierkorb legen. Was die andere Person am Klingeln geändert hat, Ton,
+  Erneut erinnern oder Eskalation, lässt eine Aktualisierung stehen.
 </p>
 <p>
   Auf dem Desktop speichert <strong>An eine Person senden</strong> im Notiz-Editor die gesendete Notiz als Datei,
@@ -461,14 +454,15 @@
   Der Baum zeigt nur, womit du begonnen hast: eine Notiz, die Notizen eines Themas oder die Notizen
   eines Bereichs und seine Themen. Jede Notiz bringt mit, was sie ist: ihren Text, ihre Ergänzungen,
   ihre Art, die Zeilen einer Liste ohne Haken, die Felder einer Strichliste, die Strichlisten einer
-  Einheit, ihre Routinen und einen offenen Frosch. Nie mit kommen Einträge von Strichlisten, Haken,
+  Einheit, ihre Routinen mit ihrem Klingeln, auch einem eigenen Ton mit seiner Datei, und einen
+  offenen Frosch. Nie mit kommen Einträge von Strichlisten, Haken,
   Erledigt-Haken, wo und wann sie erfasst wurde, oder ihr Verlauf. Notizen, die andere in einem
   geteilten Bereich geschrieben haben, werden auch angeboten. Von Bereichen und Themen gehen nur die
   Namen mit.
 </p>
 <p>
   Alles ist zuerst ausgewählt außer Erinnerungen, Fotos und Aufnahmen; Fototexte und Transkripte
-  gehen auch ohne ihre Dateien. Eine Einheit auszuwählen wählt die Strichlisten aus, aus denen sie
+  gehen im Text der Notiz mit. Eine Einheit auszuwählen wählt die Strichlisten aus, aus denen sie
   wählt, auch die aus anderen Bereichen, die unter ihr stehen; eine Einheit, deren Strichlisten alle
   abgewählt sind, ist auch abgewählt. <strong>Alle auswählen</strong> und <strong>Alle
   abwählen</strong> stehen in der Leiste, auf dem Desktop über dem Baum, und die Größe über dem Baum folgt deiner Auswahl. Ein
@@ -500,7 +494,7 @@
   Ein Paket, mit Old Brain Fix geöffnet, zeigt denselben Baum, alles ausgewählt.
   <strong>Hinzufügen</strong> legt die Kopien in neue Bereiche und Themen, nie in einen, den du
   hast: Wo es einen Bereich dieses Namens gibt, heißt der neue „Gesundheit (Paket)“. Routinen
-  beginnen an dem Tag, an dem du sie hinzufügst, und eine schon vergangene Erinnerung bleibt weg.
+  beginnen an dem Tag, an dem du sie hinzufügst, mit dem Klingeln, mit dem sie kamen, und eine schon vergangene Erinnerung bleibt weg.
   Dasselbe Paket zweimal geöffnet fügt die Kopien zweimal hinzu.
 </p>
 <p>
@@ -510,6 +504,85 @@
   ihrer Karte, bis du es mit ⋮ oder ihrer Plakette im Notiz-Editor entfernst, auf dem Desktop im Notiz-Dialog; auf dem Handy holt ein Tippen auf
   die Meldung oben es zurück, auf dem Desktop Strg+Z oder Bearbeiten ▸ Rückgängig. Ein Paket, das nach dem
   Signieren verändert wurde, und eines von einer Person, die du blockiert hast, öffnen sich nicht.
+</p>
+</box-more>
+</guide-box>
+
+<guide-box name="axt-accept" data-tickets="obf-1033">
+<h2>Einträge aus einer anderen App übernehmen</h2>
+<p>Mach Notizen aus den Einträgen, die eine andere App in eine AXT-Datei geschrieben hat.</p>
+<box-tab device="phone" alt="Eine AXT-Datei von cat-a-log: ihre Einträge angehakt, Von diesem Absender immer übernehmen angehakt, Annehmen und Ablehnen">
+<li>Tippe die AXT-Datei im Messenger oder in der Dateiverwaltung an.</li>
+<li>Hake ab, was du nicht willst.</li>
+<li>Tippe <strong>Annehmen</strong>.</li>
+</box-tab>
+<box-tab device="desktop" alt="Eine AXT-Datei von cat-a-log in einem Dialog: ihre Einträge angehakt, Von diesem Absender immer übernehmen angehakt, Annehmen und Ablehnen">
+<li>Klicke <strong>Datei ▸ Öffnen ▸ AXT-Datei …</strong> oder zieh die Datei auf das Fenster.</li>
+<li>Hake ab, was du nicht willst.</li>
+<li>Klicke <strong>Annehmen</strong>.</li>
+</box-tab>
+<box-more>
+<p>
+  Die erste Datei einer App zeigt ihren Namen, wie die Datei ihn angibt, und den kurzen Code ihres
+  Schlüssels zum Vergleichen mit dem Absender. Jeder Eintrag wird zur Notiz: ein Termin zu einer
+  Notiz mit einer Erinnerung zu seinem Beginn, eine Aufgabe zu einer mit ihrer Erinnerung oder
+  Routine, eine Notiz zu einer Notiz, eine Person zu einer Person mit Namen, Geburtstag,
+  Telefonnummern, E-Mail-Adressen und Anschriften. Ein Eintrag jedes anderen Typs wird zu einer
+  Notiz, die seine Felder mit ihren Namen zeigt, etwa „Licence plate: B-AB 123“, und landet in
+  Unsortiert; die Suche findet sie. Verknüpfungen zwischen den Einträgen werden zu Beziehungen
+  zwischen ihren Notizen. <strong>Übernehmen nach</strong> ist zuerst Unsortiert; tippe darauf, auf
+  dem Desktop klicke einen Ort, um einen Bereich oder ein Thema zu wählen.
+</p>
+<p>
+  <strong>Von diesem Absender immer übernehmen</strong> ist zuerst angehakt: Die späteren Dateien
+  der App werden dann beim Öffnen übernommen, nach Unsortiert, ohne diese Seite, und die Ansage oben
+  sagt, wie viele Einträge hereinkamen. Ohne Haken fragt die nächste Datei wieder.
+  <strong>Ablehnen</strong> übernimmt nichts. Das gilt nur auf diesem Gerät; eine Datei von dir
+  selbst fragt immer.
+</p>
+<p>
+  Eine spätere Datei desselben Absenders ändert, was du von ihm übernommen hast: „Ändert ‚Zahnarzt‘“
+  schreibt diese Notiz neu, „Verschiebt ‚Zahnarzt‘ in den Papierkorb“ legt sie in den Papierkorb.
+  Wo du die Notiz seitdem geändert hast, bleibt deine Änderung: Die Zeile ist ausgegraut und sagt
+  „Deine Änderung bleibt“. Eine Datei von jemand anderem kann sie weder ändern noch löschen, und
+  dieselbe Datei zweimal übernommen ändert beim zweiten Mal nichts.
+</p>
+</box-more>
+</guide-box>
+
+<guide-box name="app-nearby" data-tickets="obf-1033">
+<h2>Einträge mit einer App in der Nähe austauschen</h2>
+<p>Übernimm Einträge von einer App im selben WLAN oder sende ihr Notizen, über ihren Code.</p>
+<box-tab device="phone" alt="Von einer App in der Nähe übernehmen: ein QR-Code für die andere App und die Zahl der übernommenen Einträge">
+<li>Tippe auf der Agenda <strong>Suchen und stöbern</strong>.</li>
+<li>Tippe <strong>⋮ ▸ Importieren …</strong> in der oberen Leiste.</li>
+<li>Tippe <strong>Von einer App in der Nähe übernehmen</strong>.</li>
+<li>Scanne den Code mit der anderen App.</li>
+<li>Tippe <strong>Annehmen</strong>, wenn nach der App gefragt wird.</li>
+</box-tab>
+<box-tab device="desktop" alt="Von einer App in der Nähe übernehmen: ein QR-Code und sein Text für die andere App und die Zahl der übernommenen Einträge">
+<li>Klicke <strong>Datei ▸ Importieren …</strong>.</li>
+<li>Klicke <strong>Von einer App in der Nähe übernehmen</strong>.</li>
+<li>Scanne den Code mit der anderen App.</li>
+<li>Klicke <strong>Annehmen</strong>, wenn nach der App gefragt wird.</li>
+</box-tab>
+<box-more>
+<p>
+  Die Seite zeigt einen QR-Code, solange sie offen ist. Die andere App scannt ihn und sendet ihre
+  Einträge direkt über dein lokales Netz, verschlüsselt, ohne Internet; sie kommen nach Unsortiert
+  wie aus einer AXT-Datei, und die Seite zählt sie. Eine App, die du einmal angenommen hast, sendet
+  von da an ohne Nachfrage. Schließt du die Seite, endet der Austausch.
+</p>
+<p>
+  Umgekehrt steht <strong>An eine App in der Nähe senden…</strong> nach Als AXT-Datei exportieren…
+  an einer Notiz, einer Auswahl, einem Thema und einem Bereich. Es stellt die Frage nach den
+  Passwörtern wie der Export, dann scannt es den Code der anderen App mit der Kamera oder aus einem
+  Bild; auf dem Desktop fügst du den Text des Codes ein, den die andere App zeigt. Die Notizen gehen
+  wie in einer AXT-Datei, und die Ansage sagt, wie viele gesendet wurden.
+</p>
+<p>
+  Beide Apps müssen im selben Netz sein, und die andere App muss AXT sprechen. Der Code eines deiner
+  eigenen Geräte wird abgelehnt: Der Abgleich bringt deine Notizen schon dorthin.
 </p>
 </box-more>
 </guide-box>

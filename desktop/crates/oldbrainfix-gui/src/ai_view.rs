@@ -9,13 +9,23 @@
 //! keeps.
 
 use egui::{Id, RichText, Ui};
+use oldbrainfix_core::account_categories::{
+    AccountCategories, AccountCategory, ShownWords, built_in_word, keys as category_keys, list_of,
+};
+use oldbrainfix_core::account_notes::keys as account_keys;
+use oldbrainfix_core::account_statements::{ImportColumns, keys as statement_keys};
 use oldbrainfix_core::ai_port::{Reach, bridged_client_config, claude_code_command, client_config};
 use oldbrainfix_core::ai_task::{AiChangeKind, AiFieldChange, AiReviewItem};
 use oldbrainfix_core::checklists::{keys as line_keys, parse_list_kind};
+use oldbrainfix_core::favourites::keys as star_keys;
 use oldbrainfix_core::frogs::keys as frog_keys;
 use oldbrainfix_core::highlight::Grammars;
+use oldbrainfix_core::logins::keys as login_keys;
 use oldbrainfix_core::notes::keys as note_keys;
+use oldbrainfix_core::person_notes::keys as person_keys;
+use oldbrainfix_core::person_settings::keys as person_setting_keys;
 use oldbrainfix_core::places::keys as place_keys;
+use oldbrainfix_core::relations::{Relation, keys as relation_keys, read_parts_order};
 use oldbrainfix_core::routines::{heads_up_keys, keys as routine_keys};
 use oldbrainfix_core::sessions::keys as session_keys;
 use oldbrainfix_core::shopping_lists::{Reappear, keys as shopping_keys};
@@ -26,7 +36,8 @@ use oldbrainfix_core::{
     SessionRule, ShoppingOnAgenda, Store, StoredText, parse_time,
 };
 
-use crate::app::{clickable_card, embossed, list_scroll, row_title, when};
+use crate::account_view::category_words;
+use crate::app::{embossed, list_scroll, row_title, when};
 use crate::l10n::L10n;
 use crate::names::{area_name, topic_name};
 use crate::schedule_text::{schedule_text, weekday_long};
@@ -110,6 +121,9 @@ pub struct ReviewChange {
     /// A text (a Note's, a Section's, a Transcript): shown as a diff of
     /// its lines (obf-1166), not before and after whole.
     pub diff: bool,
+    /// A secret, a Login's password or one-time code (obf-1260): before
+    /// and after shown covered until clicked, as in a Note's History.
+    pub secret: bool,
 }
 
 /// What a group of the review is called.
@@ -124,6 +138,10 @@ pub fn kind_label(t: &L10n, kind: AiChangeKind) -> &'static str {
         AiChangeKind::NoteImportance => t.ai_kind_note_importance(),
         AiChangeKind::Tally => t.ai_kind_tally(),
         AiChangeKind::List => t.ai_kind_list(),
+        AiChangeKind::Login => t.ai_kind_login(),
+        AiChangeKind::Person => t.ai_kind_person(),
+        AiChangeKind::Account => t.ai_kind_account(),
+        AiChangeKind::Categories => t.ai_kind_categories(),
         AiChangeKind::Frog => t.ai_kind_frog(),
         AiChangeKind::Routine => t.ai_kind_routine(),
         AiChangeKind::Session => t.ai_kind_session(),
@@ -177,13 +195,31 @@ fn review_item(
             mine_wins: item.changes.iter().filter(schedule).any(|c| c.mine_wins),
             synced: item.changes.iter().filter(schedule).any(|c| c.synced),
             diff: false,
+            secret: false,
         });
     }
+    // The Import columns of more than one Account (obf-1247) each name
+    // theirs.
+    let mut accounts = item
+        .changes
+        .iter()
+        .filter_map(|c| import_columns_of(&item.entity, &c.field))
+        .collect::<Vec<_>>();
+    accounts.sort_unstable();
+    accounts.dedup();
+    let several_accounts = accounts.len() > 1;
+    let names = category_names(store, t, &item)?;
     for change in &item.changes {
         if ty == routine_keys::TYPE_ROUTINE && schedule(&change) {
             continue;
         }
-        if let Some(line) = change_line(store, t, ty, &item.entity, change)? {
+        if let Some(line) = change_line(
+            store,
+            t,
+            (ty, several_accounts, names.as_ref()),
+            &item.entity,
+            change,
+        )? {
             changes.push(line);
         }
     }
@@ -201,7 +237,148 @@ fn item_title(store: &Store, t: &L10n, item: &AiReviewItem) -> oldbrainfix_core:
     if let Some(note) = &item.note {
         return note_title(store, t, note);
     }
-    Ok(place_name(store, t, &item.entity)?.unwrap_or_else(|| t.conflict_other().to_string()))
+    // The Import columns of Accounts (obf-1247) by the Accounts' names.
+    let mut accounts = Vec::new();
+    for change in &item.changes {
+        if let Some(note) = import_columns_of(&item.entity, &change.field) {
+            let name = note_title(store, t, note)?;
+            if !accounts.contains(&name) {
+                accounts.push(name);
+            }
+        }
+    }
+    if !accounts.is_empty() {
+        return Ok(accounts.join(", "));
+    }
+    // The person's categories and payee rules (obf-1246).
+    if item
+        .changes
+        .iter()
+        .any(|c| category_field(&item.entity, &c.field))
+    {
+        return Ok(t.settings_categories().to_string());
+    }
+    // A star on an Area or Topic by its name (obf-1260).
+    let place = item
+        .entity
+        .strip_prefix(star_keys::PREFIX)
+        .unwrap_or(&item.entity);
+    Ok(place_name(store, t, place)?.unwrap_or_else(|| t.conflict_other().to_string()))
+}
+
+/// The Account whose Import columns `field` of `entity` holds, when it
+/// is such a field of the person's settings (obf-1247).
+fn import_columns_of<'f>(entity: &str, field: &'f str) -> Option<&'f str> {
+    field
+        .strip_prefix(statement_keys::IMPORT_COLUMNS_PREFIX)
+        .filter(|_| entity == person_setting_keys::ENTITY)
+}
+
+/// The stored Import columns `value` in words: "Date Buchungstag,
+/// Amount Betrag, Payee Name, Text Verwendungszweck", each column
+/// picked by its name in the file; "Empty" for none.
+fn import_columns_text(t: &L10n, value: Option<&str>) -> String {
+    let Some(columns) = ImportColumns::read(value) else {
+        return t.conflict_empty().to_string();
+    };
+    [
+        (t.account_date(), Some(&columns.date)),
+        (t.account_amount(), Some(&columns.amount)),
+        (t.account_payee(), columns.payee.as_ref()),
+        (t.account_text(), columns.text.as_ref()),
+    ]
+    .into_iter()
+    .filter_map(|(label, name)| name.map(|name| format!("{label} {name}")))
+    .collect::<Vec<_>>()
+    .join(", ")
+}
+
+/// Whether `field` of `entity` holds the person's list of categories or
+/// a payee rule (obf-1246).
+fn category_field(entity: &str, field: &str) -> bool {
+    entity == person_setting_keys::ENTITY
+        && (field == category_keys::CATEGORIES
+            || field.starts_with(category_keys::PAYEE_RULE_PREFIX))
+}
+
+/// The person's list of categories that names a category in the review
+/// (obf-1246): as the log holds it, and as the task leaves it, which a
+/// task that renamed or added one changed; with the app's words for the
+/// built-in ones.
+struct CategoryNames {
+    before: Vec<AccountCategory>,
+    after: Vec<AccountCategory>,
+    words: ShownWords,
+}
+
+/// The [`CategoryNames`] of `item`, when it changes the person's
+/// categories or payee rules.
+fn category_names(
+    store: &Store,
+    t: &L10n,
+    item: &AiReviewItem,
+) -> oldbrainfix_core::Result<Option<CategoryNames>> {
+    if !item
+        .changes
+        .iter()
+        .any(|c| category_field(&item.entity, &c.field))
+    {
+        return Ok(None);
+    }
+    // Outside the task's drafting, the list as the log holds it.
+    let before = AccountCategories::new(store).categories()?;
+    let after = item
+        .changes
+        .iter()
+        .find(|c| c.field == category_keys::CATEGORIES)
+        .map_or_else(|| before.clone(), |c| list_of(c.after.as_deref()));
+    Ok(Some(CategoryNames {
+        before,
+        after,
+        words: category_words(t),
+    }))
+}
+
+/// The name `list` shows for the category `value`: the one the person
+/// gave it, else the app's word for a built-in one, else the value.
+fn category_named(list: &[AccountCategory], value: &str, words: &ShownWords) -> String {
+    list.iter()
+        .find(|c| c.value == value)
+        .and_then(|c| c.name.clone())
+        .or_else(|| built_in_word(value, words))
+        .unwrap_or_else(|| value.to_string())
+}
+
+/// The stored list of categories `value` in words: their names shown,
+/// in their order; the starter set for none.
+fn categories_text(t: &L10n, words: &ShownWords, value: Option<&str>) -> String {
+    let list = list_of(value);
+    if list.is_empty() {
+        return t.conflict_empty().to_string();
+    }
+    list.iter()
+        .map(|c| category_named(&list, &c.value, words))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// The payee rule of `payee` holding the category `value`, named by
+/// `list`, in words: "Payee rewe, Category Food"; "Empty" for none.
+fn payee_rule_text(
+    t: &L10n,
+    (list, words): (&[AccountCategory], &ShownWords),
+    payee: &str,
+    value: Option<&str>,
+) -> String {
+    match value.filter(|v| !v.trim().is_empty() && !v.contains(['\n', '\r'])) {
+        Some(value) => format!(
+            "{} {payee}, {} {}",
+            t.account_payee(),
+            t.account_category(),
+            category_named(list, value, words)
+        ),
+        None => t.conflict_empty().to_string(),
+    }
 }
 
 /// The Note `id` titled as the log holds it, or as the task made it.
@@ -230,13 +407,15 @@ fn place_name(store: &Store, t: &L10n, id: &str) -> oldbrainfix_core::Result<Opt
     }
 }
 
-/// One changed field of `entity` in words; `None` for one that says
-/// nothing the group or the item's title does not, as the type of a thing
-/// the task made.
+/// One changed field of `entity` of the type `ty` in words; `None` for
+/// one that says nothing the group or the item's title does not, as the
+/// type of a thing the task made. With `several_accounts`, the item holds
+/// the Import columns of more than one Account; `names`, when it changes
+/// the person's categories or payee rules, names a category.
 fn change_line(
     store: &Store,
     t: &L10n,
-    ty: &str,
+    (ty, several_accounts, names): (&str, bool, Option<&CategoryNames>),
     entity: &str,
     change: &AiFieldChange,
 ) -> oldbrainfix_core::Result<Option<ReviewChange>> {
@@ -249,6 +428,7 @@ fn change_line(
             mine_wins: change.mine_wins,
             synced: change.synced,
             diff: false,
+            secret: false,
         })
     };
     let words = |label: String, text: &dyn Fn(Option<&str>) -> String| {
@@ -259,6 +439,7 @@ fn change_line(
             mine_wins: change.mine_wins,
             synced: change.synced,
             diff: false,
+            secret: false,
         })
     };
     if ty == note_keys::TYPE_NOTE
@@ -267,6 +448,96 @@ fn change_line(
             .and_then(|rest| rest.rsplit_once(':'))
     {
         return tally_change(store, t, entity, id, part, change);
+    }
+    // The order of a Note's parts (obf-1238), one title a line.
+    if ty == note_keys::TYPE_NOTE && field == relation_keys::PARTS_ORDER {
+        let text = |value: Option<&str>| -> oldbrainfix_core::Result<String> {
+            let ids = read_parts_order(value);
+            if ids.is_empty() {
+                return Ok(t.conflict_empty().to_string());
+            }
+            let titles = ids
+                .iter()
+                .map(|id| note_title(store, t, id))
+                .collect::<oldbrainfix_core::Result<Vec<_>>>()?;
+            Ok(titles.join("\n"))
+        };
+        return Ok(Some(ReviewChange {
+            label: t.desk_parts_order().to_string(),
+            before: Some(text(change.before.as_deref())?),
+            after: Some(text(change.after.as_deref())?),
+            mine_wins: change.mine_wins,
+            synced: change.synced,
+            diff: false,
+            secret: false,
+        }));
+    }
+    // A Relation the Note holds (obf-1237), worded from it, with the
+    // other Note's title and its note; none where it was removed.
+    if ty == note_keys::TYPE_NOTE
+        && let Some(id) = field.strip_prefix(relation_keys::PREFIX)
+    {
+        let text = |value: Option<&str>| -> oldbrainfix_core::Result<String> {
+            let Some(relation) = Relation::read(entity, id, value) else {
+                return Ok(t.conflict_empty().to_string());
+            };
+            let line = format!(
+                "{}: {}",
+                crate::relations_view::wording(t, &relation.kind, true),
+                note_title(store, t, &relation.target)?
+            );
+            Ok(match relation.note.trim() {
+                "" => line,
+                note => format!("{line}\n{note}"),
+            })
+        };
+        return Ok(Some(ReviewChange {
+            label: t.desk_relation().to_string(),
+            before: Some(text(change.before.as_deref())?),
+            after: Some(text(change.after.as_deref())?),
+            mine_wins: change.mine_wins,
+            synced: change.synced,
+            diff: false,
+            secret: false,
+        }));
+    }
+    // An Account's Import columns (obf-1247), in words; the item is
+    // titled with the Account, the line too where the task set those of
+    // more than one.
+    if let Some(note) = import_columns_of(entity, field) {
+        let label = match several_accounts {
+            true => format!(
+                "{} · {}",
+                t.statement_columns_title(),
+                note_title(store, t, note)?
+            ),
+            false => t.statement_columns_title().to_string(),
+        };
+        return Ok(words(label, &|v| import_columns_text(t, v)));
+    }
+    // The person's list of categories and their payee rules (obf-1246),
+    // each category by the name shown.
+    if let Some(names) = names.filter(|_| category_field(entity, field)) {
+        if field == category_keys::CATEGORIES {
+            return Ok(words(t.settings_categories().to_string(), &|v| {
+                categories_text(t, &names.words, v)
+            }));
+        }
+        let payee = field
+            .strip_prefix(category_keys::PAYEE_RULE_PREFIX)
+            .unwrap_or(field);
+        let text = |list: &[AccountCategory], v: Option<&str>| {
+            payee_rule_text(t, (list, &names.words), payee, v)
+        };
+        return Ok(Some(ReviewChange {
+            label: t.payee_rules_heading().to_string(),
+            before: Some(text(&names.before, change.before.as_deref())),
+            after: Some(text(&names.after, change.after.as_deref())),
+            mine_wins: change.mine_wins,
+            synced: change.synced,
+            diff: false,
+            secret: false,
+        }));
     }
     match (ty, field) {
         // A Code text's language (obf-1036) by its grammar's name; one not
@@ -280,6 +551,58 @@ fn change_line(
         (note_keys::TYPE_NOTE, line_keys::KIND) => {
             return Ok(words(t.ai_field_kind().to_string(), &|v| {
                 list_text(t, v).to_string()
+            }));
+        }
+        // A Login's values (obf-1260), each by its name; the password
+        // and the one-time code covered, as in a Note's History.
+        (note_keys::TYPE_NOTE, login_keys::USERNAME) => {
+            return Ok(words(t.desk_login_username().to_string(), &|v| {
+                v.unwrap_or(t.desk_login_none()).to_string()
+            }));
+        }
+        (note_keys::TYPE_NOTE, login_keys::ADDRESSES) => {
+            return Ok(words(t.desk_login_addresses().to_string(), &|v| match v {
+                Some(v) => oldbrainfix_core::logins::addresses_of(Some(v)).join(", "),
+                None => t.desk_login_none().to_string(),
+            }));
+        }
+        (note_keys::TYPE_NOTE, login_keys::PASSWORD | login_keys::ONE_TIME_CODE) => {
+            let label = match field {
+                login_keys::PASSWORD => t.desk_login_password(),
+                _ => t.desk_login_one_time_code(),
+            };
+            return Ok(Some(ReviewChange {
+                label: label.to_string(),
+                before: change.before.clone(),
+                after: change.after.clone(),
+                mine_wins: change.mine_wins,
+                synced: change.synced,
+                diff: false,
+                secret: true,
+            }));
+        }
+        // A Person's values (obf-1241), each by its name, its lists one
+        // a line.
+        (note_keys::TYPE_NOTE, field) if person_keys::ALL.contains(&field) => {
+            let label = crate::person_note_view::field_label(t, field);
+            return Ok(words(label.to_string(), &|v| {
+                crate::person_note_view::field_text(t, field, v)
+            }));
+        }
+        // An Account's currency (obf-1245), written as it is made.
+        (note_keys::TYPE_NOTE, account_keys::CURRENCY) => {
+            return Ok(words(t.account_currency().to_string(), &|v| {
+                v.unwrap_or(t.conflict_empty()).to_string()
+            }));
+        }
+        // The user's own star (obf-1260), on the entity `star:<id>`.
+        (_, star_keys::STARRED) if entity.starts_with(star_keys::PREFIX) => {
+            return Ok(words(t.favourite().to_string(), &|v| {
+                match v {
+                    Some(star_keys::ON) => t.setting_on(),
+                    _ => t.setting_off(),
+                }
+                .to_string()
             }));
         }
         (line_keys::TYPE_LINE | frog_keys::TYPE_FROG, line_keys::NOTE | line_keys::MADE) => {
@@ -308,6 +631,7 @@ fn change_line(
                 mine_wins: change.mine_wins,
                 synced: change.synced,
                 diff: false,
+                secret: false,
             }));
         }
         (line_keys::TYPE_LINE, line_keys::INDENT) => {
@@ -380,6 +704,7 @@ fn change_line(
                 mine_wins: change.mine_wins,
                 synced: change.synced,
                 diff: false,
+                secret: false,
             }));
         }
         (routine_keys::TYPE_ROUTINE | note_keys::TYPE_NOTE, session_keys::RULE) => {
@@ -442,6 +767,7 @@ fn change_line(
                 mine_wins: change.mine_wins,
                 synced: change.synced,
                 diff: false,
+                secret: false,
             }),
         );
     }
@@ -457,6 +783,10 @@ fn change_line(
         (_, routine_keys::NOTE) => t.note_title(),
         (routine_keys::TYPE_ROUTINE, routine_keys::RENAG) => t.renag_heading(),
         (routine_keys::TYPE_ROUTINE, routine_keys::ESCALATION) => t.escalation_heading(),
+        // The shipped sound of its Ring (obf-1256).
+        (routine_keys::TYPE_ROUTINE, routine_keys::SOUND) => t.ring_sound(),
+        // The birthday a Person's Routine follows (obf-1243).
+        (routine_keys::TYPE_ROUTINE, routine_keys::BIRTHDAY) => t.desk_person_birthday(),
         // The user's own Heads-ups of a Routine (obf-1046), on the entity
         // `headsups:<routine id>`, as stored: minutes joined by commas.
         (_, heads_up_keys::HEADS_UPS) => t.ai_field_heads_ups(),
@@ -482,6 +812,7 @@ fn change_line(
         mine_wins: change.mine_wins,
         synced: change.synced,
         diff,
+        secret: false,
     }))
 }
 
@@ -500,6 +831,7 @@ fn value_text(
             note_keys::TRASHED => t.ai_not_in_trash(),
             note_keys::PLACE if ty == note_keys::TYPE_NOTE => t.unsorted(),
             note_keys::IMPORTANCE => t.importance_normal(),
+            routine_keys::SOUND if ty == routine_keys::TYPE_ROUTINE => t.ring_device_sound(),
             _ => t.conflict_empty(),
         }
         .to_string());
@@ -526,10 +858,16 @@ fn value_text(
         (note_keys::TYPE_NOTE, note_keys::MERGED) | (_, routine_keys::NOTE) => {
             note_title(store, t, value)?
         }
+        (routine_keys::TYPE_ROUTINE, routine_keys::BIRTHDAY) => {
+            crate::person_note_view::field_text(t, person_keys::BIRTHDAY, Some(value))
+        }
         (routine_keys::TYPE_ROUTINE, routine_keys::RENAG) => match value.parse::<i64>() {
             Ok(minutes) => t.renag_minutes(minutes),
             Err(_) => value.to_string(),
         },
+        (routine_keys::TYPE_ROUTINE, routine_keys::SOUND) => {
+            crate::routine_editor::sound_name(t, value).to_string()
+        }
         _ => match parse_time(value) {
             Ok(at) => when(t, at),
             Err(_) => value.to_string(),
@@ -549,12 +887,15 @@ fn language_text(t: &L10n, grammars: &Grammars, scope: Option<&str>) -> String {
     }
 }
 
-/// What a Note is by its `kind`: a Checklist, a Shopping List or a plain
-/// Note.
+/// What a Note is by its `kind`: a Checklist, a Shopping List, a Login,
+/// a Person (obf-1241), an Account (obf-1245) or a plain Note.
 fn list_text(t: &L10n, kind: Option<&str>) -> &'static str {
     match parse_list_kind(kind).map(|(list, _)| list) {
         Some(line_keys::CHECKLIST) => t.checklist_heading(),
         Some(shopping_keys::SHOPPING) => t.shopping_heading(),
+        Some(login_keys::LOGIN) => t.kind_login(),
+        Some(person_keys::PERSON) => t.kind_person(),
+        Some(account_keys::ACCOUNT) => t.kind_account(),
         _ => t.ai_plain_note(),
     }
 }
@@ -573,7 +914,7 @@ fn line_place(store: &Store, line: &str) -> oldbrainfix_core::Result<Option<usiz
     Ok(Checklists::new(store)
         .by_note(&note)?
         .and_then(|list| list.lines.iter().position(|l| l.id == line))
-        .map(|i| i + 1))
+        .map(|i| i.saturating_add(1)))
 }
 
 /// One changed part `part` of the field `id` of the Tally of `note` in
@@ -604,6 +945,7 @@ fn tally_change(
         mine_wins: change.mine_wins,
         synced: change.synced,
         diff: false,
+        secret: false,
     };
     let text = |value: Option<&str>| -> String {
         match (part, value) {
@@ -647,6 +989,7 @@ fn tally_change(
         mine_wins: change.mine_wins,
         synced: change.synced,
         diff: false,
+        secret: false,
     }))
 }
 
@@ -814,13 +1157,33 @@ pub fn review_page(
                 let content = |ui: &mut Ui| {
                     ui.label(RichText::new(&item.title).strong());
                     for change in &item.changes {
-                        change_rows(ui, t, change);
+                        change_rows(ui, t, &item.entity, change);
                     }
                 };
                 match &item.note {
                     Some(note) => {
                         let id = Id::unique(("ai review", *kind, &item.entity));
-                        if clickable_card(ui, tones, (id, &item.title), content) {
+                        // The card senses its click under its rows, so a
+                        // covered secret on it takes its own (obf-1260).
+                        let card = ui
+                            .scope_builder(
+                                egui::UiBuilder::new()
+                                    .scope_id(id)
+                                    .sense(egui::Sense::click()),
+                                |ui| embossed(ui, tones, false, None, content),
+                            )
+                            .response;
+                        card.widget_info(|| {
+                            egui::WidgetInfo::labeled(
+                                egui::accesskit::Role::Button,
+                                true,
+                                &item.title,
+                            )
+                        });
+                        if card
+                            .on_hover_cursor(egui::CursorIcon::PointingHand)
+                            .clicked()
+                        {
                             open = Some(note.clone());
                         }
                     }
@@ -840,11 +1203,29 @@ pub fn review_page(
 /// the user's own here, their other Device's newer value for one synced
 /// from it, and a warning for another person's synced one, which Accept
 /// writes over (obf-1076).
-fn change_rows(ui: &mut Ui, t: &L10n, change: &ReviewChange) {
+fn change_rows(ui: &mut Ui, t: &L10n, entity: &str, change: &ReviewChange) {
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
     ui.label(RichText::new(&change.label).small().color(weak));
     match (&change.before, &change.after) {
+        // A secret before and after, covered until clicked (obf-1260),
+        // "None" for none.
+        (before, after) if change.secret => {
+            for (i, (said, value)) in [(t.ai_before(""), before), (t.ai_after(""), after)]
+                .into_iter()
+                .enumerate()
+            {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(said.trim_end()).color(weak));
+                    crate::login_view::history_secret(
+                        ui,
+                        t,
+                        ("ai review", entity, &change.label, i),
+                        value.as_deref(),
+                    );
+                });
+            }
+        }
         (Some(before), Some(after)) if change.diff => diff_rows(ui, t, before, after),
         _ => {
             if let Some(before) = &change.before {

@@ -200,6 +200,8 @@ fn a_text_only_read_scrolls_while_its_selection_is_dragged() -> TestResult {
     let store = store()?;
     let id = note(&store, MARKDOWN)?;
     Notes::new(&store).trash(&id)?;
+    // Whole, not in pages (obf-1240), so it is longer than the dialog.
+    store.set_local_setting(oldbrainfix_gui::read_pages::WHOLE, "true")?;
     let mut harness = opened(&store, Selection::Trash, &id);
     let first = label(&harness, "Line 1");
     let at = first.left_top() + egui::vec2(1.0, first.height() / 2.0);

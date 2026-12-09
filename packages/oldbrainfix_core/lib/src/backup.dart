@@ -9,6 +9,7 @@ import 'package:cryptography/cryptography.dart' show SecretKey;
 import 'package:cryptography/dart.dart' show DartArgon2id;
 
 import 'area_keys.dart';
+import 'axt_key.dart';
 import 'backup_local.dart';
 import 'backup_settings.dart';
 import 'device_settings.dart';
@@ -20,6 +21,7 @@ import 'pairing.dart';
 import 'places.dart';
 import 'profiles.dart';
 import 'recovery_sheet.dart';
+import 'routines.dart' show ownSoundKind;
 import 'schedule.dart';
 import 'shared_areas.dart';
 import 'signing.dart';
@@ -617,8 +619,8 @@ class _ChunkWriter {
 List<int> _line(String json) => utf8.encode('$json\n');
 
 /// Writes a Backup of [store] to [path]: this Device's identity, the
-/// own Profile with its binding and the backup key's version, the
-/// playback speed chosen here, the settings carried ([carriedSettings]),
+/// own Profile with its binding, the backup key's version and its AXT
+/// key (ADR 0084), the playback speed chosen here, the settings carried ([carriedSettings]),
 /// the locks, folders and paired Devices ([localRecord]), every entry,
 /// Moment, Area key, pinned key and blob; none of its other settings. Backups must be set up. Keys and nonces come from
 /// [secretBytes].
@@ -656,6 +658,7 @@ Future<BackupCounts> writeBackup(Store store, String path) async {
       await out.add(
         _line(
           jsonEncode({
+            'axtKey': ?store.axtKeyToSend,
             'backupVersion': store.backupKeyVersion,
             'profile': profile,
           }),
@@ -892,6 +895,9 @@ class _Payload {
   final List<PinnedKey> pinned;
   final Object? profile;
   final int? version;
+
+  /// The own Profile's AXT key as it was sent beside it (ADR 0084).
+  final Object? axtKey;
   final double? speed;
 
   /// The settings this app takes of the Backup's ([takenSettings]).
@@ -910,6 +916,7 @@ class _Payload {
     required this.pinned,
     required this.profile,
     required this.version,
+    required this.axtKey,
     required this.speed,
     required this.settings,
     required this.local,
@@ -935,10 +942,11 @@ class _Payload {
   return (header, contentKey);
 }
 
-/// Whether [bytes] are the [kind] blob [hash]: a photo, a recording or an
-/// attached file whose SHA-256 is [hash].
+/// Whether [bytes] are the [kind] blob [hash]: a photo, a recording, an
+/// attached file or a sound of one's own (obf-1258) whose SHA-256 is
+/// [hash].
 bool _isBlob(String kind, String hash, Uint8List bytes) =>
-    (kind == 'photo' || kind == 'audio' || kind == 'file') &&
+    Sync.blobKinds.any((k) => k.$1 == kind) &&
     sha256.convert(bytes).toString() == hash;
 
 /// Reads the payload of the Backup at [path], its [header] opened with
@@ -960,6 +968,7 @@ Future<_Payload> _readPayload(
   final pinned = <PinnedKey>[];
   Object? profile;
   int? version;
+  Object? axtKey;
   double? speed;
   List<(String, String)> settings = const [];
   List<(String, String)> local = const [];
@@ -1011,6 +1020,7 @@ Future<_Payload> _readPayload(
           if (v < 0) throw damaged;
           profile = p;
           version = v;
+          axtKey = json['axtKey'];
         case {'playbackSpeed': final String s}:
           // One not offered here is passed over, as normal speed.
           final kept = double.tryParse(s);
@@ -1050,6 +1060,7 @@ Future<_Payload> _readPayload(
     pinned: pinned,
     profile: profile,
     version: version,
+    axtKey: axtKey,
     speed: speed,
     settings: settings,
     local: local,
@@ -1062,7 +1073,9 @@ Future<_Payload> _readPayload(
 /// the entries, Moments, blobs, Area keys and pinned keys, pins the old
 /// Device's key as verified, takes the own Profile back with its own key
 /// bound to it by the old Device's ([OwnProfile.restoreOwnProfile]),
-/// and keeps the backup key, so the Recovery Sheet stays good. In every
+/// and keeps the backup key, so the Recovery Sheet stays good, and the
+/// Profile's AXT key ([AxtKey.takeAxtKey]), so it signs AXT files as the
+/// old Device did. In every
 /// Shared Area where the old Device held a role, it signs the same role
 /// for itself as the old Device. Of the old Device's settings the
 /// playback speed and those carried come along, each only with a value
@@ -1102,8 +1115,9 @@ Future<RestoreResult> restoreBackup(
 /// [restoreBackup] it takes in the entries, Moments, blobs, Area keys and
 /// pinned keys, the own Profile with this Device's key bound to it by the
 /// old Device's, and signs the old Device's roles in the Shared Areas for
-/// this one; it keeps no backup key and takes none of the old Device's
-/// settings, locks, folders or paired Devices. The same refusals:
+/// this one; it keeps no backup key and no AXT key, and takes none of
+/// the old Device's settings, locks, folders or paired Devices. The
+/// same refusals:
 /// [BackupProblem.notABackup], [BackupProblem.needsUpdate],
 /// [BackupProblem.notEmpty], and [BackupProblem.damaged] for a file the
 /// key does not open to its end.
@@ -1176,6 +1190,10 @@ Future<RestoreResult> _restore(
         header.pass,
         version: payload.version ?? 1,
       );
+      // As a key sent by another own Device, so this one stays the same
+      // AXT sender; a Legacy space, opened without the backup key, never
+      // takes it (ADR 0084).
+      store.takeAxtKey(payload.axtKey);
       if (payload.speed case final speed?) store.playbackSpeed = speed;
       for (final (key, value) in payload.settings) {
         store.setLocalSetting(key, value);
@@ -1438,6 +1456,8 @@ Future<PackAdded> addBackupNotes(
         if (a.hasFile) 'audio/${a.hash}',
       for (final d in n.attachments)
         if (d.hasFile) 'file/${d.hash}',
+      for (final r in n.routines)
+        if (r.ring?.own case final own?) '$ownSoundKind/${own.hash}',
     ],
   };
   if (needed.isNotEmpty) {

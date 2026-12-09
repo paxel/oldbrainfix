@@ -61,7 +61,7 @@ impl Laid {
         // The character each offset is at, in one walk of the text.
         let mut at = Vec::with_capacity(offsets.len());
         let mut wanted = offsets.iter().copied().peekable();
-        let mut chars = 0;
+        let mut chars: usize = 0;
         for (byte, _) in text.char_indices() {
             while wanted.next_if(|&o| o <= byte).is_some() {
                 at.push(chars);
@@ -69,7 +69,7 @@ impl Laid {
             if wanted.peek().is_none() {
                 break;
             }
-            chars += 1;
+            chars = chars.saturating_add(1);
         }
         at.extend(wanted.map(|_| chars));
         let char_of = |o: usize| {
@@ -143,10 +143,10 @@ pub fn paint_field(ui: &Ui, text: &str, (galley, origin): (&Galley, Pos2), grids
     // The first character of each row, for a look-up of a row by a
     // character, not a walk down the rows for each (obf-1179).
     let mut starts = Vec::with_capacity(galley.rows.len());
-    let mut chars = 0;
+    let mut chars: usize = 0;
     for row in &galley.rows {
         starts.push(chars);
-        chars += row.char_count_including_newline().0;
+        chars = chars.saturating_add(row.char_count_including_newline().0);
     }
     let blocks = grids.then(|| markdown::parsed(text));
     let rects = |anchor: &Anchor, doodle: usize, end: usize| -> Vec<Rect> {
@@ -176,10 +176,10 @@ fn rows_of(galley: &Galley, starts: &[usize], (start, end): (usize, usize)) -> V
             break;
         }
         let count = row.char_count_excluding_newline().0;
-        let (a, b) = (start.max(at), end.min(at + count));
+        let (a, b) = (start.max(at), end.min(at.saturating_add(count)));
         if a < b {
-            let left = row.pos.x + row.x_offset(CharIndex(a - at));
-            let right = row.pos.x + row.x_offset(CharIndex(b - at));
+            let left = row.pos.x + row.x_offset(CharIndex(a.saturating_sub(at)));
+            let right = row.pos.x + row.x_offset(CharIndex(b.saturating_sub(at)));
             out.push(Rect::from_min_max(
                 egui::pos2(left, row.min_y()),
                 egui::pos2(right.max(left + 4.0), row.max_y()),
@@ -404,7 +404,7 @@ pub fn arrow_shown(ctx: &egui::Context) -> bool {
     let pending: Option<Pending> = ctx.data(|d| d.get_temp(pending_id()));
     let pass = ctx.cumulative_pass_nr();
     // A frame may take two passes.
-    pending.is_some_and(|p| p.shown + 2 >= pass)
+    pending.is_some_and(|p| p.shown.saturating_add(2) >= pass)
 }
 
 /// Forgets the arrow being put on.

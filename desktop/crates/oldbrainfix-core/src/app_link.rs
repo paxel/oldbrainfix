@@ -15,7 +15,7 @@ pub const SITE: &str = "https://paxel.github.io/oldbrainfix";
 
 /// The sections of the Settings a link can open, on either app; one
 /// this app has not opens the Settings at their top.
-pub const SETTINGS_SECTIONS: [&str; 14] = [
+pub const SETTINGS_SECTIONS: [&str; 15] = [
     "look",
     "units",
     "agenda",
@@ -30,6 +30,7 @@ pub const SETTINGS_SECTIONS: [&str; 14] = [
     "import",
     "features",
     "computer",
+    "categories",
 ];
 
 /// What an app link opens.
@@ -200,7 +201,7 @@ fn decode(s: &str) -> Option<String> {
         }
         let high = char::from(raw.next()?).to_digit(16)?;
         let low = char::from(raw.next()?).to_digit(16)?;
-        bytes.push(u8::try_from(high * 16 + low).ok()?);
+        bytes.push(u8::try_from(high.saturating_mul(16).saturating_add(low)).ok()?);
     }
     String::from_utf8(bytes).ok()
 }

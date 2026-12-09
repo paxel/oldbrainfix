@@ -172,6 +172,8 @@ fn kind_name(t: &L10n, list: Option<&str>) -> String {
         Some("checklist") => t.checklist_heading(),
         Some("shopping") => t.shopping_heading(),
         Some("login") => t.kind_login(),
+        Some("person") => t.kind_person(),
+        Some("account") => t.kind_account(),
         _ => t.kind_plain(),
     }
     .to_string()

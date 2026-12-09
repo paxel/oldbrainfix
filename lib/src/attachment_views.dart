@@ -14,7 +14,6 @@ import 'failure_dialog.dart';
 import 'file_platform.dart';
 import 'found_marks.dart';
 import 'l10n.dart';
-import 'ocr_platform.dart';
 import 'pack_screen.dart' show packSizeText;
 import 'pdf_viewer.dart';
 
@@ -63,7 +62,7 @@ String aloneFileTitle(BuildContext context, Attachment file) =>
 
 /// An Attachment of a Note (#267, ADR 0047): the icon of its kind, its
 /// name and size; a tap opens it ([openAttachment]), a PDF full screen
-/// with its Attachment Text [text] one tap away (#286).
+/// (#286).
 /// [large] draws the name as a card's title, for a Note made from the
 /// file alone. [noteId] names the Note that holds it, so the question
 /// before an app opens says who added it; null for a file held for a
@@ -72,14 +71,12 @@ class AttachmentRow extends StatelessWidget {
   final Attachment file;
   final bool large;
   final String? noteId;
-  final String? text;
 
   const AttachmentRow({
     super.key,
     required this.file,
     this.large = false,
     this.noteId,
-    this.text,
   });
 
   @override
@@ -97,13 +94,7 @@ class AttachmentRow extends StatelessWidget {
         onTap: notes == null
             ? null
             : () => unawaited(
-                openAttachment(
-                  context,
-                  notes,
-                  file,
-                  noteId: noteId,
-                  text: text,
-                ),
+                openAttachment(context, notes, file, noteId: noteId),
               ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
@@ -158,76 +149,57 @@ class AttachmentRow extends StatelessWidget {
   }
 }
 
-/// The Attachment Text of [file], dimmed so it does not read as typed
-/// text: [text] as read with the Note; under the words "Attachment Text"
-/// when [labelled], its first three lines when [compact]. While a
-/// computer is to read it and has not ([Attachment.computer]), it says
-/// that the text follows from the computer; else nothing until it is
-/// read.
-class AttachmentText extends StatelessWidget {
+/// Under [file], while a computer is to read it and has not
+/// ([Attachment.computer]), [read] false: that its text follows from the
+/// computer, dimmed; nothing otherwise. Its Attachment Text goes into the
+/// Note's text (obf-1234), not under it.
+class AttachmentTextLater extends StatelessWidget {
   final Attachment file;
-  final String? text;
-  final bool compact;
-  final bool labelled;
+  final bool read;
 
-  const AttachmentText({
+  const AttachmentTextLater({
     super.key,
     required this.file,
-    required this.text,
-    this.compact = false,
-    this.labelled = false,
+    required this.read,
   });
 
   @override
   Widget build(BuildContext context) {
-    final t = context.t;
+    if (read || !file.computer || !file.kind.hasText) {
+      return const SizedBox.shrink();
+    }
     final theme = Theme.of(context);
-    final dimmed = theme.textTheme.bodyMedium?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    final text = this.text;
-    if (text == null) {
-      if (!file.computer || !file.kind.hasText) return const SizedBox.shrink();
-      return Padding(
-        key: ValueKey('file-text-later:${file.hash}'),
-        padding: const EdgeInsets.only(top: 4),
-        child: Row(
-          children: [
-            Icon(
-              Icons.computer_outlined,
-              size: 16,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                t.attachmentTextFromComputer,
-                style: dimmed?.copyWith(fontStyle: FontStyle.italic),
+    final dimmed = theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      key: ValueKey('file-text-later:${file.hash}'),
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          Icon(Icons.computer_outlined, size: 16, color: dimmed),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              context.t.attachmentTextFromComputer,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: dimmed,
+                fontStyle: FontStyle.italic,
               ),
             ),
-          ],
-        ),
-      );
-    }
-    if (text.isEmpty) return const SizedBox.shrink();
-    // The places a search or the find bar found in it (obf-1047).
-    final shown = foundText(
-      context,
-      text,
-      FindScope.ofKey(context, FindingPart.attachmentText, file.hash),
-      key: ValueKey('file-text:${file.hash}'),
-      maxLines: compact ? 3 : null,
-      overflow: compact ? TextOverflow.ellipsis : null,
-      style: dimmed,
-    );
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: labelled
-          ? GeneratedTextLabel(label: t.attachmentTextLabel, child: shown)
-          : shown,
+          ),
+        ],
+      ),
     );
   }
 }
+
+/// Whether the file [hash] of [attachmentTexts] and
+/// [removedAttachmentTexts], a Note's or a Section's, was read: its text
+/// went into the text (obf-1234), or a version before kept it beside.
+bool attachmentRead(
+  Map<String, String> attachmentTexts,
+  List<String> removedAttachmentTexts,
+  String hash,
+) => attachmentTexts.containsKey(hash) || removedAttachmentTexts.contains(hash);
 
 /// Hands the [Notes] whose files the rows below open down to them; a row
 /// without one only shows its file.
@@ -259,7 +231,7 @@ bool mayInstall(Attachment file) {
 
 /// Opens [file] of [notes]: written where the app hands files to other
 /// apps first, a PDF the system's renderer can draw full screen in the
-/// app with its Attachment Text [text] (#286), any other file with the
+/// app (#286), any other file with the
 /// system's app for its type. On Android an app ([mayInstall]) asks
 /// first, once, naming the file and, for the Note [noteId] another
 /// person's Device added it to, that person. A file whose bytes are not
@@ -269,7 +241,6 @@ Future<void> openAttachment(
   Notes notes,
   Attachment file, {
   String? noteId,
-  String? text,
 }) async {
   final t = context.t;
   if (defaultTargetPlatform == TargetPlatform.android && mayInstall(file)) {
@@ -343,8 +314,7 @@ Future<void> openAttachment(
     if (sizes != null && sizes.isNotEmpty) {
       await pages.push(
         MaterialPageRoute<void>(
-          builder: (_) =>
-              PdfViewerScreen(file: file, path: path, pages: sizes, text: text),
+          builder: (_) => PdfViewerScreen(file: file, path: path, pages: sizes),
         ),
       );
       return;
@@ -454,8 +424,8 @@ int attachFiles(Notes notes, String noteId, List<NewFile> files) {
 }
 
 /// Reads the file [hash] of the Note [noteId] again, its Attachment Text
-/// in place of the one before (ADR 0025); a failure is announced at the
-/// top. Whether it did.
+/// appended to the Note's text as one more block (ADR 0025, obf-1234); a
+/// failure is announced at the top. Whether it did.
 Future<bool> readAttachmentAgain(
   BuildContext context,
   String noteId,

@@ -12,6 +12,11 @@
 //! gives none says why; Copy one-time code empties the clipboard as Copy
 //! password does; Replace code and Remove code, which asks first.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
+use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -39,6 +44,7 @@ fn store() -> Result<(Arc<Store>, String), Box<dyn std::error::Error>> {
     let clock =
         Box::new(move || start + Duration::microseconds(ticks.fetch_add(1, Ordering::SeqCst)));
     let store = Store::in_memory(clock, || Ok(SigningKey::from_seed([7; 32])))?;
+    open_note_groups(&store)?;
     OwnProfile::new(&store).apply_defaults("Desk", None)?;
     let elsewhere = Places::new(&store).add_area("Elsewhere")?.id;
     Ok((Arc::new(store), elsewhere))
@@ -69,6 +75,7 @@ fn clocked_store(seconds: i64) -> Result<Clocked, Box<dyn std::error::Error>> {
         DateTime::from_timestamp_micros(ticks.fetch_add(1, Ordering::SeqCst)).unwrap_or_default()
     });
     let store = Store::in_memory(clock, || Ok(SigningKey::from_seed([7; 32])))?;
+    open_note_groups(&store)?;
     OwnProfile::new(&store).apply_defaults("Desk", None)?;
     let elsewhere = Places::new(&store).add_area("Elsewhere")?.id;
     Ok((Arc::new(store), elsewhere, micros))

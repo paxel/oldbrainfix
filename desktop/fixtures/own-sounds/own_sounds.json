@@ -1,0 +1,472 @@
+{
+  "ids": {
+    "door": "routine:00000000000000000000000000000004",
+    "cat": "routine:0000000000000000000000000000000d"
+  },
+  "routines": [
+    {
+      "id": "routine:00000000000000000000000000000002",
+      "sound": "own:9fefd2c624ca1733aeceb70ed9a3aea2bac777bd0a28028f76a710401848ef6f",
+      "ownSound": {
+        "hash": "9fefd2c624ca1733aeceb70ed9a3aea2bac777bd0a28028f76a710401848ef6f",
+        "name": "Pills.m4a",
+        "ms": 4000
+      },
+      "ringNewer": false
+    },
+    {
+      "id": "routine:00000000000000000000000000000004",
+      "sound": "own:1b63c5ad3561f379605f0ba70a23bd28bf303804725977f68c6a4ac956ebaa69",
+      "ownSound": {
+        "hash": "1b63c5ad3561f379605f0ba70a23bd28bf303804725977f68c6a4ac956ebaa69",
+        "name": "Door.m4a",
+        "ms": 29999
+      },
+      "ringNewer": false
+    },
+    {
+      "id": "routine:00000000000000000000000000000006",
+      "sound": "bell",
+      "ownSound": null,
+      "ringNewer": false
+    },
+    {
+      "id": "routine:00000000000000000000000000000008",
+      "sound": null,
+      "ownSound": null,
+      "ringNewer": false
+    },
+    {
+      "id": "routine:0000000000000000000000000000000a",
+      "sound": "own:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "ownSound": {
+        "hash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "name": "yz.m4a",
+        "ms": null
+      },
+      "ringNewer": false
+    },
+    {
+      "id": "routine:0000000000000000000000000000000d",
+      "sound": "own:b54a38ad3d775cb37c607608a2d73c3b755541e0c87544db736b99b859c615b6",
+      "ownSound": {
+        "hash": "b54a38ad3d775cb37c607608a2d73c3b755541e0c87544db736b99b859c615b6",
+        "name": "Cat.m4a",
+        "ms": 2000
+      },
+      "ringNewer": false
+    }
+  ],
+  "with": {
+    "planned": {
+      "routine:00000000000000000000000000000002": [
+        "own:9fefd2c624ca1733aeceb70ed9a3aea2bac777bd0a28028f76a710401848ef6f"
+      ],
+      "routine:00000000000000000000000000000004": [
+        "own:1b63c5ad3561f379605f0ba70a23bd28bf303804725977f68c6a4ac956ebaa69"
+      ],
+      "routine:00000000000000000000000000000006": [
+        "shipped:bell"
+      ],
+      "routine:00000000000000000000000000000008": [
+        null
+      ],
+      "routine:0000000000000000000000000000000a": [
+        "shipped:chime"
+      ],
+      "routine:0000000000000000000000000000000d": [
+        "own:b54a38ad3d775cb37c607608a2d73c3b755541e0c87544db736b99b859c615b6"
+      ]
+    },
+    "missing": [
+      "sound/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    ],
+    "removed": [
+      "sound/245937fe819c5a3bd2e07c8d3825e669cb70d094801f4352641cd074a2dba08d",
+      "sound/bf5ee4112b4ee85624aab3217398fc80d455d41d0163ca547864f7be3856965f"
+    ]
+  },
+  "without": {
+    "planned": {
+      "routine:00000000000000000000000000000002": [
+        "shipped:chime"
+      ],
+      "routine:00000000000000000000000000000004": [
+        "shipped:chime"
+      ],
+      "routine:00000000000000000000000000000006": [
+        "shipped:bell"
+      ],
+      "routine:00000000000000000000000000000008": [
+        null
+      ],
+      "routine:0000000000000000000000000000000a": [
+        "shipped:chime"
+      ],
+      "routine:0000000000000000000000000000000d": [
+        "shipped:chime"
+      ]
+    },
+    "missing": [
+      "sound/1b63c5ad3561f379605f0ba70a23bd28bf303804725977f68c6a4ac956ebaa69",
+      "sound/9fefd2c624ca1733aeceb70ed9a3aea2bac777bd0a28028f76a710401848ef6f",
+      "sound/b54a38ad3d775cb37c607608a2d73c3b755541e0c87544db736b99b859c615b6",
+      "sound/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    ],
+    "removed": [
+      "sound/245937fe819c5a3bd2e07c8d3825e669cb70d094801f4352641cd074a2dba08d",
+      "sound/bf5ee4112b4ee85624aab3217398fc80d455d41d0163ca547864f7be3856965f"
+    ]
+  },
+  "ownSoundOf": [
+    [
+      null,
+      null
+    ],
+    [
+      "own:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    ],
+    [
+      "own:0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF",
+      null
+    ],
+    [
+      "own:000000000000000000000000000000000000000000000000000000000000000",
+      null
+    ],
+    [
+      "own:00000000000000000000000000000000000000000000000000000000000000000",
+      null
+    ],
+    [
+      "own:000000000000000000000000000000000000000000000000000000000000000g",
+      null
+    ],
+    [
+      "own:",
+      null
+    ],
+    [
+      "Own:0000000000000000000000000000000000000000000000000000000000000000",
+      null
+    ],
+    [
+      " own:0000000000000000000000000000000000000000000000000000000000000000",
+      null
+    ],
+    [
+      "shipped:chime",
+      null
+    ],
+    [
+      "bell",
+      null
+    ]
+  ],
+  "carriers": [
+    [
+      null,
+      {
+        "name": null,
+        "ms": null,
+        "value": "{}"
+      }
+    ],
+    [
+      "",
+      {
+        "name": null,
+        "ms": null,
+        "value": "{}"
+      }
+    ],
+    [
+      "not json",
+      {
+        "name": null,
+        "ms": null,
+        "value": "{}"
+      }
+    ],
+    [
+      "[1]",
+      {
+        "name": null,
+        "ms": null,
+        "value": "{}"
+      }
+    ],
+    [
+      "{}",
+      {
+        "name": null,
+        "ms": null,
+        "value": "{}"
+      }
+    ],
+    [
+      "{\"ms\":4000}",
+      {
+        "name": null,
+        "ms": 4000,
+        "value": "{\"ms\":4000}"
+      }
+    ],
+    [
+      "{\"ms\":0,\"name\":\"a.m4a\"}",
+      {
+        "name": "a.m4a",
+        "ms": 0,
+        "value": "{\"ms\":0,\"name\":\"a.m4a\"}"
+      }
+    ],
+    [
+      "{\"ms\":-1,\"name\":\"a.m4a\"}",
+      {
+        "name": "a.m4a",
+        "ms": null,
+        "value": "{\"name\":\"a.m4a\"}"
+      }
+    ],
+    [
+      "{\"ms\":3.5}",
+      {
+        "name": null,
+        "ms": null,
+        "value": "{}"
+      }
+    ],
+    [
+      "{\"ms\":3.0}",
+      {
+        "name": null,
+        "ms": null,
+        "value": "{}"
+      }
+    ],
+    [
+      "{\"ms\":4e3}",
+      {
+        "name": null,
+        "ms": null,
+        "value": "{}"
+      }
+    ],
+    [
+      "{\"ms\":\"4000\"}",
+      {
+        "name": null,
+        "ms": null,
+        "value": "{}"
+      }
+    ],
+    [
+      "{\"ms\":true}",
+      {
+        "name": null,
+        "ms": null,
+        "value": "{}"
+      }
+    ],
+    [
+      "{\"ms\":9007199254740992}",
+      {
+        "name": null,
+        "ms": 9007199254740992,
+        "value": "{\"ms\":9007199254740992}"
+      }
+    ],
+    [
+      "{\"ms\":9007199254740993}",
+      {
+        "name": null,
+        "ms": null,
+        "value": "{}"
+      }
+    ],
+    [
+      "{\"name\":\"C:\\\\x\\\\Pills\\u202E.m4a\"}",
+      {
+        "name": "Pills.m4a",
+        "ms": null,
+        "value": "{\"name\":\"Pills.m4a\"}"
+      }
+    ],
+    [
+      "{\"name\":\"/x/../y\\u0007z.m4a \"}",
+      {
+        "name": "yz.m4a",
+        "ms": null,
+        "value": "{\"name\":\"yz.m4a\"}"
+      }
+    ],
+    [
+      "{\"name\":\"\"}",
+      {
+        "name": null,
+        "ms": null,
+        "value": "{}"
+      }
+    ],
+    [
+      "{\"name\":\"..\"}",
+      {
+        "name": null,
+        "ms": null,
+        "value": "{}"
+      }
+    ],
+    [
+      "{\"name\":\" \"}",
+      {
+        "name": null,
+        "ms": null,
+        "value": "{}"
+      }
+    ],
+    [
+      "{\"name\":7}",
+      {
+        "name": null,
+        "ms": null,
+        "value": "{}"
+      }
+    ],
+    [
+      "{\"name\":null,\"ms\":5}",
+      {
+        "name": null,
+        "ms": 5,
+        "value": "{\"ms\":5}"
+      }
+    ]
+  ],
+  "desk": "c945cbf2a5602002141e2fb9d17054d6",
+  "ben": "ba8112fa4ba3d6f934b2ad2aa0696602",
+  "before": {
+    "routines": [
+      {
+        "id": "routine:00000000000000000000000000000002",
+        "sound": "own:9fefd2c624ca1733aeceb70ed9a3aea2bac777bd0a28028f76a710401848ef6f",
+        "ownSound": {
+          "hash": "9fefd2c624ca1733aeceb70ed9a3aea2bac777bd0a28028f76a710401848ef6f",
+          "name": "Pills.m4a",
+          "ms": 4000
+        },
+        "ringNewer": false
+      },
+      {
+        "id": "routine:00000000000000000000000000000004",
+        "sound": "chime",
+        "ownSound": null,
+        "ringNewer": false
+      },
+      {
+        "id": "routine:00000000000000000000000000000006",
+        "sound": "bell",
+        "ownSound": null,
+        "ringNewer": false
+      },
+      {
+        "id": "routine:00000000000000000000000000000008",
+        "sound": null,
+        "ownSound": null,
+        "ringNewer": false
+      },
+      {
+        "id": "routine:0000000000000000000000000000000a",
+        "sound": "own:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "ownSound": {
+          "hash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "name": "yz.m4a",
+          "ms": null
+        },
+        "ringNewer": false
+      },
+      {
+        "id": "routine:0000000000000000000000000000000d",
+        "sound": "own:b54a38ad3d775cb37c607608a2d73c3b755541e0c87544db736b99b859c615b6",
+        "ownSound": {
+          "hash": "b54a38ad3d775cb37c607608a2d73c3b755541e0c87544db736b99b859c615b6",
+          "name": "Cat.m4a",
+          "ms": 2000
+        },
+        "ringNewer": false
+      }
+    ],
+    "missing": [
+      "sound/1b63c5ad3561f379605f0ba70a23bd28bf303804725977f68c6a4ac956ebaa69",
+      "sound/9fefd2c624ca1733aeceb70ed9a3aea2bac777bd0a28028f76a710401848ef6f",
+      "sound/b54a38ad3d775cb37c607608a2d73c3b755541e0c87544db736b99b859c615b6",
+      "sound/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    ],
+    "removed": [
+      "sound/245937fe819c5a3bd2e07c8d3825e669cb70d094801f4352641cd074a2dba08d",
+      "sound/bf5ee4112b4ee85624aab3217398fc80d455d41d0163ca547864f7be3856965f"
+    ],
+    "knowsTheirs": false
+  },
+  "after": {
+    "routines": [
+      {
+        "id": "routine:00000000000000000000000000000002",
+        "sound": "own:9fefd2c624ca1733aeceb70ed9a3aea2bac777bd0a28028f76a710401848ef6f",
+        "ownSound": {
+          "hash": "9fefd2c624ca1733aeceb70ed9a3aea2bac777bd0a28028f76a710401848ef6f",
+          "name": "Pills.m4a",
+          "ms": 4000
+        },
+        "ringNewer": false
+      },
+      {
+        "id": "routine:00000000000000000000000000000004",
+        "sound": "bell",
+        "ownSound": null,
+        "ringNewer": false
+      },
+      {
+        "id": "routine:00000000000000000000000000000006",
+        "sound": "bell",
+        "ownSound": null,
+        "ringNewer": false
+      },
+      {
+        "id": "routine:00000000000000000000000000000008",
+        "sound": null,
+        "ownSound": null,
+        "ringNewer": false
+      },
+      {
+        "id": "routine:0000000000000000000000000000000a",
+        "sound": "own:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "ownSound": {
+          "hash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "name": "yz.m4a",
+          "ms": null
+        },
+        "ringNewer": false
+      },
+      {
+        "id": "routine:0000000000000000000000000000000d",
+        "sound": "own:b54a38ad3d775cb37c607608a2d73c3b755541e0c87544db736b99b859c615b6",
+        "ownSound": {
+          "hash": "b54a38ad3d775cb37c607608a2d73c3b755541e0c87544db736b99b859c615b6",
+          "name": "Cat.m4a",
+          "ms": 2000
+        },
+        "ringNewer": false
+      }
+    ],
+    "missing": [
+      "sound/9fefd2c624ca1733aeceb70ed9a3aea2bac777bd0a28028f76a710401848ef6f",
+      "sound/b54a38ad3d775cb37c607608a2d73c3b755541e0c87544db736b99b859c615b6",
+      "sound/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    ],
+    "removed": [
+      "sound/1b63c5ad3561f379605f0ba70a23bd28bf303804725977f68c6a4ac956ebaa69",
+      "sound/245937fe819c5a3bd2e07c8d3825e669cb70d094801f4352641cd074a2dba08d",
+      "sound/bf5ee4112b4ee85624aab3217398fc80d455d41d0163ca547864f7be3856965f"
+    ]
+  }
+}

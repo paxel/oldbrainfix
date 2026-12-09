@@ -221,7 +221,7 @@ void main() {
   });
 
   testWidgets('a Member may not remove the recording of someone else\'s '
-      'Note, nor touch its Transcript', (tester) async {
+      'Note, nor read it again', (tester) async {
     final owner = Notes(ann);
     final plumber = owner.capture(
       'Call the plumber',
@@ -240,8 +240,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Household'));
     await tester.pumpAndSettle();
+    // Its Transcript is in its text (obf-1234).
     final card = find.ancestor(
-      of: find.text('Call the plumber'),
+      of: find.textContaining('Call the plumber', findRichText: true),
       matching: find.byType(NoteCard),
     );
     await tester.tap(
@@ -261,14 +262,11 @@ void main() {
     expect(find.byKey(ValueKey('note-remove-$hash')), findsNothing);
     await tester.tapAt(Offset.zero);
     await tester.pumpAndSettle();
-    await reveal(tester, find.text('Tuesday after five'));
-    // Nor take its Transcript over into the text, or remove it.
-    for (final key in [
-      'remove',
-      'replace-text',
-      'append-text',
-      'remove-text',
-    ]) {
+    await reveal(
+      tester,
+      find.textContaining('Tuesday after five', findRichText: true),
+    );
+    for (final key in ['remove', 'again']) {
       expect(
         find.byKey(ValueKey('$key:$hash'), skipOffstage: false),
         findsNothing,

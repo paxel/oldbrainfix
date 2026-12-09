@@ -75,8 +75,8 @@ pub fn sorted_rows(table: &Table, column: usize, descending: bool) -> Vec<usize>
     let (_, keys) = sort_column(table, column);
     let mut order: Vec<usize> = (1..table.rows.len()).collect();
     order.sort_by(|&x, &y| {
-        let a = keys.get(x - 1).and_then(Option::as_ref);
-        let b = keys.get(y - 1).and_then(Option::as_ref);
+        let a = keys.get(x.saturating_sub(1)).and_then(Option::as_ref);
+        let b = keys.get(y.saturating_sub(1)).and_then(Option::as_ref);
         match (a, b) {
             (Some(a), Some(b)) => {
                 let c = a.compare(b);
@@ -106,7 +106,11 @@ pub fn sort_rows(text: &str, at: usize, column: usize, descending: bool) -> Chan
         return super::unchanged(text, offset);
     }
     let order = sorted_rows(&table, column, descending);
-    if order.iter().enumerate().all(|(i, &row)| row == i + 1) {
+    if order
+        .iter()
+        .enumerate()
+        .all(|(i, &row)| row == i.saturating_add(1))
+    {
         return super::unchanged(text, offset);
     }
     let body = table.rows.get(1..).unwrap_or_default();
@@ -118,7 +122,7 @@ pub fn sort_rows(text: &str, at: usize, column: usize, descending: bool) -> Chan
         if let Some(row) = table.rows.get(index) {
             out.push_str(slice(text, row.start, row.end));
         }
-        if let (Some(this), Some(next)) = (body.get(i), body.get(i + 1)) {
+        if let (Some(this), Some(next)) = (body.get(i), body.get(i.saturating_add(1))) {
             out.push_str(slice(text, this.end, next.start));
         }
     }
@@ -251,7 +255,11 @@ fn date(s: &str) -> Option<u32> {
     if !(1..=12).contains(&m) || d < 1 || d > days {
         return None;
     }
-    Some(y * 10000 + m * 100 + d)
+    Some(
+        y.saturating_mul(10000)
+            .saturating_add(m.saturating_mul(100))
+            .saturating_add(d),
+    )
 }
 
 /// The mark that only groups digits, `'`, `’`, U+00A0 and U+202F alike.
@@ -283,21 +291,21 @@ fn written(s: &str) -> Option<Written> {
         if let Some(c @ ('-' | '+' | '−')) = at(*i) {
             negative = c != '+';
             signed = true;
-            *i += 1;
+            *i = (*i).saturating_add(1);
         }
     };
     sign(&mut i);
     if at(i).is_some_and(|c| CURRENCIES.contains(&c)) {
-        i += 1;
+        i = i.saturating_add(1);
         while matches!(at(i), Some(' ' | '\u{a0}' | '\u{202f}')) {
-            i += 1;
+            i = i.saturating_add(1);
         }
         sign(&mut i);
     }
     let digits = |i: &mut usize| -> String {
         let start = *i;
         while digit(*i) {
-            *i += 1;
+            *i = (*i).saturating_add(1);
         }
         chars.get(start..*i).unwrap_or_default().iter().collect()
     };
@@ -307,14 +315,14 @@ fn written(s: &str) -> Option<Written> {
     }
     let mut groups = vec![first];
     let mut marks = Vec::new();
-    while digit(i + 1) {
+    while digit(i.saturating_add(1)) {
         let mark = match at(i) {
             Some('.') => '.',
             Some(',') => ',',
             Some('\'' | '’' | '\u{a0}' | '\u{202f}') => GROUP_MARK,
             _ => break,
         };
-        i += 1;
+        i = i.saturating_add(1);
         marks.push(mark);
         groups.push(digits(&mut i));
     }
@@ -366,9 +374,9 @@ fn numbers(shown: &[String]) -> Option<Vec<Option<Number>>> {
         } else {
             let at = w.marks.iter().position(|&m| m == last).unwrap_or_default();
             let before = w.groups.get(at).map_or("", String::as_str);
-            if at + 1 != w.marks.len() {
+            if at.saturating_add(1) != w.marks.len() {
                 grouping.insert(last);
-            } else if w.groups.get(at + 1).map_or(0, String::len) != 3
+            } else if w.groups.get(at.saturating_add(1)).map_or(0, String::len) != 3
                 || before.len() > 3
                 || before.starts_with('0')
                 || w.marks.contains(&GROUP_MARK)
@@ -411,7 +419,7 @@ impl Number {
     fn of(w: &Written, mark: Option<char>) -> Option<Number> {
         let mut cut = w.marks.len();
         if let Some(at) = mark.and_then(|m| w.marks.iter().position(|&c| c == m)) {
-            if at + 1 != w.marks.len() {
+            if at.saturating_add(1) != w.marks.len() {
                 return None;
             }
             cut = at;
@@ -425,7 +433,9 @@ impl Number {
         }
         let whole = whole_groups.concat().trim_start_matches('0').to_string();
         let fraction = if cut < w.marks.len() {
-            w.groups.get(cut + 1).map_or("", String::as_str)
+            w.groups
+                .get(cut.saturating_add(1))
+                .map_or("", String::as_str)
         } else {
             ""
         };

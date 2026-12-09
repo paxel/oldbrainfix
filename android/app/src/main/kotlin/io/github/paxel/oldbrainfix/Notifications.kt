@@ -300,7 +300,7 @@ object Notifications {
         val notification = when {
             urgent -> escalatedBuilder(context)
             silent -> quietBuilder(context)
-            else -> builder(context)
+            else -> builder(context, alarm.sound)
         }
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(alarm.title)
@@ -316,12 +316,17 @@ object Notifications {
         manager.notify(AlarmPlan.notificationId(alarm.routine, alarm.occurrence), notification)
     }
 
-    /** An Occurrence's notification, ringing with the chosen sound (#102). */
-    private fun builder(context: Context): Notification.Builder =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(context, SoundChannel.id(context))
+    /**
+     * An Occurrence's notification, ringing with the sound its alarm
+     * [named] (obf-1255), a shipped one by its name (obf-1256) or a sound
+     * of one's own from its file (obf-1258), else with the chosen one
+     * (#102).
+     */
+    private fun builder(context: Context, named: String? = null): Notification.Builder {
+        val (sound, words) = SoundChannel.rung(context, named)
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(context, SoundChannel.id(context, sound, words))
         } else {
-            val sound = SoundChannel.sound(context)
             SoundChannel.grant(context, sound)
             @Suppress("DEPRECATION")
             Notification.Builder(context)
@@ -329,6 +334,7 @@ object Notifications {
                 .setSound(Uri.parse(sound), SoundChannel.attributes)
                 .setDefaults(Notification.DEFAULT_VIBRATE or Notification.DEFAULT_LIGHTS)
         }
+    }
 
     /**
      * The channel of an Occurrence firing in the Quiet Hours (obf-1045):
@@ -431,12 +437,10 @@ object Notifications {
             .setAction(kind)
             // Makes each action of each Occurrence its own PendingIntent.
             .setData(Uri.parse("oldbrainfix://alarm/${Uri.encode(alarm.id)}/$kind/$minutes"))
-            .putExtra(AlarmReceiver.EXTRA_ID, alarm.id)
-            .putExtra(AlarmReceiver.EXTRA_ROUTINE, alarm.routine)
-            .putExtra(AlarmReceiver.EXTRA_OCCURRENCE, alarm.occurrence)
-            .putExtra(AlarmReceiver.EXTRA_TITLE, alarm.title)
-            .putExtra(AlarmReceiver.EXTRA_BODY, alarm.body)
             .putExtra(AlarmReceiver.EXTRA_MINUTES, minutes)
+        // The alarm's sound too (obf-1256): the snooze choices and Not
+        // today's, posted again from these extras, stay on its channel.
+        AlarmReceiver.extras(alarm).forEach { (key, value) -> intent.putExtra(key, value) }
         val pending = PendingIntent.getBroadcast(
             context, 0, intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,

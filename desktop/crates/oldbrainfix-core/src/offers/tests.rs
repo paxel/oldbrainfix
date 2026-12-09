@@ -1,3 +1,7 @@
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 use crate::bundle::{
     import_bundle, write_area_offer_now, write_bundle_now, write_person_bundle_now,
@@ -154,6 +158,38 @@ fn the_offer_is_held_until_accepted_and_nothing_of_the_area_is_kept_before() -> 
         o.ben.transport_with(&id_of(&o.ann)?)?,
         Some(Transport::Bundle)
     );
+    Ok(())
+}
+
+#[test]
+fn an_account_goes_with_its_transactions() -> TestResult {
+    use crate::account_notes::AccountNotes;
+    let ann = device(1, "Ann")?;
+    let ben = device(2, "Ben")?;
+    met(&ann, &ben)?;
+    let house = Places::new(&ann).add_area("Household")?;
+    let giro = Notes::new(&ann).capture("Giro", Some(&house.id), None)?.id;
+    let accounts = AccountNotes::new(&ann);
+    accounts.make(&giro, "EUR")?;
+    let paid = accounts.add(&giro, Day::new(2026, 3, 2), -350, None, None, None)?;
+    let area = ann.share_area_with(
+        &house.id,
+        &id_of(&ben)?,
+        AreaRole::Member,
+        Transport::Bundle,
+    )?;
+    let dir = tempfile::tempdir()?;
+    let file = dir.path().join("offer.obfsync");
+    write_area_offer_now(&ann, &file, &area, &id_of(&ben)?)?;
+    ben.accept_area_offer(&held(&ben, &file)?.id, false)?;
+    let theirs = AccountNotes::new(&ben);
+    let ids: Vec<String> = theirs
+        .transactions(&giro)?
+        .into_iter()
+        .map(|t| t.id)
+        .collect();
+    assert_eq!(ids, [paid.id]);
+    assert_eq!(theirs.balance(&giro)?, -350);
     Ok(())
 }
 

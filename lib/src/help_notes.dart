@@ -245,6 +245,7 @@ Future<List<String>> makeHelpNotes(
     texts: HelpTexts(
       areaName: t.helpAreaName,
       whatsNewTitle: (v) => t.helpWhatsNewTitle(v),
+      whatsNewGuide: t.helpWhatsNewGuide,
     ),
   );
 }

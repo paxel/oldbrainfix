@@ -22,6 +22,10 @@
   ],
   "settings": [
     [
+      "alertsOff",
+      "true"
+    ],
+    [
       "areakey:65563a8dc505cfc0",
       "{\"key\":\"3d7f4OHi4+Tl5ufo6err7O3u7/Dx8vP09fb3+Pn6+/w=\",\"scope\":\"personal\"}"
     ],
@@ -32,6 +36,10 @@
     [
       "areakey:a6d5b433214c6aaa",
       "{\"key\":\"JygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUY=\",\"scope\":\"area:00000000000000000000000000000006\"}"
+    ],
+    [
+      "axt:key",
+      "{\"key\":\"PT4/QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1w=\",\"profile\":\"00000000000000000000000000000007\"}"
     ],
     [
       "backup:key",
@@ -122,6 +130,10 @@
   },
   "taken": {
     "phone": [
+      [
+        "alertsOff",
+        "true"
+      ],
       [
         "quietHours",
         "21:30-07:00"
@@ -326,6 +338,7 @@
     ],
     "removable": {
       "note:00000000000000000000000000000002": [
+        "photo/bda8f56e957a41b23c58ed8a6a501e94988c9641324d323893cc12cf663baef5",
         "audio/3babb7c90981a09e02f53c650d9dba7629c56b7c1947cfa010d3571cf0a5ce3e"
       ]
     },

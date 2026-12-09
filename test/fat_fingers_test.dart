@@ -12,13 +12,13 @@ import 'package:oldbrainfix/src/routine_editor_screen.dart';
 import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'editor_actions.dart';
 import 'fake_alarms.dart';
 import 'fake_context.dart';
 import 'fake_photos.dart';
 import 'fake_voice.dart';
 import 'open_capture.dart';
 import 'open_settings.dart';
-import 'reveal.dart';
 
 /// "Fat fingers" (#224): text 1.3 times on top of the system's font size,
 /// icons and tap targets 1.3 times, the Agenda's rows with them, and
@@ -279,9 +279,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(NoteEditorScreen), findsOneWidget);
       expectBarClear(tester);
-      // The groups at the page's end fit as well (obf-1073).
-      await reveal(tester, find.text('In den Papierkorb'));
-      expect(find.text('Aufräumen'), findsOneWidget);
+      // The groups on the bar fit as well (obf-1073, obf-1239).
+      await revealInEditor(tester, find.text('In den Papierkorb'));
+      expect(find.text('Aufräumen'), findsWidgets);
       expect(tester.takeException(), isNull);
       // What does not fit goes into ⋮, last, with its icon and words.
       expect(find.byKey(const ValueKey('note-history')), findsNothing);

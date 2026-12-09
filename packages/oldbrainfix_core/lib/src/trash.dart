@@ -59,8 +59,9 @@ final class Trash {
   /// own, resting as long as it took before the next, as the desktop's
   /// Import does beside its window; then lets go of the bytes of the photos,
   /// recordings and files of those Notes, their Sections and the Notes
-  /// merged into them, on this Device, unless a Note not purged still
-  /// shows them. One brought back from the trash or purged meanwhile is
+  /// merged into them, and of the sounds of one's own of those Routines
+  /// (obf-1258), on this Device, unless a Note or Routine not purged
+  /// still shows them. One brought back from the trash or purged meanwhile is
   /// left as it is. The log keeps every entry, so sync is unchanged; a
   /// file only a purged Note holds is no longer wanted from another
   /// Device. It cannot be undone. Frogs stay, as the 30-day purge leaves
@@ -154,7 +155,7 @@ final class Trash {
         at,
         math.min(at + perBatch, selectedRoutines.length),
       );
-      final purged = store.batch(() {
+      final (purged, held) = store.batch(() {
         final purged = [
           for (final id in ids)
             if (_stillPurgeable(
@@ -168,9 +169,11 @@ final class Trash {
         for (final id in purged) {
           store.append(id, RoutineKeys.type, null);
         }
-        return purged;
+        // Its sounds of one's own go as a Note's photos do (obf-1258).
+        return (purged, _refsOf(purged));
       });
       goneRoutines.addAll(purged);
+      refs.addAll(held);
     }
   }
 
@@ -191,8 +194,8 @@ final class Trash {
         mayChange(id);
   }
 
-  /// The photos, recordings and files the [purged] entities name, as
-  /// `<kind>/<hash>`.
+  /// The photos, recordings, files and sounds of one's own the [purged]
+  /// entities name, as `<kind>/<hash>`.
   Set<String> _refsOf(List<String> purged) => {
     for (final fields in store.currentFieldsOf(purged).values)
       for (final field in fields.keys)

@@ -4,7 +4,7 @@ for release.yml's job "Sonar quality gate (tagged commit)".
     python3 tool/sonar_gate.py <tagged commit> [--wait-minutes N] [--warn-only]
 
 Finds the main branch's analysis whose revision is the tagged commit
-(sonar.yml analyses summer after each merge, and a tag sits on such a
+(CI's SonarQube Cloud job analyses summer after each merge, and a tag sits on such a
 merge) and asks for that analysis's quality gate. Exits 1, with GitHub
 errors, when the gate failed, or when no analysis of the commit came
 within N minutes (default 0: one look). While there is none yet the

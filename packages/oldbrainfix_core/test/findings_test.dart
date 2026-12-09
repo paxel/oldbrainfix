@@ -215,9 +215,14 @@ void main() {
         ],
       );
       final recording = notes.byId(note.id)?.recordings.single ?? '';
-      notes.setTranscript(note.id, recording, 'Herr Müller says hello');
+      // Texts beside the files, as versions before obf-1234 kept them.
+      store.append(
+        note.id,
+        NoteKeys.transcript(recording),
+        'Herr Müller says hello',
+      );
       final file = notes.byId(note.id)?.attachments.single.hash ?? '';
-      notes.setAttachmentText(note.id, file, 'Dear Mr Muller');
+      store.append(note.id, NoteKeys.fileText(file), 'Dear Mr Muller');
       final section = notes.amend(
         note.id,
         'and **Müller** again',

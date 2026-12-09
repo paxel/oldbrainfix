@@ -39,6 +39,17 @@ class AutoBackupTest {
     }
 
     @Test
+    fun theSoundsOfOnesOwnNeverGo() {
+        // obf-1258: the planned sounds lie beside the Backup files, never in their directory.
+        val root = files()
+        val dir = File(root, AutoBackup.DIR).apply { mkdirs() }
+        val backup = File(dir, "b.obfbackup").apply { writeText("sealed") }
+        File(root, RingSounds.DIR).apply { mkdirs() }.let { File(it, "${"a".repeat(64)}.m4a").writeText("sound") }
+        assertEquals(listOf(backup), AutoBackup.files(true, dir, Long.MAX_VALUE))
+        assertFalse(AutoBackup.restores(dir, File(File(root, RingSounds.DIR), "x.obfbackup")))
+    }
+
+    @Test
     fun aBackupLargerThanTheQuotaIsLeftOut() {
         val dir = File(files(), AutoBackup.DIR).apply { mkdirs() }
         val backup = File(dir, "b.obfbackup").apply { writeBytes(ByteArray(100)) }

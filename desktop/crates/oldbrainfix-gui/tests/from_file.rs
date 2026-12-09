@@ -7,6 +7,10 @@
 //! message, an Ogg Opus file as messengers send. The system's dialog and
 //! Whisper itself are device-only.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -171,10 +175,17 @@ fn a_dropped_voice_message_becomes_a_voice_note_and_is_transcribed() -> TestResu
     assert!(notes_now[0].photos.is_empty());
     assert_eq!(notes_now[0].recordings.len(), 1);
     let hash = notes_now[0].recordings[0].clone();
+    // Read out into the Note's text, its field null (obf-1234).
     let heard = || {
-        notes(&store)
-            .ok()
-            .and_then(|n| n.first().and_then(|n| n.transcripts.get(&hash).cloned()))
+        notes(&store).ok().and_then(|n| {
+            n.first()
+                .filter(|n| n.removed_transcripts.contains(&hash))
+                .map(|n| {
+                    oldbrainfix_core::extracted_text::split(&n.text)
+                        .1
+                        .join("\n")
+                })
+        })
     };
     assert!(eventually(|| heard().is_some()), "never transcribed");
     // 0.2 s at Whisper's 16 kHz, give or take a frame.

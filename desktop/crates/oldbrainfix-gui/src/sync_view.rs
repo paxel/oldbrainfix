@@ -78,6 +78,12 @@ pub enum SyncAction {
     /// Import the CSV export of passwords chosen with the system's
     /// dialog, each row a Login (obf-1199).
     ImportPasswords,
+    /// Import a vCard file chosen with the system's dialog, each card a
+    /// Person in the Area for people (obf-1242).
+    ImportVcards,
+    /// Export every Person into one vCard file saved where the system's
+    /// dialog says (obf-1242).
+    ExportVcards,
     /// End the invite to a Shared Area; hosting goes on with a fresh
     /// code.
     StopInviting,

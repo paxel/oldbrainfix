@@ -530,6 +530,9 @@ void main() {
 
       await tester.tap(find.byTooltip('File into…'));
       await tester.pumpAndSettle();
+      // Kitchen shows once its Area is open (obf-1262).
+      await tester.tap(find.byKey(ValueKey('file-into-fold-${home.id}')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Kitchen'));
       await tester.pumpAndSettle();
 

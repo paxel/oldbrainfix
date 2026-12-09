@@ -17,6 +17,7 @@
     clippy::indexing_slicing
 )]
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -38,6 +39,7 @@ fn store(seed: u8, name: &str) -> Result<Store, Box<dyn std::error::Error>> {
     let store = Store::in_memory(Box::new(chrono::Utc::now), move || {
         Ok(SigningKey::from_seed([seed; 32]))
     })?;
+    open_note_groups(&store)?;
     store.set_local_setting("author", name)?;
     OwnProfile::new(&store).apply_defaults(name, None)?;
     Ok(store)

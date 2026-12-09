@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 
-from whats_new import BUNDLE, LIMIT, ROOT, bundle, bundle_text, whats_new, write_bundle
+from whats_new import BUNDLE, LIMIT, ROOT, bundle, bundle_text, guide_links, whats_new, write_bundle
 
 NOTES = """# Release notes 0.2.0
 
@@ -89,6 +89,98 @@ class BundleTest(unittest.TestCase):
             held = f.read()
         self.assertEqual(
             held,
-            bundle_text(bundle(os.path.join(ROOT, "docs"))),
+            bundle_text(bundle(os.path.join(ROOT, "docs"), ROOT)),
             "run python3 tool/whats_new.py --bundle",
         )
+
+
+CHANGELOG = """# Changelog
+
+## [0.4.0]
+
+### Added
+
+- The calendar explains itself ([obf-1248](https://github.com/paxel/oldbrainfix/issues/560)).
+- Without a box ([obf-1249](https://github.com/paxel/oldbrainfix/issues/561)).
+
+### Fixed
+
+- Not linked ([obf-1167](https://github.com/paxel/oldbrainfix/issues/489)).
+
+---
+"""
+
+BOXES = {
+    "en": """<guide-box name="calendar" data-tickets="obf-1248 obf-1167">
+<h2>Use your [calendar]</h2>
+</guide-box>
+<guide-box name="other" data-tickets="obf-1248">
+<h2 id="own">Put Routines in</h2>
+</guide-box>
+""",
+    "de": """<guide-box name="calendar" data-tickets="obf-1248">
+<h2>Deinen Kalender nützen</h2>
+</guide-box>
+""",
+}
+
+
+class GuideLinksTest(unittest.TestCase):
+    """What's new links each Added entry to its box of the guide (obf-1248)."""
+
+    def root(self, changelog=CHANGELOG, older=None):
+        root = tempfile.TemporaryDirectory()
+        self.addCleanup(root.cleanup)
+        files = {"CHANGELOG.md": changelog, "docs/release-notes-0.4.0.md": "".join(NOTES)}
+        if older is not None:
+            files["OLDER_CHANGES.md"] = older
+        for lang, text in BOXES.items():
+            files[f"site/{lang}/guide/routines-and-agenda.html"] = text
+        for name, text in files.items():
+            path = os.path.join(root.name, name)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+        return root.name
+
+    def test_each_added_entry_links_its_boxes_in_the_language(self):
+        root = self.root()
+        self.assertEqual(
+            guide_links(root, "0.4.0", "en"),
+            [
+                "routines-and-agenda#use-your-calendar Use your [calendar]",
+                "routines-and-agenda#own Put Routines in",
+            ],
+        )
+        self.assertEqual(
+            guide_links(root, "0.4.0", "de"),
+            ["routines-and-agenda#deinen-kalender-nuetzen Deinen Kalender nützen"],
+        )
+
+    def test_the_bundle_holds_the_links_beside_the_notes_word_for_word(self):
+        root = self.root()
+        notes = bundle(os.path.join(root, "docs"), root)["0.4.0"]
+        self.assertEqual(
+            notes,
+            {
+                "en": "Added\n• First thing.",
+                "de": "Neu\n• Erstes Ding.",
+                "guide:en": "routines-and-agenda#use-your-calendar Use your [calendar]\n"
+                "routines-and-agenda#own Put Routines in",
+                "guide:de": "routines-and-agenda#deinen-kalender-nuetzen Deinen Kalender nützen",
+            },
+        )
+
+    def test_a_released_version_is_read_from_the_older_changes(self):
+        root = self.root(changelog="# Changelog\n\n## [0.5.0]\n\n---\n", older=CHANGELOG)
+        self.assertEqual(len(guide_links(root, "0.4.0", "en")), 2)
+
+    def test_a_version_without_linked_entries_holds_its_notes_alone(self):
+        root = self.root(changelog="# Changelog\n\n## [0.4.0]\n\n### Fixed\n\n- A fix.\n")
+        self.assertEqual(
+            bundle(os.path.join(root, "docs"), root)["0.4.0"],
+            {"en": "Added\n• First thing.", "de": "Neu\n• Erstes Ding."},
+        )
+
+    def test_the_stores_text_has_no_links(self):
+        self.assertEqual(whats_new("en", NOTES), "Added\n• First thing.")

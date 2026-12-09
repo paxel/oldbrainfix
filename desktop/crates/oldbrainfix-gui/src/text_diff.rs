@@ -39,7 +39,11 @@ pub fn unified(before: &str, after: &str, context: usize) -> Vec<DiffLine> {
         changed
             .iter()
             .skip(from)
-            .take(i + context + 1 - from)
+            .take(
+                i.saturating_add(context)
+                    .saturating_add(1)
+                    .saturating_sub(from),
+            )
             .any(|c| *c)
     };
     let mut out = Vec::new();
@@ -59,7 +63,7 @@ pub fn unified(before: &str, after: &str, context: usize) -> Vec<DiffLine> {
                     }
                     out.push(DiffLine::Same((*line).to_string()));
                 } else {
-                    folded += 1;
+                    folded = folded.saturating_add(1);
                 }
             }
         }
@@ -130,20 +134,20 @@ fn walk<T: PartialEq>(a: &[T], b: &[T]) -> Vec<Step> {
         match (a.get(i), b.get(j)) {
             (Some(x), Some(y)) if x == y => {
                 steps.push(Step::Both);
-                i += 1;
-                j += 1;
+                i = i.saturating_add(1);
+                j = j.saturating_add(1);
             }
-            (Some(_), Some(_)) if cell(i + 1, j) >= cell(i, j + 1) => {
+            (Some(_), Some(_)) if cell(i.saturating_add(1), j) >= cell(i, j.saturating_add(1)) => {
                 steps.push(Step::Left);
-                i += 1;
+                i = i.saturating_add(1);
             }
             (Some(_), Some(_)) | (None, Some(_)) => {
                 steps.push(Step::Right);
-                j += 1;
+                j = j.saturating_add(1);
             }
             (Some(_), None) => {
                 steps.push(Step::Left);
-                i += 1;
+                i = i.saturating_add(1);
             }
             (None, None) => break,
         }
@@ -179,19 +183,19 @@ fn lines<'a>(old: &[&'a str], new: &[&'a str]) -> Vec<Op<'a>> {
 /// The lengths of the longest common subsequences of the tails of `a`
 /// and `b`.
 fn lcs<T: PartialEq>(a: &[T], b: &[T]) -> Vec<Vec<usize>> {
-    let mut table = vec![vec![0usize; b.len() + 1]; a.len() + 1];
+    let mut table = vec![vec![0usize; b.len().saturating_add(1)]; a.len().saturating_add(1)];
     for (i, x) in a.iter().enumerate().rev() {
-        let (now, below) = table.split_at_mut(i + 1);
+        let (now, below) = table.split_at_mut(i.saturating_add(1));
         let (Some(row), Some(next)) = (now.last_mut(), below.first()) else {
             continue;
         };
         for (j, y) in b.iter().enumerate().rev() {
-            let diagonal = next.get(j + 1).copied().unwrap_or(0);
+            let diagonal = next.get(j.saturating_add(1)).copied().unwrap_or(0);
             let down = next.get(j).copied().unwrap_or(0);
-            let right = row.get(j + 1).copied().unwrap_or(0);
+            let right = row.get(j.saturating_add(1)).copied().unwrap_or(0);
             if let Some(cell) = row.get_mut(j) {
                 *cell = if x == y {
-                    diagonal + 1
+                    diagonal.saturating_add(1)
                 } else {
                     down.max(right)
                 };

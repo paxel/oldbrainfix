@@ -1,0 +1,184 @@
+{
+  "routines": [
+    {
+      "id": "routine:00000000000000000000000000000002",
+      "ring": {
+        "escalation": 3,
+        "renag": 10,
+        "sound": "bell"
+      },
+      "size": 0
+    },
+    {
+      "id": "routine:00000000000000000000000000000003",
+      "ring": {
+        "escalation": 2,
+        "own": {
+          "ms": 2500,
+          "name": "Pills.m4a"
+        },
+        "sound": "own:9fefd2c624ca1733aeceb70ed9a3aea2bac777bd0a28028f76a710401848ef6f"
+      },
+      "size": 21
+    },
+    {
+      "id": "routine:00000000000000000000000000000004",
+      "ring": null,
+      "size": null
+    }
+  ],
+  "accepted": "note:00000000000000000000000000000b01",
+  "first": [
+    {
+      "id": "routine:00000000000000000000000000000b02",
+      "start": "2026-01-01",
+      "sound": "bell",
+      "renag": 10,
+      "escalation": 3,
+      "ringNewer": false,
+      "own": null
+    },
+    {
+      "id": "routine:00000000000000000000000000000b03",
+      "start": "2026-01-01",
+      "sound": "own:9fefd2c624ca1733aeceb70ed9a3aea2bac777bd0a28028f76a710401848ef6f",
+      "renag": null,
+      "escalation": 2,
+      "ringNewer": false,
+      "own": {
+        "hash": "9fefd2c624ca1733aeceb70ed9a3aea2bac777bd0a28028f76a710401848ef6f",
+        "name": "Pills.m4a",
+        "ms": 2500,
+        "here": true
+      }
+    },
+    {
+      "id": "routine:00000000000000000000000000000b04",
+      "start": "2026-01-20",
+      "sound": null,
+      "renag": null,
+      "escalation": null,
+      "ringNewer": false,
+      "own": null
+    }
+  ],
+  "rerung": [
+    {
+      "routine": "routine:00000000000000000000000000000b02",
+      "from": "routine:00000000000000000000000000000002",
+      "parts": [
+        [
+          "renag",
+          "15"
+        ]
+      ]
+    },
+    {
+      "routine": "routine:00000000000000000000000000000b03",
+      "from": "routine:00000000000000000000000000000003",
+      "parts": [
+        [
+          "sound",
+          "own:33362a31b9cccca90cf712232520030d00b2165485cb78db314e248d35dcf2ce"
+        ],
+        [
+          "escalation",
+          null
+        ]
+      ]
+    },
+    {
+      "routine": "routine:00000000000000000000000000000b04",
+      "from": "routine:00000000000000000000000000000004",
+      "parts": [
+        [
+          "sound",
+          "chime"
+        ]
+      ]
+    }
+  ],
+  "empty": false,
+  "second": [
+    {
+      "id": "routine:00000000000000000000000000000b02",
+      "start": "2026-01-01",
+      "sound": "marimba",
+      "renag": 15,
+      "escalation": 3,
+      "ringNewer": false,
+      "own": null
+    },
+    {
+      "id": "routine:00000000000000000000000000000b03",
+      "start": "2026-01-01",
+      "sound": "own:33362a31b9cccca90cf712232520030d00b2165485cb78db314e248d35dcf2ce",
+      "renag": 5,
+      "escalation": null,
+      "ringNewer": false,
+      "own": {
+        "hash": "33362a31b9cccca90cf712232520030d00b2165485cb78db314e248d35dcf2ce",
+        "name": null,
+        "ms": 3000,
+        "here": true
+      }
+    },
+    {
+      "id": "routine:00000000000000000000000000000b04",
+      "start": "2026-01-20",
+      "sound": "chime",
+      "renag": null,
+      "escalation": null,
+      "ringNewer": false,
+      "own": null
+    }
+  ],
+  "adaEvening": {
+    "hash": "33362a31b9cccca90cf712232520030d00b2165485cb78db314e248d35dcf2ce",
+    "name": null,
+    "ms": 3000,
+    "here": true
+  },
+  "oldSoundHere": false,
+  "refused": {
+    "later": "opened",
+    "gong": "opened",
+    "long": "notASentItem",
+    "zero": "notASentItem",
+    "mismatch": "notASentItem"
+  },
+  "later": [
+    {
+      "id": "routine:00000000000000000000000000000f02",
+      "start": "2026-01-01",
+      "sound": null,
+      "renag": null,
+      "escalation": null,
+      "ringNewer": false,
+      "own": null
+    },
+    {
+      "id": "routine:00000000000000000000000000000f03",
+      "start": "2026-01-01",
+      "sound": "own:33362a31b9cccca90cf712232520030d00b2165485cb78db314e248d35dcf2ce",
+      "renag": null,
+      "escalation": null,
+      "ringNewer": false,
+      "own": {
+        "hash": "33362a31b9cccca90cf712232520030d00b2165485cb78db314e248d35dcf2ce",
+        "name": null,
+        "ms": 3000,
+        "here": true
+      }
+    },
+    {
+      "id": "routine:00000000000000000000000000000f04",
+      "start": "2026-01-20",
+      "sound": "chime",
+      "renag": null,
+      "escalation": null,
+      "ringNewer": false,
+      "own": null
+    }
+  ]
+}

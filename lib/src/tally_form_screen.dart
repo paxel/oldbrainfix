@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
-import 'areas_screen.dart';
+import 'app_lock.dart';
 import 'l10n.dart';
 import 'leave_saves.dart';
 import 'look.dart';
+import 'note_card.dart';
 import 'note_editor_screen.dart';
 import 'page_bar.dart';
+import 'person_note_view.dart';
 import 'setting_badges.dart';
 import 'system_bars.dart';
 import 'tally_field_screen.dart';
@@ -76,8 +78,9 @@ class _FieldDraft {
 /// Back saves as Save does (#275); without a name or a named field, or
 /// with a target that is no number, it asks once whether to discard what
 /// was typed. Left as it opened, it makes nothing. With [metWith], "Met
-/// with someone…" above it asks a person's name only and makes their
-/// Tally of one Check field (obf-1203), "Met with Anna", instead.
+/// with someone…" above it asks only who was met, a Person picked or
+/// made of a name (obf-1244), and makes their Tally of one Check field
+/// (obf-1203), "Met with Anna", linked to the Person, instead.
 class TallyFormScreen extends StatefulWidget {
   final Notes notes;
 
@@ -203,20 +206,55 @@ class _TallyFormScreenState extends State<TallyFormScreen> {
     Navigator.of(context).pop(id);
   }
 
-  /// "Met with someone…" (obf-1203): asks the person's name and makes
-  /// their Tally in the page's place, which the page pops; what was typed
-  /// on the page goes. Leaving the name's dialog makes nothing.
+  /// "Met with someone…" (obf-1203): asks who was met, a Person picked
+  /// or a new one made of the name typed in the page's place (obf-1244),
+  /// and makes their Tally there, holding the Relation "Met" to the
+  /// Person, which the page pops; what was typed on the page goes. A new
+  /// Person that is the first offers the Area for people, as the first
+  /// Person does. Leaving the dialog makes nothing.
   Future<void> _metWith() async {
     final t = context.t;
-    final person = await askName(context, title: t.tallyMetWithTitle);
-    if (!mounted || person == null) return;
-    final id = Tallies(widget.notes.store).makeMetWith(
-      person,
-      prefix: t.tallyMetWithPrefix,
-      check: t.tallyMetField,
-      place: widget.place,
+    final store = widget.notes.store;
+    final persons = PersonNotes(store);
+    final picked = await showDialog<_MetPick>(
+      context: context,
+      builder: (_) => _MetWithDialog(persons: _personsShown()),
     );
-    Navigator.of(context).pop(id);
+    if (!mounted || picked == null) return;
+    final known = picked.personId;
+    // A sync while it asked may have taken the Person away.
+    if (known != null && !_personsShown().any((p) => p.id == known)) return;
+    final (tally, person) = store.batch(() {
+      final person = known ?? persons.add(picked.name, place: widget.place);
+      final tally = Tallies(store).makeMetWithPerson(
+        person,
+        prefix: t.tallyMetWithPrefix,
+        check: t.tallyMetField,
+        place: widget.place,
+      );
+      return (tally, person);
+    });
+    if (known == null) await offerPeopleArea(context, store, person);
+    if (!mounted) return;
+    Navigator.of(context).pop(tally);
+  }
+
+  /// The Persons "Met with someone…" offers, by name: those in the lists
+  /// with a name, but those of a closed locked Area.
+  List<({String id, String name})> _personsShown() {
+    final store = widget.notes.store;
+    final persons = PersonNotes(store);
+    final shown = [
+      for (final placed in placeNotesShown(Places(store), [
+        for (final note in widget.notes.all())
+          if (persons.isPerson(note.id)) note,
+      ], LockScope.of(context)))
+        if (NoteKinds.name(placed.note.screenText).trim() case final name
+            when name.isNotEmpty)
+          (id: placed.note.id, name: name),
+    ];
+    shown.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return shown;
   }
 
   /// The kind's editor: a number or a Check field; a pick closes it.
@@ -630,6 +668,104 @@ class _TargetDialogState extends State<_TargetDialog> {
         },
         onSubmitted: (_) => Navigator.of(context).pop(),
       ),
+    );
+  }
+}
+
+/// Who "Met with someone…" met (obf-1244): the Person picked, or the
+/// name of a new one.
+class _MetPick {
+  final String? personId;
+  final String name;
+
+  const _MetPick({this.personId, this.name = ''});
+}
+
+/// "Who did you meet?" (obf-1244): a name, with the Persons whose name
+/// holds what is typed listed under it, all of them while nothing is; a
+/// tap on one picks it, "New Person" makes one of the name typed.
+class _MetWithDialog extends StatefulWidget {
+  final List<({String id, String name})> persons;
+
+  const _MetWithDialog({required this.persons});
+
+  @override
+  State<_MetWithDialog> createState() => _MetWithDialogState();
+}
+
+class _MetWithDialogState extends State<_MetWithDialog> {
+  final _name = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _create() {
+    final name = _name.text.trim();
+    if (name.isEmpty) return;
+    Navigator.of(context).pop(_MetPick(name: name));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final typed = _name.text.trim().toLowerCase();
+    final matching = [
+      for (final person in widget.persons)
+        if (person.name.toLowerCase().contains(typed)) person,
+    ];
+    return AlertDialog(
+      key: const ValueKey('met-with-dialog'),
+      title: Text(t.tallyMetWithTitle),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              key: const ValueKey('met-with-name'),
+              controller: _name,
+              autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(hintText: t.tallyMetWithHint),
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => _create(),
+            ),
+            if (matching.isNotEmpty)
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final person in matching)
+                      ListTile(
+                        key: ValueKey('met-with-person:${person.id}'),
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.person_outline),
+                        title: Text(person.name),
+                        onTap: () =>
+                            Navigator.of(context)
+                                .pop(_MetPick(personId: person.id)),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('met-with-new-person'),
+          onPressed: _name.text.trim().isEmpty ? null : _create,
+          child: Text(t.tallyMetWithNewPerson),
+        ),
+      ],
     );
   }
 }

@@ -3606,7 +3606,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ================================================================================
-rustls 0.23.46
+rustls 0.23.48
 
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
 
@@ -4932,7 +4932,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ================================================================================
-rcgen 0.14.10
+rcgen 0.14.11
 
 Copyright (c) 2019-2026 est31 <MTest31@outlook.com> and contributors
 
@@ -7317,7 +7317,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ================================================================================
-axt-protocol 0.1.1
+axt-protocol 0.2.0
 
 MIT License
 
@@ -7719,7 +7719,7 @@ serde 1.0.229
 serde_bytes 0.11.19
 serde_core 1.0.229
 serde_derive 1.0.229
-serde_json 1.0.154
+serde_json 1.0.157
 serde_repr 0.1.21
 smol_str 0.2.2
 syn 2.0.119

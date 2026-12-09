@@ -10,6 +10,9 @@
 //! writes the fixtures under `desktop/fixtures`; this crate must read them
 //! the same and write the same entries.
 
+pub mod account_categories;
+pub mod account_notes;
+pub mod account_statements;
 pub mod ai_port;
 pub mod ai_task;
 pub mod ai_tools;
@@ -34,6 +37,7 @@ pub mod conflicts;
 pub mod discovery;
 pub mod entry;
 pub mod error;
+pub mod extracted_text;
 pub mod favourites;
 pub mod file_text;
 pub mod findings;
@@ -69,13 +73,16 @@ pub mod pairing;
 pub mod password_exports;
 pub mod pending;
 pub mod people;
+pub mod person_notes;
 pub mod person_settings;
 pub mod photos;
 pub mod places;
 pub mod profile;
 pub mod question_marks;
 pub mod recovery;
+pub mod relations;
 pub mod routines;
+pub mod saturating;
 pub mod schedule;
 pub mod schedule_sentence;
 pub mod search;
@@ -95,17 +102,22 @@ pub mod tallies;
 pub mod tally_units;
 pub mod text_boxes;
 pub mod text_format;
+pub mod text_pages;
 pub mod text_tags;
 pub mod transcript_prompts;
 pub mod trash;
 pub mod vault;
+pub mod vcards;
 
 /// The symbol of `alphabet` for the low five bits of `value`, as the
 /// pair codes, the Recovery Sheet and the Profile codes write base32.
 pub(crate) fn base32_symbol(alphabet: &[u8; 32], value: u64) -> char {
     // Proof: the mask keeps the index in 0..=31, and the alphabet's type
     // holds exactly 32 symbols, so the index is always in bounds.
-    #[allow(clippy::indexing_slicing)]
+    #[expect(
+        clippy::indexing_slicing,
+        reason = "the mask keeps the index below the alphabet's 32 symbols"
+    )]
     let symbol = alphabet[(value & 31) as usize];
     char::from(symbol)
 }
@@ -148,7 +160,8 @@ pub use nudges::{PlannedChangesNudge, PlannedNudge, QuietHours};
 pub use oldbrainfix_pdf as pdf;
 pub use overrides::PersonOverride;
 pub use packs::{
-    OpenedPack, Pack, PackAdded, PackError, PackFrom, PackItem, PackItemKind, PackNote, PackTicks,
+    OpenedPack, Pack, PackAdded, PackError, PackFrom, PackItem, PackItemKind, PackNote,
+    PackRoutine, PackTicks,
 };
 pub use pairing::PairedDevice;
 pub use pending::{
@@ -189,6 +202,7 @@ pub use tallies::{
 pub use tally_units::{TallyRule, UnitKind, UnitSystem};
 pub use text_boxes::{BoxState, BoxTick, FoundBox, ShownBox, ShownText};
 pub use text_format::StoredText;
+pub use text_pages::TextPage;
 pub use text_tags::FoundTag;
 pub use transcript_prompts::TranscriptPrompts;
 pub use trash::{Trash, TrashEmptied};

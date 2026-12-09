@@ -25,6 +25,7 @@ String cardGroupOf(String entry) => switch (entry) {
   'note-copy' ||
   'note-pack' ||
   'note-axt' ||
+  'note-nearby' ||
   'note-calendar' ||
   'note-calendar-file' => 'note-group-share',
   // Merge into…, adding to a Shopping List, Uncheck all, Move to trash
@@ -37,6 +38,14 @@ String cardGroupOf(String entry) => switch (entry) {
 Future<void> openCardGroup(WidgetTester tester, String entry) async {
   await tester.tap(find.byKey(ValueKey(cardGroupOf(entry))));
   await tester.pumpAndSettle();
+  // Past seven entries the rest are under More… (#321), as the calendar
+  // ones of Share since Send to an app nearby… (obf-1033).
+  final more = find.byKey(const ValueKey('menu-more'));
+  if (find.byKey(ValueKey(entry)).evaluate().isEmpty &&
+      more.evaluate().isNotEmpty) {
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+  }
   final choice = entry.startsWith('importance-')
       ? 'note-importance'
       : entry.startsWith('note-show-on-agenda-')

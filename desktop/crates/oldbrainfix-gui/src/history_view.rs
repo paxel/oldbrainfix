@@ -192,7 +192,7 @@ fn adherence_panel(ui: &mut Ui, t: &L10n, history: &RoutineHistory) {
 /// "9 of 10 Done" and its percentage; `None` while nothing counts yet.
 fn adherence_figures(t: &L10n, adherence: Adherence) -> Option<(String, String)> {
     let share = adherence.share()?;
-    let total = adherence.done + adherence.missed;
+    let total = adherence.done.saturating_add(adherence.missed);
     Some((
         t.adherence_of(adherence.done as i64, total as i64),
         percent_text(t, share),

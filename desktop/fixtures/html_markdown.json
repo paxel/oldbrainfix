@@ -1,0 +1,122 @@
+[
+  {
+    "html": "<p>A <b>bold</b> and <i>italic</i> <s>gone</s> <code>x = 1</code> <a href=\"https://example.org\">link</a>.</p>",
+    "text": "A bold and italic gone x = 1 link.",
+    "markdown": "A **bold** and *italic* ~~gone~~ `x = 1` [link](https://example.org)."
+  },
+  {
+    "html": "<h1>Title</h1><h3>Small</h3><ul><li>one</li><li>two<ul><li>deeper<ul><li>deepest<ul><li>too deep</li></ul></li></ul></li></ul></li></ul><ol><li>first<li>second</ol>",
+    "text": "",
+    "markdown": "# Title\n## Small\n- one\n- two\n  - deeper\n    - deepest\n    - too deep\n1. first\n1. second"
+  },
+  {
+    "html": "<table><tr><th>Name</th><th>Age</th></tr><tr><td colspan=\"2\">Both <b>x</b></td></tr><tr><td>Ann</td><td><code>a|b</code></td></tr><tr><td><table><tr><td>inner</td></tr></table></td><td><pre>p  re\nline</pre></td></tr><tr><td></td></tr></table>",
+    "text": "",
+    "markdown": "| Name | Age |\n| --- | --- |\n| Both **x** |  |\n| Ann | `a\\|b` |\n| inner | `p  re line` |"
+  },
+  {
+    "html": "<p>Run:</p><pre><code>\nif x:\n    y()\n```\n\n</code></pre><pre>  </pre><pre>a<br>b<span style=\"color:red\">c</span></pre>",
+    "text": "",
+    "markdown": "Run:\n````\nif x:\n    y()\n```\n````\n```\na\nbc\n```"
+  },
+  {
+    "html": "<meta charset=\"utf-8\"><b style=\"font-weight:normal;\" id=\"docs-internal-guid-1\"><p dir=\"ltr\"><span style=\"font-weight:700;\">Strong</span><span style=\"font-weight:400;\"> words</span></p><ul><li dir=\"ltr\"><p dir=\"ltr\"><span style=\"font-style:italic\">item</span></p><p>more</p></li></ul></b>",
+    "text": "Strong words",
+    "markdown": "**Strong** words\n- *item*\nmore"
+  },
+  {
+    "html": "<html><head><style>p {margin:0}</style><title>x</title></head><body lang=DE><p class=MsoNormal><b>Plan</b><o:p></o:p></p><p class=MsoListParagraphCxSpFirst style='mso-list:l0 level1 lfo1'><![if !supportLists]><span>1.<span>&nbsp;&nbsp; </span></span><![endif]>Eggs<o:p></o:p></p><p class=MsoListParagraphCxSpMiddle style='mso-list:l0 level2 lfo1'><![if !supportLists]><span style='font-family:\"Courier New\"'>o<span>&nbsp; </span></span><![endif]>Milk</p><p style=\"mso-list:l1 level4 lfo2\"><![if !supportLists]>a)<![endif]>deep</p><p class=MsoNormal>&nbsp;</p><p class=MsoNormal>Gr&uuml;&szlig;e<br style='mso-special-character:line-break'><![if !supportLineBreakNewLine]><br><![endif]></p></body></html>",
+    "text": "Plan\nEggs\nMilk",
+    "markdown": "**Plan**\n1. Eggs\n  - Milk\n    1. deep\n\nGrüße"
+  },
+  {
+    "html": "<div><div>Hi *all* # 1. [x]<br>see <em>this</em><br></div><div><br></div><div>bye</div></div>",
+    "text": "",
+    "markdown": "Hi \\*all\\* # 1. \\[x]\nsee *this*\n\nbye"
+  },
+  {
+    "html": "<p>Just <span>words</span></p>",
+    "text": "Just words",
+    "markdown": null
+  },
+  {
+    "html": "<p>* no item, _no_ *mark* [x](y) | a | b ~~ `</p><p># no heading</p><p>1. no number</p>",
+    "text": "* no item",
+    "markdown": null
+  },
+  {
+    "html": "<p><u>under</u> <img src=\"x.png\"> <a href=\"javascript:x()\">no</a></p>",
+    "text": "",
+    "markdown": null
+  },
+  {
+    "html": "<h1>Plan</h1>\n<ul><li><strong>bold</strong> <mark style=\"background:#fff176\">marked</mark> <del>gone</del></li></ul>\n<table><thead><tr><th>a</th><th>b</th></tr></thead></table>\n",
+    "text": "# Plan\n- **bold** ==marked== ~~gone~~\n| a | b |\n| --- | --- |",
+    "markdown": null
+  },
+  {
+    "html": "<html><body><h1>Plan</h1>\n<ul><li><strong>bold</strong> <mark style=\"background:#fff176\">marked</mark> <del>gone</del></li></ul>\n<table><thead><tr><th>a</th><th>b</th></tr></thead></table>\n</body></html>",
+    "text": "# Plan\n- **bold** ==marked== ~~gone~~\n| a | b |\n| --- | --- |",
+    "markdown": null
+  },
+  {
+    "html": "<h1>Plan</h1>\n<ul><li><strong>bold</strong> <mark style=\"background:#fff176\">marked</mark> <del>gone</del></li></ul>\n<table><thead><tr><th>a</th><th>b</th></tr></thead></table>\n",
+    "text": "other text",
+    "markdown": "# Plan\n- **bold** marked ~~gone~~\n\n| a | b |\n| --- | --- |"
+  },
+  {
+    "html": "<script>if (a < b) document.write(\"<b>x</b>\")</script><!-- <b>no</b> --><P>1 < 2 and <STRONG>yes</STRONG> &amp; &unknown; &#x1F600; &#128512; &#0; &#xD800;</P><style>b{}</STYLE><p>😀 <i>ü</i></p>",
+    "text": "",
+    "markdown": "1 < 2 and **yes** & &unknown; 😀 😀 &#0; &#xD800;\n😀 *ü*"
+  },
+  {
+    "html": "<p style=\"text-decoration: underline line-through\">struck</p><p><del style=\"text-decoration:none\">kept</del> <em style=\"font-style:normal\">plain</em> <span style=\"font-weight: bolder\">b</span><span style=\"font-style:oblique 10deg\">i</span></p>",
+    "text": "",
+    "markdown": "~~struck~~\nkept plain **b***i*"
+  },
+  {
+    "html": "<p><a href=https://example.org/a_(b)>unquoted</a> <a href=\"mailto:x@y.org\">mail</a> <a href=\"https://x.org/a b\">space</a> <a>none</a> <a href=\"https://x.org/(\">open</a></p>",
+    "text": "",
+    "markdown": "[unquoted](https://example.org/a_(b)) [mail](mailto:x@y.org) [space](https://x.org/a%20b) none open"
+  },
+  {
+    "html": "<p>``tick`` <code>`a``</code> <b><code>c</code></b> <code> s </code></p><h2><b>Bold</b> <code>head</code><br>line</h2>",
+    "text": "",
+    "markdown": "\\`\\`tick\\`\\` ``` `a`` ``` **`c`** `s`\n## Bold `head` line"
+  },
+  {
+    "html": "<p>a\r\n  b\t<b>  c  </b>  d</p>\r\n<p>   </p>",
+    "text": "",
+    "markdown": "a b **c** d"
+  },
+  {
+    "html": "<p><b>unended",
+    "text": "",
+    "markdown": "**unended**"
+  },
+  {
+    "html": "<p><b>cut</b> <i",
+    "text": "",
+    "markdown": "**cut**"
+  },
+  {
+    "html": "<p><!-- open",
+    "text": "",
+    "markdown": null
+  },
+  {
+    "html": "<li>outside a list <b>x</b></li><p>after</p>",
+    "text": "",
+    "markdown": "- outside a list **x**\nafter"
+  },
+  {
+    "html": "<blockquote><p><b>quoted</b></p></blockquote><hr><p>end</p>",
+    "text": "",
+    "markdown": "**quoted**\nend"
+  },
+  {
+    "html": "",
+    "text": "",
+    "markdown": null
+  }
+]

@@ -22,6 +22,12 @@ import 'sync.dart';
 /// a database from before the version was recorded: the same tables.
 const storeVersion = 1;
 
+/// How long a write waits for another connection's write lock.
+const _busyWait = Duration(seconds: 5);
+
+/// SQLite's result code for a database another connection has locked.
+const _sqliteBusy = 5;
+
 /// A database a newer version of the app saved (ADR 0034): this version
 /// does not open it, and nothing in it changed.
 class StoreNeedsUpdate implements Exception {
@@ -40,9 +46,9 @@ class StoreNeedsUpdate implements Exception {
 /// The store never reads the wall clock on its own: [clock] is handed in,
 /// so tests and the fixture generator get a reproducible log.
 ///
-/// Photo, voice recording and attached file bytes live outside the log,
-/// content-addressed by SHA-256: `photos`, `audio` and `files`
-/// directories next to the database file,
+/// Photo, voice recording, attached file and own sound bytes live
+/// outside the log, content-addressed by SHA-256: `photos`, `audio`,
+/// `files` and `sounds` directories next to the database file,
 /// or memory for [Store.inMemory].
 ///
 /// Pending Changes (ADR 0022) lie beside it, in a `pending` directory:
@@ -56,6 +62,10 @@ class Store {
 
   /// The files attached to Notes (ADR 0047), kept as they are.
   final Blobs _files;
+
+  /// The sounds of one's own of Routines (obf-1258, ADR 0086), kept as
+  /// they are.
+  final Blobs _sounds;
   final PendingFiles _pendingFiles;
 
   /// Where the store reads "now" for [Entry.recorded] and default dates.
@@ -67,6 +77,7 @@ class Store {
     this._photos,
     this._audio,
     this._files,
+    this._sounds,
     this._pendingFiles,
   );
 
@@ -156,6 +167,7 @@ class Store {
       FileBlobs('$dir/photos'),
       FileBlobs('$dir/audio'),
       FileBlobs('$dir/files'),
+      FileBlobs('$dir/sounds'),
       FilePendingFiles('$dir/pending'),
     );
   }
@@ -168,6 +180,7 @@ class Store {
     sqlite3.openInMemory(),
     clock,
     newKey,
+    MemoryBlobs(),
     MemoryBlobs(),
     MemoryBlobs(),
     MemoryBlobs(),
@@ -193,11 +206,12 @@ class Store {
     Blobs photos,
     Blobs audio,
     Blobs files,
+    Blobs sounds,
     PendingFiles pending,
   ) {
     // The background sync may hold the file a moment while the app opens:
     // a write waits for it instead of failing.
-    db.execute('PRAGMA busy_timeout = 5000');
+    db.execute('PRAGMA busy_timeout = ${_busyWait.inMilliseconds}');
     // Read before anything is written: a database of a newer version is
     // left exactly as it was.
     final version = _savedVersion(db);
@@ -222,6 +236,10 @@ class Store {
         key   TEXT PRIMARY KEY,
         value TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS axt_state (
+        key   TEXT PRIMARY KEY,
+        value BLOB NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS moments (
         id    INTEGER PRIMARY KEY AUTOINCREMENT,
         seq   INTEGER NOT NULL,
@@ -239,7 +257,7 @@ class Store {
     // Today's tables: a database from before the version was recorded
     // gets it. A later version adds its steps here, one per version.
     if (version == 0) db.execute('PRAGMA user_version = $storeVersion');
-    final store = Store._(db, clock, photos, audio, files, pending);
+    final store = Store._(db, clock, photos, audio, files, sounds, pending);
     if (store.localSetting('device') == null) {
       final key = newKey();
       store.setLocalSetting('device', deviceIdFromKey(key.publicKey));
@@ -402,22 +420,43 @@ class Store {
   /// reading them.
   bool hasFile(String hash) => _files.has(hash);
 
-  /// The photos, the voice recordings and the attached files kept here,
-  /// to read them off this isolate, as a Pack is written ([PackWrite]).
-  ({Blobs photos, Blobs audio, Blobs files}) get blobs =>
-      (photos: _photos, audio: _audio, files: _files);
+  // -------------------------------------------------------------- sounds
 
-  /// The blobs of [kind]: `photo`, `audio` or `file`.
+  /// Keeps the bytes of a Routine's sound of one's own as they are and
+  /// returns the hash they are kept under (obf-1258, ADR 0086). The same
+  /// sound twice is kept once.
+  String putSound(Uint8List bytes) {
+    final hash = sha256.convert(bytes).toString();
+    _sounds.put(hash, bytes);
+    return hash;
+  }
+
+  /// The bytes of the sound of one's own [hash], or null when they are
+  /// not here.
+  Uint8List? sound(String hash) => _sounds.get(hash);
+
+  /// The photos, the voice recordings, the attached files and the sounds
+  /// of one's own kept here, to read them off this isolate, as a Pack is
+  /// written ([PackWrite]).
+  ({Blobs photos, Blobs audio, Blobs files, Blobs sounds}) get blobs =>
+      (photos: _photos, audio: _audio, files: _files, sounds: _sounds);
+
+  /// The blobs of [kind]: `photo`, `audio`, `file` or `sound`.
   Blobs? _blobsOf(String kind) => switch (kind) {
     'photo' => _photos,
     'audio' => _audio,
     'file' => _files,
+    'sound' => _sounds,
     _ => null,
   };
 
-  /// The bytes of the [kind] (`photo`, `audio` or `file`) blob [hash], or
-  /// null.
+  /// The bytes of the [kind] (`photo`, `audio`, `file` or `sound`) blob
+  /// [hash], or null.
   Uint8List? blob(String kind, String hash) => _blobsOf(kind)?.get(hash);
+
+  /// Whether the bytes of the [kind] blob [hash] are here, without
+  /// reading them.
+  bool hasBlob(String kind, String hash) => _blobsOf(kind)?.has(hash) ?? false;
 
   /// Lets go of the bytes of the [kind] blob [hash]; returns whether
   /// they were here. Only the log says when that is right (ADR 0020).
@@ -681,6 +720,25 @@ class Store {
   List<Entry> entriesAfter(int seq) =>
       _entries('SELECT * FROM entries WHERE seq > ? ORDER BY seq', [seq]);
 
+  /// Takes the write lock, waiting up to [_busyWait] for another
+  /// connection to let go of it. SQLite's own wait ends early when a
+  /// signal cuts its sleep short, as the Dart VM's profiler does, so a
+  /// lock still taken is waited for here too.
+  void _beginImmediate() {
+    final until = DateTime.now().add(_busyWait);
+    while (true) {
+      try {
+        _db.execute('BEGIN IMMEDIATE');
+        return;
+      } on SqliteException catch (e) {
+        if (e.resultCode != _sqliteBusy || DateTime.now().isAfter(until)) {
+          rethrow;
+        }
+        sleep(const Duration(milliseconds: 20));
+      }
+    }
+  }
+
   /// Runs [body] in one transaction. A batch inside another one joins
   /// it: the outer one commits, or rolls back on an error from anywhere
   /// inside, and listeners hear it once. It takes the database's write
@@ -688,7 +746,7 @@ class Store {
   /// done (#207), and what [body] reads is still so when it writes.
   T batch<T>(T Function() body) {
     if (!_db.autocommit) return body();
-    _db.execute('BEGIN IMMEDIATE');
+    _beginImmediate();
     _inBatch = true;
     _changedInBatch = false;
     final T result;
@@ -1657,7 +1715,8 @@ class Store {
   Set<String> get shownEntities => {for (final e in _shown) e.entity};
 
   /// The database, for the search index's own tables beside the log
-  /// (ADR 0048); nothing else reads or writes through it.
+  /// (ADR 0048) and the AXT library's state (ADR 0084); nothing else
+  /// reads or writes through it.
   @internal
   Database get database => _db;
 

@@ -13,8 +13,8 @@ DateTime _utc(DateTime utc) => utc;
 
 /// A file of another app, signed by a key of its own: an Appointment at
 /// 10:00 in Berlin's winter time with two reminders before it and one
-/// after, a Task done on its due day, and a Memo, a type Old Brain Fix
-/// does not take.
+/// after, a Task done on its due day, and a Memo, a type no example of
+/// AXT names, with neither labels nor a title.
 Future<Uint8List> _catalogFile() async {
   final appointment = TypeDescription.fromJson(
     jsonDecode(axtAppointmentDescription),
@@ -284,7 +284,7 @@ void main() {
         final bytes = await AxtFiles(ann)
             .write([n.plain, n.formatted, n.dentist, n.pills, 'note:gone']);
         final file = await AxtFiles(ben).read(bytes, wallClock: _utc);
-        expect(file.sender, hex(ann.signingKey.publicKey));
+        expect(file.sender, hex(ann.axtPublicKey!));
         expect(file.appName, 'Old Brain Fix');
         expect(file.fromOwnDevice, isFalse);
         expect(file.notTaken, isEmpty);
@@ -365,12 +365,12 @@ void main() {
     });
 
     test("another app's file: an Appointment on the wall clock with its "
-        'Heads-ups, a Task done, and a type not taken', () async {
+        'Heads-ups, a Task done, and a type of its own', () async {
       final file = await AxtFiles(ben)
           .read(await _catalogFile(), wallClock: _utc);
       expect(file.appName, 'cat-a-log');
       expect(file.fromOwnDevice, isFalse);
-      final [vet, food] = file.taken;
+      final [vet, food, memo] = file.taken;
       expect(vet.type, AxtTypes.appointment);
       expect(vet.draft!.text, 'Vet: Mia\nMain Street 4\nBring the booklet');
       // 10:00 in Berlin is 09:00 on this UTC wall clock.
@@ -381,50 +381,52 @@ void main() {
       expect(food.draft!.schedule?.times, isEmpty);
       expect(food.draft!.schedule?.rule?.format(), 'FREQ=MONTHLY');
       expect(food.draft!.done, isTrue);
-      final memo = file.notTaken.single;
+      // By the last part of its name and its field's name (ADR 0085).
       expect(memo.type, 'org.example.Memo');
       expect(memo.result, 'APPLIED');
+      expect(memo.draft!.text, 'Memo\ntext: Not for Old Brain Fix');
+      expect(memo.draft!.format, TextFormats.plain);
+      expect(file.notTaken, isEmpty);
     });
   });
 
   group('another app that keeps what it took', () {
-    test(
-      'takes every later file of a Note as an update, whatever changed',
-      () async {
-        final n = notes();
-        final files = AxtFiles(ann);
-        final take = await _receiver();
-        Future<String?> send(String note, String type) async =>
-            (await take(await files.write([note])))[axtRecordId(note, type)];
-        final first = await take(
-          await files.write([n.plain, n.formatted, n.dentist, n.pills]),
-        );
-        expect(first.values.toSet(), {'APPLIED'});
-        final updated = ['APPLIED', 'MERGED'];
-        // Its text edited, a Box ticked, an Occurrence Done.
-        Notes(ann).edit(n.plain, 'Shopping\nMilk and #Eggs ☐ #eggs and bread');
-        expect(await send(n.plain, AxtTypes.note), isIn(updated));
-        final box = Notes(ann).byId(n.plain)!.boxes.single;
-        Boxes(ann).tick(n.plain, box.id, BoxState.done);
-        expect(await send(n.plain, AxtTypes.note), isIn(updated));
-        final pills = Routines(ann).ofNote(n.pills).single;
-        Routines(ann)
-            .markDone(pills.id, Occurrence(Day(2026, 11, 1), ClockTime(8, 0)));
-        expect(await send(n.pills, AxtTypes.task), isIn(updated));
-        // It gains a Reminder: a Task of its own; losing it, the Note again.
-        final reminder = Routines(ann).spawn(
-          n.plain,
-          Schedule(start: Day(2026, 12, 1), times: [ClockTime(9, 0)]),
-        );
-        expect(await send(n.plain, AxtTypes.task), 'APPLIED');
-        Routines(ann).trash(reminder.id);
-        expect(await send(n.plain, AxtTypes.note), isIn(updated));
-        // Sent beside a Note changed later, then alone.
-        Notes(ann).edit(n.formatted, '# Garden\nWater the roses');
-        await take(await files.write([n.plain, n.formatted]));
-        expect(await send(n.plain, AxtTypes.note), isIn(updated));
-      },
-    );
+    test('takes every later file of a changed Note as an update, and one '
+        'unchanged as what it holds', () async {
+      final n = notes();
+      final files = AxtFiles(ann);
+      final take = await _receiver();
+      Future<String?> send(String note, String type) async =>
+          (await take(await files.write([note])))[axtRecordId(note, type)];
+      final first = await take(
+        await files.write([n.plain, n.formatted, n.dentist, n.pills]),
+      );
+      expect(first.values.toSet(), {'APPLIED'});
+      final updated = ['APPLIED', 'MERGED'];
+      // Its text edited, a Box ticked, an Occurrence Done.
+      Notes(ann).edit(n.plain, 'Shopping\nMilk and #Eggs ☐ #eggs and bread');
+      expect(await send(n.plain, AxtTypes.note), isIn(updated));
+      final box = Notes(ann).byId(n.plain)!.boxes.single;
+      Boxes(ann).tick(n.plain, box.id, BoxState.done);
+      expect(await send(n.plain, AxtTypes.note), isIn(updated));
+      final pills = Routines(ann).ofNote(n.pills).single;
+      Routines(ann)
+          .markDone(pills.id, Occurrence(Day(2026, 11, 1), ClockTime(8, 0)));
+      expect(await send(n.pills, AxtTypes.task), isIn(updated));
+      // It gains a Reminder: a Task of its own; losing it, the Note again.
+      final reminder = Routines(ann).spawn(
+        n.plain,
+        Schedule(start: Day(2026, 12, 1), times: [ClockTime(9, 0)]),
+      );
+      expect(await send(n.plain, AxtTypes.task), 'APPLIED');
+      Routines(ann).trash(reminder.id);
+      expect(await send(n.plain, AxtTypes.note), isIn(updated));
+      // Sent beside a Note changed later, then alone: the same record at
+      // the same version, as the library's state keeps it (ADR 0084).
+      Notes(ann).edit(n.formatted, '# Garden\nWater the roses');
+      await take(await files.write([n.plain, n.formatted]));
+      expect(await send(n.plain, AxtTypes.note), 'DUPLICATE');
+    });
   });
 
   group('taking', () {
@@ -433,7 +435,7 @@ void main() {
       final file = await AxtFiles(ben)
           .read(await _catalogFile(), wallClock: _utc);
       final vet = Places(ben).addArea('Vet');
-      final [vetRecord, food] = file.taken;
+      final [vetRecord, food, memo] = file.taken;
       final made = AxtFiles(ben).take(file, [vetRecord.id], place: vet.id);
       final note = Notes(ben).byId(made.single)!;
       expect(note.place, vet.id);
@@ -451,8 +453,13 @@ void main() {
       expect(Notes(ben).byId(unsorted)!.place, isNull);
       final task = Routines(ben).ofNote(unsorted).single;
       expect(task.doneAt(Occurrence(Day(2026, 11, 18))), isNotNull);
-      // A record not taken is never made.
-      expect(AxtFiles(ben).take(file, [file.notTaken.single.id]), isEmpty);
+      // A type of its own goes into Unsorted, whatever the place.
+      final other = AxtFiles(ben).take(file, [memo.id], place: vet.id).single;
+      expect(Notes(ben).byId(other)!.place, isNull);
+      expect(Notes(ben).byId(other)!.text, 'Memo\ntext: Not for Old Brain Fix');
+      expect(AxtFiles(ben).from(other)!.type, 'org.example.Memo');
+      // Taken once, it is not made again.
+      expect(AxtFiles(ben).take(file, [memo.id]), isEmpty);
     });
 
     test('a place that is no Area or Topic is refused before anything is '

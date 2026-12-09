@@ -144,25 +144,31 @@ void main() {
     expect(Routines(store).all(), hasLength(1));
   });
 
-  testWidgets('another app\'s file: its name, a type not taken greyed, and '
-      'only the ticked ones taken, into Unsorted', (tester) async {
+  testWidgets('another app\'s first file: its name, every type ticked, '
+      '"Always take from this sender" ticked, and Accept takes the ticked '
+      'ones into Unsorted', (tester) async {
     await start(tester);
     files.open(copyOf(catalog()));
     await tester.pumpAndSettle();
 
     expect(find.text('From cat-a-log'), findsOneWidget);
-    expect(find.text('Not taken'), findsOneWidget);
-    expect(find.text('org.example.Memo'), findsOneWidget);
+    // A type no example names is taken too, shown by its short name.
+    expect(find.text('Not taken'), findsNothing);
     final memo = tester.widget<CheckboxListTile>(
       find.ancestor(
-        of: find.text('org.example.Memo'),
+        of: find.text('Memo').last,
         matching: find.byType(CheckboxListTile),
       ),
     );
-    expect(memo.onChanged, isNull);
-    expect(memo.value, isFalse);
+    expect(memo.onChanged, isNotNull);
+    expect(memo.value, isTrue);
     expect(find.textContaining('Appointment · Reminder: '), findsOneWidget);
     expect(find.textContaining('Task · Routine: '), findsOneWidget);
+    expect(tester.widget<CheckboxListTile>(key('axt-remember')).value, isTrue);
+    expect(find.text('Always take from this sender'), findsOneWidget);
+    expect(find.text('Accept'), findsOneWidget);
+    expect(find.text('Decline'), findsOneWidget);
+    expect(find.text('Take it'), findsNothing);
 
     final vet = find.ancestor(
       of: find.textContaining('Appointment · '),
@@ -171,10 +177,11 @@ void main() {
     await tap(tester, vet);
     await tap(tester, key('axt-take'));
 
-    expect(announcements.visible, '1 Note taken');
+    expect(announcements.visible, '2 Notes taken');
     final unsorted = Notes(store).unsorted();
-    expect(unsorted, hasLength(1));
-    expect(unsorted.single.text, isNot(startsWith('Vet')));
+    expect(unsorted, hasLength(2));
+    expect(unsorted.map((n) => n.text), contains(startsWith('Memo')));
+    expect(unsorted.map((n) => n.text), isNot(contains(startsWith('Vet'))));
   });
 
   testWidgets('Untick all greys Take it and says why', (tester) async {
@@ -202,6 +209,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('From your own Device'), findsOneWidget);
+    // A file of the user's own asks as before: no tick, Take it.
+    expect(key('axt-remember'), findsNothing);
+    expect(key('axt-decline'), findsNothing);
+    expect(find.text('Take it'), findsOneWidget);
   });
 
   testWidgets('a damaged file says at the top it did not open', (tester) async {
@@ -450,6 +461,126 @@ void main() {
         findsOneWidget,
       );
       expect(Notes(store).byId(milk), isNotNull);
+    });
+  });
+
+  group('senders remembered (obf-1033)', () {
+    /// Ann's file of one more Note, [text].
+    Future<Uint8List> another(WidgetTester tester, String text) async {
+      final note = Notes(ann).capture(text);
+      return (await tester.runAsync(() => AxtFiles(ann).write([note.id])))!;
+    }
+
+    testWidgets('Accept with the tick remembers the sender: its next file is '
+        'taken on opening, no page, and the top says how many from whom', (
+      tester,
+    ) async {
+      final first = await annsFile(tester);
+      await start(tester);
+      files.open(copyOf(first));
+      await tester.pumpAndSettle();
+      await tap(tester, key('axt-take'));
+      expect(announcements.visible, '2 Notes taken');
+      announcements.dismiss();
+      await tester.pumpAndSettle();
+
+      now = now.add(const Duration(minutes: 5));
+      final later = await another(tester, 'Call Mum');
+      files.open(copyOf(later, 'later.axt'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AxtOpenScreen), findsNothing);
+      expect(announcements.visible, '1 record taken from Old Brain Fix');
+      final unsorted = Notes(store).unsorted();
+      expect(unsorted.map((n) => n.text), contains('Call Mum'));
+      expect(unsorted, hasLength(3));
+    });
+
+    testWidgets('unticked, Accept takes the records and the next file asks '
+        'again', (tester) async {
+      final first = await annsFile(tester);
+      await start(tester);
+      files.open(copyOf(first));
+      await tester.pumpAndSettle();
+      await tap(tester, key('axt-remember'));
+      expect(
+        tester.widget<CheckboxListTile>(key('axt-remember')).value,
+        isFalse,
+      );
+      await tap(tester, key('axt-take'));
+      expect(Notes(store).unsorted(), hasLength(2));
+      announcements.dismiss();
+      await tester.pumpAndSettle();
+
+      final later = await another(tester, 'Call Mum');
+      files.open(copyOf(later, 'later.axt'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AxtOpenScreen), findsOneWidget);
+      expect(key('axt-remember'), findsOneWidget);
+    });
+
+    testWidgets('Decline takes nothing, and the next file asks again', (
+      tester,
+    ) async {
+      final first = await annsFile(tester);
+      await start(tester);
+      files.open(copyOf(first));
+      await tester.pumpAndSettle();
+      await tap(tester, key('axt-decline'));
+
+      expect(find.byType(AxtOpenScreen), findsNothing);
+      expect(Notes(store).all(), isEmpty);
+      expect(announcements.visible, isNull);
+
+      files.open(copyOf(first, 'again.axt'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AxtOpenScreen), findsOneWidget);
+      expect(key('axt-remember'), findsOneWidget);
+    });
+
+    testWidgets('a Person shows as Person and a type no example names by its '
+        'short name, both ticked', (tester) async {
+      await start(tester);
+      const file = AxtFile(
+        sender: 'aa',
+        shortFingerprint: 'AA',
+        appName: 'cat-a-log',
+        fromOwnDevice: false,
+        records: [
+          AxtRecord(
+            id: 'ada',
+            version: 1,
+            type: AxtTypes.person,
+            result: 'APPLIED',
+            draft: AxtNoteDraft(text: 'Ada Lovelace', format: 'plain'),
+            kind: AxtRecordKind.newRecord,
+          ),
+          AxtRecord(
+            id: 'visit',
+            version: 1,
+            type: 'org.example.v1.Visit',
+            result: 'APPLIED',
+            draft: AxtNoteDraft(text: 'Vet visit', format: 'plain'),
+            kind: AxtRecordKind.newRecord,
+          ),
+        ],
+      );
+      final context = tester.element(find.byType(Navigator).first);
+      unawaited(
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => AxtOpenScreen(store: store, file: file),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Person'), findsOneWidget);
+      expect(find.text('Visit'), findsOneWidget);
+      expect(ticked(tester, 'ada'), isTrue);
+      expect(ticked(tester, 'visit'), isTrue);
+      expect(find.text('Not taken'), findsNothing);
     });
   });
 

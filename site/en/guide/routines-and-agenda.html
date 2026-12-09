@@ -142,14 +142,14 @@
 <guide-box name="re-nag">
 <h2>Get reminded again until it is Done</h2>
 <p>Let an ignored alarm ring again, and turn louder after a while.</p>
-<box-tab device="phone" alt="The Routine editor scrolled to Escalation, switched on, after 3 ignored Re-nags">
+<box-tab device="phone" alt="The Routine editor's Ring open at Escalation, switched on, after 3 ignored Re-nags">
 <li>Tap ⋮ on the Routine on the Agenda ▸ <strong>Edit schedule</strong>.</li>
-<li>Tap <strong>Re-nag</strong> and pick how often.</li>
-<li>Tap <strong>Escalation</strong>.</li>
+<li>Tap <strong>Ring</strong>.</li>
+<li>Under <strong>Re-nag</strong>, pick how often.</li>
 <li>Switch on <strong>Escalate to a full-screen alarm</strong>.</li>
 <li>Tap <strong>Save</strong>.</li>
 </box-tab>
-<box-tab device="desktop" alt="The Routine editor scrolled to Re-nag and Escalation, the urgent alarm switched on">
+<box-tab device="desktop" alt="The Routine editor scrolled to Re-nag and Escalation under Ring, the urgent alarm switched on">
 <li>Click ⋮ on the Routine on the Agenda ▸ <strong>Edit schedule</strong>.</li>
 <li>Under <strong>Re-nag</strong>, pick how often.</li>
 <li>Tick <strong>Escalate to an urgent alarm with sound</strong>.</li>
@@ -157,7 +157,13 @@
 </box-tab>
 <box-more>
 <p>
-  The folded section <strong>Re-nag</strong> says how often an ignored alarm rings again, such as
+  Re-nag and Escalation are part of the Routine's Ring and sit in the folded section
+  <strong>Ring</strong> under its sound, in Advanced only. In Simple the Ring shows the sound alone,
+  and the Re-nag and Escalation set before still ring. Like the sound, they belong to the Routine
+  and sync with it, so every one of your Devices, and everyone in its Shared Area, rings it so.
+</p>
+<p>
+  <strong>Re-nag</strong> says how often an ignored alarm rings again, such as
   "Rings again every 10 min until Done". It rings again at that interval until it is Done or snoozed,
   or until the next Occurrence is due; then it counts as Missed. A Reminder stops at midnight. Under
   "This one" the choices are <strong>Default</strong>, which names the default, such as "Default (10
@@ -165,16 +171,15 @@
   this phone", 10 min unless changed.
 </p>
 <p>
-  The folded section <strong>Escalation</strong> is off at first ("Off: it only Re-nags"). With the
+  <strong>Escalation</strong> is off at first ("Off: it only Re-nags"). With the
   switch "Escalate to a full-screen alarm" on, an Occurrence ignored for a number of Re-nags (3 when
   first turned on; 1, 2, 3, 5 or 10) becomes a full-screen alarm with sound, also over the lock
   screen. It shows the Note's first line and the time, a big <strong>Done</strong>, and "Remind me
   again in …" with <strong>10 min</strong>, <strong>30 min</strong> and <strong>1 h</strong>; Back
   does not close it. It rings for up to 5 minutes, then Re-nags again until it is Done or snoozed.
-  Re-nag and Escalation are there in Simple and in Advanced.
 </p>
 <p>
-  On the desktop, Re-nag and Escalation are open in the editor, not folded. The Re-nag default is
+  On the desktop, the Ring is open in the editor, not folded, with Re-nag and Escalation under it. The Re-nag default is
   "Default on this computer", in Settings under "Alarms". The switch is "Escalate to an urgent alarm
   with sound": the escalated alarm turns the notification urgent, with the system's alarm sound;
   there is no full-screen alarm.
@@ -195,6 +200,80 @@
   warns on its day at the time it would ring. Done, Skip or Snooze before it cancels the heads-up.
   Heads-ups are your own and stay on your own Devices: in a Shared Area each person sets their own,
   also a Member who may not change the Routine.
+</p>
+</box-more>
+</guide-box>
+
+<guide-box name="ring" data-tickets="obf-1256">
+<h2>Pick the sound it rings with</h2>
+<p>Give a Routine or Reminder a sound of its own, on every Device.</p>
+<box-tab device="phone" alt="The Routine editor with Ring open, Bell picked">
+<li>Tap ⋮ on the Routine on the Agenda ▸ <strong>Edit schedule</strong>.</li>
+<li>Tap <strong>Ring</strong>.</li>
+<li>Pick a sound, such as <strong>Bell</strong>.</li>
+<li>Tap <strong>Listen</strong> to hear it.</li>
+<li>Tap <strong>Save</strong>.</li>
+</box-tab>
+<box-tab device="desktop" alt="The Routine editor at Ring, Bell picked">
+<li>Click ⋮ on the Routine on the Agenda ▸ <strong>Edit schedule</strong>.</li>
+<li>Under <strong>Ring</strong>, pick a sound, such as <strong>Bell</strong>.</li>
+<li>Click <strong>Listen</strong> to hear it.</li>
+<li>Click <strong>Save</strong>.</li>
+</box-tab>
+<box-more>
+<p>
+  The sounds ship with Old Brain Fix, from gentle to urgent: <strong>Chime</strong>,
+  <strong>Bell</strong>, <strong>Marimba</strong>, <strong>Pulse</strong>, <strong>Rising
+  beeps</strong> and <strong>Urgent</strong>. <strong>This Device's sound</strong>, the choice at
+  first, rings with the sound each Device has in Settings under "Alarms".
+</p>
+<p>
+  The sound belongs to the Routine and syncs with it, so every one of your Devices, and everyone in
+  its Shared Area, rings it with that sound in place of the Device's own. A Device with notifications
+  off stays silent, in its Quiet Hours it shows without sound, and an escalated Occurrence rings
+  the system's alarm sound. The sound is there in Simple and in Advanced; in Advanced the section
+  also holds the Routine's Re-nag and Escalation. On the desktop the section is open in the editor,
+  not folded.
+</p>
+<p>
+  On the iPhone there is no <strong>Listen</strong> yet, and its Occurrences still ring with the
+  iPhone's notification sound.
+</p>
+</box-more>
+</guide-box>
+
+<guide-box name="own-sound" data-tickets="obf-1258">
+<h2>Ring with your own sound</h2>
+<p>Let a Routine ring with a sound file or a recording of yours.</p>
+<box-tab device="phone" alt="The Routine editor with Ring open and an own sound picked">
+<li>Tap ⋮ on the Routine on the Agenda ▸ <strong>Edit schedule</strong>.</li>
+<li>Tap <strong>Ring</strong>.</li>
+<li>Tap <strong>Pick a file…</strong> or <strong>Record</strong>.</li>
+<li>Tap <strong>Listen</strong> to hear it.</li>
+<li>Tap <strong>Save</strong>.</li>
+</box-tab>
+<box-tab device="desktop" alt="The Routine editor at Ring with an own sound picked">
+<li>Click ⋮ on the Routine on the Agenda ▸ <strong>Edit schedule</strong>.</li>
+<li>Under <strong>Ring</strong>, click <strong>Pick a file…</strong> or <strong>Record</strong>.</li>
+<li>Click <strong>Listen</strong> to hear it.</li>
+<li>Click <strong>Save</strong>.</li>
+</box-tab>
+<box-more>
+<p>
+  The sound must be under 30 seconds. A longer file is refused with its length, and a recording
+  stops by itself just before 30 seconds; <strong>Stop</strong> ends it earlier. The sound shows
+  among the others by its file's name or as <strong>Recording</strong>, with its length.
+</p>
+<p>
+  The Device that picks or records it keeps it as AAC in an <code>.m4a</code> file, without the
+  file's tags. It syncs with the Routine as a Note's photo does, to your own Devices and, in a Shared
+  Area, to everyone there, who then hear it too; it is in your Backups. The AI sees only that the
+  Routine has a sound of its own and cannot change it. Until the sound has arrived on a Device, or
+  where it cannot play, that Device rings the <strong>Chime</strong>.
+</p>
+<p>
+  On the iPhone you cannot pick or record one yet, and it rings with the iPhone's notification
+  sound.
 </p>
 </box-more>
 </guide-box>
@@ -263,6 +342,15 @@
   chime at first; a tap opens the phone's sound picker to choose another sound of the phone or the
   chime again. "Set up alarms" there leads to the permissions alarms need to ring on time. While one
   is missing, a red line on top of the Agenda says so, and a tap on it leads to the setup.
+</p>
+<p>
+  <strong>Notifications on this phone</strong>, at the top of "Alarms", is on unless switched off,
+  on this phone alone, as "Notifications on this computer" is on the desktop. Off, nothing rings on
+  this phone: no Routine or Reminder, Re-nag, Heads-up, Escalation, Nudge or Changes Nudge, and what
+  showed already goes. The Agenda still shows everything, and its boxes check off and sync as
+  before. What became Missed while it was off stays out of the Missed Summary. Switched on again,
+  what comes from then on rings; nothing rings late. A Backup brings the switch back with the other
+  settings.
 </p>
 <p>
   After the phone was off, alarms that fell into that time do not ring late: one Catch-up
@@ -671,9 +759,8 @@
 </p>
 <p>
   A calendar event is titled with the first line of its Note's text and carries the whole text as
-  its description. A Note with only a voice recording or a photo is named by its Transcript, else
-  by its Photo Text: its first line names the Note on the Agenda, in notifications and in the
-  calendar, and the whole of it is the event's description. Nothing of it is copied into the Note.
+  its description. A Note with only a voice recording, a photo or a file has the text read out of
+  it in its own text, so it is named by that text like any other Note.
 </p>
 <p>
   The desktop has no Calendar page and shows no calendar appointments. <strong>Export</strong> on

@@ -53,7 +53,7 @@ impl CardSelection {
         self.ids = order
             .iter()
             .skip(start)
-            .take(end - start + 1)
+            .take(end.saturating_sub(start).saturating_add(1))
             .cloned()
             .collect();
         self.cursor = Some(id.to_string());
@@ -99,7 +99,7 @@ impl CardSelection {
             .as_ref()
             .and_then(|c| order.iter().position(|i| i == c));
         let to = match at {
-            Some(at) if down => order.get(at + 1).or_else(|| order.get(at)),
+            Some(at) if down => order.get(at.saturating_add(1)).or_else(|| order.get(at)),
             Some(at) => order.get(at.saturating_sub(1)),
             None if down => order.first(),
             None => order.last(),

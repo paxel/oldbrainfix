@@ -52,7 +52,7 @@ fn transcripts_photo_texts_and_sections_are_searched() -> Result<()> {
 }
 
 #[test]
-fn attachment_texts_and_file_names_are_searched_and_a_removed_text_is_not() -> Result<()> {
+fn the_text_read_out_of_a_file_one_kept_beside_it_and_file_names_are_searched() -> Result<()> {
     use crate::notes::NewFile;
     let store = crate::store::tests::store();
     let notes = Notes::new(&store);
@@ -69,6 +69,17 @@ fn attachment_texts_and_file_names_are_searched_and_a_removed_text_is_not() -> R
     let target = notes.capture("Papers", None, None)?;
     let merged = notes.capture_with_files("", None, None, &[], &[], &[file("plan.dwg", b"dwg")])?;
     notes.merge(&merged.id, &target.id)?;
+    // A text beside the file, as versions before obf-1234 kept one.
+    let old = notes.capture_with_files(
+        "Water",
+        None,
+        None,
+        &[],
+        &[],
+        &[file("Water.txt", b"water")],
+    )?;
+    let meter = keys::file_text(&old.attachments[0].hash);
+    store.append(&old.id, &meter, Some("Meter reading 4711"), None)?;
     let search = Search::new(&store);
     let ids = |q| -> Result<Vec<String>> {
         Ok(search.notes(q, None)?.into_iter().map(|n| n.id).collect())
@@ -76,7 +87,8 @@ fn attachment_texts_and_file_names_are_searched_and_a_removed_text_is_not() -> R
     assert_eq!(ids("RENT DUE")?, vec![letter.id.clone()]);
     assert_eq!(ids("lease.t")?, vec![letter.id.clone()]);
     assert_eq!(ids("plan.dwg")?, vec![target.id.clone()]);
-    notes.remove_attachment_text(&letter.id, hash)?;
+    assert_eq!(ids("meter")?, vec![old.id.clone()]);
+    notes.edit(&letter.id, "Lease")?;
     assert!(ids("rent")?.is_empty());
     assert_eq!(ids("lease")?, vec![letter.id.clone()]);
     Ok(())
@@ -91,9 +103,17 @@ fn among_finds_trashed_notes_as_the_search_finds_notes_in_the_order_given() -> R
     let notes = Notes::new(&store);
     let text = notes.capture("Old sauce recipe", None, None)?;
     let voice = notes.capture_with("", None, None, &[], &[b"voice".to_vec()])?;
-    notes.set_transcript(&voice.id, &voice.recordings[0], "Pick up the parcel")?;
+    // Texts beside the files, as versions before obf-1234 kept them.
+    let parcel = Some("Pick up the parcel");
+    store.append(
+        &voice.id,
+        &keys::transcript(&voice.recordings[0]),
+        parcel,
+        None,
+    )?;
     let photo = notes.capture_with("", None, None, &[b"photo".to_vec()], &[])?;
-    notes.set_photo_text(&photo.id, &photo.photos[0], "RECEIPT 12,50")?;
+    let receipt = Some("RECEIPT 12,50");
+    store.append(&photo.id, &keys::ocr(&photo.photos[0]), receipt, None)?;
     let amended = notes.capture("Saturday", None, None)?;
     notes.amend(&amended.id, "Bring the bags")?;
     let host = notes.capture("Errands", None, None)?;

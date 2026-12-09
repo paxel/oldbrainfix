@@ -77,13 +77,20 @@ pub fn key_fingerprint(public_key: &[u8]) -> String {
 /// dash.
 pub fn key_code(public_key: &[u8]) -> String {
     let f = key_fingerprint(public_key);
-    format!("{}-{}", &f[..4], &f[4..8])
+    format!(
+        "{}-{}",
+        f.get(..4).unwrap_or_default(),
+        f.get(4..8).unwrap_or_default()
+    )
 }
 
 /// A device id derived from its key: the first 16 bytes of the
 /// fingerprint as hex.
 pub fn device_id_from_key(public_key: &[u8]) -> String {
-    key_fingerprint(public_key)[..32].to_string()
+    key_fingerprint(public_key)
+        .get(..32)
+        .unwrap_or_default()
+        .to_string()
 }
 
 /// Whether `signature` (base64) signs `message` under `public_key`. Any
@@ -111,7 +118,10 @@ pub fn verify_signature(public_key: &[u8], message: &[u8], signature: Option<&st
 /// null value and an empty one differ. Dates go in as the store writes
 /// them. The causal context goes last, and only when there is one:
 /// entries without it keep the bytes they were signed with.
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "its inputs are separate values its callers hold; a struct for them would be built only to be taken apart"
+)]
 pub fn entry_bytes(
     device: &str,
     dseq: i64,
@@ -140,7 +150,10 @@ pub fn entry_bytes(
 /// [`entry_bytes`] of an entry carrying keys a later version added
 /// (ADR 0019), as the Dart core's `entryBytes` with `extra`: they follow
 /// as one object, keys sorted, after the context or a null in its place.
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "its inputs are separate values its callers hold; a struct for them would be built only to be taken apart"
+)]
 pub fn entry_bytes_with(
     device: &str,
     dseq: i64,
@@ -352,10 +365,11 @@ impl ImportReport {
     }
 
     pub fn refuse(&mut self, author: &str, device: &str) {
-        *self
+        let refused = self
             .refused
             .entry((author.to_string(), device.to_string()))
-            .or_insert(0) += 1;
+            .or_insert(0);
+        *refused = refused.saturating_add(1);
     }
 }
 

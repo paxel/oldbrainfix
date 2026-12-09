@@ -1,0 +1,2837 @@
+{
+  "steps": [
+    {
+      "step": "notes",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayAddTo": false,
+          "account": null,
+          "transactions": [],
+          "balance": 0,
+          "months": []
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayAddTo": false,
+          "account": null,
+          "transactions": [],
+          "balance": 0,
+          "months": []
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayAddTo": false,
+          "account": null,
+          "transactions": [],
+          "balance": 0,
+          "months": []
+        },
+        "note:00000000000000000000000000000004": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayAddTo": false,
+          "account": null,
+          "transactions": [],
+          "balance": 0,
+          "months": []
+        },
+        "note:00000000000000000000000000000005": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayAddTo": false,
+          "account": null,
+          "transactions": [],
+          "balance": 0,
+          "months": []
+        },
+        "note:00000000000000000000000000000006": {
+          "kind": "checklist",
+          "mayMake": false,
+          "mayAddTo": false,
+          "account": null,
+          "transactions": [],
+          "balance": 0,
+          "months": []
+        }
+      },
+      "accounts": [],
+      "totals": []
+    },
+    {
+      "step": "made",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": "EUR",
+            "decimals": 2
+          },
+          "transactions": [],
+          "balance": 0,
+          "months": []
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": "JPY",
+            "decimals": 0
+          },
+          "transactions": [],
+          "balance": 0,
+          "months": []
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": "KWD",
+            "decimals": 3
+          },
+          "transactions": [],
+          "balance": 0,
+          "months": []
+        },
+        "note:00000000000000000000000000000004": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": "EUR",
+            "decimals": 2
+          },
+          "transactions": [],
+          "balance": 0,
+          "months": []
+        },
+        "note:00000000000000000000000000000005": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayAddTo": false,
+          "account": null,
+          "transactions": [],
+          "balance": 0,
+          "months": []
+        },
+        "note:00000000000000000000000000000006": {
+          "kind": "checklist",
+          "mayMake": false,
+          "mayAddTo": false,
+          "account": null,
+          "transactions": [],
+          "balance": 0,
+          "months": []
+        }
+      },
+      "accounts": [
+        "note:00000000000000000000000000000001",
+        "note:00000000000000000000000000000002",
+        "note:00000000000000000000000000000003",
+        "note:00000000000000000000000000000004"
+      ],
+      "totals": [
+        {
+          "currency": "EUR",
+          "balance": 0
+        },
+        {
+          "currency": "JPY",
+          "balance": 0
+        },
+        {
+          "currency": "KWD",
+          "balance": 0
+        }
+      ]
+    },
+    {
+      "step": "added",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": "EUR",
+            "decimals": 2
+          },
+          "transactions": [
+            {
+              "id": "transaction:00000000000000000000000000000010",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-02-12",
+              "amount": -999,
+              "payee": null,
+              "category": "Ａ",
+              "text": null,
+              "written": "2026-01-01T10:01:13.000Z",
+              "trashed": false,
+              "transfer": false
+            },
+            {
+              "id": "transaction:0000000000000000000000000000000f",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-02-10",
+              "amount": -50000,
+              "payee": null,
+              "category": "oldbrainfix.transfer",
+              "text": "To savings",
+              "written": "2026-01-01T10:01:06.000Z",
+              "trashed": false,
+              "transfer": true
+            },
+            {
+              "id": "transaction:0000000000000000000000000000000e",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-02-02",
+              "amount": -120,
+              "payee": "Market",
+              "category": "🍎",
+              "text": null,
+              "written": "2026-01-01T10:00:59.000Z",
+              "trashed": false,
+              "transfer": false
+            },
+            {
+              "id": "transaction:0000000000000000000000000000000d",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-02-02",
+              "amount": -350,
+              "payee": "Bakery",
+              "category": "Food",
+              "text": "Rye bread",
+              "written": "2026-01-01T10:00:51.000Z",
+              "trashed": false,
+              "transfer": false
+            },
+            {
+              "id": "transaction:0000000000000000000000000000000c",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-01-31",
+              "amount": 250000,
+              "payee": "Employer",
+              "category": "Salary",
+              "text": null,
+              "written": "2026-01-01T10:00:44.000Z",
+              "trashed": false,
+              "transfer": false
+            },
+            {
+              "id": "transaction:00000000000000000000000000000011",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-01-03",
+              "amount": 1000000000000000,
+              "payee": "Lottery",
+              "category": null,
+              "text": null,
+              "written": "2026-01-01T10:01:19.000Z",
+              "trashed": false,
+              "transfer": false
+            }
+          ],
+          "balance": 1000000000198531,
+          "months": [
+            {
+              "month": "2026-02",
+              "income": 0,
+              "spending": -1469,
+              "categories": [
+                {
+                  "category": "Food",
+                  "sum": -350
+                },
+                {
+                  "category": "oldbrainfix.transfer",
+                  "sum": -50000
+                },
+                {
+                  "category": "🍎",
+                  "sum": -120
+                },
+                {
+                  "category": "Ａ",
+                  "sum": -999
+                }
+              ]
+            },
+            {
+              "month": "2026-01",
+              "income": 1000000000250000,
+              "spending": 0,
+              "categories": [
+                {
+                  "category": "",
+                  "sum": 1000000000000000
+                },
+                {
+                  "category": "Salary",
+                  "sum": 250000
+                }
+              ]
+            }
+          ]
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": "JPY",
+            "decimals": 0
+          },
+          "transactions": [
+            {
+              "id": "transaction:00000000000000000000000000000012",
+              "note": "note:00000000000000000000000000000002",
+              "date": "2026-03-01",
+              "amount": -1500,
+              "payee": "Ramen",
+              "category": null,
+              "text": null,
+              "written": "2026-01-01T10:01:25.000Z",
+              "trashed": false,
+              "transfer": false
+            }
+          ],
+          "balance": -1500,
+          "months": [
+            {
+              "month": "2026-03",
+              "income": 0,
+              "spending": -1500,
+              "categories": [
+                {
+                  "category": "",
+                  "sum": -1500
+                }
+              ]
+            }
+          ]
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": "KWD",
+            "decimals": 3
+          },
+          "transactions": [
+            {
+              "id": "transaction:00000000000000000000000000000013",
+              "note": "note:00000000000000000000000000000003",
+              "date": "2026-03-01",
+              "amount": 12345,
+              "payee": null,
+              "category": null,
+              "text": null,
+              "written": "2026-01-01T10:01:31.000Z",
+              "trashed": false,
+              "transfer": false
+            }
+          ],
+          "balance": 12345,
+          "months": [
+            {
+              "month": "2026-03",
+              "income": 12345,
+              "spending": 0,
+              "categories": [
+                {
+                  "category": "",
+                  "sum": 12345
+                }
+              ]
+            }
+          ]
+        },
+        "note:00000000000000000000000000000004": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": "EUR",
+            "decimals": 2
+          },
+          "transactions": [
+            {
+              "id": "transaction:00000000000000000000000000000014",
+              "note": "note:00000000000000000000000000000004",
+              "date": "2025-12-31",
+              "amount": -1000000000000000,
+              "payee": null,
+              "category": null,
+              "text": null,
+              "written": "2026-01-01T10:01:36.000Z",
+              "trashed": false,
+              "transfer": false
+            }
+          ],
+          "balance": -1000000000000000,
+          "months": [
+            {
+              "month": "2025-12",
+              "income": 0,
+              "spending": -1000000000000000,
+              "categories": [
+                {
+                  "category": "",
+                  "sum": -1000000000000000
+                }
+              ]
+            }
+          ]
+        },
+        "note:00000000000000000000000000000005": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayAddTo": false,
+          "account": null,
+          "transactions": [],
+          "balance": 0,
+          "months": []
+        },
+        "note:00000000000000000000000000000006": {
+          "kind": "checklist",
+          "mayMake": false,
+          "mayAddTo": false,
+          "account": null,
+          "transactions": [],
+          "balance": 0,
+          "months": []
+        }
+      },
+      "accounts": [
+        "note:00000000000000000000000000000001",
+        "note:00000000000000000000000000000002",
+        "note:00000000000000000000000000000003",
+        "note:00000000000000000000000000000004"
+      ],
+      "totals": [
+        {
+          "currency": "EUR",
+          "balance": 198531
+        },
+        {
+          "currency": "JPY",
+          "balance": -1500
+        },
+        {
+          "currency": "KWD",
+          "balance": 12345
+        }
+      ]
+    },
+    {
+      "step": "changed",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": "EUR",
+            "decimals": 2
+          },
+          "transactions": [
+            {
+              "id": "transaction:00000000000000000000000000000010",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-02-12",
+              "amount": -999,
+              "payee": null,
+              "category": "Ａ",
+              "text": null,
+              "written": "2026-01-01T10:01:13.000Z",
+              "trashed": false,
+              "transfer": false
+            },
+            {
+              "id": "transaction:0000000000000000000000000000000f",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-02-10",
+              "amount": -50000,
+              "payee": null,
+              "category": "oldbrainfix.transfer",
+              "text": "To savings",
+              "written": "2026-01-01T10:01:06.000Z",
+              "trashed": false,
+              "transfer": true
+            },
+            {
+              "id": "transaction:0000000000000000000000000000000d",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-02-03",
+              "amount": -380,
+              "payee": "Bakery",
+              "category": "Food",
+              "text": null,
+              "written": "2026-01-01T10:00:51.000Z",
+              "trashed": false,
+              "transfer": false
+            },
+            {
+              "id": "transaction:0000000000000000000000000000000c",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-01-31",
+              "amount": 250000,
+              "payee": "Employer",
+              "category": "Salary",
+              "text": null,
+              "written": "2026-01-01T10:00:44.000Z",
+              "trashed": false,
+              "transfer": false
+            },
+            {
+              "id": "transaction:00000000000000000000000000000011",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-01-03",
+              "amount": 1000000000000000,
+              "payee": "Lottery",
+              "category": null,
+              "text": null,
+              "written": "2026-01-01T10:01:19.000Z",
+              "trashed": false,
+              "transfer": false
+            }
+          ],
+          "balance": 1000000000198621,
+          "months": [
+            {
+              "month": "2026-02",
+              "income": 0,
+              "spending": -1379,
+              "categories": [
+                {
+                  "category": "Food",
+                  "sum": -380
+                },
+                {
+                  "category": "oldbrainfix.transfer",
+                  "sum": -50000
+                },
+                {
+                  "category": "Ａ",
+                  "sum": -999
+                }
+              ]
+            },
+            {
+              "month": "2026-01",
+              "income": 1000000000250000,
+              "spending": 0,
+              "categories": [
+                {
+                  "category": "",
+                  "sum": 1000000000000000
+                },
+                {
+                  "category": "Salary",
+                  "sum": 250000
+                }
+              ]
+            }
+          ]
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": "JPY",
+            "decimals": 0
+          },
+          "transactions": [
+            {
+              "id": "transaction:00000000000000000000000000000012",
+              "note": "note:00000000000000000000000000000002",
+              "date": "2026-03-01",
+              "amount": -1500,
+              "payee": "Ramen",
+              "category": null,
+              "text": null,
+              "written": "2026-01-01T10:01:25.000Z",
+              "trashed": false,
+              "transfer": false
+            }
+          ],
+          "balance": -1500,
+          "months": [
+            {
+              "month": "2026-03",
+              "income": 0,
+              "spending": -1500,
+              "categories": [
+                {
+                  "category": "",
+                  "sum": -1500
+                }
+              ]
+            }
+          ]
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": "KWD",
+            "decimals": 3
+          },
+          "transactions": [
+            {
+              "id": "transaction:00000000000000000000000000000013",
+              "note": "note:00000000000000000000000000000003",
+              "date": "2026-03-01",
+              "amount": 12345,
+              "payee": null,
+              "category": null,
+              "text": null,
+              "written": "2026-01-01T10:01:31.000Z",
+              "trashed": false,
+              "transfer": false
+            }
+          ],
+          "balance": 12345,
+          "months": [
+            {
+              "month": "2026-03",
+              "income": 12345,
+              "spending": 0,
+              "categories": [
+                {
+                  "category": "",
+                  "sum": 12345
+                }
+              ]
+            }
+          ]
+        },
+        "note:00000000000000000000000000000004": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": "EUR",
+            "decimals": 2
+          },
+          "transactions": [
+            {
+              "id": "transaction:00000000000000000000000000000014",
+              "note": "note:00000000000000000000000000000004",
+              "date": "2025-12-31",
+              "amount": -1000000000000000,
+              "payee": null,
+              "category": null,
+              "text": null,
+              "written": "2026-01-01T10:01:36.000Z",
+              "trashed": false,
+              "transfer": false
+            }
+          ],
+          "balance": -1000000000000000,
+          "months": [
+            {
+              "month": "2025-12",
+              "income": 0,
+              "spending": -1000000000000000,
+              "categories": [
+                {
+                  "category": "",
+                  "sum": -1000000000000000
+                }
+              ]
+            }
+          ]
+        },
+        "note:00000000000000000000000000000005": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayAddTo": false,
+          "account": null,
+          "transactions": [],
+          "balance": 0,
+          "months": []
+        },
+        "note:00000000000000000000000000000006": {
+          "kind": "checklist",
+          "mayMake": false,
+          "mayAddTo": false,
+          "account": null,
+          "transactions": [],
+          "balance": 0,
+          "months": []
+        }
+      },
+      "accounts": [
+        "note:00000000000000000000000000000001",
+        "note:00000000000000000000000000000002",
+        "note:00000000000000000000000000000003",
+        "note:00000000000000000000000000000004"
+      ],
+      "totals": [
+        {
+          "currency": "EUR",
+          "balance": 198621
+        },
+        {
+          "currency": "JPY",
+          "balance": -1500
+        },
+        {
+          "currency": "KWD",
+          "balance": 12345
+        }
+      ]
+    },
+    {
+      "step": "restored",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": "EUR",
+            "decimals": 2
+          },
+          "transactions": [
+            {
+              "id": "transaction:00000000000000000000000000000010",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-02-12",
+              "amount": -999,
+              "payee": null,
+              "category": "Ａ",
+              "text": null,
+              "written": "2026-01-01T10:01:13.000Z",
+              "trashed": false,
+              "transfer": false
+            },
+            {
+              "id": "transaction:0000000000000000000000000000000f",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-02-10",
+              "amount": -50000,
+              "payee": null,
+              "category": "oldbrainfix.transfer",
+              "text": "To savings",
+              "written": "2026-01-01T10:01:06.000Z",
+              "trashed": false,
+              "transfer": true
+            },
+            {
+              "id": "transaction:0000000000000000000000000000000d",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-02-03",
+              "amount": -380,
+              "payee": "Bakery",
+              "category": "Food",
+              "text": null,
+              "written": "2026-01-01T10:00:51.000Z",
+              "trashed": false,
+              "transfer": false
+            },
+            {
+              "id": "transaction:0000000000000000000000000000000e",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-02-02",
+              "amount": -120,
+              "payee": "Market",
+              "category": "🍎",
+              "text": null,
+              "written": "2026-01-01T10:00:59.000Z",
+              "trashed": false,
+              "transfer": false
+            },
+            {
+              "id": "transaction:0000000000000000000000000000000c",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-01-31",
+              "amount": 250000,
+              "payee": "Employer",
+              "category": "Salary",
+              "text": null,
+              "written": "2026-01-01T10:00:44.000Z",
+              "trashed": false,
+              "transfer": false
+            }
+          ],
+          "balance": 198501,
+          "months": [
+            {
+              "month": "2026-02",
+              "income": 0,
+              "spending": -1499,
+              "categories": [
+                {
+                  "category": "Food",
+                  "sum": -380
+                },
+                {
+                  "category": "oldbrainfix.transfer",
+                  "sum": -50000
+                },
+                {
+                  "category": "🍎",
+                  "sum": -120
+                },
+                {
+                  "category": "Ａ",
+                  "sum": -999
+                }
+              ]
+            },
+            {
+              "month": "2026-01",
+              "income": 250000,
+              "spending": 0,
+              "categories": [
+                {
+                  "category": "Salary",
+                  "sum": 250000
+                }
+              ]
+            }
+          ]
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": "JPY",
+            "decimals": 0
+          },
+          "transactions": [
+            {
+              "id": "transaction:00000000000000000000000000000012",
+              "note": "note:00000000000000000000000000000002",
+              "date": "2026-03-01",
+              "amount": -1500,
+              "payee": "Ramen",
+              "category": null,
+              "text": null,
+              "written": "2026-01-01T10:01:25.000Z",
+              "trashed": false,
+              "transfer": false
+            }
+          ],
+          "balance": -1500,
+          "months": [
+            {
+              "month": "2026-03",
+              "income": 0,
+              "spending": -1500,
+              "categories": [
+                {
+                  "category": "",
+                  "sum": -1500
+                }
+              ]
+            }
+          ]
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": "KWD",
+            "decimals": 3
+          },
+          "transactions": [
+            {
+              "id": "transaction:00000000000000000000000000000013",
+              "note": "note:00000000000000000000000000000003",
+              "date": "2026-03-01",
+              "amount": 12345,
+              "payee": null,
+              "category": null,
+              "text": null,
+              "written": "2026-01-01T10:01:31.000Z",
+              "trashed": false,
+              "transfer": false
+            }
+          ],
+          "balance": 12345,
+          "months": [
+            {
+              "month": "2026-03",
+              "income": 12345,
+              "spending": 0,
+              "categories": [
+                {
+                  "category": "",
+                  "sum": 12345
+                }
+              ]
+            }
+          ]
+        },
+        "note:00000000000000000000000000000004": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": "EUR",
+            "decimals": 2
+          },
+          "transactions": [
+            {
+              "id": "transaction:00000000000000000000000000000014",
+              "note": "note:00000000000000000000000000000004",
+              "date": "2025-12-31",
+              "amount": -1000000000000000,
+              "payee": null,
+              "category": null,
+              "text": null,
+              "written": "2026-01-01T10:01:36.000Z",
+              "trashed": false,
+              "transfer": false
+            }
+          ],
+          "balance": -1000000000000000,
+          "months": [
+            {
+              "month": "2025-12",
+              "income": 0,
+              "spending": -1000000000000000,
+              "categories": [
+                {
+                  "category": "",
+                  "sum": -1000000000000000
+                }
+              ]
+            }
+          ]
+        },
+        "note:00000000000000000000000000000005": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayAddTo": false,
+          "account": null,
+          "transactions": [],
+          "balance": 0,
+          "months": []
+        },
+        "note:00000000000000000000000000000006": {
+          "kind": "checklist",
+          "mayMake": false,
+          "mayAddTo": false,
+          "account": null,
+          "transactions": [],
+          "balance": 0,
+          "months": []
+        }
+      },
+      "accounts": [
+        "note:00000000000000000000000000000001",
+        "note:00000000000000000000000000000002",
+        "note:00000000000000000000000000000003",
+        "note:00000000000000000000000000000004"
+      ],
+      "totals": [
+        {
+          "currency": "EUR",
+          "balance": -999999999801499
+        },
+        {
+          "currency": "JPY",
+          "balance": -1500
+        },
+        {
+          "currency": "KWD",
+          "balance": 12345
+        }
+      ]
+    },
+    {
+      "step": "raw",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": "EUR",
+            "decimals": 2
+          },
+          "transactions": [
+            {
+              "id": "transaction:00000000000000000000000000000010",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-02-12",
+              "amount": -999,
+              "payee": null,
+              "category": "Ａ",
+              "text": null,
+              "written": "2026-01-01T10:01:13.000Z",
+              "trashed": false,
+              "transfer": false
+            },
+            {
+              "id": "transaction:0000000000000000000000000000000f",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-02-10",
+              "amount": -50000,
+              "payee": null,
+              "category": "oldbrainfix.transfer",
+              "text": "To savings",
+              "written": "2026-01-01T10:01:06.000Z",
+              "trashed": false,
+              "transfer": true
+            },
+            {
+              "id": "transaction:0000000000000000000000000000000d",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-02-03",
+              "amount": -380,
+              "payee": "Bakery",
+              "category": "Food",
+              "text": null,
+              "written": "2026-01-01T10:00:51.000Z",
+              "trashed": false,
+              "transfer": false
+            },
+            {
+              "id": "transaction:0000000000000000000000000000000e",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-02-02",
+              "amount": -120,
+              "payee": "Market",
+              "category": "🍎",
+              "text": null,
+              "written": "2026-01-01T10:00:59.000Z",
+              "trashed": false,
+              "transfer": false
+            },
+            {
+              "id": "transaction:0000000000000000000000000000000c",
+              "note": "note:00000000000000000000000000000001",
+              "date": "2026-01-31",
+              "amount": 250000,
+              "payee": "Employer",
+              "category": "Salary",
+              "text": null,
+              "written": "2026-01-01T10:00:44.000Z",
+              "trashed": false,
+              "transfer": false
+            }
+          ],
+          "balance": 198501,
+          "months": [
+            {
+              "month": "2026-02",
+              "income": 0,
+              "spending": -1499,
+              "categories": [
+                {
+                  "category": "Food",
+                  "sum": -380
+                },
+                {
+                  "category": "oldbrainfix.transfer",
+                  "sum": -50000
+                },
+                {
+                  "category": "🍎",
+                  "sum": -120
+                },
+                {
+                  "category": "Ａ",
+                  "sum": -999
+                }
+              ]
+            },
+            {
+              "month": "2026-01",
+              "income": 250000,
+              "spending": 0,
+              "categories": [
+                {
+                  "category": "Salary",
+                  "sum": 250000
+                }
+              ]
+            }
+          ]
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": "JPY",
+            "decimals": 0
+          },
+          "transactions": [
+            {
+              "id": "transaction:00000000000000000000000000000012",
+              "note": "note:00000000000000000000000000000002",
+              "date": "2026-03-01",
+              "amount": -1500,
+              "payee": "Ramen",
+              "category": null,
+              "text": null,
+              "written": "2026-01-01T10:01:25.000Z",
+              "trashed": false,
+              "transfer": false
+            }
+          ],
+          "balance": -1500,
+          "months": [
+            {
+              "month": "2026-03",
+              "income": 0,
+              "spending": -1500,
+              "categories": [
+                {
+                  "category": "",
+                  "sum": -1500
+                }
+              ]
+            }
+          ]
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": "KWD",
+            "decimals": 3
+          },
+          "transactions": [
+            {
+              "id": "transaction:00000000000000000000000000000013",
+              "note": "note:00000000000000000000000000000003",
+              "date": "2026-03-01",
+              "amount": 12345,
+              "payee": null,
+              "category": null,
+              "text": null,
+              "written": "2026-01-01T10:01:31.000Z",
+              "trashed": false,
+              "transfer": false
+            },
+            {
+              "id": "transaction:zero",
+              "note": "note:00000000000000000000000000000003",
+              "date": "2026-02-20",
+              "amount": 0,
+              "payee": null,
+              "category": null,
+              "text": null,
+              "written": "2026-01-01T10:02:15.000Z",
+              "trashed": false,
+              "transfer": false
+            }
+          ],
+          "balance": 12345,
+          "months": [
+            {
+              "month": "2026-03",
+              "income": 12345,
+              "spending": 0,
+              "categories": [
+                {
+                  "category": "",
+                  "sum": 12345
+                }
+              ]
+            },
+            {
+              "month": "2026-02",
+              "income": 0,
+              "spending": 0,
+              "categories": [
+                {
+                  "category": "",
+                  "sum": 0
+                }
+              ]
+            }
+          ]
+        },
+        "note:00000000000000000000000000000004": {
+          "kind": "account",
+          "mayMake": false,
+          "mayAddTo": true,
+          "account": {
+            "currency": null,
+            "decimals": 2
+          },
+          "transactions": [
+            {
+              "id": "transaction:00000000000000000000000000000014",
+              "note": "note:00000000000000000000000000000004",
+              "date": "2025-12-31",
+              "amount": -1000000000000000,
+              "payee": null,
+              "category": null,
+              "text": null,
+              "written": "2026-01-01T10:01:36.000Z",
+              "trashed": false,
+              "transfer": false
+            }
+          ],
+          "balance": -1000000000000000,
+          "months": [
+            {
+              "month": "2025-12",
+              "income": 0,
+              "spending": -1000000000000000,
+              "categories": [
+                {
+                  "category": "",
+                  "sum": -1000000000000000
+                }
+              ]
+            }
+          ]
+        },
+        "note:00000000000000000000000000000005": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayAddTo": false,
+          "account": null,
+          "transactions": [
+            {
+              "id": "transaction:plain",
+              "note": "note:00000000000000000000000000000005",
+              "date": "2026-02-20",
+              "amount": 100,
+              "payee": null,
+              "category": null,
+              "text": null,
+              "written": "2026-01-01T10:02:11.000Z",
+              "trashed": false,
+              "transfer": false
+            }
+          ],
+          "balance": 100,
+          "months": [
+            {
+              "month": "2026-02",
+              "income": 100,
+              "spending": 0,
+              "categories": [
+                {
+                  "category": "",
+                  "sum": 100
+                }
+              ]
+            }
+          ]
+        },
+        "note:00000000000000000000000000000006": {
+          "kind": "checklist",
+          "mayMake": false,
+          "mayAddTo": false,
+          "account": null,
+          "transactions": [],
+          "balance": 0,
+          "months": []
+        }
+      },
+      "accounts": [
+        "note:00000000000000000000000000000001",
+        "note:00000000000000000000000000000002",
+        "note:00000000000000000000000000000003",
+        "note:00000000000000000000000000000004"
+      ],
+      "totals": [
+        {
+          "currency": "",
+          "balance": -1000000000000000
+        },
+        {
+          "currency": "EUR",
+          "balance": 198501
+        },
+        {
+          "currency": "JPY",
+          "balance": -1500
+        },
+        {
+          "currency": "KWD",
+          "balance": 12345
+        }
+      ]
+    }
+  ],
+  "refused": [
+    "lower case",
+    "four letters",
+    "no currency",
+    "made twice",
+    "a Checklist",
+    "a Plain Note",
+    "beyond 10^15",
+    "two lines",
+    "a removed one changed",
+    "one not removed restored",
+    "no Transaction"
+  ],
+  "wide": {
+    "id": "transaction:00000000000000000000000000000010",
+    "note": "note:00000000000000000000000000000001",
+    "date": "2026-02-12",
+    "amount": -999,
+    "payee": null,
+    "category": "Ａ",
+    "text": null,
+    "written": "2026-01-01T10:01:13.000Z",
+    "trashed": false,
+    "transfer": false
+  },
+  "ids": [
+    "transaction:0000000000000000000000000000000c",
+    "transaction:0000000000000000000000000000000f"
+  ],
+  "ranges": {
+    "february": [
+      {
+        "month": "2026-02",
+        "income": 0,
+        "spending": -1499,
+        "categories": [
+          {
+            "category": "Food",
+            "sum": -380
+          },
+          {
+            "category": "oldbrainfix.transfer",
+            "sum": -50000
+          },
+          {
+            "category": "🍎",
+            "sum": -120
+          },
+          {
+            "category": "Ａ",
+            "sum": -999
+          }
+        ]
+      }
+    ],
+    "from": [
+      {
+        "month": "2026-02",
+        "income": 0,
+        "spending": -1379,
+        "categories": [
+          {
+            "category": "Food",
+            "sum": -380
+          },
+          {
+            "category": "oldbrainfix.transfer",
+            "sum": -50000
+          },
+          {
+            "category": "Ａ",
+            "sum": -999
+          }
+        ]
+      }
+    ],
+    "until": [
+      {
+        "month": "2026-01",
+        "income": 250000,
+        "spending": 0,
+        "categories": [
+          {
+            "category": "Salary",
+            "sum": 250000
+          }
+        ]
+      }
+    ],
+    "none": []
+  },
+  "totals": {
+    "giro and dinar": [
+      {
+        "currency": "EUR",
+        "balance": 198501
+      },
+      {
+        "currency": "KWD",
+        "balance": 12345
+      }
+    ],
+    "twice": [
+      {
+        "currency": "EUR",
+        "balance": 198501
+      }
+    ],
+    "none": []
+  },
+  "formatted": [
+    {
+      "currency": "EUR",
+      "amount": 0,
+      "point": "0.00",
+      "comma": "0,00"
+    },
+    {
+      "currency": "EUR",
+      "amount": 1,
+      "point": "0.01",
+      "comma": "0,01"
+    },
+    {
+      "currency": "EUR",
+      "amount": -1,
+      "point": "-0.01",
+      "comma": "-0,01"
+    },
+    {
+      "currency": "EUR",
+      "amount": 5,
+      "point": "0.05",
+      "comma": "0,05"
+    },
+    {
+      "currency": "EUR",
+      "amount": -5,
+      "point": "-0.05",
+      "comma": "-0,05"
+    },
+    {
+      "currency": "EUR",
+      "amount": 99,
+      "point": "0.99",
+      "comma": "0,99"
+    },
+    {
+      "currency": "EUR",
+      "amount": 100,
+      "point": "1.00",
+      "comma": "1,00"
+    },
+    {
+      "currency": "EUR",
+      "amount": -100,
+      "point": "-1.00",
+      "comma": "-1,00"
+    },
+    {
+      "currency": "EUR",
+      "amount": 123456,
+      "point": "1234.56",
+      "comma": "1234,56"
+    },
+    {
+      "currency": "EUR",
+      "amount": -123456,
+      "point": "-1234.56",
+      "comma": "-1234,56"
+    },
+    {
+      "currency": "EUR",
+      "amount": 1000000000000000,
+      "point": "10000000000000.00",
+      "comma": "10000000000000,00"
+    },
+    {
+      "currency": "EUR",
+      "amount": -1000000000000000,
+      "point": "-10000000000000.00",
+      "comma": "-10000000000000,00"
+    },
+    {
+      "currency": "EUR",
+      "amount": 9223372036854775807,
+      "point": "92233720368547758.07",
+      "comma": "92233720368547758,07"
+    },
+    {
+      "currency": "EUR",
+      "amount": -9223372036854775808,
+      "point": "-92233720368547758.08",
+      "comma": "-92233720368547758,08"
+    },
+    {
+      "currency": "JPY",
+      "amount": 0,
+      "point": "0",
+      "comma": "0"
+    },
+    {
+      "currency": "JPY",
+      "amount": 1,
+      "point": "1",
+      "comma": "1"
+    },
+    {
+      "currency": "JPY",
+      "amount": -1,
+      "point": "-1",
+      "comma": "-1"
+    },
+    {
+      "currency": "JPY",
+      "amount": 5,
+      "point": "5",
+      "comma": "5"
+    },
+    {
+      "currency": "JPY",
+      "amount": -5,
+      "point": "-5",
+      "comma": "-5"
+    },
+    {
+      "currency": "JPY",
+      "amount": 99,
+      "point": "99",
+      "comma": "99"
+    },
+    {
+      "currency": "JPY",
+      "amount": 100,
+      "point": "100",
+      "comma": "100"
+    },
+    {
+      "currency": "JPY",
+      "amount": -100,
+      "point": "-100",
+      "comma": "-100"
+    },
+    {
+      "currency": "JPY",
+      "amount": 123456,
+      "point": "123456",
+      "comma": "123456"
+    },
+    {
+      "currency": "JPY",
+      "amount": -123456,
+      "point": "-123456",
+      "comma": "-123456"
+    },
+    {
+      "currency": "JPY",
+      "amount": 1000000000000000,
+      "point": "1000000000000000",
+      "comma": "1000000000000000"
+    },
+    {
+      "currency": "JPY",
+      "amount": -1000000000000000,
+      "point": "-1000000000000000",
+      "comma": "-1000000000000000"
+    },
+    {
+      "currency": "JPY",
+      "amount": 9223372036854775807,
+      "point": "9223372036854775807",
+      "comma": "9223372036854775807"
+    },
+    {
+      "currency": "JPY",
+      "amount": -9223372036854775808,
+      "point": "-9223372036854775808",
+      "comma": "-9223372036854775808"
+    },
+    {
+      "currency": "KWD",
+      "amount": 0,
+      "point": "0.000",
+      "comma": "0,000"
+    },
+    {
+      "currency": "KWD",
+      "amount": 1,
+      "point": "0.001",
+      "comma": "0,001"
+    },
+    {
+      "currency": "KWD",
+      "amount": -1,
+      "point": "-0.001",
+      "comma": "-0,001"
+    },
+    {
+      "currency": "KWD",
+      "amount": 5,
+      "point": "0.005",
+      "comma": "0,005"
+    },
+    {
+      "currency": "KWD",
+      "amount": -5,
+      "point": "-0.005",
+      "comma": "-0,005"
+    },
+    {
+      "currency": "KWD",
+      "amount": 99,
+      "point": "0.099",
+      "comma": "0,099"
+    },
+    {
+      "currency": "KWD",
+      "amount": 100,
+      "point": "0.100",
+      "comma": "0,100"
+    },
+    {
+      "currency": "KWD",
+      "amount": -100,
+      "point": "-0.100",
+      "comma": "-0,100"
+    },
+    {
+      "currency": "KWD",
+      "amount": 123456,
+      "point": "123.456",
+      "comma": "123,456"
+    },
+    {
+      "currency": "KWD",
+      "amount": -123456,
+      "point": "-123.456",
+      "comma": "-123,456"
+    },
+    {
+      "currency": "KWD",
+      "amount": 1000000000000000,
+      "point": "1000000000000.000",
+      "comma": "1000000000000,000"
+    },
+    {
+      "currency": "KWD",
+      "amount": -1000000000000000,
+      "point": "-1000000000000.000",
+      "comma": "-1000000000000,000"
+    },
+    {
+      "currency": "KWD",
+      "amount": 9223372036854775807,
+      "point": "9223372036854775.807",
+      "comma": "9223372036854775,807"
+    },
+    {
+      "currency": "KWD",
+      "amount": -9223372036854775808,
+      "point": "-9223372036854775.808",
+      "comma": "-9223372036854775,808"
+    },
+    {
+      "currency": "XYZ",
+      "amount": 0,
+      "point": "0.00",
+      "comma": "0,00"
+    },
+    {
+      "currency": "XYZ",
+      "amount": 1,
+      "point": "0.01",
+      "comma": "0,01"
+    },
+    {
+      "currency": "XYZ",
+      "amount": -1,
+      "point": "-0.01",
+      "comma": "-0,01"
+    },
+    {
+      "currency": "XYZ",
+      "amount": 5,
+      "point": "0.05",
+      "comma": "0,05"
+    },
+    {
+      "currency": "XYZ",
+      "amount": -5,
+      "point": "-0.05",
+      "comma": "-0,05"
+    },
+    {
+      "currency": "XYZ",
+      "amount": 99,
+      "point": "0.99",
+      "comma": "0,99"
+    },
+    {
+      "currency": "XYZ",
+      "amount": 100,
+      "point": "1.00",
+      "comma": "1,00"
+    },
+    {
+      "currency": "XYZ",
+      "amount": -100,
+      "point": "-1.00",
+      "comma": "-1,00"
+    },
+    {
+      "currency": "XYZ",
+      "amount": 123456,
+      "point": "1234.56",
+      "comma": "1234,56"
+    },
+    {
+      "currency": "XYZ",
+      "amount": -123456,
+      "point": "-1234.56",
+      "comma": "-1234,56"
+    },
+    {
+      "currency": "XYZ",
+      "amount": 1000000000000000,
+      "point": "10000000000000.00",
+      "comma": "10000000000000,00"
+    },
+    {
+      "currency": "XYZ",
+      "amount": -1000000000000000,
+      "point": "-10000000000000.00",
+      "comma": "-10000000000000,00"
+    },
+    {
+      "currency": "XYZ",
+      "amount": 9223372036854775807,
+      "point": "92233720368547758.07",
+      "comma": "92233720368547758,07"
+    },
+    {
+      "currency": "XYZ",
+      "amount": -9223372036854775808,
+      "point": "-92233720368547758.08",
+      "comma": "-92233720368547758,08"
+    },
+    {
+      "currency": null,
+      "amount": 0,
+      "point": "0.00",
+      "comma": "0,00"
+    },
+    {
+      "currency": null,
+      "amount": 1,
+      "point": "0.01",
+      "comma": "0,01"
+    },
+    {
+      "currency": null,
+      "amount": -1,
+      "point": "-0.01",
+      "comma": "-0,01"
+    },
+    {
+      "currency": null,
+      "amount": 5,
+      "point": "0.05",
+      "comma": "0,05"
+    },
+    {
+      "currency": null,
+      "amount": -5,
+      "point": "-0.05",
+      "comma": "-0,05"
+    },
+    {
+      "currency": null,
+      "amount": 99,
+      "point": "0.99",
+      "comma": "0,99"
+    },
+    {
+      "currency": null,
+      "amount": 100,
+      "point": "1.00",
+      "comma": "1,00"
+    },
+    {
+      "currency": null,
+      "amount": -100,
+      "point": "-1.00",
+      "comma": "-1,00"
+    },
+    {
+      "currency": null,
+      "amount": 123456,
+      "point": "1234.56",
+      "comma": "1234,56"
+    },
+    {
+      "currency": null,
+      "amount": -123456,
+      "point": "-1234.56",
+      "comma": "-1234,56"
+    },
+    {
+      "currency": null,
+      "amount": 1000000000000000,
+      "point": "10000000000000.00",
+      "comma": "10000000000000,00"
+    },
+    {
+      "currency": null,
+      "amount": -1000000000000000,
+      "point": "-10000000000000.00",
+      "comma": "-10000000000000,00"
+    },
+    {
+      "currency": null,
+      "amount": 9223372036854775807,
+      "point": "92233720368547758.07",
+      "comma": "92233720368547758,07"
+    },
+    {
+      "currency": null,
+      "amount": -9223372036854775808,
+      "point": "-92233720368547758.08",
+      "comma": "-92233720368547758,08"
+    }
+  ],
+  "parsed": [
+    {
+      "currency": "EUR",
+      "typed": "0",
+      "amount": 0
+    },
+    {
+      "currency": "EUR",
+      "typed": "1",
+      "amount": 100
+    },
+    {
+      "currency": "EUR",
+      "typed": "-1",
+      "amount": -100
+    },
+    {
+      "currency": "EUR",
+      "typed": "+5",
+      "amount": 500
+    },
+    {
+      "currency": "EUR",
+      "typed": "01",
+      "amount": 100
+    },
+    {
+      "currency": "EUR",
+      "typed": "007",
+      "amount": 700
+    },
+    {
+      "currency": "EUR",
+      "typed": "-0",
+      "amount": 0
+    },
+    {
+      "currency": "EUR",
+      "typed": "1.",
+      "amount": null
+    },
+    {
+      "currency": "EUR",
+      "typed": ".5",
+      "amount": null
+    },
+    {
+      "currency": "EUR",
+      "typed": "1.5",
+      "amount": 150
+    },
+    {
+      "currency": "EUR",
+      "typed": "1,5",
+      "amount": 150
+    },
+    {
+      "currency": "EUR",
+      "typed": "-1.25",
+      "amount": -125
+    },
+    {
+      "currency": "EUR",
+      "typed": "1.234",
+      "amount": null
+    },
+    {
+      "currency": "EUR",
+      "typed": "1.234,56",
+      "amount": null
+    },
+    {
+      "currency": "EUR",
+      "typed": "1 000",
+      "amount": null
+    },
+    {
+      "currency": "EUR",
+      "typed": " 12 ",
+      "amount": 1200
+    },
+    {
+      "currency": "EUR",
+      "typed": "12a",
+      "amount": null
+    },
+    {
+      "currency": "EUR",
+      "typed": "",
+      "amount": null
+    },
+    {
+      "currency": "EUR",
+      "typed": "-",
+      "amount": null
+    },
+    {
+      "currency": "EUR",
+      "typed": "+",
+      "amount": null
+    },
+    {
+      "currency": "EUR",
+      "typed": "١٢",
+      "amount": null
+    },
+    {
+      "currency": "EUR",
+      "typed": "1000000000000000",
+      "amount": null
+    },
+    {
+      "currency": "EUR",
+      "typed": "1000000000000001",
+      "amount": null
+    },
+    {
+      "currency": "EUR",
+      "typed": "-1000000000000000",
+      "amount": null
+    },
+    {
+      "currency": "EUR",
+      "typed": "-1000000000000001",
+      "amount": null
+    },
+    {
+      "currency": "EUR",
+      "typed": "10000000000000.00",
+      "amount": 1000000000000000
+    },
+    {
+      "currency": "EUR",
+      "typed": "10000000000000.01",
+      "amount": null
+    },
+    {
+      "currency": "EUR",
+      "typed": "1000000000000000000000000000000000000000",
+      "amount": null
+    },
+    {
+      "currency": "JPY",
+      "typed": "0",
+      "amount": 0
+    },
+    {
+      "currency": "JPY",
+      "typed": "1",
+      "amount": 1
+    },
+    {
+      "currency": "JPY",
+      "typed": "-1",
+      "amount": -1
+    },
+    {
+      "currency": "JPY",
+      "typed": "+5",
+      "amount": 5
+    },
+    {
+      "currency": "JPY",
+      "typed": "01",
+      "amount": 1
+    },
+    {
+      "currency": "JPY",
+      "typed": "007",
+      "amount": 7
+    },
+    {
+      "currency": "JPY",
+      "typed": "-0",
+      "amount": 0
+    },
+    {
+      "currency": "JPY",
+      "typed": "1.",
+      "amount": null
+    },
+    {
+      "currency": "JPY",
+      "typed": ".5",
+      "amount": null
+    },
+    {
+      "currency": "JPY",
+      "typed": "1.5",
+      "amount": null
+    },
+    {
+      "currency": "JPY",
+      "typed": "1,5",
+      "amount": null
+    },
+    {
+      "currency": "JPY",
+      "typed": "-1.25",
+      "amount": null
+    },
+    {
+      "currency": "JPY",
+      "typed": "1.234",
+      "amount": null
+    },
+    {
+      "currency": "JPY",
+      "typed": "1.234,56",
+      "amount": null
+    },
+    {
+      "currency": "JPY",
+      "typed": "1 000",
+      "amount": null
+    },
+    {
+      "currency": "JPY",
+      "typed": " 12 ",
+      "amount": 12
+    },
+    {
+      "currency": "JPY",
+      "typed": "12a",
+      "amount": null
+    },
+    {
+      "currency": "JPY",
+      "typed": "",
+      "amount": null
+    },
+    {
+      "currency": "JPY",
+      "typed": "-",
+      "amount": null
+    },
+    {
+      "currency": "JPY",
+      "typed": "+",
+      "amount": null
+    },
+    {
+      "currency": "JPY",
+      "typed": "١٢",
+      "amount": null
+    },
+    {
+      "currency": "JPY",
+      "typed": "1000000000000000",
+      "amount": 1000000000000000
+    },
+    {
+      "currency": "JPY",
+      "typed": "1000000000000001",
+      "amount": null
+    },
+    {
+      "currency": "JPY",
+      "typed": "-1000000000000000",
+      "amount": -1000000000000000
+    },
+    {
+      "currency": "JPY",
+      "typed": "-1000000000000001",
+      "amount": null
+    },
+    {
+      "currency": "JPY",
+      "typed": "10000000000000.00",
+      "amount": null
+    },
+    {
+      "currency": "JPY",
+      "typed": "10000000000000.01",
+      "amount": null
+    },
+    {
+      "currency": "JPY",
+      "typed": "1000000000000000000000000000000000000000",
+      "amount": null
+    },
+    {
+      "currency": "KWD",
+      "typed": "0",
+      "amount": 0
+    },
+    {
+      "currency": "KWD",
+      "typed": "1",
+      "amount": 1000
+    },
+    {
+      "currency": "KWD",
+      "typed": "-1",
+      "amount": -1000
+    },
+    {
+      "currency": "KWD",
+      "typed": "+5",
+      "amount": 5000
+    },
+    {
+      "currency": "KWD",
+      "typed": "01",
+      "amount": 1000
+    },
+    {
+      "currency": "KWD",
+      "typed": "007",
+      "amount": 7000
+    },
+    {
+      "currency": "KWD",
+      "typed": "-0",
+      "amount": 0
+    },
+    {
+      "currency": "KWD",
+      "typed": "1.",
+      "amount": null
+    },
+    {
+      "currency": "KWD",
+      "typed": ".5",
+      "amount": null
+    },
+    {
+      "currency": "KWD",
+      "typed": "1.5",
+      "amount": 1500
+    },
+    {
+      "currency": "KWD",
+      "typed": "1,5",
+      "amount": 1500
+    },
+    {
+      "currency": "KWD",
+      "typed": "-1.25",
+      "amount": -1250
+    },
+    {
+      "currency": "KWD",
+      "typed": "1.234",
+      "amount": 1234
+    },
+    {
+      "currency": "KWD",
+      "typed": "1.234,56",
+      "amount": null
+    },
+    {
+      "currency": "KWD",
+      "typed": "1 000",
+      "amount": null
+    },
+    {
+      "currency": "KWD",
+      "typed": " 12 ",
+      "amount": 12000
+    },
+    {
+      "currency": "KWD",
+      "typed": "12a",
+      "amount": null
+    },
+    {
+      "currency": "KWD",
+      "typed": "",
+      "amount": null
+    },
+    {
+      "currency": "KWD",
+      "typed": "-",
+      "amount": null
+    },
+    {
+      "currency": "KWD",
+      "typed": "+",
+      "amount": null
+    },
+    {
+      "currency": "KWD",
+      "typed": "١٢",
+      "amount": null
+    },
+    {
+      "currency": "KWD",
+      "typed": "1000000000000000",
+      "amount": null
+    },
+    {
+      "currency": "KWD",
+      "typed": "1000000000000001",
+      "amount": null
+    },
+    {
+      "currency": "KWD",
+      "typed": "-1000000000000000",
+      "amount": null
+    },
+    {
+      "currency": "KWD",
+      "typed": "-1000000000000001",
+      "amount": null
+    },
+    {
+      "currency": "KWD",
+      "typed": "10000000000000.00",
+      "amount": null
+    },
+    {
+      "currency": "KWD",
+      "typed": "10000000000000.01",
+      "amount": null
+    },
+    {
+      "currency": "KWD",
+      "typed": "1000000000000000000000000000000000000000",
+      "amount": null
+    },
+    {
+      "currency": "XYZ",
+      "typed": "0",
+      "amount": 0
+    },
+    {
+      "currency": "XYZ",
+      "typed": "1",
+      "amount": 100
+    },
+    {
+      "currency": "XYZ",
+      "typed": "-1",
+      "amount": -100
+    },
+    {
+      "currency": "XYZ",
+      "typed": "+5",
+      "amount": 500
+    },
+    {
+      "currency": "XYZ",
+      "typed": "01",
+      "amount": 100
+    },
+    {
+      "currency": "XYZ",
+      "typed": "007",
+      "amount": 700
+    },
+    {
+      "currency": "XYZ",
+      "typed": "-0",
+      "amount": 0
+    },
+    {
+      "currency": "XYZ",
+      "typed": "1.",
+      "amount": null
+    },
+    {
+      "currency": "XYZ",
+      "typed": ".5",
+      "amount": null
+    },
+    {
+      "currency": "XYZ",
+      "typed": "1.5",
+      "amount": 150
+    },
+    {
+      "currency": "XYZ",
+      "typed": "1,5",
+      "amount": 150
+    },
+    {
+      "currency": "XYZ",
+      "typed": "-1.25",
+      "amount": -125
+    },
+    {
+      "currency": "XYZ",
+      "typed": "1.234",
+      "amount": null
+    },
+    {
+      "currency": "XYZ",
+      "typed": "1.234,56",
+      "amount": null
+    },
+    {
+      "currency": "XYZ",
+      "typed": "1 000",
+      "amount": null
+    },
+    {
+      "currency": "XYZ",
+      "typed": " 12 ",
+      "amount": 1200
+    },
+    {
+      "currency": "XYZ",
+      "typed": "12a",
+      "amount": null
+    },
+    {
+      "currency": "XYZ",
+      "typed": "",
+      "amount": null
+    },
+    {
+      "currency": "XYZ",
+      "typed": "-",
+      "amount": null
+    },
+    {
+      "currency": "XYZ",
+      "typed": "+",
+      "amount": null
+    },
+    {
+      "currency": "XYZ",
+      "typed": "١٢",
+      "amount": null
+    },
+    {
+      "currency": "XYZ",
+      "typed": "1000000000000000",
+      "amount": null
+    },
+    {
+      "currency": "XYZ",
+      "typed": "1000000000000001",
+      "amount": null
+    },
+    {
+      "currency": "XYZ",
+      "typed": "-1000000000000000",
+      "amount": null
+    },
+    {
+      "currency": "XYZ",
+      "typed": "-1000000000000001",
+      "amount": null
+    },
+    {
+      "currency": "XYZ",
+      "typed": "10000000000000.00",
+      "amount": 1000000000000000
+    },
+    {
+      "currency": "XYZ",
+      "typed": "10000000000000.01",
+      "amount": null
+    },
+    {
+      "currency": "XYZ",
+      "typed": "1000000000000000000000000000000000000000",
+      "amount": null
+    },
+    {
+      "currency": null,
+      "typed": "0",
+      "amount": 0
+    },
+    {
+      "currency": null,
+      "typed": "1",
+      "amount": 100
+    },
+    {
+      "currency": null,
+      "typed": "-1",
+      "amount": -100
+    },
+    {
+      "currency": null,
+      "typed": "+5",
+      "amount": 500
+    },
+    {
+      "currency": null,
+      "typed": "01",
+      "amount": 100
+    },
+    {
+      "currency": null,
+      "typed": "007",
+      "amount": 700
+    },
+    {
+      "currency": null,
+      "typed": "-0",
+      "amount": 0
+    },
+    {
+      "currency": null,
+      "typed": "1.",
+      "amount": null
+    },
+    {
+      "currency": null,
+      "typed": ".5",
+      "amount": null
+    },
+    {
+      "currency": null,
+      "typed": "1.5",
+      "amount": 150
+    },
+    {
+      "currency": null,
+      "typed": "1,5",
+      "amount": 150
+    },
+    {
+      "currency": null,
+      "typed": "-1.25",
+      "amount": -125
+    },
+    {
+      "currency": null,
+      "typed": "1.234",
+      "amount": null
+    },
+    {
+      "currency": null,
+      "typed": "1.234,56",
+      "amount": null
+    },
+    {
+      "currency": null,
+      "typed": "1 000",
+      "amount": null
+    },
+    {
+      "currency": null,
+      "typed": " 12 ",
+      "amount": 1200
+    },
+    {
+      "currency": null,
+      "typed": "12a",
+      "amount": null
+    },
+    {
+      "currency": null,
+      "typed": "",
+      "amount": null
+    },
+    {
+      "currency": null,
+      "typed": "-",
+      "amount": null
+    },
+    {
+      "currency": null,
+      "typed": "+",
+      "amount": null
+    },
+    {
+      "currency": null,
+      "typed": "١٢",
+      "amount": null
+    },
+    {
+      "currency": null,
+      "typed": "1000000000000000",
+      "amount": null
+    },
+    {
+      "currency": null,
+      "typed": "1000000000000001",
+      "amount": null
+    },
+    {
+      "currency": null,
+      "typed": "-1000000000000000",
+      "amount": null
+    },
+    {
+      "currency": null,
+      "typed": "-1000000000000001",
+      "amount": null
+    },
+    {
+      "currency": null,
+      "typed": "10000000000000.00",
+      "amount": 1000000000000000
+    },
+    {
+      "currency": null,
+      "typed": "10000000000000.01",
+      "amount": null
+    },
+    {
+      "currency": null,
+      "typed": "1000000000000000000000000000000000000000",
+      "amount": null
+    }
+  ],
+  "stored": {
+    "0": 0,
+    "-0": null,
+    "12": 12,
+    "-12": -12,
+    "012": null,
+    "+12": null,
+    "1.5": null,
+    " 1": null,
+    "": null,
+    "1000000000000000": 1000000000000000,
+    "1000000000000001": null,
+    "-1000000000000000": -1000000000000000,
+    "-1000000000000001": null,
+    "99999999999999999999": null
+  },
+  "held": {
+    "over": 9223372036854775807,
+    "under": -9223372036854775808,
+    "sum": 9223372036854775806,
+    "down": -9223372036854775807,
+    "back": 9223372036854775797
+  },
+  "decimalsTable": {
+    "BHD": 3,
+    "BIF": 0,
+    "CLF": 4,
+    "CLP": 0,
+    "DJF": 0,
+    "GNF": 0,
+    "IQD": 3,
+    "ISK": 0,
+    "JOD": 3,
+    "JPY": 0,
+    "KMF": 0,
+    "KRW": 0,
+    "KWD": 3,
+    "LYD": 3,
+    "OMR": 3,
+    "PYG": 0,
+    "RWF": 0,
+    "TND": 3,
+    "UGX": 0,
+    "UYI": 0,
+    "UYW": 4,
+    "VND": 0,
+    "VUV": 0,
+    "XAF": 0,
+    "XOF": 0,
+    "XPF": 0
+  },
+  "regions": {
+    "AD": "EUR",
+    "AE": "AED",
+    "AF": "AFN",
+    "AG": "XCD",
+    "AI": "XCD",
+    "AL": "ALL",
+    "AM": "AMD",
+    "AO": "AOA",
+    "AR": "ARS",
+    "AS": "USD",
+    "AT": "EUR",
+    "AU": "AUD",
+    "AW": "AWG",
+    "AX": "EUR",
+    "AZ": "AZN",
+    "BA": "BAM",
+    "BB": "BBD",
+    "BD": "BDT",
+    "BE": "EUR",
+    "BF": "XOF",
+    "BG": "EUR",
+    "BH": "BHD",
+    "BI": "BIF",
+    "BJ": "XOF",
+    "BL": "EUR",
+    "BM": "BMD",
+    "BN": "BND",
+    "BO": "BOB",
+    "BQ": "USD",
+    "BR": "BRL",
+    "BS": "BSD",
+    "BT": "BTN",
+    "BV": "NOK",
+    "BW": "BWP",
+    "BY": "BYN",
+    "BZ": "BZD",
+    "CA": "CAD",
+    "CC": "AUD",
+    "CD": "CDF",
+    "CF": "XAF",
+    "CG": "XAF",
+    "CH": "CHF",
+    "CI": "XOF",
+    "CK": "NZD",
+    "CL": "CLP",
+    "CM": "XAF",
+    "CN": "CNY",
+    "CO": "COP",
+    "CR": "CRC",
+    "CU": "CUP",
+    "CV": "CVE",
+    "CW": "XCG",
+    "CX": "AUD",
+    "CY": "EUR",
+    "CZ": "CZK",
+    "DE": "EUR",
+    "DJ": "DJF",
+    "DK": "DKK",
+    "DM": "XCD",
+    "DO": "DOP",
+    "DZ": "DZD",
+    "EC": "USD",
+    "EE": "EUR",
+    "EG": "EGP",
+    "EH": "MAD",
+    "ER": "ERN",
+    "ES": "EUR",
+    "ET": "ETB",
+    "FI": "EUR",
+    "FJ": "FJD",
+    "FK": "FKP",
+    "FM": "USD",
+    "FO": "DKK",
+    "FR": "EUR",
+    "GA": "XAF",
+    "GB": "GBP",
+    "GD": "XCD",
+    "GE": "GEL",
+    "GF": "EUR",
+    "GG": "GBP",
+    "GH": "GHS",
+    "GI": "GIP",
+    "GL": "DKK",
+    "GM": "GMD",
+    "GN": "GNF",
+    "GP": "EUR",
+    "GQ": "XAF",
+    "GR": "EUR",
+    "GS": "GBP",
+    "GT": "GTQ",
+    "GU": "USD",
+    "GW": "XOF",
+    "GY": "GYD",
+    "HK": "HKD",
+    "HM": "AUD",
+    "HN": "HNL",
+    "HR": "EUR",
+    "HT": "HTG",
+    "HU": "HUF",
+    "ID": "IDR",
+    "IE": "EUR",
+    "IL": "ILS",
+    "IM": "GBP",
+    "IN": "INR",
+    "IO": "USD",
+    "IQ": "IQD",
+    "IR": "IRR",
+    "IS": "ISK",
+    "IT": "EUR",
+    "JE": "GBP",
+    "JM": "JMD",
+    "JO": "JOD",
+    "JP": "JPY",
+    "KE": "KES",
+    "KG": "KGS",
+    "KH": "KHR",
+    "KI": "AUD",
+    "KM": "KMF",
+    "KN": "XCD",
+    "KP": "KPW",
+    "KR": "KRW",
+    "KW": "KWD",
+    "KY": "KYD",
+    "KZ": "KZT",
+    "LA": "LAK",
+    "LB": "LBP",
+    "LC": "XCD",
+    "LI": "CHF",
+    "LK": "LKR",
+    "LR": "LRD",
+    "LS": "LSL",
+    "LT": "EUR",
+    "LU": "EUR",
+    "LV": "EUR",
+    "LY": "LYD",
+    "MA": "MAD",
+    "MC": "EUR",
+    "MD": "MDL",
+    "ME": "EUR",
+    "MF": "EUR",
+    "MG": "MGA",
+    "MH": "USD",
+    "MK": "MKD",
+    "ML": "XOF",
+    "MM": "MMK",
+    "MN": "MNT",
+    "MO": "MOP",
+    "MP": "USD",
+    "MQ": "EUR",
+    "MR": "MRU",
+    "MS": "XCD",
+    "MT": "EUR",
+    "MU": "MUR",
+    "MV": "MVR",
+    "MW": "MWK",
+    "MX": "MXN",
+    "MY": "MYR",
+    "MZ": "MZN",
+    "NA": "NAD",
+    "NC": "XPF",
+    "NE": "XOF",
+    "NF": "AUD",
+    "NG": "NGN",
+    "NI": "NIO",
+    "NL": "EUR",
+    "NO": "NOK",
+    "NP": "NPR",
+    "NR": "AUD",
+    "NU": "NZD",
+    "NZ": "NZD",
+    "OM": "OMR",
+    "PA": "PAB",
+    "PE": "PEN",
+    "PF": "XPF",
+    "PG": "PGK",
+    "PH": "PHP",
+    "PK": "PKR",
+    "PL": "PLN",
+    "PM": "EUR",
+    "PN": "NZD",
+    "PR": "USD",
+    "PS": "ILS",
+    "PT": "EUR",
+    "PW": "USD",
+    "PY": "PYG",
+    "QA": "QAR",
+    "RE": "EUR",
+    "RO": "RON",
+    "RS": "RSD",
+    "RU": "RUB",
+    "RW": "RWF",
+    "SA": "SAR",
+    "SB": "SBD",
+    "SC": "SCR",
+    "SD": "SDG",
+    "SE": "SEK",
+    "SG": "SGD",
+    "SH": "SHP",
+    "SI": "EUR",
+    "SJ": "NOK",
+    "SK": "EUR",
+    "SL": "SLE",
+    "SM": "EUR",
+    "SN": "XOF",
+    "SO": "SOS",
+    "SR": "SRD",
+    "SS": "SSP",
+    "ST": "STN",
+    "SV": "USD",
+    "SX": "XCG",
+    "SY": "SYP",
+    "SZ": "SZL",
+    "TC": "USD",
+    "TD": "XAF",
+    "TF": "EUR",
+    "TG": "XOF",
+    "TH": "THB",
+    "TJ": "TJS",
+    "TK": "NZD",
+    "TL": "USD",
+    "TM": "TMT",
+    "TN": "TND",
+    "TO": "TOP",
+    "TR": "TRY",
+    "TT": "TTD",
+    "TV": "AUD",
+    "TW": "TWD",
+    "TZ": "TZS",
+    "UA": "UAH",
+    "UG": "UGX",
+    "UM": "USD",
+    "US": "USD",
+    "UY": "UYU",
+    "UZ": "UZS",
+    "VA": "EUR",
+    "VC": "XCD",
+    "VE": "VES",
+    "VG": "USD",
+    "VI": "USD",
+    "VN": "VND",
+    "VU": "VUV",
+    "WF": "XPF",
+    "WS": "WST",
+    "XK": "EUR",
+    "YE": "YER",
+    "YT": "EUR",
+    "ZA": "ZAR",
+    "ZM": "ZMW",
+    "ZW": "ZWG"
+  },
+  "forRegion": {
+    "DE": "EUR",
+    "de": "EUR",
+    "dE": "EUR",
+    "JP": "JPY",
+    "KW": "KWD",
+    "XX": null,
+    "": null,
+    "DEU": null,
+    "ü": null
+  },
+  "decimals": {
+    "EUR": 2,
+    "JPY": 0,
+    "KWD": 3,
+    "CLF": 4,
+    "XYZ": 2,
+    "eur": 2,
+    "": 2
+  },
+  "codeOf": {
+    " eur ": "EUR",
+    "Eur": "EUR",
+    "EURO": null,
+    "E1R": null,
+    "": null,
+    "ÄBC": null,
+    "ｅｕｒ": null
+  }
+}

@@ -11,7 +11,7 @@
   list of Notes. The details of each box say where the desktop differs.
 </p>
 
-<guide-box name="format">
+<guide-box name="format" data-tickets="obf-1174">
 <h2>Format a Note's text</h2>
 <p>Make words bold, italic or a heading, or make a list, quote, link or code.</p>
 <box-tab device="phone" alt="The Note editor with the boiler's formatted Note, the format bar on the keyboard with Bold highlighted, and the cursor's line as Markdown above the keyboard">
@@ -37,6 +37,20 @@
   formatted text does not become plain again directly; it can become Code, and Code can become plain
   (see "Keep a script as code"). Cards, Sections, Sent Items and Backups show it formatted. A Device
   with Old Brain Fix 0.1 shows the Markdown and cannot change it.
+</p>
+<p><strong>Pasting formatted text.</strong></p>
+<p>
+  Text copied in Word, Teams, a mail or a web page keeps what a formatted text can hold when it is
+  pasted into the text of a Note or a Section: headings, bold, italic, struck through, lists,
+  tables, links, code and code blocks; other formats, such as colours and fonts, are left out. Into
+  a formatted text it goes formatted at once. Into a plain text the app first asks <strong>Make this
+  a formatted text?</strong>: <strong>Yes</strong> makes the text formatted and pastes with the
+  formats, <strong>No</strong> pastes the words alone and the text stays plain. On the desktop,
+  Ctrl+Shift+V (Cmd+Shift+V on a Mac) always pastes the words alone. On the phone this is
+  <strong>Paste</strong> in the text's menu; what the keyboard's clipboard bar puts in is the words
+  alone. A Code text takes the copied words exactly, and a paste that looks like code offers
+  <strong>Keep as code</strong> as before. Text copied from a formatted text of Old Brain Fix is
+  pasted as its Markdown, every format kept.
 </p>
 <p><strong>The format bar.</strong></p>
 <p>
@@ -232,13 +246,13 @@
 <p>Show a Note's whole text exactly as written, such as a script.</p>
 <box-tab device="phone" alt="The Note editor of a backup script with the Text format badge open: Plain text, Formatted text and Code, Code chosen">
 <li>Long-press the Note's card.</li>
-<li>Tap the <strong>Text format</strong> badge.</li>
+<li>Tap <strong>This Note</strong> ▸ <strong>Text format</strong>.</li>
 <li>Tap <strong>Code</strong>.</li>
 <li>Pick its language under <strong>Language</strong>.</li>
 </box-tab>
 <box-tab device="desktop" alt="The Note dialog of a backup script with the Text format dialog open: Plain text, Formatted text and Code, Code chosen">
 <li>Double-click the Note's card.</li>
-<li>Click the <strong>Text format</strong> badge.</li>
+<li>Click <strong>This Note</strong> ▸ <strong>Text format</strong>.</li>
 <li>Click <strong>Code</strong>.</li>
 <li>Pick its language under <strong>Language</strong>.</li>
 </box-tab>
@@ -508,12 +522,27 @@
 </box-tab>
 <box-more>
 <p>
-  A voice recording gets a Transcript: the words recognised in it, kept next to the recording.
-  Whisper writes it on the Device, in English or German, whichever the recording sounds more like,
-  in the background and one recording at a time once the Note is saved; recordings captured before
-  the speech model was there follow. While it runs, "Transcribing…" shows under the recording; a
-  recording without speech shows "No words heard.". On the phone's quick note the Transcript also
-  goes into the text once it is done (see <a href="capture-and-sort.html">Capture and sort</a>). The recording is always kept.
+  A voice recording gets a Transcript: the words recognised in it. Whisper writes it on the Device,
+  in English or German, whichever the recording sounds more like, in the background and one
+  recording at a time once the Note is saved; recordings captured before the speech model was there
+  follow. While it runs, "Transcribing…" shows under the recording. The recording is always kept.
+</p>
+<p>
+  The Transcript goes whole into the Note's own text as soon as it is done: as a block after the
+  text, a blank line between, or as the whole text of an empty Note. The block starts with the
+  line <code>-----8&lt;--------</code>, then the line <code># Extracted text</code>, then the words.
+  From then on it is the Note's text: edit, format or delete it like typed text, and the search
+  finds it there. Into a formatted text it goes written so that it reads as itself. Nothing stays
+  under the recording, and a recording without speech adds nothing. On the phone's quick note the
+  Transcript goes into the text field under the same two lines once it is done (see
+  <a href="capture-and-sort.html">Capture and sort</a>). Photo Texts and Attachment Texts go into the
+  text the same way.
+</p>
+<p>
+  In a Shared Area a Member's Device puts no text into another person's Note: the owner's Device
+  reads the file and adds the text. Texts that earlier versions kept beside a recording, photo or
+  file, also of one removed since, move into their Notes this way once, on the first start after
+  the update.
 </p>
 <p>
   Whisper is led in with your Area and Topic names; for German speech also with the English words
@@ -563,23 +592,23 @@
 <guide-box name="photo-text">
 <h2>Get the text of a photo</h2>
 <p>Let the app read the text on a photo, such as a receipt, as its Photo Text.</p>
-<box-tab device="phone" alt="The card of a bakery's receipt with its photo and the Photo Text under it, line by line">
+<box-tab device="phone" alt="The card of a bakery's receipt with its photo and the Photo Text in the Note's text, line by line">
 <li>Tap <strong>+</strong> on the Agenda.</li>
 <li>Tap <strong>Photo</strong> or <strong>Gallery</strong>.</li>
 <li>Take or pick the photo.</li>
 <li>Tap <strong>10 min</strong>, <strong>30 min</strong> or <strong>1 h</strong>.</li>
-<li>Read the Photo Text under the photo on its card.</li>
+<li>Read the Photo Text in the Note's text on its card.</li>
 </box-tab>
-<box-tab device="desktop" alt="The Note dialog of a bakery's receipt with its photo and the Photo Text under it, line by line">
+<box-tab device="desktop" alt="The Note dialog of a bakery's receipt with its photo and the Photo Text in the Note's text, line by line">
 <li>Press Ctrl+N, or click <strong>File ▸ New Note</strong>.</li>
 <li>Press Ctrl+V, or drag the photo onto the window.</li>
 <li>Click <strong>10 min</strong>, <strong>30 min</strong> or <strong>1 h</strong>.</li>
 <li>Double-click the Note's card.</li>
-<li>Read the Photo Text under the photo.</li>
+<li>Read the Photo Text at the end of the Note's text.</li>
 </box-tab>
 <box-more>
 <p>
-  A photo or a picture gets a Photo Text: the text recognised in it, kept next to the photo. RustO
+  A photo or a picture gets a Photo Text: the text recognised in it. RustO
   reads it on the Device with PaddleOCR's PP-OCRv6 Tiny models, which are part of the app, so
   nothing is downloaded and nothing leaves the Device. It reads German letters (ä, ö, ü, ß) and €,
   and keeps the lines as they are laid out on the photo, so a price stays on the line of its item.
@@ -587,30 +616,29 @@
   time, once the Note is saved; capturing never waits for it.
 </p>
 <p>
-  In a card's detailed view, Transcripts and Photo Texts show dimmed under the word "Transcript" or
-  "Photo Text". The compact view of a Note without words shows the first three lines of its
-  Transcripts, and of the Photo Texts of photos that were removed; a photo still there shows as a
-  small picture. While none of its Transcripts has words, the first line of a photo's Photo Text
-  shows above the pictures as the Note's name.
+  The Photo Text goes into the Note's own text as a Transcript does, under the lines
+  <code>-----8&lt;--------</code> and <code># Extracted text</code>, and is then edited like typed text;
+  nothing shows under the photo. A Note made from a photo, recording or file alone thus starts
+  with the line <code>-----8&lt;--------</code> and is named by its own text, on its card, on the
+  Agenda, in notifications and in the calendar, as every Note is.
 </p>
 <p>
-  On the desktop Photo Texts work the same, while the app runs; the Note dialog shows each one under
-  its photo.
+  On the desktop Photo Texts work the same, while the app runs.
 </p>
 </box-more>
 </guide-box>
 
-<guide-box name="attachment">
+<guide-box name="attachment" data-tickets="obf-1235">
 <h2>Attach a file to a Note</h2>
 <p>Keep a letter, a contract or any other file with the Note it belongs to.</p>
-<box-tab device="phone" alt="The card of the lease, its file Lease 2026.pdf with its size and pages, and its Attachment Text under it">
+<box-tab device="phone" alt="The card of the lease, its file Lease 2026.pdf with its size and pages, and its Attachment Text in the Note's text">
 <li>Tap <strong>+</strong> on the Agenda.</li>
 <li>Tap <strong>File</strong>.</li>
 <li>Pick one or more files.</li>
 <li>Tap <strong>10 min</strong>, <strong>30 min</strong> or <strong>1 h</strong>.</li>
 <li>Tap the file on its card to open it.</li>
 </box-tab>
-<box-tab device="desktop" alt="The Household's Notes in the desktop window, the card of Lease 2026.pdf with its size and pages and its Attachment Text under it">
+<box-tab device="desktop" alt="The Household's Notes in the desktop window, the card of Lease 2026.pdf with its size and pages and its Attachment Text in the Note's text">
 <li>Drag one or more files onto the window.</li>
 <li>Press Ctrl+Enter.</li>
 <li>Click the file on its card to open it.</li>
@@ -621,9 +649,9 @@
   as it is, with its name, type and size, on all your Devices and with everyone you share the Note's
   Area with. Besides <strong>File</strong> in Capture and in the fan of <strong>+</strong>, a file
   comes in by sharing it from another app to Old Brain Fix, and by <strong>Attach a file…</strong>
-  under Add at the end of the Note editor. A file larger than 256 MB is not attached, and the app says so at the
-  top. A Note made from one file alone shows the file as its card and goes by its name, also in
-  alarms. A tap on a PDF shows it in the app; a tap on any other file opens it with the app of the
+  under Add on the Note editor's bar. A file larger than 256 MB is not attached, and the app says so at the
+  top. A Note made from one file alone shows the file as its card and, while it has no text, goes
+  by the file's name, also in alarms. A tap on a PDF shows it in the app; a tap on any other file opens it with the app of the
   phone that opens that kind. A file that has not synced to the phone yet, or that no app opens, is
   said at the top. An Android app (<code>.apk</code>) asks "Open it anyway?" first, naming who added
   it when another person did.
@@ -631,28 +659,31 @@
 <p>
   A PDF shows full screen, as a photo does. Swipe sideways to turn its pages and spread two fingers
   to zoom in; a zoomed page moves under the finger and turns again once it is back at its size.
-  "Page 2 of 12" at the top says which page shows. The <strong>Attachment Text</strong> button at
-  the top shows the text read out of the PDF instead of its pages, and a second tap shows the pages
-  again. <strong>Open in another app</strong> in its ⋮ hands it to the phone's app for PDFs. Back
+  "Page 2 of 12" at the top says which page shows. <strong>Open in another app</strong> in its ⋮ hands it to the phone's app for PDFs. Back
   closes it. A PDF the phone cannot show, such as one locked with a password, opens with the phone's
   app for PDFs instead. Word, Excel and other files open with the phone's app for them.
 </p>
 <p>
   The text of a file is read out where its format allows: a PDF's own text and, through the same
   text recognition as for photos, its scanned pages; <code>.docx</code>, <code>.odt</code>,
-  <code>.xlsx</code> and <code>.ods</code> files; plain text and Markdown. This Attachment Text shows
-  dimmed under the file, under the words "Attachment Text", and the search finds it and the file's
-  name. The phone reads a PDF of up to ten pages and other files up to 10 MB itself, in the
+  <code>.xlsx</code> and <code>.ods</code> files; plain text and Markdown. A Word document and an
+  OpenDocument text keep their headings, bold, italic, lists, tables and links, a PDF its headings,
+  bold, italic and bulleted lists; an old <code>.doc</code> has no text. This Attachment Text goes
+  into the Note's own text as a Transcript does, under the lines <code>-----8&lt;--------</code> and
+  <code># Extracted text</code>, and is then edited like typed text; nothing shows under the file.
+  In a formatted text its formats show at once. In a text not formatted yet it shows with its marks, such as
+  <code>**</code>; <strong>Show as formatted text</strong> under the text in the Note editor makes the
+  Note's text formatted with one tap or click. The
+  search finds it in the Note's text and finds the file's name. The phone reads a PDF of up to ten pages and other files up to 10 MB itself, in the
   background. A longer PDF, or a larger file, is left to your computer: until it has read the file
-  and the text has synced back, the phone shows "The text follows from the computer." Other files,
+  and the Note's text has synced back, the phone shows "The text follows from the computer." Other files,
   such as a <code>.zip</code>, have no text.
 </p>
 <p>
-  In the Note editor, under each file: <strong>Replace Note text</strong> and <strong>Append to Note
-  text</strong> take its text in, <strong>Remove generated text</strong> removes the text (the
-  announcement at the top brings it back), <strong>Read the text again</strong> reads it anew, and
-  <strong>Remove Attachment, keep text</strong> asks once and removes the file from all your Devices
-  while its text stays. The card's ⋮ offers the last too, under Tidy.
+  In the Note editor, under each file: <strong>Read the text again</strong> reads it anew and adds
+  one more block to the Note's text, and <strong>Remove Attachment</strong> asks once and removes the
+  file from all your Devices while the text in the Note stays. The card's ⋮ offers the last too,
+  under Tidy.
 </p>
 <p>
   On the desktop, a file dropped onto the window waits in the quick note and is saved with what is
@@ -663,11 +694,10 @@
   as an <code>.exe</code>, a script or a shortcut, asks "Open it anyway?" first, naming who added it
   when another person did; documents, pictures, sound, video and <code>.zip</code> files open at
   once. The computer reads the text of every
-  file waiting, a longer PDF or a larger file left to it by a phone too, in the background, and the
-  text syncs back to the phone. A file whose text cannot be read gets none and is not read again
-  until <strong>Read the text again</strong>. The Note dialog has the same buttons under each file as
-  the phone's editor; <strong>Remove generated text</strong> is taken back with Ctrl+Z or
-  <strong>Edit</strong> ▸ <strong>Undo</strong>.
+  file waiting, a longer PDF or a larger file left to it by a phone too, in the background, adds its
+  text to the Note, and the Note syncs back to the phone. A file whose text cannot be read gets none
+  and is not read again until <strong>Read the text again</strong>. The Note dialog has the same
+  buttons under each file as the phone's editor.
 </p>
 </box-more>
 </guide-box>
@@ -682,7 +712,7 @@
 <li>Pick <strong>Old Brain Fix</strong> as the printer and tap the print button.</li>
 <li>Tap <strong>10 min</strong>, <strong>30 min</strong> or <strong>1 h</strong>.</li>
 </box-tab>
-<box-tab device="desktop" alt="The Household's Notes in the desktop window, the card of Lease 2026.pdf with its size and pages and its Attachment Text under it">
+<box-tab device="desktop" alt="The Household's Notes in the desktop window, the card of Lease 2026.pdf with its size and pages and its Attachment Text in the Note's text">
 <li>Print the page as a PDF in the other program.</li>
 <li>Drag the PDF onto the Old Brain Fix window.</li>
 <li>Press Ctrl+Enter.</li>
@@ -719,47 +749,37 @@
 </guide-box>
 
 <guide-box name="generated">
-<h2>Use or remove a Transcript or Photo Text</h2>
-<p>Take a Transcript or Photo Text into the Note's text, or remove it.</p>
-<box-tab device="phone" alt="The Note editor of a voice Note with its Transcript and the buttons Replace Note text, Append to Note text, Remove generated text, Transcribe again and Remove recording">
+<h2>Read a recording, photo or file again, or remove it</h2>
+<p>Add its text to the Note once more, or remove the file alone.</p>
+<box-tab device="phone" alt="The Note editor of a voice Note with its Transcript in the text and the buttons Transcribe again and Remove recording under the recording">
 <li>Long-press the Note's card.</li>
-<li>Tap <strong>Replace Note text</strong> or <strong>Append to Note text</strong>.</li>
-<li>Tap <strong>Remove generated text</strong> instead.</li>
+<li>Tap <strong>Transcribe again</strong> or <strong>Read the text again</strong>.</li>
+<li>Tap <strong>Remove recording</strong>, <strong>Remove photo</strong> or <strong>Remove Attachment</strong> instead.</li>
+<li>Tap <strong>Remove</strong>.</li>
 </box-tab>
-<box-tab device="desktop" alt="The Note dialog of a voice Note with its Transcript and the buttons Replace Note text, Append to Note text, Remove generated text and Remove recording">
+<box-tab device="desktop" alt="The Note dialog of a voice Note with its Transcript in the text and the buttons Transcribe again and Remove recording under the recording">
 <li>Double-click the Note's card.</li>
-<li>Click <strong>Replace Note text</strong> or <strong>Append to Note text</strong>.</li>
-<li>Click <strong>Remove generated text</strong> instead.</li>
+<li>Click <strong>Transcribe again</strong> or <strong>Read the text again</strong>.</li>
+<li>Click <strong>Remove recording</strong>, <strong>Remove photo</strong> or <strong>Remove Attachment</strong> instead.</li>
+<li>Click <strong>Remove</strong>.</li>
 </box-tab>
 <box-more>
 <p>
-  Only the app writes a Transcript or Photo Text; it cannot be edited. In the Note editor, under each
-  Transcript and Photo Text, also those of a merged Note's Section:
+  A Transcript, Photo Text or Attachment Text is part of the Note's text as soon as it is read out
+  (see the boxes above); nothing stays under the file. In the Note editor, under each recording,
+  photo and file, also those of a merged Note's Section:
 </p>
 <ul>
-  <li><strong>Replace Note text</strong> makes it the text; <strong>Append to Note text</strong> adds it on a line of its own after the text. Under a Section's Transcript or Photo Text they change that Section's text. The text is then edited as usual. Into a formatted text it goes as plain text, written so that it reads as itself. Both show while the generated text has words and the text may be changed.</li>
-  <li><strong>Remove generated text</strong> asks nothing. On the phone the announcement at the top, "Transcript removed" or "Photo Text removed", brings the text back with a tap; on the desktop Ctrl+Z or Edit ▸ Undo does. Then the search no longer finds the text, on all your Devices, and the recording or photo stays, so the text can be made from it again. The Transcript of a removed recording cannot be made again: removing it asks once ("Remove this Transcript?") and cannot be undone. The Photo Text of a photo removed with an earlier version stays under it and cannot be removed; it is all that is left of it.</li>
-  <li><strong>Transcribe again</strong> and <strong>Read the text again</strong> make the text anew from the file, in place of the one before or of a removed one. They show while the file is on this Device and the speech model or RustO runs there. When nothing comes of it, an announcement at the top says so and its tap tells why; the file stays.</li>
+  <li><strong>Transcribe again</strong>, under a recording, and <strong>Read the text again</strong>, under a photo or a file, read the file anew and add one more block, starting with <code>-----8&lt;--------</code> and <code># Extracted text</code>, after the Note's text. The earlier blocks stay as you edited them. They show while the file is on this Device, the speech model or RustO runs there, and you may change the Note. When nothing comes of it, an announcement at the top says so and its tap tells why; the file stays.</li>
+  <li><strong>Remove recording</strong>, <strong>Remove photo</strong> and <strong>Remove Attachment</strong> ask once ("Remove this recording?", "Remove this photo?", "Remove this Attachment?"), then the file goes from all your Devices and from everyone you share the Note's Area with. Only the file goes: the text already in the Note stays as it is.</li>
 </ul>
 <p>
-  <strong>Remove recording</strong>, in the editor and under Tidy in the card's ⋮, is under every
-  recording, with a Transcript or without: it asks once ("Remove this recording?"), then the
-  recording goes from all your Devices and from everyone you share the Note's Area with. Its
-  Transcript stays as it was, where the recording was, with Replace, Append and Remove generated
-  text but no Transcribe again; the Note's text does not change.
+  The card's ⋮ offers the Remove buttons too, under Tidy, for the Note's own files. In a Shared Area
+  a Member does all of this only on their own Notes.
 </p>
 <p>
-  <strong>Remove photo, keep text</strong> does the same for a photo that has a Photo Text, asking
-  "Remove this photo and keep its words in the text?". Its text goes into the Note's text as a
-  paragraph of its own, after a blank line, or becomes the text when the Note has none; it is then
-  edited or deleted like typed text, and no Photo Text is left. The card's ⋮ offers both for the
-  Note's own files, the editor also for its Sections'. In a Shared Area a Member does all of this
-  only on their own Notes.
-</p>
-<p>
-  On the desktop all these buttons are in the Note dialog, under each photo and recording; the
-  card's ⋮ has none of them. There Ctrl+Z or Edit ▸ Undo takes a removed photo's words out of the
-  text again, unless the text was empty; the photo stays gone.
+  On the desktop all these buttons are in the Note dialog, under each photo, recording and file;
+  the card's ⋮ has none of them.
 </p>
 </box-more>
 </guide-box>
@@ -784,11 +804,10 @@
   comes back as soon as the list is scrolled up a little; while it has the cursor or a search, it
   stays. The top bar and the band under it share a colour set off from the page, with a line
   under the band, and the Notes go under it. The search finds what is typed in any case,
-  in a Note's text and its Sections, its Transcripts and Photo Texts, the names and Attachment Texts
-  of its files, the text lines of its Tally's
+  in a Note's text and its Sections, the Transcripts, Photo Texts and Attachment Texts in them
+  included, the names of its files, the text lines of its Tally's
   entries and the Lines of its Checklist or Shopping List. A formatted text is searched as it reads:
-  "bold" finds "**bold**", and the Markdown marks are found nowhere. A removed Transcript or Photo
-  Text is no longer found.
+  "bold" finds "**bold**", and the Markdown marks are found nowhere.
 </p>
 <p>
   On the phone each card of a search lists the first three places found in its Note, over its

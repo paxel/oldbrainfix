@@ -100,8 +100,8 @@ void main() {
       final context = await start(tester);
       final done = openRoutine(context, notes, places, pills);
       await tester.pumpAndSettle();
-      await scrollTo(tester, key('escalation'));
-      await tap(tester, key('escalation'));
+      await scrollTo(tester, key('ring'));
+      await tap(tester, key('ring'));
       await tap(tester, key('escalationOn'));
       await barBack(tester);
       expect(find.byType(RoutineEditorScreen), findsNothing);
@@ -133,7 +133,7 @@ void main() {
       final context = await start(tester);
       final done = openRoutine(context, notes, places, dentist);
       await tester.pumpAndSettle();
-      await tap(tester, key('escalation'));
+      await tap(tester, key('ring'));
       await tap(tester, key('escalationOn'));
       await systemBack(tester);
       expect(discardDialog, findsNothing);

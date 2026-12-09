@@ -2,7 +2,8 @@
   "fingerprints": {
     "axt.example.v1.Note": "71370900793ce87c",
     "axt.example.v1.Task": "d9644c7ca6591b4e",
-    "axt.example.v1.Appointment": "25addb947073d010"
+    "axt.example.v1.Appointment": "25addb947073d010",
+    "axt.example.v1.Person": "3fa140852bf970f1"
   },
   "manifest": {
     "app_name": "Old Brain Fix",
@@ -37,9 +38,23 @@
         "purpose_translations": {
           "de": "Eine Notiz wird zu einer Notiz."
         }
+      },
+      {
+        "type": "axt.example.v1.Person",
+        "min_version": 1,
+        "max_version": null,
+        "purpose": "A Person becomes a Person with its names, birthday, phone numbers, email and postal addresses.",
+        "purpose_translations": {
+          "de": "Eine Person wird zu einer Person mit ihren Namen, Geburtstag, Telefonnummern, E-Mail-Adressen und Anschriften."
+        }
       }
     ],
-    "any_type": null,
+    "any_type": {
+      "purpose": "Any other type becomes a Note that shows its fields by their names, filed into Unsorted.",
+      "purpose_translations": {
+        "de": "Jeder andere Typ wird zu einer Notiz, die seine Felder mit ihren Namen zeigt, abgelegt in Unsortiert."
+      }
+    },
     "sends": [
       {
         "type": "axt.example.v1.Note",
@@ -57,6 +72,182 @@
     "encryption_key": null,
     "relay": null
   },
+  "axtKey": {
+    "setting": "{\"key\":\"2drb3N3e3+Dh4uPk5ebn6Onq6+zt7u/w8fLz9PX29/g=\",\"profile\":\"00000000000000000000000000001f01\"}",
+    "toSend": {
+      "key": "2drb3N3e3+Dh4uPk5ebn6Onq6+zt7u/w8fLz9PX29/g=",
+      "profile": "00000000000000000000000000001f01"
+    },
+    "publicKey": "eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf"
+  },
+  "takes": [
+    {
+      "case": "none",
+      "plant": null,
+      "sent": null,
+      "taken": false,
+      "held": null,
+      "toSend": null
+    },
+    {
+      "case": "no map",
+      "plant": null,
+      "sent": "key",
+      "taken": false,
+      "held": null,
+      "toSend": null
+    },
+    {
+      "case": "no base64",
+      "plant": null,
+      "sent": {
+        "key": "no base64!",
+        "profile": "00000000000000000000000000001f11"
+      },
+      "taken": false,
+      "held": null,
+      "toSend": null
+    },
+    {
+      "case": "short",
+      "plant": null,
+      "sent": {
+        "key": "AQID",
+        "profile": "00000000000000000000000000001f11"
+      },
+      "taken": false,
+      "held": null,
+      "toSend": null
+    },
+    {
+      "case": "unpadded",
+      "plant": null,
+      "sent": {
+        "key": "Hh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0",
+        "profile": "00000000000000000000000000001f11"
+      },
+      "taken": false,
+      "held": null,
+      "toSend": null
+    },
+    {
+      "case": "key not text",
+      "plant": null,
+      "sent": {
+        "key": 5,
+        "profile": "00000000000000000000000000001f11"
+      },
+      "taken": false,
+      "held": null,
+      "toSend": null
+    },
+    {
+      "case": "no key",
+      "plant": null,
+      "sent": {
+        "profile": "00000000000000000000000000001f11"
+      },
+      "taken": false,
+      "held": null,
+      "toSend": null
+    },
+    {
+      "case": "another Profile",
+      "plant": null,
+      "sent": {
+        "key": "MjM0NTY3ODk6Ozw9Pj9AQUJDREVGR0hJSktMTU5PUFE=",
+        "profile": "another"
+      },
+      "taken": false,
+      "held": null,
+      "toSend": null
+    },
+    {
+      "case": "Ada's",
+      "plant": null,
+      "sent": {
+        "key": "2drb3N3e3+Dh4uPk5ebn6Onq6+zt7u/w8fLz9PX29/g=",
+        "profile": "00000000000000000000000000001f01"
+      },
+      "taken": false,
+      "held": null,
+      "toSend": null
+    },
+    {
+      "case": "none held",
+      "plant": null,
+      "sent": {
+        "key": "MjM0NTY3ODk6Ozw9Pj9AQUJDREVGR0hJSktMTU5PUFE=",
+        "profile": "00000000000000000000000000001f11"
+      },
+      "taken": true,
+      "held": "{\"key\":\"MjM0NTY3ODk6Ozw9Pj9AQUJDREVGR0hJSktMTU5PUFE=\",\"profile\":\"00000000000000000000000000001f11\"}",
+      "toSend": {
+        "key": "MjM0NTY3ODk6Ozw9Pj9AQUJDREVGR0hJSktMTU5PUFE=",
+        "profile": "00000000000000000000000000001f11"
+      }
+    },
+    {
+      "case": "the same",
+      "plant": null,
+      "sent": {
+        "key": "MjM0NTY3ODk6Ozw9Pj9AQUJDREVGR0hJSktMTU5PUFE=",
+        "profile": "00000000000000000000000000001f11"
+      },
+      "taken": false,
+      "held": "{\"key\":\"MjM0NTY3ODk6Ozw9Pj9AQUJDREVGR0hJSktMTU5PUFE=\",\"profile\":\"00000000000000000000000000001f11\"}",
+      "toSend": {
+        "key": "MjM0NTY3ODk6Ozw9Pj9AQUJDREVGR0hJSktMTU5PUFE=",
+        "profile": "00000000000000000000000000001f11"
+      }
+    },
+    {
+      "case": "smaller",
+      "plant": null,
+      "sent": {
+        "key": "CgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCk=",
+        "profile": "00000000000000000000000000001f11"
+      },
+      "taken": false,
+      "held": "{\"key\":\"MjM0NTY3ODk6Ozw9Pj9AQUJDREVGR0hJSktMTU5PUFE=\",\"profile\":\"00000000000000000000000000001f11\"}",
+      "toSend": {
+        "key": "MjM0NTY3ODk6Ozw9Pj9AQUJDREVGR0hJSktMTU5PUFE=",
+        "profile": "00000000000000000000000000001f11"
+      }
+    },
+    {
+      "case": "larger",
+      "plant": null,
+      "sent": {
+        "key": "UFFSU1RVVldYWVpbXF1eX2BhYmNkZWZnaGlqa2xtbm8=",
+        "profile": "00000000000000000000000000001f11"
+      },
+      "taken": true,
+      "held": "{\"key\":\"UFFSU1RVVldYWVpbXF1eX2BhYmNkZWZnaGlqa2xtbm8=\",\"profile\":\"00000000000000000000000000001f11\"}",
+      "toSend": {
+        "key": "UFFSU1RVVldYWVpbXF1eX2BhYmNkZWZnaGlqa2xtbm8=",
+        "profile": "00000000000000000000000000001f11"
+      }
+    },
+    {
+      "case": "held for a Profile given up",
+      "plant": "{\"key\":\"WltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHk=\",\"profile\":\"gone\"}",
+      "sent": {
+        "key": "CgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCk=",
+        "profile": "00000000000000000000000000001f11"
+      },
+      "taken": true,
+      "held": "{\"key\":\"CgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCk=\",\"profile\":\"00000000000000000000000000001f11\"}",
+      "toSend": {
+        "key": "CgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCk=",
+        "profile": "00000000000000000000000000001f11"
+      }
+    }
+  ],
+  "own": {
+    "from-dart": true,
+    "from-rust": true
+  },
   "notes": [
     "note:00000000000000000000000000000001",
     "note:00000000000000000000000000000003",
@@ -71,42 +262,50 @@
     "note:00000000000000000000000000000001": {
       "axt.example.v1.Note": "00000000-0000-4000-8000-000000000001",
       "axt.example.v1.Task": "94022ceb-1266-4112-aa84-cdd5772089a2",
-      "axt.example.v1.Appointment": "d5c34206-97ad-42b8-bc16-ece56d79c0ec"
+      "axt.example.v1.Appointment": "d5c34206-97ad-42b8-bc16-ece56d79c0ec",
+      "axt.example.v1.Person": "0066456c-bc81-4e69-a0c2-9f1043731e58"
     },
     "note:00000000000000000000000000000003": {
       "axt.example.v1.Note": "00000000-0000-4000-8000-000000000003",
       "axt.example.v1.Task": "ef980e8b-0c9e-4a47-aad6-e7253e90891b",
-      "axt.example.v1.Appointment": "7d59a459-930b-42c5-a9bf-d5b7c52c0140"
+      "axt.example.v1.Appointment": "7d59a459-930b-42c5-a9bf-d5b7c52c0140",
+      "axt.example.v1.Person": "11734f2a-721a-48b6-9590-1d68815f3c55"
     },
     "note:00000000000000000000000000000004": {
       "axt.example.v1.Note": "00000000-0000-4000-8000-000000000004",
       "axt.example.v1.Task": "60094f98-ca8d-4986-a18d-1fafe8d21c4a",
-      "axt.example.v1.Appointment": "e832145f-4794-4671-b519-556e926f975d"
+      "axt.example.v1.Appointment": "e832145f-4794-4671-b519-556e926f975d",
+      "axt.example.v1.Person": "85c31aca-e7c4-463d-a9dd-9890dd410a22"
     },
     "note:00000000000000000000000000000006": {
       "axt.example.v1.Note": "00000000-0000-4000-8000-000000000006",
       "axt.example.v1.Task": "f22fa875-2821-4f90-9838-10b60519708d",
-      "axt.example.v1.Appointment": "2bf10610-9d1a-45d6-a5cb-83f0af27e2ca"
+      "axt.example.v1.Appointment": "2bf10610-9d1a-45d6-a5cb-83f0af27e2ca",
+      "axt.example.v1.Person": "4eea9a48-1986-42f4-b86f-588acefda700"
     },
     "note:00000000000000000000000000000008": {
       "axt.example.v1.Note": "00000000-0000-4000-8000-000000000008",
       "axt.example.v1.Task": "bbbb9f1c-bffb-409d-945f-746d1fda9e5c",
-      "axt.example.v1.Appointment": "8cd795cd-3b10-495c-9e78-ec2867337915"
+      "axt.example.v1.Appointment": "8cd795cd-3b10-495c-9e78-ec2867337915",
+      "axt.example.v1.Person": "82e4ae34-3715-4874-861e-a2b16e9fefc1"
     },
     "note:0000000000000000000000000000000a": {
       "axt.example.v1.Note": "00000000-0000-4000-8000-00000000000a",
       "axt.example.v1.Task": "bba8fb7f-4ba1-4998-9454-86233889f549",
-      "axt.example.v1.Appointment": "c1a13723-9932-413e-9fdb-10b38de82ec1"
+      "axt.example.v1.Appointment": "c1a13723-9932-413e-9fdb-10b38de82ec1",
+      "axt.example.v1.Person": "75f30217-62b2-4799-82d3-2babc481cebe"
     },
     "note:0000000000000000000000000000000c": {
       "axt.example.v1.Note": "00000000-0000-4000-8000-00000000000c",
       "axt.example.v1.Task": "bd22cc7c-572a-4d4b-9a51-50ba59a9800e",
-      "axt.example.v1.Appointment": "036a1d5f-130a-4075-9f39-5c9230c554e7"
+      "axt.example.v1.Appointment": "036a1d5f-130a-4075-9f39-5c9230c554e7",
+      "axt.example.v1.Person": "16a1baa5-699d-424f-a401-022df268f5d9"
     },
     "note:0000000000000000000000000000000f": {
       "axt.example.v1.Note": "00000000-0000-4000-8000-00000000000f",
       "axt.example.v1.Task": "86bf6ba1-8c2a-4e11-977f-83a7d455baa6",
-      "axt.example.v1.Appointment": "4c075fd2-0dac-494f-be2d-eb5f43c1c0db"
+      "axt.example.v1.Appointment": "4c075fd2-0dac-494f-be2d-eb5f43c1c0db",
+      "axt.example.v1.Person": "a4ded98f-f0c1-49c3-8a4e-5926bfe8c4f2"
     }
   },
   "records": {
@@ -328,14 +527,15 @@
   },
   "read": {
     "from-dart": {
-      "sender": "79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664",
-      "shortFingerprint": "35997 89796 54926 44216 31974",
+      "sender": "eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf",
+      "shortFingerprint": "41115 34926 43392 09994 66784",
       "appName": "Old Brain Fix",
       "fromOwnDevice": false,
+      "asks": true,
       "records": [
         {
           "id": "00000000-0000-4000-8000-000000000001",
-          "version": 115819261263894875,
+          "version": 115819261263872846,
           "type": "axt.example.v1.Note",
           "result": "APPLIED",
           "kind": "new",
@@ -347,12 +547,14 @@
             "schedule": null,
             "done": false,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         },
         {
           "id": "00000000-0000-4000-8000-000000000003",
-          "version": 115819261263900002,
+          "version": 115819261263886118,
           "type": "axt.example.v1.Note",
           "result": "APPLIED",
           "kind": "new",
@@ -364,12 +566,14 @@
             "schedule": null,
             "done": false,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         },
         {
           "id": "60094f98-ca8d-4986-a18d-1fafe8d21c4a",
-          "version": 115819261263909723,
+          "version": 115819261263889562,
           "type": "axt.example.v1.Task",
           "result": "APPLIED",
           "kind": "new",
@@ -387,12 +591,14 @@
             },
             "done": true,
             "doneAt": "2026-01-01T10:00:20.000Z",
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         },
         {
           "id": "f22fa875-2821-4f90-9838-10b60519708d",
-          "version": 115819261263939162,
+          "version": 115819261263900450,
           "type": "axt.example.v1.Task",
           "result": "APPLIED",
           "kind": "new",
@@ -410,12 +616,14 @@
             },
             "done": false,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         },
         {
           "id": "bbbb9f1c-bffb-409d-945f-746d1fda9e5c",
-          "version": 115819261263943870,
+          "version": 115819261263903757,
           "type": "axt.example.v1.Task",
           "result": "APPLIED",
           "kind": "new",
@@ -433,12 +641,14 @@
             },
             "done": false,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         },
         {
           "id": "bba8fb7f-4ba1-4998-9454-86233889f549",
-          "version": 115819261263959116,
+          "version": 115819261263934631,
           "type": "axt.example.v1.Task",
           "result": "APPLIED",
           "kind": "new",
@@ -454,12 +664,14 @@
             },
             "done": false,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         },
         {
           "id": "bd22cc7c-572a-4d4b-9a51-50ba59a9800e",
-          "version": 115819261263969346,
+          "version": 115819261263943910,
           "type": "axt.example.v1.Task",
           "result": "APPLIED",
           "kind": "new",
@@ -477,20 +689,23 @@
             },
             "done": false,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         }
       ]
     },
     "from-rust": {
-      "sender": "79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664",
-      "shortFingerprint": "35997 89796 54926 44216 31974",
+      "sender": "eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf",
+      "shortFingerprint": "41115 34926 43392 09994 66784",
       "appName": "Old Brain Fix",
       "fromOwnDevice": false,
+      "asks": true,
       "records": [
         {
           "id": "00000000-0000-4000-8000-000000000001",
-          "version": 117676965888017052,
+          "version": 117676965888019857,
           "type": "axt.example.v1.Note",
           "result": "APPLIED",
           "kind": "new",
@@ -502,12 +717,14 @@
             "schedule": null,
             "done": false,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         },
         {
           "id": "00000000-0000-4000-8000-000000000003",
-          "version": 117676965888039393,
+          "version": 117676965888028653,
           "type": "axt.example.v1.Note",
           "result": "APPLIED",
           "kind": "new",
@@ -519,12 +736,14 @@
             "schedule": null,
             "done": false,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         },
         {
           "id": "60094f98-ca8d-4986-a18d-1fafe8d21c4a",
-          "version": 117676965888041345,
+          "version": 117676965888034001,
           "type": "axt.example.v1.Task",
           "result": "APPLIED",
           "kind": "new",
@@ -542,12 +761,14 @@
             },
             "done": true,
             "doneAt": "2026-01-01T10:00:20.000Z",
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         },
         {
           "id": "f22fa875-2821-4f90-9838-10b60519708d",
-          "version": 117676965888066573,
+          "version": 117676965888044292,
           "type": "axt.example.v1.Task",
           "result": "APPLIED",
           "kind": "new",
@@ -565,12 +786,14 @@
             },
             "done": false,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         },
         {
           "id": "bbbb9f1c-bffb-409d-945f-746d1fda9e5c",
-          "version": 117676965888073939,
+          "version": 117676965888047943,
           "type": "axt.example.v1.Task",
           "result": "APPLIED",
           "kind": "new",
@@ -588,12 +811,14 @@
             },
             "done": false,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         },
         {
           "id": "bba8fb7f-4ba1-4998-9454-86233889f549",
-          "version": 117676965888083609,
+          "version": 117676965888049077,
           "type": "axt.example.v1.Task",
           "result": "APPLIED",
           "kind": "new",
@@ -609,12 +834,14 @@
             },
             "done": false,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         },
         {
           "id": "bd22cc7c-572a-4d4b-9a51-50ba59a9800e",
-          "version": 117676965888091080,
+          "version": 117676965888073205,
           "type": "axt.example.v1.Task",
           "result": "APPLIED",
           "kind": "new",
@@ -632,7 +859,9 @@
             },
             "done": false,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         }
       ]
@@ -642,10 +871,11 @@
       "shortFingerprint": "80673 35412 24212 06712 25309",
       "appName": "cat-a-log",
       "fromOwnDevice": false,
+      "asks": true,
       "records": [
         {
           "id": "0b9a8f1e-3c2d-4e5f-8a7b-6c5d4e3f2a10",
-          "version": 117645823180826648,
+          "version": 117645823180812960,
           "type": "axt.example.v1.Appointment",
           "result": "APPLIED",
           "kind": "new",
@@ -666,12 +896,14 @@
             "headsUps": [
               20,
               1440
-            ]
+            ],
+            "person": null,
+            "relations": []
           }
         },
         {
           "id": "1c2d3e4f-5a6b-4c7d-8e9f-a0b1c2d3e4f5",
-          "version": 117645823180857539,
+          "version": 117645823180823819,
           "type": "axt.example.v1.Task",
           "result": "APPLIED",
           "kind": "new",
@@ -687,18 +919,29 @@
             },
             "done": true,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         },
         {
           "id": "2d3e4f5a-6b7c-4d8e-9fa0-b1c2d3e4f5a6",
-          "version": 117645823180886783,
+          "version": 117645823180825349,
           "type": "org.example.Memo",
           "result": "APPLIED",
-          "kind": "none",
+          "kind": "new",
           "noteId": null,
           "kept": false,
-          "draft": null
+          "draft": {
+            "text": "Memo\ntext: Not for Old Brain Fix",
+            "format": "plain",
+            "schedule": null,
+            "done": false,
+            "doneAt": null,
+            "headsUps": [],
+            "person": null,
+            "relations": []
+          }
         }
       ]
     }
@@ -710,58 +953,62 @@
   "vet": "area:00000000000000000000000000002001",
   "takenCatalog": [
     "note:00000000000000000000000000002002",
-    "note:00000000000000000000000000002004"
+    "note:00000000000000000000000000002004",
+    "note:00000000000000000000000000002006"
   ],
   "takenRust": [
-    "note:00000000000000000000000000002006",
-    "note:00000000000000000000000000002008",
+    "note:00000000000000000000000000002007",
     "note:00000000000000000000000000002009",
-    "note:0000000000000000000000000000200b",
-    "note:0000000000000000000000000000200d",
-    "note:0000000000000000000000000000200f",
-    "note:00000000000000000000000000002011"
+    "note:0000000000000000000000000000200a",
+    "note:0000000000000000000000000000200c",
+    "note:0000000000000000000000000000200e",
+    "note:00000000000000000000000000002010",
+    "note:00000000000000000000000000002012"
   ],
   "from": {
-    "note:00000000000000000000000000002002": "{\"id\":\"0b9a8f1e-3c2d-4e5f-8a7b-6c5d4e3f2a10\",\"sender\":\"274ed6b26805d2fe8d060529ee9a2f28763b6976d9c5fd1dee38ff36b3b76939\",\"type\":\"axt.example.v1.Appointment\",\"version\":117645823180826648}",
-    "note:00000000000000000000000000002004": "{\"id\":\"1c2d3e4f-5a6b-4c7d-8e9f-a0b1c2d3e4f5\",\"sender\":\"274ed6b26805d2fe8d060529ee9a2f28763b6976d9c5fd1dee38ff36b3b76939\",\"type\":\"axt.example.v1.Task\",\"version\":117645823180857539}",
-    "note:00000000000000000000000000002006": "{\"id\":\"00000000-0000-4000-8000-000000000001\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Note\",\"version\":117676965888017052}",
-    "note:00000000000000000000000000002008": "{\"id\":\"00000000-0000-4000-8000-000000000003\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Note\",\"version\":117676965888039393}",
-    "note:00000000000000000000000000002009": "{\"id\":\"60094f98-ca8d-4986-a18d-1fafe8d21c4a\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888041345}",
-    "note:0000000000000000000000000000200b": "{\"id\":\"f22fa875-2821-4f90-9838-10b60519708d\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888066573}",
-    "note:0000000000000000000000000000200d": "{\"id\":\"bbbb9f1c-bffb-409d-945f-746d1fda9e5c\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888073939}",
-    "note:0000000000000000000000000000200f": "{\"id\":\"bba8fb7f-4ba1-4998-9454-86233889f549\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888083609}",
-    "note:00000000000000000000000000002011": "{\"id\":\"bd22cc7c-572a-4d4b-9a51-50ba59a9800e\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888091080}"
+    "note:00000000000000000000000000002002": "{\"id\":\"0b9a8f1e-3c2d-4e5f-8a7b-6c5d4e3f2a10\",\"sender\":\"274ed6b26805d2fe8d060529ee9a2f28763b6976d9c5fd1dee38ff36b3b76939\",\"type\":\"axt.example.v1.Appointment\",\"version\":117645823180812960}",
+    "note:00000000000000000000000000002004": "{\"id\":\"1c2d3e4f-5a6b-4c7d-8e9f-a0b1c2d3e4f5\",\"sender\":\"274ed6b26805d2fe8d060529ee9a2f28763b6976d9c5fd1dee38ff36b3b76939\",\"type\":\"axt.example.v1.Task\",\"version\":117645823180823819}",
+    "note:00000000000000000000000000002006": "{\"id\":\"2d3e4f5a-6b7c-4d8e-9fa0-b1c2d3e4f5a6\",\"sender\":\"274ed6b26805d2fe8d060529ee9a2f28763b6976d9c5fd1dee38ff36b3b76939\",\"type\":\"org.example.Memo\",\"version\":117645823180825349}",
+    "note:00000000000000000000000000002007": "{\"id\":\"00000000-0000-4000-8000-000000000001\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Note\",\"version\":117676965888019857}",
+    "note:00000000000000000000000000002009": "{\"id\":\"00000000-0000-4000-8000-000000000003\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Note\",\"version\":117676965888028653}",
+    "note:0000000000000000000000000000200a": "{\"id\":\"60094f98-ca8d-4986-a18d-1fafe8d21c4a\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888034001}",
+    "note:0000000000000000000000000000200c": "{\"id\":\"f22fa875-2821-4f90-9838-10b60519708d\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888044292}",
+    "note:0000000000000000000000000000200e": "{\"id\":\"bbbb9f1c-bffb-409d-945f-746d1fda9e5c\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888047943}",
+    "note:00000000000000000000000000002010": "{\"id\":\"bba8fb7f-4ba1-4998-9454-86233889f549\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888049077}",
+    "note:00000000000000000000000000002012": "{\"id\":\"bd22cc7c-572a-4d4b-9a51-50ba59a9800e\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888073205}"
   },
-  "plain": "note:00000000000000000000000000002013",
+  "plain": "note:00000000000000000000000000002014",
   "fromAfterForeign": {
-    "note:00000000000000000000000000002002": "{\"id\":\"0b9a8f1e-3c2d-4e5f-8a7b-6c5d4e3f2a10\",\"sender\":\"274ed6b26805d2fe8d060529ee9a2f28763b6976d9c5fd1dee38ff36b3b76939\",\"type\":\"axt.example.v1.Appointment\",\"version\":117645823180826648}",
-    "note:00000000000000000000000000002004": "{\"id\":\"1c2d3e4f-5a6b-4c7d-8e9f-a0b1c2d3e4f5\",\"sender\":\"274ed6b26805d2fe8d060529ee9a2f28763b6976d9c5fd1dee38ff36b3b76939\",\"type\":\"axt.example.v1.Task\",\"version\":117645823180857539}",
-    "note:00000000000000000000000000002006": "{\"id\":\"00000000-0000-4000-8000-000000000001\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Note\",\"version\":117676965888017052}",
-    "note:00000000000000000000000000002008": "{\"id\":\"00000000-0000-4000-8000-000000000003\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Note\",\"version\":117676965888039393}",
-    "note:00000000000000000000000000002009": "{\"id\":\"60094f98-ca8d-4986-a18d-1fafe8d21c4a\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888041345}",
-    "note:0000000000000000000000000000200b": "{\"id\":\"f22fa875-2821-4f90-9838-10b60519708d\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888066573}",
-    "note:0000000000000000000000000000200d": "{\"id\":\"bbbb9f1c-bffb-409d-945f-746d1fda9e5c\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888073939}",
-    "note:0000000000000000000000000000200f": "{\"id\":\"bba8fb7f-4ba1-4998-9454-86233889f549\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888083609}",
-    "note:00000000000000000000000000002011": "{\"id\":\"bd22cc7c-572a-4d4b-9a51-50ba59a9800e\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888091080}"
+    "note:00000000000000000000000000002002": "{\"id\":\"0b9a8f1e-3c2d-4e5f-8a7b-6c5d4e3f2a10\",\"sender\":\"274ed6b26805d2fe8d060529ee9a2f28763b6976d9c5fd1dee38ff36b3b76939\",\"type\":\"axt.example.v1.Appointment\",\"version\":117645823180812960}",
+    "note:00000000000000000000000000002004": "{\"id\":\"1c2d3e4f-5a6b-4c7d-8e9f-a0b1c2d3e4f5\",\"sender\":\"274ed6b26805d2fe8d060529ee9a2f28763b6976d9c5fd1dee38ff36b3b76939\",\"type\":\"axt.example.v1.Task\",\"version\":117645823180823819}",
+    "note:00000000000000000000000000002006": "{\"id\":\"2d3e4f5a-6b7c-4d8e-9fa0-b1c2d3e4f5a6\",\"sender\":\"274ed6b26805d2fe8d060529ee9a2f28763b6976d9c5fd1dee38ff36b3b76939\",\"type\":\"org.example.Memo\",\"version\":117645823180825349}",
+    "note:00000000000000000000000000002007": "{\"id\":\"00000000-0000-4000-8000-000000000001\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Note\",\"version\":117676965888019857}",
+    "note:00000000000000000000000000002009": "{\"id\":\"00000000-0000-4000-8000-000000000003\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Note\",\"version\":117676965888028653}",
+    "note:0000000000000000000000000000200a": "{\"id\":\"60094f98-ca8d-4986-a18d-1fafe8d21c4a\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888034001}",
+    "note:0000000000000000000000000000200c": "{\"id\":\"f22fa875-2821-4f90-9838-10b60519708d\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888044292}",
+    "note:0000000000000000000000000000200e": "{\"id\":\"bbbb9f1c-bffb-409d-945f-746d1fda9e5c\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888047943}",
+    "note:00000000000000000000000000002010": "{\"id\":\"bba8fb7f-4ba1-4998-9454-86233889f549\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888049077}",
+    "note:00000000000000000000000000002012": "{\"id\":\"bd22cc7c-572a-4d4b-9a51-50ba59a9800e\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888073205}"
   },
   "changed": {
-    "garden": "note:00000000000000000000000000002008",
-    "pills": "routine:0000000000000000000000000000200c",
+    "garden": "note:00000000000000000000000000002009",
+    "pills": "routine:0000000000000000000000000000200d",
     "at": "2026-11-25T14:00:00.000Z"
   },
   "again": {
-    "sender": "79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664",
-    "shortFingerprint": "35997 89796 54926 44216 31974",
+    "sender": "eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf",
+    "shortFingerprint": "41115 34926 43392 09994 66784",
     "appName": "Old Brain Fix",
     "fromOwnDevice": false,
+    "asks": true,
     "records": [
       {
         "id": "00000000-0000-4000-8000-000000000001",
-        "version": 117676965888017052,
+        "version": 117676965888019857,
         "type": "axt.example.v1.Note",
         "result": "APPLIED",
         "kind": "stale",
-        "noteId": "note:00000000000000000000000000002006",
+        "noteId": "note:00000000000000000000000000002007",
         "kept": false,
         "draft": {
           "text": "Shopping\nMilk and #Eggs ☐ #eggs",
@@ -769,16 +1016,18 @@
           "schedule": null,
           "done": false,
           "doneAt": null,
-          "headsUps": []
+          "headsUps": [],
+          "person": null,
+          "relations": []
         }
       },
       {
         "id": "00000000-0000-4000-8000-000000000003",
-        "version": 117676965888039393,
+        "version": 117676965888028653,
         "type": "axt.example.v1.Note",
         "result": "APPLIED",
         "kind": "stale",
-        "noteId": "note:00000000000000000000000000002008",
+        "noteId": "note:00000000000000000000000000002009",
         "kept": false,
         "draft": {
           "text": "# Garden\nWater the **roses** #garden/roses",
@@ -786,16 +1035,18 @@
           "schedule": null,
           "done": false,
           "doneAt": null,
-          "headsUps": []
+          "headsUps": [],
+          "person": null,
+          "relations": []
         }
       },
       {
         "id": "60094f98-ca8d-4986-a18d-1fafe8d21c4a",
-        "version": 117676965888041345,
+        "version": 117676965888034001,
         "type": "axt.example.v1.Task",
         "result": "APPLIED",
         "kind": "stale",
-        "noteId": "note:00000000000000000000000000002009",
+        "noteId": "note:0000000000000000000000000000200a",
         "kept": false,
         "draft": {
           "text": "Dentist\nAt the new place",
@@ -809,16 +1060,18 @@
           },
           "done": true,
           "doneAt": "2026-01-01T10:00:20.000Z",
-          "headsUps": []
+          "headsUps": [],
+          "person": null,
+          "relations": []
         }
       },
       {
         "id": "f22fa875-2821-4f90-9838-10b60519708d",
-        "version": 117676965888066573,
+        "version": 117676965888044292,
         "type": "axt.example.v1.Task",
         "result": "APPLIED",
         "kind": "stale",
-        "noteId": "note:0000000000000000000000000000200b",
+        "noteId": "note:0000000000000000000000000000200c",
         "kept": false,
         "draft": {
           "text": "Pills\nWith water",
@@ -832,16 +1085,18 @@
           },
           "done": false,
           "doneAt": null,
-          "headsUps": []
+          "headsUps": [],
+          "person": null,
+          "relations": []
         }
       },
       {
         "id": "bbbb9f1c-bffb-409d-945f-746d1fda9e5c",
-        "version": 117676965888073939,
+        "version": 117676965888047943,
         "type": "axt.example.v1.Task",
         "result": "APPLIED",
         "kind": "stale",
-        "noteId": "note:0000000000000000000000000000200d",
+        "noteId": "note:0000000000000000000000000000200e",
         "kept": false,
         "draft": {
           "text": "Walk",
@@ -855,16 +1110,18 @@
           },
           "done": false,
           "doneAt": null,
-          "headsUps": []
+          "headsUps": [],
+          "person": null,
+          "relations": []
         }
       },
       {
         "id": "bba8fb7f-4ba1-4998-9454-86233889f549",
-        "version": 117676965888083609,
+        "version": 117676965888049077,
         "type": "axt.example.v1.Task",
         "result": "APPLIED",
         "kind": "stale",
-        "noteId": "note:0000000000000000000000000000200f",
+        "noteId": "note:00000000000000000000000000002010",
         "kept": false,
         "draft": {
           "text": "Bins out",
@@ -876,16 +1133,18 @@
           },
           "done": false,
           "doneAt": null,
-          "headsUps": []
+          "headsUps": [],
+          "person": null,
+          "relations": []
         }
       },
       {
         "id": "bd22cc7c-572a-4d4b-9a51-50ba59a9800e",
-        "version": 117676965888091080,
+        "version": 117676965888073205,
         "type": "axt.example.v1.Task",
         "result": "APPLIED",
         "kind": "stale",
-        "noteId": "note:00000000000000000000000000002011",
+        "noteId": "note:00000000000000000000000000002012",
         "kept": false,
         "draft": {
           "text": "Plants",
@@ -899,25 +1158,28 @@
           },
           "done": false,
           "doneAt": null,
-          "headsUps": []
+          "headsUps": [],
+          "person": null,
+          "relations": []
         }
       }
     ]
   },
   "later": {
     "later": {
-      "sender": "79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664",
-      "shortFingerprint": "35997 89796 54926 44216 31974",
+      "sender": "eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf",
+      "shortFingerprint": "41115 34926 43392 09994 66784",
       "appName": "Old Brain Fix",
       "fromOwnDevice": false,
+      "asks": true,
       "records": [
         {
           "id": "00000000-0000-4000-8000-000000000001",
-          "version": 117679797043221266,
+          "version": 117679797043201749,
           "type": "axt.example.v1.Note",
           "result": "APPLIED",
           "kind": "update",
-          "noteId": "note:00000000000000000000000000002006",
+          "noteId": "note:00000000000000000000000000002007",
           "kept": false,
           "draft": {
             "text": "Shopping\nMilk, #Eggs ☐ and bread",
@@ -925,16 +1187,18 @@
             "schedule": null,
             "done": false,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         },
         {
           "id": "00000000-0000-4000-8000-000000000003",
-          "version": 117679797043239715,
+          "version": 117679797043210032,
           "type": "axt.example.v1.Note",
           "result": "APPLIED",
           "kind": "update",
-          "noteId": "note:00000000000000000000000000002008",
+          "noteId": "note:00000000000000000000000000002009",
           "kept": true,
           "draft": {
             "text": "# Garden\nWater the roses and the tulips",
@@ -942,36 +1206,38 @@
             "schedule": null,
             "done": false,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         },
         {
           "id": "60094f98-ca8d-4986-a18d-1fafe8d21c4a",
-          "version": 117679797043267232,
+          "version": 117679797043242794,
           "type": null,
           "result": "APPLIED",
           "kind": "deletion",
-          "noteId": "note:00000000000000000000000000002009",
+          "noteId": "note:0000000000000000000000000000200a",
           "kept": false,
           "draft": null
         },
         {
           "id": "f22fa875-2821-4f90-9838-10b60519708d",
-          "version": 117679797043268538,
+          "version": 117679797043258677,
           "type": null,
           "result": "APPLIED",
           "kind": "deletion",
-          "noteId": "note:0000000000000000000000000000200b",
+          "noteId": "note:0000000000000000000000000000200c",
           "kept": true,
           "draft": null
         },
         {
           "id": "bbbb9f1c-bffb-409d-945f-746d1fda9e5c",
-          "version": 117679797043289318,
+          "version": 117679797043263919,
           "type": "axt.example.v1.Task",
           "result": "APPLIED",
           "kind": "update",
-          "noteId": "note:0000000000000000000000000000200d",
+          "noteId": "note:0000000000000000000000000000200e",
           "kept": false,
           "draft": {
             "text": "Walk\nAround the park",
@@ -985,16 +1251,18 @@
             },
             "done": false,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         },
         {
           "id": "bba8fb7f-4ba1-4998-9454-86233889f549",
-          "version": 117679797043289565,
+          "version": 117679797043275476,
           "type": "axt.example.v1.Task",
           "result": "APPLIED",
           "kind": "update",
-          "noteId": "note:0000000000000000000000000000200f",
+          "noteId": "note:00000000000000000000000000002010",
           "kept": false,
           "draft": {
             "text": "Bins out\nBlue bin this week",
@@ -1002,16 +1270,18 @@
             "schedule": null,
             "done": false,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         },
         {
           "id": "bd22cc7c-572a-4d4b-9a51-50ba59a9800e",
-          "version": 117679797043320571,
+          "version": 117679797043300574,
           "type": "axt.example.v1.Note",
           "result": "APPLIED",
           "kind": "refused",
-          "noteId": "note:00000000000000000000000000002011",
+          "noteId": "note:00000000000000000000000000002012",
           "kept": false,
           "draft": {
             "text": "Plants",
@@ -1019,12 +1289,14 @@
             "schedule": null,
             "done": false,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         },
         {
           "id": "5f6a7b8c-9d0e-4f1a-8b2c-3d4e5f6a7b8c",
-          "version": 117679797043335554,
+          "version": 117679797043327475,
           "type": "axt.example.v1.Note",
           "result": "APPLIED",
           "kind": "new",
@@ -1036,7 +1308,9 @@
             "schedule": null,
             "done": false,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         }
       ]
@@ -1046,6 +1320,7 @@
       "shortFingerprint": "80673 35412 24212 06712 25309",
       "appName": "Old Brain Fix",
       "fromOwnDevice": false,
+      "asks": true,
       "records": [
         {
           "id": "0b9a8f1e-3c2d-4e5f-8a7b-6c5d4e3f2a10",
@@ -1069,7 +1344,9 @@
             "doneAt": null,
             "headsUps": [
               1440
-            ]
+            ],
+            "person": null,
+            "relations": []
           }
         },
         {
@@ -1087,8 +1364,8 @@
           "version": 117651485491231449,
           "type": null,
           "result": "APPLIED",
-          "kind": "none",
-          "noteId": null,
+          "kind": "deletion",
+          "noteId": "note:00000000000000000000000000002006",
           "kept": false,
           "draft": null
         },
@@ -1098,7 +1375,7 @@
           "type": "axt.example.v1.Note",
           "result": "APPLIED",
           "kind": "refused",
-          "noteId": "note:00000000000000000000000000002006",
+          "noteId": "note:00000000000000000000000000002007",
           "kept": false,
           "draft": {
             "text": "Not from Ada",
@@ -1106,7 +1383,9 @@
             "schedule": null,
             "done": false,
             "doneAt": null,
-            "headsUps": []
+            "headsUps": [],
+            "person": null,
+            "relations": []
           }
         }
       ]
@@ -1114,22 +1393,23 @@
   },
   "laterAt": "2026-11-25T15:00:00.000Z",
   "takenLater": [
-    "note:00000000000000000000000000002015"
+    "note:00000000000000000000000000002016"
   ],
   "takenCatalogLater": [],
   "laterAgain": {
-    "sender": "79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664",
-    "shortFingerprint": "35997 89796 54926 44216 31974",
+    "sender": "eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf",
+    "shortFingerprint": "41115 34926 43392 09994 66784",
     "appName": "Old Brain Fix",
     "fromOwnDevice": false,
+    "asks": true,
     "records": [
       {
         "id": "00000000-0000-4000-8000-000000000001",
-        "version": 117679797043221266,
+        "version": 117679797043201749,
         "type": "axt.example.v1.Note",
         "result": "APPLIED",
         "kind": "stale",
-        "noteId": "note:00000000000000000000000000002006",
+        "noteId": "note:00000000000000000000000000002007",
         "kept": false,
         "draft": {
           "text": "Shopping\nMilk, #Eggs ☐ and bread",
@@ -1137,16 +1417,18 @@
           "schedule": null,
           "done": false,
           "doneAt": null,
-          "headsUps": []
+          "headsUps": [],
+          "person": null,
+          "relations": []
         }
       },
       {
         "id": "00000000-0000-4000-8000-000000000003",
-        "version": 117679797043239715,
+        "version": 117679797043210032,
         "type": "axt.example.v1.Note",
         "result": "APPLIED",
         "kind": "update",
-        "noteId": "note:00000000000000000000000000002008",
+        "noteId": "note:00000000000000000000000000002009",
         "kept": true,
         "draft": {
           "text": "# Garden\nWater the roses and the tulips",
@@ -1154,36 +1436,38 @@
           "schedule": null,
           "done": false,
           "doneAt": null,
-          "headsUps": []
+          "headsUps": [],
+          "person": null,
+          "relations": []
         }
       },
       {
         "id": "60094f98-ca8d-4986-a18d-1fafe8d21c4a",
-        "version": 117679797043267232,
+        "version": 117679797043242794,
         "type": null,
         "result": "APPLIED",
         "kind": "stale",
-        "noteId": "note:00000000000000000000000000002009",
+        "noteId": "note:0000000000000000000000000000200a",
         "kept": false,
         "draft": null
       },
       {
         "id": "f22fa875-2821-4f90-9838-10b60519708d",
-        "version": 117679797043268538,
+        "version": 117679797043258677,
         "type": null,
         "result": "APPLIED",
         "kind": "deletion",
-        "noteId": "note:0000000000000000000000000000200b",
+        "noteId": "note:0000000000000000000000000000200c",
         "kept": true,
         "draft": null
       },
       {
         "id": "bbbb9f1c-bffb-409d-945f-746d1fda9e5c",
-        "version": 117679797043289318,
+        "version": 117679797043263919,
         "type": "axt.example.v1.Task",
         "result": "APPLIED",
         "kind": "stale",
-        "noteId": "note:0000000000000000000000000000200d",
+        "noteId": "note:0000000000000000000000000000200e",
         "kept": false,
         "draft": {
           "text": "Walk\nAround the park",
@@ -1197,16 +1481,18 @@
           },
           "done": false,
           "doneAt": null,
-          "headsUps": []
+          "headsUps": [],
+          "person": null,
+          "relations": []
         }
       },
       {
         "id": "bba8fb7f-4ba1-4998-9454-86233889f549",
-        "version": 117679797043289565,
+        "version": 117679797043275476,
         "type": "axt.example.v1.Task",
         "result": "APPLIED",
         "kind": "stale",
-        "noteId": "note:0000000000000000000000000000200f",
+        "noteId": "note:00000000000000000000000000002010",
         "kept": false,
         "draft": {
           "text": "Bins out\nBlue bin this week",
@@ -1214,16 +1500,18 @@
           "schedule": null,
           "done": false,
           "doneAt": null,
-          "headsUps": []
+          "headsUps": [],
+          "person": null,
+          "relations": []
         }
       },
       {
         "id": "bd22cc7c-572a-4d4b-9a51-50ba59a9800e",
-        "version": 117679797043320571,
+        "version": 117679797043300574,
         "type": "axt.example.v1.Note",
         "result": "APPLIED",
         "kind": "refused",
-        "noteId": "note:00000000000000000000000000002011",
+        "noteId": "note:00000000000000000000000000002012",
         "kept": false,
         "draft": {
           "text": "Plants",
@@ -1231,16 +1519,18 @@
           "schedule": null,
           "done": false,
           "doneAt": null,
-          "headsUps": []
+          "headsUps": [],
+          "person": null,
+          "relations": []
         }
       },
       {
         "id": "5f6a7b8c-9d0e-4f1a-8b2c-3d4e5f6a7b8c",
-        "version": 117679797043335554,
+        "version": 117679797043327475,
         "type": "axt.example.v1.Note",
         "result": "APPLIED",
         "kind": "stale",
-        "noteId": "note:00000000000000000000000000002015",
+        "noteId": "note:00000000000000000000000000002016",
         "kept": false,
         "draft": {
           "text": "Tea",
@@ -1248,7 +1538,9 @@
           "schedule": null,
           "done": false,
           "doneAt": null,
-          "headsUps": []
+          "headsUps": [],
+          "person": null,
+          "relations": []
         }
       }
     ]
@@ -1256,13 +1548,186 @@
   "fromAfterLater": {
     "note:00000000000000000000000000002002": "{\"id\":\"0b9a8f1e-3c2d-4e5f-8a7b-6c5d4e3f2a10\",\"sender\":\"274ed6b26805d2fe8d060529ee9a2f28763b6976d9c5fd1dee38ff36b3b76939\",\"type\":\"axt.example.v1.Appointment\",\"version\":117651485491200925}",
     "note:00000000000000000000000000002004": "{\"id\":\"1c2d3e4f-5a6b-4c7d-8e9f-a0b1c2d3e4f5\",\"sender\":\"274ed6b26805d2fe8d060529ee9a2f28763b6976d9c5fd1dee38ff36b3b76939\",\"type\":\"axt.example.v1.Task\",\"version\":117651485491203246}",
-    "note:00000000000000000000000000002006": "{\"id\":\"00000000-0000-4000-8000-000000000001\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Note\",\"version\":117679797043221266}",
-    "note:00000000000000000000000000002008": "{\"id\":\"00000000-0000-4000-8000-000000000003\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Note\",\"version\":117676965888039393}",
-    "note:00000000000000000000000000002009": "{\"id\":\"60094f98-ca8d-4986-a18d-1fafe8d21c4a\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Task\",\"version\":117679797043267232}",
-    "note:0000000000000000000000000000200b": "{\"id\":\"f22fa875-2821-4f90-9838-10b60519708d\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888066573}",
-    "note:0000000000000000000000000000200d": "{\"id\":\"bbbb9f1c-bffb-409d-945f-746d1fda9e5c\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Task\",\"version\":117679797043289318}",
-    "note:0000000000000000000000000000200f": "{\"id\":\"bba8fb7f-4ba1-4998-9454-86233889f549\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Task\",\"version\":117679797043289565}",
-    "note:00000000000000000000000000002011": "{\"id\":\"bd22cc7c-572a-4d4b-9a51-50ba59a9800e\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888091080}",
-    "note:00000000000000000000000000002015": "{\"id\":\"5f6a7b8c-9d0e-4f1a-8b2c-3d4e5f6a7b8c\",\"sender\":\"79b5562e8fe654f94078b112e8a98ba7901f853ae695bed7e0e3910bad049664\",\"type\":\"axt.example.v1.Note\",\"version\":117679797043335554}"
+    "note:00000000000000000000000000002006": "{\"id\":\"2d3e4f5a-6b7c-4d8e-9fa0-b1c2d3e4f5a6\",\"sender\":\"274ed6b26805d2fe8d060529ee9a2f28763b6976d9c5fd1dee38ff36b3b76939\",\"type\":\"org.example.Memo\",\"version\":117651485491231449}",
+    "note:00000000000000000000000000002007": "{\"id\":\"00000000-0000-4000-8000-000000000001\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Note\",\"version\":117679797043201749}",
+    "note:00000000000000000000000000002009": "{\"id\":\"00000000-0000-4000-8000-000000000003\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Note\",\"version\":117676965888028653}",
+    "note:0000000000000000000000000000200a": "{\"id\":\"60094f98-ca8d-4986-a18d-1fafe8d21c4a\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Task\",\"version\":117679797043242794}",
+    "note:0000000000000000000000000000200c": "{\"id\":\"f22fa875-2821-4f90-9838-10b60519708d\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888044292}",
+    "note:0000000000000000000000000000200e": "{\"id\":\"bbbb9f1c-bffb-409d-945f-746d1fda9e5c\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Task\",\"version\":117679797043263919}",
+    "note:00000000000000000000000000002010": "{\"id\":\"bba8fb7f-4ba1-4998-9454-86233889f549\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Task\",\"version\":117679797043275476}",
+    "note:00000000000000000000000000002012": "{\"id\":\"bd22cc7c-572a-4d4b-9a51-50ba59a9800e\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Task\",\"version\":117676965888073205}",
+    "note:00000000000000000000000000002016": "{\"id\":\"5f6a7b8c-9d0e-4f1a-8b2c-3d4e5f6a7b8c\",\"sender\":\"eb3ebd90954612bde04a4efda4131e829213abc88acf5f99127405dbc7dff4cf\",\"type\":\"axt.example.v1.Note\",\"version\":117679797043327475}"
+  },
+  "types": {
+    "at": "2026-11-25T16:00:00.000Z",
+    "read": {
+      "sender": "274ed6b26805d2fe8d060529ee9a2f28763b6976d9c5fd1dee38ff36b3b76939",
+      "shortFingerprint": "80673 35412 24212 06712 25309",
+      "appName": "cat-a-log",
+      "fromOwnDevice": false,
+      "asks": true,
+      "records": [
+        {
+          "id": "7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f",
+          "version": 117657147801631577,
+          "type": "org.example.v1.Visit",
+          "result": "APPLIED",
+          "kind": "new",
+          "noteId": null,
+          "kept": false,
+          "draft": {
+            "text": "Vet visit\nDay: 2026-12-24\nSince: --03-15\nStarts: 2026-12-03 10:30 Europe/Berlin\nAt: 09:45\nKind: Check-up\nPaid: yes\nWeight: 4.25\nTook: P1M2DT3H\nItems: Food, 2, Toy\nTags: colour: brown, size: small\ncode: 1234567890123\nNotes: First line\nSecond line",
+            "format": "plain",
+            "schedule": null,
+            "done": false,
+            "doneAt": null,
+            "headsUps": [],
+            "person": null,
+            "relations": [
+              {
+                "id": "c1c1c1c1000040008000000000000001",
+                "kind": "org.example.v1.patient",
+                "target": "8d9e0f1a-2b3c-4d4e-9f5a-6b7c8d9e0f1a",
+                "sender": null,
+                "note": ""
+              },
+              {
+                "id": "c1c1c1c1000040008000000000000002",
+                "kind": "org.example.v1.patient",
+                "target": "8d9e0f1a-2b3c-4d4e-9f5a-6b7c8d9e0f1a",
+                "sender": null,
+                "note": ""
+              },
+              {
+                "id": "c1c1c1c1000040008000000000000003",
+                "kind": "axt.related",
+                "target": "8d9e0f1a-2b3c-4d4e-9f5a-6b7c8d9e0f1a",
+                "sender": "0707070707070707070707070707070707070707070707070707070707070707",
+                "note": ""
+              },
+              {
+                "id": "c1c1c1c1000040008000000000000004",
+                "kind": "axt.related",
+                "target": "0b9a8f1e-3c2d-4e5f-8a7b-6c5d4e3f2a10",
+                "sender": null,
+                "note": "Booked then"
+              },
+              {
+                "id": "c1c1c1c1000040008000000000000005",
+                "kind": "axt.related",
+                "target": "7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f",
+                "sender": null,
+                "note": ""
+              }
+            ]
+          }
+        },
+        {
+          "id": "8d9e0f1a-2b3c-4d4e-9f5a-6b7c8d9e0f1a",
+          "version": 117657147801652518,
+          "type": "axt.example.v1.Person",
+          "result": "APPLIED",
+          "kind": "new",
+          "noteId": null,
+          "kept": false,
+          "draft": {
+            "text": "Dr. Ada Lovelace Byron\nMet at the museum",
+            "format": "plain",
+            "schedule": null,
+            "done": false,
+            "doneAt": null,
+            "headsUps": [],
+            "person": {
+              "prefix": "Dr.",
+              "givenName": "Ada",
+              "middleName": null,
+              "familyName": "Lovelace Byron",
+              "suffix": null,
+              "birthday": "1815-12-10",
+              "phones": [
+                {
+                  "label": "mobile",
+                  "number": "0171 555"
+                }
+              ],
+              "emails": [
+                {
+                  "address": "ada@example.org",
+                  "label": ""
+                }
+              ],
+              "addresses": [
+                {
+                  "country": "GB",
+                  "label": "home",
+                  "locality": "London",
+                  "postal_code": "SW1",
+                  "region": "",
+                  "street": "12 St James's Square\nFlat 2"
+                }
+              ]
+            },
+            "relations": [
+              {
+                "id": "d2d2d2d2000040008000000000000001",
+                "kind": "axt.related",
+                "target": "7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f",
+                "sender": null,
+                "note": "Yearly"
+              }
+            ]
+          }
+        },
+        {
+          "id": "9e0f1a2b-3c4d-4e5f-8a6b-7c8d9e0f1a2b",
+          "version": 117657147801670480,
+          "type": "org.example.v1.Visit",
+          "result": "APPLIED",
+          "kind": "new",
+          "noteId": null,
+          "kept": false,
+          "draft": {
+            "text": "Visit\nKind: SHOT\nPaid: no\nWeight: 72\nTook: -PT15M",
+            "format": "plain",
+            "schedule": null,
+            "done": false,
+            "doneAt": null,
+            "headsUps": [],
+            "person": null,
+            "relations": []
+          }
+        }
+      ]
+    },
+    "taken": [
+      "note:00000000000000000000000000002017",
+      "note:00000000000000000000000000002018",
+      "note:0000000000000000000000000000201b"
+    ],
+    "relations": {
+      "note:00000000000000000000000000002017": [
+        [
+          "c1c1c1c1000040008000000000000001",
+          "org.example.v1.patient",
+          "note:00000000000000000000000000002018",
+          ""
+        ],
+        [
+          "c1c1c1c1000040008000000000000004",
+          "axt.related",
+          "note:00000000000000000000000000002002",
+          "Booked then"
+        ]
+      ],
+      "note:00000000000000000000000000002018": [
+        [
+          "d2d2d2d2000040008000000000000001",
+          "axt.related",
+          "note:00000000000000000000000000002017",
+          "Yearly"
+        ]
+      ],
+      "note:0000000000000000000000000000201b": []
+    }
   }
 }

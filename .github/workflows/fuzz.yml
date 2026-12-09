@@ -1,0 +1,21 @@
+name: Fuzz
+
+# The repository's fuzz targets, weekly and by hand, from paxel/gates (obf-1252). The Dart
+# stack: the Imports' readers of AsciiDoc, Org, reStructuredText and HTML (fuzz/), which take
+# files of other tools. The Rust readers of the desktop are their twins (byte-compatible cores,
+# checked by the cross-core fixtures); the Rust stack of fuzz.yml needs a Cargo.toml at the root.
+on:
+  schedule:
+    - cron: "29 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    uses: paxel/gates/.github/workflows/fuzz.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    with:
+      stack: dart
+      targets: |
+        fuzz/import_formats.dart

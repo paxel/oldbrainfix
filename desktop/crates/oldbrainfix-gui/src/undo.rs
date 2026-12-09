@@ -1,6 +1,8 @@
 //! What Ctrl+Z and Edit ▸ Undo take back on the desktop (#268, Q646
 //! (c)): the last delete of what can be restored, check-off, Skip or
-//! Tomorrow (#269), filing or Merge, in place of asking before it. Deleting what comes back asks
+//! Tomorrow (#269), filing or Merge, Split to own Note (obf-1236), or the
+//! removal of a Relation (obf-1237) or of a payee rule (obf-1246), or a
+//! bank statement imported (obf-1247), in place of asking before it. Deleting what comes back asks
 //! nothing; deleting for good still asks once. The cards selected and
 //! moved to the trash or merged together come back with one (#273).
 //!
@@ -8,11 +10,13 @@
 //! it does. Where a sync, the Trash or another step got there first and
 //! nothing is left to bring back, it does nothing.
 
+use oldbrainfix_core::account_categories::AccountCategories;
+use oldbrainfix_core::account_notes::AccountNotes;
+use oldbrainfix_core::account_statements::AccountStatements;
+use oldbrainfix_core::relations::{Relations, keys as relation_keys, kinds as relation_kinds};
 use oldbrainfix_core::{
     Checklists, Frogs, Notes, Occurrence, Places, Routines, ShoppingLists, Store, Tallies,
 };
-
-use crate::media_view::Made;
 
 /// The one thing the next undo takes back.
 #[derive(Debug, Clone, PartialEq)]
@@ -28,6 +32,11 @@ pub enum Undo {
     Frog(String),
     /// A Tally entry removed.
     Entry(String),
+    /// A Transaction of an Account removed (obf-1245).
+    Transaction(String),
+    /// The Transactions a bank statement's import added (obf-1247): its
+    /// undo removes those still there.
+    Statement(Vec<String>),
     /// The Line `id` of the Checklist, or with `shopping` the Shopping
     /// List, of the Note `note`, deleted.
     Line {
@@ -37,14 +46,6 @@ pub enum Undo {
     },
     /// The "From …" badge of the Note removed.
     PackFrom(String),
-    /// The Photo Text, Transcript or Attachment Text (#267) of `hash` of
-    /// the Note `note` removed, with the text it had.
-    Text {
-        note: String,
-        hash: String,
-        made: Made,
-        text: String,
-    },
     /// The Note with this id merged into another.
     Merge(String),
     /// The Notes selected and merged into another together (#273).
@@ -68,6 +69,26 @@ pub enum Undo {
     /// Notes filed, each with the Area or Topic it was in before, or
     /// none when it was filed nowhere.
     Filed(Vec<(String, Option<String>)>),
+    /// Split to own Note (obf-1236): the Note or Section `from` whose
+    /// text, stored as `text` before, gave the Note `made`. Its undo puts
+    /// the text back and `made` in the trash, in one batch.
+    Split {
+        from: String,
+        text: String,
+        made: String,
+    },
+    /// The Relation of `kind` with `note` the Note `holder` held to the
+    /// Note `target`, removed (obf-1237). Its undo gives `holder` the same
+    /// Relation again, under a new id.
+    Relation {
+        holder: String,
+        target: String,
+        kind: String,
+        note: String,
+    },
+    /// The payee rule of the payee key `payee`, which gave the category
+    /// `category`, removed in Settings ▸ Categories (obf-1246).
+    PayeeRule { payee: String, category: String },
 }
 
 impl Undo {
@@ -102,38 +123,21 @@ impl Undo {
                     tallies.restore_entry(&id)?;
                 }
             }
+            Undo::Transaction(id) => {
+                let accounts = AccountNotes::new(store);
+                if accounts
+                    .transaction_by_id(&id)?
+                    .is_some_and(|t| t.is_trashed)
+                    && store.may_change(&id)?
+                {
+                    accounts.restore_transaction(&id)?;
+                }
+            }
+            Undo::Statement(added) => AccountStatements::new(store).undo_import(&added)?,
             Undo::Line { note, id, shopping } => restore_line(store, &note, &id, shopping)?,
             Undo::PackFrom(note) => {
                 if store.pack_from(&note)?.is_none() && store.may_change(&note)? {
                     store.restore_pack_from(&note)?;
-                }
-            }
-            Undo::Text {
-                note,
-                hash,
-                made,
-                text,
-            } => {
-                let notes = Notes::new(store);
-                // Made again meanwhile, or the file gone: nothing to
-                // bring back.
-                let removed = notes.by_id(&note)?.is_some_and(|n| {
-                    let (held, removed) = match made {
-                        Made::Photo => (n.photos.contains(&hash), &n.removed_photo_texts),
-                        Made::Recording => (n.recordings.contains(&hash), &n.removed_transcripts),
-                        Made::File => (
-                            n.attachments.iter().any(|a| a.hash == hash),
-                            &n.removed_attachment_texts,
-                        ),
-                    };
-                    held && removed.contains(&hash)
-                });
-                if removed && store.may_change(&note)? {
-                    match made {
-                        Made::Photo => notes.set_photo_text(&note, &hash, &text)?,
-                        Made::Recording => notes.set_transcript(&note, &hash, &text)?,
-                        Made::File => notes.set_attachment_text(&note, &hash, &text)?,
-                    }
                 }
             }
             Undo::Merge(id) => {
@@ -185,6 +189,59 @@ impl Undo {
                 let frogs = Frogs::new(store);
                 if frogs.by_id(&id)?.is_some_and(|f| f.is_done()) && store.may_check_off(&id)? {
                     frogs.unmark_done(&id)?;
+                }
+            }
+            Undo::Split { from, text, made } => {
+                let notes = Notes::new(store);
+                store.batch(|| {
+                    let listed = notes.by_id(&made)?.is_some_and(|n| !n.is_trashed());
+                    if listed && store.may_change(&made)? {
+                        Routines::new(store).trash_note(&made)?;
+                    }
+                    match notes.by_id(&from)? {
+                        Some(note) if !note.is_merged() => {
+                            if !note.is_trashed() && store.may_change(&from)? {
+                                notes.edit(&from, &text)?;
+                            }
+                        }
+                        _ => {
+                            if notes.section_by_id(&from)?.is_some()
+                                && notes.may_edit_section(&from)?
+                            {
+                                notes.edit_section(&from, &text)?;
+                            }
+                        }
+                    }
+                    Ok(())
+                })?;
+            }
+            Undo::Relation {
+                holder,
+                target,
+                kind,
+                note,
+            } => {
+                // Not where a sync made it again, or where the core would
+                // refuse it now.
+                let relations = Relations::new(store);
+                let held = relations
+                    .held_by(&holder)?
+                    .iter()
+                    .any(|r| r.target == target && r.kind == kind);
+                if !held
+                    && relation_kinds::is_name(&kind)
+                    && note.len() <= relation_keys::MAX_NOTE_BYTES
+                    && relations.may_relate(&holder, &target)?
+                {
+                    relations.relate(&holder, &target, &kind, &note)?;
+                }
+            }
+            Undo::PayeeRule { payee, category } => {
+                // Not where a sync or another Save gave the payee a rule
+                // again.
+                let categories = AccountCategories::new(store);
+                if categories.category_for_payee(&payee)?.is_none() {
+                    categories.set_payee_rule(&payee, Some(&category))?;
                 }
             }
             Undo::Filed(moves) => {

@@ -173,7 +173,7 @@ impl TypedLines {
 
     /// A row for the Line `id` holding `text`, or a new one.
     fn row(&mut self, id: Option<String>, text: &str, in_group: bool) -> TypedLine {
-        self.next += 1;
+        self.next = self.next.saturating_add(1);
         TypedLine {
             key: self.next,
             id,
@@ -284,7 +284,7 @@ impl TypedLines {
             Listed::Shopping(_) => (0..self.rows.len())
                 .rev()
                 .find(|at| self.places_among(*at))
-                .map_or(0, |at| at + 1),
+                .map_or(0, |at| at.saturating_add(1)),
             // After the last open Line and its group, at the top level;
             // the end of a list without an open Line.
             Listed::Checklist(list) => {
@@ -297,10 +297,14 @@ impl TypedLines {
                 match self.rows.iter().rposition(open) {
                     None => self.rows.len(),
                     Some(mut at) => {
-                        while self.rows.get(at + 1).is_some_and(|r| r.in_group) {
-                            at += 1;
+                        while self
+                            .rows
+                            .get(at.saturating_add(1))
+                            .is_some_and(|r| r.in_group)
+                        {
+                            at = at.saturating_add(1);
                         }
-                        at + 1
+                        at.saturating_add(1)
                     }
                 }
             }
@@ -401,7 +405,7 @@ impl TypedLines {
             None => (0..self.rows.len())
                 .rev()
                 .find(|at| self.places_among(*at))
-                .map(|at| at + 1),
+                .map(|at| at.saturating_add(1)),
         };
         self.rows
             .insert(at.unwrap_or(from).min(self.rows.len()), row);
@@ -631,7 +635,10 @@ impl TypedLines {
             .rev()
             .find(|b| text.is_char_boundary(*b))
             .unwrap_or(0);
-        let (before, after) = (one_line(&text[..byte]), one_line(&text[byte..]));
+        let (before, after) = (
+            one_line(text.get(..byte).unwrap_or_default()),
+            one_line(text.get(byte..).unwrap_or_default()),
+        );
         if before.is_empty() {
             // Enter in an empty Line: it is the new one already.
             if after.is_empty() {
@@ -662,14 +669,20 @@ impl TypedLines {
             }
             // Gone into a Line of the same name: the new one goes where
             // it was.
-            let into = if holder == key { held + 1 } else { at };
+            let into = if holder == key {
+                held.saturating_add(1)
+            } else {
+                at
+            };
             if holder != key {
                 self.focus = Some((holder, self.row_at(held)?.text.len()));
             }
             let row = if after.is_empty() {
                 self.row(None, "", group)
             } else {
-                let place = self.stored_before(held) + usize::from(self.places_among(held));
+                let place = self
+                    .stored_before(held)
+                    .saturating_add(usize::from(self.places_among(held)));
                 let id = match kind {
                     FieldOf::Checklist => {
                         Checklists::new(store).add(&note, &after, Some(place), group)?

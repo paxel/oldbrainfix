@@ -104,7 +104,7 @@ impl LinesKept {
 
 /// What a step holds of the Note that is written at once: its kind, the
 /// format and language of its text, its badges' values and its Lines.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct Kept {
     pub kind: NoteKind,
     pub format: String,
@@ -121,6 +121,31 @@ pub struct Kept {
     /// A Tally's bar and its number of sets (obf-1159).
     pub tally: Option<(TallyPeriod, usize)>,
     pub session: Option<SessionSetup>,
+    /// The format and Code language of each Section's text with a field,
+    /// by id, each its own (obf-1236).
+    pub sections: BTreeMap<String, (String, Option<String>)>,
+}
+
+impl PartialEq for Kept {
+    /// The same, its Sections' formats compared in the Sections both
+    /// hold: one added by Amend, or gone, is no change of a format.
+    fn eq(&self, other: &Kept) -> bool {
+        self.kind == other.kind
+            && self.format == other.format
+            && self.language == other.language
+            && self.importance == other.importance
+            && self.place == other.place
+            && self.lines == other.lines
+            && self.on_agenda == other.on_agenda
+            && self.hidden == other.hidden
+            && self.ticks == other.ticks
+            && self.tally == other.tally
+            && self.session == other.session
+            && self
+                .sections
+                .iter()
+                .all(|(id, look)| other.sections.get(id).is_none_or(|o| o == look))
+    }
 }
 
 /// What is typed into the Note's fields: its text, a Note of a kind its
@@ -170,9 +195,12 @@ fn begins_word(before: &str, after: &str) -> bool {
         .take_while(|(a, b)| a == b)
         .count();
     while !before.is_char_boundary(start) || !after.is_char_boundary(start) {
-        start -= 1;
+        start = start.saturating_sub(1);
     }
-    let (was, is) = (&before[start..], &after[start..]);
+    let (was, is) = (
+        before.get(start..).unwrap_or_default(),
+        after.get(start..).unwrap_or_default(),
+    );
     let mut end = was
         .bytes()
         .rev()
@@ -180,14 +208,18 @@ fn begins_word(before: &str, after: &str) -> bool {
         .take_while(|(a, b)| a == b)
         .count()
         .min(was.len());
-    while !was.is_char_boundary(was.len() - end) || !is.is_char_boundary(is.len() - end) {
-        end -= 1;
+    while !was.is_char_boundary(was.len().saturating_sub(end))
+        || !is.is_char_boundary(is.len().saturating_sub(end))
+    {
+        end = end.saturating_sub(1);
     }
-    let removed = &was[..was.len() - end];
-    let put = &is[..is.len() - end];
+    let removed = was.get(..was.len().saturating_sub(end)).unwrap_or_default();
+    let put = is.get(..is.len().saturating_sub(end)).unwrap_or_default();
     removed.is_empty()
         && put.starts_with(char::is_whitespace)
-        && before[..start]
+        && before
+            .get(..start)
+            .unwrap_or_default()
             .chars()
             .next_back()
             .is_some_and(|c| !c.is_whitespace())
@@ -391,6 +423,16 @@ impl Steps {
             self.ahead.pop();
         }
         self.typing = None;
+    }
+
+    /// Puts what `carry` puts into the fields, blocks read out of a file
+    /// meanwhile (obf-1234), into the step the Note is at and into what is
+    /// being typed, so they make no step of their own.
+    pub fn carried(&mut self, carry: impl Fn(&mut Typed)) {
+        carry(&mut self.at.typed);
+        if let Some((typed, _)) = &mut self.typing {
+            carry(typed);
+        }
     }
 
     /// Ends the steps where one could not be taken back as it was made

@@ -1,9 +1,11 @@
 //! A later AXT file of the same sender in the window (obf-1147, ADR
 //! 0056): its update of a record taken before is listed ticked with the
-//! Note it changes and "Take it" rewrites that Note; one the user changed
+//! Note it changes and Accept rewrites that Note; one the user changed
 //! since is greyed with "Kept your change"; the same file opened again
 //! names its record under "Not taken"; and a take of what was taken
-//! meanwhile says that nothing changed.
+//! meanwhile says that nothing changed. The sender is never remembered
+//! here, "Always take from this sender" unticked, so each file asks
+//! (obf-1033).
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -86,7 +88,7 @@ fn write(ann: &Store, id: &str, dir: &Path, name: &str) -> Made<PathBuf> {
 }
 
 /// Desk, Ann, Ann's Note Dentist, and its first file taken in the window
-/// into Unsorted; the id of the Note Desk took.
+/// into Unsorted, Ann not remembered; the id of the Note Desk took.
 struct Taken {
     desk: Arc<Store>,
     ann: Store,
@@ -105,7 +107,9 @@ fn taken() -> Made<Taken> {
     let first = write(&ann, &dentist, dir.path(), "first.axt")?;
     let mut harness = window(App::new(desk.clone(), "en"));
     drop_file(&mut harness, &first);
-    last(&harness, "Take it").click_accesskit();
+    record(&harness, "Always take from this sender").click_accesskit();
+    harness.run();
+    last(&harness, "Accept").click_accesskit();
     harness.run();
     assert_eq!(harness.state().notice(), Some("1 Note taken"));
     let note = Notes::new(&desk).all()?.first().ok_or("a Note")?.id.clone();
@@ -133,7 +137,7 @@ fn a_later_file_updates_the_note_taken_from_it() -> TestResult {
     assert!(!tick.is_disabled());
     assert!(shows(harness, "Updates “Dentist”"));
     assert!(!shows(harness, "Not taken"));
-    last(harness, "Take it").click_accesskit();
+    last(harness, "Accept").click_accesskit();
     harness.run();
     assert_eq!(harness.state().notice(), Some("1 record taken"));
     let text = Notes::new(&taken.desk)
@@ -158,7 +162,7 @@ fn a_note_changed_since_keeps_the_change_greyed() -> TestResult {
     assert!(tick.is_disabled());
     assert_ne!(tick.toggled(), Some(Toggled::True));
     assert!(shows(harness, "Kept your change"));
-    assert!(last(harness, "Take it").accesskit_node().is_disabled());
+    assert!(last(harness, "Accept").accesskit_node().is_disabled());
     Ok(())
 }
 
@@ -171,7 +175,7 @@ fn the_same_file_again_names_its_record_under_not_taken() -> TestResult {
     assert!(shows(harness, "Not taken"));
     assert!(shows(harness, "has this already"));
     assert!(record(harness, "Dentist").accesskit_node().is_disabled());
-    assert!(last(harness, "Take it").accesskit_node().is_disabled());
+    assert!(last(harness, "Accept").accesskit_node().is_disabled());
     assert_eq!(Notes::new(&taken.desk).all()?.len(), 1);
     Ok(())
 }
@@ -192,7 +196,7 @@ fn a_take_of_what_was_taken_meanwhile_changes_nothing() -> TestResult {
         .map_err(|_| "no AXT file")?;
     let ids: Vec<String> = file.records.iter().map(|r| r.id.clone()).collect();
     taken.desk.axt_take(&file, &ids, None)?;
-    last(harness, "Take it").click_accesskit();
+    last(harness, "Accept").click_accesskit();
     harness.run();
     assert_eq!(
         harness.state().notice(),

@@ -77,7 +77,7 @@ bool _speechModelOffered(String value) => const [
 /// window and the folds, and what the Device only notes for itself.
 final List<_Carried> _carried = [
   (key: 'agendaHideChecked', offered: _switch, phone: true, desktop: true),
-  (key: 'alertsOff', offered: _switch, phone: false, desktop: true),
+  (key: 'alertsOff', offered: _switch, phone: true, desktop: true),
   (key: 'allDayFrom', offered: _clock, phone: true, desktop: true),
   (key: 'fatFingers', offered: _switch, phone: true, desktop: true),
   (key: 'nudgeRepeatMinutes', offered: _minutes, phone: true, desktop: true),

@@ -110,7 +110,8 @@ pub fn make_way(socket: &Path, own: &str, wait: Duration) -> Way {
         return Way::HandOver;
     }
     hand_over(socket, Some(Command::Quit));
-    let until = std::time::Instant::now() + wait;
+    let now = std::time::Instant::now();
+    let until = now.checked_add(wait).unwrap_or(now);
     loop {
         if !reachable(socket) {
             return Way::Replaced;
@@ -517,7 +518,8 @@ fn connect(socket: &Path) -> Option<std::fs::File> {
     /// `ERROR_PIPE_BUSY`: every instance of the pipe is serving.
     const BUSY: i32 = 231;
     let name = pipe_name(socket);
-    let until = std::time::Instant::now() + Duration::from_secs(2);
+    let now = std::time::Instant::now();
+    let until = now.checked_add(Duration::from_secs(2)).unwrap_or(now);
     loop {
         match std::fs::OpenOptions::new()
             .read(true)

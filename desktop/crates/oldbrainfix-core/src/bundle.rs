@@ -463,7 +463,7 @@ impl SyncFolder for ZipReadFolder {
             return Ok(None);
         }
         let mut bytes = Vec::new();
-        match file.take(cap + 1).read_to_end(&mut bytes) {
+        match file.take(cap.saturating_add(1)).read_to_end(&mut bytes) {
             Ok(_) if bytes.len() as u64 <= cap => Ok(Some(bytes)),
             _ => Ok(None),
         }

@@ -1,0 +1,286 @@
+{
+  "now": "2026-01-02T10:01:24.000Z",
+  "device": "65b60673d6ed884bf01c2c222d82ada0",
+  "areas": [
+    {
+      "id": "area:00000000000000000000000000000001",
+      "name": "People",
+      "starter": null,
+      "colour": null,
+      "icon": "meetings",
+      "topics": []
+    },
+    {
+      "id": "area:00000000000000000000000000000008",
+      "name": "Zoo",
+      "starter": null,
+      "colour": null,
+      "icon": "meetings",
+      "topics": []
+    }
+  ],
+  "notes": [
+    {
+      "id": "note:00000000000000000000000000000002",
+      "text": "Dr. Jürgen Müller\nKennt Anna vom Chor.\nMag Tee.",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:04.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000001",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [
+        "b04bc99bcc2054a1b267a2decf23a4e4a29415eb2277181f4537b65ef597f528"
+      ],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:00000000000000000000000000000005",
+      "text": "Anna Schmidt\nMet at the yoga class\nLikes roses",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:27.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000001",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "person"
+    },
+    {
+      "id": "note:00000000000000000000000000000009",
+      "text": "Ben\nA very long note that goes on and on so that the line has to be folded when it is written again, with ümlauts and an emoji 🙂 in it.",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:55.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000001",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [
+        "1b56b50ac4e976f488f128cabdcdffb2fc9331d6974bb9968131a415d14ade24"
+      ],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:0000000000000000000000000000000c",
+      "text": "Stadtwerke",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:01:15.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000001",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "person"
+    }
+  ],
+  "all": [
+    "note:0000000000000000000000000000000c",
+    "note:00000000000000000000000000000009",
+    "note:00000000000000000000000000000005",
+    "note:00000000000000000000000000000002"
+  ],
+  "unsorted": [],
+  "trashed": [],
+  "inside": {
+    "area:00000000000000000000000000000001": [
+      "note:0000000000000000000000000000000c",
+      "note:00000000000000000000000000000009",
+      "note:00000000000000000000000000000005",
+      "note:00000000000000000000000000000002"
+    ],
+    "area:00000000000000000000000000000008": []
+  },
+  "sections": {
+    "note:0000000000000000000000000000000c": [],
+    "note:00000000000000000000000000000009": [],
+    "note:00000000000000000000000000000005": [],
+    "note:00000000000000000000000000000002": []
+  },
+  "untranscribed": [],
+  "unreadPhotos": [
+    {
+      "noteId": "note:00000000000000000000000000000009",
+      "hash": "1b56b50ac4e976f488f128cabdcdffb2fc9331d6974bb9968131a415d14ade24"
+    },
+    {
+      "noteId": "note:00000000000000000000000000000002",
+      "hash": "b04bc99bcc2054a1b267a2decf23a4e4a29415eb2277181f4537b65ef597f528"
+    }
+  ],
+  "removable": {
+    "note:00000000000000000000000000000002": [
+      "photo/b04bc99bcc2054a1b267a2decf23a4e4a29415eb2277181f4537b65ef597f528"
+    ],
+    "note:00000000000000000000000000000009": [
+      "photo/1b56b50ac4e976f488f128cabdcdffb2fc9331d6974bb9968131a415d14ade24"
+    ]
+  },
+  "shares": {
+    "note:0000000000000000000000000000000c": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Stadtwerke"
+    },
+    "note:00000000000000000000000000000009": {
+      "html": null,
+      "photos": [
+        "1b56b50ac4e976f488f128cabdcdffb2fc9331d6974bb9968131a415d14ade24"
+      ],
+      "recordings": [],
+      "text": "Ben\nA very long note that goes on and on so that the line has to be folded when it is written again, with ümlauts and an emoji 🙂 in it."
+    },
+    "note:00000000000000000000000000000005": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Anna Schmidt\nMet at the yoga class\nLikes roses"
+    },
+    "note:00000000000000000000000000000002": {
+      "html": null,
+      "photos": [
+        "b04bc99bcc2054a1b267a2decf23a4e4a29415eb2277181f4537b65ef597f528"
+      ],
+      "recordings": [],
+      "text": "Dr. Jürgen Müller\nKennt Anna vom Chor.\nMag Tee."
+    }
+  },
+  "search": {
+    "": [
+      "note:0000000000000000000000000000000c",
+      "note:00000000000000000000000000000009",
+      "note:00000000000000000000000000000005",
+      "note:00000000000000000000000000000002"
+    ],
+    "sauce": [],
+    "MILK": [],
+    "receipt": [],
+    "dentist": [],
+    "x-ray": [],
+    "müller": [
+      "note:00000000000000000000000000000002"
+    ],
+    "MULLER": [
+      "note:00000000000000000000000000000002"
+    ],
+    "called": [],
+    "loop": [],
+    " e ": [
+      "note:0000000000000000000000000000000c",
+      "note:00000000000000000000000000000009",
+      "note:00000000000000000000000000000005",
+      "note:00000000000000000000000000000002"
+    ],
+    "heading": [],
+    "format": [],
+    "**": [],
+    "milk #code": [],
+    "4711": []
+  },
+  "searchWithin": {
+    "area:00000000000000000000000000000001": [
+      "note:0000000000000000000000000000000c",
+      "note:00000000000000000000000000000009",
+      "note:00000000000000000000000000000005",
+      "note:00000000000000000000000000000002"
+    ],
+    "area:00000000000000000000000000000008": []
+  },
+  "findings": {
+    "MULLER": {
+      "note:00000000000000000000000000000002": [
+        {
+          "cell": null,
+          "context": "Dr. Jürgen Müller",
+          "contextEnd": 17,
+          "contextStart": 11,
+          "end": 17,
+          "key": "",
+          "line": 0,
+          "part": "text",
+          "section": null,
+          "start": 11
+        }
+      ]
+    },
+    "dentist": {},
+    "receipt": {},
+    "called": {},
+    "loop": {},
+    "lease": {},
+    "rent due": {}
+  },
+  "conflicts": []
+}

@@ -24,13 +24,23 @@ use std::thread::ThreadId;
 
 use chrono::{DateTime, Utc};
 
-use crate::checklists::{Checklists, keys as line_keys};
+use crate::account_categories::{self, AccountCategories, keys as category_keys};
+use crate::account_notes::{AccountNotes, keys as account_keys};
+use crate::account_statements::keys as statement_keys;
+use crate::checklists::{Checklists, keys as line_keys, parse_list_kind};
 use crate::entry::Entry;
+use crate::favourites::keys as star_keys;
 use crate::frogs::keys as frog_keys;
+use crate::logins::keys as login_keys;
 use crate::notes::keys as note_keys;
 use crate::pending::{GiveWay, PendingDraft, unit_fields};
+use crate::person_notes::keys as person_keys;
+use crate::person_settings::keys as setting_keys;
 use crate::places::keys as place_keys;
-use crate::routines::{Routines, heads_up_keys, keys as routine_keys};
+use crate::relations::keys as relation_keys;
+use crate::routines::{
+    Routines, SHIPPED_SOUNDS, heads_up_keys, keys as routine_keys, own_sound_of,
+};
 use crate::sessions::{Sessions, keys as session_keys};
 use crate::shopping_lists::{ShoppingLists, keys as shopping_keys};
 use crate::store::Store;
@@ -44,11 +54,20 @@ pub const AI_TASK_KIND: &str = "ai-task";
 /// user can do with Notes, Areas, Topics, Merges, the trash, Importance,
 /// Routines and Reminders with the user's own Heads-ups (obf-1046), and
 /// the set-up of Tallies, Sessions, Checklists, Shopping Lists and Frogs
-/// (#168). Not a role, a block, an Override, a Sent Item's link, a
-/// Profile, nor a photo or recording; and none of the user's own data: no
-/// check-off, Tally entry, tick of a Line or Box, Session pick nor eaten
-/// Frog.
-const NOTE_FIELDS: [&str; 17] = [
+/// (#168), a Login's username, password, addresses and one-time code
+/// (obf-1260), never its passkeys, a Person's fields but its picture
+/// (obf-1241), an Account's currency when it makes the Account
+/// (obf-1245, ADR 0078), the user's own stars, a Note's Relations
+/// (`relation:<id>`, obf-1237), the order of its parts
+/// (`parts:order`, obf-1238), and of the person's settings their
+/// categories, none taken out, payee rules (obf-1246, ADR 0079) and the
+/// import columns of an Account it sees (obf-1247, ADR 0080).
+/// Not a role,
+/// a block, an Override, a Sent Item's link, a Profile, nor a photo or
+/// recording; and none of the user's own data: no check-off, Tally
+/// entry, tick of a Line or Box, Session pick, eaten Frog nor
+/// Transaction.
+const NOTE_FIELDS: [&str; 34] = [
     note_keys::TYPE,
     note_keys::CAPTURED,
     note_keys::TEXT,
@@ -66,6 +85,23 @@ const NOTE_FIELDS: [&str; 17] = [
     tally_keys::BAR,
     tally_keys::SETS,
     tally_keys::SET_COUNT,
+    login_keys::USERNAME,
+    login_keys::PASSWORD,
+    login_keys::ADDRESSES,
+    login_keys::ONE_TIME_CODE,
+    person_keys::PREFIX,
+    person_keys::GIVEN_NAME,
+    person_keys::MIDDLE_NAME,
+    person_keys::FAMILY_NAME,
+    person_keys::SUFFIX,
+    person_keys::BIRTHDAY,
+    person_keys::PHONES,
+    person_keys::EMAILS,
+    person_keys::ADDRESSES,
+    person_keys::COMPANY,
+    person_keys::ROLE,
+    person_keys::WEBSITE,
+    account_keys::CURRENCY,
 ];
 /// The keys of a Tally's field on its Note, `tally:<field id>:<key>`.
 const TALLY_FIELD_KEYS: [&str; 6] = [
@@ -83,7 +119,7 @@ const SECTION_FIELDS: [&str; 4] = [
     note_keys::TEXT,
 ];
 /// A Routine: never a Session's setup, which lies on its Note (ADR 0039).
-const ROUTINE_FIELDS: [&str; 9] = [
+const ROUTINE_FIELDS: [&str; 11] = [
     routine_keys::TYPE,
     routine_keys::NOTE,
     routine_keys::START,
@@ -91,8 +127,12 @@ const ROUTINE_FIELDS: [&str; 9] = [
     routine_keys::RULE,
     routine_keys::RENAG,
     routine_keys::ESCALATION,
+    // The shipped sound of its Ring (obf-1256).
+    routine_keys::SOUND,
     routine_keys::TRASHED,
     routine_keys::TRASHED_WITH,
+    // The birthday a Person's Routine follows (obf-1243).
+    routine_keys::BIRTHDAY,
 ];
 /// A Line of a Checklist or Shopping List: never whether it is checked.
 const LINE_FIELDS: [&str; 8] = [
@@ -132,6 +172,11 @@ const AGENDA_FIELDS: [&str; 2] = [shopping_keys::AGENDA, line_keys::AGENDA];
 const HEADS_UPS_TYPE: &str = "headsups";
 /// The user's own Heads-ups of a Routine: its offsets.
 const HEADS_UPS_FIELDS: [&str; 1] = [heads_up_keys::HEADS_UPS];
+/// The type of the user's own star on an Area, Topic or Note, the entity
+/// `star:<id>` ([`star_keys::PREFIX`], obf-1208, obf-1260).
+const STAR_TYPE: &str = "star";
+/// The user's own star: whether it is set.
+const STAR_FIELDS: [&str; 1] = [star_keys::STARRED];
 
 /// The fields of a Note's or Section's Capture Context, which an AI Task
 /// only ever removes (ADR 0037): it never says where or when something
@@ -158,6 +203,23 @@ fn is_tally_field(field: &str) -> bool {
         .strip_prefix(tally_keys::FIELD_PREFIX)
         .and_then(|rest| rest.rsplit_once(':'))
         .is_some_and(|(id, key)| !id.is_empty() && TALLY_FIELD_KEYS.contains(&key))
+}
+
+/// Whether `field` of `entity` is one of the person's settings an AI
+/// Task may write (obf-1246, ADR 0079): their categories and payee
+/// rules, no other.
+fn is_category_setting(entity: &str, field: &str) -> bool {
+    entity == setting_keys::ENTITY
+        && (field == category_keys::CATEGORIES
+            || field.starts_with(category_keys::PAYEE_RULE_PREFIX))
+}
+
+/// The Account whose import columns `field` of `entity` is, when it is
+/// such a field of the person's settings (obf-1247, ADR 0080).
+pub(crate) fn import_columns_of<'f>(entity: &str, field: &'f str) -> Option<&'f str> {
+    field
+        .strip_prefix(statement_keys::IMPORT_COLUMNS_PREFIX)
+        .filter(|_| entity == setting_keys::ENTITY)
 }
 
 /// Whether `field` is the count of a Session for one weekday, on its
@@ -188,7 +250,7 @@ impl Drop for ScopeEnd<'_> {
         if self.drafting {
             scopes.drafting.remove(&thread);
         } else if let Some(depth) = scopes.log_only.get_mut(&thread) {
-            *depth -= 1;
+            *depth = (*depth).saturating_sub(1);
             if *depth == 0 {
                 scopes.log_only.remove(&thread);
             }
@@ -199,7 +261,10 @@ impl Drop for ScopeEnd<'_> {
 /// What a group of the review holds (#112, #168): the Notes added, filed,
 /// merged, moved to the trash or back, whose text or Importance changed,
 /// the Tallies set up, the Checklists and Shopping Lists with their
-/// Lines, the Frogs, the Routines and Reminders changed, the Sessions,
+/// Lines, the Logins made and their values set (obf-1260), the Persons
+/// made and their values set (obf-1241), the Accounts made (obf-1245),
+/// the person's categories and payee rules (obf-1246), the Frogs, the
+/// Routines and Reminders changed, the Sessions,
 /// the Areas and Topics changed, and anything else. In the order the
 /// review shows them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -213,6 +278,10 @@ pub enum AiChangeKind {
     NoteImportance,
     Tally,
     List,
+    Login,
+    Person,
+    Account,
+    Categories,
     Frog,
     Routine,
     Session,
@@ -267,6 +336,27 @@ fn kind_of(ty: &str, made: bool, session: bool, field: &str, after: Option<&str>
     match ty {
         "note" if is_tally_field(field) => AiChangeKind::Tally,
         "note" if session_keys::is_setup(field) => AiChangeKind::Session,
+        "note" if login_keys::FROM_TEXT.contains(&field) => AiChangeKind::Login,
+        "note"
+            if field == line_keys::KIND
+                && parse_list_kind(after).map(|(kind, _)| kind) == Some(login_keys::LOGIN) =>
+        {
+            AiChangeKind::Login
+        }
+        "note" if person_keys::ALL.contains(&field) => AiChangeKind::Person,
+        "note"
+            if field == line_keys::KIND
+                && parse_list_kind(after).map(|(kind, _)| kind) == Some(person_keys::PERSON) =>
+        {
+            AiChangeKind::Person
+        }
+        "note" if field == account_keys::CURRENCY => AiChangeKind::Account,
+        "note"
+            if field == line_keys::KIND
+                && parse_list_kind(after).map(|(kind, _)| kind) == Some(account_keys::ACCOUNT) =>
+        {
+            AiChangeKind::Account
+        }
         "note" if field == line_keys::KIND => AiChangeKind::List,
         "note" if made => AiChangeKind::NoteAdded,
         "note" => match field {
@@ -285,6 +375,15 @@ fn kind_of(ty: &str, made: bool, session: bool, field: &str, after: Option<&str>
         HEADS_UPS_TYPE => AiChangeKind::Routine,
         frog_keys::TYPE_FROG => AiChangeKind::Frog,
         "area" | "topic" => AiChangeKind::Place,
+        "settings"
+            if field == category_keys::CATEGORIES
+                || field.starts_with(category_keys::PAYEE_RULE_PREFIX) =>
+        {
+            AiChangeKind::Categories
+        }
+        "settings" if field.starts_with(statement_keys::IMPORT_COLUMNS_PREFIX) => {
+            AiChangeKind::Account
+        }
         _ => AiChangeKind::Other,
     }
 }
@@ -361,7 +460,11 @@ impl Store {
     /// pending sets: what is kept, not what waits.
     pub fn log_only<T>(&self, body: impl FnOnce() -> T) -> T {
         let thread = std::thread::current().id();
-        *self.scopes.lock().log_only.entry(thread).or_insert(0) += 1;
+        {
+            let mut scopes = self.scopes.lock();
+            let slot = scopes.log_only.entry(thread).or_insert(0);
+            *slot = slot.saturating_add(1);
+        }
         let _end = ScopeEnd {
             store: self,
             drafting: false,
@@ -395,7 +498,11 @@ impl Store {
         let draft = drafts
             .last()
             .ok_or_else(|| Error::Invalid("the draft is gone".into()))?;
-        Ok(draft.as_entry(&self.device_id()?, &self.author()?, -(drafts.len() as i64)))
+        Ok(draft.as_entry(
+            &self.device_id()?,
+            &self.author()?,
+            (drafts.len() as i64).saturating_neg(),
+        ))
     }
 
     /// Whether an AI Task may write `field` on `entity` as `value`: a
@@ -426,18 +533,57 @@ impl Store {
             frog_keys::TYPE_FROG => &FROG_FIELDS,
             AGENDA_TYPE => &AGENDA_FIELDS,
             HEADS_UPS_TYPE => &HEADS_UPS_FIELDS,
+            STAR_TYPE => &STAR_FIELDS,
             _ => &[],
         };
         let context = matches!(ty, "note" | "section") && CONTEXT_FIELDS.contains(&field);
         if context && value.is_some() {
             return refuse("a captured detail it only removes");
         }
+        // A Relation to another Note (obf-1237) and the order of a Note's
+        // parts (obf-1238), as the screens make them.
         let set_up = match ty {
-            "note" => is_tally_field(field) || is_weekday_count(field),
+            "note" => {
+                is_tally_field(field)
+                    || is_weekday_count(field)
+                    || field.starts_with(relation_keys::PREFIX)
+                    || field == relation_keys::PARTS_ORDER
+            }
             _ => false,
         };
-        if !context && !set_up && !fields.contains(&field) {
+        // The import columns of an Account it sees (obf-1247, ADR 0080);
+        // one Hidden from AI was refused above.
+        let columns = match import_columns_of(entity, field) {
+            Some(note) => AccountNotes::new(self).by_note(note)?.is_some(),
+            None => false,
+        };
+        let setting = is_category_setting(entity, field) || columns;
+        if !context && !set_up && !setting && !fields.contains(&field) {
             return refuse("a field it never writes");
+        }
+        // Every category of the person's list stays in it (ADR 0079): a
+        // category taken out takes payee rules with it that the AI cannot
+        // read.
+        if setting && field == category_keys::CATEGORIES {
+            let after: Vec<String> = account_categories::list_of(value)
+                .into_iter()
+                .map(|c| c.value)
+                .collect();
+            let kept = AccountCategories::new(self).kept_values()?;
+            if !kept.iter().all(|v| after.contains(v)) {
+                return refuse("a category of the person's it never takes out");
+            }
+        }
+        // A sound of one's own is the person's (obf-1258, ADR 0086): never
+        // set nor replaced by an AI Task, and its field is none of
+        // ROUTINE_FIELDS.
+        if ty == "routine" && field == routine_keys::SOUND {
+            if value.is_some_and(|v| !SHIPPED_SOUNDS.contains(&v)) {
+                return refuse("a sound that is none of the shipped ones");
+            }
+            if own_sound_of(self.current(entity, field)?.as_deref()).is_some() {
+                return refuse("the user's own sound, which it never replaces");
+            }
         }
         let made = self.logged_history(entity)?.is_empty();
         // Deleting an Area or Topic writes its type to null.
@@ -447,6 +593,12 @@ impl Store {
         }
         if field == note_keys::TYPE && value != Some(ty) && !deletes {
             return refuse("another type");
+        }
+        // An Account's currency is written once, when it is made
+        // (obf-1245, ADR 0078).
+        if ty == "note" && field == account_keys::CURRENCY && self.logged(entity, field)?.is_some()
+        {
+            return refuse("written when the Account was made");
         }
         let allowed = match ty {
             "note" => {
@@ -506,6 +658,14 @@ impl Store {
                 let routine = entity.split_once(':').map_or("", |(_, routine)| routine);
                 Routines::new(self).by_id(routine)?.is_some()
             }
+            // The user's own star (obf-1260), whatever their role: set as
+            // the apps offer it, taken off always.
+            STAR_TYPE => {
+                let starred = entity.split_once(':').map_or("", |(_, id)| id);
+                value.is_none() || self.may_star(starred)?
+            }
+            // The person's own, whatever their role anywhere.
+            "settings" => setting,
             "area" => made || self.may_manage(Some(entity))?,
             "topic" => {
                 (made || self.may_manage(self.area_of(entity)?.as_deref())?)
@@ -572,6 +732,11 @@ impl Store {
                     self.current(entity, note_keys::NOTE)?
                 }
                 AGENDA_TYPE => entity.split_once(':').map(|(_, note)| note.to_string()),
+                // A star on a Note opens it (obf-1260).
+                STAR_TYPE => entity
+                    .split_once(':')
+                    .map(|(_, id)| id.to_string())
+                    .filter(|id| id.starts_with("note:")),
                 HEADS_UPS_TYPE => match entity.split_once(':') {
                     Some((_, routine)) => self.current(routine, routine_keys::NOTE)?,
                     None => None,

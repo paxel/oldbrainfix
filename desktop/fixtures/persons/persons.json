@@ -1,0 +1,2032 @@
+{
+  "steps": [
+    {
+      "step": "captured",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        }
+      },
+      "routines": {},
+      "birthdayRoutines": {
+        "note:00000000000000000000000000000001": [],
+        "note:00000000000000000000000000000002": []
+      }
+    },
+    {
+      "step": "anna made",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": true,
+          "place": null,
+          "person": {
+            "prefix": null,
+            "givenName": null,
+            "middleName": null,
+            "familyName": null,
+            "suffix": null,
+            "birthday": null,
+            "birthdayValue": null,
+            "phones": [],
+            "emails": [],
+            "addresses": [],
+            "company": null,
+            "role": null,
+            "website": null,
+            "photo": null,
+            "searchTexts": []
+          }
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        }
+      },
+      "routines": {},
+      "birthdayRoutines": {
+        "note:00000000000000000000000000000001": [],
+        "note:00000000000000000000000000000002": []
+      }
+    },
+    {
+      "step": "anna set",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": true,
+          "place": null,
+          "person": {
+            "prefix": "Dr.",
+            "givenName": "Anna",
+            "middleName": "Maria",
+            "familyName": "Schmidt",
+            "suffix": null,
+            "birthday": {
+              "year": 1980,
+              "month": 5,
+              "day": 3
+            },
+            "birthdayValue": "1980-05-03",
+            "phones": [
+              {
+                "label": "mobile",
+                "number": "+49 171 5550123"
+              },
+              {
+                "label": "",
+                "number": "030 1234"
+              }
+            ],
+            "emails": [
+              {
+                "address": "anna@rosengarten.example",
+                "label": "work"
+              },
+              {
+                "address": "anna.“home”@example.org",
+                "label": "say \"hi\" \\"
+              }
+            ],
+            "addresses": [
+              {
+                "country": "DE",
+                "label": "home",
+                "locality": "Berlin",
+                "postal_code": "10115",
+                "region": "",
+                "street": "Lindenweg 4\nc/o Meier"
+              }
+            ],
+            "company": "Rosengarten GmbH",
+            "role": "Gärtnerin",
+            "website": "https://rosengarten.example",
+            "photo": null,
+            "searchTexts": [
+              "Dr.",
+              "Anna",
+              "Maria",
+              "Schmidt",
+              "Rosengarten GmbH",
+              "anna@rosengarten.example",
+              "anna.“home”@example.org",
+              "+49 171 5550123",
+              "030 1234"
+            ]
+          }
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        }
+      },
+      "routines": {
+        "routine:00000000000000000000000000000005": {
+          "note": "note:00000000000000000000000000000001",
+          "start": "2026-05-03",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "1980-05-03",
+          "trashed": false
+        }
+      },
+      "birthdayRoutines": {
+        "note:00000000000000000000000000000001": [
+          "routine:00000000000000000000000000000005"
+        ],
+        "note:00000000000000000000000000000002": []
+      }
+    },
+    {
+      "step": "anna set again",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": true,
+          "place": null,
+          "person": {
+            "prefix": "Dr.",
+            "givenName": "Anna",
+            "middleName": "Maria",
+            "familyName": "Schmidt",
+            "suffix": null,
+            "birthday": {
+              "year": 1980,
+              "month": 5,
+              "day": 3
+            },
+            "birthdayValue": "1980-05-03",
+            "phones": [
+              {
+                "label": "mobile",
+                "number": "+49 171 5550123"
+              },
+              {
+                "label": "",
+                "number": "030 1234"
+              }
+            ],
+            "emails": [
+              {
+                "address": "anna@rosengarten.example",
+                "label": "work"
+              },
+              {
+                "address": "anna.“home”@example.org",
+                "label": "say \"hi\" \\"
+              }
+            ],
+            "addresses": [
+              {
+                "country": "DE",
+                "label": "home",
+                "locality": "Berlin",
+                "postal_code": "10115",
+                "region": "",
+                "street": "Lindenweg 4\nc/o Meier"
+              }
+            ],
+            "company": "Rosengarten GmbH",
+            "role": "Gärtnerin",
+            "website": "https://rosengarten.example",
+            "photo": null,
+            "searchTexts": [
+              "Dr.",
+              "Anna",
+              "Maria",
+              "Schmidt",
+              "Rosengarten GmbH",
+              "anna@rosengarten.example",
+              "anna.“home”@example.org",
+              "+49 171 5550123",
+              "030 1234"
+            ]
+          }
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        }
+      },
+      "routines": {
+        "routine:00000000000000000000000000000005": {
+          "note": "note:00000000000000000000000000000001",
+          "start": "2026-05-03",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "1980-05-03",
+          "trashed": false
+        }
+      },
+      "birthdayRoutines": {
+        "note:00000000000000000000000000000001": [
+          "routine:00000000000000000000000000000005"
+        ],
+        "note:00000000000000000000000000000002": []
+      }
+    },
+    {
+      "step": "ben made",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": {
+            "prefix": "Dr.",
+            "givenName": "Anna",
+            "middleName": "Maria",
+            "familyName": "Schmidt",
+            "suffix": null,
+            "birthday": {
+              "year": 1980,
+              "month": 5,
+              "day": 3
+            },
+            "birthdayValue": "1980-05-03",
+            "phones": [
+              {
+                "label": "mobile",
+                "number": "+49 171 5550123"
+              },
+              {
+                "label": "",
+                "number": "030 1234"
+              }
+            ],
+            "emails": [
+              {
+                "address": "anna@rosengarten.example",
+                "label": "work"
+              },
+              {
+                "address": "anna.“home”@example.org",
+                "label": "say \"hi\" \\"
+              }
+            ],
+            "addresses": [
+              {
+                "country": "DE",
+                "label": "home",
+                "locality": "Berlin",
+                "postal_code": "10115",
+                "region": "",
+                "street": "Lindenweg 4\nc/o Meier"
+              }
+            ],
+            "company": "Rosengarten GmbH",
+            "role": "Gärtnerin",
+            "website": "https://rosengarten.example",
+            "photo": null,
+            "searchTexts": [
+              "Dr.",
+              "Anna",
+              "Maria",
+              "Schmidt",
+              "Rosengarten GmbH",
+              "anna@rosengarten.example",
+              "anna.“home”@example.org",
+              "+49 171 5550123",
+              "030 1234"
+            ]
+          }
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": {
+            "prefix": null,
+            "givenName": null,
+            "middleName": null,
+            "familyName": null,
+            "suffix": null,
+            "birthday": {
+              "year": null,
+              "month": 2,
+              "day": 29
+            },
+            "birthdayValue": "--02-29",
+            "phones": [],
+            "emails": [],
+            "addresses": [],
+            "company": null,
+            "role": null,
+            "website": null,
+            "photo": null,
+            "searchTexts": []
+          }
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        }
+      },
+      "routines": {
+        "routine:00000000000000000000000000000005": {
+          "note": "note:00000000000000000000000000000001",
+          "start": "2026-05-03",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "1980-05-03",
+          "trashed": false
+        },
+        "routine:00000000000000000000000000000007": {
+          "note": "note:00000000000000000000000000000002",
+          "start": "2026-02-28",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "--02-29",
+          "trashed": false
+        }
+      },
+      "birthdayRoutines": {
+        "note:00000000000000000000000000000001": [
+          "routine:00000000000000000000000000000005"
+        ],
+        "note:00000000000000000000000000000002": [
+          "routine:00000000000000000000000000000007"
+        ]
+      }
+    },
+    {
+      "step": "area made",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": "area:00000000000000000000000000000008",
+          "person": {
+            "prefix": "Dr.",
+            "givenName": "Anna",
+            "middleName": "Maria",
+            "familyName": "Schmidt",
+            "suffix": null,
+            "birthday": {
+              "year": 1980,
+              "month": 5,
+              "day": 3
+            },
+            "birthdayValue": "1980-05-03",
+            "phones": [
+              {
+                "label": "mobile",
+                "number": "+49 171 5550123"
+              },
+              {
+                "label": "",
+                "number": "030 1234"
+              }
+            ],
+            "emails": [
+              {
+                "address": "anna@rosengarten.example",
+                "label": "work"
+              },
+              {
+                "address": "anna.“home”@example.org",
+                "label": "say \"hi\" \\"
+              }
+            ],
+            "addresses": [
+              {
+                "country": "DE",
+                "label": "home",
+                "locality": "Berlin",
+                "postal_code": "10115",
+                "region": "",
+                "street": "Lindenweg 4\nc/o Meier"
+              }
+            ],
+            "company": "Rosengarten GmbH",
+            "role": "Gärtnerin",
+            "website": "https://rosengarten.example",
+            "photo": null,
+            "searchTexts": [
+              "Dr.",
+              "Anna",
+              "Maria",
+              "Schmidt",
+              "Rosengarten GmbH",
+              "anna@rosengarten.example",
+              "anna.“home”@example.org",
+              "+49 171 5550123",
+              "030 1234"
+            ]
+          }
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": {
+            "prefix": null,
+            "givenName": null,
+            "middleName": null,
+            "familyName": null,
+            "suffix": null,
+            "birthday": {
+              "year": null,
+              "month": 2,
+              "day": 29
+            },
+            "birthdayValue": "--02-29",
+            "phones": [],
+            "emails": [],
+            "addresses": [],
+            "company": null,
+            "role": null,
+            "website": null,
+            "photo": null,
+            "searchTexts": []
+          }
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        }
+      },
+      "routines": {
+        "routine:00000000000000000000000000000005": {
+          "note": "note:00000000000000000000000000000001",
+          "start": "2026-05-03",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "1980-05-03",
+          "trashed": false
+        },
+        "routine:00000000000000000000000000000007": {
+          "note": "note:00000000000000000000000000000002",
+          "start": "2026-02-28",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "--02-29",
+          "trashed": false
+        }
+      },
+      "birthdayRoutines": {
+        "note:00000000000000000000000000000001": [
+          "routine:00000000000000000000000000000005"
+        ],
+        "note:00000000000000000000000000000002": [
+          "routine:00000000000000000000000000000007"
+        ]
+      }
+    },
+    {
+      "step": "ben as no app writes",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": "area:00000000000000000000000000000008",
+          "person": {
+            "prefix": "Dr.",
+            "givenName": "Anna",
+            "middleName": "Maria",
+            "familyName": "Schmidt",
+            "suffix": null,
+            "birthday": {
+              "year": 1980,
+              "month": 5,
+              "day": 3
+            },
+            "birthdayValue": "1980-05-03",
+            "phones": [
+              {
+                "label": "mobile",
+                "number": "+49 171 5550123"
+              },
+              {
+                "label": "",
+                "number": "030 1234"
+              }
+            ],
+            "emails": [
+              {
+                "address": "anna@rosengarten.example",
+                "label": "work"
+              },
+              {
+                "address": "anna.“home”@example.org",
+                "label": "say \"hi\" \\"
+              }
+            ],
+            "addresses": [
+              {
+                "country": "DE",
+                "label": "home",
+                "locality": "Berlin",
+                "postal_code": "10115",
+                "region": "",
+                "street": "Lindenweg 4\nc/o Meier"
+              }
+            ],
+            "company": "Rosengarten GmbH",
+            "role": "Gärtnerin",
+            "website": "https://rosengarten.example",
+            "photo": null,
+            "searchTexts": [
+              "Dr.",
+              "Anna",
+              "Maria",
+              "Schmidt",
+              "Rosengarten GmbH",
+              "anna@rosengarten.example",
+              "anna.“home”@example.org",
+              "+49 171 5550123",
+              "030 1234"
+            ]
+          }
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": {
+            "prefix": null,
+            "givenName": null,
+            "middleName": null,
+            "familyName": null,
+            "suffix": null,
+            "birthday": null,
+            "birthdayValue": null,
+            "phones": [],
+            "emails": [],
+            "addresses": [
+              {
+                "country": "",
+                "label": "",
+                "locality": "Hamburg",
+                "postal_code": "",
+                "region": "",
+                "street": ""
+              }
+            ],
+            "company": null,
+            "role": null,
+            "website": null,
+            "photo": null,
+            "searchTexts": []
+          }
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        }
+      },
+      "routines": {
+        "routine:00000000000000000000000000000005": {
+          "note": "note:00000000000000000000000000000001",
+          "start": "2026-05-03",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "1980-05-03",
+          "trashed": false
+        },
+        "routine:00000000000000000000000000000007": {
+          "note": "note:00000000000000000000000000000002",
+          "start": "2026-02-28",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "--02-29",
+          "trashed": false
+        }
+      },
+      "birthdayRoutines": {
+        "note:00000000000000000000000000000001": [
+          "routine:00000000000000000000000000000005"
+        ],
+        "note:00000000000000000000000000000002": [
+          "routine:00000000000000000000000000000007"
+        ]
+      }
+    },
+    {
+      "step": "ben no month",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": "area:00000000000000000000000000000008",
+          "person": {
+            "prefix": "Dr.",
+            "givenName": "Anna",
+            "middleName": "Maria",
+            "familyName": "Schmidt",
+            "suffix": null,
+            "birthday": {
+              "year": 1980,
+              "month": 5,
+              "day": 3
+            },
+            "birthdayValue": "1980-05-03",
+            "phones": [
+              {
+                "label": "mobile",
+                "number": "+49 171 5550123"
+              },
+              {
+                "label": "",
+                "number": "030 1234"
+              }
+            ],
+            "emails": [
+              {
+                "address": "anna@rosengarten.example",
+                "label": "work"
+              },
+              {
+                "address": "anna.“home”@example.org",
+                "label": "say \"hi\" \\"
+              }
+            ],
+            "addresses": [
+              {
+                "country": "DE",
+                "label": "home",
+                "locality": "Berlin",
+                "postal_code": "10115",
+                "region": "",
+                "street": "Lindenweg 4\nc/o Meier"
+              }
+            ],
+            "company": "Rosengarten GmbH",
+            "role": "Gärtnerin",
+            "website": "https://rosengarten.example",
+            "photo": null,
+            "searchTexts": [
+              "Dr.",
+              "Anna",
+              "Maria",
+              "Schmidt",
+              "Rosengarten GmbH",
+              "anna@rosengarten.example",
+              "anna.“home”@example.org",
+              "+49 171 5550123",
+              "030 1234"
+            ]
+          }
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": {
+            "prefix": null,
+            "givenName": null,
+            "middleName": null,
+            "familyName": null,
+            "suffix": null,
+            "birthday": null,
+            "birthdayValue": null,
+            "phones": [],
+            "emails": [],
+            "addresses": [
+              {
+                "country": "",
+                "label": "",
+                "locality": "Hamburg",
+                "postal_code": "",
+                "region": "",
+                "street": ""
+              }
+            ],
+            "company": null,
+            "role": null,
+            "website": null,
+            "photo": null,
+            "searchTexts": []
+          }
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        }
+      },
+      "routines": {
+        "routine:00000000000000000000000000000005": {
+          "note": "note:00000000000000000000000000000001",
+          "start": "2026-05-03",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "1980-05-03",
+          "trashed": false
+        },
+        "routine:00000000000000000000000000000007": {
+          "note": "note:00000000000000000000000000000002",
+          "start": "2026-02-28",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "--02-29",
+          "trashed": false
+        }
+      },
+      "birthdayRoutines": {
+        "note:00000000000000000000000000000001": [
+          "routine:00000000000000000000000000000005"
+        ],
+        "note:00000000000000000000000000000002": [
+          "routine:00000000000000000000000000000007"
+        ]
+      }
+    },
+    {
+      "step": "ben plain",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": true,
+          "place": "area:00000000000000000000000000000008",
+          "person": {
+            "prefix": "Dr.",
+            "givenName": "Anna",
+            "middleName": "Maria",
+            "familyName": "Schmidt",
+            "suffix": null,
+            "birthday": {
+              "year": 1980,
+              "month": 5,
+              "day": 3
+            },
+            "birthdayValue": "1980-05-03",
+            "phones": [
+              {
+                "label": "mobile",
+                "number": "+49 171 5550123"
+              },
+              {
+                "label": "",
+                "number": "030 1234"
+              }
+            ],
+            "emails": [
+              {
+                "address": "anna@rosengarten.example",
+                "label": "work"
+              },
+              {
+                "address": "anna.“home”@example.org",
+                "label": "say \"hi\" \\"
+              }
+            ],
+            "addresses": [
+              {
+                "country": "DE",
+                "label": "home",
+                "locality": "Berlin",
+                "postal_code": "10115",
+                "region": "",
+                "street": "Lindenweg 4\nc/o Meier"
+              }
+            ],
+            "company": "Rosengarten GmbH",
+            "role": "Gärtnerin",
+            "website": "https://rosengarten.example",
+            "photo": null,
+            "searchTexts": [
+              "Dr.",
+              "Anna",
+              "Maria",
+              "Schmidt",
+              "Rosengarten GmbH",
+              "anna@rosengarten.example",
+              "anna.“home”@example.org",
+              "+49 171 5550123",
+              "030 1234"
+            ]
+          }
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        }
+      },
+      "routines": {
+        "routine:00000000000000000000000000000005": {
+          "note": "note:00000000000000000000000000000001",
+          "start": "2026-05-03",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "1980-05-03",
+          "trashed": false
+        },
+        "routine:00000000000000000000000000000007": {
+          "note": "note:00000000000000000000000000000002",
+          "start": "2026-02-28",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "--02-29",
+          "trashed": false
+        }
+      },
+      "birthdayRoutines": {
+        "note:00000000000000000000000000000001": [
+          "routine:00000000000000000000000000000005"
+        ],
+        "note:00000000000000000000000000000002": [
+          "routine:00000000000000000000000000000007"
+        ]
+      }
+    },
+    {
+      "step": "ben made again",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": "area:00000000000000000000000000000008",
+          "person": {
+            "prefix": "Dr.",
+            "givenName": "Anna",
+            "middleName": "Maria",
+            "familyName": "Schmidt",
+            "suffix": null,
+            "birthday": {
+              "year": 1980,
+              "month": 5,
+              "day": 3
+            },
+            "birthdayValue": "1980-05-03",
+            "phones": [
+              {
+                "label": "mobile",
+                "number": "+49 171 5550123"
+              },
+              {
+                "label": "",
+                "number": "030 1234"
+              }
+            ],
+            "emails": [
+              {
+                "address": "anna@rosengarten.example",
+                "label": "work"
+              },
+              {
+                "address": "anna.“home”@example.org",
+                "label": "say \"hi\" \\"
+              }
+            ],
+            "addresses": [
+              {
+                "country": "DE",
+                "label": "home",
+                "locality": "Berlin",
+                "postal_code": "10115",
+                "region": "",
+                "street": "Lindenweg 4\nc/o Meier"
+              }
+            ],
+            "company": "Rosengarten GmbH",
+            "role": "Gärtnerin",
+            "website": "https://rosengarten.example",
+            "photo": null,
+            "searchTexts": [
+              "Dr.",
+              "Anna",
+              "Maria",
+              "Schmidt",
+              "Rosengarten GmbH",
+              "anna@rosengarten.example",
+              "anna.“home”@example.org",
+              "+49 171 5550123",
+              "030 1234"
+            ]
+          }
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": {
+            "prefix": null,
+            "givenName": null,
+            "middleName": null,
+            "familyName": null,
+            "suffix": null,
+            "birthday": {
+              "year": null,
+              "month": 2,
+              "day": 29
+            },
+            "birthdayValue": "--02-29",
+            "phones": [],
+            "emails": [],
+            "addresses": [
+              {
+                "country": "",
+                "label": "",
+                "locality": "Hamburg",
+                "postal_code": "",
+                "region": "",
+                "street": ""
+              }
+            ],
+            "company": null,
+            "role": null,
+            "website": null,
+            "photo": null,
+            "searchTexts": []
+          }
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        }
+      },
+      "routines": {
+        "routine:00000000000000000000000000000005": {
+          "note": "note:00000000000000000000000000000001",
+          "start": "2026-05-03",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "1980-05-03",
+          "trashed": false
+        },
+        "routine:00000000000000000000000000000007": {
+          "note": "note:00000000000000000000000000000002",
+          "start": "2026-02-28",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "--02-29",
+          "trashed": false
+        }
+      },
+      "birthdayRoutines": {
+        "note:00000000000000000000000000000001": [
+          "routine:00000000000000000000000000000005"
+        ],
+        "note:00000000000000000000000000000002": [
+          "routine:00000000000000000000000000000007"
+        ]
+      }
+    },
+    {
+      "step": "anna routine trashed",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": "area:00000000000000000000000000000008",
+          "person": {
+            "prefix": "Dr.",
+            "givenName": "Anna",
+            "middleName": "Maria",
+            "familyName": "Schmidt",
+            "suffix": null,
+            "birthday": {
+              "year": 1980,
+              "month": 5,
+              "day": 3
+            },
+            "birthdayValue": "1980-05-03",
+            "phones": [
+              {
+                "label": "mobile",
+                "number": "+49 171 5550123"
+              },
+              {
+                "label": "",
+                "number": "030 1234"
+              }
+            ],
+            "emails": [
+              {
+                "address": "anna@rosengarten.example",
+                "label": "work"
+              },
+              {
+                "address": "anna.“home”@example.org",
+                "label": "say \"hi\" \\"
+              }
+            ],
+            "addresses": [
+              {
+                "country": "DE",
+                "label": "home",
+                "locality": "Berlin",
+                "postal_code": "10115",
+                "region": "",
+                "street": "Lindenweg 4\nc/o Meier"
+              }
+            ],
+            "company": "Rosengarten GmbH",
+            "role": "Gärtnerin",
+            "website": "https://rosengarten.example",
+            "photo": null,
+            "searchTexts": [
+              "Dr.",
+              "Anna",
+              "Maria",
+              "Schmidt",
+              "Rosengarten GmbH",
+              "anna@rosengarten.example",
+              "anna.“home”@example.org",
+              "+49 171 5550123",
+              "030 1234"
+            ]
+          }
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": {
+            "prefix": null,
+            "givenName": null,
+            "middleName": null,
+            "familyName": null,
+            "suffix": null,
+            "birthday": {
+              "year": null,
+              "month": 2,
+              "day": 29
+            },
+            "birthdayValue": "--02-29",
+            "phones": [],
+            "emails": [],
+            "addresses": [
+              {
+                "country": "",
+                "label": "",
+                "locality": "Hamburg",
+                "postal_code": "",
+                "region": "",
+                "street": ""
+              }
+            ],
+            "company": null,
+            "role": null,
+            "website": null,
+            "photo": null,
+            "searchTexts": []
+          }
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        }
+      },
+      "routines": {
+        "routine:00000000000000000000000000000005": {
+          "note": "note:00000000000000000000000000000001",
+          "start": "2026-05-03",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "1980-05-03",
+          "trashed": true
+        },
+        "routine:00000000000000000000000000000007": {
+          "note": "note:00000000000000000000000000000002",
+          "start": "2026-02-28",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "--02-29",
+          "trashed": false
+        }
+      },
+      "birthdayRoutines": {
+        "note:00000000000000000000000000000001": [],
+        "note:00000000000000000000000000000002": [
+          "routine:00000000000000000000000000000007"
+        ]
+      }
+    },
+    {
+      "step": "anna same birthday",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": "area:00000000000000000000000000000008",
+          "person": {
+            "prefix": "Dr.",
+            "givenName": "Anna",
+            "middleName": "Maria",
+            "familyName": "Schmidt",
+            "suffix": null,
+            "birthday": {
+              "year": 1980,
+              "month": 5,
+              "day": 3
+            },
+            "birthdayValue": "1980-05-03",
+            "phones": [
+              {
+                "label": "mobile",
+                "number": "+49 171 5550123"
+              },
+              {
+                "label": "",
+                "number": "030 1234"
+              }
+            ],
+            "emails": [
+              {
+                "address": "anna@rosengarten.example",
+                "label": "work"
+              },
+              {
+                "address": "anna.“home”@example.org",
+                "label": "say \"hi\" \\"
+              }
+            ],
+            "addresses": [
+              {
+                "country": "DE",
+                "label": "home",
+                "locality": "Berlin",
+                "postal_code": "10115",
+                "region": "",
+                "street": "Lindenweg 4\nc/o Meier"
+              }
+            ],
+            "company": "Rosengarten GmbH",
+            "role": "Gärtnerin",
+            "website": "https://rosengarten.example",
+            "photo": null,
+            "searchTexts": [
+              "Dr.",
+              "Anna",
+              "Maria",
+              "Schmidt",
+              "Rosengarten GmbH",
+              "anna@rosengarten.example",
+              "anna.“home”@example.org",
+              "+49 171 5550123",
+              "030 1234"
+            ]
+          }
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": {
+            "prefix": null,
+            "givenName": null,
+            "middleName": null,
+            "familyName": null,
+            "suffix": null,
+            "birthday": {
+              "year": null,
+              "month": 2,
+              "day": 29
+            },
+            "birthdayValue": "--02-29",
+            "phones": [],
+            "emails": [],
+            "addresses": [
+              {
+                "country": "",
+                "label": "",
+                "locality": "Hamburg",
+                "postal_code": "",
+                "region": "",
+                "street": ""
+              }
+            ],
+            "company": null,
+            "role": null,
+            "website": null,
+            "photo": null,
+            "searchTexts": []
+          }
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        }
+      },
+      "routines": {
+        "routine:00000000000000000000000000000005": {
+          "note": "note:00000000000000000000000000000001",
+          "start": "2026-05-03",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "1980-05-03",
+          "trashed": true
+        },
+        "routine:00000000000000000000000000000007": {
+          "note": "note:00000000000000000000000000000002",
+          "start": "2026-02-28",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "--02-29",
+          "trashed": false
+        }
+      },
+      "birthdayRoutines": {
+        "note:00000000000000000000000000000001": [],
+        "note:00000000000000000000000000000002": [
+          "routine:00000000000000000000000000000007"
+        ]
+      }
+    },
+    {
+      "step": "anna birthday changed",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": "area:00000000000000000000000000000008",
+          "person": {
+            "prefix": "Dr.",
+            "givenName": "Anna",
+            "middleName": "Maria",
+            "familyName": "Schmidt",
+            "suffix": null,
+            "birthday": {
+              "year": 1980,
+              "month": 6,
+              "day": 14
+            },
+            "birthdayValue": "1980-06-14",
+            "phones": [
+              {
+                "label": "mobile",
+                "number": "+49 171 5550123"
+              },
+              {
+                "label": "",
+                "number": "030 1234"
+              }
+            ],
+            "emails": [
+              {
+                "address": "anna@rosengarten.example",
+                "label": "work"
+              },
+              {
+                "address": "anna.“home”@example.org",
+                "label": "say \"hi\" \\"
+              }
+            ],
+            "addresses": [
+              {
+                "country": "DE",
+                "label": "home",
+                "locality": "Berlin",
+                "postal_code": "10115",
+                "region": "",
+                "street": "Lindenweg 4\nc/o Meier"
+              }
+            ],
+            "company": "Rosengarten GmbH",
+            "role": "Gärtnerin",
+            "website": "https://rosengarten.example",
+            "photo": null,
+            "searchTexts": [
+              "Dr.",
+              "Anna",
+              "Maria",
+              "Schmidt",
+              "Rosengarten GmbH",
+              "anna@rosengarten.example",
+              "anna.“home”@example.org",
+              "+49 171 5550123",
+              "030 1234"
+            ]
+          }
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": {
+            "prefix": null,
+            "givenName": null,
+            "middleName": null,
+            "familyName": null,
+            "suffix": null,
+            "birthday": {
+              "year": null,
+              "month": 2,
+              "day": 29
+            },
+            "birthdayValue": "--02-29",
+            "phones": [],
+            "emails": [],
+            "addresses": [
+              {
+                "country": "",
+                "label": "",
+                "locality": "Hamburg",
+                "postal_code": "",
+                "region": "",
+                "street": ""
+              }
+            ],
+            "company": null,
+            "role": null,
+            "website": null,
+            "photo": null,
+            "searchTexts": []
+          }
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        }
+      },
+      "routines": {
+        "routine:00000000000000000000000000000005": {
+          "note": "note:00000000000000000000000000000001",
+          "start": "2026-05-03",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "1980-05-03",
+          "trashed": true
+        },
+        "routine:00000000000000000000000000000007": {
+          "note": "note:00000000000000000000000000000002",
+          "start": "2026-02-28",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "--02-29",
+          "trashed": false
+        },
+        "routine:0000000000000000000000000000000a": {
+          "note": "note:00000000000000000000000000000001",
+          "start": "2026-06-14",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "1980-06-14",
+          "trashed": false
+        }
+      },
+      "birthdayRoutines": {
+        "note:00000000000000000000000000000001": [
+          "routine:0000000000000000000000000000000a"
+        ],
+        "note:00000000000000000000000000000002": [
+          "routine:00000000000000000000000000000007"
+        ]
+      }
+    },
+    {
+      "step": "anna routine timed",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": "area:00000000000000000000000000000008",
+          "person": {
+            "prefix": "Dr.",
+            "givenName": "Anna",
+            "middleName": "Maria",
+            "familyName": "Schmidt",
+            "suffix": null,
+            "birthday": {
+              "year": 1980,
+              "month": 6,
+              "day": 14
+            },
+            "birthdayValue": "1980-06-14",
+            "phones": [
+              {
+                "label": "mobile",
+                "number": "+49 171 5550123"
+              },
+              {
+                "label": "",
+                "number": "030 1234"
+              }
+            ],
+            "emails": [
+              {
+                "address": "anna@rosengarten.example",
+                "label": "work"
+              },
+              {
+                "address": "anna.“home”@example.org",
+                "label": "say \"hi\" \\"
+              }
+            ],
+            "addresses": [
+              {
+                "country": "DE",
+                "label": "home",
+                "locality": "Berlin",
+                "postal_code": "10115",
+                "region": "",
+                "street": "Lindenweg 4\nc/o Meier"
+              }
+            ],
+            "company": "Rosengarten GmbH",
+            "role": "Gärtnerin",
+            "website": "https://rosengarten.example",
+            "photo": null,
+            "searchTexts": [
+              "Dr.",
+              "Anna",
+              "Maria",
+              "Schmidt",
+              "Rosengarten GmbH",
+              "anna@rosengarten.example",
+              "anna.“home”@example.org",
+              "+49 171 5550123",
+              "030 1234"
+            ]
+          }
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": {
+            "prefix": null,
+            "givenName": null,
+            "middleName": null,
+            "familyName": null,
+            "suffix": null,
+            "birthday": {
+              "year": null,
+              "month": 2,
+              "day": 29
+            },
+            "birthdayValue": "--02-29",
+            "phones": [],
+            "emails": [],
+            "addresses": [
+              {
+                "country": "",
+                "label": "",
+                "locality": "Hamburg",
+                "postal_code": "",
+                "region": "",
+                "street": ""
+              }
+            ],
+            "company": null,
+            "role": null,
+            "website": null,
+            "photo": null,
+            "searchTexts": []
+          }
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        }
+      },
+      "routines": {
+        "routine:00000000000000000000000000000005": {
+          "note": "note:00000000000000000000000000000001",
+          "start": "2026-05-03",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "1980-05-03",
+          "trashed": true
+        },
+        "routine:00000000000000000000000000000007": {
+          "note": "note:00000000000000000000000000000002",
+          "start": "2026-02-28",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "--02-29",
+          "trashed": false
+        },
+        "routine:0000000000000000000000000000000a": {
+          "note": "note:00000000000000000000000000000001",
+          "start": "2026-06-14",
+          "times": "09:00",
+          "rule": "FREQ=YEARLY",
+          "birthday": "1980-06-14",
+          "trashed": false
+        }
+      },
+      "birthdayRoutines": {
+        "note:00000000000000000000000000000001": [
+          "routine:0000000000000000000000000000000a"
+        ],
+        "note:00000000000000000000000000000002": [
+          "routine:00000000000000000000000000000007"
+        ]
+      }
+    },
+    {
+      "step": "anna birthday without year",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": "area:00000000000000000000000000000008",
+          "person": {
+            "prefix": "Dr.",
+            "givenName": "Anna",
+            "middleName": "Maria",
+            "familyName": "Schmidt",
+            "suffix": null,
+            "birthday": {
+              "year": null,
+              "month": 7,
+              "day": 1
+            },
+            "birthdayValue": "--07-01",
+            "phones": [
+              {
+                "label": "mobile",
+                "number": "+49 171 5550123"
+              },
+              {
+                "label": "",
+                "number": "030 1234"
+              }
+            ],
+            "emails": [
+              {
+                "address": "anna@rosengarten.example",
+                "label": "work"
+              },
+              {
+                "address": "anna.“home”@example.org",
+                "label": "say \"hi\" \\"
+              }
+            ],
+            "addresses": [
+              {
+                "country": "DE",
+                "label": "home",
+                "locality": "Berlin",
+                "postal_code": "10115",
+                "region": "",
+                "street": "Lindenweg 4\nc/o Meier"
+              }
+            ],
+            "company": "Rosengarten GmbH",
+            "role": "Gärtnerin",
+            "website": "https://rosengarten.example",
+            "photo": null,
+            "searchTexts": [
+              "Dr.",
+              "Anna",
+              "Maria",
+              "Schmidt",
+              "Rosengarten GmbH",
+              "anna@rosengarten.example",
+              "anna.“home”@example.org",
+              "+49 171 5550123",
+              "030 1234"
+            ]
+          }
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": {
+            "prefix": null,
+            "givenName": null,
+            "middleName": null,
+            "familyName": null,
+            "suffix": null,
+            "birthday": {
+              "year": null,
+              "month": 2,
+              "day": 29
+            },
+            "birthdayValue": "--02-29",
+            "phones": [],
+            "emails": [],
+            "addresses": [
+              {
+                "country": "",
+                "label": "",
+                "locality": "Hamburg",
+                "postal_code": "",
+                "region": "",
+                "street": ""
+              }
+            ],
+            "company": null,
+            "role": null,
+            "website": null,
+            "photo": null,
+            "searchTexts": []
+          }
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        }
+      },
+      "routines": {
+        "routine:00000000000000000000000000000005": {
+          "note": "note:00000000000000000000000000000001",
+          "start": "2026-05-03",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "1980-05-03",
+          "trashed": true
+        },
+        "routine:00000000000000000000000000000007": {
+          "note": "note:00000000000000000000000000000002",
+          "start": "2026-02-28",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "--02-29",
+          "trashed": false
+        },
+        "routine:0000000000000000000000000000000a": {
+          "note": "note:00000000000000000000000000000001",
+          "start": "2026-07-01",
+          "times": "09:00",
+          "rule": "FREQ=YEARLY",
+          "birthday": "--07-01",
+          "trashed": false
+        }
+      },
+      "birthdayRoutines": {
+        "note:00000000000000000000000000000001": [
+          "routine:0000000000000000000000000000000a"
+        ],
+        "note:00000000000000000000000000000002": [
+          "routine:00000000000000000000000000000007"
+        ]
+      }
+    },
+    {
+      "step": "anna birthday taken off",
+      "notes": {
+        "note:00000000000000000000000000000001": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": "area:00000000000000000000000000000008",
+          "person": {
+            "prefix": "Dr.",
+            "givenName": "Anna",
+            "middleName": "Maria",
+            "familyName": "Schmidt",
+            "suffix": null,
+            "birthday": null,
+            "birthdayValue": null,
+            "phones": [
+              {
+                "label": "mobile",
+                "number": "+49 171 5550123"
+              },
+              {
+                "label": "",
+                "number": "030 1234"
+              }
+            ],
+            "emails": [
+              {
+                "address": "anna@rosengarten.example",
+                "label": "work"
+              },
+              {
+                "address": "anna.“home”@example.org",
+                "label": "say \"hi\" \\"
+              }
+            ],
+            "addresses": [
+              {
+                "country": "DE",
+                "label": "home",
+                "locality": "Berlin",
+                "postal_code": "10115",
+                "region": "",
+                "street": "Lindenweg 4\nc/o Meier"
+              }
+            ],
+            "company": "Rosengarten GmbH",
+            "role": "Gärtnerin",
+            "website": "https://rosengarten.example",
+            "photo": null,
+            "searchTexts": [
+              "Dr.",
+              "Anna",
+              "Maria",
+              "Schmidt",
+              "Rosengarten GmbH",
+              "anna@rosengarten.example",
+              "anna.“home”@example.org",
+              "+49 171 5550123",
+              "030 1234"
+            ]
+          }
+        },
+        "note:00000000000000000000000000000002": {
+          "kind": "person",
+          "mayMake": false,
+          "mayChange": true,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": {
+            "prefix": null,
+            "givenName": null,
+            "middleName": null,
+            "familyName": null,
+            "suffix": null,
+            "birthday": {
+              "year": null,
+              "month": 2,
+              "day": 29
+            },
+            "birthdayValue": "--02-29",
+            "phones": [],
+            "emails": [],
+            "addresses": [
+              {
+                "country": "",
+                "label": "",
+                "locality": "Hamburg",
+                "postal_code": "",
+                "region": "",
+                "street": ""
+              }
+            ],
+            "company": null,
+            "role": null,
+            "website": null,
+            "photo": null,
+            "searchTexts": []
+          }
+        },
+        "note:00000000000000000000000000000003": {
+          "kind": "plain",
+          "mayMake": true,
+          "mayChange": false,
+          "offersPeopleArea": false,
+          "place": null,
+          "person": null
+        }
+      },
+      "routines": {
+        "routine:00000000000000000000000000000005": {
+          "note": "note:00000000000000000000000000000001",
+          "start": "2026-05-03",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "1980-05-03",
+          "trashed": true
+        },
+        "routine:00000000000000000000000000000007": {
+          "note": "note:00000000000000000000000000000002",
+          "start": "2026-02-28",
+          "times": "",
+          "rule": "FREQ=YEARLY",
+          "birthday": "--02-29",
+          "trashed": false
+        },
+        "routine:0000000000000000000000000000000a": {
+          "note": "note:00000000000000000000000000000001",
+          "start": "2026-07-01",
+          "times": "09:00",
+          "rule": "FREQ=YEARLY",
+          "birthday": "--07-01",
+          "trashed": true
+        }
+      },
+      "birthdayRoutines": {
+        "note:00000000000000000000000000000001": [],
+        "note:00000000000000000000000000000002": [
+          "routine:00000000000000000000000000000007"
+        ]
+      }
+    }
+  ],
+  "refused": [
+    "field",
+    "two lines",
+    "no day",
+    "photo",
+    "met plain",
+    "no name"
+  ],
+  "area": {
+    "People": {
+      "icon": "meetings"
+    }
+  },
+  "benOccurrences": [
+    "2027-02-28",
+    "2028-02-28"
+  ],
+  "mayMerge": {
+    "anna into ben": false,
+    "ben into anna": false,
+    "plain into anna": false,
+    "kindMerges": false
+  },
+  "search": {
+    "rosengarten": [
+      "note:00000000000000000000000000000001"
+    ],
+    "5550123": [
+      "note:00000000000000000000000000000001"
+    ],
+    "anna@rosengarten": [
+      "note:00000000000000000000000000000001"
+    ],
+    "maria": [
+      "note:00000000000000000000000000000001"
+    ],
+    "gärtnerin": [],
+    "lindenweg": [],
+    "hamburg": []
+  },
+  "metWith": {
+    "carla": {
+      "kind": "person",
+      "text": "Carla",
+      "unsorted": false
+    },
+    "tallies": {
+      "note:0000000000000000000000000000000b": {
+        "text": "Met with Anna Schmidt",
+        "fields": [
+          [
+            "Met",
+            true
+          ]
+        ],
+        "relations": [
+          {
+            "kind": "oldbrainfix.met",
+            "note": "",
+            "target": "note:00000000000000000000000000000001"
+          }
+        ]
+      },
+      "note:00000000000000000000000000000010": {
+        "text": "Treffen mit Carla",
+        "fields": [
+          [
+            "Getroffen",
+            true
+          ]
+        ],
+        "relations": [
+          {
+            "kind": "oldbrainfix.met",
+            "note": "",
+            "target": "note:0000000000000000000000000000000e"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -73,7 +73,14 @@ fn attached_files_are_read_with_their_texts_but_never_their_bytes() -> TestResul
         ],
     )?;
     let [pdf, scan, dwg] = [0, 1, 2].map(|i| lease.attachments[i].hash.clone());
-    notes.set_attachment_text(&lease.id, &pdf, &long)?;
+    // A text beside the file, as versions before obf-1234 kept one.
+    let tidy = crate::file_text::tidy(&long);
+    store.append(
+        &lease.id,
+        &crate::notes::keys::file_text(&pdf),
+        Some(&tidy),
+        None,
+    )?;
     let task = store.open_ai_task()?;
     let read = json_of(&call(&store, &task, "read_note", &json!({"id": lease.id}))?)?;
     let files = read["attachments"].as_array().ok_or("attachments")?;
@@ -558,6 +565,13 @@ fn a_change_waits_and_a_read_shows_it_as_the_user_sees_it() -> TestResult {
     assert_eq!(read.pointer("/aiKeepsOpen"), Some(&json!(false)));
     assert_eq!(read.pointer("/aiOn"), Some(&json!(false)));
     assert_eq!(read.pointer("/askThinks"), Some(&json!(false)));
+    // The model Ask asks and the models removed from its list
+    // (obf-1249), read only, never the key.
+    assert_eq!(
+        read.pointer("/askModel"),
+        Some(&json!(crate::ask::ANTHROPIC_MODEL))
+    );
+    assert_eq!(read.pointer("/askModelsRemoved"), Some(&json!([])));
     assert_eq!(read.pointer("/allDayFrom"), Some(&json!("15:00")));
     assert_eq!(read.pointer("/agendaHidesChecked"), Some(&json!(true)));
     assert_eq!(read.pointer("/fatFingers"), Some(&json!(true)));
@@ -586,6 +600,12 @@ fn a_change_waits_and_a_read_shows_it_as_the_user_sees_it() -> TestResult {
     PersonSettings::new(&store).set_advanced(false)?;
     store.set_ai_on(true)?;
     store.set_ask_thinks(true)?;
+    store.set_ask_key("sk-or-never-read")?;
+    store.set_ask_protocol(crate::ask::Protocol::OpenAi)?;
+    let settings = call(&store, &task, "read_settings", &json!({}))?;
+    assert_eq!(json_of(&settings)?.pointer("/askModel"), Some(&Value::Null));
+    store.set_ask_model("qwen3:4b")?;
+    store.remove_ask_model("llama3.2")?;
     DeviceSettings::new(&store).set_tips_on(false)?;
     DeviceSettings::new(&store).set_recording_pause_seconds(Some(5))?;
     let settings = call(&store, &task, "read_settings", &json!({}))?;
@@ -603,6 +623,15 @@ fn a_change_waits_and_a_read_shows_it_as_the_user_sees_it() -> TestResult {
         json_of(&settings)?.pointer("/askThinks"),
         Some(&json!(true))
     );
+    assert_eq!(
+        json_of(&settings)?.pointer("/askModel"),
+        Some(&json!("qwen3:4b"))
+    );
+    assert_eq!(
+        json_of(&settings)?.pointer("/askModelsRemoved"),
+        Some(&json!(["llama3.2"]))
+    );
+    assert!(!format!("{settings:?}").contains("never-read"));
     Ok(())
 }
 
@@ -1187,6 +1216,154 @@ fn a_routines_heads_ups_are_set_once_accepted() -> TestResult {
 }
 
 #[test]
+fn a_routines_sound_is_read_and_set_from_the_shipped_set_once_accepted() -> TestResult {
+    let store = store();
+    let note = Notes::new(&store).capture("Pills", None, None)?.id;
+    let schedule = Schedule::new(Day::new(2026, 3, 1), &[], None).ok_or("a schedule")?;
+    let routine = Routines::new(&store).spawn(&note, &schedule)?.id;
+    let task = store.open_ai_task()?;
+    let listed = json_of(&call(&store, &task, "list_routines", &json!({}))?)?;
+    assert_eq!(listed[0]["sound"], Value::Null);
+    let set = |args: Value| call(&store, &task, "set_sound", &args);
+    assert!(
+        set(json!({"id": "routine:none", "sound": "bell"}))?.is_error,
+        "no such Routine"
+    );
+    assert!(
+        set(json!({"id": routine, "sound": "cowbell"}))?.is_error,
+        "not shipped"
+    );
+    assert!(set(json!({"id": routine, "sound": 3}))?.is_error, "no name");
+    assert!(set(json!({"id": routine}))?.is_error, "missing");
+    let logged = store.all_entries()?.len();
+    assert!(!set(json!({"id": routine, "sound": "bell"}))?.is_error);
+    assert_eq!(store.all_entries()?.len(), logged, "the log waits");
+    let review = store.ai_review(&task)?;
+    let items: Vec<&crate::ai_task::AiReviewItem> =
+        review.groups.iter().flat_map(|(_, i)| i).collect();
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0].kind, crate::ai_task::AiChangeKind::Routine);
+    store.accept_pending(&task)?;
+    let read = Routines::new(&store)
+        .by_id(&routine)?
+        .ok_or("the Routine")?;
+    assert_eq!(read.sound.as_deref(), Some("bell"));
+    let task = store.open_ai_task()?;
+    let out = json_of(&call(&store, &task, "list_routines", &json!({}))?)?;
+    assert_eq!(out[0]["sound"], json!("bell"));
+    // Null rings each Device's own sound again.
+    assert!(
+        !call(
+            &store,
+            &task,
+            "set_sound",
+            &json!({"id": routine, "sound": null})
+        )?
+        .is_error
+    );
+    store.accept_pending(&task)?;
+    let read = Routines::new(&store)
+        .by_id(&routine)?
+        .ok_or("the Routine")?;
+    assert_eq!(read.sound, None);
+    Ok(())
+}
+
+#[test]
+fn a_sound_of_ones_own_is_read_as_own_and_never_set_nor_replaced() -> TestResult {
+    use crate::routines::keys as routine_keys;
+    let store = store();
+    let note = Notes::new(&store).capture("Pills", None, None)?.id;
+    let schedule = Schedule::new(Day::new(2026, 3, 1), &[], None).ok_or("a schedule")?;
+    let routines = Routines::new(&store);
+    let routine = routines.spawn(&note, &schedule)?.id;
+    let bytes = b"\0\0\0\x18ftypM4A \0\0\0\0pills";
+    routines.set_own_sound(&routine, bytes, Some("Pills.m4a"), 4000)?;
+    let own = routines.by_id(&routine)?.ok_or("the Routine")?;
+    let hash = own.own_sound.ok_or("its own sound")?.hash;
+    let task = store.open_ai_task()?;
+    let output = call(&store, &task, "list_routines", &json!({}))?;
+    let listed = json_of(&output)?;
+    assert_eq!(listed[0]["sound"], json!("own"));
+    // Neither its hash nor its name.
+    let text = serde_json::to_string(&listed)?;
+    assert!(!text.contains(&hash) && !text.contains("Pills.m4a"));
+    let set = |sound: Value| {
+        call(
+            &store,
+            &task,
+            "set_sound",
+            &json!({"id": routine, "sound": sound}),
+        )
+    };
+    for sound in [json!("bell"), Value::Null] {
+        let out = set(sound)?;
+        assert!(out.is_error);
+        let [ToolContent::Text(why)] = &out.content[..] else {
+            return Err(format!("no text: {out:?}").into());
+        };
+        assert!(why.contains("own sound"), "{why}");
+    }
+    // Nor written by hand inside the Task, its sound or its field.
+    let sound = format!("{}{hash}", routine_keys::OWN_SOUND_PREFIX);
+    for (field, value) in [
+        (routine_keys::SOUND, Some("bell")),
+        (routine_keys::SOUND, None),
+        (routine_keys::SOUND, Some(sound.as_str())),
+        (&routine_keys::sound_file(&hash), None),
+    ] {
+        let drafted = store.drafting(&task, || {
+            store.append(&routine, field, value, None).map(drop)
+        });
+        assert!(drafted.is_err(), "{field} {value:?}");
+    }
+    store.accept_pending(&task)?;
+    let read = routines.by_id(&routine)?.ok_or("the Routine")?;
+    assert_eq!(read.sound, Some(sound));
+    assert!(store.sound(&hash).is_some());
+    // A Routine of a shipped sound: no sound of one's own is set either.
+    let other = routines.spawn(&note, &schedule)?.id;
+    let task = store.open_ai_task()?;
+    let drafted = store.drafting(&task, || {
+        store
+            .append(
+                &other,
+                routine_keys::SOUND,
+                Some(&format!("own:{hash}")),
+                None,
+            )
+            .map(drop)
+    });
+    assert!(drafted.is_err());
+    // One a concurrent edit left behind stays for the person to let go:
+    // the Task sets a shipped sound all the same.
+    store.append(&other, &routine_keys::sound_file(&hash), Some("{}"), None)?;
+    let out = call(
+        &store,
+        &task,
+        "set_sound",
+        &json!({"id": other, "sound": "bell"}),
+    )?;
+    assert!(!out.is_error);
+    store.accept_pending(&task)?;
+    assert_eq!(
+        routines
+            .by_id(&other)?
+            .ok_or("the Routine")?
+            .sound
+            .as_deref(),
+        Some("bell")
+    );
+    assert_eq!(
+        store
+            .current(&other, &routine_keys::sound_file(&hash))?
+            .as_deref(),
+        Some("{}")
+    );
+    Ok(())
+}
+
+#[test]
 fn a_shopping_lists_agenda_choice_is_set_once_accepted() -> TestResult {
     let store = store();
     let shop = shopping_list(&store, "Shop\nMilk")?;
@@ -1269,6 +1446,7 @@ fn no_tool_writes_the_users_own_data() {
         "reschedule_routine",
         "set_renag",
         "set_escalation",
+        "set_sound",
         "set_heads_ups",
         "trash_routine",
         "restore_routine",
@@ -1293,6 +1471,19 @@ fn no_tool_writes_the_users_own_data() {
         "set_checklist_agenda",
         "make_frog",
         "frog_to_plain",
+        "make_login",
+        "set_login",
+        "set_favourite",
+        "relate_notes",
+        "remove_relation",
+        "order_parts",
+        "make_person",
+        "set_person",
+        "make_account",
+        "set_import_columns",
+        "add_category",
+        "rename_category",
+        "set_payee_rule",
     ];
     assert_eq!(
         names(false),
@@ -1302,6 +1493,9 @@ fn no_tool_writes_the_users_own_data() {
     let readers = names(true);
     for data in [
         "read_tally_entries",
+        "read_transactions",
+        "read_categories",
+        "read_import_columns",
         "read_ticks",
         "read_check_offs",
         "read_skips",
@@ -2145,6 +2339,56 @@ fn a_login_never_merges_through_the_port() -> TestResult {
 }
 
 #[test]
+fn only_notes_of_a_kind_that_fits_merge_through_the_port() -> TestResult {
+    let store = store();
+    let notes = Notes::new(&store);
+    let plain = notes.capture("Plain", None, None)?.id;
+    let other = notes.capture("Other", None, None)?.id;
+    let list = notes.capture("Packing\nSocks", None, None)?.id;
+    crate::checklists::Checklists::new(&store).make(&list)?;
+    let reps = notes.capture("Push-ups", None, None)?.id;
+    Tallies::new(&store).add_field(&reps, "Reps", "", None, None)?;
+    let task = store.open_ai_task()?;
+    for (id, into, kinds) in [
+        (
+            &list,
+            &plain,
+            "a checklist Note does not merge into a plain Note",
+        ),
+        (
+            &reps,
+            &plain,
+            "a tally Note does not merge into a plain Note",
+        ),
+        (
+            &plain,
+            &reps,
+            "a plain Note does not merge into a tally Note",
+        ),
+    ] {
+        let out = call(
+            &store,
+            &task,
+            "merge_notes",
+            &json!({"id": id, "into": into}),
+        )?;
+        assert!(out.is_error, "{id} into {into}");
+        let [ToolContent::Text(text)] = &out.content[..] else {
+            return Err("one text".into());
+        };
+        assert!(text.contains(kinds), "{text}");
+    }
+    let out = call(
+        &store,
+        &task,
+        "merge_notes",
+        &json!({"id": other, "into": plain}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    Ok(())
+}
+
+#[test]
 fn places_of_one_name_merge_as_a_pending_change_and_not_across_different_sharing() -> TestResult {
     let store = store();
     let places = Places::new(&store);
@@ -2372,5 +2616,971 @@ fn the_ask_panel_offers_read_guide_and_reads_it_without_an_ai_task() -> TestResu
     assert!(!out.is_error);
     assert_eq!((task, store.ai_task()?), (None, None));
     assert_eq!(json_of(&out)?["title"], "Erste Schritte");
+    Ok(())
+}
+
+/// The Login of `note`, as the reads see it.
+fn login_of(store: &Store, note: &str) -> Made<crate::logins::Login> {
+    Ok(Logins::new(store).by_note(note)?.ok_or("a Login")?)
+}
+
+#[test]
+fn a_note_is_made_a_login_with_its_values_as_a_pending_change() -> TestResult {
+    lands_as_pending(
+        "make_login",
+        |s| {
+            let note =
+                Notes::new(s).capture("Bank\nuser: ann\nhttps://bank.example", None, None)?;
+            Ok(json!({
+                "id": note.id,
+                "oneTimeCode": "JBSWY3DPEHPK3PXP",
+                "password": "hunter2",
+                "username": "ann@bank.example",
+            }))
+        },
+        |s, a| {
+            let Some(login) = Logins::new(s).by_note(&arg(a, "id")?)? else {
+                return Ok(false);
+            };
+            // Its lines filled what was not given; the values given win.
+            assert_eq!(login.username.as_deref(), Some("ann@bank.example"));
+            assert_eq!(login.password.as_deref(), Some("hunter2"));
+            assert_eq!(login.addresses, ["https://bank.example"]);
+            assert_eq!(
+                login.one_time_code.as_deref(),
+                Some("otpauth://totp/Bank?secret=JBSWY3DPEHPK3PXP")
+            );
+            Ok(true)
+        },
+    )?;
+    // Grouped as a Login in the review.
+    let store = store();
+    let note = Notes::new(&store).capture("Bank", None, None)?.id;
+    let task = store.open_ai_task()?;
+    let out = call(
+        &store,
+        &task,
+        "make_login",
+        &json!({"id": note, "password": "x"}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    let review = store.ai_review(&task)?;
+    let (_, items) = review
+        .groups
+        .iter()
+        .find(|(kind, _)| *kind == crate::ai_task::AiChangeKind::Login)
+        .ok_or("the Logins")?;
+    let fields: Vec<&str> = items[0].changes.iter().map(|c| c.field.as_str()).collect();
+    assert!(fields.contains(&login_keys::PASSWORD), "{fields:?}");
+    // A Login already is set with set_login.
+    let again = call(&store, &task, "make_login", &json!({"id": note}))?;
+    assert!(again.is_error);
+    Ok(())
+}
+
+#[test]
+fn a_note_is_made_a_person_and_its_values_set_as_pending_changes() -> TestResult {
+    use crate::person_notes::{PersonEmail, PersonNotes, PersonPhone};
+    lands_as_pending(
+        "make_person",
+        |s| {
+            let note = Notes::new(s).capture("Anna Schmidt\nFrom yoga", None, None)?;
+            Ok(json!({
+                "id": note.id,
+                "givenName": "Anna",
+                "familyName": "Schmidt",
+                "birthday": "--05-03",
+                "phones": [{"label": "mobile", "number": "+49 171 5550123"}],
+                "emails": [{"address": "anna@example.org"}],
+                "addresses": [{"street": "Lindenweg 4", "locality": "Berlin", "country": "DE"}],
+            }))
+        },
+        |s, a| {
+            let Some(person) = PersonNotes::new(s).by_note(&arg(a, "id")?)? else {
+                return Ok(false);
+            };
+            assert_eq!(person.given_name.as_deref(), Some("Anna"));
+            assert_eq!(person.family_name.as_deref(), Some("Schmidt"));
+            assert_eq!(
+                person.birthday.map(|b| b.value()).as_deref(),
+                Some("--05-03")
+            );
+            assert_eq!(
+                person.phones,
+                [PersonPhone {
+                    label: "mobile".into(),
+                    number: "+49 171 5550123".into()
+                }]
+            );
+            assert_eq!(
+                person.emails,
+                [PersonEmail {
+                    label: String::new(),
+                    address: "anna@example.org".into()
+                }]
+            );
+            assert_eq!(person.addresses[0].locality, "Berlin");
+            Ok(true)
+        },
+    )?;
+    let store = store();
+    let note = Notes::new(&store).capture("Ben", None, None)?.id;
+    let task = store.open_ai_task()?;
+    // Not a Person yet: set_person refuses.
+    assert!(
+        call(
+            &store,
+            &task,
+            "set_person",
+            &json!({"id": note, "role": "x"})
+        )?
+        .is_error
+    );
+    let out = call(
+        &store,
+        &task,
+        "make_person",
+        &json!({"id": note, "company": "ACME"}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    let review = store.ai_review(&task)?;
+    assert!(
+        review
+            .groups
+            .iter()
+            .any(|(kind, _)| *kind == crate::ai_task::AiChangeKind::Person),
+        "grouped as a Person"
+    );
+    assert!(call(&store, &task, "make_person", &json!({"id": note}))?.is_error);
+    assert!(
+        call(&store, &task, "set_person", &json!({"id": note}))?.is_error,
+        "nothing to set"
+    );
+    let bad = call(
+        &store,
+        &task,
+        "set_person",
+        &json!({"id": note, "birthday": "1981-02-29"}),
+    )?;
+    assert!(bad.is_error, "no such day");
+    let out = call(
+        &store,
+        &task,
+        "set_person",
+        &json!({"id": note, "company": null, "role": "Nurse", "phones": null}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    let person = PersonNotes::new(&store).by_note(&note)?.ok_or("a Person")?;
+    assert_eq!(
+        (person.company, person.role.as_deref()),
+        (None, Some("Nurse"))
+    );
+    // read_note hands its fields out.
+    let read = call(&store, &task, "read_note", &json!({"id": note}))?;
+    assert_eq!(json_of(&read)?["person"]["role"], "Nurse");
+    assert_eq!(json_of(&read)?["kind"], "person");
+    // A birthday drafts its yearly Routine (obf-1243), moved with it;
+    // accepted, it is that same Routine.
+    let birthday_routines = |s: &Store| -> Made<Vec<crate::Routine>> {
+        Ok(PersonNotes::new(s).birthday_routines(&note)?)
+    };
+    let set_birthday = |birthday: Value| -> Made<ToolOutput> {
+        Ok(call(
+            &store,
+            &task,
+            "set_person",
+            &json!({"id": note, "birthday": birthday}),
+        )?)
+    };
+    let out = set_birthday(json!("--02-29"))?;
+    assert!(!out.is_error, "{out:?}");
+    let made = birthday_routines(&store)?;
+    assert_eq!(made.len(), 1);
+    assert_eq!(
+        (made[0].schedule.start.month, made[0].schedule.start.day),
+        (2, 28)
+    );
+    assert!(
+        store
+            .ai_review(&task)?
+            .groups
+            .iter()
+            .any(|(kind, _)| *kind == crate::ai_task::AiChangeKind::Routine),
+        "grouped as a Routine"
+    );
+    let out = set_birthday(json!("1990-07-01"))?;
+    assert!(!out.is_error, "{out:?}");
+    let moved = birthday_routines(&store)?;
+    assert_eq!(moved.len(), 1);
+    assert_eq!(moved[0].id, made[0].id, "moved, not made again");
+    assert_eq!(
+        (moved[0].schedule.start.month, moved[0].schedule.start.day),
+        (7, 1)
+    );
+    assert!(
+        store.log_only(|| birthday_routines(&store))?.is_empty(),
+        "drafted only"
+    );
+    store.accept_pending(&task)?;
+    let kept = birthday_routines(&store)?;
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].id, made[0].id);
+    assert_eq!(kept[0].schedule, moved[0].schedule);
+    Ok(())
+}
+
+#[test]
+fn a_logins_values_are_set_cleared_or_left_as_they_are() -> TestResult {
+    let store = store();
+    let note = Notes::new(&store).capture("Bank", None, None)?.id;
+    let logins = Logins::new(&store);
+    logins.make(&note)?;
+    logins.set_username(&note, Some("ann"))?;
+    logins.set_password(&note, Some("old"))?;
+    logins.set_addresses(&note, &["bank.example"])?;
+    let task = store.open_ai_task()?;
+
+    let set = |args: Value| -> Made<ToolOutput> {
+        let mut all = json!({"id": note});
+        if let (Some(all), Value::Object(more)) = (all.as_object_mut(), args) {
+            all.extend(more);
+        }
+        Ok(call(&store, &task, "set_login", &all)?)
+    };
+    let out = set(
+        json!({"password": "new pass ", "addresses": ["a.example", " b.example", "a.example"]}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    let login = login_of(&store, &note)?;
+    assert_eq!(login.username.as_deref(), Some("ann"), "left out stays");
+    assert_eq!(login.password.as_deref(), Some("new pass "), "as given");
+    assert_eq!(login.addresses, ["a.example", "b.example"]);
+
+    let out = set(json!({"username": null, "password": "", "addresses": null}))?;
+    assert!(!out.is_error, "{out:?}");
+    let login = login_of(&store, &note)?;
+    assert_eq!(
+        (login.username, login.password, login.addresses.len()),
+        (None, None, 0)
+    );
+
+    let link = "otpauth://totp/Bank:ann?secret=JBSWY3DPEHPK3PXP&issuer=Bank";
+    assert!(!set(json!({"oneTimeCode": link}))?.is_error);
+    assert_eq!(
+        login_of(&store, &note)?.one_time_code.as_deref(),
+        Some(link)
+    );
+    // What is no one-time code is refused, and the code stays.
+    for wrong in [
+        "https://bank.example",
+        "otpauth://hotp/X?secret=JBSWY3DP",
+        "not base32!",
+    ] {
+        let out = set(json!({"oneTimeCode": wrong}))?;
+        assert!(out.is_error, "{wrong}");
+    }
+    assert_eq!(
+        login_of(&store, &note)?.one_time_code.as_deref(),
+        Some(link)
+    );
+    assert!(!set(json!({"oneTimeCode": ""}))?.is_error);
+    assert_eq!(login_of(&store, &note)?.one_time_code, None);
+
+    // A password of two lines, nothing to set, and a Note no Login.
+    assert!(set(json!({"password": "a\nb"}))?.is_error);
+    assert!(set(json!({}))?.is_error);
+    let plain = Notes::new(&store).capture("Milk", None, None)?.id;
+    let out = call(
+        &store,
+        &task,
+        "set_login",
+        &json!({"id": plain, "username": "x"}),
+    )?;
+    assert!(out.is_error);
+    // Nothing reached the log.
+    assert_eq!(
+        store
+            .log_only(|| login_of(&store, &note))?
+            .password
+            .as_deref(),
+        Some("old")
+    );
+    Ok(())
+}
+
+#[test]
+fn read_note_gives_a_logins_secrets_on_the_port_only_when_asked() -> TestResult {
+    let store = store();
+    let note = Notes::new(&store).capture("Bank", None, None)?.id;
+    let logins = Logins::new(&store);
+    logins.make(&note)?;
+    logins.set_username(&note, Some("ann"))?;
+    logins.set_password(&note, Some("hunter2"))?;
+    let link = "otpauth://totp/Bank?secret=JBSWY3DPEHPK3PXP";
+    logins.set_one_time_code(&note, Some(link))?;
+    let task = store.open_ai_task()?;
+
+    let read = |args: Value| -> Made<Value> {
+        Ok(json_of(&call(&store, &task, "read_note", &args)?)?["login"].clone())
+    };
+    let plain = read(json!({"id": note}))?;
+    assert_eq!(plain["hasPassword"], json!(true));
+    assert!(plain.get("password").is_none() && plain.get("oneTimeCode").is_none());
+    assert_eq!(read(json!({"id": note, "secrets": false}))?, plain);
+    let secrets = read(json!({"id": note, "secrets": true}))?;
+    assert_eq!(secrets["password"], json!("hunter2"));
+    assert_eq!(secrets["oneTimeCode"], json!(link));
+    assert_eq!(secrets["username"], json!("ann"));
+
+    // Ask never hands them out, asked or not: the same bytes.
+    let asked = json!({"id": note, "secrets": true});
+    let without = store.read_tool("read_note", &json!({"id": note}), &utc);
+    let ask_read = store.read_tool("read_note", &asked, &utc);
+    assert_eq!(ask_read, without);
+    let mut none = None;
+    let panel = store.ask_tool("read_note", &asked, &utc, &mut none)?;
+    assert_eq!(panel, without);
+    assert!(none.is_none());
+    for out in [&ask_read, &panel] {
+        let ToolContent::Text(text) = &out.content[0] else {
+            return Err("no text".into());
+        };
+        assert!(
+            !text.contains("hunter2") && !text.contains("JBSWY3DP"),
+            "{text}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn a_login_hidden_from_ai_is_neither_made_nor_set_nor_read() -> TestResult {
+    let store = store();
+    let notes = Notes::new(&store);
+    let area = Places::new(&store).add_area("Passwords")?;
+    let filed = notes
+        .capture("Bank\npass: hunter2", Some(&area.id), None)?
+        .id;
+    let made = notes.capture("Shop", Some(&area.id), None)?.id;
+    Logins::new(&store).make(&made)?;
+    let own = notes.capture("Mail", None, None)?.id;
+    Logins::new(&store).make(&own)?;
+    store.set_hidden_from_ai(&area.id, true)?;
+    store.set_hidden_from_ai(&own, true)?;
+    let task = store.open_ai_task()?;
+    for (name, note) in [
+        ("make_login", &filed),
+        ("set_login", &made),
+        ("set_login", &own),
+    ] {
+        let out = call(&store, &task, name, &json!({"id": note, "password": "x"}))?;
+        assert!(out.is_error, "{name} {note}");
+        let read = call(
+            &store,
+            &task,
+            "read_note",
+            &json!({"id": note, "secrets": true}),
+        )?;
+        assert!(read.is_error, "read {note}");
+    }
+    assert!(store.ai_review(&task)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn stars_are_set_and_taken_off_as_pending_changes_and_listed_once_accepted() -> TestResult {
+    let store = store();
+    let notes = Notes::new(&store);
+    let places = Places::new(&store);
+    let area = places.add_area("Home")?;
+    let topic = places.add_topic(&area.id, "Garden")?;
+    let milk = notes.capture("Milk", None, None)?.id;
+    let task = store.open_ai_task()?;
+    for id in [&area.id, &topic.id, &milk] {
+        let out = call(
+            &store,
+            &task,
+            "set_favourite",
+            &json!({"id": id, "favourite": true}),
+        )?;
+        assert!(!out.is_error, "{id}: {out:?}");
+    }
+    // Read from the log alone: not listed before Accept.
+    let listed = |store: &Store| -> Made<Value> {
+        let task = store.open_ai_task()?;
+        json_of(&call(store, &task, "list_favourites", &json!({}))?)
+    };
+    let none = json_of(&call(&store, &task, "list_favourites", &json!({}))?)?;
+    assert_eq!(none, json!({"areas": [], "notes": [], "topics": []}));
+    let review = store.ai_review(&task)?;
+    let items: Vec<_> = review.groups.iter().flat_map(|(_, items)| items).collect();
+    assert_eq!(items.len(), 3);
+    assert_eq!(
+        items
+            .iter()
+            .find(|i| i.entity.ends_with(&milk))
+            .and_then(|i| i.note.clone()),
+        Some(milk.clone()),
+        "a star on a Note opens it"
+    );
+    store.accept_pending(&task)?;
+    assert!(
+        store.is_starred(&area.id)? && store.is_starred(&topic.id)? && store.is_starred(&milk)?
+    );
+    let all = listed(&store)?;
+    assert_eq!(all["areas"][0]["id"], json!(area.id));
+    assert_eq!(all["topics"][0]["id"], json!(topic.id));
+    assert_eq!(all["topics"][0]["area"], json!(area.id));
+    assert_eq!(all["notes"][0]["id"], json!(milk));
+
+    // Off and on again in one task is no change; on and off again in
+    // another, neither.
+    let task = store.open_ai_task()?;
+    for on in [false, true] {
+        let out = call(
+            &store,
+            &task,
+            "set_favourite",
+            &json!({"id": milk, "favourite": on}),
+        )?;
+        assert!(!out.is_error, "{out:?}");
+    }
+    assert!(store.ai_review(&task)?.is_empty());
+    store.decline_pending(&task)?;
+    let bread = notes.capture("Bread", None, None)?.id;
+    let task = store.open_ai_task()?;
+    for on in [true, false] {
+        let out = call(
+            &store,
+            &task,
+            "set_favourite",
+            &json!({"id": bread, "favourite": on}),
+        )?;
+        assert!(!out.is_error, "{out:?}");
+    }
+    assert!(store.ai_review(&task)?.is_empty());
+    // Taking the star off waits for Accept too.
+    let out = call(
+        &store,
+        &task,
+        "set_favourite",
+        &json!({"id": milk, "favourite": false}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    assert!(store.is_starred(&milk)?);
+    store.accept_pending(&task)?;
+    assert!(!store.is_starred(&milk)?);
+    // What is no Area, Topic or Note is not starred.
+    let task = store.open_ai_task()?;
+    let out = call(
+        &store,
+        &task,
+        "set_favourite",
+        &json!({"id": "note:none", "favourite": true}),
+    )?;
+    assert!(out.is_error);
+    Ok(())
+}
+
+#[test]
+fn what_is_hidden_from_ai_is_neither_starred_nor_listed_as_a_favourite() -> TestResult {
+    let store = store();
+    let notes = Notes::new(&store);
+    let places = Places::new(&store);
+    let area = places.add_area("Diary")?;
+    let topic = places.add_topic(&area.id, "Dreams")?;
+    let note = notes.capture("Dear diary", Some(&topic.id), None)?.id;
+    let own = notes.capture("Tax", None, None)?.id;
+    for id in [&area.id, &topic.id, &note, &own] {
+        store.set_starred(id, true)?;
+    }
+    store.set_hidden_from_ai(&area.id, true)?;
+    store.set_hidden_from_ai(&own, true)?;
+    let task = store.open_ai_task()?;
+    let listed = json_of(&call(&store, &task, "list_favourites", &json!({}))?)?;
+    assert_eq!(listed, json!({"areas": [], "notes": [], "topics": []}));
+    for id in [&area.id, &topic.id, &note, &own] {
+        for on in [false, true] {
+            let out = call(
+                &store,
+                &task,
+                "set_favourite",
+                &json!({"id": id, "favourite": on}),
+            )?;
+            assert!(out.is_error, "{id} {on}");
+        }
+    }
+    assert!(store.ai_review(&task)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn relations_are_read_both_ways_and_set_up_as_pending_changes() -> TestResult {
+    use crate::relations::{Relations, kinds};
+    let store = store();
+    let notes = Notes::new(&store);
+    let trip = notes.capture("Trip to Rome", None, None)?.id;
+    let day = notes.capture("Day one", None, None)?.id;
+    let secret = notes.capture("Kidney results", None, None)?.id;
+    Relations::new(&store).relate(&trip, &secret, kinds::ABOUT, "")?;
+    store.set_hidden_from_ai(&secret, true)?;
+    let task = store.open_ai_task()?;
+    let out = call(
+        &store,
+        &task,
+        "relate_notes",
+        &json!({"id": day, "other": trip, "kind": kinds::PART_OF, "note": "The first day"}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    // Only the kinds the app makes, never to what is Hidden from AI.
+    for (other, kind) in [(&trip, "org.example.pet"), (&secret, kinds::RELATED)] {
+        let refused = call(
+            &store,
+            &task,
+            "relate_notes",
+            &json!({"id": day, "other": other, "kind": kind}),
+        )?;
+        assert!(refused.is_error, "{kind}");
+    }
+    let read = |id: &str| -> Made<Value> {
+        Ok(json_of(&call(&store, &task, "read_note", &json!({"id": id}))?)?["relations"].clone())
+    };
+    let held = read(&day)?;
+    assert_eq!(held[0]["holds"], json!(true));
+    assert_eq!(held[0]["kind"], json!(kinds::PART_OF));
+    assert_eq!(held[0]["note"], json!("The first day"));
+    assert_eq!(held[0]["other"], json!(trip));
+    assert_eq!(held[0]["title"], json!("Trip to Rome"));
+    // The trip shows it the other way, and not its Relation to the
+    // hidden Note.
+    let shown = read(&trip)?;
+    assert_eq!(shown.as_array().map(Vec::len), Some(1));
+    assert_eq!(shown[0]["holds"], json!(false));
+    assert_eq!(shown[0]["other"], json!(day));
+    let relation = held[0]["id"].as_str().ok_or("an id")?.to_string();
+    assert_eq!(store.ai_review(&task)?.groups.len(), 1);
+    let removed = call(
+        &store,
+        &task,
+        "remove_relation",
+        &json!({"id": day, "relation": relation}),
+    )?;
+    assert!(!removed.is_error, "{removed:?}");
+    assert_eq!(read(&day)?, json!([]));
+    // Nothing reached the log before Accept.
+    assert!(Relations::new(&store).held_by(&day)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn parts_are_read_in_their_order_and_ordered_as_pending_changes() -> TestResult {
+    use crate::relations::{Relations, kinds};
+    let store = store();
+    let notes = Notes::new(&store);
+    let relations = Relations::new(&store);
+    let trip = notes.capture("Trip to Rome", None, None)?.id;
+    let day1 = notes.capture("Day one", None, None)?.id;
+    let day2 = notes.capture("Day two", None, None)?.id;
+    let secret = notes.capture("Kidney results", None, None)?.id;
+    for part in [&day1, &day2, &secret] {
+        relations.relate(part, &trip, kinds::PART_OF, "")?;
+    }
+    relations.order_parts(&trip, &[secret.clone(), day1.clone(), day2.clone()])?;
+    store.set_hidden_from_ai(&secret, true)?;
+    let task = store.open_ai_task()?;
+    let read = || -> Made<Value> {
+        Ok(json_of(&call(&store, &task, "read_note", &json!({"id": trip}))?)?["parts"].clone())
+    };
+    // The part Hidden from AI is none.
+    assert_eq!(read()?, json!([day1, day2]));
+    let out = call(
+        &store,
+        &task,
+        "order_parts",
+        &json!({"id": trip, "parts": [day2, day1]}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    assert_eq!(read()?, json!([day2, day1]));
+    // A Note that is none of its parts is refused.
+    let refused = call(
+        &store,
+        &task,
+        "order_parts",
+        &json!({"id": trip, "parts": [day2, trip]}),
+    )?;
+    assert!(refused.is_error);
+    // Nothing reached the log before Accept.
+    assert_eq!(
+        store.log_only(|| relations.parts_order_of(&trip))?,
+        vec![secret.clone(), day1.clone(), day2.clone()]
+    );
+    store.accept_pending(&task)?;
+    // The hidden part keeps its place.
+    assert_eq!(relations.parts_order_of(&trip)?, vec![secret, day2, day1]);
+    Ok(())
+}
+
+#[test]
+fn a_note_is_made_an_account_as_a_pending_change() -> TestResult {
+    use crate::account_notes::AccountNotes;
+    use crate::ai_task::AiChangeKind;
+    lands_as_pending(
+        "make_account",
+        |s| {
+            let note = Notes::new(s).capture("Giro\nThe current account", None, None)?;
+            Ok(json!({"id": note.id, "currency": " eur "}))
+        },
+        |s, a| {
+            let account = AccountNotes::new(s).by_note(&arg(a, "id")?)?;
+            Ok(account.is_some_and(|a| a.currency.as_deref() == Some("EUR")))
+        },
+    )?;
+    let store = store();
+    let note = Notes::new(&store).capture("Cash", None, None)?.id;
+    let task = store.open_ai_task()?;
+    let refused =
+        |name: &str, args: Value| -> Made<bool> { Ok(call(&store, &task, name, &args)?.is_error) };
+    // No currency of three letters.
+    assert!(refused(
+        "make_account",
+        json!({"id": note, "currency": "Euro"})
+    )?);
+    let out = call(
+        &store,
+        &task,
+        "make_account",
+        &json!({"id": note, "currency": "JPY"}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    assert!(
+        refused("make_account", json!({"id": note, "currency": "EUR"}))?,
+        "made once"
+    );
+    // Its Transactions stay read-only for the AI (ADR 0078, as ADR 0026
+    // keeps a Tally's entries): no tool adds one.
+    let args = json!({"id": note, "date": "2026-01-01", "amount": "1"});
+    assert!(call(&store, &task, "add_transaction", &args).is_err());
+    let review = store.ai_review(&task)?;
+    let (_, items) = review
+        .groups
+        .iter()
+        .find(|(kind, _)| *kind == AiChangeKind::Account)
+        .ok_or("grouped as an Account")?;
+    assert!(
+        items
+            .iter()
+            .all(|i| i.entity == note && i.note.as_deref() == Some(note.as_str()))
+    );
+    let read = call(&store, &task, "read_transactions", &json!({"note": note}))?;
+    assert_eq!(json_of(&read)?["balance"], "0");
+    assert_eq!(json_of(&read)?["transactions"], json!([]));
+    Ok(())
+}
+
+#[test]
+fn categories_and_payee_rules_are_set_up_as_pending_changes() -> TestResult {
+    use crate::account_categories::{AccountCategories, ShownWords, keys as category_keys};
+    use crate::account_notes::keys::TRANSFER_CATEGORY;
+    use crate::ai_task::AiChangeKind;
+    use crate::person_settings::keys::ENTITY;
+    let store = store();
+    let categories = AccountCategories::new(&store);
+    let english = ShownWords::new();
+    categories.add_category("Pets", &english)?;
+    let task = store.open_ai_task()?;
+    let ok = |name: &str, args: Value| -> Made<Value> {
+        let out = call(&store, &task, name, &args)?;
+        assert!(!out.is_error, "{name} {args}: {out:?}");
+        json_of(&out)
+    };
+    // By the English words, never the payee rules.
+    let read = ok("read_categories", json!({}))?;
+    assert_eq!(
+        read[2],
+        json!({"name": "Food", "value": category_keys::FOOD})
+    );
+    assert_eq!(read[8], json!({"name": "Pets", "value": "Pets"}));
+    assert_eq!(read.as_array().map(Vec::len), Some(9));
+    let logged = store.all_entries()?.len();
+    // Each change builds on those drafted before it.
+    ok("add_category", json!({"name": " Garden "}))?;
+    ok("add_category", json!({"name": "Boat"}))?;
+    ok(
+        "rename_category",
+        json!({"category": "food", "name": "Groceries"}),
+    )?;
+    ok(
+        "rename_category",
+        json!({"category": "Garden", "name": "Yard"}),
+    )?;
+    let rule = ok(
+        "set_payee_rule",
+        json!({"payee": "REWE ", "category": "groceries"}),
+    )?;
+    assert_eq!(
+        rule,
+        json!({"category": category_keys::FOOD, "payee": "rewe", "pending": PENDING})
+    );
+    ok(
+        "set_payee_rule",
+        json!({"payee": "Savings", "category": "Transfer"}),
+    )?;
+    ok(
+        "set_payee_rule",
+        json!({"payee": "Vet", "category": "yard"}),
+    )?;
+    ok(
+        "set_payee_rule",
+        json!({"payee": "Bus", "category": category_keys::TRANSPORT}),
+    )?;
+    ok("set_payee_rule", json!({"payee": "bus", "category": ""}))?;
+    // A rule removed where there is none answers as any other: it tells
+    // nothing of the rules there are.
+    assert_eq!(
+        ok("set_payee_rule", json!({"payee": "Nobody", "category": ""}))?,
+        json!({"category": null, "payee": "nobody", "pending": PENDING})
+    );
+    for (name, args) in [
+        ("add_category", json!({"name": "yard"})),
+        ("add_category", json!({"name": " TRANSFER"})),
+        ("add_category", json!({"name": "oldbrainfix.cats"})),
+        ("add_category", json!({"name": "Two\nlines"})),
+        (
+            "rename_category",
+            json!({"category": "Transfer", "name": "Moved"}),
+        ),
+        (
+            "rename_category",
+            json!({"category": "Nothing", "name": "Moved"}),
+        ),
+        (
+            "rename_category",
+            json!({"category": "Boat", "name": "pets"}),
+        ),
+        (
+            "set_payee_rule",
+            json!({"payee": "Shop", "category": "Unknown"}),
+        ),
+        ("set_payee_rule", json!({"payee": " ", "category": "Pets"})),
+        ("set_payee_rule", json!({"payee": "Rewe"})),
+        ("set_payee_rule", json!({"payee": "Rewe", "category": null})),
+        ("remove_category", json!({"category": "Pets"})),
+    ] {
+        let out = call(&store, &task, name, &args);
+        assert!(out.is_err() || out?.is_error, "{name} {args}");
+    }
+    // Nothing reached the log; read_categories reads it alone, as
+    // list_favourites does.
+    assert_eq!(store.all_entries()?.len(), logged);
+    assert_eq!(ok("read_categories", json!({}))?, read);
+    assert_eq!(categories.category_for_payee("Rewe")?, None);
+    let review = store.ai_review(&task)?;
+    let (_, items) = review
+        .groups
+        .iter()
+        .find(|(kind, _)| *kind == AiChangeKind::Categories)
+        .ok_or("grouped as categories")?;
+    assert!(items.iter().all(|i| i.entity == ENTITY && i.note.is_none()));
+    store.accept_pending(&task)?;
+    let names: Vec<String> = categories
+        .categories()?
+        .iter()
+        .map(|c| categories.name_of(&c.value, &english))
+        .collect::<Result<_>>()?;
+    assert_eq!(
+        names,
+        [
+            "Income",
+            "Rent",
+            "Groceries",
+            "Transport",
+            "Health",
+            "Insurance",
+            "Leisure",
+            "Shopping",
+            "Pets",
+            "Yard",
+            "Boat"
+        ]
+    );
+    assert_eq!(
+        categories.category_for_payee("rewe")?.as_deref(),
+        Some(category_keys::FOOD)
+    );
+    assert_eq!(
+        categories.category_for_payee("Vet")?.as_deref(),
+        Some("Garden")
+    );
+    assert_eq!(
+        categories.category_for_payee("savings")?.as_deref(),
+        Some(TRANSFER_CATEGORY)
+    );
+    assert_eq!(categories.category_for_payee("bus")?, None);
+
+    // Rejected, nothing stays.
+    let task = store.open_ai_task()?;
+    let out = call(&store, &task, "add_category", &json!({"name": "Kids"}))?;
+    assert!(!out.is_error, "{out:?}");
+    let before = store.all_entries()?.len();
+    store.decline_pending(&task)?;
+    assert_eq!(store.all_entries()?.len(), before);
+    assert!(!categories.categories()?.iter().any(|c| c.value == "Kids"));
+    Ok(())
+}
+
+#[test]
+fn read_transactions_names_each_category_as_shown_with_english_words() -> TestResult {
+    use crate::account_categories::{AccountCategories, ShownWords, keys as category_keys};
+    use crate::account_notes::{AccountNotes, keys as account_keys};
+    let store = store();
+    let note = Notes::new(&store).capture("Giro", None, None)?.id;
+    let accounts = AccountNotes::new(&store);
+    accounts.make(&note, "EUR")?;
+    let day = Day::new(2026, 1, 1);
+    for category in [
+        Some(category_keys::FOOD),
+        Some(category_keys::INCOME),
+        Some("Pets"),
+        Some(account_keys::TRANSFER_CATEGORY),
+        None,
+    ] {
+        accounts.add(&note, day, -100, None, category, None)?;
+    }
+    let categories = AccountCategories::new(&store);
+    // German words in the app change nothing the AI reads.
+    let german: ShownWords = [(category_keys::FOOD.to_string(), "Lebensmittel".to_string())]
+        .into_iter()
+        .collect();
+    categories.rename_category(category_keys::INCOME, "Wages", &german)?;
+    let task = store.open_ai_task()?;
+    let read = json_of(&call(
+        &store,
+        &task,
+        "read_transactions",
+        &json!({"note": note}),
+    )?)?;
+    let shown: Vec<Value> = read["months"][0]["categories"]
+        .as_array()
+        .ok_or("categories")?
+        .iter()
+        .map(|c| c["category"].clone())
+        .collect();
+    // By the stored value, in code-unit order, the empty one first.
+    assert_eq!(
+        shown,
+        [
+            Value::Null,
+            json!("Pets"),
+            json!("Food"),
+            json!("Wages"),
+            Value::Null
+        ]
+    );
+    let mut each: Vec<Value> = read["transactions"]
+        .as_array()
+        .ok_or("transactions")?
+        .iter()
+        .map(|t| t["category"].clone())
+        .collect();
+    each.sort_by_key(Value::to_string);
+    assert_eq!(
+        each,
+        [
+            json!("Food"),
+            json!("Pets"),
+            json!("Wages"),
+            Value::Null,
+            Value::Null
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn import_columns_are_read_and_set_up_as_pending_changes() -> TestResult {
+    use crate::account_statements::{AccountStatements, ImportColumns};
+    use crate::ai_task::AiChangeKind;
+    use crate::person_settings::keys::ENTITY;
+    let store = store();
+    let notes = Notes::new(&store);
+    let accounts = AccountNotes::new(&store);
+    let giro = notes.capture("Giro", None, None)?.id;
+    accounts.make(&giro, "EUR")?;
+    let secret = notes.capture("Secret account", None, None)?.id;
+    accounts.make(&secret, "EUR")?;
+    store.set_hidden_from_ai(&secret, true)?;
+    let plain = notes.capture("Plain", None, None)?.id;
+    let task = store.open_ai_task()?;
+    let ok = |name: &str, args: Value| -> Made<Value> {
+        let out = call(&store, &task, name, &args)?;
+        assert!(!out.is_error, "{name} {args}: {out:?}");
+        json_of(&out)
+    };
+    assert_eq!(
+        ok("read_import_columns", json!({"note": giro}))?,
+        Value::Null
+    );
+    let logged = store.all_entries()?.len();
+    let set = ok(
+        "set_import_columns",
+        json!({
+            "note": giro,
+            "date": " Buchungstag ",
+            "amount": "Betrag (€)",
+            "payee": "",
+            "text": "Verwendungszweck",
+        }),
+    )?;
+    let columns = json!({
+        "amount": "Betrag (€)",
+        "date": "Buchungstag",
+        "payee": null,
+        "text": "Verwendungszweck",
+    });
+    assert_eq!(
+        set,
+        json!({"columns": columns, "note": giro, "pending": PENDING})
+    );
+    for (name, args) in [
+        (
+            "set_import_columns",
+            json!({"note": plain, "date": "D", "amount": "A"}),
+        ),
+        (
+            "set_import_columns",
+            json!({"note": secret, "date": "D", "amount": "A"}),
+        ),
+        (
+            "set_import_columns",
+            json!({"note": giro, "date": " ", "amount": "A"}),
+        ),
+        ("set_import_columns", json!({"note": giro, "date": "D"})),
+        ("read_import_columns", json!({"note": secret})),
+        ("read_import_columns", json!({"note": plain})),
+    ] {
+        let out = call(&store, &task, name, &args);
+        assert!(out.is_err() || out?.is_error, "{name} {args}");
+    }
+    // Nothing reached the log; the read reads it alone.
+    assert_eq!(store.all_entries()?.len(), logged);
+    assert_eq!(
+        ok("read_import_columns", json!({"note": giro}))?,
+        Value::Null
+    );
+    let review = store.ai_review(&task)?;
+    let (_, items) = review
+        .groups
+        .iter()
+        .find(|(kind, _)| *kind == AiChangeKind::Account)
+        .ok_or("grouped with the Accounts")?;
+    assert!(items.iter().all(|i| i.entity == ENTITY));
+    store.accept_pending(&task)?;
+    assert_eq!(
+        AccountStatements::new(&store).import_columns(&giro)?,
+        ImportColumns::of("Buchungstag", "Betrag (€)", None, Some("Verwendungszweck"))
+    );
+    let task = store.open_ai_task()?;
+    let read = call(&store, &task, "read_import_columns", &json!({"note": giro}))?;
+    assert_eq!(json_of(&read)?, columns);
     Ok(())
 }

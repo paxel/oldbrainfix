@@ -6,12 +6,14 @@ import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/agenda_reader.dart';
 import 'package:oldbrainfix/src/app.dart';
+import 'package:oldbrainfix/src/appointments.dart';
 import 'package:oldbrainfix/src/routine_editor_screen.dart'
     show deviceWallClock;
 import 'package:oldbrainfix/src/spotlight.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_alarms.dart';
+import 'fake_appointments.dart';
 import 'fake_profile.dart';
 import 'open_settings.dart';
 
@@ -31,6 +33,26 @@ const _new100 = {
   'areas': ['areas-favourites', 'areas-grooming'],
   'selection': ['selection-all'],
   'settings': ['settings-passwords'],
+};
+
+/// The tips of 1.1.0's new things: never in [before070] either.
+const _new110 = {
+  'ask': ['ask-model', 'ask-new-chat'],
+  'calendar': ['calendar-agenda'],
+  'grooming': ['grooming-empty-places'],
+  'routine': ['routine-ring', 'routine-own-sound'],
+  'settings': ['settings-categories'],
+  'editor': [
+    'editor-show-formatted',
+    'editor-rich-paste',
+    'editor-split',
+    'editor-relate',
+    'editor-parts',
+    'editor-person',
+    'editor-person-birthday',
+    'editor-account',
+    'editor-import-statement',
+  ],
 };
 
 Set<String> _seen(Store store, String screen) => {
@@ -110,13 +132,14 @@ void main() {
           expect(items, contains(id), reason: '$screen: $id');
         }
       }
-      for (final MapEntry(key: screen, value: ids) in {
-        ..._new070,
-        ..._new100,
-      }.entries) {
-        for (final id in ids) {
-          expect(spotlightScreenOf(id), screen, reason: id);
-          expect(before070[screen] ?? const [], isNot(contains(id)));
+      // Each map on its own: a screen with tips in several releases is a
+      // key of each.
+      for (final added in [_new070, _new100, _new110]) {
+        for (final MapEntry(key: screen, value: ids) in added.entries) {
+          for (final id in ids) {
+            expect(spotlightScreenOf(id), screen, reason: id);
+            expect(before070[screen] ?? const [], isNot(contains(id)));
+          }
         }
       }
     });
@@ -676,6 +699,7 @@ void main() {
       WidgetTester tester, {
       bool spotlights = true,
       AgendaReader? reader,
+      AppointmentSource appointments = const NoAppointments(),
     }) async {
       tester.platformDispatcher.localesTestValue = [const Locale('en')];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
@@ -686,6 +710,7 @@ void main() {
           profile: FakeProfilePlatform(name: 'Pixel'),
           spotlights: spotlights,
           agendaReader: reader ?? const InlineAgendaReader(),
+          appointments: appointments,
         ),
       );
       await tester.pumpAndSettle();
@@ -709,6 +734,25 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('spotNext')));
       await tester.pumpAndSettle();
       expect(find.byType(SpotlightTip), findsNothing);
+    });
+
+    testWidgets('the Calendar page explains its switch for the Agenda\'s '
+        'appointments (obf-1248)', (tester) async {
+      store.starterSetOffered = true;
+      seedSpotlights(store, firstStartDue: false);
+      markAllSpotlightsSeen(store);
+      store.removeLocalSetting(spotlightKey('calendar'));
+      await start(tester, appointments: FakeAppointments());
+      await tester.tap(find.byKey(const ValueKey('monthCalendar')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('calendarPage')));
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotCalendarAgenda), findsOneWidget);
+      expect(find.text(en.spotDone), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SpotlightTip), findsNothing);
+      expect(_seen(store, 'calendar'), {'calendar-agenda'});
     });
 
     testWidgets('an updated Device sees Favourites and Grooming explained '
@@ -760,6 +804,135 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('spotNext')));
       await tester.pumpAndSettle();
       expect(find.byType(SpotlightTip), findsNothing);
+    });
+
+    testWidgets('the Note editor explains Show as formatted text under a '
+        'text read out as Markdown (obf-1235)', (tester) async {
+      store.starterSetOffered = true;
+      Notes(store).capture('Lease\n\n${ExtractedText.header}\n# Rent');
+      seedSpotlights(store, firstStartDue: false);
+      markAllSpotlightsSeen(store);
+      store.removeLocalSetting(spotlightKey('editor'));
+      markSpotlightsSeen(store, 'editor', [
+        for (final item in spotlightManifest['editor']!)
+          if (item.id != 'editor-show-formatted') item.id,
+      ]);
+      await start(tester);
+      await tester.tap(find.byKey(const ValueKey('browse')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(en.allNotesTitle));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.textContaining('Lease').first);
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotEditorShowFormatted), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SpotlightTip), findsNothing);
+      expect(_seen(store, 'editor'), contains('editor-show-formatted'));
+    });
+
+    testWidgets('the Note editor explains a rich paste on the text it goes '
+        'into (obf-1174)', (tester) async {
+      store.starterSetOffered = true;
+      Notes(store).capture('Plan');
+      seedSpotlights(store, firstStartDue: false);
+      markAllSpotlightsSeen(store);
+      store.removeLocalSetting(spotlightKey('editor'));
+      markSpotlightsSeen(store, 'editor', [
+        for (final item in spotlightManifest['editor']!)
+          if (item.id != 'editor-rich-paste') item.id,
+      ]);
+      await start(tester);
+      await tester.tap(find.byKey(const ValueKey('browse')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(en.allNotesTitle));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.textContaining('Plan').first);
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotEditorRichPaste), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SpotlightTip), findsNothing);
+      expect(_seen(store, 'editor'), contains('editor-rich-paste'));
+    });
+
+    testWidgets('the Note editor explains Split to own Note on the text '
+        'marked in it (obf-1236)', (tester) async {
+      store.starterSetOffered = true;
+      Notes(store).capture('Plan');
+      seedSpotlights(store, firstStartDue: false);
+      markAllSpotlightsSeen(store);
+      store.removeLocalSetting(spotlightKey('editor'));
+      markSpotlightsSeen(store, 'editor', [
+        for (final item in spotlightManifest['editor']!)
+          if (item.id != 'editor-split') item.id,
+      ]);
+      await start(tester);
+      await tester.tap(find.byKey(const ValueKey('browse')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(en.allNotesTitle));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.textContaining('Plan').first);
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotEditorSplit), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SpotlightTip), findsNothing);
+      expect(_seen(store, 'editor'), contains('editor-split'));
+    });
+
+    testWidgets('the Note editor explains Relate to… in its Add group '
+        '(obf-1237)', (tester) async {
+      store.starterSetOffered = true;
+      Notes(store).capture('Plan');
+      seedSpotlights(store, firstStartDue: false);
+      markAllSpotlightsSeen(store);
+      store.removeLocalSetting(spotlightKey('editor'));
+      markSpotlightsSeen(store, 'editor', [
+        for (final item in spotlightManifest['editor']!)
+          if (item.id != 'editor-relate') item.id,
+      ]);
+      await start(tester);
+      await tester.tap(find.byKey(const ValueKey('browse')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(en.allNotesTitle));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.textContaining('Plan').first);
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotEditorRelate), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SpotlightTip), findsNothing);
+      expect(_seen(store, 'editor'), contains('editor-relate'));
+    });
+
+    testWidgets('the Note editor explains the parts below a Note at its '
+        'first part (obf-1238)', (tester) async {
+      store.starterSetOffered = true;
+      final trip = Notes(store).capture('Trip to Rome').id;
+      for (final day in ['Day one', 'Day two']) {
+        Relations(store)
+            .relate(Notes(store).capture(day).id, trip, RelationKinds.partOf);
+      }
+      seedSpotlights(store, firstStartDue: false);
+      markAllSpotlightsSeen(store);
+      store.removeLocalSetting(spotlightKey('editor'));
+      markSpotlightsSeen(store, 'editor', [
+        for (final item in spotlightManifest['editor']!)
+          if (item.id != 'editor-parts') item.id,
+      ]);
+      await start(tester);
+      await tester.tap(find.byKey(const ValueKey('browse')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(en.allNotesTitle));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.textContaining('Trip to Rome').first);
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotEditorParts), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SpotlightTip), findsNothing);
+      expect(_seen(store, 'editor'), contains('editor-parts'));
     });
 
     testWidgets('on a quiet day the Quiet today tip does not show, and '

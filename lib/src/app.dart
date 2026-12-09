@@ -30,6 +30,7 @@ import 'bundle_platform.dart';
 import 'conflicts_screen.dart';
 import 'calendar_mirror.dart';
 import 'calendar_platform.dart';
+import 'contacts_platform.dart';
 import 'capture_fan.dart';
 import 'capture_requests.dart';
 import 'capture_screen.dart';
@@ -172,6 +173,10 @@ class OldBrainFixApp extends StatefulWidget {
   /// with; none when not given.
   final CalendarPlatform calendar;
 
+  /// The phone's contacts, for People in and out (obf-1242); none when
+  /// not given.
+  final ContactsPlatform contacts;
+
   /// The Device's calendars to mirror Routines and Reminders into; none
   /// when not given.
   final MirrorPlatform mirror;
@@ -289,6 +294,7 @@ class OldBrainFixApp extends StatefulWidget {
     this.speech = const NoSpeech(),
     this.ocr = const NoOcr(),
     this.calendar = const NoCalendar(),
+    this.contacts = const NoContacts(),
     this.mirror = const NoMirror(),
     this.mirrorDelay = CalendarMirror.defaultDelay,
     this.appointments = const NoAppointments(),
@@ -412,6 +418,8 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
     widget.runStop?._stop = _restarted;
     // What has been in the trash for 30 days goes for good, once the
     // first frame shows: it builds every Note in the trash (obf-1090).
+    // Texts earlier versions kept beside files go into their Notes then
+    // (obf-1234).
     WidgetsBinding.instance.addPostFrameCallback((_) => _purgeTrash());
     _alarms = AlarmSync(
       store: widget.store,
@@ -446,11 +454,14 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
   }
 
   /// Purges what has been in the trash for 30 days, after the first frame
-  /// (obf-1090); not once the app is gone.
+  /// (obf-1090), and moves the Transcripts, Photo Texts and Attachment
+  /// Texts still beside their files into their Notes' texts (obf-1234);
+  /// not once the app is gone.
   void _purgeTrash() {
     if (!mounted) return;
     _notes.purgeTrash();
     Routines(widget.store).purgeTrash();
+    _notes.moveExtractedTexts(deviceWallClock);
   }
 
   /// Restart stops this run: its screens, should they stay, read nothing
@@ -722,7 +733,10 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
                                                                               _big(
                                                                                 AutofillScope(
                                                                                   autofill: widget.autofill,
-                                                                                  child: PasskeyScope(passkeys: widget.passkeys, child: child ?? const SizedBox.shrink()),
+                                                                                  child: PasskeyScope(
+                                                                                    passkeys: widget.passkeys,
+                                                                                    child: ContactsScope(contacts: widget.contacts, child: child ?? const SizedBox.shrink()),
+                                                                                  ),
                                                                                 ),
                                                                               ),
                                                                             ),
@@ -1773,6 +1787,9 @@ class _HomeState extends State<_Home> {
     }
     unawaited(widget.profile.applyDefaults());
     _helpDue(fresh: true);
+    // Restored or synced in, texts earlier versions kept beside files go
+    // into their Notes now, as at a start (obf-1234).
+    Notes(widget.store).moveExtractedTexts(deviceWallClock);
     unawaited(widget.alarms.refresh());
     widget.autoSync.devicesChanged();
   }

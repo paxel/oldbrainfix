@@ -234,6 +234,10 @@ void main() {
     await start(tester);
     await openAllNotes(tester);
     await select(tester, [a.id, b.id]);
+    // In ⋮ where the bar is full (obf-1033).
+    if (key('selection-trash').evaluate().isEmpty) {
+      await tap(tester, key('bar-more'));
+    }
     await tap(tester, key('selection-trash'));
     expect(find.byType(AlertDialog), findsNothing);
     expect(notes.byId(a.id)?.isTrashed, isTrue);

@@ -14,6 +14,8 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+    # The core is analysed on its own, with its own packages and options.
+    - packages/**
     # flutter gen-l10n's template still names the delegates Flutter 3.50 deprecates.
     - lib/l10n/app_localizations.dart
   # Strict typing (#230, Q556 (a)): no implicit downcasts from dynamic, no

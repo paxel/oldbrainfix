@@ -25,6 +25,14 @@ pub const OPEN_TRASH: char = '\u{e535}';
 pub const IMPORTANT: char = '\u{e361}';
 pub const NO_AREA_ICON: char = '\u{f091}';
 pub const ADD: char = '\u{e047}';
+/// `upload_file`: Import statement on an Account's page (obf-1247).
+pub const UPLOAD_FILE: char = '\u{e696}';
+/// `tune`, `share_outlined` and `cleaning_services_outlined`: the groups
+/// This Note, Share and Tidy on the Note's rail (obf-1239), as the phone
+/// marks them.
+pub const TUNE: char = '\u{e683}';
+pub const SHARE: char = '\u{f378}';
+pub const TIDY: char = '\u{ef56}';
 pub const REMOVE: char = '\u{e516}';
 pub const AGENDA: char = '\u{e66a}';
 pub const SETTINGS: char = '\u{e57f}';
@@ -134,6 +142,9 @@ pub const FORMAT_BULLETS: char = '\u{e2b8}';
 pub const FORMAT_NUMBERS: char = '\u{e2b9}';
 pub const FORMAT_QUOTE: char = '\u{e2bc}';
 pub const LINK: char = '\u{e380}';
+/// A part taken out of its document (obf-1238), as the phone's
+/// `Icons.link_off`.
+pub const LINK_OFF: char = '\u{e381}';
 /// The format bar's "Link to…" (#261), as the phone's `Icons.add_link`.
 pub const ADD_LINK: char = '\u{e053}';
 pub const CODE: char = '\u{e176}';
@@ -191,6 +202,9 @@ pub const SESSION_RULE: char = '\u{e5a1}';
 pub const SESSION: char = '\u{f04fb}';
 /// A Login (obf-1195), `vpn_key`, as the Area icon `key`.
 pub const LOGIN: char = '\u{e6c7}';
+/// An Account (obf-1245), `account_balance_wallet`, as the phone marks
+/// it.
+pub const ACCOUNT: char = '\u{e041}';
 /// A Login's password shown and covered again (obf-1195),
 /// `visibility_outlined` and `visibility_off_outlined`.
 pub const SHOW_SECRET: char = '\u{f4a1}';
@@ -362,7 +376,7 @@ pub fn fonts() -> egui::FontDefinitions {
         let at = chain
             .iter()
             .position(|f| f == "Ubuntu-Light")
-            .map_or(chain.len(), |i| i + 1);
+            .map_or(chain.len(), |i| i.saturating_add(1));
         chain.splice(at..at, SYMBOL_FONTS.iter().map(|f| f.to_string()));
     }
     // Hack, already bundled as the monospace font, last: box drawing,

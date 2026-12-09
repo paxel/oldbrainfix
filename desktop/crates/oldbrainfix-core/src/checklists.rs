@@ -57,6 +57,11 @@ pub mod keys {
     pub const CHECKED: &str = "checked";
     /// When it was deleted.
     pub const TRASHED: &str = "trashed";
+    /// The Note a Line came from when its list was merged into another
+    /// of the same kind (obf-1236), so Undo merge takes it back; `None`
+    /// once it went back, or the Note it came from before when that one
+    /// was merged in too.
+    pub const FROM: &str = "from";
     /// On a Routine spawned from a Checklist's Note: the prefix of the
     /// check of a Line for an Occurrence, its value when it was checked,
     /// `None` when it was unchecked again.
@@ -135,8 +140,8 @@ pub mod order {
             let Some(d) = digit(c) else {
                 break;
             };
-            if let Some(next) = symbol(d + 1) {
-                return format!("{}{next}", &a[..i]);
+            if let Some(next) = symbol(d.saturating_add(1)) {
+                return format!("{}{next}", a.get(..i).unwrap_or_default());
             }
         }
         format!("{a}{}", mid())
@@ -154,12 +159,12 @@ pub mod order {
             .get(n)
             .is_some_and(|c| ab.get(n).copied().unwrap_or(b'0') == *c)
         {
-            n += 1;
+            n = n.saturating_add(1);
         }
         if n >= bb.len() {
             return after(a);
         }
-        let prefix = &b[..n];
+        let prefix = b.get(..n).unwrap_or_default();
         let da = match ab.get(n) {
             Some(c) => digit(*c),
             None => Some(0),
@@ -172,16 +177,20 @@ pub mod order {
         }
         // `da` and `db` are digits, so their middle and `da` are too;
         // were they not, the key after `a` still sorts right.
-        if db - da > 1 {
-            let Some(middle) = symbol((da + db) / 2) else {
+        if db.saturating_sub(da) > 1 {
+            let Some(middle) = symbol(da.saturating_add(db) / 2) else {
                 return after(a);
             };
             return format!("{prefix}{middle}");
         }
-        if bb.len() > n + 1 {
-            return b[..n + 1].to_string();
+        if bb.len() > n.saturating_add(1) {
+            return b.get(..n.saturating_add(1)).unwrap_or_default().to_string();
         }
-        let rest = if n < ab.len() { &a[n + 1..] } else { "" };
+        let rest = if n < ab.len() {
+            a.get(n.saturating_add(1)..).unwrap_or_default()
+        } else {
+            ""
+        };
         let Some(da) = symbol(da) else {
             return after(a);
         };
@@ -289,7 +298,7 @@ impl Checklist {
 
     /// How many Lines do not show checked: "3 of 7 open" on the Agenda.
     pub fn open_count(&self) -> usize {
-        self.count() - self.checked_count()
+        self.count().saturating_sub(self.checked_count())
     }
 
     pub fn all_checked(&self) -> bool {
@@ -433,7 +442,7 @@ pub fn heading_name(row: &str) -> Option<String> {
     let line = dart_trim(row);
     let marks = line.bytes().take_while(|&b| b == b'#').count();
     if (1..=6).contains(&marks) && matches!(line.as_bytes().get(marks), Some(b' ' | b'\t')) {
-        return Some(dart_trim(&line[marks..]).to_string());
+        return Some(dart_trim(line.get(marks..).unwrap_or_default()).to_string());
     }
     line.ends_with(':').then(|| line.to_string())
 }
@@ -1366,7 +1375,7 @@ impl<'a> Checklists<'a> {
         let grouped = block.len() > 1;
         if grouped {
             while rest.get(pos).is_some_and(Line::in_group) {
-                pos += 1;
+                pos = pos.saturating_add(1);
             }
         }
         let indent = !grouped && rest.get(pos).is_some_and(Line::in_group);
@@ -1758,8 +1767,8 @@ fn last_day(schedule: &Schedule, today: Day) -> Option<Day> {
     if start > today {
         return None;
     }
-    for span in [0, 7, 62, 400] {
-        let from = today.add_days(-span).max(start);
+    for span in [0_i64, 7, 62, 400] {
+        let from = today.add_days(span.saturating_neg()).max(start);
         if let Some(last) = schedule.between(from, today).last() {
             return Some(last.day);
         }
@@ -1817,3 +1826,163 @@ pub(crate) fn line_text(text: &str) -> Result<String> {
 
 #[cfg(test)]
 pub(crate) mod tests;
+
+/// Moves the Lines of the lists `sources`, just merged into the list
+/// `target` of the same kind, to `target` (obf-1236), inside a batch, as
+/// the Dart core's `moveMergedLines`: each Line not deleted of a source's
+/// making, in the order its keys place them, after the target's last
+/// Line, each after the one before, so a group stays under its parent. A
+/// Line gets the target as its Note, the target's making, a new key and
+/// its source as [`keys::FROM`]; its id stays, and with it its checks and
+/// History. A source's first Line, which shows at the top whatever its
+/// indent says, stays at the top. Into a Shopping List a name it has
+/// already, open, struck or gone, compared as
+/// [`crate::ShoppingLists::name_key`] compares, is not moved: an open one
+/// brings the target's back when that is checked, as adding the name
+/// does. Read without a wall clock, a Line is open while it was not
+/// checked last. A source or target that is no list moves nothing.
+pub(crate) fn move_merged_lines(store: &Store, sources: &[String], target: &str) -> Result<()> {
+    let kind = store.current(target, keys::KIND)?;
+    let Some((list, making)) = parse_list_kind(kind.as_deref()) else {
+        return Ok(());
+    };
+    let shopping = list == crate::shopping_lists::keys::SHOPPING;
+    let held = lines_of(store, target, making)?;
+    let mut last: Option<String> = None;
+    for (_, fields) in &held {
+        if let Some(key) = fields.get(keys::ORDER)
+            && order::is_valid(Some(key))
+            && last
+                .as_deref()
+                .is_none_or(|l| utf16_cmp(key, l) == Ordering::Greater)
+        {
+            last = Some(key.to_string());
+        }
+    }
+    // The target's names, the Line of each that `add` would find (the
+    // first open one, else the first), and whether it is checked.
+    let mut names: HashMap<String, (String, bool)> = HashMap::new();
+    if shopping {
+        for (id, fields) in &held {
+            let checked = fields.get(keys::CHECKED).is_some();
+            let name = name_of(fields);
+            if names.get(&name).is_none_or(|(_, held)| *held && !checked) {
+                names.insert(name, (id.clone(), checked));
+            }
+        }
+    }
+    for source in sources {
+        let kind = store.current(source, keys::KIND)?;
+        let Some((from, from_making)) = parse_list_kind(kind.as_deref()) else {
+            continue;
+        };
+        if from != list {
+            continue;
+        }
+        for (i, (id, fields)) in lines_of(store, source, from_making)?.iter().enumerate() {
+            let open = fields.get(keys::CHECKED).is_none();
+            if shopping {
+                let name = name_of(fields);
+                if let Some((known, checked)) = names.get(&name).cloned() {
+                    if open && checked {
+                        store.append(&known, keys::CHECKED, None, None)?;
+                        names.insert(name, (known, false));
+                    }
+                    continue;
+                }
+                names.insert(name, (id.clone(), !open));
+            }
+            let key = order::place(last.as_deref(), None);
+            store.append(id, keys::NOTE, Some(target), None)?;
+            store.append(id, keys::MADE, Some(making), None)?;
+            store.append(id, keys::ORDER, Some(&key), None)?;
+            store.append(id, keys::FROM, Some(source), None)?;
+            if i == 0 && fields.get(keys::INDENT) == Some("true") {
+                store.append(id, keys::INDENT, None, None)?;
+            }
+            last = Some(key);
+        }
+    }
+    Ok(())
+}
+
+/// Takes the Lines [`move_merged_lines`] moved from `source` into
+/// `target` back to `source`, whose Merge is undone (obf-1236), inside a
+/// batch, as the Dart core's `returnMergedLines`: each Line of `target`
+/// that came from `source` gets `source` as its Note again, its making,
+/// and as [`keys::FROM`] what that held before, so a Line that came into
+/// `source` by an earlier Merge goes on back with that one's Undo. Their
+/// keys stay, and with them their order. Lines added to `source` since
+/// stay where they are.
+pub(crate) fn return_merged_lines(store: &Store, source: &str, target: &str) -> Result<()> {
+    let ids = store.ever_with(keys::FROM, source)?;
+    if ids.is_empty() {
+        return Ok(());
+    }
+    let kind = store.current(source, keys::KIND)?;
+    let making = parse_list_kind(kind.as_deref()).map(|(_, making)| making);
+    let read = store.current_fields_of(ids.iter().map(String::as_str))?;
+    let mut back: Vec<(&String, &Fields)> = read
+        .iter()
+        .filter(|(_, fields)| {
+            fields.get(keys::TYPE) == Some(keys::TYPE_LINE)
+                && fields.get(keys::NOTE) == Some(target)
+                && fields.get(keys::FROM) == Some(source)
+        })
+        .collect();
+    back.sort_by(|a, b| by_place((a.0, a.1), (b.0, b.1)));
+    for (id, _) in back {
+        let mut earlier: Vec<Entry> = store
+            .history(id)?
+            .into_iter()
+            .filter(|e| e.field == keys::FROM)
+            .collect();
+        earlier.sort_by(Store::latest_wins);
+        let before = match earlier.len() {
+            n if n >= 2 => earlier
+                .get(n.saturating_sub(2))
+                .and_then(|e| e.value.clone()),
+            _ => None,
+        };
+        store.append(id, keys::NOTE, Some(source), None)?;
+        if let Some(making) = making {
+            store.append(id, keys::MADE, Some(making), None)?;
+        }
+        store.append(id, keys::FROM, before.as_deref(), None)?;
+    }
+    Ok(())
+}
+
+/// The name a Line of `fields` is compared by as a Shopping List adds
+/// names.
+fn name_of(fields: &Fields) -> String {
+    crate::shopping_lists::ShoppingLists::name_key(&StoredText::read(fields.get(keys::TEXT)).text)
+}
+
+/// The Lines not deleted of the Note `note_id` in its making `making`,
+/// with their current fields, in the order their keys place them.
+fn lines_of(store: &Store, note_id: &str, making: &str) -> Result<Vec<(String, Fields)>> {
+    let ids = store.ever_with(keys::NOTE, note_id)?;
+    let read = store.current_fields_of(ids.iter().map(String::as_str))?;
+    let mut lines: Vec<(String, Fields)> = read
+        .into_iter()
+        .filter(|(_, fields)| {
+            fields.get(keys::TYPE) == Some(keys::TYPE_LINE)
+                && fields.get(keys::NOTE) == Some(note_id)
+                && fields.get(keys::MADE) == Some(making)
+                && fields.get(keys::TRASHED).is_none()
+        })
+        .collect();
+    lines.sort_by(|a, b| by_place((&a.0, &a.1), (&b.0, &b.1)));
+    Ok(lines)
+}
+
+/// Lines by their keys, as [`Checklists`] places them: a valid key
+/// first, then by key and by id.
+fn by_place(a: (&String, &Fields), b: (&String, &Fields)) -> Ordering {
+    let (ak, bk) = (a.1.get(keys::ORDER), b.1.get(keys::ORDER));
+    order::is_valid(bk)
+        .cmp(&order::is_valid(ak))
+        .then_with(|| utf16_cmp(ak.unwrap_or(""), bk.unwrap_or("")))
+        .then_with(|| utf16_cmp(a.0, b.0))
+}

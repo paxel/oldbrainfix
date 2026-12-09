@@ -94,7 +94,7 @@ pub fn insert(ui: &Ui, id: Id, field: &mut String, text: &str) {
             let (a, b) = (range.primary.index.0, range.secondary.index.0);
             let (from, to) = (byte(field, a.min(b)), byte(field, a.max(b)));
             field.replace_range(from..to, text);
-            a.min(b) + text.chars().count()
+            a.min(b).saturating_add(text.chars().count())
         }
         None => {
             if !field.is_empty() && !field.ends_with('\n') {

@@ -119,11 +119,12 @@ const ENTRIES: [&str; 6] = [
 ];
 
 /// The entries of a Topic's band ⋮, Name and icon… (obf-1156) with its
-/// key.
-const TOPIC_ENTRIES: [&str; 5] = [
+/// key, Send to an app nearby… after Export as AXT file… (obf-1033).
+const TOPIC_ENTRIES: [&str; 6] = [
     "Name and icon… F2",
     "Export as Pack…",
     "Export as AXT file…",
+    "Send to an app nearby…",
     "Add to Favourites",
     "Delete",
 ];
@@ -214,7 +215,7 @@ fn a_topics_menu_renames_exports_and_deletes() -> TestResult {
     // As its right-click in the sidebar (obf-1014), none of the Area's.
     assert_eq!(
         enabled(&mut harness, TOPIC, TOPIC_ENTRIES),
-        [true, true, true, true, true]
+        [true, true, true, true, true, true]
     );
     open(&mut harness, TOPIC);
     for gone in ["Name, colour and icon… F2", "Share with people…", "More…"] {

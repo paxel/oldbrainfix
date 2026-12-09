@@ -1,6 +1,7 @@
 //! The Note lists' detailed and compact views (#114, #189), driven
-//! headless by egui_kittest: every Note detailed with its Sections and its
-//! labelled Transcripts and Photo Texts by default, the list's switch kept
+//! headless by egui_kittest: every Note detailed with its Sections, its
+//! photos and recordings by default, nothing read out of them beside them
+//! (obf-1234), the list's switch kept
 //! per list on this Device, the view button switching a card, a
 //! double-click or Edit opening the editor, a photo of extreme
 //! proportions capped on its card, the Capture Context of the Note and
@@ -12,9 +13,12 @@
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
-    clippy::indexing_slicing
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::string_slice
 )]
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -42,6 +46,7 @@ fn store() -> Result<Arc<Store>, Box<dyn std::error::Error>> {
     let tick = AtomicI64::new(0);
     let clock = move || start + Duration::seconds(tick.fetch_add(1, Ordering::Relaxed));
     let store = Store::in_memory(Box::new(clock), || Ok(SigningKey::from_seed([9; 32])))?;
+    open_note_groups(&store)?;
     Ok(Arc::new(store))
 }
 
@@ -55,15 +60,12 @@ fn png(width: u32, height: u32) -> Vec<u8> {
     out.into_inner()
 }
 
-/// The Dentist Note, Unsorted: two lines, a photo with its Photo Text, a
-/// recording with its Transcript and an Amend; and a second one-line
-/// Note. Their ids.
+/// The Dentist Note, Unsorted: two lines, a photo, a recording and an
+/// Amend; and a second one-line Note. Their ids.
 fn notes(store: &Store) -> Result<(String, String), Box<dyn std::error::Error>> {
     let notes = Notes::new(store);
     let recording = media::wav(&[0.0; 160]);
     let dentist = notes.capture_with(TEXT, None, None, &[png(40, 30)], &[recording])?;
-    notes.set_photo_text(&dentist.id, &dentist.photos[0], "RECEIPT 12,50")?;
-    notes.set_transcript(&dentist.id, &dentist.recordings[0], "Ask about the crown")?;
     notes.amend(&dentist.id, AMEND)?;
     let milk = notes.capture("Buy milk", None, None)?;
     Ok((dentist.id, milk.id))
@@ -139,32 +141,26 @@ fn kept(store: &Store, key: &str) -> Result<Option<String>, Box<dyn std::error::
 }
 
 #[test]
-fn a_note_list_shows_every_note_in_full_with_its_sections_and_labelled_texts() -> TestResult {
+fn a_note_list_shows_every_note_in_full_with_its_sections_and_media() -> TestResult {
     let store = store()?;
     notes(&store)?;
     let harness = window(store, Selection::All);
     assert!(!harness.state().compact());
     // The whole text, not only its first line.
     assert_eq!(harness.query_all_by_label(TEXT).count(), 2, "card and text");
-    // The photo at the card's width, its Photo Text and the Transcript
-    // labelled under them.
+    // The photo at the card's width, the recording under it; nothing
+    // read out of them beside them, which goes into the text (obf-1234).
     let photo = harness.get_by_role_and_label(Role::Image, "Photo").rect();
     assert!(photo.width() > 200.0, "{photo:?}");
-    for label in [
-        "Photo Text",
-        "RECEIPT 12,50",
-        "Transcript",
-        "Ask about the crown",
-    ] {
-        assert!(shows(&harness, label), "{label}");
+    let recording = harness.get_by_label("Voice recording").rect();
+    assert!(photo.bottom() <= recording.top());
+    for label in ["Photo Text", "Transcript"] {
+        assert!(!shows(&harness, label), "{label}");
     }
-    let photo_text = harness.get_by_label("RECEIPT 12,50").rect();
-    assert!(photo.bottom() <= photo_text.top());
     // The Amend under the Note, on its card.
     let amend = harness.get_by_label(AMEND).rect();
     let dentist = card(&harness, TEXT).rect();
     assert!(dentist.contains_rect(amend));
-    assert!(harness.get_by_label("Ask about the crown").rect().bottom() <= amend.top());
     // Nothing opened the editor.
     assert_eq!(harness.state().selected_note(), None);
     Ok(())
@@ -183,7 +179,6 @@ fn the_switch_shows_a_list_compact_and_each_list_keeps_its_own() -> TestResult {
     // Compact: the first lines, not the media or the Sections (#189).
     assert!(shows(&harness, "Dentist number"));
     assert!(!shows(&harness, AMEND));
-    assert!(!shows(&harness, "Photo Text"));
     assert!(!shows(&harness, "Photo"));
     assert!(shows(&harness, "Show detailed views"));
     // Unsorted and the Area keep their own choice: full.
@@ -238,7 +233,7 @@ fn the_view_button_switches_a_compact_note_and_a_double_click_or_edit_opens_the_
     view_button(&harness, TEXT, "Show detailed view").click();
     harness.run();
     assert!(shows(&harness, AMEND));
-    assert!(shows(&harness, "Photo Text"));
+    assert!(shows(&harness, "Photo"));
     assert!(harness.state().compact());
     assert_eq!(harness.state().selected_note(), None);
     // On a detailed card a click does nothing, but on a photo; here on its
@@ -439,6 +434,7 @@ fn a_section_of_another_day_keeps_its_date() -> TestResult {
             + Duration::seconds(ticks.fetch_add(1, Ordering::Relaxed))
     };
     let store = Store::in_memory(Box::new(clock), || Ok(SigningKey::from_seed([9; 32])))?;
+    open_note_groups(&store)?;
     let store = Arc::new(store);
     let notes = Notes::new(&store);
     let note = notes.capture(TEXT, None, None)?;

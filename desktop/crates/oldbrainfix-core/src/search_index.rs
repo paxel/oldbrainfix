@@ -23,6 +23,7 @@ use crate::Result;
 use crate::findings::fold;
 use crate::logins::keys as login_keys;
 use crate::notes::{Attachment, keys};
+use crate::person_notes::{self, keys as person_keys};
 use crate::store::{BUSY_WAIT, Store};
 use crate::tallies::keys as tally_keys;
 use crate::text_boxes;
@@ -31,8 +32,9 @@ use crate::text_format::{self, StoredText};
 /// The version of what the rows hold; another one is built anew. 2: the
 /// texts folded, no longer only lowered (obf-1047). 3: a Login's username
 /// and addresses too (obf-1195), read again from entries an older
-/// version took in without them.
-pub(crate) const VERSION: i64 = 3;
+/// version took in without them. 4: a Person's names, company, email
+/// addresses and phone numbers too (obf-1241).
+pub(crate) const VERSION: i64 = 4;
 
 /// The entities whose texts, at some time, held `wanted`, folded and not
 /// empty, and those the shown pending sets change: every entity
@@ -60,7 +62,8 @@ pub(crate) fn candidates(store: &Store, wanted: &str) -> Option<HashSet<String>>
 /// `None` for a field search does not read. A `text` is read as a Note's
 /// with its boxes as written, a Section's and a Line's. A Login's
 /// username and addresses are read, never its password or one-time code
-/// (ADR 0064).
+/// (ADR 0064); a Person's names and company as they are, its email
+/// addresses and phone numbers a line each (ADR 0075).
 pub(crate) fn text_of(field: &str, value: &str) -> Option<String> {
     if field == keys::TEXT {
         let stored = StoredText::read(Some(value));
@@ -81,9 +84,24 @@ pub(crate) fn text_of(field: &str, value: &str) -> Option<String> {
         }
         return Some(fold(&forms.join("\n")));
     }
+    if field == person_keys::EMAILS {
+        let all: Vec<String> = person_notes::emails_of(Some(value))
+            .into_iter()
+            .map(|e| e.address)
+            .collect();
+        return Some(fold(&all.join("\n")));
+    }
+    if field == person_keys::PHONES {
+        let all: Vec<String> = person_notes::phones_of(Some(value))
+            .into_iter()
+            .map(|p| p.number)
+            .collect();
+        return Some(fold(&all.join("\n")));
+    }
     if field == tally_keys::LINE
         || field == login_keys::USERNAME
         || field == login_keys::ADDRESSES
+        || PERSON_TEXTS.contains(&field)
         || field.starts_with(keys::TRANSCRIPT_PREFIX)
         || field.starts_with(keys::OCR_PREFIX)
         || field.starts_with(keys::FILE_TEXT_PREFIX)
@@ -219,15 +237,34 @@ fn fill(db: &Connection) -> Result<()> {
     Ok(())
 }
 
+/// A Person's fields [`text_of`] reads as they are.
+const PERSON_TEXTS: [&str; 6] = [
+    person_keys::PREFIX,
+    person_keys::GIVEN_NAME,
+    person_keys::MIDDLE_NAME,
+    person_keys::FAMILY_NAME,
+    person_keys::SUFFIX,
+    person_keys::COMPANY,
+];
+
 /// The fields [`text_of`] reads, as SQL.
 fn read_fields() -> String {
     let prefix = |p: &str| format!("substr(field, 1, {}) = '{p}'", p.chars().count());
     format!(
-        "(field IN ('{}', '{}', '{}', '{}') OR {} OR {} OR {} OR {})",
+        "(field IN ('{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}') \
+         OR {} OR {} OR {} OR {})",
         keys::TEXT,
         tally_keys::LINE,
         login_keys::USERNAME,
         login_keys::ADDRESSES,
+        person_keys::PREFIX,
+        person_keys::GIVEN_NAME,
+        person_keys::MIDDLE_NAME,
+        person_keys::FAMILY_NAME,
+        person_keys::SUFFIX,
+        person_keys::COMPANY,
+        person_keys::EMAILS,
+        person_keys::PHONES,
         prefix(keys::TRANSCRIPT_PREFIX),
         prefix(keys::OCR_PREFIX),
         prefix(keys::FILE_PREFIX),

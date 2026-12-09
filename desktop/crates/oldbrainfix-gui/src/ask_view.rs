@@ -21,6 +21,13 @@
 //! review. The thread stays until Start over (obf-1228, ADR 0051): kept
 //! on this Device after each answer, Keep as Note and Add to Note…, it
 //! comes back when the list shows the panel again, also after a restart.
+//! Beside the question field a box names the model asked: typed into, or
+//! picked from the models the provider lists, each with an x that takes
+//! it off the list on this computer, it is the provider's model from then
+//! on, which the AI settings show too (obf-1249, ADR 0081). New chat
+//! keeps the thread among the earlier chats and leaves an empty one, and
+//! Chats lists them, the one left last first, by their first questions,
+//! to open one again (obf-1232, ADR 0082).
 //!
 //! The AI settings' card where the provider is entered is here too: the
 //! protocol, the base URL of an OpenAI-compatible provider, the model and
@@ -28,6 +35,7 @@
 
 use egui::text::{CCursor, CCursorRange};
 use egui::{Align, Id, Key, Layout, RichText, Ui};
+use oldbrainfix_core::ask::offered_models;
 use oldbrainfix_core::ask::{Answer, AskError, Exchange, Protocol, Provider, Unready};
 use oldbrainfix_core::ask_thread::ThreadEntry;
 use oldbrainfix_core::share::NoteShare;
@@ -72,6 +80,38 @@ pub struct AskPanel {
     /// Whether Down went past what was typed to the empty field under it
     /// (obf-1231).
     pub blank: bool,
+    /// What the model box holds (obf-1249): the model asked, or what is
+    /// typed into it until it is taken.
+    pub model: String,
+    /// Whether the model box was typed into since it showed the model
+    /// asked: a model taken off the list comes back once typed.
+    pub model_typed: bool,
+    /// The models the provider listed, in its order, none while it
+    /// listed none (obf-1249).
+    pub listed: Vec<String>,
+    /// The provider they were listed for, by protocol, base URL and key:
+    /// another one is listed anew.
+    pub listed_for: Option<ListedFor>,
+    /// The models taken off the list on this computer.
+    pub removed: Vec<String>,
+    /// The earlier chats kept on this Device, the one left last first,
+    /// each by the first line of its first question, which Chats lists
+    /// (obf-1232); read when the thread comes back and after New chat,
+    /// a chat opened and Start over.
+    pub chats: Vec<String>,
+}
+
+/// The provider a list of models belongs to (obf-1249): its protocol,
+/// base URL and key; its model plays no part.
+pub type ListedFor = (Protocol, String, String);
+
+/// Whom a list of `provider`'s models belongs to.
+pub fn listed_for(provider: &Provider) -> ListedFor {
+    (
+        provider.protocol,
+        provider.url.clone(),
+        provider.key.clone(),
+    )
 }
 
 /// A question not answered (#317): why, how to fix it, and what the
@@ -117,9 +157,14 @@ impl AskPanel {
     /// fish's history does not.
     pub fn step(&mut self, older: bool) {
         // 0 the empty field, 1 what was typed, 1 + n the n-th newest.
-        let at = if self.blank { 0 } else { self.back + 1 };
+        let at = if self.blank {
+            0
+        } else {
+            self.back.saturating_add(1)
+        };
         let to = if older {
-            (at + 1).min(self.history.len() + 1)
+            at.saturating_add(1)
+                .min(self.history.len().saturating_add(1))
         } else {
             at.saturating_sub(1)
         };
@@ -130,7 +175,7 @@ impl AskPanel {
             0 => String::new(),
             1 => self.draft.clone(),
             n => {
-                let newest = self.history.len().saturating_sub(n - 1);
+                let newest = self.history.len().saturating_sub(n.saturating_sub(1));
                 self.history.get(newest).cloned().unwrap_or_default()
             }
         };
@@ -200,6 +245,11 @@ pub enum AskAsked {
     Stop,
     /// Drops the questions asked, for a new one.
     StartOver,
+    /// Keeps the thread among the earlier chats and leaves an empty one
+    /// (obf-1232).
+    NewChat,
+    /// Opens the earlier chat at this place of Chats (obf-1232).
+    OpenChat(usize),
     /// Keeps the question and answer at this place as a Note.
     Keep(usize),
     /// Puts the answer at this place on the clipboard (#316).
@@ -216,6 +266,10 @@ pub enum AskAsked {
     Report(usize),
     /// Opens a Note an answer came from, or the one it was kept as.
     OpenNote(String),
+    /// Makes the model picked or typed the one asked (obf-1249).
+    Model(String),
+    /// Takes a model off the list the provider offers (obf-1249).
+    RemoveModel(String),
     /// Shows the review of the AI Task.
     Review,
     /// Opens the AI settings at the provider's card (#335).
@@ -335,9 +389,17 @@ pub fn page(
     });
 }
 
-/// The question field with Ask, Stop or Start over, and under it what
-/// the provider lacks while it cannot be asked (#317). Up in the empty
-/// field fetches the last question (#315).
+/// How wide the model box is beside the question field (obf-1249).
+const MODEL_WIDTH: f32 = 180.0;
+
+/// How tall the model box's list grows before it scrolls: a provider
+/// such as OpenRouter lists hundreds (obf-1249).
+const MODELS_HEIGHT: f32 = 320.0;
+
+/// The question field with the model box, Ask or Stop, New chat, Chats
+/// and Start over (obf-1232), and
+/// under it what the provider lacks while it cannot be asked (#317). Up
+/// in the empty field fetches the last question (#315).
 fn field_rows(
     ui: &mut Ui,
     t: &L10n,
@@ -347,8 +409,19 @@ fn field_rows(
 ) {
     let text = ui.visuals().text_color();
     let error = ui.visuals().error_fg_color;
-    let unready = provider.unready();
     let asking = panel.asking.is_some();
+    // A model typed into the box is the one asked once Ask takes it
+    // (obf-1249).
+    let typed_model = panel.model.trim();
+    let unready = if panel.model_typed && !typed_model.is_empty() {
+        Provider {
+            model: typed_model.to_string(),
+            ..provider.clone()
+        }
+        .unready()
+    } else {
+        provider.unready()
+    };
     let id = Id::unique("ask question");
     // Laid out from the bottom up: the line under the field comes first.
     // The field says what the provider lacks, and Ask waits (#317).
@@ -375,7 +448,11 @@ fn field_rows(
         }
     }
     ui.horizontal(|ui| {
-        let width = (ui.available_width() - 220.0).max(160.0);
+        let room = buttons_width(ui, t, panel).max(220.0)
+            + MODEL_WIDTH
+            + 24.0
+            + 2.0 * ui.spacing().item_spacing.x;
+        let width = (ui.available_width() - room).max(160.0);
         // What is typed and its hint at the answers' size, content's
         // (obf-1229).
         let font = egui::FontId::proportional(theme::content(ui, theme::CONTENT));
@@ -410,12 +487,28 @@ fn field_rows(
         let typed = !panel.question.trim().is_empty();
         let may = unready.is_none() && !asking && typed;
         let entered = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+        model_box(ui, t, panel, provider, asked);
         if asking {
             if ui.button(RichText::new(t.ask_stop()).color(text)).clicked() {
                 asked.push(AskAsked::Stop);
             }
         } else if theme::main_action(ui, may, t.ask_button()) || (entered && may) {
+            // The model typed is the one asked (obf-1249).
+            take_model(panel, asked);
             asked.push(AskAsked::Ask);
+        }
+        // New chat and Start over as Start over always was; Chats while
+        // there are earlier chats; none while a question runs, so an
+        // answer never lands in another chat (obf-1232).
+        if !asking && !panel.exchanges.is_empty() {
+            let new_chat = ui.button(RichText::new(t.ask_new_chat()).color(text));
+            crate::spotlight::anchor(ui, "ask-new-chat", new_chat.rect);
+            if new_chat.clicked() {
+                asked.push(AskAsked::NewChat);
+            }
+        }
+        if !asking && !panel.chats.is_empty() {
+            chats_menu(ui, t, panel, asked);
         }
         if !asking
             && !panel.exchanges.is_empty()
@@ -426,6 +519,173 @@ fn field_rows(
             asked.push(AskAsked::StartOver);
         }
     });
+}
+
+/// How wide Chats' list grows before a first question is cut
+/// (obf-1232).
+const CHATS_WIDTH: f32 = 360.0;
+
+/// How tall Chats' list grows before it scrolls: it holds up to 50.
+const CHATS_HEIGHT: f32 = 400.0;
+
+/// How wide the buttons after the question field and the model box are
+/// together: Ask or Stop, and New chat, Chats and Start over where they
+/// show (obf-1232), so the field leaves them their room; the field
+/// leaves 220 points at least, as it did for Ask and Start over.
+fn buttons_width(ui: &Ui, t: &L10n, panel: &AskPanel) -> f32 {
+    let asking = panel.asking.is_some();
+    let thread = !asking && !panel.exchanges.is_empty();
+    let mut words = vec![if asking { t.ask_stop() } else { t.ask_button() }];
+    if thread {
+        words.push(t.ask_new_chat());
+    }
+    if !asking && !panel.chats.is_empty() {
+        words.push(t.ask_chats());
+    }
+    if thread {
+        words.push(t.ask_start_over());
+    }
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let padding = ui.spacing().button_padding.x;
+    let gap = ui.spacing().item_spacing.x;
+    words
+        .into_iter()
+        .map(|w| {
+            let galley =
+                ui.painter()
+                    .layout_no_wrap(w.to_string(), font.clone(), egui::Color32::GRAY);
+            galley.size().x + 2.0 * padding + gap
+        })
+        .sum()
+}
+
+/// Chats (obf-1232): a menu of the earlier chats, the one left last
+/// first, each by its first question on one line; the one clicked is
+/// opened.
+fn chats_menu(ui: &mut Ui, t: &L10n, panel: &AskPanel, asked: &mut Vec<AskAsked>) {
+    let text = ui.visuals().text_color();
+    ui.menu_button(RichText::new(t.ask_chats()).color(text), |ui| {
+        ui.set_max_width(CHATS_WIDTH);
+        egui::ScrollArea::vertical()
+            .max_height(CHATS_HEIGHT)
+            .show(ui, |ui| {
+                for (at, question) in panel.chats.iter().enumerate() {
+                    let row = egui::Button::new(RichText::new(question).color(text)).truncate();
+                    if ui.add(row).clicked() {
+                        asked.push(AskAsked::OpenChat(at));
+                        ui.close();
+                    }
+                }
+            });
+    });
+}
+
+/// The model box beside the question field (obf-1249): the model asked,
+/// to be typed over, and beside it a button whose list offers the models
+/// the provider listed that were not taken off, each with an x that
+/// takes it off; one weak line while it lists none, as the name is typed
+/// then. A row picked, or the name typed once Enter or another place
+/// takes the keyboard, is the model asked from then on. The question
+/// field keeps Up, Down and Enter; the box is greyed while a question is
+/// asked.
+fn model_box(
+    ui: &mut Ui,
+    t: &L10n,
+    panel: &mut AskPanel,
+    provider: &Provider,
+    asked: &mut Vec<AskAsked>,
+) {
+    let text = ui.visuals().text_color();
+    let weak = ui.visuals().weak_text_color();
+    let asking = panel.asking.is_some();
+    let id = Id::unique("ask model");
+    // Not typed into, it shows the model asked, also one changed in the
+    // AI settings.
+    if !panel.model_typed && !ui.memory(|m| m.has_focus(id)) && panel.model != provider.model {
+        panel.model = provider.model.clone();
+    }
+    let edit = ui.add_enabled(
+        !asking,
+        theme::field(ui, &mut panel.model)
+            .id(id)
+            .hint_text(t.ask_model())
+            .text_color(text)
+            .desired_width(MODEL_WIDTH),
+    );
+    name_field(ui, &edit, t.ask_model());
+    if edit.changed() {
+        panel.model_typed = true;
+    }
+    if edit.lost_focus() {
+        take_model(panel, asked);
+    }
+    let models = t.desk_ask_models();
+    let list = app::step_button(ui, (icons::ARROW_DROP_DOWN, models, models), !asking, text);
+    let whole = edit.rect.union(list.rect);
+    crate::spotlight::anchor(ui, "ask-model", whole);
+    // A question asked closes the list, as it greys the box.
+    if asking {
+        egui::Popup::close_id(ui.ctx(), egui::Popup::default_response_id(&list));
+    }
+    egui::Popup::menu(&list)
+        .anchor(whole)
+        .width(whole.width())
+        .accessible_name(models)
+        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+        .show(|ui| {
+            let offered = offered_models(&panel.listed, &panel.removed);
+            if offered.is_empty() {
+                ui.label(RichText::new(t.desk_ask_models_none()).small().color(weak));
+            }
+            egui::ScrollArea::vertical()
+                .max_height(MODELS_HEIGHT)
+                .show(ui, |ui| model_rows(ui, t, panel, provider, offered, asked));
+        });
+}
+
+/// The rows of the model box's list (obf-1249): each model `offered`,
+/// the one asked marked, picked by a click, with its x.
+fn model_rows(
+    ui: &mut Ui,
+    t: &L10n,
+    panel: &mut AskPanel,
+    provider: &Provider,
+    offered: Vec<String>,
+    asked: &mut Vec<AskAsked>,
+) {
+    let text = ui.visuals().text_color();
+    for model in offered {
+        ui.horizontal(|ui| {
+            let room = (ui.available_width() - 24.0 - ui.spacing().item_spacing.x).max(0.0);
+            let row = egui::Button::selectable(
+                model == provider.model,
+                RichText::new(model.as_str()).color(text),
+            )
+            .min_size(egui::vec2(room, 0.0));
+            if ui.add(row).clicked() {
+                panel.model = model.clone();
+                panel.model_typed = false;
+                asked.push(AskAsked::Model(model.clone()));
+                ui.close();
+            }
+            let remove = t.desk_ask_model_remove(&model);
+            if app::icon_button(ui, icons::CLOSE, &remove, text).clicked() {
+                asked.push(AskAsked::RemoveModel(model.clone()));
+            }
+        });
+    }
+}
+
+/// Takes the name typed into the model box as the model asked
+/// (obf-1249); an empty box shows the model asked again.
+fn take_model(panel: &mut AskPanel, asked: &mut Vec<AskAsked>) {
+    if !std::mem::take(&mut panel.model_typed) {
+        return;
+    }
+    let model = panel.model.trim();
+    if !model.is_empty() {
+        asked.push(AskAsked::Model(model.to_string()));
+    }
 }
 
 /// The questions asked, the oldest first (#315), each answered with
@@ -739,15 +999,15 @@ fn cut(text: &str, room: usize) -> String {
         return text.to_string();
     }
     let room = room.saturating_sub(encoded_len("…"));
-    let mut taken = 0;
+    let mut taken: usize = 0;
     let mut out = String::new();
     let mut one = [0u8; 4];
     for c in text.chars() {
         let len = encoded_len(c.encode_utf8(&mut one));
-        if taken + len > room {
+        if taken.saturating_add(len) > room {
             break;
         }
-        taken += len;
+        taken = taken.saturating_add(len);
         out.push(c);
     }
     out.push('…');

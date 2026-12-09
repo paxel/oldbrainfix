@@ -10,12 +10,18 @@
 //! Sections as they show. A Plain Note's Sections read on in the box
 //! of its text, under it and above its badges; a Checklist's stay below
 //! the badges as its diary part (#188); neither in a box of its own
-//! (#307).
+//! (#307). Text read out of a file while the Note's or a Section's text
+//! is open goes into its field before it saves (obf-1234).
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
+use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 
 use chrono::{DateTime, Duration, Local, Utc};
 use egui::accesskit::Role;
@@ -43,6 +49,7 @@ fn store_of(name: &str, seed: u8) -> Result<Store, Box<dyn std::error::Error>> {
     let clock =
         Box::new(move || start + Duration::microseconds(ticks.fetch_add(1, Ordering::SeqCst)));
     let store = Store::in_memory(clock, move || Ok(SigningKey::from_seed([seed; 32])))?;
+    open_note_groups(&store)?;
     OwnProfile::new(&store).apply_defaults(name, None)?;
     Ok(store)
 }
@@ -443,7 +450,7 @@ fn captured_badge(harness: &Harness<'_, App>, captured: DateTime<Utc>) -> egui::
 }
 
 #[test]
-fn the_sections_read_on_under_the_notes_text_above_its_badges() -> TestResult {
+fn the_sections_read_on_under_the_notes_text_its_badges_on_the_rail() -> TestResult {
     let store = store()?;
     let notes = Notes::new(&store);
     let boiler = notes.capture("Boiler knocks", None, None)?;
@@ -455,11 +462,12 @@ fn the_sections_read_on_under_the_notes_text_above_its_badges() -> TestResult {
     let [first, second] = fields[..] else {
         panic!("two Section fields, not {fields:?}");
     };
-    // In the Note's text box, one after the other, the badges under all.
+    // In the Note's text box, one after the other, the badges on the
+    // rail beside them (obf-1239).
     let badge = captured_badge(&harness, boiler.captured);
     assert!(text.bottom() <= first.top(), "{text:?} {first:?}");
     assert!(first.bottom() <= second.top(), "{first:?} {second:?}");
-    assert!(second.bottom() <= badge.top(), "{second:?} {badge:?}");
+    assert!(second.right() <= badge.left(), "{second:?} {badge:?}");
     Ok(())
 }
 
@@ -477,5 +485,117 @@ fn a_checklists_sections_stay_below_its_badges() -> TestResult {
         .rect();
     let badge = captured_badge(&harness, packing.captured);
     assert!(badge.bottom() <= field.top(), "{badge:?} {field:?}");
+    Ok(())
+}
+
+/// The field of the Note dialog whose text has `words` in it.
+fn field_with<'a>(harness: &'a Harness<'_, App>, words: &'a str) -> Node<'a> {
+    let typed = |role| matches!(role, Role::TextInput | Role::MultilineTextInput);
+    harness.get_by(move |n| typed(n.role()) && n.value().is_some_and(|v| v.contains(words)))
+}
+
+/// Types `text` at the very end of the field whose text has `words` in
+/// it.
+fn type_at_end(harness: &mut Harness<'_, App>, words: &str, text: &str) {
+    field_with(harness, words).click();
+    harness.run();
+    // Down to the last row, then to its end.
+    for _ in 0..12 {
+        harness.key_press(Key::ArrowDown);
+    }
+    harness.key_press(Key::End);
+    harness.get_by(|n| n.is_focused()).type_text(text);
+    harness.run();
+}
+
+/// The window over `store` with the Note `id` open in its dialog, told
+/// of writes elsewhere by `changes`, as the readers tell the window of
+/// theirs.
+fn watching(store: &Arc<Store>, id: &str, changes: &Arc<AtomicU64>) -> Harness<'static, App> {
+    let mut app = App::new(store.clone(), "en");
+    app.watch_changes(changes.clone());
+    let mut harness = window_of(app);
+    harness.state_mut().select_note(id);
+    harness.run();
+    harness
+}
+
+/// Tells the window of a write elsewhere and lets the typing rest, so it
+/// reads the log again.
+fn written_elsewhere(harness: &mut Harness<'_, App>, changes: &AtomicU64) {
+    changes.fetch_add(1, Ordering::SeqCst);
+    harness.run_steps(120);
+}
+
+#[test]
+fn text_read_out_while_a_text_is_open_goes_into_its_field_before_it_saves() -> TestResult {
+    let store = store()?;
+    let notes = Notes::new(&store);
+    let tap = notes.capture("Fix the tap", None, None)?.id;
+    let memo = notes.add_recording(&tap, &[0x52, 0x49, 0x46, 0x46, 1])?;
+    // A merged Note with a recording of its own, a Section with a field.
+    let washer = notes.capture("Washer", None, None)?.id;
+    let said = notes.add_recording(&washer, &[0x52, 0x49, 0x46, 0x46, 2])?;
+    notes.merge(&washer, &tap)?;
+    let changes = Arc::new(AtomicU64::new(0));
+    let mut harness = watching(&store, &tap, &changes);
+    assert_eq!(section_fields(&harness).len(), 1);
+    type_at_end(&mut harness, "Fix the tap", " today");
+    type_at_end(&mut harness, "Washer", " 3/4");
+    // Read out while they are open, as the transcriber does on its
+    // thread: the fields take the blocks after what is typed.
+    assert!(notes.set_transcript(&tap, &memo, "Ring the plumber")?);
+    assert!(notes.set_transcript(&washer, &said, "Size three quarters")?);
+    written_elsewhere(&mut harness, &changes);
+    let header = oldbrainfix_core::extracted_text::HEADER;
+    let tap_text = format!("Fix the tap today\n\n{header}\nRing the plumber");
+    let washer_text = format!("Washer 3/4\n\n{header}\nSize three quarters");
+    assert_eq!(
+        field_with(&harness, "Fix the tap").value().as_deref(),
+        Some(tap_text.as_str())
+    );
+    assert_eq!(
+        field_with(&harness, "Washer").value().as_deref(),
+        Some(washer_text.as_str())
+    );
+    // Saved as the dialog closes: what was typed and the blocks both.
+    harness.key_press(Key::Escape);
+    harness.run();
+    assert!(!harness.state().note_open());
+    assert_eq!(notes.by_id(&tap)?.ok_or("the Note")?.text, tap_text);
+    assert_eq!(section(&store, &washer)?.text, washer_text);
+    // Opened again, nothing is carried twice.
+    let harness = opened(&store, &tap);
+    assert_eq!(
+        field_with(&harness, "Fix the tap").value().as_deref(),
+        Some(tap_text.as_str())
+    );
+    Ok(())
+}
+
+#[test]
+fn a_block_saved_from_the_field_is_not_carried_into_it_again() -> TestResult {
+    let store = store()?;
+    let notes = Notes::new(&store);
+    let tap = notes.capture("Fix the tap", None, None)?.id;
+    let memo = notes.add_recording(&tap, &[0x52, 0x49, 0x46, 0x46, 3])?;
+    let changes = Arc::new(AtomicU64::new(0));
+    let mut harness = watching(&store, &tap, &changes);
+    assert!(notes.set_transcript(&tap, &memo, "Ring the plumber")?);
+    written_elsewhere(&mut harness, &changes);
+    // Typed after the block and saved, then read again: still one block.
+    type_at_end(&mut harness, "Fix the tap", " now");
+    harness.key_press(Key::Escape);
+    harness.run();
+    let header = oldbrainfix_core::extracted_text::HEADER;
+    let text = format!("Fix the tap\n\n{header}\nRing the plumber now");
+    assert_eq!(notes.by_id(&tap)?.ok_or("the Note")?.text, text);
+    harness.state_mut().select_note(&tap);
+    harness.run();
+    written_elsewhere(&mut harness, &changes);
+    assert_eq!(
+        field_with(&harness, "Fix the tap").value().as_deref(),
+        Some(text.as_str())
+    );
     Ok(())
 }

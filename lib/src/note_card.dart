@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
+import 'account_note_view.dart';
 import 'app_links.dart' show LinkedFrom;
 import 'app_lock.dart';
 import 'area_look.dart';
@@ -20,7 +21,7 @@ import 'iphone_words.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'menu_groups.dart';
-import 'ocr_platform.dart';
+import 'person_note_view.dart';
 import 'person_screen.dart';
 import 'photo_views.dart';
 import 'place_names.dart';
@@ -33,6 +34,7 @@ import 'tally_view.dart';
 import 'tap_mark.dart';
 import 'text_images.dart';
 import 'text_marks_view.dart';
+import 'text_pages_view.dart';
 import 'voice_platform.dart';
 
 /// What a Note's card spawns from it: "Routine, Reminder, Frog or
@@ -184,14 +186,14 @@ String? whereCaptured(CaptureContext capture) =>
 /// events as one calendar file when there are any.
 typedef NoteCalendar = ({List<CalendarChoice> add, CalendarChoice? file});
 
-/// What a card's ⋮ menu offers to remove: a photo or file while its
-/// text stays, a recording while its Transcript stays (obf-1207).
+/// What a card's ⋮ menu offers to remove: a photo, recording or file,
+/// the text read out of it staying in the Note's text (obf-1234).
 enum RemovedMedia { photo, recording, file }
 
 /// A photo, voice recording or Attachment (#267) [hash] of [kind] a
-/// card's ⋮ menu offers to remove, with its [text], empty for a
-/// recording without a Transcript, shown to tell several apart; [run]
-/// asks once and removes it (ADR 0020).
+/// card's ⋮ menu offers to remove, with its [text], a file's name, empty
+/// for a photo or recording, shown to tell several apart; [run] asks
+/// once and removes it (ADR 0020).
 typedef MediaRemoval = ({
   RemovedMedia kind,
   String hash,
@@ -225,6 +227,9 @@ class NoteActions {
 
   /// Writes the Note as an AXT file and shares it (obf-1145).
   final VoidCallback? onExportAxt;
+
+  /// Sends the Note to an app nearby (obf-1033).
+  final VoidCallback? onSendNearby;
 
   /// Removes the Note's "From …" badge (#164), naming [packFrom].
   final VoidCallback? onRemovePackFrom;
@@ -297,6 +302,7 @@ class NoteActions {
     this.onShare,
     this.onExportPack,
     this.onExportAxt,
+    this.onSendNearby,
     this.onRemovePackFrom,
     this.packFrom,
     this.onCopy,
@@ -391,6 +397,11 @@ class NoteCard extends StatelessWidget {
   /// Note…" (#308); no button when null.
   final VoidCallback? onMerge;
 
+  /// Reads, as the card is built, whether the Note's Kind ever merges
+  /// ([Notes.kindMerges], obf-1236): a Tally's or Session's card has no
+  /// [onMerge]. Taken as yes when null.
+  final bool Function()? merges;
+
   /// Spawns a Routine, Reminder, Frog or Session from the Note, picked
   /// from a menu that opens at the button; no button when null.
   final ValueChanged<Spawn>? onSchedule;
@@ -439,6 +450,16 @@ class NoteCard extends StatelessWidget {
   /// card its pool, today's picks of its Routines and its last weeks
   /// (#191); nothing when null.
   final Notes? session;
+
+  /// The Notes the Note's Person is read from, if it is one: on a [full]
+  /// card all its phone numbers, email and postal addresses (obf-1241);
+  /// nothing when null.
+  final Notes? person;
+
+  /// The Notes the Note's Account is read from, if it is one: on a
+  /// [full] card its balance, Transactions and months (obf-1245);
+  /// nothing when null.
+  final Notes? account;
 
   /// Reads the Note's kind (#188), never while building: a Note of a
   /// kind shows its name as the title, on a [full] card its description
@@ -511,6 +532,7 @@ class NoteCard extends StatelessWidget {
     this.showPlace = false,
     this.onFile,
     this.onMerge,
+    this.merges,
     this.onSchedule,
     this.actions,
     this.full = false,
@@ -523,6 +545,8 @@ class NoteCard extends StatelessWidget {
     this.shopping,
     this.tally,
     this.session,
+    this.person,
+    this.account,
     this.kind,
     this.glance,
     this.boxes,
@@ -537,10 +561,13 @@ class NoteCard extends StatelessWidget {
   });
 
   /// Where the first line with words of [text] starts and ends, without
-  /// the spaces around it, as a compact card shows it; in a [formatted]
-  /// text opening with a code block, the first after its fence.
+  /// the spaces around it, as a compact card shows it; after the header
+  /// of a block read out of a file that [text] starts with
+  /// ([ExtractedText.nameStart], obf-1234); in a [formatted] text opening
+  /// with a code block, the first after its fence.
   static (int, int) firstLine(String text, {bool formatted = false}) {
-    final start = text.length - text.trimLeft().length;
+    final named = text.substring(ExtractedText.nameStart(text));
+    final start = text.length - named.trimLeft().length;
     var end = start;
     while (end < text.length && text[end] != '\n' && text[end] != '\r') {
       end++;
@@ -549,7 +576,7 @@ class NoteCard extends StatelessWidget {
       start,
       start + text.substring(start, end).trimRight().length,
     );
-    if (!formatted) return first;
+    if (!formatted || start == text.length) return first;
     // A code block's opening fence shows nothing: its first line stands
     // in (#212).
     final block = Markdown.parse(text)[Markdown.lineAt(text, start)];
@@ -594,17 +621,24 @@ class NoteCard extends StatelessWidget {
     final important = note.importance == Importance.important;
     final footer = this.footer;
     final actions = this.actions;
+    final onMerge = this.onMerge == null || !(merges?.call() ?? true)
+        ? null
+        : this.onMerge;
     final checklist = this.checklist;
     final shopping = this.shopping;
     final tally = full ? this.tally : null;
     final session = full ? this.session : null;
+    final person = full ? this.person : null;
+    final account = full ? this.account : null;
     // A Note is at most one of them; the others draw nothing. A Tally's
     // and a Session's compact view is its glance.
     Widget? lists(bool full) =>
         checklist == null &&
             shopping == null &&
             tally == null &&
-            session == null
+            session == null &&
+            person == null &&
+            account == null
         ? null
         : Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -624,6 +658,10 @@ class NoteCard extends StatelessWidget {
               if (tally != null) CardTally(notes: tally, noteId: note.id),
               if (session != null)
                 CardSession(notes: session, noteId: note.id, kind: kind),
+              if (person != null)
+                CardPerson(notes: person, noteId: note.id, kind: kind),
+              if (account != null)
+                CardAccount(notes: account, noteId: note.id, kind: kind),
             ],
           );
     final acts =
@@ -1299,6 +1337,8 @@ class _MoreButton extends StatelessWidget {
             item('note-pack', Icons.inventory_2_outlined, t.exportAsPack, pack),
           if (actions.onExportAxt case final axt?)
             item('note-axt', Icons.upload_file_outlined, t.exportAsAxt, axt),
+          if (actions.onSendNearby case final nearby?)
+            item('note-nearby', Icons.wifi_tethering, t.nearbySend, nearby),
           if (calendar != null && calendar.add.isNotEmpty)
             item(
               'note-calendar',
@@ -1350,8 +1390,8 @@ class _MoreButton extends StatelessWidget {
                           RemovedMedia.recording => t.removeRecording,
                           RemovedMedia.file => t.removeFileKeepText,
                         }),
-                        // Which one, when there are several; a recording
-                        // without a Transcript has no words to show.
+                        // Which one, when there are several; a photo or
+                        // recording has no words to show.
                         if (removal.text.trim() case final said
                             when said.isNotEmpty)
                           Text(
@@ -1781,11 +1821,6 @@ class _CompactNoteState extends State<_CompactNote> {
   NoteKind _kind = NoteKind.plain;
   List<String> _glance = const [];
 
-  /// The Photo Text line a photo Note without words is named by
-  /// (obf-1049); empty when it has none, or when it is named by a
-  /// Transcript, which the card shows under its play button anyway.
-  String _photoName = '';
-
   @override
   void initState() {
     super.initState();
@@ -1803,18 +1838,6 @@ class _CompactNoteState extends State<_CompactNote> {
   void _read() {
     _kind = widget.kind?.call() ?? NoteKind.plain;
     _glance = widget.glance?.call() ?? const [];
-    _photoName = _namedByPhoto(widget.note) ? widget.note.shownName : '';
-  }
-
-  /// Whether [note] has no words and goes by a Photo Text of a photo it
-  /// still shows, which the card does not show otherwise; the Texts of
-  /// recordings and of removed photos show on it already.
-  static bool _namedByPhoto(Note note) {
-    bool words(String? text) => text != null && text.trim().isNotEmpty;
-    return !words(note.shownText) &&
-        !note.recordings.any((hash) => words(note.transcripts[hash])) &&
-        !note.removedRecordings.any((hash) => words(note.transcripts[hash])) &&
-        note.photos.any((hash) => words(note.photoTexts[hash]));
   }
 
   @override
@@ -1909,20 +1932,8 @@ class _CompactNoteState extends State<_CompactNote> {
             ),
           ),
         ...glance,
-        // Without words it shows what it holds instead, named by the
-        // first line of a photo's text when it has one.
+        // Without words it shows what it holds instead.
         if (shown.trim().isEmpty) ...[
-          if (_photoName.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                _photoName,
-                key: const ValueKey('note-photo-name'),
-                style: text.bodyLarge,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
           if (note.photos.isNotEmpty)
             // Not a sideways list: swipes on a card belong to the browser.
             Row(
@@ -1952,29 +1963,8 @@ class _CompactNoteState extends State<_CompactNote> {
               ],
             ),
             for (final hash in note.recordings)
-              TranscriptText(
-                key: ValueKey('transcript:$hash'),
-                noteId: note.id,
-                hash: hash,
-                transcript: note.transcripts[hash],
-              ),
+              Transcribing(key: ValueKey('transcript:$hash'), hash: hash),
           ],
-          // Removed, the file shows no more; its text stays.
-          for (final hash in note.removedRecordings)
-            TranscriptText(
-              key: ValueKey('transcript:$hash'),
-              noteId: note.id,
-              hash: hash,
-              transcript: note.transcripts[hash],
-            ),
-          for (final hash in note.removedPhotos)
-            PhotoText(
-              key: ValueKey('ocr:$hash'),
-              noteId: note.id,
-              hash: hash,
-              photoText: note.photoTexts[hash],
-              compact: true,
-            ),
           // Its files (#267): one alone is the card, titled by its name.
           for (final file in note.attachments) ...[
             AttachmentRow(
@@ -1982,21 +1972,16 @@ class _CompactNoteState extends State<_CompactNote> {
               file: file,
               large: note.aloneFile != null,
               noteId: note.id,
-              text: note.attachmentTexts[file.hash],
             ),
-            AttachmentText(
+            AttachmentTextLater(
               file: file,
-              text: note.attachmentTexts[file.hash],
-              compact: true,
+              read: attachmentRead(
+                note.attachmentTexts,
+                note.removedAttachmentTexts,
+                file.hash,
+              ),
             ),
           ],
-          for (final file in note.removedAttachments)
-            AttachmentText(
-              key: ValueKey('fileText:${file.hash}'),
-              file: file,
-              text: note.attachmentTexts[file.hash],
-              compact: true,
-            ),
         ],
       ],
     );
@@ -2107,14 +2092,17 @@ class _FullNoteState extends State<_FullNote> {
           format: note.textFormat,
           language: note.codeLanguage,
           photos: note.photos,
-          photoTexts: note.photoTexts,
-          removedPhotos: note.removedPhotos,
           recordings: note.recordings,
-          transcripts: note.transcripts,
-          removedRecordings: note.removedRecordings,
           files: note.attachments,
-          fileTexts: note.attachmentTexts,
-          removedFiles: note.removedAttachments,
+          filesRead: {
+            for (final file in note.attachments)
+              if (attachmentRead(
+                note.attachmentTexts,
+                note.removedAttachmentTexts,
+                file.hash,
+              ))
+                file.hash,
+          },
           aloneFile: note.aloneFile != null,
           list: _login.isEmpty
               ? widget.list
@@ -2136,6 +2124,7 @@ class _FullNoteState extends State<_FullNote> {
           onTable: widget.onTable,
           named: _kind != NoteKind.plain,
           untitled: untitledList(context.t, _kind),
+          paged: _kind == NoteKind.plain,
         ),
         const SizedBox(height: 8),
         CaptureLine(
@@ -2158,14 +2147,17 @@ class _FullNoteState extends State<_FullNote> {
                 ticking: widget.boxes?.call(section.id, section.boxes),
                 format: section.textFormat,
                 photos: section.photos,
-                photoTexts: section.photoTexts,
-                removedPhotos: section.removedPhotos,
                 recordings: section.recordings,
-                transcripts: section.transcripts,
-                removedRecordings: section.removedRecordings,
                 files: section.attachments,
-                fileTexts: section.attachmentTexts,
-                removedFiles: section.removedAttachments,
+                filesRead: {
+                  for (final file in section.attachments)
+                    if (attachmentRead(
+                      section.attachmentTexts,
+                      section.removedAttachmentTexts,
+                      file.hash,
+                    ))
+                      file.hash,
+                },
               ),
               const SizedBox(height: 8),
               CaptureLine.ofSection(
@@ -2187,9 +2179,8 @@ class _FullNoteState extends State<_FullNote> {
 
 /// The text, photos and recordings of a Note or Section [id] in full:
 /// each photo at full width, no taller than [NoteCard.photoHeight],
-/// opening full screen on a tap, with its Photo Text under it; each
-/// recording's play button with its Transcript; then the texts of the
-/// photos and recordings removed while their texts stay.
+/// opening full screen on a tap; each recording's play button; then its
+/// files. Their texts are in the text (obf-1234).
 class _Whole extends StatelessWidget {
   final String id;
 
@@ -2204,17 +2195,12 @@ class _Whole extends StatelessWidget {
   /// The format [text] is in: a formatted one is drawn formatted.
   final String format;
   final List<String> photos;
-  final Map<String, String> photoTexts;
-  final List<String> removedPhotos;
   final List<String> recordings;
-  final Map<String, String> transcripts;
-  final List<String> removedRecordings;
 
-  /// Its files with their Attachment Texts, and those removed while their
-  /// texts stay (#267); [aloneFile] when its one file is the card.
+  /// Its files (#267), the hashes of those read in [filesRead];
+  /// [aloneFile] when its one file is the card.
   final List<Attachment> files;
-  final Map<String, String> fileTexts;
-  final List<Attachment> removedFiles;
+  final Set<String> filesRead;
   final bool aloneFile;
 
   /// A Checklist's Lines, right under the text.
@@ -2236,6 +2222,10 @@ class _Whole extends StatelessWidget {
   /// The language a Code text is coloured by (obf-1036).
   final String? language;
 
+  /// Whether the text reads in pages (obf-1240): a Plain Note's own
+  /// text, no Section's.
+  final bool paged;
+
   const _Whole({
     required this.id,
     required this.noteId,
@@ -2244,14 +2234,9 @@ class _Whole extends StatelessWidget {
     required this.boxes,
     required this.format,
     required this.photos,
-    required this.photoTexts,
-    required this.removedPhotos,
     required this.recordings,
-    required this.transcripts,
-    required this.removedRecordings,
     this.files = const [],
-    this.fileTexts = const {},
-    this.removedFiles = const [],
+    this.filesRead = const {},
     this.aloneFile = false,
     this.list,
     this.ticking,
@@ -2259,6 +2244,7 @@ class _Whole extends StatelessWidget {
     this.named = false,
     this.untitled,
     this.language,
+    this.paged = false,
   });
 
   @override
@@ -2268,6 +2254,22 @@ class _Whole extends StatelessWidget {
     // The places a search found in it, a table holding one unfolded
     // (obf-1047).
     final found = FindScope.of(context, id, FindingPart.text, '');
+    Widget marked({int? start, int? end}) => MarkedText(
+      text,
+      format: format,
+      start: start,
+      end: end,
+      style: style,
+      boxes: boxes,
+      source: source,
+      ticking: ticking,
+      tableEdit: onTable,
+      language: language,
+      rows: MarkedText.cardRows,
+      found: found,
+      unfoldAt: found?.unfoldAt,
+      photos: photos,
+    );
     // A photo Note may have no words; a list without a name shows its
     // kind.
     final Widget? words = text.isEmpty && untitled == null
@@ -2284,22 +2286,19 @@ class _Whole extends StatelessWidget {
             untitled: untitled,
             photos: photos,
           )
-        : MarkedText(
-            text,
-            format: format,
-            style: style,
-            boxes: boxes,
+        : paged
+        // A long Note's text reads in pages (obf-1240).
+        ? PagedText(
+            noteId: id,
+            shown: text,
             source: source,
-            ticking: ticking,
-            tableEdit: onTable,
-            language: language,
-            rows: MarkedText.cardRows,
+            format: format,
             found: found,
-            unfoldAt: found?.unfoldAt,
-            photos: photos,
-          );
+            build: (start, end) => marked(start: start, end: end),
+          )
+        : marked();
     // A photo placed in the text shows there (obf-1183), not again
-    // beside it; its Photo Text stays.
+    // beside it.
     final beside = photosBesideText(format, source, photos);
     final parts = <Widget>[
       if (list == null)
@@ -2311,79 +2310,33 @@ class _Whole extends StatelessWidget {
           children: [?words, list],
         ),
       for (final hash in photos)
-        Column(
-          key: ValueKey(hash),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (beside.contains(hash))
-              NotePhoto(
-                hash: hash,
-                maxHeight: NoteCard.photoHeight,
-                onTap: () => viewPhoto(context, hash),
-              ),
-            PhotoText(
-              noteId: id,
-              hash: hash,
-              photoText: photoTexts[hash],
-              labelled: true,
-            ),
-          ],
-        ),
-      // Removed, the file shows no more; its text stays.
-      for (final hash in removedPhotos)
-        PhotoText(
-          key: ValueKey('ocr:$hash'),
-          noteId: id,
-          hash: hash,
-          photoText: photoTexts[hash],
-          labelled: true,
-        ),
+        if (beside.contains(hash))
+          NotePhoto(
+            key: ValueKey(hash),
+            hash: hash,
+            maxHeight: NoteCard.photoHeight,
+            onTap: () => viewPhoto(context, hash),
+          ),
       for (final hash in recordings)
         Column(
           key: ValueKey(hash),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             RecordingButton(hash: hash, noteId: noteId),
-            TranscriptText(
-              noteId: id,
-              hash: hash,
-              transcript: transcripts[hash],
-              labelled: true,
-            ),
+            Transcribing(hash: hash, compact: false),
           ],
-        ),
-      for (final hash in removedRecordings)
-        TranscriptText(
-          key: ValueKey('transcript:$hash'),
-          noteId: id,
-          hash: hash,
-          transcript: transcripts[hash],
-          labelled: true,
         ),
       for (final file in files)
         Column(
           key: ValueKey('file:${file.hash}'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AttachmentRow(
+            AttachmentRow(file: file, large: aloneFile, noteId: id),
+            AttachmentTextLater(
               file: file,
-              large: aloneFile,
-              noteId: id,
-              text: fileTexts[file.hash],
-            ),
-            AttachmentText(
-              file: file,
-              text: fileTexts[file.hash],
-              labelled: true,
+              read: filesRead.contains(file.hash),
             ),
           ],
-        ),
-      for (final file in removedFiles)
-        AttachmentText(
-          key: ValueKey('fileText:${file.hash}'),
-          file: file,
-          text: fileTexts[file.hash],
-          labelled: true,
         ),
     ];
     return Column(

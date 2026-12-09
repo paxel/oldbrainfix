@@ -3,8 +3,9 @@
 //! the day it was last ticked, "Last: 3 days ago", and how often it was
 //! ticked this calendar week, month and year, an entry set to an earlier
 //! day counting on that day; never ticked, "Not yet". "Met with
-//! someone…" on the New Tally page asks only a person's name and makes
-//! "Met with" and the name, a Tally of the one Check field "Met"; "New
+//! someone…" on the New Tally page asks only who was met and makes "Met
+//! with" and the name, a Tally of the one Check field "Met" linked to a
+//! Person picked, or to a new one of the name typed (obf-1244); "New
 //! Tally" turns the page back, the name kept.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
@@ -12,7 +13,9 @@
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
-    clippy::indexing_slicing
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::string_slice
 )]
 
 use std::collections::BTreeMap;
@@ -22,6 +25,8 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use chrono::{DateTime, Duration, NaiveDateTime, Utc};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
+use oldbrainfix_core::person_notes::PersonNotes;
+use oldbrainfix_core::relations::{Relations, kinds};
 use oldbrainfix_core::{Notes, OwnProfile, Places, SigningKey, Store, Tallies};
 use oldbrainfix_gui::l10n::L10n;
 use oldbrainfix_gui::{App, Selection};
@@ -160,17 +165,66 @@ fn met_with_someone_makes_a_tally_named_after_the_person_with_one_check_field() 
     click(&mut harness, t.tally_met_with())?;
     click(&mut harness, t.save())?;
     assert!(!shows(&harness, t.tally_met_with_title()));
-    let made = Notes::new(&store)
-        .all()?
-        .into_iter()
+    // The new Person is the first: the Area for people is offered.
+    assert!(shows(&harness, t.desk_people_area_question()));
+    click(&mut harness, t.not_now())?;
+    let notes = Notes::new(&store).all()?;
+    let made = notes
+        .iter()
         .find(|n| n.text == "Met with Anna")
         .ok_or("the Tally's Note")?;
     assert_eq!(made.place.as_deref(), Some(friends.as_str()));
+    let anna = notes
+        .iter()
+        .find(|n| n.text == "Anna")
+        .ok_or("the Person's Note")?;
+    assert!(PersonNotes::new(&store).is_person(&anna.id)?);
+    assert_eq!(anna.place.as_deref(), Some(friends.as_str()));
+    let held = Relations::new(&store).held_by(&made.id)?;
+    assert_eq!(held.len(), 1);
+    assert_eq!(
+        (held[0].kind.as_str(), held[0].target.as_str()),
+        (kinds::MET, anna.id.as_str())
+    );
     let tally = Tallies::new(&store).by_note(&made.id)?.ok_or("the Tally")?;
     assert_eq!(tally.fields.len(), 1);
     assert_eq!(tally.fields[0].name, "Met");
     assert!(tally.fields[0].check);
     let card = window(&store, Selection::Place(friends));
     assert!(shows(&card, "Not yet"));
+    Ok(())
+}
+
+#[test]
+fn met_with_someone_picks_a_person_listed_by_what_is_typed() -> TestResult {
+    let (store, friends) = device()?;
+    let t = L10n::new("en");
+    let persons = PersonNotes::new(&store);
+    let anna = persons.add("Anna Weber", None)?;
+    persons.add("Ben", None)?;
+    let mut harness = window(&store, Selection::Place(friends));
+    harness.get_by_label("Add here").click();
+    harness.run();
+    click(&mut harness, "Tally")?;
+    click(&mut harness, t.tally_met_with())?;
+    assert!(shows(&harness, "Anna Weber"));
+    assert!(shows(&harness, "Ben"));
+    harness.get_by(|n| n.is_focused()).type_text("web");
+    harness.run();
+    assert!(!shows(&harness, "Ben"));
+    click(&mut harness, "Anna Weber")?;
+    click(&mut harness, t.save())?;
+    assert!(!shows(&harness, t.tally_met_with_title()));
+    // No new Person, so no Area for people offered.
+    assert!(!shows(&harness, t.desk_people_area_question()));
+    let notes = Notes::new(&store).all()?;
+    assert_eq!(notes.len(), 3);
+    let made = notes
+        .iter()
+        .find(|n| n.text == "Met with Anna Weber")
+        .ok_or("the Tally's Note")?;
+    let held = Relations::new(&store).held_by(&made.id)?;
+    assert_eq!(held.len(), 1);
+    assert_eq!(held[0].target, anna);
     Ok(())
 }

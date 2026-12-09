@@ -10,6 +10,7 @@
     clippy::indexing_slicing
 )]
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -36,6 +37,7 @@ fn store(scenario: &str) -> Result<Store, Box<dyn std::error::Error>> {
         serde_json::from_str(&std::fs::read_to_string(dir.join("expected.json"))?)?;
     let now = parse_time(expected["now"].as_str().ok_or("expected.json names now")?)?;
     let store = Store::in_memory(Box::new(move || now), || Ok(SigningKey::from_seed([9; 32])))?;
+    open_note_groups(&store)?;
     for line in std::fs::read_to_string(dir.join("log.jsonl"))?.lines() {
         let entry: WireEntry = serde_json::from_str(line)?;
         store.insert(&entry)?;
@@ -535,7 +537,7 @@ fn a_text_in_an_unknown_format_shows_as_it_is_and_is_never_overwritten() -> Test
     harness.run();
     typing(&harness).type_text("Oat milk too");
     harness.run();
-    harness.get_by_label("Add").click();
+    amend_add(&harness).click();
     harness.run();
     let sections = Notes::new(harness.state().store()).sections(&id)?;
     assert_eq!(sections.len(), 1);
@@ -667,7 +669,7 @@ fn a_note_is_amended_weighed_trashed_restored_and_merged() -> TestResult {
     harness.run();
     typing(&harness).type_text("Vinegar works");
     harness.run();
-    harness.get_by_label("Add").click();
+    amend_add(&harness).click();
     harness.run();
     let sections = Notes::new(harness.state().store()).sections(&kettle)?;
     assert_eq!(sections.len(), 1);
@@ -1076,4 +1078,9 @@ fn an_areas_level_adds_topics() -> TestResult {
     harness.run();
     assert!(harness.query_by_label("Topic").is_none());
     Ok(())
+}
+
+/// The Amend box's Add, not the Add group's fold on the rail (obf-1239).
+fn amend_add<'a>(harness: &'a Harness<'_, App>) -> egui_kittest::Node<'a> {
+    harness.get_by(|n| n.label().as_deref() == Some("Add") && n.data().is_expanded().is_none())
 }

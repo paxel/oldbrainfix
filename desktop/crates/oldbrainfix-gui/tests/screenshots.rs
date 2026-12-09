@@ -26,7 +26,9 @@
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
-    clippy::indexing_slicing
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::string_slice
 )]
 
 use std::collections::BTreeMap;
@@ -38,6 +40,8 @@ use chrono::{DateTime, Duration, TimeZone, Utc};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
+use oldbrainfix_core::account_categories::{AccountCategories, keys as category_keys};
+use oldbrainfix_core::account_notes::AccountNotes;
 use oldbrainfix_core::backup;
 use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::offers::Transport;
@@ -46,6 +50,9 @@ use oldbrainfix_core::{
     NewFile, Notes, OwnProfile, PairedDevice, PersonSettings, Places, Routines, Schedule,
     ShoppingLists, SigningKey, Store, Tallies, parse_time, text_format,
 };
+use oldbrainfix_gui::account_view::category_words;
+use oldbrainfix_gui::app::open_note_groups;
+use oldbrainfix_gui::enrich::{Engine, Enricher, Kind};
 use oldbrainfix_gui::feedback_view::FeedbackFacts;
 use oldbrainfix_gui::l10n::L10n;
 use oldbrainfix_gui::popup::{CapturePopup, Outcome};
@@ -98,6 +105,9 @@ struct Texts {
     /// tyres' Note, `{id}` its id.
     ask_question: &'static str,
     ask_answer: &'static str,
+    /// Two earlier chats of the Ask panel (obf-1232), each a question and
+    /// its answer, the one left last first.
+    ask_chats: [(&'static str, &'static str); 2],
     /// The ⋮ of the Note dialog (obf-1051), which holds its History.
     note_more: &'static str,
     /// The first start's "New to Old Brain Fix".
@@ -110,13 +120,16 @@ struct Texts {
     /// The History in the Note dialog's ⋮ (obf-1065).
     history: &'static str,
     /// The Agenda's "New Routine or Reminder", the hint of its text, the
-    /// schedule's Weekdays and the Escalation's switch.
+    /// schedule's Weekdays, the Escalation's switch and the Ring's Bell
+    /// and Listen (obf-1256).
     new_routine: &'static str,
     what_hint: &'static str,
     weekdays: &'static str,
     /// The repeat chip of a Reminder.
     once: &'static str,
     escalate: &'static str,
+    bell: &'static str,
+    listen: &'static str,
     /// The Household's lists (#174): a packing Checklist, its first line
     /// its name, a group under one of its Lines; the weekly Shopping
     /// List; a Tally of the pages read in the evenings, with its field
@@ -153,6 +166,9 @@ struct Texts {
     pack_stretch: &'static str,
     /// The desktop app (#178): a text kept from the command line.
     typed: &'static str,
+    /// An empty Topic of the Household, as Grooming offers it
+    /// (obf-1250).
+    garden: &'static str,
 }
 
 const EN: Texts = Texts {
@@ -180,6 +196,10 @@ const EN: Texts = Texts {
     fixed: "Pick up the parcel for Dana at the post office tomorrow",
     ask_question: "Where are the winter tyres?",
     ask_answer: "In the cellar, on the left shelf, with the wheel bolts ([Winter tyres](oldbrainfix://note/{id})).",
+    ask_chats: [
+        ("Where is my passport?", "In the blue folder in the desk."),
+        ("What is the wifi password?", "On the back of the router."),
+    ],
     note_more: "More for this Note",
     new_here: "New to Old Brain Fix",
     file_menu: "File",
@@ -191,6 +211,8 @@ const EN: Texts = Texts {
     weekdays: "Weekdays",
     once: "Once",
     escalate: "Escalate to an urgent alarm with sound",
+    bell: "Bell",
+    listen: "Listen",
     packing: "Packing for the weekend at the lake\n✓ Toothbrush\nPhone charger\nHiking gear\n  ✓ Boots\n  Rain jacket",
     groceries: "Weekly shopping\nMilk\nBread\nCoffee\nApples\nWashing-up liquid",
     reading: "Reading before bed",
@@ -218,6 +240,7 @@ const EN: Texts = Texts {
     pack_list: "Race day\nShoes\nStart number\nWater",
     pack_stretch: "Stretch after running",
     typed: "buy milk",
+    garden: "Garden",
 };
 
 const DE: Texts = Texts {
@@ -245,6 +268,16 @@ const DE: Texts = Texts {
     fixed: "Paket für Dana morgen bei der Post abholen",
     ask_question: "Wo sind die Winterreifen?",
     ask_answer: "Im Keller, im linken Regal, mit den Radschrauben ([Winterreifen](oldbrainfix://note/{id})).",
+    ask_chats: [
+        (
+            "Wo ist mein Reisepass?",
+            "In der blauen Mappe im Schreibtisch.",
+        ),
+        (
+            "Wie lautet das WLAN-Passwort?",
+            "Auf der Rückseite des Routers.",
+        ),
+    ],
     note_more: "Mehr zu dieser Notiz",
     new_here: "Neu bei Old Brain Fix",
     file_menu: "Datei",
@@ -256,6 +289,8 @@ const DE: Texts = Texts {
     weekdays: "Wochentage",
     once: "Einmal",
     escalate: "Zum dringenden Alarm mit Ton eskalieren",
+    bell: "Glocke",
+    listen: "Anhören",
     packing: "Packen fürs Wochenende am See\n✓ Zahnbürste\nLadekabel fürs Handy\nWandersachen\n  ✓ Wanderschuhe\n  Regenjacke",
     groceries: "Wocheneinkauf\nMilch\nBrot\nKaffee\nÄpfel\nSpülmittel",
     reading: "Lesen vor dem Schlafen",
@@ -283,6 +318,7 @@ const DE: Texts = Texts {
     pack_list: "Lauftag\nSchuhe\nStartnummer\nWasser",
     pack_stretch: "Nach dem Laufen dehnen",
     typed: "Milch kaufen",
+    garden: "Garten",
 };
 
 /// A store with a few days of a household's and a job's Notes and
@@ -478,6 +514,16 @@ struct TextNotes {
     script: String,
     voice: String,
     receipt: String,
+}
+
+/// Hears nothing in a recording, for a window whose recordings are
+/// transcribed already.
+struct Hears;
+
+impl Engine for Hears {
+    fn read(&mut self, _: Vec<u8>) -> Option<String> {
+        Some(String::new())
+    }
 }
 
 /// The photo of a bakery's receipt the OCR tests read.
@@ -777,6 +823,9 @@ fn window_with_clock(
 ) -> Result<Harness<'static, App>, Box<dyn std::error::Error>> {
     let (store, ids, now) = demo_with_clock(x)?;
     prepare(&store, &ids, &now)?;
+    // The groups of the Note's rail open, as their buttons are what the
+    // guide's boxes show (obf-1239).
+    open_note_groups(&store)?;
     // The guide's frames show no tip (obf-1043).
     oldbrainfix_gui::spotlight::mark_all_seen(&store)?;
     let mut app = App::new(store, locale);
@@ -1064,6 +1113,27 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame("capture-and-sort", "grooming"),
             )?);
+            // Empty Areas and Topics (obf-1250): Health planted with its
+            // Doctor and never used, and the Household's Garden, each a
+            // ticked row.
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                let places = Places::new(store);
+                places.plant_starter_set(&["health", "doctor"])?;
+                let household = places
+                    .areas()?
+                    .into_iter()
+                    .find(|a| a.name == texts.household);
+                if let Some(household) = household {
+                    places.add_topic(&household.id, texts.garden)?;
+                }
+                Ok(())
+            })?;
+            harness.state_mut().select(Selection::Grooming);
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("capture-and-sort", "empty-places"),
+            )?);
             // An AI Task that fixed a typo and filed two Unsorted Notes
             // into the Household waits for its review: since before the
             // window opened, so the review shows at once.
@@ -1195,6 +1265,46 @@ fn all_guide_frames() -> TestResult {
             problems.extend(match_frame(
                 &mut harness,
                 &box_frame("routines-and-agenda", "re-nag"),
+            )?);
+            // The Ring with Bell picked (obf-1256).
+            let mut harness = window(texts, language, theme)?;
+            harness.state_mut().open_routine(&snack);
+            harness.run();
+            // Down to Listen, the section's last line.
+            harness
+                .get_by_role_and_label(Role::Button, texts.listen)
+                .scroll_to_me();
+            harness.run();
+            harness
+                .get_by_role_and_label(Role::RadioButton, texts.bell)
+                .click();
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("routines-and-agenda", "ring"),
+            )?);
+            // The Ring with a sound of one's own picked as a file
+            // (obf-1258): four seconds of a tone, as the file converts.
+            let mut harness = window(texts, language, theme)?;
+            let tone: Vec<f32> = (0..4 * 44_100)
+                .map(|i| 0.4 * (i as f32 * 660.0 * std::f32::consts::TAU / 44_100.0).sin())
+                .collect();
+            let ms = i64::try_from(oldbrainfix_gui::aac::duration_ms(tone.len()))?;
+            Routines::new(harness.state().store()).set_own_sound(
+                &snack,
+                &oldbrainfix_gui::aac::encode(&tone),
+                Some("Snack.m4a"),
+                ms,
+            )?;
+            harness.state_mut().open_routine(&snack);
+            harness.run();
+            harness
+                .get_by_role_and_label(Role::Button, texts.listen)
+                .scroll_to_me();
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("routines-and-agenda", "own-sound"),
             )?);
             // The parking's Note with a Reminder due at 08:00, set up the
             // evening before.
@@ -1359,6 +1469,90 @@ fn all_guide_frames() -> TestResult {
             harness.state_mut().select(Selection::Frogs);
             harness.run();
             problems.extend(match_frame(&mut harness, &box_frame(LISTS, "frog"))?);
+            // Settings ▸ Categories (obf-1246): the starter set with one
+            // renamed, some removed and one added, "Transfer" built in,
+            // and a payee rule, as the phone's frame has them.
+            let german = language == "de";
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                let words = category_words(&L10n::new(language));
+                let categories = AccountCategories::new(store);
+                let renamed = if german {
+                    "Lebensmittel und Drogerie"
+                } else {
+                    "Groceries"
+                };
+                categories.rename_category(category_keys::FOOD, renamed, &words)?;
+                for value in [
+                    category_keys::HEALTH,
+                    category_keys::INSURANCE,
+                    category_keys::LEISURE,
+                    category_keys::SHOPPING,
+                ] {
+                    categories.remove_category(value)?;
+                }
+                let pets = if german { "Haustiere" } else { "Pets" };
+                categories.add_category(pets, &words)?;
+                let vet = if german {
+                    "Tierarzt Müller"
+                } else {
+                    "Vet Miller"
+                };
+                categories.remember_category(Some(vet), Some(pets), &words)
+            })?;
+            harness.state_mut().open(Page::Settings);
+            harness.run();
+            // The rule at the bottom, the list above it.
+            let rule = if german {
+                "tierarzt müller"
+            } else {
+                "vet miller"
+            };
+            harness
+                .get_all_by_label(rule)
+                .next()
+                .ok_or("the payee rule")?
+                .scroll_to_me();
+            harness.run();
+            problems.extend(match_frame(&mut harness, &box_frame(LISTS, "categories"))?);
+            // Import statement on an Account's page (obf-1247): the bank's
+            // CSV file of the phone's frame picked, its Import columns
+            // asked, each suggested by the header, and the first row as
+            // it would come in.
+            let mut giro = String::new();
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                let text = if german {
+                    "Girokonto\nDas Konto für Miete, Lohn und Einkäufe"
+                } else {
+                    "Current account\nThe account for rent, salary and shopping"
+                };
+                giro = Notes::new(store).capture(text, None, None)?.id;
+                AccountNotes::new(store).make(&giro, "EUR")
+            })?;
+            let statement = if german {
+                "Kontonummer;DE12 5001 0517 0648 4898 90\n\nBuchungstag;Valuta;Zahlungsempfänger;Verwendungszweck;Betrag;Währung\n02.12.2026;02.12.2026;Stadtwerke Bonn;Abschlag Strom Dezember;-62,00;EUR\n01.12.2026;01.12.2026;Hausverwaltung Kern;Miete Dezember;-820,00;EUR\n"
+            } else {
+                "Account,DE12 5001 0517 0648 4898 90\n\nBooking date,Value date,Payee,Purpose,Amount,Currency\n2026-12-02,2026-12-02,City Power,Electricity December,-62.00,EUR\n2026-12-01,2026-12-01,Kern Lettings,Rent December,-820.00,EUR\n"
+            };
+            let dir = tempfile::tempdir()?;
+            let file = dir.path().join("statement.csv");
+            std::fs::write(&file, statement)?;
+            harness
+                .state_mut()
+                .set_statement_picker(Box::new(move |_| Some(file.clone())));
+            harness.state_mut().select_note(&giro);
+            harness.run();
+            let import = harness.state().t().account_import_statement().to_string();
+            harness
+                .query_all_by_label(&import)
+                .last()
+                .ok_or("Import statement")?
+                .click_accesskit();
+            // The dialog settles over a few frames as its chips wrap.
+            harness.run_steps(8);
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame(LISTS, "import-statement"),
+            )?);
             // Formatted text, Transcripts and Photo Texts (#175).
             problems.extend(texts_frames(texts, language, theme, |name| {
                 box_frame("formatted-text-transcripts-photo-texts", name)
@@ -1477,8 +1671,9 @@ fn lease_card(harness: &mut TextsWindow, _: &TextNotes, texts: &Texts) -> TestRe
 /// (#175), in `texts`' words, `language` and `theme`: the boiler's service
 /// being edited under the format bar, the script's Text format, the meter
 /// readings edited as a grid in the Note dialog (#257), a box's History, a #tag's and a word's search,
-/// the receipt's Photo Text, the voice note's Transcript with its buttons
-/// and the speech model in the Settings.
+/// the receipt's Photo Text, the voice note's Transcript in its text with
+/// the buttons under its recording (obf-1234) and the speech model in the
+/// Settings.
 fn texts_frames(
     texts: &Texts,
     language: &str,
@@ -1596,20 +1791,29 @@ fn texts_frames(
         ("photo-text", |harness, notes, _| {
             harness.state_mut().select_note(&notes.receipt);
             harness.run();
-            // The Photo Text under the photo in view, to its last line.
+            // The text read out of the photo, a block of the Note's text
+            // (obf-1234), in view to its last line.
             harness
-                .query_all_by_label_contains("Vielen Dank")
+                .query_all_by(|n| n.value().is_some_and(|v| v.contains("Vielen Dank")))
                 .last()
-                .ok_or("the receipt's Photo Text")?
+                .ok_or("the receipt's text read out")?
                 .scroll_to_me();
             harness.run();
             Ok(())
         }),
         ("generated", |harness, notes, _| {
+            // A transcriber, so "Transcribe again" shows beside "Remove
+            // recording" (obf-1234); the recording is transcribed already.
+            let store = harness.state().shared_store();
+            let transcriber =
+                Enricher::spawn(store, Kind::Transcripts, Box::new(Hears), Box::new(|| {}));
+            harness
+                .state_mut()
+                .set_enrichers(Some(transcriber), None, None);
             harness.state_mut().select_note(&notes.voice);
             harness.run();
-            let replace = harness.state().t().replace_note_text().to_string();
-            harness.get_by_label(&replace).scroll_to_me();
+            let remove = harness.state().t().remove_recording().to_string();
+            harness.get_by_label(&remove).scroll_to_me();
             harness.run();
             Ok(())
         }),
@@ -1969,6 +2173,10 @@ fn sync_to(harness: &mut Harness<'static, App>, label: &str) -> TestResult {
 /// Export as Pack and the Pack Lena made opened, the Sync menu, the Sync
 /// dialog's shared folder and bundles, Lena's Profile with "Send changes
 /// to Lena", and the announcement of a Conflict.
+/// The code the frame of "Take from an app nearby" shows (obf-1033), as
+/// an app listening on 192.168.1.24 would show one.
+const NEARBY_CODE: &str = "AXT:AEBHA3DSMFXGIZLSEBXWMIDUNBSSAY3PMRSSA2LOEBQSAZTSMFWWKIDUNBQXIIDOMV3GK4RAMNUGC3THMVZQAAQKQCAAAQJYAWBE";
+
 fn sharing_frames(
     texts: &Texts,
     language: &str,
@@ -1984,7 +2192,7 @@ fn sharing_frames(
         devices: true,
         ..plain
     };
-    let scenes: [(&str, PeopleSeed, PeopleScene); 16] = [
+    let scenes: [(&str, PeopleSeed, PeopleScene); 18] = [
         ("send-profile", plain, |harness, _, _| {
             harness.state_mut().open(Page::Profile);
             harness.run();
@@ -2056,6 +2264,23 @@ fn sharing_frames(
             let (_, path) = people.pack.as_ref().ok_or("Lena's Pack")?;
             harness.input_mut().dropped_files =
                 vec![std::sync::Arc::new(Dropped(path.clone())) as egui::DroppedFileHandle];
+            harness.run();
+            Ok(())
+        }),
+        // Records of other apps (obf-1033): cat-a-log's first file asking
+        // with "Always take from this sender", and the code another app on
+        // the same network scans, a fixed one here.
+        ("axt-accept", plain, |harness, _, _| {
+            let catalog = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../oldbrainfix-core/tests/axt/catalog.axt");
+            harness.input_mut().dropped_files =
+                vec![std::sync::Arc::new(Dropped(catalog)) as egui::DroppedFileHandle];
+            // The dialog's list settles in a few more frames than run() waits.
+            harness.run_steps(8);
+            Ok(())
+        }),
+        ("app-nearby", plain, |harness, _, _| {
+            harness.state_mut().show_nearby_code(NEARBY_CODE);
             harness.run();
             Ok(())
         }),
@@ -2460,12 +2685,28 @@ fn desktop_frames(
     problems.extend(match_frame(&mut harness, &box_frame("ai-port"))?);
     drop(harness);
     problems.extend(ask_frame(texts, language, theme, &box_frame("ask"))?);
+    problems.extend(ask_model_frame(
+        texts,
+        language,
+        theme,
+        &box_frame("ask-model"),
+    )?);
+    problems.extend(ask_chats_frame(
+        texts,
+        language,
+        theme,
+        &box_frame("ask-chats"),
+    )?);
     Ok(problems)
 }
 
 /// A provider for the frames: it searches, reads the Note `note` and
-/// answers `answer` (#267).
+/// answers `answer` (#267), and lists the local models tried with Ask
+/// and two more (obf-1249).
 struct FrameProvider(Mutex<Vec<serde_json::Value>>);
+
+/// The models [`FrameProvider`] lists, as Ollama names them.
+const FRAME_MODELS: [&str; 4] = ["qwen2.5:3b", "qwen3:4b", "llama3.2:3b", "gemma3:4b"];
 
 impl oldbrainfix_core::ask::Transport for FrameProvider {
     fn post(
@@ -2478,6 +2719,46 @@ impl oldbrainfix_core::ask::Transport for FrameProvider {
             body: body.to_string(),
         })
     }
+
+    fn get(
+        &self,
+        _: &oldbrainfix_core::ask::Request,
+    ) -> Result<oldbrainfix_core::ask::Reply, String> {
+        let data: Vec<_> = FRAME_MODELS
+            .iter()
+            .map(|id| serde_json::json!({"id": id, "object": "model"}))
+            .collect();
+        Ok(oldbrainfix_core::ask::Reply {
+            status: 200,
+            body: serde_json::json!({"object": "list", "data": data}).to_string(),
+        })
+    }
+}
+
+/// The Ask panel's model box (obf-1249) with its list open: the models
+/// a local Ollama lists, the one asked marked, each with its x, as the
+/// frame `path`.
+fn ask_model_frame(
+    texts: &Texts,
+    language: &str,
+    theme: egui::Theme,
+    path: &str,
+) -> Result<Option<String>, Box<dyn std::error::Error>> {
+    let mut harness = Box::new(window_with(texts, language, theme, |store, _| {
+        store.set_ai_on(true)?;
+        store.set_ask_protocol(oldbrainfix_core::ask::Protocol::OpenAi)?;
+        store.set_ask_model(FRAME_MODELS[0])
+    })?);
+    harness
+        .state_mut()
+        .set_ask_transport(Arc::new(FrameProvider(Mutex::new(Vec::new()))));
+    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::J);
+    harness.run();
+    harness
+        .get_by_role_and_label(Role::Button, L10n::new(language).desk_ask_models())
+        .click();
+    harness.run();
+    match_frame(&mut harness, path)
 }
 
 /// The Ask panel (#267): a question answered from the tyres' Note, with
@@ -2488,9 +2769,59 @@ fn ask_frame(
     theme: egui::Theme,
     path: &str,
 ) -> Result<Option<String>, Box<dyn std::error::Error>> {
+    let mut harness = asked(texts, language, theme, |_| Ok(()))?;
+    match_frame(&mut harness, path)
+}
+
+/// The Ask panel with Chats open (obf-1232): the question of [`ask_frame`]
+/// answered, and two earlier chats listed, the one left last first, as
+/// the frame `path`.
+fn ask_chats_frame(
+    texts: &Texts,
+    language: &str,
+    theme: egui::Theme,
+    path: &str,
+) -> Result<Option<String>, Box<dyn std::error::Error>> {
+    let mut harness = asked(texts, language, theme, |store| {
+        for (question, answer) in texts.ask_chats.iter().rev() {
+            let entry = oldbrainfix_core::ask_thread::ThreadEntry {
+                question: (*question).into(),
+                answer: oldbrainfix_core::ask::Answer {
+                    text: (*answer).into(),
+                    notes: Vec::new(),
+                    read: Vec::new(),
+                    cut: false,
+                    unchecked: false,
+                },
+                provider: "Anthropic".into(),
+                model: store.ask_provider()?.model,
+                kept: None,
+                added: None,
+            };
+            oldbrainfix_core::ask_thread::keep_thread(store, &[entry])?;
+            oldbrainfix_core::ask_thread::new_chat(store)?;
+        }
+        Ok(())
+    })?;
+    harness
+        .get_by_role_and_label(Role::Button, L10n::new(language).ask_chats())
+        .click();
+    harness.run();
+    match_frame(&mut harness, path)
+}
+
+/// The window with the Ask panel, `prepare`d, where the question of the
+/// frames was answered from the tyres' Note (#267).
+fn asked(
+    texts: &Texts,
+    language: &str,
+    theme: egui::Theme,
+    prepare: impl FnOnce(&Store) -> oldbrainfix_core::Result<()>,
+) -> Result<Box<Harness<'static, App>>, Box<dyn std::error::Error>> {
     let mut harness = Box::new(window_with(texts, language, theme, |store, _| {
         store.set_ai_on(true)?;
-        store.set_ask_key("sk-ant-frames")
+        store.set_ask_key("sk-ant-frames")?;
+        prepare(store)
     })?);
     let tyres = Notes::new(harness.state().store())
         .all()?
@@ -2523,7 +2854,7 @@ fn ask_frame(
     harness.run();
     harness.key_press(egui::Key::Enter);
     harness.run();
-    match_frame(&mut harness, path)
+    Ok(harness)
 }
 
 /// A file dropped in by its path, as eframe hands one over (egui 0.37).

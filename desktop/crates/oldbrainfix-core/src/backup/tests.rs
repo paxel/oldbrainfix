@@ -1,3 +1,7 @@
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 use crate::notes::Notes;
 use crate::places::Places;
@@ -204,6 +208,10 @@ fn the_ask_panels_provider_and_key_stay_out_of_a_backup() -> Result<()> {
     old.set_ask_url("https://openrouter.ai/api/v1")?;
     old.set_ask_model("deepseek-chat")?;
     old.set_ask_key("sk-or-never-backed-up")?;
+    // And the models removed from the list the provider offers
+    // (obf-1249).
+    old.remove_ask_model("deepseek-reasoner")?;
+    assert_eq!(old.ask_models_removed()?, ["deepseek-reasoner"]);
     // The AI switch too: a restored computer starts with it off (#334).
     old.set_ai_on(true)?;
     // And "Let the model think" (#318).
@@ -219,6 +227,8 @@ fn the_ask_panels_provider_and_key_stay_out_of_a_backup() -> Result<()> {
     assert_eq!(store.ask_provider()?.key, "");
     assert!(!store.ai_on()?);
     assert!(!store.ask_thinks()?);
+    store.set_ask_protocol(crate::ask::Protocol::OpenAi)?;
+    assert!(store.ask_models_removed()?.is_empty());
     Ok(())
 }
 
@@ -851,7 +861,9 @@ fn with_notes(dir: &Path) -> Result<(Store, std::path::PathBuf, [u8; KEY_BYTES])
     let notes = Notes::new(&store);
     let pills = notes.all()?.into_iter().next().ok_or(damaged_err())?;
     let recording = pills.recordings.first().ok_or(damaged_err())?;
-    notes.set_transcript(&pills.id, recording, "Eight sharp")?;
+    // A Transcript beside it, as versions before obf-1234 kept one.
+    let heard = crate::notes::keys::transcript(recording);
+    store.append(&pills.id, &heard, Some("Eight sharp"), None)?;
     let area = Places::new(&store).add_area("Old")?;
     let doctor = pills.place.clone().ok_or(damaged_err())?;
     let old = notes.capture("Old list", Some(&doctor), None)?;
@@ -984,6 +996,47 @@ fn add_takes_the_ticked_notes_in_as_copies_and_nothing_of_the_backups_identity()
 }
 
 #[test]
+fn a_backup_carries_a_routines_sound_of_ones_own_back() -> Result<()> {
+    use crate::routines::{OWN_SOUND_KIND, Routines};
+    use crate::schedule::{Day, Schedule};
+    let dir = tempfile::tempdir()?;
+    let old = full(dir.path())?;
+    let pills = Notes::new(&old)
+        .all()?
+        .into_iter()
+        .next()
+        .ok_or(damaged_err())?;
+    let once = Schedule::new(Day::new(2026, 3, 1), &[], None).ok_or(damaged_err())?;
+    let routines = Routines::new(&old);
+    let routine = routines.spawn(&pills.id, &once)?.id;
+    let bytes = b"\0\0\0\x18ftypM4A \0\0\0\0pills";
+    routines.set_own_sound(&routine, bytes, None, 1500)?;
+    let hash = hex::encode(Sha256::digest(bytes));
+    assert!(held_blobs(&old)?.contains(&format!("{OWN_SOUND_KIND}/{hash}")));
+    let code = set_up(&old, PASSPHRASE, CHEAP, &mut system_random)?;
+    let path = dir.path().join(format!("s.{EXTENSION}"));
+    write_backup(&old, &path, &mut system_random)?;
+    let key = recovery::decode_code(&code).ok_or(damaged_err())?;
+    let restored = device(dir.path(), "new", &held(20), 2)?;
+    restore(&restored, &path, &key)?;
+    assert_eq!(restored.sound(&hash).as_deref(), Some(&bytes[..]));
+    let read = Routines::new(&restored)
+        .by_id(&routine)?
+        .ok_or(damaged_err())?;
+    assert_eq!(
+        read.own_sound.map(|o| (o.hash, o.ms)),
+        Some((hash, Some(1500)))
+    );
+    assert!(restored.missing_blobs()?.is_empty());
+    // Its Notes are taken back from it as ever: the sound reads as a blob
+    // of the Backup, not as damage.
+    let other = device(dir.path(), "other", &held(20), 3)?;
+    let opened = open_notes(&other, &path, &key, &HashSet::new(), by_name)?;
+    assert!(!opened.pack.notes.is_empty());
+    Ok(())
+}
+
+#[test]
 fn a_backup_carries_attached_files_back_whole_and_into_copies() -> Result<()> {
     use crate::notes::NewFile;
     use crate::packs::item_keys;
@@ -1000,7 +1053,9 @@ fn a_backup_carries_attached_files_back_whole_and_into_copies() -> Result<()> {
             pages: Some(1),
         },
     )?;
-    notes.set_attachment_text(&pills.id, &lease, "Rent due")?;
+    // A text beside the file, as versions before obf-1234 kept one.
+    let rent = crate::notes::keys::file_text(&lease);
+    old.append(&pills.id, &rent, Some("Rent due"), None)?;
     let code = set_up(&old, PASSPHRASE, CHEAP, &mut system_random)?;
     let path = dir.path().join(format!("f.{EXTENSION}"));
     write_backup(&old, &path, &mut system_random)?;

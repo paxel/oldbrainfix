@@ -1,3 +1,7 @@
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 use crate::Notes;
 use crate::signing::SigningKey;
@@ -885,7 +889,10 @@ fn a_host_inviting_says_so_and_hands_out_only_the_area() -> TestResult {
             &mut crate::backup::system_random,
         )?);
         assert!(store.backup_key_to_send()?.is_some());
+        store.make_axt_key(&mut crate::backup::system_random)?;
+        assert!(store.axt_key_to_send()?.is_some());
     }
+    let axt_keys = [desk.axt_key_to_send()?, phone.axt_key_to_send()?];
     let body = sync_request_as(
         &phone,
         &desk.version_vector()?,
@@ -897,6 +904,7 @@ fn a_host_inviting_says_so_and_hands_out_only_the_area() -> TestResult {
     assert_eq!(body["entries"], json!([]));
     assert_eq!(body["areaKeys"], json!([]));
     assert!(body.get("backupKey").is_none());
+    assert!(body.get("axtKey").is_none());
     let (response, session) =
         desk.serve_sync_inviting(body.to_string().as_bytes(), "Desk", Some(&invite))?;
     assert_eq!(response.status, 200);
@@ -910,9 +918,14 @@ fn a_host_inviting_says_so_and_hands_out_only_the_area() -> TestResult {
         .collect();
     assert_eq!(scopes, vec![area.as_str()]);
     assert!(answer.get("backupKey").is_none());
+    assert!(answer.get("axtKey").is_none());
     apply_answer_as(&phone, &answer, true, None)?;
     assert_eq!(desk.recovery_code()?.as_ref(), Some(&codes[0]));
     assert_eq!(phone.recovery_code()?.as_ref(), Some(&codes[1]));
+    assert_eq!(
+        [desk.axt_key_to_send()?, phone.axt_key_to_send()?],
+        axt_keys
+    );
     let texts: Vec<String> = Notes::new(&phone)
         .all()?
         .into_iter()

@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- What the app hands to other apps, each file by its own grant: the
-     photo the camera app writes, and the files the user shares, such as
-     a calendar export. -->
+     photo the camera app writes, the files the user shares, such as
+     a calendar export, and the sounds of one's own the system UI rings
+     an Occurrence with (obf-1258). -->
 <paths>
     <cache-path name="camera" path="camera/" />
     <cache-path name="exports" path="exports/" />
+    <files-path name="ring_sounds" path="ring_sounds/" />
 </paths>

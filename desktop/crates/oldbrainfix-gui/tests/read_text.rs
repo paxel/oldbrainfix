@@ -1,5 +1,5 @@
 //! The texts the Note dialog only shows (#255): a Note's in the trash,
-//! another person's, Transcripts, Photo Texts and the History select by
+//! another person's and the History select by
 //! a drag, also over their formats, and Ctrl+C copies them; a
 //! right-click on one opens Copy, greyed while nothing is selected, and
 //! Select all. A click on a link in one still opens it, a drag from it
@@ -10,7 +10,9 @@
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
-    clippy::indexing_slicing
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::string_slice
 )]
 
 use std::sync::Arc;
@@ -186,35 +188,6 @@ fn a_right_click_on_a_text_only_read_offers_copy_and_select_all() -> TestResult 
     );
     let again = ctrl_c(&mut harness);
     assert!(again.contains("and eggs too"), "{again:?}");
-    Ok(())
-}
-
-#[test]
-fn transcripts_and_photo_texts_select_to_be_copied() -> TestResult {
-    let store = store()?;
-    let notes = Notes::new(&store);
-    let note = notes.capture("Shed", None, None)?.id;
-    let wav = oldbrainfix_gui::media::wav(&[0.0; 1600]);
-    let recording = notes.add_recording(&note, &wav)?;
-    notes.set_transcript(&note, &recording, "Lock code one two three four")?;
-    let image = image::RgbaImage::from_pixel(8, 8, image::Rgba([20, 120, 200, 255]));
-    let mut png = std::io::Cursor::new(Vec::new());
-    image::DynamicImage::ImageRgba8(image).write_to(&mut png, image::ImageFormat::Png)?;
-    let photo = notes.add_photo(&note, &png.into_inner())?;
-    notes.set_photo_text(&note, &photo, "Spare key under the pot")?;
-    let mut harness = opened(&store, Selection::All, &note);
-
-    let said = rect(&harness, "Lock code");
-    right_click(&mut harness, said.center());
-    pick(&mut harness, "Select all");
-    harness.run();
-    right_click(&mut harness, said.center());
-    assert_eq!(pick(&mut harness, "Copy"), "Lock code one two three four");
-
-    let read = rect(&harness, "Spare key");
-    let from = egui::pos2(read.left() + 1.0, read.center().y);
-    drag(&mut harness, from, read.right_center());
-    assert_eq!(ctrl_c(&mut harness), "Spare key under the pot");
     Ok(())
 }
 

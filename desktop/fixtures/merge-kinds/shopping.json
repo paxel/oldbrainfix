@@ -1,0 +1,3275 @@
+{
+  "at": [
+    {
+      "now": "2026-01-07T22:59:59.000Z",
+      "lists": {
+        "note:0000000000000000000000000000000e": {
+          "making": "0000000000000000000000000000000f",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000010",
+              "text": "Milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000011",
+              "text": "Bread",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000012",
+              "text": "Cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:03.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            }
+          ],
+          "count": 3,
+          "openCount": 2,
+          "struckCount": 1
+        },
+        "note:00000000000000000000000000000013": {
+          "making": "00000000000000000000000000000014",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000015",
+              "text": "milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000017",
+              "text": "BREAD",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            },
+            {
+              "id": "line:00000000000000000000000000000016",
+              "text": "Eggs",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            },
+            {
+              "id": "line:00000000000000000000000000000018",
+              "text": "cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:07.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            }
+          ],
+          "count": 4,
+          "openCount": 3,
+          "struckCount": 1
+        }
+      },
+      "plain": {
+        "note:0000000000000000000000000000000e": "Groceries\nMilk\nBread\n✓ Cheese",
+        "note:00000000000000000000000000000013": "Market\nmilk\nBREAD\nEggs\n✓ cheese"
+      },
+      "agenda": {
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "off": [],
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ]
+      },
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000000e",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000010",
+            "line:00000000000000000000000000000011"
+          ]
+        },
+        {
+          "note": "note:00000000000000000000000000000013",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000015",
+            "line:00000000000000000000000000000017",
+            "line:00000000000000000000000000000016"
+          ]
+        }
+      ]
+    },
+    {
+      "now": "2026-01-07T23:00:00.000Z",
+      "lists": {
+        "note:0000000000000000000000000000000e": {
+          "making": "0000000000000000000000000000000f",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000010",
+              "text": "Milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000011",
+              "text": "Bread",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000012",
+              "text": "Cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:03.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            }
+          ],
+          "count": 3,
+          "openCount": 2,
+          "struckCount": 1
+        },
+        "note:00000000000000000000000000000013": {
+          "making": "00000000000000000000000000000014",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000015",
+              "text": "milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000017",
+              "text": "BREAD",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            },
+            {
+              "id": "line:00000000000000000000000000000016",
+              "text": "Eggs",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            },
+            {
+              "id": "line:00000000000000000000000000000018",
+              "text": "cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:07.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            }
+          ],
+          "count": 4,
+          "openCount": 3,
+          "struckCount": 1
+        }
+      },
+      "plain": {
+        "note:0000000000000000000000000000000e": "Groceries\nMilk\nBread\n✓ Cheese",
+        "note:00000000000000000000000000000013": "Market\nmilk\nBREAD\nEggs\n✓ cheese"
+      },
+      "agenda": {
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "off": [],
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ]
+      },
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000000e",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000010",
+            "line:00000000000000000000000000000011"
+          ]
+        },
+        {
+          "note": "note:00000000000000000000000000000013",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000015",
+            "line:00000000000000000000000000000017",
+            "line:00000000000000000000000000000016"
+          ]
+        }
+      ]
+    },
+    {
+      "now": "2026-01-08T22:59:59.000Z",
+      "lists": {
+        "note:0000000000000000000000000000000e": {
+          "making": "0000000000000000000000000000000f",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000010",
+              "text": "Milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000011",
+              "text": "Bread",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000012",
+              "text": "Cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:03.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            }
+          ],
+          "count": 3,
+          "openCount": 2,
+          "struckCount": 1
+        },
+        "note:00000000000000000000000000000013": {
+          "making": "00000000000000000000000000000014",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000015",
+              "text": "milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000017",
+              "text": "BREAD",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            },
+            {
+              "id": "line:00000000000000000000000000000016",
+              "text": "Eggs",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            },
+            {
+              "id": "line:00000000000000000000000000000018",
+              "text": "cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:07.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            }
+          ],
+          "count": 4,
+          "openCount": 3,
+          "struckCount": 1
+        }
+      },
+      "plain": {
+        "note:0000000000000000000000000000000e": "Groceries\nMilk\nBread\n✓ Cheese",
+        "note:00000000000000000000000000000013": "Market\nmilk\nBREAD\nEggs\n✓ cheese"
+      },
+      "agenda": {
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "off": [],
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ]
+      },
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000000e",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000010",
+            "line:00000000000000000000000000000011"
+          ]
+        },
+        {
+          "note": "note:00000000000000000000000000000013",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000015",
+            "line:00000000000000000000000000000017",
+            "line:00000000000000000000000000000016"
+          ]
+        }
+      ]
+    },
+    {
+      "now": "2026-01-08T23:00:00.000Z",
+      "lists": {
+        "note:0000000000000000000000000000000e": {
+          "making": "0000000000000000000000000000000f",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000010",
+              "text": "Milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000011",
+              "text": "Bread",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000012",
+              "text": "Cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:03.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            }
+          ],
+          "count": 3,
+          "openCount": 2,
+          "struckCount": 1
+        },
+        "note:00000000000000000000000000000013": {
+          "making": "00000000000000000000000000000014",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000015",
+              "text": "milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000017",
+              "text": "BREAD",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            },
+            {
+              "id": "line:00000000000000000000000000000016",
+              "text": "Eggs",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            },
+            {
+              "id": "line:00000000000000000000000000000018",
+              "text": "cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:07.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            }
+          ],
+          "count": 4,
+          "openCount": 3,
+          "struckCount": 1
+        }
+      },
+      "plain": {
+        "note:0000000000000000000000000000000e": "Groceries\nMilk\nBread\n✓ Cheese",
+        "note:00000000000000000000000000000013": "Market\nmilk\nBREAD\nEggs\n✓ cheese"
+      },
+      "agenda": {
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "off": [],
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ]
+      },
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000000e",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000010",
+            "line:00000000000000000000000000000011"
+          ]
+        },
+        {
+          "note": "note:00000000000000000000000000000013",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000015",
+            "line:00000000000000000000000000000017",
+            "line:00000000000000000000000000000016"
+          ]
+        }
+      ]
+    },
+    {
+      "now": "2026-01-14T22:59:59.000Z",
+      "lists": {
+        "note:0000000000000000000000000000000e": {
+          "making": "0000000000000000000000000000000f",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000010",
+              "text": "Milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000011",
+              "text": "Bread",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000012",
+              "text": "Cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:03.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            }
+          ],
+          "count": 3,
+          "openCount": 2,
+          "struckCount": 1
+        },
+        "note:00000000000000000000000000000013": {
+          "making": "00000000000000000000000000000014",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000015",
+              "text": "milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000017",
+              "text": "BREAD",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            },
+            {
+              "id": "line:00000000000000000000000000000016",
+              "text": "Eggs",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            },
+            {
+              "id": "line:00000000000000000000000000000018",
+              "text": "cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:07.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            }
+          ],
+          "count": 4,
+          "openCount": 3,
+          "struckCount": 1
+        }
+      },
+      "plain": {
+        "note:0000000000000000000000000000000e": "Groceries\nMilk\nBread\n✓ Cheese",
+        "note:00000000000000000000000000000013": "Market\nmilk\nBREAD\nEggs\n✓ cheese"
+      },
+      "agenda": {
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "off": [],
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ]
+      },
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000000e",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000010",
+            "line:00000000000000000000000000000011"
+          ]
+        },
+        {
+          "note": "note:00000000000000000000000000000013",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000015",
+            "line:00000000000000000000000000000017",
+            "line:00000000000000000000000000000016"
+          ]
+        }
+      ]
+    },
+    {
+      "now": "2026-01-14T23:00:00.000Z",
+      "lists": {
+        "note:0000000000000000000000000000000e": {
+          "making": "0000000000000000000000000000000f",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000010",
+              "text": "Milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000011",
+              "text": "Bread",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000012",
+              "text": "Cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:03.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            }
+          ],
+          "count": 3,
+          "openCount": 2,
+          "struckCount": 1
+        },
+        "note:00000000000000000000000000000013": {
+          "making": "00000000000000000000000000000014",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000015",
+              "text": "milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000017",
+              "text": "BREAD",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            },
+            {
+              "id": "line:00000000000000000000000000000016",
+              "text": "Eggs",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            },
+            {
+              "id": "line:00000000000000000000000000000018",
+              "text": "cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:07.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            }
+          ],
+          "count": 4,
+          "openCount": 3,
+          "struckCount": 1
+        }
+      },
+      "plain": {
+        "note:0000000000000000000000000000000e": "Groceries\nMilk\nBread\n✓ Cheese",
+        "note:00000000000000000000000000000013": "Market\nmilk\nBREAD\nEggs\n✓ cheese"
+      },
+      "agenda": {
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "off": [],
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ]
+      },
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000000e",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000010",
+            "line:00000000000000000000000000000011"
+          ]
+        },
+        {
+          "note": "note:00000000000000000000000000000013",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000015",
+            "line:00000000000000000000000000000017",
+            "line:00000000000000000000000000000016"
+          ]
+        }
+      ]
+    },
+    {
+      "now": "2026-01-21T23:00:00.000Z",
+      "lists": {
+        "note:0000000000000000000000000000000e": {
+          "making": "0000000000000000000000000000000f",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000010",
+              "text": "Milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000011",
+              "text": "Bread",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000012",
+              "text": "Cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:03.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            }
+          ],
+          "count": 3,
+          "openCount": 2,
+          "struckCount": 1
+        },
+        "note:00000000000000000000000000000013": {
+          "making": "00000000000000000000000000000014",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000015",
+              "text": "milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000017",
+              "text": "BREAD",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            },
+            {
+              "id": "line:00000000000000000000000000000016",
+              "text": "Eggs",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            },
+            {
+              "id": "line:00000000000000000000000000000018",
+              "text": "cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:07.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            }
+          ],
+          "count": 4,
+          "openCount": 3,
+          "struckCount": 1
+        }
+      },
+      "plain": {
+        "note:0000000000000000000000000000000e": "Groceries\nMilk\nBread\n✓ Cheese",
+        "note:00000000000000000000000000000013": "Market\nmilk\nBREAD\nEggs\n✓ cheese"
+      },
+      "agenda": {
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "off": [],
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ]
+      },
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000000e",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000010",
+            "line:00000000000000000000000000000011"
+          ]
+        },
+        {
+          "note": "note:00000000000000000000000000000013",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000015",
+            "line:00000000000000000000000000000017",
+            "line:00000000000000000000000000000016"
+          ]
+        }
+      ]
+    },
+    {
+      "now": "2026-01-28T23:00:00.000Z",
+      "lists": {
+        "note:0000000000000000000000000000000e": {
+          "making": "0000000000000000000000000000000f",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000010",
+              "text": "Milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000011",
+              "text": "Bread",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000012",
+              "text": "Cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:03.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            }
+          ],
+          "count": 3,
+          "openCount": 2,
+          "struckCount": 1
+        },
+        "note:00000000000000000000000000000013": {
+          "making": "00000000000000000000000000000014",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000015",
+              "text": "milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000017",
+              "text": "BREAD",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            },
+            {
+              "id": "line:00000000000000000000000000000016",
+              "text": "Eggs",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            },
+            {
+              "id": "line:00000000000000000000000000000018",
+              "text": "cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:07.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            }
+          ],
+          "count": 4,
+          "openCount": 3,
+          "struckCount": 1
+        }
+      },
+      "plain": {
+        "note:0000000000000000000000000000000e": "Groceries\nMilk\nBread\n✓ Cheese",
+        "note:00000000000000000000000000000013": "Market\nmilk\nBREAD\nEggs\n✓ cheese"
+      },
+      "agenda": {
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "off": [],
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ]
+      },
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000000e",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000010",
+            "line:00000000000000000000000000000011"
+          ]
+        },
+        {
+          "note": "note:00000000000000000000000000000013",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000015",
+            "line:00000000000000000000000000000017",
+            "line:00000000000000000000000000000016"
+          ]
+        }
+      ]
+    },
+    {
+      "now": "2026-01-31T22:59:59.000Z",
+      "lists": {
+        "note:0000000000000000000000000000000e": {
+          "making": "0000000000000000000000000000000f",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000010",
+              "text": "Milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000011",
+              "text": "Bread",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000012",
+              "text": "Cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:03.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            }
+          ],
+          "count": 3,
+          "openCount": 2,
+          "struckCount": 1
+        },
+        "note:00000000000000000000000000000013": {
+          "making": "00000000000000000000000000000014",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000015",
+              "text": "milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000017",
+              "text": "BREAD",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            },
+            {
+              "id": "line:00000000000000000000000000000016",
+              "text": "Eggs",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            },
+            {
+              "id": "line:00000000000000000000000000000018",
+              "text": "cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:07.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            }
+          ],
+          "count": 4,
+          "openCount": 3,
+          "struckCount": 1
+        }
+      },
+      "plain": {
+        "note:0000000000000000000000000000000e": "Groceries\nMilk\nBread\n✓ Cheese",
+        "note:00000000000000000000000000000013": "Market\nmilk\nBREAD\nEggs\n✓ cheese"
+      },
+      "agenda": {
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "off": [],
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ]
+      },
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000000e",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000010",
+            "line:00000000000000000000000000000011"
+          ]
+        },
+        {
+          "note": "note:00000000000000000000000000000013",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000015",
+            "line:00000000000000000000000000000017",
+            "line:00000000000000000000000000000016"
+          ]
+        }
+      ]
+    },
+    {
+      "now": "2026-01-31T23:00:00.000Z",
+      "lists": {
+        "note:0000000000000000000000000000000e": {
+          "making": "0000000000000000000000000000000f",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000010",
+              "text": "Milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000011",
+              "text": "Bread",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000012",
+              "text": "Cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:03.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            }
+          ],
+          "count": 3,
+          "openCount": 2,
+          "struckCount": 1
+        },
+        "note:00000000000000000000000000000013": {
+          "making": "00000000000000000000000000000014",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000015",
+              "text": "milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000017",
+              "text": "BREAD",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            },
+            {
+              "id": "line:00000000000000000000000000000016",
+              "text": "Eggs",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            },
+            {
+              "id": "line:00000000000000000000000000000018",
+              "text": "cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:07.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            }
+          ],
+          "count": 4,
+          "openCount": 3,
+          "struckCount": 1
+        }
+      },
+      "plain": {
+        "note:0000000000000000000000000000000e": "Groceries\nMilk\nBread\n✓ Cheese",
+        "note:00000000000000000000000000000013": "Market\nmilk\nBREAD\nEggs\n✓ cheese"
+      },
+      "agenda": {
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "off": [],
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ]
+      },
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000000e",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000010",
+            "line:00000000000000000000000000000011"
+          ]
+        },
+        {
+          "note": "note:00000000000000000000000000000013",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000015",
+            "line:00000000000000000000000000000017",
+            "line:00000000000000000000000000000016"
+          ]
+        }
+      ]
+    },
+    {
+      "now": "2026-02-02T23:00:00.000Z",
+      "lists": {
+        "note:0000000000000000000000000000000e": {
+          "making": "0000000000000000000000000000000f",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000010",
+              "text": "Milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000011",
+              "text": "Bread",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000012",
+              "text": "Cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:03.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            }
+          ],
+          "count": 3,
+          "openCount": 2,
+          "struckCount": 1
+        },
+        "note:00000000000000000000000000000013": {
+          "making": "00000000000000000000000000000014",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000015",
+              "text": "milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000017",
+              "text": "BREAD",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            },
+            {
+              "id": "line:00000000000000000000000000000016",
+              "text": "Eggs",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            },
+            {
+              "id": "line:00000000000000000000000000000018",
+              "text": "cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:07.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            }
+          ],
+          "count": 4,
+          "openCount": 3,
+          "struckCount": 1
+        }
+      },
+      "plain": {
+        "note:0000000000000000000000000000000e": "Groceries\nMilk\nBread\n✓ Cheese",
+        "note:00000000000000000000000000000013": "Market\nmilk\nBREAD\nEggs\n✓ cheese"
+      },
+      "agenda": {
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "off": [],
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ]
+      },
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000000e",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000010",
+            "line:00000000000000000000000000000011"
+          ]
+        },
+        {
+          "note": "note:00000000000000000000000000000013",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000015",
+            "line:00000000000000000000000000000017",
+            "line:00000000000000000000000000000016"
+          ]
+        }
+      ]
+    },
+    {
+      "now": "2026-02-27T23:00:00.000Z",
+      "lists": {
+        "note:0000000000000000000000000000000e": {
+          "making": "0000000000000000000000000000000f",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000010",
+              "text": "Milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000011",
+              "text": "Bread",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000012",
+              "text": "Cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:03.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            }
+          ],
+          "count": 3,
+          "openCount": 2,
+          "struckCount": 1
+        },
+        "note:00000000000000000000000000000013": {
+          "making": "00000000000000000000000000000014",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000015",
+              "text": "milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000017",
+              "text": "BREAD",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            },
+            {
+              "id": "line:00000000000000000000000000000016",
+              "text": "Eggs",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            },
+            {
+              "id": "line:00000000000000000000000000000018",
+              "text": "cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:07.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            }
+          ],
+          "count": 4,
+          "openCount": 3,
+          "struckCount": 1
+        }
+      },
+      "plain": {
+        "note:0000000000000000000000000000000e": "Groceries\nMilk\nBread\n✓ Cheese",
+        "note:00000000000000000000000000000013": "Market\nmilk\nBREAD\nEggs\n✓ cheese"
+      },
+      "agenda": {
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "off": [],
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ]
+      },
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000000e",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000010",
+            "line:00000000000000000000000000000011"
+          ]
+        },
+        {
+          "note": "note:00000000000000000000000000000013",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000015",
+            "line:00000000000000000000000000000017",
+            "line:00000000000000000000000000000016"
+          ]
+        }
+      ]
+    },
+    {
+      "now": "2026-03-13T23:00:00.000Z",
+      "lists": {
+        "note:0000000000000000000000000000000e": {
+          "making": "0000000000000000000000000000000f",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000010",
+              "text": "Milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000011",
+              "text": "Bread",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000012",
+              "text": "Cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:03.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            }
+          ],
+          "count": 3,
+          "openCount": 2,
+          "struckCount": 1
+        },
+        "note:00000000000000000000000000000013": {
+          "making": "00000000000000000000000000000014",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000015",
+              "text": "milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000017",
+              "text": "BREAD",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            },
+            {
+              "id": "line:00000000000000000000000000000016",
+              "text": "Eggs",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            },
+            {
+              "id": "line:00000000000000000000000000000018",
+              "text": "cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:07.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            }
+          ],
+          "count": 4,
+          "openCount": 3,
+          "struckCount": 1
+        }
+      },
+      "plain": {
+        "note:0000000000000000000000000000000e": "Groceries\nMilk\nBread\n✓ Cheese",
+        "note:00000000000000000000000000000013": "Market\nmilk\nBREAD\nEggs\n✓ cheese"
+      },
+      "agenda": {
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "off": [],
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ]
+      },
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000000e",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000010",
+            "line:00000000000000000000000000000011"
+          ]
+        },
+        {
+          "note": "note:00000000000000000000000000000013",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000015",
+            "line:00000000000000000000000000000017",
+            "line:00000000000000000000000000000016"
+          ]
+        }
+      ]
+    },
+    {
+      "now": "2027-01-30T23:00:00.000Z",
+      "lists": {
+        "note:0000000000000000000000000000000e": {
+          "making": "0000000000000000000000000000000f",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000010",
+              "text": "Milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000011",
+              "text": "Bread",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000012",
+              "text": "Cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:03.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            }
+          ],
+          "count": 3,
+          "openCount": 2,
+          "struckCount": 1
+        },
+        "note:00000000000000000000000000000013": {
+          "making": "00000000000000000000000000000014",
+          "lines": [
+            {
+              "id": "line:00000000000000000000000000000015",
+              "text": "milk",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "V"
+            },
+            {
+              "id": "line:00000000000000000000000000000017",
+              "text": "BREAD",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "X"
+            },
+            {
+              "id": "line:00000000000000000000000000000016",
+              "text": "Eggs",
+              "reappear": "none",
+              "struck": false,
+              "checkedAt": null,
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            },
+            {
+              "id": "line:00000000000000000000000000000018",
+              "text": "cheese",
+              "reappear": "none",
+              "struck": true,
+              "checkedAt": "2026-01-01T10:03:07.000Z",
+              "backOn": null,
+              "backIn": null,
+              "cameBackOn": null,
+              "order": "Y"
+            }
+          ],
+          "count": 4,
+          "openCount": 3,
+          "struckCount": 1
+        }
+      },
+      "plain": {
+        "note:0000000000000000000000000000000e": "Groceries\nMilk\nBread\n✓ Cheese",
+        "note:00000000000000000000000000000013": "Market\nmilk\nBREAD\nEggs\n✓ cheese"
+      },
+      "agenda": {
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "lines",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ],
+        "off": [],
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000000e",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000010",
+              "line:00000000000000000000000000000011"
+            ]
+          },
+          {
+            "note": "note:00000000000000000000000000000013",
+            "shows": "count",
+            "lines": [
+              "line:00000000000000000000000000000015",
+              "line:00000000000000000000000000000017",
+              "line:00000000000000000000000000000016"
+            ]
+          }
+        ]
+      },
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000000e",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000010",
+            "line:00000000000000000000000000000011"
+          ]
+        },
+        {
+          "note": "note:00000000000000000000000000000013",
+          "shows": "count",
+          "lines": [
+            "line:00000000000000000000000000000015",
+            "line:00000000000000000000000000000017",
+            "line:00000000000000000000000000000016"
+          ]
+        }
+      ]
+    }
+  ],
+  "isShoppingList": {
+    "note:00000000000000000000000000000002": false,
+    "note:00000000000000000000000000000003": false,
+    "note:00000000000000000000000000000004": false,
+    "note:00000000000000000000000000000009": false,
+    "note:0000000000000000000000000000000e": true,
+    "note:00000000000000000000000000000013": true,
+    "note:00000000000000000000000000000019": false,
+    "note:0000000000000000000000000000001b": false,
+    "note:0000000000000000000000000000001d": false,
+    "note:0000000000000000000000000000001f": false,
+    "note:00000000000000000000000000000021": false,
+    "note:00000000000000000000000000000023": false,
+    "note:00000000000000000000000000000026": false,
+    "note:00000000000000000000000000000029": false,
+    "note:0000000000000000000000000000002c": false,
+    "note:0000000000000000000000000000002f": false,
+    "note:00000000000000000000000000000030": false,
+    "note:00000000000000000000000000000031": false,
+    "note:00000000000000000000000000000032": false,
+    "note:00000000000000000000000000000036": false,
+    "note:00000000000000000000000000000039": false,
+    "note:0000000000000000000000000000003b": false,
+    "note:0000000000000000000000000000003c": false,
+    "note:0000000000000000000000000000003d": false,
+    "note:0000000000000000000000000000003e": false,
+    "note:0000000000000000000000000000003f": false
+  },
+  "mayMake": {
+    "note:00000000000000000000000000000002": true,
+    "note:00000000000000000000000000000003": false,
+    "note:00000000000000000000000000000004": false,
+    "note:00000000000000000000000000000009": false,
+    "note:0000000000000000000000000000000e": false,
+    "note:00000000000000000000000000000013": false,
+    "note:00000000000000000000000000000019": false,
+    "note:0000000000000000000000000000001b": false,
+    "note:0000000000000000000000000000001d": false,
+    "note:0000000000000000000000000000001f": false,
+    "note:00000000000000000000000000000021": false,
+    "note:00000000000000000000000000000023": false,
+    "note:00000000000000000000000000000026": false,
+    "note:00000000000000000000000000000029": false,
+    "note:0000000000000000000000000000002c": true,
+    "note:0000000000000000000000000000002f": false,
+    "note:00000000000000000000000000000030": true,
+    "note:00000000000000000000000000000031": true,
+    "note:00000000000000000000000000000032": true,
+    "note:00000000000000000000000000000036": true,
+    "note:00000000000000000000000000000039": true,
+    "note:0000000000000000000000000000003b": false,
+    "note:0000000000000000000000000000003c": false,
+    "note:0000000000000000000000000000003d": true,
+    "note:0000000000000000000000000000003e": true,
+    "note:0000000000000000000000000000003f": true
+  },
+  "onAgenda": {
+    "none": {
+      "note:0000000000000000000000000000000e": "count",
+      "note:00000000000000000000000000000013": "count"
+    },
+    "lines": {
+      "note:0000000000000000000000000000000e": "lines",
+      "note:00000000000000000000000000000013": "lines"
+    },
+    "back": {
+      "note:0000000000000000000000000000000e": "count",
+      "note:00000000000000000000000000000013": "count"
+    },
+    "open": {
+      "note:0000000000000000000000000000000e": "count",
+      "note:00000000000000000000000000000013": "count"
+    },
+    "off": {
+      "note:0000000000000000000000000000000e": "off",
+      "note:00000000000000000000000000000013": "off"
+    },
+    "sideways": {
+      "note:0000000000000000000000000000000e": "count",
+      "note:00000000000000000000000000000013": "count"
+    }
+  },
+  "mayShowOnAgenda": {
+    "note:00000000000000000000000000000002": false,
+    "note:00000000000000000000000000000003": false,
+    "note:00000000000000000000000000000004": false,
+    "note:00000000000000000000000000000009": false,
+    "note:0000000000000000000000000000000e": true,
+    "note:00000000000000000000000000000013": true,
+    "note:00000000000000000000000000000019": false,
+    "note:0000000000000000000000000000001b": false,
+    "note:0000000000000000000000000000001d": false,
+    "note:0000000000000000000000000000001f": false,
+    "note:00000000000000000000000000000021": false,
+    "note:00000000000000000000000000000023": false,
+    "note:00000000000000000000000000000026": false,
+    "note:00000000000000000000000000000029": false,
+    "note:0000000000000000000000000000002c": false,
+    "note:0000000000000000000000000000002f": false,
+    "note:00000000000000000000000000000030": false,
+    "note:00000000000000000000000000000031": false,
+    "note:00000000000000000000000000000032": false,
+    "note:00000000000000000000000000000036": false,
+    "note:00000000000000000000000000000039": false,
+    "note:0000000000000000000000000000003b": false,
+    "note:0000000000000000000000000000003c": false,
+    "note:0000000000000000000000000000003d": false,
+    "note:0000000000000000000000000000003e": false,
+    "note:0000000000000000000000000000003f": false
+  },
+  "routines": [],
+  "reappear": {
+    "once": "once",
+    "none": "none",
+    "1w": "1w",
+    "2w": "2w",
+    "3w": "3w",
+    "4w": "4w",
+    "1d": "1d",
+    "20w": "20w",
+    "3m": "3m",
+    "99y": "99y",
+    "0": "1w",
+    "5": "1w",
+    "x": "1w",
+    "": "1w",
+    "0w": "1w",
+    "01w": "1w",
+    "100d": "1w",
+    "1W": "1w",
+    "w1": "1w",
+    "1 w": "1w"
+  },
+  "names": {
+    " Milk ": "milk",
+    "ÄPFEL": "äpfel",
+    "İstanbul": "istanbul",
+    "STRAẞE": "straße",
+    "ΟΔΟΣ": "οδοσ",
+    " Tea　": "tea",
+    "﻿Bom": "bom"
+  },
+  "owing": {},
+  "spoken": {
+    "Milch, Eier und Brot.": [
+      "Milch",
+      "Eier",
+      "Brot"
+    ],
+    "milk, eggs, and bread": [
+      "milk",
+      "eggs",
+      "bread"
+    ],
+    "Butter UND Käse And tea": [
+      "Butter",
+      "Käse",
+      "tea"
+    ],
+    "Hundefutter und Brandsalbe": [
+      "Hundefutter",
+      "Brandsalbe"
+    ],
+    "sand and candy": [
+      "sand",
+      "candy"
+    ],
+    "Milch. Eier? Brot! Käse; Wurst… Senf\nTee\r\nZucker": [
+      "Milch",
+      "Eier",
+      "Brot",
+      "Käse",
+      "Wurst",
+      "Senf",
+      "Tee",
+      "Zucker"
+    ],
+    "1,5 Liter Milch, 2.5 kg Mehl, 3, 4": [
+      "1,5 Liter Milch",
+      "2.5 kg Mehl",
+      "3",
+      "4"
+    ],
+    "1.5.2026, 7,": [
+      "1.5.2026",
+      "7"
+    ],
+    "  Oat\tmilk ,, and , und\n\n": [
+      "Oat milk"
+    ],
+    "　Tee und﻿Kaffee Reis": [
+      "Tee",
+      "Kaffee Reis"
+    ],
+    " . , und ": [],
+    "": [],
+    "Milch und Milch": [
+      "Milch",
+      "Milch"
+    ],
+    "und": [],
+    "Und so weiter": [
+      "so weiter"
+    ]
+  }
+}

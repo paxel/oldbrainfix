@@ -71,12 +71,26 @@ pub const UNSORTED: &str = "unsorted";
 pub const ROUTINE_EDITOR: &str = "routineEditor";
 /// The Settings.
 pub const SETTINGS: &str = "settings";
+/// All Routines and Reminders, in the window with nothing over it.
+pub const ALL_ROUTINES: &str = "allRoutines";
+/// The Ask panel, in the window with nothing over it, as the phone's Ask
+/// page.
+pub const ASK: &str = "ask";
+/// The place Grooming (obf-1209), in the window with nothing over it, as
+/// the phone's page.
+pub const GROOMING: &str = "grooming";
+/// File ▸ Import…'s dialog, as the phone's Imports page.
+pub const IMPORTS: &str = "imports";
+/// The dialog of an AXT file opened (obf-1146), as the phone's page.
+pub const AXT: &str = "axt";
 
 /// Every screen's tips, in the order each tour shows them. A ticket that
 /// adds something to a screen adds its tip to that screen's list here
 /// (and its sentence to `desktop/l10n/desktop_*.arb`), and never adds it
 /// to [`BEFORE_070`]: a Device that had the screen before then shows it
-/// the new tip alone.
+/// the new tip alone. The tip of a changelog's Added entry has
+/// `// tip for obf-NNNN` above it, the entry's ticket, which
+/// `tool/feature_help_check.py` looks for (obf-1248, ADR 0070).
 pub const MANIFEST: &[Screen] = &[
     Screen {
         id: AGENDA,
@@ -219,6 +233,72 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "note-replace",
                 text: L10n::spot_desk_note_replace,
             },
+            // tip for obf-1235: one click shows a text read out as Markdown formatted.
+            Tip {
+                id: "note-show-formatted",
+                anchor: "note-show-formatted",
+                text: L10n::spot_desk_note_show_formatted,
+            },
+            // tip for obf-1174: a paste from Word, Teams or a web page keeps its formats.
+            Tip {
+                id: "note-rich-paste",
+                anchor: "note-rich-paste",
+                text: L10n::spot_desk_note_rich_paste,
+            },
+            // tip for obf-1236: marked text goes into a Note of its own.
+            Tip {
+                id: "note-split",
+                anchor: "note-split",
+                text: L10n::spot_desk_note_split,
+            },
+            // tip for obf-1237: on Relate to… under Add, a Relation to another Note.
+            Tip {
+                id: "note-relate",
+                anchor: "note-relate",
+                text: L10n::spot_desk_note_relate,
+            },
+            // tip for obf-1238: on the first part below the Note, where its parts have their handles.
+            Tip {
+                id: "note-parts",
+                anchor: "note-parts",
+                text: L10n::spot_desk_note_parts,
+            },
+            // tip for obf-1240: on Back, the page number and Next under a long Note's text.
+            Tip {
+                id: "note-read-pages",
+                anchor: "note-read-pages",
+                text: L10n::spot_read_pages,
+            },
+            // tip for obf-1241: on a Person's fields, what it keeps and that Search finds it by them.
+            Tip {
+                id: "note-person",
+                anchor: "note-person",
+                text: L10n::spot_desk_note_person,
+            },
+            // tip for obf-1243: on a Person's birthday, that it reminds every year by a Routine of its own.
+            Tip {
+                id: "note-person-birthday",
+                anchor: "note-person-birthday",
+                text: L10n::spot_desk_note_person_birthday,
+            },
+            // tip for obf-1242: on a Person's fields, that vCard files bring Persons in and take them out.
+            Tip {
+                id: "note-person-vcards",
+                anchor: "note-person",
+                text: L10n::spot_desk_note_person_vcards,
+            },
+            // tip for obf-1245: on an Account's balance, that it keeps transactions in one currency with balance and monthly sums and that a transfer goes into both accounts.
+            Tip {
+                id: "note-account",
+                anchor: "note-account",
+                text: L10n::spot_editor_account,
+            },
+            // tip for obf-1247: on Import statement, that a bank's CAMT or CSV statement comes in and transactions already there are skipped.
+            Tip {
+                id: "note-import-statement",
+                anchor: "note-import-statement",
+                text: L10n::spot_editor_import_statement,
+            },
         ],
     },
     Screen {
@@ -309,6 +389,18 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "routine-heads-ups",
                 text: L10n::spot_desk_routine_heads_ups,
             },
+            // tip for obf-1256: the sound every Device rings the Routine with, and Listen.
+            Tip {
+                id: "routine-ring",
+                anchor: "routine-ring",
+                text: L10n::spot_desk_routine_ring,
+            },
+            // tip for obf-1258: a sound of one's own, picked as a file or recorded.
+            Tip {
+                id: "routine-own-sound",
+                anchor: "routine-own-sound",
+                text: L10n::spot_desk_routine_own_sound,
+            },
             Tip {
                 id: "routine-renag",
                 anchor: "routine-renag",
@@ -346,6 +438,73 @@ pub const MANIFEST: &[Screen] = &[
                 id: "settings-tips-switch",
                 anchor: "settings-tips-switch",
                 text: L10n::spot_settings_tips_switch,
+            },
+            // tip for obf-1246: on "Add category", that the categories of transactions are renamed, added or removed here and payee rules fill them in.
+            Tip {
+                id: "settings-categories",
+                anchor: "settings-categories",
+                text: L10n::spot_settings_categories,
+            },
+        ],
+    },
+    Screen {
+        id: ALL_ROUTINES,
+        tips: &[
+            // tip for obf-1248: Export, the desktop's way into a calendar.
+            Tip {
+                id: "all-routines-export",
+                anchor: "export-calendar",
+                text: L10n::spot_desk_all_routines_export,
+            },
+        ],
+    },
+    Screen {
+        id: ASK,
+        tips: &[
+            // tip for obf-1249: on the model box beside the question, picked from the provider's list or typed, kept for later questions.
+            Tip {
+                id: "ask-model",
+                anchor: "ask-model",
+                text: L10n::spot_ask_model,
+            },
+            // tip for obf-1232: New chat keeps the chat under Chats to open again.
+            Tip {
+                id: "ask-new-chat",
+                anchor: "ask-new-chat",
+                text: L10n::spot_ask_new_chat,
+            },
+        ],
+    },
+    Screen {
+        id: GROOMING,
+        tips: &[
+            // tip for obf-1250: on the empty Areas and Topics' group, ticked, deleted by Do it; waits while none is empty.
+            Tip {
+                id: "grooming-empty-places",
+                anchor: "grooming-empty-places",
+                text: L10n::spot_grooming_empty_places,
+            },
+        ],
+    },
+    Screen {
+        id: IMPORTS,
+        tips: &[
+            // tip for obf-1033: another app on the same Wi-Fi sends its records here by a code.
+            Tip {
+                id: "imports-nearby",
+                anchor: "imports-nearby",
+                text: L10n::spot_imports_nearby,
+            },
+        ],
+    },
+    Screen {
+        id: AXT,
+        tips: &[
+            // tip for obf-1033: ticked, the app's later files come in without asking.
+            Tip {
+                id: "axt-remember",
+                anchor: "axt-remember",
+                text: L10n::spot_axt_remember,
             },
         ],
     },
@@ -737,7 +896,7 @@ impl Spotlights {
             visit.known.extend(drawn.keys().copied());
             return;
         }
-        visit.frames += 1;
+        visit.frames = visit.frames.saturating_add(1);
         if visit.frames < SETTLE {
             ctx.request_repaint();
             return;
@@ -864,7 +1023,7 @@ impl Spotlights {
         let last = tour
             .due
             .iter()
-            .skip(tour.at + 1)
+            .skip(tour.at.saturating_add(1))
             .all(|tip| !drawn.contains_key(tip.anchor));
         let card_size = tour.card;
         let screen = ctx.content_rect();
@@ -942,7 +1101,10 @@ impl Spotlights {
         }
         match answer {
             Some(Answer::Next) => {
-                let from = self.tour.as_ref().map_or(0, |tour| tour.at + 1);
+                let from = self
+                    .tour
+                    .as_ref()
+                    .map_or(0, |tour| tour.at.saturating_add(1));
                 self.arrive_at(ctx, store, drawn, from);
             }
             Some(Answer::End) => self.end(ctx, store, true),
@@ -1017,7 +1179,11 @@ fn dim_mesh(screen: Rect, lit: Rect, colour: Color32) -> Mesh {
             });
         }
         for step in 0..STEPS as u32 {
-            mesh.add_triangle(base, base + 1 + step, base + 2 + step);
+            mesh.add_triangle(
+                base,
+                base.saturating_add(1).saturating_add(step),
+                base.saturating_add(2).saturating_add(step),
+            );
         }
     }
     mesh

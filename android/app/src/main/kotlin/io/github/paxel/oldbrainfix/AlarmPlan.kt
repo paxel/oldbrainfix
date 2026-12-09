@@ -34,6 +34,12 @@ data class Alarm(
      * its Routine escalates.
      */
     val quiet: List<Int>? = null,
+    /**
+     * The sound it rings with, as the plan named it (obf-1255); null for
+     * the Device's own ([SoundChannel.sound]), also in a plan stored
+     * before alarms named one. An escalated one keeps the alarm sound.
+     */
+    val sound: String? = null,
 )
 
 /** Done, a snooze or Not today tapped on a notification, kept until the app applied it. */
@@ -150,6 +156,7 @@ object AlarmPlan {
                     end = was?.end,
                     escalate = was?.escalate ?: 0,
                     quiet = was?.quiet,
+                    sound = was?.sound,
                 )
             }
         val planned = (kept + added).map { it.routine to it.occurrence }.toMutableSet()

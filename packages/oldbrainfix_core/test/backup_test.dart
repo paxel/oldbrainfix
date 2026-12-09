@@ -689,7 +689,12 @@ void main() {
       final store = fullDevice(dir);
       final notes = Notes(store);
       final pills = notes.all().single;
-      notes.setTranscript(pills.id, pills.recordings.single, 'Eight sharp');
+      // A Transcript beside it, as versions before obf-1234 kept one.
+      store.append(
+        pills.id,
+        NoteKeys.transcript(pills.recordings.single),
+        'Eight sharp',
+      );
       final area = Places(store).areas().single;
       final old = notes.capture('Old list', place: area.id);
       notes.trash(old.id);
@@ -801,6 +806,73 @@ void main() {
       }
     });
 
+    test('a Routine\'s sound of one\'s own comes back, and its Notes are '
+        'taken back as ever (obf-1258)', () async {
+      final old = fullDevice(dir);
+      addTearDown(old.close);
+      final pills = Notes(old).all().single;
+      final routines = Routines(old);
+      final routine = routines
+          .spawn(
+            pills.id,
+            // Daily, so a Pack's Add never leaves it out as past.
+            Schedule(
+              start: Day(2026, 3, 1),
+              times: const [],
+              rule: Recurrence.parse('FREQ=DAILY'),
+            ),
+          )
+          .id;
+      final bytes = Uint8List.fromList([
+        0,
+        0,
+        0,
+        0x18,
+        ...utf8.encode('ftypM4A pills'),
+      ]);
+      routines.setOwnSound(routine, bytes, ms: 1500);
+      final hash = sha256.convert(bytes).toString();
+      expect(heldBlobs(old), contains('$ownSoundKind/$hash'));
+      final code = await setUpBackups(old, passphrase, kdf: cheap);
+      final path = '${dir.path}/s.$backupExtension';
+      await writeBackup(old, path);
+      final key = decodeRecoveryCode(code)!;
+      final restored = fresh('s');
+      addTearDown(restored.close);
+      await restoreBackup(restored, path, key);
+      expect(restored.sound(hash), bytes);
+      final read = Routines(restored).byId(routine)!.ownSound!;
+      expect((read.hash, read.ms), (hash, 1500));
+      expect(restored.missingBlobs(), isEmpty);
+      final other = fresh('t');
+      addTearDown(other.close);
+      final opened = await openBackupNotes(other, path, key);
+      expect(opened.pack.notes, isNotEmpty);
+      // Its Ring comes with a Note taken back, the sound's bytes read
+      // from the Backup (obf-1259).
+      final i = opened.pack.notes.indexWhere(
+        (n) => n.routines.any((r) => r.ring?.own != null),
+      );
+      final ring = opened.pack.notes[i].routines
+          .firstWhere((r) => r.ring?.own != null)
+          .ring!;
+      expect((ring.own?.hash, ring.size), (hash, bytes.length));
+      await addBackupNotes(
+        other,
+        opened,
+        opened.pack.tick(opened.pack.backupTicks(), PackItemKeys.note(i), true),
+        wallClock: wall,
+        suffix: 'Backup',
+        noArea: 'From a Backup',
+      );
+      final copies = [
+        for (final id in other.entitiesOfType(RoutineKeys.typeRoutine))
+          ?Routines(other).byId(id)?.ownSound?.hash,
+      ];
+      expect(copies, [hash]);
+      expect(other.sound(hash), bytes);
+    });
+
     test('an attached file comes back whole and into a copy', () async {
       final old = fullDevice(dir);
       addTearDown(old.close);
@@ -814,7 +886,8 @@ void main() {
           pages: 1,
         ),
       );
-      notes.setAttachmentText(pills.id, lease, 'Rent due');
+      // A text beside the file, as versions before obf-1234 kept one.
+      old.append(pills.id, NoteKeys.fileText(lease), 'Rent due');
       final code = await setUpBackups(old, passphrase, kdf: cheap);
       final path = '${dir.path}/f.$backupExtension';
       await writeBackup(old, path);

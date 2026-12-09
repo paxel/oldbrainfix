@@ -1,3 +1,7 @@
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 
 /// The pixel at `x`, `y` of a square ARGB icon `size` wide.
@@ -19,6 +23,47 @@ fn closing_the_window_hides_it_into_a_tray_in_its_event_loop() {
         assert_eq!(on_close(false, in_event_loop, true), OnClose::Quit);
     }
     assert_eq!(IN_EVENT_LOOP, cfg!(any(windows, target_os = "macos")));
+}
+
+#[test]
+fn alone_the_window_closes_into_the_tray_at_once() {
+    let mut closing = Closing::default();
+    assert!(closing.close(false));
+    assert!(!closing.holding());
+    assert!(!closing.frame(false));
+}
+
+#[test]
+fn with_another_window_open_the_close_waits_until_it_was_alone_for_two_frames() {
+    // A Note window open (obf-1251): held back, the window asks again
+    // only once two frames in a row saw no other window.
+    let mut closing = Closing::default();
+    assert!(!closing.close(true));
+    assert!(closing.holding());
+    assert!(!closing.frame(true));
+    assert!(!closing.frame(false));
+    assert!(!closing.frame(true));
+    assert!(!closing.frame(false));
+    assert!(closing.frame(false));
+    // Asked again, alone, it closes, the others still undrawn.
+    assert!(closing.close(false));
+    assert!(closing.holding());
+    assert!(!closing.frame(false));
+    assert!(!closing.frame(false));
+    assert!(closing.close(true));
+}
+
+#[test]
+fn a_window_that_does_not_go_holds_the_close_back_only_so_long() {
+    let mut closing = Closing::default();
+    assert!(!closing.close(true));
+    for _ in 1..MOST_HELD_FRAMES {
+        assert!(!closing.frame(true));
+    }
+    assert!(closing.frame(true));
+    // Asked again, it closes even with the other still open.
+    assert!(closing.close(true));
+    assert!(closing.holding());
 }
 
 #[test]

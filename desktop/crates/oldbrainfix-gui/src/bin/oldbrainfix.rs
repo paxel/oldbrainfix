@@ -56,7 +56,9 @@ use oldbrainfix_gui::hotkey::{self, Hotkey};
 use oldbrainfix_gui::instance::Way;
 use oldbrainfix_gui::l10n::{L10n, locale_for_system};
 use oldbrainfix_gui::login;
-use oldbrainfix_gui::media::{MicRecorder, SpeakerPlayer, SystemClipboard, system_clipboard_text};
+use oldbrainfix_gui::media::{
+    MicRecorder, SpeakerPlayer, SystemClipboard, system_clipboard_html, system_clipboard_text,
+};
 use oldbrainfix_gui::notify::DesktopNotifier;
 use oldbrainfix_gui::older_app::OlderAppView;
 use oldbrainfix_gui::popup::{self, CapturePopup, Outcome};
@@ -67,7 +69,7 @@ use oldbrainfix_gui::sync_view::{device_name, import_bundle_text};
 use oldbrainfix_gui::system_theme::SystemTheme;
 use oldbrainfix_gui::text_menu;
 use oldbrainfix_gui::theme;
-use oldbrainfix_gui::tray::{self, Command, OnClose, Tray};
+use oldbrainfix_gui::tray::{self, Closing, Command, OnClose, Tray};
 use oldbrainfix_gui::window_sizes::{self, WindowPlace};
 use oldbrainfix_gui::{App, hang_watch, instance, local_wall};
 
@@ -126,6 +128,9 @@ struct Native {
     /// while it showed last, as it was kept until then.
     store: Arc<Store>,
     place: WindowPlace,
+    /// Closing into the tray, held back while other windows of the app
+    /// go first (obf-1251).
+    closing: Closing,
 }
 
 impl Native {
@@ -150,6 +155,7 @@ impl eframe::App for Native {
         let _watched = hang_watch::frame("frame (logic)");
         App::install(ctx);
         text_menu::read_clipboard_by(ctx, system_clipboard_text);
+        text_menu::read_clipboard_html_by(ctx, system_clipboard_html);
         self.system_theme.hand_to(ctx);
         hang_watch::step("lock: tray commands");
         for command in waiting(&self.commands) {
@@ -177,6 +183,8 @@ impl eframe::App for Native {
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
             self.app.set_shown(false);
         }
+        // A Note window or the capture popup open beside it.
+        let others = ctx.input(|i| i.raw.viewports.len() > 1);
         if ctx.input(|i| i.viewport().close_requested()) {
             self.keep_place();
             let quitting = self.quit.load(Ordering::SeqCst);
@@ -188,11 +196,26 @@ impl eframe::App for Native {
                     // Kept as closing the window keeps it.
                     self.app.flush();
                 }
-                OnClose::Close => {}
+                // The others go first, or the window may stay on the
+                // screen unanswered (obf-1251).
+                OnClose::Close => {
+                    if !self.closing.close(others) {
+                        ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                        ctx.request_repaint();
+                    }
+                }
                 OnClose::Quit => self.quit.store(true, Ordering::SeqCst),
             }
         }
-        if let Some(popup) = &mut self.popup {
+        if self.closing.frame(others) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+        if self.closing.holding() {
+            ctx.request_repaint();
+        }
+        if let Some(popup) = &mut self.popup
+            && !self.closing.holding()
+        {
             hang_watch::step("capture popup");
             let builder = popup.viewport();
             let outcome = ctx.show_viewport_immediate(popup_id(), builder, |ui, _| popup.show(ui));
@@ -213,6 +236,11 @@ impl eframe::App for Native {
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let _watched = hang_watch::frame("frame (ui)");
+        // Held back from closing, its Note windows are not drawn, so they
+        // go first (obf-1251).
+        if self.closing.holding() {
+            return;
+        }
         self.app.show(ui);
         // Drawn only while it shows, not while in the tray.
         self.note_place(ui.ctx());
@@ -318,7 +346,10 @@ fn focus(ctx: &egui::Context) {
 #[cfg(target_os = "macos")]
 fn come_forward() {
     if let Some(main) = objc2::MainThreadMarker::new() {
-        #[allow(deprecated)]
+        #[expect(
+            deprecated,
+            reason = "activateIgnoringOtherApps is the call that brings the app forward on every supported macOS"
+        )]
         objc2_app_kit::NSApplication::sharedApplication(main).activateIgnoringOtherApps(true);
     }
 }
@@ -363,6 +394,9 @@ struct Shell {
     occurrence_wanted: OccurrenceWanted,
     /// Every click on a notification, for Send feedback (obf-1039).
     click_trace: ClickTrace,
+    /// The speakers the alarm layer rings through, for the Routine
+    /// editor's Listen too (obf-1256).
+    ringer: SpeakerRinger,
     /// Files for the window to open.
     handed: Arc<Mutex<Vec<std::path::PathBuf>>>,
     tray: TrayHeld,
@@ -478,6 +512,7 @@ impl Shell {
         app.set_changes_wanted(self.changes_wanted.clone());
         app.set_occurrence_wanted(self.occurrence_wanted.clone());
         app.set_click_trace(self.click_trace.clone());
+        app.set_ringer(Box::new(self.ringer.clone()));
         // The hangs the watchdog wrote, for Send feedback (obf-1218).
         app.set_hang_log(self.dir.join(hang_watch::FILE));
         app.set_handed_files(self.handed.clone());
@@ -537,6 +572,7 @@ impl Shell {
             system_theme: self.system_theme.clone(),
             store: self.store.clone(),
             place: kept,
+            closing: Closing::default(),
         };
         let ran = self.run(viewport, placed, Box::new(native));
         // A click from now on comes while it waits in the tray.
@@ -852,6 +888,11 @@ fn run() -> Result<i32, String> {
     if let Err(e) = login::apply_at_launch(&store) {
         eprintln!("oldbrainfix: {e}");
     }
+    // Texts earlier versions kept beside files go into their Notes'
+    // texts, before anything reads them (obf-1234).
+    if let Err(e) = Notes::new(&store).move_extracted_texts(&local_wall) {
+        eprintln!("oldbrainfix: {e}");
+    }
 
     // On by default: set up unless switched off, so a moved program is
     // found again.
@@ -877,6 +918,7 @@ fn run() -> Result<i32, String> {
     let changes_wanted = Arc::new(AtomicBool::new(false));
     let occurrence_wanted: OccurrenceWanted = Arc::new(Mutex::new(None));
     let click_trace = ClickTrace::default();
+    let ringer = SpeakerRinger::new();
     {
         let (shown, tapped) = (store.clone(), changes.clone());
         let store = own_store(&dir, &store);
@@ -886,7 +928,7 @@ fn run() -> Result<i32, String> {
         alerts.set_changes_wanted(changes_wanted.clone());
         alerts.set_occurrence_wanted(occurrence_wanted.clone());
         alerts.set_trace(click_trace.clone());
-        alerts.set_ringer(Box::new(SpeakerRinger::new()));
+        alerts.set_ringer(Box::new(ringer.clone()));
         let open = command_tx.clone();
         let wake_window = waker(&window);
         std::thread::spawn(move || {
@@ -1157,6 +1199,7 @@ fn run() -> Result<i32, String> {
         changes_wanted,
         occurrence_wanted,
         click_trace,
+        ringer,
         handed,
         tray: tray.clone(),
         tray_wanted: RefCell::new(tray_wanted),

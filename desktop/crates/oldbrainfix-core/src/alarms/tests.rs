@@ -23,6 +23,7 @@ fn alarm(at: &str, renag: i64, ends: &str) -> Result<PlannedAlarm> {
         text: None,
         wordless: Wordless::Photo,
         wordless_name: String::new(),
+        sound: None,
     })
 }
 
@@ -83,7 +84,8 @@ fn an_alarm_names_what_its_note_without_words_holds() -> Result<()> {
 }
 
 #[test]
-fn an_alarm_and_a_heads_up_name_a_note_without_text_by_its_transcript() -> Result<()> {
+fn an_alarm_and_a_heads_up_name_a_note_without_typed_text_by_its_transcript_read_out() -> Result<()>
+{
     let store = crate::store::tests::store();
     let notes = Notes::new(&store);
     let routines = Routines::new(&store);
@@ -108,10 +110,10 @@ fn an_alarm_and_a_heads_up_name_a_note_without_text_by_its_transcript() -> Resul
         .into_iter()
         .map(|h| (h.routine_id, h.text))
         .collect();
-    let expected = BTreeMap::from([
-        (named, Some("Pills".to_string())),
-        (wordless, Some(String::new())),
-    ]);
+    // Its text from the first line with words after the header of the
+    // Transcript read out into it (obf-1234).
+    let read = "Pills\nblue".to_string();
+    let expected = BTreeMap::from([(named, Some(read)), (wordless, Some(String::new()))]);
     assert_eq!(rung, expected);
     assert_eq!(warned, expected);
     Ok(())
@@ -321,6 +323,124 @@ fn snoozes_are_kept_on_this_device() -> Result<()> {
         Some(NudgeSnooze { at: until, until })
     );
     Ok(())
+}
+
+#[test]
+fn a_routine_with_a_ring_names_its_shipped_sound_the_others_the_devices() -> Result<()> {
+    // 09:00 on Saturday, 24 October 2026, in Europe.
+    let store = store_at("2026-10-24T07:00:00.000Z")?;
+    let routines = Routines::new(&store);
+    let pills = daily(&store, "pills", &[time(8, 0)])?;
+    let door = daily(&store, "door", &[time(21, 0)])?;
+    let plants = daily(&store, "plants", &[time(18, 0)])?;
+    routines.set_sound(&pills, Some("marimba"))?;
+    routines.set_sound(&door, Some("urgent"))?;
+    routines.set_escalation(&door, Some(2))?;
+    let own = "content://media/internal/audio/media/42";
+    let settings = DeviceSettings::new(&store);
+    settings.set_alarm_sound(Some(own))?;
+    settings.set_quiet_hours(QuietHours {
+        start: time(7, 0),
+        end: time(9, 0),
+    })?;
+    let sounds = || -> Result<BTreeMap<String, Vec<Option<String>>>> {
+        let mut out: BTreeMap<String, Vec<Option<String>>> = BTreeMap::new();
+        for a in Alarms::new(&store).plan(&europe)? {
+            let held = out.entry(a.routine_id).or_default();
+            if !held.contains(&a.sound) {
+                held.push(a.sound);
+            }
+        }
+        Ok(out)
+    };
+    let named = |pairs: [(&str, Option<&str>); 3]| -> BTreeMap<String, Vec<Option<String>>> {
+        pairs
+            .into_iter()
+            .map(|(id, sound)| (id.to_string(), vec![sound.map(str::to_string)]))
+            .collect()
+    };
+    assert_eq!(
+        sounds()?,
+        named([
+            (pills.as_str(), Some("shipped:marimba")),
+            // Escalating: the plan names its sound all the same; the
+            // platforms keep the system's alarm sound once it escalates.
+            (door.as_str(), Some("shipped:urgent")),
+            (plants.as_str(), Some(own)),
+        ])
+    );
+    // In Quiet Hours the plan still names it, and the firing is silent.
+    let plan = Alarms::new(&store).plan(&europe)?;
+    let morning = plan
+        .iter()
+        .find(|a| a.routine_id == pills)
+        .ok_or_else(|| Error::Invalid("the pills ring".into()))?;
+    assert!(morning.quiet.is_some());
+    assert!(morning.silent_at(morning.at, &europe));
+    assert_eq!(shipped_sound_of(morning.sound.as_deref()), Some("marimba"));
+    // A Ring of a later version rings the Device's own sound.
+    store.append(&pills, crate::routines::keys::RING_VERSION, Some("2"), None)?;
+    settings.set_alarm_sound(None)?;
+    assert_eq!(
+        sounds()?,
+        named([
+            (pills.as_str(), None),
+            (door.as_str(), Some("shipped:urgent")),
+            (plants.as_str(), None),
+        ])
+    );
+    Ok(())
+}
+
+#[test]
+fn a_sound_of_ones_own_is_planned_while_its_bytes_are_here_else_the_chime() -> Result<()> {
+    use crate::routines::keys as routine_keys;
+    // 09:00 on Saturday, 24 October 2026, in Europe.
+    let store = store_at("2026-10-24T07:00:00.000Z")?;
+    let routines = Routines::new(&store);
+    let pills = daily(&store, "pills", &[time(8, 0), time(20, 0)])?;
+    let bytes = b"\0\0\0\x18ftypM4A \0\0\0\0pills".to_vec();
+    routines.set_own_sound(&pills, &bytes, Some("Pills.m4a"), 3000)?;
+    let hash = hex::encode(<sha2::Sha256 as sha2::Digest>::digest(&bytes));
+    let own = format!("{}{hash}", routine_keys::OWN_SOUND_PREFIX);
+    DeviceSettings::new(&store).set_alarm_sound(Some("content://media/42"))?;
+    let named = || -> Result<Vec<Option<String>>> {
+        let mut out = Vec::new();
+        for a in Alarms::new(&store).plan(&europe)? {
+            if !out.contains(&a.sound) {
+                out.push(a.sound);
+            }
+        }
+        Ok(out)
+    };
+    assert_eq!(named()?, vec![Some(own.clone())]);
+    assert_eq!(own_sound_of(Some(&own)), Some(hash.as_str()));
+    // Not here (yet), as on a Device the bytes have not reached: the
+    // app's own chime rings instead.
+    assert!(store.drop_blob(OWN_SOUND_KIND, &hash)?);
+    assert_eq!(named()?, vec![Some(OWN_SOUND_MISSING.to_string())]);
+    assert_eq!(shipped_sound_of(Some(OWN_SOUND_MISSING)), Some("chime"));
+    Ok(())
+}
+
+#[test]
+fn a_planned_sound_names_a_shipped_sound_only_by_a_known_name() {
+    for name in SHIPPED_SOUNDS {
+        let planned = format!("{SHIPPED_SOUND_PREFIX}{name}");
+        assert_eq!(shipped_sound_of(Some(&planned)), Some(name));
+    }
+    for planned in [
+        None,
+        Some("bell"),
+        Some("shipped:"),
+        Some("shipped:cowbell"),
+        Some("shipped:Bell"),
+        Some("Shipped:bell"),
+        Some("content://media/internal/audio/media/42"),
+        Some("/home/ada/bell.wav"),
+    ] {
+        assert_eq!(shipped_sound_of(planned), None, "{planned:?}");
+    }
 }
 
 // ------------------------------------------------------------ Heads-ups
@@ -657,6 +777,7 @@ fn a_quiet_day_rings_nothing_of_its_own_and_misses_nothing()
         crate::settings::DEFAULT_ALL_DAY_FROM,
         None,
         &quiet,
+        None,
     );
     assert!(plan.iter().all(|a| a.occurrence.day != day));
     let weekly = plan
@@ -690,6 +811,7 @@ fn a_quiet_day_rings_nothing_of_its_own_and_misses_nothing()
         crate::settings::DEFAULT_ALL_DAY_FROM,
         None,
         &quiet,
+        None,
     );
     let first = plan.first().ok_or("an alarm")?;
     assert_eq!(first.occurrence, Occurrence::new(day, Some(at(14))));

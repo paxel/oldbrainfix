@@ -3,10 +3,12 @@
 /// alone, newest first, each with who made it and when.
 library;
 
+import 'account_notes.dart';
 import 'checklists.dart';
 import 'entry.dart';
 import 'logins.dart';
 import 'notes.dart';
+import 'person_notes.dart';
 import 'profiles.dart';
 import 'shared_areas.dart';
 import 'shopping_lists.dart';
@@ -363,13 +365,15 @@ class NoteHistory {
   static String _shown(StoredText text) =>
       text.editable ? TextBoxes.strip(text.text) : text.text;
 
-  /// The list or the Login a value of [ChecklistKeys.kind] names; null
-  /// for none.
+  /// The list, the Login, the Person or the Account a value of
+  /// [ChecklistKeys.kind] names; null for none.
   static String? _list(String? value) => switch (parseListKind(value)?.list) {
     final list?
         when list == ChecklistKeys.checklist ||
             list == ShoppingKeys.shopping ||
-            list == LoginKeys.login =>
+            list == LoginKeys.login ||
+            list == PersonKeys.person ||
+            list == AccountKeys.account =>
       list,
     _ => null,
   };

@@ -96,8 +96,16 @@ void main() {
       final saved = notes.byId(note.id)!;
       expect(saved.isUnsorted, isTrue);
       expect(saved.nudge, now.add(Notes.defaultNudge));
-      expect(saved.transcripts.values, ['pick up the parcel']);
-      expect(inCard(find.text('pick up the parcel')), findsOneWidget);
+      // Into its text (obf-1234).
+      final block = ExtractedText.block(
+        TextFormats.plain,
+        'pick up the parcel',
+      );
+      expect(saved.text, block);
+      expect(
+        inCard(find.textContaining('pick up the parcel', findRichText: true)),
+        findsWidgets,
+      );
       // Nothing failed: nothing announced.
       expect(
         find.text('A shared recording cannot be transcribed.'),
@@ -138,7 +146,7 @@ void main() {
       expect(voice.speed, 1.5);
     });
 
-    testWidgets('can be removed, its Transcript kept beside the Note', (
+    testWidgets('can be removed, its Transcript kept in the Note\'s text', (
       tester,
     ) async {
       speech.transcripts[1] = 'pick up the parcel';
@@ -156,15 +164,18 @@ void main() {
 
       final after = notes.byId(note.id)!;
       expect(after.recordings, isEmpty);
-      // Its Transcript stays as it was, the text too (obf-1207).
-      expect(after.removedRecordings, [hash]);
-      expect(after.transcripts, {hash: 'pick up the parcel'});
+      // Its Transcript stays in the text as it was (obf-1207, obf-1234).
+      expect(after.removedRecordings, isEmpty);
+      expect(
+        after.text,
+        ExtractedText.block(TextFormats.plain, 'pick up the parcel'),
+      );
       expect(after.text, note.text);
       // The card got shorter: the Agenda may have scrolled past it.
       await tester.drag(find.byType(Scrollable).first, const Offset(0, 5000));
       await tester.pumpAndSettle();
       expect(
-        inCard(find.text('pick up the parcel', findRichText: true)),
+        inCard(find.textContaining('pick up the parcel', findRichText: true)),
         findsWidgets,
       );
     });

@@ -116,7 +116,81 @@ void main() {
         '</office:document-content>';
     expect(
       textOf(FileKind.odt, zipOf({'mimetype': 'x', 'content.xml': xml})),
-      'Lease\nA   B\tC\nD E\n\nF G',
+      '# Lease\nA   B\tC\nD E\n\nF G',
+    );
+  });
+
+  test('a Word document keeps its formats as Markdown (obf-1235)', () {
+    final bytes = zipOf({
+      'word/document.xml':
+          '<w:document><w:body>'
+          '<w:p><w:pPr><w:pStyle w:val="H"/></w:pPr><w:r><w:t>Lease</w:t>'
+          '</w:r></w:p><w:p><w:pPr><w:outlineLvl w:val="2"/></w:pPr><w:r>'
+          '<w:t>Rent</w:t></w:r></w:p>'
+          '<w:p><w:r><w:t xml:space="preserve">Pay </w:t></w:r><w:r><w:rPr>'
+          '<w:b/></w:rPr><w:t xml:space="preserve">900 </w:t></w:r><w:r>'
+          '<w:rPr><w:i/></w:rPr><w:t>now</w:t></w:r><w:r><w:t> at </w:t>'
+          '</w:r><w:hyperlink r:id="r1"><w:r><w:t>the bank</w:t></w:r>'
+          '</w:hyperlink><w:r><w:t>, 3 * 4</w:t></w:r></w:p>'
+          '<w:p><w:pPr><w:numPr><w:numId w:val="1"/></w:numPr></w:pPr><w:r>'
+          '<w:t>keys</w:t></w:r></w:p><w:p><w:pPr><w:numPr><w:ilvl '
+          'w:val="1"/><w:numId w:val="1"/></w:numPr></w:pPr><w:r><w:t>red'
+          '</w:t></w:r></w:p>'
+          '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Item</w:t></w:r></w:p></w:tc>'
+          '<w:tc><w:p><w:r><w:t>Cost</w:t></w:r></w:p></w:tc></w:tr><w:tr>'
+          '<w:tc><w:p><w:r><w:t>Rent</w:t></w:r></w:p></w:tc><w:tc><w:p>'
+          '<w:r><w:t>900</w:t></w:r></w:p></w:tc></w:tr></w:tbl>'
+          '<w:p><w:r><w:t>Signed</w:t></w:r></w:p></w:body></w:document>',
+      'word/styles.xml':
+          '<w:styles><w:style w:styleId="H"><w:name w:val="heading 1"/>'
+          '</w:style></w:styles>',
+      'word/numbering.xml':
+          '<w:numbering><w:abstractNum w:abstractNumId="9"><w:lvl '
+          'w:ilvl="1"><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum>'
+          '<w:num w:numId="1"><w:abstractNumId w:val="9"/></w:num>'
+          '</w:numbering>',
+      'word/_rels/document.xml.rels':
+          '<Relationships><Relationship Id="r1" '
+          'Target="https://bank.example"/></Relationships>',
+    });
+    expect(
+      textOf(FileKind.docx, bytes),
+      '# Lease\n## Rent\nPay **900** *now* at '
+      '[the bank](https://bank.example), 3 \\* 4\n- keys\n  1. red\n\n'
+      '| Item | Cost |\n| --- | --- |\n| Rent | 900 |\n\nSigned',
+    );
+  });
+
+  test('an OpenDocument text keeps its formats as Markdown (obf-1235)', () {
+    const xml =
+        '<office:document-content><office:automatic-styles>'
+        '<style:style style:name="T1"><style:text-properties '
+        'fo:font-weight="bold"/></style:style>'
+        '<text:list-style style:name="L1"><text:list-level-style-number '
+        'text:level="1"/></text:list-style></office:automatic-styles>'
+        '<office:body><office:text>'
+        '<text:h text:outline-level="2">Rent</text:h>'
+        '<text:p>Pay <text:span text:style-name="T1">900</text:span> to '
+        '<text:a xlink:href="mailto:a@b.de">Ann</text:a></text:p>'
+        '<text:list text:style-name="L1"><text:list-item><text:p>keys'
+        '</text:p></text:list-item></text:list>'
+        '<table:table><table:table-row><table:table-cell><text:p>A</text:p>'
+        '</table:table-cell></table:table-row></table:table>'
+        '</office:text></office:body></office:document-content>';
+    expect(
+      textOf(FileKind.odt, zipOf({'content.xml': xml})),
+      '## Rent\nPay **900** to [Ann](mailto:a@b.de)\n1. keys\n\n'
+      '| A |\n| --- |',
+    );
+  });
+
+  test('a PDF, a Word document and an OpenDocument text give Markdown', () {
+    expect(
+      [
+        for (final kind in FileKind.values)
+          if (kind.givesMarkdown) kind,
+      ],
+      [FileKind.pdf, FileKind.docx, FileKind.odt],
     );
   });
 

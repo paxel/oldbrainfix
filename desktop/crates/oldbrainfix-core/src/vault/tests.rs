@@ -1,3 +1,7 @@
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 use crate::entry::Entry;
 use crate::notes::{Importance, NewFile};
@@ -111,9 +115,11 @@ fn full(clock: &Arc<parking_lot::Mutex<DateTime<Utc>>>) -> Made<Store> {
     let voice = notes.capture_with("Shopping idea", None, None, &[], &[bytes(3, 400)])?;
     let voiced = notes.by_id(&voice.id)?.ok_or("the voice Note")?;
     let recording = voiced.recordings.first().ok_or("its recording")?.clone();
-    notes.set_transcript(&voice.id, &recording, "Buy oat milk")?;
-    // Removed as versions before obf-1084 removed it: the Transcript
+    // A Transcript beside it, as versions before obf-1234 kept one,
+    // removed as versions before obf-1084 removed it: the Transcript
     // stays beside the Note.
+    let heard = crate::notes::keys::transcript(&recording);
+    store.append(&voice.id, &heard, Some("Buy oat milk"), None)?;
     let audio = crate::notes::keys::audio(&recording);
     store.append(&voice.id, &audio, None, None)?;
     store.drop_removed_blobs()?;
@@ -489,6 +495,162 @@ fn a_code_texts_language_is_a_property_and_comes_back() -> TestResult {
     };
     assert_eq!(note.text_format, text_format::CODE);
     assert_eq!(note.code_language.as_deref(), Some("source.rust"));
+    Ok(())
+}
+
+#[test]
+fn a_routines_ring_is_a_property_and_comes_back() -> TestResult {
+    let time = clock(at(1, 8));
+    let old = device(&time, 1)?;
+    let notes = Notes::new(&old);
+    let routines = Routines::new(&old);
+    let pills = notes.capture("Pills", None, None)?;
+    let morning = routines.spawn(&pills.id, &daily(1, Some((8, 0)), Some("FREQ=DAILY"))?)?;
+    routines.set_sound(&morning.id, Some("marimba"))?;
+    // Its Re-nag and Escalation too (obf-1257).
+    routines.set_renag(&morning.id, Some(chrono::Duration::minutes(5)))?;
+    routines.set_escalation(&morning.id, Some(2))?;
+    // A Ring of a later version, kept as it came.
+    let later = routines.spawn(&pills.id, &daily(2, Some((20, 0)), Some("FREQ=DAILY"))?)?;
+    routines.set_sound(&later.id, Some("bell"))?;
+    old.append(&later.id, routine_keys::RING_VERSION, Some("2"), None)?;
+    routines.spawn(&pills.id, &daily(3, Some((12, 0)), None)?)?;
+    let dir = tempfile::tempdir()?;
+    let exported = export_of(&old, dir.path())?;
+    let file = walk(&exported.folder)
+        .into_iter()
+        .find(|p| p.extension().is_some_and(|e| e == "md"))
+        .ok_or("the Note's file")?;
+    let written = std::fs::read_to_string(file)?;
+    assert!(written.contains("\"sound\": \"marimba\""), "{written}");
+    assert!(written.contains("\"renag\": \"5\""), "{written}");
+    assert!(written.contains("\"escalation\": \"2\""), "{written}");
+    assert!(written.contains("\"ringVersion\": \"2\""), "{written}");
+    let new = rebuilt(&exported.folder, 2)?;
+    let mut back = Routines::new(&new).all()?;
+    back.sort_by_key(|r| r.schedule.start);
+    let rings: Vec<_> = back
+        .into_iter()
+        .map(|r| {
+            (
+                r.sound,
+                r.renag.map(|d| d.num_minutes()),
+                r.escalation,
+                r.ring_newer,
+            )
+        })
+        .collect();
+    assert_eq!(
+        rings,
+        [
+            (Some("marimba".into()), Some(5), Some(2), false),
+            (None, None, None, true),
+            (None, None, None, false)
+        ]
+    );
+    let ids: Vec<String> = Routines::new(&new)
+        .all()?
+        .into_iter()
+        .filter(|r| r.ring_newer)
+        .map(|r| r.id)
+        .collect();
+    let [later_back] = ids.as_slice() else {
+        return Err("one later Ring".into());
+    };
+    assert_eq!(
+        new.current(later_back, routine_keys::SOUND)?.as_deref(),
+        Some("bell")
+    );
+    assert_eq!(
+        new.current(later_back, routine_keys::RING_VERSION)?
+            .as_deref(),
+        Some("2")
+    );
+    Ok(())
+}
+
+#[test]
+fn a_routines_sound_of_ones_own_goes_beside_the_attachments_and_comes_back() -> TestResult {
+    let time = clock(at(1, 8));
+    let old = device(&time, 1)?;
+    let routines = Routines::new(&old);
+    let pills = Notes::new(&old).capture("Pills", None, None)?;
+    let morning = routines.spawn(&pills.id, &daily(1, Some((8, 0)), Some("FREQ=DAILY"))?)?;
+    let evening = routines.spawn(&pills.id, &daily(1, Some((20, 0)), Some("FREQ=DAILY"))?)?;
+    let sound = b"\0\0\0\x18ftypM4A \0\0\0\0pills".to_vec();
+    routines.set_own_sound(&morning.id, &sound, Some("Pills.m4a"), 4000)?;
+    routines.set_own_sound(&evening.id, &sound, None, 4000)?;
+    let hash = hex::encode(<sha2::Sha256 as sha2::Digest>::digest(&sound));
+    let dir = tempfile::tempdir()?;
+    let exported = export_of(&old, dir.path())?;
+    let files = walk(&exported.folder);
+    let m4a: Vec<_> = files
+        .iter()
+        .filter(|p| p.extension().is_some_and(|e| e == "m4a"))
+        .collect();
+    let [m4a] = m4a.as_slice() else {
+        return Err(format!("one sound file: {files:?}").into());
+    };
+    assert_eq!(std::fs::read(m4a)?, sound);
+    let name = m4a.file_name().and_then(|n| n.to_str()).ok_or("a name")?;
+    assert_eq!(name, format!("sound-{}.m4a", &hash[..12]));
+    assert_eq!(
+        m4a.parent().and_then(|p| p.file_name()),
+        Some(std::ffi::OsStr::new(ATTACHMENTS))
+    );
+    let file = files
+        .iter()
+        .find(|p| p.extension().is_some_and(|e| e == "md"))
+        .ok_or("the Note's file")?;
+    let written = std::fs::read_to_string(file)?;
+    assert!(
+        written.contains(&format!("\"sound\": \"own:{hash}\"")),
+        "{written}"
+    );
+    assert!(
+        written.contains(&format!("attachments/{name}")),
+        "{written}"
+    );
+    let new = rebuilt(&exported.folder, 2)?;
+    let mut back = Routines::new(&new).all()?;
+    back.sort_by_key(|r| r.schedule.times.first().map(|t| t.hour));
+    let own: Vec<_> = back.into_iter().map(|r| r.own_sound).collect();
+    let read = |name: Option<&str>| {
+        Some(crate::routines::OwnSound {
+            hash: hash.clone(),
+            name: name.map(str::to_string),
+            ms: Some(4000),
+        })
+    };
+    assert_eq!(own, [read(Some("Pills.m4a")), read(None)]);
+    assert_eq!(new.sound(&hash), Some(sound.clone()));
+    assert!(new.missing_blobs()?.is_empty());
+    // A file changed in the vault comes back as it is now.
+    let other = b"\0\0\0\x18ftypM4A \0\0\0\0drops".to_vec();
+    std::fs::write(m4a, &other)?;
+    let changed = rebuilt(&exported.folder, 3)?;
+    let now = hex::encode(<sha2::Sha256 as sha2::Digest>::digest(&other));
+    for r in Routines::new(&changed).all()? {
+        assert_eq!(r.sound, Some(format!("own:{now}")));
+    }
+    assert_eq!(changed.sound(&now), Some(other));
+    // One not found, or no sound file, comes back as no sound at all.
+    for (bytes, seed) in [(None, 4), (Some(b"RIFF\0\0\0\0WAVE".to_vec()), 5)] {
+        match bytes {
+            Some(bytes) => std::fs::write(m4a, bytes)?,
+            None => std::fs::remove_file(m4a)?,
+        }
+        let lost = device(&clock(at(9, 12)), seed)?;
+        let made = rebuild(&lost, &exported.folder, "From the vault", &|_, _| {})?;
+        assert_eq!(made.missing, 2);
+        for r in Routines::new(&lost).all()? {
+            assert_eq!((r.sound, r.own_sound, r.ring_newer), (None, None, false));
+        }
+        assert!(
+            lost.fields_with_prefix(routine_keys::SOUND_FILE_PREFIX)?
+                .is_empty()
+        );
+    }
     Ok(())
 }
 

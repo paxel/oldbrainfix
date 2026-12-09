@@ -15,7 +15,9 @@ use crate::nudges::{
     NudgeSnooze, PlannedChangesNudge, PlannedNudge, QuietHours, changes_nudge_plan, nudge_plan,
 };
 use crate::person_settings::PersonSettings;
-use crate::routines::{Routine, Routines};
+pub use crate::routines::own_sound_of;
+use crate::routines::{OWN_SOUND_KIND, Routine, Routines, SHIPPED_SOUNDS};
+use crate::saturating::{SaturatingAdd, SaturatingMul, SaturatingSub};
 use crate::schedule::{ClockTime, Day, Occurrence, WallClock};
 use crate::settings::DeviceSettings;
 use crate::store::{Store, utf16_cmp};
@@ -44,14 +46,14 @@ pub fn instant_of(day: Day, time: ClockTime, wall: &WallClock) -> DateTime<Utc> 
         let shown = wall(utc).and_utc();
         from_millis(shown.timestamp_millis())
     };
-    let offset_at = |utc: DateTime<Utc>| wall_of(utc) - utc;
+    let offset_at = |utc: DateTime<Utc>| wall_of(utc).saturating_sub(utc);
     // The offsets a day before and a day after: equal on most days, the
     // two sides of a switch on the day of one.
-    let before = offset_at(target - Duration::days(1));
-    let after = offset_at(target + Duration::days(1));
+    let before = offset_at(target.saturating_sub(Duration::days(1)));
+    let after = offset_at(target.saturating_add(Duration::days(1)));
     let mut hits: Vec<DateTime<Utc>> = Vec::new();
     for offset in [before, after] {
-        let t = target - offset;
+        let t = target.saturating_sub(offset);
         if !hits.contains(&t) && wall_of(t) == target {
             hits.push(t);
         }
@@ -62,13 +64,13 @@ pub fn instant_of(day: Day, time: ClockTime, wall: &WallClock) -> DateTime<Utc> 
     }
     // Skipped: find where the clock jumps, between the instant that still
     // shows an earlier time and the one that already shows a later one.
-    let mut lo = (target - after).timestamp_millis();
-    let mut hi = (target - before).timestamp_millis();
+    let mut lo = target.saturating_sub(after).timestamp_millis();
+    let mut hi = target.saturating_sub(before).timestamp_millis();
     if lo >= hi {
         return from_millis(hi);
     }
-    while hi - lo > 1 {
-        let mid = lo + (hi - lo) / 2;
+    while hi.saturating_sub(lo) > 1 {
+        let mid = lo.saturating_add(hi.saturating_sub(lo) / 2);
         if wall_of(from_millis(mid)) < target {
             lo = mid;
         } else {
@@ -154,7 +156,7 @@ fn timed(
     let after = routine.first_from(to.add_days(1));
     let mut out = Vec::new();
     for (i, occurrence) in occurrences.iter().enumerate() {
-        let next = occurrences.get(i + 1).or(after.as_ref());
+        let next = occurrences.get(i.saturating_add(1)).or(after.as_ref());
         let start = start_of(occurrence, all_day_from);
         let ends = missed_from(occurrence, next);
         let t = Timed {
@@ -224,6 +226,24 @@ impl QuietDays {
     }
 }
 
+/// What [`PlannedAlarm::sound`] starts with when it names a shipped
+/// sound, the name after it (obf-1256).
+pub const SHIPPED_SOUND_PREFIX: &str = "shipped:";
+
+/// The shipped sound `planned`, a [`PlannedAlarm::sound`], names: one of
+/// [`SHIPPED_SOUNDS`]; `None` when it names none, or a name not known
+/// here.
+pub fn shipped_sound_of(planned: Option<&str>) -> Option<&str> {
+    planned?
+        .strip_prefix(SHIPPED_SOUND_PREFIX)
+        .filter(|name| SHIPPED_SOUNDS.contains(name))
+}
+
+/// What a [`PlannedAlarm`] rings in place of a sound of one's own whose
+/// bytes are not here (obf-1258): the app's own chime, as where the file
+/// cannot play.
+pub const OWN_SOUND_MISSING: &str = "shipped:chime";
+
 /// Why an alarm fires.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AlarmKind {
@@ -246,7 +266,8 @@ impl AlarmKind {
 /// at `at` and then Re-nags every `renag`, up to `ends_at`, when the
 /// Occurrence counts as Missed. With `escalation` on, every firing from
 /// [`PlannedAlarm::escalates_at`] on is escalated. A firing in `quiet`
-/// shows without sound ([`PlannedAlarm::silent_at`]).
+/// shows without sound ([`PlannedAlarm::silent_at`]); every other one,
+/// but an escalated one, rings with `sound`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlannedAlarm {
     pub kind: AlarmKind,
@@ -275,6 +296,15 @@ pub struct PlannedAlarm {
     /// The name of the file it goes by as [`Wordless::File`]
     /// ([`Note::wordless_name`]); empty otherwise.
     pub wordless_name: String,
+    /// The sound it rings with, as this Device names it: the one its
+    /// sound picker chose ([`DeviceSettings::alarm_sound`]); `None` for
+    /// the app's own sound (obf-1255). For a Routine with a Ring of its
+    /// own, the shipped sound it names, [`SHIPPED_SOUND_PREFIX`] and its
+    /// name (obf-1256), or its sound of one's own,
+    /// [`crate::routines::keys::OWN_SOUND_PREFIX`] and its hash
+    /// ([`own_sound_of`], obf-1258). An escalated firing keeps the
+    /// system's alarm sound.
+    pub sound: Option<String>,
 }
 
 impl PlannedAlarm {
@@ -294,8 +324,14 @@ impl PlannedAlarm {
             return (self.at < self.ends_at).then_some(self.at);
         }
         let step = self.renag.num_milliseconds().max(1);
-        let passed = (after - self.at).num_milliseconds();
-        let next = self.at + Duration::milliseconds((passed / step + 1) * step);
+        let passed = after.saturating_sub(self.at).num_milliseconds();
+        let next = self.at.saturating_add(Duration::milliseconds(
+            passed
+                .checked_div(step)
+                .unwrap_or_default()
+                .saturating_add(1)
+                .saturating_mul(step),
+        ));
         (next < self.ends_at).then_some(next)
     }
 
@@ -304,7 +340,9 @@ impl PlannedAlarm {
     /// does not escalate or stops before.
     pub fn escalates_at(&self) -> Option<DateTime<Utc>> {
         let after = self.escalation?;
-        let first = self.at + self.renag * (after as i32 + 1);
+        let first = self
+            .at
+            .saturating_add(self.renag.saturating_mul((after as i32).saturating_add(1)));
         (first < self.ends_at).then_some(first)
     }
 
@@ -334,8 +372,14 @@ pub fn snooze_key(routine_id: &str, occurrence: &Occurrence) -> String {
 /// escalates (obf-1045). An Occurrence that starts on one of the
 /// `quiet_days` has no alarm, and one that began before the quiet
 /// stretch `now` lies in Re-nags again from its end, at the first Re-nag
-/// after it (obf-1044).
-#[allow(clippy::too_many_arguments)]
+/// after it (obf-1044). Each rings with its Routine's shipped sound
+/// ([`Routine::sound`], obf-1256) or sound of one's own as stored
+/// (obf-1258), else with `sound`, this Device's, `None` for the app's
+/// own (obf-1255).
+#[expect(
+    clippy::too_many_arguments,
+    reason = "its inputs are separate values its callers hold; a struct for them would be built only to be taken apart"
+)]
 pub fn alarm_plan(
     routines: &[(Routine, Option<Note>)],
     snoozes: &BTreeMap<String, DateTime<Utc>>,
@@ -345,6 +389,7 @@ pub fn alarm_plan(
     all_day_from: ClockTime,
     quiet: Option<QuietHours>,
     quiet_days: &QuietDays,
+    sound: Option<&str>,
 ) -> Vec<PlannedAlarm> {
     let today = Day::today(now, wall);
     let quiet_now = quiet_days.holding(now, wall);
@@ -402,8 +447,15 @@ pub fn alarm_plan(
                 if step <= 0 {
                     continue;
                 }
-                let waited = (stretch.until - at).num_milliseconds();
-                at += Duration::milliseconds((waited + step - 1) / step * step);
+                let waited = stretch.until.saturating_sub(at).num_milliseconds();
+                at = at.saturating_add(Duration::milliseconds(
+                    waited
+                        .saturating_add(step)
+                        .saturating_sub(1)
+                        .checked_div(step)
+                        .unwrap_or_default()
+                        .saturating_mul(step),
+                ));
                 if at >= t.ends_at {
                     continue;
                 }
@@ -437,8 +489,13 @@ pub fn alarm_plan(
                 text: note.as_ref().map(Note::shown_name),
                 wordless: note.as_ref().map(Note::wordless).unwrap_or_default(),
                 wordless_name: note.as_ref().map(Note::wordless_name).unwrap_or_default(),
+                sound: match &routine.sound {
+                    Some(own) if own_sound_of(Some(own)).is_some() => Some(own.clone()),
+                    Some(name) => Some(format!("{SHIPPED_SOUND_PREFIX}{name}")),
+                    None => sound.map(str::to_string),
+                },
             });
-            planned += 1;
+            planned = planned.saturating_add(1);
         }
     }
     alarms.sort_by(|a, b| a.at.cmp(&b.at).then_with(|| utf16_cmp(&a.id(), &b.id())));
@@ -512,7 +569,9 @@ type Firing = (DateTime<Utc>, WallMoment);
 /// `minutes` before `day` at `time` on the calendar, daylight saving left
 /// out, so a day before 10:00 is 10:00 the day before, placed on `wall`.
 fn timed_before(day: Day, time: ClockTime, minutes: i64, wall: &WallClock) -> Firing {
-    let shifted = (utc_at(day, time) - Duration::minutes(minutes)).naive_utc();
+    let shifted = utc_at(day, time)
+        .saturating_sub(Duration::minutes(minutes))
+        .naive_utc();
     let moment = WallMoment {
         day: Day::of(shifted),
         time: ClockTime {
@@ -615,7 +674,7 @@ pub fn heads_up_plan(
                 let (at, moment) = match occurrence.time {
                     Some(time) => timed_before(occurrence.day, time, offset, wall),
                     None => all_day_ring(
-                        occurrence.day.add_days(-(offset / 1440)),
+                        occurrence.day.add_days((offset / 1440).saturating_neg()),
                         all_day_from,
                         quiet,
                         wall,
@@ -636,7 +695,7 @@ pub fn heads_up_plan(
                     wordless: note.as_ref().map(Note::wordless).unwrap_or_default(),
                     wordless_name: note.as_ref().map(Note::wordless_name).unwrap_or_default(),
                 });
-                planned += 1;
+                planned = planned.saturating_add(1);
             }
         }
     }
@@ -840,7 +899,9 @@ impl<'a> Alarms<'a> {
     /// The alarm plan at the store's now, on `wall`, from the log alone:
     /// a Routine a pending change touches fires as it is kept until the
     /// change is accepted (ADR 0022). None in a Legacy space (obf-1202):
-    /// its Routines and Reminders do not ring.
+    /// its Routines and Reminders do not ring. A sound of one's own whose
+    /// bytes are not here (yet) rings the app's own chime,
+    /// [`OWN_SOUND_MISSING`] (obf-1258).
     pub fn plan(&self, wall: &WallClock) -> Result<Vec<PlannedAlarm>> {
         if self.store.is_legacy_space()? {
             return Ok(Vec::new());
@@ -854,7 +915,7 @@ impl<'a> Alarms<'a> {
         } else {
             None
         };
-        Ok(alarm_plan(
+        let mut plan = alarm_plan(
             &routines,
             &self.snoozes()?,
             self.store.now(),
@@ -863,7 +924,18 @@ impl<'a> Alarms<'a> {
             settings.all_day_from()?,
             quiet,
             &PersonSettings::new(self.store).quiet_days()?,
-        ))
+            // Unreadable, it rings the own sound: an alarm never stays
+            // silent over a setting.
+            settings.alarm_sound().ok().flatten().as_deref(),
+        );
+        for a in &mut plan {
+            let missing = own_sound_of(a.sound.as_deref())
+                .is_some_and(|hash| !self.store.has_blob(OWN_SOUND_KIND, hash));
+            if missing {
+                a.sound = Some(OWN_SOUND_MISSING.to_string());
+            }
+        }
+        Ok(plan)
     }
 
     /// The Heads-ups at the store's now, on `wall` (obf-1046): of each
@@ -1128,7 +1200,10 @@ impl<'a> Alarms<'a> {
         let Some(occurrence) = Occurrence::parse(occurrence_key) else {
             return Ok(());
         };
-        let oldest = self.store.now() - Duration::days(ALARM_HORIZON_DAYS + 1);
+        let oldest = self
+            .store
+            .now()
+            .saturating_sub(Duration::days(ALARM_HORIZON_DAYS + 1));
         let mut kept: BTreeMap<String, DateTime<Utc>> = self
             .snoozes()?
             .into_iter()

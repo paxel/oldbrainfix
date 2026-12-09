@@ -5,6 +5,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'announcements.dart';
 import 'axt_export.dart';
+import 'axt_nearby_screens.dart';
 import 'file_into_screen.dart';
 import 'hidden_from_ai_view.dart';
 import 'l10n.dart';
@@ -109,14 +110,17 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
   /// The bar while the list selects: Stop selecting, Select all on the
   /// cards of [shown] (obf-1206), then what the selection offers, each
   /// greyed while nothing is ticked; Move to trash last, or in the Trash
-  /// Restore alone.
+  /// Restore alone. Merge into… is greyed too while not [merges]: a
+  /// ticked Note's Kind never merges (obf-1236).
   List<Widget> selectionActions(
     BuildContext context,
     Iterable<PlacedNote> shown, {
     VoidCallback? onFile,
     VoidCallback? onMerge,
+    bool merges = true,
     ValueChanged<Importance>? onImportance,
     VoidCallback? onExportAxt,
+    VoidCallback? onSendNearby,
     VoidCallback? onTrash,
     VoidCallback? onRestore,
   }) {
@@ -158,7 +162,7 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
           key: const ValueKey('selection-merge'),
           icon: Icons.call_merge,
           label: t.mergeInto,
-          onPressed: any ? onMerge : null,
+          onPressed: any && merges ? onMerge : null,
         ),
       if (onImportance != null)
         _ImportanceButton(onPicked: any ? onImportance : null),
@@ -168,6 +172,15 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
           icon: Icons.upload_file_outlined,
           label: t.exportAsAxt,
           onPressed: any ? onExportAxt : null,
+        ),
+      if (onSendNearby != null)
+        BarAction(
+          key: const ValueKey('selection-nearby'),
+          icon: Icons.wifi_tethering,
+          label: t.nearbySend,
+          // Into ⋮ before the others where the bar is full (obf-1033).
+          foldsFirst: true,
+          onPressed: any ? onSendNearby : null,
         ),
       if (onRestore != null)
         BarAction(
@@ -187,9 +200,9 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
   }
 
   /// The bar of a Note list in the lists while it selects: File into…,
-  /// Merge into…, Importance, Export as AXT file… (obf-1145) and Move to
-  /// trash on the ticked Notes of [shown]; [reload] runs after each that
-  /// changed something.
+  /// Merge into…, Importance, Export as AXT file… (obf-1145), Send to an
+  /// app nearby… (obf-1033) and Move to trash on the ticked Notes of
+  /// [shown]; [reload] runs after each that changed something.
   List<Widget> noteSelectionActions(
     BuildContext context,
     Notes notes,
@@ -206,11 +219,14 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
       shown,
       onFile: () => then(fileSelected(notes, places, shown)),
       onMerge: () => then(mergeSelected(notes, places, shown)),
+      // A Tally or Session ticked never merges (obf-1236).
+      merges: selected.every(notes.kindMerges),
       onImportance: (importance) {
         setSelectedImportance(notes, shown, importance);
         reload();
       },
       onExportAxt: () => exportSelectedAxt(notes.store, shown),
+      onSendNearby: () => sendSelectedNearby(notes.store, shown),
       onTrash: () {
         trashSelected(notes, shown);
         reload();
@@ -283,8 +299,10 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
         builder: (_) => MergeIntoScreen(
           notes: notes,
           places: places,
-          // A single Note is not offered to itself.
+          // A single Note is not offered to itself; several are offered
+          // what each other ticked one may merge into (obf-1236).
           noteId: chosen.length == 1 ? chosen.single.id : null,
+          ticked: [for (final note in chosen) note.id],
         ),
       ),
     );
@@ -326,6 +344,14 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
     final ids = [for (final note in selectedOf(shown)) note.id];
     final title = ids.length == 1 ? axtNoteTitle(store, ids.single) : null;
     unawaited(exportAxt(context, store, ids, title: title));
+    stopSelecting();
+  }
+
+  /// Sends the ticked Notes of [shown], in its order, to an app nearby
+  /// (obf-1033), and ends the selection.
+  void sendSelectedNearby(Store store, Iterable<PlacedNote> shown) {
+    final ids = [for (final note in selectedOf(shown)) note.id];
+    unawaited(sendToNearby(context, store, ids));
     stopSelecting();
   }
 

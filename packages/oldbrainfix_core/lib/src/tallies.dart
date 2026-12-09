@@ -1,6 +1,9 @@
 import 'checklists.dart';
+import 'note_kinds.dart';
 import 'notes.dart';
+import 'person_notes.dart';
 import 'profiles.dart';
+import 'relations.dart';
 import 'schedule.dart';
 import 'shared_areas.dart';
 import 'store.dart';
@@ -639,6 +642,34 @@ class Tallies {
       final note = Notes(store).capture(name, place: place);
       addField(note.id, name: check, check: true);
       return note.id;
+    });
+  }
+
+  /// Makes a Tally of the times the user met the Person [personId]
+  /// (obf-1244), as [makeMetWith] does, named [prefix] and the Person's
+  /// name, the Tally holding the Relation "met" ([RelationKinds.met],
+  /// ADR 0072) to the Person, all at once; returns the Tally's Note id.
+  /// The Tally holds it, being the Note made, so a Person this Device may
+  /// not change can be met too. Throws an [ArgumentError] for a Note that
+  /// is no Person in the lists, or one without a name.
+  String makeMetWithPerson(
+    String personId, {
+    required String prefix,
+    required String check,
+    String? place,
+  }) {
+    final person = Notes(store).byId(personId);
+    if (person == null ||
+        person.isTrashed ||
+        person.isMerged ||
+        !PersonNotes(store).isPerson(personId)) {
+      throw ArgumentError.value(personId, 'personId', 'no Person in the lists');
+    }
+    final name = NoteKinds.name(person.screenText);
+    return store.batch(() {
+      final id = makeMetWith(name, prefix: prefix, check: check, place: place);
+      Relations(store).relate(id, personId, RelationKinds.met);
+      return id;
     });
   }
 

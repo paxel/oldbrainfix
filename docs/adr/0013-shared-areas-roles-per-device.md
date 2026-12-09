@@ -81,6 +81,16 @@ Amended by #267: attaching a file to a Note (`file:<hash>`) is an edit of the No
 
 Amended by obf-1049: while a Note has no text of its own, the first line of its first Transcript with words, else of its first Photo Text, is the name it is shown by on cards, the Agenda, the calendar and in notifications (`shownName`, `shown_name`; the whole text for the calendar, `calendarText`, `calendar_text`). As a Member's machine adds those texts to any Note, a Member's Device can word the name of another person's Note without text in a Shared Area, its alarm and calendar entry included, as it already words the Transcript shown on its card. The name does not check which Device wrote the text: the current fields of a Note do not say who wrote each, and finding out would cost a read per Note in every list and alarm plan. A Note's own text, which only its owner or a Manager writes, always wins.
 
+Amended by obf-1234 (ADR 0025): a Member no longer adds Transcripts, Photo Texts or Attachment Texts to any Note. Text read out of a file goes into the Note's text at once, so `transcript:`, `ocr:` and `fileText:` are judged as any other edit of the Note, with or without a text: a Member's Device writes them only on its own Notes, and one written on another person's Note is ignored on every Device.
+
 ## Judging again inside a batch (#405)
 
 Amended by #405: what the roles allow stays what the whole raw log says, but a Device no longer works it out from the whole log after each of its own entries inside a batch. Judging an entity looks only at its own entries and at those of the Areas, Topics and Notes their values name, linked on in turn (`judgedLink`, `judged_link`). After an own entry inside a batch, both cores judge again the entity it lies on, every entity that links to it, directly or through others, and everything those link to, and keep the rest as judged; the result is the one the whole log gives, which the tests check after every entry. A judgement worked out before the batch is not carried on, and an entry taken in from another Device, a deletion and the end of the batch forget it, so it is worked out from the whole log again. A rule that looks at an entity beyond these links widens `judgedLink` with it.
+
+## Relations (obf-1237)
+
+Amended by obf-1237 (ADR 0072): a Relation is a field of the Note that holds it, `relation:<id>`, so it is judged as any other edit of that Note: its owner or a Manager makes and removes it, a Member only on their own Notes. The Note it points at plays no part in judging it, and its value names no entity `judgedLink` follows. A Relation to a Note the reader may not see is not shown.
+
+## The order of parts (obf-1238)
+
+Amended by obf-1238 (ADR 0073): the order of a Note's parts is a field of that Note, `parts:order`, judged as any other edit of it; the parts it names play no part in judging it, and `judgedLink` follows none of them.

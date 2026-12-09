@@ -1,3 +1,7 @@
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 use crate::Result;
 use crate::notes::{NewFile, Notes};
@@ -165,8 +169,11 @@ fn a_note_has_places_in_its_text_media_files_and_sections() -> Result<()> {
             pages: None,
         }],
     )?;
-    notes.set_transcript(&note.id, &note.recordings[0], "Herr Müller says hello")?;
-    notes.set_attachment_text(&note.id, &note.attachments[0].hash, "Dear Mr Muller")?;
+    // Texts beside the files, as versions before obf-1234 kept them.
+    let heard = crate::notes::keys::transcript(&note.recordings[0]);
+    store.append(&note.id, &heard, Some("Herr Müller says hello"), None)?;
+    let read = crate::notes::keys::file_text(&note.attachments[0].hash);
+    store.append(&note.id, &read, Some("Dear Mr Muller"), None)?;
     let section = notes.amend_as(&note.id, "and **Müller** again", MARKDOWN)?;
     let Some(now) = notes.by_id(&note.id)? else {
         panic!("no Note");

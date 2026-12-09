@@ -136,6 +136,93 @@ void main() {
       expect(note.visibleText, 'Bank PIN 4711\nat the desk');
     });
 
+    test('each alarm names the sound this Device rings with (obf-1255)', () {
+      routines.spawn(notes.capture('pills').id, daily([at(8), at(20)]));
+      final escalating = routines.spawn(
+        notes.capture('door').id,
+        daily([at(21)]),
+      );
+      routines.setEscalation(escalating.id, 2);
+      expect(alarms.plan(europe), isNotEmpty);
+      expect([
+        for (final a in alarms.plan(europe)) a.sound,
+      ], everyElement(null));
+      const bell = 'content://media/internal/audio/media/42';
+      store.alarmSound = bell;
+      // Escalating or not: an escalated firing keeps the system's alarm
+      // sound on the platform, the plan names the Device's all the same.
+      expect([
+        for (final a in alarms.plan(europe)) a.sound,
+      ], everyElement(bell));
+      store.alarmSound = null;
+      expect([
+        for (final a in alarms.plan(europe)) a.sound,
+      ], everyElement(null));
+    });
+
+    test('a Routine with a Ring names its shipped sound, the others the '
+        'Device\'s (obf-1256)', () {
+      final pills = routines.spawn(notes.capture('pills').id, daily([at(8)]));
+      final door = routines.spawn(notes.capture('door').id, daily([at(21)]));
+      final plants = routines.spawn(
+        notes.capture('plants').id,
+        daily([at(18)]),
+      );
+      routines.setSound(pills.id, 'marimba');
+      routines.setSound(door.id, 'urgent');
+      routines.setEscalation(door.id, 2);
+      const own = 'content://media/internal/audio/media/42';
+      store.alarmSound = own;
+      store.quietHours = QuietHours(at(7), at(9));
+      Map<String, Set<String?>> sounds() => {
+        for (final a in alarms.plan(europe))
+          a.routineId: {
+            for (final b in alarms.plan(europe))
+              if (b.routineId == a.routineId) b.sound,
+          },
+      };
+      expect(sounds(), {
+        pills.id: {'shipped:marimba'},
+        // Escalating: the plan names its sound all the same; the
+        // platforms keep the system's alarm sound once it escalates.
+        door.id: {'shipped:urgent'},
+        plants.id: {own},
+      });
+      // In Quiet Hours the plan still names it, and the firing is silent.
+      final morning = alarms
+          .plan(europe)
+          .firstWhere((a) => a.routineId == pills.id);
+      expect(morning.quiet, isNotNull);
+      expect(morning.silentAt(morning.at, europe), isTrue);
+      expect(shippedSoundOf(morning.sound), 'marimba');
+      // A Ring of a later version rings the Device's own sound.
+      store.append(pills.id, RoutineKeys.ringVersion, '2');
+      store.alarmSound = null;
+      expect(sounds(), {
+        pills.id: {null},
+        door.id: {'shipped:urgent'},
+        plants.id: {null},
+      });
+    });
+
+    test('a planned sound names a shipped sound only by a known name', () {
+      for (final name in shippedSounds) {
+        expect(shippedSoundOf('$shippedSoundPrefix$name'), name);
+      }
+      for (final planned in [
+        null,
+        'bell',
+        'shipped:',
+        'shipped:cowbell',
+        'shipped:Bell',
+        'Shipped:bell',
+        'content://media/internal/audio/media/42',
+        '/home/ada/bell.wav',
+      ]) {
+        expect(shippedSoundOf(planned), isNull, reason: planned);
+      }
+    });
+
     test('looks ahead the horizon, so alarms go on without the app', () {
       routines.spawn(notes.capture('pills').id, daily([at(20)]));
       final planned = alarms.plan(europe);

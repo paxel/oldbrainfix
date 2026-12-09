@@ -46,7 +46,8 @@ final _cutMarks = RegExp(r'[*~`]+|_{2,}');
 /// The small toolbar just above a selection on the phone (obf-1055), in
 /// place of the system's menu: Copy while something is selected, Paste
 /// where the field takes it, Search with [words] when [onSearch] is
-/// given, and the [extra] entries after them. [system] are the
+/// given, and the [extra] entries after them; the [lead] entries right
+/// after Copy, before what a narrow phone puts behind ⋮. [system] are the
 /// framework's entries, whose Copy and Paste it keeps; a long press on
 /// an empty spot of a field so shows only Paste, and nothing where there
 /// is nothing to offer.
@@ -58,6 +59,7 @@ Widget selectionToolbar(
   required VoidCallback hide,
   ValueChanged<String>? onSearch,
   List<ContextMenuButtonItem> extra = const [],
+  List<ContextMenuButtonItem> lead = const [],
 }) {
   ContextMenuButtonItem? of(ContextMenuButtonType type) {
     for (final item in system) {
@@ -68,6 +70,7 @@ Widget selectionToolbar(
 
   final items = [
     if (words.isNotEmpty) ?of(ContextMenuButtonType.copy),
+    ...lead,
     ?of(ContextMenuButtonType.paste),
     if (onSearch != null && words.isNotEmpty)
       ContextMenuButtonItem(

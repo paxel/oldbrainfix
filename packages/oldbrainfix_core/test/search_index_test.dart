@@ -127,14 +127,22 @@ void main() {
       '',
       recordings: [Uint8List.fromList(utf8.encode('voice'))],
     );
-    notes.setTranscript(voice.id, voice.recordings.single, 'Pick up parcel');
+    // Texts beside the files, as versions before obf-1234 kept them: one
+    // removed, then given again.
+    store.append(
+      voice.id,
+      NoteKeys.transcript(voice.recordings.single),
+      'Pick up parcel',
+    );
     final photo = notes.capture(
       '',
       photos: [Uint8List.fromList(utf8.encode('photo'))],
     );
-    notes.setPhotoText(photo.id, photo.photos.single, 'RECEIPT 4711');
-    notes.removePhotoText(photo.id, photo.photos.single);
-    notes.setPhotoText(photo.id, photo.photos.single, 'receipt 12,50');
+    final ocr = NoteKeys.ocr(photo.photos.single);
+    store
+      ..append(photo.id, ocr, 'RECEIPT 4711')
+      ..append(photo.id, ocr, null)
+      ..append(photo.id, ocr, 'receipt 12,50');
     final letter = notes.capture(
       'Papers',
       files: [
@@ -143,9 +151,9 @@ void main() {
       ],
       place: work.id,
     );
-    notes.setAttachmentText(
+    store.append(
       letter.id,
-      letter.attachments.first.hash,
+      NoteKeys.fileText(letter.attachments.first.hash),
       'Rent due on the first',
     );
     final host = capture('Errands', place: home.id);

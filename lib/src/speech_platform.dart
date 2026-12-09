@@ -6,10 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
-import 'found_marks.dart';
 import 'import_run.dart' show ReaderBusy;
 import 'l10n.dart';
-import 'ocr_platform.dart' show GeneratedTextLabel;
 import 'place_names.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
 
@@ -532,15 +530,20 @@ class Transcriber extends ChangeNotifier {
     );
   }
 
-  /// The Transcript of the recording [hash] of the Note [noteId] as it
-  /// is now, or null when it has none.
-  String? transcriptOf(String noteId, String hash) =>
-      notes.byId(noteId)?.transcripts[hash];
+  /// Whether the recording [hash] of the Note [noteId] was transcribed:
+  /// its Transcript went into the Note's text, its field null since
+  /// (obf-1234), or a version before kept it beside the recording.
+  bool isTranscribed(String noteId, String hash) {
+    final note = notes.byId(noteId);
+    return note != null &&
+        (note.transcripts.containsKey(hash) ||
+            note.removedTranscripts.contains(hash));
+  }
 
   /// Transcribes the recording [hash] of the Note [noteId] again, after
-  /// the one running if any, and keeps the result as its Transcript in
-  /// place of the one before or of a removed one; whether it did. A
-  /// recording that could not be transcribed before is tried again.
+  /// the one running if any, and appends the result to the Note's text
+  /// as one more block (obf-1234); whether it did. A recording that
+  /// could not be transcribed before is tried again.
   Future<bool> transcribeAgain(String noteId, String hash) {
     if (_disposed || model.current == null) return Future.value(false);
     final done = Completer<bool>();
@@ -549,13 +552,13 @@ class Transcriber extends ChangeNotifier {
     return done.future;
   }
 
-  /// Waits for the recording [hash] of the Note [noteId] to have a
-  /// Transcript, as a capture sorted into a Shopping List does (#124);
-  /// whether it got one. False at once without a model, and as soon as it
-  /// could not be transcribed; one that could not be before is tried
-  /// again.
+  /// Waits for the recording [hash] of the Note [noteId] to be
+  /// transcribed ([isTranscribed]), as a capture sorted into a Shopping
+  /// List does (#124); whether it was. False at once without a model, and
+  /// as soon as it could not be transcribed; one that could not be before
+  /// is tried again.
   Future<bool> transcribed(String noteId, String hash) {
-    if (transcriptOf(noteId, hash) != null) return Future.value(true);
+    if (isTranscribed(noteId, hash)) return Future.value(true);
     if (_disposed || model.current == null) return Future.value(false);
     if (_skipped.contains(hash)) return transcribeAgain(noteId, hash);
     final done = Completer<bool>();
@@ -620,19 +623,23 @@ class Transcriber extends ChangeNotifier {
         }
         // Still there: the Note may have been trashed meanwhile.
         final note = notes.byId(next.noteId);
-        final kept =
+        var kept =
             text != null && note != null && note.recordings.contains(next.hash);
         if (text == null) {
           _skipped.add(next.hash);
         } else if (kept) {
           _skipped.remove(next.hash);
           // A voice capture said into a Shopping List gets the items said
-          // as Lines with it, once (#311).
+          // as Lines with it, once (#311). A Note not this Device's to
+          // change takes nothing; its owner's Device transcribes it.
           final transcript = text;
-          notes.store.batch(() {
-            notes.setTranscript(next.noteId, next.hash, transcript);
+          kept = notes.store.batch(() {
+            if (!notes.setTranscript(next.noteId, next.hash, transcript)) {
+              return false;
+            }
             ShoppingLists(notes.store)
-                .addOwedLines(next.noteId, deviceWallClock);
+                .addOwedLines(next.noteId, transcript, deviceWallClock);
+            return true;
           });
         }
         waiting?.complete(kept);
@@ -702,36 +709,23 @@ class SpeechScope extends InheritedWidget {
       model != oldWidget.model || transcriber != oldWidget.transcriber;
 }
 
-/// The Transcript of the voice recording [hash] of the Note [noteId],
-/// shown under its play button: [transcript] as read with the Note, and
-/// whatever the [Transcriber] writes while it shows. While the recording
-/// is being transcribed it says so; with no Transcript it shows nothing.
-/// A card shows the first few lines when [compact] is set; [labelled],
-/// on a full card, shows it whole and dimmed under the word "Transcript",
-/// so it does not read as typed text.
-class TranscriptText extends StatefulWidget {
-  final String noteId;
+/// Under the play button of the voice recording [hash]: "Transcribing…"
+/// while the [Transcriber] transcribes it, nothing otherwise. Its
+/// Transcript goes into the Note's text (obf-1234), not under it.
+class Transcribing extends StatefulWidget {
   final String hash;
-  final String? transcript;
-  final bool compact;
-  final bool labelled;
 
-  const TranscriptText({
-    super.key,
-    required this.noteId,
-    required this.hash,
-    required this.transcript,
-    this.compact = true,
-    this.labelled = false,
-  });
+  /// Smaller and nearer the play button, on a card.
+  final bool compact;
+
+  const Transcribing({super.key, required this.hash, this.compact = true});
 
   @override
-  State<TranscriptText> createState() => _TranscriptTextState();
+  State<Transcribing> createState() => _TranscribingState();
 }
 
-class _TranscriptTextState extends State<TranscriptText> {
+class _TranscribingState extends State<Transcribing> {
   Transcriber? _transcriber;
-  late String? _text = widget.transcript;
   var _transcribing = false;
 
   @override
@@ -742,14 +736,6 @@ class _TranscriptTextState extends State<TranscriptText> {
     _transcriber?.removeListener(_changed);
     _transcriber = transcriber?..addListener(_changed);
     _transcribing = transcriber?.current == widget.hash;
-    // Written since the Note was read: a lazy list builds this late.
-    _text ??= transcriber?.transcriptOf(widget.noteId, widget.hash);
-  }
-
-  @override
-  void didUpdateWidget(TranscriptText oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.transcript != oldWidget.transcript) _text = widget.transcript;
   }
 
   @override
@@ -759,61 +745,26 @@ class _TranscriptTextState extends State<TranscriptText> {
   }
 
   void _changed() {
-    final transcriber = _transcriber;
-    if (transcriber == null) return;
-    final transcribing = transcriber.current == widget.hash;
-    final text = _text ?? transcriber.transcriptOf(widget.noteId, widget.hash);
-    if (transcribing == _transcribing && text == _text) return;
-    setState(() {
-      _transcribing = transcribing;
-      _text = text;
-    });
+    final transcribing = _transcriber?.current == widget.hash;
+    if (transcribing != _transcribing) {
+      setState(() => _transcribing = transcribing);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final t = context.t;
+    if (!_transcribing) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    final quiet = theme.textTheme.bodyMedium?.copyWith(
-      fontStyle: FontStyle.italic,
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    final text = _text;
-    if (text == null && !_transcribing) return const SizedBox.shrink();
-    final labelled = widget.labelled;
-    final compact = widget.compact && !labelled;
-    // Transcribed again, the Transcript before gives way meanwhile.
-    final Widget shown = switch (text) {
-      _ when _transcribing => Text(t.transcribing, style: quiet),
-      null => Text(t.transcribing, style: quiet),
-      '' => Text(t.noWordsHeard, style: quiet),
-      // The places a search or the find bar found in it (obf-1047).
-      _ => foundText(
-        context,
-        text,
-        FindScope.of(
-          context,
-          widget.noteId,
-          FindingPart.transcript,
-          widget.hash,
-        ),
-        maxLines: compact ? 3 : null,
-        overflow: compact ? TextOverflow.ellipsis : null,
-        style: labelled
-            ? theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              )
-            : compact
-            ? theme.textTheme.bodyMedium
-            : theme.textTheme.bodyLarge,
-      ),
-    };
     return Padding(
-      // Apart from the play button; nothing at all while there is no text.
-      padding: EdgeInsets.only(top: compact ? 4 : 8),
-      child: labelled
-          ? GeneratedTextLabel(label: t.transcriptLabel, child: shown)
-          : shown,
+      key: ValueKey('transcribing:${widget.hash}'),
+      padding: EdgeInsets.only(top: widget.compact ? 4 : 8),
+      child: Text(
+        context.t.transcribing,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          fontStyle: FontStyle.italic,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
     );
   }
 }

@@ -128,13 +128,15 @@ fn rest(c: &[char], from: usize) -> String {
 /// with `any_case`.
 fn at(c: &[char], i: usize, s: &str, any_case: bool) -> bool {
     let n = s.len();
-    if i + n > c.len() {
+    if i.saturating_add(n) > c.len() {
         return false;
     }
-    s.chars().zip(sub(c, i, i + n)).all(|(a, &d)| {
-        let d = if any_case { d.to_ascii_lowercase() } else { d };
-        a == d
-    })
+    s.chars()
+        .zip(sub(c, i, i.saturating_add(n)))
+        .all(|(a, &d)| {
+            let d = if any_case { d.to_ascii_lowercase() } else { d };
+            a == d
+        })
 }
 
 /// How many spaces and tabs `c` starts with.
@@ -227,10 +229,10 @@ fn target(href: &str) -> Option<String> {
             return None;
         }
         if c == '(' {
-            depth += 1;
+            depth = depth.saturating_add(1);
         }
         if c == ')' {
-            depth -= 1;
+            depth = depth.saturating_sub(1);
             if depth < 0 {
                 return None;
             }
@@ -268,17 +270,21 @@ fn line_mark(c: &[char]) -> Option<usize> {
         .sum();
     let mark = *c.get(i)?;
     let ends = |k: usize| c.get(k).is_none_or(|&d| ws(d));
-    if width <= 3 && mark == '#' && (ends(i + 1) || (ch_at(c, i + 1) == '#' && ends(i + 2))) {
+    if width <= 3
+        && mark == '#'
+        && (ends(i.saturating_add(1))
+            || (ch_at(c, i.saturating_add(1)) == '#' && ends(i.saturating_add(2))))
+    {
         return Some(i);
     }
     if width <= 3 && mark == '>' {
         return Some(i);
     }
-    if matches!(mark, '-' | '*' | '+') && ends(i + 1) {
+    if matches!(mark, '-' | '*' | '+') && ends(i.saturating_add(1)) {
         return Some(i);
     }
-    let k = i + tail(c, i).iter().take_while(|&&d| digit(d)).count();
-    if k > i && k - i <= 9 && c.get(k) == Some(&'.') && ends(k + 1) {
+    let k = i.saturating_add(tail(c, i).iter().take_while(|&&d| digit(d)).count());
+    if k > i && k.saturating_sub(i) <= 9 && c.get(k) == Some(&'.') && ends(k.saturating_add(1)) {
         return Some(k);
     }
     None
@@ -302,14 +308,19 @@ fn escape(text: &str, label: bool) -> String {
     for (i, &ch) in c.iter().enumerate() {
         let escaped = Some(i) == mark
             || match ch {
-                '\\' => i == last || ch_at(c, i + 1).is_ascii_punctuation(),
+                '\\' => i == last || ch_at(c, i.saturating_add(1)).is_ascii_punctuation(),
                 '*' | '`' | '[' | '|' => true,
-                '~' => i == 0 || i == last || ch_at(c, i - 1) == '~' || ch_at(c, i + 1) == '~',
+                '~' => {
+                    i == 0
+                        || i == last
+                        || ch_at(c, i.saturating_sub(1)) == '~'
+                        || ch_at(c, i.saturating_add(1)) == '~'
+                }
                 '_' => {
                     i == 0
                         || i == last
-                        || !plain_beside(ch_at(c, i - 1))
-                        || !plain_beside(ch_at(c, i + 1))
+                        || !plain_beside(ch_at(c, i.saturating_sub(1)))
+                        || !plain_beside(ch_at(c, i.saturating_add(1)))
                 }
                 '!' => i == last,
                 ']' => label,
@@ -326,13 +337,13 @@ fn escape(text: &str, label: bool) -> String {
 /// Whether a web address starts at `i` of `c`, as the apps find one: not
 /// right after an ASCII letter or digit, and something after its scheme.
 fn address_at(c: &[char], i: usize) -> bool {
-    if i > 0 && alnum(ch_at(c, i - 1)) {
+    if i > 0 && alnum(ch_at(c, i.saturating_sub(1))) {
         return false;
     }
     let after = if at(c, i, "https://", true) {
-        i + 8
+        i.saturating_add(8)
     } else if at(c, i, "http://", true) {
-        i + 7
+        i.saturating_add(7)
     } else {
         return false;
     };
@@ -345,9 +356,9 @@ fn address_ends(c: char) -> bool {
 
 /// The longest run of backticks in `text`.
 fn longest_backticks(text: &str) -> usize {
-    let (mut longest, mut run) = (0, 0);
+    let (mut longest, mut run) = (0_usize, 0_usize);
     for c in text.chars() {
-        run = if c == '`' { run + 1 } else { 0 };
+        run = if c == '`' { run.saturating_add(1) } else { 0 };
         longest = longest.max(run);
     }
     longest
@@ -360,7 +371,7 @@ fn code_span(text: &str, cell: bool) -> String {
     } else {
         text.to_string()
     };
-    let fence = "`".repeat(longest_backticks(&content) + 1);
+    let fence = "`".repeat(longest_backticks(&content).saturating_add(1));
     let pad = if content.starts_with('`') || content.ends_with('`') {
         " "
     } else {
@@ -380,9 +391,13 @@ fn mark(style: u8) -> &'static str {
 /// `text` split into the spaces and tabs it starts with, its core and the
 /// spaces and tabs it ends with.
 fn edges(text: &str) -> (&str, &str, &str) {
-    let start = text.len() - trim_start(text).len();
+    let start = text.len().saturating_sub(trim_start(text).len());
     let end = trim_end(text).len().max(start);
-    (&text[..start], &text[start..end], &text[end..])
+    (
+        text.get(..start).unwrap_or_default(),
+        text.get(start..end).unwrap_or_default(),
+        text.get(end..).unwrap_or_default(),
+    )
 }
 
 /// `spans` of no link, or of one link's label, with their marks: each
@@ -445,9 +460,9 @@ fn inline(spans: &[Span], cell: bool) -> String {
     let mut i = 0;
     while i < runs.len() {
         let link = runs.get(i).and_then(|r| r.link.clone());
-        let mut j = i + 1;
+        let mut j = i.saturating_add(1);
         while runs.get(j).is_some_and(|r| r.link == link) {
-            j += 1;
+            j = j.saturating_add(1);
         }
         let group = sub(&runs, i, j);
         match link {
@@ -543,7 +558,11 @@ impl Out {
             .map(|l| longest_backticks(l.as_ref()))
             .max()
             .unwrap_or(0);
-        let fence = "`".repeat(if longest < 3 { 3 } else { longest + 1 });
+        let fence = "`".repeat(if longest < 3 {
+            3
+        } else {
+            longest.saturating_add(1)
+        });
         let word = first_word(language);
         self.lines.push(if word.contains('`') {
             fence.clone()
@@ -715,11 +734,11 @@ fn adoc_block(
 ) -> usize {
     let open = trim_end(line_at(lines, start));
     let kind = adoc_delimiter(open);
-    let mut end = start + 1;
+    let mut end = start.saturating_add(1);
     while end < lines.len() && trim_end(line_at(lines, end)) != open {
-        end += 1;
+        end = end.saturating_add(1);
     }
-    let inside = sub(lines, start + 1, end);
+    let inside = sub(lines, start.saturating_add(1), end);
     match kind {
         Some('-' | '.') => out.code(language, inside),
         Some('_') => {
@@ -744,7 +763,7 @@ fn adoc_block(
         }
     }
     *counts = [0, 0];
-    end + 1
+    end.saturating_add(1)
 }
 
 fn ascii_doc(text: &str) -> String {
@@ -764,26 +783,30 @@ fn ascii_doc(text: &str) -> String {
         }
         if bare.is_empty() {
             out.blank();
-            i += 1;
+            i = i.saturating_add(1);
             continue;
         }
         // A block's attributes, such as `[source,python]` over a listing,
         // which names its language.
         if ch_at(c, 0) == '[' && c.last() == Some(&']') {
             let next = lines
-                .get(i + 1)
+                .get(i.saturating_add(1))
                 .and_then(|next| adoc_delimiter(trim_end(next)));
             if matches!(next, Some('-' | '.')) {
-                let attributes: Vec<&str> = bare[1..bare.len() - 1].split(',').collect();
+                let attributes: Vec<&str> = bare
+                    .get(1..bare.len().saturating_sub(1))
+                    .unwrap_or_default()
+                    .split(',')
+                    .collect();
                 let language = match attributes.as_slice() {
                     [first, second, ..] if trim(first) == "source" => trim(second),
                     _ => "",
                 };
-                i = adoc_block(&mut out, lines, i + 1, language, &mut counts);
+                i = adoc_block(&mut out, lines, i.saturating_add(1), language, &mut counts);
                 continue;
             }
             out.written(line);
-            i += 1;
+            i = i.saturating_add(1);
             continue;
         }
         if let Some(item) = adoc_item(c, &mut counts) {
@@ -792,7 +815,7 @@ fn ascii_doc(text: &str) -> String {
                 item.number,
                 &adoc_spans(&adoc_break(&rest(c, item.start))),
             );
-            i += 1;
+            i = i.saturating_add(1);
             continue;
         }
         counts = [0, 0];
@@ -804,9 +827,13 @@ fn ascii_doc(text: &str) -> String {
                 let mut title = trim(&rest(c, level)).to_string();
                 // A title may close with its marks again.
                 if let Some(closing) = title.rfind(" =")
-                    && title[closing + 1..].chars().all(|d| d == '=')
+                    && title
+                        .get(closing.saturating_add(1)..)
+                        .unwrap_or_default()
+                        .chars()
+                        .all(|d| d == '=')
                 {
-                    title = trim_end(&title[..closing]).to_string();
+                    title = trim_end(title.get(..closing).unwrap_or_default()).to_string();
                 }
                 out.heading(level, &adoc_spans(&title));
             }
@@ -817,7 +844,7 @@ fn ascii_doc(text: &str) -> String {
         } else {
             out.paragraph(&adoc_spans(&adoc_break(bare)));
         }
-        i += 1;
+        i = i.saturating_add(1);
     }
     out.text()
 }
@@ -835,7 +862,7 @@ fn adoc_written(c: &[char]) -> bool {
         && sub(c, 1, k)
             .iter()
             .all(|&d| word(d) || d == '-' || d == '!')
-        && (k + 1 == c.len() || ws(ch_at(c, k + 1)))
+        && (k.saturating_add(1) == c.len() || ws(ch_at(c, k.saturating_add(1))))
     {
         return true;
     }
@@ -866,27 +893,27 @@ struct Item {
 fn adoc_item(c: &[char], counts: &mut [u64; 2]) -> Option<Item> {
     let start = indent(c);
     let mark = *c.get(start)?;
-    let run = start + tail(c, start).iter().take_while(|&&d| d == mark).count();
-    let n = run - start;
+    let run = start.saturating_add(tail(c, start).iter().take_while(|&&d| d == mark).count());
+    let n = run.saturating_sub(start);
     let spaced = c.get(run).is_some_and(|&d| ws(d));
     if mark == '*' && n <= 5 && spaced {
         let level = usize::from(n > 1);
         return Some(Item {
             level,
             number: None,
-            start: run + 1,
+            start: run.saturating_add(1),
         });
     }
     if mark == '-' && n == 1 && spaced {
         return Some(Item {
             level: 0,
             number: None,
-            start: run + 1,
+            start: run.saturating_add(1),
         });
     }
     if mark == '.' && n <= 5 && spaced {
         let level = usize::from(n > 1);
-        let number = counts.get(level).copied().unwrap_or(0) + 1;
+        let number = counts.get(level).copied().unwrap_or(0).saturating_add(1);
         if let Some(count) = counts.get_mut(level) {
             *count = number;
         }
@@ -896,21 +923,21 @@ fn adoc_item(c: &[char], counts: &mut [u64; 2]) -> Option<Item> {
         return Some(Item {
             level,
             number: Some(number),
-            start: run + 1,
+            start: run.saturating_add(1),
         });
     }
-    let digits = start + tail(c, start).iter().take_while(|&&d| digit(d)).count();
+    let digits = start.saturating_add(tail(c, start).iter().take_while(|&&d| digit(d)).count());
     if digits > start
-        && digits - start <= 9
+        && digits.saturating_sub(start) <= 9
         && at(c, digits, ".", false)
-        && c.get(digits + 1).is_some_and(|&d| ws(d))
+        && c.get(digits.saturating_add(1)).is_some_and(|&d| ws(d))
     {
         let number = s(c, start, digits).parse::<u64>().ok()?;
         *counts = [number, 0];
         return Some(Item {
             level: 0,
             number: Some(number),
-            start: digits + 2,
+            start: digits.saturating_add(2),
         });
     }
     None
@@ -946,15 +973,15 @@ fn adoc_table(lines: &[&str]) -> Vec<Vec<Vec<Span>>> {
             }
             continue;
         };
-        let mut found = 0;
-        let mut from = bar + 1;
-        for k in bar + 1..=c.len() {
-            if k < c.len() && (ch_at(c, k) != '|' || ch_at(c, k - 1) == '\\') {
+        let mut found: usize = 0;
+        let mut from = bar.saturating_add(1);
+        for k in bar.saturating_add(1)..=c.len() {
+            if k < c.len() && (ch_at(c, k) != '|' || ch_at(c, k.saturating_sub(1)) == '\\') {
                 continue;
             }
             cells.push(trim(&s(c, from, k).replace("\\|", "|")).to_string());
-            found += 1;
-            from = k + 1;
+            found = found.saturating_add(1);
+            from = k.saturating_add(1);
         }
         if width == 0 {
             width = found;
@@ -987,7 +1014,8 @@ fn adoc_escapes(c: char) -> bool {
 /// as written.
 fn unplus(text: &str) -> &str {
     if text.len() >= 2 && text.starts_with('+') && text.ends_with('+') {
-        &text[1..text.len() - 1]
+        text.get(1..text.len().saturating_sub(1))
+            .unwrap_or_default()
     } else {
         text
     }
@@ -1007,18 +1035,21 @@ fn adoc_inline(
     into: &mut Inline,
 ) {
     let mut missing = Missing::default();
-    let opens =
-        |i: usize| (i == from || !word(ch_at(c, i - 1))) && i + 1 < to && !ws(ch_at(c, i + 1));
-    let closes = |k: usize| k + 1 >= to || !word(ch_at(c, k + 1));
+    let opens = |i: usize| {
+        (i == from || !word(ch_at(c, i.saturating_sub(1))))
+            && i.saturating_add(1) < to
+            && !ws(ch_at(c, i.saturating_add(1)))
+    };
+    let closes = |k: usize| k.saturating_add(1) >= to || !word(ch_at(c, k.saturating_add(1)));
     let mut i = from;
     while i < to {
         let ch = ch_at(c, i);
-        if ch == '\\' && i + 1 < to && adoc_escapes(ch_at(c, i + 1)) {
-            into.char(ch_at(c, i + 1), style, link);
-            i += 2;
+        if ch == '\\' && i.saturating_add(1) < to && adoc_escapes(ch_at(c, i.saturating_add(1))) {
+            into.char(ch_at(c, i.saturating_add(1)), style, link);
+            i = i.saturating_add(2);
             continue;
         }
-        if link.is_none() && (i == from || !word(ch_at(c, i - 1))) {
+        if link.is_none() && (i == from || !word(ch_at(c, i.saturating_sub(1)))) {
             let address = address_at(c, i);
             let macro_ = if at(c, i, "link:", false) {
                 Some(5)
@@ -1028,13 +1059,13 @@ fn adoc_inline(
                 None
             };
             if address || macro_.is_some() {
-                let start = i + macro_.unwrap_or(0);
+                let start = i.saturating_add(macro_.unwrap_or(0));
                 let mut end = start;
                 while end < to && !address_ends(ch_at(c, end)) && ch_at(c, end) != '[' {
-                    end += 1;
+                    end = end.saturating_add(1);
                 }
                 let close = if end < to && ch_at(c, end) == '[' {
-                    missing.find("]", end + 1, to, |k| ch_at(c, k) == ']')
+                    missing.find("]", end.saturating_add(1), to, |k| ch_at(c, k) == ']')
                 } else {
                     None
                 };
@@ -1044,15 +1075,24 @@ fn adoc_inline(
                     let href = s(c, start, end);
                     let dest = target(&href);
                     let mut label_end = close;
-                    if label_end > end + 1 && ch_at(c, label_end - 1) == '^' {
-                        label_end -= 1;
+                    if label_end > end.saturating_add(1)
+                        && ch_at(c, label_end.saturating_sub(1)) == '^'
+                    {
+                        label_end = label_end.saturating_sub(1);
                     }
-                    if label_end > end + 1 {
-                        adoc_inline(c, end + 1, label_end, style, dest.as_deref(), into);
+                    if label_end > end.saturating_add(1) {
+                        adoc_inline(
+                            c,
+                            end.saturating_add(1),
+                            label_end,
+                            style,
+                            dest.as_deref(),
+                            into,
+                        );
                     } else {
                         into.span(&href, style, dest.as_deref());
                     }
-                    i = close + 1;
+                    i = close.saturating_add(1);
                     continue;
                 }
                 if address {
@@ -1062,22 +1102,22 @@ fn adoc_inline(
                 }
             }
         }
-        if ch == '`' && i + 1 < to && ch_at(c, i + 1) == '`' {
-            if let Some(k) = missing.find("``", i + 3, to.saturating_sub(1), |k| {
-                ch_at(c, k) == '`' && ch_at(c, k + 1) == '`'
+        if ch == '`' && i.saturating_add(1) < to && ch_at(c, i.saturating_add(1)) == '`' {
+            if let Some(k) = missing.find("``", i.saturating_add(3), to.saturating_sub(1), |k| {
+                ch_at(c, k) == '`' && ch_at(c, k.saturating_add(1)) == '`'
             }) {
-                into.span(unplus(&s(c, i + 2, k)), style | CODE, link);
-                i = k + 2;
+                into.span(unplus(&s(c, i.saturating_add(2), k)), style | CODE, link);
+                i = k.saturating_add(2);
                 continue;
             }
         } else if ch == '`'
             && opens(i)
-            && let Some(k) = missing.find("`", i + 2, to, |k| {
-                ch_at(c, k) == '`' && !ws(ch_at(c, k - 1)) && closes(k)
+            && let Some(k) = missing.find("`", i.saturating_add(2), to, |k| {
+                ch_at(c, k) == '`' && !ws(ch_at(c, k.saturating_sub(1))) && closes(k)
             })
         {
-            into.span(unplus(&s(c, i + 1, k)), style | CODE, link);
-            i = k + 1;
+            into.span(unplus(&s(c, i.saturating_add(1), k)), style | CODE, link);
+            i = k.saturating_add(1);
             continue;
         }
         let bit = match ch {
@@ -1086,59 +1126,65 @@ fn adoc_inline(
             _ => 0,
         };
         if bit != 0 && style & bit == 0 {
-            if i + 1 < to && ch_at(c, i + 1) == ch {
-                if i + 2 < to
-                    && !ws(ch_at(c, i + 2))
-                    && let Some(k) =
-                        missing.find(&format!("{ch}{ch}"), i + 3, to.saturating_sub(1), |k| {
-                            ch_at(c, k) == ch && ch_at(c, k + 1) == ch && !ws(ch_at(c, k - 1))
-                        })
+            if i.saturating_add(1) < to && ch_at(c, i.saturating_add(1)) == ch {
+                if i.saturating_add(2) < to
+                    && !ws(ch_at(c, i.saturating_add(2)))
+                    && let Some(k) = missing.find(
+                        &format!("{ch}{ch}"),
+                        i.saturating_add(3),
+                        to.saturating_sub(1),
+                        |k| {
+                            ch_at(c, k) == ch
+                                && ch_at(c, k.saturating_add(1)) == ch
+                                && !ws(ch_at(c, k.saturating_sub(1)))
+                        },
+                    )
                 {
-                    adoc_inline(c, i + 2, k, style | bit, link, into);
-                    i = k + 2;
+                    adoc_inline(c, i.saturating_add(2), k, style | bit, link, into);
+                    i = k.saturating_add(2);
                     continue;
                 }
             } else if opens(i)
-                && let Some(k) = missing.find(&ch.to_string(), i + 2, to, |k| {
-                    ch_at(c, k) == ch && !ws(ch_at(c, k - 1)) && closes(k)
+                && let Some(k) = missing.find(&ch.to_string(), i.saturating_add(2), to, |k| {
+                    ch_at(c, k) == ch && !ws(ch_at(c, k.saturating_sub(1))) && closes(k)
                 })
             {
-                adoc_inline(c, i + 1, k, style | bit, link, into);
-                i = k + 1;
+                adoc_inline(c, i.saturating_add(1), k, style | bit, link, into);
+                i = k.saturating_add(1);
                 continue;
             }
         }
         if ch == '+' {
-            let double = i + 1 < to && ch_at(c, i + 1) == '+';
+            let double = i.saturating_add(1) < to && ch_at(c, i.saturating_add(1)) == '+';
             let k = if double {
-                missing.find("++", i + 3, to.saturating_sub(1), |k| {
-                    ch_at(c, k) == '+' && ch_at(c, k + 1) == '+'
+                missing.find("++", i.saturating_add(3), to.saturating_sub(1), |k| {
+                    ch_at(c, k) == '+' && ch_at(c, k.saturating_add(1)) == '+'
                 })
             } else if opens(i) {
-                missing.find("+", i + 2, to, |k| {
-                    ch_at(c, k) == '+' && !ws(ch_at(c, k - 1)) && closes(k)
+                missing.find("+", i.saturating_add(2), to, |k| {
+                    ch_at(c, k) == '+' && !ws(ch_at(c, k.saturating_sub(1))) && closes(k)
                 })
             } else {
                 None
             };
             if let Some(k) = k {
                 let skip = if double { 2 } else { 1 };
-                into.text(&s(c, i + skip, k), style, link);
-                i = k + skip;
+                into.text(&s(c, i.saturating_add(skip), k), style, link);
+                i = k.saturating_add(skip);
                 continue;
             }
         }
         if ch == '['
             && style & STRIKE == 0
             && at(c, i, "[.line-through]#", false)
-            && let Some(k) = missing.find("#", i + 17, to, |k| ch_at(c, k) == '#')
+            && let Some(k) = missing.find("#", i.saturating_add(17), to, |k| ch_at(c, k) == '#')
         {
-            adoc_inline(c, i + 16, k, style | STRIKE, link, into);
-            i = k + 1;
+            adoc_inline(c, i.saturating_add(16), k, style | STRIKE, link, into);
+            i = k.saturating_add(1);
             continue;
         }
         into.char(ch, style, link);
-        i += 1;
+        i = i.saturating_add(1);
     }
 }
 
@@ -1160,23 +1206,23 @@ fn org_break(text: &str) -> String {
 fn org_item(c: &[char], start: usize) -> Option<Item> {
     let mark = ch_at(c, start);
     let ends = |k: usize| k == c.len() || c.get(k).is_some_and(|&d| ws(d));
-    if (mark == '-' || mark == '+' || (mark == '*' && start > 0)) && ends(start + 1) {
+    if (mark == '-' || mark == '+' || (mark == '*' && start > 0)) && ends(start.saturating_add(1)) {
         return Some(Item {
             level: 0,
             number: None,
-            start: start + 1,
+            start: start.saturating_add(1),
         });
     }
-    let digits = start + tail(c, start).iter().take_while(|&&d| digit(d)).count();
+    let digits = start.saturating_add(tail(c, start).iter().take_while(|&&d| digit(d)).count());
     if digits > start
-        && digits - start <= 9
+        && digits.saturating_sub(start) <= 9
         && c.get(digits).is_some_and(|&d| d == '.' || d == ')')
-        && ends(digits + 1)
+        && ends(digits.saturating_add(1))
     {
         return Some(Item {
             level: 0,
             number: Some(s(c, start, digits).parse().ok()?),
-            start: digits + 1,
+            start: digits.saturating_add(1),
         });
     }
     None
@@ -1193,7 +1239,7 @@ fn org_code(lines: &[&str]) -> Vec<String> {
             let c = c.as_slice();
             let k = indent(c);
             if at(c, k, ",*", false) || at(c, k, ",#+", false) {
-                format!("{}{}", s(c, 0, k), rest(c, k + 1))
+                format!("{}{}", s(c, 0, k), rest(c, k.saturating_add(1)))
             } else {
                 line
             }
@@ -1203,7 +1249,7 @@ fn org_code(lines: &[&str]) -> Vec<String> {
 
 /// The cells of the Org table row `row`, a line between `|`.
 fn org_row(row: &str) -> Vec<Vec<Span>> {
-    let inner = &row[1..];
+    let inner = row.get(1..).unwrap_or_default();
     let inner = inner.strip_suffix('|').unwrap_or(inner);
     inner.split('|').map(|cell| org_spans(trim(cell))).collect()
 }
@@ -1221,7 +1267,7 @@ fn org(text: &str) -> String {
         let start = indent(c);
         if start == c.len() {
             out.blank();
-            i += 1;
+            i = i.saturating_add(1);
             continue;
         }
         let stars = c.iter().take_while(|&&d| d == '*').count();
@@ -1232,19 +1278,24 @@ fn org(text: &str) -> String {
             } else {
                 out.heading(stars, &org_spans(trim(&rest(c, stars))));
             }
-            i += 1;
+            i = i.saturating_add(1);
             continue;
         }
         if at(c, start, "#+begin_", true) {
-            let k = start + 8 + tail(c, start + 8).iter().take_while(|&&d| !ws(d)).count();
-            let name = lower_str(c, start + 8, k);
+            let k = start.saturating_add(8).saturating_add(
+                tail(c, start.saturating_add(8))
+                    .iter()
+                    .take_while(|&&d| !ws(d))
+                    .count(),
+            );
+            let name = lower_str(c, start.saturating_add(8), k);
             let args = rest(c, k);
             let close = format!("#+end_{name}");
-            let mut end = i + 1;
+            let mut end = i.saturating_add(1);
             while end < lines.len() && !at(&cps(trim_start(line_at(lines, end))), 0, &close, true) {
-                end += 1;
+                end = end.saturating_add(1);
             }
-            let inside = sub(lines, i + 1, end);
+            let inside = sub(lines, i.saturating_add(1), end);
             match name.as_str() {
                 "src" => out.code(first_word(&args), &org_code(inside)),
                 "example" => out.code("", &org_code(inside)),
@@ -1269,21 +1320,23 @@ fn org(text: &str) -> String {
                 }
             }
             base = None;
-            i = end + 1;
+            i = end.saturating_add(1);
             continue;
         }
-        if at(c, start, "#+title:", true) && !blank(&rest(c, start + 8)) {
-            out.heading(1, &org_spans(trim(&rest(c, start + 8))));
+        if at(c, start, "#+title:", true) && !blank(&rest(c, start.saturating_add(8))) {
+            out.heading(1, &org_spans(trim(&rest(c, start.saturating_add(8)))));
             base = None;
-            i += 1;
+            i = i.saturating_add(1);
             continue;
         }
         // Keywords, comments, drawers and fixed-width lines.
-        if (ch_at(c, start) == '#' && c.get(start + 1).is_none_or(|&d| ws(d) || d == '+'))
+        if (ch_at(c, start) == '#'
+            && c.get(start.saturating_add(1))
+                .is_none_or(|&d| ws(d) || d == '+'))
             || ch_at(c, start) == ':'
         {
             out.written(line);
-            i += 1;
+            i = i.saturating_add(1);
             continue;
         }
         if ch_at(c, start) == '|' {
@@ -1296,7 +1349,7 @@ fn org(text: &str) -> String {
                 if !row.starts_with("|-") {
                     rows.push(org_row(row));
                 }
-                i += 1;
+                i = i.saturating_add(1);
             }
             out.table(&rows);
             base = None;
@@ -1309,14 +1362,14 @@ fn org(text: &str) -> String {
                 item.number,
                 &org_spans(&org_break(&rest(c, item.start))),
             );
-            i += 1;
+            i = i.saturating_add(1);
             continue;
         }
         if base.is_some_and(|b| start <= b) {
             base = None;
         }
         out.paragraph(&org_spans(&org_break(&rest(c, start))));
-        i += 1;
+        i = i.saturating_add(1);
     }
     out.text()
 }
@@ -1361,28 +1414,30 @@ fn org_inline(
         let ch = ch_at(c, i);
         if link.is_none()
             && ch == '['
-            && i + 1 < to
-            && ch_at(c, i + 1) == '['
-            && let Some(k) = missing.find("]]", i + 2, to.saturating_sub(1), |k| {
-                ch_at(c, k) == ']' && ch_at(c, k + 1) == ']'
+            && i.saturating_add(1) < to
+            && ch_at(c, i.saturating_add(1)) == '['
+            && let Some(k) = missing.find("]]", i.saturating_add(2), to.saturating_sub(1), |k| {
+                ch_at(c, k) == ']' && ch_at(c, k.saturating_add(1)) == ']'
             })
         {
-            let m = find(i + 2, k - 1, |m| {
-                ch_at(c, m) == ']' && ch_at(c, m + 1) == '['
+            let m = find(i.saturating_add(2), k.saturating_sub(1), |m| {
+                ch_at(c, m) == ']' && ch_at(c, m.saturating_add(1)) == '['
             });
-            let href = s(c, i + 2, m.unwrap_or(k));
+            let href = s(c, i.saturating_add(2), m.unwrap_or(k));
             let dest = target(&href);
             match m {
-                Some(m) if m + 2 < k => org_inline(c, m + 2, k, style, dest.as_deref(), into),
+                Some(m) if m.saturating_add(2) < k => {
+                    org_inline(c, m.saturating_add(2), k, style, dest.as_deref(), into)
+                }
                 _ => into.span(&href, style, dest.as_deref()),
             }
-            i = k + 2;
+            i = k.saturating_add(2);
             continue;
         }
         if link.is_none() && address_at(c, i) {
             let mut end = i;
             while end < to && !address_ends(ch_at(c, end)) {
-                end += 1;
+                end = end.saturating_add(1);
             }
             into.text(&s(c, i, end), style, link);
             i = end;
@@ -1397,25 +1452,25 @@ fn org_inline(
         };
         if bit != 0
             && style & bit == 0
-            && (i == from || org_before(ch_at(c, i - 1)))
-            && i + 1 < to
-            && !ws(ch_at(c, i + 1))
-            && let Some(k) = missing.find(&ch.to_string(), i + 2, to, |k| {
+            && (i == from || org_before(ch_at(c, i.saturating_sub(1))))
+            && i.saturating_add(1) < to
+            && !ws(ch_at(c, i.saturating_add(1)))
+            && let Some(k) = missing.find(&ch.to_string(), i.saturating_add(2), to, |k| {
                 ch_at(c, k) == ch
-                    && !ws(ch_at(c, k - 1))
-                    && (k + 1 == to || org_after(ch_at(c, k + 1)))
+                    && !ws(ch_at(c, k.saturating_sub(1)))
+                    && (k.saturating_add(1) == to || org_after(ch_at(c, k.saturating_add(1))))
             })
         {
             if bit == CODE {
-                into.span(&s(c, i + 1, k), style | CODE, link);
+                into.span(&s(c, i.saturating_add(1), k), style | CODE, link);
             } else {
-                org_inline(c, i + 1, k, style | bit, link, into);
+                org_inline(c, i.saturating_add(1), k, style | bit, link, into);
             }
-            i = k + 1;
+            i = k.saturating_add(1);
             continue;
         }
         into.char(ch, style, link);
-        i += 1;
+        i = i.saturating_add(1);
     }
 }
 
@@ -1433,15 +1488,18 @@ fn adornment(bare: &str) -> bool {
 /// directive `name:: arguments` in `c` after its `..` at `from`; `None`
 /// when it is none, such as a comment or a target.
 fn rst_directive(c: &[char], from: usize) -> Option<(String, String)> {
-    let start = from + c.get(from..)?.iter().take_while(|&&d| ws(d)).count();
+    let start = from.saturating_add(c.get(from..)?.iter().take_while(|&&d| ws(d)).count());
     let mut k = start;
     while k < c.len() && !ws(ch_at(c, k)) && !at(c, k, "::", false) {
-        k += 1;
+        k = k.saturating_add(1);
     }
     if k == start || !at(c, k, "::", false) {
         return None;
     }
-    Some((lower_str(c, start, k), trim(&rest(c, k + 2)).to_string()))
+    Some((
+        lower_str(c, start, k),
+        trim(&rest(c, k.saturating_add(2))).to_string(),
+    ))
 }
 
 /// A list item of reStructuredText: its number, whether `#` counts on,
@@ -1460,26 +1518,30 @@ struct RstItem {
 fn rst_item(c: &[char], start: usize) -> Option<RstItem> {
     let spaced = |k: usize| k == c.len() || c.get(k).is_some_and(|&d| ws(d));
     let mark = ch_at(c, start);
-    if matches!(mark, '-' | '*' | '+') && spaced(start + 1) {
+    if matches!(mark, '-' | '*' | '+') && spaced(start.saturating_add(1)) {
         return Some(RstItem {
             number: None,
             auto: false,
-            start: start + 1,
+            start: start.saturating_add(1),
         });
     }
     let paren = mark == '(';
-    let mut k = if paren { start + 1 } else { start };
+    let mut k = if paren {
+        start.saturating_add(1)
+    } else {
+        start
+    };
     let mut number = None;
     let mut auto = false;
     if c.get(k) == Some(&'#') {
         auto = true;
-        k += 1;
+        k = k.saturating_add(1);
     } else {
         let digits = k;
         while k < c.len() && digit(ch_at(c, k)) {
-            k += 1;
+            k = k.saturating_add(1);
         }
-        if k == digits || k - digits > 9 {
+        if k == digits || k.saturating_sub(digits) > 9 {
             return None;
         }
         number = Some(s(c, digits, k).parse().ok()?);
@@ -1492,13 +1554,13 @@ fn rst_item(c: &[char], start: usize) -> Option<RstItem> {
     } {
         return None;
     }
-    if !spaced(k + 1) {
+    if !spaced(k.saturating_add(1)) {
         return None;
     }
     Some(RstItem {
         number,
         auto,
-        start: k + 1,
+        start: k.saturating_add(1),
     })
 }
 
@@ -1550,7 +1612,7 @@ fn rst_title(
     written: &[&str],
 ) {
     let level = match styles.iter().position(|s| *s == style) {
-        Some(p) => p + 1,
+        Some(p) => p.saturating_add(1),
         None => {
             styles.push(style);
             styles.len()
@@ -1572,10 +1634,10 @@ fn block_end(lines: &[&str], from: usize, by: usize) -> usize {
     while end < lines.len()
         && (blank(line_at(lines, end)) || indent(&cps(line_at(lines, end))) > by)
     {
-        end += 1;
+        end = end.saturating_add(1);
     }
-    while end > from && blank(line_at(lines, end - 1)) {
-        end -= 1;
+    while end > from && blank(line_at(lines, end.saturating_sub(1))) {
+        end = end.saturating_sub(1);
     }
     end
 }
@@ -1596,18 +1658,18 @@ fn rst(text: &str) -> String {
         let start = indent(c);
         if start == c.len() {
             out.blank();
-            i += 1;
+            i = i.saturating_add(1);
             continue;
         }
         // A directive, a comment or a target, with what is indented under it.
-        if at(c, start, "..", false) && c.get(start + 2).is_none_or(|&d| ws(d)) {
-            let end = block_end(lines, i + 1, start);
-            let directive = rst_directive(c, start + 2);
+        if at(c, start, "..", false) && c.get(start.saturating_add(2)).is_none_or(|&d| ws(d)) {
+            let end = block_end(lines, i.saturating_add(1), start);
+            let directive = rst_directive(c, start.saturating_add(2));
             match directive {
                 Some((name, args))
                     if ["code", "code-block", "sourcecode"].contains(&name.as_str()) =>
                 {
-                    let body = sub(lines, i + 1, end);
+                    let body = sub(lines, i.saturating_add(1), end);
                     let options = body
                         .iter()
                         .take_while(|line| trim_start(line).starts_with(':'))
@@ -1628,38 +1690,38 @@ fn rst(text: &str) -> String {
         }
         let adorned = |line: &str| line.chars().next().map(String::from).unwrap_or_default();
         if start == 0 && adornment(bare) {
-            if i + 2 < lines.len()
-                && !blank(line_at(lines, i + 1))
-                && trim_end(line_at(lines, i + 2)) == bare
+            if i.saturating_add(2) < lines.len()
+                && !blank(line_at(lines, i.saturating_add(1)))
+                && trim_end(line_at(lines, i.saturating_add(2))) == bare
             {
                 rst_title(
                     &mut out,
                     &mut styles,
                     format!("o{}", adorned(bare)),
-                    trim(line_at(lines, i + 1)),
-                    sub(lines, i, i + 3),
+                    trim(line_at(lines, i.saturating_add(1))),
+                    sub(lines, i, i.saturating_add(3)),
                 );
                 base = None;
-                i += 3;
+                i = i.saturating_add(3);
             } else {
                 // A transition.
                 out.written(line);
-                i += 1;
+                i = i.saturating_add(1);
             }
             continue;
         }
-        if start == 0 && i + 1 < lines.len() {
-            let under = trim_end(line_at(lines, i + 1));
+        if start == 0 && i.saturating_add(1) < lines.len() {
+            let under = trim_end(line_at(lines, i.saturating_add(1)));
             if adornment(under) && under.chars().count() >= c.len() {
                 rst_title(
                     &mut out,
                     &mut styles,
                     format!("u{}", adorned(under)),
                     bare,
-                    sub(lines, i, i + 2),
+                    sub(lines, i, i.saturating_add(2)),
                 );
                 base = None;
-                i += 2;
+                i = i.saturating_add(2);
                 continue;
             }
         }
@@ -1670,7 +1732,7 @@ fn rst(text: &str) -> String {
                 if !t.starts_with('+') && !t.starts_with('|') {
                     break;
                 }
-                end += 1;
+                end = end.saturating_add(1);
             }
             out.table(&grid_rows(sub(lines, i, end)));
             base = None;
@@ -1680,7 +1742,7 @@ fn rst(text: &str) -> String {
         // A field, such as `:Author: Ada`.
         if ch_at(c, start) == ':' {
             out.written(line);
-            i += 1;
+            i = i.saturating_add(1);
             continue;
         }
         if let Some(item) = rst_item(c, start) {
@@ -1688,7 +1750,7 @@ fn rst(text: &str) -> String {
             let level = usize::from(start > first);
             let number = item.number.or_else(|| {
                 item.auto
-                    .then(|| counts.get(level).copied().unwrap_or(0) + 1)
+                    .then(|| counts.get(level).copied().unwrap_or(0).saturating_add(1))
             });
             if let Some(number) = number {
                 if let Some(count) = counts.get_mut(level) {
@@ -1699,7 +1761,7 @@ fn rst(text: &str) -> String {
                 }
             }
             out.item(level, number, &rst_spans(&rest(c, item.start)));
-            i += 1;
+            i = i.saturating_add(1);
             continue;
         }
         if base.is_some_and(|b| start <= b) {
@@ -1720,21 +1782,21 @@ fn rst(text: &str) -> String {
             if !content.is_empty() {
                 out.paragraph(&rst_spans(&content));
             }
-            let mut from = i + 1;
+            let mut from = i.saturating_add(1);
             while from < lines.len() && blank(line_at(lines, from)) {
-                from += 1;
+                from = from.saturating_add(1);
             }
             let end = block_end(lines, from, start);
             if end > from {
                 out.code("", &dedent(sub(lines, from, end)));
                 i = end;
             } else {
-                i += 1;
+                i = i.saturating_add(1);
             }
             continue;
         }
         out.paragraph(&rst_spans(&content));
-        i += 1;
+        i = i.saturating_add(1);
     }
     out.text()
 }
@@ -1777,8 +1839,8 @@ fn rst_after(c: char) -> bool {
 /// The index after the one or two `_` of a reference from `from` on.
 fn underscores(c: &[char], from: usize, to: usize) -> usize {
     let mut k = from;
-    while k < to && k - from < 2 && ch_at(c, k) == '_' {
-        k += 1;
+    while k < to && k.saturating_sub(from) < 2 && ch_at(c, k) == '_' {
+        k = k.saturating_add(1);
     }
     k
 }
@@ -1786,14 +1848,16 @@ fn underscores(c: &[char], from: usize, to: usize) -> usize {
 /// The label and the address of the reference `c` holds from `from` to
 /// `to`, `label <address>`; the address `None` when it names none.
 fn rst_reference(c: &[char], from: usize, to: usize) -> (String, Option<String>) {
-    if to - from >= 2
-        && ch_at(c, to - 1) == '>'
-        && let Some(lt) = (from..to - 1).rev().find(|&k| ch_at(c, k) == '<')
-        && (lt == from || ws(ch_at(c, lt - 1)))
+    if to.saturating_sub(from) >= 2
+        && ch_at(c, to.saturating_sub(1)) == '>'
+        && let Some(lt) = (from..to.saturating_sub(1))
+            .rev()
+            .find(|&k| ch_at(c, k) == '<')
+        && (lt == from || ws(ch_at(c, lt.saturating_sub(1))))
     {
         return (
             trim(&s(c, from, lt)).to_string(),
-            Some(s(c, lt + 1, to - 1)),
+            Some(s(c, lt.saturating_add(1), to.saturating_sub(1))),
         );
     }
     (s(c, from, to), None)
@@ -1817,41 +1881,51 @@ fn rst_inline(
     while i < to {
         let ch = ch_at(c, i);
         if ch == '\\' {
-            if i + 1 < to && !ws(ch_at(c, i + 1)) {
-                into.char(ch_at(c, i + 1), style, link);
+            if i.saturating_add(1) < to && !ws(ch_at(c, i.saturating_add(1))) {
+                into.char(ch_at(c, i.saturating_add(1)), style, link);
             }
-            i += 2;
+            i = i.saturating_add(2);
             continue;
         }
         if link.is_none() && address_at(c, i) {
             let mut end = i;
             while end < to && !address_ends(ch_at(c, end)) {
-                end += 1;
+                end = end.saturating_add(1);
             }
             into.text(&s(c, i, end), style, link);
             i = end;
             continue;
         }
-        let opens = i == from || rst_before(ch_at(c, i - 1));
-        if opens && ch == '`' && i + 2 < to && ch_at(c, i + 1) == '`' && !ws(ch_at(c, i + 2)) {
-            if let Some(k) = missing.find("``", i + 3, to.saturating_sub(1), |k| {
-                ch_at(c, k) == '`' && ch_at(c, k + 1) == '`' && !ws(ch_at(c, k - 1)) && after(k + 2)
+        let opens = i == from || rst_before(ch_at(c, i.saturating_sub(1)));
+        if opens
+            && ch == '`'
+            && i.saturating_add(2) < to
+            && ch_at(c, i.saturating_add(1)) == '`'
+            && !ws(ch_at(c, i.saturating_add(2)))
+        {
+            if let Some(k) = missing.find("``", i.saturating_add(3), to.saturating_sub(1), |k| {
+                ch_at(c, k) == '`'
+                    && ch_at(c, k.saturating_add(1)) == '`'
+                    && !ws(ch_at(c, k.saturating_sub(1)))
+                    && after(k.saturating_add(2))
             }) {
-                into.span(&s(c, i + 2, k), style | CODE, link);
-                i = k + 2;
+                into.span(&s(c, i.saturating_add(2), k), style | CODE, link);
+                i = k.saturating_add(2);
                 continue;
             }
         } else if opens
             && ch == '`'
-            && i + 1 < to
-            && !ws(ch_at(c, i + 1))
-            && let Some(k) = missing.find("`", i + 2, to, |k| {
-                ch_at(c, k) == '`' && !ws(ch_at(c, k - 1)) && after(underscores(c, k + 1, to))
+            && i.saturating_add(1) < to
+            && !ws(ch_at(c, i.saturating_add(1)))
+            && let Some(k) = missing.find("`", i.saturating_add(2), to, |k| {
+                ch_at(c, k) == '`'
+                    && !ws(ch_at(c, k.saturating_sub(1)))
+                    && after(underscores(c, k.saturating_add(1), to))
             })
         {
-            let end = underscores(c, k + 1, to);
-            if end > k + 1 {
-                let (label, href) = rst_reference(c, i + 1, k);
+            let end = underscores(c, k.saturating_add(1), to);
+            if end > k.saturating_add(1) {
+                let (label, href) = rst_reference(c, i.saturating_add(1), k);
                 let dest = href.as_deref().and_then(target);
                 let shown = if label.is_empty() {
                     href.unwrap_or_default()
@@ -1868,33 +1942,38 @@ fn rst_inline(
         if opens
             && ch == '*'
             && style & BOLD == 0
-            && i + 2 < to
-            && ch_at(c, i + 1) == '*'
-            && !ws(ch_at(c, i + 2))
+            && i.saturating_add(2) < to
+            && ch_at(c, i.saturating_add(1)) == '*'
+            && !ws(ch_at(c, i.saturating_add(2)))
         {
-            if let Some(k) = missing.find("**", i + 3, to.saturating_sub(1), |k| {
-                ch_at(c, k) == '*' && ch_at(c, k + 1) == '*' && !ws(ch_at(c, k - 1)) && after(k + 2)
+            if let Some(k) = missing.find("**", i.saturating_add(3), to.saturating_sub(1), |k| {
+                ch_at(c, k) == '*'
+                    && ch_at(c, k.saturating_add(1)) == '*'
+                    && !ws(ch_at(c, k.saturating_sub(1)))
+                    && after(k.saturating_add(2))
             }) {
-                rst_inline(c, i + 2, k, style | BOLD, link, into);
-                i = k + 2;
+                rst_inline(c, i.saturating_add(2), k, style | BOLD, link, into);
+                i = k.saturating_add(2);
                 continue;
             }
         } else if opens
             && ch == '*'
             && style & ITALIC == 0
-            && i + 1 < to
-            && ch_at(c, i + 1) != '*'
-            && !ws(ch_at(c, i + 1))
-            && let Some(k) = missing.find("*", i + 2, to, |k| {
-                ch_at(c, k) == '*' && !ws(ch_at(c, k - 1)) && after(k + 1)
+            && i.saturating_add(1) < to
+            && ch_at(c, i.saturating_add(1)) != '*'
+            && !ws(ch_at(c, i.saturating_add(1)))
+            && let Some(k) = missing.find("*", i.saturating_add(2), to, |k| {
+                ch_at(c, k) == '*'
+                    && !ws(ch_at(c, k.saturating_sub(1)))
+                    && after(k.saturating_add(1))
             })
         {
-            rst_inline(c, i + 1, k, style | ITALIC, link, into);
-            i = k + 1;
+            rst_inline(c, i.saturating_add(1), k, style | ITALIC, link, into);
+            i = k.saturating_add(1);
             continue;
         }
         into.char(ch, style, link);
-        i += 1;
+        i = i.saturating_add(1);
     }
 }
 
@@ -1977,7 +2056,7 @@ const LATIN1: [&str; 96] = [
 /// The code point of the named character reference `name`.
 fn entity(name: &str) -> Option<u32> {
     if let Some(p) = LATIN1.iter().position(|&n| n == name) {
-        return u32::try_from(p).ok().map(|p| 0xa0 + p);
+        return u32::try_from(p).ok().map(|p| p.saturating_add(0xa0));
     }
     Some(match name {
         "quot" => 0x22,
@@ -2042,39 +2121,41 @@ fn decode_entities(text: &str) -> String {
     while i < c.len() {
         if ch_at(c, i) != '&' {
             out.push(ch_at(c, i));
-            i += 1;
+            i = i.saturating_add(1);
             continue;
         }
-        let read = if c.get(i + 1) == Some(&'#') {
-            let hex = c.get(i + 2).is_some_and(|&d| d.eq_ignore_ascii_case(&'x'));
-            let start = i + if hex { 3 } else { 2 };
+        let read = if c.get(i.saturating_add(1)) == Some(&'#') {
+            let hex = c
+                .get(i.saturating_add(2))
+                .is_some_and(|&d| d.eq_ignore_ascii_case(&'x'));
+            let start = i.saturating_add(if hex { 3 } else { 2 });
             let mut j = start;
             while j < c.len()
-                && j - start < if hex { 6 } else { 7 }
+                && j.saturating_sub(start) < if hex { 6 } else { 7 }
                 && (if hex {
                     ch_at(c, j).is_ascii_hexdigit()
                 } else {
                     digit(ch_at(c, j))
                 })
             {
-                j += 1;
+                j = j.saturating_add(1);
             }
             (j > start && c.get(j) == Some(&';'))
                 .then(|| u32::from_str_radix(&s(c, start, j), if hex { 16 } else { 10 }))
                 .and_then(Result::ok)
                 .filter(|&v| v > 0)
                 .and_then(char::from_u32)
-                .map(|ch| (ch, j + 1))
+                .map(|ch| (ch, j.saturating_add(1)))
         } else {
-            let mut j = i + 1;
-            while j < c.len() && j - i - 1 < 8 && alnum(ch_at(c, j)) {
-                j += 1;
+            let mut j = i.saturating_add(1);
+            while j < c.len() && j.saturating_sub(i).saturating_sub(1) < 8 && alnum(ch_at(c, j)) {
+                j = j.saturating_add(1);
             }
-            (j > i + 1 && c.get(j) == Some(&';'))
-                .then(|| entity(&s(c, i + 1, j)))
+            (j > i.saturating_add(1) && c.get(j) == Some(&';'))
+                .then(|| entity(&s(c, i.saturating_add(1), j)))
                 .flatten()
                 .and_then(char::from_u32)
-                .map(|ch| (ch, j + 1))
+                .map(|ch| (ch, j.saturating_add(1)))
         };
         match read {
             Some((ch, next)) => {
@@ -2083,7 +2164,7 @@ fn decode_entities(text: &str) -> String {
             }
             None => {
                 out.push('&');
-                i += 1;
+                i = i.saturating_add(1);
             }
         }
     }
@@ -2204,39 +2285,42 @@ impl Html {
         let mut text = 0;
         let mut i = 0;
         while i < n {
-            if ch_at(&self.c, i) != '<' || i + 1 >= n {
-                i += 1;
+            if ch_at(&self.c, i) != '<' || i.saturating_add(1) >= n {
+                i = i.saturating_add(1);
                 continue;
             }
-            let next = ch_at(&self.c, i + 1);
+            let next = ch_at(&self.c, i.saturating_add(1));
             if at(&self.c, i, "<!--", false) {
                 self.text_run(text, i);
                 let c = &self.c;
-                let k = find(i + 4, n.saturating_sub(2), |k| {
-                    ch_at(c, k) == '-' && ch_at(c, k + 1) == '-' && ch_at(c, k + 2) == '>'
+                let k = find(i.saturating_add(4), n.saturating_sub(2), |k| {
+                    ch_at(c, k) == '-'
+                        && ch_at(c, k.saturating_add(1)) == '-'
+                        && ch_at(c, k.saturating_add(2)) == '>'
                 });
-                i = k.map_or(n, |k| k + 3);
+                i = k.map_or(n, |k| k.saturating_add(3));
                 text = i;
             } else if next == '!'
                 || next == '?'
-                || (next == '/' && !self.c.get(i + 2).is_some_and(|&d| letter(d)))
+                || (next == '/' && !self.c.get(i.saturating_add(2)).is_some_and(|&d| letter(d)))
             {
                 self.text_run(text, i);
                 let c = &self.c;
-                i = find(i + 2, n, |k| ch_at(c, k) == '>').map_or(n, |k| k + 1);
+                i = find(i.saturating_add(2), n, |k| ch_at(c, k) == '>')
+                    .map_or(n, |k| k.saturating_add(1));
                 text = i;
             } else if next == '/' {
                 self.text_run(text, i);
-                let k = i
-                    + 2
-                    + tail(&self.c, i + 2)
+                let k = i.saturating_add(2).saturating_add(
+                    tail(&self.c, i.saturating_add(2))
                         .iter()
                         .take_while(|&&d| tag_char(d))
-                        .count();
-                let name = lower_str(&self.c, i + 2, k);
+                        .count(),
+                );
+                let name = lower_str(&self.c, i.saturating_add(2), k);
                 self.close(&name);
                 let c = &self.c;
-                i = find(k, n, |k| ch_at(c, k) == '>').map_or(n, |k| k + 1);
+                i = find(k, n, |k| ch_at(c, k) == '>').map_or(n, |k| k.saturating_add(1));
                 text = i;
             } else if letter(next) {
                 self.text_run(text, i);
@@ -2251,7 +2335,9 @@ impl Html {
                 if HTML_DROPPED.contains(&name) || name == "title" || name == "textarea" {
                     let c = &self.c;
                     let closing = format!("/{name}");
-                    let close = find(i, n, |k| ch_at(c, k) == '<' && at(c, k + 1, &closing, true));
+                    let close = find(i, n, |k| {
+                        ch_at(c, k) == '<' && at(c, k.saturating_add(1), &closing, true)
+                    });
                     let inner = s(c, i, close.unwrap_or(n));
                     if name == "title" {
                         if self.title.is_empty() {
@@ -2263,7 +2349,7 @@ impl Html {
                     let c = &self.c;
                     i = close
                         .and_then(|close| find(close, n, |k| ch_at(c, k) == '>'))
-                        .map_or(n, |k| k + 1);
+                        .map_or(n, |k| k.saturating_add(1));
                     text = i;
                     continue;
                 }
@@ -2272,7 +2358,7 @@ impl Html {
                     self.close(&tag.name);
                 }
             } else {
-                i += 1;
+                i = i.saturating_add(1);
             }
         }
         self.text_run(text, n);
@@ -2295,17 +2381,17 @@ impl Html {
     fn tag(&self, i: usize) -> Option<Tag> {
         let c = &self.c;
         let n = c.len();
-        let mut j = i + 1;
+        let mut j = i.saturating_add(1);
         while j < n && tag_char(ch_at(c, j)) {
-            j += 1;
+            j = j.saturating_add(1);
         }
-        let name = lower_str(c, i + 1, j);
+        let name = lower_str(c, i.saturating_add(1), j);
         let mut attributes: Vec<(String, String)> = Vec::new();
         let mut self_closing = false;
         loop {
             while j < n && (html_space(ch_at(c, j)) || ch_at(c, j) == '/') {
                 self_closing = ch_at(c, j) == '/';
-                j += 1;
+                j = j.saturating_add(1);
             }
             if j >= n {
                 return None;
@@ -2315,7 +2401,7 @@ impl Html {
                     name,
                     attributes,
                     self_closing,
-                    end: j + 1,
+                    end: j.saturating_add(1),
                 });
             }
             self_closing = false;
@@ -2326,27 +2412,27 @@ impl Html {
                 && ch_at(c, j) != '/'
                 && (ch_at(c, j) != '=' || j == from)
             {
-                j += 1;
+                j = j.saturating_add(1);
             }
             let key = lower_str(c, from, j);
             while j < n && html_space(ch_at(c, j)) {
-                j += 1;
+                j = j.saturating_add(1);
             }
             let mut value = String::new();
             if j < n && ch_at(c, j) == '=' {
-                j += 1;
+                j = j.saturating_add(1);
                 while j < n && html_space(ch_at(c, j)) {
-                    j += 1;
+                    j = j.saturating_add(1);
                 }
                 if j < n && (ch_at(c, j) == '"' || ch_at(c, j) == '\'') {
                     let q = ch_at(c, j);
-                    let k = find(j + 1, n, |k| ch_at(c, k) == q)?;
-                    value = s(c, j + 1, k);
-                    j = k + 1;
+                    let k = find(j.saturating_add(1), n, |k| ch_at(c, k) == q)?;
+                    value = s(c, j.saturating_add(1), k);
+                    j = k.saturating_add(1);
                 } else {
                     let start = j;
                     while j < n && !html_space(ch_at(c, j)) && ch_at(c, j) != '>' {
-                        j += 1;
+                        j = j.saturating_add(1);
                     }
                     value = s(c, start, j);
                 }
@@ -2474,7 +2560,7 @@ impl Html {
                 if self.cell.is_none() {
                     let next = self.lists.last().copied().flatten();
                     if let (Some(n), Some(last)) = (next, self.lists.last_mut()) {
-                        *last = Some(n + 1);
+                        *last = Some(n.saturating_add(1));
                     }
                     self.item = Some((usize::from(self.lists.len() > 1), next));
                 }
@@ -2482,7 +2568,7 @@ impl Html {
             "blockquote" => {
                 self.boundary();
                 self.gap();
-                self.quotes += 1;
+                self.quotes = self.quotes.saturating_add(1);
             }
             "pre" => {
                 self.boundary();
@@ -2492,7 +2578,7 @@ impl Html {
                         self.pre_text.clear();
                         self.language = tag.language();
                     }
-                    self.pre += 1;
+                    self.pre = self.pre.saturating_add(1);
                 }
             }
             "code" | "kbd" | "samp" | "tt" => {
@@ -2501,12 +2587,12 @@ impl Html {
                         self.language = tag.language();
                     }
                 } else {
-                    self.codes += 1;
+                    self.codes = self.codes.saturating_add(1);
                 }
             }
-            "b" | "strong" => self.bolds += 1,
-            "i" | "em" => self.italics += 1,
-            "s" | "strike" | "del" => self.strikes += 1,
+            "b" | "strong" => self.bolds = self.bolds.saturating_add(1),
+            "i" | "em" => self.italics = self.italics.saturating_add(1),
+            "s" | "strike" | "del" => self.strikes = self.strikes.saturating_add(1),
             "a" => self
                 .links
                 .push(target(&collapse(tag.get("href").unwrap_or("")))),
@@ -2526,7 +2612,7 @@ impl Html {
                 } else {
                     self.boundary();
                 }
-                self.table += 1;
+                self.table = self.table.saturating_add(1);
             }
             "tr" => {
                 if self.table == 1 {
@@ -2587,7 +2673,7 @@ impl Html {
                 if self.table > 0 || self.pre == 0 {
                     self.boundary();
                 } else {
-                    self.pre -= 1;
+                    self.pre = self.pre.saturating_sub(1);
                     if self.pre == 0 {
                         let text = std::mem::take(&mut self.pre_text);
                         let text = text.strip_prefix('\n').unwrap_or(&text);
@@ -2613,7 +2699,7 @@ impl Html {
             }
             "table" => {
                 if self.table > 0 {
-                    self.table -= 1;
+                    self.table = self.table.saturating_sub(1);
                     if self.table == 0 {
                         self.end_cell();
                         self.end_row();

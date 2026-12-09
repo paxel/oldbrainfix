@@ -8,6 +8,11 @@
 //! in a folder of its own beside it, under the phone's names. Copied and saved say nothing; a Note without words
 //! to copy is announced.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
+use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -49,6 +54,7 @@ fn store() -> Result<Arc<Store>, Box<dyn std::error::Error>> {
     let store = Store::in_memory(Box::new(chrono::Utc::now), || {
         Ok(SigningKey::from_seed([4; 32]))
     })?;
+    open_note_groups(&store)?;
     store.set_local_setting("author", "Desk")?;
     OwnProfile::new(&store).apply_defaults("Desk", None)?;
     Ok(Arc::new(store))

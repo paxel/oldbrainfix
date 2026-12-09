@@ -104,10 +104,10 @@ pub struct Piece {
 /// many characters and pictures each holds, to guess its height before
 /// it was drawn.
 pub fn units(doc: &Doc) -> Vec<(usize, usize)> {
-    let mut out = vec![(0, 0); doc.blocks.len() + 2];
+    let mut out = vec![(0_usize, 0_usize); doc.blocks.len().saturating_add(2)];
     for piece in pieces(doc) {
         if let Some(unit) = out.get_mut(piece.unit) {
-            unit.0 += piece.text.len();
+            unit.0 = unit.0.saturating_add(piece.text.len());
         }
     }
     let pictures = |blocks: &[&Block]| {
@@ -119,7 +119,7 @@ pub fn units(doc: &Doc) -> Vec<(usize, usize)> {
     for (i, block) in doc.blocks.iter().enumerate() {
         let mut inner = Vec::new();
         crate::md_source::walk(std::slice::from_ref(block), &mut inner);
-        if let Some(unit) = out.get_mut(i + 1) {
+        if let Some(unit) = out.get_mut(i.saturating_add(1)) {
             unit.1 = pictures(&inner);
         }
     }
@@ -167,9 +167,9 @@ pub fn pieces(doc: &Doc) -> Vec<Piece> {
         plain(&mut out, value, 0);
     }
     for (i, block) in doc.blocks.iter().enumerate() {
-        walk(&mut out, std::slice::from_ref(block), i + 1);
+        walk(&mut out, std::slice::from_ref(block), i.saturating_add(1));
     }
-    let last = doc.blocks.len() + 1;
+    let last = doc.blocks.len().saturating_add(1);
     for note in &doc.footnotes {
         walk(&mut out, &note.blocks, last);
     }
@@ -180,7 +180,7 @@ pub fn pieces(doc: &Doc) -> Vec<Piece> {
 /// `goal`.
 fn goal_unit(doc: &Doc, goal: &Goal) -> Option<usize> {
     match goal {
-        Goal::Footnote(_) => Some(doc.blocks.len() + 1),
+        Goal::Footnote(_) => Some(doc.blocks.len().saturating_add(1)),
         Goal::Heading(wanted) => doc
             .blocks
             .iter()
@@ -192,7 +192,7 @@ fn goal_unit(doc: &Doc, goal: &Goal) -> Option<usize> {
                     _ => false,
                 })
             })
-            .map(|i| i + 1),
+            .map(|i| i.saturating_add(1)),
     }
 }
 
@@ -339,7 +339,7 @@ impl Viewer {
             Ok(doc) => units(doc),
             Err(_) => Vec::new(),
         };
-        self.readings += 1;
+        self.readings = self.readings.saturating_add(1);
         self.pieces_key = self.pieces.iter().fold(0u64, |h, p| {
             h.rotate_left(5) ^ find_marks::text_key(&p.text)
         });
@@ -858,7 +858,7 @@ impl Draw<'_> {
         let text = ui.visuals().text_color();
         ui.spacing_mut().item_spacing.y = 0.0;
         let origin = ui.cursor().top();
-        let last = doc.blocks.len() + 1;
+        let last = doc.blocks.len().saturating_add(1);
         for unit in 0..=last {
             let top = ui.cursor().top() - origin;
             let guess = cull.height(unit, self.size);
@@ -874,7 +874,7 @@ impl Draw<'_> {
                 0 => {}
                 unit if unit == last => self.footnotes(ui, doc, text),
                 unit => {
-                    if let Some(block) = doc.blocks.get(unit - 1) {
+                    if let Some(block) = doc.blocks.get(unit.saturating_sub(1)) {
                         if unit > 1 {
                             let gap = match block {
                                 Block::Heading { .. } => 0.9,
@@ -1043,7 +1043,7 @@ impl Draw<'_> {
                                 icons::paint(ui.painter(), at, icon, colour);
                             }
                             (None, Some(first)) => {
-                                let number = format!("{}.", first + n as u64);
+                                let number = format!("{}.", first.saturating_add(n as u64));
                                 marker(ui, &number, self.size, colour, room);
                             }
                             (None, None) => marker(ui, "•", self.size, colour, room),

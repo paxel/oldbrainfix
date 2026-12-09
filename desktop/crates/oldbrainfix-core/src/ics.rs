@@ -170,7 +170,13 @@ pub fn write_ics(
             lines.push(format!("DESCRIPTION:{}", escape(&event.description)));
         }
         let trigger = match start.time {
-            None => format!("PT{}M", all_day_from.hour * 60 + all_day_from.minute),
+            None => format!(
+                "PT{}M",
+                all_day_from
+                    .hour
+                    .saturating_mul(60)
+                    .saturating_add(all_day_from.minute)
+            ),
             Some(_) => "PT0M".to_string(),
         };
         lines.push("BEGIN:VALARM".into());
@@ -251,15 +257,15 @@ fn escape(text: &str) -> String {
 /// and no UTF-8 sequence is cut.
 fn fold(line: &str, out: &mut String) {
     const MAX: usize = 75;
-    let mut octets = 0;
+    let mut octets: usize = 0;
     for c in line.chars() {
         let size = c.len_utf8();
-        if octets + size > MAX {
+        if octets.saturating_add(size) > MAX {
             out.push_str("\r\n ");
             octets = 1;
         }
         out.push(c);
-        octets += size;
+        octets = octets.saturating_add(size);
     }
     out.push_str("\r\n");
 }

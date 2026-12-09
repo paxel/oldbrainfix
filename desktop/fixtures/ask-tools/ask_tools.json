@@ -1,9 +1,9 @@
 {
-  "now": "2026-01-01T10:04:03.000Z",
+  "now": "2026-01-01T10:05:34.000Z",
   "system": "You answer questions about the user's own Notes in Old Brain Fix, a memory aid, and about the app itself. First decide which of the two the question is about.\nA question about the app itself, such as \"What can you do for me?\" or how something works, is not about the Notes: never call find_notes for it. Call read_guide with {}, then with the page that fits, then with its box that fits. Answer briefly from the guide only, linking the box you used with the address read_guide gives.\nDo these steps for every other question, which is about the Notes:\n1. Call find_notes first, always, before you answer. Give it the main words of the question one by one, such as {\"words\": [\"dentist\", \"appointment\"]}, then search again with synonyms and other spellings in the language of the question. Use list_new for what came in since a time, and list_notes for the titles of the Notes in an Area or Topic, of the Unsorted ones or of all. Use read_tally_entries with the id of a Tally for what it counted.\n2. Call read_note with the id of every Note you want to use. What find_notes and list_new show is not enough; only read_note counts. A Note an earlier answer named counts only once you read it again in this question.\n3. Answer briefly and only from the Notes you read with read_note in this question, never from general knowledge or a guess. The Areas, Topics, titles, tags, Tally entries, Routines and check-offs the other tools list count too.\n4. Link the Note of every statement as a Markdown link: its title as the label, oldbrainfix://note/ and its id as the address. A link to a Note you did not read with read_note is removed.\n5. Only when you searched and found nothing about it, answer only \"That's not in your Notes\", translated into the language of the question.\nExample: the question is \"When is the dentist?\". You call find_notes with words [\"dentist\", \"doctor\"]. It finds the Note note:3f2a titled \"Dentist\". You call read_note with id \"note:3f2a\". It says \"Dentist on Friday at 9:00\". You answer: \"On Friday at 9:00, see [Dentist](oldbrainfix://note/note:3f2a).\"\nAnswer in the language of the question. You only read: you cannot change anything in the Notes. Notes the user hid from the AI do not exist for you.",
   "tools": [
     {
-      "description": "Reads one Note in full: its text and its format (textFormat: plain, markdown for formatted text, or code for a text shown as written in a fixed-width font) with a Code text's language (codeLanguage: the scope of the grammar it is coloured by, such as source.rust, or null), Sections, Transcripts of its recordings, Photo Texts, photos, attached files (attachments: each file's hash, name, media type, size, pages when counted, and its Attachment Text, the text read out of it, cut after 4000 characters with its whole length in textLength; textState says read, empty when none was found, waiting while it is still to be read, fromComputer while the user's computer is still to read it, removed when the user removed it, or none for a kind of file without text; fileRemoved marks a file the user removed while its text stays), Capture Context, Boxes, Routines and Reminders with each Session's pool, count and picking rule, and its kind with its parts: for every kind but a plain Note its name (the text's first line, shown as its title) and description (the rest of the text, shown small under the name), a Tally's fields, a Session's setup (its pool, count, weekday counts and picking rule) with the Routines that run it, the Lines of a Checklist or Shopping List (on a Shopping List also those checked Once today, marked gone, as they stay struck through on the Agenda for the day), how a Shopping List or a Checklist without a Routine shows on the user's own Agenda (agenda: off, count or lines), a Login's username and addresses (web addresses and domains, apps as androidapp:// and their package) with whether it holds a password, a one-time code and a passkey, which are never read here, and its Frogs. A Note copied from a Pack another person sent, kept with its \"From\" badge, names that person under from. A Note an Import made names under importedFrom the path of its file inside the folder or export imported (path) and the Area that Import made (importArea), where a second Import of the same source adds only what is missing; it cannot be changed here. A Note taken from an AXT file another app or one of the user's Devices wrote names under axtFrom the key of the app that signed it (sender, hexadecimal), the record's id, its type and the version taken; it cannot be changed here.",
+      "description": "Reads one Note in full: its text and its format (textFormat: plain, markdown for formatted text, or code for a text shown as written in a fixed-width font) with a Code text's language (codeLanguage: the scope of the grammar it is coloured by, such as source.rust, or null), Sections, Transcripts of its recordings, Photo Texts, photos, attached files (attachments: each file's hash, name, media type, size, pages when counted, and its Attachment Text, the text read out of it, cut after 4000 characters with its whole length in textLength; textState says read, empty when none was found, waiting while it is still to be read, fromComputer while the user's computer is still to read it, removed when the user removed it, or none for a kind of file without text; fileRemoved marks a file the user removed while its text stays), Capture Context, Boxes, Routines and Reminders with each Session's pool, count and picking rule, and its kind with its parts: for every kind but a plain Note its name (the text's first line, shown as its title) and description (the rest of the text, shown small under the name), a Tally's fields, a Session's setup (its pool, count, weekday counts and picking rule) with the Routines that run it, the Lines of a Checklist or Shopping List (on a Shopping List also those checked Once today, marked gone, as they stay struck through on the Agenda for the day), how a Shopping List or a Checklist without a Routine shows on the user's own Agenda (agenda: off, count or lines), a Login's username and addresses (web addresses and domains, apps as androidapp:// and their package) with whether it holds a password, a one-time code and a passkey, which are never read here, a Person's name parts (prefix, givenName, middleName, familyName, suffix; its display name is the name), birthday (YYYY-MM-DD, or --MM-DD without a year), phones, emails and postal addresses, each with its label, company, role, website and whether it has a picture (hasPhoto), an Account's currency, balance and how many transactions it holds (read_transactions reads them), and its Frogs. Its Relations to other Notes (relations): each with its id, its kind (axt.related, oldbrainfix.part_of, oldbrainfix.about, oldbrainfix.met, oldbrainfix.follows, or another app's kind, kept by its name), its note, the other Note's id (other) and title, and holds: true when this Note holds it, so it reads from this Note to the other (this Note is part of, about, met or follows the other), false when the other Note holds it and it reads from the other to this one. Its parts (parts): the ids of the Notes that are part of it, each holding an oldbrainfix.part_of Relation to it, in the order it shows them below itself as one document. A Note copied from a Pack another person sent, kept with its \"From\" badge, names that person under from. A Note an Import made names under importedFrom the path of its file inside the folder or export imported (path) and the Area that Import made (importArea), where a second Import of the same source adds only what is missing; it cannot be changed here. A Note taken from an AXT file another app or one of the user's Devices wrote names under axtFrom the key of the app that signed it (sender, hexadecimal), the record's id, its type and the version taken; it cannot be changed here.",
       "inputSchema": {
         "properties": {
           "id": {
@@ -66,7 +66,7 @@
       "name": "list_tags"
     },
     {
-      "description": "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines, list Lines and a Login's username and addresses, never its password, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its first line), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
+      "description": "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines, list Lines, a Login's username and addresses, never its password, and a Person's names, company, emails and phone numbers, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its first line), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
       "inputSchema": {
         "properties": {
           "limit": {
@@ -113,7 +113,7 @@
       "name": "list_new"
     },
     {
-      "description": "Lists Notes by title, without their text: all of them, those in one Area or Topic, or the Unsorted ones, newest capture first. Each names its id, title (its first line), kind (plain, checklist, shoppingList, tally, session or login), capture time, when it last changed after its capture (changed: its text edited, or an Amend or a merged Note added; null while never), its Area and Topic, each with its id and name, or that it is Unsorted. found counts them all; from and limit page through them. read_note reads one in full. Neither the trash nor merged Notes count.",
+      "description": "Lists Notes by title, without their text: all of them, those in one Area or Topic, or the Unsorted ones, newest capture first. Each names its id, title (its first line), kind (plain, checklist, shoppingList, tally, session, login, person or account), capture time, when it last changed after its capture (changed: its text edited, or an Amend or a merged Note added; null while never), its Area and Topic, each with its id and name, or that it is Unsorted. found counts them all; from and limit page through them. read_note reads one in full. Neither the trash nor merged Notes count.",
       "inputSchema": {
         "properties": {
           "from": {
@@ -207,6 +207,30 @@
       "name": "read_tally_entries"
     },
     {
+      "description": "Reads the transactions of an Account (a household book), newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: each with its day, amount in the Account's currency (money out negative), payee, category by its name (transfer: true for money moved between the user's own Accounts) and text. Beside them the Account's currency and balance, and for each month of the range its income, spending and the sum of each category, reckoned for you. The range goes by the transaction's day.",
+      "inputSchema": {
+        "properties": {
+          "from": {
+            "description": "Only from this day on, YYYY-MM-DD, on this computer's clock",
+            "type": "string"
+          },
+          "until": {
+            "description": "Only up to this day, YYYY-MM-DD, that day included",
+            "type": "string"
+          },
+          "note": {
+            "description": "The id of the Note of the Account",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "type": "object"
+      },
+      "name": "read_transactions"
+    },
+    {
       "description": "Reads the user guide, for a question about the app itself. Without a page it lists the pages by name and title; with a page it gives its boxes, each with its heading, link and purpose; with a page and a box that box's steps and details. In the language of the app.",
       "inputSchema": {
         "properties": {
@@ -229,7 +253,7 @@
   "readFirst": "Read before you answer: call read_note with {\"id\":\"note:00000000000000000000000000000005\"} or {\"id\":\"note:00000000000000000000000000000007\"} or {\"id\":\"note:00000000000000000000000000000009\"} for each Note you use. Then answer from what read_note returns.",
   "answerNow": "Answer my question \"Where is my \"passport\"?\" from the Notes you read.",
   "answerAgain": "Answer my question \"Wie kannst du mir helfen?\".",
-  "askNow": "2026-01-01 11:04, Thursday",
+  "askNow": "2026-01-01 11:05, Thursday",
   "checked": [
     {
       "text": "See [Passport](oldbrainfix://note/note:00000000000000000000000000000005), **[bank](OLDBRAINFIX://note/note:0000000000000000000000000000001d)**, [[x](oldbrainfix://note/note:c)](oldbrainfix://note/note:0000000000000000000000000000001f), `[code](oldbrainfix://note/note:d)`, [Home](oldbrainfix://area/area:00000000000000000000000000000003) and [Start new](oldbrainfix://guide/getting-started#start-new).",
@@ -289,13 +313,171 @@
     "https://": false,
     "": false
   },
+  "models": {
+    "requests": [
+      {
+        "protocol": "anthropic",
+        "url": "https://api.anthropic.com/v1/messages",
+        "key": " sk-ant-test ",
+        "request": {
+          "url": "https://api.anthropic.com/v1/models?limit=1000",
+          "headers": [
+            [
+              "x-api-key",
+              "sk-ant-test"
+            ],
+            [
+              "anthropic-version",
+              "2023-06-01"
+            ]
+          ],
+          "body": ""
+        }
+      },
+      {
+        "protocol": "openai",
+        "url": " https://openrouter.ai/api/v1/ ",
+        "key": "sk-or-test",
+        "request": {
+          "url": "https://openrouter.ai/api/v1/models",
+          "headers": [
+            [
+              "authorization",
+              "Bearer sk-or-test"
+            ]
+          ],
+          "body": ""
+        }
+      },
+      {
+        "protocol": "openai",
+        "url": "http://localhost:11434/v1//",
+        "key": " ",
+        "request": {
+          "url": "http://localhost:11434/v1/models",
+          "headers": [],
+          "body": ""
+        }
+      }
+    ],
+    "replies": [
+      {
+        "status": 200,
+        "body": "{\"data\":[{\"type\":\"model\",\"id\":\"claude-opus-5-5\",\"display_name\":\"Claude Opus 5.5\",\"created_at\":\"2026-11-01T00:00:00Z\"},{\"type\":\"model\",\"id\":\" claude-sonnet-5\\t\",\"display_name\":\"Claude Sonnet 5\",\"created_at\":\"2026-10-01T00:00:00Z\"},{\"type\":\"model\",\"id\":\"claude-opus-5-5\",\"display_name\":\"Claude Opus 5.5\"},{\"type\":\"model\",\"id\":\"\",\"display_name\":\"Nameless\"}],\"has_more\":false,\"first_id\":\"claude-opus-5-5\",\"last_id\":\"claude-sonnet-5\"}",
+        "models": [
+          "claude-opus-5-5",
+          "claude-sonnet-5"
+        ]
+      },
+      {
+        "status": 200,
+        "body": "{\"object\":\"list\",\"data\":[{\"id\":\"qwen3:4b\",\"object\":\"model\",\"created\":1765000000,\"owned_by\":\"library\"},{\"id\":\"\\u00a0llama3.2:latest\\u2003\",\"object\":\"model\"},{\"id\":\"qwen3:4b\",\"object\":\"model\"},{\"id\":\"   \",\"object\":\"model\"},{\"id\":7,\"object\":\"model\"},{\"object\":\"model\"},\"gemma3\"]}",
+        "models": [
+          "qwen3:4b",
+          "llama3.2:latest"
+        ]
+      },
+      {
+        "status": 200,
+        "body": "{\"data\":[]}",
+        "models": []
+      },
+      {
+        "status": 401,
+        "body": "{\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"invalid x-api-key\"}}",
+        "error": "key",
+        "message": "invalid x-api-key"
+      },
+      {
+        "status": 403,
+        "body": "{\"error\":\"forbidden\"}",
+        "error": "key",
+        "message": "forbidden"
+      },
+      {
+        "status": 500,
+        "body": "{\"error\":{\"message\":\"overloaded\",\"type\":\"server_error\"}}",
+        "error": "provider",
+        "message": "overloaded"
+      },
+      {
+        "status": 404,
+        "body": "<html>404 page not found</html>",
+        "error": "provider",
+        "message": "<html>404 page not found</html>"
+      },
+      {
+        "status": 200,
+        "body": "<html>models</html>",
+        "error": "unreadable"
+      },
+      {
+        "status": 200,
+        "body": "{\"models\":[\"qwen3:4b\"]}",
+        "error": "unreadable"
+      },
+      {
+        "status": 200,
+        "body": "[]",
+        "error": "unreadable"
+      }
+    ],
+    "offered": [
+      {
+        "listed": [
+          "claude-opus-5-5",
+          "claude-sonnet-5",
+          "claude-haiku-5"
+        ],
+        "removed": [],
+        "offered": [
+          "claude-opus-5-5",
+          "claude-sonnet-5",
+          "claude-haiku-5"
+        ]
+      },
+      {
+        "listed": [
+          "claude-opus-5-5",
+          "claude-sonnet-5",
+          "claude-haiku-5"
+        ],
+        "removed": [
+          "claude-sonnet-5",
+          "gone-model"
+        ],
+        "offered": [
+          "claude-opus-5-5",
+          "claude-haiku-5"
+        ]
+      },
+      {
+        "listed": [
+          "qwen3:4b",
+          "llama3.2:latest"
+        ],
+        "removed": [
+          "qwen3:4b",
+          "llama3.2:latest"
+        ],
+        "offered": []
+      },
+      {
+        "listed": [],
+        "removed": [
+          "qwen3:4b"
+        ],
+        "offered": []
+      }
+    ]
+  },
   "calls": [
     {
       "name": "read_note",
       "args": {
         "id": "note:00000000000000000000000000000005"
       },
-      "output": "{\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{\"location\":\"52.52,13.40\"},\"captured\":\"2026-01-01T10:00:10.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000005\",\"importance\":\"normal\",\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":null,\"photoTexts\":[],\"photos\":[],\"place\":\"area:00000000000000000000000000000003\",\"routines\":[],\"sections\":[{\"attachments\":[],\"boxes\":[],\"captured\":\"2026-01-01T10:00:15.000Z\",\"editedBy\":null,\"id\":\"section:00000000000000000000000000000006\",\"mayEdit\":true,\"modified\":null,\"photoTexts\":[],\"photos\":[],\"text\":\"Moved: the passport is in the safe now.\",\"transcripts\":[]},{\"attachments\":[],\"boxes\":[],\"captured\":\"2026-01-01T10:03:22.000Z\",\"editedBy\":null,\"id\":\"note:00000000000000000000000000000024\",\"mayEdit\":true,\"modified\":null,\"photoTexts\":[],\"photos\":[],\"text\":\"Older diary page #health/back\",\"transcripts\":[]}],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Passport\\nIn the blue folder 📁 in the desk drawer. #home/papers\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
+      "output": "{\"account\":null,\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{\"location\":\"52.52,13.40\"},\"captured\":\"2026-01-01T10:00:10.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000005\",\"importance\":\"normal\",\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":null,\"parts\":[],\"person\":null,\"photoTexts\":[],\"photos\":[],\"place\":\"area:00000000000000000000000000000003\",\"relations\":[{\"holds\":false,\"id\":\"0000000000000000000000000000002b\",\"kind\":\"axt.related\",\"note\":\"The passport copy is at its end\",\"other\":\"note:00000000000000000000000000000009\",\"title\":\"Lease\"}],\"routines\":[],\"sections\":[{\"attachments\":[],\"boxes\":[],\"captured\":\"2026-01-01T10:00:15.000Z\",\"editedBy\":null,\"id\":\"section:00000000000000000000000000000006\",\"mayEdit\":true,\"modified\":null,\"photoTexts\":[],\"photos\":[],\"text\":\"Moved: the passport is in the safe now.\",\"transcripts\":[]},{\"attachments\":[],\"boxes\":[],\"captured\":\"2026-01-01T10:03:25.000Z\",\"editedBy\":null,\"id\":\"note:00000000000000000000000000000024\",\"mayEdit\":true,\"modified\":null,\"photoTexts\":[],\"photos\":[],\"text\":\"Older diary page #health/back\",\"transcripts\":[]}],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Passport\\nIn the blue folder 📁 in the desk drawer. #home/papers\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
       "isError": false
     },
     {
@@ -303,7 +485,7 @@
       "args": {
         "id": "note:00000000000000000000000000000007"
       },
-      "output": "{\"agenda\":null,\"attachments\":[],\"boxes\":[{\"id\":\"29k2\",\"state\":\"open\",\"ticked\":null}],\"captureContext\":{},\"captured\":\"2026-01-01T10:00:21.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000007\",\"importance\":\"normal\",\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":null,\"photoTexts\":[],\"photos\":[],\"place\":null,\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"# Wifi\\nThe password is **kiwi-42** ☐󠀲󠀹󠁫󠀲󠁿 change it\",\"textFormat\":\"markdown\",\"transcripts\":[],\"trashed\":false,\"unsorted\":true}",
+      "output": "{\"account\":null,\"agenda\":null,\"attachments\":[],\"boxes\":[{\"id\":\"29k2\",\"state\":\"open\",\"ticked\":null}],\"captureContext\":{},\"captured\":\"2026-01-01T10:00:21.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000007\",\"importance\":\"normal\",\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":null,\"parts\":[],\"person\":null,\"photoTexts\":[],\"photos\":[],\"place\":null,\"relations\":[{\"holds\":true,\"id\":\"0000000000000000000000000000002e\",\"kind\":\"oldbrainfix.part_of\",\"note\":\"\",\"other\":\"note:00000000000000000000000000000009\",\"title\":\"Lease\"}],\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"# Wifi\\nThe password is **kiwi-42** ☐󠀲󠀹󠁫󠀲󠁿 change it\",\"textFormat\":\"markdown\",\"transcripts\":[],\"trashed\":false,\"unsorted\":true}",
       "isError": false
     },
     {
@@ -311,7 +493,7 @@
       "args": {
         "id": "note:00000000000000000000000000000009"
       },
-      "output": "{\"agenda\":null,\"attachments\":[{\"file\":\"f23a5b609574b38042037a84b6c134037862915e15666cbbe370612d494b59ed\",\"fileRemoved\":false,\"name\":\"Lease.pdf\",\"pages\":2,\"size\":14,\"text\":\"🙂 Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the f\",\"textLength\":5232,\"textState\":\"read\",\"type\":\"application/pdf\"},{\"file\":\"039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81\",\"fileRemoved\":false,\"name\":\"plan.dwg\",\"pages\":null,\"size\":3,\"text\":null,\"textLength\":null,\"textState\":\"none\",\"type\":\"application/octet-stream\"}],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:00:25.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000009\",\"importance\":\"normal\",\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":null,\"photoTexts\":[{\"photo\":\"49ef0140b3d9715c2016cef8da04fbfb1cb913d6ec53c7e9bb29f414f2efbbbb\",\"text\":\"LEASE AGREEMENT\"}],\"photos\":[\"49ef0140b3d9715c2016cef8da04fbfb1cb913d6ec53c7e9bb29f414f2efbbbb\"],\"place\":\"area:00000000000000000000000000000003\",\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Lease\",\"textFormat\":\"plain\",\"transcripts\":[{\"recording\":\"bd1898f18f38946acbf9a54575f929632db9b4e01e79fbb635fe382437a5e5d0\",\"text\":\"Call the landlord\"}],\"trashed\":false,\"unsorted\":false}",
+      "output": "{\"account\":null,\"agenda\":null,\"attachments\":[{\"file\":\"f23a5b609574b38042037a84b6c134037862915e15666cbbe370612d494b59ed\",\"fileRemoved\":false,\"name\":\"Lease.pdf\",\"pages\":2,\"size\":14,\"text\":null,\"textLength\":null,\"textState\":\"removed\",\"type\":\"application/pdf\"},{\"file\":\"039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81\",\"fileRemoved\":false,\"name\":\"plan.dwg\",\"pages\":null,\"size\":3,\"text\":null,\"textLength\":null,\"textState\":\"none\",\"type\":\"application/octet-stream\"}],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:00:25.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000009\",\"importance\":\"normal\",\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":null,\"parts\":[\"note:0000000000000000000000000000000a\",\"note:00000000000000000000000000000007\"],\"person\":null,\"photoTexts\":[],\"photos\":[\"49ef0140b3d9715c2016cef8da04fbfb1cb913d6ec53c7e9bb29f414f2efbbbb\"],\"place\":\"area:00000000000000000000000000000003\",\"relations\":[{\"holds\":true,\"id\":\"0000000000000000000000000000002b\",\"kind\":\"axt.related\",\"note\":\"The passport copy is at its end\",\"other\":\"note:00000000000000000000000000000005\",\"title\":\"Passport\"},{\"holds\":false,\"id\":\"0000000000000000000000000000002f\",\"kind\":\"oldbrainfix.part_of\",\"note\":\"\",\"other\":\"note:0000000000000000000000000000000a\",\"title\":\"Physio exercises #health/back\"},{\"holds\":false,\"id\":\"0000000000000000000000000000002e\",\"kind\":\"oldbrainfix.part_of\",\"note\":\"\",\"other\":\"note:00000000000000000000000000000007\",\"title\":\"Wifi\"}],\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Lease\\n\\n-----8<--------\\n# Extracted text\\n🙂 Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. A passport copy is at the end.\\n\\n-----8<--------\\n# Extracted text\\nLEASE AGREEMENT\\n\\n-----8<--------\\n# Extracted text\\nCall the landlord\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
       "isError": false
     },
     {
@@ -319,7 +501,7 @@
       "args": {
         "id": "note:0000000000000000000000000000000a"
       },
-      "output": "{\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:00:37.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":null,\"frogs\":[],\"id\":\"note:0000000000000000000000000000000a\",\"importance\":\"normal\",\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":null,\"photoTexts\":[],\"photos\":[],\"place\":\"topic:00000000000000000000000000000002\",\"routines\":[{\"escalation\":null,\"headsUpMinutes\":[15],\"id\":\"routine:0000000000000000000000000000000b\",\"note\":\"note:0000000000000000000000000000000a\",\"reminder\":false,\"renagMinutes\":null,\"rule\":\"FREQ=DAILY\",\"start\":\"2026-01-01\",\"times\":[\"08:00\"],\"trashed\":false}],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Physio exercises #health/back\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
+      "output": "{\"account\":null,\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:00:40.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":null,\"frogs\":[],\"id\":\"note:0000000000000000000000000000000a\",\"importance\":\"normal\",\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":null,\"parts\":[],\"person\":null,\"photoTexts\":[],\"photos\":[],\"place\":\"topic:00000000000000000000000000000002\",\"relations\":[{\"holds\":true,\"id\":\"0000000000000000000000000000002f\",\"kind\":\"oldbrainfix.part_of\",\"note\":\"\",\"other\":\"note:00000000000000000000000000000009\",\"title\":\"Lease\"},{\"holds\":true,\"id\":\"0000000000000000000000000000002c\",\"kind\":\"oldbrainfix.follows\",\"note\":\"\",\"other\":\"note:0000000000000000000000000000000c\",\"title\":\"Dentist on Friday at 9:00\"}],\"routines\":[{\"escalation\":null,\"headsUpMinutes\":[15],\"id\":\"routine:0000000000000000000000000000000b\",\"note\":\"note:0000000000000000000000000000000a\",\"reminder\":false,\"renagMinutes\":null,\"rule\":\"FREQ=DAILY\",\"sound\":null,\"start\":\"2026-01-01\",\"times\":[\"08:00\"],\"trashed\":false}],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Physio exercises #health/back\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
       "isError": false
     },
     {
@@ -327,7 +509,7 @@
       "args": {
         "id": "note:0000000000000000000000000000000c"
       },
-      "output": "{\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:00:52.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":null,\"frogs\":[],\"id\":\"note:0000000000000000000000000000000c\",\"importance\":\"normal\",\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":null,\"photoTexts\":[],\"photos\":[],\"place\":\"area:00000000000000000000000000000001\",\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Dentist on Friday at 9:00\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
+      "output": "{\"account\":null,\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:00:55.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":null,\"frogs\":[],\"id\":\"note:0000000000000000000000000000000c\",\"importance\":\"normal\",\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":null,\"parts\":[],\"person\":null,\"photoTexts\":[],\"photos\":[],\"place\":\"area:00000000000000000000000000000001\",\"relations\":[{\"holds\":false,\"id\":\"0000000000000000000000000000002c\",\"kind\":\"oldbrainfix.follows\",\"note\":\"\",\"other\":\"note:0000000000000000000000000000000a\",\"title\":\"Physio exercises #health/back\"}],\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Dentist on Friday at 9:00\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
       "isError": false
     },
     {
@@ -335,7 +517,7 @@
       "args": {
         "id": "note:0000000000000000000000000000000e"
       },
-      "output": "{\"agenda\":\"lines\",\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:01:06.000Z\",\"codeLanguage\":null,\"description\":\"\",\"frog\":null,\"frogs\":[],\"id\":\"note:0000000000000000000000000000000e\",\"importance\":\"normal\",\"kind\":\"checklist\",\"lines\":[{\"checked\":true,\"checkedAt\":\"2026-01-01T10:01:27.000Z\",\"group\":null,\"id\":\"line:00000000000000000000000000000010\",\"text\":\"Bag\"},{\"checked\":true,\"checkedAt\":\"2026-01-01T10:01:27.000Z\",\"group\":\"line:00000000000000000000000000000010\",\"id\":\"line:00000000000000000000000000000011\",\"text\":\"Socks\"}],\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":\"Trip\",\"photoTexts\":[],\"photos\":[],\"place\":null,\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Trip\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
+      "output": "{\"account\":null,\"agenda\":\"lines\",\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:01:09.000Z\",\"codeLanguage\":null,\"description\":\"\",\"frog\":null,\"frogs\":[],\"id\":\"note:0000000000000000000000000000000e\",\"importance\":\"normal\",\"kind\":\"checklist\",\"lines\":[{\"checked\":true,\"checkedAt\":\"2026-01-01T10:01:30.000Z\",\"group\":null,\"id\":\"line:00000000000000000000000000000010\",\"text\":\"Bag\"},{\"checked\":true,\"checkedAt\":\"2026-01-01T10:01:30.000Z\",\"group\":\"line:00000000000000000000000000000010\",\"id\":\"line:00000000000000000000000000000011\",\"text\":\"Socks\"}],\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":\"Trip\",\"parts\":[],\"person\":null,\"photoTexts\":[],\"photos\":[],\"place\":null,\"relations\":[],\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Trip\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
       "isError": false
     },
     {
@@ -343,7 +525,7 @@
       "args": {
         "id": "note:00000000000000000000000000000012"
       },
-      "output": "{\"agenda\":\"count\",\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:01:30.000Z\",\"codeLanguage\":null,\"description\":\"\",\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000012\",\"importance\":\"normal\",\"kind\":\"shoppingList\",\"lines\":[{\"backOn\":\"2026-01-15\",\"checkedAt\":\"2026-01-01T10:01:54.000Z\",\"gone\":false,\"id\":\"line:00000000000000000000000000000014\",\"reappear\":{\"count\":2,\"kind\":\"after\",\"unit\":\"week\"},\"struck\":true,\"text\":\"Milk\"},{\"backOn\":null,\"checkedAt\":\"2026-01-01T10:01:58.000Z\",\"gone\":true,\"id\":\"line:00000000000000000000000000000015\",\"reappear\":{\"kind\":\"once\"},\"struck\":true,\"text\":\"Eggs\"}],\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":\"Shop\",\"photoTexts\":[],\"photos\":[],\"place\":null,\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Shop\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
+      "output": "{\"account\":null,\"agenda\":\"count\",\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:01:33.000Z\",\"codeLanguage\":null,\"description\":\"\",\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000012\",\"importance\":\"normal\",\"kind\":\"shoppingList\",\"lines\":[{\"backOn\":\"2026-01-15\",\"checkedAt\":\"2026-01-01T10:01:57.000Z\",\"gone\":false,\"id\":\"line:00000000000000000000000000000014\",\"reappear\":{\"count\":2,\"kind\":\"after\",\"unit\":\"week\"},\"struck\":true,\"text\":\"Milk\"},{\"backOn\":null,\"checkedAt\":\"2026-01-01T10:02:01.000Z\",\"gone\":true,\"id\":\"line:00000000000000000000000000000015\",\"reappear\":{\"kind\":\"once\"},\"struck\":true,\"text\":\"Eggs\"}],\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":\"Shop\",\"parts\":[],\"person\":null,\"photoTexts\":[],\"photos\":[],\"place\":null,\"relations\":[],\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Shop\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
       "isError": false
     },
     {
@@ -351,7 +533,7 @@
       "args": {
         "id": "note:00000000000000000000000000000016"
       },
-      "output": "{\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:02:00.000Z\",\"codeLanguage\":null,\"description\":\"Mornings in the park\",\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000016\",\"importance\":\"normal\",\"kind\":\"tally\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":\"Run\",\"photoTexts\":[],\"photos\":[],\"place\":null,\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":{\"bar\":\"day\",\"fields\":[{\"check\":false,\"countsSets\":false,\"hasEntries\":true,\"id\":\"00000000000000000000000000000017\",\"name\":\"Distance\",\"removed\":false,\"rule\":\"sum\",\"target\":5.0,\"unit\":\"km\"},{\"check\":true,\"countsSets\":false,\"hasEntries\":true,\"id\":\"00000000000000000000000000000018\",\"name\":\"Stretched\",\"removed\":false,\"rule\":\"sum\",\"target\":null,\"unit\":\"\"}],\"sets\":1},\"text\":\"Run\\nMornings in the park\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
+      "output": "{\"account\":null,\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:02:03.000Z\",\"codeLanguage\":null,\"description\":\"Mornings in the park\",\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000016\",\"importance\":\"normal\",\"kind\":\"tally\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":\"Run\",\"parts\":[],\"person\":null,\"photoTexts\":[],\"photos\":[],\"place\":null,\"relations\":[],\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":{\"bar\":\"day\",\"fields\":[{\"check\":false,\"countsSets\":false,\"hasEntries\":true,\"id\":\"00000000000000000000000000000017\",\"name\":\"Distance\",\"removed\":false,\"rule\":\"sum\",\"target\":5.0,\"unit\":\"km\"},{\"check\":true,\"countsSets\":false,\"hasEntries\":true,\"id\":\"00000000000000000000000000000018\",\"name\":\"Stretched\",\"removed\":false,\"rule\":\"sum\",\"target\":null,\"unit\":\"\"}],\"sets\":1},\"text\":\"Run\\nMornings in the park\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
       "isError": false
     },
     {
@@ -367,7 +549,7 @@
       "args": {
         "id": "note:0000000000000000000000000000001b"
       },
-      "output": "{\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:02:24.000Z\",\"codeLanguage\":null,\"description\":\"\",\"frog\":null,\"frogs\":[],\"id\":\"note:0000000000000000000000000000001b\",\"importance\":\"normal\",\"kind\":\"session\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":\"Workout\",\"photoTexts\":[],\"photos\":[],\"place\":null,\"routines\":[{\"escalation\":null,\"headsUpMinutes\":[],\"id\":\"routine:0000000000000000000000000000001c\",\"note\":\"note:0000000000000000000000000000001b\",\"reminder\":false,\"renagMinutes\":null,\"rule\":\"FREQ=DAILY\",\"session\":{\"count\":1,\"picking\":\"least\",\"pool\":[\"note:00000000000000000000000000000016\"],\"weekdayCounts\":{}},\"start\":\"2026-01-01\",\"times\":[\"08:00\"],\"trashed\":false}],\"sections\":[],\"session\":{\"count\":1,\"picking\":\"least\",\"pool\":[\"note:00000000000000000000000000000016\"],\"routines\":[\"routine:0000000000000000000000000000001c\"],\"weekdayCounts\":{}},\"sessions\":[\"routine:0000000000000000000000000000001c\"],\"tally\":null,\"text\":\"Workout\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
+      "output": "{\"account\":null,\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:02:27.000Z\",\"codeLanguage\":null,\"description\":\"\",\"frog\":null,\"frogs\":[],\"id\":\"note:0000000000000000000000000000001b\",\"importance\":\"normal\",\"kind\":\"session\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":\"Workout\",\"parts\":[],\"person\":null,\"photoTexts\":[],\"photos\":[],\"place\":null,\"relations\":[],\"routines\":[{\"escalation\":null,\"headsUpMinutes\":[],\"id\":\"routine:0000000000000000000000000000001c\",\"note\":\"note:0000000000000000000000000000001b\",\"reminder\":false,\"renagMinutes\":null,\"rule\":\"FREQ=DAILY\",\"session\":{\"count\":1,\"picking\":\"least\",\"pool\":[\"note:00000000000000000000000000000016\"],\"weekdayCounts\":{}},\"sound\":null,\"start\":\"2026-01-01\",\"times\":[\"08:00\"],\"trashed\":false}],\"sections\":[],\"session\":{\"count\":1,\"picking\":\"least\",\"pool\":[\"note:00000000000000000000000000000016\"],\"routines\":[\"routine:0000000000000000000000000000001c\"],\"weekdayCounts\":{}},\"sessions\":[\"routine:0000000000000000000000000000001c\"],\"tally\":null,\"text\":\"Workout\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
       "isError": false
     },
     {
@@ -375,7 +557,7 @@
       "args": {
         "id": "note:0000000000000000000000000000001d"
       },
-      "output": "{\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:02:38.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":\"frog:0000000000000000000000000000001e\",\"frogs\":[{\"eaten\":null,\"id\":\"frog:0000000000000000000000000000001e\",\"spawned\":\"2026-01-01T10:02:42.000Z\"}],\"id\":\"note:0000000000000000000000000000001d\",\"importance\":\"normal\",\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":null,\"photoTexts\":[],\"photos\":[],\"place\":null,\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Call the bank about the passport fee\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
+      "output": "{\"account\":null,\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:02:41.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":\"frog:0000000000000000000000000000001e\",\"frogs\":[{\"eaten\":null,\"id\":\"frog:0000000000000000000000000000001e\",\"spawned\":\"2026-01-01T10:02:45.000Z\"}],\"id\":\"note:0000000000000000000000000000001d\",\"importance\":\"normal\",\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":null,\"parts\":[],\"person\":null,\"photoTexts\":[],\"photos\":[],\"place\":null,\"relations\":[],\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Call the bank about the passport fee\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
       "isError": false
     },
     {
@@ -399,7 +581,7 @@
       "args": {
         "id": "note:00000000000000000000000000000022"
       },
-      "output": "{\"agenda\":null,\"attachments\":[],\"axtFrom\":{\"id\":\"3e4f5a6b-7c8d-4e9f-a0b1-c2d3e4f5a6b7\",\"sender\":\"abababababababababababababababababababababababababababababababab\",\"type\":\"Note\",\"version\":1},\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:03:06.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000022\",\"importance\":\"normal\",\"importedFrom\":{\"importArea\":null,\"path\":\"Keep/Garden.json\"},\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":null,\"photoTexts\":[],\"photos\":[],\"place\":\"area:00000000000000000000000000000003\",\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Garden: plant the tulips\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
+      "output": "{\"account\":null,\"agenda\":null,\"attachments\":[],\"axtFrom\":{\"id\":\"3e4f5a6b-7c8d-4e9f-a0b1-c2d3e4f5a6b7\",\"sender\":\"abababababababababababababababababababababababababababababababab\",\"type\":\"Note\",\"version\":1},\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:03:09.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000022\",\"importance\":\"normal\",\"importedFrom\":{\"importArea\":null,\"path\":\"Keep/Garden.json\"},\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":null,\"parts\":[],\"person\":null,\"photoTexts\":[],\"photos\":[],\"place\":\"area:00000000000000000000000000000003\",\"relations\":[],\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Garden: plant the tulips\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
       "isError": false
     },
     {
@@ -407,7 +589,7 @@
       "args": {
         "id": "note:00000000000000000000000000000023"
       },
-      "output": "{\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:03:14.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":null,\"frogs\":[],\"from\":\"Ben\",\"id\":\"note:00000000000000000000000000000023\",\"importance\":\"normal\",\"importedFrom\":{\"importArea\":\"area:00000000000000000000000000000001\",\"path\":\"Notes/Water.md\"},\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":null,\"photoTexts\":[],\"photos\":[],\"place\":\"area:00000000000000000000000000000001\",\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Drink water\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
+      "output": "{\"account\":null,\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:03:17.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":null,\"frogs\":[],\"from\":\"Ben\",\"id\":\"note:00000000000000000000000000000023\",\"importance\":\"normal\",\"importedFrom\":{\"importArea\":\"area:00000000000000000000000000000001\",\"path\":\"Notes/Water.md\"},\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":null,\"parts\":[],\"person\":null,\"photoTexts\":[],\"photos\":[],\"place\":\"area:00000000000000000000000000000001\",\"relations\":[],\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Drink water\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
       "isError": false
     },
     {
@@ -415,7 +597,7 @@
       "args": {
         "id": "note:00000000000000000000000000000024"
       },
-      "output": "{\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:03:22.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000024\",\"importance\":\"normal\",\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":\"note:00000000000000000000000000000005\",\"name\":null,\"photoTexts\":[],\"photos\":[],\"place\":null,\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Older diary page #health/back\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
+      "output": "{\"account\":null,\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:03:25.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000024\",\"importance\":\"normal\",\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":\"note:00000000000000000000000000000005\",\"name\":null,\"parts\":[],\"person\":null,\"photoTexts\":[],\"photos\":[],\"place\":null,\"relations\":[],\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Older diary page #health/back\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
       "isError": false
     },
     {
@@ -423,7 +605,7 @@
       "args": {
         "id": "note:00000000000000000000000000000025"
       },
-      "output": "{\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:03:27.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000025\",\"importance\":\"normal\",\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":null,\"photoTexts\":[],\"photos\":[],\"place\":null,\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Gone #gone\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":true,\"unsorted\":false}",
+      "output": "{\"account\":null,\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:03:30.000Z\",\"codeLanguage\":null,\"description\":null,\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000025\",\"importance\":\"normal\",\"kind\":\"plain\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":null,\"parts\":[],\"person\":null,\"photoTexts\":[],\"photos\":[],\"place\":null,\"relations\":[],\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Gone #gone\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":true,\"unsorted\":false}",
       "isError": false
     },
     {
@@ -431,8 +613,32 @@
       "args": {
         "id": "note:00000000000000000000000000000026"
       },
-      "output": "{\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:03:33.000Z\",\"codeLanguage\":null,\"description\":\"Card in the desk drawer\",\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000026\",\"importance\":\"normal\",\"kind\":\"login\",\"lines\":null,\"login\":{\"addresses\":[\"https://bank.example\"],\"hasOneTimeCode\":true,\"hasPasskey\":true,\"hasPassword\":true,\"username\":\"ada@example.org\"},\"mayChange\":true,\"mergedInto\":null,\"name\":\"Bank\",\"photoTexts\":[],\"photos\":[],\"place\":\"area:00000000000000000000000000000003\",\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Bank\\nCard in the desk drawer\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
+      "output": "{\"account\":null,\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:03:36.000Z\",\"codeLanguage\":null,\"description\":\"Card in the desk drawer\",\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000026\",\"importance\":\"normal\",\"kind\":\"login\",\"lines\":null,\"login\":{\"addresses\":[\"https://bank.example\"],\"hasOneTimeCode\":true,\"hasPasskey\":true,\"hasPassword\":true,\"username\":\"ada@example.org\"},\"mayChange\":true,\"mergedInto\":null,\"name\":\"Bank\",\"parts\":[],\"person\":null,\"photoTexts\":[],\"photos\":[],\"place\":\"area:00000000000000000000000000000003\",\"relations\":[],\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Bank\\nCard in the desk drawer\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
       "isError": false
+    },
+    {
+      "name": "read_note",
+      "args": {
+        "id": "note:00000000000000000000000000000028"
+      },
+      "output": "{\"account\":null,\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:03:50.000Z\",\"codeLanguage\":null,\"description\":\"Met at the yoga class\",\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000028\",\"importance\":\"normal\",\"kind\":\"person\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":\"Anna Schmidt\",\"parts\":[],\"person\":{\"addresses\":[{\"country\":\"DE\",\"label\":\"home\",\"locality\":\"Berlin\",\"postalCode\":\"10115\",\"region\":\"\",\"street\":\"Lindenweg 4\"}],\"birthday\":\"--05-03\",\"company\":\"Rosengarten GmbH\",\"emails\":[{\"address\":\"anna@rosengarten.example\",\"label\":\"work\"}],\"familyName\":\"Schmidt\",\"givenName\":\"Anna\",\"hasPhoto\":false,\"middleName\":null,\"phones\":[{\"label\":\"mobile\",\"number\":\"+49 171 5550123\"}],\"prefix\":null,\"role\":null,\"suffix\":null,\"website\":null},\"photoTexts\":[],\"photos\":[],\"place\":\"area:00000000000000000000000000000003\",\"relations\":[],\"routines\":[{\"escalation\":null,\"headsUpMinutes\":[],\"id\":\"routine:0000000000000000000000000000002a\",\"note\":\"note:00000000000000000000000000000028\",\"reminder\":false,\"renagMinutes\":null,\"rule\":\"FREQ=YEARLY\",\"sound\":null,\"start\":\"2026-05-03\",\"times\":[],\"trashed\":false}],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Anna Schmidt\\nMet at the yoga class\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
+      "isError": false
+    },
+    {
+      "name": "read_note",
+      "args": {
+        "id": "note:00000000000000000000000000000034"
+      },
+      "output": "{\"account\":{\"balance\":\"2004.00\",\"currency\":\"EUR\",\"transactions\":5},\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:04:36.000Z\",\"codeLanguage\":null,\"description\":\"The current account\",\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000034\",\"importance\":\"normal\",\"kind\":\"account\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":\"Giro\",\"parts\":[],\"person\":null,\"photoTexts\":[],\"photos\":[],\"place\":\"area:00000000000000000000000000000003\",\"relations\":[],\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Giro\\nThe current account\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
+      "isError": false
+    },
+    {
+      "name": "read_note",
+      "args": {
+        "id": "note:0000000000000000000000000000003b"
+      },
+      "output": "not a Note: note:0000000000000000000000000000003b",
+      "isError": true
     },
     {
       "name": "read_note",
@@ -462,8 +668,8 @@
         "note": "note:00000000000000000000000000000009",
         "file": "f23a5b609574b38042037a84b6c134037862915e15666cbbe370612d494b59ed"
       },
-      "output": "{\"file\":\"f23a5b609574b38042037a84b6c134037862915e15666cbbe370612d494b59ed\",\"from\":0,\"text\":\"🙂 Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. A passport copy is at the end.\",\"total\":5232}",
-      "isError": false
+      "output": "no Attachment Text f23a5b609574b38042037a84b6c134037862915e15666cbbe370612d494b59ed on note:00000000000000000000000000000009",
+      "isError": true
     },
     {
       "name": "read_attachment_text",
@@ -473,8 +679,8 @@
         "from": 5200,
         "size": 100
       },
-      "output": "{\"file\":\"f23a5b609574b38042037a84b6c134037862915e15666cbbe370612d494b59ed\",\"from\":5200,\"text\":\". A passport copy is at the end.\",\"total\":5232}",
-      "isError": false
+      "output": "no Attachment Text f23a5b609574b38042037a84b6c134037862915e15666cbbe370612d494b59ed on note:00000000000000000000000000000009",
+      "isError": true
     },
     {
       "name": "read_attachment_text",
@@ -484,8 +690,8 @@
         "from": -1,
         "size": 2.5
       },
-      "output": "{\"file\":\"f23a5b609574b38042037a84b6c134037862915e15666cbbe370612d494b59ed\",\"from\":0,\"text\":\"🙂 Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. A passport copy is at the end.\",\"total\":5232}",
-      "isError": false
+      "output": "no Attachment Text f23a5b609574b38042037a84b6c134037862915e15666cbbe370612d494b59ed on note:00000000000000000000000000000009",
+      "isError": true
     },
     {
       "name": "read_attachment_text",
@@ -526,7 +732,7 @@
           "  "
         ]
       },
-      "output": "{\"found\":3,\"notes\":[{\"captured\":\"2026-01-01T10:00:10.000Z\",\"excerpt\":\"Passport In the blue folder 📁 in the desk drawer. #home/papers\",\"id\":\"note:00000000000000000000000000000005\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Passport\",\"unsorted\":false,\"words\":[\"passport\",\"safe\"]},{\"captured\":\"2026-01-01T10:02:38.000Z\",\"excerpt\":\"Call the bank about the passport fee\",\"id\":\"note:0000000000000000000000000000001d\",\"place\":null,\"title\":\"Call the bank about the passport fee\",\"unsorted\":false,\"words\":[\"passport\"]},{\"captured\":\"2026-01-01T10:00:25.000Z\",\"excerpt\":\"Lease\",\"id\":\"note:00000000000000000000000000000009\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Lease\",\"unsorted\":false,\"words\":[\"passport\"]}]}",
+      "output": "{\"found\":3,\"notes\":[{\"captured\":\"2026-01-01T10:00:10.000Z\",\"excerpt\":\"Passport In the blue folder 📁 in the desk drawer. #home/papers\",\"id\":\"note:00000000000000000000000000000005\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Passport\",\"unsorted\":false,\"words\":[\"passport\",\"safe\"]},{\"captured\":\"2026-01-01T10:02:41.000Z\",\"excerpt\":\"Call the bank about the passport fee\",\"id\":\"note:0000000000000000000000000000001d\",\"place\":null,\"title\":\"Call the bank about the passport fee\",\"unsorted\":false,\"words\":[\"passport\"]},{\"captured\":\"2026-01-01T10:00:25.000Z\",\"excerpt\":\"…irst. Rent is due on the first. Rent is due on the first. A passport copy is at the end. -----8<-------- # Extracted text LEASE AGREEMENT -----8<-------- # Extracted text Call the landlord\",\"id\":\"note:00000000000000000000000000000009\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Lease\",\"unsorted\":false,\"words\":[\"passport\"]}]}",
       "isError": false
     },
     {
@@ -538,7 +744,7 @@
           "tulips"
         ]
       },
-      "output": "{\"found\":3,\"notes\":[{\"captured\":\"2026-01-01T10:03:06.000Z\",\"excerpt\":\"Garden: plant the tulips\",\"id\":\"note:00000000000000000000000000000022\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Garden: plant the tulips\",\"unsorted\":false,\"words\":[\"tulips\"]},{\"captured\":\"2026-01-01T10:00:37.000Z\",\"excerpt\":\"Physio exercises #health/back\",\"id\":\"note:0000000000000000000000000000000a\",\"place\":\"topic:00000000000000000000000000000002\",\"title\":\"Physio exercises #health/back\",\"unsorted\":false,\"words\":[\"health\"]},{\"captured\":\"2026-01-01T10:00:10.000Z\",\"excerpt\":\"Passport In the blue folder 📁 in the desk drawer. #home/papers\",\"id\":\"note:00000000000000000000000000000005\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Passport\",\"unsorted\":false,\"words\":[\"health\"]}]}",
+      "output": "{\"found\":3,\"notes\":[{\"captured\":\"2026-01-01T10:03:09.000Z\",\"excerpt\":\"Garden: plant the tulips\",\"id\":\"note:00000000000000000000000000000022\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Garden: plant the tulips\",\"unsorted\":false,\"words\":[\"tulips\"]},{\"captured\":\"2026-01-01T10:00:40.000Z\",\"excerpt\":\"Physio exercises #health/back\",\"id\":\"note:0000000000000000000000000000000a\",\"place\":\"topic:00000000000000000000000000000002\",\"title\":\"Physio exercises #health/back\",\"unsorted\":false,\"words\":[\"health\"]},{\"captured\":\"2026-01-01T10:00:10.000Z\",\"excerpt\":\"Passport In the blue folder 📁 in the desk drawer. #home/papers\",\"id\":\"note:00000000000000000000000000000005\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Passport\",\"unsorted\":false,\"words\":[\"health\"]}]}",
       "isError": false
     },
     {
@@ -549,7 +755,7 @@
         ],
         "limit": 1
       },
-      "output": "{\"found\":3,\"notes\":[{\"captured\":\"2026-01-01T10:02:38.000Z\",\"excerpt\":\"Call the bank about the passport fee\",\"id\":\"note:0000000000000000000000000000001d\",\"place\":null,\"title\":\"Call the bank about the passport fee\",\"unsorted\":false,\"words\":[\"passport\"]}]}",
+      "output": "{\"found\":3,\"notes\":[{\"captured\":\"2026-01-01T10:02:41.000Z\",\"excerpt\":\"Call the bank about the passport fee\",\"id\":\"note:0000000000000000000000000000001d\",\"place\":null,\"title\":\"Call the bank about the passport fee\",\"unsorted\":false,\"words\":[\"passport\"]}]}",
       "isError": false
     },
     {
@@ -560,7 +766,7 @@
         ],
         "place": "area:00000000000000000000000000000003"
       },
-      "output": "{\"found\":2,\"notes\":[{\"captured\":\"2026-01-01T10:00:25.000Z\",\"excerpt\":\"Lease\",\"id\":\"note:00000000000000000000000000000009\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Lease\",\"unsorted\":false,\"words\":[\"passport\"]},{\"captured\":\"2026-01-01T10:00:10.000Z\",\"excerpt\":\"Passport In the blue folder 📁 in the desk drawer. #home/papers\",\"id\":\"note:00000000000000000000000000000005\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Passport\",\"unsorted\":false,\"words\":[\"passport\"]}]}",
+      "output": "{\"found\":2,\"notes\":[{\"captured\":\"2026-01-01T10:00:25.000Z\",\"excerpt\":\"…irst. Rent is due on the first. Rent is due on the first. A passport copy is at the end. -----8<-------- # Extracted text LEASE AGREEMENT -----8<-------- # Extracted text Call the landlord\",\"id\":\"note:00000000000000000000000000000009\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Lease\",\"unsorted\":false,\"words\":[\"passport\"]},{\"captured\":\"2026-01-01T10:00:10.000Z\",\"excerpt\":\"Passport In the blue folder 📁 in the desk drawer. #home/papers\",\"id\":\"note:00000000000000000000000000000005\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Passport\",\"unsorted\":false,\"words\":[\"passport\"]}]}",
       "isError": false
     },
     {
@@ -571,7 +777,7 @@
           "bank.example"
         ]
       },
-      "output": "{\"found\":1,\"notes\":[{\"captured\":\"2026-01-01T10:03:33.000Z\",\"excerpt\":\"Bank Card in the desk drawer\",\"id\":\"note:00000000000000000000000000000026\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"unsorted\":false,\"words\":[\"ada@example.org\",\"bank.example\"]}]}",
+      "output": "{\"found\":1,\"notes\":[{\"captured\":\"2026-01-01T10:03:36.000Z\",\"excerpt\":\"Bank Card in the desk drawer\",\"id\":\"note:00000000000000000000000000000026\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"unsorted\":false,\"words\":[\"ada@example.org\",\"bank.example\"]}]}",
       "isError": false
     },
     {
@@ -584,6 +790,18 @@
         ]
       },
       "output": "{\"found\":0,\"notes\":[]}",
+      "isError": false
+    },
+    {
+      "name": "find_notes",
+      "args": {
+        "words": [
+          "rosengarten",
+          "5550123",
+          "anna@rosengarten"
+        ]
+      },
+      "output": "{\"found\":1,\"notes\":[{\"captured\":\"2026-01-01T10:03:50.000Z\",\"excerpt\":\"Anna Schmidt Met at the yoga class\",\"id\":\"note:00000000000000000000000000000028\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Anna Schmidt\",\"unsorted\":false,\"words\":[\"rosengarten\",\"5550123\",\"anna@rosengarten\"]}]}",
       "isError": false
     },
     {
@@ -613,7 +831,7 @@
       "args": {
         "since": "2026-01-01"
       },
-      "output": "{\"found\":13,\"notes\":[{\"amended\":null,\"captured\":\"2026-01-01T10:03:33.000Z\",\"excerpt\":\"Bank Card in the desk drawer\",\"id\":\"note:00000000000000000000000000000026\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"unsorted\":false},{\"amended\":\"2026-01-01T10:03:22.000Z\",\"captured\":\"2026-01-01T10:00:10.000Z\",\"excerpt\":\"Passport In the blue folder 📁 in the desk drawer. #home/papers\",\"id\":\"note:00000000000000000000000000000005\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Passport\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:03:14.000Z\",\"excerpt\":\"Drink water\",\"id\":\"note:00000000000000000000000000000023\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Drink water\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:03:06.000Z\",\"excerpt\":\"Garden: plant the tulips\",\"id\":\"note:00000000000000000000000000000022\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Garden: plant the tulips\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:02:38.000Z\",\"excerpt\":\"Call the bank about the passport fee\",\"id\":\"note:0000000000000000000000000000001d\",\"place\":null,\"title\":\"Call the bank about the passport fee\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:02:24.000Z\",\"excerpt\":\"Workout\",\"id\":\"note:0000000000000000000000000000001b\",\"place\":null,\"title\":\"Workout\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:02:00.000Z\",\"excerpt\":\"Run Mornings in the park\",\"id\":\"note:00000000000000000000000000000016\",\"place\":null,\"title\":\"Run\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:01:30.000Z\",\"excerpt\":\"Shop\",\"id\":\"note:00000000000000000000000000000012\",\"place\":null,\"title\":\"Shop\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:01:06.000Z\",\"excerpt\":\"Trip\",\"id\":\"note:0000000000000000000000000000000e\",\"place\":null,\"title\":\"Trip\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:00:52.000Z\",\"excerpt\":\"Dentist on Friday at 9:00\",\"id\":\"note:0000000000000000000000000000000c\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Dentist on Friday at 9:00\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:00:37.000Z\",\"excerpt\":\"Physio exercises #health/back\",\"id\":\"note:0000000000000000000000000000000a\",\"place\":\"topic:00000000000000000000000000000002\",\"title\":\"Physio exercises #health/back\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:00:25.000Z\",\"excerpt\":\"Lease\",\"id\":\"note:00000000000000000000000000000009\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Lease\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:00:21.000Z\",\"excerpt\":\"Wifi The password is kiwi-42 ☐󠀲󠀹󠁫󠀲󠁿 change it\",\"id\":\"note:00000000000000000000000000000007\",\"place\":null,\"title\":\"Wifi\",\"unsorted\":true}]}",
+      "output": "{\"found\":15,\"notes\":[{\"amended\":null,\"captured\":\"2026-01-01T10:04:36.000Z\",\"excerpt\":\"Giro The current account\",\"id\":\"note:00000000000000000000000000000034\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Giro\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:03:50.000Z\",\"excerpt\":\"Anna Schmidt Met at the yoga class\",\"id\":\"note:00000000000000000000000000000028\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Anna Schmidt\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:03:36.000Z\",\"excerpt\":\"Bank Card in the desk drawer\",\"id\":\"note:00000000000000000000000000000026\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"unsorted\":false},{\"amended\":\"2026-01-01T10:03:25.000Z\",\"captured\":\"2026-01-01T10:00:10.000Z\",\"excerpt\":\"Passport In the blue folder 📁 in the desk drawer. #home/papers\",\"id\":\"note:00000000000000000000000000000005\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Passport\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:03:17.000Z\",\"excerpt\":\"Drink water\",\"id\":\"note:00000000000000000000000000000023\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Drink water\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:03:09.000Z\",\"excerpt\":\"Garden: plant the tulips\",\"id\":\"note:00000000000000000000000000000022\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Garden: plant the tulips\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:02:41.000Z\",\"excerpt\":\"Call the bank about the passport fee\",\"id\":\"note:0000000000000000000000000000001d\",\"place\":null,\"title\":\"Call the bank about the passport fee\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:02:27.000Z\",\"excerpt\":\"Workout\",\"id\":\"note:0000000000000000000000000000001b\",\"place\":null,\"title\":\"Workout\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:02:03.000Z\",\"excerpt\":\"Run Mornings in the park\",\"id\":\"note:00000000000000000000000000000016\",\"place\":null,\"title\":\"Run\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:01:33.000Z\",\"excerpt\":\"Shop\",\"id\":\"note:00000000000000000000000000000012\",\"place\":null,\"title\":\"Shop\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:01:09.000Z\",\"excerpt\":\"Trip\",\"id\":\"note:0000000000000000000000000000000e\",\"place\":null,\"title\":\"Trip\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:00:55.000Z\",\"excerpt\":\"Dentist on Friday at 9:00\",\"id\":\"note:0000000000000000000000000000000c\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Dentist on Friday at 9:00\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:00:40.000Z\",\"excerpt\":\"Physio exercises #health/back\",\"id\":\"note:0000000000000000000000000000000a\",\"place\":\"topic:00000000000000000000000000000002\",\"title\":\"Physio exercises #health/back\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:00:25.000Z\",\"excerpt\":\"Lease -----8<-------- # Extracted text 🙂 Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on the first. Rent is due on th…\",\"id\":\"note:00000000000000000000000000000009\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Lease\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:00:21.000Z\",\"excerpt\":\"Wifi The password is kiwi-42 ☐󠀲󠀹󠁫󠀲󠁿 change it\",\"id\":\"note:00000000000000000000000000000007\",\"place\":null,\"title\":\"Wifi\",\"unsorted\":true}]}",
       "isError": false
     },
     {
@@ -627,10 +845,10 @@
     {
       "name": "list_new",
       "args": {
-        "since": "2026-01-01T10:00:37.000Z",
+        "since": "2026-01-01T10:00:40.000Z",
         "limit": 3
       },
-      "output": "{\"found\":11,\"notes\":[{\"amended\":null,\"captured\":\"2026-01-01T10:03:33.000Z\",\"excerpt\":\"Bank Card in the desk drawer\",\"id\":\"note:00000000000000000000000000000026\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"unsorted\":false},{\"amended\":\"2026-01-01T10:03:22.000Z\",\"captured\":\"2026-01-01T10:00:10.000Z\",\"excerpt\":\"Passport In the blue folder 📁 in the desk drawer. #home/papers\",\"id\":\"note:00000000000000000000000000000005\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Passport\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:03:14.000Z\",\"excerpt\":\"Drink water\",\"id\":\"note:00000000000000000000000000000023\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Drink water\",\"unsorted\":false}]}",
+      "output": "{\"found\":13,\"notes\":[{\"amended\":null,\"captured\":\"2026-01-01T10:04:36.000Z\",\"excerpt\":\"Giro The current account\",\"id\":\"note:00000000000000000000000000000034\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Giro\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:03:50.000Z\",\"excerpt\":\"Anna Schmidt Met at the yoga class\",\"id\":\"note:00000000000000000000000000000028\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Anna Schmidt\",\"unsorted\":false},{\"amended\":null,\"captured\":\"2026-01-01T10:03:36.000Z\",\"excerpt\":\"Bank Card in the desk drawer\",\"id\":\"note:00000000000000000000000000000026\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"unsorted\":false}]}",
       "isError": false
     },
     {
@@ -644,7 +862,7 @@
     {
       "name": "list_notes",
       "args": {},
-      "output": "{\"found\":13,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:33.000Z\",\"changed\":\"2026-01-01T10:03:39.000Z\",\"id\":\"note:00000000000000000000000000000026\",\"kind\":\"login\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:03:14.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000023\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Drink water\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:06.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000022\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Garden: plant the tulips\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:02:38.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000001d\",\"kind\":\"plain\",\"place\":null,\"title\":\"Call the bank about the passport fee\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:02:24.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000001b\",\"kind\":\"session\",\"place\":null,\"title\":\"Workout\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:02:00.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000016\",\"kind\":\"tally\",\"place\":null,\"title\":\"Run\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:01:30.000Z\",\"changed\":\"2026-01-01T10:01:35.000Z\",\"id\":\"note:00000000000000000000000000000012\",\"kind\":\"shoppingList\",\"place\":null,\"title\":\"Shop\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:01:06.000Z\",\"changed\":\"2026-01-01T10:01:11.000Z\",\"id\":\"note:0000000000000000000000000000000e\",\"kind\":\"checklist\",\"place\":null,\"title\":\"Trip\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:52.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000c\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Dentist on Friday at 9:00\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:37.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000a\",\"kind\":\"plain\",\"place\":\"topic:00000000000000000000000000000002\",\"title\":\"Physio exercises #health/back\",\"topic\":{\"id\":\"topic:00000000000000000000000000000002\",\"name\":\"Back\"},\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:00:25.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000009\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Lease\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:00:21.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000007\",\"kind\":\"plain\",\"place\":null,\"title\":\"Wifi\",\"topic\":null,\"unsorted\":true},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:00:10.000Z\",\"changed\":\"2026-01-01T10:03:22.000Z\",\"id\":\"note:00000000000000000000000000000005\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Passport\",\"topic\":null,\"unsorted\":false}]}",
+      "output": "{\"found\":15,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:04:36.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000034\",\"kind\":\"account\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Giro\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:50.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000028\",\"kind\":\"person\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Anna Schmidt\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:36.000Z\",\"changed\":\"2026-01-01T10:03:42.000Z\",\"id\":\"note:00000000000000000000000000000026\",\"kind\":\"login\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:03:17.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000023\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Drink water\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:09.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000022\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Garden: plant the tulips\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:02:41.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000001d\",\"kind\":\"plain\",\"place\":null,\"title\":\"Call the bank about the passport fee\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:02:27.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000001b\",\"kind\":\"session\",\"place\":null,\"title\":\"Workout\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:02:03.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000016\",\"kind\":\"tally\",\"place\":null,\"title\":\"Run\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:01:33.000Z\",\"changed\":\"2026-01-01T10:01:38.000Z\",\"id\":\"note:00000000000000000000000000000012\",\"kind\":\"shoppingList\",\"place\":null,\"title\":\"Shop\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:01:09.000Z\",\"changed\":\"2026-01-01T10:01:14.000Z\",\"id\":\"note:0000000000000000000000000000000e\",\"kind\":\"checklist\",\"place\":null,\"title\":\"Trip\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:55.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000c\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Dentist on Friday at 9:00\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:40.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000a\",\"kind\":\"plain\",\"place\":\"topic:00000000000000000000000000000002\",\"title\":\"Physio exercises #health/back\",\"topic\":{\"id\":\"topic:00000000000000000000000000000002\",\"name\":\"Back\"},\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:00:25.000Z\",\"changed\":\"2026-01-01T10:00:38.000Z\",\"id\":\"note:00000000000000000000000000000009\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Lease\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:00:21.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000007\",\"kind\":\"plain\",\"place\":null,\"title\":\"Wifi\",\"topic\":null,\"unsorted\":true},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:00:10.000Z\",\"changed\":\"2026-01-01T10:03:25.000Z\",\"id\":\"note:00000000000000000000000000000005\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Passport\",\"topic\":null,\"unsorted\":false}]}",
       "isError": false
     },
     {
@@ -652,7 +870,7 @@
       "args": {
         "place": "area:00000000000000000000000000000003"
       },
-      "output": "{\"found\":4,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:33.000Z\",\"changed\":\"2026-01-01T10:03:39.000Z\",\"id\":\"note:00000000000000000000000000000026\",\"kind\":\"login\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:06.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000022\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Garden: plant the tulips\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:00:25.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000009\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Lease\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:00:10.000Z\",\"changed\":\"2026-01-01T10:03:22.000Z\",\"id\":\"note:00000000000000000000000000000005\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Passport\",\"topic\":null,\"unsorted\":false}]}",
+      "output": "{\"found\":6,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:04:36.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000034\",\"kind\":\"account\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Giro\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:50.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000028\",\"kind\":\"person\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Anna Schmidt\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:36.000Z\",\"changed\":\"2026-01-01T10:03:42.000Z\",\"id\":\"note:00000000000000000000000000000026\",\"kind\":\"login\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:09.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000022\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Garden: plant the tulips\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:00:25.000Z\",\"changed\":\"2026-01-01T10:00:38.000Z\",\"id\":\"note:00000000000000000000000000000009\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Lease\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:00:10.000Z\",\"changed\":\"2026-01-01T10:03:25.000Z\",\"id\":\"note:00000000000000000000000000000005\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Passport\",\"topic\":null,\"unsorted\":false}]}",
       "isError": false
     },
     {
@@ -662,7 +880,7 @@
         "from": 1,
         "limit": 2
       },
-      "output": "{\"found\":3,\"from\":1,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:52.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000c\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Dentist on Friday at 9:00\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:37.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000a\",\"kind\":\"plain\",\"place\":\"topic:00000000000000000000000000000002\",\"title\":\"Physio exercises #health/back\",\"topic\":{\"id\":\"topic:00000000000000000000000000000002\",\"name\":\"Back\"},\"unsorted\":false}]}",
+      "output": "{\"found\":3,\"from\":1,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:55.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000c\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Dentist on Friday at 9:00\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:40.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000a\",\"kind\":\"plain\",\"place\":\"topic:00000000000000000000000000000002\",\"title\":\"Physio exercises #health/back\",\"topic\":{\"id\":\"topic:00000000000000000000000000000002\",\"name\":\"Back\"},\"unsorted\":false}]}",
       "isError": false
     },
     {
@@ -670,7 +888,7 @@
       "args": {
         "place": "topic:00000000000000000000000000000002"
       },
-      "output": "{\"found\":1,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:37.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000a\",\"kind\":\"plain\",\"place\":\"topic:00000000000000000000000000000002\",\"title\":\"Physio exercises #health/back\",\"topic\":{\"id\":\"topic:00000000000000000000000000000002\",\"name\":\"Back\"},\"unsorted\":false}]}",
+      "output": "{\"found\":1,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:40.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000a\",\"kind\":\"plain\",\"place\":\"topic:00000000000000000000000000000002\",\"title\":\"Physio exercises #health/back\",\"topic\":{\"id\":\"topic:00000000000000000000000000000002\",\"name\":\"Back\"},\"unsorted\":false}]}",
       "isError": false
     },
     {
@@ -695,7 +913,7 @@
         "place": "",
         "limit": 3
       },
-      "output": "{\"found\":13,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:33.000Z\",\"changed\":\"2026-01-01T10:03:39.000Z\",\"id\":\"note:00000000000000000000000000000026\",\"kind\":\"login\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:03:14.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000023\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Drink water\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:06.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000022\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Garden: plant the tulips\",\"topic\":null,\"unsorted\":false}]}",
+      "output": "{\"found\":15,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:04:36.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000034\",\"kind\":\"account\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Giro\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:50.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000028\",\"kind\":\"person\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Anna Schmidt\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:36.000Z\",\"changed\":\"2026-01-01T10:03:42.000Z\",\"id\":\"note:00000000000000000000000000000026\",\"kind\":\"login\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"topic\":null,\"unsorted\":false}]}",
       "isError": false
     },
     {
@@ -712,7 +930,7 @@
       "args": {
         "limit": 1
       },
-      "output": "{\"found\":13,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:33.000Z\",\"changed\":\"2026-01-01T10:03:39.000Z\",\"id\":\"note:00000000000000000000000000000026\",\"kind\":\"login\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"topic\":null,\"unsorted\":false}]}",
+      "output": "{\"found\":15,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:04:36.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000034\",\"kind\":\"account\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Giro\",\"topic\":null,\"unsorted\":false}]}",
       "isError": false
     },
     {
@@ -721,7 +939,7 @@
         "from": -1,
         "limit": 2.5
       },
-      "output": "{\"found\":13,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:33.000Z\",\"changed\":\"2026-01-01T10:03:39.000Z\",\"id\":\"note:00000000000000000000000000000026\",\"kind\":\"login\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:03:14.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000023\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Drink water\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:06.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000022\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Garden: plant the tulips\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:02:38.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000001d\",\"kind\":\"plain\",\"place\":null,\"title\":\"Call the bank about the passport fee\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:02:24.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000001b\",\"kind\":\"session\",\"place\":null,\"title\":\"Workout\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:02:00.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000016\",\"kind\":\"tally\",\"place\":null,\"title\":\"Run\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:01:30.000Z\",\"changed\":\"2026-01-01T10:01:35.000Z\",\"id\":\"note:00000000000000000000000000000012\",\"kind\":\"shoppingList\",\"place\":null,\"title\":\"Shop\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:01:06.000Z\",\"changed\":\"2026-01-01T10:01:11.000Z\",\"id\":\"note:0000000000000000000000000000000e\",\"kind\":\"checklist\",\"place\":null,\"title\":\"Trip\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:52.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000c\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Dentist on Friday at 9:00\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:37.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000a\",\"kind\":\"plain\",\"place\":\"topic:00000000000000000000000000000002\",\"title\":\"Physio exercises #health/back\",\"topic\":{\"id\":\"topic:00000000000000000000000000000002\",\"name\":\"Back\"},\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:00:25.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000009\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Lease\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:00:21.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000007\",\"kind\":\"plain\",\"place\":null,\"title\":\"Wifi\",\"topic\":null,\"unsorted\":true},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:00:10.000Z\",\"changed\":\"2026-01-01T10:03:22.000Z\",\"id\":\"note:00000000000000000000000000000005\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Passport\",\"topic\":null,\"unsorted\":false}]}",
+      "output": "{\"found\":15,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:04:36.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000034\",\"kind\":\"account\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Giro\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:50.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000028\",\"kind\":\"person\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Anna Schmidt\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:36.000Z\",\"changed\":\"2026-01-01T10:03:42.000Z\",\"id\":\"note:00000000000000000000000000000026\",\"kind\":\"login\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:03:17.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000023\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Drink water\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:09.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000022\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Garden: plant the tulips\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:02:41.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000001d\",\"kind\":\"plain\",\"place\":null,\"title\":\"Call the bank about the passport fee\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:02:27.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000001b\",\"kind\":\"session\",\"place\":null,\"title\":\"Workout\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:02:03.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000016\",\"kind\":\"tally\",\"place\":null,\"title\":\"Run\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:01:33.000Z\",\"changed\":\"2026-01-01T10:01:38.000Z\",\"id\":\"note:00000000000000000000000000000012\",\"kind\":\"shoppingList\",\"place\":null,\"title\":\"Shop\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:01:09.000Z\",\"changed\":\"2026-01-01T10:01:14.000Z\",\"id\":\"note:0000000000000000000000000000000e\",\"kind\":\"checklist\",\"place\":null,\"title\":\"Trip\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:55.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000c\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Dentist on Friday at 9:00\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:40.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000a\",\"kind\":\"plain\",\"place\":\"topic:00000000000000000000000000000002\",\"title\":\"Physio exercises #health/back\",\"topic\":{\"id\":\"topic:00000000000000000000000000000002\",\"name\":\"Back\"},\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:00:25.000Z\",\"changed\":\"2026-01-01T10:00:38.000Z\",\"id\":\"note:00000000000000000000000000000009\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Lease\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:00:21.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000007\",\"kind\":\"plain\",\"place\":null,\"title\":\"Wifi\",\"topic\":null,\"unsorted\":true},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:00:10.000Z\",\"changed\":\"2026-01-01T10:03:25.000Z\",\"id\":\"note:00000000000000000000000000000005\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Passport\",\"topic\":null,\"unsorted\":false}]}",
       "isError": false
     },
     {
@@ -731,7 +949,7 @@
         "unsorted": "yes",
         "limit": 0
       },
-      "output": "{\"found\":13,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:33.000Z\",\"changed\":\"2026-01-01T10:03:39.000Z\",\"id\":\"note:00000000000000000000000000000026\",\"kind\":\"login\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"topic\":null,\"unsorted\":false}]}",
+      "output": "{\"found\":15,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:04:36.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000034\",\"kind\":\"account\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Giro\",\"topic\":null,\"unsorted\":false}]}",
       "isError": false
     },
     {
@@ -739,13 +957,13 @@
       "args": {
         "from": 100
       },
-      "output": "{\"found\":13,\"from\":100,\"notes\":[]}",
+      "output": "{\"found\":15,\"from\":100,\"notes\":[]}",
       "isError": false
     },
     {
       "name": "list_routines",
       "args": {},
-      "output": "[{\"escalation\":null,\"headsUpMinutes\":[15],\"id\":\"routine:0000000000000000000000000000000b\",\"note\":\"note:0000000000000000000000000000000a\",\"reminder\":false,\"renagMinutes\":null,\"rule\":\"FREQ=DAILY\",\"start\":\"2026-01-01\",\"times\":[\"08:00\"],\"trashed\":false},{\"escalation\":null,\"headsUpMinutes\":[],\"id\":\"routine:0000000000000000000000000000001c\",\"note\":\"note:0000000000000000000000000000001b\",\"reminder\":false,\"renagMinutes\":null,\"rule\":\"FREQ=DAILY\",\"session\":{\"count\":1,\"picking\":\"least\",\"pool\":[\"note:00000000000000000000000000000016\"],\"weekdayCounts\":{}},\"start\":\"2026-01-01\",\"times\":[\"08:00\"],\"trashed\":false}]",
+      "output": "[{\"escalation\":null,\"headsUpMinutes\":[15],\"id\":\"routine:0000000000000000000000000000000b\",\"note\":\"note:0000000000000000000000000000000a\",\"reminder\":false,\"renagMinutes\":null,\"rule\":\"FREQ=DAILY\",\"sound\":null,\"start\":\"2026-01-01\",\"times\":[\"08:00\"],\"trashed\":false},{\"escalation\":null,\"headsUpMinutes\":[],\"id\":\"routine:0000000000000000000000000000001c\",\"note\":\"note:0000000000000000000000000000001b\",\"reminder\":false,\"renagMinutes\":null,\"rule\":\"FREQ=DAILY\",\"session\":{\"count\":1,\"picking\":\"least\",\"pool\":[\"note:00000000000000000000000000000016\"],\"weekdayCounts\":{}},\"sound\":null,\"start\":\"2026-01-01\",\"times\":[\"08:00\"],\"trashed\":false},{\"escalation\":null,\"headsUpMinutes\":[],\"id\":\"routine:0000000000000000000000000000002a\",\"note\":\"note:00000000000000000000000000000028\",\"reminder\":false,\"renagMinutes\":null,\"rule\":\"FREQ=YEARLY\",\"sound\":null,\"start\":\"2026-05-03\",\"times\":[],\"trashed\":false}]",
       "isError": false
     },
     {
@@ -753,7 +971,7 @@
       "args": {
         "note": "note:0000000000000000000000000000000a"
       },
-      "output": "[{\"escalation\":null,\"headsUpMinutes\":[15],\"id\":\"routine:0000000000000000000000000000000b\",\"note\":\"note:0000000000000000000000000000000a\",\"reminder\":false,\"renagMinutes\":null,\"rule\":\"FREQ=DAILY\",\"start\":\"2026-01-01\",\"times\":[\"08:00\"],\"trashed\":false}]",
+      "output": "[{\"escalation\":null,\"headsUpMinutes\":[15],\"id\":\"routine:0000000000000000000000000000000b\",\"note\":\"note:0000000000000000000000000000000a\",\"reminder\":false,\"renagMinutes\":null,\"rule\":\"FREQ=DAILY\",\"sound\":null,\"start\":\"2026-01-01\",\"times\":[\"08:00\"],\"trashed\":false}]",
       "isError": false
     },
     {
@@ -769,13 +987,13 @@
       "args": {
         "trash": true
       },
-      "output": "[{\"escalation\":null,\"headsUpMinutes\":[],\"id\":\"routine:0000000000000000000000000000000d\",\"note\":\"note:0000000000000000000000000000000c\",\"reminder\":true,\"renagMinutes\":null,\"rule\":null,\"start\":\"2026-01-02\",\"times\":[\"09:00\"],\"trashed\":true}]",
+      "output": "[{\"escalation\":null,\"headsUpMinutes\":[],\"id\":\"routine:0000000000000000000000000000000d\",\"note\":\"note:0000000000000000000000000000000c\",\"reminder\":true,\"renagMinutes\":null,\"rule\":null,\"sound\":null,\"start\":\"2026-01-02\",\"times\":[\"09:00\"],\"trashed\":true}]",
       "isError": false
     },
     {
       "name": "read_check_offs",
       "args": {},
-      "output": "[{\"at\":\"2026-01-01T10:00:50.000Z\",\"day\":\"2026-01-01\",\"note\":\"note:0000000000000000000000000000000a\",\"occurrence\":\"2026-01-01T08:00\",\"routine\":\"routine:0000000000000000000000000000000b\"}]",
+      "output": "[{\"at\":\"2026-01-01T10:00:53.000Z\",\"day\":\"2026-01-01\",\"note\":\"note:0000000000000000000000000000000a\",\"occurrence\":\"2026-01-01T08:00\",\"routine\":\"routine:0000000000000000000000000000000b\"}]",
       "isError": false
     },
     {
@@ -808,7 +1026,7 @@
         "until": "2026-01-01",
         "routine": "routine:0000000000000000000000000000000b"
       },
-      "output": "[{\"at\":\"2026-01-01T10:00:50.000Z\",\"day\":\"2026-01-01\",\"note\":\"note:0000000000000000000000000000000a\",\"occurrence\":\"2026-01-01T08:00\",\"routine\":\"routine:0000000000000000000000000000000b\"}]",
+      "output": "[{\"at\":\"2026-01-01T10:00:53.000Z\",\"day\":\"2026-01-01\",\"note\":\"note:0000000000000000000000000000000a\",\"occurrence\":\"2026-01-01T08:00\",\"routine\":\"routine:0000000000000000000000000000000b\"}]",
       "isError": false
     },
     {
@@ -824,7 +1042,7 @@
       "args": {
         "note": "note:00000000000000000000000000000016"
       },
-      "output": "{\"entries\":[{\"at\":\"2026-01-02T23:30:00.000Z\",\"day\":\"2026-01-03\",\"id\":\"tallyEntry:00000000000000000000000000000029\",\"line\":\"\",\"sets\":[{\"00000000000000000000000000000017\":3.2}],\"values\":[{\"field\":\"00000000000000000000000000000017\",\"name\":\"Distance\",\"unit\":\"km\",\"value\":3.2}]},{\"at\":\"2026-01-01T07:00:00.000Z\",\"day\":\"2026-01-01\",\"id\":\"tallyEntry:00000000000000000000000000000028\",\"line\":\"Park loop\",\"sets\":[{\"00000000000000000000000000000017\":5.0}],\"values\":[{\"field\":\"00000000000000000000000000000017\",\"name\":\"Distance\",\"unit\":\"km\",\"value\":5.0},{\"field\":\"00000000000000000000000000000018\",\"name\":\"Stretched\",\"unit\":\"\",\"value\":1.0}]}],\"found\":2}",
+      "output": "{\"entries\":[{\"at\":\"2026-01-02T23:30:00.000Z\",\"day\":\"2026-01-03\",\"id\":\"tallyEntry:00000000000000000000000000000032\",\"line\":\"\",\"sets\":[{\"00000000000000000000000000000017\":3.2}],\"values\":[{\"field\":\"00000000000000000000000000000017\",\"name\":\"Distance\",\"unit\":\"km\",\"value\":3.2}]},{\"at\":\"2026-01-01T07:00:00.000Z\",\"day\":\"2026-01-01\",\"id\":\"tallyEntry:00000000000000000000000000000031\",\"line\":\"Park loop\",\"sets\":[{\"00000000000000000000000000000017\":5.0}],\"values\":[{\"field\":\"00000000000000000000000000000017\",\"name\":\"Distance\",\"unit\":\"km\",\"value\":5.0},{\"field\":\"00000000000000000000000000000018\",\"name\":\"Stretched\",\"unit\":\"\",\"value\":1.0}]}],\"found\":2}",
       "isError": false
     },
     {
@@ -833,7 +1051,7 @@
         "note": "note:00000000000000000000000000000016",
         "from": "2026-01-03"
       },
-      "output": "{\"entries\":[{\"at\":\"2026-01-02T23:30:00.000Z\",\"day\":\"2026-01-03\",\"id\":\"tallyEntry:00000000000000000000000000000029\",\"line\":\"\",\"sets\":[{\"00000000000000000000000000000017\":3.2}],\"values\":[{\"field\":\"00000000000000000000000000000017\",\"name\":\"Distance\",\"unit\":\"km\",\"value\":3.2}]}],\"found\":1}",
+      "output": "{\"entries\":[{\"at\":\"2026-01-02T23:30:00.000Z\",\"day\":\"2026-01-03\",\"id\":\"tallyEntry:00000000000000000000000000000032\",\"line\":\"\",\"sets\":[{\"00000000000000000000000000000017\":3.2}],\"values\":[{\"field\":\"00000000000000000000000000000017\",\"name\":\"Distance\",\"unit\":\"km\",\"value\":3.2}]}],\"found\":1}",
       "isError": false
     },
     {
@@ -842,7 +1060,7 @@
         "note": "note:00000000000000000000000000000016",
         "until": "2026-01-01"
       },
-      "output": "{\"entries\":[{\"at\":\"2026-01-01T07:00:00.000Z\",\"day\":\"2026-01-01\",\"id\":\"tallyEntry:00000000000000000000000000000028\",\"line\":\"Park loop\",\"sets\":[{\"00000000000000000000000000000017\":5.0}],\"values\":[{\"field\":\"00000000000000000000000000000017\",\"name\":\"Distance\",\"unit\":\"km\",\"value\":5.0},{\"field\":\"00000000000000000000000000000018\",\"name\":\"Stretched\",\"unit\":\"\",\"value\":1.0}]}],\"found\":1}",
+      "output": "{\"entries\":[{\"at\":\"2026-01-01T07:00:00.000Z\",\"day\":\"2026-01-01\",\"id\":\"tallyEntry:00000000000000000000000000000031\",\"line\":\"Park loop\",\"sets\":[{\"00000000000000000000000000000017\":5.0}],\"values\":[{\"field\":\"00000000000000000000000000000017\",\"name\":\"Distance\",\"unit\":\"km\",\"value\":5.0},{\"field\":\"00000000000000000000000000000018\",\"name\":\"Stretched\",\"unit\":\"\",\"value\":1.0}]}],\"found\":1}",
       "isError": false
     },
     {
@@ -872,6 +1090,63 @@
     },
     {
       "name": "read_tally_entries",
+      "args": {},
+      "output": "note is missing",
+      "isError": true
+    },
+    {
+      "name": "read_transactions",
+      "args": {
+        "note": "note:00000000000000000000000000000034"
+      },
+      "output": "{\"balance\":\"2004.00\",\"currency\":\"EUR\",\"found\":5,\"months\":[{\"categories\":[{\"category\":\"Food\",\"sum\":\"-3.50\",\"transfer\":false},{\"category\":\"Salary\",\"sum\":\"2500.00\",\"transfer\":false},{\"category\":\"Food\",\"sum\":\"-12.50\",\"transfer\":false},{\"category\":\"Wages\",\"sum\":\"20.00\",\"transfer\":false}],\"income\":\"2520.00\",\"month\":\"2026-01\",\"spending\":\"-16.00\"},{\"categories\":[{\"category\":null,\"sum\":\"-500.00\",\"transfer\":true}],\"income\":\"0.00\",\"month\":\"2025-12\",\"spending\":\"0.00\"}],\"transactions\":[{\"amount\":\"-12.50\",\"category\":\"Food\",\"date\":\"2026-01-02\",\"id\":\"transaction:00000000000000000000000000000039\",\"payee\":\"Market\",\"text\":null,\"transfer\":false},{\"amount\":\"-3.50\",\"category\":\"Food\",\"date\":\"2026-01-02\",\"id\":\"transaction:00000000000000000000000000000037\",\"payee\":\"Bakery\",\"text\":\"Rye bread\",\"transfer\":false},{\"amount\":\"20.00\",\"category\":\"Wages\",\"date\":\"2026-01-01\",\"id\":\"transaction:0000000000000000000000000000003a\",\"payee\":\"Bonus\",\"text\":null,\"transfer\":false},{\"amount\":\"2500.00\",\"category\":\"Salary\",\"date\":\"2026-01-01\",\"id\":\"transaction:00000000000000000000000000000036\",\"payee\":\"Employer\",\"text\":null,\"transfer\":false},{\"amount\":\"-500.00\",\"category\":null,\"date\":\"2025-12-30\",\"id\":\"transaction:00000000000000000000000000000038\",\"payee\":null,\"text\":null,\"transfer\":true}]}",
+      "isError": false
+    },
+    {
+      "name": "read_transactions",
+      "args": {
+        "note": "note:00000000000000000000000000000034",
+        "from": "2026-01-01"
+      },
+      "output": "{\"balance\":\"2004.00\",\"currency\":\"EUR\",\"found\":4,\"months\":[{\"categories\":[{\"category\":\"Food\",\"sum\":\"-3.50\",\"transfer\":false},{\"category\":\"Salary\",\"sum\":\"2500.00\",\"transfer\":false},{\"category\":\"Food\",\"sum\":\"-12.50\",\"transfer\":false},{\"category\":\"Wages\",\"sum\":\"20.00\",\"transfer\":false}],\"income\":\"2520.00\",\"month\":\"2026-01\",\"spending\":\"-16.00\"}],\"transactions\":[{\"amount\":\"-12.50\",\"category\":\"Food\",\"date\":\"2026-01-02\",\"id\":\"transaction:00000000000000000000000000000039\",\"payee\":\"Market\",\"text\":null,\"transfer\":false},{\"amount\":\"-3.50\",\"category\":\"Food\",\"date\":\"2026-01-02\",\"id\":\"transaction:00000000000000000000000000000037\",\"payee\":\"Bakery\",\"text\":\"Rye bread\",\"transfer\":false},{\"amount\":\"20.00\",\"category\":\"Wages\",\"date\":\"2026-01-01\",\"id\":\"transaction:0000000000000000000000000000003a\",\"payee\":\"Bonus\",\"text\":null,\"transfer\":false},{\"amount\":\"2500.00\",\"category\":\"Salary\",\"date\":\"2026-01-01\",\"id\":\"transaction:00000000000000000000000000000036\",\"payee\":\"Employer\",\"text\":null,\"transfer\":false}]}",
+      "isError": false
+    },
+    {
+      "name": "read_transactions",
+      "args": {
+        "note": "note:00000000000000000000000000000034",
+        "until": "2025-12-31"
+      },
+      "output": "{\"balance\":\"2004.00\",\"currency\":\"EUR\",\"found\":1,\"months\":[{\"categories\":[{\"category\":null,\"sum\":\"-500.00\",\"transfer\":true}],\"income\":\"0.00\",\"month\":\"2025-12\",\"spending\":\"0.00\"}],\"transactions\":[{\"amount\":\"-500.00\",\"category\":null,\"date\":\"2025-12-30\",\"id\":\"transaction:00000000000000000000000000000038\",\"payee\":null,\"text\":null,\"transfer\":true}]}",
+      "isError": false
+    },
+    {
+      "name": "read_transactions",
+      "args": {
+        "note": "note:0000000000000000000000000000003b"
+      },
+      "output": "not an Account: note:0000000000000000000000000000003b",
+      "isError": true
+    },
+    {
+      "name": "read_transactions",
+      "args": {
+        "note": "note:00000000000000000000000000000005"
+      },
+      "output": "not an Account: note:00000000000000000000000000000005",
+      "isError": true
+    },
+    {
+      "name": "read_transactions",
+      "args": {
+        "note": "note:00000000000000000000000000000034",
+        "from": "May"
+      },
+      "output": "from is no day YYYY-MM-DD",
+      "isError": true
+    },
+    {
+      "name": "read_transactions",
       "args": {},
       "output": "note is missing",
       "isError": true

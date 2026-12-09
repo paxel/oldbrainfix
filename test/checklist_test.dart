@@ -13,6 +13,7 @@ import 'package:oldbrainfix/src/setting_badges.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'card_menu.dart';
+import 'editor_actions.dart';
 import 'held_ticks.dart';
 import 'reveal.dart';
 
@@ -34,6 +35,8 @@ void main() {
     store = Store.inMemory(clock: () => now)
       ..starterSetOffered = true
       ..alarmSetupDone = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     notes = Notes(store);
     lists = Checklists(store);
   });
@@ -810,6 +813,8 @@ void main() {
         ..alarmSetupDone = true
         ..applyProfileDefaults(name: 'Pixel')
         ..renameOwnProfile('Ben');
+      // Every group of the editor's bar open, as left (obf-1239).
+      openEditorGroups(ben);
       final house = Places(store).addArea('Household');
       note = notes.capture('Shop\nMilk\nEggs', place: house.id).id;
       lists.make(note);

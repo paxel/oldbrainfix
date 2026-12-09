@@ -118,7 +118,10 @@ const TONIGHT: ClockTime = ClockTime {
 
 /// `minutes` after `now`, counted on the wall clock, the day carried.
 fn later(now: &SentenceNow, minutes: i64) -> (Day, ClockTime) {
-    let total = i64::from(now.time.hour) * 60 + i64::from(now.time.minute) + minutes;
+    let total = i64::from(now.time.hour)
+        .saturating_mul(60)
+        .saturating_add(i64::from(now.time.minute))
+        .saturating_add(minutes);
     let time = ClockTime {
         hour: (total / 60 % 24) as u32,
         minute: (total % 60) as u32,
@@ -268,7 +271,7 @@ pub fn suggest(text: &str, cursor: usize, locale: &str) -> Vec<Suggestion> {
         .take_while(|&(_, c)| in_word(c))
         .last()
         .map_or(before.len(), |(i, _)| i);
-    let typed = &before[start..];
+    let typed = before.get(start..).unwrap_or_default();
     let noon = ClockTime {
         hour: 12,
         minute: 0,
@@ -283,7 +286,7 @@ pub fn suggest(text: &str, cursor: usize, locale: &str) -> Vec<Suggestion> {
             day_start: noon,
         }),
     );
-    for token in tokens(&before[..start], w.german) {
+    for token in tokens(before.get(..start).unwrap_or_default(), w.german) {
         parser.take(&token);
     }
     // "8:3" is typed for "08:30".
@@ -337,11 +340,11 @@ fn suffix_end(chars: &[(usize, char)], i: usize, german: bool) -> Option<usize> 
     let at = |j: usize| chars.get(j).map(|&(_, c)| c);
     let mut j = i;
     while at(j).is_some_and(is_blank) {
-        j += 1;
+        j = j.saturating_add(1);
     }
     let from = j;
     while at(j).is_some_and(is_letter) {
-        j += 1;
+        j = j.saturating_add(1);
     }
     let word: String = (from..j).filter_map(at).collect();
     let word = word.to_lowercase();
@@ -354,7 +357,7 @@ fn suffix_end(chars: &[(usize, char)], i: usize, german: bool) -> Option<usize> 
         return None;
     }
     if at(j) == Some('.') {
-        j += 1;
+        j = j.saturating_add(1);
     }
     Some(j)
 }
@@ -389,49 +392,49 @@ fn tokens(text: &str, german: bool) -> Vec<Token> {
         let from = i;
         let mut kind;
         if is_space(c) {
-            i += 1;
+            i = i.saturating_add(1);
             continue;
         } else if c == ',' || c == ';' {
-            i += 1;
+            i = i.saturating_add(1);
             kind = Kind::Comma;
         } else if is_letter(c) {
             while at(i).is_some_and(is_letter) {
-                i += 1;
+                i = i.saturating_add(1);
             }
             if at(i) == Some('.') {
-                i += 1;
+                i = i.saturating_add(1);
             }
             kind = Kind::Word;
         } else if c.is_ascii_digit() {
             while digit(i) {
-                i += 1;
+                i = i.saturating_add(1);
             }
             let sep = at(i);
-            if sep == Some(':') && digit(i + 1) {
-                i += 1;
+            if sep == Some(':') && digit(i.saturating_add(1)) {
+                i = i.saturating_add(1);
                 while digit(i) {
-                    i += 1;
+                    i = i.saturating_add(1);
                 }
                 kind = Kind::Time;
-            } else if matches!(sep, Some('/' | '.')) && digit(i + 1) {
-                i += 1;
+            } else if matches!(sep, Some('/' | '.')) && digit(i.saturating_add(1)) {
+                i = i.saturating_add(1);
                 while digit(i) {
-                    i += 1;
+                    i = i.saturating_add(1);
                 }
-                if at(i) == sep && digit(i + 1) {
-                    i += 1;
+                if at(i) == sep && digit(i.saturating_add(1)) {
+                    i = i.saturating_add(1);
                     while digit(i) {
-                        i += 1;
+                        i = i.saturating_add(1);
                     }
                 }
                 if sep == Some('.') && at(i) == Some('.') {
-                    i += 1;
+                    i = i.saturating_add(1);
                 }
                 kind = Kind::Date;
             } else {
                 if sep == Some('.') {
                     // "am 15." is the 15th.
-                    i += 1;
+                    i = i.saturating_add(1);
                 }
                 kind = Kind::Number;
             }
@@ -443,13 +446,13 @@ fn tokens(text: &str, german: bool) -> Vec<Token> {
             }
         } else {
             // One code point that is no part of a sentence.
-            i += 1;
+            i = i.saturating_add(1);
             kind = Kind::Other;
         }
         let range = offset(from)..offset(i);
         out.push(Token {
             kind,
-            text: text[range.clone()].to_string(),
+            text: text.get(range.clone()).unwrap_or_default().to_string(),
             range,
         });
     }
@@ -743,13 +746,17 @@ impl Words {
     fn weekday(self, word: &str) -> Option<u32> {
         let i = Words::find(word, self.weekdays())
             .or_else(|| Words::find(word, self.weekdays_long()))?;
-        Some(i as u32 + 1)
+        Some((i as u32).saturating_add(1))
     }
 
     /// 1 to 4, or -1 for the last.
     fn ordinal(self, word: &str) -> Option<i64> {
         let i = Words::find(word, self.ordinals())?;
-        Some(if i == 4 { -1 } else { i as i64 + 1 })
+        Some(if i == 4 {
+            -1
+        } else {
+            (i as i64).saturating_add(1)
+        })
     }
 }
 
@@ -978,10 +985,10 @@ impl Parser {
         let text = t.text.as_str();
         let digits = |s: &str| s.bytes().take_while(u8::is_ascii_digit).count();
         let i = digits(text);
-        let h = &text[..i];
-        let (m, rest) = match text[i..].strip_prefix(':') {
+        let h = text.get(..i).unwrap_or_default();
+        let (m, rest) = match text.get(i..).unwrap_or_default().strip_prefix(':') {
             Some(after) => after.split_at(digits(after)),
-            None => ("00", &text[i..]),
+            None => ("00", text.get(i..).unwrap_or_default()),
         };
         let suffix: String = rest
             .chars()
@@ -1000,7 +1007,7 @@ impl Parser {
             if !(1..=12).contains(&hour) {
                 return None;
             }
-            hour = hour % 12 + if suffix == "pm" { 12 } else { 0 };
+            hour = (hour % 12).saturating_add(if suffix == "pm" { 12 } else { 0 });
         }
         ClockTime::new(hour, minute)
     }
@@ -1026,7 +1033,7 @@ impl Parser {
         let b: i64 = second.parse().ok()?;
         let year = match rest.first() {
             None => self.today.year,
-            Some(y) if y.len() == 2 => 2000 + y.parse::<i64>().ok()?,
+            Some(y) if y.len() == 2 => y.parse::<i64>().ok()?.saturating_add(2000),
             Some(y) if y.len() == 4 => y.parse().ok()?,
             Some(_) => return None,
         };
@@ -1319,11 +1326,11 @@ impl Parser {
             return false;
         };
         if unit < 2 {
-            let (day, time) = later(&now, if unit == 0 { n } else { n * 60 });
+            let (day, time) = later(&now, if unit == 0 { n } else { n.saturating_mul(60) });
             self.times.push(time);
             return self.relative_day(day, None, false);
         }
-        let days = if unit == 2 { n } else { n * 7 };
+        let days = if unit == 2 { n } else { n.saturating_mul(7) };
         self.relative_day(now.today.add_days(days), Some(now.day_start), false)
     }
 

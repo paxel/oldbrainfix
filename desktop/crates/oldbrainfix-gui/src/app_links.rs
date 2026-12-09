@@ -43,7 +43,7 @@ pub struct Picker {
 
 /// The Settings' sections the desktop has, by their link's name, with
 /// their headings.
-pub fn settings_sections(t: &L10n) -> [(&'static str, &'static str); 7] {
+pub fn settings_sections(t: &L10n) -> [(&'static str, &'static str); 8] {
     [
         ("computer", t.settings_computer()),
         ("alarms", t.settings_alarms()),
@@ -51,6 +51,7 @@ pub fn settings_sections(t: &L10n) -> [(&'static str, &'static str); 7] {
         ("units", t.settings_units()),
         ("agenda", t.settings_agenda()),
         ("history", t.settings_history()),
+        ("categories", t.settings_categories()),
         ("features", t.features()),
     ]
 }
@@ -105,7 +106,9 @@ pub fn targets(store: &Store, t: &L10n, advanced: bool) -> Result<Vec<Target>> {
         }
     }
     for note in Notes::new(store).all()? {
-        let visible = crate::covered::visible_text(&note);
+        // Its name, after the header of a block read out of a file it
+        // starts with (obf-1234).
+        let visible = crate::covered::shown_name(&note);
         let name = visible.lines().next().unwrap_or_default().trim();
         if !name.is_empty() {
             out.push(Target {
@@ -259,9 +262,10 @@ pub fn linked_row_clicks(ui: &mut Ui, of: &str, row: &LinkedRow) {
 }
 
 /// The first line with words of `note` as it reads, without the spaces
-/// around it; empty when it has none.
+/// around it, after the header of a block read out of a file it starts
+/// with ([`Note::shown_name`], obf-1234); empty when it has none.
 pub fn name_of(note: &Note) -> String {
-    crate::covered::visible_text(note)
+    crate::covered::shown_name(note)
         .lines()
         .map(str::trim)
         .find(|line| !line.is_empty())

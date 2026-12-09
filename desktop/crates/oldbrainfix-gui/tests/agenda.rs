@@ -10,6 +10,7 @@
     clippy::indexing_slicing
 )]
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -36,6 +37,7 @@ fn store(now: &str) -> Result<Store, Box<dyn std::error::Error>> {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/routines");
     let now = parse_time(now)?;
     let store = Store::in_memory(Box::new(move || now), || Ok(SigningKey::from_seed([9; 32])))?;
+    open_note_groups(&store)?;
     for line in std::fs::read_to_string(dir.join("log.jsonl"))?.lines() {
         let entry: WireEntry = serde_json::from_str(line)?;
         store.insert(&entry)?;
@@ -180,6 +182,7 @@ fn at(day: Day, hour: u32) -> Occurrence {
 fn dentist_store(now: &str) -> Result<Store, Box<dyn std::error::Error>> {
     let now = parse_time(now)?;
     let store = Store::in_memory(Box::new(move || now), || Ok(SigningKey::from_seed([9; 32])))?;
+    open_note_groups(&store)?;
     let nine = ClockTime::new(9, 0).into_iter().collect::<Vec<_>>();
     let once = Schedule::new(Day::new(2026, 11, 2), &nine, None).ok_or("a schedule")?;
     Routines::new(&store).create("Dentist", &once)?;
@@ -193,6 +196,7 @@ const PITCH_0_3_1: f32 = 84.0;
 fn the_rows_are_tighter_than_in_0_3_1() -> TestResult {
     let now = parse_time("2026-11-02T07:00:00.000Z")?;
     let store = Store::in_memory(Box::new(move || now), || Ok(SigningKey::from_seed([9; 32])))?;
+    open_note_groups(&store)?;
     let routines = Routines::new(&store);
     for (text, hour) in [("Alpha", 9), ("Beta", 10)] {
         let at = ClockTime::new(hour, 0).into_iter().collect::<Vec<_>>();

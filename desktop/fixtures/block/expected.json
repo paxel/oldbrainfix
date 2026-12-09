@@ -31,7 +31,7 @@
       "65b60673d6ed884bf01c2c222d82ada0:14",
       "c945cbf2a5602002141e2fb9d17054d6:5",
       "c945cbf2a5602002141e2fb9d17054d6:8",
-      "c945cbf2a5602002141e2fb9d17054d6:18",
+      "c945cbf2a5602002141e2fb9d17054d6:19",
       "65b60673d6ed884bf01c2c222d82ada0:15",
       "65b60673d6ed884bf01c2c222d82ada0:16",
       "65b60673d6ed884bf01c2c222d82ada0:17",
@@ -43,12 +43,12 @@
     ],
     "vector": {
       "65b60673d6ed884bf01c2c222d82ada0": 22,
-      "c945cbf2a5602002141e2fb9d17054d6": 18
+      "c945cbf2a5602002141e2fb9d17054d6": 19
     },
     "refused": [
       [
         "refused:c945cbf2a5602002141e2fb9d17054d6",
-        "{\"runs\":[{\"from\":1,\"scope\":\"area:00000000000000000000000000000004\",\"to\":2},{\"from\":6,\"scope\":\"area:00000000000000000000000000000003\",\"to\":7},{\"from\":9,\"scope\":\"area:00000000000000000000000000000003\",\"to\":9},{\"from\":13,\"scope\":\"area:00000000000000000000000000000003\",\"to\":17}]}"
+        "{\"runs\":[{\"from\":1,\"scope\":\"area:00000000000000000000000000000004\",\"to\":2},{\"from\":6,\"scope\":\"area:00000000000000000000000000000003\",\"to\":7},{\"from\":9,\"scope\":\"area:00000000000000000000000000000003\",\"to\":9},{\"from\":13,\"scope\":\"area:00000000000000000000000000000003\",\"to\":18}]}"
       ]
     ],
     "people": [
@@ -191,7 +191,7 @@
       "65b60673d6ed884bf01c2c222d82ada0:14",
       "c945cbf2a5602002141e2fb9d17054d6:5",
       "c945cbf2a5602002141e2fb9d17054d6:8",
-      "c945cbf2a5602002141e2fb9d17054d6:18",
+      "c945cbf2a5602002141e2fb9d17054d6:19",
       "65b60673d6ed884bf01c2c222d82ada0:15",
       "65b60673d6ed884bf01c2c222d82ada0:16",
       "65b60673d6ed884bf01c2c222d82ada0:17",
@@ -200,18 +200,18 @@
       "65b60673d6ed884bf01c2c222d82ada0:20",
       "65b60673d6ed884bf01c2c222d82ada0:21",
       "65b60673d6ed884bf01c2c222d82ada0:22",
-      "c945cbf2a5602002141e2fb9d17054d6:19",
-      "c945cbf2a5602002141e2fb9d17054d6:22",
-      "c945cbf2a5602002141e2fb9d17054d6:23"
+      "c945cbf2a5602002141e2fb9d17054d6:20",
+      "c945cbf2a5602002141e2fb9d17054d6:23",
+      "c945cbf2a5602002141e2fb9d17054d6:24"
     ],
     "vector": {
       "65b60673d6ed884bf01c2c222d82ada0": 22,
-      "c945cbf2a5602002141e2fb9d17054d6": 23
+      "c945cbf2a5602002141e2fb9d17054d6": 24
     },
     "refused": [
       [
         "refused:c945cbf2a5602002141e2fb9d17054d6",
-        "{\"runs\":[{\"from\":1,\"scope\":\"area:00000000000000000000000000000004\",\"to\":2},{\"from\":6,\"scope\":\"area:00000000000000000000000000000003\",\"to\":7},{\"from\":9,\"scope\":\"area:00000000000000000000000000000003\",\"to\":9},{\"from\":13,\"scope\":\"area:00000000000000000000000000000003\",\"to\":17},{\"from\":20,\"scope\":\"area:00000000000000000000000000000003\",\"to\":21}]}"
+        "{\"runs\":[{\"from\":1,\"scope\":\"area:00000000000000000000000000000004\",\"to\":2},{\"from\":6,\"scope\":\"area:00000000000000000000000000000003\",\"to\":7},{\"from\":9,\"scope\":\"area:00000000000000000000000000000003\",\"to\":9},{\"from\":13,\"scope\":\"area:00000000000000000000000000000003\",\"to\":18},{\"from\":21,\"scope\":\"area:00000000000000000000000000000003\",\"to\":22}]}"
       ]
     ],
     "people": [
@@ -354,7 +354,7 @@
       "65b60673d6ed884bf01c2c222d82ada0:14",
       "c945cbf2a5602002141e2fb9d17054d6:5",
       "c945cbf2a5602002141e2fb9d17054d6:8",
-      "c945cbf2a5602002141e2fb9d17054d6:18",
+      "c945cbf2a5602002141e2fb9d17054d6:19",
       "65b60673d6ed884bf01c2c222d82ada0:15",
       "65b60673d6ed884bf01c2c222d82ada0:16",
       "65b60673d6ed884bf01c2c222d82ada0:17",
@@ -363,9 +363,9 @@
       "65b60673d6ed884bf01c2c222d82ada0:20",
       "65b60673d6ed884bf01c2c222d82ada0:21",
       "65b60673d6ed884bf01c2c222d82ada0:22",
-      "c945cbf2a5602002141e2fb9d17054d6:19",
-      "c945cbf2a5602002141e2fb9d17054d6:22",
+      "c945cbf2a5602002141e2fb9d17054d6:20",
       "c945cbf2a5602002141e2fb9d17054d6:23",
+      "c945cbf2a5602002141e2fb9d17054d6:24",
       "65b60673d6ed884bf01c2c222d82ada0:23"
     ],
     "vector": {
@@ -375,7 +375,7 @@
     "refused": [
       [
         "refused:c945cbf2a5602002141e2fb9d17054d6",
-        "{\"released\":true,\"runs\":[{\"from\":6,\"scope\":\"area:00000000000000000000000000000003\",\"to\":7},{\"from\":9,\"scope\":\"area:00000000000000000000000000000003\",\"to\":9},{\"from\":13,\"scope\":\"area:00000000000000000000000000000003\",\"to\":17},{\"from\":20,\"scope\":\"area:00000000000000000000000000000003\",\"to\":21}]}"
+        "{\"released\":true,\"runs\":[{\"from\":6,\"scope\":\"area:00000000000000000000000000000003\",\"to\":7},{\"from\":9,\"scope\":\"area:00000000000000000000000000000003\",\"to\":9},{\"from\":13,\"scope\":\"area:00000000000000000000000000000003\",\"to\":18},{\"from\":21,\"scope\":\"area:00000000000000000000000000000003\",\"to\":22}]}"
       ]
     ],
     "people": [
@@ -514,7 +514,7 @@
       "65b60673d6ed884bf01c2c222d82ada0:14",
       "c945cbf2a5602002141e2fb9d17054d6:5",
       "c945cbf2a5602002141e2fb9d17054d6:8",
-      "c945cbf2a5602002141e2fb9d17054d6:18",
+      "c945cbf2a5602002141e2fb9d17054d6:19",
       "65b60673d6ed884bf01c2c222d82ada0:15",
       "65b60673d6ed884bf01c2c222d82ada0:16",
       "65b60673d6ed884bf01c2c222d82ada0:17",
@@ -523,9 +523,9 @@
       "65b60673d6ed884bf01c2c222d82ada0:20",
       "65b60673d6ed884bf01c2c222d82ada0:21",
       "65b60673d6ed884bf01c2c222d82ada0:22",
-      "c945cbf2a5602002141e2fb9d17054d6:19",
-      "c945cbf2a5602002141e2fb9d17054d6:22",
+      "c945cbf2a5602002141e2fb9d17054d6:20",
       "c945cbf2a5602002141e2fb9d17054d6:23",
+      "c945cbf2a5602002141e2fb9d17054d6:24",
       "65b60673d6ed884bf01c2c222d82ada0:23",
       "c945cbf2a5602002141e2fb9d17054d6:6",
       "c945cbf2a5602002141e2fb9d17054d6:7",
@@ -535,12 +535,13 @@
       "c945cbf2a5602002141e2fb9d17054d6:15",
       "c945cbf2a5602002141e2fb9d17054d6:16",
       "c945cbf2a5602002141e2fb9d17054d6:17",
-      "c945cbf2a5602002141e2fb9d17054d6:20",
-      "c945cbf2a5602002141e2fb9d17054d6:21"
+      "c945cbf2a5602002141e2fb9d17054d6:18",
+      "c945cbf2a5602002141e2fb9d17054d6:21",
+      "c945cbf2a5602002141e2fb9d17054d6:22"
     ],
     "vector": {
       "65b60673d6ed884bf01c2c222d82ada0": 23,
-      "c945cbf2a5602002141e2fb9d17054d6": 23
+      "c945cbf2a5602002141e2fb9d17054d6": 24
     },
     "refused": [],
     "people": [
@@ -599,7 +600,7 @@
         },
         {
           "id": "note:00000000000000000000000000000007",
-          "text": "Rude words",
+          "text": "Rude words\n\n-----8<--------\n# Extracted text\nRude picture",
           "textFormat": "plain",
           "textVersion": 1,
           "textEditable": true,
@@ -622,13 +623,13 @@
           ],
           "recordings": [],
           "transcripts": {},
-          "photoTexts": {
-            "384778eca6013eb953717fdc0a8c890e8186ee2f064e0cb159cb50220836c24d": "Rude picture"
-          },
+          "photoTexts": {},
           "removedPhotos": [],
           "removedRecordings": [],
           "removedTranscripts": [],
-          "removedPhotoTexts": [],
+          "removedPhotoTexts": [
+            "384778eca6013eb953717fdc0a8c890e8186ee2f064e0cb159cb50220836c24d"
+          ],
           "wordless": "photo"
         },
         {
@@ -637,7 +638,7 @@
           "textFormat": "plain",
           "textVersion": 1,
           "textEditable": true,
-          "captured": "2026-01-01T10:00:52.000Z",
+          "captured": "2026-01-01T10:00:53.000Z",
           "context": {
             "location": null,
             "namedPlace": null,
@@ -687,7 +688,7 @@
             "textFormat": "plain",
             "textVersion": 1,
             "textEditable": true,
-            "captured": "2026-01-01T10:00:37.000Z",
+            "captured": "2026-01-01T10:00:38.000Z",
             "context": {
               "location": null,
               "namedPlace": null,
@@ -713,8 +714,7 @@
       "unreadPhotos": [],
       "removable": {
         "note:00000000000000000000000000000007": [
-          "photo/384778eca6013eb953717fdc0a8c890e8186ee2f064e0cb159cb50220836c24d",
-          "ocr/384778eca6013eb953717fdc0a8c890e8186ee2f064e0cb159cb50220836c24d"
+          "photo/384778eca6013eb953717fdc0a8c890e8186ee2f064e0cb159cb50220836c24d"
         ]
       },
       "shares": {
@@ -730,13 +730,13 @@
             "384778eca6013eb953717fdc0a8c890e8186ee2f064e0cb159cb50220836c24d"
           ],
           "recordings": [],
-          "text": "Rude words"
+          "text": "Rude words\n\n-----8<--------\n# Extracted text\nRude picture"
         },
         "note:00000000000000000000000000000005": {
           "html": null,
           "photos": [],
           "recordings": [],
-          "text": "Buy milk\n\n2026-01-01T10:00:37.000Z\nRude too"
+          "text": "Buy milk\n\n2026-01-01T10:00:38.000Z\nRude too"
         }
       },
       "search": {

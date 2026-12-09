@@ -742,6 +742,172 @@ void main() {
     });
   });
 
+  group('the chats (obf-1232)', () {
+    FakeProvider echo() => FakeProvider(answer: (q) => 'Answer to $q');
+
+    /// An earlier chat of one [question], kept as New chat keeps it.
+    void earlier(String question) => store
+      ..keepAskThread([
+        AskThreadEntry(
+          question: question,
+          answer: AskAnswer(text: 'Answer to $question', notes: const []),
+          provider: fakeClaude.name,
+          model: fakeClaude.model,
+        ),
+      ])
+      ..newAskChat();
+
+    List<String> firstQuestions() => [
+      for (final chat in store.askChats()) chat.first.question,
+    ];
+
+    Future<void> tapAndSettle(WidgetTester tester, String value) async {
+      await tester.tap(key(value));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('New chat waits for a thread, Chats for an earlier chat, '
+        'and neither shows while a question runs', (tester) async {
+      store.allowAsking(fakeClaude);
+      final fake = echo();
+      await pumpAsk(tester, fake);
+      expect(key('ask-new-chat'), findsNothing, reason: 'no thread');
+      expect(key('ask-chats'), findsNothing, reason: 'no earlier chat');
+
+      await ask(tester, 'Where is my passport?');
+      expect(key('ask-new-chat'), findsOneWidget);
+      expect(key('ask-chats'), findsNothing);
+      await tapAndSettle(tester, 'ask-new-chat');
+      expect(key('ask-chats'), findsOneWidget);
+
+      final hold = Completer<void>();
+      fake.holds[fake.sent.length] = hold;
+      await tester.enterText(key('ask-question'), 'Where is my key?');
+      await tester.tap(key('ask-button'));
+      await tester.pump();
+      expect(key('ask-new-chat'), findsNothing, reason: 'asking');
+      expect(key('ask-chats'), findsNothing, reason: 'asking');
+      expect(key('ask-start-over'), findsNothing, reason: 'asking');
+      hold.complete();
+      await tester.pumpAndSettle();
+      expect(key('ask-new-chat'), findsOneWidget);
+      expect(key('ask-chats'), findsOneWidget);
+      expect(key('ask-start-over'), findsOneWidget);
+    });
+
+    testWidgets('New chat keeps the thread under Chats and empties the page; '
+        'what is typed stays in the field', (tester) async {
+      store.allowAsking(fakeClaude);
+      final fake = echo();
+      await pumpAsk(tester, fake);
+      await ask(tester, 'Where is my passport?');
+      await tester.enterText(key('ask-question'), 'And my key?');
+      await tester.pump();
+      await tapAndSettle(tester, 'ask-new-chat');
+      expect(key('ask-question-0'), findsNothing);
+      expect(key('ask-new-chat'), findsNothing);
+      expect(key('ask-start-over'), findsNothing);
+      expect(field(tester), 'And my key?');
+      expect(store.askThread(), isEmpty);
+      expect(firstQuestions(), ['Where is my passport?']);
+
+      await tester.tap(key('ask-button'));
+      await tester.pumpAndSettle();
+      expect(
+        fake.turns.last,
+        isNot(contains('Where is my passport?')),
+        reason: 'a new chat carries nothing of the one before',
+      );
+    });
+
+    testWidgets('Chats lists the earlier chats by their first question, the '
+        'one left last first; the one tapped is the thread, the one shown '
+        'before goes first', (tester) async {
+      store.allowAsking(fakeClaude);
+      final fake = echo();
+      await pumpAsk(tester, fake);
+      await ask(tester, 'First?');
+      await ask(tester, 'First, again?');
+      await tapAndSettle(tester, 'ask-new-chat');
+      await ask(tester, 'Second?');
+      await tapAndSettle(tester, 'ask-new-chat');
+      await ask(tester, 'Third?');
+
+      await tapAndSettle(tester, 'ask-chats');
+      expect(find.text('Chats'), findsWidgets);
+      expect(
+        find.descendant(of: key('ask-chat-0'), matching: find.text('Second?')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: key('ask-chat-1'), matching: find.text('First?')),
+        findsOneWidget,
+      );
+      expect(key('ask-chat-2'), findsNothing);
+
+      await tapAndSettle(tester, 'ask-chat-1');
+      expect(key('ask-chats-list'), findsNothing);
+      expect(tester.widget<Text>(key('ask-question-0')).data, 'First?');
+      expect(tester.widget<Text>(key('ask-question-1')).data, 'First, again?');
+      expect(key('ask-question-2'), findsNothing);
+      expect(firstQuestions(), ['Third?', 'Second?']);
+
+      await ask(tester, 'And then?');
+      expect(fake.turns.last, contains('Q: First?'));
+      expect(
+        fake.turns.last,
+        isNot(contains('Third?')),
+        reason: 'a follow-up carries the chat opened',
+      );
+    });
+
+    testWidgets('a chat opened from an empty page leaves none behind', (
+      tester,
+    ) async {
+      store.allowAsking(fakeClaude);
+      earlier('Where is my passport?');
+      await pumpAsk(tester, echo());
+      expect(key('ask-chats'), findsOneWidget);
+      await tapAndSettle(tester, 'ask-chats');
+      await tapAndSettle(tester, 'ask-chat-0');
+      expect(
+        tester.widget<Text>(key('ask-question-0')).data,
+        'Where is my passport?',
+      );
+      expect(key('ask-chats'), findsNothing);
+      expect(key('ask-new-chat'), findsOneWidget);
+      expect(store.askChats(), isEmpty);
+    });
+
+    testWidgets('Chats left without a pick changes nothing', (tester) async {
+      store.allowAsking(fakeClaude);
+      earlier('Where is my passport?');
+      await pumpAsk(tester, echo());
+      await ask(tester, 'Where is my key?');
+      await tapAndSettle(tester, 'ask-chats');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(key('ask-question-0')).data,
+        'Where is my '
+        'key?',
+      );
+      expect(firstQuestions(), ['Where is my passport?']);
+    });
+
+    testWidgets('Start over drops the open chat only', (tester) async {
+      store.allowAsking(fakeClaude);
+      earlier('Where is my passport?');
+      await pumpAsk(tester, echo());
+      await ask(tester, 'Where is my key?');
+      await tapAndSettle(tester, 'ask-start-over');
+      expect(key('ask-question-0'), findsNothing);
+      expect(store.askThread(), isEmpty);
+      expect(key('ask-chats'), findsOneWidget);
+      expect(firstQuestions(), ['Where is my passport?']);
+    });
+  });
+
   group('an answer (#316)', () {
     const answer = '**Tuesday** at 9, see [Dentist](https://example.org/d).';
     FakeProvider dentist() => FakeProvider(answer: (_) => answer);
@@ -829,12 +995,16 @@ void main() {
       final health = places.addArea('Health');
       final notes = Notes(store);
       final visits = notes.capture('Dentist visits', place: health.id);
+      // An answer is a Plain Note: no list is offered (obf-1236).
+      Checklists(store)
+          .make(notes.capture('Dentist checklist', place: health.id).id);
       await pumpAsk(tester, dentist());
       await ask(tester, 'When is the dentist?');
       final before = notes.all().length;
       await tester.tap(key('ask-add-to-note-0'));
       await tester.pumpAndSettle();
       expect(find.text('Add to Note…'), findsWidgets);
+      expect(find.textContaining('Dentist checklist'), findsNothing);
       await tester.tap(find.text('Dentist visits').last);
       await tester.pumpAndSettle();
       final sections = notes.sections(visits.id);
@@ -1612,6 +1782,355 @@ void main() {
       expect(
         announcements.visible,
         'The provider could not be kept on this phone.',
+      );
+    });
+  });
+
+  group('the model (obf-1249)', () {
+    const models = ['qwen2.5:3b', 'qwen3:4b', 'llama3.2:3b'];
+
+    Finder modelField() =>
+        find.descendant(of: key('ask-model'), matching: find.byType(TextField));
+
+    String modelText(WidgetTester tester) =>
+        tester.widget<TextField>(modelField()).controller!.text;
+
+    Future<void> openModels(WidgetTester tester) async {
+      await tester.tap(modelField());
+      await tester.pumpAndSettle();
+    }
+
+    /// The bot [secrets] keep, as Settings reads it.
+    Map<String, Object?> keptBot(FakeSecrets secrets) =>
+        jsonDecode(secrets.kept['ask-bot']!) as Map<String, Object?>;
+
+    AskBotStore botsIn(FakeSecrets secrets, [AskProvider? provider]) {
+      final chosen = provider ?? fakeClaude;
+      final bot = AskBot(protocol: chosen.protocol).withProvider(chosen);
+      secrets.kept['ask-bot'] = jsonEncode(bot.toJson());
+      return AskBotStore(secrets);
+    }
+
+    testWidgets('nothing is listed before Allow, nor with Ask off; once '
+        'allowed, the box offers the models the provider lists', (
+      tester,
+    ) async {
+      store.askOn = true;
+      final provider = FakeProvider(models: models);
+      await pumpAsk(tester, provider);
+      expect(key('ask-consent'), findsOneWidget);
+      expect(provider.listed, isEmpty, reason: 'nothing before Allow');
+      await tester.tap(key('ask-allow'));
+      await tester.pumpAndSettle();
+      expect(provider.listed, hasLength(1));
+      expect(provider.listed.single.url, anthropicModelsUrl);
+      expect(provider.listed.single.header('x-api-key'), 'sk-test');
+      expect(provider.sent, isEmpty, reason: 'no question asked');
+      expect(modelText(tester), 'claude-opus-5-5');
+      await openModels(tester);
+      for (final model in models) {
+        expect(key('ask-model-row-$model'), findsOneWidget, reason: model);
+        expect(
+          find.byTooltip('Remove $model from the list'),
+          findsOneWidget,
+          reason: model,
+        );
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+
+      // With Ask off nothing is listed, the provider allowed or not.
+      store.askOn = false;
+      final off = FakeProvider(models: models);
+      await pumpAsk(tester, off);
+      expect(key('ask-model'), findsOneWidget);
+      expect(off.listed, isEmpty);
+    });
+
+    testWidgets('the x takes a model off the list on this phone, kept '
+        'beside the provider; the model asked stays asked', (tester) async {
+      store
+        ..askOn = true
+        ..allowAsking(fakeClaude);
+      final secrets = FakeSecrets();
+      final bots = botsIn(secrets);
+      final provider = FakeProvider(models: [...models, 'claude-opus-5-5']);
+      await pumpAsk(tester, provider, bots: bots);
+      await openModels(tester);
+      await tester.tap(key('ask-model-remove-qwen3:4b'));
+      await tester.pumpAndSettle();
+      expect(key('ask-model-row-qwen3:4b'), findsNothing);
+      expect(key('ask-model-row-qwen2.5:3b'), findsOneWidget);
+      expect(key('ask-model-row-llama3.2:3b'), findsOneWidget);
+      expect(keptBot(secrets)['removedAnthropic'], ['qwen3:4b']);
+      expect(keptBot(secrets)['removedOpenai'], isEmpty);
+
+      await tester.tap(key('ask-model-remove-claude-opus-5-5'));
+      await tester.pumpAndSettle();
+      expect(keptBot(secrets)['removedAnthropic'], [
+        'qwen3:4b',
+        'claude-opus-5-5',
+      ]);
+      expect((await bots.read()).provider.model, 'claude-opus-5-5');
+      expect(modelText(tester), 'claude-opus-5-5');
+
+      // Opened again, the list leaves them out.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await openModels(tester);
+      expect(key('ask-model-row-qwen3:4b'), findsNothing);
+      expect(key('ask-model-row-claude-opus-5-5'), findsNothing);
+      expect(key('ask-model-row-llama3.2:3b'), findsOneWidget);
+    });
+
+    testWidgets('a model picked is the provider\'s model from then on, '
+        'asked about once and sent with the next question', (tester) async {
+      store
+        ..askOn = true
+        ..allowAsking(fakeClaude);
+      final secrets = FakeSecrets();
+      final bots = botsIn(secrets);
+      final provider = FakeProvider(models: models);
+      await pumpAsk(tester, provider, bots: bots);
+      await openModels(tester);
+      await tester.tap(key('ask-model-row-llama3.2:3b'));
+      await tester.pumpAndSettle();
+      expect(modelText(tester), 'llama3.2:3b');
+      expect((await bots.read()).provider.model, 'llama3.2:3b');
+      expect(
+        keptBot(secrets)['anthropic'],
+        containsPair('model', 'llama3.2:3b'),
+      );
+      expect(
+        find.textContaining('to Anthropic, model llama3.2:3b'),
+        findsOneWidget,
+      );
+
+      // Another model is another permission.
+      await ask(tester, 'Where is my passport?');
+      expect(provider.sent, isEmpty);
+      expect(key('ask-consent'), findsOneWidget);
+      expect(
+        find.textContaining('to Anthropic, model llama3.2:3b'),
+        findsOneWidget,
+      );
+      await tester.tap(key('ask-allow'));
+      await tester.pumpAndSettle();
+      await tester.tap(key('ask-button'));
+      await tester.pumpAndSettle();
+      expect(provider.questions, ['Where is my passport?']);
+      expect(
+        jsonDecode(provider.sent.single.body),
+        containsPair('model', 'llama3.2:3b'),
+      );
+
+      // It stays for the page opened again.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(modelText(tester), 'llama3.2:3b');
+    });
+
+    testWidgets('a name typed counts once typed: a model taken off the list '
+        'comes back; an empty box keeps the model asked', (tester) async {
+      store
+        ..askOn = true
+        ..allowAsking(fakeClaude);
+      final secrets = FakeSecrets();
+      final bots = botsIn(secrets);
+      final provider = FakeProvider(models: models);
+      await pumpAsk(tester, provider, bots: bots);
+      await openModels(tester);
+      await tester.tap(key('ask-model-remove-qwen3:4b'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(modelField(), 'qwen3:4b');
+      await tester.pump();
+      expect(
+        (await bots.read()).provider.model,
+        'claude-opus-5-5',
+        reason: 'not while typed',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect((await bots.read()).provider.model, 'qwen3:4b');
+      expect(keptBot(secrets)['removedAnthropic'], isEmpty);
+      await openModels(tester);
+      expect(key('ask-model-row-qwen3:4b'), findsOneWidget);
+
+      await tester.enterText(modelField(), '  ');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect((await bots.read()).provider.model, 'qwen3:4b');
+      expect(modelText(tester), 'qwen3:4b');
+
+      // Typed and asked at once, the question goes with it.
+      store.allowAsking(
+        AskProvider(
+          protocol: AskProtocol.anthropic,
+          url: anthropicUrl,
+          model: 'my-model',
+          key: 'sk-test',
+          thinks: true,
+        ),
+      );
+      await tester.enterText(modelField(), 'my-model');
+      await ask(tester, 'Where?');
+      expect(
+        jsonDecode(provider.sent.single.body),
+        containsPair('model', 'my-model'),
+      );
+    });
+
+    testWidgets('the model asked, taken off the list, comes back once its '
+        'name is typed again; the focus leaving alone brings nothing back', (
+      tester,
+    ) async {
+      store
+        ..askOn = true
+        ..allowAsking(fakeClaude);
+      final secrets = FakeSecrets();
+      final bots = botsIn(secrets);
+      final provider = FakeProvider(models: [...models, 'claude-opus-5-5']);
+      await pumpAsk(tester, provider, bots: bots);
+      await openModels(tester);
+      await tester.tap(key('ask-model-remove-claude-opus-5-5'));
+      await tester.pumpAndSettle();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(keptBot(secrets)['removedAnthropic'], ['claude-opus-5-5']);
+
+      await tester.enterText(modelField(), 'claude');
+      await tester.enterText(modelField(), 'claude-opus-5-5');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(keptBot(secrets)['removedAnthropic'], isEmpty);
+      expect((await bots.read()).provider.model, 'claude-opus-5-5');
+    });
+
+    testWidgets('nothing is listed for a provider that may not be listed, '
+        'allowed or not', (tester) async {
+      store
+        ..askOn = true
+        ..allowAsking(fakeClaude)
+        ..allowAsking(AskProvider.entered(AskProtocol.anthropic));
+      final provider = FakeProvider(models: models);
+      await pumpAsk(
+        tester,
+        provider,
+        bots: fakeBots(AskProvider.entered(AskProtocol.anthropic)),
+      );
+      expect(key('ask-model'), findsOneWidget);
+      expect(provider.listed, isEmpty, reason: 'Anthropic without a key');
+    });
+
+    testWidgets('a screen reader hears each row as one, picks it with a tap '
+        'and removes it with its action; a long name fits a phone', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      store
+        ..askOn = true
+        ..allowAsking(fakeClaude);
+      final secrets = FakeSecrets();
+      final bots = botsIn(secrets);
+      final long = 'a-very-long-model-name-from-a-provider-${'x' * 20}';
+      final provider = FakeProvider(models: [...models, long]);
+      await pumpAsk(tester, provider, bots: bots, size: const Size(411, 860));
+      await openModels(tester);
+      expect(key('ask-model-row-$long'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(
+        find.bySemanticsLabel('Remove qwen3:4b from the list'),
+        findsNothing,
+      );
+
+      final remove = CustomSemanticsAction.getIdentifier(
+        CustomSemanticsAction(label: 'Remove qwen3:4b from the list'),
+      );
+      final row = tester.getSemantics(key('ask-model-row-qwen3:4b'));
+      expect(row.getSemanticsData().customSemanticsActionIds, contains(remove));
+      row.owner!.performAction(row.id, SemanticsAction.customAction, remove);
+      await tester.pumpAndSettle();
+      expect(keptBot(secrets)['removedAnthropic'], ['qwen3:4b']);
+      expect(key('ask-model-row-qwen3:4b'), findsNothing);
+      expect((await bots.read()).provider.model, 'claude-opus-5-5');
+
+      final llama = tester.getSemantics(key('ask-model-row-llama3.2:3b'));
+      llama.owner!.performAction(llama.id, SemanticsAction.tap);
+      await tester.pumpAndSettle();
+      expect((await bots.read()).provider.model, 'llama3.2:3b');
+      semantics.dispose();
+    });
+
+    testWidgets('a provider that lists nothing leaves the box to be typed '
+        'into', (tester) async {
+      store
+        ..askOn = true
+        ..allowAsking(fakeClaude);
+      final secrets = FakeSecrets();
+      final bots = botsIn(secrets);
+      for (final provider in [
+        FakeProvider(),
+        FakeProvider(models: models)..broken = noNetwork,
+      ]) {
+        await pumpAsk(tester, provider, bots: bots);
+        expect(provider.listed, hasLength(1));
+        await openModels(tester);
+        expect(key('ask-model-none'), findsOneWidget);
+        expect(
+          find.text("No list from the provider. Type the model's name."),
+          findsOneWidget,
+        );
+        expect(key('ask-model-row-qwen3:4b'), findsNothing);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+      await pumpAsk(tester, FakeProvider(), bots: bots);
+      await tester.enterText(modelField(), 'qwen3:4b');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(keptBot(secrets)['anthropic'], containsPair('model', 'qwen3:4b'));
+    });
+
+    testWidgets('Settings shows the model picked on the Ask page', (
+      tester,
+    ) async {
+      store.askOn = true;
+      final secrets = FakeSecrets();
+      // An OpenAI-compatible provider with no model yet: the page is
+      // open at once, and lists nothing before it is allowed.
+      botsIn(secrets, AskProvider.entered(AskProtocol.openai));
+      await startApp(tester, secrets: secrets);
+      await tester.tap(key('ask'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('No model is named'), findsOneWidget);
+      await tester.enterText(modelField(), 'qwen3:4b');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('No model is named'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await openDeviceSettings(tester);
+      final row = find.byKey(
+        const ValueKey('ask-provider'),
+        skipOffstage: false,
+      );
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.text('localhost:11434, model qwen3:4b'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(key('ask-bot-model')).controller?.text,
+        'qwen3:4b',
       );
     });
   });

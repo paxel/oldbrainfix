@@ -107,6 +107,10 @@ const SCHEMA: &str = "
         key   TEXT PRIMARY KEY,
         value TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS axt_state (
+        key   TEXT PRIMARY KEY,
+        value BLOB NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS moments (
         id    INTEGER PRIMARY KEY AUTOINCREMENT,
         seq   INTEGER NOT NULL,
@@ -223,7 +227,7 @@ impl RefusalMark {
         let mut runs: Vec<RefusedRun> = Vec::new();
         for (n, scope) in scopes {
             match runs.last_mut() {
-                Some(last) if last.to == n - 1 && last.scope == scope => last.to = n,
+                Some(last) if last.to == n.saturating_sub(1) && last.scope == scope => last.to = n,
                 _ => runs.push(RefusedRun {
                     from: n,
                     to: n,
@@ -298,6 +302,9 @@ pub struct Store {
     audio: Box<dyn Blobs>,
     /// The files attached to Notes (ADR 0047), kept as they are.
     files: Box<dyn Blobs>,
+    /// The sounds of one's own of Routines (obf-1258, ADR 0086), kept as
+    /// they are.
+    sounds: Box<dyn Blobs>,
     /// What the roles of the Shared Areas allow, worked out after every
     /// change ([`Store::judged`]).
     judged: Mutex<Option<Judgement>>,
@@ -357,8 +364,9 @@ impl Store {
         let photos = Box::new(FileBlobs::new(dir.join("photos"))?);
         let audio = Box::new(FileBlobs::new(dir.join("audio"))?);
         let files = Box::new(FileBlobs::new(dir.join("files"))?);
+        let sounds = Box::new(FileBlobs::new(dir.join("sounds"))?);
         let pending = Box::new(FilePendingFiles::new(dir.join("pending")));
-        Self::init(db, clock, new_key, [photos, audio, files], pending)
+        Self::init(db, clock, new_key, [photos, audio, files, sounds], pending)
     }
 
     /// Opens a throwaway in-memory store (tests).
@@ -366,12 +374,13 @@ impl Store {
         let photos = Box::<MemoryBlobs>::default();
         let audio = Box::<MemoryBlobs>::default();
         let files = Box::<MemoryBlobs>::default();
+        let sounds = Box::<MemoryBlobs>::default();
         let pending = Box::<MemoryPendingFiles>::default();
         Self::init(
             Connection::open_in_memory()?,
             clock,
             new_key,
-            [photos, audio, files],
+            [photos, audio, files, sounds],
             pending,
         )
     }
@@ -380,7 +389,7 @@ impl Store {
         db: Connection,
         clock: Clock,
         new_key: impl FnOnce() -> Result<SigningKey>,
-        [photos, audio, files]: [Box<dyn Blobs>; 3],
+        [photos, audio, files, sounds]: [Box<dyn Blobs>; 4],
         pending_files: Box<dyn PendingFiles>,
     ) -> Result<Store> {
         // Read before anything is written: a database of a newer version
@@ -404,6 +413,7 @@ impl Store {
             photos,
             audio,
             files,
+            sounds,
             judged: Mutex::new(None),
             generation: std::sync::atomic::AtomicU64::new(0),
             worked_out: Mutex::new(WorkedOut::default()),
@@ -871,23 +881,43 @@ impl Store {
         self.files.get(hash)
     }
 
-    /// The blobs of `kind`: `photo`, `audio` or `file`.
+    // ------------------------------------------------------------ sounds
+
+    /// Keeps the bytes of a Routine's sound of one's own as they are and
+    /// returns the hash they are kept under (obf-1258, ADR 0086). The
+    /// same sound twice is kept once.
+    pub fn put_sound(&self, bytes: &[u8]) -> Result<String> {
+        self.refuse_while_drafting()?;
+        let hash = hex::encode(Sha256::digest(bytes));
+        self.sounds.put(&hash, bytes)?;
+        Ok(hash)
+    }
+
+    /// The bytes of the sound of one's own `hash`, or `None` when they
+    /// are not here.
+    pub fn sound(&self, hash: &str) -> Option<Vec<u8>> {
+        self.sounds.get(hash)
+    }
+
+    /// The blobs of `kind`: `photo`, `audio`, `file` or `sound`.
     fn blobs_of(&self, kind: &str) -> Option<&dyn Blobs> {
         match kind {
             "photo" => Some(self.photos.as_ref()),
             "audio" => Some(self.audio.as_ref()),
             "file" => Some(self.files.as_ref()),
+            "sound" => Some(self.sounds.as_ref()),
             _ => None,
         }
     }
 
-    /// Whether the bytes of the `kind` (`photo`, `audio` or `file`) blob
-    /// `hash` are here, without reading them.
+    /// Whether the bytes of the `kind` (`photo`, `audio`, `file` or
+    /// `sound`) blob `hash` are here, without reading them.
     pub fn has_blob(&self, kind: &str, hash: &str) -> bool {
         self.blobs_of(kind).is_some_and(|b| b.has(hash))
     }
 
-    /// The bytes of the `kind` (`photo`, `audio` or `file`) blob `hash`.
+    /// The bytes of the `kind` (`photo`, `audio`, `file` or `sound`) blob
+    /// `hash`.
     pub fn blob(&self, kind: &str, hash: &str) -> Option<Vec<u8>> {
         self.blobs_of(kind)?.get(hash)
     }
@@ -945,7 +975,7 @@ impl Store {
         let now = self.now();
         let device = self.device_id()?;
         let vector = self.held_vector()?;
-        let dseq = vector.get(&device).copied().unwrap_or(0) + 1;
+        let dseq = vector.get(&device).copied().unwrap_or(0).saturating_add(1);
         let ctx = match conflict_unit(field) {
             Some(unit) => self.context(entity, unit, &device, &vector)?,
             None => None,
@@ -1286,8 +1316,8 @@ impl Store {
             if missing > held {
                 continue;
             }
-            if missing - 1 > 0 {
-                vector.insert(device, missing - 1);
+            if missing.saturating_sub(1) > 0 {
+                vector.insert(device, missing.saturating_sub(1));
             } else {
                 vector.remove(&device);
             }
@@ -1344,7 +1374,7 @@ impl Store {
             if dseq != next {
                 return Ok(Some(next));
             }
-            next += 1;
+            next = next.saturating_add(1);
         }
         Ok((next <= high).then_some(next))
     }
@@ -1469,14 +1499,14 @@ impl Store {
     /// leaves the log.
     pub fn delete_entries(&self, device: &str, dseqs: &[i64]) -> Result<()> {
         self.refuse_while_drafting()?;
-        let mut deleted = 0;
+        let mut deleted: usize = 0;
         {
             let db = self.db.lock();
             for dseq in dseqs {
-                deleted += db.execute(
+                deleted = deleted.saturating_add(db.execute(
                     "DELETE FROM entries WHERE device = ? AND dseq = ?",
                     params![device, dseq],
-                )?;
+                )?);
             }
         }
         if deleted > 0 {
@@ -2035,8 +2065,8 @@ impl Store {
     }
 
     /// The connection, for the search index's own tables beside the log
-    /// (ADR 0048), held while `body` runs; nothing else reads or writes
-    /// through it.
+    /// (ADR 0048) and the AXT library's state (ADR 0084), held while
+    /// `body` runs; nothing else reads or writes through it.
     pub(crate) fn with_connection<T>(
         &self,
         body: impl FnOnce(&Connection) -> Result<T>,
@@ -2235,7 +2265,7 @@ impl Store {
             }
         }
         for (key, _) in self.local_settings_with_prefix(ACCEPTED_PENDING_PREFIX)? {
-            let id = &key[ACCEPTED_PENDING_PREFIX.len()..];
+            let id = key.get(ACCEPTED_PENDING_PREFIX.len()..).unwrap_or_default();
             if !files.contains_key(id) {
                 self.remove_local_setting(&key)?;
             }
@@ -2267,7 +2297,7 @@ impl Store {
         }
         let device = self.device_id()?;
         let author = self.author()?;
-        let mut drafted = 0;
+        let mut drafted: i64 = 0;
         let mut out = Vec::new();
         let mut by = GiveWay::default();
         for set in self.sorted_pending_sets() {
@@ -2285,8 +2315,8 @@ impl Store {
                         if self.gives_way(&d.entity, &d.field, d.mark, &mut by)? {
                             continue;
                         }
-                        drafted += 1;
-                        out.push(d.as_entry(&device, &author, -drafted));
+                        drafted = drafted.saturating_add(1);
+                        out.push(d.as_entry(&device, &author, drafted.saturating_neg()));
                     }
                     PendingChange::Entry(r) => {
                         if r.entry.applies()

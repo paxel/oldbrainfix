@@ -89,8 +89,8 @@ class AttachmentReader extends ChangeNotifier {
   }
 
   /// Reads the file [hash] of the Note [noteId] again, after the one
-  /// running if any, and keeps its text in place of the one before or of
-  /// a removed one; whether it did. A file left to a computer is not read
+  /// running if any, and appends its text to the Note's text as one more
+  /// block (obf-1234); whether it did. A file left to a computer is not read
   /// here ([Attachment.computer]).
   Future<bool> readAgain(String noteId, String hash) {
     final file = notes
@@ -181,14 +181,15 @@ class AttachmentReader extends ChangeNotifier {
           _skipped.add(next.hash);
         }
         // Still there: the Note may have been trashed or the file removed.
+        // A Note not this Device's to change takes nothing (obf-1234).
         final kept =
             text != null &&
             (notes
                     .byId(next.noteId)
                     ?.attachments
                     .any((a) => a.hash == next.hash) ??
-                false);
-        if (kept) notes.setAttachmentText(next.noteId, next.hash, text);
+                false) &&
+            notes.setAttachmentText(next.noteId, next.hash, text);
         waiting?.complete(kept);
         waiting = null;
         notifyListeners();
@@ -255,7 +256,9 @@ class AttachmentReader extends ChangeNotifier {
           usedOcr = true;
           final read = await ocr.read(scan);
           if (read == null) return (text: null, ocr: usedOcr);
-          text = read;
+          // A page's own text is Markdown already (obf-1235); a scan's
+          // reads as it was read.
+          text = Markdown.escape(read);
         }
         pages.add(text);
       }

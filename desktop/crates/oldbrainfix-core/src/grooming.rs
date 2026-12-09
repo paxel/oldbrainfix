@@ -1,9 +1,10 @@
 //! Grooming (obf-1209, ADR 0067), as the Dart core's `grooming.dart`:
 //! finds exact duplicates, junk and the Notes left in an import Area,
-//! and since obf-1210 older versions and Notes of one subject, only when
-//! asked, and does what a group proposes. It reads the user's
-//! own Notes: those filed nowhere and those of an Area neither shared nor
-//! closed; a Shared Area is everyone's in it and is left alone.
+//! since obf-1210 older versions and Notes of one subject, since
+//! obf-1221 Areas and Topics of one name and since obf-1250 empty Areas
+//! and Topics, only when asked, and does what a group proposes. It reads
+//! the user's own Notes: those filed nowhere and those of an Area neither
+//! shared nor closed; a Shared Area is everyone's in it and is left alone.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -20,7 +21,7 @@ use crate::frogs::Frogs;
 use crate::imports::keys as import_keys;
 use crate::logins::{Login, Logins, keys as login_keys};
 use crate::notes::{Note, Notes, keys as note_keys};
-use crate::places::{Places, Stopping, keys as place_keys, name_key};
+use crate::places::{Places, Stopping, Topic, is_help_area, keys as place_keys, name_key};
 use crate::routines::{Routines, keys as routine_keys};
 use crate::schedule::{Day, WallClock};
 use crate::sessions::Sessions;
@@ -29,6 +30,7 @@ use crate::store::{Store, utf16_cmp};
 use crate::tag_tree::tags_in;
 use crate::tallies::Tallies;
 use crate::text_format::{self, StoredText};
+use crate::vcards::PersonCards;
 
 /// Why a Note is offered to the Trash as junk.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -182,7 +184,8 @@ pub struct SameName {
 
 /// What Grooming found: a group the place Grooming shows with the Notes
 /// it is about, a proposal, Do it and Later. Each kind of finding is a
-/// variant; Do it merges the Notes of the last two (obf-1210).
+/// variant; Do it merges the Notes of older versions and one subject
+/// (obf-1210).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GroomingGroup {
     Duplicates(Duplicates),
@@ -191,6 +194,14 @@ pub enum GroomingGroup {
     OlderVersions(OlderVersions),
     OneSubject(OneSubject),
     SameName(SameName),
+    /// The Areas and Topics that hold no Note (obf-1250, ADR 0083): Do
+    /// it deletes those the person leaves ticked
+    /// ([`Grooming::delete_empty`]). `places` are their ids, Areas by
+    /// name: an empty Area, its Topics going with it, or the empty Topics
+    /// of an Area that holds Notes, by name.
+    EmptyPlaces {
+        places: Vec<String>,
+    },
 }
 
 /// Two Notes found alike by their indexes in a list and why, as a
@@ -244,11 +255,13 @@ impl<'a> Grooming<'a> {
     /// the Note kept, oldest first; the junk, empty Notes before
     /// Checklists with every Line checked; the import Areas by when they
     /// were made; the older versions, then the Notes of one subject, each
-    /// by the capture of the Note kept, oldest first; last the places of
-    /// one name ([`SameName`]). The Notes of an Area of `closed`, the
-    /// locked Areas not open now, are left out, and so are its Topics; a
-    /// Note in an Area of `locked`, the Areas with a lock, is the one a
-    /// group keeps first, and such an Area is merged with none. Days are
+    /// by the capture of the Note kept, oldest first; the places of one
+    /// name ([`SameName`]); last the empty places
+    /// ([`GroomingGroup::EmptyPlaces`]), one group or none. The Notes of
+    /// an Area of `closed`, the locked Areas not open now, are left out,
+    /// and so are its Topics; a Note in an Area of `locked`, the Areas
+    /// with a lock, is the one a group keeps first, and such an Area is
+    /// merged with none and never offered as empty. Days are
     /// the days of `wall`. `stop` is asked between the Notes; once it
     /// says so, the search ends with `None`. Nothing is written. As the
     /// Dart core's `search`.
@@ -352,7 +365,137 @@ impl<'a> Grooming<'a> {
                 .into_iter()
                 .map(GroomingGroup::SameName),
         );
+        groups.extend(self.empty_places(closed, locked)?);
         Ok(Some(groups))
+    }
+
+    /// The empty places (obf-1250, ADR 0083), none when there are none:
+    /// of the Areas Grooming may empty ([`Grooming::may_empty`]), by
+    /// name, each Area that is empty with its Topics as one, else its
+    /// empty Topics by name. A place is empty when no Note outside the
+    /// trash names it as its place ([`Notes::places_held`]), a Note
+    /// merged too, and for an Area none of its Topics either. As the Dart
+    /// core's `_emptyPlaces`.
+    fn empty_places(
+        &self,
+        closed: &HashSet<String>,
+        locked: &HashSet<String>,
+    ) -> Result<Option<GroomingGroup>> {
+        let s = self.store;
+        if s.is_legacy_space()? {
+            return Ok(None);
+        }
+        let places = Places::new(s);
+        let held = Notes::new(s).places_held()?;
+        let people = PersonCards::new(s).people_area()?.map(|a| a.id);
+        let mut found = Vec::new();
+        for area in places.areas()? {
+            if !self.may_empty(&area.id, closed, locked, people.as_deref())? {
+                continue;
+            }
+            let topics = places.topics(&area.id)?;
+            if is_empty(&area.id, &topics, &held) {
+                found.push(area.id);
+                continue;
+            }
+            found.extend(
+                topics
+                    .into_iter()
+                    .filter(|t| !held.contains(&t.id))
+                    .map(|t| t.id),
+            );
+        }
+        Ok((!found.is_empty()).then_some(GroomingGroup::EmptyPlaces { places: found }))
+    }
+
+    /// Whether Grooming may offer the Area `area_id` or its Topics as
+    /// empty (obf-1250): it is neither in `closed`, whose Notes are not
+    /// read, nor in `locked`, nor a help Area, whose Notes go to it by its
+    /// id, nor the Area for people (`people`); and this Device manages
+    /// it, so a Shared Area of someone else's is left alone. As the Dart
+    /// core's `_mayEmpty`.
+    fn may_empty(
+        &self,
+        area_id: &str,
+        closed: &HashSet<String>,
+        locked: &HashSet<String>,
+        people: Option<&str>,
+    ) -> Result<bool> {
+        Ok(!closed.contains(area_id)
+            && !locked.contains(area_id)
+            && !is_help_area(area_id)
+            && people != Some(area_id)
+            && self.store.may_manage(Some(area_id))?)
+    }
+
+    /// Does what the group `group` proposes (obf-1250): deletes the
+    /// places of `ids` among its places, in its order, in one batch; an
+    /// id it does not list is none of them, and a group of another kind
+    /// deletes nothing. Each is read again first, with `closed` and
+    /// `locked` as for [`Grooming::search`]: one no longer there, holding
+    /// a Note now, in an Area Grooming may not empty or in a Legacy space
+    /// stays as it is. An Area is deleted with its Topics as Delete does,
+    /// its Topics first; a Topic whose Area goes too goes with it, not on
+    /// its own. A Note in the trash stays filed where it was. The ids of
+    /// the places deleted, in the group's order. As the Dart core's
+    /// `deleteEmpty`.
+    pub fn delete_empty(
+        &self,
+        group: &GroomingGroup,
+        ids: &[String],
+        closed: &HashSet<String>,
+        locked: &HashSet<String>,
+    ) -> Result<Vec<String>> {
+        let s = self.store;
+        let GroomingGroup::EmptyPlaces { places: listed } = group else {
+            return Ok(Vec::new());
+        };
+        if s.is_legacy_space()? {
+            return Ok(Vec::new());
+        }
+        let asked: HashSet<&str> = ids.iter().map(String::as_str).collect();
+        let places = Places::new(s);
+        let held = Notes::new(s).places_held()?;
+        let people = PersonCards::new(s).people_area()?.map(|a| a.id);
+        let mut going = Vec::new();
+        let mut writes = Vec::new();
+        let mut areas = HashSet::new();
+        for id in listed {
+            if !asked.contains(id.as_str()) {
+                continue;
+            }
+            if places.area_by_id(id)?.is_some() {
+                let topics = places.topics(id)?;
+                if !self.may_empty(id, closed, locked, people.as_deref())?
+                    || !is_empty(id, &topics, &held)
+                {
+                    continue;
+                }
+                areas.insert(id.clone());
+                going.push(id.clone());
+                writes.extend(topics.into_iter().map(|t| t.id));
+                writes.push(id.clone());
+            } else if let Some(topic) = places.topic_by_id(id)? {
+                if areas.contains(&topic.area_id)
+                    || !self.may_empty(&topic.area_id, closed, locked, people.as_deref())?
+                    || held.contains(id)
+                {
+                    continue;
+                }
+                going.push(id.clone());
+                writes.push(id.clone());
+            }
+        }
+        if going.is_empty() {
+            return Ok(going);
+        }
+        s.batch(|| {
+            for id in &writes {
+                s.append(id, place_keys::TYPE, None, None)?;
+            }
+            Ok(())
+        })?;
+        Ok(going)
     }
 
     /// The places of one name (obf-1221): of the Areas, and of the Topics
@@ -467,7 +610,10 @@ impl<'a> Grooming<'a> {
     /// Login is none (obf-1216). Each group is a set of Notes joined so,
     /// one Note in one group only. As
     /// the Dart core's `_merging`.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "its inputs are separate values its callers hold; a struct for them would be built only to be taken apart"
+    )]
     fn merging(
         &self,
         notes: &[Note],
@@ -530,25 +676,28 @@ impl<'a> Grooming<'a> {
                 continue;
             }
             // A line many Notes hold finds no candidates, but counts.
-            let mut common = 0;
+            let mut common: usize = 0;
             let mut counts: HashMap<usize, usize> = HashMap::new();
             for line in &text.lines {
                 let holders = by_line.get(line.as_str()).map_or(&[][..], Vec::as_slice);
                 if holders.len() > COMMON_LINE {
-                    common += 1;
+                    common = common.saturating_add(1);
                     continue;
                 }
                 for &j in holders {
                     if j != i {
-                        *counts.entry(j).or_default() += 1;
+                        {
+                            let slot = counts.entry(j).or_default();
+                            *slot = slot.saturating_add(1);
+                        }
                     }
                 }
             }
-            let least = (4 * size).div_ceil(5);
+            let least = size.saturating_mul(4).div_ceil(5);
             if least <= common {
                 continue;
             }
-            let need = least - common;
+            let need = least.saturating_sub(common);
             for (&j, &shared) in &counts {
                 let Some(other) = texts.get(j) else {
                     continue;
@@ -561,7 +710,7 @@ impl<'a> Grooming<'a> {
                     .iter()
                     .filter(|line| other.line_set.contains(line.as_str()))
                     .count();
-                if 5 * held >= 4 * size {
+                if held.saturating_mul(5) >= size.saturating_mul(4) {
                     edges.push((i, j, VersionWhy::Lines as usize));
                 }
             }
@@ -604,7 +753,10 @@ impl<'a> Grooming<'a> {
                 tags.entry(key.as_str()).or_default().push(i);
             }
             for word in &text.words {
-                *counted.entry(word.as_str()).or_default() += 1;
+                {
+                    let slot = counted.entry(word.as_str()).or_default();
+                    *slot = slot.saturating_add(1);
+                }
             }
         }
         let buckets = titles
@@ -619,7 +771,7 @@ impl<'a> Grooming<'a> {
                 continue;
             }
             for (a, &x) in bucket.iter().enumerate() {
-                for &y in bucket.iter().skip(a + 1) {
+                for &y in bucket.iter().skip(a.saturating_add(1)) {
                     let (Some(one), Some(other)) = (plain.get(x), plain.get(y)) else {
                         continue;
                     };
@@ -642,7 +794,10 @@ impl<'a> Grooming<'a> {
                 if !(2..=most).contains(&count) {
                     continue;
                 }
-                *rare.entry(i).or_default() += 1;
+                {
+                    let slot = rare.entry(i).or_default();
+                    *slot = slot.saturating_add(1);
+                }
                 holding.entry(word.as_str()).or_default().push(i);
             }
         }
@@ -652,8 +807,11 @@ impl<'a> Grooming<'a> {
                 return Ok(None);
             }
             for (a, &x) in held.iter().enumerate() {
-                for &y in held.iter().skip(a + 1) {
-                    *pairs.entry((x, y)).or_default() += 1;
+                for &y in held.iter().skip(a.saturating_add(1)) {
+                    {
+                        let slot = pairs.entry((x, y)).or_default();
+                        *slot = slot.saturating_add(1);
+                    }
                 }
             }
         }
@@ -663,7 +821,7 @@ impl<'a> Grooming<'a> {
                 .copied()
                 .unwrap_or(0)
                 .min(rare.get(&y).copied().unwrap_or(0));
-            if shared >= MANY_WORDS || (shared >= 3 && 2 * shared >= fewer) {
+            if shared >= MANY_WORDS || (shared >= 3 && shared.saturating_mul(2) >= fewer) {
                 edges.push((x, y, SubjectWhy::Words as usize));
             }
         }
@@ -940,7 +1098,10 @@ impl<'a> Grooming<'a> {
         let mut counts: HashMap<&str, usize> = HashMap::new();
         for note in notes {
             if let Some(place) = &note.place {
-                *counts.entry(place.as_str()).or_default() += 1;
+                {
+                    let slot = counts.entry(place.as_str()).or_default();
+                    *slot = slot.saturating_add(1);
+                }
             }
         }
         let mut own = HashMap::new();
@@ -992,6 +1153,12 @@ impl<'a> Grooming<'a> {
     }
 }
 
+/// Whether the Area `area_id` with its `topics` is empty: neither it nor
+/// any of them is in `held`. As the Dart core's `_isEmpty`.
+fn is_empty(area_id: &str, topics: &[Topic], held: &HashSet<String>) -> bool {
+    !held.contains(area_id) && !topics.iter().any(|t| held.contains(&t.id))
+}
+
 /// `text` as Grooming compares it: `\r\n` and `\r` made `\n`, and the
 /// blanks and control characters of ASCII at its ends gone. As the Dart
 /// core's `Grooming.normal`.
@@ -1013,11 +1180,11 @@ pub fn relinked(text: &str, from: &HashSet<String>, to: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut at = 0;
     while let Some(found) = lower.get(at..).and_then(|rest| rest.find(SCHEME)) {
-        let start = at + found;
+        let start = at.saturating_add(found);
         let end = text
             .get(start..)
             .and_then(|rest| rest.find(ends_link))
-            .map_or(text.len(), |n| start + n);
+            .map_or(text.len(), |n| start.saturating_add(n));
         out.push_str(text.get(at..start).unwrap_or_default());
         let run = text.get(start..end).unwrap_or_default();
         match app_link::parse(run) {
@@ -1246,7 +1413,10 @@ fn uncopied_once(s: &str) -> Option<String> {
         && let Some(open) = s.rfind('(')
         && open > 0
     {
-        let inner = trimmed(s.get(open + 1..s.len() - 1).unwrap_or(""));
+        let inner = trimmed(
+            s.get(open.saturating_add(1)..s.len().saturating_sub(1))
+                .unwrap_or(""),
+        );
         if copy_mark(inner) {
             return Some(cut_end(s.get(..open).unwrap_or("")).to_string());
         }
@@ -1254,7 +1424,7 @@ fn uncopied_once(s: &str) -> Option<String> {
     let mut u = s;
     if let Some(space) = s.rfind(' ')
         && space > 0
-        && number(s.get(space + 1..).unwrap_or(""))
+        && number(s.get(space.saturating_add(1)..).unwrap_or(""))
     {
         u = trimmed(s.get(..space).unwrap_or(""));
     }
@@ -1262,7 +1432,7 @@ fn uncopied_once(s: &str) -> Option<String> {
         if !u.ends_with(word) || u.len() == word.len() {
             continue;
         }
-        let before = u.get(..u.len() - word.len()).unwrap_or("");
+        let before = u.get(..u.len().saturating_sub(word.len())).unwrap_or("");
         if before.chars().next_back().is_some_and(separator) {
             return Some(cut_end(before).to_string());
         }

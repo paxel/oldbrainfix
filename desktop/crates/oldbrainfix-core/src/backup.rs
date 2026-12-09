@@ -32,6 +32,7 @@ use crate::packs::{OpenedPack, Pack, PackAdded, PackTicks};
 use crate::places::Area;
 use crate::profile::OwnProfile;
 use crate::recovery;
+use crate::saturating::{SaturatingAdd, SaturatingSub};
 use crate::schedule::WallClock;
 use crate::settings::{DeviceSettings, offered_speed, speed_text};
 use crate::shared::{ROLE_PREFIX, role_field};
@@ -150,7 +151,7 @@ impl Kdf {
     /// Whether a file's cost is one to work through.
     pub fn sane(&self) -> bool {
         (1..=4).contains(&self.parallelism)
-            && self.memory >= 8 * self.parallelism
+            && self.memory >= self.parallelism.saturating_mul(8)
             && self.memory <= 262_144
             && (1..=16).contains(&self.iterations)
     }
@@ -499,7 +500,7 @@ impl Store {
         }
         Ok(self
             .last_backup()?
-            .is_none_or(|last| now - last >= Duration::days(INTERVAL_DAYS)))
+            .is_none_or(|last| now.saturating_sub(last) >= Duration::days(INTERVAL_DAYS)))
     }
 }
 
@@ -515,7 +516,7 @@ pub fn set_up(store: &Store, passphrase: &str, kdf: Kdf, random: Random) -> Resu
         return Err(Error::Invalid("the passphrase is too short".into()));
     }
     let version = if store.backups_set_up()? {
-        store.backup_key_version()? + 1
+        store.backup_key_version()?.saturating_add(1)
     } else {
         1
     };
@@ -553,7 +554,9 @@ struct ChunkWriter<'a, W: Write> {
 impl<W: Write> ChunkWriter<'_, W> {
     fn add(&mut self, mut bytes: &[u8]) -> Result<()> {
         while !bytes.is_empty() {
-            let take = bytes.len().min(self.chunk - self.buffer.len());
+            let take = bytes
+                .len()
+                .min(self.chunk.saturating_sub(self.buffer.len()));
             let (now, later) = bytes
                 .split_at_checked(take)
                 .ok_or_else(|| Error::Invalid("a Backup chunk past its bytes".into()))?;
@@ -576,7 +579,7 @@ impl<W: Write> ChunkWriter<'_, W> {
         let sealed = seal(&self.key, &self.buffer, &aad, &nonce(self.random)?)?;
         self.out.write_all(&sealed)?;
         self.buffer.clear();
-        self.index += 1;
+        self.index = self.index.saturating_add(1);
         Ok(())
     }
 }
@@ -586,7 +589,7 @@ pub fn held_blobs(store: &Store) -> Result<Vec<String>> {
     let mut refs = BTreeSet::new();
     for (kind, prefix) in BLOB_KINDS {
         for (_, field) in store.fields_with_prefix(prefix)? {
-            let hash = &field[prefix.len()..];
+            let hash = field.get(prefix.len()..).unwrap_or_default();
             if store.blob(kind, hash).is_some() {
                 refs.insert(format!("{kind}/{hash}"));
             }
@@ -596,8 +599,8 @@ pub fn held_blobs(store: &Store) -> Result<Vec<String>> {
 }
 
 /// Writes a Backup of `store` to `path`: this Device's identity, the own
-/// Profile with its binding and the backup key's version, the playback
-/// speed chosen here, the settings carried ([`carried_settings`]), the
+/// Profile with its binding, the backup key's version and its AXT key
+/// (ADR 0084), the playback speed chosen here, the settings carried ([`carried_settings`]), the
 /// folders and paired Devices ([`local_record`]), every entry, Moment,
 /// Area key, pinned key and blob; none of its other settings. Backups
 /// must be set up.
@@ -628,13 +631,15 @@ pub fn write_backup(store: &Store, path: &Path, random: Random) -> Result<Counts
         .to_string(),
     )?;
     if let Some(profile) = OwnProfile::new(store).to_send()? {
-        out.line(
-            &json!({
-                "backupVersion": store.backup_key_version()?,
-                "profile": profile,
-            })
-            .to_string(),
-        )?;
+        // Keys in sorted order, whether or not serde_json keeps the order
+        // they went in: the bytes are the Dart core's.
+        let mut record = serde_json::Map::new();
+        if let Some(key) = store.axt_key_to_send()? {
+            record.insert("axtKey".into(), key);
+        }
+        record.insert("backupVersion".into(), json!(store.backup_key_version()?));
+        record.insert("profile".into(), profile);
+        out.line(&Value::Object(record).to_string())?;
     }
     // As the setting is written, never as a number: the cores need not
     // write fractions alike.
@@ -738,7 +743,10 @@ impl<R: Read> ChunkReader<R> {
         if self.ended {
             return Ok(false);
         }
-        let whole = self.chunk + SEAL_NONCE_BYTES + SEAL_TAG_BYTES;
+        let whole = self
+            .chunk
+            .saturating_add(SEAL_NONCE_BYTES)
+            .saturating_add(SEAL_TAG_BYTES);
         let mut sealed = Vec::with_capacity(whole);
         (&mut self.input)
             .take(whole as u64)
@@ -749,7 +757,7 @@ impl<R: Read> ChunkReader<R> {
         let last = sealed.len() < whole;
         let aad = sealed_as::chunk(&self.header, self.index, last);
         self.plain = unseal(&self.key, &sealed, &aad).ok_or(problem(Problem::Damaged))?;
-        self.index += 1;
+        self.index = self.index.saturating_add(1);
         self.ended = last;
         self.at = 0;
         Ok(true)
@@ -777,7 +785,7 @@ impl<R: Read> ChunkReader<R> {
                     bytes.extend_from_slice(
                         rest.get(..end).ok_or_else(|| problem(Problem::Damaged))?,
                     );
-                    self.at += end + 1;
+                    self.at = self.at.saturating_add(end.saturating_add(1));
                     return String::from_utf8(bytes)
                         .map(Some)
                         .map_err(|_| problem(Problem::Damaged));
@@ -800,13 +808,15 @@ impl<R: Read> ChunkReader<R> {
             if self.at == self.plain.len() && !self.next()? {
                 return Err(problem(Problem::Damaged));
             }
-            let take = (length - out.len()).min(self.plain.len() - self.at);
+            let take = length
+                .saturating_sub(out.len())
+                .min(self.plain.len().saturating_sub(self.at));
             let taken = self
                 .plain
-                .get(self.at..self.at + take)
+                .get(self.at..self.at.saturating_add(take))
                 .ok_or_else(|| problem(Problem::Damaged))?;
             out.extend_from_slice(taken);
-            self.at += take;
+            self.at = self.at.saturating_add(take);
         }
         Ok(out)
     }
@@ -872,6 +882,8 @@ struct Payload {
     keys: Vec<AreaKey>,
     pinned: Vec<PinnedKey>,
     profile: Option<(Value, i64)>,
+    /// The own Profile's AXT key as it was sent beside it (ADR 0084).
+    axt_key: Option<Value>,
     speed: Option<f64>,
     /// The settings this app takes of the Backup's ([`taken_settings`]).
     settings: Vec<(String, String)>,
@@ -893,10 +905,11 @@ fn opened(path: &Path, backup_key: &[u8; KEY_BYTES]) -> Result<(Header, [u8; KEY
     Ok((header, content_key))
 }
 
-/// Whether `bytes` are the `kind` blob `hash`: a photo, a recording or
-/// an attached file whose SHA-256 is `hash`.
+/// Whether `bytes` are the `kind` blob `hash`: a photo, a recording, an
+/// attached file or a sound of one's own (obf-1258) whose SHA-256 is
+/// `hash`.
 fn is_blob(kind: &str, hash: &str, bytes: &[u8]) -> bool {
-    matches!(kind, "photo" | "audio" | "file") && hex::encode(Sha256::digest(bytes)) == hash
+    BLOB_KINDS.iter().any(|(k, _)| *k == kind) && hex::encode(Sha256::digest(bytes)) == hash
 }
 
 /// What a blob read from a Backup is handed to: its kind, its hash and
@@ -932,10 +945,11 @@ fn read_payload(
     let mut keys: Vec<AreaKey> = Vec::new();
     let mut pinned: Vec<PinnedKey> = Vec::new();
     let mut profile: Option<(Value, i64)> = None;
+    let mut axt_key: Option<Value> = None;
     let mut speed: Option<f64> = None;
     let mut settings: Vec<(String, String)> = Vec::new();
     let mut local: Vec<(String, String)> = Vec::new();
-    let mut blobs = 0;
+    let mut blobs: usize = 0;
     while let Some(text) = payload.line()? {
         let json: Value = serde_json::from_str(&text).map_err(|_| damaged())?;
         if !json.is_object() {
@@ -987,6 +1001,7 @@ fn read_payload(
         } else if let (Some(v), Some(p)) = (json.get("backupVersion"), json.get("profile")) {
             let v = v.as_i64().filter(|v| *v >= 0).ok_or_else(damaged)?;
             profile = Some((p.clone(), v));
+            axt_key = json.get("axtKey").cloned();
         } else if let Some(text) = json.get("playbackSpeed").and_then(Value::as_str) {
             // One not offered here is passed over, as normal speed.
             if let Some(kept) = offered_speed(text) {
@@ -1004,7 +1019,7 @@ fn read_payload(
             let bytes = payload.bytes(size_of(&json)?)?;
             let (kind, hash) = split_blob_ref(reference);
             blob(kind, hash, bytes)?;
-            blobs += 1;
+            blobs = blobs.saturating_add(1);
         } else if json.get("size").is_some() {
             // A record of a later kind: its bytes are passed over.
             payload.bytes(size_of(&json)?)?;
@@ -1021,6 +1036,7 @@ fn read_payload(
         keys,
         pinned,
         profile,
+        axt_key,
         speed,
         settings,
         local,
@@ -1033,7 +1049,8 @@ fn read_payload(
 /// keeps its identity, takes in the entries, Moments, blobs, Area keys
 /// and pinned keys, pins the old Device's key as verified, takes the own
 /// Profile back with its own key bound to it by the old Device's, keeps
-/// the backup key, and signs as the old Device its roles in the Shared
+/// the backup key and the Profile's AXT key, and signs as the old Device
+/// its roles in the Shared
 /// Areas for itself. Of the old Device's settings the playback speed and
 /// those carried come along, each only with a value offered here and
 /// only those the desktop has ([`taken_settings`]); its speech model as
@@ -1057,8 +1074,8 @@ pub fn restore(store: &Store, path: &Path, backup_key: &[u8; KEY_BYTES]) -> Resu
 /// entries, Moments, blobs, Area keys and pinned keys, the own Profile
 /// with this Device's key bound to it by the old Device's, and signs the
 /// old Device's roles in the Shared Areas for this one; it keeps no
-/// backup key and takes none of the old Device's settings, folders, port
-/// or paired Devices. The same refusals: [`Problem::NotABackup`],
+/// backup key and no AXT key, and takes none of the old Device's
+/// settings, folders, port or paired Devices. The same refusals: [`Problem::NotABackup`],
 /// [`Problem::NeedsUpdate`], [`Problem::NotEmpty`], and
 /// [`Problem::Damaged`] for a file the key does not open to its end.
 pub fn restore_content(
@@ -1097,6 +1114,7 @@ fn restore_opened(
         keys,
         pinned,
         profile,
+        axt_key,
         speed,
         settings,
         local,
@@ -1148,6 +1166,10 @@ fn restore_opened(
                 &header.pass,
                 profile.as_ref().map_or(1, |(_, v)| *v),
             )?;
+            // As a key sent by another own Device, so this one stays the
+            // same AXT sender; a Legacy space, opened without the backup
+            // key, never takes it (ADR 0084).
+            store.take_axt_key(axt_key.as_ref())?;
             if let Some(speed) = speed {
                 DeviceSettings::new(store).set_playback_speed(speed)?;
             }
@@ -1196,7 +1218,7 @@ fn hand_roles(store: &Store, old: &SigningKey) -> Result<usize> {
         .copied()
         .unwrap_or_default();
     let author = store.author()?;
-    let mut handed = 0;
+    let mut handed: usize = 0;
     for (area, grants) in &judged.areas {
         // A grant not known here is not this version's to hand on.
         let Some(value) = grants.grant_of(&device).and_then(|g| g.encode()) else {
@@ -1205,12 +1227,12 @@ fn hand_roles(store: &Store, old: &SigningKey) -> Result<usize> {
         if grants.ever_granted(&own) {
             continue;
         }
-        dseq += 1;
+        dseq = dseq.saturating_add(1);
         // After every grant there, whatever this Device's clock says.
         let mut now = store.now();
         for e in store.history(area)? {
             if e.field.starts_with(ROLE_PREFIX) && e.date_at >= now {
-                now = e.date_at + Duration::milliseconds(1);
+                now = e.date_at.saturating_add(Duration::milliseconds(1));
             }
         }
         let iso = dart_iso(now);
@@ -1240,7 +1262,7 @@ fn hand_roles(store: &Store, old: &SigningKey) -> Result<usize> {
             extra: Default::default(),
             raw: None,
         })?;
-        handed += 1;
+        handed = handed.saturating_add(1);
     }
     Ok(handed)
 }
@@ -1376,6 +1398,11 @@ pub fn add_notes(
         ] {
             for f in files.iter().filter(|f| f.has_file) {
                 needed.insert(format!("{kind}/{}", f.hash));
+            }
+        }
+        for r in &n.routines {
+            if let Some(own) = r.ring.as_ref().and_then(|ring| ring.own.as_ref()) {
+                needed.insert(format!("{}/{}", crate::routines::OWN_SOUND_KIND, own.hash));
             }
         }
     }

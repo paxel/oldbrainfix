@@ -281,6 +281,123 @@ void main() {
     expect(File(stop.path).existsSync(), isFalse, reason: 'cleared');
   });
 
+  /// "Hobby", empty, with its Topic "Knitting"; "Home" holding a Note
+  /// in its Topic "Kitchen", with "Attic" empty.
+  ({String hobby, String knitting, String home, String kitchen, String attic})
+  emptyPlaces() {
+    final hobby = places.addArea('Hobby').id;
+    final knitting = places.addTopic(hobby, 'Knitting').id;
+    final home = places.addArea('Home').id;
+    final kitchen = places.addTopic(home, 'Kitchen').id;
+    final attic = places.addTopic(home, 'Attic').id;
+    capture('Descale the kettle', place: kitchen);
+    return (
+      hobby: hobby,
+      knitting: knitting,
+      home: home,
+      kitchen: kitchen,
+      attic: attic,
+    );
+  }
+
+  bool? ticked(WidgetTester tester, String id) =>
+      tester.widget<Checkbox>(key('grooming-tick-$id')).value;
+
+  testWidgets('empty Areas and Topics show as ticked rows; Do it asks once '
+      'and deletes them, an Area with its Topics, and the group goes; Cancel '
+      'deletes nothing (obf-1250)', (tester) async {
+    final (:hobby, :knitting, :home, :kitchen, :attic) = emptyPlaces();
+    await openGrooming(tester);
+
+    expect(key('grooming-empty-places'), findsOneWidget);
+    expect(find.text(en.groomingEmptyPlaces(2)), findsOneWidget);
+    expect(find.text(en.groomingEmptyPlacesProposal), findsOneWidget);
+    expect(key('grooming-place-$hobby'), findsOneWidget);
+    expect(key('grooming-place-$attic'), findsOneWidget);
+    // An empty Area's Topics go with it, unlisted.
+    expect(key('grooming-place-$knitting'), findsNothing);
+    expect(key('grooming-place-$home'), findsNothing);
+    expect(key('grooming-place-$kitchen'), findsNothing);
+    expect(
+      find.descendant(
+        of: key('grooming-place-$hobby'),
+        matching: find.text(en.topicsGoToo),
+      ),
+      findsOneWidget,
+    );
+    // A Topic shows its Area under its name.
+    expect(
+      find.descendant(
+        of: key('grooming-place-$attic'),
+        matching: find.text('Home'),
+      ),
+      findsOneWidget,
+    );
+    expect(ticked(tester, hobby), isTrue);
+    expect(ticked(tester, attic), isTrue);
+
+    // Deleting for good asks once; Cancel keeps everything.
+    await tap(tester, key('grooming-do-empty-places'));
+    expect(find.text(en.groomingEmptyDeleteQuestion(2)), findsOneWidget);
+    expect(find.text(en.groomingEmptyDeleteBody), findsOneWidget);
+    await tap(tester, key('grooming-empty-cancel'));
+    expect(places.areaById(hobby), isNotNull);
+    expect(places.topicById(knitting), isNotNull);
+    expect(places.topicById(attic), isNotNull);
+    expect(key('grooming-empty-places'), findsOneWidget);
+    expect(ticked(tester, hobby), isTrue);
+
+    await tap(tester, key('grooming-do-empty-places'));
+    await tap(tester, key('grooming-empty-delete'));
+    expect(places.areaById(hobby), isNull);
+    expect(places.topicById(knitting), isNull);
+    expect(places.topicById(attic), isNull);
+    expect(places.areaById(home), isNotNull);
+    expect(places.topicById(kitchen), isNotNull);
+    expect(key('grooming-empty-places'), findsNothing);
+    expect(find.text(en.groomingNothing), findsOneWidget);
+  });
+
+  testWidgets('an unticked empty place survives Do it; with none ticked Do '
+      'it is greyed', (tester) async {
+    final (:hobby, :knitting, home: _, kitchen: _, :attic) = emptyPlaces();
+    await openGrooming(tester);
+
+    await tap(tester, key('grooming-tick-$attic'));
+    expect(ticked(tester, attic), isFalse);
+    await tap(tester, key('grooming-tick-$hobby'));
+    expect(
+      tester.widget<ButtonStyleButton>(key('grooming-do-empty-places')).enabled,
+      isFalse,
+    );
+    await tap(tester, key('grooming-tick-$hobby'));
+
+    await tap(tester, key('grooming-do-empty-places'));
+    expect(find.text(en.groomingEmptyDeleteQuestion(1)), findsOneWidget);
+    await tap(tester, key('grooming-empty-delete'));
+    expect(places.areaById(hobby), isNull);
+    expect(places.topicById(knitting), isNull);
+    expect(places.topicById(attic), isNotNull);
+    expect(key('grooming-empty-places'), findsNothing);
+  });
+
+  testWidgets('Later hides the empty places and deletes nothing; a tap on '
+      'a row opens the place', (tester) async {
+    final (:hobby, knitting: _, home: _, kitchen: _, :attic) = emptyPlaces();
+    await openGrooming(tester);
+
+    await tap(tester, key('grooming-place-$attic'));
+    expect(find.byType(TopicScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(key('grooming-place-$attic'), findsOneWidget);
+
+    await tap(tester, key('grooming-later-empty-places'));
+    expect(key('grooming-empty-places'), findsNothing);
+    expect(places.areaById(hobby), isNotNull);
+    expect(places.topicById(attic), isNotNull);
+  });
+
   testWidgets('nothing found says so', (tester) async {
     capture('Only once');
     await openGrooming(tester);
@@ -391,6 +508,21 @@ void main() {
     return (garden: garden, arrived: arrived);
   }
 
+  testWidgets('two empty Areas of one name deleted by Do it take their '
+      'group of one name with them', (tester) async {
+    final shed = places.addArea('Shed').id;
+    final arrived = arrivedArea('SHED');
+    await openGrooming(tester);
+    expect(key('grooming-same-$shed-$arrived'), findsOneWidget);
+
+    await tap(tester, key('grooming-do-empty-places'));
+    await tap(tester, key('grooming-empty-delete'));
+    expect(places.areaById(shed), isNull);
+    expect(places.areaById(arrived), isNull);
+    expect(key('grooming-same-$shed-$arrived'), findsNothing);
+    expect(find.text(en.groomingNothing), findsOneWidget);
+  });
+
   testWidgets('two Areas of one name show what each holds; Do it merges the '
       'second into the first, which keeps its name', (tester) async {
     final (:garden, :arrived) = twoGardens();
@@ -415,7 +547,9 @@ void main() {
     expect(places.areaById(garden)?.name, 'Garden');
     expect(notes.inside(garden), hasLength(3));
     expect(key('grooming-$id'), findsNothing);
-    expect(find.text(en.groomingNothing), findsOneWidget);
+    // Only the empty Topic Beds is left to tidy (obf-1250).
+    expect(key('grooming-empty-places'), findsOneWidget);
+    expect(find.text(en.groomingEmptyPlaces(1)), findsOneWidget);
   });
 
   testWidgets('the app\'s own Area is kept and never turned round', (
@@ -455,7 +589,9 @@ void main() {
     expect(places.areaById(arrived)?.name, 'GARDEN');
     expect(notes.inside(arrived), hasLength(3));
     expect(places.topics(arrived).map((topic) => topic.name), ['Beds']);
-    expect(find.text(en.groomingNothing), findsOneWidget);
+    // Only the empty Topic Beds is left to tidy (obf-1250).
+    expect(key('grooming-empty-places'), findsOneWidget);
+    expect(find.text(en.groomingEmptyPlaces(1)), findsOneWidget);
   });
 
   testWidgets('two Topics of one name in an Area merge by Do it', (
@@ -506,7 +642,9 @@ void main() {
     expect(places.areaById(arrived)?.name, 'Allotment');
     expect(places.areaById(garden)?.name, 'Garden');
     expect(key('grooming-$id'), findsNothing);
-    expect(find.text(en.groomingNothing), findsOneWidget);
+    // Only the empty Topic Beds is left to tidy (obf-1250).
+    expect(key('grooming-empty-places'), findsOneWidget);
+    expect(find.text(en.groomingEmptyPlaces(1)), findsOneWidget);
   });
 
   testWidgets('renamed only in case, two Areas still have one name and the '

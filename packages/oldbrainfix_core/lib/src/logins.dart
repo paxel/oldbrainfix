@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'checklists.dart';
+import 'findings.dart';
 import 'hidden_from_ai.dart';
 import 'locks.dart';
 import 'markdown.dart';
@@ -468,6 +469,17 @@ String hostOfAddresses(List<String> addresses) {
   return '';
 }
 
+/// The host of the address [address] as autofill compares it to a site:
+/// in lower case, without `www.` and dots at its end; empty for an app's
+/// or none.
+String _siteHost(String address) {
+  var host = _asciiLower(hostOfAddresses([address]));
+  while (host.endsWith('.')) {
+    host = host.substring(0, host.length - 1);
+  }
+  return host;
+}
+
 /// Whether [text] starts with [prefix], the case of ASCII letters aside.
 bool _startsAscii(String text, String prefix) =>
     text.length >= prefix.length &&
@@ -523,6 +535,22 @@ class Logins {
   Login? byNote(String noteId) {
     if (!isLogin(noteId)) return null;
     return _read(noteId, store.currentFields(noteId));
+  }
+
+  /// Whether the Logins [a] and [b] are of the same account, so one may
+  /// merge into the other (obf-1236): the same username, without spaces
+  /// at its ends and in any case ([Findings.lowered]), not empty, and at
+  /// least one web address of the same host, as autofill compares a site
+  /// (in lower case, without `www.` and dots at its end).
+  static bool sameAccount(Login a, Login b) {
+    String user(Login l) => Findings.lowered(_trimmed(l.username ?? ''));
+    final name = user(a);
+    if (name.isEmpty || name != user(b)) return false;
+    Set<String> hosts(Login l) => {
+      for (final address in l.addresses)
+        if (_siteHost(address) case final host when host.isNotEmpty) host,
+    };
+    return hosts(a).intersection(hosts(b)).isNotEmpty;
   }
 
   /// Whether this Device may make the Note [noteId] a Login: a Note in

@@ -246,7 +246,9 @@ impl OneTimeCode {
     /// RFC 6238, the HMAC of the count of periods since 1970 (RFC 2104)
     /// truncated as RFC 4226 says. A time before 1970 counts as 1970.
     pub fn code(&self, at: DateTime<Utc>) -> String {
-        let counter = seconds(at) / u64::from(self.period.max(1));
+        let counter = seconds(at)
+            .checked_div(u64::from(self.period.max(1)))
+            .unwrap_or_default();
         let message = counter.to_be_bytes();
         let hash = match self.algorithm {
             OneTimeCodeAlgorithm::Sha1 => mac::<Hmac<Sha1>>(&self.secret, &message),
@@ -262,14 +264,20 @@ impl OneTimeCode {
         let binary = u32::from_be_bytes(part) & 0x7FFF_FFFF;
         let digits = self.digits.min(8);
         let modulus = 10u32.pow(digits);
-        format!("{:0width$}", binary % modulus, width = digits as usize)
+        format!(
+            "{:0width$}",
+            binary.checked_rem(modulus).unwrap_or_default(),
+            width = digits as usize
+        )
     }
 
     /// The seconds the code at `at` still holds, 1 to [`Self::period`].
     pub fn seconds_left(&self, at: DateTime<Utc>) -> u32 {
         let period = self.period.max(1);
-        let into = seconds(at) % u64::from(period);
-        period - u32::try_from(into).unwrap_or_default()
+        let into = seconds(at)
+            .checked_rem(u64::from(period))
+            .unwrap_or_default();
+        period.saturating_sub(u32::try_from(into).unwrap_or_default())
     }
 }
 
@@ -297,7 +305,7 @@ fn mac<M: Mac + KeyInit>(key: &[u8], message: &[u8]) -> Vec<u8> {
 fn base32(text: &str) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     let mut buffer: u32 = 0;
-    let mut bits = 0;
+    let mut bits: usize = 0;
     let mut padded = false;
     for c in text.chars() {
         if c.is_whitespace() {
@@ -311,15 +319,17 @@ fn base32(text: &str) -> Option<Vec<u8>> {
             return None;
         }
         let value = match c {
-            'A'..='Z' => u32::from(c) - u32::from('A'),
-            'a'..='z' => u32::from(c) - u32::from('a'),
-            '2'..='7' => u32::from(c) - u32::from('2') + 26,
+            'A'..='Z' => u32::from(c).saturating_sub(u32::from('A')),
+            'a'..='z' => u32::from(c).saturating_sub(u32::from('a')),
+            '2'..='7' => u32::from(c)
+                .saturating_sub(u32::from('2'))
+                .saturating_add(26),
             _ => return None,
         };
         buffer = (buffer << 5 | value) & 0xFFFF;
-        bits += 5;
+        bits = bits.saturating_add(5);
         if bits >= 8 {
-            bits -= 8;
+            bits = bits.saturating_sub(8);
             out.push(((buffer >> bits) & 0xFF) as u8);
         }
     }
@@ -354,9 +364,9 @@ fn percent_decoded(text: &str, plus_is_space: bool) -> Option<String> {
 /// The value of the hex digit `c` in either case; `None` for none.
 fn hex(c: u8) -> Option<u8> {
     match c {
-        b'0'..=b'9' => Some(c - b'0'),
-        b'A'..=b'F' => Some(c - b'A' + 10),
-        b'a'..=b'f' => Some(c - b'a' + 10),
+        b'0'..=b'9' => Some(c.saturating_sub(b'0')),
+        b'A'..=b'F' => Some(c.saturating_sub(b'A').saturating_add(10)),
+        b'a'..=b'f' => Some(c.saturating_sub(b'a').saturating_add(10)),
         _ => None,
     }
 }
@@ -381,7 +391,10 @@ fn number(text: &str) -> Option<u32> {
     if text.is_empty() || text.len() > 9 || !text.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    Some(text.bytes().fold(0, |n, b| n * 10 + u32::from(b - b'0')))
+    Some(text.bytes().fold(0, |n, b| {
+        n.saturating_mul(10)
+            .saturating_add(u32::from(b.saturating_sub(b'0')))
+    }))
 }
 
 /// Whether `text` starts with `prefix`, the case of ASCII letters aside.
