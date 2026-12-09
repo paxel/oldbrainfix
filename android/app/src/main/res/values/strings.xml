@@ -40,7 +40,7 @@
     <string name="autofill_saved_made">Saved as a new Login in Unsorted</string>
     <string name="autofill_saved_updated">Password of the Login updated</string>
     <string name="autofill_saved_unchanged">The Login has this password already</string>
-    <string name="autofill_saved_refused">Not saved: this Login can't be changed here</string>
+    <string name="autofill_saved_refused">Not saved: this Login can\'t be changed here</string>
     <string name="autofill_saved_none">Not saved</string>
     <!-- The phone as a passkey provider (obf-1198): the provider's name
          and its one place to make a passkey, its one action before the
