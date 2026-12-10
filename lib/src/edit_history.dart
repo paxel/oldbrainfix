@@ -122,7 +122,10 @@ class EditHistory extends ChangeNotifier {
   /// apart.
   static void wholeStep(BuildContext context, VoidCallback change) {
     final history = EditHistoryScope.of(context);
-    if (history == null) return change();
+    if (history == null) {
+      change();
+      return;
+    }
     history
       .._endTyping()
       .._turn = null
