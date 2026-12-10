@@ -116,6 +116,11 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('settings-grammar', (t) => t.spotSettingsGrammar),
     SpotlightItem('settings-tips-switch', (t) => t.spotSettingsTipsSwitch),
     SpotlightItem('settings-passwords', (t) => t.spotSettingsPasswords),
+    // tip for obf-1263: Save after a sign-in in another app puts its password into a Login.
+    SpotlightItem(
+      'settings-passwords-save',
+      (t) => t.spotSettingsPasswordsSave,
+    ),
   ],
   // The page Grooming (obf-1209), its tip waiting while nothing is empty.
   'grooming': [

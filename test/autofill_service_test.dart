@@ -90,6 +90,27 @@ void main() {
     }
   }
 
+  group('the first Login a save made (obf-1263)', () {
+    testWidgets('the Area for passwords is offered when the app opens, '
+        'once', (tester) async {
+      mockChannel();
+      Autofill.save(
+        store,
+        package: 'de.bank.app',
+        username: 'emil',
+        password: 'secret',
+      );
+      await start(tester);
+      expect(key('passwords-area-offer'), findsOneWidget);
+      await tester.tap(key('passwords-area-not-now'));
+      await tester.pumpAndSettle();
+      expect(key('passwords-area-offer'), findsNothing);
+      comeBack(tester);
+      await tester.pumpAndSettle();
+      expect(key('passwords-area-offer'), findsNothing);
+    });
+  });
+
   group('the Settings row', () {
     testWidgets('before Android 14, off: Turn on opens Android\'s screen; '
         'coming back on, it says so and Turn off stops it (obf-1215)', (
@@ -203,6 +224,81 @@ void main() {
         channel: channel,
       );
       expect(answered, isEmpty);
+    });
+  });
+
+  group('the save (obf-1263)', () {
+    const channel = MethodChannel('test/autofill-save');
+    late Map<String, Object?>? request;
+    late Object? answered;
+
+    setUp(() {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      request = {
+        'package': 'de.bank.app',
+        'webDomain': null,
+        'username': 'emil',
+        'password': 'new secret',
+        'appName': 'Bank',
+      };
+      answered = null;
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'saveRequest') return request;
+        if (call.method == 'saved') answered = call.arguments;
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    });
+
+    test('saves the password into the store, answers what it did and '
+        'closes the store', () async {
+      final saving = Store.inMemory(clock: () => now);
+      await answerAutofillSave(open: () async => saving, channel: channel);
+      expect(answered, 'made');
+      expect(() => Notes(saving).all(), throwsA(anything));
+    });
+
+    test('answers none without a password, a store, or when the store '
+        'fails', () async {
+      request = {'package': 'de.bank.app'};
+      await answerAutofillSave(
+        open: () async => Store.inMemory(clock: () => now),
+        channel: channel,
+      );
+      expect(answered, 'none');
+
+      request = {'package': 'de.bank.app', 'password': 'x'};
+      answered = null;
+      await answerAutofillSave(open: () async => null, channel: channel);
+      expect(answered, 'none');
+
+      answered = null;
+      await answerAutofillSave(
+        open: () async => throw StateError('no file'),
+        channel: channel,
+      );
+      expect(answered, 'none');
+    });
+
+    test('ends quietly when the save gave up before it answered', () async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'saveRequest') return request;
+        throw PlatformException(code: 'gone');
+      });
+      final saving = Store.inMemory(clock: () => now);
+      await answerAutofillSave(open: () async => saving, channel: channel);
+      // It saved and closed the store all the same.
+      expect(() => Notes(saving).all(), throwsA(anything));
+
+      // No save on the other side at all.
+      await answerAutofillSave(
+        open: () async => Store.inMemory(clock: () => now),
+        channel: const MethodChannel('test/autofill-save-none'),
+      );
     });
   });
 }

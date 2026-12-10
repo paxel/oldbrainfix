@@ -28,6 +28,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Take from an app nearby and Send to an app nearby… exchange records with another app on your local network through a QR code ([obf-1033](https://github.com/paxel/oldbrainfix/issues/340)).
 - A Routine or Reminder can ring with a sound of its own from six that ship with the app, on Android phones and the desktop ([obf-1256](https://github.com/paxel/oldbrainfix/issues/302)).
 - A Routine can also ring with a sound file you pick or a recording you make, under 30 seconds, on Android phones and the desktop ([obf-1258](https://github.com/paxel/oldbrainfix/issues/304)).
+- On Android, Save after a sign-in in another app or the browser puts the password into its Login or a new one ([obf-1263](https://github.com/paxel/oldbrainfix/issues/586)).
 
 ### Changed
 

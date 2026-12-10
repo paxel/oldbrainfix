@@ -21,6 +21,7 @@ import android.service.autofill.FillCallback
 import android.service.autofill.FillRequest
 import android.service.autofill.FillResponse
 import android.service.autofill.SaveCallback
+import android.service.autofill.SaveInfo
 import android.service.autofill.SaveRequest
 import android.view.View
 import android.view.autofill.AutofillId
@@ -37,7 +38,9 @@ import io.flutter.plugin.common.MethodChannel
  * Filling Logins into other apps and web pages (obf-1197): Settings'
  * row asks whether Old Brain Fix is Android's Autofill service and opens
  * Android's screen to make it so. Before Android 10 the fingerprint or
- * device PIN cannot be asked for, so there is no fill and no row.
+ * device PIN cannot be asked for, so there is no fill and no row. A
+ * password a form sent is offered to Android's save prompt, and saved
+ * into a Login by [LoginSaveActivity] (obf-1263).
  */
 object LoginFill {
     /** The channel of Settings' row in the app, and of the fill's engine. */
@@ -45,6 +48,9 @@ object LoginFill {
 
     /** The fill's own engine runs this (lib/main.dart). */
     const val ENTRYPOINT = "autofillMain"
+
+    /** The save's own engine runs this (lib/main.dart). */
+    const val SAVE_ENTRYPOINT = "autofillSaveMain"
 
     const val EXTRA_USERNAME = "io.github.paxel.oldbrainfix.autofill.USERNAME"
     const val EXTRA_PASSWORD = "io.github.paxel.oldbrainfix.autofill.PASSWORD"
@@ -94,6 +100,47 @@ object LoginFill {
         }
     }
 
+    /**
+     * What Android is asked to offer to save of a form: its password
+     * fields, with its username fields where it has them; a form of
+     * username fields alone, the first page of a sign-in over two, is
+     * kept for the next page from Android 9 on. Null when there is
+     * nothing to save.
+     */
+    @SuppressLint("NewApi")
+    fun saveInfo(username: List<AutofillId>, password: List<AutofillId>): SaveInfo? {
+        val kind = saveKind(username.isNotEmpty(), password.isNotEmpty(), Build.VERSION.SDK_INT) ?: return null
+        val required = if (kind.delayed) username else password
+        return SaveInfo.Builder(kind.types, required.toTypedArray()).apply {
+            if (!kind.delayed && username.isNotEmpty()) setOptionalIds(username.toTypedArray())
+        }.setFlags(kind.flags).build()
+    }
+
+    /**
+     * What [saveInfo] asks Android for: the data [types], the [flags],
+     * and whether the save waits for the next page ([delayed]).
+     */
+    data class SaveKind(val types: Int, val flags: Int, val delayed: Boolean)
+
+    /**
+     * The [SaveKind] of a form with username fields ([username]) and
+     * password fields ([password]) on Android [sdk]; null when there is
+     * nothing to save.
+     */
+    fun saveKind(username: Boolean, password: Boolean, sdk: Int): SaveKind? {
+        val visible = SaveInfo.FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE
+        return when {
+            password -> SaveKind(
+                SaveInfo.SAVE_DATA_TYPE_PASSWORD or if (username) SaveInfo.SAVE_DATA_TYPE_USERNAME else 0,
+                visible,
+                delayed = false,
+            )
+            username && sdk >= Build.VERSION_CODES.P ->
+                SaveKind(SaveInfo.SAVE_DATA_TYPE_USERNAME, visible or SaveInfo.FLAG_DELAY_SAVE, delayed = true)
+            else -> null
+        }
+    }
+
     /** A row of the fill's list: [title], and [detail] under it where there is one. */
     fun row(context: Context, title: String, detail: String?): RemoteViews =
         RemoteViews(context.packageName, R.layout.autofill_row).apply {
@@ -111,7 +158,10 @@ object LoginFill {
  * fields of a form ([AutofillFields]) and offers one row, "Old Brain
  * Fix: unlock to fill", which opens [LoginFillActivity]. Nothing of a
  * Login is in this first answer; only that Activity, after the
- * fingerprint or PIN, hands Logins over. It saves nothing.
+ * fingerprint or PIN, hands Logins over. Both answers ask Android to
+ * offer saving what the form sends ([LoginFill.saveInfo]); a save asks
+ * for the fingerprint or PIN in [LoginSaveActivity] before anything is
+ * written (obf-1263).
  */
 @TargetApi(Build.VERSION_CODES.O)
 class LoginFillService : AutofillService() {
@@ -137,6 +187,7 @@ class LoginFillService : AutofillService() {
             @Suppress("DEPRECATION")
             FillResponse.Builder()
                 .setAuthentication(form.all().toTypedArray(), pending.intentSender, row)
+                .apply { form.saveInfo()?.let(::setSaveInfo) }
                 .build()
         } catch (_: RuntimeException) {
             null
@@ -144,13 +195,36 @@ class LoginFillService : AutofillService() {
         callback.onSuccess(response)
     }
 
+    /**
+     * Android's Save was tapped: the username and password the form sent,
+     * the username of the page before when the sign-in took two, go to
+     * [LoginSaveActivity], which asks for the fingerprint or PIN first.
+     * They are held in this process alone ([LoginSave]), never in an
+     * Intent. Before Android 9 no Activity can follow, so nothing is
+     * saved.
+     */
     override fun onSaveRequest(request: SaveRequest, callback: SaveCallback) {
-        callback.onSuccess()
+        val structures = request.fillContexts.map { it.structure }
+        val app = structures.lastOrNull()?.activityComponent?.packageName
+        val pages = { structures.map { Form.of(it).page(it.activityComponent?.packageName) } }
+        val token = LoginSave.request(app, packageName, Build.VERSION.SDK_INT, pages, ::appName)
+            ?: return callback.onSuccess()
+        val intent = Intent(this, LoginSaveActivity::class.java).putExtra(LoginSave.EXTRA_TOKEN, token)
+        val flags = PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        callback.onSuccess(PendingIntent.getActivity(this, token, intent, flags).intentSender)
+    }
+
+    /** The name the app [app] shows; null where this app may not see it. */
+    private fun appName(app: String): String? = try {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(app, 0)).toString()
+    } catch (_: Exception) {
+        null
     }
 
     /** The fields of a form by their [AutofillFields.Role], and the first web domain shown. */
     private class Form {
         private val byRole = linkedMapOf<AutofillFields.Role, ArrayList<AutofillId>>()
+        private val texts = LoginSave.Texts()
         var webDomain: String? = null
             private set
 
@@ -159,6 +233,24 @@ class LoginFillService : AutofillService() {
         fun ids(role: AutofillFields.Role): ArrayList<AutofillId> = byRole[role] ?: arrayListOf()
 
         fun all(): List<AutofillId> = byRole.values.flatten()
+
+        /** What to save of this form, a page of [app]'s sign-in. */
+        fun page(app: String?) = LoginSave.Page(
+            app,
+            webDomain,
+            texts.last(AutofillFields.Role.USERNAME),
+            texts.last(AutofillFields.Role.PASSWORD),
+        )
+
+        /** What Android is asked to offer to save of this form. */
+        fun saveInfo() = LoginFill.saveInfo(ids(AutofillFields.Role.USERNAME), ids(AutofillFields.Role.PASSWORD))
+
+        companion object {
+            /** The form of every window of [structure]. */
+            fun of(structure: AssistStructure) = Form().apply {
+                for (i in 0 until structure.windowNodeCount) walk(structure.getWindowNodeAt(i).rootViewNode)
+            }
+        }
 
         fun walk(node: AssistStructure.ViewNode) {
             if (webDomain == null) webDomain = node.webDomain?.takeIf(String::isNotBlank)
@@ -174,7 +266,10 @@ class LoginFillService : AutofillService() {
                     idEntry = node.idEntry,
                     hint = node.hint,
                 )
-                AutofillFields.roleOf(field)?.let { byRole.getOrPut(it) { arrayListOf() }.add(id) }
+                AutofillFields.roleOf(field)?.let { role ->
+                    byRole.getOrPut(role) { arrayListOf() }.add(id)
+                    texts.add(role, node.autofillValue?.takeIf { it.isText }?.textValue)
+                }
             }
             for (i in 0 until node.childCount) walk(node.getChildAt(i))
         }
@@ -272,6 +367,7 @@ class LoginFillActivity : Activity() {
                 // A Login the form cannot take is left out.
             }
         }
+        if (any) LoginFill.saveInfo(username, password)?.let(builder::setSaveInfo)
         val response = if (any) runCatching { builder.build() }.getOrNull() else null
         if (response == null) {
             Toast.makeText(applicationContext, R.string.autofill_no_match, Toast.LENGTH_SHORT).show()

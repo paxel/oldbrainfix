@@ -157,6 +157,11 @@ class ManifestTest {
         // The PIN screen stops it a while; it must still be there to answer.
         assertEquals("", unlock.getAttributeNS(android, "noHistory"))
         assertTrue(elements(unlock, "intent-filter").isEmpty())
+        // Android's Save leads here (obf-1263): started by the service alone.
+        val save = activity(".LoginSaveActivity")
+        assertEquals("false", save.getAttributeNS(android, "exported"))
+        assertEquals("true", save.getAttributeNS(android, "excludeFromRecents"))
+        assertTrue(elements(save, "intent-filter").isEmpty())
     }
 
     @Test

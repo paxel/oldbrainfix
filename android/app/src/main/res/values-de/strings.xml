@@ -22,6 +22,12 @@
     <string name="autofill_unlock">Old Brain Fix: entsperren zum Ausfüllen</string>
     <string name="autofill_prompt">Zugang ausfüllen</string>
     <string name="autofill_no_match">Kein Zugang für diese App</string>
+    <string name="autofill_save_prompt">Zugang speichern</string>
+    <string name="autofill_saved_made">Als neuer Zugang in Unsortiert gespeichert</string>
+    <string name="autofill_saved_updated">Passwort des Zugangs geändert</string>
+    <string name="autofill_saved_unchanged">Der Zugang hat dieses Passwort schon</string>
+    <string name="autofill_saved_refused">Nicht gespeichert: Dieser Zugang kann hier nicht geändert werden</string>
+    <string name="autofill_saved_none">Nicht gespeichert</string>
     <string name="passkey_unlock">Old Brain Fix: entsperren für Passkeys</string>
     <string name="passkey_prompt_sign">Mit einem Passkey anmelden</string>
     <string name="passkey_prompt_create">Passkey speichern</string>

@@ -1022,6 +1022,8 @@
   "@spotDeskNoteFavourite": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside the Note dialog's Favourite badge (obf-1208, obf-1214)."},
   "spotDeskNoteFormatBar": "The Format bar colours, highlights and covers words, draws rings and arrows, and places images.",
   "@spotDeskNoteFormatBar": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside the format bar above the Note dialog's text in Advanced (colours, highlights, sizes, images, rings and arrows, covered text and the line kind picker: obf-1181 to obf-1184, obf-1189, obf-1190, obf-1214)."},
+  "spotDeskNoteLoginPassword": "A password sent in another app on your Android phone is saved into its Login.",
+  "@spotDeskNoteLoginPassword": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside a Login's Password in the Note dialog (obf-1263): that a password sent on an Android phone with Old Brain Fix as its Autofill service is saved into the Login of that app or site."},
   "spotDeskNoteLoginCode": "Paste the link of a site's QR code; the current code then shows to copy.",
   "@spotDeskNoteLoginCode": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside a Login's One-time code in the Note dialog (obf-1196, obf-1214): the otpauth link a site gives with its QR code."},
   "spotDeskNoteOutline": "Outline lists this text's headings; pick one to go there.",

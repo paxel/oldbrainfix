@@ -187,6 +187,7 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
             "note-linked-from",
             "note-favourite",
             "note-format-bar",
+            "note-login-password",
             "note-login-code",
             "note-outline",
             "note-replace",

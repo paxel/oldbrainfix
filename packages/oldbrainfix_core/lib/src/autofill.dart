@@ -28,6 +28,24 @@ class AutofillLogin {
   });
 }
 
+/// What a save of a form of another app or a web page did (obf-1263).
+enum AutofillSaved {
+  /// A new Login was made in Unsorted.
+  made,
+
+  /// The password of a Login there was changed.
+  updated,
+
+  /// A Login there holds that password already.
+  unchanged,
+
+  /// The Login that matches may not be changed on this Device.
+  refused,
+
+  /// Nothing to save: no password, or no app or page to save it for.
+  none,
+}
+
 /// Which Logins a form of another app or a web page is offered
 /// (obf-1197). An app gets the Logins with its package as an address
 /// ([LoginKeys.appScheme]); a browser of [browsers] showing a web page
@@ -90,6 +108,110 @@ abstract final class Autofill {
           ),
     ];
   }
+
+  /// The local setting that holds a Login a save made as the first
+  /// Login, for the app to offer the Area for passwords the next time
+  /// it opens ([takeFirstLogin]).
+  static const firstLoginSetting = 'autofill.firstLogin';
+
+  /// Saves the [password] the app [package] sent in a form, with the
+  /// [username] of it or of the page before, for the web page of
+  /// [webDomain] when the app is a browser, as [matches] reads them
+  /// (obf-1263). The newest Login of that app or page with that username
+  /// (trimmed, ASCII letters in any case), one this Device may change
+  /// first, gets the password; without a username, the only Login of
+  /// that app or page does. Refused when that Login may not be changed
+  /// here. Else a new Login in Unsorted, named after the page's host or
+  /// [appName] (the package without one), with the username, the
+  /// password and the page or app as its address. A new Login that is
+  /// the first is noted for the offer of the Area for passwords.
+  static ({AutofillSaved saved, String? noteId}) save(
+    Store store, {
+    required String package,
+    String? webDomain,
+    String? username,
+    required String password,
+    String? appName,
+  }) {
+    const nothing = (saved: AutofillSaved.none, noteId: null);
+    final app = _lower(package.trim());
+    if (app.isEmpty || password.isEmpty || _breaks(password)) return nothing;
+    final browser = browsers.contains(app);
+    final domain = browser ? _host(webDomain ?? '') : '';
+    if (browser && domain.isEmpty) return nothing;
+    var user = username?.trim() ?? '';
+    if (_breaks(user)) user = '';
+    final logins = Logins(store);
+    final site = [
+      for (final note in Notes(store).all())
+        if (logins.byNote(note.id) case final login?
+            when browser ? _forDomain(login, domain) : _forApp(login, app))
+          (note: note, login: login),
+    ];
+    final found = user.isEmpty
+        ? (site.length == 1 ? site : const <({Note note, Login login})>[])
+        : [
+            for (final held in site)
+              if (_lower((held.login.username ?? '').trim()) == _lower(user))
+                held,
+          ];
+    if (found.isNotEmpty) {
+      int rank(bool b) => b ? 0 : 1;
+      found.sort((a, b) {
+        for (final by in [
+          rank(logins.mayChange(a.note.id))
+              .compareTo(rank(logins.mayChange(b.note.id))),
+          b.note.captured.compareTo(a.note.captured),
+          a.note.id.compareTo(b.note.id),
+        ]) {
+          if (by != 0) return by;
+        }
+        return 0;
+      });
+      final first = found.first;
+      final id = first.note.id;
+      if (!logins.mayChange(id)) {
+        return (saved: AutofillSaved.refused, noteId: id);
+      }
+      if (first.login.password == password) {
+        return (saved: AutofillSaved.unchanged, noteId: id);
+      }
+      logins.setPassword(id, password);
+      return (saved: AutofillSaved.updated, noteId: id);
+    }
+    final label = appName?.trim() ?? '';
+    final name = browser
+        ? domain
+        : (label.isEmpty || _breaks(label) ? app : label);
+    final id = store.batch(() {
+      final id = Notes(store).capture(name).id;
+      LoginFields(
+        username: user.isEmpty ? null : user,
+        password: password,
+        addresses: [browser ? 'https://$domain' : '${LoginKeys.appScheme}$app'],
+      ).writeTo(store, id);
+      return id;
+    });
+    if (logins.offersPasswordsArea(id)) {
+      store.setLocalSetting(firstLoginSetting, id);
+    }
+    return (saved: AutofillSaved.made, noteId: id);
+  }
+
+  /// The Login a save made as the first Login ([save]), once: the note of
+  /// it is gone after this. Null when there is none, or when the Area for
+  /// passwords is no longer to be offered for it.
+  static String? takeFirstLogin(Store store) {
+    final id = store.localSetting(firstLoginSetting);
+    if (id == null) return null;
+    store.removeLocalSetting(firstLoginSetting);
+    return Logins(store).offersPasswordsArea(id) ? id : null;
+  }
+
+  /// Whether [text] runs over more than one line, which no field of a
+  /// Login holds.
+  static bool _breaks(String text) =>
+      text.contains('\n') || text.contains('\r');
 
   /// Whether [login] names the app [package] as an address.
   static bool _forApp(Login login, String package) {

@@ -7944,6 +7944,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Here your Logins fill passwords in other apps, and sites save passkeys in them.';
 
   @override
+  String get spotSettingsPasswordsSave =>
+      'After a sign-in in another app, Save puts its password into a Login.';
+
+  @override
   String get spotCalendarAgenda =>
       'Shows your calendar\'s appointments among your Routines on the Agenda.';
 

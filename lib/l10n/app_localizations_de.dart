@@ -8032,6 +8032,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Hier füllen deine Zugänge Passwörter in anderen Apps aus, und Websites speichern Passkeys darin.';
 
   @override
+  String get spotSettingsPasswordsSave =>
+      'Nach einer Anmeldung in einer anderen App legt Speichern ihr Passwort in einen Zugang.';
+
+  @override
   String get spotCalendarAgenda =>
       'Zeigt die Termine deines Kalenders bei deinen Routinen in der Agenda.';
 

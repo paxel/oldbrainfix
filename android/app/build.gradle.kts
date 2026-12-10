@@ -1,3 +1,4 @@
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
 import java.util.Properties
 import javax.inject.Inject
 
@@ -71,6 +72,12 @@ android {
         }
     }
 
+    // Robolectric's tests of the Activities and Services read the app's
+    // strings and manifest (obf-1263).
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     buildTypes {
         // JaCoCo for the Kotlin unit tests: createDebugUnitTestCoverageReport
         // writes the XML SonarQube Cloud imports (sonar-project.properties).
@@ -83,6 +90,22 @@ android {
             }
         }
     }
+}
+
+// JaCoCo counts the classes Robolectric loads in its own class loader,
+// which have no location of their own. Set when the task is configured
+// and again as the tests start, whichever comes after the Android plugin
+// adds JaCoCo to it; the agent reads these when it starts.
+tasks.withType<Test>().configureEach {
+    val test = this
+    fun countRobolectric() {
+        test.extensions.findByType(JacocoTaskExtension::class.java)?.apply {
+            isIncludeNoLocationClasses = true
+            excludes = listOf("jdk.internal.*")
+        }
+    }
+    countRobolectric()
+    doFirst { countRobolectric() }
 }
 
 // A release build without key.properties stops before anything is
@@ -230,4 +253,7 @@ dependencies {
     // The JSON the unit tests read stored values with: android.jar's
     // org.json is only a stub off the device.
     testImplementation("org.json:json:20250517")
+    // Android's own classes in the JVM tests, for the code that only
+    // calls them, such as the password save's Activity (obf-1263).
+    testImplementation("org.robolectric:robolectric:4.18.1")
 }

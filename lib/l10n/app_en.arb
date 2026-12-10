@@ -4358,6 +4358,8 @@
   "@spotSelectionAll": {"description": "A Spotlight (obf-1043) on Select all in the bar of a list of cards while it selects (new in 1.0.0, obf-1206, obf-1214): one sentence of what it does."},
   "spotSettingsPasswords": "Here your Logins fill passwords in other apps, and sites save passkeys in them.",
   "@spotSettingsPasswords": {"description": "A Spotlight (obf-1043) on Passwords and passkeys in the Settings (obf-1197, obf-1198, obf-1215, obf-1214): one sentence of what it does."},
+  "spotSettingsPasswordsSave": "After a sign-in in another app, Save puts its password into a Login.",
+  "@spotSettingsPasswordsSave": {"description": "A Spotlight (obf-1043) on the state line of Passwords and passkeys in the Settings (obf-1263): that Android's Save after a sign-in in another app or the browser puts the password into a Login."},
   "spotCalendarAgenda": "Shows your calendar's appointments among your Routines on the Agenda.",
   "@spotCalendarAgenda": {"description": "A Spotlight (obf-1043) on the Calendar page's switch Show my calendar's appointments on the Agenda (obf-1248): one sentence of what it does."},
   "spotEditorShowFormatted": "Shows the text read out of a document with its headings, bold and lists.",

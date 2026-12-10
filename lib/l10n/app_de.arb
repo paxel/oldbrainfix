@@ -2126,6 +2126,7 @@
   "spotAreasGrooming": "Aufräumen findet Doppeltes, leere Notizen und ältere Fassungen; „Erledigen“ räumt jede Gruppe auf.",
   "spotSelectionAll": "„Alle auswählen“ wählt jede Karte dieser Liste aus, um mit allen zugleich etwas zu tun.",
   "spotSettingsPasswords": "Hier füllen deine Zugänge Passwörter in anderen Apps aus, und Websites speichern Passkeys darin.",
+  "spotSettingsPasswordsSave": "Nach einer Anmeldung in einer anderen App legt Speichern ihr Passwort in einen Zugang.",
   "spotCalendarAgenda": "Zeigt die Termine deines Kalenders bei deinen Routinen in der Agenda.",
   "spotEditorShowFormatted": "Zeigt den aus einem Dokument gelesenen Text mit Überschriften, Fett und Listen.",
   "spotEditorRichPaste": "Aus Word, Teams oder einer Webseite eingefügter Text behält Überschriften, Fett, Listen und Tabellen.",

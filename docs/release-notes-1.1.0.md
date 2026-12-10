@@ -4,7 +4,7 @@ Paste source for the Google Play Console and App Store Connect: the release's Wh
 
 ## Summary
 
-Version 1.1.0. Live: 1.0.1 on Google Play and on the App Store, read with `live.py` on 2026-12-08. Every text here describes the `## [1.1.0]` section of the changelog against 1.0.1: People with birthdays, contacts and vCards, Accounts with transactions, categories and bank statements, Relations between Notes and a Note's parts as one document, Split to own Note, long Notes in pages, formatting kept from pasted text and from Word, OpenDocument and PDF files, Ask's model per question and several chats, AXT records of any type and apps nearby, a Routine's own sound, the folded editor bar, File into… as folded Areas, Grooming deleting empty Areas and Topics, the Ring holding Re-nag and Escalation and travelling in Packs, and the fixes a 1.0.1 keeper could hit (extracted text going straight into the Note, Merge into… and each Section's format button, Notifications on this phone). Desktop-only entries (the Calendar and Export tips' desktop half, the AI port's Logins, the Linux freeze when closing into the tray) and the whisper.cpp update stay out of the store texts. A Routine's own sound rings on Android and the desktop only: it stays out of every App Store text, and the Play notes, which are also the in-app Note on the iPhone, say "Android". Importing the phone's contacts is Android only too; the App Store text names vCard files and shared contacts. Listing: the four descriptions name the two new kinds, Person and Account, in their line of kinds; the German ones need a shortening each to stay under 4000 characters. The user accepted those edits. The App Store's live English description matches `fastlane/metadata/ios/` (1.0.1's edits are live); Google Play's live descriptions still lack the edits accepted for 0.7.0, 0.9.0, 1.0.0 and 1.0.1, so the Play descriptions are pasted. Frames: frame 4 (the Note editor) shows the editor's groups, which 1.1.0 folds onto a bar (obf-1239), on every device; the other frames show no page 1.1.0 changed.
+Version 1.1.0. Live: 1.0.1 on Google Play and on the App Store, read with `live.py` on 2026-12-08. Every text here describes the `## [1.1.0]` section of the changelog against 1.0.1: People with birthdays, contacts and vCards, Accounts with transactions, categories and bank statements, Relations between Notes and a Note's parts as one document, Split to own Note, long Notes in pages, formatting kept from pasted text and from Word, OpenDocument and PDF files, Ask's model per question and several chats, AXT records of any type and apps nearby, a Routine's own sound, the folded editor bar, File into… as folded Areas, Grooming deleting empty Areas and Topics, the Ring holding Re-nag and Escalation and travelling in Packs, and the fixes a 1.0.1 keeper could hit (extracted text going straight into the Note, Merge into… and each Section's format button, Notifications on this phone). Desktop-only entries (the Calendar and Export tips' desktop half, the AI port's Logins, the Linux freeze when closing into the tray) and the whisper.cpp update stay out of the store texts. A Routine's own sound rings on Android and the desktop only: it stays out of every App Store text, and the Play notes, which are also the in-app Note on the iPhone, say "Android". Importing the phone's contacts is Android only too; the App Store text names vCard files and shared contacts. Saving a password typed into another app or the browser as a Login (obf-1263) is Android only: it is in the Play notes, which say "Android", and the tester notes, and stays out of every App Store text. Listing: the four descriptions name the two new kinds, Person and Account, in their line of kinds; the German ones need a shortening each to stay under 4000 characters. The user accepted those edits. The App Store's live English description matches `fastlane/metadata/ios/` (1.0.1's edits are live); Google Play's live descriptions still lack the edits accepted for 0.7.0, 0.9.0, 1.0.0 and 1.0.1, so the Play descriptions are pasted. Frames: frame 4 (the Note editor) shows the editor's groups, which 1.1.0 folds onto a bar (obf-1239), on every device; the other frames show no page 1.1.0 changed.
 
 - [Play Kit](https://claude.ai/artifact/Ds5iewxVwTLoPwAWFbpWiJ)
 - [App Store Kit](https://claude.ai/artifact/PvZUte3cRrwyoHg2feLj1T)
@@ -28,9 +28,9 @@ Added
 • Accounts: transactions, categories, bank statements.
 • Relate to…, a Note's parts as one document, Split to own Note.
 • Long Notes read in pages.
-• Pasted and imported text keeps its formatting.
+• Pasted and imported text keeps its format.
 • Ask: a model per question, several chats.
-• Android: a Routine rings with its own sound.
+• Android: a Routine's own sound; Save puts passwords into Logins.
 • AXT: any record, apps nearby by QR code.
 Changed
 • The editor's buttons fold onto a bar.
@@ -45,12 +45,12 @@ Neu
 • Konten: Buchungen, Kategorien, Kontoauszüge.
 • Beziehung zu …, Teile als Dokument, In eigene Notiz auslagern.
 • Lange Notizen in Seiten.
-• Eingefügter und importierter Text behält sein Format.
+• Eingefügter, importierter Text behält sein Format.
 • Fragen: Modell pro Frage, mehrere Unterhaltungen.
-• Android: Routinen klingeln mit eigenem Ton.
+• Android: Ton je Routine; Speichern legt Passwörter in Zugänge.
 • AXT: jeder Eintrag, Apps in der Nähe.
 Geändert
-• Die Knöpfe des Editors liegen in einer Leiste.
+• Editorknöpfe in einer Leiste.
 Behoben
 • Benachrichtigungen auf diesem Handy: still bleiben.
 ```
@@ -106,9 +106,11 @@ What to test
 • Paste text from Word or a web page, and attach a Word or PDF file: the formatting stays. Open the editor: its groups sit folded on the bar.
 • Ask: pick a model from the provider's list, start a New chat, open an earlier one from Chats.
 • Switch off Notifications on this phone in Settings ▸ Alarms: nothing rings here while other Devices ring. On Android, give a Routine a sound of its own, picked or recorded.
+• On Android 9 or later, with Old Brain Fix as the Autofill service, sign in to an app or a web page and tap Save: after the fingerprint, the password goes into its Login, or into a new Login in Unsorted.
 Known
 • A Routine's own sound does not ring on the iPhone yet; it rings with its notification sound.
 • Importing the phone's contacts is Android only.
+• Saving a password from another app is Android only, from Android 9.
 • A Heads-up already showing stays until dismissed after Notifications on this phone is switched off.
 ```
 
@@ -170,7 +172,7 @@ Old Brain Fix is a note and reminder app for Android. A desktop app for Linux, W
 • No account, no server, no analytics, no advertising.
 • The app uses the network only for sync, the speech model download and Ask: your question and the Notes the AI model reads go to the provider you entered.
 • Optional App Lock (PIN, fingerprint) and Area Locks. Capture and alarms keep working while locked.
-• Logins keep passwords, one-time codes and, from Android 14, passkeys, and fill them into apps and the browser (Autofill).
+• Logins keep passwords, one-time codes and, from Android 14, passkeys, and fill and save them in apps and the browser (Autofill).
 • Encrypted Backups (Argon2id, XChaCha20-Poly1305) into a chosen folder, optionally weekly, with a printable Recovery Sheet. Optionally, Android's backup to Google stores the encrypted Backup file and nothing else.
 • Legacy Contacts open your Backups, sealed for them, only with their printed Legacy Sheet.
 
@@ -217,7 +219,7 @@ Old Brain Fix ist eine Notiz- und Erinnerungs-App für Android. Eine Desktop-App
 • Kein Konto, kein Server, keine Analyse, keine Werbung.
 • Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
 • Optionale App-Sperre (PIN, Fingerabdruck) und Bereichssperren. Erfassen und Alarme gehen auch gesperrt.
-• Zugänge: Passwörter, Einmalcodes und ab Android 14 Passkeys; Autofill in Apps und Browser.
+• Zugänge: Passwörter, Einmalcodes, ab Android 14 Passkeys; Autofill, Speichern in Apps und Browser.
 • Verschlüsselte Sicherungen (Argon2id, XChaCha20-Poly1305) in einen gewählten Ordner, optional wöchentlich, mit einem druckbaren Wiederherstellungsblatt. Die Android-Sicherung bei Google speichert optional nur die verschlüsselte Datei.
 • Nachlasskontakte öffnen für sie versiegelte Sicherungen nur mit ihrem Nachlassblatt.
 
@@ -375,7 +377,7 @@ https://paxel.github.io/oldbrainfix/de/reference/privacy-policy.html
 
 ## Edits
 
-One per changed listing line; the user accepted all six. 1.1.0 makes no listing line untrue. It brings two kinds of Note a reader would look for, Person (obf-1241) and Account (obf-1245), so each description's line of kinds names them; on Google Play the Tally's "that picks Tallies" makes room. The German descriptions would pass 4000 characters, so each gets a shortening, its own edit. Lengths with every edit: `play_full_en` 3988, `play_full_de` 3991, `appstore_desc_en` 3995, `appstore_desc_de` 3989. Not proposed: a Routine's own sound (obf-1256, obf-1258; a line under Routines and Reminders would need a further cut in every Play description), the bank statement import (obf-1247) and Relations (obf-1237), which the listing names no list for.
+One per changed listing line; the user accepted all eight. Saving a password from another app (obf-1263) is Android only, so only the Play descriptions name it; lengths with it: `play_full_en` 3995, `play_full_de` 3998. 1.1.0 makes no listing line untrue. It brings two kinds of Note a reader would look for, Person (obf-1241) and Account (obf-1245), so each description's line of kinds names them; on Google Play the Tally's "that picks Tallies" makes room. The German descriptions would pass 4000 characters, so each gets a shortening, its own edit. Lengths with every edit: `play_full_en` 3988, `play_full_de` 3991, `appstore_desc_en` 3995, `appstore_desc_de` 3989. Not proposed: a Routine's own sound (obf-1256, obf-1258; a line under Routines and Reminders would need a further cut in every Play description), the bank statement import (obf-1247) and Relations (obf-1237), which the listing names no list for.
 
 <!-- edit block=play_full_en status=accepted -->
 Changelog 1.1.0, Added: "A Note can be a Person with names, birthday, phone numbers, emails and addresses" (obf-1241) and "A Note can be an Account in one currency that keeps transactions" (obf-1245)
@@ -429,6 +431,24 @@ Ihr Text lässt sich mit Überschriften, Listen und Tabellen formatieren.
 ```
 ```
 Ihr Text kennt Überschriften, Listen und Tabellen.
+```
+
+<!-- edit block=play_full_en status=accepted -->
+Changelog 1.1.0, Added: "On Android, Save after a sign-in in another app or the browser puts the password into its Login or a new one" (obf-1263)
+```
+• Logins keep passwords, one-time codes and, from Android 14, passkeys, and fill them into apps and the browser (Autofill).
+```
+```
+• Logins keep passwords, one-time codes and, from Android 14, passkeys, and fill and save them in apps and the browser (Autofill).
+```
+
+<!-- edit block=play_full_de status=accepted -->
+Changelog 1.1.0, Added: "On Android, Save after a sign-in in another app or the browser puts the password into its Login or a new one" (obf-1263)
+```
+• Zugänge: Passwörter, Einmalcodes und ab Android 14 Passkeys; Autofill in Apps und Browser.
+```
+```
+• Zugänge: Passwörter, Einmalcodes, ab Android 14 Passkeys; Autofill, Speichern in Apps und Browser.
 ```
 
 ## Screenshots: Play

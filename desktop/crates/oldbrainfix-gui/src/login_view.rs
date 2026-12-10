@@ -403,7 +403,7 @@ fn password(
     let text = ui.visuals().text_color();
     let key = covered::secret_key(ui, ("login password", &login.note_id));
     let open = covered::secret_shown(ui.ctx(), key);
-    ui.horizontal(|ui| {
+    let row = ui.horizontal(|ui| {
         if changes {
             // Masked, a screen reader and Copy get no character of it.
             let field = ui.add(
@@ -442,6 +442,8 @@ fn password(
             generator(ui, t, typed, asks);
         }
     });
+    // That a password sent on an Android phone lands here (obf-1263).
+    crate::spotlight::anchor(ui, "note-login-password", row.response.rect);
 }
 
 /// The one-time code row (obf-1196): the code of `now` in two groups,

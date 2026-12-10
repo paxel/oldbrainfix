@@ -315,7 +315,7 @@
 </box-more>
 </guide-box>
 
-<guide-box name="passwords">
+<guide-box name="passwords" data-tickets="obf-1263">
 <h2>Keep a password</h2>
 <p>Keep a password with its web address, username and one-time code, the password covered until you show it.</p>
 <box-tab device="phone" alt="A Login in the Note editor: its address, its username and its password covered">
@@ -399,8 +399,11 @@
   Logins whose app or web address matches, those in locked Areas too, and fills the username, the
   password and the current one-time code of the one you tap. Without a match it says "No Login for
   this app". A web address is only trusted from a known browser, so another app cannot ask for your
-  bank's password. Nothing is saved from other apps. It needs Android 10 or later; the desktop has
-  no Autofill.
+  bank's password. When you send a sign-in, Android offers to save the password to Old Brain Fix:
+  Save asks for the fingerprint, face or screen lock, then changes the password of the Login with
+  that username and app or web address, or makes a new Login in Unsorted, and says which. A
+  sign-in over two pages keeps the username of the first. It needs Android 10 or later; the
+  desktop has no Autofill.
 </p>
 <p>
   From Android 14 on, the phone also keeps <strong>passkeys</strong>, the sign-in without a password
