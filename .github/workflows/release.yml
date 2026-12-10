@@ -140,6 +140,13 @@ on:
         description: "Also submit the iPhone build for App Store review (needs publish)"
         type: boolean
         default: false
+      # A run that publishes again a tag whose phone builds are already
+      # out (a desktop job failed): Play refuses the same versionCode, and
+      # TestFlight and F-Droid would get the same build a second time.
+      skip_phone_stores:
+        description: "Skip Google Play, TestFlight and F-Droid (an earlier run of this tag published them)"
+        type: boolean
+        default: false
 
 env:
   RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
@@ -658,7 +665,7 @@ jobs:
       # `status: completed` is the whole point: `draft` parks the release
       # in the Console and waits for a human to press Start rollout.
       - name: Publish to Google Play
-        if: env.PUBLISH == 'true'
+        if: env.PUBLISH == 'true' && github.event.inputs.skip_phone_stores != 'true'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -840,6 +847,13 @@ jobs:
             arch: x86_64
     runs-on: ${{ matrix.runner }}
     steps:
+      # The Intel image ran out of disk at the dmg (v1.1.0): the Android
+      # SDK and the hosted tool cache are not used here.
+      - name: Room on the runner's disk
+        run: |
+          df -h /
+          sudo rm -rf "$HOME/Library/Android" /Users/runner/hostedtoolcache
+          df -h /
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
@@ -855,6 +869,7 @@ jobs:
         run: cargo build --release --locked --bin oldbrainfix
       - name: App bundle into dmg (ad-hoc signed)
         run: |
+          df -h /
           v="${RELEASE_TAG#v}"
           desktop/packaging/macos/pack.sh "$v" "${{ matrix.arch }}" desktop/target/release/oldbrainfix dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1046,7 +1061,9 @@ jobs:
           flutter build ipa --release --build-number=$GITHUB_RUN_NUMBER --export-options-plist="$RUNNER_TEMP/ExportOptions.plist"
           ls build/ios/ipa/*.ipa
       - name: Upload to TestFlight
-        if: steps.secrets.outputs.ready == 'true' && env.PUBLISH == 'true'
+        if: >-
+          steps.secrets.outputs.ready == 'true' && env.PUBLISH == 'true'
+          && github.event.inputs.skip_phone_stores != 'true'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -1131,7 +1148,9 @@ jobs:
   fdroid:
     name: F-Droid repo
     needs: build-android
-    if: github.ref_type == 'tag' || github.event.inputs.publish == 'true'
+    if: >-
+      (github.ref_type == 'tag' || github.event.inputs.publish == 'true')
+      && github.event.inputs.skip_phone_stores != 'true'
     runs-on: ubuntu-latest
     steps:
       # The listing (texts, F-Droid fields) and the changelog.
