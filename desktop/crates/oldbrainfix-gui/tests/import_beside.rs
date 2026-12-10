@@ -170,7 +170,15 @@ fn an_import_runs_beside_the_window_counts_its_notes_and_opens_its_area() -> Tes
         harness.query_by_label("Importing…").is_some(),
         "the line moves"
     );
-    let opened = held.opened.lock().map_err(|_| "opened")?.clone();
+    // The import's thread may not have asked for its connection yet.
+    let mut opened = Vec::new();
+    for _ in 0..400 {
+        opened = held.opened.lock().map_err(|_| "opened")?.clone();
+        if !opened.is_empty() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
     assert_eq!(opened.len(), 1, "one connection of its own");
     assert_ne!(
         opened[0],
