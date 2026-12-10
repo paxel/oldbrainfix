@@ -14,6 +14,6 @@ Beyond the five roles, `implemented` marks an issue whose commit is in but not r
 
 - After the commit, `implemented` replaces `ready-for-agent`, and a comment names the commit: "Implemented in <sha>, not released yet." The issue stays open.
 - On release, the issue is closed with "Shipped in vX.Y.Z (<release link>)"; the label stays as a record.
-- An issue done only in part (e.g. its core) gets the label once all of it is committed.
+- An issue done only in part (e.g. its core) gets the label once all of it is committed. A part that cannot be done in its milestone (it needs a human, an account or a device) moves out into a new ticket without the milestone, once the user acks the move; the issue then gets the label for the rest.
 
 When a skill mentions a role (e.g. "apply the agent-ready triage label"), use the corresponding label string from this table.
