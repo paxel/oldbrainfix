@@ -172,7 +172,7 @@ jobs:
           path: .gates
           persist-credentials: false
       - name: System libraries (ALSA for the microphone, cmake for whisper.cpp, lavapipe for the guide's frames)
-        run: sudo apt-get update && sudo apt-get install -y libasound2-dev cmake g++ mesa-vulkan-drivers libvulkan1
+        run: sh .github/apt-sources.sh && sudo apt-get update && sudo apt-get install -y libasound2-dev cmake g++ mesa-vulkan-drivers libvulkan1
       - name: Toolchain from desktop/rust-toolchain.toml
         working-directory: desktop
         run: |
@@ -255,7 +255,7 @@ jobs:
           submodules: recursive
           persist-credentials: false
       - name: System libraries (ALSA, cmake for whisper.cpp, lavapipe for the GUI tests)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config cmake g++ mesa-vulkan-drivers libvulkan1
+        run: sh .github/apt-sources.sh && sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config cmake g++ mesa-vulkan-drivers libvulkan1
       - name: Toolchain from desktop/rust-toolchain.toml
         working-directory: desktop
         run: |
@@ -342,6 +342,7 @@ jobs:
         run: python3 tool/feature_help_check.py
       - name: The apt repository builder — signed, every version in its pool
         run: |
+          sh .github/apt-sources.sh
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends apt-utils
           tool/test_apt_repo.sh

@@ -93,7 +93,10 @@ PLIST
 # as "damaged" on Apple silicon.
 codesign --force --deep --sign - "$app"
 ln -s /Applications "$stage/dmgroot/Applications"
-hdiutil create -volname "Old Brain Fix" -srcfolder "$stage/dmgroot" -ov -format UDZO \
+# An explicit size: hdiutil's own estimate from -srcfolder can come out
+# too small and fail with "No space left on device" inside the image.
+size_mb=$(( $(du -sm "$stage/dmgroot" | cut -f1) * 3 / 2 + 20 ))
+hdiutil create -volname "Old Brain Fix" -srcfolder "$stage/dmgroot" -size "${size_mb}m" -ov -format UDZO \
   "$dist/oldbrainfix-$version-macos-$arch.dmg" >/dev/null
 rm -rf "$stage"
 ls -1 "$dist"
