@@ -447,7 +447,7 @@ jobs:
           submodules: recursive
       - name: System libraries (ALSA for the microphone, cmake for whisper.cpp, lavapipe for the guide's frames)
         if: env.TESTED_BEFORE_MERGE != 'true'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config cmake g++ mesa-vulkan-drivers libvulkan1
+        run: sh .github/apt-sources.sh && sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config cmake g++ mesa-vulkan-drivers libvulkan1
       - name: Toolchains from desktop/ and android/ocr/rust-toolchain.toml
         if: env.TESTED_BEFORE_MERGE != 'true'
         run: |
@@ -544,7 +544,7 @@ jobs:
         with:
           submodules: recursive
       - name: System libraries (ALSA for the microphone, cmake for whisper.cpp)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config cmake g++
+        run: sh .github/apt-sources.sh && sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config cmake g++
       - name: Toolchain from desktop/rust-toolchain.toml
         working-directory: desktop
         run: rustup toolchain install
@@ -711,6 +711,7 @@ jobs:
           key: ${{ matrix.runner }}
       - name: Build dependencies
         run: |
+          sh .github/apt-sources.sh
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config cmake g++ curl file
       - name: Build
@@ -764,6 +765,7 @@ jobs:
           workspaces: desktop
       - name: Build dependencies and a software Vulkan (lavapipe) to draw with
         run: |
+          sh .github/apt-sources.sh
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config cmake g++ mesa-vulkan-drivers libvulkan1
       - name: Render the screenshots from demo data

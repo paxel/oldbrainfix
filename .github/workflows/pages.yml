@@ -90,6 +90,7 @@ jobs:
             echo "::notice title=Apt repository skipped::Missing repository secrets:$missing."
             exit 0
           fi
+          sh .github/apt-sources.sh
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends apt-utils
           tags=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases \
