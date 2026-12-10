@@ -218,7 +218,15 @@ fn an_area_is_deleted_beside_the_window_its_row_counting_the_notes_moved() -> Te
         harness.query_by_label("Deleting an Area…").is_some(),
         "the line moves"
     );
-    let opened = held.opened.lock().map_err(|_| "opened")?.clone();
+    // The deletion's thread may not have asked for its connection yet.
+    let mut opened = Vec::new();
+    for _ in 0..400 {
+        opened = held.opened.lock().map_err(|_| "opened")?.clone();
+        if !opened.is_empty() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
     assert_eq!(opened.len(), 1, "one connection of its own");
     assert_ne!(
         opened[0],
