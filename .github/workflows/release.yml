@@ -1146,7 +1146,7 @@ jobs:
           name: dist-android
           path: apks
       - name: Install fdroidserver
-        run: pip install --quiet fdroidserver
+        run: pip install --quiet --require-hashes -r app/.github/fdroidserver-requirements.txt
       - name: Publish to the shared channel repo
         env:
           GH_TOKEN: ${{ secrets.CHANNEL_PAT_FDROID }}
