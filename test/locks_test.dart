@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -486,6 +488,57 @@ void main() {
       await enterPin(tester, pin);
       expect(find.byType(AreaScreen), findsOneWidget);
       expect(find.text('Pills'), findsOneWidget);
+    });
+
+    testWidgets('closed again on its page, covers it with its name and '
+        'Unlock, and shows it again as it was (obf-1275)', (tester) async {
+      lockedDoctor();
+      await start(tester);
+      await tap(tester, find.byTooltip(en.browseTooltip));
+      await tap(tester, find.text('Doctor'));
+      await enterPin(tester, pin);
+      expect(find.text('Pills'), findsOneWidget);
+
+      await away(tester, store.relockAfter + const Duration(minutes: 1));
+      final cover = find.byKey(const ValueKey('area-lock-cover'));
+      expect(cover, findsOneWidget);
+      expect(find.byType(AreaScreen), findsOneWidget, reason: 'still there');
+      expect(
+        find.descendant(of: cover, matching: find.text(en.areaLocked)),
+        findsOneWidget,
+      );
+      expect(find.text(en.unlockArea('Doctor')), findsOneWidget);
+
+      await tap(tester, find.byKey(const ValueKey('area-lock-unlock')));
+      await enterPin(tester, pin);
+      expect(cover, findsNothing);
+      expect(find.byType(AreaScreen), findsOneWidget);
+      expect(find.text('Pills'), findsOneWidget);
+    });
+
+    testWidgets('closed again in the editor, covers it and keeps the text '
+        'typed (obf-1275)', (tester) async {
+      final (doctor: _, :note, routine: _) = lockedDoctor();
+      await start(tester);
+      await tap(tester, find.byTooltip(en.browseTooltip));
+      await tap(tester, find.text('Doctor'));
+      await enterPin(tester, pin);
+      final page = tester.element(find.byType(AreaScreen));
+      unawaited(openNote(page, notes, places, note));
+      await tester.pumpAndSettle();
+      expect(find.byType(NoteEditorScreen), findsOneWidget);
+      await tester.enterText(find.byType(TextField).first, 'Pills at noon');
+      await tester.pump();
+
+      await away(tester, store.relockAfter + const Duration(minutes: 1));
+      expect(find.byKey(const ValueKey('area-lock-cover')), findsOneWidget);
+      expect(find.byType(NoteEditorScreen), findsOneWidget);
+
+      await tap(tester, find.byKey(const ValueKey('area-lock-unlock')));
+      await enterPin(tester, pin);
+      expect(find.byKey(const ValueKey('area-lock-cover')), findsNothing);
+      expect(find.byType(NoteEditorScreen), findsOneWidget);
+      expect(find.text('Pills at noon'), findsOneWidget);
     });
 
     testWidgets('asks for the PIN before its menu does anything', (

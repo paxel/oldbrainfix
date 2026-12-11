@@ -1235,12 +1235,16 @@ final _scenarios = <Scenario>[
         'empty Topic Dreams in Diary and Codes in Secrets, an Area Old '
         'receipts holding only a Note in the trash, an Area Bikes holding '
         'only a Note merged into one filed nowhere, an empty help Area and '
-        'an empty Area for people. `grooming.json` holds the Area taken as '
+        'an empty Area for people; then (obf-1274) two Persons "Anna Schmidt" '
+        'with every field the same and one with another phone number. '
+        '`grooming.json` holds the Area taken as '
         'locked, the groups Grooming finds before and after Do it on each '
         'group of duplicates, junk, older versions, one subject and empty '
         'places, with the length of the log each read was made at, and the '
         'Notes each Do it moved to the Trash or merged and the places it '
-        'deleted.',
+        'deleted; each read also holds the groups of each section on its own, '
+        'and `setting` the ticked sections Junk and Versions as this Device '
+        'keeps them (obf-1271).',
     build: (store) {
       final places = Places(store);
       final notes = Notes(store);
@@ -1357,11 +1361,27 @@ final _scenarios = <Scenario>[
       store.append(help, PlaceKeys.type, PlaceKeys.typeArea);
       store.append(help, PlaceKeys.name, 'Old Brain Fix');
       PersonNotes(store).makePeopleArea('People');
+      // Persons (obf-1274): two with every field the same, one with
+      // another phone number.
+      final persons = PersonNotes(store);
+      for (final phone in ['0171 5550123', '0171 5550123', '030 1234567']) {
+        final id = notes.capture('Anna Schmidt').id;
+        persons
+          ..make(id)
+          ..setPhones(id, [PersonPhone(number: phone)]);
+      }
       void read() => _groomingReads.add({
         'entries': store.allEntries().length,
         'groups': _groomingOf(store),
+        // Each section on its own (obf-1271).
+        'sections': {
+          for (final section in GroomingSection.values)
+            section.name: _groomingOf(store, shown: {section}),
+        },
       });
       read();
+      store.groomingSections = {GroomingSection.junk, GroomingSection.versions};
+      _groomingSetting = store.localSetting('groomingSections');
       final groups =
           grooming.search(wallClock: _europe, locked: {secrets}) ??
           (throw StateError('stopped'));
@@ -7481,12 +7501,27 @@ void _personCards(Store store) {
     'Personen',
   );
   final none = cards.add(const [], 'Nobody');
+  // The first sample again, and its first card with a new email address:
+  // matched, not made again (obf-1268, obf-1270).
+  final firstName = cards.cardOf(first.persons.first)!.name;
+  final again = cards.add([
+    ...VCards.read(_vcardSamples[0].text).cards,
+    PersonCard(
+      name: firstName,
+      emails: const [PersonEmail(address: 'again@example.org')],
+    ),
+  ], 'People');
   final persons = cards.persons();
   final all = [for (final id in persons) ?cards.cardOf(id)];
   _personCardsReads.addAll({
     'first': {'area': areaName(first.areaId), 'made': first.persons.length},
     'second': {'area': areaName(second.areaId), 'made': second.persons.length},
     'none': {'area': none.areaId, 'made': none.persons.length},
+    'again': {
+      'area': areaName(again.areaId),
+      'made': again.persons.length,
+      'updated': again.updated.length,
+    },
     'areas': {for (final a in places.areas()) a.name: a.icon},
     'peopleArea': cards.peopleArea()?.name,
     'persons': [
@@ -9074,15 +9109,25 @@ final _groomingReads = <Map<String, Object>>[];
 /// merged, and the places it deleted.
 final _groomingDone = <List<String>>[];
 
+/// The ticked sections of Grooming as the `grooming` scenario's store
+/// keeps them (obf-1271).
+String? _groomingSetting;
+
 /// The Area the `grooming` scenario takes as locked.
 String? _groomingLocked;
 
 /// The groups Grooming finds in [store] (obf-1209), the Area of
 /// [_groomingLocked] taken as locked, nothing closed.
-List<Object> _groomingOf(Store store) => [
+List<Object> _groomingOf(
+  Store store, {
+  Set<GroomingSection> shown = const {...GroomingSection.values},
+}) => [
   for (final group
-      in Grooming(store)
-              .search(wallClock: _europe, locked: {?_groomingLocked}) ??
+      in Grooming(store).search(
+            wallClock: _europe,
+            locked: {?_groomingLocked},
+            shown: shown,
+          ) ??
           (throw StateError('stopped')))
     switch (group) {
       Duplicates(:final keep, :final notes) => {
@@ -20554,6 +20599,9 @@ Future<void> main(List<String> args) async {
           File('${out.path}/grooming.json'),
           '${_json.convert({
             'locked': [?_groomingLocked],
+            // The setting as this Device keeps it, Junk and Versions
+            // ticked (obf-1271).
+            'setting': _groomingSetting,
             'reads': _groomingReads,
             'done': _groomingDone,
           })}\n',

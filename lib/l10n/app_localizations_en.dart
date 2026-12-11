@@ -8677,6 +8677,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groomingUnlock => 'Search the locked Areas too';
 
   @override
+  String groomingSection(String section) {
+    String _temp0 = intl.Intl.selectLogic(section, {
+      'duplicates': 'Same content',
+      'junk': 'Junk',
+      'importAreas': 'Import Areas',
+      'versions': 'Versions',
+      'subjects': 'One subject',
+      'sameNames': 'Same name',
+      'other': 'Empty places',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get groomingSearching => 'Searching…';
 
   @override
@@ -9117,6 +9131,17 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$count Persons went into the Area $area.',
       one: '1 Person went into the Area $area.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String peopleUpdated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Persons already there got new details.',
+      one: '1 Person already there got new details.',
     );
     return '$_temp0';
   }

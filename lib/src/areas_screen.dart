@@ -1460,8 +1460,22 @@ class _AreaScreenState extends State<AreaScreen>
     ];
   }
 
+  /// The page, covered while its Area is closed again (obf-1275); the
+  /// page stays as it is under the cover and is read anew once unlocked.
   @override
   Widget build(BuildContext context) {
+    final area = _area;
+    final page = _page(context);
+    if (area == null) return page;
+    return AreaLockCover(
+      areaId: area.id,
+      areaName: areaName(context.t, area),
+      onUnlocked: _reloadIfMounted,
+      child: page,
+    );
+  }
+
+  Widget _page(BuildContext context) {
     final t = context.t;
     final area = _area;
     if (area == null) return Scaffold(appBar: AppBar());
@@ -1763,8 +1777,23 @@ class _TopicScreenState extends State<TopicScreen>
     _reload();
   }
 
+  /// The page, covered while its Area is closed again (obf-1275); the
+  /// page stays as it is under the cover and is read anew once unlocked.
   @override
   Widget build(BuildContext context) {
+    final topic = _topic;
+    final page = _page(context);
+    final area = topic == null ? null : widget.places.areaById(topic.areaId);
+    if (area == null) return page;
+    return AreaLockCover(
+      areaId: area.id,
+      areaName: areaName(context.t, area),
+      onUnlocked: _reloadIfMounted,
+      child: page,
+    );
+  }
+
+  Widget _page(BuildContext context) {
     final t = context.t;
     final topic = _topic;
     if (topic == null) return Scaffold(appBar: AppBar());

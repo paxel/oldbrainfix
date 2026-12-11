@@ -184,6 +184,26 @@ void main() {
       ]);
     });
 
+    test('Persons are duplicates only with every field the same', () {
+      // obf-1274: every Person three times, and Grooming offered none.
+      final persons = PersonNotes(store);
+      String person(String name, String phone) {
+        final id = capture(name);
+        persons
+          ..make(id)
+          ..setPhones(id, [PersonPhone(number: phone)]);
+        return id;
+      }
+
+      final anna = person('Anna Schmidt', '0171 5550123');
+      final second = person('Anna Schmidt', '0171 5550123');
+      final third = person('Anna Schmidt', '0171 5550123');
+      person('Anna Schmidt', '030 1234567');
+      expect(shown(), [
+        ['duplicates', anna, anna, second, third],
+      ]);
+    });
+
     test('a Shared Area and a closed Area take no part', () {
       final household = store.share(places.addArea('Household').id);
       capture('Milk', place: household);
@@ -194,6 +214,33 @@ void main() {
       expect(shown(closed: {locked}), isEmpty);
       expect(shown(), hasLength(1));
       expect(shown().single.last, open);
+    });
+  });
+
+  group('sections (obf-1271)', () {
+    test('only the duplicates are ticked until others are, on this Device', () {
+      expect(store.groomingSections, {GroomingSection.duplicates});
+      store.groomingSections = {GroomingSection.junk};
+      expect(store.groomingSections, {GroomingSection.junk});
+      store.setLocalSetting('groomingSections', '["junk","later"]');
+      expect(store.groomingSections, {GroomingSection.junk});
+      store.setLocalSetting('groomingSections', 'broken');
+      expect(store.groomingSections, {GroomingSection.duplicates});
+    });
+
+    test('only the sections shown are searched', () {
+      capture('Passport number');
+      capture('Passport number');
+      capture('');
+      List<String> kinds(Set<GroomingSection> shown) => [
+        for (final group in Grooming(
+          store,
+        ).search(wallClock: wall, shown: shown)!)
+          group.runtimeType.toString(),
+      ];
+      expect(kinds({GroomingSection.duplicates}), ['Duplicates']);
+      expect(kinds({GroomingSection.junk}), ['Junk']);
+      expect(kinds({}), isEmpty);
     });
   });
 

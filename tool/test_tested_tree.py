@@ -1,6 +1,6 @@
 import unittest
 
-from tested_tree import latest_runs, merged_pull, required_checks, verdict
+from tested_tree import latest_runs, others, pull_suites, required_checks, tagged_pull, verdict
 
 TAG = "6620ba8000000000000000000000000000000000"
 HEAD = "1111111111111111111111111111111111111111"
@@ -15,6 +15,15 @@ PULL = {
     "base": {"ref": "summer"},
 }
 
+OPEN = {
+    "number": 620,
+    "state": "open",
+    "merged_at": None,
+    "merge_commit_sha": "3333",
+    "head": {"sha": TAG, "ref": "release/1.1.1"},
+    "base": {"ref": "summer"},
+}
+
 
 def run(name, conclusion="success", suite=1, run_id=1, status="completed"):
     return {"name": name, "status": status, "conclusion": conclusion, "check_suite": {"id": suite}, "id": run_id}
@@ -24,19 +33,26 @@ def green():
     return [run("Analyze & test", suite=1, run_id=10), run("Desktop (Rust)", suite=1, run_id=11)]
 
 
-class MergedPullTest(unittest.TestCase):
+class TaggedPullTest(unittest.TestCase):
     def test_the_pull_request_merged_into_the_commit(self):
         other = dict(PULL, number=1, merge_commit_sha="2222")
-        self.assertEqual(merged_pull([other, PULL], TAG)["number"], 289)
+        self.assertEqual(tagged_pull([other, PULL], TAG)["number"], 289)
 
     def test_an_open_or_closed_pull_request_is_none(self):
         # GitHub lists the pull requests a commit is in, merged or not.
-        self.assertIsNone(merged_pull([dict(PULL, merged_at=None)], TAG))
-        self.assertIsNone(merged_pull([], TAG))
+        self.assertIsNone(tagged_pull([dict(PULL, merged_at=None)], TAG))
+        self.assertIsNone(tagged_pull([], TAG))
 
     def test_a_pull_request_merged_elsewhere_is_none(self):
         # The tag on a commit of the head branch, not on the merge.
-        self.assertIsNone(merged_pull([dict(PULL, merge_commit_sha="2222")], TAG))
+        self.assertIsNone(tagged_pull([dict(PULL, merge_commit_sha="2222")], TAG))
+
+    def test_the_open_pull_request_whose_head_is_the_commit(self):
+        # A release tagged on its release pull request's branch (obf-1267).
+        self.assertEqual(tagged_pull([dict(PULL, merged_at=None), OPEN], TAG)["number"], 620)
+
+    def test_a_closed_pull_request_whose_head_is_the_commit_is_none(self):
+        self.assertIsNone(tagged_pull([dict(OPEN, state="closed")], TAG))
 
 
 class RequiredChecksTest(unittest.TestCase):
@@ -67,6 +83,15 @@ class LatestRunsTest(unittest.TestCase):
         self.assertEqual(sorted(r["conclusion"] for r in runs), ["failure", "skipped"])
 
 
+class OthersTest(unittest.TestCase):
+    def test_the_runs_the_tag_started_are_left_out(self):
+        # A tag on a pull request's head: the release run's jobs, still
+        # queued, sit on the same commit (obf-1267).
+        suites = [{"id": 1, "head_branch": "release/1.1.1"}, {"id": 9, "head_branch": "v1.1.1"}]
+        own = run("release-gate / No open alert", None, suite=9, run_id=30, status="queued")
+        self.assertEqual(others(green() + [own], pull_suites(suites, "release/1.1.1")), green())
+
+
 class VerdictTest(unittest.TestCase):
     def test_the_same_tree_with_every_check_green_is_tested(self):
         tested, lines = verdict(TAG, PULL, TREE, TREE, REQUIRED, green() + [run("build", "skipped", suite=3, run_id=12)])
@@ -77,7 +102,12 @@ class VerdictTest(unittest.TestCase):
         # A tag made by the Actions button on a commit that never was a PR.
         tested, lines = verdict(TAG, None, None, None, set(), [])
         self.assertFalse(tested)
-        self.assertIn("No pull request was merged", lines[0])
+        self.assertIn("is no open pull request's head and no merge of one", lines[0])
+
+    def test_the_head_of_an_open_pull_request_with_every_check_green_is_tested(self):
+        tested, lines = verdict(TAG, OPEN, TREE, TREE, REQUIRED, green())
+        self.assertTrue(tested)
+        self.assertEqual(lines[0], f"{TAG} is the head of open pull request #620")
 
     def test_another_tree_runs_the_tests(self):
         tested, lines = verdict(TAG, PULL, TREE, "bbbb", REQUIRED, green())

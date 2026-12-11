@@ -9,6 +9,7 @@ import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/contacts_platform.dart';
 import 'package:oldbrainfix/src/file_platform.dart';
 import 'package:oldbrainfix/src/import_run.dart';
+import 'package:oldbrainfix/src/people_cards.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_alarms.dart';
@@ -173,6 +174,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(announcements.visible, 'Import finished.');
     expect(personNames(), ['Ben']);
+  });
+
+  testWidgets('a second tap on Import contacts starts no second Import', (
+    tester,
+  ) async {
+    // obf-1268: one import of 60 contacts made 180 Persons.
+    final contacts = FakeContacts({'a': (name: 'Anna Schmidt', vcard: _anna)});
+    await start(tester, contacts: contacts);
+    final row = find.byKey(const ValueKey('importContacts'));
+    await tester.scrollUntilVisible(
+      row,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.tap(row, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.byType(ContactsPickScreen), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('contacts-all')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('contacts-import')));
+    await tester.pumpAndSettle();
+    expect(personNames(), ['Anna Schmidt']);
+  });
+
+  testWidgets('a file holding a contact three times makes one Person', (
+    tester,
+  ) async {
+    files.nextPicked = [
+      (
+        name: 'contacts.vcf',
+        bytes: Uint8List.fromList(utf8.encode('$_anna$_anna$_anna')),
+        type: 'text/x-vcard',
+      ),
+    ];
+    await start(tester);
+    await tap(tester, find.byKey(const ValueKey('importVcards')));
+    expect(announcements.visible, 'Import finished.');
+    expect(personNames(), ['Anna Schmidt']);
   });
 
   testWidgets('Import contacts not allowed says so and makes nothing', (

@@ -2872,6 +2872,20 @@ fn write_grooming(store: &Store) -> Built {
     store.append(&help, place_keys::TYPE, Some(place_keys::TYPE_AREA), None)?;
     store.append(&help, place_keys::NAME, Some("Old Brain Fix"), None)?;
     PersonNotes::new(store).make_people_area("People", None)?;
+    // Persons (obf-1274): two with every field the same, one with another
+    // phone number.
+    let persons = PersonNotes::new(store);
+    for phone in ["0171 5550123", "0171 5550123", "030 1234567"] {
+        let id = notes.capture("Anna Schmidt", None, None)?.id;
+        persons.make(&id)?;
+        persons.set_phones(
+            &id,
+            &[oldbrainfix_core::person_notes::PersonPhone {
+                label: String::new(),
+                number: phone.to_string(),
+            }],
+        )?;
+    }
     let none = HashSet::new();
     let locked = HashSet::from([secrets]);
     let search = || -> Result<Vec<GroomingGroup>, Box<dyn std::error::Error>> {
@@ -2879,8 +2893,14 @@ fn write_grooming(store: &Store) -> Built {
             .search(&berlin, &none, &locked, &|| false)?
             .ok_or("stopped")?)
     };
-    // As the generator's reads before and after Do it.
+    // As the generator's reads before and after Do it, each read with
+    // each section on its own (obf-1271).
     search()?;
+    for section in oldbrainfix_core::GroomingSection::ALL {
+        grooming.search_in(&berlin, &none, &locked, &HashSet::from([section]), &|| {
+            false
+        })?;
+    }
     for group in search()? {
         match &group {
             GroomingGroup::Duplicates(duplicates) => {
@@ -2955,7 +2975,7 @@ fn grooming_json(groups: &[oldbrainfix_core::GroomingGroup]) -> Value {
 
 #[test]
 fn grooming_finds_and_does_what_the_dart_core_does() -> TestResult {
-    use oldbrainfix_core::{Grooming, GroomingGroup};
+    use oldbrainfix_core::{DeviceSettings, Grooming, GroomingGroup, GroomingSection};
     use std::collections::HashSet;
     let expected = read_json(&fixtures().join("grooming").join("grooming.json"))?;
     let locked: HashSet<String> = expected["locked"]
@@ -2971,6 +2991,23 @@ fn grooming_finds_and_does_what_the_dart_core_does() -> TestResult {
     let entries = log("grooming")?;
     let reads = expected["reads"].as_array().ok_or("reads")?;
     assert_eq!(reads.len(), 2);
+    // The ticked sections as the Dart core keeps them (obf-1271).
+    {
+        let setting = expected["setting"].as_str().ok_or("setting")?;
+        let store = Store::in_memory(Box::new(move || now), || Ok(writer_key()))?;
+        store.set_local_setting("groomingSections", setting)?;
+        let settings = DeviceSettings::new(&store);
+        let ticked = settings.grooming_sections()?;
+        assert_eq!(
+            ticked,
+            HashSet::from([GroomingSection::Junk, GroomingSection::Versions])
+        );
+        settings.set_grooming_sections(&ticked)?;
+        assert_eq!(
+            store.local_setting("groomingSections")?.as_deref(),
+            Some(setting)
+        );
+    }
     let mut done = Vec::new();
     for (i, read) in reads.iter().enumerate() {
         let length = read["entries"].as_u64().ok_or("entries")? as usize;
@@ -2987,6 +3024,19 @@ fn grooming_finds_and_does_what_the_dart_core_does() -> TestResult {
             read["groups"],
             "after {length} entries"
         );
+        // Each section on its own (obf-1271).
+        for section in GroomingSection::ALL {
+            let shown = HashSet::from([section]);
+            let alone = grooming
+                .search_in(&berlin, &none, &locked, &shown, &|| false)?
+                .ok_or("stopped")?;
+            assert_eq!(
+                grooming_json(&alone),
+                read["sections"][section.name()],
+                "{} after {length} entries",
+                section.name()
+            );
+        }
         if i > 0 {
             continue;
         }
@@ -4681,6 +4731,18 @@ fn person_cards_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>
     places.set_icon(&zoo.id, Some(PEOPLE_ICON))?;
     let second = cards.add(&vcards::read(&text(2)?).cards, "Personen")?;
     let none = cards.add(&[], "Nobody")?;
+    let first_id = first.persons.first().ok_or("a first Person")?;
+    let first_name = cards.card_of(first_id)?.ok_or("its card")?.name;
+    let mut again_cards = vcards::read(&text(0)?).cards;
+    again_cards.push(vcards::PersonCard {
+        name: first_name,
+        emails: vec![oldbrainfix_core::person_notes::PersonEmail {
+            label: String::new(),
+            address: "again@example.org".to_string(),
+        }],
+        ..vcards::PersonCard::default()
+    });
+    let again = cards.add(&again_cards, "People")?;
     let persons = cards.persons()?;
     let mut all = Vec::new();
     let mut listed = Vec::new();
@@ -4701,6 +4763,11 @@ fn person_cards_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>
         "first": {"area": area_name(first.area_id.as_deref())?, "made": first.persons.len()},
         "second": {"area": area_name(second.area_id.as_deref())?, "made": second.persons.len()},
         "none": {"area": none.area_id, "made": none.persons.len()},
+        "again": {
+            "area": area_name(again.area_id.as_deref())?,
+            "made": again.persons.len(),
+            "updated": again.updated.len(),
+        },
         "areas": areas,
         "peopleArea": cards.people_area()?.map(|a| a.name),
         "persons": listed,

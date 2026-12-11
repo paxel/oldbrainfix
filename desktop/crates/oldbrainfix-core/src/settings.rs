@@ -4,7 +4,10 @@
 
 use chrono::{DateTime, Duration, Utc};
 
+use std::collections::HashSet;
+
 use crate::entry::{dart_iso, parse_time};
+use crate::grooming::GroomingSection;
 use crate::nudges::QuietHours;
 use crate::schedule::{ClockTime, WallClock};
 use crate::schedule_sentence::SentenceNow;
@@ -29,6 +32,7 @@ const UNIT_SYSTEM: &str = "unitSystem";
 const SHOPPING_AGENDA: &str = "shoppingAgenda";
 const STREAKS_OFF: &str = "streaksOff";
 const AGENDA_HIDE_CHECKED: &str = "agendaHideChecked";
+const GROOMING_SECTIONS: &str = "groomingSections";
 const FAT_FINGERS: &str = "fatFingers";
 const TEXT_SIZE: &str = "textSize";
 const TIPS_OFF: &str = "tipsOff";
@@ -442,6 +446,36 @@ impl<'a> DeviceSettings<'a> {
     pub fn set_agenda_hides_checked(&self, on: bool) -> Result<()> {
         self.store
             .set_local_setting(AGENDA_HIDE_CHECKED, &on.to_string())
+    }
+
+    /// The sections of Grooming ticked on this Device (obf-1271), the
+    /// only ones it searches and shows: only the duplicates until others
+    /// are ticked; a name this app does not know is left out. As the Dart
+    /// core's `groomingSections`.
+    pub fn grooming_sections(&self) -> Result<HashSet<GroomingSection>> {
+        let only_duplicates = || HashSet::from([GroomingSection::Duplicates]);
+        let Some(stored) = self.store.local_setting(GROOMING_SECTIONS)? else {
+            return Ok(only_duplicates());
+        };
+        let Ok(names) = serde_json::from_str::<Vec<serde_json::Value>>(&stored) else {
+            return Ok(only_duplicates());
+        };
+        Ok(GroomingSection::ALL
+            .into_iter()
+            .filter(|section| names.iter().any(|n| n.as_str() == Some(section.name())))
+            .collect())
+    }
+
+    pub fn set_grooming_sections(&self, sections: &HashSet<GroomingSection>) -> Result<()> {
+        let names: Vec<&str> = GroomingSection::ALL
+            .into_iter()
+            .filter(|section| sections.contains(section))
+            .map(GroomingSection::name)
+            .collect();
+        self.store.set_local_setting(
+            GROOMING_SECTIONS,
+            &serde_json::Value::from(names).to_string(),
+        )
     }
 
     /// Whether this Device shows text, icons and tap targets 1.3 times

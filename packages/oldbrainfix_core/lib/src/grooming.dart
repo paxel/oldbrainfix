@@ -9,6 +9,7 @@ import 'frogs.dart';
 import 'imports.dart';
 import 'logins.dart';
 import 'notes.dart';
+import 'person_notes.dart';
 import 'places.dart';
 import 'profiles.dart';
 import 'routines.dart';
@@ -102,7 +103,8 @@ enum SubjectWhy {
   /// The same tags.
   tags,
 
-  /// Many rare words in common.
+  /// Many rare words in common: no longer found (obf-1272), as such links
+  /// chained hundreds of Notes into one group.
   words,
 }
 
@@ -193,6 +195,31 @@ final class EmptyPlaces extends GroomingGroup {
   const EmptyPlaces({required this.places});
 }
 
+/// A section of Grooming (obf-1271): the kinds of groups ticked at its
+/// top are the only ones searched and shown.
+enum GroomingSection {
+  /// Exact duplicates ([Duplicates]).
+  duplicates,
+
+  /// Junk ([Junk]).
+  junk,
+
+  /// The Areas an Import made ([ImportArea]).
+  importAreas,
+
+  /// Older versions ([OlderVersions]).
+  versions,
+
+  /// Notes of one subject ([OneSubject]).
+  subjects,
+
+  /// Areas and Topics of one name ([SameName]).
+  sameNames,
+
+  /// Empty Areas and Topics ([EmptyPlaces]).
+  emptyPlaces,
+}
+
 /// Two Notes found alike by their indexes in a list and why, as the
 /// index of a [VersionWhy] or [SubjectWhy].
 typedef _Edge = (int, int, int);
@@ -221,11 +248,14 @@ class Grooming {
   /// [locked], the Areas with a lock, is the one a group keeps first, and
   /// such an Area is merged with none and never offered as empty. Days are the days of [wallClock].
   /// [stop] is asked between the Notes; once it says so, the search ends
-  /// with null. Nothing is written.
+  /// with null. Nothing is written. Only the groups of [shown] are
+  /// searched and returned (obf-1271); a Note found as a duplicate or as
+  /// junk is still no older version or subject when those are not shown.
   List<GroomingGroup>? search({
     required WallClock wallClock,
     Set<String> closed = const {},
     Set<String> locked = const {},
+    Set<GroomingSection> shown = const {...GroomingSection.values},
     Stopping? stop,
   }) {
     bool stopped() => stop?.call() ?? false;
@@ -261,7 +291,10 @@ class Grooming {
     bool plain(Note note) => sections[note.id]?.isEmpty ?? true;
 
     final duplicates = <Duplicates>[];
-    for (final bucket in alike) {
+    for (final bucket
+        in shown.contains(GroomingSection.duplicates)
+            ? alike
+            : const <List<Note>>[]) {
       if (stopped()) return null;
       final kept = [
         for (final note in bucket)
@@ -273,7 +306,10 @@ class Grooming {
     duplicates.sort((a, b) => _byCapture(a.notes.first, b.notes.first));
 
     final junkGroups = <Junk>[];
-    for (final kind in JunkKind.values) {
+    for (final kind
+        in shown.contains(GroomingSection.junk)
+            ? JunkKind.values
+            : const <JunkKind>[]) {
       final listed = [
         for (final note in junk)
           if (plain(note) &&
@@ -290,24 +326,23 @@ class Grooming {
       for (final bucket in alike)
         for (final note in bucket) note.id,
     };
-    final merging = _merging(
-      notes,
-      contents,
-      left,
-      read,
-      locked,
-      wallClock,
-      stopped,
-    );
+    final merging =
+        shown.contains(GroomingSection.versions) ||
+            shown.contains(GroomingSection.subjects)
+        ? _merging(notes, contents, left, read, locked, wallClock, stopped)
+        : (versions: <OlderVersions>[], subjects: <OneSubject>[]);
     if (merging == null || stopped()) return null;
     return [
       ...duplicates,
       ...junkGroups,
-      ..._importAreas(notes, read),
-      ...merging.versions,
-      ...merging.subjects,
-      ..._sameNames(closed, locked),
-      ?_emptyPlaces(closed, locked),
+      if (shown.contains(GroomingSection.importAreas))
+        ..._importAreas(notes, read),
+      if (shown.contains(GroomingSection.versions)) ...merging.versions,
+      if (shown.contains(GroomingSection.subjects)) ...merging.subjects,
+      if (shown.contains(GroomingSection.sameNames))
+        ..._sameNames(closed, locked),
+      if (shown.contains(GroomingSection.emptyPlaces))
+        ?_emptyPlaces(closed, locked),
     ];
   }
 
@@ -482,9 +517,9 @@ class Grooming {
   /// a copy of another ([uncopied]) or holds at least 80 % of the lines
   /// of another of at least three; of the rest, those of the same title
   /// or the same tags, both with a few Notes only and the diary rule
-  /// kept, or with many rare words in common are one subject; a Login is
-  /// none (obf-1216). Each group is a set of Notes joined so, one Note in
-  /// one group only.
+  /// kept, are one subject; a Login is none (obf-1216). Each group is a
+  /// set of Notes joined so, one Note in one group only, of at most
+  /// [_mostNotes] (obf-1272).
   ({List<OlderVersions> versions, List<OneSubject> subjects})? _merging(
     List<Note> notes,
     Map<String, _Content> contents,
@@ -562,15 +597,12 @@ class Grooming {
         locked,
       );
       versions.add(
-        OlderVersions(
-          keep: keep,
-          notes: listed,
-          why: VersionWhy.values[_lowest(why)],
-        ),
+        OlderVersions(keep: keep, notes: listed, why: VersionWhy.values[why]),
       );
     }
 
-    // One subject: the same title, the same tags, rare words in common.
+    // One subject: the same title or the same tags; rare words in common
+    // no longer join Notes, they chained hundreds into one (obf-1272).
     edges.clear();
     final subject = [
       for (var i = 0; i < texts.length; i++)
@@ -578,16 +610,12 @@ class Grooming {
     ];
     final titles = <String, List<int>>{};
     final tags = <String, List<int>>{};
-    final counted = <String, int>{};
     for (final i in subject) {
       final text = texts[i];
       if (text.lines.length > 1 && text.title.runes.length >= _shortestTitle) {
         (titles[text.title] ??= []).add(i);
       }
       if (text.tags case final key?) (tags[key] ??= []).add(i);
-      for (final word in text.words) {
-        counted[word] = (counted[word] ?? 0) + 1;
-      }
     }
     for (final (bucket, why) in [
       for (final bucket in titles.values) (bucket, SubjectWhy.title),
@@ -603,34 +631,6 @@ class Grooming {
         }
       }
     }
-    final most = min(_rareMost, max(2, subject.length ~/ 50));
-    final rare = <int, int>{};
-    final holding = <String, List<int>>{};
-    for (final i in subject) {
-      for (final word in texts[i].words) {
-        final count = counted[word] ?? 0;
-        if (count < 2 || count > most) continue;
-        rare[i] = (rare[i] ?? 0) + 1;
-        (holding[word] ??= []).add(i);
-      }
-    }
-    final pairs = <int, int>{};
-    for (final held in holding.values) {
-      if (stopped()) return null;
-      for (var a = 0; a < held.length; a++) {
-        for (var b = a + 1; b < held.length; b++) {
-          final pair = held[a] * texts.length + held[b];
-          pairs[pair] = (pairs[pair] ?? 0) + 1;
-        }
-      }
-    }
-    for (final MapEntry(key: pair, value: shared) in pairs.entries) {
-      final (x, y) = (pair ~/ texts.length, pair % texts.length);
-      final fewer = min(rare[x] ?? 0, rare[y] ?? 0);
-      if (shared >= _manyWords || (shared >= 3 && 2 * shared >= fewer)) {
-        edges.add((x, y, SubjectWhy.words.index));
-      }
-    }
     final subjects = <OneSubject>[];
     for (final (:members, :why) in _components(texts.length, edges)) {
       final (keep, listed) = _newestKept(
@@ -639,11 +639,7 @@ class Grooming {
         locked,
       );
       subjects.add(
-        OneSubject(
-          keep: keep,
-          notes: listed,
-          why: SubjectWhy.values[_lowest(why)],
-        ),
+        OneSubject(keep: keep, notes: listed, why: SubjectWhy.values[why]),
       );
     }
 
@@ -950,15 +946,9 @@ class Grooming {
   /// The fewest characters of a title that names a subject.
   static const _shortestTitle = 4;
 
-  /// The fewest characters of a word counted for a subject.
-  static const _shortestWord = 4;
-
-  /// The most Notes a rare word is in, whatever their number.
-  static const _rareMost = 10;
-
-  /// The rare words two Notes have in common that make them one subject
-  /// however many each has.
-  static const _manyWords = 5;
+  /// The most Notes in one group of older versions or of one subject
+  /// (obf-1272).
+  static const _mostNotes = 10;
 
   /// The kind of a Plain Note, as [_Read.kindOf] names it.
   static const _plain = 'plain';
@@ -971,13 +961,18 @@ class Grooming {
       Day.of(wallClock(a.captured)) != Day.of(wallClock(b.captured));
 
   /// The groups [edges] join among [count] Notes by their indexes: each
-  /// set of two or more joined, its indexes in order, with the bits of
-  /// the reasons that joined them.
+  /// set of two or more joined, its indexes in order, with the reason
+  /// most of its Notes share. The edges join in the order of their
+  /// reason, the strongest first, then of their indexes, and an edge that
+  /// would make a group of more than [_mostNotes] joins nothing (obf-1272).
+  /// The reason shown is the one whose edges inside the group touch the
+  /// most of its Notes, the stronger among as many.
   static List<({List<int> members, int why})> _components(
     int count,
     List<_Edge> edges,
   ) {
     final up = List<int>.generate(count, (i) => i);
+    final size = List<int>.filled(count, 1);
     int root(int i) {
       var at = i;
       while (up[at] != at) {
@@ -987,36 +982,49 @@ class Grooming {
       return at;
     }
 
-    for (final (a, b, _) in edges) {
+    final ordered = [...edges]
+      ..sort((p, q) {
+        final byWhy = p.$3.compareTo(q.$3);
+        if (byWhy != 0) return byWhy;
+        final byLow = min(p.$1, p.$2).compareTo(min(q.$1, q.$2));
+        if (byLow != 0) return byLow;
+        return max(p.$1, p.$2).compareTo(max(q.$1, q.$2));
+      });
+    for (final (a, b, _) in ordered) {
       final (x, y) = (root(a), root(b));
-      if (x < y) {
-        up[y] = x;
-      } else if (y < x) {
-        up[x] = y;
-      }
+      if (x == y || size[x] + size[y] > _mostNotes) continue;
+      final (low, high) = x < y ? (x, y) : (y, x);
+      up[high] = low;
+      size[low] += size[high];
     }
     final members = <int, List<int>>{};
     for (var i = 0; i < count; i++) {
       (members[root(i)] ??= []).add(i);
     }
-    final why = <int, int>{};
-    for (final (a, _, reason) in edges) {
+    final touched = <int, Map<int, Set<int>>>{};
+    for (final (a, b, reason) in edges) {
       final at = root(a);
-      why[at] = (why[at] ?? 0) | (1 << reason);
+      if (root(b) != at) continue;
+      ((touched[at] ??= {})[reason] ??= {})
+        ..add(a)
+        ..add(b);
     }
+    int why(int at) {
+      var best = 0;
+      var most = -1;
+      final reasons = touched[at] ?? const <int, Set<int>>{};
+      final byReason = reasons.entries.toList()
+        ..sort((p, q) => p.key.compareTo(q.key));
+      for (final MapEntry(key: reason, value: notes) in byReason) {
+        if (notes.length > most) (best, most) = (reason, notes.length);
+      }
+      return best;
+    }
+
     return [
       for (final MapEntry(key: at, value: list) in members.entries)
-        if (list.length > 1) (members: list, why: why[at] ?? 0),
+        if (list.length > 1) (members: list, why: why(at)),
     ];
-  }
-
-  /// The index of the lowest bit set in [bits]; 0 for none.
-  static int _lowest(int bits) {
-    var at = 0;
-    while (at < 62 && bits & (1 << at) == 0) {
-      at++;
-    }
-    return at < 62 ? at : 0;
   }
 
   /// The Note of [members] a merge keeps, one in an Area of [locked]
@@ -1293,8 +1301,8 @@ class _Read {
   late final Sessions _sessions = Sessions(store);
 
   /// The kind Grooming reads [note] as: `plain`, a Checklist, a Shopping
-  /// List or a Login; null for a Tally, a Session and a kind this version
-  /// does not know, which Grooming leaves alone.
+  /// List, a Login or a Person (obf-1274); null for a Tally, a Session and
+  /// a kind this version does not know, which Grooming leaves alone.
   String? kindOf(Note note) {
     if (_tallies.isTally(note.id) || _sessions.isSessionNote(note.id)) {
       return null;
@@ -1303,7 +1311,8 @@ class _Read {
       null => Grooming._plain,
       ChecklistKeys.checklist ||
       ShoppingKeys.shopping ||
-      LoginKeys.login => note.listKind,
+      LoginKeys.login ||
+      PersonKeys.person => note.listKind,
       _ => null,
     };
   }
@@ -1336,6 +1345,7 @@ class _Read {
         ? const <String, ShoppingList>{}
         : ShoppingLists(store).ofNotes(shopping, wallClock);
     final logins = Logins(store);
+    final persons = PersonNotes(store);
     return {
       for (final note in notes)
         if (kinds[note.id] case final kind?)
@@ -1359,6 +1369,7 @@ class _Read {
               _ => const [],
             },
             login: kind == LoginKeys.login ? logins.byNote(note.id) : null,
+            person: kind == PersonKeys.person ? persons.byNote(note.id) : null,
           ),
     };
   }
@@ -1374,12 +1385,13 @@ class _Content {
   /// Equal for Notes of the same content: the kind, the format, the text
   /// as it shows with its line breaks made `\n` and the blanks at its
   /// ends gone, the photos, recordings and files, those removed whose
-  /// text stays too, the Lines in their order and a Login's fields, its
-  /// secrets among them, so that keeping one loses nothing.
+  /// text stays too, the Lines in their order, a Login's fields, its
+  /// secrets among them, and a Person's fields (obf-1274), so that keeping
+  /// one loses nothing.
   final String key;
 
   /// It holds nothing: no text as it reads, no photo, recording or file,
-  /// no Line and no field of a Login.
+  /// no Line and no field of a Login; a Person never does.
   final bool empty;
 
   /// A Checklist with Lines, each of them checked.
@@ -1399,6 +1411,7 @@ class _Content {
     String kind, {
     required List<_Line> lines,
     required Login? login,
+    PersonNote? person,
   }) {
     List<String> sorted(Iterable<String> hashes) => hashes.toList()..sort();
     final blobs = [
@@ -1425,6 +1438,23 @@ class _Content {
             login.addresses.isEmpty &&
             login.oneTimeCode == null &&
             login.passkeys.isEmpty);
+    final personFields = person == null
+        ? null
+        : [
+            person.prefix,
+            person.givenName,
+            person.middleName,
+            person.familyName,
+            person.suffix,
+            person.birthday?.value,
+            [for (final p in person.phones) p.toJson()],
+            [for (final e in person.emails) e.toJson()],
+            [for (final a in person.addresses) a.toJson()],
+            person.company,
+            person.role,
+            person.website,
+            person.photo,
+          ];
     final hasBlobs = blobs.any((hashes) => hashes.isNotEmpty);
     return _Content(
       jsonEncode([
@@ -1436,11 +1466,13 @@ class _Content {
           for (final line in lines) [line.text, line.checked, line.more],
         ],
         loginFields,
+        ?personFields,
       ]),
       Grooming.normal(note.visibleText).isEmpty &&
           !hasBlobs &&
           lines.isEmpty &&
-          noLogin,
+          noLogin &&
+          person == null,
       kind == ChecklistKeys.checklist &&
           lines.isNotEmpty &&
           lines.every((line) => line.checked),
@@ -1480,21 +1512,11 @@ class _Text {
   /// no copy.
   final List<String> copyOf;
 
-  /// Its words of four characters or more, folded, each once.
-  final Set<String> words;
-
   /// Its tags in lower case, sorted and apart by a blank, when it has two
   /// or more; else null.
   final String? tags;
 
-  const _Text(
-    this.lines,
-    this.lineSet,
-    this.title,
-    this.copyOf,
-    this.words,
-    this.tags,
-  );
+  const _Text(this.lines, this.lineSet, this.title, this.copyOf, this.tags);
 
   factory _Text.of(Note note) {
     final visible = note.visibleText;
@@ -1523,9 +1545,12 @@ class _Text {
       for (final tag in TagTree.tagsIn(note.textFormat, note.shownText))
         tag.tag,
     };
-    return _Text(lines, lineSet, title, copyOf, {
-      for (final word in Grooming.words(Findings.fold(visible)))
-        if (word.runes.length >= Grooming._shortestWord) word,
-    }, found.length < 2 ? null : (found.toList()..sort()).join(' '));
+    return _Text(
+      lines,
+      lineSet,
+      title,
+      copyOf,
+      found.length < 2 ? null : (found.toList()..sort()).join(' '),
+    );
   }
 }

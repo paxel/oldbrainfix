@@ -38,7 +38,10 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::{Harness, Node};
 use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::places::keys;
-use oldbrainfix_core::{ImportFile, Imports, Notes, Places, SigningKey, Store, parse_time};
+use oldbrainfix_core::{
+    DeviceSettings, GroomingSection, ImportFile, Imports, Notes, Places, SigningKey, Store,
+    parse_time,
+};
 use oldbrainfix_gui::{App, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -62,9 +65,11 @@ fn store() -> Result<Store, Box<dyn std::error::Error>> {
     let start = parse_time("2026-11-03T08:00:00.000Z")?;
     let ticks = AtomicI64::new(0);
     let clock = move || start + chrono::Duration::seconds(ticks.fetch_add(1, Ordering::SeqCst));
-    Ok(Store::in_memory(Box::new(clock), || {
-        Ok(SigningKey::from_seed([9; 32]))
-    })?)
+    let store = Store::in_memory(Box::new(clock), || Ok(SigningKey::from_seed([9; 32])))?;
+    // Every section ticked, but in the test of the ticks (obf-1271).
+    DeviceSettings::new(&store)
+        .set_grooming_sections(&GroomingSection::ALL.into_iter().collect())?;
+    Ok(store)
 }
 
 /// The license's text in the Household and, captured later, in Work:
@@ -287,6 +292,86 @@ fn later_hides_the_group_until_grooming_shows_again() -> TestResult {
     button(&harness, "Grooming").click();
     harness.run();
     assert!(shows(&harness, KEEP_HOUSEHOLD));
+    Ok(())
+}
+
+/// After Do it or Later the page goes to the top of the next group, at
+/// once (obf-1273).
+#[test]
+fn do_it_or_later_goes_to_the_top_of_the_next_group() -> TestResult {
+    let store = store()?;
+    let notes = Notes::new(&store);
+    for i in 0..16 {
+        for _ in 0..2 {
+            notes.capture(&format!("Passport number {i}\nIn the drawer"), None, None)?;
+        }
+    }
+    let mut harness = shown(store);
+    let top_of = |harness: &Harness<'_, App>, i: usize| {
+        harness
+            .query_all_by_label_contains(&format!("Passport number {i}"))
+            .map(|node| node.rect().top())
+            .fold(f32::MAX, f32::min)
+    };
+    let chips = harness.get_by_label("Empty places").rect().bottom();
+    // The first button labelled `label` on screen, under the chips.
+    let first_shown = |harness: &Harness<'_, App>, label: &str| {
+        harness
+            .query_all_by_role_and_label(Role::Button, label)
+            .map(|node| node.rect().top())
+            .filter(|&top| top > chips)
+            .fold(f32::MAX, f32::min)
+    };
+    // Later on the second group: the third comes to the top, not only
+    // up to where the second was.
+    let second = first_shown(&harness, "Later") + 1.0;
+    harness
+        .query_all_by_role_and_label(Role::Button, "Later")
+        .find(|node| node.rect().top() > second)
+        .expect("a second Later")
+        .click();
+    harness.run();
+    let next = top_of(&harness, 2);
+    assert!(next > chips && next < chips + 120.0, "{next} under {chips}");
+
+    // Do it on the group on top: the next one takes its place.
+    let first = first_shown(&harness, "Do it");
+    harness
+        .query_all_by_role_and_label(Role::Button, "Do it")
+        .find(|node| node.rect().top() == first)
+        .expect("a Do it on top")
+        .click();
+    harness.run();
+    let next = top_of(&harness, 3);
+    assert!(next > chips && next < chips + 120.0, "{next} under {chips}");
+    Ok(())
+}
+
+/// Only Same content is ticked at first; a chip at the top ticks or
+/// unticks a section, kept on this Device, and the place searches again
+/// (obf-1271).
+#[test]
+fn a_section_chip_searches_again_and_is_kept_on_this_device() -> TestResult {
+    let store = store()?;
+    DeviceSettings::new(&store)
+        .set_grooming_sections(&[GroomingSection::Duplicates].into_iter().collect())?;
+    duplicates(&store)?;
+    Notes::new(&store).capture("", None, None)?;
+    let mut harness = shown(store);
+    assert!(shows(&harness, KEEP_HOUSEHOLD));
+    assert!(!shows_part(&harness, "empty Note"));
+
+    harness.get_by_label("Junk").click();
+    harness.run();
+    assert!(shows(&harness, KEEP_HOUSEHOLD));
+    assert!(shows_part(&harness, "empty Note"));
+
+    harness.get_by_label("Same content").click();
+    harness.run();
+    assert!(!shows(&harness, KEEP_HOUSEHOLD));
+    assert!(shows_part(&harness, "empty Note"));
+    let kept = DeviceSettings::new(harness.state().store()).grooming_sections()?;
+    assert_eq!(kept, [GroomingSection::Junk].into_iter().collect());
     Ok(())
 }
 

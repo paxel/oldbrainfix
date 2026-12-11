@@ -226,6 +226,9 @@ pub struct ImportSummary {
     /// Files skipped as no password export known here (obf-1199): their
     /// first row names the columns of none.
     pub not_passwords: usize,
+    /// Persons already there that an Import of People gave new values
+    /// instead of making them again (obf-1270).
+    pub updated: usize,
 }
 
 impl ImportSummary {

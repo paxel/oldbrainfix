@@ -21,16 +21,21 @@ every release.
 
 ## Tag pipeline
 
-A tag on `summer`'s merge of a pull request whose head commit has the same
-tree and passed every check runs the release's two test gates without
-their tests (#234): that tree passed them before the merge. Any other tag,
-one the Actions button makes on a commit that never was a pull request
-included, runs them in full. The cheap checks run on every tag: tag and
-versions, the CHANGELOG section, the release notes record and the bundled
-What's new, OSV, the whisper.cpp pin and the open CodeQL alerts. The jobs
-that publish wait for SonarQube Cloud's quality gate of the tagged commit,
-up to 75 minutes while `summer`'s analysis of the merge runs, and stop when
-it fails.
+A release is tested and tagged on its release branch (obf-1267): the
+pull request `release/X.Y.Z` into `summer` runs CI, CodeQL, iOS and the
+site build (pull requests run them, pushes do not), the tag goes on that
+branch's head while the pull request is open, and the merge into `summer`
+comes after the release. A tag on the head of an open pull request, or on
+`summer`'s merge of a pull request whose head commit has the same tree,
+whose head passed every check, runs the release's two test gates without
+their tests (#234): that tree passed them already. Any other tag, one the
+Actions button makes on a commit that never was a pull request included,
+runs them in full. The cheap checks run on every tag: tag and versions,
+the CHANGELOG section, the release notes record and the bundled What's
+new, OSV, the whisper.cpp pin and the open CodeQL alerts of `summer` and of
+the tag's pull request. The jobs that publish wait for SonarQube Cloud's
+quality gate of the tagged commit, up to 75 minutes while the pull
+request's analysis runs, and stop when it fails.
 
 ## Before the release pull request
 

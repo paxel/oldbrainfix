@@ -329,6 +329,7 @@ impl FolderImport {
             Ok(Some(ImportSummary {
                 area_id: added.area_id,
                 notes: added.persons.len(),
+                updated: added.updated.len(),
                 stopped: added.stopped,
                 ..ImportSummary::default()
             }))

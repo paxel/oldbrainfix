@@ -1769,7 +1769,8 @@ void main() {
           });
 
           // Empty Areas and Topics (obf-1250): Health planted and never
-          // used, and the Household's Garden, each a ticked row.
+          // used, and the Household's Garden, each a ticked row, shown
+          // once Empty places is ticked at the top (obf-1271).
           boxFrame('capture-and-sort', 'empty-places', (tester) async {
             final seeded = seed();
             Places(seeded.store)
@@ -1778,6 +1779,15 @@ void main() {
             await _tap(tester, find.byTooltip(t.browseTooltip));
             await _tap(tester, find.byKey(const ValueKey('grooming-row')));
             expect(find.byType(GroomingScreen), findsOneWidget);
+            // Empty places ticked at the top (obf-1271), Same content off.
+            await _tap(
+              tester,
+              find.byKey(const ValueKey('grooming-section-emptyPlaces')),
+            );
+            await _tap(
+              tester,
+              find.byKey(const ValueKey('grooming-section-duplicates')),
+            );
             final group = find.byKey(const ValueKey('grooming-empty-places'));
             await tester.scrollUntilVisible(
               group,

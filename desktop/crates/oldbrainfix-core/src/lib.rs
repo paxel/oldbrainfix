@@ -138,8 +138,8 @@ pub use favourites::Favourites;
 pub use file_text::{FileKind, FileReading};
 pub use frogs::{Frog, Frogs, FrogsToday};
 pub use grooming::{
-    Duplicates, Grooming, GroomingGroup, ImportArea, Junk, JunkKind, OlderVersions, OneSubject,
-    SameName, SubjectWhy, VersionWhy,
+    Duplicates, Grooming, GroomingGroup, GroomingSection, ImportArea, Junk, JunkKind,
+    OlderVersions, OneSubject, SameName, SubjectWhy, VersionWhy,
 };
 pub use help_notes::{HelpNotes, HelpTexts, WhatsNew, compare_versions, parse_whats_new};
 pub use history::{

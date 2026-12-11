@@ -16,6 +16,11 @@ class Announcements extends ChangeNotifier {
   /// log, such as the Note editor, to read what came back.
   final undone = ValueNotifier<int>(0);
 
+  /// Whether the strip shows and goes at once instead of sliding the
+  /// page down slowly (obf-1273): set while Grooming shows, whose page
+  /// goes to the next group right after Do it.
+  var still = false;
+
   /// The announcement on screen, if any.
   String? get visible => _waiting.firstOrNull?.text;
 
@@ -207,33 +212,37 @@ class _AnnouncementStripState extends State<AnnouncementStrip> {
     builder: (context, _) {
       final announcements = widget.announcements;
       final text = announcements.visible;
+      final line = text == null
+          ? const SizedBox(width: double.infinity)
+          : _Line(
+              text: text,
+              undoes: announcements.visibleUndoes,
+              offer: announcements.visibleOffer,
+              also: announcements.visibleAlso,
+              onTap: () {
+                final action = announcements.visibleAction;
+                announcements.dismiss();
+                action?.call();
+              },
+              onAlso: () {
+                final action = announcements.visibleAlsoAction;
+                announcements.dismiss();
+                action?.call();
+              },
+            );
       return Column(
         children: [
           // The page moves down slowly enough to be noticed before it
-          // moves under a thumb.
-          AnimatedSize(
-            duration: const Duration(milliseconds: 450),
-            curve: Curves.easeIn,
-            alignment: Alignment.topCenter,
-            child: text == null
-                ? const SizedBox(width: double.infinity)
-                : _Line(
-                    text: text,
-                    undoes: announcements.visibleUndoes,
-                    offer: announcements.visibleOffer,
-                    also: announcements.visibleAlso,
-                    onTap: () {
-                      final action = announcements.visibleAction;
-                      announcements.dismiss();
-                      action?.call();
-                    },
-                    onAlso: () {
-                      final action = announcements.visibleAlsoAction;
-                      announcements.dismiss();
-                      action?.call();
-                    },
-                  ),
-          ),
+          // moves under a thumb; while kept still (obf-1273) at once.
+          if (announcements.still)
+            line
+          else
+            AnimatedSize(
+              duration: const Duration(milliseconds: 450),
+              curve: Curves.easeIn,
+              alignment: Alignment.topCenter,
+              child: line,
+            ),
           Expanded(
             // The strip took the status bar's height; the page must not
             // pad for it again.

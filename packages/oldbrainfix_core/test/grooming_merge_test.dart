@@ -142,8 +142,8 @@ void main() {
   });
 
   group('one subject', () {
-    test('the same title, the same tags or many rare words; the diary rule '
-        'for titles and tags; a Shared Area takes no part', () {
+    test('the same title or the same tags, not rare words (obf-1272); the '
+        'diary rule; a Shared Area takes no part', () {
       final diary = places.addArea('Diary').id;
       final family = store.share(places.addArea('Family').id);
       final boiler = capture('Boiler service\nCalled Mr Grant');
@@ -154,19 +154,39 @@ void main() {
       capture('Journal\nSunny', place: diary);
       final bank = capture('Call the bank #money #house');
       final insurance = capture('Insurance due #house #money\nMarch');
-      final budget = capture(
+      capture(
         'Lighthouse budget\nBrandt carpentry quote, scaffolding rental, '
         'Kessler permit, Juniper lane',
       );
-      final call = capture(
+      capture(
         'Call Brandt about the scaffolding\nKessler permit due, Juniper lane '
         'access, lighthouse paint',
       );
       expect(shown(), [
         ['oneSubject', 'title', again, again, boiler],
         ['oneSubject', 'tags', insurance, insurance, bank],
-        ['oneSubject', 'words', call, call, budget],
       ]);
+    });
+
+    test('a group holds at most 10 Notes, joined by title before tags, '
+        'and names the reason most of them share (obf-1272)', () {
+      // Four titles of four Notes each; the i-th Note of every title has
+      // the tags of row i. By title they are four groups of four, by tags
+      // they chain all 16 together; at most 10 join, titles first.
+      for (final title in ['Alpha', 'Bravo', 'Charlie', 'Delta']) {
+        for (var i = 0; i < 4; i++) {
+          capture('$title plan\nstep #row$i #shed');
+        }
+      }
+      final groups = Grooming(store)
+          .search(wallClock: (utc) => utc)!
+          .whereType<OneSubject>()
+          .toList();
+      expect([for (final g in groups) g.notes.length], [8, 8]);
+      expect(
+        [for (final g in groups) g.why],
+        [SubjectWhy.title, SubjectWhy.title],
+      );
     });
 
     test('Logins are never one subject, whatever they share (obf-1216); a '

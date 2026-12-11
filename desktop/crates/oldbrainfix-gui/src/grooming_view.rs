@@ -24,7 +24,10 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 
 use egui::{Color32, Id, RichText, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::places::name_key;
-use oldbrainfix_core::{Day, Grooming, GroomingGroup, Notes, Places, SameName, Store, WallClock};
+use oldbrainfix_core::{
+    Day, DeviceSettings, Grooming, GroomingGroup, GroomingSection, Notes, Places, SameName, Store,
+    WallClock,
+};
 
 use crate::app::{Wall, agenda_card, list_scroll};
 use crate::design;
@@ -91,6 +94,12 @@ pub struct GroomingPlace {
     /// The empty places (obf-1250) whose box was unticked: Do it keeps
     /// them.
     unticked: HashSet<String>,
+    /// The sections ticked on this Device as the last search read them
+    /// (obf-1271), shown as chips at the top.
+    pub sections: HashSet<GroomingSection>,
+    /// The key of the group the page goes to the top of once, after Do
+    /// it or Later took the one before it (obf-1273).
+    go_to: std::cell::RefCell<Option<String>>,
 }
 
 impl GroomingPlace {
@@ -195,7 +204,17 @@ impl GroomingPlace {
             return None;
         };
         let at = groups.iter().position(|g| group_key(g) == key)?;
-        Some(groups.remove(at))
+        let taken = groups.remove(at);
+        // The page goes to the next group, or the last when it was last
+        // (obf-1273).
+        *self.go_to.borrow_mut() = groups.get(at).or(groups.last()).map(group_key);
+        Some(taken)
+    }
+
+    /// The key of the group the page goes to the top of, once: taken by
+    /// the frame that shows it (obf-1273).
+    pub fn take_go_to(&self) -> Option<String> {
+        self.go_to.borrow_mut().take()
     }
 
     /// The group `key` names among those shown; `None` where none is.
@@ -361,12 +380,16 @@ pub fn may_turn(same: &SameName) -> bool {
     same.mergeable && !same.keep.starts_with(&help)
 }
 
-/// Searches `store` for the groups; the desktop has no Area Locks, so
-/// no Area is closed or locked.
+/// Searches `store` for the groups of the sections ticked on this
+/// Device (obf-1271); the desktop has no Area Locks, so no Area is
+/// closed or locked.
 fn search(store: &Store, wall: &WallClock, stop: &dyn Fn() -> bool) -> Found {
     let none = HashSet::new();
+    let shown = DeviceSettings::new(store)
+        .grooming_sections()
+        .map_err(|e| e.to_string())?;
     Grooming::new(store)
-        .search(wall, &none, &none, stop)
+        .search_in(wall, &none, &none, &shown, stop)
         .map_err(|e| e.to_string())
 }
 
@@ -497,9 +520,13 @@ pub enum GroomingAsked {
     /// Deletes the ticked empty places of the group with this key, once
     /// the question asked by its Do it is answered Delete (obf-1250).
     Delete(String),
+    /// Ticks (`true`) or unticks a section at the top (obf-1271): kept
+    /// on this Device, and the place searches again.
+    Section(GroomingSection, bool),
 }
 
-/// The place Grooming: its heading, then "Searching…", the groups, or
+/// The place Grooming: its heading, the sections as chips, those of
+/// `sections` ticked (obf-1271), then "Searching…", the groups, or
 /// "Nothing to tidy up.", which it does not say while groups were put
 /// off with Later.
 pub fn page(
@@ -507,6 +534,8 @@ pub fn page(
     t: &L10n,
     tones: Tones,
     shown: &GroomingShown,
+    sections: &HashSet<GroomingSection>,
+    go_to: Option<&str>,
     asked: &mut Vec<GroomingAsked>,
 ) {
     let text = ui.visuals().text_color();
@@ -514,6 +543,16 @@ pub fn page(
     ui.horizontal(|ui| {
         icons::show(ui, icons::GROOMING, 22.0, text);
         ui.heading(RichText::new(t.desk_grooming_title()).color(text));
+    });
+    ui.add_space(8.0);
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = egui::vec2(8.0, 8.0);
+        for section in GroomingSection::ALL {
+            let on = sections.contains(&section);
+            if design::chip(ui, on, &t.grooming_section(section.name())).clicked() {
+                asked.push(GroomingAsked::Section(section, !on));
+            }
+        }
     });
     ui.add_space(8.0);
     let groups = match shown {
@@ -544,7 +583,18 @@ pub fn page(
         ui.spacing_mut().item_spacing.y = 12.0;
         ui.add_space(4.0);
         for group in groups {
+            let top = ui.cursor().min;
             agenda_card(ui, tones, None, |ui| group_card(ui, t, group, asked));
+            // After Do it or Later, the next group's top at the page's
+            // top, at once (obf-1273).
+            if go_to == Some(group.key.as_str()) {
+                let width = ui.available_width();
+                ui.scroll_to_rect_animation(
+                    egui::Rect::from_min_size(top, egui::vec2(width, 1.0)),
+                    Some(egui::Align::TOP),
+                    egui::style::ScrollAnimation::none(),
+                );
+            }
         }
     });
 }

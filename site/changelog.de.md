@@ -2,7 +2,24 @@
 
 Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `CHANGELOG.md` und `OLDER_CHANGES.md` im Wurzelverzeichnis, in einer Datei: die aktuelle Version oben ohne Datum, die veröffentlichten darunter mit dem Datum ihres Tags. Die Seite "Was ist neu" der Dokumentation wird daraus gebaut; eine englische Version ohne deutschen Abschnitt lässt den Bau fehlschlagen.
 
-## [1.1.0]
+## [1.1.1]
+
+### Geändert
+
+- Ein Kontakt, der schon eine Person ist, gibt ihr beim Import seine neuen Nummern, Adressen und Angaben, statt sie neu anzulegen. ([obf-1270](https://github.com/paxel/oldbrainfix/issues/598))
+- Das Aufräumen sucht nur nach den oben angehakten Arten, je Gerät gemerkt; zuerst ist nur Gleicher Inhalt angehakt. ([obf-1271](https://github.com/paxel/oldbrainfix/issues/599))
+
+### Behoben
+
+- Viele Kontakte mit Bildern zu importieren hält die App auf Android nicht mehr an: Die Karten werden nebenher gelesen. ([obf-1266](https://github.com/paxel/oldbrainfix/issues/593))
+- Ein Import legt einen Kontakt nicht mehr mehrmals als Person an, und ein zweites Tippen auf Kontakte importieren startet keinen zweiten. ([obf-1268](https://github.com/paxel/oldbrainfix/issues/596))
+- Importierte Personen kommen in den Bereich „Personen“, nicht mehr in irgendeinen Bereich mit dem Personen-Symbol. ([obf-1269](https://github.com/paxel/oldbrainfix/issues/597))
+- Das Aufräumen bietet Personen mit lauter gleichen Feldern an, um eine zu behalten und die anderen zu löschen. ([obf-1274](https://github.com/paxel/oldbrainfix/issues/602))
+- Das Aufräumen fasst nicht mehr Hunderte Notizen zu einer Sache zusammen: Seltene Wörter verbinden keine, und eine Gruppe hält höchstens 10 Notizen. ([obf-1272](https://github.com/paxel/oldbrainfix/issues/600))
+- Nach Erledigen oder Später zeigt das Aufräumen die nächste Gruppe oben, statt an eine zufällige Stelle zu springen. ([obf-1273](https://github.com/paxel/oldbrainfix/issues/601))
+- Sperrt ein Bereich wieder, während seine Seite oder eine seiner Notizen offen ist, deckt Entsperren sie zu und der getippte Text bleibt. ([obf-1275](https://github.com/paxel/oldbrainfix/issues/603))
+
+## [1.1.0] - 2026-12-10
 
 ### Neu
 

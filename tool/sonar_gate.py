@@ -3,9 +3,10 @@ for release.yml's job "Sonar quality gate (tagged commit)".
 
     python3 tool/sonar_gate.py <tagged commit> [--wait-minutes N] [--warn-only]
 
-Finds the main branch's analysis whose revision is the tagged commit
-(CI's SonarQube Cloud job analyses summer after each merge, and a tag sits on such a
-merge) and asks for that analysis's quality gate. Exits 1, with GitHub
+Finds the analysis whose revision is the tagged commit and asks for its
+quality gate: the analysis of the pull request whose head it is, as a
+release is tagged on its release pull request's branch (obf-1267), or the
+main branch's analysis of it, for a tag on a merge into summer. Exits 1, with GitHub
 errors, when the gate failed, or when no analysis of the commit came
 within N minutes (default 0: one look). While there is none yet the
 analysis is pending, and it asks again every minute. --warn-only (a dry
@@ -25,6 +26,24 @@ HOST = "https://sonarcloud.io"
 PROJECT = "paxel_oldbrainfix"
 SUMMARY = f"{HOST}/summary/new_code?id={PROJECT}"
 INTERVAL = 60
+
+
+def pull_request_analyses(pulls):
+    """The pull requests of api/project_pull_requests/list as analyses: the
+    revision is the head commit SonarQube Cloud analysed last, the key
+    names the pull request."""
+    return [
+        {"key": f"pr:{pull['key']}", "date": pull.get("analysisDate"), "revision": pull["commit"]["sha"]}
+        for pull in pulls
+        if pull.get("commit", {}).get("sha")
+    ]
+
+
+def status_params(key):
+    """The api/qualitygates/project_status parameters for an analysis key."""
+    if key.startswith("pr:"):
+        return {"projectKey": PROJECT, "pullRequest": key[3:]}
+    return {"analysisId": key}
 
 
 def find_analysis(analyses, sha):
@@ -118,8 +137,9 @@ def main(argv):
 
     passed = wait_for_gate(
         args[0],
-        lambda: sonar("/api/project_analyses/search", {"project": PROJECT, "ps": 100})["analyses"],
-        lambda key: sonar("/api/qualitygates/project_status", {"analysisId": key}),
+        lambda: pull_request_analyses(sonar("/api/project_pull_requests/list", {"project": PROJECT})["pullRequests"])
+        + sonar("/api/project_analyses/search", {"project": PROJECT, "ps": 100})["analyses"],
+        lambda key: sonar("/api/qualitygates/project_status", status_params(key)),
         wait_minutes * 60,
         say,
     )

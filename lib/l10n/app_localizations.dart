@@ -13940,6 +13940,12 @@ abstract class AppLocalizations {
   /// **'Search the locked Areas too'**
   String get groomingUnlock;
 
+  /// A filter chip at the top of the page Grooming (obf-1271): only the ticked sections are searched and shown, remembered on this Device; only Same content is ticked at first.
+  ///
+  /// In en, this message translates to:
+  /// **'{section, select, duplicates{Same content} junk{Junk} importAreas{Import Areas} versions{Versions} subjects{One subject} sameNames{Same name} other{Empty places}}'**
+  String groomingSection(String section);
+
   /// On the page Grooming while its search runs (obf-1209).
   ///
   /// In en, this message translates to:
@@ -14455,6 +14461,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 Person went into the Area {area}.} other{{count} Persons went into the Area {area}.}}'**
   String peopleAdded(int count, String area);
+
+  /// After 'peopleAdded' when imported contacts matched Persons already there and gave them new phone numbers, emails, addresses or fields instead of making them again (obf-1270). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Person already there got new details.} other{{count} Persons already there got new details.}}'**
+  String peopleUpdated(int count);
 
   /// After 'peopleAdded' and in the dialog behind 'peopleNothing': cards without any name, company, email or phone number (obf-1242). Shared with the desktop.
   ///

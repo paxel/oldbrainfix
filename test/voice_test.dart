@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
 import 'package:oldbrainfix/src/app.dart';
+import 'package:oldbrainfix/src/app_lock.dart';
 import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/note_card.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
@@ -833,7 +834,13 @@ void main() {
       notes.file(note.id, doctor.id);
       store.setAreaLocked(doctor.id, true);
       await start(tester);
+      // Played while the Area was open, then closed again, as on leaving
+      // it; a closed Area covers its Note's editor (obf-1275).
+      final lock = LockScope.of(tester.element(find.byType(AgendaScreen)))!;
+      lock.openArea(doctor.id);
       await playAndLeave(tester, notes.byId(note.id)!);
+      lock.closeAreas();
+      await tester.pumpAndSettle();
 
       expect(inBar(find.text('Private recording')), findsOneWidget);
       expect(find.text('Dentist on Friday'), findsNothing);

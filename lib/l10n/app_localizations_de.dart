@@ -8775,6 +8775,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String get groomingUnlock => 'Auch die gesperrten Bereiche durchsuchen';
 
   @override
+  String groomingSection(String section) {
+    String _temp0 = intl.Intl.selectLogic(section, {
+      'duplicates': 'Gleicher Inhalt',
+      'junk': 'Kram',
+      'importAreas': 'Import-Bereiche',
+      'versions': 'Fassungen',
+      'subjects': 'Dieselbe Sache',
+      'sameNames': 'Gleicher Name',
+      'other': 'Leere Bereiche',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get groomingSearching => 'Suche läuft…';
 
   @override
@@ -9218,6 +9232,17 @@ class AppLocalizationsDe extends AppLocalizations {
       locale: localeName,
       other: '$count Personen kamen in den Bereich $area.',
       one: '1 Person kam in den Bereich $area.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String peopleUpdated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen, die es schon gab, bekamen neue Angaben.',
+      one: '1 Person, die es schon gab, bekam neue Angaben.',
     );
     return '$_temp0';
   }

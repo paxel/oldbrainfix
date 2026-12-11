@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
@@ -44,13 +46,15 @@ PlaceRoute<void> groomingRoute(
 @visibleForTesting
 LongWork<List<GroomingGroup>?> groomingSearchJob(
   Set<String> closed,
-  Set<String> locked,
-) => (store, _, _, stop) async {
+  Set<String> locked, {
+  Set<GroomingSection> shown = const {...GroomingSection.values},
+}) => (store, _, _, stop) async {
   var asked = 0;
   return Grooming(store).search(
     wallClock: deviceWallClock,
     closed: closed,
     locked: locked,
+    shown: shown,
     stop: () => asked++ % 64 == 0 && stop(),
   );
 };
@@ -126,7 +130,36 @@ class _GroomingScreenState extends State<GroomingScreen> {
 
   AppLock? _lock;
 
+  /// The announcements kept still while the page shows (obf-1273).
+  Announcements? _announcements;
+
+  /// A key for each group shown, by its [groupKey], to go to its top.
+  final _groupKeys = <String, GlobalKey>{};
+
   Store get _store => widget.notes.store;
+
+  /// The sections ticked at the top (obf-1271), the only ones searched.
+  late Set<GroomingSection> _shown = _store.groomingSections;
+
+  /// A search asked for while one ran, after a tick changed.
+  var _again = false;
+
+  /// Ticks or unticks [section], keeps it on this Device and searches
+  /// again (obf-1271).
+  void _tickSection(GroomingSection section, bool on) {
+    setState(() {
+      _shown = on ? {..._shown, section} : ({..._shown}..remove(section));
+      _groups = null;
+      _failed = false;
+    });
+    _store.groomingSections = _shown;
+    if (_searching) {
+      _again = true;
+      _stop.raise();
+    } else {
+      unawaited(_search());
+    }
+  }
 
   @override
   void initState() {
@@ -136,7 +169,15 @@ class _GroomingScreenState extends State<GroomingScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _announcements?.still = false;
+    _announcements = AnnouncementsScope.of(context)?..still = true;
+  }
+
+  @override
   void dispose() {
+    _announcements?.still = false;
     _lock?.removeListener(_lockChanged);
     if (_searching) _stop.raise();
     super.dispose();
@@ -150,6 +191,7 @@ class _GroomingScreenState extends State<GroomingScreen> {
     final job = groomingSearchJob(
       lock?.closedAreas ?? const {},
       _store.lockedAreas,
+      shown: _shown,
     );
     _searching = true;
     try {
@@ -161,12 +203,17 @@ class _GroomingScreenState extends State<GroomingScreen> {
       // An Area closed again while it searched leaves its groups out.
       _lockChanged();
     } on Object {
-      // A search that failed must not keep saying "Searching…".
-      if (!mounted) return;
+      // A search that failed must not keep saying "Searching…"; one
+      // stopped for a changed tick starts again instead.
+      if (!mounted || _again) return;
       setState(() => _failed = true);
     } finally {
       _searching = false;
       _stop.clear();
+      if (_again && mounted) {
+        _again = false;
+        unawaited(_search());
+      }
     }
   }
 
@@ -274,12 +321,28 @@ class _GroomingScreenState extends State<GroomingScreen> {
       return kept != null && kept == key(same.other, same.areaId);
     }
 
+    final at = group == null ? -1 : groups.indexOf(group);
     setState(
       () => _read([
         for (final shown in groups)
           if (shown != group && (shown is! SameName || clashes(shown))) shown,
       ], fresh: false),
     );
+    _goToGroupAt(at);
+  }
+
+  /// After a group at [at] went (obf-1273): the page goes to the top of
+  /// the group now there, the next one, or of the last when it was last;
+  /// at once, so nothing moves under the finger afterwards.
+  void _goToGroupAt(int at) {
+    final groups = _groups;
+    if (at < 0 || groups == null || groups.isEmpty) return;
+    final next = groups[at < groups.length ? at : groups.length - 1];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final shown = _groupKeys[groupKey(next)]?.currentContext;
+      if (!mounted || shown == null) return;
+      Scrollable.ensureVisible(shown);
+    });
   }
 
   /// An Area closed again while the page shows, as the lock does after
@@ -325,9 +388,13 @@ class _GroomingScreenState extends State<GroomingScreen> {
     );
   }
 
-  /// Later: the group goes until the place is opened again.
-  void _later(GroomingGroup group) =>
-      setState(() => _groups = [...?_groups]..remove(group));
+  /// Later: the group goes until the place is opened again, and the page
+  /// goes to the top of the next (obf-1273).
+  void _later(GroomingGroup group) {
+    final at = _groups?.indexOf(group) ?? -1;
+    setState(() => _groups = [...?_groups]..remove(group));
+    _goToGroupAt(at);
+  }
 
   Future<void> _doIt(GroomingGroup group) async {
     final grooming = Grooming(_store);
@@ -571,6 +638,7 @@ class _GroomingScreenState extends State<GroomingScreen> {
             const EdgeInsets.symmetric(vertical: 8),
           ),
           children: [
+            _SectionChips(shown: _shown, onTick: _tickSection),
             if (_failed)
               BrowserEmpty(
                 key: const ValueKey('grooming-failed'),
@@ -587,6 +655,10 @@ class _GroomingScreenState extends State<GroomingScreen> {
               for (final group in groups)
                 _GroupView(
                   key: ValueKey('grooming-${groupKey(group)}'),
+                  anchor: _groupKeys.putIfAbsent(
+                    groupKey(group),
+                    GlobalKey.new,
+                  ),
                   id: groupKey(group),
                   shown: _shownOf(t, day, group),
                   lines: group is SameName ? _linesOf(t, group) : const [],
@@ -826,8 +898,12 @@ class _GroupView extends StatelessWidget {
   final ({String label, VoidCallback onTap})? rename;
   final VoidCallback onLater;
 
+  /// Marks the group's top, where the page goes to (obf-1273).
+  final GlobalKey anchor;
+
   const _GroupView({
     super.key,
+    required this.anchor,
     required this.id,
     required this.shown,
     required this.lines,
@@ -855,6 +931,7 @@ class _GroupView extends StatelessWidget {
       ),
     );
     return Padding(
+      key: anchor,
       padding: const EdgeInsets.only(top: 8, bottom: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -929,6 +1006,36 @@ class _GroupView extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The sections of Grooming as filter chips at its top (obf-1271): a
+/// ticked one is searched and shown.
+class _SectionChips extends StatelessWidget {
+  final Set<GroomingSection> shown;
+  final void Function(GroomingSection section, bool on) onTick;
+
+  const _SectionChips({required this.shown, required this.onTick});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final section in GroomingSection.values)
+            FilterChip(
+              key: ValueKey('grooming-section-${section.name}'),
+              label: Text(t.groomingSection(section.name)),
+              selected: shown.contains(section),
+              onSelected: (on) => onTick(section, on),
+            ),
         ],
       ),
     );

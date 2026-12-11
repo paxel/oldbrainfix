@@ -1100,11 +1100,20 @@ fn all_guide_frames() -> TestResult {
             )?);
             // Grooming (obf-1209): the bike lock's code noted again
             // Unsorted, found beside the Household's Note as duplicates,
-            // and an empty Note left behind; the place above the Trash.
+            // and an empty Note left behind, Same content and Junk ticked
+            // at the top (obf-1271); the place above the Trash.
             let mut harness = window_with(texts, language, theme, |store, _| {
                 let notes = Notes::new(store);
                 notes.capture(texts.filed[1], None, None)?;
                 notes.capture("", None, None)?;
+                oldbrainfix_core::DeviceSettings::new(store).set_grooming_sections(
+                    &[
+                        oldbrainfix_core::GroomingSection::Duplicates,
+                        oldbrainfix_core::GroomingSection::Junk,
+                    ]
+                    .into_iter()
+                    .collect(),
+                )?;
                 Ok(())
             })?;
             harness.state_mut().select(Selection::Grooming);
@@ -1115,8 +1124,13 @@ fn all_guide_frames() -> TestResult {
             )?);
             // Empty Areas and Topics (obf-1250): Health planted with its
             // Doctor and never used, and the Household's Garden, each a
-            // ticked row.
+            // ticked row, Empty places alone ticked at the top (obf-1271).
             let mut harness = window_with(texts, language, theme, |store, _| {
+                oldbrainfix_core::DeviceSettings::new(store).set_grooming_sections(
+                    &[oldbrainfix_core::GroomingSection::EmptyPlaces]
+                        .into_iter()
+                        .collect(),
+                )?;
                 let places = Places::new(store);
                 places.plant_starter_set(&["health", "doctor"])?;
                 let household = places

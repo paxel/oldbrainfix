@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'ask.dart';
+import 'grooming.dart';
 import 'nudges.dart';
 import 'schedule.dart';
 import 'schedule_sentence.dart';
@@ -107,6 +108,7 @@ extension DeviceSettings on Store {
   static const _streaksOff = 'streaksOff';
   static const _alertsOff = 'alertsOff';
   static const _agendaHideChecked = 'agendaHideChecked';
+  static const _groomingSections = 'groomingSections';
   static const _fatFingers = 'fatFingers';
   static const _textSize = 'textSize';
   static const _twoRowEditorOff = 'twoRowEditorOff';
@@ -324,6 +326,33 @@ extension DeviceSettings on Store {
   bool get agendaHidesChecked => localSetting(_agendaHideChecked) == 'true';
 
   set agendaHidesChecked(bool on) => setLocalSetting(_agendaHideChecked, '$on');
+
+  /// The sections of Grooming ticked on this Device (obf-1271), the only
+  /// ones it searches and shows: only the duplicates until others are
+  /// ticked; a name this app does not know is left out.
+  Set<GroomingSection> get groomingSections {
+    final stored = localSetting(_groomingSections);
+    if (stored == null) return {GroomingSection.duplicates};
+    try {
+      if (jsonDecode(stored) case final List<Object?> names) {
+        return {
+          for (final section in GroomingSection.values)
+            if (names.contains(section.name)) section,
+        };
+      }
+    } on FormatException {
+      // A broken setting ticks the duplicates only.
+    }
+    return {GroomingSection.duplicates};
+  }
+
+  set groomingSections(Set<GroomingSection> sections) => setLocalSetting(
+    _groomingSections,
+    jsonEncode([
+      for (final section in GroomingSection.values)
+        if (sections.contains(section)) section.name,
+    ]),
+  );
 
   /// Whether this Device shows text, icons and tap targets 1.3 times
   /// their size, "Fat fingers" on the phone and "Bigger text and icons"

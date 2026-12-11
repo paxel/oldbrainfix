@@ -187,6 +187,10 @@ class ImportSummary {
   /// first row names the columns of none.
   final int notPasswords;
 
+  /// Persons already there that an Import of People gave new values
+  /// instead of making them again (obf-1270).
+  final int updated;
+
   const ImportSummary({
     required this.areaId,
     required this.notes,
@@ -203,6 +207,7 @@ class ImportSummary {
     this.noSecret = 0,
     this.notLogin = 0,
     this.notPasswords = 0,
+    this.updated = 0,
   });
 
   /// How many files, notes and rows were skipped.
