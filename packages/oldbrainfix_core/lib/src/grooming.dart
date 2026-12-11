@@ -1013,9 +1013,10 @@ class Grooming {
       var best = 0;
       var most = -1;
       final reasons = touched[at] ?? const <int, Set<int>>{};
-      for (final reason in reasons.keys.toList()..sort()) {
-        final n = reasons[reason]!.length;
-        if (n > most) (best, most) = (reason, n);
+      final byReason = reasons.entries.toList()
+        ..sort((p, q) => p.key.compareTo(q.key));
+      for (final MapEntry(key: reason, value: notes) in byReason) {
+        if (notes.length > most) (best, most) = (reason, notes.length);
       }
       return best;
     }
