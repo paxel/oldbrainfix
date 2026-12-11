@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
@@ -62,7 +63,9 @@ Future<void> importPhoneContacts(
   if (picked == null || picked.isEmpty) return;
   final text = await contacts.read(picked);
   if (!navigator.mounted) return;
-  await addPeople(navigator, announcements, t, store, trail, VCards.read(text));
+  // The text is read as vCards in the Import's isolate, not here: a
+  // phone's pictures make it long work (obf-1266).
+  await addPeople(navigator, announcements, t, store, trail, text: text);
 }
 
 /// Picks vCard files with the system's picker and makes a Person of
@@ -84,8 +87,9 @@ Future<void> importVcardFile(
 
 /// Makes Persons of the vCard files [files], copies the app holds, then
 /// deletes the copies (obf-1242): those of a share from the contacts
-/// app, or one picked. A file larger than [VCards.maxBytes] or one that
-/// cannot be read is announced as failed.
+/// app, or one picked. The files are read in the Import's isolate
+/// (obf-1266); a file larger than [VCards.maxBytes] or one that cannot be
+/// read is announced as failed.
 Future<void> importVcards(
   NavigatorState navigator,
   Announcements? announcements,
@@ -94,75 +98,83 @@ Future<void> importVcards(
   BrowserTrail? trail,
   List<DeviceFile> files,
 ) async {
-  final cards = <PersonCard>[];
-  var skipped = 0;
   try {
-    for (final file in files) {
-      final read = File(file.path);
-      if (read.lengthSync() > VCards.maxBytes) {
-        throw FileSystemException('larger than the largest read', file.name);
-      }
-      final found = VCards.read(VCards.decode(read.readAsBytesSync()));
-      cards.addAll(found.cards);
-      skipped += found.skipped;
-    }
-  } on FileSystemException catch (e) {
-    announceFailureWith(
-      announcements,
+    await addPeople(
       navigator,
-      t.vcardsFailed,
-      title: t.importFailedTitle,
-      cause: t.vcardsFailedCause,
-      fix: t.vcardsFailedFix,
-      details: 'vcard: ${e.message}',
+      announcements,
+      t,
+      store,
+      trail,
+      paths: [for (final file in files) file.path],
+      name: files.length == 1 ? files.single.name : null,
     );
-    return;
   } finally {
     for (final file in files) {
       unawaited(dropPickedCopy(file.path));
     }
   }
-  await addPeople(
-    navigator,
-    announcements,
-    t,
-    store,
-    trail,
-    VCardsRead(cards, skipped),
-    name: files.length == 1 ? files.single.name : null,
-  );
 }
 
-/// Files the cards of [read] into the Area for people as Persons
-/// ([PersonCards.add]), making it as "People" in the app's language when
-/// there is none, as a long job beside the app ([ImportJobs], after the
-/// Import running now), so the app keeps drawing while thousands are
-/// written and Abort on the page Running stops it. Then says at the top
-/// that the Import finished, without values (UI laws): its tap shows how
-/// many went where, with a way into the Area. With no card, it says that
-/// nothing was found; where the writing failed, that it failed.
+/// A vCard file a People Import could not read (obf-1266): larger than
+/// [VCards.maxBytes], or failing to read.
+class VCardsUnreadable implements Exception {
+  final String message;
+
+  const VCardsUnreadable(this.message);
+
+  @override
+  String toString() => message;
+}
+
+/// The cards of the vCard [text] and of the files at [paths], read where
+/// the Import runs (obf-1266); throws [VCardsUnreadable] for a file
+/// larger than [VCards.maxBytes] or one that cannot be read.
+VCardsRead readPeople(String? text, List<String> paths) {
+  final cards = <PersonCard>[];
+  var skipped = 0;
+  void take(VCardsRead read) {
+    cards.addAll(read.cards);
+    skipped += read.skipped;
+  }
+
+  if (text != null) take(VCards.read(text));
+  for (final path in paths) {
+    final Uint8List bytes;
+    try {
+      final file = File(path);
+      if (file.lengthSync() > VCards.maxBytes) {
+        throw VCardsUnreadable('larger than the largest read: $path');
+      }
+      bytes = file.readAsBytesSync();
+    } on FileSystemException catch (e) {
+      throw VCardsUnreadable(e.message);
+    }
+    take(VCards.read(VCards.decode(bytes)));
+  }
+  return VCardsRead(cards, skipped);
+}
+
+/// Files the cards of the vCard [text] and of the files at [paths] into
+/// the Area for people as Persons ([PersonCards.add]), making it as
+/// "People" in the app's language when there is none, as a long job
+/// beside the app ([ImportJobs], after the Import running now): the
+/// cards are read there too (obf-1266), so the app keeps drawing while
+/// thousands are read and written, and Abort on the page Running stops
+/// it. Then says at the top that the Import finished, without values (UI
+/// laws): its tap shows how many went where with a way into the Area. With no card, it
+/// says that nothing was found; where a file could not be read or the
+/// writing failed, that it failed.
 Future<void> addPeople(
   NavigatorState navigator,
   Announcements? announcements,
   AppLocalizations t,
   Store store,
-  BrowserTrail? trail,
-  VCardsRead read, {
+  BrowserTrail? trail, {
+  String? text,
+  List<String> paths = const [],
   String? name,
 }) async {
-  if (read.cards.isEmpty) {
-    announceFailureWith(
-      announcements,
-      navigator,
-      t.peopleNothing,
-      title: t.importNothingTitle,
-      cause: t.peopleNothingCause,
-      fix: t.peopleNothingFix,
-      details: t.peopleSkipped(read.skipped),
-    );
-    return;
-  }
-  final work = peopleImport(read.cards, t.peopleAreaName);
+  final work = peopleImport(text, paths, t.peopleAreaName);
   final ImportSummary summary;
   try {
     if (ImportJobsScope.of(navigator.context) case final jobs?) {
@@ -173,6 +185,18 @@ Future<void> addPeople(
       summary = await InlineJobRunner(FolderScope.of(navigator.context))
           .run(store, work, (_, _) {}, JobStop());
     }
+  } on VCardsUnreadable catch (e) {
+    if (runOver(store) || !navigator.mounted) return;
+    announceFailureWith(
+      announcements,
+      navigator,
+      t.vcardsFailed,
+      title: t.importFailedTitle,
+      cause: t.vcardsFailedCause,
+      fix: t.vcardsFailedFix,
+      details: 'vcard: ${e.message}',
+    );
+    return;
   } on Exception catch (e) {
     if (runOver(store) || !navigator.mounted) return;
     // The Persons made before it failed stay, as an Import's Notes do.
@@ -190,6 +214,19 @@ Future<void> addPeople(
   // A Restart ended this run of the app meanwhile: nobody is left to
   // tell.
   if (runOver(store) || !navigator.mounted) return;
+  final skipped = summary.notText;
+  if (summary.areaId == null && summary.notes == 0 && summary.stopped == null) {
+    announceFailureWith(
+      announcements,
+      navigator,
+      t.peopleNothing,
+      title: t.importNothingTitle,
+      cause: t.peopleNothingCause,
+      fix: t.peopleNothingFix,
+      details: t.peopleSkipped(skipped),
+    );
+    return;
+  }
   final area = switch (summary.areaId) {
     final id? => Places(store).areaById(id),
     null => null,
@@ -198,7 +235,7 @@ Future<void> addPeople(
   final details = [
     if (summary.stopped case final of?) t.jobsImportStopped(summary.notes, of),
     if (area != null) t.peopleAdded(summary.notes, shown),
-    if (read.skipped > 0) t.peopleSkipped(read.skipped),
+    if (skipped > 0) t.peopleSkipped(skipped),
   ].join('\n');
   _announceDone(
     navigator,
@@ -211,17 +248,21 @@ Future<void> addPeople(
   );
 }
 
-/// Making Persons of [cards] in the Area for people, made as [areaName]
-/// when there is none (obf-1242), as a job for a [JobRunner]: it crosses
-/// into an isolate holding only the cards and the name.
-ImportWork peopleImport(List<PersonCard> cards, String areaName) =>
+/// Reading the vCard [text] and the files at [paths] and making Persons
+/// of their cards in the Area for people, made as [areaName] when there
+/// is none (obf-1242), as a job for a [JobRunner]: it crosses into an
+/// isolate holding only the text, the paths and the name, and reads the
+/// cards there (obf-1266). The cards that named nobody come back as
+/// [ImportSummary.notText].
+ImportWork peopleImport(String? text, List<String> paths, String areaName) =>
     (store, folders, progress, stop) async {
+      final read = readPeople(text, paths);
       final added = PersonCards(store)
-          .add(cards, areaName, progress: progress, stop: stop);
+          .add(read.cards, areaName, progress: progress, stop: stop);
       return ImportSummary(
         areaId: added.areaId,
         notes: added.persons.length,
-        notText: 0,
+        notText: read.skipped,
         tooLarge: 0,
         stopped: added.stopped,
       );

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
@@ -95,5 +96,32 @@ void main() {
     final none = PersonCards(ticking())
         .add(const [PersonCard(name: 'Anna')], 'People', stop: () => true);
     expect((none.areaId, none.stopped), (null, 1));
+  });
+
+  test('60 cards with pictures read in a moment', () {
+    // obf-1266: each folded line was joined onto the whole line before
+    // it, 1.8 s for these on a desktop and far longer on a phone.
+    final picture = StringBuffer();
+    final bytes = List<int>.generate(150 * 1024, (i) => i % 256);
+    final base64 = base64Encode(bytes);
+    for (var i = 0; i < base64.length; i += 74) {
+      picture.write(
+        ' ${base64.substring(i, (i + 74).clamp(0, base64.length))}\r\n',
+      );
+    }
+    final text = StringBuffer();
+    for (var i = 0; i < 60; i++) {
+      text
+        ..write('BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Person $i\r\n')
+        ..write('PHOTO;ENCODING=b;TYPE=JPEG:\r\n')
+        ..write(picture)
+        ..write('END:VCARD\r\n');
+    }
+    final read = text.toString();
+    final watch = Stopwatch()..start();
+    final cards = VCards.read(read).cards;
+    watch.stop();
+    expect(cards, hasLength(60));
+    expect(watch.elapsedMilliseconds, lessThan(500));
   });
 }

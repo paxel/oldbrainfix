@@ -249,33 +249,45 @@ abstract final class VCards {
   /// The logical lines of [text]: a line starting with a space or a tab
   /// goes on the one before without it, as does the line after one of a
   /// Quoted-Printable value ending in `=`, without the `=`. Empty lines
-  /// are left out.
+  /// are left out. A logical line is joined once from its pieces, so a
+  /// picture folded over thousands of lines costs no more than its length
+  /// (obf-1266).
   static List<String> _unfold(String text) {
     final lines = <String>[];
-    for (final line in text.split(RegExp(r'\r\n|\r|\n'))) {
-      if (lines.isNotEmpty && _softBreak(lines.last)) {
-        final last = lines.removeLast();
-        lines.add(last.substring(0, last.length - 1) + line);
-        continue;
-      }
-      if (lines.isNotEmpty && (line.startsWith(' ') || line.startsWith('\t'))) {
-        lines.add(lines.removeLast() + line.substring(1));
-        continue;
-      }
-      lines.add(line);
+    final parts = <String>[];
+    void close() {
+      if (parts.isEmpty) return;
+      final line = parts.length == 1 ? parts.single : parts.join();
+      if (line.isNotEmpty) lines.add(line);
+      parts.clear();
     }
-    return [
-      for (final l in lines)
-        if (l.isNotEmpty) l,
-    ];
+
+    for (final line in text.split(RegExp(r'\r\n|\r|\n'))) {
+      if (parts.isNotEmpty && _softBreak(parts.first, parts.last)) {
+        final last = parts.removeLast();
+        parts
+          ..add(last.substring(0, last.length - 1))
+          ..add(line);
+        continue;
+      }
+      if (parts.isNotEmpty && (line.startsWith(' ') || line.startsWith('\t'))) {
+        parts.add(line.substring(1));
+        continue;
+      }
+      close();
+      parts.add(line);
+    }
+    close();
+    return lines;
   }
 
-  /// Whether [line] is a Quoted-Printable value going on in the next.
-  static bool _softBreak(String line) {
-    if (!line.endsWith('=')) return false;
-    final colon = line.indexOf(':');
+  /// Whether the line that starts with [head] and so far ends with
+  /// [last] is a Quoted-Printable value going on in the next.
+  static bool _softBreak(String head, String last) {
+    if (!last.endsWith('=')) return false;
+    final colon = head.indexOf(':');
     return colon > 0 &&
-        _upper(line.substring(0, colon)).contains('QUOTED-PRINTABLE');
+        _upper(head.substring(0, colon)).contains('QUOTED-PRINTABLE');
   }
 
   /// The card of [properties]; null when it names nobody.
