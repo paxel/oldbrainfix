@@ -9,6 +9,7 @@ import 'frogs.dart';
 import 'imports.dart';
 import 'logins.dart';
 import 'notes.dart';
+import 'person_notes.dart';
 import 'places.dart';
 import 'profiles.dart';
 import 'routines.dart';
@@ -1293,8 +1294,8 @@ class _Read {
   late final Sessions _sessions = Sessions(store);
 
   /// The kind Grooming reads [note] as: `plain`, a Checklist, a Shopping
-  /// List or a Login; null for a Tally, a Session and a kind this version
-  /// does not know, which Grooming leaves alone.
+  /// List, a Login or a Person (obf-1274); null for a Tally, a Session and
+  /// a kind this version does not know, which Grooming leaves alone.
   String? kindOf(Note note) {
     if (_tallies.isTally(note.id) || _sessions.isSessionNote(note.id)) {
       return null;
@@ -1303,7 +1304,8 @@ class _Read {
       null => Grooming._plain,
       ChecklistKeys.checklist ||
       ShoppingKeys.shopping ||
-      LoginKeys.login => note.listKind,
+      LoginKeys.login ||
+      PersonKeys.person => note.listKind,
       _ => null,
     };
   }
@@ -1336,6 +1338,7 @@ class _Read {
         ? const <String, ShoppingList>{}
         : ShoppingLists(store).ofNotes(shopping, wallClock);
     final logins = Logins(store);
+    final persons = PersonNotes(store);
     return {
       for (final note in notes)
         if (kinds[note.id] case final kind?)
@@ -1359,6 +1362,7 @@ class _Read {
               _ => const [],
             },
             login: kind == LoginKeys.login ? logins.byNote(note.id) : null,
+            person: kind == PersonKeys.person ? persons.byNote(note.id) : null,
           ),
     };
   }
@@ -1374,12 +1378,13 @@ class _Content {
   /// Equal for Notes of the same content: the kind, the format, the text
   /// as it shows with its line breaks made `\n` and the blanks at its
   /// ends gone, the photos, recordings and files, those removed whose
-  /// text stays too, the Lines in their order and a Login's fields, its
-  /// secrets among them, so that keeping one loses nothing.
+  /// text stays too, the Lines in their order, a Login's fields, its
+  /// secrets among them, and a Person's fields (obf-1274), so that keeping
+  /// one loses nothing.
   final String key;
 
   /// It holds nothing: no text as it reads, no photo, recording or file,
-  /// no Line and no field of a Login.
+  /// no Line and no field of a Login; a Person never does.
   final bool empty;
 
   /// A Checklist with Lines, each of them checked.
@@ -1399,6 +1404,7 @@ class _Content {
     String kind, {
     required List<_Line> lines,
     required Login? login,
+    PersonNote? person,
   }) {
     List<String> sorted(Iterable<String> hashes) => hashes.toList()..sort();
     final blobs = [
@@ -1425,6 +1431,23 @@ class _Content {
             login.addresses.isEmpty &&
             login.oneTimeCode == null &&
             login.passkeys.isEmpty);
+    final personFields = person == null
+        ? null
+        : [
+            person.prefix,
+            person.givenName,
+            person.middleName,
+            person.familyName,
+            person.suffix,
+            person.birthday?.value,
+            [for (final p in person.phones) p.toJson()],
+            [for (final e in person.emails) e.toJson()],
+            [for (final a in person.addresses) a.toJson()],
+            person.company,
+            person.role,
+            person.website,
+            person.photo,
+          ];
     final hasBlobs = blobs.any((hashes) => hashes.isNotEmpty);
     return _Content(
       jsonEncode([
@@ -1436,11 +1459,13 @@ class _Content {
           for (final line in lines) [line.text, line.checked, line.more],
         ],
         loginFields,
+        ?personFields,
       ]),
       Grooming.normal(note.visibleText).isEmpty &&
           !hasBlobs &&
           lines.isEmpty &&
-          noLogin,
+          noLogin &&
+          person == null,
       kind == ChecklistKeys.checklist &&
           lines.isNotEmpty &&
           lines.every((line) => line.checked),

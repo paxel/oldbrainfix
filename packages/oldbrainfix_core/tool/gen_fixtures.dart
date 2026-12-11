@@ -1235,7 +1235,9 @@ final _scenarios = <Scenario>[
         'empty Topic Dreams in Diary and Codes in Secrets, an Area Old '
         'receipts holding only a Note in the trash, an Area Bikes holding '
         'only a Note merged into one filed nowhere, an empty help Area and '
-        'an empty Area for people. `grooming.json` holds the Area taken as '
+        'an empty Area for people; then (obf-1274) two Persons "Anna Schmidt" '
+        'with every field the same and one with another phone number. '
+        '`grooming.json` holds the Area taken as '
         'locked, the groups Grooming finds before and after Do it on each '
         'group of duplicates, junk, older versions, one subject and empty '
         'places, with the length of the log each read was made at, and the '
@@ -1357,6 +1359,15 @@ final _scenarios = <Scenario>[
       store.append(help, PlaceKeys.type, PlaceKeys.typeArea);
       store.append(help, PlaceKeys.name, 'Old Brain Fix');
       PersonNotes(store).makePeopleArea('People');
+      // Persons (obf-1274): two with every field the same, one with
+      // another phone number.
+      final persons = PersonNotes(store);
+      for (final phone in ['0171 5550123', '0171 5550123', '030 1234567']) {
+        final id = notes.capture('Anna Schmidt').id;
+        persons
+          ..make(id)
+          ..setPhones(id, [PersonPhone(number: phone)]);
+      }
       void read() => _groomingReads.add({
         'entries': store.allEntries().length,
         'groups': _groomingOf(store),

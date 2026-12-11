@@ -184,6 +184,26 @@ void main() {
       ]);
     });
 
+    test('Persons are duplicates only with every field the same', () {
+      // obf-1274: every Person three times, and Grooming offered none.
+      final persons = PersonNotes(store);
+      String person(String name, String phone) {
+        final id = capture(name);
+        persons
+          ..make(id)
+          ..setPhones(id, [PersonPhone(number: phone)]);
+        return id;
+      }
+
+      final anna = person('Anna Schmidt', '0171 5550123');
+      final second = person('Anna Schmidt', '0171 5550123');
+      final third = person('Anna Schmidt', '0171 5550123');
+      person('Anna Schmidt', '030 1234567');
+      expect(shown(), [
+        ['duplicates', anna, anna, second, third],
+      ]);
+    });
+
     test('a Shared Area and a closed Area take no part', () {
       final household = store.share(places.addArea('Household').id);
       capture('Milk', place: household);

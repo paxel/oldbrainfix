@@ -21,6 +21,7 @@ use crate::frogs::Frogs;
 use crate::imports::keys as import_keys;
 use crate::logins::{Login, Logins, keys as login_keys};
 use crate::notes::{Note, Notes, keys as note_keys};
+use crate::person_notes::{PersonNote, PersonNotes, keys as person_keys};
 use crate::places::{Places, Stopping, Topic, is_help_area, keys as place_keys, name_key};
 use crate::routines::{Routines, keys as routine_keys};
 use crate::schedule::{Day, WallClock};
@@ -1661,8 +1662,9 @@ impl<'a, 'c> Read<'a, 'c> {
     }
 
     /// The kind Grooming reads `note` as: `plain`, a Checklist, a
-    /// Shopping List or a Login; `None` for a Tally, a Session and a kind
-    /// this version does not know, which Grooming leaves alone.
+    /// Shopping List, a Login or a Person (obf-1274); `None` for a Tally,
+    /// a Session and a kind this version does not know, which Grooming
+    /// leaves alone.
     fn kind_of(&self, note: &Note) -> Result<Option<&'static str>> {
         if Tallies::new(self.store).is_tally(&note.id)?
             || Sessions::new(self.store).is_session_note(&note.id)?
@@ -1674,6 +1676,7 @@ impl<'a, 'c> Read<'a, 'c> {
             Some(checklist_keys::CHECKLIST) => Some(checklist_keys::CHECKLIST),
             Some(shopping_keys::SHOPPING) => Some(shopping_keys::SHOPPING),
             Some(login_keys::LOGIN) => Some(login_keys::LOGIN),
+            Some(person_keys::PERSON) => Some(person_keys::PERSON),
             Some(_) => None,
         })
     }
@@ -1727,6 +1730,7 @@ impl<'a, 'c> Read<'a, 'c> {
             ShoppingLists::new(s).of_notes(&shopping, wall)?
         };
         let logins = Logins::new(s);
+        let persons = PersonNotes::new(s);
         let mut out = HashMap::new();
         for note in notes {
             let Some(&kind) = kinds.get(note.id.as_str()) else {
@@ -1766,9 +1770,14 @@ impl<'a, 'c> Read<'a, 'c> {
             } else {
                 None
             };
+            let person = if kind == person_keys::PERSON {
+                persons.by_note(&note.id)?
+            } else {
+                None
+            };
             out.insert(
                 note.id.clone(),
-                Content::of(note, kind, &lines, login.as_ref()),
+                Content::of(note, kind, &lines, login.as_ref(), person.as_ref()),
             );
         }
         Ok(out)
@@ -1789,11 +1798,12 @@ struct Content {
     /// Equal for Notes of the same content: the kind, the format, the
     /// text as it shows with its line breaks made `\n` and the blanks at
     /// its ends gone, the photos, recordings and files, those removed
-    /// whose text stays too, the Lines in their order and a Login's
-    /// fields, its secrets among them, so that keeping one loses nothing.
+    /// whose text stays too, the Lines in their order, a Login's fields,
+    /// its secrets among them, and a Person's fields (obf-1274), so that
+    /// keeping one loses nothing.
     key: String,
     /// It holds nothing: no text as it reads, no photo, recording or
-    /// file, no Line and no field of a Login.
+    /// file, no Line and no field of a Login; a Person never does.
     empty: bool,
     /// A Checklist with Lines, each of them checked.
     all_checked: bool,
@@ -1805,7 +1815,13 @@ struct Content {
 }
 
 impl Content {
-    fn of(note: &Note, kind: &'static str, lines: &[Line], login: Option<&Login>) -> Content {
+    fn of(
+        note: &Note,
+        kind: &'static str,
+        lines: &[Line],
+        login: Option<&Login>,
+        person: Option<&PersonNote>,
+    ) -> Content {
         let sorted = |mut hashes: Vec<String>| {
             hashes.sort_by(|a, b| utf16_cmp(a, b));
             hashes
@@ -1839,25 +1855,46 @@ impl Content {
                 && l.one_time_code.is_none()
                 && l.passkeys.is_empty()
         });
+        let person_fields = person.map(|p| {
+            json!([
+                p.prefix,
+                p.given_name,
+                p.middle_name,
+                p.family_name,
+                p.suffix,
+                p.birthday.map(|b| b.value()),
+                p.phones.iter().map(|x| x.to_json()).collect::<Vec<_>>(),
+                p.emails.iter().map(|x| x.to_json()).collect::<Vec<_>>(),
+                p.addresses.iter().map(|x| x.to_json()).collect::<Vec<_>>(),
+                p.company,
+                p.role,
+                p.website,
+                p.photo
+            ])
+        });
         let has_blobs = blobs.iter().any(|hashes| !hashes.is_empty());
-        let key = json!([
-            kind,
-            note.text_format,
-            normal(&note.shown_text()),
-            blobs,
-            lines
-                .iter()
-                .map(|l| json!([l.text, l.checked, l.more]))
-                .collect::<Vec<_>>(),
-            login_fields,
-        ])
-        .to_string();
+        let mut key = vec![
+            json!(kind),
+            json!(note.text_format),
+            json!(normal(&note.shown_text())),
+            json!(blobs),
+            json!(
+                lines
+                    .iter()
+                    .map(|l| json!([l.text, l.checked, l.more]))
+                    .collect::<Vec<_>>()
+            ),
+            json!(login_fields),
+        ];
+        key.extend(person_fields);
+        let key = Value::Array(key).to_string();
         Content {
             key,
             empty: normal(&note.visible_text()).is_empty()
                 && !has_blobs
                 && lines.is_empty()
-                && no_login,
+                && no_login
+                && person.is_none(),
             all_checked: kind == checklist_keys::CHECKLIST
                 && !lines.is_empty()
                 && lines.iter().all(|l| l.checked),
