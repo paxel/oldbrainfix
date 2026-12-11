@@ -166,6 +166,91 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  /// The text the combo box [name] of "Make a Login" holds (obf-1287).
+  String boxText(WidgetTester tester, String name) => tester
+      .widget<TextField>(
+        find.descendant(
+          of: key('make-login-$name'),
+          matching: find.byType(TextField),
+        ),
+      )
+      .controller!
+      .text;
+
+  testWidgets('Make a Login offers every line of the Note in each box, '
+      'starts on what the Kind badge fills, and makes the Login of what is '
+      'picked and typed (obf-1287)', (tester) async {
+    final id = notes.capture(text).id;
+    await edit(tester, id);
+    await tap(tester, key('editor-make-login'));
+    expect(find.text('Make a Login'), findsOneWidget);
+    expect(boxText(tester, 'address'), 'https://mail.example.com');
+    expect(boxText(tester, 'username'), 'emil');
+    expect(boxText(tester, 'password'), 'geheim1');
+
+    // Its list offers every line, the name and the description's too,
+    // though the box holds a value already.
+    await tap(
+      tester,
+      find.descendant(
+        of: key('make-login-username'),
+        matching: find.byType(TextField),
+      ),
+    );
+    for (final line in [
+      'Mail',
+      'user: emil',
+      'pass: geheim1',
+      'https://mail.example.com',
+      'The old account',
+    ]) {
+      expect(
+        find.widgetWithText(MenuItemButton, line),
+        findsWidgets,
+        reason: line,
+      );
+    }
+    await tap(
+      tester,
+      find.widgetWithText(MenuItemButton, 'The old account').last,
+    );
+    expect(boxText(tester, 'username'), 'The old account');
+    // Typed in place of a line.
+    await tester.enterText(
+      find.descendant(
+        of: key('make-login-password'),
+        matching: find.byType(TextField),
+      ),
+      'typed 2',
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, key('make-login-create'));
+    // The first Login offers the Area, as the Kind badge's does.
+    expect(key('passwords-area-offer'), findsOneWidget);
+    await tap(tester, key('passwords-area-not-now'));
+    final made = logins.byNote(id)!;
+    expect(made.username, 'The old account');
+    expect(made.password, 'typed 2');
+    expect(made.addresses, ['https://mail.example.com']);
+    expect(key('login-section'), findsOneWidget);
+    // A Login is offered no Make a Login.
+    expect(key('editor-make-login'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Make a Login left by Cancel leaves the Note plain '
+      '(obf-1287)', (tester) async {
+    final id = notes.capture('Shop').id;
+    await edit(tester, id);
+    await tap(tester, key('editor-make-login'));
+    expect(boxText(tester, 'address'), '');
+    expect(boxText(tester, 'username'), '');
+    expect(boxText(tester, 'password'), '');
+    await tap(tester, find.text('Cancel'));
+    expect(logins.isLogin(id), isFalse);
+    expect(key('editor-make-login'), findsOneWidget);
+  });
+
   testWidgets('Copy puts the password on the clipboard and takes it off '
       'after 30 seconds, unless something else was copied since', (
     tester,

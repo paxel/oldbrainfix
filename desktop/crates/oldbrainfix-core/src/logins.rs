@@ -193,6 +193,36 @@ pub fn login_of_text(text: &str, markdown: bool) -> LoginOfText {
     made
 }
 
+/// The lines of the text `text` that "Make a Login" offers for each of
+/// its fields (obf-1287), as the Dart core's `loginLines` gives them:
+/// every line, its name and heading included, as it shows, in a
+/// `markdown` text without its marks, and trimmed; blank lines and a
+/// line twice left out, in their order.
+pub fn login_lines(text: &str, markdown: bool) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    for row in split_lines(text) {
+        let shown = if markdown { markdown::plain(&row) } else { row };
+        let shown = shown.trim();
+        if !shown.is_empty() && !lines.iter().any(|l| l == shown) {
+            lines.push(shown.to_string());
+        }
+    }
+    lines
+}
+
+/// What the line `line` of [`login_lines`] puts into the field `field`
+/// of "Make a Login" (obf-1287), [`keys::USERNAME`], [`keys::PASSWORD`]
+/// or [`keys::ADDRESSES`]: the value it fills that field with, as
+/// [`login_of_text`] reads it, `bob` of `user: bob`; else the line as it
+/// is.
+pub fn login_line_value(line: &str, field: &str) -> String {
+    fields_of(line.trim())
+        .unwrap_or_default()
+        .into_iter()
+        .find(|(filled, _)| *filled == field)
+        .map_or_else(|| line.to_string(), |(_, value)| value)
+}
+
 /// Whether each field `filled` names but the addresses is still free in
 /// `made`, and named once.
 fn fits(made: &LoginOfText, filled: &[(&'static str, String)]) -> bool {
@@ -675,6 +705,37 @@ impl<'a> Logins<'a> {
                 }
             }
             Ok(())
+        })
+    }
+
+    /// Makes the Plain Note `note_id` a Login as "Make a Login" has it
+    /// (obf-1287), as the Dart core's `makeWith` does: as [`Logins::make`]
+    /// does, then with the `username`, the `password` and the first
+    /// address `address` given, each empty for none; the further
+    /// addresses `make` read from its text stay after it. Nothing more is
+    /// written for a field given as `make` filled it.
+    pub fn make_with(
+        &self,
+        note_id: &str,
+        username: &str,
+        password: &str,
+        address: &str,
+    ) -> Result<()> {
+        let refused = || Error::Invalid(format!("{note_id} may not be made a Login here"));
+        let Some(note) = Notes::new(self.store).by_id(note_id)? else {
+            return Err(refused());
+        };
+        if !self.may_make(note_id)? {
+            return Err(refused());
+        }
+        let made = login_of_text(&note.text, note.text_format == text_format::MARKDOWN);
+        self.store.batch(|| {
+            self.make(note_id)?;
+            self.set_username(note_id, Some(username))?;
+            self.set_password(note_id, Some(password))?;
+            let mut addresses = vec![address];
+            addresses.extend(made.addresses.iter().skip(1).map(String::as_str));
+            self.set_addresses(note_id, &addresses)
         })
     }
 

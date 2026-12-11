@@ -263,6 +263,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "note-relate",
                 text: L10n::spot_desk_note_relate,
             },
+            // tip for obf-1287: on Make a Login… under This Note, a Login of the Note's lines.
+            Tip {
+                id: "note-make-login",
+                anchor: "note-make-login",
+                text: L10n::spot_desk_note_make_login,
+            },
             // tip for obf-1238: on the first part below the Note, where its parts have their handles.
             Tip {
                 id: "note-parts",

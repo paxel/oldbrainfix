@@ -2911,6 +2911,39 @@ void main() {
             expect(find.byKey(const ValueKey('login-section')), findsOneWidget);
           });
 
+          // Make a Login of a plain Note's lines (obf-1287): the username's
+          // list open on every line of the Note.
+          boxFrame(privacy177, 'make-login', (tester) async {
+            final seeded = seed();
+            final household = Places(seeded.store)
+                .areas()
+                .firstWhere((a) => a.starter == 'household');
+            Notes(seeded.store).capture(
+              'Bank\n4711-0815\nada@example.org\npass: Tiger-Lily-58\n'
+              'https://bank.example',
+              place: household.id,
+            );
+            final t = await start(tester, seeded);
+            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await _tap(tester, find.text(t.starterHousehold));
+            // A plain Note's card shows its lines as one text.
+            await tester.longPress(
+              find.textContaining('4711-0815', findRichText: true).first,
+            );
+            await tester.pumpAndSettle();
+            final make = find.byKey(const ValueKey('editor-make-login'));
+            await revealInEditor(tester, make);
+            await _tap(tester, make);
+            await _tap(
+              tester,
+              find.descendant(
+                of: find.byKey(const ValueKey('make-login-username')),
+                matching: find.byType(TextField),
+              ),
+            );
+            expect(find.text('ada@example.org'), findsWidgets);
+          });
+
           boxFrame(privacy177, 'set-up', (tester) async {
             final t = await _start(
               tester,

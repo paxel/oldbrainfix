@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [1.2.0]
 
+### Added
+
+- Make a Login… under This Note makes a Login of a Note's lines, each field picked from them or typed. ([obf-1287](https://github.com/paxel/oldbrainfix/issues/615))
+
 ### Changed
 
 - The Note editor's groups are tabs: one shows its buttons, a tap on it folds it, and each Device keeps the last one. ([obf-1286](https://github.com/paxel/oldbrainfix/issues/614))

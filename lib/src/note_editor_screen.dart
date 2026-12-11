@@ -39,6 +39,7 @@ import 'line_editing.dart';
 import 'location.dart';
 import 'login_secrets.dart';
 import 'login_view.dart';
+import 'make_login_dialog.dart';
 import 'look.dart';
 import 'merge_into_screen.dart';
 import 'note_card.dart';
@@ -2668,9 +2669,41 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// description. Whether it did.
   bool _makeLogin() {
     final logins = Logins(widget.notes.store);
+    final picks = _loginPicks;
+    _loginPicks = null;
     if (!logins.mayMake(widget.noteId)) return false;
-    logins.make(widget.noteId);
+    if (picks == null) {
+      logins.make(widget.noteId);
+    } else {
+      logins.makeWith(
+        widget.noteId,
+        username: picks.username,
+        password: picks.password,
+        address: picks.address,
+      );
+    }
     return true;
+  }
+
+  /// What "Make a Login" was given (obf-1287), for [_makeLogin] to make
+  /// the Login with; null for the Kind badge's.
+  LoginPicks? _loginPicks;
+
+  /// "Make a Login…" under This Note (obf-1287): asks for the Login's web
+  /// address, username and password among the lines of the Note's text as
+  /// typed, then makes it a Login with them as the Kind badge does.
+  Future<void> _makeLoginOfLines() async {
+    _saveText();
+    final note = widget.notes.byId(widget.noteId);
+    if (note == null) return;
+    final picks = await askLoginPicks(
+      context,
+      note.text,
+      markdown: note.textFormat == TextFormats.markdown,
+    );
+    if (picks == null || !mounted) return;
+    _loginPicks = picks;
+    await _changeKind(NoteKind.login);
   }
 
   /// Makes the Login a Plain Note again (obf-1195), its fields lines of
@@ -4782,6 +4815,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final (:note, :area, :topic, :changes, schedules: _, amends: _, author: _) =
         placed;
     final editable = changes && note.textEditable;
+    // "Make a Login…" where the Kind badge offers a Login (obf-1287).
+    final makesLogin = _kinds.contains(NoteKind.login);
     final when = DateFormat.yMd(Localizations.localeOf(context).toString())
         .add_Hm();
     final colour = areaColour(area?.colour, Theme.of(context).brightness);
@@ -4892,8 +4927,23 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                 placed.changes &&
                                     note.textFormat == TextFormats.code,
                               ),
+                              ('editor-make-login', makesLogin),
                             ],
-                            [_badges(placed, when, place, colour)],
+                            [
+                              _badges(placed, when, place, colour),
+                              // A Login of the Note's lines (obf-1287).
+                              if (makesLogin)
+                                Spotlight(
+                                  id: 'editor-make-login',
+                                  child: _groupButton(
+                                    key: const ValueKey('editor-make-login'),
+                                    label: t.makeLogin,
+                                    onPressed: () =>
+                                        unawaited(_makeLoginOfLines()),
+                                    icon: Icons.key_outlined,
+                                  ),
+                                ),
+                            ],
                           ),
                           ..._groups(t, placed, note, editable),
                         ], room.maxHeight),

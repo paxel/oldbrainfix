@@ -178,6 +178,7 @@ use crate::legacy_view;
 use crate::line_editing::{Listed, TypedLines};
 use crate::login;
 use crate::login_view::{self, LoginAsk, LoginCard, LoginShown};
+use crate::make_login;
 use crate::md_view;
 use crate::media::{
     Clipboard, FromFile, PauseWatch, Player, Recorder, SOUND_EXTENSIONS, from_file,
@@ -1337,6 +1338,8 @@ enum Dialog {
     /// The offer after the first Login, the Note with this id, was made
     /// (obf-1195): an Area of their own for passwords, Hidden from AI.
     PasswordsArea(String),
+    /// "Make a Login" of a plain Note's lines (obf-1287).
+    MakeLogin(make_login::MakeLoginForm),
     /// The offer after the first Person, the Note with this id, was made
     /// (obf-1241): an Area of their own for people.
     PeopleArea(String),
@@ -2337,6 +2340,11 @@ enum Action {
     UnmakeSession(String),
     /// Makes the plain Note with this id a Login of its lines (obf-1195).
     MakeLogin(String),
+    /// Opens "Make a Login" for the plain Note with this id (obf-1287).
+    AskMakeLogin(String),
+    /// Makes the Note of "Make a Login" a Login with what its fields
+    /// hold (obf-1287).
+    MakeLoginOfForm,
     /// Makes the Login with this id a plain Note again, its fields lines
     /// of its text (obf-1195).
     UnmakeLogin(String),
@@ -12077,19 +12085,20 @@ impl App {
                     Sessions::new(&self.store).unmake(&id)?;
                 }
             }
-            Action::MakeLogin(id) => {
-                // A sync while the dialog was open may have changed it.
-                if Logins::new(&self.store).may_make(&id)? {
-                    self.save_text()?;
-                    Logins::new(&self.store).make(&id)?;
-                    self.show_kind_written(&id)?;
-                    // The first one offers an Area for passwords, unless
-                    // another dialog shows.
-                    if self.dialog.is_none()
-                        && Logins::new(&self.store).offers_passwords_area(&id)?
-                    {
-                        self.dialog = Some(Dialog::PasswordsArea(id));
-                    }
+            Action::MakeLogin(id) => self.make_login(&id, None)?,
+            Action::AskMakeLogin(id) => {
+                // Its lines as typed.
+                self.save_text()?;
+                if Logins::new(&self.store).may_make(&id)?
+                    && let Some(form) = make_login::MakeLoginForm::of(&self.store, &id)?
+                {
+                    self.dialog = Some(Dialog::MakeLogin(form));
+                    self.focus = true;
+                }
+            }
+            Action::MakeLoginOfForm => {
+                if let Some(Dialog::MakeLogin(form)) = self.dialog.take() {
+                    self.make_login(&form.note, Some(&form))?;
                 }
             }
             Action::UnmakeLogin(id) => {
@@ -19475,6 +19484,37 @@ impl App {
             .then_some(Action::AskMergeNotes(chosen))
     }
 
+    /// Makes the plain Note `id` a Login (obf-1195): as the Kind badge
+    /// does, or with what the fields of "Make a Login" `form` hold
+    /// (obf-1287); the first one offers the Area for passwords.
+    fn make_login(
+        &mut self,
+        id: &str,
+        form: Option<&make_login::MakeLoginForm>,
+    ) -> oldbrainfix_core::Result<()> {
+        // A sync while the dialog was open may have changed it.
+        if !Logins::new(&self.store).may_make(id)? {
+            return Ok(());
+        }
+        self.save_text()?;
+        match form {
+            None => Logins::new(&self.store).make(id)?,
+            Some(form) => Logins::new(&self.store).make_with(
+                id,
+                &form.username,
+                &form.password,
+                &form.address,
+            )?,
+        }
+        self.show_kind_written(id)?;
+        // The first one offers an Area for passwords, unless another
+        // dialog shows.
+        if self.dialog.is_none() && Logins::new(&self.store).offers_passwords_area(id)? {
+            self.dialog = Some(Dialog::PasswordsArea(id.to_string()));
+        }
+        Ok(())
+    }
+
     /// Whether the Note open is of a Kind that ever merges (obf-1236):
     /// not a Tally, a Session, a Person (obf-1241) or an Account
     /// (obf-1245), which have no Merge into….
@@ -22692,6 +22732,10 @@ impl App {
         let note_id = &note.id;
         let adds_part = may.amends && !asked && !just_made;
         let changes = may.changes && !trashed;
+        // Where the Kind badge offers a Login (obf-1287).
+        let makes_login = self.view.makes_login
+            && kind.kind == NoteKind::Plain
+            && note.text_format != text_format::CODE;
         let mut groups = Vec::new();
         {
             let shown = &shown;
@@ -22699,6 +22743,14 @@ impl App {
                 note_badges(ui, (&t, tones), shown, actions);
                 if tallies && group_button(ui, None, t.make_tally()).clicked() {
                     actions.push(Action::Tally(TallyAction::Make(note_id.clone())));
+                }
+                // A Login of the Note's lines (obf-1287).
+                if makes_login {
+                    let make = group_button(ui, None, t.make_login());
+                    crate::spotlight::anchor(ui, "note-make-login", make.rect);
+                    if make.clicked() {
+                        actions.push(Action::AskMakeLogin(note_id.clone()));
+                    }
                 }
             };
             // Folded, the tips of its badges point at its fold.
@@ -22712,6 +22764,9 @@ impl App {
             }
             if shown.starred.is_some() {
                 spots.push("note-favourite");
+            }
+            if makes_login {
+                spots.push("note-make-login");
             }
             let heading = t.editor_group_this_note();
             groups.push(ActionGroup::new(
@@ -24361,6 +24416,17 @@ impl App {
                             }
                         });
                     }
+                    // Cancel, Esc and a click beside it leave the Note
+                    // plain (obf-1287).
+                    Dialog::MakeLogin(form) => match make_login::dialog(ui, &t, form, focus) {
+                        Some(make_login::MakeLoginAsk::Cancel) => {
+                            actions.push(Action::CloseDialog);
+                        }
+                        Some(make_login::MakeLoginAsk::Create) => {
+                            actions.push(Action::MakeLoginOfForm);
+                        }
+                        None => {}
+                    },
                     // Asked once, after the first Login (obf-1195); Not
                     // now, Esc and a click beside it leave it as it is.
                     Dialog::PasswordsArea(note) => {

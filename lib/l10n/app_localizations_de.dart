@@ -8314,6 +8314,22 @@ class AppLocalizationsDe extends AppLocalizations {
   String get loginGenerateUse => 'Dieses Passwort verwenden';
 
   @override
+  String get makeLogin => 'Zugang anlegen…';
+
+  @override
+  String get makeLoginTitle => 'Zugang anlegen';
+
+  @override
+  String get makeLoginText =>
+      'Jedes Feld bietet die Zeilen dieser Notiz an. Wähle eine oder tippe.';
+
+  @override
+  String get makeLoginAddress => 'Webadresse';
+
+  @override
+  String get makeLoginLines => 'Zeilen der Notiz';
+
+  @override
   String get passwordsAreaName => 'Passwörter';
 
   @override
@@ -9094,6 +9110,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotEditorRelate =>
       'Verbinde diese Notiz mit einer anderen, etwa einen Tag mit seiner Reise.';
+
+  @override
+  String get spotEditorMakeLogin =>
+      'Mach aus den Zeilen dieser Notiz einen Zugang, jedes Feld gewählt oder getippt.';
 
   @override
   String get partTakeOut => 'Aus diesem Dokument nehmen';

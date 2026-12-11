@@ -106,6 +106,86 @@ void main() {
       expect(() => logins.make(id), throwsStateError);
     });
 
+    test('Make a Login offers every line, as it shows, once (obf-1287)', () {
+      expect(
+        loginLines('Amazon\n\n user: emil \nAmazon\nhttps://amazon.de\n'),
+        ['Amazon', 'user: emil', 'https://amazon.de'],
+      );
+      expect(loginLines('# Shop\n**pass:** ||a\\*b||', markdown: true), [
+        'Shop',
+        'pass: a*b',
+      ]);
+    });
+
+    test('a line picked gives the value its label fills (obf-1287)', () {
+      expect(loginLineValue('user: bob', LoginKeys.username), 'bob');
+      expect(
+        loginLineValue('user: emil, pass: geheim', LoginKeys.password),
+        'geheim',
+      );
+      expect(loginLineValue('url: bank.de', LoginKeys.addresses), 'bank.de');
+      expect(
+        loginLineValue('app: de.bank', LoginKeys.addresses),
+        'androidapp://de.bank',
+      );
+      // Another field's line, or one without a label, goes as it is.
+      expect(loginLineValue('user: bob', LoginKeys.password), 'user: bob');
+      expect(loginLineValue('s3cret', LoginKeys.password), 's3cret');
+    });
+
+    test('Make a Login as it starts is the Kind badge (obf-1287)', () {
+      const text =
+          'Amazon\nuser: emil\npass: geheim\nhttps://amazon.de\n'
+          'url: amazon.com\nNote';
+      final badge = notes.capture(text).id;
+      final wizard = notes.capture(text).id;
+      logins.make(badge);
+      final made = loginOfText(text);
+      logins.makeWith(
+        wizard,
+        username: made.username ?? '',
+        password: made.password ?? '',
+        address: made.addresses.first,
+      );
+      expect(notes.byId(wizard)?.text, notes.byId(badge)?.text);
+      final a = logins.byNote(badge);
+      final b = logins.byNote(wizard);
+      expect(b?.username, a?.username);
+      expect(b?.password, a?.password);
+      expect(b?.addresses, ['https://amazon.de', 'amazon.com']);
+      expect(b?.addresses, a?.addresses);
+    });
+
+    test('Make a Login takes the values picked and typed (obf-1287)', () {
+      final id = notes
+          .capture(
+            'Bank\nemil@example.org\nuser: 4711\nhttps://bank.de\n'
+            'bank.com',
+          )
+          .id;
+      logins.makeWith(
+        id,
+        username: 'emil@example.org',
+        password: 'typed one',
+        address: 'bank.com',
+      );
+      final login = logins.byNote(id);
+      expect(NoteKinds(store).of(id), NoteKind.login);
+      expect(login?.username, 'emil@example.org');
+      expect(login?.password, 'typed one');
+      expect(login?.addresses, ['bank.com']);
+      expect(notes.byId(id)?.text, 'Bank\nemil@example.org\nbank.com');
+      final empty = notes.capture('Site\nuser: x').id;
+      logins.makeWith(empty, username: '', password: '', address: '');
+      expect(logins.byNote(empty)?.username, isNull);
+      final list = notes.capture('Trip').id;
+      Checklists(store).make(list);
+      expect(
+        () => logins.makeWith(list, username: '', password: '', address: ''),
+        throwsStateError,
+      );
+    });
+
     test('back to a Plain Note its fields are lines again', () {
       final id = notes
           .capture('Bank\nuser: 4711\npass: x y\notp: otpauth://totp/B\nhi')

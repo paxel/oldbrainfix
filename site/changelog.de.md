@@ -4,6 +4,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ## [1.2.0]
 
+### Neu
+
+- Zugang anlegen… unter Diese Notiz macht aus den Zeilen einer Notiz einen Zugang, jedes Feld aus ihnen gewählt oder getippt. ([obf-1287](https://github.com/paxel/oldbrainfix/issues/615))
+
 ### Geändert
 
 - Die Gruppen im Notiz-Editor sind Reiter: Einer zeigt seine Knöpfe, ein Tippen auf ihn klappt ihn ein, und jedes Gerät behält den letzten. ([obf-1286](https://github.com/paxel/oldbrainfix/issues/614))

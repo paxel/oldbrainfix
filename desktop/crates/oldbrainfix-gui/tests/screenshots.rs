@@ -2442,7 +2442,7 @@ fn privacy_frames(
     theme: egui::Theme,
     box_frame: impl Fn(&str) -> String,
 ) -> Result<Vec<String>, Box<dyn std::error::Error>> {
-    let scenes: [(&str, PrivacyScene); 9] = [
+    let scenes: [(&str, PrivacyScene); 10] = [
         ("set-up", |harness, _| {
             harness.state_mut().open(Page::Backups);
             harness.run();
@@ -2509,6 +2509,34 @@ fn privacy_frames(
             notes.file(&id, &household.id)?;
             Logins::new(store).make(&id)?;
             harness.state_mut().select_note(&id);
+            harness.run();
+            Ok(())
+        }),
+        // Make a Login of a plain Note's lines (obf-1287): the username's
+        // list open on every line of the Note.
+        ("make-login", |harness, texts| {
+            let store = harness.state().store();
+            let household = Places::new(store)
+                .areas()?
+                .into_iter()
+                .find(|a| a.name == texts.household)
+                .ok_or("the Household Area")?;
+            let notes = Notes::new(store);
+            let text =
+                "Bank\n4711-0815\nada@example.org\npass: Tiger-Lily-58\nhttps://bank.example";
+            let id = notes.capture(text, None, None)?.id;
+            notes.file(&id, &household.id)?;
+            harness.state_mut().select_note(&id);
+            harness.run();
+            let make = harness.state().t().make_login().to_string();
+            harness.get_by_label(&make).click();
+            harness.run();
+            let lines = harness.state().t().make_login_lines().to_string();
+            harness
+                .query_all_by_label(&lines)
+                .nth(1)
+                .ok_or("the username's list")?
+                .click();
             harness.run();
             Ok(())
         }),

@@ -1582,6 +1582,8 @@
   "deskRelationFollowedBy": "Followed by",
   "@deskRelationFollowedBy": {"description": "The Relation kind follows on the desktop (obf-1237), read from the other Note: the Note shown is followed by the other."},
   "spotDeskNoteRelate": "Relate this Note to another, such as a day to its trip.",
+  "spotDeskNoteMakeLogin": "Make a Login of this Note's lines, each field picked or typed.",
+  "@spotDeskNoteMakeLogin": {"description": "A Spotlight's sentence (obf-1043) on the desktop, on Make a Login… under This Note in the Note dialog (obf-1287): makes the plain Note a Login, its fields picked among its lines or typed."},
   "@spotDeskNoteRelate": {"description": "A Spotlight's sentence (obf-1043) on the desktop, on Relate to… under Add in the Note dialog (obf-1237): gives the Note a Relation to another Note."},
   "deskPartMore": "Move “{part}”",
   "@deskPartMore": {"description": "Tooltip and screen reader name of the ⋮ beside a part of a Note shown below it as one document on the desktop (obf-1238): Move up, Move down, Move to the start and Move to the end.", "placeholders": {"part": {"type": "String", "example": "Day one in Paris"}}},

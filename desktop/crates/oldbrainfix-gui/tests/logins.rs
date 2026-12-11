@@ -309,6 +309,94 @@ fn the_kind_badge_makes_a_login_of_the_lines_its_password_covered() -> TestResul
     Ok(())
 }
 
+/// The text the field `label` of "Make a Login" holds (obf-1287).
+fn box_text(harness: &Harness<'_, App>, label: &str) -> Option<String> {
+    harness
+        .get_by_role_and_label(Role::TextInput, label)
+        .value()
+}
+
+/// Picks the line `line` in the list of the `at`th combo box of "Make a
+/// Login" (obf-1287), the web address's first.
+fn pick_line(harness: &mut Harness<'_, App>, at: usize, line: &str) -> TestResult {
+    harness
+        .query_all_by_label("Lines of the Note")
+        .nth(at)
+        .ok_or("the list button")?
+        .click();
+    harness.run();
+    harness
+        .query_all_by_label(line)
+        .last()
+        .ok_or(format!("{line:?}"))?
+        .click();
+    harness.run();
+    Ok(())
+}
+
+#[test]
+fn make_a_login_starts_on_the_kind_badges_fields_and_takes_a_line_picked() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = Notes::new(&store).capture(BANK, None, None)?.id;
+    let kept = Kept::new();
+    let mut harness = kept.dialog(&store, &elsewhere, &id);
+    click(&mut harness, "Make a Login…")?;
+    assert!(shows(&harness, "Make a Login"));
+    assert_eq!(
+        box_text(&harness, "Web address").as_deref(),
+        Some("https://bank.example")
+    );
+    assert_eq!(box_text(&harness, "Username").as_deref(), Some("ada"));
+    assert_eq!(box_text(&harness, "Password").as_deref(), Some("x"));
+    // Every line of the Note is offered, its name too; another field's
+    // line goes in as it is.
+    pick_line(&mut harness, 1, "Bank")?;
+    assert_eq!(box_text(&harness, "Username").as_deref(), Some("Bank"));
+    pick_line(&mut harness, 2, "user: ada")?;
+    assert_eq!(box_text(&harness, "Password").as_deref(), Some("user: ada"));
+    click(&mut harness, "Create")?;
+    // The first Login offers the Area for passwords, as the badge's does.
+    assert!(shows(&harness, "Make Passwords Area"));
+    click(&mut harness, "Not now")?;
+    let login = Logins::new(&store).by_note(&id)?.ok_or("a Login")?;
+    assert_eq!(login.username.as_deref(), Some("Bank"));
+    assert_eq!(login.password.as_deref(), Some("user: ada"));
+    assert_eq!(login.addresses, ["https://bank.example"]);
+    assert_eq!(text_of(&store, &id)?, "Bank");
+    assert!(shows(&harness, "Kind: Login"));
+    // A Login is offered it no more.
+    assert!(!shows(&harness, "Make a Login…"));
+    Ok(())
+}
+
+#[test]
+fn make_a_login_takes_what_is_typed_and_cancel_leaves_the_note_plain() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = Notes::new(&store)
+        .capture("Shop\nada@example.org", None, None)?
+        .id;
+    let kept = Kept::new();
+    let mut harness = kept.dialog(&store, &elsewhere, &id);
+    click(&mut harness, "Make a Login…")?;
+    assert_eq!(box_text(&harness, "Web address").as_deref(), Some(""));
+    click(&mut harness, "Cancel")?;
+    assert!(!Logins::new(&store).is_login(&id)?);
+    click(&mut harness, "Make a Login…")?;
+    harness
+        .get_by_role_and_label(Role::TextInput, "Web address")
+        .click();
+    harness.run();
+    harness.get_by(|n| n.is_focused()).type_text("shop.example");
+    harness.run();
+    pick_line(&mut harness, 1, "ada@example.org")?;
+    click(&mut harness, "Create")?;
+    let login = Logins::new(&store).by_note(&id)?.ok_or("a Login")?;
+    assert_eq!(login.addresses, ["shop.example"]);
+    assert_eq!(login.username.as_deref(), Some("ada@example.org"));
+    assert_eq!(login.password, None);
+    Ok(())
+}
+
 #[test]
 fn the_eye_shows_the_password_and_covers_it_again() -> TestResult {
     let (store, elsewhere) = store()?;

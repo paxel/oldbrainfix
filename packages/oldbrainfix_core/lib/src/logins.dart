@@ -228,7 +228,31 @@ LoginOfText loginOfText(String text, {bool markdown = false}) {
   );
 }
 
-/// The text a Login [login] of the text [text] goes back to as a Plain
+/// The lines of the text [text] that "Make a Login" offers for each of
+/// its fields (obf-1287): every line, its name and heading included, as
+/// it shows, in a [markdown] text without its marks, and trimmed; blank
+/// lines and a line twice left out, in their order.
+List<String> loginLines(String text, {bool markdown = false}) {
+  final lines = <String>[];
+  for (final row in splitLines(text)) {
+    final shown = _trimmed(markdown ? Markdown.plain(row) : row);
+    if (shown.isNotEmpty && !lines.contains(shown)) lines.add(shown);
+  }
+  return lines;
+}
+
+/// What the line [line] of [loginLines] puts into the field [field] of
+/// "Make a Login" (obf-1287), [LoginKeys.username], [LoginKeys.password]
+/// or [LoginKeys.addresses]: the value it fills that field with, as
+/// [loginOfText] reads it, `bob` of `user: bob`; else the line as it is.
+String loginLineValue(String line, String field) {
+  for (final (filled, value)
+      in _fieldsOf(_trimmed(line)) ?? const <(String, String)>[]) {
+    if (filled == field) return value;
+  }
+  return line;
+}
+
 /// Note (ADR 0064), in [format]: its name, then `user: …`, `pass: …`
 /// and `otp: …` for the fields it holds, then each address on a line of
 /// its own, a web address or an app's as it is, any other after `url: `,
@@ -608,6 +632,33 @@ class Logins {
       ]) {
         if (fields[field] != value) store.append(noteId, field, value);
       }
+    });
+  }
+
+  /// Makes the Plain Note [noteId] a Login as "Make a Login" has it
+  /// (obf-1287): as [make] does, then with the [username], the
+  /// [password] and the first address [address] given, each empty for
+  /// none; the further addresses [make] read from its text stay after
+  /// it. Nothing more is written for a field given as [make] filled it.
+  void makeWith(
+    String noteId, {
+    required String username,
+    required String password,
+    required String address,
+  }) {
+    final note = Notes(store).byId(noteId);
+    if (note == null || !mayMake(noteId)) {
+      throw StateError('$noteId may not be made a Login here');
+    }
+    final made = loginOfText(
+      note.text,
+      markdown: note.textFormat == TextFormats.markdown,
+    );
+    store.batch(() {
+      make(noteId);
+      setUsername(noteId, username);
+      setPassword(noteId, password);
+      setAddresses(noteId, [address, ...made.addresses.skip(1)]);
     });
   }
 

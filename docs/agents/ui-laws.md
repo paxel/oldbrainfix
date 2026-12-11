@@ -158,6 +158,15 @@ There are three kinds, and an action takes the first that fits.
   another font. A list's search field is the band's 36 (`band_search`
   in `app.rs`); a field without a frame inside a card, a cell or a
   Line keeps its own measures.
+- **An editable combo box is a field with a list beside it**
+  (obf-1287): what it holds is typed, or picked from its list, which
+  offers every row whatever the field holds. Phone: `DropdownMenu`
+  with `enableFilter` off, its outline as every field's (`ask-model`,
+  `make_login_dialog.dart`). Desktop: `theme::field` and beside it the
+  ▾ step button whose popup lists the rows (`ask_view::model_box`,
+  `make_login::combo_box`). Use it where a value is mostly one of a
+  few known rows but may be anything; a choice of exactly those rows
+  is a choice chip or a radio column.
 
 ### Spacing and type
 
@@ -2051,7 +2060,9 @@ There are three kinds, and an action takes the first that fits.
   first; where only the settings `editorGroupOpen:<group>` of an older
   version are kept, the first of those groups is chosen. A tab this Note
   does not show leaves the row folded. Not chosen, the tips of what a
-  group holds point at its tab. **This Note**, the row of badges; **Add**
+  group holds point at its tab. **This Note**, the row of badges, and
+  on a Plain Note the Kind badge could make a Login, Make a Login…
+  (obf-1287); **Add**
   ("+", Voice, Photo, Gallery, Paste, Attach a file…, Add a part,
   Relate to…),
   **Share** (Send to a person, Share to an app, Export as Pack…, Export
@@ -2450,6 +2461,17 @@ There are three kinds, and an action takes the first that fits.
   app locks, and the top says so; without one a dialog says it is not locked and how to lock
   it. The History shows a password's and a one-time code's values
   covered as the Login's page does.
+- **Make a Login… asks for a Login's fields among the Note's lines**
+  (obf-1287), under This Note of a Plain Note the Kind badge could
+  make a Login: a dialog "Make a Login" with a line under its title,
+  then Web address, Username and Password, each an editable combo box
+  (Design system ▸ Fields) offering every line of the Note as it shows,
+  blank lines and repeats left out. Each starts on what the Kind badge
+  fills it with, else empty; a line picked puts in the value its label
+  fills ("user: ada" gives "ada"), any other line as it is. Create makes
+  the Login as the Kind badge does, then with what the fields hold, and
+  the first Login asks for the Area for passwords as the badge's does;
+  Cancel and Back leave the Note plain.
 - **"Met with someone…" sits on the New Tally page from "+"**
   (obf-1203), a button above the page's card, clear of the keyboard: it
   asks only the person's name in a name dialog, Create makes "Met with
@@ -3614,7 +3636,9 @@ There are three kinds, and an action takes the first that fits.
   phone. Not chosen, the tips of what a group holds point at its tab.
   **This Note**, the badges of the Note (Kind, Importance,
   Area and Topic, Captured, Show on the Agenda, Hidden from AI and the
-  others a Note has), with Make it a Tally in Advanced; **Add** ("+"
+  others a Note has), with Make it a Tally in Advanced and, on a plain
+  Note the Kind badge could make a Login, Make a Login… (obf-1287);
+  **Add** ("+"
   with Remind me…, Frog and Session…, Voice, Paste, Attach a file…, Add
   a part, Relate to…), **Share** (Send to a person, Copy text, Save as Markdown…,
   Export as Pack…, Export as AXT file…, obf-1145) and
@@ -3657,7 +3681,11 @@ There are three kinds, and an action takes the first that fits.
   since stays; Copy says nothing. The kind badge
   makes a plain Note a Login, its lines starting with "user:",
   "pass:" or a web address filling the fields, and a Login a plain
-  Note again; there is no Make it a Tally on a Login. After the first
+  Note again; there is no Make it a Tally on a Login. Make a Login…
+  under This Note opens the phone's dialog "Make a Login" (Phone ▸
+  Dialogs and pages, obf-1287), each field's list opening by the ▾
+  beside it, Cancel, Esc and a click beside it leaving the Note plain.
+  After the first
   Login is made, a dialog asks "Keep your passwords in an Area of
   their own, hidden from AI?" with Not now and Make Passwords Area,
   which makes the Area Passwords with the icon `key`, Hidden from AI,

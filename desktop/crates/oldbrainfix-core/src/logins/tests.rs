@@ -117,6 +117,82 @@ fn a_formatted_text_is_read_as_it_shows() {
 }
 
 #[test]
+fn make_a_login_offers_every_line_as_it_shows_once() {
+    assert_eq!(
+        login_lines("Amazon\n\n user: emil \nAmazon\nhttps://amazon.de\n", false),
+        ["Amazon", "user: emil", "https://amazon.de"]
+    );
+    assert_eq!(
+        login_lines("# Shop\n**pass:** ||a\\*b||", true),
+        ["Shop", "pass: a*b"]
+    );
+}
+
+#[test]
+fn a_line_picked_gives_the_value_its_label_fills() {
+    assert_eq!(login_line_value("user: bob", keys::USERNAME), "bob");
+    assert_eq!(
+        login_line_value("user: emil, pass: geheim", keys::PASSWORD),
+        "geheim"
+    );
+    assert_eq!(login_line_value("url: bank.de", keys::ADDRESSES), "bank.de");
+    assert_eq!(
+        login_line_value("app: de.bank", keys::ADDRESSES),
+        "androidapp://de.bank"
+    );
+    // Another field's line, or one without a label, goes as it is.
+    assert_eq!(login_line_value("user: bob", keys::PASSWORD), "user: bob");
+    assert_eq!(login_line_value("s3cret", keys::PASSWORD), "s3cret");
+}
+
+#[test]
+fn make_a_login_as_it_starts_is_the_kind_badge() -> TestResult {
+    let store = store();
+    let text = "Amazon\nuser: emil\npass: geheim\nhttps://amazon.de\nurl: amazon.com\nNote";
+    let badge = capture(&store, text)?;
+    let wizard = capture(&store, text)?;
+    let logins = Logins::new(&store);
+    logins.make(&badge)?;
+    let made = login_of_text(text, false);
+    logins.make_with(
+        &wizard,
+        made.username.as_deref().unwrap_or(""),
+        made.password.as_deref().unwrap_or(""),
+        made.addresses.first().map_or("", String::as_str),
+    )?;
+    assert_eq!(text_of(&store, &wizard)?, text_of(&store, &badge)?);
+    let (a, b) = (login(&store, &badge)?, login(&store, &wizard)?);
+    assert_eq!(b.username, a.username);
+    assert_eq!(b.password, a.password);
+    assert_eq!(b.addresses, ["https://amazon.de", "amazon.com"]);
+    assert_eq!(b.addresses, a.addresses);
+    Ok(())
+}
+
+#[test]
+fn make_a_login_takes_the_values_picked_and_typed() -> TestResult {
+    let store = store();
+    let id = capture(
+        &store,
+        "Bank\nemil@example.org\nuser: 4711\nhttps://bank.de\nbank.com",
+    )?;
+    let logins = Logins::new(&store);
+    logins.make_with(&id, "emil@example.org", "typed one", "bank.com")?;
+    let made = login(&store, &id)?;
+    assert_eq!(made.username.as_deref(), Some("emil@example.org"));
+    assert_eq!(made.password.as_deref(), Some("typed one"));
+    assert_eq!(made.addresses, ["bank.com"]);
+    assert_eq!(text_of(&store, &id)?, "Bank\nemil@example.org\nbank.com");
+    let empty = capture(&store, "Site\nuser: x")?;
+    logins.make_with(&empty, "", "", "")?;
+    assert_eq!(login(&store, &empty)?.username, None);
+    let list = capture(&store, "Trip")?;
+    Checklists::new(&store).make(&list)?;
+    assert!(logins.make_with(&list, "", "", "").is_err());
+    Ok(())
+}
+
+#[test]
 fn making_a_login_takes_its_fields_out_of_the_text() -> TestResult {
     let store = store();
     let logins = Logins::new(&store);

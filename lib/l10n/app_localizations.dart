@@ -13274,6 +13274,36 @@ abstract class AppLocalizations {
   /// **'Use this password'**
   String get loginGenerateUse;
 
+  /// Button under the editor's This Note tab of a plain Note, on the phone and the desktop (obf-1287): opens 'makeLoginTitle', which makes a Login of the Note's lines.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a Login…'**
+  String get makeLogin;
+
+  /// Title of the dialog that makes a plain Note a Login (obf-1287): its web address, username and password, each picked from the Note's lines or typed, with 'cancel' and 'create'.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a Login'**
+  String get makeLoginTitle;
+
+  /// Line under 'makeLoginTitle' (obf-1287).
+  ///
+  /// In en, this message translates to:
+  /// **'Each field offers the lines of this Note. Pick one or type.'**
+  String get makeLoginText;
+
+  /// Label of the first field of 'makeLoginTitle' (obf-1287): the Login's web address, picked from the Note's lines or typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Web address'**
+  String get makeLoginAddress;
+
+  /// Name of the button beside each field of 'makeLoginTitle' on the desktop, and of its list (obf-1287): the Note's lines to pick from.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines of the Note'**
+  String get makeLoginLines;
+
   /// The name of the Area for passwords the app offers when the first Login is made (obf-1195).
   ///
   /// In en, this message translates to:
@@ -14263,6 +14293,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Relate this Note to another, such as a day to its trip.'**
   String get spotEditorRelate;
+
+  /// A Spotlight (obf-1043) on Make a Login… under This Note in the Note editor (obf-1287). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a Login of this Note\'s lines, each field picked or typed.'**
+  String get spotEditorMakeLogin;
 
   /// The tooltip of the button beside a part of a Note in the Note editor (obf-1238): it removes the part's Relation "Part of", with Undo; the part stays a Note.
   ///

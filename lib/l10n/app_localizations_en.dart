@@ -8226,6 +8226,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginGenerateUse => 'Use this password';
 
   @override
+  String get makeLogin => 'Make a Login…';
+
+  @override
+  String get makeLoginTitle => 'Make a Login';
+
+  @override
+  String get makeLoginText =>
+      'Each field offers the lines of this Note. Pick one or type.';
+
+  @override
+  String get makeLoginAddress => 'Web address';
+
+  @override
+  String get makeLoginLines => 'Lines of the Note';
+
+  @override
   String get passwordsAreaName => 'Passwords';
 
   @override
@@ -8995,6 +9011,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotEditorRelate =>
       'Relate this Note to another, such as a day to its trip.';
+
+  @override
+  String get spotEditorMakeLogin =>
+      'Make a Login of this Note\'s lines, each field picked or typed.';
 
   @override
   String get partTakeOut => 'Take out of this document';

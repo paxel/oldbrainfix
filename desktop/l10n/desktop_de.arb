@@ -823,6 +823,7 @@
   "deskRelationFollows": "Folgt auf",
   "deskRelationFollowedBy": "Gefolgt von",
   "spotDeskNoteRelate": "Verbinde diese Notiz mit einer anderen, etwa einen Tag mit seiner Reise.",
+  "spotDeskNoteMakeLogin": "Mach aus den Zeilen dieser Notiz einen Zugang, jedes Feld gewählt oder getippt.",
   "deskPartMore": "„{part}“ verschieben",
   "deskPartMoveUp": "Nach oben verschieben",
   "deskPartMoveDown": "Nach unten verschieben",

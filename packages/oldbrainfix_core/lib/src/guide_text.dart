@@ -2135,6 +2135,26 @@ const guideJson = r'''
      ]
     },
     {
+     "box": "make-a-login-from-a-notes-lines",
+     "lines": [
+      "## Make a Login from a Note's lines (oldbrainfix://guide/backups-locks-and-privacy#make-a-login-from-a-notes-lines)",
+      "Pick the web address, username and password of a Login among a Note's lines.",
+      "Phone:",
+      "1. Long-press the Note's card.",
+      "2. Tap This Note ▸ Make a Login….",
+      "3. Tap a field and pick a line, or type.",
+      "4. Tap Create.",
+      "Desktop:",
+      "1. Double-click the Note's card.",
+      "2. Click This Note ▸ Make a Login….",
+      "3. Click ▾ beside a field and pick a line, or type.",
+      "4. Click Create.",
+      "More details:",
+      "Make a Login… shows on a plain Note that the Kind badge could make a Login. Each field offers every line of the Note, its name and heading too, as they show. The fields start with what the Kind badge would fill in: the first web address, the user: line's value and the pass: line's value; a field without such a line starts empty. A line with a label puts in its value, so user: ada gives ada to the username.",
+      "Create makes the Note a Login as the Kind badge does: the lines with a label or a web address leave its text, the rest stays its name and description, and then the fields hold what you picked or typed. A line you picked without a label stays in the description. Further web addresses of the Note stay after the first. Cancel leaves the Note as it was."
+     ]
+    },
+    {
      "box": "hide-a-note-from-the-ai",
      "lines": [
       "## Hide a Note from the AI (oldbrainfix://guide/backups-locks-and-privacy#hide-a-note-from-the-ai)",
@@ -4865,6 +4885,26 @@ const guideJson = r'''
       "Um deine Passwörter von anderswo mitzunehmen, exportiere sie als CSV-Datei aus Chrome, dem Google Passwortmanager, Apple Passwörter, Firefox, Bitwarden oder KeePass und wähle die Datei mit ⋮ ▸ Importieren … ▸ Passwörter importieren in der Liste der Bereiche auf dem Handy oder Datei ▸ Importieren … ▸ Passwörter (CSV) … am Desktop. Jede Zeile wird ein Zugang in einem neuen Bereich, der nach der Datei benannt ist; Zeilen ohne Passwort und ohne Adresse und Notizen werden übersprungen und gezählt. Danach bietet die App an, diesen Bereich vor KI zu verbergen und ihn auf dem Handy mit einer PIN zu sperren. Die exportierte Datei enthält deine Passwörter für jeden lesbar: Lösche sie, sobald sie importiert sind.",
       "Auf einem Android-Handy kann Old Brain Fix deine Zugänge in anderen Apps und im Browser ausfüllen. Einstellungen ▸ Erfassen ▸ Passwörter und Passkeys sagt, was an ist, etwa „Passwörter an · Passkeys aus“. Ab Android 14 öffnet In Android ändern die Liste der Anbieter von Android, in der du beides ein- und ausschaltest; vor Android 14 öffnet Einschalten die Seite von Android, auf der du die App als Autofill-Dienst wählst, und Ausschalten beendet es. Ein Feld für Benutzername, Passwort oder Einmalcode bietet dann „Old Brain Fix: entsperren zum Ausfüllen“ an. Es fragt jedes Mal nach Fingerabdruck, Gesicht oder Displaysperre, zeigt dann die Zugänge, deren App oder Webadresse passt, auch die in gesperrten Bereichen, und füllt Benutzername, Passwort und den aktuellen Einmalcode des angetippten aus. Ohne passenden Zugang sagt es „Kein Zugang für diese App“. Eine Webadresse gilt nur von einem bekannten Browser, damit keine andere App nach dem Passwort deiner Bank fragen kann. Wenn du eine Anmeldung absendest, bietet Android an, das Passwort in Old Brain Fix zu speichern: Speichern fragt nach Fingerabdruck, Gesicht oder Displaysperre, ändert dann das Passwort des Zugangs mit diesem Benutzernamen und dieser App oder Webadresse oder legt einen neuen Zugang in Unsortiert an und sagt, was es getan hat. Eine Anmeldung über zwei Seiten behält den Benutzernamen der ersten. Es braucht Android 10 oder neuer; der Desktop hat kein Autofill.",
       "Ab Android 14 bewahrt das Handy auch Passkeys auf, die Anmeldung ohne Passwort, die viele Websites anbieten. Einstellungen ▸ Erfassen ▸ Passwörter und Passkeys ▸ In Android ändern öffnet die Liste von Android, in der du sie ein- und ausschaltest. Bietet eine Website im Browser an, einen Passkey anzulegen, wähle „Old Brain Fix“: Es fragt nach Fingerabdruck, Gesicht oder Displaysperre und bewahrt den Passkey im Zugang dieser Website und dieses Benutzernamens auf, oder in einem neuen Zugang in Unsortiert. Zum Anmelden tippe auf „Old Brain Fix: entsperren für Passkeys“; es fragt jedes Mal wieder und zeigt dann die Passkeys der Website mit Benutzername und Zugang. Ein Passkey liegt in seinem Zugang und wird mit ihm auf deine anderen Geräte synchronisiert; mit einem Export geht er nie mit. Es geht nur im Browser, nicht in anderen Apps: Eine App bekommt „Passkeys aus Old Brain Fix gehen im Browser“. Ein Zugang in einem geteilten Bereich, den du nicht ändern darfst, sagt „Dieser Zugang kann auf diesem Telefon nicht geändert werden“. Der Desktop bewahrt keine Passkeys für Websites auf; er zeigt im Zugang nur „Hat einen Passkey“."
+     ]
+    },
+    {
+     "box": "einen-zugang-aus-den-zeilen-einer-notiz-anlegen",
+     "lines": [
+      "## Einen Zugang aus den Zeilen einer Notiz anlegen (oldbrainfix://guide/backups-locks-and-privacy#einen-zugang-aus-den-zeilen-einer-notiz-anlegen)",
+      "Wähle Webadresse, Benutzername und Passwort eines Zugangs unter den Zeilen einer Notiz.",
+      "Handy:",
+      "1. Drücke lange auf die Karte der Notiz.",
+      "2. Tippe Diese Notiz ▸ Zugang anlegen….",
+      "3. Tippe in ein Feld und wähle eine Zeile, oder tippe.",
+      "4. Tippe Anlegen.",
+      "Desktop:",
+      "1. Doppelklicke die Karte der Notiz.",
+      "2. Klicke Diese Notiz ▸ Zugang anlegen….",
+      "3. Klicke ▾ neben einem Feld und wähle eine Zeile, oder tippe.",
+      "4. Klicke Anlegen.",
+      "Mehr Details:",
+      "Zugang anlegen… zeigt sich bei einer einfachen Notiz, die das Abzeichen „Art“ zu einem Zugang machen könnte. Jedes Feld bietet jede Zeile der Notiz an, auch ihren Namen und ihre Überschrift, so wie sie sich zeigen. Die Felder beginnen mit dem, was das Abzeichen „Art“ eintragen würde: der ersten Webadresse, dem Wert der Zeile user: und dem Wert der Zeile pass:; ein Feld ohne solche Zeile beginnt leer. Eine Zeile mit Beschriftung trägt ihren Wert ein, so gibt user: ada dem Benutzernamen ada.",
+      "Anlegen macht die Notiz zu einem Zugang wie das Abzeichen „Art“: Die Zeilen mit Beschriftung oder Webadresse verlassen ihren Text, der Rest bleibt Name und Beschreibung, und dann halten die Felder, was du gewählt oder getippt hast. Eine gewählte Zeile ohne Beschriftung bleibt in der Beschreibung. Weitere Webadressen der Notiz bleiben nach der ersten. Abbrechen lässt die Notiz, wie sie war."
      ]
     },
     {
