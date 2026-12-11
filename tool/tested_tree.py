@@ -66,6 +66,19 @@ def latest_runs(runs):
     return sorted(latest.values(), key=lambda run: run["name"])
 
 
+def pull_suites(suites, ref):
+    """The ids of the check suites of the branch ref: on a tag on a pull
+    request's head, the runs the tag started (the release run itself, the
+    site build) sit on the same commit and are no check of the pull
+    request (obf-1267)."""
+    return {suite["id"] for suite in suites if suite.get("head_branch") == ref}
+
+
+def others(runs, suites):
+    """The check runs of the check suites suites."""
+    return [run for run in runs if run["check_suite"]["id"] in suites]
+
+
 def verdict(sha, pull, tag_tree, head_tree, required, runs):
     """(tested, lines): whether the tree of the tagged commit sha passed
     every check before the merge, and the lines that say why."""
@@ -136,7 +149,9 @@ def look_up(repo, sha):
     head = pull["head"]["sha"]
     base = urllib.parse.quote(pull["base"]["ref"], safe="")
     required = required_checks(github(f"/repos/{repo}/rules/branches/{base}"))
-    tested, lines = verdict(sha, pull, tree(repo, sha), tree(repo, head), required, check_runs(repo, head))
+    suites = github(f"/repos/{repo}/commits/{head}/check-suites?per_page=100")["check_suites"]
+    runs = others(check_runs(repo, head), pull_suites(suites, pull["head"]["ref"]))
+    tested, lines = verdict(sha, pull, tree(repo, sha), tree(repo, head), required, runs)
     own = (pull["head"].get("repo") or {}).get("full_name") == repo
     return tested, lines, pull["head"]["ref"] if own else ""
 

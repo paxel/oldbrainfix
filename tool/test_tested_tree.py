@@ -1,6 +1,6 @@
 import unittest
 
-from tested_tree import latest_runs, required_checks, tagged_pull, verdict
+from tested_tree import latest_runs, others, pull_suites, required_checks, tagged_pull, verdict
 
 TAG = "6620ba8000000000000000000000000000000000"
 HEAD = "1111111111111111111111111111111111111111"
@@ -81,6 +81,15 @@ class LatestRunsTest(unittest.TestCase):
     def test_a_skipped_run_in_another_workflow_run_hides_no_failure(self):
         runs = latest_runs([run("Debug APK", "failure", suite=1, run_id=1), run("Debug APK", "skipped", suite=2, run_id=2)])
         self.assertEqual(sorted(r["conclusion"] for r in runs), ["failure", "skipped"])
+
+
+class OthersTest(unittest.TestCase):
+    def test_the_runs_the_tag_started_are_left_out(self):
+        # A tag on a pull request's head: the release run's jobs, still
+        # queued, sit on the same commit (obf-1267).
+        suites = [{"id": 1, "head_branch": "release/1.1.1"}, {"id": 9, "head_branch": "v1.1.1"}]
+        own = run("release-gate / No open alert", None, suite=9, run_id=30, status="queued")
+        self.assertEqual(others(green() + [own], pull_suites(suites, "release/1.1.1")), green())
 
 
 class VerdictTest(unittest.TestCase):
