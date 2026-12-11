@@ -964,16 +964,6 @@
       "id": "note:00000000000000000000000000000036",
       "history": [
         {
-          "at": "2026-01-02T10:06:19.000Z",
-          "entity": "note:00000000000000000000000000000035",
-          "kind": "mergedIn",
-          "before": null,
-          "after": "Lighthouse budget\nBrandt carpentry quote, scaffolding rental, Kessler permit, Juniper lane",
-          "format": null,
-          "by": null,
-          "mayUse": false
-        },
-        {
           "at": "2026-01-02T10:04:09.000Z",
           "entity": "note:00000000000000000000000000000036",
           "kind": "captured",

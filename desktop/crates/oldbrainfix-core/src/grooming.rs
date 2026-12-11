@@ -6,7 +6,7 @@
 //! the user's own Notes: those filed nowhere and those of an Area neither
 //! shared nor closed; a Shared Area is everyone's in it and is left alone.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
@@ -119,7 +119,8 @@ pub enum SubjectWhy {
     Title,
     /// The same tags.
     Tags,
-    /// Many rare words in common.
+    /// Many rare words in common: no longer found (obf-1272), as such
+    /// links chained hundreds of Notes into one group.
     Words,
 }
 
@@ -213,8 +214,8 @@ type Edge = (usize, usize, usize);
 type Merging = (Vec<OlderVersions>, Vec<OneSubject>);
 
 /// The groups of two or more Notes joined, by their indexes, with the
-/// bits of the reasons that joined them.
-type Components = Vec<(Vec<usize>, u32)>;
+/// index of the reason most of each group's Notes share.
+type Components = Vec<(Vec<usize>, usize)>;
 
 /// The fewest different lines a Note has for another holding most of
 /// them to be a newer version of it.
@@ -230,15 +231,9 @@ const FEW_NOTES: usize = 5;
 /// The fewest characters of a title that names a subject.
 const SHORTEST_TITLE: usize = 4;
 
-/// The fewest characters of a word counted for a subject.
-const SHORTEST_WORD: usize = 4;
-
-/// The most Notes a rare word is in, whatever their number.
-const RARE_MOST: usize = 10;
-
-/// The rare words two Notes have in common that make them one subject
-/// however many each has.
-const MANY_WORDS: usize = 5;
+/// The most Notes in one group of older versions or of one subject
+/// (obf-1272).
+const MOST_NOTES: usize = 10;
 
 /// The kind of a Plain Note, as `Read::kind_of` names it.
 const PLAIN: &str = "plain";
@@ -607,9 +602,9 @@ impl<'a> Grooming<'a> {
     /// a copy of another ([`uncopied`]) or holds at least 80 % of the
     /// lines of another of at least three; of the rest, those of the same
     /// title or the same tags, both with a few Notes only and the diary
-    /// rule kept, or with many rare words in common are one subject; a
-    /// Login is none (obf-1216). Each group is a set of Notes joined so,
-    /// one Note in one group only. As
+    /// rule kept, are one subject; a Login is none (obf-1216). Each group
+    /// is a set of Notes joined so, one Note in one group only, of at most
+    /// [`MOST_NOTES`] (obf-1272). As
     /// the Dart core's `_merging`.
     #[expect(
         clippy::too_many_arguments,
@@ -729,20 +724,21 @@ impl<'a> Grooming<'a> {
                 keep,
                 notes,
                 why: VersionWhy::ALL
-                    .get(lowest(why))
+                    .get(why)
                     .copied()
                     .unwrap_or(VersionWhy::CopyName),
             });
         }
 
-        // One subject: the same title, the same tags, rare words in common.
+        // One subject: the same title or the same tags; rare words in
+        // common no longer join Notes, they chained hundreds into one
+        // (obf-1272).
         edges.clear();
         let subject: Vec<usize> = (0..texts.len())
             .filter(|i| !versioned.contains(i))
             .collect();
         let mut titles: HashMap<&str, Vec<usize>> = HashMap::new();
         let mut tags: HashMap<&str, Vec<usize>> = HashMap::new();
-        let mut counted: HashMap<&str, usize> = HashMap::new();
         for &i in &subject {
             let Some(text) = texts.get(i) else {
                 continue;
@@ -752,12 +748,6 @@ impl<'a> Grooming<'a> {
             }
             if let Some(key) = &text.tags {
                 tags.entry(key.as_str()).or_default().push(i);
-            }
-            for word in &text.words {
-                {
-                    let slot = counted.entry(word.as_str()).or_default();
-                    *slot = slot.saturating_add(1);
-                }
             }
         }
         let buckets = titles
@@ -783,49 +773,6 @@ impl<'a> Grooming<'a> {
                 }
             }
         }
-        let most = (subject.len() / 50).clamp(2, RARE_MOST);
-        let mut rare: HashMap<usize, usize> = HashMap::new();
-        let mut holding: HashMap<&str, Vec<usize>> = HashMap::new();
-        for &i in &subject {
-            let Some(text) = texts.get(i) else {
-                continue;
-            };
-            for word in &text.words {
-                let count = counted.get(word.as_str()).copied().unwrap_or(0);
-                if !(2..=most).contains(&count) {
-                    continue;
-                }
-                {
-                    let slot = rare.entry(i).or_default();
-                    *slot = slot.saturating_add(1);
-                }
-                holding.entry(word.as_str()).or_default().push(i);
-            }
-        }
-        let mut pairs: HashMap<(usize, usize), usize> = HashMap::new();
-        for held in holding.values() {
-            if stop() {
-                return Ok(None);
-            }
-            for (a, &x) in held.iter().enumerate() {
-                for &y in held.iter().skip(a.saturating_add(1)) {
-                    {
-                        let slot = pairs.entry((x, y)).or_default();
-                        *slot = slot.saturating_add(1);
-                    }
-                }
-            }
-        }
-        for (&(x, y), &shared) in &pairs {
-            let fewer = rare
-                .get(&x)
-                .copied()
-                .unwrap_or(0)
-                .min(rare.get(&y).copied().unwrap_or(0));
-            if shared >= MANY_WORDS || (shared >= 3 && shared.saturating_mul(2) >= fewer) {
-                edges.push((x, y, SubjectWhy::Words as usize));
-            }
-        }
         let mut subjects = Vec::new();
         for (members, why) in components(texts.len(), &edges) {
             let listed: Vec<&Note> = members
@@ -837,7 +784,7 @@ impl<'a> Grooming<'a> {
                 keep,
                 notes,
                 why: SubjectWhy::ALL
-                    .get(lowest(why))
+                    .get(why)
                     .copied()
                     .unwrap_or(SubjectWhy::Title),
             });
@@ -1284,29 +1231,63 @@ fn diary_pair(a: &Note, b: &Note, wall: &WallClock) -> bool {
 }
 
 /// The groups `edges` join among `count` Notes by their indexes: each set
-/// of two or more joined, its indexes in order, with the bits of the
-/// reasons that joined them.
+/// of two or more joined, its indexes in order, with the reason most of
+/// its Notes share. The edges join in the order of their reason, the
+/// strongest first, then of their indexes, and an edge that would make a
+/// group of more than [`MOST_NOTES`] joins nothing (obf-1272). The reason
+/// shown is the one whose edges inside the group touch the most of its
+/// Notes, the stronger among as many.
 fn components(count: usize, edges: &[Edge]) -> Components {
     let mut up: Vec<usize> = (0..count).collect();
-    for &(a, b, _) in edges {
+    let mut size: Vec<usize> = vec![1; count];
+    let mut ordered: Vec<Edge> = edges.to_vec();
+    ordered.sort_by_key(|&(a, b, why)| (why, a.min(b), a.max(b)));
+    for &(a, b, _) in &ordered {
         let (x, y) = (root(&mut up, a), root(&mut up, b));
+        let joined = size
+            .get(x)
+            .copied()
+            .unwrap_or(0)
+            .saturating_add(size.get(y).copied().unwrap_or(0));
+        if x == y || joined > MOST_NOTES {
+            continue;
+        }
         let (low, high) = if x < y { (x, y) } else { (y, x) };
         if let Some(slot) = up.get_mut(high) {
             *slot = low;
+        }
+        if let Some(slot) = size.get_mut(low) {
+            *slot = joined;
         }
     }
     let mut members: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
     for i in 0..count {
         members.entry(root(&mut up, i)).or_default().push(i);
     }
-    let mut why: HashMap<usize, u32> = HashMap::new();
-    for &(a, _, reason) in edges {
-        *why.entry(root(&mut up, a)).or_default() |= 1u32 << reason;
+    let mut touched: HashMap<usize, BTreeMap<usize, BTreeSet<usize>>> = HashMap::new();
+    for &(a, b, reason) in edges {
+        let at = root(&mut up, a);
+        if root(&mut up, b) != at {
+            continue;
+        }
+        let set = touched.entry(at).or_default().entry(reason).or_default();
+        set.insert(a);
+        set.insert(b);
     }
+    let why = |at: usize| -> usize {
+        let mut best = 0;
+        let mut most = 0;
+        for (&reason, set) in touched.get(&at).into_iter().flatten() {
+            if set.len() > most {
+                (best, most) = (reason, set.len());
+            }
+        }
+        best
+    };
     members
         .into_iter()
         .filter(|(_, list)| list.len() > 1)
-        .map(|(at, list)| (list, why.get(&at).copied().unwrap_or(0)))
+        .map(|(at, list)| (list, why(at)))
         .collect()
 }
 
@@ -1325,15 +1306,6 @@ fn root(up: &mut [usize], i: usize) -> usize {
             *slot = grand;
         }
         at = grand;
-    }
-}
-
-/// The index of the lowest bit set in `bits`; 0 for none.
-fn lowest(bits: u32) -> usize {
-    if bits == 0 {
-        0
-    } else {
-        bits.trailing_zeros() as usize
     }
 }
 
@@ -1553,8 +1525,6 @@ struct Text {
     /// date at its end, those left empty out; none when it is named as no
     /// copy.
     copy_of: Vec<String>,
-    /// Its words of four characters or more, folded, each once.
-    words: HashSet<String>,
     /// Its tags in lower case, sorted and apart by a blank, when it has
     /// two or more; else `None`.
     tags: Option<String>,
@@ -1603,10 +1573,6 @@ impl Text {
             line_set,
             title,
             copy_of,
-            words: words(&fold(&visible))
-                .into_iter()
-                .filter(|word| word.chars().count() >= SHORTEST_WORD)
-                .collect(),
             tags: (found.len() >= 2).then(|| found.join(" ")),
         }
     }

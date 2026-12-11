@@ -103,7 +103,8 @@ enum SubjectWhy {
   /// The same tags.
   tags,
 
-  /// Many rare words in common.
+  /// Many rare words in common: no longer found (obf-1272), as such links
+  /// chained hundreds of Notes into one group.
   words,
 }
 
@@ -483,9 +484,9 @@ class Grooming {
   /// a copy of another ([uncopied]) or holds at least 80 % of the lines
   /// of another of at least three; of the rest, those of the same title
   /// or the same tags, both with a few Notes only and the diary rule
-  /// kept, or with many rare words in common are one subject; a Login is
-  /// none (obf-1216). Each group is a set of Notes joined so, one Note in
-  /// one group only.
+  /// kept, are one subject; a Login is none (obf-1216). Each group is a
+  /// set of Notes joined so, one Note in one group only, of at most
+  /// [_mostNotes] (obf-1272).
   ({List<OlderVersions> versions, List<OneSubject> subjects})? _merging(
     List<Note> notes,
     Map<String, _Content> contents,
@@ -563,15 +564,12 @@ class Grooming {
         locked,
       );
       versions.add(
-        OlderVersions(
-          keep: keep,
-          notes: listed,
-          why: VersionWhy.values[_lowest(why)],
-        ),
+        OlderVersions(keep: keep, notes: listed, why: VersionWhy.values[why]),
       );
     }
 
-    // One subject: the same title, the same tags, rare words in common.
+    // One subject: the same title or the same tags; rare words in common
+    // no longer join Notes, they chained hundreds into one (obf-1272).
     edges.clear();
     final subject = [
       for (var i = 0; i < texts.length; i++)
@@ -579,16 +577,12 @@ class Grooming {
     ];
     final titles = <String, List<int>>{};
     final tags = <String, List<int>>{};
-    final counted = <String, int>{};
     for (final i in subject) {
       final text = texts[i];
       if (text.lines.length > 1 && text.title.runes.length >= _shortestTitle) {
         (titles[text.title] ??= []).add(i);
       }
       if (text.tags case final key?) (tags[key] ??= []).add(i);
-      for (final word in text.words) {
-        counted[word] = (counted[word] ?? 0) + 1;
-      }
     }
     for (final (bucket, why) in [
       for (final bucket in titles.values) (bucket, SubjectWhy.title),
@@ -604,34 +598,6 @@ class Grooming {
         }
       }
     }
-    final most = min(_rareMost, max(2, subject.length ~/ 50));
-    final rare = <int, int>{};
-    final holding = <String, List<int>>{};
-    for (final i in subject) {
-      for (final word in texts[i].words) {
-        final count = counted[word] ?? 0;
-        if (count < 2 || count > most) continue;
-        rare[i] = (rare[i] ?? 0) + 1;
-        (holding[word] ??= []).add(i);
-      }
-    }
-    final pairs = <int, int>{};
-    for (final held in holding.values) {
-      if (stopped()) return null;
-      for (var a = 0; a < held.length; a++) {
-        for (var b = a + 1; b < held.length; b++) {
-          final pair = held[a] * texts.length + held[b];
-          pairs[pair] = (pairs[pair] ?? 0) + 1;
-        }
-      }
-    }
-    for (final MapEntry(key: pair, value: shared) in pairs.entries) {
-      final (x, y) = (pair ~/ texts.length, pair % texts.length);
-      final fewer = min(rare[x] ?? 0, rare[y] ?? 0);
-      if (shared >= _manyWords || (shared >= 3 && 2 * shared >= fewer)) {
-        edges.add((x, y, SubjectWhy.words.index));
-      }
-    }
     final subjects = <OneSubject>[];
     for (final (:members, :why) in _components(texts.length, edges)) {
       final (keep, listed) = _newestKept(
@@ -640,11 +606,7 @@ class Grooming {
         locked,
       );
       subjects.add(
-        OneSubject(
-          keep: keep,
-          notes: listed,
-          why: SubjectWhy.values[_lowest(why)],
-        ),
+        OneSubject(keep: keep, notes: listed, why: SubjectWhy.values[why]),
       );
     }
 
@@ -951,15 +913,9 @@ class Grooming {
   /// The fewest characters of a title that names a subject.
   static const _shortestTitle = 4;
 
-  /// The fewest characters of a word counted for a subject.
-  static const _shortestWord = 4;
-
-  /// The most Notes a rare word is in, whatever their number.
-  static const _rareMost = 10;
-
-  /// The rare words two Notes have in common that make them one subject
-  /// however many each has.
-  static const _manyWords = 5;
+  /// The most Notes in one group of older versions or of one subject
+  /// (obf-1272).
+  static const _mostNotes = 10;
 
   /// The kind of a Plain Note, as [_Read.kindOf] names it.
   static const _plain = 'plain';
@@ -972,13 +928,18 @@ class Grooming {
       Day.of(wallClock(a.captured)) != Day.of(wallClock(b.captured));
 
   /// The groups [edges] join among [count] Notes by their indexes: each
-  /// set of two or more joined, its indexes in order, with the bits of
-  /// the reasons that joined them.
+  /// set of two or more joined, its indexes in order, with the reason
+  /// most of its Notes share. The edges join in the order of their
+  /// reason, the strongest first, then of their indexes, and an edge that
+  /// would make a group of more than [_mostNotes] joins nothing (obf-1272).
+  /// The reason shown is the one whose edges inside the group touch the
+  /// most of its Notes, the stronger among as many.
   static List<({List<int> members, int why})> _components(
     int count,
     List<_Edge> edges,
   ) {
     final up = List<int>.generate(count, (i) => i);
+    final size = List<int>.filled(count, 1);
     int root(int i) {
       var at = i;
       while (up[at] != at) {
@@ -988,36 +949,48 @@ class Grooming {
       return at;
     }
 
-    for (final (a, b, _) in edges) {
+    final ordered = [...edges]
+      ..sort((p, q) {
+        final byWhy = p.$3.compareTo(q.$3);
+        if (byWhy != 0) return byWhy;
+        final byLow = min(p.$1, p.$2).compareTo(min(q.$1, q.$2));
+        if (byLow != 0) return byLow;
+        return max(p.$1, p.$2).compareTo(max(q.$1, q.$2));
+      });
+    for (final (a, b, _) in ordered) {
       final (x, y) = (root(a), root(b));
-      if (x < y) {
-        up[y] = x;
-      } else if (y < x) {
-        up[x] = y;
-      }
+      if (x == y || size[x] + size[y] > _mostNotes) continue;
+      final (low, high) = x < y ? (x, y) : (y, x);
+      up[high] = low;
+      size[low] += size[high];
     }
     final members = <int, List<int>>{};
     for (var i = 0; i < count; i++) {
       (members[root(i)] ??= []).add(i);
     }
-    final why = <int, int>{};
-    for (final (a, _, reason) in edges) {
+    final touched = <int, Map<int, Set<int>>>{};
+    for (final (a, b, reason) in edges) {
       final at = root(a);
-      why[at] = (why[at] ?? 0) | (1 << reason);
+      if (root(b) != at) continue;
+      ((touched[at] ??= {})[reason] ??= {})
+        ..add(a)
+        ..add(b);
     }
+    int why(int at) {
+      var best = 0;
+      var most = -1;
+      final reasons = touched[at] ?? const <int, Set<int>>{};
+      for (final reason in reasons.keys.toList()..sort()) {
+        final n = reasons[reason]!.length;
+        if (n > most) (best, most) = (reason, n);
+      }
+      return best;
+    }
+
     return [
       for (final MapEntry(key: at, value: list) in members.entries)
-        if (list.length > 1) (members: list, why: why[at] ?? 0),
+        if (list.length > 1) (members: list, why: why(at)),
     ];
-  }
-
-  /// The index of the lowest bit set in [bits]; 0 for none.
-  static int _lowest(int bits) {
-    var at = 0;
-    while (at < 62 && bits & (1 << at) == 0) {
-      at++;
-    }
-    return at < 62 ? at : 0;
   }
 
   /// The Note of [members] a merge keeps, one in an Area of [locked]
@@ -1505,21 +1478,11 @@ class _Text {
   /// no copy.
   final List<String> copyOf;
 
-  /// Its words of four characters or more, folded, each once.
-  final Set<String> words;
-
   /// Its tags in lower case, sorted and apart by a blank, when it has two
   /// or more; else null.
   final String? tags;
 
-  const _Text(
-    this.lines,
-    this.lineSet,
-    this.title,
-    this.copyOf,
-    this.words,
-    this.tags,
-  );
+  const _Text(this.lines, this.lineSet, this.title, this.copyOf, this.tags);
 
   factory _Text.of(Note note) {
     final visible = note.visibleText;
@@ -1548,9 +1511,12 @@ class _Text {
       for (final tag in TagTree.tagsIn(note.textFormat, note.shownText))
         tag.tag,
     };
-    return _Text(lines, lineSet, title, copyOf, {
-      for (final word in Grooming.words(Findings.fold(visible)))
-        if (word.runes.length >= Grooming._shortestWord) word,
-    }, found.length < 2 ? null : (found.toList()..sort()).join(' '));
+    return _Text(
+      lines,
+      lineSet,
+      title,
+      copyOf,
+      found.length < 2 ? null : (found.toList()..sort()).join(' '),
+    );
   }
 }

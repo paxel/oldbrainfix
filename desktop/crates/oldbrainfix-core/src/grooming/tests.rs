@@ -799,7 +799,7 @@ fn exact_duplicates_are_found_once_as_duplicates() -> TestResult {
 }
 
 #[test]
-fn one_subject_by_title_tags_or_rare_words_with_the_diary_rule() -> TestResult {
+fn one_subject_by_title_or_tags_not_rare_words_with_the_diary_rule() -> TestResult {
     let (store, ticks) = clocked()?;
     let places = Places::new(&store);
     let diary = places.add_area("Diary")?.id;
@@ -812,12 +812,13 @@ fn one_subject_by_title_tags_or_rare_words_with_the_diary_rule() -> TestResult {
     capture(&store, "Journal\nSunny", Some(&diary))?;
     let bank = capture(&store, "Call the bank #money #house", None)?;
     let insurance = capture(&store, "Insurance due #house #money\nMarch", None)?;
-    let budget = capture(
+    // Rare words in common no longer join Notes (obf-1272).
+    capture(
         &store,
         "Lighthouse budget\nBrandt carpentry quote, scaffolding rental, Kessler permit, Juniper lane",
         None,
     )?;
-    let call = capture(
+    capture(
         &store,
         "Call Brandt about the scaffolding\nKessler permit due, Juniper lane access, lighthouse paint",
         None,
@@ -827,9 +828,33 @@ fn one_subject_by_title_tags_or_rare_words_with_the_diary_rule() -> TestResult {
         [
             row(&["oneSubject", "title", &again, &again, &boiler]),
             row(&["oneSubject", "tags", &insurance, &insurance, &bank]),
-            row(&["oneSubject", "words", &call, &call, &budget]),
         ]
     );
+    Ok(())
+}
+
+/// A group holds at most 10 Notes, joined by title before tags, and names
+/// the reason most of them share (obf-1272): four titles of four Notes,
+/// the i-th of each with the tags of row i, chain all 16 by tags.
+#[test]
+fn a_group_holds_at_most_ten_notes_titles_first() -> TestResult {
+    let (store, _) = clocked()?;
+    for title in ["Alpha", "Bravo", "Charlie", "Delta"] {
+        for i in 0..4 {
+            capture(&store, &format!("{title} plan\nstep #row{i} #shed"), None)?;
+        }
+    }
+    let found = merging(&store, &[])?;
+    let shape: Vec<(String, usize)> = found
+        .iter()
+        .map(|r| {
+            (
+                r.get(1).cloned().unwrap_or_default(),
+                r.len().saturating_sub(3),
+            )
+        })
+        .collect();
+    assert_eq!(shape, [("title".to_string(), 8), ("title".to_string(), 8)]);
     Ok(())
 }
 
