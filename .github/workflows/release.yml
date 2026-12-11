@@ -1,19 +1,22 @@
 # The Android release pipeline, copied from cat(a)log's and adapted. A
 # `v*` tag (or the manual dispatch button) runs it:
 #
-#   tested         — whether the tagged commit is the merge of a pull
-#                    request whose head has the same tree and passed every
-#                    check (#234); then the two gates below run their
+#   tested         — whether the tagged commit is the head of an open pull
+#                    request (a release tagged on its release branch,
+#                    obf-1267), or the merge of one, whose head has the same
+#                    tree and passed every check (#234); then the two gates below run their
 #                    cheap checks only, as that tree passed the rest
 #                    before the merge, else everything
 #   version, release-gate — the release gate of paxel/gates (obf-1252):
 #                    no open code-scanning, secret-scanning or SonarQube
-#                    Cloud finding on summer that code-scanning-ignores.toml
+#                    Cloud finding on summer, or on the open pull request
+#                    whose branch the tag sits on, that code-scanning-ignores.toml
 #                    does not accept, no known vulnerability and no licence
 #                    outside the allowlist in a lockfile, a CHANGELOG
 #                    section for the version; every build needs it
 #   sonar-gate     — SonarQube Cloud's quality gate of the tagged commit,
-#                    waited for while summer's analysis is pending; the
+#                    its pull request's analysis or summer's, waited for
+#                    while it is pending; the
 #                    jobs that publish need it
 #   gate           — every gate CI has, and more (#231): tag = pubspec
 #                    version = desktop Cargo version, a CHANGELOG
@@ -57,7 +60,7 @@
 #   build-macos    — Rust desktop: ad-hoc signed app in a .dmg, per arch
 #   ios            — the iPhone app built unsigned and its XCTest target
 #                    run on a simulator (ios.yml, the same job as on every
-#                    push to a branch but summer); a gate: the Release
+#                    pull request); a gate: the Release
 #                    needs it
 #   testflight     — the iPhone app signed for the App Store and, when
 #                    publishing, uploaded to TestFlight; without the Apple
@@ -158,9 +161,10 @@ permissions:
   contents: read
 
 jobs:
-  # Q696 of #234: whether the tagged commit is the merge of a pull request
-  # whose head commit has the same tree and passed every check, the
-  # required ones included. Then the two gates below run no tests: that
+  # Q696 of #234: whether the tagged commit is the head of an open pull
+  # request (a release tagged on its release branch, obf-1267), or the
+  # merge of a pull request whose head commit has the same tree, and that
+  # head passed every check, the required ones included. Then the two gates below run no tests: that
   # tree passed them before the merge. Anything else (no such pull
   # request, a tag made by the Actions button on a commit that never was
   # one, a check that failed or still runs, an error asking GitHub) runs
@@ -180,7 +184,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: tool
-      - name: The pull request merged into the tagged commit, and its head's checks
+      - name: The pull request of the tagged commit, and its head's checks
         id: lookup
         continue-on-error: true
         env:
@@ -188,9 +192,10 @@ jobs:
         run: python3 tool/tested_tree.py "$GITHUB_SHA"
 
   # SonarQube Cloud's quality gate of the tagged commit (Q696 of #234):
-  # sonar.yml analyses summer after each merge, and a tag sits on such a
-  # merge, so this waits while that analysis is pending (it takes up to
-  # about 45 minutes) and fails when the gate does. Beside the gates, not
+  # the release pull request's analysis of its head, where a release is
+  # tagged (obf-1267), or summer's of a merge; this waits while that
+  # analysis is pending (it takes up to about 45 minutes) and fails when
+  # the gate does. Beside the gates, not
   # before them: only the jobs that publish (the Android job's Play
   # upload, TestFlight, and through them F-Droid and the Release) need
   # it. A dry run looks once and only warns, as its commit is often one
@@ -223,16 +228,20 @@ jobs:
         run: echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
 
   # paxel/gates release-gate.yml (obf-1252): no open code-scanning,
-  # secret-scanning or SonarQube Cloud finding on summer that
-  # code-scanning-ignores.toml does not accept, no known vulnerability and
+  # secret-scanning or SonarQube Cloud finding on summer, or on the open
+  # pull request whose branch the tag sits on (obf-1267), that
+  # code-scanning-ignores.toml does not accept; such a tag also needs
+  # every check summer's ruleset requires passed on it, no known vulnerability and
   # no licence outside the allowlist in a lockfile, a CHANGELOG.md section
   # for the version.
   release-gate:
     needs: version
-    uses: paxel/gates/.github/workflows/release-gate.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    uses: paxel/gates/.github/workflows/release-gate.yml@ecec7f8d2a61e34835ffa2d0b81c7149eff4f1be # v1.5.0
     permissions:
       contents: read
       security-events: read
+      pull-requests: read
+      checks: read
     with:
       version: ${{ needs.version.outputs.version }}
     secrets:

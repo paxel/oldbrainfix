@@ -7,13 +7,9 @@ name: Pages
 # language, a glossary term or a release without its German text, and a
 # broken link.
 #
-# The build is a check of every push to any branch (#234), so a pull
-# request's head commit has it before the merge; summer builds again after
-# a merge, and a tag builds again to deploy, as a build takes about a
-# minute (not worth carrying its artifact over). On a pull request only
-# for one from a fork, whose commits are never pushed here; one from this
-# repository skips it under another name, so the skipped job stands in for
-# no check of the push run.
+# The build is a check of every pull request (obf-1267), not of every
+# push, and a tag builds again to deploy, as a build takes about a minute
+# (not worth carrying its artifact over).
 #
 # On a tag the site also carries the apt repository under /apt/
 # (obf-1153): tool/apt-repo.sh builds it from the .deb files of the
@@ -32,7 +28,6 @@ name: Pages
 
 on:
   push:
-    branches: ["**"]
     tags: ["v*"]
   pull_request:
   # The release workflow, once the tag's Release holds its .deb files.
@@ -43,8 +38,7 @@ permissions:
 
 jobs:
   build:
-    name: ${{ github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork && 'build (runs on push)' || 'build' }}
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
+    name: build
     runs-on: ubuntu-latest
     concurrency:
       group: pages-build-${{ github.ref }}

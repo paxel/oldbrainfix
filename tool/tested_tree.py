@@ -3,8 +3,10 @@ for release.yml's job "Tested before the merge".
 
     python3 tool/tested_tree.py <tagged commit>
 
-Looks up the pull request merged into the tagged commit (its merge commit
-is that commit) and that pull request's head commit. The tree counts as
+Looks up the pull request the tagged commit belongs to: the open pull
+request whose head commit it is, as a release is tagged on its release
+pull request's branch (obf-1267), or the pull request merged into it (its
+merge commit is that commit). The tree counts as
 tested when the head commit's tree is the tagged commit's tree, every
 check the base branch's rules require has a successful run on the head
 commit, and every check run there ended in success, neutral or skipped.
@@ -30,8 +32,12 @@ API = "https://api.github.com"
 PASSED = {"success", "neutral", "skipped"}
 
 
-def merged_pull(pulls, sha):
-    """The pull request whose merge made the commit sha, or None."""
+def tagged_pull(pulls, sha):
+    """The open pull request whose head is the commit sha, else the pull
+    request whose merge made it, or None."""
+    for pull in pulls:
+        if pull.get("state") == "open" and pull["head"]["sha"] == sha:
+            return pull
     for pull in pulls:
         if pull.get("merged_at") and pull.get("merge_commit_sha") == sha:
             return pull
@@ -64,9 +70,12 @@ def verdict(sha, pull, tag_tree, head_tree, required, runs):
     """(tested, lines): whether the tree of the tagged commit sha passed
     every check before the merge, and the lines that say why."""
     if pull is None:
-        return False, [f"No pull request was merged into {sha}: the full test gate runs"]
+        return False, [f"{sha} is no open pull request's head and no merge of one: the full test gate runs"]
     head = pull["head"]["sha"]
-    lines = [f"{sha} is the merge of pull request #{pull['number']}, head {head}"]
+    if head == sha:
+        lines = [f"{sha} is the head of open pull request #{pull['number']}"]
+    else:
+        lines = [f"{sha} is the merge of pull request #{pull['number']}, head {head}"]
     if tag_tree != head_tree:
         lines.append(f"The head's tree {head_tree} is not the tagged tree {tag_tree}: the full test gate runs")
         return False, lines
@@ -120,7 +129,7 @@ def tree(repo, sha):
 
 def look_up(repo, sha):
     """(tested, lines, head_ref) for the tagged commit sha."""
-    pull = merged_pull(github(f"/repos/{repo}/commits/{sha}/pulls"), sha)
+    pull = tagged_pull(github(f"/repos/{repo}/commits/{sha}/pulls"), sha)
     if pull is None:
         tested, lines = verdict(sha, None, None, None, set(), [])
         return tested, lines, ""

@@ -1,9 +1,9 @@
 name: CI
 
-# Every check of a pull request and of every push to summer (#234, obf-1252): the gates of
-# paxel/gates (its standard.toml) for what they cover, and this repository's own jobs for the
-# rest. A branch gets its run through its pull request; a run per push as well would be the
-# same jobs twice, and SonarQube Cloud analyses only the default branch and pull requests.
+# Every check of a pull request (#234, obf-1252, obf-1267): the gates of paxel/gates (its
+# standard.toml) for what they cover, and this repository's own jobs for the rest. A branch
+# gets its run through its pull request only, and summer none after a merge: a release is
+# tested on its release pull request and tagged on that branch (obf-1267).
 #
 #   vulns              paxel/gates vulns.yml: OSV-Scanner on every lockfile, the licence
 #                      allowlist; ignores in the osv-scanner.toml beside each lockfile
@@ -28,8 +28,6 @@ name: CI
 #                      and their JaCoCo report for SonarQube Cloud
 #   sonar              paxel/gates sonar.yml, with the coverage the jobs above measured
 on:
-  push:
-    branches: [summer]
   pull_request:
 
 concurrency:

@@ -1,7 +1,7 @@
 import unittest
 import urllib.error
 
-from sonar_gate import condition_line, find_analysis, gate_report, wait_for_gate
+from sonar_gate import condition_line, find_analysis, gate_report, pull_request_analyses, status_params, wait_for_gate
 
 SHA = "be70a94000000000000000000000000000000000"
 ANALYSIS = {"key": "AZ1", "date": "2026-11-08T19:00:00+0000", "revision": SHA}
@@ -55,6 +55,20 @@ class SonarGateTest(unittest.TestCase):
         other = dict(ANALYSIS, key="AZ0", revision="2222")
         self.assertEqual(find_analysis([other, ANALYSIS], SHA)["key"], "AZ1")
         self.assertIsNone(find_analysis([other], SHA))
+
+    def test_the_pull_request_whose_head_is_the_commit(self):
+        # A release tagged on its release pull request's branch (obf-1267).
+        pulls = [
+            {"key": "620", "analysisDate": "2026-12-11T12:06:26+0000", "commit": {"sha": SHA}},
+            {"key": "594", "analysisDate": "2026-12-10T19:40:08+0000", "commit": {"sha": "2222"}},
+            {"key": "1", "analysisDate": None},
+        ]
+        found = find_analysis(pull_request_analyses(pulls), SHA)
+        self.assertEqual(found["key"], "pr:620")
+        self.assertEqual(status_params(found["key"]), {"projectKey": "paxel_oldbrainfix", "pullRequest": "620"})
+
+    def test_a_main_branch_analysis_is_asked_by_its_id(self):
+        self.assertEqual(status_params("AZ1"), {"analysisId": "AZ1"})
 
     def test_a_passed_gate(self):
         passed, lines = gate_report(SHA, OK)
