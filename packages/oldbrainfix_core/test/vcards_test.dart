@@ -174,4 +174,26 @@ void main() {
     expect(person.company, 'Mill');
     expect(again.areaId, first.areaId);
   });
+
+  test('one import holding a contact three times makes one Person', () {
+    // obf-1268: 60 contacts came in as 180 Persons.
+    const anna =
+        'BEGIN:VCARD\r\nVERSION:2.1\r\nN:Schmidt;Anna;;;\r\nFN:Anna Schmidt\r\n'
+        'TEL;CELL:0171 5550123\r\nEND:VCARD\r\n';
+    const annaAbroad =
+        'BEGIN:VCARD\r\nVERSION:2.1\r\nFN:anna  schmidt\r\n'
+        'TEL;CELL:+49 171 5550123\r\nEMAIL:anna@example.org\r\nEND:VCARD\r\n';
+    final store = ticking();
+    final cards = PersonCards(store);
+    final added = cards.add(
+      VCards.read('$anna$anna$annaAbroad').cards,
+      'People',
+    );
+    expect(added.persons, hasLength(1));
+    expect(cards.persons(), hasLength(1));
+    final person = PersonNotes(store).byNote(added.persons.single)!;
+    expect(person.phones, hasLength(1), reason: 'the same number abroad');
+    expect(person.emails.single.address, 'anna@example.org');
+    expect(added.updated, isEmpty, reason: 'made in this import');
+  });
 }

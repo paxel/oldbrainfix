@@ -28,11 +28,31 @@ import 'system_bars.dart';
 /// The type of a vCard file handed to another app.
 const vcardMimeType = 'text/x-vcard';
 
+/// Whether [importPhoneContacts] runs: a second tap on Import contacts,
+/// also one the system held back while the app was busy, starts no
+/// second Import of the same contacts (obf-1268).
+var _contactsImporting = false;
+
 /// Picks people of the phone's contacts and makes a Person of each
 /// (obf-1242): asks to read the contacts when not allowed yet, lists
 /// them on a page of their own, reads those picked once and files them
-/// into the Area for people ([addPeople]). Nothing stays linked.
+/// into the Area for people ([addPeople]). Nothing stays linked. While
+/// it runs, a second call does nothing (obf-1268).
 Future<void> importPhoneContacts(
+  BuildContext context,
+  Store store,
+  BrowserTrail trail,
+) async {
+  if (_contactsImporting) return;
+  _contactsImporting = true;
+  try {
+    await _importPhoneContacts(context, store, trail);
+  } finally {
+    _contactsImporting = false;
+  }
+}
+
+Future<void> _importPhoneContacts(
   BuildContext context,
   Store store,
   BrowserTrail trail,
