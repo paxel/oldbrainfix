@@ -4,6 +4,18 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ## [1.1.1]
 
+### Geändert
+
+- Ein Kontakt, der schon eine Person ist, gibt ihr beim Import seine neuen Nummern, Adressen und Angaben, statt sie neu anzulegen. ([obf-1270](https://github.com/paxel/oldbrainfix/issues/598))
+
+### Behoben
+
+- Viele Kontakte mit Bildern zu importieren hält die App auf Android nicht mehr an: Die Karten werden nebenher gelesen. ([obf-1266](https://github.com/paxel/oldbrainfix/issues/593))
+- Ein Import legt einen Kontakt nicht mehr mehrmals als Person an, und ein zweites Tippen auf Kontakte importieren startet keinen zweiten. ([obf-1268](https://github.com/paxel/oldbrainfix/issues/596))
+- Importierte Personen kommen in den Bereich „Personen“, nicht mehr in irgendeinen Bereich mit dem Personen-Symbol. ([obf-1269](https://github.com/paxel/oldbrainfix/issues/597))
+- Das Aufräumen bietet Personen mit lauter gleichen Feldern an, um eine zu behalten und die anderen zu löschen. ([obf-1274](https://github.com/paxel/oldbrainfix/issues/602))
+- Das Aufräumen fasst nicht mehr Hunderte Notizen zu einer Sache zusammen: Seltene Wörter verbinden keine, und eine Gruppe hält höchstens 10 Notizen. ([obf-1272](https://github.com/paxel/oldbrainfix/issues/600))
+
 ## [1.1.0] - 2026-12-10
 
 ### Neu

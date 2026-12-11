@@ -7,7 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Changed
 
-- Importing a contact that is already a Person adds its new phone numbers, email addresses and details to that Person instead of making it again, and the end message counts them ([obf-1270](https://github.com/paxel/oldbrainfix/issues/598)).
+- Importing a contact that is already a Person adds its new numbers, addresses and details to that Person instead of making it again ([obf-1270](https://github.com/paxel/oldbrainfix/issues/598)).
 
 ### Fixed
 
@@ -15,7 +15,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - One import no longer makes a Person of a contact more than once, and a second tap on Import contacts while one runs starts none ([obf-1268](https://github.com/paxel/oldbrainfix/issues/596)).
 - Imported People go into the Area "People", no longer into any Area of yours that has the people icon ([obf-1269](https://github.com/paxel/oldbrainfix/issues/597)).
 - Grooming offers Persons with every field the same, to keep one and delete the others ([obf-1274](https://github.com/paxel/oldbrainfix/issues/602)).
-- Grooming no longer joins hundreds of Notes into one group about one subject: rare words in common join none, and a group holds at most 10 Notes ([obf-1272](https://github.com/paxel/oldbrainfix/issues/600)).
+- Grooming no longer joins hundreds of Notes into one subject: rare words in common join none, and a group holds at most 10 Notes ([obf-1272](https://github.com/paxel/oldbrainfix/issues/600)).
 
 ---
 
