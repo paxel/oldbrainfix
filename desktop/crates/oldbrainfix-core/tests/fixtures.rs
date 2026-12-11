@@ -2893,8 +2893,14 @@ fn write_grooming(store: &Store) -> Built {
             .search(&berlin, &none, &locked, &|| false)?
             .ok_or("stopped")?)
     };
-    // As the generator's reads before and after Do it.
+    // As the generator's reads before and after Do it, each read with
+    // each section on its own (obf-1271).
     search()?;
+    for section in oldbrainfix_core::GroomingSection::ALL {
+        grooming.search_in(&berlin, &none, &locked, &HashSet::from([section]), &|| {
+            false
+        })?;
+    }
     for group in search()? {
         match &group {
             GroomingGroup::Duplicates(duplicates) => {
