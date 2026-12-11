@@ -7,6 +7,7 @@ import 'package:oldbrainfix/src/agenda_screen.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/transaction_screen.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'editor_actions.dart';
@@ -88,7 +89,7 @@ void main() {
     phoneTall(tester);
     await tester.pumpWidget(OldBrainFixApp(store: store));
     await tester.pumpAndSettle();
-    await openDeviceSettings(tester);
+    await openSettingsPage(tester, SettingsPage.other);
     await tester.ensureVisible(key('category-add'));
     await tester.pumpAndSettle();
   }

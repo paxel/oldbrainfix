@@ -6,6 +6,7 @@ import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/file_into_screen.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/spotlight.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'editor_actions.dart';
@@ -341,7 +342,7 @@ void main() {
         'hidden with their stored values untouched', (tester) async {
       store.setQuickNoteShows(QuickNoteControl.fileInto, true);
       await start(tester);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.capture);
 
       for (final control in QuickNoteControl.values) {
         expect(

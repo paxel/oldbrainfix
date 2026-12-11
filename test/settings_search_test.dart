@@ -4,7 +4,6 @@ import 'package:oldbrainfix/l10n/app_localizations_de.dart';
 import 'package:oldbrainfix/l10n/app_localizations_en.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/areas_screen.dart';
-import 'package:oldbrainfix/src/look.dart';
 import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -12,10 +11,11 @@ import 'fake_alarms.dart';
 import 'fake_import.dart';
 import 'open_settings.dart';
 
-/// The search field on top of Settings (#282): it filters to the
-/// matching settings, by their labels and detail lines in any case, with
-/// their headings; a matching heading shows its section whole, and a
-/// search that finds nothing says so.
+/// The search field on top of Settings (#282): it finds the matching
+/// settings, by their labels and detail lines in any case, of every
+/// group, as hits in place of the groups' rows, each with where it is, a
+/// tap opening its group's page there (obf-1284); a matching heading
+/// finds its section whole, and a search that finds nothing says so.
 void main() {
   late Store store;
 
@@ -48,7 +48,13 @@ void main() {
   Finder shown(String text) => find.text(text, skipOffstage: false);
   Finder keyed(String key) => find.byKey(ValueKey(key), skipOffstage: false);
 
-  testWidgets('sits at the top, above the sections, and finds nothing '
+  /// The hit [label] with where it is, [where], under it (obf-1284).
+  Finder hit(String label, String where) => find.ancestor(
+    of: find.text(where),
+    matching: find.widgetWithText(ListTile, label),
+  );
+
+  testWidgets('sits at the top, above a row per group, and finds nothing '
       'while empty', (tester) async {
     await start(tester);
 
@@ -61,36 +67,26 @@ void main() {
       tester.widget<TextField>(field).decoration?.hintText,
       'Search Settings',
     );
-    for (final heading in [
-      en.settingsLook,
-      en.settingsAlarms,
-      en.settingsNudges,
-      en.settingsPrivacy,
-      en.features,
-    ]) {
-      expect(shown(heading), findsOneWidget);
+    for (final page in SettingsPage.values) {
+      expect(settingsPageRow(page), findsOneWidget);
     }
+    // No setting itself on the first page.
+    expect(keyed('fatFingers'), findsNothing);
     expect(nothing, findsNothing);
   });
 
-  testWidgets('shows only the matching row under its heading, in any case', (
-    tester,
-  ) async {
+  testWidgets('shows only the matching row as a hit, where it is, in any '
+      'case', (tester) async {
     await start(tester);
     await search(tester, 'AREA locks');
 
-    expect(shown(en.settingsPrivacy), findsOneWidget);
-    expect(keyed('areaLocks'), findsOneWidget);
-    expect(keyed('appLock'), findsNothing);
+    expect(hit(en.areaLocksTitle, en.settingsPrivacy), findsOneWidget);
+    expect(shown(en.appLock), findsNothing);
     expect(shown(en.relockAfter), findsNothing);
-    for (final heading in [
-      en.settingsLook,
-      en.settingsAlarms,
-      en.settingsNudges,
-      en.settingsQuickNote,
-      en.features,
-    ]) {
-      expect(shown(heading), findsNothing);
+    // The hit, not the setting, and no group's row.
+    expect(keyed('areaLocks'), findsNothing);
+    for (final page in SettingsPage.values) {
+      expect(settingsPageRow(page), findsNothing);
     }
     expect(shown(en.settingsIntro), findsNothing);
     expect(nothing, findsNothing);
@@ -102,44 +98,36 @@ void main() {
     await start(tester);
     // "Fat fingers" by its detail line alone.
     await search(tester, "system's font size");
-    expect(shown(en.settingsLook), findsOneWidget);
-    expect(keyed('fatFingers'), findsOneWidget);
-    expect(keyed('theme'), findsNothing);
+    expect(hit(en.fatFingers, en.settingsLook), findsOneWidget);
+    final theme = [en.themeSystem, en.themeLight, en.themeDark].join(' · ');
+    expect(shown(theme), findsNothing);
 
+    // The theme by its options, named by them.
     await search(tester, en.themeDark.toLowerCase());
-    expect(shown(en.settingsLook), findsOneWidget);
-    expect(keyed('theme'), findsOneWidget);
-    expect(keyed('fatFingers'), findsNothing);
-    // The one card left is the theme's, holding only its row (obf-1085).
-    final cards = find.descendant(
-      of: find.byType(SettingsScreen),
-      matching: find.byType(Embossed),
-    );
-    expect(cards, findsOneWidget);
-    expect(
-      find.descendant(of: cards, matching: find.byKey(const ValueKey('theme'))),
-      findsOneWidget,
-    );
+    expect(hit(theme, en.settingsLook), findsOneWidget);
+    expect(shown(en.fatFingers), findsNothing);
 
     // "Default on this phone" by "ignored alarm rings again".
     await search(tester, 'ignored alarm');
-    expect(shown(en.settingsAlarms), findsOneWidget);
-    expect(shown(en.renagDevice), findsOneWidget);
-    expect(keyed('allDayFrom'), findsNothing);
+    expect(
+      hit(en.renagDevice, '${en.settingsPageAgenda} ▸ ${en.settingsAlarms}'),
+      findsOneWidget,
+    );
+    expect(shown(en.allDayFrom), findsNothing);
   });
 
-  testWidgets('a matching heading shows its section whole', (tester) async {
+  testWidgets('a matching heading finds its section whole', (tester) async {
     await start(tester);
     await search(tester, 'nudges');
 
-    expect(shown(en.settingsNudges), findsOneWidget);
-    expect(keyed('nudgeRepeat'), findsOneWidget);
-    expect(keyed('quietHours'), findsOneWidget);
-    expect(shown(en.nudgeSettingsExplain), findsOneWidget);
+    final nudges = '${en.settingsPageAgenda} ▸ ${en.settingsNudges}';
+    expect(hit(en.nudgeRepeat, nudges), findsOneWidget);
+    expect(hit(en.quietHours, nudges), findsOneWidget);
+    expect(hit(en.nudgeSettingsExplain, nudges), findsOneWidget);
     // Of Alarms only Notifications on this phone, which names Nudges
     // (obf-1261).
-    expect(keyed('notificationsHere'), findsOneWidget);
-    expect(keyed('renagDevice'), findsNothing);
+    expect(shown(en.notificationsHere), findsOneWidget);
+    expect(shown(en.renagDevice), findsNothing);
   });
 
   testWidgets('Simple and Advanced sit under Complexity, found by it', (
@@ -149,9 +137,11 @@ void main() {
     // obf-1086: the section was "What Old Brain Fix offers".
     await search(tester, 'complexity');
 
-    expect(shown('Complexity'), findsOneWidget);
-    expect(keyed('features'), findsOneWidget);
-    expect(shown(en.settingsNudges), findsNothing);
+    expect(
+      hit('Complexity', '${en.settingsPageHelp} ▸ Complexity'),
+      findsOneWidget,
+    );
+    expect(shown(en.nudgeRepeat), findsNothing);
     expect(AppLocalizationsDe().features, 'Komplexität');
   });
 
@@ -171,7 +161,7 @@ void main() {
       'No setting matches “always works”.',
     );
 
-    // With a PIN, Change PIN is the only row under Privacy.
+    // With a PIN, Change PIN is the only hit of Privacy.
     store.setPin('2468', iterations: 1);
     // Back to the Profile page, and Settings again.
     await tester.pageBack();
@@ -179,9 +169,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('deviceSettings')));
     await tester.pumpAndSettle();
     await search(tester, 'change pin');
-    expect(shown(en.settingsPrivacy), findsOneWidget);
-    expect(keyed('changePin'), findsOneWidget);
-    expect(keyed('appLock'), findsNothing);
+    expect(hit(en.pinChange, en.settingsPrivacy), findsOneWidget);
+    expect(shown(en.appLock), findsNothing);
     expect(nothing, findsNothing);
   });
 
@@ -192,19 +181,60 @@ void main() {
     await start(tester);
     await search(tester, 'quiet hours');
 
-    expect(keyed('quietHours'), findsOneWidget);
-    expect(keyed('quietFrom'), findsOneWidget);
-    expect(keyed('quietUntil'), findsOneWidget);
-    expect(keyed('nudgeRepeat'), findsNothing);
+    expect(shown(en.quietHours), findsOneWidget);
+    expect(shown(en.quietFrom), findsOneWidget);
+    expect(shown(en.quietUntil), findsOneWidget);
+    expect(shown(en.nudgeRepeat), findsNothing);
   });
 
-  testWidgets('finds nothing, says so, and shows everything again once '
+  testWidgets('a hit opens its group\'s page at its section, and back the '
+      'search is still there (obf-1284)', (tester) async {
+    await start(tester);
+    await search(tester, 'streaks');
+    final found = hit(
+      en.showStreaks,
+      '${en.settingsPrivacy} ▸ ${en.settingsHistory}',
+    );
+    expect(found, findsOneWidget);
+
+    await tester.tap(found);
+    await tester.pumpAndSettle();
+    final page = tester.widget<SettingsScreen>(find.byType(SettingsScreen));
+    expect(page.page, SettingsPage.privacy);
+    expect(page.section, 'history');
+    expect(find.byKey(const ValueKey('streaks')).hitTestable(), findsOneWidget);
+    // Its page has no search of its own.
+    expect(field, findsNothing);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller?.text, 'streaks');
+    expect(found, findsOneWidget);
+  });
+
+  testWidgets('a hit far down its page scrolls it into view', (tester) async {
+    await start(tester);
+    await search(tester, 'payee rules');
+    final found = find.widgetWithText(ListTile, en.payeeRulesHeading).first;
+    await tester.tap(found);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<SettingsScreen>(find.byType(SettingsScreen)).page,
+      SettingsPage.other,
+    );
+    expect(
+      find.widgetWithText(SettingsHeading, en.settingsCategories).hitTestable(),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('finds nothing, says so, and shows the groups again once '
       'cleared', (tester) async {
     await start(tester);
     await search(tester, 'xyzzy');
 
     expect(nothing, findsOneWidget);
-    expect(shown(en.settingsLook), findsNothing);
+    expect(settingsPageRow(SettingsPage.look), findsNothing);
     expect(shown(en.feedbackTitle), findsNothing);
 
     await tester.tap(find.byTooltip(en.clearSearch));
@@ -212,9 +242,9 @@ void main() {
     expect(tester.widget<TextField>(field).controller?.text, isEmpty);
     expect(nothing, findsNothing);
     expect(shown(en.settingsIntro), findsOneWidget);
-    expect(shown(en.settingsLook), findsOneWidget);
-    expect(keyed('fatFingers'), findsOneWidget);
-    expect(shown(en.feedbackTitle), findsOneWidget);
+    for (final page in SettingsPage.values) {
+      expect(settingsPageRow(page), findsOneWidget);
+    }
   });
 
   testWidgets('finds no About, which is behind the Profile picture', (
@@ -242,16 +272,23 @@ void main() {
       de.settingsSearchHint,
     );
     await search(tester, 'ruhezeit');
-    expect(shown(de.settingsNudges), findsOneWidget);
-    expect(keyed('quietHours'), findsOneWidget);
-    expect(keyed('nudgeRepeat'), findsNothing);
+    expect(
+      hit(de.quietHours, '${de.settingsPageAgenda} ▸ ${de.settingsNudges}'),
+      findsOneWidget,
+    );
+    expect(shown(de.nudgeRepeat), findsNothing);
     // From when all-day items ring, whose detail line names it.
-    expect(keyed('allDayFrom'), findsOneWidget);
-    expect(keyed('renagDevice'), findsNothing);
+    expect(shown(de.allDayFrom), findsOneWidget);
+    expect(shown(de.renagDevice), findsNothing);
 
     await search(tester, 'dunkel');
-    expect(shown(de.settingsLook), findsOneWidget);
-    expect(keyed('theme'), findsOneWidget);
+    expect(
+      hit(
+        [de.themeSystem, de.themeLight, de.themeDark].join(' · '),
+        de.settingsLook,
+      ),
+      findsOneWidget,
+    );
 
     await search(tester, 'Wecker klingelt');
     expect(nothing, findsOneWidget);

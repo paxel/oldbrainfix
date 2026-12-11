@@ -34,6 +34,7 @@ use oldbrainfix_core::relations::{Relations, kinds};
 use oldbrainfix_core::{
     DeviceSettings, Notes, PersonSettings, Places, SigningKey, Store, parse_time,
 };
+use oldbrainfix_gui::settings_search::SettingsGroup;
 use oldbrainfix_gui::spotlight::{self, BEFORE_070, MANIFEST};
 use oldbrainfix_gui::{App, Page, Selection};
 
@@ -567,6 +568,14 @@ fn show_tips_again_in_the_settings_brings_them_back_on_the_next_visit() -> TestR
     harness.run();
     assert_eq!(harness.state().spotlight_showing(), Some("settings-search"));
     click(&mut harness, "Skip")?;
+    // On the page of Help (obf-1284), its own tips skipped too.
+    press(&mut harness, "Help")?;
+    for _ in 0..4 {
+        if harness.state().spotlight_showing().is_none() {
+            break;
+        }
+        click(&mut harness, "Skip")?;
+    }
     press(&mut harness, "Show tips again")?;
     assert_eq!(
         harness.state().notice(),
@@ -628,7 +637,7 @@ fn show_tips_off_shows_no_tip_and_counts_none_as_shown() -> TestResult {
         assert_eq!(due(&store, screen.id)?.len(), screen.tips.len());
     }
     // Nor in the Settings, where the switch shows off.
-    harness.state_mut().open(Page::Settings);
+    harness.state_mut().open_settings(SettingsGroup::Help);
     harness.run();
     assert_eq!(harness.state().spotlight_showing(), None);
     assert!(!switch_on(&harness)?);
@@ -660,7 +669,7 @@ fn no_more_tips_switches_them_off_at_once_and_show_tips_again_on() -> TestResult
     assert!(!DeviceSettings::new(&store).tips_on()?);
     // The rest stays due for when they are on again.
     assert!(due(&store, spotlight::AGENDA)?.contains(&"agenda-places"));
-    harness.state_mut().open(Page::Settings);
+    harness.state_mut().open_settings(SettingsGroup::Help);
     harness.run();
     harness.run_steps(4);
     assert_eq!(harness.state().spotlight_showing(), None);
@@ -679,7 +688,7 @@ fn the_settings_tour_points_at_the_switch_once() -> TestResult {
     let store = store()?;
     let mut harness = window(&store, Selection::Agenda)?;
     click(&mut harness, "Skip")?;
-    harness.state_mut().open(Page::Settings);
+    harness.state_mut().open_settings(SettingsGroup::Help);
     harness.run();
     for _ in 0..10 {
         if harness.state().spotlight_showing() == Some("settings-tips-switch") {

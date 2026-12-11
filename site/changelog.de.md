@@ -11,6 +11,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 ### Geändert
 
 - Die Gruppen im Notiz-Editor sind Reiter: Einer zeigt seine Knöpfe, ein Tippen auf ihn klappt ihn ein, und jedes Gerät behält den letzten. ([obf-1286](https://github.com/paxel/oldbrainfix/issues/614))
+- Die Einstellungen öffnen auf einer kurzen Seite: die Suche und eine Zeile je Gruppe mit eigener Seite; ein Suchtreffer öffnet die Seite seiner Gruppe dort. ([obf-1284](https://github.com/paxel/oldbrainfix/issues/612))
 
 ## [1.1.1] - 2026-12-11
 

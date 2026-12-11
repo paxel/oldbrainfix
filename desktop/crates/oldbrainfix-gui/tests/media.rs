@@ -31,8 +31,9 @@ use oldbrainfix_core::{
 };
 use oldbrainfix_gui::enrich::{Engine, Enricher, Kind};
 use oldbrainfix_gui::media::{self, Clipboard, Player, Recorder};
+use oldbrainfix_gui::settings_search::SettingsGroup;
 use oldbrainfix_gui::speech::{Download, SpeechModel, Status};
-use oldbrainfix_gui::{App, Page, Selection};
+use oldbrainfix_gui::{App, Selection};
 use oldbrainfix_whisper::model::{ModelDir, Outcome as ModelOutcome, WhisperModel, copy_hashing};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -560,7 +561,7 @@ fn transcripts_wait_for_the_speech_model_and_the_settings_fetch_it() -> TestResu
         assert_eq!(title, "Use a file of my own");
         Some(picked.clone())
     }));
-    app.open(Page::Settings);
+    app.open_settings(SettingsGroup::Capture);
     let mut harness = settings(app);
     harness.run();
     std::thread::sleep(StdDuration::from_millis(100));
@@ -648,7 +649,7 @@ fn choosing_a_model_downloads_it_and_keeps_only_that_one() -> TestResult {
     );
     let mut app = App::new(store.clone(), "en");
     app.set_enrichers(Some(transcripts), None, Some(speech.clone()));
-    app.open(Page::Settings);
+    app.open_settings(SettingsGroup::Capture);
     let mut harness = settings(app);
     harness.run();
     harness.get_by_label("Base, 148 MB").click_accesskit();
@@ -731,7 +732,7 @@ fn the_speech_model_in_use_is_kept_as_the_choice_with_how_it_came() -> TestResul
     // No model, none kept.
     let (mut harness, speech) = start(&store);
     assert_eq!(kept(&store)?, None);
-    harness.state_mut().open(Page::Settings);
+    harness.state_mut().open_settings(SettingsGroup::Capture);
     harness.run();
     harness.get_by_label("Small, 488 MB").click_accesskit();
     harness.run_steps(4);
@@ -1516,7 +1517,7 @@ fn settings_capture_sets_the_pause_on_this_computer_only() -> TestResult {
     let devices: Shared = Rc::default();
     let mut app = App::new(store.clone(), "en");
     app.set_recorder(Box::new(FakeMic(devices.clone())));
-    app.open(Page::Settings);
+    app.open_settings(SettingsGroup::Capture);
     let mut harness = settings(app);
     harness.run();
     assert!(shows(&harness, "Capture"));
@@ -1538,10 +1539,13 @@ fn settings_capture_sets_the_pause_on_this_computer_only() -> TestResult {
     harness.run();
     assert_eq!(settings.recording_pause_seconds()?, None);
     assert_eq!(store.local_setting("recordingPauseSeconds")?, None);
-    // Found by its detail line, under the card's heading.
+    // Found on the first page by its detail line, where it is.
+    harness.get_by_label("Back to Settings").click();
+    harness.run();
     type_into(&mut harness, "Search Settings", "pauses ignored");
     assert!(shows(&harness, "End a recording after a pause"));
     assert!(shows(&harness, "Capture"));
+    assert!(!shows(&harness, "Capture ▸"));
     assert!(!shows(&harness, "This computer"));
     Ok(())
 }
@@ -1550,7 +1554,7 @@ fn settings_capture_sets_the_pause_on_this_computer_only() -> TestResult {
 fn without_a_microphone_the_settings_offer_no_pause() -> TestResult {
     let store = empty_store()?;
     let mut app = App::new(store, "en");
-    app.open(Page::Settings);
+    app.open_settings(SettingsGroup::Capture);
     let mut harness = settings(app);
     harness.run();
     assert!(!shows(&harness, "End a recording after a pause"));

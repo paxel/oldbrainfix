@@ -172,6 +172,8 @@ class _CategorySettingsState extends State<CategorySettings> {
   SettingsRow _ruleRow(AppLocalizations t, PayeeRule rule, String name) =>
       SettingsRow(
         words: [t.settingsCategories, t.payeeRulesHeading, rule.payee, name],
+        // A search hit by its payee and category (obf-1284).
+        label: '${rule.payee} → $name',
         child: ListTile(
           key: ValueKey('payee-rule-${rule.payee}'),
           leading: const Icon(Icons.rule),

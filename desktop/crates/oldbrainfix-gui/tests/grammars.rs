@@ -25,7 +25,8 @@ use egui_kittest::kittest::Queryable;
 use oldbrainfix_core::highlight::CodeColour;
 use oldbrainfix_core::text_format::{CODE, MARKDOWN};
 use oldbrainfix_core::{Notes, OwnProfile, PersonSettings, Places, SigningKey, Store};
-use oldbrainfix_gui::{App, Page, Selection, theme};
+use oldbrainfix_gui::settings_search::SettingsGroup;
+use oldbrainfix_gui::{App, Selection, theme};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -234,7 +235,7 @@ fn a_grammar_of_a_built_in_scope_replaces_it_until_removed() -> TestResult {
     assert!(drawn_as(&harness, "MOVE", CodeColour::Keyword));
     assert!(!drawn_as(&harness, "says hello", CodeColour::Comment));
     // Remove in the Settings brings the built-in one back at once.
-    harness.state_mut().open(Page::Settings);
+    harness.state_mut().open_settings(SettingsGroup::Other);
     harness.run();
     assert!(shows(&harness, "My Rust"));
     click(&mut harness, "Remove")?;
@@ -258,7 +259,7 @@ fn the_settings_list_each_added_grammar_with_remove() -> TestResult {
     add(&store, &cobol("source.rust", "My Rust"))?;
     let store = Arc::new(store);
     let mut harness = window(&store, Selection::Unsorted, None, Vec::new());
-    harness.state_mut().open(Page::Settings);
+    harness.state_mut().open_settings(SettingsGroup::Other);
     harness.run();
     let harness = &mut harness;
     assert!(shows(harness, "Code languages"));
@@ -295,7 +296,7 @@ fn add_grammar_adds_the_file_picked_and_says_why_one_is_refused() -> TestResult 
         None,
         vec![broken.clone(), good.clone()],
     );
-    harness.state_mut().open(Page::Settings);
+    harness.state_mut().open_settings(SettingsGroup::Other);
     harness.run();
     click(&mut harness, "Add grammar…")?;
     // Refused: why, under the button; nothing added.

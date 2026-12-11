@@ -65,7 +65,7 @@ void main() {
 
   /// Opens the Calendar page through its row in Settings.
   Future<void> openSettings(WidgetTester tester) async {
-    await openDeviceSettings(tester);
+    await openSettingsPage(tester, SettingsPage.agenda);
     expect(find.byType(SettingsScreen), findsOneWidget);
     await tap(tester, find.byKey(const ValueKey('calendarPage')));
     expect(find.byType(CalendarScreen), findsOneWidget);

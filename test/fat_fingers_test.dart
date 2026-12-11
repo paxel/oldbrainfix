@@ -136,7 +136,7 @@ void main() {
       ),
     );
     await start(tester);
-    await openDeviceSettings(tester);
+    await openSettingsPage(tester, SettingsPage.look);
     final settings = find.byType(SettingsScreen);
     expect(tester.widget<Switch>(fatFingers).value, isFalse);
     final small = tester.getRect(fatFingers).size;
@@ -163,11 +163,12 @@ void main() {
 
     await tap(tester, back);
     await tap(tester, find.byType(BackButton));
+    await tap(tester, find.byType(BackButton));
     final box = tester.getSize(find.byType(AgendaBox).first);
     expect(box.width, closeTo(40 * 1.3, 0.001));
     expect(box.height, closeTo(40 * 1.3, 0.001));
 
-    await openDeviceSettings(tester);
+    await openSettingsPage(tester, SettingsPage.look);
     await tap(tester, fatFingers);
     expect(store.fatFingers, isFalse);
     expect(textOf(tester, settings), 15);
@@ -180,7 +181,7 @@ void main() {
     final alarms = FakeAlarms();
     await tester.pumpWidget(OldBrainFixApp(store: store, alarms: alarms));
     await tester.pumpAndSettle();
-    await openDeviceSettings(tester);
+    await openSettingsPage(tester, SettingsPage.look);
     await tap(tester, fatFingers);
     expect(alarms.agendas.last.fatFingers, isTrue);
     await tap(tester, fatFingers);
@@ -310,7 +311,7 @@ void main() {
     testWidgets('the Settings, all the way down', (tester) async {
       germanPhone(tester);
       await start(tester);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.look);
       expect(tester.widget<Switch>(fatFingers).value, isTrue);
       expectBarClear(tester);
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -6000));

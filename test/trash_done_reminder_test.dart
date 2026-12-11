@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/src/alarm_platform.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_alarms.dart';
@@ -65,7 +66,7 @@ void main() {
   testWidgets('Settings has it in the Agenda section, off; switched on it '
       'is the person\'s, kept in the log', (tester) async {
     await start(tester);
-    await openDeviceSettings(tester);
+    await openSettingsPage(tester, SettingsPage.agenda);
     final setting = find.byKey(const ValueKey('trashDoneReminder'));
     await tester.scrollUntilVisible(
       setting,

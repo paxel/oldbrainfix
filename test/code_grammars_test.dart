@@ -12,6 +12,7 @@ import 'package:oldbrainfix/src/note_card.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/person_screen.dart';
 import 'package:oldbrainfix/src/text_marks_view.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'editor_actions.dart';
@@ -262,7 +263,7 @@ contexts:
         OldBrainFixApp(store: store, alarms: FakeAlarms(), files: files),
       );
       await tester.pumpAndSettle();
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.other);
     }
 
     Future<void> tap(WidgetTester tester, Finder finder) async {

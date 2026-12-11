@@ -2398,6 +2398,11 @@ void main() {
             final settings = find.byKey(const ValueKey('deviceSettings'));
             await tester.ensureVisible(settings);
             await _tap(tester, settings);
+            // On the page of Capture (obf-1284).
+            await _tap(
+              tester,
+              find.byKey(const ValueKey('settings-page-capture')),
+            );
             final model = find.text(t.speechModelTitle);
             await tester.scrollUntilVisible(
               model,
@@ -2407,7 +2412,8 @@ void main() {
                     of: find.byType(SettingsScreen),
                     matching: find.byType(Scrollable),
                   )
-                  .first,
+                  // The group's page, over the first.
+                  .last,
             );
             await tester.pumpAndSettle();
             await _tap(tester, model);
@@ -2473,8 +2479,8 @@ void main() {
             await _tap(tester, find.text(t.starterHousehold));
           });
 
-          // Print to Old Brain Fix (#293): the phone's Settings searched
-          // for its row, the print service on.
+          // Print to Old Brain Fix (#293): the phone's Settings at its row
+          // on the page of Capture (obf-1284), the print service on.
           boxFrame(texts175, 'print-in', (tester) async {
             final t = await _start(
               tester,
@@ -2487,17 +2493,14 @@ void main() {
             final settings = find.byKey(const ValueKey('deviceSettings'));
             await tester.ensureVisible(settings);
             await _tap(tester, settings);
-            await tester.enterText(
-              find.descendant(
-                of: find.byKey(const ValueKey('settingsSearch')),
-                matching: find.byType(TextField),
-              ),
-              t.printService,
+            await _tap(
+              tester,
+              find.byKey(const ValueKey('settings-page-capture')),
             );
-            // The row found, without the cursor blinking in the field.
-            FocusManager.instance.primaryFocus?.unfocus();
+            final row = find.text(t.printServiceOn);
+            await Scrollable.ensureVisible(tester.element(row), alignment: 0.5);
             await tester.pumpAndSettle();
-            expect(find.text(t.printServiceOn), findsOneWidget);
+            expect(row.hitTestable(), findsOneWidget);
           });
 
           boxFrame(texts175, 'generated', (tester) async {
@@ -2874,20 +2877,18 @@ void main() {
             expect(find.byType(SettingsScreen), findsOneWidget);
           }
 
-          /// Settings scrolled to Privacy, its heading on top.
-          Future<void> toPrivacy(
+          /// The Settings' page of the group [page] (obf-1284), opened
+          /// by its row.
+          Future<void> openSettingsPage(
             WidgetTester tester,
             AppLocalizations t,
+            SettingsPage page,
           ) async {
-            final heading = find.text(t.settingsPrivacy);
-            await tester.scrollUntilVisible(
-              heading,
-              300,
-              scrollable: notesList.last,
-            );
+            await openSettings(tester, t);
+            final row = find.byKey(ValueKey('settings-page-${page.name}'));
+            await tester.ensureVisible(row);
             await tester.pumpAndSettle();
-            await Scrollable.ensureVisible(tester.element(heading));
-            await tester.pumpAndSettle();
+            await _tap(tester, row);
           }
 
           // A Login (obf-1195): its fields, the password covered.
@@ -3104,8 +3105,7 @@ void main() {
             seeded.store
               ..setPin('2468', iterations: 1)
               ..appLockOn = true;
-            await openSettings(tester, t);
-            await toPrivacy(tester, t);
+            await openSettingsPage(tester, t, SettingsPage.privacy);
             expect(find.byKey(const ValueKey('changePin')), findsOneWidget);
           });
 
@@ -3120,8 +3120,7 @@ void main() {
               ..setAreaLocked(area('work'), true)
               ..setAreaMasked(area('work'), false);
             final t = await start(tester, seeded);
-            await openSettings(tester, t);
-            await toPrivacy(tester, t);
+            await openSettingsPage(tester, t, SettingsPage.privacy);
             await _tap(tester, find.byKey(const ValueKey('areaLocks')));
             expect(find.byType(AreaLocksScreen), findsOneWidget);
           });
@@ -3184,7 +3183,7 @@ void main() {
                 shown: words,
               );
             final t = await start(tester, seeded);
-            await openSettings(tester, t);
+            await openSettingsPage(tester, t, SettingsPage.other);
             // The rule at the bottom, the list above it.
             final rule = find.byKey(
               ValueKey(
@@ -3611,7 +3610,7 @@ void main() {
 
           boxFrame(desktop178, 'look', (tester) async {
             final t = await start(tester, seed());
-            await openSettings(tester, t);
+            await openSettingsPage(tester, t, SettingsPage.look);
             expect(find.byKey(const ValueKey('fatFingers')), findsOneWidget);
           });
 

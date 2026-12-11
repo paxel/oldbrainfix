@@ -30,6 +30,7 @@ import 'package:oldbrainfix/src/ring_screen.dart';
 import 'package:oldbrainfix/src/routine_editor_screen.dart';
 import 'package:oldbrainfix/src/running.dart';
 import 'package:oldbrainfix/src/trash_screen.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_alarms.dart';
@@ -941,7 +942,7 @@ void main() {
 
   group('Settings', () {
     Future<void> openSettings(WidgetTester tester) async {
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.privacy);
     }
 
     testWidgets('turn the App Lock on with a new PIN, and off only with '

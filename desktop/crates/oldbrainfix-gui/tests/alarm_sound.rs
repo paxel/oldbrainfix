@@ -11,8 +11,9 @@ use std::sync::Arc;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use oldbrainfix_core::{DeviceSettings, SigningKey, Store};
+use oldbrainfix_gui::App;
 use oldbrainfix_gui::ring::OWN_SOUND;
-use oldbrainfix_gui::{App, Page};
+use oldbrainfix_gui::settings_search::SettingsGroup;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -26,7 +27,7 @@ fn harness(
     let mut app = App::new(store.clone(), locale);
     let picked = Rc::new(RefCell::new(picked.into_iter()));
     app.set_sound_picker(Box::new(move |_title| picked.borrow_mut().next()));
-    app.open(Page::Settings);
+    app.open_settings(SettingsGroup::Agenda);
     let mut harness = Harness::builder()
         .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1600.0))

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/src/announcements.dart';
 import 'package:oldbrainfix/src/app.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'add_a_part.dart';
@@ -218,7 +219,7 @@ void main() {
   group('Named Places', () {
     Future<void> openPage(WidgetTester tester) async {
       await start(tester);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.capture);
       await tester.ensureVisible(find.text('Named Places'));
       await tap(tester, find.text('Named Places'));
     }
@@ -270,8 +271,9 @@ void main() {
       expect(named.all(), isEmpty);
       expect(notes.byId(note.id)?.context.location, home);
 
-      // Back on the Agenda, through Settings and the Profile page, and
-      // into the browser.
+      // Back on the Agenda, through the page of Capture, Settings and the
+      // Profile page, and into the browser.
+      await tap(tester, find.byType(BackButton));
       await tap(tester, find.byType(BackButton));
       await tap(tester, find.byType(BackButton));
       await tap(tester, find.byType(BackButton));

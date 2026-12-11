@@ -12,6 +12,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ### Changed
 
 - The Note editor's groups are tabs: one shows its buttons, a tap on it folds it, and each Device keeps the last one. ([obf-1286](https://github.com/paxel/oldbrainfix/issues/614))
+- Settings open on a short page: the search and one row per group, each with its own page; a search hit opens that page. ([obf-1284](https://github.com/paxel/oldbrainfix/issues/612))
 
 ---
 

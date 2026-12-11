@@ -50,11 +50,28 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// The page of the Settings' group [page] (obf-1284), from wherever
+  /// the Settings show, or from the Agenda.
+  Future<void> openPage(WidgetTester tester, SettingsPage page) async {
+    final shown = find.byType(SettingsScreen);
+    if (shown.evaluate().isEmpty) {
+      await openDeviceSettings(tester);
+    } else if (tester.widget<SettingsScreen>(shown).page != null) {
+      // Its arrow back: pageBack looks for the English tooltip only.
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+    }
+    await tester.ensureVisible(settingsPageRow(page));
+    await tester.pumpAndSettle();
+    await tester.tap(settingsPageRow(page));
+    await tester.pumpAndSettle();
+  }
+
   group('Simple or Advanced', () {
     testWidgets('reads Advanced where nothing was chosen; Simple is kept for '
         'the person', (tester) async {
       await start(tester);
-      await openDeviceSettings(tester);
+      await openPage(tester, SettingsPage.help);
       final choice = find.byKey(const ValueKey('features'));
       expect(tester.widget<RadioColumn<bool>>(choice).value, isTrue);
       // The quick note is the same in both (#352): no switch of its own.
@@ -143,11 +160,64 @@ void main() {
   });
 
   group('Settings', () {
+    testWidgets('are a short page of one row per group, each its sections '
+        'named and opening its own page (obf-1284)', (tester) async {
+      // A phone, all of the page on one screen.
+      tester.view.physicalSize = const Size(1233, 2700);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await start(tester);
+      await openDeviceSettings(tester);
+      final rows = {
+        SettingsPage.look: ('Look', 'Look, Units'),
+        // The Calendar's section only where a calendar is.
+        SettingsPage.agenda: ('Agenda and alarms', 'Agenda, Alarms, Nudges'),
+        SettingsPage.capture: ('Capture', 'Capture, Quick note, Typing'),
+        SettingsPage.privacy: ('Privacy', 'Privacy, History'),
+        SettingsPage.other: (
+          'Other features',
+          'Ask, Categories, Code languages',
+        ),
+        SettingsPage.help: ('Help', 'Tips, Complexity, Send feedback'),
+      };
+      final tops = <double>[];
+      for (final MapEntry(key: page, value: (name, sections)) in rows.entries) {
+        final row = settingsPageRow(page);
+        expect(row.hitTestable(), findsOneWidget, reason: name);
+        expect(
+          find.descendant(of: row, matching: find.text(name)),
+          findsOneWidget,
+        );
+        tops.add(tester.getTopLeft(row).dy);
+        final named = tester.widget<ListTile>(row).subtitle as Text?;
+        expect(named?.data, sections, reason: name);
+      }
+      expect(tops, [...tops]..sort(), reason: 'in the order of the groups');
+      // No setting itself on the first page.
+      expect(find.byKey(const ValueKey('fatFingers')), findsNothing);
+
+      await tester.tap(settingsPageRow(SettingsPage.privacy));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Privacy'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('streaks')), findsOneWidget);
+      expect(find.byKey(const ValueKey('fatFingers')), findsNothing);
+      expect(find.byKey(const ValueKey('settingsSearch')), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(settingsPageRow(SettingsPage.look), findsOneWidget);
+    });
+
     testWidgets('the theme changes at once', (tester) async {
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
       await start(tester);
-      await openDeviceSettings(tester);
+      await openPage(tester, SettingsPage.look);
       Brightness shown() =>
           Theme.of(tester.element(find.byType(SettingsScreen))).brightness;
       expect(shown(), Brightness.light);
@@ -166,7 +236,7 @@ void main() {
       tester.platformDispatcher.localeTestValue = const Locale('en', 'US');
       addTearDown(tester.platformDispatcher.clearLocaleTestValue);
       await start(tester);
-      await openDeviceSettings(tester);
+      await openPage(tester, SettingsPage.look);
       final column = find.byKey(const ValueKey('unitSystem'));
       await tester.scrollUntilVisible(
         column,
@@ -196,10 +266,10 @@ void main() {
     testWidgets('have no choice of how the Agenda shows Shopping Lists, '
         'each list has its own (#186)', (tester) async {
       await start(tester);
-      await openDeviceSettings(tester);
-      // The section stood between the units and the alarms.
+      // The section stood after the units, on the page of Look now.
+      await openPage(tester, SettingsPage.look);
       await tester.scrollUntilVisible(
-        find.text('Alarms'),
+        find.byKey(const ValueKey('unitSystem-metric')),
         200,
         scrollable: find.byType(Scrollable).last,
       );
@@ -211,8 +281,9 @@ void main() {
 
     testWidgets('are kept on this Device and never logged', (tester) async {
       await start(tester);
-      await openDeviceSettings(tester);
+      await openPage(tester, SettingsPage.look);
       await tap(tester, find.text('Light'));
+      await openPage(tester, SettingsPage.agenda);
       await tap(
         tester,
         find.descendant(
@@ -228,7 +299,9 @@ void main() {
         ),
       );
       await tap(tester, find.byKey(const ValueKey('quietHours')));
+      await openPage(tester, SettingsPage.privacy);
       await tap(tester, find.byKey(const ValueKey('streaks')));
+      await openPage(tester, SettingsPage.capture);
       expect(store.twoRowEditorOn, isTrue);
       await tap(tester, find.byKey(const ValueKey('twoRowEditor')));
 
@@ -251,7 +324,7 @@ void main() {
       routines.markDone(pills.id, Occurrence(today));
       await start(tester);
       expect(find.text('pills'), findsOneWidget);
-      await openDeviceSettings(tester);
+      await openPage(tester, SettingsPage.agenda);
       expect(find.text('Agenda'), findsOneWidget);
       final hide = find.byKey(const ValueKey('agendaHideChecked'));
       if (hide.evaluate().isEmpty) {
@@ -270,6 +343,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       expect(find.byType(AgendaScreen), findsOneWidget);
       expect(find.text('pills'), findsNothing);
     });
@@ -281,7 +356,7 @@ void main() {
         ..renagInterval = const Duration(minutes: 20)
         ..nudgeRepeat = const Duration(minutes: 45);
       await start(tester);
-      await openDeviceSettings(tester);
+      await openPage(tester, SettingsPage.agenda);
       for (final (key, count, chosen) in [
         ('renagDevice', 6, 20),
         ('nudgeRepeat', 4, 45),
@@ -315,7 +390,7 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await openDeviceSettings(tester);
+      await openPage(tester, SettingsPage.agenda);
       await tap(tester, find.text('Set up alarms'));
       expect(find.byType(SetupScreen), findsOneWidget);
       for (var step = 0; step < 2; step++) {
@@ -354,7 +429,7 @@ void main() {
         expect(alarms.armed, isNotEmpty);
         expect(alarms.armed.first.alarm.routineId, pills.id);
 
-        await openDeviceSettings(tester);
+        await openPage(tester, SettingsPage.agenda);
         final toggle = find.byKey(const ValueKey('notificationsHere'));
         expect(find.text('Notifications on this phone'), findsOneWidget);
         expect(tester.widget<Switch>(toggle).value, isTrue);
@@ -397,7 +472,7 @@ void main() {
       expect(allDayTimes(), isNotEmpty);
       expect(allDayTimes().toSet(), {ClockTime(15, 0)});
 
-      await openDeviceSettings(tester);
+      await openPage(tester, SettingsPage.agenda);
       final tile = find.byKey(const ValueKey('allDayFrom'));
       await tap(tester, tile);
       expect(find.byType(TimePickerDialog), findsOneWidget);
@@ -440,7 +515,7 @@ void main() {
     ) async {
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
-      await openDeviceSettings(tester);
+      await openPage(tester, SettingsPage.agenda);
       expect(find.text('Set up alarms'), findsNothing);
       expect(find.byKey(const ValueKey('alarmSound')), findsNothing);
       expect(find.byKey(const ValueKey('renagDevice')), findsOneWidget);
@@ -455,7 +530,7 @@ void main() {
       ) async {
         await start(tester);
         alarms.choosesSound = false;
-        await openDeviceSettings(tester);
+        await openPage(tester, SettingsPage.agenda);
         expect(tile, findsNothing);
         expect(find.byKey(const ValueKey('renagDevice')), findsOneWidget);
       });
@@ -464,7 +539,7 @@ void main() {
           'on this Device and armed', (tester) async {
         await start(tester);
         expect(alarms.sound, isNull, reason: 'the own sound');
-        await openDeviceSettings(tester);
+        await openPage(tester, SettingsPage.agenda);
         expect(
           find.descendant(
             of: tile,
@@ -494,7 +569,7 @@ void main() {
         store.alarmSound = bell;
         await start(tester);
         expect(alarms.sound, bell);
-        await openDeviceSettings(tester);
+        await openPage(tester, SettingsPage.agenda);
 
         alarms.soundPicked = (sound: null);
         await tap(tester, tile);
@@ -506,7 +581,7 @@ void main() {
       testWidgets('stays as it was when the picker is left', (tester) async {
         store.alarmSound = bell;
         await start(tester);
-        await openDeviceSettings(tester);
+        await openPage(tester, SettingsPage.agenda);
         final arms = alarms.arms;
 
         alarms.soundPicked = null;
@@ -522,40 +597,45 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await openDeviceSettings(tester);
       Finder under(Finder of, Type type) => find.descendant(
         of: of,
         matching: find.byType(type, skipOffstage: false),
       );
-      final page = find.byType(SettingsScreen);
-      final rows = under(page, SettingsRow);
-      expect(rows, findsWidgets);
-      for (final row in rows.evaluate()) {
-        expect(
-          find.ancestor(
-            of: find.byWidget(row.widget, skipOffstage: false),
-            matching: find.byType(SettingsSection, skipOffstage: false),
-          ),
-          findsOneWidget,
-          reason: '${row.widget.key ?? row.widget} sits on a card',
-        );
+      var sections = 0;
+      // On the page of each group (obf-1284).
+      for (final group in SettingsPage.values.reversed) {
+        await openPage(tester, group);
+        final page = find.byType(SettingsScreen);
+        final rows = under(page, SettingsRow);
+        expect(rows, findsWidgets, reason: group.name);
+        for (final row in rows.evaluate()) {
+          expect(
+            find.ancestor(
+              of: find.byWidget(row.widget, skipOffstage: false),
+              matching: find.byType(SettingsSection, skipOffstage: false),
+            ),
+            findsOneWidget,
+            reason: '${row.widget.key ?? row.widget} sits on a card',
+          );
+        }
+        final groups = under(page, SettingsGroup);
+        sections += groups.evaluate().length;
+        for (var i = 0; i < groups.evaluate().length; i++) {
+          final group = groups.at(i);
+          final heading = (tester.widget(group) as SettingsGroup).heading;
+          final card = under(group, SettingsSection);
+          expect(card, findsOneWidget, reason: '$heading is one card');
+          if (heading == null) continue;
+          final title = under(group, SettingsHeading);
+          expect(title, findsOneWidget);
+          expect(
+            tester.getRect(title).bottom,
+            lessThanOrEqualTo(tester.getRect(card).top),
+            reason: '$heading is the title on top of its card',
+          );
+        }
       }
-      final groups = under(page, SettingsGroup);
-      expect(groups, findsAtLeastNWidgets(10));
-      for (var i = 0; i < groups.evaluate().length; i++) {
-        final group = groups.at(i);
-        final heading = (tester.widget(group) as SettingsGroup).heading;
-        final card = under(group, SettingsSection);
-        expect(card, findsOneWidget, reason: '$heading is one card');
-        if (heading == null) continue;
-        final title = under(group, SettingsHeading);
-        expect(title, findsOneWidget);
-        expect(
-          tester.getRect(title).bottom,
-          lessThanOrEqualTo(tester.getRect(card).top),
-          reason: '$heading is the title on top of its card',
-        );
-      }
+      expect(sections, greaterThanOrEqualTo(10));
       // The theme's chips start at the card's start, not in its middle.
       final theme = find.byKey(const ValueKey('theme'));
       expect(
@@ -577,7 +657,16 @@ void main() {
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
       await start(tester);
       await openDeviceSettings(tester);
+      // The first page holds every group (obf-1284).
+      for (final group in SettingsPage.values) {
+        await tester.ensureVisible(settingsPageRow(group));
+        await tester.pumpAndSettle();
+        expect(settingsPageRow(group).hitTestable(), findsOneWidget);
+      }
+      expect(find.text('Weitere Funktionen'), findsOneWidget);
+      await openPage(tester, SettingsPage.look);
       expect(find.text('Wie das System'), findsOneWidget);
+      await openPage(tester, SettingsPage.help);
       await tester.ensureVisible(find.text('Feedback senden'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
@@ -608,8 +697,11 @@ void main() {
         tester.platformDispatcher.localesTestValue = [locale];
         addTearDown(tester.platformDispatcher.clearLocalesTestValue);
         await start(tester);
-        await openDeviceSettings(tester);
         for (final MapEntry(key: key, value: label) in labels.entries) {
+          await openPage(
+            tester,
+            key == 'streaks' ? SettingsPage.privacy : SettingsPage.agenda,
+          );
           final control = find.byKey(ValueKey(key));
           await tester.scrollUntilVisible(
             control,
@@ -634,7 +726,7 @@ void main() {
 
     testWidgets('name a switch by its text', (tester) async {
       await start(tester);
-      await openDeviceSettings(tester);
+      await openPage(tester, SettingsPage.privacy);
       final streaks = find.byKey(const ValueKey('streaks'));
       await tester.scrollUntilVisible(
         streaks,
@@ -655,7 +747,7 @@ void main() {
     testWidgets('end with Send feedback; About is behind the Profile '
         'picture', (tester) async {
       await start(tester);
-      await openDeviceSettings(tester);
+      await openPage(tester, SettingsPage.help);
       await tester.scrollUntilVisible(
         find.text('Send feedback'),
         200,

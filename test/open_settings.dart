@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 
 /// The Profile picture in the Agenda's top corner, where the settings
 /// gear was.
@@ -19,6 +20,20 @@ Future<void> openDeviceSettings(WidgetTester tester) async {
   await tester.ensureVisible(entry);
   await tester.pumpAndSettle();
   await tester.tap(entry);
+  await tester.pumpAndSettle();
+}
+
+/// The row of the Settings' group [page] on their first page (obf-1284).
+Finder settingsPageRow(SettingsPage page) =>
+    find.byKey(ValueKey('settings-page-${page.name}'));
+
+/// Opens the page of the Settings' group [page] (obf-1284) as the user
+/// does: this Device's settings, then the group's row.
+Future<void> openSettingsPage(WidgetTester tester, SettingsPage page) async {
+  await openDeviceSettings(tester);
+  await tester.ensureVisible(settingsPageRow(page));
+  await tester.pumpAndSettle();
+  await tester.tap(settingsPageRow(page));
   await tester.pumpAndSettle();
 }
 

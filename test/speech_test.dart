@@ -17,6 +17,7 @@ import 'package:oldbrainfix/src/speech_model_screen.dart';
 import 'package:oldbrainfix/src/speech_offer_screen.dart';
 import 'package:oldbrainfix/src/running.dart';
 import 'package:oldbrainfix/src/speech_platform.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_speech.dart';
@@ -97,7 +98,7 @@ void main() {
 
   /// Opens the speech model page from Settings.
   Future<void> openModel(WidgetTester tester) async {
-    await openDeviceSettings(tester);
+    await openSettingsPage(tester, SettingsPage.capture);
     await tester.ensureVisible(modelButton);
     await tap(tester, modelButton);
     expect(find.byType(SpeechModelScreen), findsOneWidget);
@@ -132,7 +133,7 @@ void main() {
   group('the speech model page', () {
     testWidgets('is in Settings where there is a speech layer', (tester) async {
       await start(tester, platform: const NoSpeech());
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.capture);
       expect(modelButton, findsNothing);
     });
 
@@ -451,7 +452,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
       speech.installed = WhisperModel.base.sha256;
       await start(tester);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.capture);
       await tester.ensureVisible(find.text('Sprachmodell'));
       await tap(tester, find.text('Sprachmodell'));
       expect(find.byType(SpeechModelScreen), findsOneWidget);
@@ -750,7 +751,7 @@ void main() {
       await start(tester);
       await openModel(tester);
       await choose(tester, base);
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < 4; i++) {
         await tester.binding.handlePopRoute();
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));

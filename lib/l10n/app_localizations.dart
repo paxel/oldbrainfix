@@ -3104,6 +3104,24 @@ abstract class AppLocalizations {
   /// **'No setting matches “{query}”.'**
   String settingsSearchNothing(String query);
 
+  /// A group of Settings (obf-1284), its row on the first page and its page's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Agenda and alarms'**
+  String get settingsPageAgenda;
+
+  /// A group of Settings (obf-1284), its row on the first page and its page's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Other features'**
+  String get settingsPageOther;
+
+  /// A group of Settings (obf-1284), its row on the first page and its page's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get settingsPageHelp;
+
   /// No description provided for @settingsLook.
   ///
   /// In en, this message translates to:

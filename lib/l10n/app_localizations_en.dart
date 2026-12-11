@@ -1982,6 +1982,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get settingsPageAgenda => 'Agenda and alarms';
+
+  @override
+  String get settingsPageOther => 'Other features';
+
+  @override
+  String get settingsPageHelp => 'Help';
+
+  @override
   String get settingsLook => 'Look';
 
   @override

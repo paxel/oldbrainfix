@@ -22,6 +22,7 @@ use egui::{Key, Modifiers};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::{Harness, Node};
 use oldbrainfix_core::{Notes, Places, SigningKey, Store};
+use oldbrainfix_gui::settings_search::SettingsGroup;
 use oldbrainfix_gui::{App, Page, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -274,7 +275,8 @@ fn the_edit_menu_finds_opens_the_settings_and_hands_the_clipboard_to_the_field()
     pick(&mut harness, "Edit", "Settings… Ctrl+,");
     harness.run();
     assert_eq!(harness.state().page(), Some(Page::Settings));
-    assert!(shows(&harness, "Notifications on this computer"));
+    // Its first page, one row per group (obf-1284).
+    assert!(shows(&harness, "Agenda and alarms"));
     // The list stays where it was under it.
     assert_eq!(harness.state().selection(), &Selection::All);
     Ok(())
@@ -541,10 +543,26 @@ fn a_dialog_closes_by_its_button_esc_and_back_and_leads_back_to_the_one_it_came_
     harness.state_mut().open(Page::Settings);
     harness.run();
     assert!(harness.query_by_label("Back to Settings").is_none());
-    // Below the AI cards, out of the dialog's view.
+    // On the page of Help (obf-1284).
+    harness
+        .query_all_by_label("Help")
+        .last()
+        .ok_or("the row of Help")?
+        .click_accesskit();
+    harness.run();
+    assert_eq!(
+        harness.state().page(),
+        Some(Page::SettingsGroup(SettingsGroup::Help))
+    );
     harness.get_by_label("Send feedback").click_accesskit();
     harness.run();
     assert_eq!(harness.state().page(), Some(Page::Feedback));
+    harness.get_by_label("Back to Help").click();
+    harness.run();
+    assert_eq!(
+        harness.state().page(),
+        Some(Page::SettingsGroup(SettingsGroup::Help))
+    );
     harness.get_by_label("Back to Settings").click();
     harness.run();
     assert_eq!(harness.state().page(), Some(Page::Settings));

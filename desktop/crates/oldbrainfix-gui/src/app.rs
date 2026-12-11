@@ -216,7 +216,7 @@ use crate::session_view::{self, PicksShown, SessionAction, SessionCardShown, Ses
 use crate::setting_badges::{
     BadgeValue, badge, badge_dialog, badge_row, badge_switch, menu_entry, switch_icon,
 };
-use crate::settings_search;
+use crate::settings_search::{self, SettingsGroup};
 use crate::share_note;
 use crate::shopping_view::{self, ShopStep, ShoppingAction, ShoppingShown};
 use crate::speech::{self, SpeechModel, Status as SpeechStatus};
@@ -339,8 +339,12 @@ pub enum Selection {
 /// them, while the list stays where it was below.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
-    /// This Device's settings: Edit ▸ Settings… (Ctrl+,).
+    /// This Device's settings: Edit ▸ Settings… (Ctrl+,), the search and
+    /// one row per group (obf-1284).
     Settings,
+    /// A group of the Settings on its own page (obf-1284), from its row
+    /// or a search hit on the Settings.
+    SettingsGroup(SettingsGroup),
     /// Every AI setting on one page (#335): the main switch, the Ask
     /// panel's provider and the AI port; AI ▸ AI settings…, and "AI…" in
     /// the Settings.
@@ -2047,6 +2051,9 @@ enum Action {
     /// "AI settings…" at the provider, the AI port's announcement at the
     /// port.
     OpenAiSettings(Option<&'static str>),
+    /// The page of the Settings' group holding the section, by its link's
+    /// name, at the section (obf-1284): a search hit's click.
+    SettingsAt(&'static str),
     /// Shows the Ask panel in the list, the cursor in its question field:
     /// AI ▸ Ask… and Ctrl+J (#267, obf-1188).
     OpenAsk,
@@ -4931,6 +4938,10 @@ impl App {
             Some(TopDialog::Editor) if self.editor.is_some() => spotlight::ROUTINE_EDITOR,
             Some(TopDialog::QuickNote) => spotlight::QUICK_NOTE,
             Some(TopDialog::Page) if self.page() == Some(Page::Settings) => spotlight::SETTINGS,
+            // Each group's page is a visit of its own (obf-1284).
+            Some(TopDialog::Page) if matches!(self.page(), Some(Page::SettingsGroup(_))) => {
+                return Some((spotlight::SETTINGS, format!("{:?}", self.page())));
+            }
             Some(TopDialog::Note) => {
                 let note = self.view.detail.as_ref().map(|(p, _)| p.note.id.clone());
                 return Some((spotlight::NOTE_DIALOG, note.unwrap_or_default()));
@@ -9422,6 +9433,13 @@ impl App {
         self.apply(Action::OpenPage(page));
     }
 
+    /// Opens the Settings at the page of `group` (obf-1284), the arrow
+    /// back leading to their first page, as a click on its row does.
+    pub fn open_settings(&mut self, group: SettingsGroup) {
+        self.apply(Action::OpenPage(Page::Settings));
+        self.apply(Action::PageInto(Page::SettingsGroup(group)));
+    }
+
     /// Closes the dialogs opened with [`App::open`], as their close
     /// button does.
     pub fn close_page(&mut self) {
@@ -11346,6 +11364,12 @@ impl App {
                     self.store.set_local_setting(&setting, "true")?;
                 } else {
                     self.store.remove_local_setting(&setting)?;
+                }
+            }
+            Action::SettingsAt(section) => {
+                if let Some(group) = SettingsGroup::of_section(section) {
+                    self.settings_section = Some((section.to_string(), 2));
+                    self.act(Action::PageInto(Page::SettingsGroup(group)))?;
                 }
             }
             Action::OpenAiSettings(section) => {
@@ -15145,8 +15169,13 @@ impl App {
             AppLink::Routines => self.act(Action::Select(Selection::AllRoutines))?,
             AppLink::Frogs => self.act(Action::Select(Selection::Frogs))?,
             AppLink::Settings(section) => {
-                self.settings_section = section.map(|s| (s, 2));
                 self.act(Action::OpenPage(Page::Settings))?;
+                // A section opens its group's page there (obf-1284).
+                let group = section.as_deref().and_then(SettingsGroup::of_section);
+                self.settings_section = section.map(|s| (s, 2));
+                if let Some(group) = group {
+                    self.act(Action::PageInto(Page::SettingsGroup(group)))?;
+                }
             }
             AppLink::Backups => self.act(Action::OpenPage(Page::Backups))?,
             AppLink::Sync => self.act(Action::OpenPage(Page::Sync))?,
@@ -17330,7 +17359,7 @@ impl App {
             // Over the Settings, Ctrl+Z outside a text field takes back a
             // payee rule removed there (obf-1246), and nothing else.
             let rule_back = !typing
-                && self.pages.last() == Some(&Page::Settings)
+                && self.pages.last() == Some(&Page::SettingsGroup(SettingsGroup::Other))
                 && matches!(self.undo, Some(Undo::PayeeRule { .. }));
             if let Some(top) = self.top_dialog().filter(|_| back) {
                 actions.push(top.back());
@@ -20441,7 +20470,10 @@ impl App {
                     });
                 });
                 match page {
-                    Page::Settings => self.settings_pane(ui, tones, actions),
+                    Page::Settings => self.settings_pane(ui, tones, actions, None),
+                    Page::SettingsGroup(group) => {
+                        self.settings_pane(ui, tones, actions, Some(group));
+                    }
                     Page::AiSettings => self.ai_settings_pane(ui, tones, actions),
                     Page::About => {
                         if about_view::about(ui, &t, tones) {
@@ -26047,8 +26079,16 @@ impl App {
 
     /// This Device's settings (ADR 0008): its notifications and login
     /// start, its Re-nag interval and alarm sound, and the Nudges' repeat
-    /// and Quiet Hours.
-    fn settings_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+    /// and Quiet Hours. The first page, `group` none, is the search and
+    /// one row per group, a search showing the settings found as hits;
+    /// a group's page shows its sections (obf-1284).
+    fn settings_pane(
+        &mut self,
+        ui: &mut Ui,
+        tones: Tones,
+        actions: &mut Vec<Action>,
+        group: Option<SettingsGroup>,
+    ) {
         let t = self.t;
         let text = ui.visuals().text_color();
         let weak = ui.visuals().weak_text_color();
@@ -26086,29 +26126,38 @@ impl App {
                 self.sound_rung.as_ref().map(|(_, rung)| *rung)
             }
         };
-        ui.heading(RichText::new(t.settings_title()).color(text));
+        let title = group.map_or(t.settings_title(), |g| g.title(&t));
+        ui.heading(RichText::new(title).color(text));
         // The search above the page it filters (#282), staying while the
         // page scrolls; Ctrl+F puts the cursor into it, nothing on opening.
-        let finds = ui.ctx().memory(|m| m.top_modal_layer()) == Some(ui.layer_id())
+        // Only on the first page (obf-1284).
+        let finds = group.is_none()
+            && ui.ctx().memory(|m| m.top_modal_layer()) == Some(ui.layer_id())
             && ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::F));
         self.settings_find |= finds;
         let searched = self.settings_query.clone();
         // On its band, so the cards scroll under its line (obf-1088).
         // The list band's field (obf-1127), across the band.
-        theme::search_band(ui, |ui| {
-            let sizes = BandSizes::of(ui);
-            let search = (Id::unique("settings search"), t.settings_search_hint());
-            let width = ui.available_width();
-            let query = &mut self.settings_query;
-            let (field, cleared) = band_search(ui, &t, query, search, width, sizes);
-            spotlight::anchor(ui, "settings-search", field.rect);
-            name_field(ui, &field, t.settings_search_hint());
-            if std::mem::take(&mut self.settings_find) || cleared {
-                field.request_focus();
-            }
-        });
+        if group.is_none() {
+            theme::search_band(ui, |ui| {
+                let sizes = BandSizes::of(ui);
+                let search = (Id::unique("settings search"), t.settings_search_hint());
+                let width = ui.available_width();
+                let query = &mut self.settings_query;
+                let (field, cleared) = band_search(ui, &t, query, search, width, sizes);
+                spotlight::anchor(ui, "settings-search", field.rect);
+                name_field(ui, &field, t.settings_search_hint());
+                if std::mem::take(&mut self.settings_find) || cleared {
+                    field.request_focus();
+                }
+            });
+        }
         let typed = self.settings_query.trim().to_string();
-        let query = settings_search::query_of(&typed);
+        // A group's page has no search: it shows its sections whole.
+        let query = match group {
+            Some(_) => String::new(),
+            None => settings_search::query_of(&typed),
+        };
         let quiet_text = &mut self.quiet_text;
         let all_day_text = &mut self.all_day_text;
         let all_day_from = settings
@@ -26148,12 +26197,26 @@ impl App {
                 );
             }
         };
+        // A card drawn as one piece scrolled to when the search hit or the
+        // app link names it (obf-1284).
+        let land = |ui: &Ui, rect: egui::Rect, slug: &str| {
+            if section.as_deref() == Some(slug) {
+                ui.scroll_to_rect_animation(
+                    rect,
+                    Some(egui::Align::TOP),
+                    egui::style::ScrollAnimation::none(),
+                );
+            }
+        };
         let q = query.as_str();
+        // What each section draws: on a group's page its own, on the
+        // first page none, a search keeping what it finds as hits.
+        let mut finder = SettingsFinder::new(q, group);
         // Whether a search shows any setting, for the line that says
         // when none does.
         let mut found = false;
         let mut scroll = egui::ScrollArea::vertical()
-            .id_salt("settings")
+            .id_salt(("settings", group))
             .auto_shrink([false, false]);
         // A new search starts at the top.
         if self.settings_query != searched {
@@ -26163,11 +26226,11 @@ impl App {
             ui.spacing_mut().item_spacing.y = 16.0;
             ui.add_space(4.0);
             // In the list, so nothing stands between it and the band.
-            if q.is_empty() {
+            if q.is_empty() && group.is_none() {
                 ui.label(RichText::new(t.settings_intro()).color(weak));
             }
-            let shows = settings_search::rows(
-                q,
+            let shows = finder.rows(
+                (SettingsGroup::Look, "computer", t.settings_computer()),
                 Some(t.settings_computer()),
                 [
                     &[t.alerts_switch(), t.alerts_detail()],
@@ -26259,8 +26322,8 @@ impl App {
             }
             // Whether the screens show their tips (obf-1060), and the
             // tips of every screen back on this computer (obf-1043).
-            let shows = settings_search::rows(
-                q,
+            let shows = finder.rows(
+                (SettingsGroup::Help, "tips", t.settings_tips()),
                 Some(t.settings_tips()),
                 [
                     &[t.settings_tips_switch(), t.settings_tips_switch_detail()],
@@ -26299,10 +26362,14 @@ impl App {
             }
             // Every AI setting is on a page of its own (#335): one row
             // here, found by the words of each of them.
-            let [ai] = settings_search::rows(q, None, [&ai_settings_words(&t)[..]]);
+            let [ai] = finder.rows(
+                (SettingsGroup::Other, "ai", t.ai_settings_title()),
+                None,
+                [&ai_settings_words(&t)[..]],
+            );
             if ai {
                 found = true;
-                embossed(ui, tones, false, None, |ui| {
+                let card = embossed(ui, tones, false, None, |ui| {
                     if ui
                         .button(RichText::new(t.ai_settings_open()).color(text))
                         .clicked()
@@ -26311,15 +26378,16 @@ impl App {
                     }
                     ui.label(RichText::new(t.ai_settings_detail()).small().color(weak));
                 });
+                land(ui, card.rect, "ai");
             }
-            let [feedback] = settings_search::rows(
-                q,
+            let [feedback] = finder.rows(
+                (SettingsGroup::Help, "feedback", t.feedback_title()),
                 None,
                 [&[t.feedback_title(), t.feedback_settings_detail()]],
             );
             if feedback {
                 found = true;
-                embossed(ui, tones, false, None, |ui| {
+                let card = embossed(ui, tones, false, None, |ui| {
                     if ui
                         .button(RichText::new(t.feedback_title()).color(text))
                         .clicked()
@@ -26332,17 +26400,22 @@ impl App {
                             .color(weak),
                     );
                 });
+                land(ui, card.rect, "feedback");
             }
             // About is under Help only (#325).
             // The hotkey is one setting, with the command beside it.
-            let [capture] = settings_search::rows(
-                q,
+            let [capture] = finder.piece(
+                (
+                    SettingsGroup::Capture,
+                    "quick-capture",
+                    t.quick_capture_heading(),
+                ),
                 Some(t.quick_capture_heading()),
                 [&[t.hotkey_label(), t.hotkey_record(), t.capture_command()]],
             );
             if capture {
                 found = true;
-                embossed(ui, tones, false, None, |ui| {
+                let card = embossed(ui, tones, false, None, |ui| {
                     quick_capture_card(
                         ui,
                         &t,
@@ -26351,22 +26424,39 @@ impl App {
                         actions,
                     );
                 });
+                land(ui, card.rect, "quick-capture");
             }
-            let shows = quick_note_shows(q, &t);
+            let shows = finder.keep(
+                (
+                    SettingsGroup::Capture,
+                    "quick-note",
+                    t.settings_quick_note(),
+                ),
+                Some(t.settings_quick_note()),
+                quick_note_shows(q, &t),
+                [
+                    t.settings_quick_note_detail_device(),
+                    t.quick_note_nudge_buttons(),
+                ],
+            );
             if shows.contains(&true) {
                 found = true;
-                embossed(ui, tones, false, None, |ui| {
+                let card = embossed(ui, tones, false, None, |ui| {
                     quick_note_card(ui, &t, (&quick, &shows), actions);
                 });
+                land(ui, card.rect, "quick-note");
             }
             // A pause that ends a recording (obf-1053), where this
             // computer records.
-            let [paused] = settings_search::rows(
-                q,
-                Some(t.settings_capture()),
-                [&[t.recording_pause(), t.recording_pause_detail()]],
-            );
-            if records && paused {
+            let [paused] = match records {
+                true => finder.rows(
+                    (SettingsGroup::Capture, "capture", t.settings_capture()),
+                    Some(t.settings_capture()),
+                    [&[t.recording_pause(), t.recording_pause_detail()]],
+                ),
+                false => [false],
+            };
+            if paused {
                 found = true;
                 embossed(ui, tones, false, None, |ui| {
                     heading(ui, t.settings_capture(), "capture");
@@ -26391,8 +26481,8 @@ impl App {
             }
             if let Some(speech) = speech {
                 // The speech model is one setting: the model chosen.
-                let [model] = settings_search::rows(
-                    q,
+                let [model] = finder.piece(
+                    (SettingsGroup::Capture, "speech", t.speech_model_title()),
                     Some(t.speech_model_title()),
                     [&[
                         t.speech_model_intro(),
@@ -26402,15 +26492,16 @@ impl App {
                 );
                 if model {
                     found = true;
-                    embossed(ui, tones, false, None, |ui| {
+                    let card = embossed(ui, tones, false, None, |ui| {
                         if let Some(asked) = media_view::speech_card(ui, &t, speech) {
                             actions.push(Action::Speech(asked));
                         }
                     });
+                    land(ui, card.rect, "speech");
                 }
             }
-            let shows = settings_search::rows(
-                q,
+            let shows = finder.rows(
+                (SettingsGroup::Agenda, "alarms", t.settings_alarms()),
                 Some(t.settings_alarms()),
                 [
                     &[t.renag_device(), t.settings_renag_detail()],
@@ -26464,8 +26555,8 @@ impl App {
                 });
             }
             // The Quiet Hours are one setting with their From and Until.
-            let shows = settings_search::rows(
-                q,
+            let shows = finder.rows(
+                (SettingsGroup::Agenda, "nudges", t.settings_nudges()),
                 Some(t.settings_nudges()),
                 [
                     &[t.nudge_settings_explain()],
@@ -26506,8 +26597,8 @@ impl App {
             let region = t.unit_system_region(region);
             // The units have no label of their own: found by their detail
             // line and their options.
-            let [unit] = settings_search::rows(
-                q,
+            let [unit] = finder.piece(
+                (SettingsGroup::Look, "units", t.settings_units()),
                 Some(t.settings_units()),
                 [&[
                     t.settings_units_detail(),
@@ -26535,8 +26626,8 @@ impl App {
                     }
                 });
             }
-            let shows = settings_search::rows(
-                q,
+            let shows = finder.rows(
+                (SettingsGroup::Agenda, "agenda", t.settings_agenda()),
                 Some(t.settings_agenda()),
                 [
                     &[
@@ -26586,8 +26677,8 @@ impl App {
                     }
                 });
             }
-            let [streak] = settings_search::rows(
-                q,
+            let [streak] = finder.rows(
+                (SettingsGroup::Privacy, "history", t.settings_history()),
                 Some(t.settings_history()),
                 [&[t.show_streaks_device(), t.show_streaks_detail()]],
             );
@@ -26612,14 +26703,14 @@ impl App {
             // Devices: each with what it replaces, or its scope, and
             // Remove; then "Add grammar…" and, under it, why the file
             // picked last was not added.
-            let [own_grammars] = settings_search::rows(
-                q,
+            let [own_grammars] = finder.piece(
+                (SettingsGroup::Other, "grammars", t.grammars_title()),
                 Some(t.grammars_title()),
                 [&[t.grammars_hint(), t.grammar_add()]],
             );
             if own_grammars {
                 found = true;
-                embossed(ui, tones, false, None, |ui| {
+                let card = embossed(ui, tones, false, None, |ui| {
                     ui.label(RichText::new(t.grammars_title()).strong());
                     ui.label(RichText::new(t.grammars_hint()).small().color(weak));
                     for grammar in &grammars.added {
@@ -26650,10 +26741,21 @@ impl App {
                         ui.label(RichText::new(refused).color(ui.visuals().error_fg_color));
                     }
                 });
+                land(ui, card.rect, "grammars");
             }
             // The person's categories and payee rules (obf-1246), on all
             // of their own Devices.
-            if category_view::shows(&t, &categories, q) {
+            let [categories_shown] = finder.keep(
+                (
+                    SettingsGroup::Other,
+                    category_view::SECTION,
+                    t.settings_categories(),
+                ),
+                Some(t.settings_categories()),
+                [category_view::shows(&t, &categories, q)],
+                [t.settings_categories()],
+            );
+            if categories_shown {
                 found = true;
                 embossed(ui, tones, false, None, |ui| {
                     heading(ui, t.settings_categories(), category_view::SECTION);
@@ -26664,8 +26766,8 @@ impl App {
             }
             // Simple or Advanced, the person's (#197), last, so the
             // settings of this computer come first; found by its options.
-            let [features] = settings_search::rows(
-                q,
+            let [features] = finder.piece(
+                (SettingsGroup::Help, "features", t.features()),
                 Some(t.features()),
                 [&[
                     t.features_detail(),
@@ -26685,6 +26787,10 @@ impl App {
                     }
                 });
                 spotlight::anchor(ui, "settings-features", card.rect);
+            }
+            // The first page: one row per group, or what a search found.
+            if group.is_none() {
+                found = settings_first_page(ui, (&t, tones), &finder, actions);
             }
             if !found {
                 ui.label(RichText::new(t.settings_search_nothing(&typed)).color(text));
@@ -27087,6 +27193,155 @@ fn crumb(ui: &mut Ui, name: &str, (size, colour): (f32, Color32), up: Option<&st
         .clicked()
 }
 
+/// A section of the Settings as the finder of their pane knows it
+/// (obf-1284): its group, its link's name and its name.
+type SettingsAt = (SettingsGroup, &'static str, &'static str);
+
+/// A setting a search on the Settings' first page found (obf-1284): its
+/// label and the section it is in.
+struct SettingsHit {
+    label: String,
+    at: SettingsAt,
+    heading: Option<&'static str>,
+}
+
+/// What each section of the Settings' pane draws (obf-1284): on a
+/// group's page its own sections whole, those of the others not; on the
+/// first page none, the sections only counted for the groups' rows, and
+/// while a search runs the settings it finds kept as hits.
+struct SettingsFinder<'q> {
+    query: &'q str,
+    group: Option<SettingsGroup>,
+    sections: Vec<SettingsAt>,
+    hits: Vec<SettingsHit>,
+}
+
+impl<'q> SettingsFinder<'q> {
+    fn new(query: &'q str, group: Option<SettingsGroup>) -> Self {
+        Self {
+            query,
+            group,
+            sections: Vec::new(),
+            hits: Vec::new(),
+        }
+    }
+
+    /// Which of the section's `rows`, each by its words, draw; a hit is
+    /// named by the first of its words that is not the `heading`.
+    fn rows<const N: usize>(
+        &mut self,
+        at: SettingsAt,
+        heading: Option<&'static str>,
+        rows: [&[&str]; N],
+    ) -> [bool; N] {
+        let shows = settings_search::rows(self.query, heading, rows);
+        let labels = rows.map(|words| {
+            words
+                .iter()
+                .copied()
+                .find(|w| Some(*w) != heading)
+                .or(words.first().copied())
+                .unwrap_or_default()
+        });
+        self.keep(at, heading, shows, labels)
+    }
+
+    /// As [`Self::rows`] for a card drawn as one piece, its hit named by
+    /// its heading.
+    fn piece(
+        &mut self,
+        at: SettingsAt,
+        heading: Option<&'static str>,
+        rows: [&[&str]; 1],
+    ) -> [bool; 1] {
+        let shows = settings_search::rows(self.query, heading, rows);
+        self.keep(at, heading, shows, [at.2])
+    }
+
+    /// Which of the section's rows draw, of those `shows` finds, each a
+    /// hit by its `labels` on the first page.
+    fn keep<const N: usize>(
+        &mut self,
+        at: SettingsAt,
+        heading: Option<&'static str>,
+        shows: [bool; N],
+        labels: [&str; N],
+    ) -> [bool; N] {
+        let Some(group) = self.group else {
+            self.sections.push(at);
+            if !self.query.is_empty() {
+                for (shown, label) in shows.iter().zip(labels) {
+                    if *shown {
+                        self.hits.push(SettingsHit {
+                            label: label.to_string(),
+                            at,
+                            heading,
+                        });
+                    }
+                }
+            }
+            return [false; N];
+        };
+        let own = at.0 == group;
+        shows.map(|shown| own && shown)
+    }
+}
+
+/// The Settings' first page under its intro (obf-1284): while nothing is
+/// searched one row per group, its name and those of its sections, a
+/// click opening its page; while a search runs the settings it found,
+/// each its label and where it is, a click opening its group's page at
+/// its section. Whether anything shows.
+fn settings_first_page(
+    ui: &mut Ui,
+    (t, tones): (&L10n, Tones),
+    finder: &SettingsFinder,
+    actions: &mut Vec<Action>,
+) -> bool {
+    let text = ui.visuals().text_color();
+    let weak = ui.visuals().weak_text_color();
+    if finder.query.is_empty() {
+        embossed(ui, tones, false, None, |ui| {
+            for group in SettingsGroup::ALL {
+                let names: Vec<&str> = finder
+                    .sections
+                    .iter()
+                    .filter(|at| at.0 == group)
+                    .map(|at| at.2)
+                    .collect();
+                if names.is_empty() {
+                    continue;
+                }
+                let row = ui.button(RichText::new(group.title(t)).color(text));
+                if row.clicked() {
+                    actions.push(Action::PageInto(Page::SettingsGroup(group)));
+                }
+                ui.label(RichText::new(names.join(", ")).small().color(weak));
+            }
+        });
+        return true;
+    }
+    if finder.hits.is_empty() {
+        return false;
+    }
+    embossed(ui, tones, false, None, |ui| {
+        for hit in &finder.hits {
+            let (group, slug, _) = hit.at;
+            let place = match hit.heading {
+                Some(heading) if heading != group.title(t) => {
+                    format!("{} ▸ {heading}", group.title(t))
+                }
+                _ => group.title(t).to_string(),
+            };
+            if ui.button(RichText::new(&hit.label).color(text)).clicked() {
+                actions.push(Action::SettingsAt(slug));
+            }
+            ui.label(RichText::new(place).small().color(weak));
+        }
+    });
+    true
+}
+
 /// The words the Settings' row "AI…" is found by (#335): those of every
 /// setting on the AI settings page, so a search for any of them shows it.
 fn ai_settings_words(t: &L10n) -> [&'static str; 20] {
@@ -27118,6 +27373,7 @@ fn ai_settings_words(t: &L10n) -> [&'static str; 20] {
 fn page_title(t: &L10n, page: Page) -> &'static str {
     match page {
         Page::Settings => t.settings_title(),
+        Page::SettingsGroup(group) => group.title(t),
         Page::AiSettings => t.ai_settings_title(),
         Page::About => t.about_title(),
         Page::Licences => t.open_source_licenses(),

@@ -10,6 +10,7 @@ import 'package:oldbrainfix/src/appointments.dart';
 import 'package:oldbrainfix/src/routine_editor_screen.dart'
     show deviceWallClock;
 import 'package:oldbrainfix/src/spotlight.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_alarms.dart';
@@ -972,7 +973,7 @@ void main() {
           if (item.id != 'settings-tips-switch') item.id,
       ]);
       await start(tester);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.help);
       expect(find.text(en.spotSettingsTipsSwitch), findsOneWidget);
       final on = find.byKey(const ValueKey('tipsOn'));
       expect(tester.widget<Switch>(on).value, isTrue);
@@ -999,7 +1000,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SpotlightTip), findsNothing);
       expect(_seen(store, 'agenda'), isEmpty);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.help);
       expect(find.byType(SpotlightTip), findsNothing);
       expect(
         tester.widget<Switch>(find.byKey(const ValueKey('tipsOn'))).value,
@@ -1015,7 +1016,7 @@ void main() {
       markAllSpotlightsSeen(store);
       TipsSwitch.of(store).set(false);
       await start(tester);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.help);
       final row = find.byKey(const ValueKey('showTips'));
       await tester.ensureVisible(row);
       await tester.pumpAndSettle();
@@ -1036,7 +1037,7 @@ void main() {
       markAllSpotlightsSeen(store);
       await start(tester);
       expect(find.byType(SpotlightTip), findsNothing);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.help);
       final row = find.byKey(const ValueKey('showTips'));
       await tester.ensureVisible(row);
       await tester.pumpAndSettle();
@@ -1049,10 +1050,13 @@ void main() {
       expect(store.localSetting(spotlightsStartedKey), '1');
 
       // Back on the Agenda, its whole tour.
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
+      // Back through Help, Settings and the Profile page; a tip on the
+      // way takes a step of its own.
+      for (var i = 0; i < 6; i++) {
+        if (find.text(en.spotAgendaPlus).evaluate().isNotEmpty) break;
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
       expect(find.text(en.spotAgendaPlus), findsOneWidget);
     });
   });

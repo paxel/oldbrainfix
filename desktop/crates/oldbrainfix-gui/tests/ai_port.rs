@@ -57,6 +57,7 @@ use oldbrainfix_core::{
 };
 use oldbrainfix_gui::ai_view::{AiAction, PortShown, port_card};
 use oldbrainfix_gui::l10n::L10n;
+use oldbrainfix_gui::settings_search::SettingsGroup;
 use oldbrainfix_gui::{App, Page, Selection};
 use serde_json::{Value, json};
 
@@ -978,7 +979,7 @@ fn the_settings_keep_one_row_for_the_ai_that_opens_its_page() -> TestResult {
     store.set_ai_on(true)?;
     let t = L10n::new("en");
     let mut app = App::new(store.clone(), "en");
-    app.open(Page::Settings);
+    app.open_settings(SettingsGroup::Other);
     let mut harness = window(app);
     // None of the AI's cards, the row in their place.
     for gone in [
@@ -996,9 +997,12 @@ fn the_settings_keep_one_row_for_the_ai_that_opens_its_page() -> TestResult {
     assert_eq!(harness.state().page(), Some(Page::AiSettings));
     assert!(shows(&harness, t.ask_settings_title()));
     assert!(shows(&harness, t.ai_port_title()));
-    // The arrow leads back to the Settings.
-    click(&mut harness, &t.page_back(t.settings_title()));
-    assert_eq!(harness.state().page(), Some(Page::Settings));
+    // The arrow leads back to the Settings' page Other features.
+    click(&mut harness, &t.page_back(t.settings_page_other()));
+    assert_eq!(
+        harness.state().page(),
+        Some(Page::SettingsGroup(SettingsGroup::Other))
+    );
     Ok(())
 }
 

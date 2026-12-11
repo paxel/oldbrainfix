@@ -244,8 +244,8 @@ There are three kinds, and an action takes the first that fits.
   are a page.
 - **Simple or Advanced** (#197, ADR 0041) is one switch of the
   person, asked on the first start's Starter Set page above the Areas,
-  two radio buttons with Simple picked, and changed in Settings after
-  the settings of the Device. **Simple hides only making**:
+  two radio buttons with Simple picked, and changed in Settings ▸ Help
+  ▸ Complexity (obf-1284). **Simple hides only making**:
   Tally, Session, Frog and Topic in "+", New Topic… in File into…
   (#272), Frog and Session in every spawn menu, New Session, Tally and
   Session in the kind badge, "Make it a Tally", the format bar, and
@@ -2757,6 +2757,18 @@ There are three kinds, and an action takes the first that fits.
 
 ### Settings
 
+- **Settings is a short page of groups** (obf-1284, Q12, Q21), as
+  Android's own Settings are: under the search and the intro line one
+  card with a row per group, its icon, its name and its sections' names
+  under it, a tap opening the group's page, which has the arrow back and
+  no search of its own. The groups and their sections, in this order:
+  Look (Look, Units); Agenda and alarms (Agenda, Alarms, Nudges,
+  Calendar); Capture (Capture, Quick note, Typing; Passwords and
+  passkeys stay under Capture); Privacy (Privacy, History); Other
+  features (Ask, Categories, Code languages); Help (Tips, Complexity,
+  Send feedback). A group with no section on this Device has no row.
+  Settings configures the app, not the features. An app link to a
+  section opens its group's page over the first page, at the section.
 - **Every Settings section is a card with its title on top** (obf-1085,
   C28): on the phone and the desktop each section's rows sit on one
   card under its title, Look, Units and Complexity included; a search
@@ -2804,11 +2816,17 @@ There are three kinds, and an action takes the first that fits.
   search bar (obf-1088); nothing focuses it on opening.
   It filters to the settings whose label or detail line holds every
   word typed, in any case, in the app's language, a setting without a
-  label of its own by the names of its options, each under its
-  section's heading; a heading that matches shows its section whole.
+  label of its own by the names of its options; a heading that matches
+  finds its section whole. The search stays on the first page and
+  searches every group (obf-1284): in place of the groups' rows it
+  lists each setting found as a hit, its label (a setting drawn as one
+  piece or without a label by its heading or options) and under it
+  where it is, "Group ▸ Section", a tap opening the group's page at that
+  section; back, the search is still there.
   The intro line goes while a search runs, and a search that finds
   nothing says so in the page ("No setting matches “…”."), not at the
-  top. ✕ in the field, or emptying it, shows everything again.
+  top. ✕ in the field, or emptying it, shows the groups again. The line
+  that leads to the Imports shows among the hits as before.
 
 ### Alarms and notifications
 
@@ -4234,7 +4252,18 @@ There are three kinds, and an action takes the first that fits.
   for a chord, and Esc, a click elsewhere or leaving the Settings stops
   it, keeping the hotkey. The field stays for typing a chord, also one
   with Super, which the window does not hear off macOS.
-- **The Settings dialog is a column of cards** (draft, #196): each card
+- **The Settings dialog is a short page of groups** (obf-1284), as on
+  the phone (Phone ▸ Settings): under the search and the intro line one
+  card with a button per group and its sections' names, small and weak,
+  under it; a click opens the group's page in the same Page dialog, its
+  title the group's name, the arrow back leading to the Settings. The
+  desktop's groups: Look (This computer, Units); Agenda and alarms
+  (Alarms, Nudges, Agenda); Capture (Quick capture, Quick note, Capture,
+  Speech model); Privacy (History); Other features (the row "AI…", Code
+  languages, Categories); Help (Tips, Complexity, Send feedback). An
+  app link to a section opens its group's page over the Settings, at
+  the section.
+- **A group's page is a column of cards** (draft, #196): each card
   embossed as a Note's, its heading strong on top (This computer, Tips,
   Capture, Alarms, Nudges, Units, Agenda, History, Features, …), its settings
   under it, each with its small weak detail line.
@@ -4243,17 +4272,21 @@ There are three kinds, and an action takes the first that fits.
   (see Dialogs, obf-1088), staying there while the cards, the intro line
   first, scroll under its line; nothing focuses it on opening, so Alt+Left and Esc keep
   leaving, and Ctrl+F while the Settings show puts the cursor into it.
-  It filters as on the phone (Phone ▸ Settings): every word typed in a
+  It finds as on the phone (Phone ▸ Settings): every word typed in a
   setting's label, detail line or, without a label of its own, its
-  options' names, in any case, in the app's language; each under its
-  card's heading, a card left out when none of its settings match, a
-  heading that matches showing its card whole. A card drawn as one
-  piece (the row "AI…", Quick capture, the speech model, Units, Features)
-  is one setting. The intro line goes while a search runs, and a search
-  that finds nothing says so in the dialog ("No setting matches “…”."),
-  not at the top. ✕ in the field, or emptying it, shows everything
-  again; the search stays into Send feedback and back, and the
-  Settings open anew with everything.
+  options' names, in any case, in the app's language, a heading that
+  matches finding its card whole. Only the first page has it, and it
+  searches every group (obf-1284): in place of the groups' buttons one
+  card lists each setting found, its label as a button and under it,
+  small and weak, "Group ▸ Section", a click opening the group's page
+  at that card. A card drawn as one piece (the row "AI…", Quick
+  capture, the speech model, Units, Features, Code languages,
+  Categories) is one setting, found by its heading. The intro line goes
+  while a search runs, and a search that finds nothing says so in the
+  dialog ("No setting matches “…”."), not at the top. ✕ in the field,
+  or emptying it, shows the groups again; the search stays into a
+  group's page, Send feedback and back, and the Settings open anew with
+  the groups.
 
 ### Buttons and look
 

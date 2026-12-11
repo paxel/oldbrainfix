@@ -16,6 +16,7 @@ import 'package:oldbrainfix/src/ask_screen.dart';
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/look.dart';
 import 'package:oldbrainfix/src/bundle_platform.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'bundle_test.dart' show FakeBundles;
@@ -1538,7 +1539,7 @@ void main() {
         'computer paired', (tester) async {
       // Never chosen is Advanced.
       await startApp(tester);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.other);
       final askSwitch = find.byKey(
         const ValueKey('askOn'),
         skipOffstage: false,
@@ -1551,6 +1552,10 @@ void main() {
         reason: 'no provider while Ask is off',
       );
 
+      // The search on the first page finds it, its hit opens it here
+      // (obf-1284).
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.descendant(
           of: key('settingsSearch'),
@@ -1559,12 +1564,17 @@ void main() {
         'experimental',
       );
       await tester.pumpAndSettle();
-      expect(askSwitch, findsOneWidget, reason: 'the search finds it');
+      final hit = find.widgetWithText(ListTile, 'Ask (experimental)');
+      expect(hit, findsOneWidget, reason: 'the search finds it');
       expect(key('settingsSearchNothing'), findsNothing);
+      await tester.tap(hit);
+      await tester.pumpAndSettle();
       await tapInSettings(tester, askSwitch);
       expect(store.askOn, isTrue);
       expect(store.allEntries(), isEmpty, reason: 'a setting of this Device');
 
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.pageBack();
@@ -1575,7 +1585,7 @@ void main() {
       // Switched on, it stays on in Simple, with its provider; switched
       // off there, the group goes.
       store.advanced = false;
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.other);
       expect(askSwitch, findsOneWidget);
       expect(
         find.byKey(const ValueKey('ask-provider'), skipOffstage: false),
@@ -1644,7 +1654,7 @@ void main() {
 
   group('the provider (obf-1192)', () {
     Future<void> openProvider(WidgetTester tester) async {
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.other);
       await tapInSettings(
         tester,
         find.byKey(const ValueKey('ask-provider'), skipOffstage: false),
@@ -1658,7 +1668,7 @@ void main() {
       store.askOn = true;
       final secrets = FakeSecrets();
       await startApp(tester, secrets: secrets);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.other);
       final row = find.byKey(
         const ValueKey('ask-provider'),
         skipOffstage: false,
@@ -2112,7 +2122,7 @@ void main() {
       expect(find.textContaining('No model is named'), findsNothing);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.other);
       final row = find.byKey(
         const ValueKey('ask-provider'),
         skipOffstage: false,

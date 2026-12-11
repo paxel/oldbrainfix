@@ -821,6 +821,12 @@ fn the_settings_keep_this_devices_alerts_and_login_start() -> TestResult {
         &harness,
         "Simple or Advanced and the Trash setting sync to your own Devices; the other settings belong to this computer."
     ));
+    // On the Settings' page Look (obf-1284).
+    match harness.get_all_by_label("Look").last() {
+        Some(row) => row.click(),
+        None => panic!("no Look"),
+    }
+    harness.run();
     harness
         .get_by_label("Notifications on this computer")
         .click();
@@ -834,6 +840,14 @@ fn the_settings_keep_this_devices_alerts_and_login_start() -> TestResult {
     harness.get_by_label("Start at login").click();
     harness.run();
     assert!(start.is_set());
+    harness.get_by_label("Back to Settings").click();
+    harness.run();
+    // On the Settings' page Agenda and alarms (obf-1284).
+    match harness.get_all_by_label("Agenda and alarms").last() {
+        Some(row) => row.click(),
+        None => panic!("no Agenda and alarms"),
+    }
+    harness.run();
     // Quiet Hours from 21:30.
     type_over(&mut harness, "22:00", "21:30");
     let quiet = DeviceSettings::new(harness.state().store()).quiet_hours()?;
@@ -862,7 +876,11 @@ fn the_settings_keep_this_devices_alerts_and_login_start() -> TestResult {
     assert_eq!(repeat, chrono::Duration::minutes(60));
     let renag = DeviceSettings::new(harness.state().store()).renag_interval()?;
     assert_eq!(renag, chrono::Duration::minutes(15));
-    // Back closes it, the Agenda under it.
+    // Back to the first page, and back again closes it, the Agenda
+    // under it.
+    harness.key_press_modifiers(egui::Modifiers::ALT, egui::Key::ArrowLeft);
+    harness.run();
+    assert_eq!(harness.state().page(), Some(Page::Settings));
     harness.key_press_modifiers(egui::Modifiers::ALT, egui::Key::ArrowLeft);
     harness.run();
     assert_eq!(harness.state().page(), None);
@@ -878,7 +896,13 @@ fn with_done_reminders_trashed_done_moves_the_note_to_the_trash() -> TestResult 
     harness.run();
     harness.get_by_label("Settings… Ctrl+,").click();
     harness.run();
-    // Below the AI cards, out of the dialog's view.
+    // On the Settings' page Agenda and alarms (obf-1284).
+    match harness.get_all_by_label("Agenda and alarms").last() {
+        Some(row) => row.click(),
+        None => panic!("no Agenda and alarms"),
+    }
+    harness.run();
+    // Below the other cards, out of the dialog's view.
     harness
         .get_by_label("Move a Note to the Trash when its one-time Reminder is done")
         .click_accesskit();
@@ -886,6 +910,8 @@ fn with_done_reminders_trashed_done_moves_the_note_to_the_trash() -> TestResult 
     let store = harness.state().store();
     assert!(PersonSettings::new(store).trashes_done_reminder()?);
     assert!(!DeviceSettings::new(store).agenda_hides_checked()?);
+    harness.key_press_modifiers(egui::Modifiers::ALT, egui::Key::ArrowLeft);
+    harness.run();
     harness.key_press_modifiers(egui::Modifiers::ALT, egui::Key::ArrowLeft);
     harness.run();
     harness.get_by_label("Done: 09:00 Dentist").click();
@@ -929,6 +955,12 @@ fn settings_switch_simple_or_advanced_for_the_person() -> TestResult {
     harness.run();
     harness.get_by_label("Settings… Ctrl+,").click();
     harness.run();
+    // On the Settings' page Help (obf-1284).
+    match harness.get_all_by_label("Help").last() {
+        Some(row) => row.click(),
+        None => panic!("no Help"),
+    }
+    harness.run();
     // Never chosen: Advanced, so nothing is hidden (#197).
     assert!(radio(&harness, "Advanced").accesskit_node().toggled() == Some(Toggled::True));
     // The quick note is the same in both (#352): no switch of its own.
@@ -956,13 +988,21 @@ fn with_checked_items_hidden_a_done_occurrence_leaves_the_agenda() -> TestResult
     harness.run();
     harness.get_by_label("Settings… Ctrl+,").click();
     harness.run();
+    // On the Settings' page Agenda and alarms (obf-1284).
+    match harness.get_all_by_label("Agenda and alarms").last() {
+        Some(row) => row.click(),
+        None => panic!("no Agenda and alarms"),
+    }
+    harness.run();
     assert!(shows(&harness, "Agenda"));
-    // Below the AI cards, out of the dialog's view.
+    // Below the other cards, out of the dialog's view.
     harness
         .get_by_label("Hide what's checked on the Agenda")
         .click_accesskit();
     harness.run();
     assert!(DeviceSettings::new(harness.state().store()).agenda_hides_checked()?);
+    harness.key_press_modifiers(egui::Modifiers::ALT, egui::Key::ArrowLeft);
+    harness.run();
     harness.key_press_modifiers(egui::Modifiers::ALT, egui::Key::ArrowLeft);
     harness.run();
     assert_eq!(harness.state().page(), None);

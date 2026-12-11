@@ -288,10 +288,14 @@ fn the_ai_is_off_by_default_also_with_a_provider_set_up_before() -> TestResult {
     harness.run();
     field(&harness, search).type_text("API key");
     harness.run();
-    harness
-        .get_by_role_and_label(Role::Button, t.ai_settings_open())
-        .click();
-    harness.run();
+    // The hit opens the page of Other features at its row (obf-1284),
+    // whose click opens the AI settings.
+    for _ in 0..2 {
+        harness
+            .get_by_role_and_label(Role::Button, t.ai_settings_open())
+            .click();
+        harness.run();
+    }
     assert_eq!(harness.state().page(), Some(Page::AiSettings));
     assert!(labelled(&harness, t.ai_switch()));
     assert!(!labelled(&harness, t.ask_settings_title()));
@@ -791,10 +795,14 @@ fn the_providers_card_keeps_it_on_this_computer_only() -> TestResult {
     harness.run();
     field(&harness, search).type_text("API key");
     harness.run();
-    harness
-        .get_by_role_and_label(Role::Button, t.ai_settings_open())
-        .click();
-    harness.run();
+    // The hit opens the page of Other features at its row (obf-1284),
+    // whose click opens the AI settings.
+    for _ in 0..2 {
+        harness
+            .get_by_role_and_label(Role::Button, t.ai_settings_open())
+            .click();
+        harness.run();
+    }
     assert_eq!(harness.state().page(), Some(Page::AiSettings));
     assert!(shows(&harness, t.ask_settings_title()));
     assert!(shows(&harness, t.ask_key_stays()));

@@ -140,7 +140,7 @@ void main() {
         await tester.pumpAndSettle();
       }
       // Settings no longer hold Sync, Backups and About (#325).
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.help);
       expect(find.byKey(const ValueKey('sync')), findsNothing);
       expect(find.byKey(const ValueKey('backups')), findsNothing);
       expect(

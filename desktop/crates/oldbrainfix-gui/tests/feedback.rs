@@ -24,6 +24,7 @@ use egui_kittest::{Harness, Node};
 use oldbrainfix_core::{Notes, PersonSettings, Places, SigningKey, Store};
 use oldbrainfix_gui::feedback_view::{self, FeedbackFacts, MAIL_BODY_LIMIT};
 use oldbrainfix_gui::hang_watch;
+use oldbrainfix_gui::settings_search::SettingsGroup;
 use oldbrainfix_gui::{App, Page, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -77,7 +78,7 @@ fn open_with(store: Arc<Store>, dir: &Path, setup: impl FnOnce(&mut App)) -> Ope
             app.set_feedback_saver(saver);
         }
     }
-    app.open(Page::Settings);
+    app.open_settings(SettingsGroup::Help);
     let mut harness = Harness::builder()
         .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))

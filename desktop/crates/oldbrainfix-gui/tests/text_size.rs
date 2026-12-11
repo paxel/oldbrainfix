@@ -183,6 +183,12 @@ fn the_settings_pick_a_step_beside_bigger_text_and_icons() -> TestResult {
     harness.run();
     harness.get_by_label("Settings… Ctrl+,").click();
     harness.run();
+    // On the Settings' page Look (obf-1284).
+    match harness.get_all_by_label("Look").last() {
+        Some(row) => row.click(),
+        None => panic!("no Look"),
+    }
+    harness.run();
     assert!(harness.query_by_label("Bigger text and icons").is_some());
     harness
         .get_by_role_and_label(Role::RadioButton, "Larger")

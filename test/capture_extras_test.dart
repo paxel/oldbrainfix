@@ -5,6 +5,7 @@ import 'package:oldbrainfix/src/announcements.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/context_platform.dart';
 import 'package:oldbrainfix/src/photo_platform.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'add_a_part.dart';
@@ -250,7 +251,7 @@ void main() {
 
     /// The Capture Context page, from Settings: the Bluetooth device.
     Future<void> openPage(WidgetTester tester) async {
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.capture);
       await tester.ensureVisible(find.text('Capture Context'));
       await tap(tester, find.text('Capture Context'));
     }
@@ -404,8 +405,12 @@ void main() {
       await tap(tester, find.byKey(const ValueKey('monthCalendar')));
       expect(find.byKey(const ValueKey('calendarPage')), findsNothing);
       await tap(tester, find.byTooltip('Back'));
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.capture);
       expect(find.text('Capture Context'), findsNothing);
+      // Nor the Calendar's row on the page of Agenda and alarms.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tap(tester, settingsPageRow(SettingsPage.agenda));
       expect(find.byKey(const ValueKey('calendarPage')), findsNothing);
     });
   });

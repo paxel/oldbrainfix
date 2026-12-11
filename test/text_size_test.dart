@@ -102,7 +102,7 @@ void main() {
     expect(textOf(tester, row), 15);
 
     for (final size in [TextSize.larger, TextSize.largest, TextSize.normal]) {
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.look);
       await tap(tester, chip(size));
       expect(store.textSize, size);
       expect(
@@ -114,6 +114,7 @@ void main() {
       // their size.
       expect(textOf(tester, chip(size)), 15, reason: '$size');
       expect(iconOf(tester, find.byType(SettingsScreen)), 24);
+      await tap(tester, find.byType(BackButton));
       await tap(tester, find.byType(BackButton));
       await tap(tester, find.byType(BackButton));
       expect(
@@ -274,7 +275,7 @@ void main() {
       germanPhone(tester);
       bigSystemFont(tester);
       await start(tester);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.look);
       expect(tester.widget<ChoiceChip>(chip(TextSize.largest)).selected, true);
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -6000));
       await tester.pumpAndSettle();

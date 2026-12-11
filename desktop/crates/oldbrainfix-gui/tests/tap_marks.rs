@@ -27,7 +27,8 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::{Notes, OwnProfile, SigningKey, Store, parse_time};
 use oldbrainfix_gui::design::{self, TAP_MARK_GREEN, TAP_MARKS_OFF};
-use oldbrainfix_gui::{App, Page, Selection};
+use oldbrainfix_gui::settings_search::SettingsGroup;
+use oldbrainfix_gui::{App, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -160,7 +161,7 @@ fn a_screen_readers_click_shows_no_mark() -> TestResult {
 fn show_button_clicks_switches_the_mark_off_and_on_again() -> TestResult {
     let store = store()?;
     let mut app = App::new(store.clone(), "en");
-    app.open(Page::Settings);
+    app.open_settings(SettingsGroup::Look);
     let mut harness = Harness::builder()
         .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
@@ -262,7 +263,7 @@ fn a_switch_a_choice_and_a_box_show_a_mark() -> TestResult {
     let store = store()?;
     design::set_tap_marks_setting(&store, false)?;
     let mut app = App::new(store.clone(), "en");
-    app.open(Page::Settings);
+    app.open_settings(SettingsGroup::Look);
     let mut harness = Harness::builder()
         .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))

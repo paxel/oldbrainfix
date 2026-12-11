@@ -23,6 +23,7 @@ use egui_kittest::kittest::Queryable;
 use oldbrainfix_core::app_link::AppLink;
 use oldbrainfix_core::text_format::MARKDOWN;
 use oldbrainfix_core::{Notes, OwnProfile, Places, SigningKey, Store};
+use oldbrainfix_gui::settings_search::SettingsGroup;
 use oldbrainfix_gui::{App, Page, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -134,7 +135,11 @@ fn a_link_opens_its_note_place_and_page_and_one_not_here_says_so() -> TestResult
         .ok_or("the link")?
         .click_accesskit();
     harness.run_steps(8);
-    assert_eq!(harness.state().page(), Some(Page::Settings));
+    // The page of its group (obf-1284), the Settings under it.
+    assert_eq!(
+        harness.state().page(),
+        Some(Page::SettingsGroup(SettingsGroup::Agenda))
+    );
     harness.run();
     reopen(&mut harness);
 
@@ -309,7 +314,10 @@ fn a_settings_section_link_scrolls_its_section_into_view() -> TestResult {
     let mut harness = window_of(&store, &note.id, 700.0);
     follow(&mut harness, "history settings")?;
     harness.run();
-    assert_eq!(harness.state().page(), Some(Page::Settings));
+    assert_eq!(
+        harness.state().page(),
+        Some(Page::SettingsGroup(SettingsGroup::Privacy))
+    );
     let heading = harness
         .query_all_by_label("History")
         .last()
@@ -335,7 +343,10 @@ fn a_categories_link_scrolls_settings_categories_into_view() -> TestResult {
     let mut harness = window_of(&store, &note.id, 700.0);
     follow(&mut harness, "categories")?;
     harness.run();
-    assert_eq!(harness.state().page(), Some(Page::Settings));
+    assert_eq!(
+        harness.state().page(),
+        Some(Page::SettingsGroup(SettingsGroup::Other))
+    );
     let heading = harness
         .query_all_by_label("Categories")
         .last()

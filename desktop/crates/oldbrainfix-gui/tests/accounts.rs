@@ -37,6 +37,7 @@ use oldbrainfix_core::account_statements::{AccountStatements, ImportColumns};
 use oldbrainfix_core::{Day, Notes, OwnProfile, Places, SigningKey, Store};
 use oldbrainfix_gui::account_view::{self, category_words};
 use oldbrainfix_gui::l10n::L10n;
+use oldbrainfix_gui::settings_search::SettingsGroup;
 use oldbrainfix_gui::{App, Page, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -538,7 +539,7 @@ fn an_untouched_category_keeps_its_value_on_save() -> TestResult {
 /// The Settings over the Agenda, in `language`.
 fn settings_in(store: &Arc<Store>, language: &str) -> Harness<'static, App> {
     let mut harness = window_in(store, language, Selection::Agenda);
-    harness.state_mut().open(Page::Settings);
+    harness.state_mut().open_settings(SettingsGroup::Other);
     harness.run();
     harness
 }
@@ -619,7 +620,10 @@ fn settings_remove_a_payee_rule_and_ctrl_z_brings_it_back() -> TestResult {
     assert_eq!(categories.category_for_payee("Vet Miller")?, None);
     assert!(shows(&harness, "No payee rules yet."));
     // At once, no question; the Settings stay.
-    assert_eq!(harness.state().page(), Some(Page::Settings));
+    assert_eq!(
+        harness.state().page(),
+        Some(Page::SettingsGroup(SettingsGroup::Other))
+    );
     harness.key_press_modifiers(Modifiers::COMMAND, egui::Key::Z);
     harness.run();
     assert_eq!(
@@ -627,7 +631,10 @@ fn settings_remove_a_payee_rule_and_ctrl_z_brings_it_back() -> TestResult {
         Some("Pets")
     );
     assert!(shows(&harness, "vet miller"));
-    assert_eq!(harness.state().page(), Some(Page::Settings));
+    assert_eq!(
+        harness.state().page(),
+        Some(Page::SettingsGroup(SettingsGroup::Other))
+    );
 
     // A rule removed, then its category: Ctrl+Z brings no rule back for
     // a category the person no longer has.
@@ -712,7 +719,7 @@ fn the_guide_scene_shows_the_list_and_the_rule_in_german() -> TestResult {
             app,
         );
     harness.run();
-    harness.state_mut().open(Page::Settings);
+    harness.state_mut().open_settings(SettingsGroup::Other);
     harness.run();
     harness
         .get_all_by_label("tierarzt müller")

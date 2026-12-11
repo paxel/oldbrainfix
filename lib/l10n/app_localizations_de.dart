@@ -1995,6 +1995,15 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get settingsPageAgenda => 'Agenda und Alarme';
+
+  @override
+  String get settingsPageOther => 'Weitere Funktionen';
+
+  @override
+  String get settingsPageHelp => 'Hilfe';
+
+  @override
   String get settingsLook => 'Aussehen';
 
   @override

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/look.dart';
 import 'package:oldbrainfix/src/tap_mark.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'open_settings.dart';
@@ -467,7 +468,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('captureFanClose')));
       await tester.pumpAndSettle();
 
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.look);
       final toggle = find.byKey(const ValueKey('tapMarks'));
       await tester.ensureVisible(toggle);
       await tester.pumpAndSettle();
@@ -478,6 +479,8 @@ void main() {
       expect(tester.widget<Switch>(toggle).value, isFalse);
       expect(store.localSetting(tapMarksOffKey), 'true');
       expect(mark, findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.pageBack();

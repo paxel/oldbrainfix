@@ -56,6 +56,7 @@ use oldbrainfix_gui::enrich::{Engine, Enricher, Kind};
 use oldbrainfix_gui::feedback_view::FeedbackFacts;
 use oldbrainfix_gui::l10n::L10n;
 use oldbrainfix_gui::popup::{CapturePopup, Outcome};
+use oldbrainfix_gui::settings_search::SettingsGroup;
 use oldbrainfix_gui::speech::{Download, SpeechModel, Status};
 use oldbrainfix_gui::window_sizes;
 use oldbrainfix_gui::{App, Page, Selection};
@@ -1513,7 +1514,7 @@ fn all_guide_frames() -> TestResult {
                 };
                 categories.remember_category(Some(vet), Some(pets), &words)
             })?;
-            harness.state_mut().open(Page::Settings);
+            harness.state_mut().open_settings(SettingsGroup::Other);
             harness.run();
             // The rule at the bottom, the list above it.
             let rule = if german {
@@ -1601,16 +1602,20 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame(CALENDAR_APPS, "routines-into-family-calendar"),
             )?);
-            // The Settings dialog with this computer's switches, the AI
-            // port and the hotkey, over the Agenda: the tray's box, as the
-            // tray itself is drawn by the system.
+            // The first page of the Settings, its line on what syncs
+            // under the search (obf-1284).
             let mut harness = window(texts, language, theme)?;
             harness.state_mut().open(Page::Settings);
+            problems.extend(match_frame(&mut harness, &box_frame(PRIVACY, "privacy"))?);
+            // The Settings' page Look with this computer's switches over
+            // the Agenda: the tray's box, as the tray itself is drawn by
+            // the system.
+            let mut harness = window(texts, language, theme)?;
+            harness.state_mut().open_settings(SettingsGroup::Look);
             problems.extend(match_frame(&mut harness, &box_frame(DESKTOP, "tray"))?);
             // Asking from away (#267): the computer keeps running from
             // login, the home server the phone asks.
             problems.extend(match_frame(&mut harness, &box_frame(DESKTOP, "ask-away"))?);
-            problems.extend(match_frame(&mut harness, &box_frame(PRIVACY, "privacy"))?);
             problems.extend(match_frame(
                 &mut harness,
                 &box_frame("getting-started", "set-up"),
@@ -1874,7 +1879,7 @@ fn speech_model_frame(
     }
     let mut harness = Box::new(window(texts, language, theme)?);
     harness.state_mut().set_enrichers(None, None, Some(speech));
-    harness.state_mut().open(Page::Settings);
+    harness.state_mut().open_settings(SettingsGroup::Capture);
     harness.run();
     let title = harness.state().t().speech_model_title().to_string();
     harness
@@ -2566,15 +2571,15 @@ fn privacy_frames(
             let block = harness.state().t().person_block().to_string();
             click_first(harness, &block)
         }),
-        // Send feedback (#214), opened from the Settings, with words and
-        // this computer's facts held.
+        // Send feedback (#214), opened from the Settings' page Help, with
+        // words and this computer's facts held.
         ("feedback", |harness, _| {
             harness.state_mut().set_feedback_facts(FeedbackFacts {
                 version: "0.4.0".into(),
                 system: "Debian GNU/Linux 13 (trixie), x86_64".into(),
                 install: ".deb".into(),
             });
-            harness.state_mut().open(Page::Settings);
+            harness.state_mut().open_settings(SettingsGroup::Help);
             harness.run();
             let t = harness.state().t();
             let (open, field) = (t.feedback_title(), t.feedback_text_label());

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/autofill_platform.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_alarms.dart';
@@ -65,7 +66,7 @@ void main() {
 
   /// Settings, at the Autofill row.
   Future<void> openRow(WidgetTester tester) async {
-    await openDeviceSettings(tester);
+    await openSettingsPage(tester, SettingsPage.capture);
     await tester.scrollUntilVisible(
       key('passwords'),
       200,
@@ -142,7 +143,7 @@ void main() {
       mockChannel();
       state = 'unavailable';
       await start(tester);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.capture);
       expect(
         find.text('Passwords and passkeys', skipOffstage: false),
         findsNothing,
@@ -153,7 +154,7 @@ void main() {
       tester,
     ) async {
       await start(tester, autofill: const NoAutofill());
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.capture);
       expect(
         find.text('Passwords and passkeys', skipOffstage: false),
         findsNothing,
