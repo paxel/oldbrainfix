@@ -2872,6 +2872,20 @@ fn write_grooming(store: &Store) -> Built {
     store.append(&help, place_keys::TYPE, Some(place_keys::TYPE_AREA), None)?;
     store.append(&help, place_keys::NAME, Some("Old Brain Fix"), None)?;
     PersonNotes::new(store).make_people_area("People", None)?;
+    // Persons (obf-1274): two with every field the same, one with another
+    // phone number.
+    let persons = PersonNotes::new(store);
+    for phone in ["0171 5550123", "0171 5550123", "030 1234567"] {
+        let id = notes.capture("Anna Schmidt", None, None)?.id;
+        persons.make(&id)?;
+        persons.set_phones(
+            &id,
+            &[oldbrainfix_core::person_notes::PersonPhone {
+                label: String::new(),
+                number: phone.to_string(),
+            }],
+        )?;
+    }
     let none = HashSet::new();
     let locked = HashSet::from([secrets]);
     let search = || -> Result<Vec<GroomingGroup>, Box<dyn std::error::Error>> {
