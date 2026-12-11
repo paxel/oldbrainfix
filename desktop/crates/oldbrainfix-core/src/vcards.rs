@@ -17,8 +17,7 @@ use crate::imports::ImportProgress;
 use crate::note_kinds;
 use crate::notes::{Notes, keys as note_keys};
 use crate::person_notes::{
-    Birthday, PEOPLE_ICON, PersonAddress, PersonEmail, PersonNotes, PersonPhone, keys, one_line,
-    street_of,
+    Birthday, PersonAddress, PersonEmail, PersonNotes, PersonPhone, keys, one_line, street_of,
 };
 use crate::places::{Area, Places, Stopping};
 use crate::store::{Store, utf16_cmp};
@@ -864,6 +863,10 @@ pub struct CardsAdded {
     pub stopped: Option<usize>,
 }
 
+/// The names the Area for people is made with, in every language of the
+/// app (obf-1269): it is found by them, never by its icon.
+pub const PEOPLE_AREA_NAMES: [&str; 2] = ["People", "Personen"];
+
 /// Persons made from cards and cards of Persons (obf-1242, ADR 0077).
 pub struct PersonCards<'a> {
     store: &'a Store,
@@ -880,14 +883,17 @@ impl<'a> PersonCards<'a> {
         }
     }
 
-    /// The Area for people: of the Areas with its icon ([`PEOPLE_ICON`])
-    /// that are no Shared Area, the first by name, then id; `None` when
-    /// there is none. A Shared Area is never taken, so an address book
-    /// is never handed to its Members.
+    /// The Area for people (obf-1269): of the Areas named as it is made
+    /// ([`PEOPLE_AREA_NAMES`], case ignored) that are no Shared Area, the
+    /// first by name, then id; `None` when there is none. Never an Area
+    /// picked by its icon, which the user may give any Area. A Shared
+    /// Area is never taken, so an address book is never handed to its
+    /// Members.
     pub fn people_area(&self) -> Result<Option<Area>> {
+        let names: Vec<String> = PEOPLE_AREA_NAMES.iter().map(|n| n.to_lowercase()).collect();
         let mut areas = Vec::new();
         for a in Places::new(self.store).areas()? {
-            if a.icon.as_deref() == Some(PEOPLE_ICON) && !self.store.is_shared(&a.id)? {
+            if names.contains(&a.name.trim().to_lowercase()) && !self.store.is_shared(&a.id)? {
                 areas.push(a);
             }
         }

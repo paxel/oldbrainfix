@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ### Fixed
 
 - Importing many contacts with pictures on Android no longer stalls the app: the cards are read beside it ([obf-1266](https://github.com/paxel/oldbrainfix/issues/593)).
+- Imported People go into the Area "People", no longer into any Area of yours that has the people icon ([obf-1269](https://github.com/paxel/oldbrainfix/issues/597)).
 
 ---
 

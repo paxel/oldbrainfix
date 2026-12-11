@@ -738,14 +738,22 @@ class PersonCards {
 
   PersonCards(this.store);
 
-  /// The Area for people: of the Areas with its icon
-  /// ([PersonNotes.peopleIcon]) that are no Shared Area, the first by
-  /// name, then id; null when there is none. A Shared Area is never
-  /// taken, so an address book is never handed to its Members.
+  /// The names the Area for people is made with, in every language of
+  /// the app (obf-1269): it is found by them, never by its icon.
+  static const peopleAreaNames = ['People', 'Personen'];
+
+  /// The Area for people (obf-1269): of the Areas named as it is made
+  /// ([peopleAreaNames], case ignored) that are no Shared Area, the
+  /// first by name, then id; null when there is none. Never an Area
+  /// picked by its icon, which the user may give any Area. A Shared Area
+  /// is never taken, so an address book is never handed to its Members.
   Area? peopleArea() {
+    final names = {for (final n in peopleAreaNames) n.toLowerCase()};
     final areas = [
       for (final a in Places(store).areas())
-        if (a.icon == PersonNotes.peopleIcon && !store.isShared(a.id)) a,
+        if (names.contains(a.name.trim().toLowerCase()) &&
+            !store.isShared(a.id))
+          a,
     ];
     areas.sort((a, b) {
       final byName = a.name.compareTo(b.name);

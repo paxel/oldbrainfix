@@ -65,15 +65,14 @@ void main() {
   test('a Shared Area is never the Area for people', () {
     final store = ticking();
     final places = Places(store);
-    final club = places.addArea('Club');
-    places.setIcon(club.id, PersonNotes.peopleIcon);
+    final club = places.addArea('People');
     final shared = store.share(club.id);
     expect(store.isShared(shared), isTrue);
     final cards = PersonCards(store);
     expect(cards.peopleArea(), isNull);
     final added = cards.add(const [PersonCard(name: 'Ben')], 'People');
     expect(added.areaId, isNot(shared));
-    expect(places.areaById(added.areaId!)?.name, 'People');
+    expect(store.isShared(added.areaId!), isFalse);
   });
 
   test('adding cards tells how far it is and stops when asked', () {
@@ -123,5 +122,20 @@ void main() {
     watch.stop();
     expect(cards, hasLength(60));
     expect(watch.elapsedMilliseconds, lessThan(500));
+  });
+
+  test('an Area with the people icon but another name is never taken', () {
+    // obf-1269: the user's own "Society" with the icon took 60 People.
+    final store = ticking();
+    final places = Places(store);
+    final society = places.addArea('Society');
+    places.setIcon(society.id, PersonNotes.peopleIcon);
+    final cards = PersonCards(store);
+    expect(cards.peopleArea(), isNull);
+    final added = cards.add(const [PersonCard(name: 'Ben')], 'People');
+    expect(added.areaId, isNot(society.id));
+    expect(places.areaById(added.areaId!)?.name, 'People');
+    final again = cards.add(const [PersonCard(name: 'Cleo')], 'Personen');
+    expect(again.areaId, added.areaId, reason: 'found by either name');
   });
 }
