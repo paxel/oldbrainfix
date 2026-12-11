@@ -16,6 +16,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Importierte Personen kommen in den Bereich „Personen“, nicht mehr in irgendeinen Bereich mit dem Personen-Symbol. ([obf-1269](https://github.com/paxel/oldbrainfix/issues/597))
 - Das Aufräumen bietet Personen mit lauter gleichen Feldern an, um eine zu behalten und die anderen zu löschen. ([obf-1274](https://github.com/paxel/oldbrainfix/issues/602))
 - Das Aufräumen fasst nicht mehr Hunderte Notizen zu einer Sache zusammen: Seltene Wörter verbinden keine, und eine Gruppe hält höchstens 10 Notizen. ([obf-1272](https://github.com/paxel/oldbrainfix/issues/600))
+- Nach Erledigen oder Später zeigt das Aufräumen die nächste Gruppe oben, statt an eine zufällige Stelle zu springen. ([obf-1273](https://github.com/paxel/oldbrainfix/issues/601))
 
 ## [1.1.0] - 2026-12-10
 

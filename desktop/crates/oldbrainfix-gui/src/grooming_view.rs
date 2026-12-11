@@ -97,6 +97,9 @@ pub struct GroomingPlace {
     /// The sections ticked on this Device as the last search read them
     /// (obf-1271), shown as chips at the top.
     pub sections: HashSet<GroomingSection>,
+    /// The key of the group the page goes to the top of once, after Do
+    /// it or Later took the one before it (obf-1273).
+    go_to: std::cell::RefCell<Option<String>>,
 }
 
 impl GroomingPlace {
@@ -201,7 +204,17 @@ impl GroomingPlace {
             return None;
         };
         let at = groups.iter().position(|g| group_key(g) == key)?;
-        Some(groups.remove(at))
+        let taken = groups.remove(at);
+        // The page goes to the next group, or the last when it was last
+        // (obf-1273).
+        *self.go_to.borrow_mut() = groups.get(at).or(groups.last()).map(group_key);
+        Some(taken)
+    }
+
+    /// The key of the group the page goes to the top of, once: taken by
+    /// the frame that shows it (obf-1273).
+    pub fn take_go_to(&self) -> Option<String> {
+        self.go_to.borrow_mut().take()
     }
 
     /// The group `key` names among those shown; `None` where none is.
@@ -522,6 +535,7 @@ pub fn page(
     tones: Tones,
     shown: &GroomingShown,
     sections: &HashSet<GroomingSection>,
+    go_to: Option<&str>,
     asked: &mut Vec<GroomingAsked>,
 ) {
     let text = ui.visuals().text_color();
@@ -569,7 +583,18 @@ pub fn page(
         ui.spacing_mut().item_spacing.y = 12.0;
         ui.add_space(4.0);
         for group in groups {
+            let top = ui.cursor().min;
             agenda_card(ui, tones, None, |ui| group_card(ui, t, group, asked));
+            // After Do it or Later, the next group's top at the page's
+            // top, at once (obf-1273).
+            if go_to == Some(group.key.as_str()) {
+                let width = ui.available_width();
+                ui.scroll_to_rect_animation(
+                    egui::Rect::from_min_size(top, egui::vec2(width, 1.0)),
+                    Some(egui::Align::TOP),
+                    egui::style::ScrollAnimation::none(),
+                );
+            }
         }
     });
 }

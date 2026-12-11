@@ -130,6 +130,12 @@ class _GroomingScreenState extends State<GroomingScreen> {
 
   AppLock? _lock;
 
+  /// The announcements kept still while the page shows (obf-1273).
+  Announcements? _announcements;
+
+  /// A key for each group shown, by its [groupKey], to go to its top.
+  final _groupKeys = <String, GlobalKey>{};
+
   Store get _store => widget.notes.store;
 
   /// The sections ticked at the top (obf-1271), the only ones searched.
@@ -163,7 +169,15 @@ class _GroomingScreenState extends State<GroomingScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _announcements?.still = false;
+    _announcements = AnnouncementsScope.of(context)?..still = true;
+  }
+
+  @override
   void dispose() {
+    _announcements?.still = false;
     _lock?.removeListener(_lockChanged);
     if (_searching) _stop.raise();
     super.dispose();
@@ -307,12 +321,28 @@ class _GroomingScreenState extends State<GroomingScreen> {
       return kept != null && kept == key(same.other, same.areaId);
     }
 
+    final at = group == null ? -1 : groups.indexOf(group);
     setState(
       () => _read([
         for (final shown in groups)
           if (shown != group && (shown is! SameName || clashes(shown))) shown,
       ], fresh: false),
     );
+    _goToGroupAt(at);
+  }
+
+  /// After a group at [at] went (obf-1273): the page goes to the top of
+  /// the group now there, the next one, or of the last when it was last;
+  /// at once, so nothing moves under the finger afterwards.
+  void _goToGroupAt(int at) {
+    final groups = _groups;
+    if (at < 0 || groups == null || groups.isEmpty) return;
+    final next = groups[at < groups.length ? at : groups.length - 1];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final shown = _groupKeys[groupKey(next)]?.currentContext;
+      if (!mounted || shown == null) return;
+      Scrollable.ensureVisible(shown);
+    });
   }
 
   /// An Area closed again while the page shows, as the lock does after
@@ -358,9 +388,13 @@ class _GroomingScreenState extends State<GroomingScreen> {
     );
   }
 
-  /// Later: the group goes until the place is opened again.
-  void _later(GroomingGroup group) =>
-      setState(() => _groups = [...?_groups]..remove(group));
+  /// Later: the group goes until the place is opened again, and the page
+  /// goes to the top of the next (obf-1273).
+  void _later(GroomingGroup group) {
+    final at = _groups?.indexOf(group) ?? -1;
+    setState(() => _groups = [...?_groups]..remove(group));
+    _goToGroupAt(at);
+  }
 
   Future<void> _doIt(GroomingGroup group) async {
     final grooming = Grooming(_store);
@@ -621,6 +655,10 @@ class _GroomingScreenState extends State<GroomingScreen> {
               for (final group in groups)
                 _GroupView(
                   key: ValueKey('grooming-${groupKey(group)}'),
+                  anchor: _groupKeys.putIfAbsent(
+                    groupKey(group),
+                    GlobalKey.new,
+                  ),
                   id: groupKey(group),
                   shown: _shownOf(t, day, group),
                   lines: group is SameName ? _linesOf(t, group) : const [],
@@ -860,8 +898,12 @@ class _GroupView extends StatelessWidget {
   final ({String label, VoidCallback onTap})? rename;
   final VoidCallback onLater;
 
+  /// Marks the group's top, where the page goes to (obf-1273).
+  final GlobalKey anchor;
+
   const _GroupView({
     super.key,
+    required this.anchor,
     required this.id,
     required this.shown,
     required this.lines,
@@ -889,6 +931,7 @@ class _GroupView extends StatelessWidget {
       ),
     );
     return Padding(
+      key: anchor,
       padding: const EdgeInsets.only(top: 8, bottom: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

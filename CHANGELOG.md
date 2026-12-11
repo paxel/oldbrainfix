@@ -17,6 +17,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Imported People go into the Area "People", no longer into any Area of yours that has the people icon ([obf-1269](https://github.com/paxel/oldbrainfix/issues/597)).
 - Grooming offers Persons with every field the same, to keep one and delete the others ([obf-1274](https://github.com/paxel/oldbrainfix/issues/602)).
 - Grooming no longer joins hundreds of Notes into one subject: rare words in common join none, and a group holds at most 10 Notes ([obf-1272](https://github.com/paxel/oldbrainfix/issues/600)).
+- After Do it or Later, Grooming shows the next group at the top instead of jumping to a random spot ([obf-1273](https://github.com/paxel/oldbrainfix/issues/601)).
 
 ---
 

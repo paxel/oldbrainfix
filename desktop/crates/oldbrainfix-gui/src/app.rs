@@ -25571,6 +25571,7 @@ impl App {
             tones,
             &shown,
             &self.grooming.sections,
+            self.grooming.take_go_to().as_deref(),
             &mut asked,
         );
         actions.extend(asked.into_iter().map(Action::Grooming));

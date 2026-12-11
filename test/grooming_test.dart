@@ -185,6 +185,43 @@ void main() {
     expect(store.groomingSections, {GroomingSection.junk});
   });
 
+  testWidgets('after Do it or Later the page goes to the top of the next '
+      'group, the undo strip showing at once (obf-1273)', (tester) async {
+    final kept = [
+      for (var i = 0; i < 16; i++) capture('Passport number $i\nIn the drawer'),
+    ];
+    for (var i = 0; i < 16; i++) {
+      capture('Passport number $i\nIn the drawer');
+    }
+    await openGrooming(tester);
+    final list = find.byType(ListView);
+    Future<void> showGroup(int i) async {
+      await tester.scrollUntilVisible(
+        key('grooming-do-duplicates-${kept[i]}'),
+        200,
+        scrollable: find
+            .descendant(of: list, matching: find.byType(Scrollable))
+            .first,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    double topOf(int i) =>
+        tester.getTopLeft(key('grooming-duplicates-${kept[i]}')).dy;
+
+    await showGroup(4);
+    await tap(tester, key('grooming-later-duplicates-${kept[4]}'));
+    expect(topOf(5), closeTo(tester.getTopLeft(list).dy, 1));
+
+    await showGroup(8);
+    await tester.tap(key('grooming-do-duplicates-${kept[8]}'));
+    // No slow slide: one frame shows the strip and the next group on top.
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(en.undoNoteTrashed), findsOneWidget);
+    expect(topOf(9), closeTo(tester.getTopLeft(list).dy, 1));
+  });
+
   testWidgets('Do it on duplicates keeps one and moves the other to the '
       'trash, offered back at the top', (tester) async {
     final home = places.addArea('Home').id;

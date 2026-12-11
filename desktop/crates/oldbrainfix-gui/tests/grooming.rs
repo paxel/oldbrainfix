@@ -295,6 +295,58 @@ fn later_hides_the_group_until_grooming_shows_again() -> TestResult {
     Ok(())
 }
 
+/// After Do it or Later the page goes to the top of the next group, at
+/// once (obf-1273).
+#[test]
+fn do_it_or_later_goes_to_the_top_of_the_next_group() -> TestResult {
+    let store = store()?;
+    let notes = Notes::new(&store);
+    for i in 0..16 {
+        for _ in 0..2 {
+            notes.capture(&format!("Passport number {i}\nIn the drawer"), None, None)?;
+        }
+    }
+    let mut harness = shown(store);
+    let top_of = |harness: &Harness<'_, App>, i: usize| {
+        harness
+            .query_all_by_label_contains(&format!("Passport number {i}"))
+            .map(|node| node.rect().top())
+            .fold(f32::MAX, f32::min)
+    };
+    let chips = harness.get_by_label("Empty places").rect().bottom();
+    // The first button labelled `label` on screen, under the chips.
+    let first_shown = |harness: &Harness<'_, App>, label: &str| {
+        harness
+            .query_all_by_role_and_label(Role::Button, label)
+            .map(|node| node.rect().top())
+            .filter(|&top| top > chips)
+            .fold(f32::MAX, f32::min)
+    };
+    // Later on the second group: the third comes to the top, not only
+    // up to where the second was.
+    let second = first_shown(&harness, "Later") + 1.0;
+    harness
+        .query_all_by_role_and_label(Role::Button, "Later")
+        .find(|node| node.rect().top() > second)
+        .expect("a second Later")
+        .click();
+    harness.run();
+    let next = top_of(&harness, 2);
+    assert!(next > chips && next < chips + 120.0, "{next} under {chips}");
+
+    // Do it on the group on top: the next one takes its place.
+    let first = first_shown(&harness, "Do it");
+    harness
+        .query_all_by_role_and_label(Role::Button, "Do it")
+        .find(|node| node.rect().top() == first)
+        .expect("a Do it on top")
+        .click();
+    harness.run();
+    let next = top_of(&harness, 3);
+    assert!(next > chips && next < chips + 120.0, "{next} under {chips}");
+    Ok(())
+}
+
 /// Only Same content is ticked at first; a chip at the top ticks or
 /// unticks a section, kept on this Device, and the place searches again
 /// (obf-1271).
