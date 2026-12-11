@@ -14456,6 +14456,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 Person went into the Area {area}.} other{{count} Persons went into the Area {area}.}}'**
   String peopleAdded(int count, String area);
 
+  /// After 'peopleAdded' when imported contacts matched Persons already there and gave them new phone numbers, emails, addresses or fields instead of making them again (obf-1270). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Person already there got new details.} other{{count} Persons already there got new details.}}'**
+  String peopleUpdated(int count);
+
   /// After 'peopleAdded' and in the dialog behind 'peopleNothing': cards without any name, company, email or phone number (obf-1242). Shared with the desktop.
   ///
   /// In en, this message translates to:

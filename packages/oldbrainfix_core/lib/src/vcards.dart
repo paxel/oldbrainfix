@@ -719,17 +719,59 @@ class _Property {
   }
 }
 
-/// What [PersonCards.add] made: the Area for people they landed in and
-/// the Persons, in the order of the cards.
+/// What [PersonCards.add] made: the Area for people they landed in, the
+/// Persons made, in the order of the cards, and those already there that
+/// a card matched and gave new values to (obf-1270).
 class CardsAdded {
   final String? areaId;
   final List<String> persons;
+
+  /// The Persons already there, or made earlier in the same cards, that
+  /// a card matched and gave new values; each once, in the order first
+  /// given.
+  final List<String> updated;
 
   /// How many Persons it was to make, when it was stopped before all of
   /// them were in: the [persons] made stay. Null when it was not stopped.
   final int? stopped;
 
-  const CardsAdded(this.areaId, this.persons, {this.stopped});
+  const CardsAdded(
+    this.areaId,
+    this.persons, {
+    this.updated = const [],
+    this.stopped,
+  });
+}
+
+/// A Person as a card is matched against it (obf-1270): its Name, phone
+/// numbers and email addresses, each normalised.
+class _Known {
+  final String id;
+  final String name;
+  final Set<String> phones;
+  final Set<String> emails;
+
+  _Known(this.id, this.name, this.phones, this.emails);
+
+  /// Whether [name], [phones] and [emails] are this Person's: the same
+  /// Name and a phone number or email address in common, or neither
+  /// holding any phone number or email address.
+  bool matches(String name, Set<String> phones, Set<String> emails) {
+    if (name.isEmpty || name != this.name) return false;
+    if (phones.isEmpty &&
+        emails.isEmpty &&
+        this.phones.isEmpty &&
+        this.emails.isEmpty) {
+      return true;
+    }
+    if (emails.any(this.emails.contains)) return true;
+    for (final p in phones) {
+      for (final q in this.phones) {
+        if (PersonCards.samePhone(p, q)) return true;
+      }
+    }
+    return false;
+  }
 }
 
 /// Persons made from cards and cards of Persons (obf-1242, ADR 0077).
@@ -762,16 +804,69 @@ class PersonCards {
     return areas.firstOrNull;
   }
 
+  /// [name] as a match compares it: trimmed, runs of white space as one
+  /// space, lower case.
+  static String matchedName(String name) =>
+      name.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+
+  /// [number] as a match compares it: its digits alone, a leading `00`
+  /// or `0` left out.
+  static String matchedPhone(String number) {
+    var digits = number.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.startsWith('00')) {
+      digits = digits.substring(2);
+    } else if (digits.startsWith('0')) {
+      digits = digits.substring(1);
+    }
+    return digits;
+  }
+
+  /// Whether the matched phone numbers [a] and [b] are one: equal, or one
+  /// ending in the other of at least 7 digits, as a number with its
+  /// country code ends in the one without.
+  static bool samePhone(String a, String b) {
+    if (a.isEmpty || b.isEmpty) return false;
+    if (a == b) return true;
+    final (short, long) = a.length < b.length ? (a, b) : (b, a);
+    return short.length >= 7 && long.endsWith(short);
+  }
+
+  /// [address] as a match compares it: trimmed, lower case.
+  static String matchedEmail(String address) => address.trim().toLowerCase();
+
+  _Known _known(
+    String id,
+    String name,
+    Iterable<PersonPhone> phones,
+    Iterable<PersonEmail> emails,
+  ) => _Known(
+    id,
+    matchedName(name),
+    {
+      for (final p in phones)
+        if (matchedPhone(p.number) case final n when n.isNotEmpty) n,
+    },
+    {
+      for (final e in emails)
+        if (matchedEmail(e.address) case final a when a.isNotEmpty) a,
+    },
+  );
+
   /// Makes a Person of each of [cards], in their order, filed into the
   /// Area for people ([peopleArea]); when there is none, it is made as
   /// [PersonNotes.makePeopleArea] makes it, named [areaName]. Each is a
   /// Note of the card's name and notes, its picture the Note's photo,
   /// made a Person with the card's fields; its birthday set as the
-  /// Person page sets it, so it gets its yearly Routine (ADR 0076). Each
-  /// card in a batch of its own, as an Import writes each Note; nothing
-  /// for no cards. [progress] hears how far it is; [stop] is asked
-  /// before each card, as [Imports.notes] asks it, and when it stops
-  /// before the first, no Area is made either.
+  /// Person page sets it, so it gets its yearly Routine (ADR 0076). A
+  /// card that matches a Person already there or made from an earlier
+  /// card (obf-1270: the same Name and a phone number or email address
+  /// in common, or neither with any) makes none: its phone numbers,
+  /// email addresses and postal addresses that Person lacks are added,
+  /// and so are the fields that Person has empty. Each card in a batch
+  /// of its own, as an Import writes each Note; nothing for no cards.
+  /// [progress] hears how far it is; [stop] is asked before each card,
+  /// as [Imports.notes] asks it, and when it stops before the first, no
+  /// Area is made either.
   CardsAdded add(
     List<PersonCard> cards,
     String areaName, {
@@ -784,19 +879,54 @@ class PersonCards {
     }
     final persons = PersonNotes(store);
     final notes = Notes(store);
-    final area = peopleArea() ?? persons.makePeopleArea(areaName);
+    final known = <_Known>[
+      for (final id in this.persons())
+        if (persons.byNote(id) case final p?)
+          if (notes.byId(id) case final note?)
+            _known(id, NoteKinds.name(note.text), p.phones, p.emails),
+    ];
     final made = <String>[];
+    final updated = <String>[];
+    String? areaId;
     progress?.call(0, cards.length);
+    var done = 0;
     for (final card in cards) {
       if (stop?.call() ?? false) {
-        return CardsAdded(area.id, made, stopped: cards.length);
+        return CardsAdded(
+          areaId,
+          made,
+          updated: updated,
+          stopped: cards.length,
+        );
       }
-      made.add(
-        store.batch(() {
+      final name = matchedName(card.name);
+      final phones = {
+        for (final p in card.phones)
+          if (matchedPhone(p.number) case final n when n.isNotEmpty) n,
+      };
+      final emails = {
+        for (final e in card.emails)
+          if (matchedEmail(e.address) case final a when a.isNotEmpty) a,
+      };
+      final match = known
+          .where((k) => k.matches(name, phones, emails))
+          .firstOrNull;
+      if (match != null) {
+        if (_addTo(match.id, card)) {
+          if (!updated.contains(match.id) && !made.contains(match.id)) {
+            updated.add(match.id);
+          }
+          match.phones.addAll(phones);
+          match.emails.addAll(emails);
+        }
+      } else {
+        areaId ??= (peopleArea() ?? persons.makePeopleArea(areaName)).id;
+        final place = areaId;
+        final id = store.batch(() {
           final id = notes
               .capture(
                 NoteKinds.join(card.name, card.notes),
-                place: area.id,
+                place: place,
                 photos: [?card.photo],
               )
               .id;
@@ -819,11 +949,86 @@ class PersonCards {
             ..setAddresses(id, card.addresses);
           if (card.birthday case final b?) persons.setBirthday(id, b);
           return id;
-        }),
-      );
-      progress?.call(made.length, cards.length);
+        });
+        made.add(id);
+        known.add(_known(id, card.name, card.phones, card.emails));
+      }
+      progress?.call(++done, cards.length);
     }
-    return CardsAdded(area.id, made);
+    return CardsAdded(areaId ?? peopleArea()?.id, made, updated: updated);
+  }
+
+  /// Gives the Person [id] what [card] holds and it lacks: phone
+  /// numbers, email addresses and postal addresses it has none like, and
+  /// the fields it has empty (obf-1270). Whether anything changed.
+  bool _addTo(String id, PersonCard card) {
+    final persons = PersonNotes(store);
+    final person = persons.byNote(id);
+    if (person == null) return false;
+    final phones = [...person.phones];
+    for (final p in card.phones) {
+      final n = matchedPhone(p.number);
+      if (n.isEmpty) continue;
+      if (phones.any((q) => samePhone(n, matchedPhone(q.number)))) continue;
+      phones.add(p);
+    }
+    final emails = [...person.emails];
+    for (final e in card.emails) {
+      final a = matchedEmail(e.address);
+      if (a.isEmpty) continue;
+      if (emails.any((f) => matchedEmail(f.address) == a)) continue;
+      emails.add(e);
+    }
+    final addresses = [...person.addresses];
+    for (final a in card.addresses) {
+      if (a.isEmpty) continue;
+      if (addresses.any((b) => _sameAddress(a, b))) continue;
+      addresses.add(a);
+    }
+    final texts = [
+      for (final (field, had, value) in [
+        (PersonKeys.prefix, person.prefix, card.prefix),
+        (PersonKeys.givenName, person.givenName, card.givenName),
+        (PersonKeys.middleName, person.middleName, card.middleName),
+        (PersonKeys.familyName, person.familyName, card.familyName),
+        (PersonKeys.suffix, person.suffix, card.suffix),
+        (PersonKeys.company, person.company, card.company),
+        (PersonKeys.role, person.role, card.role),
+        (PersonKeys.website, person.website, card.website),
+      ])
+        if ((had ?? '').isEmpty && (value ?? '').isNotEmpty) (field, value),
+    ];
+    final birthday = person.birthday == null ? card.birthday : null;
+    final more =
+        phones.length > person.phones.length ||
+        emails.length > person.emails.length ||
+        addresses.length > person.addresses.length ||
+        texts.isNotEmpty ||
+        birthday != null;
+    if (!more) return false;
+    store.batch(() {
+      if (phones.length > person.phones.length) persons.setPhones(id, phones);
+      if (emails.length > person.emails.length) persons.setEmails(id, emails);
+      if (addresses.length > person.addresses.length) {
+        persons.setAddresses(id, addresses);
+      }
+      for (final (field, value) in texts) {
+        persons.setText(id, field, value);
+      }
+      if (birthday != null) persons.setBirthday(id, birthday);
+    });
+    return true;
+  }
+
+  /// Whether the postal addresses [a] and [b] are one, their labels
+  /// aside, case and outer spaces ignored.
+  static bool _sameAddress(PersonAddress a, PersonAddress b) {
+    String m(String s) => s.trim().toLowerCase();
+    return m(a.street) == m(b.street) &&
+        m(a.postalCode) == m(b.postalCode) &&
+        m(a.locality) == m(b.locality) &&
+        m(a.region) == m(b.region) &&
+        m(a.country) == m(b.country);
   }
 
   /// The card of the Person [noteId]: its Name, Description and fields,

@@ -9223,6 +9223,17 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String peopleUpdated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen, die es schon gab, bekamen neue Angaben.',
+      one: '1 Person, die es schon gab, bekam neue Angaben.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String peopleSkipped(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

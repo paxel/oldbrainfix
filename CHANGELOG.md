@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [1.1.1]
 
+### Changed
+
+- Importing a contact that is already a Person adds its new phone numbers, email addresses and details to that Person instead of making it again, and the end message counts them ([obf-1270](https://github.com/paxel/oldbrainfix/issues/598)).
+
 ### Fixed
 
 - Importing many contacts with pictures on Android no longer stalls the app: the cards are read beside it ([obf-1266](https://github.com/paxel/oldbrainfix/issues/593)).

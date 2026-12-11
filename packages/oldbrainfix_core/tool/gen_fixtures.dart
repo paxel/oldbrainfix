@@ -7481,12 +7481,27 @@ void _personCards(Store store) {
     'Personen',
   );
   final none = cards.add(const [], 'Nobody');
+  // The first sample again, and its first card with a new email address:
+  // matched, not made again (obf-1268, obf-1270).
+  final firstName = cards.cardOf(first.persons.first)!.name;
+  final again = cards.add([
+    ...VCards.read(_vcardSamples[0].text).cards,
+    PersonCard(
+      name: firstName,
+      emails: const [PersonEmail(address: 'again@example.org')],
+    ),
+  ], 'People');
   final persons = cards.persons();
   final all = [for (final id in persons) ?cards.cardOf(id)];
   _personCardsReads.addAll({
     'first': {'area': areaName(first.areaId), 'made': first.persons.length},
     'second': {'area': areaName(second.areaId), 'made': second.persons.length},
     'none': {'area': none.areaId, 'made': none.persons.length},
+    'again': {
+      'area': areaName(again.areaId),
+      'made': again.persons.length,
+      'updated': again.updated.length,
+    },
     'areas': {for (final a in places.areas()) a.name: a.icon},
     'peopleArea': cards.peopleArea()?.name,
     'persons': [

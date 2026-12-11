@@ -138,4 +138,40 @@ void main() {
     final again = cards.add(const [PersonCard(name: 'Cleo')], 'Personen');
     expect(again.areaId, added.areaId, reason: 'found by either name');
   });
+
+  test('a card matching a Person already there gives it what it lacks', () {
+    // obf-1270
+    final store = ticking();
+    final cards = PersonCards(store);
+    final first = cards.add(const [
+      PersonCard(
+        name: 'Ben Berg',
+        phones: [PersonPhone(number: '030 1234567')],
+      ),
+    ], 'People');
+    final again = cards.add(const [
+      PersonCard(
+        name: 'Ben Berg',
+        phones: [PersonPhone(number: '+49 30 1234567')],
+        emails: [PersonEmail(address: 'ben@example.org')],
+        company: 'Mill',
+      ),
+      PersonCard(
+        name: 'Ben Berg',
+        phones: [PersonPhone(number: '030 1234567')],
+      ),
+      PersonCard(
+        name: 'Ben Berg',
+        emails: [PersonEmail(address: 'x@y.z')],
+      ),
+    ], 'People');
+    final ben = first.persons.single;
+    expect(again.updated, [ben]);
+    expect(again.persons, hasLength(1), reason: 'no number or email shared');
+    final person = PersonNotes(store).byNote(ben)!;
+    expect(person.phones, hasLength(1));
+    expect(person.emails.single.address, 'ben@example.org');
+    expect(person.company, 'Mill');
+    expect(again.areaId, first.areaId);
+  });
 }

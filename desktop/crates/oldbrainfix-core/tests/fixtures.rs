@@ -4681,6 +4681,18 @@ fn person_cards_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>
     places.set_icon(&zoo.id, Some(PEOPLE_ICON))?;
     let second = cards.add(&vcards::read(&text(2)?).cards, "Personen")?;
     let none = cards.add(&[], "Nobody")?;
+    let first_id = first.persons.first().ok_or("a first Person")?;
+    let first_name = cards.card_of(first_id)?.ok_or("its card")?.name;
+    let mut again_cards = vcards::read(&text(0)?).cards;
+    again_cards.push(vcards::PersonCard {
+        name: first_name,
+        emails: vec![oldbrainfix_core::person_notes::PersonEmail {
+            label: String::new(),
+            address: "again@example.org".to_string(),
+        }],
+        ..vcards::PersonCard::default()
+    });
+    let again = cards.add(&again_cards, "People")?;
     let persons = cards.persons()?;
     let mut all = Vec::new();
     let mut listed = Vec::new();
@@ -4701,6 +4713,11 @@ fn person_cards_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>
         "first": {"area": area_name(first.area_id.as_deref())?, "made": first.persons.len()},
         "second": {"area": area_name(second.area_id.as_deref())?, "made": second.persons.len()},
         "none": {"area": none.area_id, "made": none.persons.len()},
+        "again": {
+            "area": area_name(again.area_id.as_deref())?,
+            "made": again.persons.len(),
+            "updated": again.updated.len(),
+        },
         "areas": areas,
         "peopleArea": cards.people_area()?.map(|a| a.name),
         "persons": listed,

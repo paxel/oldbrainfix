@@ -161,7 +161,8 @@ VCardsRead readPeople(String? text, List<String> paths) {
 /// cards are read there too (obf-1266), so the app keeps drawing while
 /// thousands are read and written, and Abort on the page Running stops
 /// it. Then says at the top that the Import finished, without values (UI
-/// laws): its tap shows how many went where with a way into the Area. With no card, it
+/// laws): its tap shows how many went where and how many already there
+/// got new values (obf-1270), with a way into the Area. With no card, it
 /// says that nothing was found; where a file could not be read or the
 /// writing failed, that it failed.
 Future<void> addPeople(
@@ -215,7 +216,10 @@ Future<void> addPeople(
   // tell.
   if (runOver(store) || !navigator.mounted) return;
   final skipped = summary.notText;
-  if (summary.areaId == null && summary.notes == 0 && summary.stopped == null) {
+  if (summary.areaId == null &&
+      summary.notes == 0 &&
+      summary.updated == 0 &&
+      summary.stopped == null) {
     announceFailureWith(
       announcements,
       navigator,
@@ -235,6 +239,7 @@ Future<void> addPeople(
   final details = [
     if (summary.stopped case final of?) t.jobsImportStopped(summary.notes, of),
     if (area != null) t.peopleAdded(summary.notes, shown),
+    if (summary.updated > 0) t.peopleUpdated(summary.updated),
     if (skipped > 0) t.peopleSkipped(skipped),
   ].join('\n');
   _announceDone(
@@ -253,7 +258,8 @@ Future<void> addPeople(
 /// is none (obf-1242), as a job for a [JobRunner]: it crosses into an
 /// isolate holding only the text, the paths and the name, and reads the
 /// cards there (obf-1266). The cards that named nobody come back as
-/// [ImportSummary.notText].
+/// [ImportSummary.notText], the Persons already there that got new
+/// values as [ImportSummary.updated] (obf-1270).
 ImportWork peopleImport(String? text, List<String> paths, String areaName) =>
     (store, folders, progress, stop) async {
       final read = readPeople(text, paths);
@@ -264,6 +270,7 @@ ImportWork peopleImport(String? text, List<String> paths, String areaName) =>
         notes: added.persons.length,
         notText: read.skipped,
         tooLarge: 0,
+        updated: added.updated.length,
         stopped: added.stopped,
       );
     };

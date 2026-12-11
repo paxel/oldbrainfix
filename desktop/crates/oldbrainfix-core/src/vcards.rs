@@ -851,12 +851,17 @@ fn charset_text(bytes: &[u8], charset: Option<&str>) -> String {
     }
 }
 
-/// What [`PersonCards::add`] made: the Area for people they landed in and
-/// the Persons, in the order of the cards.
+/// What [`PersonCards::add`] made: the Area for people they landed in,
+/// the Persons made, in the order of the cards, and those already there
+/// that a card matched and gave new values to (obf-1270).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CardsAdded {
     pub area_id: Option<String>,
     pub persons: Vec<String>,
+    /// The Persons already there, or made earlier from the same cards,
+    /// that a card matched and gave new values; each once, in the order
+    /// first given.
+    pub updated: Vec<String>,
     /// How many Persons it was to make, when it was stopped before all
     /// of them were in: the `persons` made stay. `None` when it was not
     /// stopped.
@@ -866,6 +871,127 @@ pub struct CardsAdded {
 /// The names the Area for people is made with, in every language of the
 /// app (obf-1269): it is found by them, never by its icon.
 pub const PEOPLE_AREA_NAMES: [&str; 2] = ["People", "Personen"];
+
+/// A Person as a card is matched against it (obf-1270): its Name, phone
+/// numbers and email addresses, each normalised.
+struct Known {
+    id: String,
+    name: String,
+    phones: Vec<String>,
+    emails: Vec<String>,
+}
+
+impl Known {
+    fn of<'p, 'e>(
+        id: String,
+        name: &str,
+        phones: impl IntoIterator<Item = &'p PersonPhone>,
+        emails: impl IntoIterator<Item = &'e PersonEmail>,
+    ) -> Known {
+        let mut known = Known {
+            id,
+            name: matched_name(name),
+            phones: Vec::new(),
+            emails: Vec::new(),
+        };
+        known.add(phones, emails);
+        known
+    }
+
+    fn add<'p, 'e>(
+        &mut self,
+        phones: impl IntoIterator<Item = &'p PersonPhone>,
+        emails: impl IntoIterator<Item = &'e PersonEmail>,
+    ) {
+        for p in phones {
+            let n = matched_phone(&p.number);
+            if !n.is_empty() && !self.phones.contains(&n) {
+                self.phones.push(n);
+            }
+        }
+        for e in emails {
+            let a = matched_email(&e.address);
+            if !a.is_empty() && !self.emails.contains(&a) {
+                self.emails.push(a);
+            }
+        }
+    }
+
+    /// Whether `other` is this Person: the same Name and a phone number or
+    /// email address in common, or neither holding any phone number or
+    /// email address.
+    fn matches(&self, other: &Known) -> bool {
+        if other.name.is_empty() || other.name != self.name {
+            return false;
+        }
+        if other.phones.is_empty()
+            && other.emails.is_empty()
+            && self.phones.is_empty()
+            && self.emails.is_empty()
+        {
+            return true;
+        }
+        if other.emails.iter().any(|e| self.emails.contains(e)) {
+            return true;
+        }
+        other
+            .phones
+            .iter()
+            .any(|p| self.phones.iter().any(|q| same_phone(p, q)))
+    }
+}
+
+/// `name` as a match compares it: trimmed, runs of white space as one
+/// space, lower case.
+pub fn matched_name(name: &str) -> String {
+    name.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
+}
+
+/// `number` as a match compares it: its digits alone, a leading `00` or
+/// `0` left out.
+pub fn matched_phone(number: &str) -> String {
+    let digits: String = number.chars().filter(|c| c.is_ascii_digit()).collect();
+    if let Some(rest) = digits.strip_prefix("00") {
+        rest.to_string()
+    } else if let Some(rest) = digits.strip_prefix('0') {
+        rest.to_string()
+    } else {
+        digits
+    }
+}
+
+/// Whether the matched phone numbers `a` and `b` are one: equal, or one
+/// ending in the other of at least 7 digits, as a number with its
+/// country code ends in the one without.
+pub fn same_phone(a: &str, b: &str) -> bool {
+    if a.is_empty() || b.is_empty() {
+        return false;
+    }
+    if a == b {
+        return true;
+    }
+    let (short, long) = if a.len() < b.len() { (a, b) } else { (b, a) };
+    short.len() >= 7 && long.ends_with(short)
+}
+
+/// `address` as a match compares it: trimmed, lower case.
+pub fn matched_email(address: &str) -> String {
+    address.trim().to_lowercase()
+}
+
+/// Whether the postal addresses `a` and `b` are one, their labels aside,
+/// case and outer spaces ignored.
+fn same_address(a: &PersonAddress, b: &PersonAddress) -> bool {
+    let m = |s: &str| s.trim().to_lowercase();
+    m(&a.street) == m(&b.street)
+        && m(&a.postal_code) == m(&b.postal_code)
+        && m(&a.locality) == m(&b.locality)
+        && m(&a.region) == m(&b.region)
+        && m(&a.country) == m(&b.country)
+}
 
 /// Persons made from cards and cards of Persons (obf-1242, ADR 0077).
 pub struct PersonCards<'a> {
@@ -925,10 +1051,15 @@ impl<'a> PersonCards<'a> {
     /// named `area_name`. Each is a Note of the card's name and notes, its
     /// picture the Note's photo, made a Person with the card's fields; its
     /// birthday set as the Person page sets it, so it gets its yearly
-    /// Routine (ADR 0076). Each card in a batch of its own, as an Import
-    /// writes each Note; nothing for no cards. The progress hears how far
-    /// it is; the stop is asked before each card, and when it stops
-    /// before the first, no Area is made either.
+    /// Routine (ADR 0076). A card that matches a Person already there or
+    /// made from an earlier card (obf-1270: the same Name and a phone
+    /// number or email address in common, or neither with any) makes
+    /// none: its phone numbers, email addresses and postal addresses that
+    /// Person lacks are added, and so are the fields that Person has
+    /// empty. Each card in a batch of its own, as an Import writes each
+    /// Note; nothing for no cards. The progress hears how far it is; the
+    /// stop is asked before each card, and when it stops before the
+    /// first, no Area is made either.
     pub fn add(&self, cards: &[PersonCard], area_name: &str) -> Result<CardsAdded> {
         if cards.is_empty() {
             return Ok(CardsAdded::default());
@@ -942,64 +1073,189 @@ impl<'a> PersonCards<'a> {
         }
         let persons = PersonNotes::new(self.store);
         let notes = Notes::new(self.store);
-        let area = match self.people_area()? {
-            Some(area) => area,
-            None => persons.make_people_area(area_name, None)?,
-        };
-        let mut made = Vec::new();
+        let mut known = Vec::new();
+        for id in self.persons()? {
+            if let (Some(p), Some(note)) = (persons.by_note(&id)?, notes.by_id(&id)?) {
+                known.push(Known::of(
+                    id,
+                    note_kinds::name(&note.text),
+                    &p.phones,
+                    &p.emails,
+                ));
+            }
+        }
+        let mut made: Vec<String> = Vec::new();
+        let mut updated: Vec<String> = Vec::new();
+        let mut area_id: Option<String> = None;
         if let Some(progress) = self.progress {
             progress(0, cards.len());
         }
-        for card in cards {
+        for (done, card) in cards.iter().enumerate() {
             if stopped() {
                 return Ok(CardsAdded {
-                    area_id: Some(area.id),
+                    area_id,
                     persons: made,
+                    updated,
                     stopped: Some(cards.len()),
                 });
             }
-            let id = self.store.batch(|| {
-                let photos: Vec<Vec<u8>> = card.photo.iter().cloned().collect();
-                let id = notes
-                    .capture_with(
-                        &note_kinds::join(&card.name, &card.notes),
-                        Some(&area.id),
-                        None,
-                        &photos,
-                        &[],
-                    )?
-                    .id;
-                persons.make(&id)?;
-                for (field, value) in [
-                    (keys::PREFIX, &card.prefix),
-                    (keys::GIVEN_NAME, &card.given_name),
-                    (keys::MIDDLE_NAME, &card.middle_name),
-                    (keys::FAMILY_NAME, &card.family_name),
-                    (keys::SUFFIX, &card.suffix),
-                    (keys::COMPANY, &card.company),
-                    (keys::ROLE, &card.role),
-                    (keys::WEBSITE, &card.website),
-                ] {
-                    persons.set_text(&id, field, value.as_deref())?;
+            let this = Known::of(String::new(), &card.name, &card.phones, &card.emails);
+            if let Some(found) = known.iter_mut().find(|k| k.matches(&this)) {
+                if self.add_to(&found.id, card)? {
+                    if !updated.contains(&found.id) && !made.contains(&found.id) {
+                        updated.push(found.id.clone());
+                    }
+                    found.add(&card.phones, &card.emails);
                 }
-                persons.set_phones(&id, &card.phones)?;
-                persons.set_emails(&id, &card.emails)?;
-                persons.set_addresses(&id, &card.addresses)?;
-                if let Some(b) = card.birthday {
-                    persons.set_birthday(&id, Some(b))?;
-                }
-                Ok(id)
-            })?;
-            made.push(id);
+            } else {
+                let place = match &area_id {
+                    Some(id) => id.clone(),
+                    None => {
+                        let area = match self.people_area()? {
+                            Some(area) => area,
+                            None => persons.make_people_area(area_name, None)?,
+                        };
+                        area_id = Some(area.id.clone());
+                        area.id
+                    }
+                };
+                let id = self.store.batch(|| {
+                    let photos: Vec<Vec<u8>> = card.photo.iter().cloned().collect();
+                    let id = notes
+                        .capture_with(
+                            &note_kinds::join(&card.name, &card.notes),
+                            Some(&place),
+                            None,
+                            &photos,
+                            &[],
+                        )?
+                        .id;
+                    persons.make(&id)?;
+                    for (field, value) in [
+                        (keys::PREFIX, &card.prefix),
+                        (keys::GIVEN_NAME, &card.given_name),
+                        (keys::MIDDLE_NAME, &card.middle_name),
+                        (keys::FAMILY_NAME, &card.family_name),
+                        (keys::SUFFIX, &card.suffix),
+                        (keys::COMPANY, &card.company),
+                        (keys::ROLE, &card.role),
+                        (keys::WEBSITE, &card.website),
+                    ] {
+                        persons.set_text(&id, field, value.as_deref())?;
+                    }
+                    persons.set_phones(&id, &card.phones)?;
+                    persons.set_emails(&id, &card.emails)?;
+                    persons.set_addresses(&id, &card.addresses)?;
+                    if let Some(b) = card.birthday {
+                        persons.set_birthday(&id, Some(b))?;
+                    }
+                    Ok(id)
+                })?;
+                known.push(Known::of(
+                    id.clone(),
+                    &card.name,
+                    &card.phones,
+                    &card.emails,
+                ));
+                made.push(id);
+            }
             if let Some(progress) = self.progress {
-                progress(made.len(), cards.len());
+                progress(done.saturating_add(1), cards.len());
             }
         }
+        let area_id = match area_id {
+            Some(id) => Some(id),
+            None => self.people_area()?.map(|a| a.id),
+        };
         Ok(CardsAdded {
-            area_id: Some(area.id),
+            area_id,
             persons: made,
+            updated,
             stopped: None,
         })
+    }
+
+    /// Gives the Person `id` what `card` holds and it lacks: phone
+    /// numbers, email addresses and postal addresses it has none like,
+    /// and the fields it has empty (obf-1270). Whether anything changed.
+    fn add_to(&self, id: &str, card: &PersonCard) -> Result<bool> {
+        let persons = PersonNotes::new(self.store);
+        let Some(person) = persons.by_note(id)? else {
+            return Ok(false);
+        };
+        let mut phones = person.phones.clone();
+        for p in &card.phones {
+            let n = matched_phone(&p.number);
+            if n.is_empty()
+                || phones
+                    .iter()
+                    .any(|q| same_phone(&n, &matched_phone(&q.number)))
+            {
+                continue;
+            }
+            phones.push(p.clone());
+        }
+        let mut emails = person.emails.clone();
+        for e in &card.emails {
+            let a = matched_email(&e.address);
+            if a.is_empty() || emails.iter().any(|f| matched_email(&f.address) == a) {
+                continue;
+            }
+            emails.push(e.clone());
+        }
+        let mut addresses = person.addresses.clone();
+        for a in &card.addresses {
+            if a.is_empty() || addresses.iter().any(|b| same_address(a, b)) {
+                continue;
+            }
+            addresses.push(a.clone());
+        }
+        let empty = |s: &Option<String>| s.as_deref().unwrap_or("").is_empty();
+        let texts: Vec<(&str, &Option<String>)> = [
+            (keys::PREFIX, &person.prefix, &card.prefix),
+            (keys::GIVEN_NAME, &person.given_name, &card.given_name),
+            (keys::MIDDLE_NAME, &person.middle_name, &card.middle_name),
+            (keys::FAMILY_NAME, &person.family_name, &card.family_name),
+            (keys::SUFFIX, &person.suffix, &card.suffix),
+            (keys::COMPANY, &person.company, &card.company),
+            (keys::ROLE, &person.role, &card.role),
+            (keys::WEBSITE, &person.website, &card.website),
+        ]
+        .into_iter()
+        .filter(|(_, had, value)| empty(had) && !empty(value))
+        .map(|(field, _, value)| (field, value))
+        .collect();
+        let birthday = if person.birthday.is_none() {
+            card.birthday
+        } else {
+            None
+        };
+        let more_phones = phones.len() > person.phones.len();
+        let more_emails = emails.len() > person.emails.len();
+        let more_addresses = addresses.len() > person.addresses.len();
+        if !more_phones && !more_emails && !more_addresses && texts.is_empty() && birthday.is_none()
+        {
+            return Ok(false);
+        }
+        self.store.batch(|| {
+            if more_phones {
+                persons.set_phones(id, &phones)?;
+            }
+            if more_emails {
+                persons.set_emails(id, &emails)?;
+            }
+            if more_addresses {
+                persons.set_addresses(id, &addresses)?;
+            }
+            for (field, value) in &texts {
+                persons.set_text(id, field, value.as_deref())?;
+            }
+            if let Some(b) = birthday {
+                persons.set_birthday(id, Some(b))?;
+            }
+            Ok(())
+        })?;
+        Ok(true)
     }
 
     /// The card of the Person `note_id`: its Name, Description and

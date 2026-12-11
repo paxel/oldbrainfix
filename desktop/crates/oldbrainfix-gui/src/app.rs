@@ -6219,6 +6219,10 @@ impl App {
             _ => String::new(),
         };
         let mut details = t.people_added(summary.notes as i64, &shown);
+        if summary.updated > 0 {
+            details.push('\n');
+            details.push_str(&t.people_updated(summary.updated as i64));
+        }
         if skipped > 0 {
             details.push('\n');
             details.push_str(&t.people_skipped(skipped as i64));

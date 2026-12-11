@@ -159,6 +159,41 @@
           "mayUse": false
         }
       ]
+    },
+    {
+      "id": "note:0000000000000000000000000000000e",
+      "history": [
+        {
+          "at": "2026-01-01T10:01:30.000Z",
+          "entity": "note:0000000000000000000000000000000e",
+          "kind": "kind",
+          "before": null,
+          "after": "person",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:25.000Z",
+          "entity": "note:0000000000000000000000000000000e",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000001",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:25.000Z",
+          "entity": "note:0000000000000000000000000000000e",
+          "kind": "captured",
+          "before": null,
+          "after": "Dr. Jürgen Müller",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
     }
   ]
 }

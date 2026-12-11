@@ -4908,6 +4908,8 @@
   "@contactsWritten": {"description": "In the dialog behind 'contactsWrittenDone' after Write to phone (obf-1242).", "placeholders": {"count": {"type": "int"}}},
   "peopleAdded": "{count, plural, =1{1 Person went into the Area {area}.} other{{count} Persons went into the Area {area}.}}",
   "@peopleAdded": {"description": "In the dialog behind 'importFinished' after contacts or a vCard file were imported (obf-1242), with Open the Area. Shared with the desktop.", "placeholders": {"count": {"type": "int"}, "area": {"type": "String"}}},
+  "peopleUpdated": "{count, plural, =1{1 Person already there got new details.} other{{count} Persons already there got new details.}}",
+  "@peopleUpdated": {"description": "After 'peopleAdded' when imported contacts matched Persons already there and gave them new phone numbers, emails, addresses or fields instead of making them again (obf-1270). Shared with the desktop.", "placeholders": {"count": {"type": "int"}}},
   "peopleSkipped": "{count, plural, =0{No card was skipped.} =1{1 card named nobody and was skipped.} other{{count} cards named nobody and were skipped.}}",
   "@peopleSkipped": {"description": "After 'peopleAdded' and in the dialog behind 'peopleNothing': cards without any name, company, email or phone number (obf-1242). Shared with the desktop.", "placeholders": {"count": {"type": "int"}}},
   "peopleNothing": "No person found to import.",
