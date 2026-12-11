@@ -236,7 +236,7 @@ jobs:
   # for the version.
   release-gate:
     needs: version
-    uses: paxel/gates/.github/workflows/release-gate.yml@ecec7f8d2a61e34835ffa2d0b81c7149eff4f1be # v1.5.0
+    uses: paxel/gates/.github/workflows/release-gate.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
     permissions:
       contents: read
       security-events: read
@@ -424,7 +424,7 @@ jobs:
         run: tool/coverage.sh dart-core flutter-app
       - name: Coverage ratchet — Dart core and Flutter app
         if: env.TESTED_BEFORE_MERGE != 'true'
-        uses: paxel/gates/actions/ratchet@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+        uses: paxel/gates/actions/ratchet@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
         with:
           parts: |
             dart-core
@@ -528,7 +528,7 @@ jobs:
           tool/coverage.sh rust-core rust-gui
       - name: Coverage ratchet — Rust core and Rust GUI
         if: env.TESTED_BEFORE_MERGE != 'true'
-        uses: paxel/gates/actions/ratchet@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+        uses: paxel/gates/actions/ratchet@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
         with:
           parts: |
             rust-core
@@ -1247,7 +1247,7 @@ jobs:
   provenance:
     needs: [build-android, build-linux, screenshots, build-windows, build-macos]
     if: github.ref_type == 'tag' || github.event.inputs.publish == 'true'
-    uses: paxel/gates/.github/workflows/provenance.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    uses: paxel/gates/.github/workflows/provenance.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
     permissions:
       contents: read
       id-token: write

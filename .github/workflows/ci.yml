@@ -2,8 +2,9 @@ name: CI
 
 # Every check of a pull request (#234, obf-1252, obf-1267): the gates of paxel/gates (its
 # standard.toml) for what they cover, and this repository's own jobs for the rest. A branch
-# gets its run through its pull request only, and summer none after a merge: a release is
-# tested on its release pull request and tagged on that branch (obf-1267).
+# gets its run through its pull request; a release is tested on its release pull request and
+# tagged on that branch (obf-1267). summer gets one run per merge (obf-1292): SonarQube Cloud
+# keeps summer's analysis current from it and needs the coverage the test jobs measure.
 #
 #   vulns              paxel/gates vulns.yml: OSV-Scanner on every lockfile, the licence
 #                      allowlist; ignores in the osv-scanner.toml beside each lockfile
@@ -28,6 +29,8 @@ name: CI
 #                      and their JaCoCo report for SonarQube Cloud
 #   sonar              paxel/gates sonar.yml, with the coverage the jobs above measured
 on:
+  push:
+    branches: [summer]
   pull_request:
 
 concurrency:
@@ -39,17 +42,17 @@ permissions:
 
 jobs:
   vulns:
-    uses: paxel/gates/.github/workflows/vulns.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    uses: paxel/gates/.github/workflows/vulns.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
 
   rust:
-    uses: paxel/gates/.github/workflows/rust.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    uses: paxel/gates/.github/workflows/rust.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
     with:
       root: android/ocr
       # Measured on the phones only through the app; no floor of its own yet.
       coverage: ""
 
   dart:
-    uses: paxel/gates/.github/workflows/dart.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    uses: paxel/gates/.github/workflows/dart.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
     with:
       packages: |
         flutter-app .
@@ -166,7 +169,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: paxel/gates
-          ref: dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+          ref: 5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
           path: .gates
           persist-credentials: false
       - name: System libraries (ALSA for the microphone, cmake for whisper.cpp, lavapipe for the guide's frames)
@@ -267,7 +270,7 @@ jobs:
         run: |
           cargo install cargo-llvm-cov --locked --version 0.9.1
           tool/coverage.sh rust-core rust-gui
-      - uses: paxel/gates/actions/ratchet@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+      - uses: paxel/gates/actions/ratchet@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
         with:
           parts: |
             rust-core
@@ -399,6 +402,6 @@ jobs:
 
   sonar:
     needs: [rust, dart, desktop-coverage, apk]
-    uses: paxel/gates/.github/workflows/sonar.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    uses: paxel/gates/.github/workflows/sonar.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
     secrets:
       sonar-token: ${{ secrets.SQ_TOKEN }}
