@@ -18,6 +18,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Grooming offers Persons with every field the same, to keep one and delete the others ([obf-1274](https://github.com/paxel/oldbrainfix/issues/602)).
 - Grooming no longer joins hundreds of Notes into one subject: rare words in common join none, and a group holds at most 10 Notes ([obf-1272](https://github.com/paxel/oldbrainfix/issues/600)).
 - After Do it or Later, Grooming shows the next group at the top instead of jumping to a random spot ([obf-1273](https://github.com/paxel/oldbrainfix/issues/601)).
+- A locked Area that locks again while its page or one of its Notes is open covers it with Unlock, keeping the typed text ([obf-1275](https://github.com/paxel/oldbrainfix/issues/603)).
 
 ---
 

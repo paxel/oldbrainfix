@@ -347,3 +347,103 @@ class _NewPinDialogState extends State<_NewPinDialog> {
     );
   }
 }
+
+/// Covers [child], the editor, Area or Topic page of a Note or place in
+/// the Area [areaId], while that Area is closed (obf-1275): its name,
+/// "Locked" and "Unlock …", which asks for the fingerprint or PIN.
+/// [child] stays alive under the cover, so the editor keeps its text and
+/// the page its place; once unlocked it shows again as it was, and
+/// [onUnlocked] reads it anew. No Area, or no lock, covers nothing.
+class AreaLockCover extends StatelessWidget {
+  final String? areaId;
+  final String areaName;
+  final VoidCallback? onUnlocked;
+  final Widget child;
+
+  const AreaLockCover({
+    super.key,
+    required this.areaId,
+    required this.areaName,
+    this.onUnlocked,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final lock = LockScope.of(context);
+    final id = areaId;
+    if (lock == null || id == null) return child;
+    return ListenableBuilder(
+      listenable: lock,
+      builder: (context, _) {
+        final closed = lock.isAreaClosed(id);
+        return Stack(
+          children: [
+            // Hidden from the screen reader and the finger while covered.
+            ExcludeSemantics(
+              excluding: closed,
+              child: IgnorePointer(ignoring: closed, child: child),
+            ),
+            if (closed)
+              Positioned.fill(
+                child: _LockCover(
+                  areaName: areaName,
+                  onUnlock: () async {
+                    if (await openLockedArea(context, lock, id, areaName)) {
+                      onUnlocked?.call();
+                    }
+                  },
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// What [AreaLockCover] shows: the Area's name, "Locked" and Unlock.
+class _LockCover extends StatelessWidget {
+  final String areaName;
+  final VoidCallback onUnlock;
+
+  const _LockCover({required this.areaName, required this.onUnlock});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final text = Theme.of(context).textTheme;
+    return Material(
+      key: const ValueKey('area-lock-cover'),
+      color: Theme.of(context).colorScheme.surface,
+      child: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.lock_outline, size: 48),
+                const SizedBox(height: 16),
+                Text(
+                  areaName,
+                  style: text.titleLarge,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 4),
+                Text(t.areaLocked, style: text.bodyMedium),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  key: const ValueKey('area-lock-unlock'),
+                  onPressed: onUnlock,
+                  icon: const Icon(Icons.lock_open),
+                  label: Text(t.unlockArea(areaName)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

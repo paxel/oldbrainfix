@@ -4765,8 +4765,22 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     ];
   }
 
+  /// The editor, covered while the Note's Area is closed again
+  /// (obf-1275): the editor stays under the cover with its text, kept as
+  /// a draft, and shows again as it was once unlocked.
   @override
   Widget build(BuildContext context) {
+    final area = _placed?.area;
+    final page = _page(context);
+    if (area == null) return page;
+    return AreaLockCover(
+      areaId: area.id,
+      areaName: areaName(context.t, area),
+      child: page,
+    );
+  }
+
+  Widget _page(BuildContext context) {
     final t = context.t;
     final placed = _placed;
     if (placed == null) return Scaffold(appBar: AppBar());

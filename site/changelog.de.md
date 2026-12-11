@@ -17,6 +17,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Das Aufräumen bietet Personen mit lauter gleichen Feldern an, um eine zu behalten und die anderen zu löschen. ([obf-1274](https://github.com/paxel/oldbrainfix/issues/602))
 - Das Aufräumen fasst nicht mehr Hunderte Notizen zu einer Sache zusammen: Seltene Wörter verbinden keine, und eine Gruppe hält höchstens 10 Notizen. ([obf-1272](https://github.com/paxel/oldbrainfix/issues/600))
 - Nach Erledigen oder Später zeigt das Aufräumen die nächste Gruppe oben, statt an eine zufällige Stelle zu springen. ([obf-1273](https://github.com/paxel/oldbrainfix/issues/601))
+- Sperrt ein Bereich wieder, während seine Seite oder eine seiner Notizen offen ist, deckt Entsperren sie zu und der getippte Text bleibt. ([obf-1275](https://github.com/paxel/oldbrainfix/issues/603))
 
 ## [1.1.0] - 2026-12-10
 
