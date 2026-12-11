@@ -574,6 +574,11 @@ fn a_change_waits_and_a_read_shows_it_as_the_user_sees_it() -> TestResult {
     assert_eq!(read.pointer("/askModelsRemoved"), Some(&json!([])));
     assert_eq!(read.pointer("/allDayFrom"), Some(&json!("15:00")));
     assert_eq!(read.pointer("/agendaHidesChecked"), Some(&json!(true)));
+    // Only the duplicates until others are ticked (obf-1271).
+    assert_eq!(
+        read.pointer("/groomingSections"),
+        Some(&json!(["duplicates"]))
+    );
     assert_eq!(read.pointer("/fatFingers"), Some(&json!(true)));
     // The text's own step (#326, obf-1019), read only as every setting.
     assert_eq!(read.pointer("/textSize"), Some(&json!("larger")));

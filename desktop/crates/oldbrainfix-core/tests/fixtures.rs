@@ -2955,7 +2955,7 @@ fn grooming_json(groups: &[oldbrainfix_core::GroomingGroup]) -> Value {
 
 #[test]
 fn grooming_finds_and_does_what_the_dart_core_does() -> TestResult {
-    use oldbrainfix_core::{Grooming, GroomingGroup};
+    use oldbrainfix_core::{DeviceSettings, Grooming, GroomingGroup, GroomingSection};
     use std::collections::HashSet;
     let expected = read_json(&fixtures().join("grooming").join("grooming.json"))?;
     let locked: HashSet<String> = expected["locked"]
@@ -2971,6 +2971,23 @@ fn grooming_finds_and_does_what_the_dart_core_does() -> TestResult {
     let entries = log("grooming")?;
     let reads = expected["reads"].as_array().ok_or("reads")?;
     assert_eq!(reads.len(), 2);
+    // The ticked sections as the Dart core keeps them (obf-1271).
+    {
+        let setting = expected["setting"].as_str().ok_or("setting")?;
+        let store = Store::in_memory(Box::new(move || now), || Ok(writer_key()))?;
+        store.set_local_setting("groomingSections", setting)?;
+        let settings = DeviceSettings::new(&store);
+        let ticked = settings.grooming_sections()?;
+        assert_eq!(
+            ticked,
+            HashSet::from([GroomingSection::Junk, GroomingSection::Versions])
+        );
+        settings.set_grooming_sections(&ticked)?;
+        assert_eq!(
+            store.local_setting("groomingSections")?.as_deref(),
+            Some(setting)
+        );
+    }
     let mut done = Vec::new();
     for (i, read) in reads.iter().enumerate() {
         let length = read["entries"].as_u64().ok_or("entries")? as usize;
@@ -2987,6 +3004,19 @@ fn grooming_finds_and_does_what_the_dart_core_does() -> TestResult {
             read["groups"],
             "after {length} entries"
         );
+        // Each section on its own (obf-1271).
+        for section in GroomingSection::ALL {
+            let shown = HashSet::from([section]);
+            let alone = grooming
+                .search_in(&berlin, &none, &locked, &shown, &|| false)?
+                .ok_or("stopped")?;
+            assert_eq!(
+                grooming_json(&alone),
+                read["sections"][section.name()],
+                "{} after {length} entries",
+                section.name()
+            );
+        }
         if i > 0 {
             continue;
         }

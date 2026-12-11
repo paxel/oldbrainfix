@@ -960,6 +960,9 @@ fn the_selection_bars_tip_shows_once_two_cards_are_selected() -> TestResult {
 #[test]
 fn groomings_tip_points_at_the_empty_places_and_waits_without_them() -> TestResult {
     let store = store()?;
+    // Empty places ticked at the top (obf-1271).
+    oldbrainfix_core::DeviceSettings::new(&store)
+        .set_grooming_sections(&oldbrainfix_core::GroomingSection::ALL.into_iter().collect())?;
     let mut harness = window(&store, Selection::Grooming)?;
     harness.run_steps(4);
     assert_eq!(harness.state().spotlight_showing(), None);

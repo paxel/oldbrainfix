@@ -7,6 +7,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 ### Geändert
 
 - Ein Kontakt, der schon eine Person ist, gibt ihr beim Import seine neuen Nummern, Adressen und Angaben, statt sie neu anzulegen. ([obf-1270](https://github.com/paxel/oldbrainfix/issues/598))
+- Das Aufräumen sucht nur nach den oben angehakten Arten, je Gerät gemerkt; zuerst ist nur Gleicher Inhalt angehakt. ([obf-1271](https://github.com/paxel/oldbrainfix/issues/599))
 
 ### Behoben
 

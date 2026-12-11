@@ -4736,6 +4736,8 @@
   "@groomingTitle": {"description": "The place on the Areas list under Favourites that finds duplicates, empty Notes and import Areas when opened, and the title of its page (obf-1209)."},
   "groomingUnlock": "Search the locked Areas too",
   "@groomingUnlock": {"description": "Asked with the fingerprint or PIN before Grooming searches, while a locked Area is closed; refused, only the open Areas are searched (obf-1209)."},
+  "groomingSection": "{section, select, duplicates{Same content} junk{Junk} importAreas{Import Areas} versions{Versions} subjects{One subject} sameNames{Same name} other{Empty places}}",
+  "@groomingSection": {"description": "A filter chip at the top of the page Grooming (obf-1271): only the ticked sections are searched and shown, remembered on this Device; only Same content is ticked at first.", "placeholders": {"section": {"type": "String", "example": "junk"}}},
   "groomingSearching": "Searching…",
   "@groomingSearching": {"description": "On the page Grooming while its search runs (obf-1209)."},
   "groomingNothing": "Nothing to tidy up.",

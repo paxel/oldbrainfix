@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ### Changed
 
 - Importing a contact that is already a Person adds its new numbers, addresses and details to that Person instead of making it again ([obf-1270](https://github.com/paxel/oldbrainfix/issues/598)).
+- Grooming looks only for the kinds ticked at its top, kept on each Device; at first only Same content is ticked ([obf-1271](https://github.com/paxel/oldbrainfix/issues/599)).
 
 ### Fixed
 

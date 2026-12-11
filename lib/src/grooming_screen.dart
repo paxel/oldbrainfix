@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
@@ -44,13 +46,15 @@ PlaceRoute<void> groomingRoute(
 @visibleForTesting
 LongWork<List<GroomingGroup>?> groomingSearchJob(
   Set<String> closed,
-  Set<String> locked,
-) => (store, _, _, stop) async {
+  Set<String> locked, {
+  Set<GroomingSection> shown = const {...GroomingSection.values},
+}) => (store, _, _, stop) async {
   var asked = 0;
   return Grooming(store).search(
     wallClock: deviceWallClock,
     closed: closed,
     locked: locked,
+    shown: shown,
     stop: () => asked++ % 64 == 0 && stop(),
   );
 };
@@ -128,6 +132,29 @@ class _GroomingScreenState extends State<GroomingScreen> {
 
   Store get _store => widget.notes.store;
 
+  /// The sections ticked at the top (obf-1271), the only ones searched.
+  late Set<GroomingSection> _shown = _store.groomingSections;
+
+  /// A search asked for while one ran, after a tick changed.
+  var _again = false;
+
+  /// Ticks or unticks [section], keeps it on this Device and searches
+  /// again (obf-1271).
+  void _tickSection(GroomingSection section, bool on) {
+    setState(() {
+      _shown = on ? {..._shown, section} : ({..._shown}..remove(section));
+      _groups = null;
+      _failed = false;
+    });
+    _store.groomingSections = _shown;
+    if (_searching) {
+      _again = true;
+      _stop.raise();
+    } else {
+      unawaited(_search());
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -150,6 +177,7 @@ class _GroomingScreenState extends State<GroomingScreen> {
     final job = groomingSearchJob(
       lock?.closedAreas ?? const {},
       _store.lockedAreas,
+      shown: _shown,
     );
     _searching = true;
     try {
@@ -161,12 +189,17 @@ class _GroomingScreenState extends State<GroomingScreen> {
       // An Area closed again while it searched leaves its groups out.
       _lockChanged();
     } on Object {
-      // A search that failed must not keep saying "Searching…".
-      if (!mounted) return;
+      // A search that failed must not keep saying "Searching…"; one
+      // stopped for a changed tick starts again instead.
+      if (!mounted || _again) return;
       setState(() => _failed = true);
     } finally {
       _searching = false;
       _stop.clear();
+      if (_again && mounted) {
+        _again = false;
+        unawaited(_search());
+      }
     }
   }
 
@@ -571,6 +604,7 @@ class _GroomingScreenState extends State<GroomingScreen> {
             const EdgeInsets.symmetric(vertical: 8),
           ),
           children: [
+            _SectionChips(shown: _shown, onTick: _tickSection),
             if (_failed)
               BrowserEmpty(
                 key: const ValueKey('grooming-failed'),
@@ -929,6 +963,36 @@ class _GroupView extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The sections of Grooming as filter chips at its top (obf-1271): a
+/// ticked one is searched and shown.
+class _SectionChips extends StatelessWidget {
+  final Set<GroomingSection> shown;
+  final void Function(GroomingSection section, bool on) onTick;
+
+  const _SectionChips({required this.shown, required this.onTick});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final section in GroomingSection.values)
+            FilterChip(
+              key: ValueKey('grooming-section-${section.name}'),
+              label: Text(t.groomingSection(section.name)),
+              selected: shown.contains(section),
+              onSelected: (on) => onTick(section, on),
+            ),
         ],
       ),
     );

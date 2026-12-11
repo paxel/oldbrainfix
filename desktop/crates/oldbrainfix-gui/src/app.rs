@@ -8033,6 +8033,12 @@ impl App {
             return;
         }
         if self.grooming.idle() {
+            // The sections ticked on this Device (obf-1271), read once per
+            // search, never per frame.
+            match DeviceSettings::new(&self.store).grooming_sections() {
+                Ok(sections) => self.grooming.sections = sections,
+                Err(e) => self.error = Some(e.to_string()),
+            }
             if self.import_open.is_some() {
                 let open = self.import_store();
                 self.grooming.start(open, self.wall.clone());
@@ -13054,6 +13060,20 @@ impl App {
             GroomingAsked::OpenPlace(id) => return self.act(Action::Select(Selection::Place(id))),
             GroomingAsked::Tick(id) => {
                 self.grooming.tick(&id);
+                return Ok(());
+            }
+            // A section ticked or unticked at the top (obf-1271): kept on
+            // this Device, and the place searches again.
+            GroomingAsked::Section(section, on) => {
+                let settings = DeviceSettings::new(&self.store);
+                let mut sections = settings.grooming_sections()?;
+                if on {
+                    sections.insert(section);
+                } else {
+                    sections.remove(&section);
+                }
+                settings.set_grooming_sections(&sections)?;
+                self.grooming.leave();
                 return Ok(());
             }
             GroomingAsked::Later(key) => {
@@ -25545,7 +25565,14 @@ impl App {
             GroomingShown::Groups(groups, self.grooming.any_put_off())
         };
         let mut asked = Vec::new();
-        grooming_view::page(ui, &self.t, tones, &shown, &mut asked);
+        grooming_view::page(
+            ui,
+            &self.t,
+            tones,
+            &shown,
+            &self.grooming.sections,
+            &mut asked,
+        );
         actions.extend(asked.into_iter().map(Action::Grooming));
     }
 

@@ -8775,6 +8775,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String get groomingUnlock => 'Auch die gesperrten Bereiche durchsuchen';
 
   @override
+  String groomingSection(String section) {
+    String _temp0 = intl.Intl.selectLogic(section, {
+      'duplicates': 'Gleicher Inhalt',
+      'junk': 'Kram',
+      'importAreas': 'Import-Bereiche',
+      'versions': 'Fassungen',
+      'subjects': 'Dieselbe Sache',
+      'sameNames': 'Gleicher Name',
+      'other': 'Leere Bereiche',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get groomingSearching => 'Suche läuft…';
 
   @override

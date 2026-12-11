@@ -195,6 +195,31 @@ final class EmptyPlaces extends GroomingGroup {
   const EmptyPlaces({required this.places});
 }
 
+/// A section of Grooming (obf-1271): the kinds of groups ticked at its
+/// top are the only ones searched and shown.
+enum GroomingSection {
+  /// Exact duplicates ([Duplicates]).
+  duplicates,
+
+  /// Junk ([Junk]).
+  junk,
+
+  /// The Areas an Import made ([ImportArea]).
+  importAreas,
+
+  /// Older versions ([OlderVersions]).
+  versions,
+
+  /// Notes of one subject ([OneSubject]).
+  subjects,
+
+  /// Areas and Topics of one name ([SameName]).
+  sameNames,
+
+  /// Empty Areas and Topics ([EmptyPlaces]).
+  emptyPlaces,
+}
+
 /// Two Notes found alike by their indexes in a list and why, as the
 /// index of a [VersionWhy] or [SubjectWhy].
 typedef _Edge = (int, int, int);
@@ -223,11 +248,14 @@ class Grooming {
   /// [locked], the Areas with a lock, is the one a group keeps first, and
   /// such an Area is merged with none and never offered as empty. Days are the days of [wallClock].
   /// [stop] is asked between the Notes; once it says so, the search ends
-  /// with null. Nothing is written.
+  /// with null. Nothing is written. Only the groups of [shown] are
+  /// searched and returned (obf-1271); a Note found as a duplicate or as
+  /// junk is still no older version or subject when those are not shown.
   List<GroomingGroup>? search({
     required WallClock wallClock,
     Set<String> closed = const {},
     Set<String> locked = const {},
+    Set<GroomingSection> shown = const {...GroomingSection.values},
     Stopping? stop,
   }) {
     bool stopped() => stop?.call() ?? false;
@@ -263,7 +291,10 @@ class Grooming {
     bool plain(Note note) => sections[note.id]?.isEmpty ?? true;
 
     final duplicates = <Duplicates>[];
-    for (final bucket in alike) {
+    for (final bucket
+        in shown.contains(GroomingSection.duplicates)
+            ? alike
+            : const <List<Note>>[]) {
       if (stopped()) return null;
       final kept = [
         for (final note in bucket)
@@ -275,7 +306,10 @@ class Grooming {
     duplicates.sort((a, b) => _byCapture(a.notes.first, b.notes.first));
 
     final junkGroups = <Junk>[];
-    for (final kind in JunkKind.values) {
+    for (final kind
+        in shown.contains(GroomingSection.junk)
+            ? JunkKind.values
+            : const <JunkKind>[]) {
       final listed = [
         for (final note in junk)
           if (plain(note) &&
@@ -292,24 +326,23 @@ class Grooming {
       for (final bucket in alike)
         for (final note in bucket) note.id,
     };
-    final merging = _merging(
-      notes,
-      contents,
-      left,
-      read,
-      locked,
-      wallClock,
-      stopped,
-    );
+    final merging =
+        shown.contains(GroomingSection.versions) ||
+            shown.contains(GroomingSection.subjects)
+        ? _merging(notes, contents, left, read, locked, wallClock, stopped)
+        : (versions: <OlderVersions>[], subjects: <OneSubject>[]);
     if (merging == null || stopped()) return null;
     return [
       ...duplicates,
       ...junkGroups,
-      ..._importAreas(notes, read),
-      ...merging.versions,
-      ...merging.subjects,
-      ..._sameNames(closed, locked),
-      ?_emptyPlaces(closed, locked),
+      if (shown.contains(GroomingSection.importAreas))
+        ..._importAreas(notes, read),
+      if (shown.contains(GroomingSection.versions)) ...merging.versions,
+      if (shown.contains(GroomingSection.subjects)) ...merging.subjects,
+      if (shown.contains(GroomingSection.sameNames))
+        ..._sameNames(closed, locked),
+      if (shown.contains(GroomingSection.emptyPlaces))
+        ?_emptyPlaces(closed, locked),
     ];
   }
 

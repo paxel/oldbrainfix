@@ -2382,6 +2382,13 @@ impl Store {
                 let shows = |control| settings.quick_note_shows(control);
                 ToolOutput::json(&json!({
                     "agendaHidesChecked": settings.agenda_hides_checked()?,
+                    "groomingSections": settings
+                        .grooming_sections()?
+                        .into_iter()
+                        .collect::<std::collections::BTreeSet<_>>()
+                        .into_iter()
+                        .map(|section| section.name())
+                        .collect::<Vec<_>>(),
                     "features": if PersonSettings::new(self).advanced()? {
                         "advanced"
                     } else {

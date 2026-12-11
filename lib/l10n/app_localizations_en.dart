@@ -8677,6 +8677,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groomingUnlock => 'Search the locked Areas too';
 
   @override
+  String groomingSection(String section) {
+    String _temp0 = intl.Intl.selectLogic(section, {
+      'duplicates': 'Same content',
+      'junk': 'Junk',
+      'importAreas': 'Import Areas',
+      'versions': 'Versions',
+      'subjects': 'One subject',
+      'sameNames': 'Same name',
+      'other': 'Empty places',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get groomingSearching => 'Searching…';
 
   @override

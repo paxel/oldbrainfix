@@ -217,6 +217,33 @@ void main() {
     });
   });
 
+  group('sections (obf-1271)', () {
+    test('only the duplicates are ticked until others are, on this Device', () {
+      expect(store.groomingSections, {GroomingSection.duplicates});
+      store.groomingSections = {GroomingSection.junk};
+      expect(store.groomingSections, {GroomingSection.junk});
+      store.setLocalSetting('groomingSections', '["junk","later"]');
+      expect(store.groomingSections, {GroomingSection.junk});
+      store.setLocalSetting('groomingSections', 'broken');
+      expect(store.groomingSections, {GroomingSection.duplicates});
+    });
+
+    test('only the sections shown are searched', () {
+      capture('Passport number');
+      capture('Passport number');
+      capture('');
+      List<String> kinds(Set<GroomingSection> shown) => [
+        for (final group in Grooming(
+          store,
+        ).search(wallClock: wall, shown: shown)!)
+          group.runtimeType.toString(),
+      ];
+      expect(kinds({GroomingSection.duplicates}), ['Duplicates']);
+      expect(kinds({GroomingSection.junk}), ['Junk']);
+      expect(kinds({}), isEmpty);
+    });
+  });
+
   group('junk', () {
     test('empty Notes, empty Checklists and Checklists with every Line '
         'checked; not with a Reminder, a Line struck or an Amend', () {

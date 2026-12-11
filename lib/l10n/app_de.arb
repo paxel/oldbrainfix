@@ -2315,6 +2315,7 @@
   "areaExport": "Exportieren",
   "groomingTitle": "Aufräumen",
   "groomingUnlock": "Auch die gesperrten Bereiche durchsuchen",
+  "groomingSection": "{section, select, duplicates{Gleicher Inhalt} junk{Kram} importAreas{Import-Bereiche} versions{Fassungen} subjects{Dieselbe Sache} sameNames{Gleicher Name} other{Leere Bereiche}}",
   "groomingSearching": "Suche läuft…",
   "groomingNothing": "Nichts aufzuräumen.",
   "groomingFailed": "Die Suche wurde nicht fertig. Öffne Aufräumen erneut, um neu zu suchen.",

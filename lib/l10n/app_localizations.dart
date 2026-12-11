@@ -13940,6 +13940,12 @@ abstract class AppLocalizations {
   /// **'Search the locked Areas too'**
   String get groomingUnlock;
 
+  /// A filter chip at the top of the page Grooming (obf-1271): only the ticked sections are searched and shown, remembered on this Device; only Same content is ticked at first.
+  ///
+  /// In en, this message translates to:
+  /// **'{section, select, duplicates{Same content} junk{Junk} importAreas{Import Areas} versions{Versions} subjects{One subject} sameNames{Same name} other{Empty places}}'**
+  String groomingSection(String section);
+
   /// On the page Grooming while its search runs (obf-1209).
   ///
   /// In en, this message translates to:

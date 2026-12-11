@@ -38,7 +38,10 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::{Harness, Node};
 use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::places::keys;
-use oldbrainfix_core::{ImportFile, Imports, Notes, Places, SigningKey, Store, parse_time};
+use oldbrainfix_core::{
+    DeviceSettings, GroomingSection, ImportFile, Imports, Notes, Places, SigningKey, Store,
+    parse_time,
+};
 use oldbrainfix_gui::{App, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -62,9 +65,11 @@ fn store() -> Result<Store, Box<dyn std::error::Error>> {
     let start = parse_time("2026-11-03T08:00:00.000Z")?;
     let ticks = AtomicI64::new(0);
     let clock = move || start + chrono::Duration::seconds(ticks.fetch_add(1, Ordering::SeqCst));
-    Ok(Store::in_memory(Box::new(clock), || {
-        Ok(SigningKey::from_seed([9; 32]))
-    })?)
+    let store = Store::in_memory(Box::new(clock), || Ok(SigningKey::from_seed([9; 32])))?;
+    // Every section ticked, but in the test of the ticks (obf-1271).
+    DeviceSettings::new(&store)
+        .set_grooming_sections(&GroomingSection::ALL.into_iter().collect())?;
+    Ok(store)
 }
 
 /// The license's text in the Household and, captured later, in Work:
@@ -287,6 +292,34 @@ fn later_hides_the_group_until_grooming_shows_again() -> TestResult {
     button(&harness, "Grooming").click();
     harness.run();
     assert!(shows(&harness, KEEP_HOUSEHOLD));
+    Ok(())
+}
+
+/// Only Same content is ticked at first; a chip at the top ticks or
+/// unticks a section, kept on this Device, and the place searches again
+/// (obf-1271).
+#[test]
+fn a_section_chip_searches_again_and_is_kept_on_this_device() -> TestResult {
+    let store = store()?;
+    DeviceSettings::new(&store)
+        .set_grooming_sections(&[GroomingSection::Duplicates].into_iter().collect())?;
+    duplicates(&store)?;
+    Notes::new(&store).capture("", None, None)?;
+    let mut harness = shown(store);
+    assert!(shows(&harness, KEEP_HOUSEHOLD));
+    assert!(!shows_part(&harness, "empty Note"));
+
+    harness.get_by_label("Junk").click();
+    harness.run();
+    assert!(shows(&harness, KEEP_HOUSEHOLD));
+    assert!(shows_part(&harness, "empty Note"));
+
+    harness.get_by_label("Same content").click();
+    harness.run();
+    assert!(!shows(&harness, KEEP_HOUSEHOLD));
+    assert!(shows_part(&harness, "empty Note"));
+    let kept = DeviceSettings::new(harness.state().store()).grooming_sections()?;
+    assert_eq!(kept, [GroomingSection::Junk].into_iter().collect());
     Ok(())
 }
 

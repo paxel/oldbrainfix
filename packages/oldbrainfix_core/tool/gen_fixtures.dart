@@ -1242,7 +1242,9 @@ final _scenarios = <Scenario>[
         'group of duplicates, junk, older versions, one subject and empty '
         'places, with the length of the log each read was made at, and the '
         'Notes each Do it moved to the Trash or merged and the places it '
-        'deleted.',
+        'deleted; each read also holds the groups of each section on its own, '
+        'and `setting` the ticked sections Junk and Versions as this Device '
+        'keeps them (obf-1271).',
     build: (store) {
       final places = Places(store);
       final notes = Notes(store);
@@ -1371,8 +1373,15 @@ final _scenarios = <Scenario>[
       void read() => _groomingReads.add({
         'entries': store.allEntries().length,
         'groups': _groomingOf(store),
+        // Each section on its own (obf-1271).
+        'sections': {
+          for (final section in GroomingSection.values)
+            section.name: _groomingOf(store, shown: {section}),
+        },
       });
       read();
+      store.groomingSections = {GroomingSection.junk, GroomingSection.versions};
+      _groomingSetting = store.localSetting('groomingSections');
       final groups =
           grooming.search(wallClock: _europe, locked: {secrets}) ??
           (throw StateError('stopped'));
@@ -9100,15 +9109,25 @@ final _groomingReads = <Map<String, Object>>[];
 /// merged, and the places it deleted.
 final _groomingDone = <List<String>>[];
 
+/// The ticked sections of Grooming as the `grooming` scenario's store
+/// keeps them (obf-1271).
+String? _groomingSetting;
+
 /// The Area the `grooming` scenario takes as locked.
 String? _groomingLocked;
 
 /// The groups Grooming finds in [store] (obf-1209), the Area of
 /// [_groomingLocked] taken as locked, nothing closed.
-List<Object> _groomingOf(Store store) => [
+List<Object> _groomingOf(
+  Store store, {
+  Set<GroomingSection> shown = const {...GroomingSection.values},
+}) => [
   for (final group
-      in Grooming(store)
-              .search(wallClock: _europe, locked: {?_groomingLocked}) ??
+      in Grooming(store).search(
+            wallClock: _europe,
+            locked: {?_groomingLocked},
+            shown: shown,
+          ) ??
           (throw StateError('stopped')))
     switch (group) {
       Duplicates(:final keep, :final notes) => {
@@ -20580,6 +20599,9 @@ Future<void> main(List<String> args) async {
           File('${out.path}/grooming.json'),
           '${_json.convert({
             'locked': [?_groomingLocked],
+            // The setting as this Device keeps it, Junk and Versions
+            // ticked (obf-1271).
+            'setting': _groomingSetting,
             'reads': _groomingReads,
             'done': _groomingDone,
           })}\n',

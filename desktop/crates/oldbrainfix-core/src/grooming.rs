@@ -56,6 +56,53 @@ impl JunkKind {
     }
 }
 
+/// A section of Grooming (obf-1271): the kinds of groups ticked at its
+/// top are the only ones searched and shown. As the Dart core's
+/// `GroomingSection`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum GroomingSection {
+    /// Exact duplicates ([`Duplicates`]).
+    Duplicates,
+    /// Junk ([`Junk`]).
+    Junk,
+    /// The Areas an Import made.
+    ImportAreas,
+    /// Older versions ([`OlderVersions`]).
+    Versions,
+    /// Notes of one subject ([`OneSubject`]).
+    Subjects,
+    /// Areas and Topics of one name ([`SameName`]).
+    SameNames,
+    /// Empty Areas and Topics.
+    EmptyPlaces,
+}
+
+impl GroomingSection {
+    /// Every section, in the order the groups come.
+    pub const ALL: [GroomingSection; 7] = [
+        GroomingSection::Duplicates,
+        GroomingSection::Junk,
+        GroomingSection::ImportAreas,
+        GroomingSection::Versions,
+        GroomingSection::Subjects,
+        GroomingSection::SameNames,
+        GroomingSection::EmptyPlaces,
+    ];
+
+    /// Its name, as the Dart core's enum names it.
+    pub fn name(self) -> &'static str {
+        match self {
+            GroomingSection::Duplicates => "duplicates",
+            GroomingSection::Junk => "junk",
+            GroomingSection::ImportAreas => "importAreas",
+            GroomingSection::Versions => "versions",
+            GroomingSection::Subjects => "subjects",
+            GroomingSection::SameNames => "sameNames",
+            GroomingSection::EmptyPlaces => "emptyPlaces",
+        }
+    }
+}
+
 /// Notes of the same content in different places: Do it keeps `keep`
 /// and moves the others to the Trash ([`Grooming::keep_duplicate`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -268,6 +315,22 @@ impl<'a> Grooming<'a> {
         locked: &HashSet<String>,
         stop: Stopping,
     ) -> Result<Option<Vec<GroomingGroup>>> {
+        let all: HashSet<GroomingSection> = GroomingSection::ALL.into_iter().collect();
+        self.search_in(wall, closed, locked, &all, stop)
+    }
+
+    /// [`Grooming::search`] for the groups of `shown` only (obf-1271); a
+    /// Note found as a duplicate or as junk is still no older version or
+    /// subject when those are not shown. As the Dart core's `search` with
+    /// `shown`.
+    pub fn search_in(
+        &self,
+        wall: &WallClock,
+        closed: &HashSet<String>,
+        locked: &HashSet<String>,
+        shown: &HashSet<GroomingSection>,
+        stop: Stopping,
+    ) -> Result<Option<Vec<GroomingGroup>>> {
         let mut read = Read::new(self.store, closed);
         let mut notes = Vec::new();
         for note in Notes::new(self.store).all()? {
@@ -302,7 +365,13 @@ impl<'a> Grooming<'a> {
         let plain = |note: &Note| sections.get(&note.id).is_none_or(Vec::is_empty);
 
         let mut duplicates = Vec::new();
-        for bucket in &alike {
+        let none: Vec<Vec<&Note>> = Vec::new();
+        let duplicate_buckets = if shown.contains(&GroomingSection::Duplicates) {
+            &alike
+        } else {
+            &none
+        };
+        for bucket in duplicate_buckets {
             if stop() {
                 return Ok(None);
             }
@@ -321,7 +390,12 @@ impl<'a> Grooming<'a> {
             .into_iter()
             .map(GroomingGroup::Duplicates)
             .collect();
-        for kind in JunkKind::ALL {
+        let junk_kinds: &[JunkKind] = if shown.contains(&GroomingSection::Junk) {
+            &JunkKind::ALL
+        } else {
+            &[]
+        };
+        for &kind in junk_kinds {
             let mut listed: Vec<Note> = Vec::new();
             for &note in &junk {
                 let of = contents
@@ -344,24 +418,40 @@ impl<'a> Grooming<'a> {
         // found again as versions or subjects.
         let mut left: HashSet<&str> = junk.iter().map(|n| n.id.as_str()).collect();
         left.extend(alike.iter().flatten().map(|n| n.id.as_str()));
-        let merging = self.merging(&notes, &contents, &left, &mut read, locked, wall, stop)?;
+        let merging = if shown.contains(&GroomingSection::Versions)
+            || shown.contains(&GroomingSection::Subjects)
+        {
+            self.merging(&notes, &contents, &left, &mut read, locked, wall, stop)?
+        } else {
+            Some((Vec::new(), Vec::new()))
+        };
         let Some((versions, subjects)) = merging else {
             return Ok(None);
         };
         if stop() {
             return Ok(None);
         }
-        for area in self.import_areas(&notes)? {
-            groups.push(GroomingGroup::ImportArea(area));
+        if shown.contains(&GroomingSection::ImportAreas) {
+            for area in self.import_areas(&notes)? {
+                groups.push(GroomingGroup::ImportArea(area));
+            }
         }
-        groups.extend(versions.into_iter().map(GroomingGroup::OlderVersions));
-        groups.extend(subjects.into_iter().map(GroomingGroup::OneSubject));
-        groups.extend(
-            self.same_names(closed, locked)?
-                .into_iter()
-                .map(GroomingGroup::SameName),
-        );
-        groups.extend(self.empty_places(closed, locked)?);
+        if shown.contains(&GroomingSection::Versions) {
+            groups.extend(versions.into_iter().map(GroomingGroup::OlderVersions));
+        }
+        if shown.contains(&GroomingSection::Subjects) {
+            groups.extend(subjects.into_iter().map(GroomingGroup::OneSubject));
+        }
+        if shown.contains(&GroomingSection::SameNames) {
+            groups.extend(
+                self.same_names(closed, locked)?
+                    .into_iter()
+                    .map(GroomingGroup::SameName),
+            );
+        }
+        if shown.contains(&GroomingSection::EmptyPlaces) {
+            groups.extend(self.empty_places(closed, locked)?);
+        }
         Ok(Some(groups))
     }
 
