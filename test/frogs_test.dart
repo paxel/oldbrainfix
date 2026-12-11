@@ -144,6 +144,7 @@ void main() {
       await tapEditorAction(tester, key('badge-add'));
       await tap(tester, key('spawn-frog'));
 
+      await revealInEditor(tester, key('badge-frog'));
       expect(value(tester), 'Open');
       expect(tester.getSemantics(key('badge-frog')).label, 'Frog: Open');
       await tapEditorAction(tester, key('badge-add'));
@@ -175,10 +176,12 @@ void main() {
       now = now.add(const Duration(days: 1));
       await tester.pumpWidget(const SizedBox());
       await edit(tester, made.noteId);
+      await revealInEditor(tester, key('badge-frog'));
       expect(value(tester), 'Eaten yesterday');
       now = now.add(const Duration(days: 1));
       await tester.pumpWidget(const SizedBox());
       await edit(tester, made.noteId);
+      await revealInEditor(tester, key('note-badges'));
       expect(key('badge-frog'), findsNothing);
     });
 

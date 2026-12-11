@@ -10,6 +10,8 @@
     clippy::indexing_slicing
 )]
 
+mod rail;
+
 use oldbrainfix_gui::app::open_note_groups;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -364,6 +366,7 @@ fn a_routine_spawned_from_a_note_takes_several_times_its_renag_and_escalation() 
     harness.run();
     edit(&harness, "Another thought").click();
     harness.run();
+    rail::choose(&mut harness, "Add");
     let behind = all_day(&harness);
     // The "+" badge of the Note dialog (#160).
     harness
@@ -456,6 +459,7 @@ fn a_routine_spawned_from_a_note_takes_several_times_its_renag_and_escalation() 
             .all(|n| n.text != "Another thought")
     );
     // Its badge in the Note dialog (#160).
+    rail::reveal(&mut harness, "Routine: Every day · 12:00, 20:00");
     assert!(shows(&harness, "Routine: Every day · 12:00, 20:00"));
     Ok(())
 }
@@ -468,6 +472,7 @@ fn a_new_reminder_starts_at_the_next_full_hour_and_its_field_holds_the_current_t
     harness.run();
     edit(&harness, "Another thought").click();
     harness.run();
+    rail::choose(&mut harness, "Add");
     let behind = all_day(&harness);
     harness
         .get_by_label("Routine, Reminder, Frog or Session")
@@ -675,6 +680,7 @@ fn deleting_a_note_takes_its_routines_along_and_a_routine_goes_to_the_trash() ->
     harness.run();
     edit(&harness, "Walk the dog").click();
     harness.run();
+    rail::choose(&mut harness, "Tidy");
     harness.get_by_label("Move to trash").click();
     harness.run();
     let walk = find_note(harness.state(), "Walk the dog")?;
@@ -751,6 +757,7 @@ fn deleting_a_note_with_routines_asks_nothing_and_its_undo_brings_them_back() ->
 
     // Delete takes its Routine along into the trash at once (#262,
     // #268), with no way to delete the Note alone.
+    rail::choose(&mut harness, "Tidy");
     harness.get_by_label("Move to trash").click();
     harness.run();
     assert!(!shows(

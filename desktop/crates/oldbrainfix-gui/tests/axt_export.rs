@@ -14,6 +14,8 @@
     clippy::indexing_slicing
 )]
 
+mod rail;
+
 use oldbrainfix_gui::app::open_note_groups;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -208,6 +210,7 @@ fn the_note_dialogs_share_group_saves_its_note() -> TestResult {
     let mut harness = window(app);
     harness.state_mut().select_note(&water);
     harness.run();
+    rail::choose(&mut harness, "Share");
     last(&harness, "Export as AXT file…").click_accesskit();
     harness.run();
     assert_eq!(asked.lock().unwrap()[0].1, "Water.axt");

@@ -10,6 +10,7 @@
 // them with these lints allowed (obf-1252).
 #![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -277,11 +278,14 @@ fn a_person_has_no_merge_into() -> TestResult {
     let (store, elsewhere) = store()?;
     // A plain Note has it.
     let plain = Notes::new(&store).capture("Bo", None, None)?.id;
-    let harness = dialog(&store, &elsewhere, &plain);
+    let mut harness = dialog(&store, &elsewhere, &plain);
+    rail::reveal(&mut harness, "Merge into…");
     assert!(shows(&harness, "Merge into…"));
     let id = person(&store, "Ann")?;
-    let harness = dialog(&store, &elsewhere, &id);
+    let mut harness = dialog(&store, &elsewhere, &id);
+    rail::reveal(&mut harness, "Kind: Person");
     assert!(shows(&harness, "Kind: Person"));
+    rail::choose(&mut harness, "Tidy");
     assert!(!shows(&harness, "Merge into…"));
     // Nor in its card's Tidy.
     let mut harness = window(&store, Selection::All);

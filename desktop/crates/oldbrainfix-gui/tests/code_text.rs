@@ -7,6 +7,7 @@
 // them with these lints allowed (obf-1252).
 #![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -73,6 +74,7 @@ fn shows(harness: &Harness<'_, App>, label: &str) -> bool {
 }
 
 fn click(harness: &mut Harness<'_, App>, label: &str) -> TestResult {
+    rail::reveal(harness, label);
     harness
         .query_all_by_label(label)
         .last()

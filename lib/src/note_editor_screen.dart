@@ -712,10 +712,25 @@ const editorGroups = ['this-note', 'add', 'share', 'tidy'];
 /// text while the keyboard is open (obf-1239).
 const shortRoom = 320.0;
 
-/// The local setting that keeps the group [name] of [editorGroups] open
-/// in the Note editor (obf-1239), 'true' then; nothing kept is folded.
-/// This Device's alone, never synced.
-String editorGroupOpenSetting(String name) => 'editorGroupOpen:$name';
+/// The local setting that keeps which group of [editorGroups] is chosen
+/// in the Note editor's tabs (obf-1239, obf-1286), its name; nothing
+/// kept is all folded. This Device's alone, never synced.
+const editorGroupOpenSetting = 'editorGroupOpen';
+
+/// The local setting that kept the group [name] open before only one
+/// stood open (obf-1239), 'true' then.
+String _oldGroupOpenSetting(String name) => 'editorGroupOpen:$name';
+
+/// The group of [editorGroups] chosen in the Note editor on [store]'s
+/// Device (obf-1286): where only the settings of the groups each open
+/// are kept, the first of them; none, all folded.
+String? chosenEditorGroup(Store store) =>
+    store.localSetting(editorGroupOpenSetting) ??
+    editorGroups
+        .where(
+          (name) => store.localSetting(_oldGroupOpenSetting(name)) == 'true',
+        )
+        .firstOrNull;
 
 /// One group of the Note editor's bar (obf-1239): its [name] of
 /// [editorGroups], its heading and icon, the tips among its children
@@ -933,24 +948,23 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   String _foundIn = '';
   final _scroll = ScrollController();
 
-  /// The groups open on the bar at the page's bottom (obf-1239), by
-  /// name, as this Device keeps them: all folded at first.
-  late final _openGroups = {
-    for (final name in editorGroups)
-      if (widget.notes.store.localSetting(editorGroupOpenSetting(name)) ==
-          'true')
-        name,
-  };
+  /// The group chosen on the bar at the page's bottom (obf-1239,
+  /// obf-1286), by name, as this Device keeps it: all folded at first.
+  late String? _chosenGroup = chosenEditorGroup(widget.notes.store);
 
-  /// Opens the group [name] on the bar, or folds it, and keeps that on
-  /// this Device (obf-1239).
+  /// Chooses the group [name] on the bar, or folds it where it is chosen,
+  /// and keeps that on this Device (obf-1286), in place of the settings
+  /// each group kept before (obf-1239).
   void _toggleGroup(String name) {
     final store = widget.notes.store;
-    final opens = !_openGroups.contains(name);
-    setState(() => opens ? _openGroups.add(name) : _openGroups.remove(name));
-    opens
-        ? store.setLocalSetting(editorGroupOpenSetting(name), 'true')
-        : store.removeLocalSetting(editorGroupOpenSetting(name));
+    final chosen = _chosenGroup == name ? null : name;
+    setState(() => _chosenGroup = chosen);
+    chosen == null
+        ? store.removeLocalSetting(editorGroupOpenSetting)
+        : store.setLocalSetting(editorGroupOpenSetting, chosen);
+    for (final old in editorGroups) {
+      store.removeLocalSetting(_oldGroupOpenSetting(old));
+    }
   }
 
   /// What is selected in each Section's text only read, by its id: the
@@ -3375,10 +3389,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         );
 
   /// The bar at the page's bottom (obf-1239), above the keyboard and what
-  /// rides on it: each of [groups] folded to its icon and name side by
-  /// side, a tap opening it in place above the bar, the groups open one
-  /// under another and moving on their own at most a third of the
-  /// [room] the page has high.
+  /// rides on it: [groups] as tabs (obf-1286), one row with each one's
+  /// icon and name, a tap choosing one and showing only its buttons
+  /// under the row, another tap on it folding it; they move on their own
+  /// at most a third of the [room] the page has high.
   Widget _groupsBar(List<_EditorGroup> groups, double room) {
     // In a short room with the keyboard open, as a phone held sideways,
     // the bar gives the text its place until the keyboard closes.
@@ -3388,10 +3402,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
     final high = room / 3;
     final scheme = Theme.of(context).colorScheme;
-    final open = [
-      for (final group in groups)
-        if (_openGroups.contains(group.name)) group,
-    ];
+    // One that this Note does not show leaves the row folded.
+    final chosen = groups.where((g) => g.name == _chosenGroup).firstOrNull;
     return ValueListenableBuilder<double>(
       valueListenable: TwoRowTextField.riding,
       builder: (context, riding, bar) => Padding(
@@ -3410,26 +3422,28 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Divider(height: 1),
-              if (open.isNotEmpty)
+              Row(
+                children: [
+                  for (final group in groups)
+                    Expanded(child: _fold(group, group == chosen)),
+                ],
+              ),
+              if (chosen != null)
                 ConstrainedBox(
                   constraints: BoxConstraints(maxHeight: high),
                   child: SingleChildScrollView(
                     key: const ValueKey('editor-groups-open'),
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [for (final group in open) _openGroup(group)],
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    child: KeyedSubtree(
+                      key: ValueKey('editor-group-${chosen.name}'),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: chosen.children,
+                      ),
                     ),
                   ),
                 ),
-              Row(
-                children: [
-                  for (final group in groups)
-                    Expanded(
-                      child: _fold(group, _openGroups.contains(group.name)),
-                    ),
-                ],
-              ),
             ],
           ),
         ),
@@ -3437,29 +3451,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
   }
 
-  /// The open [group]: its heading, read as a heading, over its buttons.
-  Widget _openGroup(_EditorGroup group) => Padding(
-    key: ValueKey('editor-group-${group.name}'),
-    padding: const EdgeInsets.only(bottom: 16),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // A heading of its own for a screen reader, not read as a part
-        // of the first button.
-        Semantics(
-          container: true,
-          header: true,
-          child: Text(group.heading, style: sectionHeading(context)),
-        ),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: group.children),
-      ],
-    ),
-  );
-
-  /// The fold of [group] on the bar, its icon over its name in the
-  /// accent's colour, on the accent's tint while [open]; a tap opens or
-  /// folds it. Folded, the tips of what it holds point at it.
+  /// The tab of [group] on the bar (obf-1286), its icon over its name in
+  /// the accent's colour, on the accent's tint while [open], chosen; a
+  /// tap chooses or folds it. Not chosen, the tips of what it holds point
+  /// at it.
   Widget _fold(_EditorGroup group, bool open) {
     final scheme = Theme.of(context).colorScheme;
     final Widget fold = Semantics(

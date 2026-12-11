@@ -491,6 +491,7 @@ void main() {
     await allNotes(tester);
     await tester.longPress(find.text('Trip'));
     await tester.pumpAndSettle();
+    await revealInEditor(tester, key('attach-file'));
     await tap(tester, key('attach-file'));
     await settle(tester);
     expect(notes.byId(id)!.attachments.single.name, 'Tickets.pdf');

@@ -262,6 +262,7 @@ void main() {
       expect(key('code-sideways'), findsOneWidget);
       // A Code text becomes no other kind, nor a Session from "+".
       expect(tester.widget<SettingBadge>(key('badge-kind')).onTap, isNull);
+      await revealInEditor(tester, key('badge-add'));
       await tester.tap(key('badge-add'));
       await tester.pumpAndSettle();
       expect(key('spawn-remind'), findsOneWidget);
@@ -269,6 +270,7 @@ void main() {
       await tester.tapAt(Offset.zero);
       await tester.pumpAndSettle();
 
+      await revealInEditor(tester, key('badge-format'));
       await tester.tap(key('badge-format'));
       await tester.pumpAndSettle();
       await tester.tap(key('format-markdown'));

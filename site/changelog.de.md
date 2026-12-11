@@ -4,6 +4,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ## [1.2.0]
 
+### Geändert
+
+- Die Gruppen im Notiz-Editor sind Reiter: Einer zeigt seine Knöpfe, ein Tippen auf ihn klappt ihn ein, und jedes Gerät behält den letzten. ([obf-1286](https://github.com/paxel/oldbrainfix/issues/614))
+
 ## [1.1.1] - 2026-12-11
 
 ### Geändert

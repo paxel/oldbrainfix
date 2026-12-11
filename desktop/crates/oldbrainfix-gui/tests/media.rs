@@ -13,6 +13,7 @@
     clippy::string_slice
 )]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -257,6 +258,7 @@ fn recording_in_the_note_dialog_starts_at_once_and_the_big_stop_button_adds_it()
     devices.borrow_mut().mic = true;
     let mut harness = window(store.clone(), &devices);
     let garage = open_garage(&mut harness);
+    rail::reveal(&mut harness, "Voice");
     harness.get_by_label("Voice").click();
     harness.run();
     assert!(harness.state().recording());
@@ -292,6 +294,7 @@ fn leaving_the_note_dialog_while_recording_keeps_the_recording_on_its_note() -> 
     devices.borrow_mut().mic = true;
     let mut harness = window(store.clone(), &devices);
     let garage = open_garage(&mut harness);
+    rail::reveal(&mut harness, "Voice");
     harness.get_by_label("Voice").click();
     harness.run();
     harness.key_press(Key::Escape);
@@ -318,6 +321,7 @@ fn closing_the_window_while_recording_keeps_the_recording() -> TestResult {
     devices.borrow_mut().mic = true;
     let mut harness = window(store.clone(), &devices);
     let garage = open_garage(&mut harness);
+    rail::reveal(&mut harness, "Voice");
     harness.get_by_label("Voice").click();
     harness.run();
     harness.state_mut().flush();
@@ -334,6 +338,7 @@ fn without_a_microphone_the_top_says_so_and_nothing_is_kept() -> TestResult {
     let devices: Shared = Rc::default();
     let mut harness = window(store.clone(), &devices);
     let garage = open_garage(&mut harness);
+    rail::reveal(&mut harness, "Voice");
     harness.get_by_label("Voice").click();
     harness.run();
     assert_eq!(devices.borrow().starts, 1);
@@ -778,6 +783,7 @@ fn the_merge_dialog_finds_notes_by_the_text_read_out_of_their_files() -> TestRes
         .state_mut()
         .select_note("note:00000000000000000000000000000001");
     harness.run();
+    rail::reveal(&mut harness, "Merge into…");
     harness.get_by_label("Merge into…").click_accesskit();
     harness.run();
     // A Note's row and card are named by its text from the first line on.
@@ -1030,6 +1036,7 @@ fn disk_store(dir: &std::path::Path) -> Result<Arc<Store>, Box<dyn std::error::E
 fn record_note(harness: &mut Harness<'_, App>, devices: &Shared) {
     devices.borrow_mut().mic = true;
     open_garage(harness);
+    rail::reveal(harness, "Voice");
     harness.get_by_label("Voice").click();
     harness.run();
     harness.get_by_label("Stop").click();
@@ -1105,6 +1112,7 @@ fn the_bar_on_top_keeps_stop_beside_a_long_name() -> TestResult {
     let id = Notes::new(&store).capture(long.trim(), None, None)?.id;
     harness.state_mut().select_note(&id);
     harness.run();
+    rail::reveal(&mut harness, "Voice");
     harness.get_by_label("Voice").click();
     harness.run();
     harness.get_by_label("Stop").click();
@@ -1227,6 +1235,7 @@ fn the_playback_speed_is_written_the_german_way_in_german() -> TestResult {
     devices.borrow_mut().mic = true;
     // Recorded in the Note dialog, as the quick note has no recorder (#352).
     open_garage(&mut harness);
+    rail::reveal(&mut harness, "Sprache");
     harness.get_by_label("Sprache").click();
     harness.run();
     harness.get_by_label("Beenden").click();
@@ -1377,6 +1386,7 @@ fn recording_garage(
     devices.borrow_mut().mic = true;
     let mut harness = window(store.clone(), devices);
     let garage = open_garage(&mut harness);
+    rail::reveal(&mut harness, "Voice");
     harness.get_by_label("Voice").click();
     // With a pause set, the window looks five times a second.
     harness.run_steps(1);

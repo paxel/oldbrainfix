@@ -21,6 +21,7 @@
     clippy::string_slice
 )]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -140,6 +141,7 @@ fn last<'a, S>(harness: &'a Harness<'_, S>, label: &'a str) -> Node<'a> {
 }
 
 fn click<S>(harness: &mut Harness<'_, S>, label: &str) {
+    rail::reveal(harness, label);
     last(harness, label).click_accesskit();
     harness.run();
 }

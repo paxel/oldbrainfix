@@ -18,6 +18,8 @@
     clippy::string_slice
 )]
 
+mod rail;
+
 use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -269,6 +271,7 @@ fn attach_a_file_picks_files_for_the_note_open_or_a_cards_note() -> TestResult {
     // From the Note dialog, onto its Note.
     harness.state_mut().select_note(&note.id);
     harness.run();
+    rail::choose(&mut harness, "Add");
     harness.get_by_label("Attach a file…").click_accesskit();
     harness.run();
     let flat = Notes::new(&store).by_id(&note.id)?.ok_or("Flat")?;

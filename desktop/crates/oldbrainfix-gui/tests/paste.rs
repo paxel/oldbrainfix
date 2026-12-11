@@ -11,6 +11,7 @@
 // them with these lints allowed (obf-1252).
 #![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -246,6 +247,7 @@ fn the_note_dialogs_paste_adds_the_text_and_the_picture_to_its_note() -> TestRes
     board.borrow_mut().text = Some("milk".into());
     board.borrow_mut().photo = Some(photo.clone());
     let mut harness = note_dialog(store.clone(), &board, &note);
+    rail::reveal(&mut harness, t().paste());
     harness
         .get_by_role_and_label(Role::Button, t().paste())
         .click();
@@ -266,6 +268,7 @@ fn the_note_dialogs_paste_with_an_empty_clipboard_leaves_a_grey_line() -> TestRe
     let note = Notes::new(&store).capture("Buy", None, None)?.id;
     let board: Shared = Rc::default();
     let mut harness = note_dialog(store.clone(), &board, &note);
+    rail::reveal(&mut harness, t().paste());
     harness
         .get_by_role_and_label(Role::Button, t().paste())
         .click();

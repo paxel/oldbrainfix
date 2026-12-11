@@ -17,6 +17,7 @@
     clippy::indexing_slicing
 )]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -97,6 +98,7 @@ fn last<'a>(harness: &'a Harness<'_, App>, label: &'a str) -> Node<'a> {
 }
 
 fn click(harness: &mut Harness<'_, App>, label: &str) {
+    rail::reveal(harness, label);
     last(harness, label).click_accesskit();
     harness.run();
 }

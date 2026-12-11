@@ -8,6 +8,7 @@
 // them with these lints allowed (obf-1252).
 #![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr};
@@ -157,6 +158,7 @@ fn a_member_sees_who_shares_and_only_adds_to_someone_elses_note() -> TestResult 
     assert!(shows(&harness, "Shared · Ben, Ann"));
     harness.state_mut().select_note(&milk);
     harness.run();
+    rail::reveal(&mut harness, "Add a part");
     assert!(shows(&harness, "Add a part"));
     // No "+" badge for Routines and the rest; where it is filed and its
     // Importance only show (#160).
@@ -165,9 +167,10 @@ fn a_member_sees_who_shares_and_only_adds_to_someone_elses_note() -> TestResult 
         "Merge into…",
         "Routine, Reminder, Frog or Session",
     ] {
-        assert!(!shows(&harness, hidden), "{hidden}");
+        assert!(!rail::shows_anywhere(&mut harness, hidden), "{hidden}");
     }
     for read_only in ["Importance: Normal", "Area and Topic: Household"] {
+        rail::reveal(&mut harness, read_only);
         let badge = harness.get_by_label(read_only);
         assert_ne!(badge.accesskit_node().role(), Role::Button, "{read_only}");
     }

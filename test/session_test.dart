@@ -694,7 +694,7 @@ void main() {
       await tap(tester, find.text('Save'));
 
       expect(sessions.ofNote(made.noteId), hasLength(2));
-      await tap(tester, key('badge-routine-${made.id}'));
+      await tapEditorAction(tester, key('badge-routine-${made.id}'));
       expect(find.byType(RoutineEditorScreen), findsOneWidget);
       expect(key('session-pool'), findsNothing);
       expect(key('session-rule'), findsNothing);

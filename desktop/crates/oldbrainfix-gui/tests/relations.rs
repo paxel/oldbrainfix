@@ -19,6 +19,7 @@
     clippy::string_slice
 )]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -89,6 +90,7 @@ fn window(store: &Arc<Store>, note: &str) -> Harness<'static, App> {
 /// A screen reader's click on the last widget of `role` labelled
 /// `label`: a dialog's, drawn over the window's of the same name.
 fn click(harness: &mut Harness<'_, App>, role: Role, label: &str) -> TestResult {
+    rail::reveal(harness, label);
     harness
         .query_all_by_role_and_label(role, label)
         .last()
@@ -255,7 +257,7 @@ fn a_note_this_device_may_not_change_shows_no_remove_and_no_relate_to() -> TestR
     let mut harness = window(&ben, &day);
     assert!(has(&harness, Role::Link, "Part of: Paris trip"));
     assert!(!has(&harness, Role::Button, "Remove Relation"));
-    assert!(!has(&harness, Role::Button, "Relate to…"));
+    assert!(!rail::shows_anywhere(&mut harness, "Relate to…"));
     // Nor on the trip, which shows the day as its part (obf-1238): Ann's
     // day holds it.
     harness.state_mut().select_note(&trip);

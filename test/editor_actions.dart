@@ -3,18 +3,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
-/// Keeps every group of the Note editor's bar open on [store]'s Device
-/// (obf-1239), as the person left them open, for a test of what they
-/// hold.
-void openEditorGroups(Store store) {
-  for (final name in editorGroups) {
-    store.setLocalSetting(editorGroupOpenSetting(name), 'true');
-  }
+/// Keeps the group [name] of the Note editor's bar chosen on [store]'s
+/// Device (obf-1239, obf-1286), This Note unless named, as the person
+/// left it, for a test of what it holds; the others are a tap away.
+void openEditorGroups(Store store, [String name = 'this-note']) {
+  store.setLocalSetting(editorGroupOpenSetting, name);
 }
 
 /// Brings [finder] on screen in the Note editor: in a group of the bar
-/// at its bottom (obf-1239), opening the folded groups until it is
-/// built, and moving the groups open until it shows; else in the page's
+/// at its bottom (obf-1239), choosing the tabs not chosen until it is
+/// built (obf-1286), and moving the chosen one until it shows; else in the page's
 /// list, not the find bar's field above it.
 Future<void> revealInEditor(WidgetTester tester, Finder finder) async {
   for (final name in editorGroups) {
@@ -52,6 +50,21 @@ Future<void> revealInEditor(WidgetTester tester, Finder finder) async {
   // Whole, not only its top edge.
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
+}
+
+/// Expects [finder] in none of the Note editor's groups on the bar at
+/// its bottom (obf-1286): each tab the bar shows chosen in turn, as only
+/// the chosen one's buttons are built.
+Future<void> expectInNoEditorGroup(WidgetTester tester, Finder finder) async {
+  for (final name in editorGroups) {
+    final fold = find.byKey(ValueKey('editor-fold-$name'));
+    if (fold.evaluate().isEmpty) continue;
+    if (find.byKey(ValueKey('editor-group-$name')).evaluate().isEmpty) {
+      await tester.tap(fold);
+      await tester.pumpAndSettle();
+    }
+    expect(finder, findsNothing, reason: name);
+  }
 }
 
 /// Taps the Note editor's action [finder] in its groups on the bar at

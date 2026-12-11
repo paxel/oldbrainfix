@@ -19,6 +19,7 @@
     clippy::string_slice
 )]
 
+mod rail;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -211,6 +212,7 @@ fn a_note_going_to_the_trash_closes_its_window_and_ctrl_z_brings_it_back() -> Te
     // From its own window: the one Undo slot is the main window's too.
     harness.state_mut().open_in_window(&stamps);
     harness.run();
+    rail::reveal(&mut harness, "Move to trash");
     harness
         .get_by_role_and_label(Role::Button, "Move to trash")
         .click_accesskit();
@@ -308,20 +310,35 @@ fn a_note_window_shows_the_dialogs_four_groups() -> TestResult {
     right_pick(&mut harness, "Milk", OPEN);
     assert_eq!(harness.state().note_windows(), [milk.as_str()]);
     let headings: Vec<String> = harness
-        .query_all_by(|n| n.data().is_expanded() == Some(true))
+        .query_all_by(|n| n.data().is_expanded().is_some())
         .filter_map(|n| n.accesskit_node().label())
         .collect();
     for name in ["This Note", "Add", "Share", "Tidy"] {
         assert!(headings.iter().any(|h| h == name), "{headings:?}");
     }
     // Voice only in the window's Note dialog, which has the microphone.
+    rail::choose(&mut harness, "Add");
     assert!(harness.query_all_by_label("Voice").next().is_none());
+    rail::choose(&mut harness, "Tidy");
     assert_eq!(harness.query_all_by_label("Move to trash").count(), 1);
     // Beside the Note dialog, each lays its groups out on its own: the
     // window's Amend box open, the dialog's not, both settle.
     harness.state_mut().select_note(&stamps);
     harness.run();
     assert!(harness.state().note_open());
+    // Add chosen on both rails, each choosing on its own (obf-1286).
+    for _ in 0..2 {
+        let clicked = harness
+            .query_all_by(|n| {
+                n.label().as_deref() == Some("Add") && n.data().is_expanded() == Some(false)
+            })
+            .next()
+            .map(|tab| tab.click_accesskit())
+            .is_some();
+        if clicked {
+            harness.run();
+        }
+    }
     assert_eq!(harness.query_all_by_label("Add a part").count(), 2);
     harness
         .query_all_by_label("Add a part")

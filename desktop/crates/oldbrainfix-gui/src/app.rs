@@ -2532,8 +2532,8 @@ enum Action {
     CancelBlock,
     /// Keeps whether the "Blocked" section of People is open.
     BlockedOpen(bool),
-    /// Opens the group of the Note's rail named, or folds it, and keeps
-    /// that on this Device (obf-1239).
+    /// Chooses the tab of the Note's rail named, or folds it, and keeps
+    /// that on this Device (obf-1239, obf-1286).
     GroupOpen(&'static str, bool),
     /// Asks to compare the sender's short code in person, and what that
     /// came to: whether the codes match.
@@ -2997,9 +2997,10 @@ pub struct App {
     /// Whether the Note dialog's last Paste found nothing, said in grey
     /// under its button until the Note dialog closes (#352).
     note_paste_empty: bool,
-    /// The groups open on the rail of the Note dialog and a Note's own
-    /// window (obf-1239), as this Device keeps them.
-    groups_open: Vec<&'static str>,
+    /// The group chosen among the tabs of the rail of the Note dialog
+    /// and a Note's own window (obf-1239, obf-1286), as this Device keeps
+    /// it; none, all folded.
+    group_chosen: Option<&'static str>,
     /// The pictures pasted, chosen or dropped, held on the capture field
     /// until its Note is saved.
     held_photos: Vec<Vec<u8>>,
@@ -3683,7 +3684,7 @@ impl App {
         let read_at = store.now();
         // Normal speed when it cannot be read.
         let speed = DeviceSettings::new(&store).playback_speed().unwrap_or(1.0);
-        let groups_open = groups_open(&store);
+        let group_chosen = group_chosen(&store);
         // The system's when it cannot be read.
         let theme = DeviceSettings::new(&store).theme().unwrap_or_default();
         // Normal when it cannot be read.
@@ -3817,7 +3818,7 @@ impl App {
             recording_into: None,
             pause_watch: None,
             note_paste_empty: false,
-            groups_open,
+            group_chosen,
             held_photos: Vec::new(),
             held_files: Vec::new(),
             held_problems: Vec::new(),
@@ -12748,13 +12749,16 @@ impl App {
                 _ => {}
             },
             Action::GroupOpen(name, open) => {
-                let setting = group_open_setting(name);
-                self.groups_open.retain(|n| *n != name);
                 if open {
-                    self.store.set_local_setting(&setting, "true")?;
-                    self.groups_open.push(name);
+                    self.store.set_local_setting(GROUP_CHOSEN, name)?;
+                    self.group_chosen = Some(name);
                 } else {
-                    self.store.remove_local_setting(&setting)?;
+                    self.store.remove_local_setting(GROUP_CHOSEN)?;
+                    self.group_chosen = None;
+                }
+                // The settings each group kept before go (obf-1286).
+                for old in NOTE_GROUPS {
+                    self.store.remove_local_setting(&group_open_setting(old))?;
                 }
             }
             Action::BlockedOpen(open) => {
@@ -22853,7 +22857,7 @@ impl App {
                         {
                             actions.push(Action::StopRecording);
                         }
-                        rail_groups(ui, &self.groups_open, groups, actions);
+                        rail_groups(ui, self.group_chosen, groups, actions);
                         if paste_empty {
                             paste::empty_line(ui, &t);
                         }
@@ -27429,37 +27433,43 @@ const BLOCKED_OPEN: &str = "peopleBlockedOpen";
 /// editor names them.
 const NOTE_GROUPS: [&str; 4] = ["this-note", "add", "share", "tidy"];
 
-/// The local setting that keeps the group `name` of [`NOTE_GROUPS`] open
-/// on the rail (obf-1239), "true" then; nothing kept is folded. This
-/// Device's alone, never synced.
+/// The local setting that keeps which group of [`NOTE_GROUPS`] is chosen
+/// among the rail's tabs (obf-1239, obf-1286), its name; nothing kept is
+/// all folded. This Device's alone, never synced, as the phone names it.
+const GROUP_CHOSEN: &str = "editorGroupOpen";
+
+/// The local setting that kept the group `name` of [`NOTE_GROUPS`] open
+/// before only one stood open (obf-1239), "true" then.
 fn group_open_setting(name: &str) -> String {
-    format!("editorGroupOpen:{name}")
+    format!("{GROUP_CHOSEN}:{name}")
 }
 
-/// Keeps every group of the Note's rail open on `store`'s Device
-/// (obf-1239), as the person may leave them: for a kittest or a frame
-/// of what they hold.
+/// Keeps the group This Note chosen on the rail of `store`'s Device
+/// (obf-1239, obf-1286), as the person may leave it: for a kittest or a
+/// frame of what it holds; the others are a click on their tab away.
 pub fn open_note_groups(store: &Store) -> oldbrainfix_core::Result<()> {
-    for name in NOTE_GROUPS {
-        store.set_local_setting(&group_open_setting(name), "true")?;
-    }
-    Ok(())
+    choose_note_group(store, "this-note")
 }
 
-/// The groups of [`NOTE_GROUPS`] `store`'s Device keeps open; none
-/// where it cannot tell.
-fn groups_open(store: &Store) -> Vec<&'static str> {
-    NOTE_GROUPS
-        .into_iter()
-        .filter(|name| {
-            store
-                .local_setting(&group_open_setting(name))
-                .ok()
-                .flatten()
-                .as_deref()
-                == Some("true")
-        })
-        .collect()
+/// Keeps the group `name` of [`NOTE_GROUPS`] chosen on the rail of
+/// `store`'s Device (obf-1286): for a kittest or a frame of what it
+/// holds.
+pub fn choose_note_group(store: &Store, name: &str) -> oldbrainfix_core::Result<()> {
+    store.set_local_setting(GROUP_CHOSEN, name)
+}
+
+/// The group of [`NOTE_GROUPS`] `store`'s Device keeps chosen
+/// (obf-1286): where only the settings of the groups each open are kept
+/// (obf-1239), the first of them; none, all folded, where it cannot tell
+/// or names a group this version does not have.
+fn group_chosen(store: &Store) -> Option<&'static str> {
+    let kept = |key: &str| store.local_setting(key).ok().flatten();
+    match kept(GROUP_CHOSEN) {
+        Some(name) => NOTE_GROUPS.into_iter().find(|group| *group == name),
+        None => NOTE_GROUPS
+            .into_iter()
+            .find(|name| kept(&group_open_setting(name)).as_deref() == Some("true")),
+    }
 }
 
 /// Where the AI port's announcement opens the AI settings (#279, #335):
@@ -31294,43 +31304,49 @@ impl<'a> ActionGroup<'a> {
     }
 }
 
-/// The groups of the Note open on the rail along the editor's right
-/// edge (obf-1239), one under another: each folded to its icon and name
-/// until a click opens it in place, its buttons under its fold, wrapping;
-/// `open` the groups this Device keeps open. Folded, the tips of what a
-/// group holds point at its fold.
+/// The groups of the Note on the rail along the editor's right edge
+/// (obf-1239) as tabs (obf-1286): a row of their icons and names,
+/// wrapping where the rail is narrow, a click choosing one and showing
+/// only its buttons under the row, wrapping, another click on it folding
+/// it; `chosen` the group this Device keeps chosen. Not chosen, the tips
+/// of what a group holds point at its tab.
 fn rail_groups(
     ui: &mut Ui,
-    open: &[&'static str],
+    chosen: Option<&'static str>,
     groups: Vec<ActionGroup<'_>>,
     actions: &mut Vec<Action>,
 ) {
-    for group in groups {
-        let shown = open.contains(&group.key);
-        let fold = group_fold(ui, (group.icon, group.heading), shown);
-        if fold.clicked() {
-            actions.push(Action::GroupOpen(group.key, !shown));
-        }
-        if shown {
-            ui.scope(|ui| {
-                ui.spacing_mut().item_spacing = GROUP_SPACING;
-                ui.spacing_mut().interact_size.y = GROUP_BUTTON_HEIGHT;
-                ui.horizontal_wrapped(|ui| (group.draw)(ui, actions));
-            });
-            ui.add_space(GROUP_SPACING.y);
-        } else {
-            for spot in group.spots {
-                spotlight::anchor(ui, spot, fold.rect);
+    ui.horizontal_wrapped(|ui| {
+        for group in &groups {
+            let on = chosen == Some(group.key);
+            let tab = group_fold(ui, (group.icon, group.heading), on);
+            if tab.clicked() {
+                actions.push(Action::GroupOpen(group.key, !on));
+            }
+            if !on {
+                for spot in &group.spots {
+                    spotlight::anchor(ui, spot, tab.rect);
+                }
             }
         }
+    });
+    // One that this Note does not show leaves the row folded.
+    if let Some(group) = groups.into_iter().find(|group| chosen == Some(group.key)) {
+        ui.scope(|ui| {
+            ui.spacing_mut().item_spacing = GROUP_SPACING;
+            ui.spacing_mut().interact_size.y = GROUP_BUTTON_HEIGHT;
+            ui.horizontal_wrapped(|ui| (group.draw)(ui, actions));
+        });
+        ui.add_space(GROUP_SPACING.y);
     }
 }
 
-/// The fold of a group on the rail (obf-1239): its icon and its name,
-/// a text button of the design system (obf-1081); a screen reader hears
-/// its name and whether it is open.
+/// The tab of a group on the rail (obf-1239, obf-1286): its icon and its
+/// name, a text button of the design system (obf-1081) on the accent's
+/// tint while chosen; a screen reader hears its name and whether it is
+/// open.
 fn group_fold(ui: &mut Ui, (icon, name): (char, &str), open: bool) -> egui::Response {
-    let fold = design::text_button(ui, icon, name);
+    let fold = design::tab_button(ui, icon, name, open);
     ui.ctx().accesskit_node_builder(fold.id, |node| {
         node.set_expanded(open);
     });

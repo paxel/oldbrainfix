@@ -14,6 +14,7 @@
 // them with these lints allowed (obf-1252).
 #![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -82,6 +83,7 @@ fn buttons(harness: &Harness<'_, App>, label: &str) -> usize {
 
 /// Clicks the first button `label` by the screen reader's click.
 fn press(harness: &mut Harness<'_, App>, label: &str) -> TestResult {
+    rail::reveal(harness, label);
     harness
         .query_all_by_role_and_label(Role::Button, label)
         .next()

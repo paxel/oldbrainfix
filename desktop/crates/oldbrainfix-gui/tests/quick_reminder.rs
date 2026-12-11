@@ -16,6 +16,7 @@
     clippy::indexing_slicing
 )]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -134,6 +135,7 @@ fn reminder(
     let mut harness = window(store, Selection::All);
     harness.state_mut().select_note(&note.id);
     harness.run();
+    rail::reveal(&mut harness, CLOCK);
     harness.get_by_label(CLOCK).click();
     harness.run();
     click(&mut harness, "Remind me…")?;
@@ -298,6 +300,7 @@ fn a_saved_reminder_and_a_new_session_offer_none() -> TestResult {
     let mut harness = window(&store, Selection::All);
     harness.state_mut().select_note(&note.id);
     harness.run();
+    rail::reveal(&mut harness, CLOCK);
     harness.get_by_label(CLOCK).click();
     harness.run();
     click(&mut harness, "Session…")?;
@@ -324,6 +327,7 @@ fn the_quick_notes_open_in_the_editor_leads_to_the_alarm_clock_and_its_chips() -
     assert!(harness.query_all_by_label(CLOCK).next().is_none());
     click(&mut harness, "Open in the editor")?;
     assert!(!harness.state().quick_note_open());
+    rail::reveal(&mut harness, CLOCK);
     harness.get_by_role_and_label(Role::Button, CLOCK).click();
     harness.run();
     click(&mut harness, "Remind me…")?;

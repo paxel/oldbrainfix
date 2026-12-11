@@ -173,14 +173,13 @@ void main() {
       tester,
       find.byKey(const ValueKey('editor-group-share')),
     );
-    expect(find.byKey(const ValueKey('editor-group-tidy')), findsNothing);
-    expect(find.byKey(const ValueKey('editor-trash')), findsNothing);
-    expect(find.byKey(const ValueKey('editor-merge')), findsNothing);
-    expect(find.byKey(const ValueKey('badge-add')), findsNothing);
-    await tester.scrollUntilVisible(
+    expect(find.byKey(const ValueKey('editor-fold-tidy')), findsNothing);
+    for (final action in ['editor-trash', 'editor-merge', 'badge-add']) {
+      await expectInNoEditorGroup(tester, find.byKey(ValueKey(action)));
+    }
+    await revealInEditor(
+      tester,
       find.byKey(const ValueKey('badge-importance')),
-      -100,
-      scrollable: find.byType(Scrollable).first,
     );
     for (final badge in ['badge-importance', 'badge-place']) {
       expect(

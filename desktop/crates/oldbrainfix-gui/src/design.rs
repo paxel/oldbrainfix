@@ -223,6 +223,18 @@ fn plain_button(ui: &mut Ui, icon: Option<char>, words: &str) -> Response {
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
+/// How strongly the ground under a chosen tab is tinted with the accent,
+/// as the phone's tabs are.
+const TAB_TINT: f32 = 0.12;
+
+/// A tab of a row of tabs (obf-1286): a [`text_button`] of `icon` and
+/// `words`, on the accent's tint while `chosen`.
+pub fn tab_button(ui: &mut Ui, icon: char, words: &str, chosen: bool) -> Response {
+    let (placed, resp) = lay(ui, Some(icon), words, Placing::Laid(Sense::click()));
+    placed.tint(ui, &resp, chosen);
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
 /// A [`text_button`] drawn under a click laid over it afterwards, as a
 /// card's fold whose click the card's own would cover (obf-1110): its
 /// icon and words now, without taking a click; its tint and ring once
@@ -245,8 +257,18 @@ impl UnderClick {
     /// Tints the ground under the pointer and rings it while `resp` has
     /// the keyboard.
     pub fn answer(&self, ui: &Ui, resp: &Response) {
+        self.tint(ui, resp, false);
+    }
+
+    /// As [`UnderClick::answer`], the ground on the accent's tint while
+    /// `chosen` too.
+    fn tint(&self, ui: &Ui, resp: &Response, chosen: bool) {
         let radius = CornerRadius::same(theme::BUTTON_RADIUS);
         let mut ground = Vec::new();
+        if chosen {
+            let tint = theme::tones(ui.visuals()).accent.gamma_multiply(TAB_TINT);
+            ground.push(egui::Shape::rect_filled(self.rect, radius, tint));
+        }
         if resp.hovered() {
             let tint = theme::tones(ui.visuals())
                 .accent

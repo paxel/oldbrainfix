@@ -11,6 +11,7 @@
 // them with these lints allowed (obf-1252).
 #![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -502,6 +503,7 @@ fn merged_or_made_a_frog_in_the_note_dialog_the_next_unsorted_note_opens() -> Te
     assert_eq!(open_text(&harness)?.as_deref(), Some(MILK));
 
     // A Frog sorts it too.
+    rail::reveal(&mut harness, "Routine, Reminder, Frog or Session");
     harness
         .get_by_label("Routine, Reminder, Frog or Session")
         .click();
@@ -523,6 +525,7 @@ fn a_routine_saved_from_the_note_dialog_in_unsorted_opens_the_next_note() -> Tes
     press(&mut harness, Key::ArrowDown);
     press(&mut harness, Key::Enter);
     assert_eq!(open_text(&harness)?.as_deref(), Some(MILK));
+    rail::reveal(&mut harness, "Routine, Reminder, Frog or Session");
     harness
         .get_by_label("Routine, Reminder, Frog or Session")
         .click();

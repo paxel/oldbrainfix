@@ -23,6 +23,7 @@
 // them with these lints allowed (obf-1252).
 #![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -142,6 +143,7 @@ fn shows(harness: &Harness<'_, App>, label: &str) -> bool {
 
 /// Opens the menu of the Note dialog's "+" badge (#160).
 fn add_menu(harness: &mut Harness<'_, App>, t: &L10n) {
+    rail::reveal(harness, t.routine_or_reminder());
     harness
         .get_by_label(t.routine_or_reminder())
         .click_accesskit();
@@ -1064,6 +1066,7 @@ fn plus_on_a_session_note_offers_no_session_and_its_routine_runs_it() -> TestRes
     assert_eq!(runs.len(), 2);
     assert!(runs.iter().any(|r| r.id() == first));
     // Each Routine is a Routine badge on its page.
+    rail::choose(&mut harness, "This Note");
     let badges = harness
         .query_all_by_label_contains(&format!("{}: ", t.routine()))
         .count();

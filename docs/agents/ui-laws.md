@@ -2036,26 +2036,30 @@ There are three kinds, and an action takes the first that fits.
 - **The Note editor's actions stand in four named groups** (obf-1073),
   as in the desktop's Note dialog, **on a bar at the page's bottom, not
   in the Note** (obf-1239): above the keyboard and what rides on it (the
-  format bar and the bottom row), each group folded to its icon over its
-  name in the accent, as a text button with its icon, side by side across the width; a tap
-  opens it in place above the bar, on the accent's tint, and folds it
-  again, a screen reader hearing its name, a button and whether it is
-  open. Open groups stand one under another, each under its heading,
-  at most a third of the page high and moving on their own; the text
-  takes the rest and moves on its own. In a room under 320 high while
-  the keyboard is open, as a phone held sideways, the bar gives way to
-  the text until the keyboard closes. Whether each group is open is
-  kept on this Device (local setting `editorGroupOpen:<group>`, never
-  synced), all folded at first. Folded, the tips of what a group holds
-  point at its fold. **This Note**, the row of badges; **Add**
+  format bar and the bottom row), the groups are **tabs** (obf-1286):
+  one row of them, each its icon over its name in the accent, side by
+  side across the width; a tap chooses one, on the accent's tint, and
+  shows only its buttons under the row, and a tap on the chosen tab
+  folds it, leaving only the row; a screen reader hears its name, a
+  button and whether it is open. The chosen group's buttons stand
+  without a heading of their own, at most a third of the page high and
+  moving on their own; the text takes the rest and moves on its own. In
+  a room under 320 high while the keyboard is open, as a phone held
+  sideways, the bar gives way to the text until the keyboard closes.
+  Which tab is chosen is kept on this Device (local setting
+  `editorGroupOpen`, the group's name, never synced), all folded at
+  first; where only the settings `editorGroupOpen:<group>` of an older
+  version are kept, the first of those groups is chosen. A tab this Note
+  does not show leaves the row folded. Not chosen, the tips of what a
+  group holds point at its tab. **This Note**, the row of badges; **Add**
   ("+", Voice, Photo, Gallery, Paste, Attach a file…, Add a part,
   Relate to…),
   **Share** (Send to a person, Share to an app, Export as Pack…, Export
   as AXT file…, obf-1145) and
   **Tidy** (Merge into…, Add to a Shopping List, Move to trash, the
-  last filled on the error colour, obf-1099). Open, each group is a small heading, read as a
-  heading, over its compact buttons side by side, wrapping; a group
-  with nothing this Device may do shows nothing. The top bar keeps
+  last filled on the error colour, obf-1099). Chosen, a group's compact
+  buttons stand side by side, wrapping; a group with nothing this Device
+  may do shows no tab. The top bar keeps
   Undo, Redo and Find first, then the calendar, History and Revert all
   changes; none of the groups' actions goes into its ⋮. Voice records on a page of its own
   with the big stop button; Stop, Back and Stop on the notification keep
@@ -3596,15 +3600,18 @@ There are three kinds, and an action takes the first that fits.
   C16), as in the phone's Note editor, in a Note's own window too,
   **on a rail along the editor's right edge, not in the Note**
   (obf-1239): a third of the dialog or window wide, at least 150 and
-  at most 240, the groups one under another, each folded to its icon
-  and its name, a text button (`design::text_button`), until a click
-  opens it in place, its buttons under its fold; a screen reader hears its
-  name, a button and whether it is open. The rail moves on its own
-  where the open groups are taller than it, and the text takes the
-  rest and moves on its own. Whether each group is open is kept on
-  this Device (local setting `editorGroupOpen:<group>`, as the phone
-  names it, never synced), all folded at first. Folded, the tips of
-  what a group holds point at its fold.
+  at most 240, the groups **tabs** as on the phone (obf-1286): a row of
+  them at the rail's top, wrapping where the rail is narrow, each its
+  icon and its name, a tab button (`design::tab_button`, a text button
+  on the accent's tint while chosen); a click chooses one and shows only
+  its buttons under the tabs, one group at a time, and a click on the
+  chosen tab folds it; a screen reader hears its name, a button and
+  whether it is open. The rail moves on its own where the chosen group
+  is taller than it, and the text takes the rest and moves on its own.
+  Which tab is chosen is kept on this Device (local setting
+  `editorGroupOpen`, as the phone names it, never synced), all folded
+  at first, an older version's `editorGroupOpen:<group>` read as on the
+  phone. Not chosen, the tips of what a group holds point at its tab.
   **This Note**, the badges of the Note (Kind, Importance,
   Area and Topic, Captured, Show on the Agenda, Hidden from AI and the
   others a Note has), with Make it a Tally in Advanced; **Add** ("+"
@@ -3612,11 +3619,11 @@ There are three kinds, and an action takes the first that fits.
   a part, Relate to…), **Share** (Send to a person, Copy text, Save as Markdown…,
   Export as Pack…, Export as AXT file…, obf-1145) and
   **Tidy** (Merge into…, Add to a Shopping List, Move to trash in the
-  error colour). Open, a group's compact buttons stand side by side,
-  wrapping. A group with nothing this Device may do shows nothing, and
+  error colour). Chosen, a group's compact buttons stand side by side,
+  wrapping. A group with nothing this Device may do shows no tab, and
   a Note in the trash shows This Note and Restore only. While a
   recording runs, its time and the big stop button stand over the
-  groups, at the rail's top. The desktop takes no photo, so Add has no Photo.
+  tabs, at the rail's top. The desktop takes no photo, so Add has no Photo.
 - **A Login shows its fields under its name and description**
   (obf-1195, ADR 0064), in the Note dialog and a Note's own window, as
   a list's Lines do: Addresses (a field, one a line, and under it each

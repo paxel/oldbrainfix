@@ -12,6 +12,7 @@
 // them with these lints allowed (obf-1252).
 #![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -344,6 +345,7 @@ fn the_note_editor_makes_a_frog() -> TestResult {
     harness.run();
     // In the menu of the "+" badge (#160).
     let add = t.routine_or_reminder();
+    rail::reveal(&mut harness, add);
     harness.get_by_label(add).click();
     harness.run();
     harness
@@ -397,6 +399,7 @@ fn frog_badge(t: &L10n, value: &str) -> String {
 
 /// Whether the "+" badge's menu offers a Frog; the menu closes again.
 fn plus_offers_frog(harness: &mut Harness<'_, App>, t: &L10n) -> bool {
+    rail::reveal(harness, t.routine_or_reminder());
     harness.get_by_label(t.routine_or_reminder()).click();
     harness.run();
     assert!(shows(harness, t.remind_me()));
@@ -424,12 +427,15 @@ fn the_frog_badge_shows_open_eats_it_and_shows_it_eaten_for_two_days() -> TestRe
     let frog = Frogs::new(&store).spawn(&note.id)?;
     harness.state_mut().select_note(&note.id);
     harness.run();
+    rail::reveal(harness, &frog_badge(&t, t.frog_open()));
     assert!(shows(harness, &frog_badge(&t, t.frog_open())));
     assert!(!plus_offers_frog(harness, &t), "one open Frog at a time");
 
+    rail::reveal(harness, &frog_badge(&t, t.frog_open()));
     harness.get_by_label(&frog_badge(&t, t.frog_open())).click();
     harness.run();
-    assert_eq!(trash_entries(harness, &t), 2);
+    // The Frog's own, Tidy's under its tab not chosen (obf-1286).
+    assert_eq!(trash_entries(harness, &t), 1);
     click(harness, t.frog_eat_now())?;
     assert!(
         Frogs::new(&store)
@@ -439,10 +445,11 @@ fn the_frog_badge_shows_open_eats_it_and_shows_it_eaten_for_two_days() -> TestRe
     let today = frog_badge(&t, t.frog_eaten_today());
     assert!(shows(harness, &today));
     assert!(plus_offers_frog(harness, &t));
+    rail::reveal(harness, &today);
     harness.get_by_label(&today).click();
     harness.run();
     assert!(!shows(harness, t.frog_eat_now()), "eaten already");
-    assert_eq!(trash_entries(harness, &t), 2);
+    assert_eq!(trash_entries(harness, &t), 1);
     harness.key_press(Key::Escape);
     harness.run();
 
@@ -496,6 +503,7 @@ fn remove_the_frog_asks_nothing_and_ctrl_z_brings_it_back() -> TestResult {
     assert!(!note.is_trashed(), "its Note stays");
     assert!(!shows(harness, &open));
     // The Note dialog stays open.
+    rail::reveal(harness, t.routine_or_reminder());
     assert!(shows(harness, t.routine_or_reminder()));
     Ok(())
 }

@@ -1889,6 +1889,20 @@ fn speech_model_frame(
     Ok(problem)
 }
 
+/// Chooses the tab `name` of the Note's rail where it is not chosen
+/// (obf-1286): only the chosen group's buttons show.
+fn choose_tab(harness: &mut Harness<'_, App>, name: &str) {
+    let tab = harness
+        .query_all_by(|n| {
+            n.label().as_deref() == Some(name) && n.data().is_expanded() == Some(false)
+        })
+        .next();
+    if let Some(tab) = tab {
+        tab.click();
+        harness.run();
+    }
+}
+
 /// What [`window_with_people`] seeded: Lena's Profile id, the bike
 /// lock's Note in the Household, and the files of the Note she sent and
 /// of the Pack she made, while their folders last.
@@ -2238,6 +2252,8 @@ fn sharing_frames(
         ("share-to-app", plain, |harness, people, _| {
             harness.state_mut().select_note(&people.note);
             harness.run();
+            let share = harness.state().t().share().to_string();
+            choose_tab(harness, &share);
             let copy = harness.state().t().copy_text().to_string();
             harness
                 .query_all_by_label(&copy)
@@ -2250,6 +2266,8 @@ fn sharing_frames(
         ("send-note", plain, |harness, people, _| {
             harness.state_mut().select_note(&people.note);
             harness.run();
+            let share = harness.state().t().share().to_string();
+            choose_tab(harness, &share);
             let send = harness.state().t().send_to_person().to_string();
             click_first(harness, &send)
         }),
@@ -2666,6 +2684,8 @@ fn desktop_frames(
     let captured = Notes::new(harness.state().store()).capture(texts.capture, None, None)?;
     harness.state_mut().select_note(&captured.id);
     harness.run();
+    let add = harness.state().t().add().to_string();
+    choose_tab(&mut harness, &add);
     problems.extend(match_frame(&mut harness, &box_frame("missing"))?);
     drop(harness);
     let mut harness = Box::new(popup(texts, language, theme)?);

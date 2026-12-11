@@ -576,6 +576,7 @@ void main() {
       await tester.longPress(find.text('dentist'));
       await tester.pumpAndSettle();
 
+      await revealInEditor(tester, find.byKey(const ValueKey('badge-add')));
       await tap(tester, find.byKey(const ValueKey('badge-add')));
       await tap(tester, find.byKey(const ValueKey('spawn-remind')));
       await tap(tester, find.text('Save'));
@@ -589,6 +590,7 @@ void main() {
 
       expect(find.byType(NoteEditorScreen), findsOneWidget);
       // The Routine keeps the Reminder's time it started with (#344).
+      await revealInEditor(tester, find.text('Every day · 10:00'));
       expect(find.text('Every day · 10:00'), findsOneWidget);
       expect(find.textContaining('Once, '), findsOneWidget);
       final spawned = routines.ofNote(dentist.id);

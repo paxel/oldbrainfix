@@ -78,6 +78,7 @@ void main() {
 
   /// Picks [kind] in the kind badge.
   Future<void> pickKind(WidgetTester tester, NoteKind kind) async {
+    await revealInEditor(tester, key('badge-kind'));
     await tap(tester, key('badge-kind'));
     await tap(tester, key('kind-${kind.name}'));
   }
@@ -200,8 +201,8 @@ void main() {
     await pickKind(tester, NoteKind.person);
     await tap(tester, key('people-area-not-now'));
     expect(persons.isPerson(id), isTrue);
-    await reveal(tester, key('editor-relate'));
-    expect(key('editor-merge'), findsNothing);
+    await revealInEditor(tester, key('editor-relate'));
+    await expectInNoEditorGroup(tester, key('editor-merge'));
   });
 
   testWidgets('a detailed card shows the company and job title, the '

@@ -16,6 +16,7 @@
     clippy::indexing_slicing
 )]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 
@@ -82,6 +83,7 @@ fn marks<S>(harness: &Harness<'_, S>) -> Vec<(egui::Pos2, f32, egui::Color32, us
 
 /// The button `label`, clicked with the pointer, and the frame after.
 fn pointer_click(harness: &mut Harness<'_, App>, label: &str) -> egui::Pos2 {
+    rail::reveal(harness, label);
     let button = harness.get_by_role_and_label(Role::Button, label);
     let at = button.rect().center();
     button.click();

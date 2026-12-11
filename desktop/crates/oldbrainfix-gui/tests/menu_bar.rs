@@ -13,6 +13,7 @@
     clippy::indexing_slicing
 )]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::sync::{Arc, Mutex};
 
@@ -338,6 +339,7 @@ fn the_menu_bar_has_no_area_or_note_menu_and_the_note_dialog_holds_its_entries()
     harness.state_mut().select_note(&tap);
     harness.run();
     // Save as Markdown… under Share in the dialog (obf-1014).
+    rail::reveal(&mut harness, "Save as Markdown…");
     assert!(shows(&harness, "Save as Markdown…"));
 
     // Ctrl+M asks where, and files it there.
@@ -367,6 +369,7 @@ fn the_menu_bar_has_no_area_or_note_menu_and_the_note_dialog_holds_its_entries()
     harness.run();
 
     // Move to trash asks nothing (#268); Edit ▸ Undo brings it back.
+    rail::reveal(&mut harness, "Move to trash");
     last(&harness, "Move to trash").click_accesskit();
     harness.step();
     harness.run();
@@ -396,6 +399,7 @@ fn the_note_dialog_names_move_to_trash_as_the_phone_does_and_moves_the_open_note
         harness.state_mut().select_note(&tap);
         harness.run();
         assert!(harness.query_by_label(delete).is_none(), "{language}");
+        rail::reveal(&mut harness, entry);
         last(&harness, entry).click_accesskit();
         harness.run();
         let note = Notes::new(harness.state().store())
@@ -715,6 +719,7 @@ fn an_undo_with_nothing_left_does_nothing_and_filing_from_unsorted_goes_back() -
 
 /// The Note dialog's Move to trash, for the Note open.
 fn trash_open(harness: &mut Harness<'_, App>) {
+    rail::reveal(harness, "Move to trash");
     last(harness, "Move to trash").click_accesskit();
     harness.step();
     harness.run();
