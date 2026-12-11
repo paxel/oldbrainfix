@@ -186,6 +186,24 @@ void main() {
       );
     });
 
+    test('Make a Login takes the password\'s line out of the text '
+        '(obf-1287)', () {
+      final id = notes
+          .capture('Bank\nsecret 42\nNote', format: TextFormats.markdown)
+          .id;
+      logins.makeWith(id, username: '', password: 'secret 42', address: '');
+      expect(logins.byNote(id)?.password, 'secret 42');
+      expect(notes.byId(id)?.text, 'Bank\nNote');
+      // A labelled line the badge left gives its value, and leaves too.
+      final two = notes.capture('Mail\npass: one\npass: two\nhi').id;
+      logins.makeWith(two, username: '', password: 'two', address: '');
+      expect(notes.byId(two)?.text, 'Mail\nhi');
+      // A typed one found in no line takes none; a username line stays.
+      final typed = notes.capture('Shop\nada').id;
+      logins.makeWith(typed, username: 'ada', password: 'x', address: '');
+      expect(notes.byId(typed)?.text, 'Shop\nada');
+    });
+
     test('back to a Plain Note its fields are lines again', () {
       final id = notes
           .capture('Bank\nuser: 4711\npass: x y\notp: otpauth://totp/B\nhi')

@@ -2151,7 +2151,7 @@ const guideJson = r'''
       "4. Click Create.",
       "More details:",
       "Make a Login… shows on a plain Note that the Kind badge could make a Login. Each field offers every line of the Note, its name and heading too, as they show. The fields start with what the Kind badge would fill in: the first web address, the user: line's value and the pass: line's value; a field without such a line starts empty. A line with a label puts in its value, so user: ada gives ada to the username.",
-      "Create makes the Note a Login as the Kind badge does: the lines with a label or a web address leave its text, the rest stays its name and description, and then the fields hold what you picked or typed. A line you picked without a label stays in the description. Further web addresses of the Note stay after the first. Cancel leaves the Note as it was."
+      "Create makes the Note a Login as the Kind badge does: the lines with a label or a web address leave its text, the rest stays its name and description, and then the fields hold what you picked or typed. The line the password came from leaves the text too, so the password never lies there. Further web addresses of the Note stay after the first. Cancel leaves the Note as it was."
      ]
     },
     {
@@ -4904,7 +4904,7 @@ const guideJson = r'''
       "4. Klicke Anlegen.",
       "Mehr Details:",
       "Zugang anlegen… zeigt sich bei einer einfachen Notiz, die das Abzeichen „Art“ zu einem Zugang machen könnte. Jedes Feld bietet jede Zeile der Notiz an, auch ihren Namen und ihre Überschrift, so wie sie sich zeigen. Die Felder beginnen mit dem, was das Abzeichen „Art“ eintragen würde: der ersten Webadresse, dem Wert der Zeile user: und dem Wert der Zeile pass:; ein Feld ohne solche Zeile beginnt leer. Eine Zeile mit Beschriftung trägt ihren Wert ein, so gibt user: ada dem Benutzernamen ada.",
-      "Anlegen macht die Notiz zu einem Zugang wie das Abzeichen „Art“: Die Zeilen mit Beschriftung oder Webadresse verlassen ihren Text, der Rest bleibt Name und Beschreibung, und dann halten die Felder, was du gewählt oder getippt hast. Eine gewählte Zeile ohne Beschriftung bleibt in der Beschreibung. Weitere Webadressen der Notiz bleiben nach der ersten. Abbrechen lässt die Notiz, wie sie war."
+      "Anlegen macht die Notiz zu einem Zugang wie das Abzeichen „Art“: Die Zeilen mit Beschriftung oder Webadresse verlassen ihren Text, der Rest bleibt Name und Beschreibung, und dann halten die Felder, was du gewählt oder getippt hast. Die Zeile, aus der das Passwort kommt, verlässt den Text auch, damit das Passwort nie darin liegt. Weitere Webadressen der Notiz bleiben nach der ersten. Abbrechen lässt die Notiz, wie sie war."
      ]
     },
     {

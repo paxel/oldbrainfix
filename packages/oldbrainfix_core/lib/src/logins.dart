@@ -241,6 +241,24 @@ List<String> loginLines(String text, {bool markdown = false}) {
   return lines;
 }
 
+/// The text [text] without its first line the password [password] of
+/// "Make a Login" comes from (obf-1287): one that shows as it, trimmed
+/// and in a [markdown] text without its marks, or whose label fills the
+/// password with it ([loginLineValue]); [text] itself without one.
+String _withoutLineOf(String text, String password, {bool markdown = false}) {
+  final rows = splitLines(text);
+  for (final (i, row) in rows.indexed) {
+    final shown = _trimmed(markdown ? Markdown.plain(row) : row);
+    if (shown.isEmpty) continue;
+    if (shown == password ||
+        loginLineValue(shown, LoginKeys.password) == password) {
+      rows.removeAt(i);
+      return rows.join('\n');
+    }
+  }
+  return text;
+}
+
 /// What the line [line] of [loginLines] puts into the field [field] of
 /// "Make a Login" (obf-1287), [LoginKeys.username], [LoginKeys.password]
 /// or [LoginKeys.addresses]: the value it fills that field with, as
@@ -640,6 +658,8 @@ class Logins {
   /// [password] and the first address [address] given, each empty for
   /// none; the further addresses [make] read from its text stay after
   /// it. Nothing more is written for a field given as [make] filled it.
+  /// The line of the text the password comes from, picked or the same,
+  /// leaves the text in the same batch, as a password never lies there.
   void makeWith(
     String noteId, {
     required String username,
@@ -659,6 +679,22 @@ class Logins {
       setUsername(noteId, username);
       setPassword(noteId, password);
       setAddresses(noteId, [address, ...made.addresses.skip(1)]);
+      // A password never lies in the text (ADR 0064): the line it came
+      // from leaves it.
+      final now = Notes(store).byId(noteId);
+      if (now == null || password.isEmpty) return;
+      final kept = _withoutLineOf(
+        now.text,
+        password,
+        markdown: now.textFormat == TextFormats.markdown,
+      );
+      if (kept != now.text) {
+        store.append(
+          noteId,
+          NoteKeys.text,
+          StoredText.of(now.textFormat, kept).encode(),
+        );
+      }
     });
   }
 

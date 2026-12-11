@@ -2469,7 +2469,8 @@ There are three kinds, and an action takes the first that fits.
   blank lines and repeats left out. Each starts on what the Kind badge
   fills it with, else empty; a line picked puts in the value its label
   fills ("user: ada" gives "ada"), any other line as it is. Create makes
-  the Login as the Kind badge does, then with what the fields hold, and
+  the Login as the Kind badge does, then with what the fields hold, the
+  line the password came from leaving the text (ADR 0064), and
   the first Login asks for the Area for passwords as the badge's does;
   Cancel and Back leave the Note plain.
 - **"Met with someone…" sits on the New Tally page from "+"**

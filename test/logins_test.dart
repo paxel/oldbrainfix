@@ -190,10 +190,21 @@ void main() {
 
     // Its list offers every line, the name and the description's too,
     // though the box holds a value already.
+    // Typed in place of a line.
+    await tester.enterText(
+      find.descendant(
+        of: key('make-login-username'),
+        matching: find.byType(TextField),
+      ),
+      'typed 2',
+    );
+    await tester.pumpAndSettle();
+    // A tap beside the boxes closes the list typing opened.
+    await tap(tester, find.text('Make a Login'));
     await tap(
       tester,
       find.descendant(
-        of: key('make-login-username'),
+        of: key('make-login-password'),
         matching: find.byType(TextField),
       ),
     );
@@ -214,24 +225,17 @@ void main() {
       tester,
       find.widgetWithText(MenuItemButton, 'The old account').last,
     );
-    expect(boxText(tester, 'username'), 'The old account');
-    // Typed in place of a line.
-    await tester.enterText(
-      find.descendant(
-        of: key('make-login-password'),
-        matching: find.byType(TextField),
-      ),
-      'typed 2',
-    );
-    await tester.pumpAndSettle();
+    expect(boxText(tester, 'password'), 'The old account');
     await tap(tester, key('make-login-create'));
     // The first Login offers the Area, as the Kind badge's does.
     expect(key('passwords-area-offer'), findsOneWidget);
     await tap(tester, key('passwords-area-not-now'));
     final made = logins.byNote(id)!;
-    expect(made.username, 'The old account');
-    expect(made.password, 'typed 2');
+    expect(made.username, 'typed 2');
+    expect(made.password, 'The old account');
     expect(made.addresses, ['https://mail.example.com']);
+    // The password's line left the text (ADR 0064).
+    expect(notes.byId(id)!.text, 'Mail');
     expect(key('login-section'), findsOneWidget);
     // A Login is offered no Make a Login.
     expect(key('editor-make-login'), findsNothing);

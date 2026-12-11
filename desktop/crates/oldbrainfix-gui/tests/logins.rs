@@ -373,7 +373,7 @@ fn make_a_login_starts_on_the_kind_badges_fields_and_takes_a_line_picked() -> Te
 fn make_a_login_takes_what_is_typed_and_cancel_leaves_the_note_plain() -> TestResult {
     let (store, elsewhere) = store()?;
     let id = Notes::new(&store)
-        .capture("Shop\nada@example.org", None, None)?
+        .capture("Shop\nada@example.org\nsecret 42", None, None)?
         .id;
     let kept = Kept::new();
     let mut harness = kept.dialog(&store, &elsewhere, &id);
@@ -389,11 +389,14 @@ fn make_a_login_takes_what_is_typed_and_cancel_leaves_the_note_plain() -> TestRe
     harness.get_by(|n| n.is_focused()).type_text("shop.example");
     harness.run();
     pick_line(&mut harness, 1, "ada@example.org")?;
+    pick_line(&mut harness, 2, "secret 42")?;
     click(&mut harness, "Create")?;
     let login = Logins::new(&store).by_note(&id)?.ok_or("a Login")?;
     assert_eq!(login.addresses, ["shop.example"]);
     assert_eq!(login.username.as_deref(), Some("ada@example.org"));
-    assert_eq!(login.password, None);
+    assert_eq!(login.password.as_deref(), Some("secret 42"));
+    // The password's line left the text (ADR 0064); the username's stays.
+    assert_eq!(text_of(&store, &id)?, "Shop\nada@example.org");
     Ok(())
 }
 

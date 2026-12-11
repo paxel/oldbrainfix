@@ -193,6 +193,25 @@ fn make_a_login_takes_the_values_picked_and_typed() -> TestResult {
 }
 
 #[test]
+fn make_a_login_takes_the_passwords_line_out_of_the_text() -> TestResult {
+    let store = store();
+    let logins = Logins::new(&store);
+    let id = capture(&store, "Bank\nsecret 42\nNote")?;
+    logins.make_with(&id, "", "secret 42", "")?;
+    assert_eq!(login(&store, &id)?.password.as_deref(), Some("secret 42"));
+    assert_eq!(text_of(&store, &id)?, "Bank\nNote");
+    // A labelled line the badge left gives its value, and leaves too.
+    let two = capture(&store, "Mail\npass: one\npass: two\nhi")?;
+    logins.make_with(&two, "", "two", "")?;
+    assert_eq!(text_of(&store, &two)?, "Mail\nhi");
+    // A typed one found in no line takes none; a username line stays.
+    let typed = capture(&store, "Shop\nada")?;
+    logins.make_with(&typed, "ada", "x", "")?;
+    assert_eq!(text_of(&store, &typed)?, "Shop\nada");
+    Ok(())
+}
+
+#[test]
 fn making_a_login_takes_its_fields_out_of_the_text() -> TestResult {
     let store = store();
     let logins = Logins::new(&store);

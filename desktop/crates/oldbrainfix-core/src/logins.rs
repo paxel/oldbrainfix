@@ -210,6 +210,32 @@ pub fn login_lines(text: &str, markdown: bool) -> Vec<String> {
     lines
 }
 
+/// The text `text` without its first line the password `password` of
+/// "Make a Login" comes from (obf-1287), as the Dart core's
+/// `_withoutLineOf` has it: one that shows as it, trimmed and in a
+/// `markdown` text without its marks, or whose label fills the password
+/// with it ([`login_line_value`]); `text` itself without one.
+fn without_line_of(text: &str, password: &str, markdown: bool) -> String {
+    let mut rows = split_lines(text);
+    let at = rows.iter().position(|row| {
+        let shown = if markdown {
+            markdown::plain(row)
+        } else {
+            row.clone()
+        };
+        let shown = shown.trim();
+        !shown.is_empty()
+            && (shown == password || login_line_value(shown, keys::PASSWORD) == password)
+    });
+    match at {
+        Some(at) => {
+            rows.remove(at);
+            rows.join("\n")
+        }
+        None => text.to_string(),
+    }
+}
+
 /// What the line `line` of [`login_lines`] puts into the field `field`
 /// of "Make a Login" (obf-1287), [`keys::USERNAME`], [`keys::PASSWORD`]
 /// or [`keys::ADDRESSES`]: the value it fills that field with, as
@@ -713,7 +739,9 @@ impl<'a> Logins<'a> {
     /// does, then with the `username`, the `password` and the first
     /// address `address` given, each empty for none; the further
     /// addresses `make` read from its text stay after it. Nothing more is
-    /// written for a field given as `make` filled it.
+    /// written for a field given as `make` filled it. The line of the
+    /// text the password comes from, picked or the same, leaves the text
+    /// in the same batch, as a password never lies there.
     pub fn make_with(
         &self,
         note_id: &str,
@@ -735,7 +763,23 @@ impl<'a> Logins<'a> {
             self.set_password(note_id, Some(password))?;
             let mut addresses = vec![address];
             addresses.extend(made.addresses.iter().skip(1).map(String::as_str));
-            self.set_addresses(note_id, &addresses)
+            self.set_addresses(note_id, &addresses)?;
+            // A password never lies in the text (ADR 0064): the line it
+            // came from leaves it.
+            let Some(now) = Notes::new(self.store).by_id(note_id)? else {
+                return Ok(());
+            };
+            if password.is_empty() {
+                return Ok(());
+            }
+            let markdown = now.text_format == text_format::MARKDOWN;
+            let kept = without_line_of(&now.text, password, markdown);
+            if kept != now.text {
+                let stored = StoredText::of(&now.text_format, &kept, VERSION).encode();
+                self.store
+                    .append(note_id, note_keys::TEXT, Some(&stored), None)?;
+            }
+            Ok(())
         })
     }
 
