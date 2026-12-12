@@ -1547,11 +1547,6 @@ void main() {
       );
       expect(askSwitch, findsOneWidget);
       expect(find.text('Ask (experimental)', skipOffstage: false), findsOne);
-      expect(
-        find.byKey(const ValueKey('ask-provider'), skipOffstage: false),
-        findsNothing,
-        reason: 'no provider while Ask is off',
-      );
 
       // The search on the first page finds it, its hit opens it here
       // (obf-1284).
@@ -1583,14 +1578,15 @@ void main() {
       expect(store.pairedDevices(), isEmpty);
       expect(key('ask'), findsOneWidget);
 
-      // Switched on, it stays on in Simple, with its provider; switched
-      // off there, the group goes.
+      // Switched on, it stays on in Simple, its provider on the Ask
+      // page's ⚙, not here (obf-1285); switched off there, the group
+      // goes.
       store.advanced = false;
       await openSettingsPage(tester, SettingsPage.other);
       expect(askSwitch, findsOneWidget);
       expect(
         find.byKey(const ValueKey('ask-provider'), skipOffstage: false),
-        findsOneWidget,
+        findsNothing,
       );
       await tapInSettings(tester, askSwitch);
       expect(store.askOn, isFalse);
@@ -1655,34 +1651,23 @@ void main() {
   });
 
   group('the provider (obf-1192)', () {
+    /// The provider's page from the ⚙ on the Ask page (obf-1285).
     Future<void> openProvider(WidgetTester tester) async {
-      await openSettingsPage(tester, SettingsPage.other);
-      await tapInSettings(
-        tester,
-        find.byKey(const ValueKey('ask-provider'), skipOffstage: false),
-      );
+      await showDashboard(tester);
+      await tester.tap(key('ask'));
+      await tester.pumpAndSettle();
+      await tester.tap(key('ask-settings'));
+      await tester.pumpAndSettle();
       expect(key('ask-bot'), findsOneWidget);
     }
 
-    testWidgets('sits under Ask (experimental) in Settings; its key is hidden '
-        'as typed until shown, and the entry goes to the secure storage, '
+    testWidgets('opens from the ⚙ on the Ask page; its key is hidden as '
+        'typed until shown, and the entry goes to the secure storage, '
         'never into the log', (tester) async {
       store.askOn = true;
       final secrets = FakeSecrets();
       await startApp(tester, secrets: secrets);
-      await openSettingsPage(tester, SettingsPage.other);
-      final row = find.byKey(
-        const ValueKey('ask-provider'),
-        skipOffstage: false,
-      );
-      await tester.ensureVisible(row);
-      await tester.pumpAndSettle();
-      expect(
-        find.descendant(of: row, matching: find.text('Not set up yet')),
-        findsOneWidget,
-      );
-      await tester.tap(row);
-      await tester.pumpAndSettle();
+      await openProvider(tester);
 
       expect(find.text('Anthropic (Claude)'), findsOneWidget);
       expect(key('ask-bot-url'), findsNothing, reason: 'Anthropic\'s own');
@@ -1742,13 +1727,7 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('ask-provider')),
-          matching: find.text('192.168.1.20:11434, model qwen3'),
-        ),
-        findsOneWidget,
-      );
+      expect(key('ask-settings'), findsOneWidget, reason: 'the Ask page');
       final kept = jsonDecode(secrets.kept['ask-bot']!) as Map;
       expect(kept['protocol'], 'openai');
       expect(kept['openai'], {
@@ -1766,10 +1745,8 @@ void main() {
       expect(store.allEntries(), isEmpty, reason: 'never in the log');
 
       // Opened again, the fields show what was kept, Anthropic's too.
-      await tapInSettings(
-        tester,
-        find.byKey(const ValueKey('ask-provider'), skipOffstage: false),
-      );
+      await tester.tap(key('ask-settings'));
+      await tester.pumpAndSettle();
       expect(
         tester.widget<TextField>(key('ask-bot-model')).controller?.text,
         'qwen3',
@@ -2106,9 +2083,7 @@ void main() {
       expect(keptBot(secrets)['anthropic'], containsPair('model', 'qwen3:4b'));
     });
 
-    testWidgets('Settings shows the model picked on the Ask page', (
-      tester,
-    ) async {
+    testWidgets('its ⚙ shows the model picked on the Ask page', (tester) async {
       store.askOn = true;
       final secrets = FakeSecrets();
       // An OpenAI-compatible provider with no model yet: the page is
@@ -2123,23 +2098,7 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       expect(find.textContaining('No model is named'), findsNothing);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      await openSettingsPage(tester, SettingsPage.other);
-      final row = find.byKey(
-        const ValueKey('ask-provider'),
-        skipOffstage: false,
-      );
-      await tester.ensureVisible(row);
-      await tester.pumpAndSettle();
-      expect(
-        find.descendant(
-          of: row,
-          matching: find.text('localhost:11434, model qwen3:4b'),
-        ),
-        findsOneWidget,
-      );
-      await tester.tap(row);
+      await tester.tap(key('ask-settings'));
       await tester.pumpAndSettle();
       expect(
         tester.widget<TextField>(key('ask-bot-model')).controller?.text,

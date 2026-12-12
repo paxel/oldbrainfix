@@ -118,7 +118,6 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('settings-search', (t) => t.spotSettingsSearch),
     SpotlightItem('settings-show-tips', (t) => t.spotSettingsShowTips),
     SpotlightItem('settings-features', (t) => t.spotSettingsFeatures),
-    SpotlightItem('settings-grammar', (t) => t.spotSettingsGrammar),
     SpotlightItem('settings-tips-switch', (t) => t.spotSettingsTipsSwitch),
     SpotlightItem('settings-passwords', (t) => t.spotSettingsPasswords),
     // tip for obf-1263: Save after a sign-in in another app puts its password into a Login.
@@ -137,6 +136,11 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
   'people': [
     // tip for obf-1280: the People page makes and imports Persons; Select acts on several.
     SpotlightItem('people-actions', (t) => t.spotPeopleActions),
+  ],
+  // The Code languages page, which left the Settings (obf-1285), its
+  // tip with it.
+  'code-languages': [
+    SpotlightItem('settings-grammar', (t) => t.spotSettingsGrammar),
   ],
   // The Finances page (obf-1283) and its Categories, which left the
   // Settings, their tip with them.

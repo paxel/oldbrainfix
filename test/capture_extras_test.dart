@@ -401,7 +401,8 @@ void main() {
       await tap(tester, find.byTooltip('Back'));
       await openSettingsPage(tester, SettingsPage.capture);
       expect(find.text('Capture Context'), findsNothing);
-      // Nor the Calendar's row on the page of Agenda and alarms.
+      // Nor a Calendar row on the page of Agenda and alarms, which has
+      // none at all since obf-1285.
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tap(tester, settingsPageRow(SettingsPage.agenda));

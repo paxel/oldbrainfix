@@ -400,6 +400,10 @@ pub enum Page {
     /// The person's payee rules (obf-1246), from the Finances page
     /// (obf-1283).
     PayeeRules,
+    /// The person's own grammars (obf-1037), from the text format
+    /// dialog's Language of a Code text, out of the Settings since
+    /// obf-1285.
+    CodeLanguages,
 }
 
 /// An action a click starts that runs on beside the window, or holds
@@ -5016,6 +5020,10 @@ impl App {
             Some(TopDialog::Page) if self.page() == Some(Page::Settings) => spotlight::SETTINGS,
             // The Finances page's Categories (obf-1283).
             Some(TopDialog::Page) if self.page() == Some(Page::Categories) => spotlight::FINANCES,
+            // Out of the Settings (obf-1285).
+            Some(TopDialog::Page) if self.page() == Some(Page::CodeLanguages) => {
+                spotlight::CODE_LANGUAGES
+            }
             // Each group's page is a visit of its own (obf-1284).
             Some(TopDialog::Page) if matches!(self.page(), Some(Page::SettingsGroup(_))) => {
                 return Some((spotlight::SETTINGS, format!("{:?}", self.page())));
@@ -20712,6 +20720,7 @@ impl App {
                         self.settings_pane(ui, tones, actions, Some(group));
                     }
                     Page::AiSettings => self.ai_settings_pane(ui, tones, actions),
+                    Page::CodeLanguages => self.code_languages_pane(ui, tones, actions),
                     Page::About => {
                         if about_view::about(ui, &t, tones) {
                             actions.push(Action::PageInto(Page::Licences));
@@ -26457,6 +26466,55 @@ impl App {
     /// Ask panel's provider under it only while it is on (#334), then the
     /// AI port, which works either way. Scrolled to the card the section
     /// asked for names, as the Settings are.
+    /// The page of the person's own grammars (obf-1037, out of the
+    /// Settings since obf-1285), on all of their own Devices: what a
+    /// grammar is, each added by name with what it replaces, or its
+    /// scope, and Remove; then "Add grammar…" and, under it, why the file
+    /// picked last was not added.
+    fn code_languages_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        let t = self.t;
+        let text = ui.visuals().text_color();
+        let weak = ui.visuals().weak_text_color();
+        let grammars = text_marks_view::grammars(ui.ctx());
+        ui.heading(RichText::new(t.grammars_title()).color(text));
+        ui.add_space(8.0);
+        egui::ScrollArea::vertical()
+            .id_salt("code languages")
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                embossed(ui, tones, false, None, |ui| {
+                    ui.label(RichText::new(t.grammars_hint()).small().color(weak));
+                    for grammar in &grammars.added {
+                        let under = match Grammars::built_in().by_scope(Some(&grammar.scope)) {
+                            Some(built_in) => t.grammar_in_place_of(&built_in.name),
+                            None => grammar.scope.clone(),
+                        };
+                        ui.horizontal(|ui| {
+                            ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = 2.0;
+                                ui.label(RichText::new(&grammar.name).color(text));
+                                ui.label(RichText::new(under).small().color(weak));
+                            });
+                            if ui
+                                .button(RichText::new(t.grammar_remove()).color(text))
+                                .clicked()
+                            {
+                                actions.push(Action::RemoveGrammar(grammar.scope.clone()));
+                            }
+                        });
+                    }
+                    let add = ui.button(RichText::new(t.grammar_add()).color(text));
+                    spotlight::anchor(ui, "settings-grammar", add.rect);
+                    if add.clicked() {
+                        actions.push(Action::AddGrammar);
+                    }
+                    if let Some(refused) = &self.grammar_refused {
+                        ui.label(RichText::new(refused).color(ui.visuals().error_fg_color));
+                    }
+                });
+            });
+    }
+
     fn ai_settings_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         let t = self.t;
         let text = ui.visuals().text_color();
@@ -26621,8 +26679,6 @@ impl App {
         let trashes_done = PersonSettings::new(&self.store)
             .trashes_done_reminder()
             .unwrap_or(false);
-        let grammars = text_marks_view::grammars(ui.ctx());
-        let grammar_refused = self.grammar_refused.clone();
         let quick = self.view.capture_quick;
         let advanced = self.view.advanced;
         // The section an app link opened the Settings at (#261).
@@ -27141,50 +27197,6 @@ impl App {
                     }
                     ui.label(RichText::new(t.show_streaks_detail()).small().color(weak));
                 });
-            }
-            // The person's own grammars (obf-1037), on all of their own
-            // Devices: each with what it replaces, or its scope, and
-            // Remove; then "Add grammar…" and, under it, why the file
-            // picked last was not added.
-            let [own_grammars] = finder.piece(
-                (SettingsGroup::Other, "grammars", t.grammars_title()),
-                Some(t.grammars_title()),
-                [&[t.grammars_hint(), t.grammar_add()]],
-            );
-            if own_grammars {
-                found = true;
-                let card = embossed(ui, tones, false, None, |ui| {
-                    ui.label(RichText::new(t.grammars_title()).strong());
-                    ui.label(RichText::new(t.grammars_hint()).small().color(weak));
-                    for grammar in &grammars.added {
-                        let under = match Grammars::built_in().by_scope(Some(&grammar.scope)) {
-                            Some(built_in) => t.grammar_in_place_of(&built_in.name),
-                            None => grammar.scope.clone(),
-                        };
-                        ui.horizontal(|ui| {
-                            ui.vertical(|ui| {
-                                ui.spacing_mut().item_spacing.y = 2.0;
-                                ui.label(RichText::new(&grammar.name).color(text));
-                                ui.label(RichText::new(under).small().color(weak));
-                            });
-                            if ui
-                                .button(RichText::new(t.grammar_remove()).color(text))
-                                .clicked()
-                            {
-                                actions.push(Action::RemoveGrammar(grammar.scope.clone()));
-                            }
-                        });
-                    }
-                    let add = ui.button(RichText::new(t.grammar_add()).color(text));
-                    spotlight::anchor(ui, "settings-grammar", add.rect);
-                    if add.clicked() {
-                        actions.push(Action::AddGrammar);
-                    }
-                    if let Some(refused) = &grammar_refused {
-                        ui.label(RichText::new(refused).color(ui.visuals().error_fg_color));
-                    }
-                });
-                land(ui, card.rect, "grammars");
             }
             // Simple or Advanced, the person's (#197), last, so the
             // settings of this computer come first; found by its options.
@@ -27764,24 +27776,16 @@ fn settings_first_page(
     true
 }
 
-/// The words the Settings' row "AI…" is found by (#335): those of every
-/// setting on the AI settings page, so a search for any of them shows it.
-fn ai_settings_words(t: &L10n) -> [&'static str; 20] {
+/// The words the Settings' row "AI…" is found by (#335): those of the
+/// switch and the AI port on the AI settings page, so a search for any of
+/// them shows it; not the Ask panel's provider, which is reached by the
+/// panel's ⚙ (obf-1285).
+fn ai_settings_words(t: &L10n) -> [&'static str; 10] {
     [
         t.ai_settings_open(),
         t.ai_settings_detail(),
         t.ai_switch(),
         t.ai_switch_detail(),
-        t.ask_settings_title(),
-        t.ask_settings_intro(),
-        t.ask_anthropic(),
-        t.ask_openai(),
-        t.ask_url(),
-        t.ask_model(),
-        t.ask_key(),
-        t.ask_thinks(),
-        t.ask_thinks_detail(),
-        t.ask_models_title(),
         t.ai_port_title(),
         t.ai_port_intro(),
         t.ai_reach_heading(),
@@ -27808,6 +27812,7 @@ fn page_title(t: &L10n, page: Page) -> &'static str {
         Page::Pair => t.menu_pair(),
         Page::Running => t.running_title(),
         Page::Categories => t.settings_categories(),
+        Page::CodeLanguages => t.grammars_title(),
         Page::PayeeRules => t.payee_rules_heading(),
     }
 }
@@ -32039,6 +32044,14 @@ fn format_dialog(
                     });
                 }
                 actions.push(Action::Badge(None));
+            }
+            // The person's own grammars (obf-1285), out of the Settings.
+            if ui
+                .button(RichText::new(t.grammars_open()).color(ui.visuals().text_color()))
+                .clicked()
+            {
+                actions.push(Action::Badge(None));
+                actions.push(Action::OpenPage(Page::CodeLanguages));
             }
         }
     })

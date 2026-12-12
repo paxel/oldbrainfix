@@ -379,7 +379,7 @@
 <box-more>
 <ul>
   <li><strong>File</strong>: <strong>New Note</strong> (Ctrl+N) opens the quick note as a dialog over the window, the cursor in its field; while an Area or a Topic is shown, it opens the Note dialog on a new Note filed there instead, the cursor in its text (see <a href="capture-and-sort.html#on-the-desktop">Capture and sort</a>). <strong>Quick note</strong> opens the capture popup, as the hotkey does. <strong>Import…</strong> opens the Import dialog with <strong>A folder…</strong>, which makes Notes of a folder of Markdown, text, AsciiDoc, Org, reStructuredText or HTML files, and <strong>Google Keep…</strong>, which makes them of a Google Takeout export of Keep (see <a href="getting-started.html#import-notes-from-another-app">Import notes from another app</a>). <strong>Open</strong> holds <strong>Markdown file…</strong>, which shows a Markdown file in a viewer of its own, to read or import (see <a href="#capture-from-the-command-line">Capture from the command line</a>), <strong>Pack…</strong>, which opens a Pack someone sent you (see <a href="sharing-and-sync.html">Sharing and sync</a>), <strong>AXT file…</strong>, which shows the records another app wrote, to take as Notes, and <strong>A Backup…</strong>, which opens a Backup to take Notes back from it, as on the Backups dialog (see <a href="backups-locks-and-privacy.html">Backups, locks and privacy</a>). <strong>Export as vault…</strong> writes every Note as Markdown files for another app (see <a href="#take-your-notes-to-another-app">Take your Notes to another app</a>). <strong>Quit</strong> ends the app, also where closing the window leaves it in the tray.</li>
-  <li><strong>Edit</strong>: <strong>Undo</strong> (Ctrl+Z) takes back the last delete, check-off, filing or Merge, of all the cards selected at once where they went together; with a Note open, the Note's last change instead, unless the delete or check-off came later. It is greyed while there is nothing to undo. <strong>Cut</strong>, <strong>Copy</strong> and <strong>Paste</strong> for the text field the cursor was in. <strong>Search</strong> (Ctrl+F) puts the cursor into the search field of the list shown, All Notes' where the list has none, such as the Agenda, and over the Settings into theirs; with a Note open in the Note dialog it reads <strong>Find in Note</strong> and opens the Note's find bar instead. <strong>Settings…</strong> (Ctrl+,) opens the Settings, whose search field at the top shows only the settings that hold the words typed. In the Settings, <strong>AI…</strong> opens the AI settings; the search finds it by the words of every AI setting, such as "API key".</li>
+  <li><strong>Edit</strong>: <strong>Undo</strong> (Ctrl+Z) takes back the last delete, check-off, filing or Merge, of all the cards selected at once where they went together; with a Note open, the Note's last change instead, unless the delete or check-off came later. It is greyed while there is nothing to undo. <strong>Cut</strong>, <strong>Copy</strong> and <strong>Paste</strong> for the text field the cursor was in. <strong>Search</strong> (Ctrl+F) puts the cursor into the search field of the list shown, All Notes' where the list has none, such as the Agenda, and over the Settings into theirs; with a Note open in the Note dialog it reads <strong>Find in Note</strong> and opens the Note's find bar instead. <strong>Settings…</strong> (Ctrl+,) opens the Settings, whose search field at the top shows only the settings that hold the words typed. In the Settings, <strong>AI…</strong> opens the AI settings; the search finds it by the words of the switch and the AI port, such as "port". The Ask panel's provider is behind the ⚙ beside its heading.</li>
   <li><strong>View</strong>: <strong>Go to</strong> with Agenda, Unsorted, All Notes, Frogs and All Routines and Reminders; <strong>Detailed views</strong> and <strong>Compact views</strong> for the cards of the list shown; <strong>Running</strong>, what runs in the background, with Abort (see <a href="#find-your-way-in-the-window">Find your way in the window</a>); <strong>Theme</strong> and <strong>Text size</strong>, with <strong>Larger text</strong> (Ctrl+Plus) and <strong>Smaller text</strong> (Ctrl+Minus) (see <a href="#change-the-theme-and-the-size">Change the theme and the size</a>).</li>
   <li><strong>AI</strong>: <strong>AI (experimental)</strong> at the top switches the AI on or off, off at first; <strong>Ask…</strong> (Ctrl+J), there only while it is on, shows the Ask panel in the list (see <a href="#ask-about-your-notes">Ask about your Notes</a>), <strong>AI settings…</strong> opens the page with every AI setting, the switch, the Ask panel's provider and the AI port, and <strong>Review the AI Task</strong> shows the review of the AI Task, or "No changes yet" while there is none (see <a href="#open-the-ai-port">Open the AI port</a>).</li>
   <li><strong>Sync</strong>: <strong>Sync now</strong>, <strong>Pair a Device</strong>, <strong>People</strong>, <strong>Profile</strong> and <strong>Backups…</strong>, each a dialog (see <a href="#close-a-dialog-or-go-back-in-it">Close a dialog or go back in it</a>).</li>
@@ -781,17 +781,17 @@
 <guide-box name="ask">
 <h2>Ask about your Notes</h2>
 <p>Ask an AI model of your choice about your Notes, answered with links to them.</p>
-<box-tab device="phone" alt="Ask on the phone: the line naming the provider and the model, the question Where is the spare key? at the right in a tinted bubble with Edit beside it, the answer under it with a link to the Note, From these Notes with the Note's title, Copy text, Keep as Note, Add to Note…, Share to an app and Report answer, and under them the Model box and the question field with Earlier questions beside it and Ask">
+<box-tab device="phone" alt="Ask on the phone: the ⚙ in its bar, the line naming the provider and the model, the question Where is the spare key? at the right in a tinted bubble with Edit beside it, the answer under it with a link to the Note, From these Notes with the Note's title, Copy text, Keep as Note, Add to Note…, Share to an app and Report answer, and under them the Model box and the question field with Earlier questions beside it and Ask">
 <li>Switch on <strong>Ask (experimental)</strong> in Settings ▸ <strong>Other features</strong>.</li>
-<li>Enter provider, model and API key under <strong>Provider</strong> below it.</li>
 <li>Tap <strong>Ask</strong> on the Dashboard.</li>
+<li>Tap ⚙ and enter provider, model and API key.</li>
 <li>Read what is sent, then tap <strong>Allow</strong>.</li>
 <li>Type your question and tap <strong>Ask</strong>.</li>
 </box-tab>
-<box-tab device="desktop" alt="The Ask panel: the question Where are the winter tyres? at the right in a tinted bubble with Edit beside it, the answer under it with a link to the Note, From these Notes with the Note's title, Copy text, Keep as Note, Add to Note…, Save as Markdown… and Report answer, and under them the question field, the Model box, Ask, New chat and Start over">
+<box-tab device="desktop" alt="The Ask panel: the ⚙ beside its heading, the question Where are the winter tyres? at the right in a tinted bubble with Edit beside it, the answer under it with a link to the Note, From these Notes with the Note's title, Copy text, Keep as Note, Add to Note…, Save as Markdown… and Report answer, and under them the question field, the Model box, Ask, New chat and Start over">
 <li>Tick <strong>AI (experimental)</strong> at the top of the <strong>AI</strong> menu.</li>
-<li>Enter provider, model and API key in <strong>AI ▸ AI settings…</strong>.</li>
 <li>Press Ctrl+J, or click <strong>AI ▸ Ask…</strong>.</li>
+<li>Click ⚙ and enter provider, model and API key.</li>
 <li>Type your question and press Enter.</li>
 <li>Click a Note under <strong>From these Notes</strong> to open it.</li>
 </box-tab>
@@ -805,7 +805,7 @@
 </p>
 <p>
   Old Brain Fix provides no model and no account: under <strong>Ask panel</strong>
-  in the AI settings you choose <strong>Anthropic (Claude)</strong> or an OpenAI-compatible provider such
+  in the AI settings, which ⚙ beside the panel's heading opens, you choose <strong>Anthropic (Claude)</strong> or an OpenAI-compatible provider such
   as DeepSeek, OpenRouter, Ollama or LM Studio, with its base URL (empty asks Ollama on this computer),
   the model and your own API key, which a model on this computer does not need. For Anthropic this is
   an API key from the Claude Console, billed by use there; a Claude Pro or Max subscription does not
@@ -870,7 +870,7 @@
   in the Settings, offered in Advanced only, switches it on for this phone; the switch is not synced,
   and it stays on in Simple. While it is off there is no <strong>Ask</strong> on the Dashboard and
   no <strong>Address by hand</strong> on the Sync page. Once it is on, <strong>Ask</strong> shows on
-  the Dashboard, and <strong>Provider</strong> under the switch holds the provider the phone asks,
+  the Dashboard, and ⚙ in the Ask page's bar opens <strong>Provider</strong>, the provider the phone asks,
   as the desktop's <strong>Ask panel</strong> card does: <strong>Anthropic (Claude)</strong> or an
   OpenAI-compatible provider with its base URL, the model, the API key, hidden as it is typed until the
   eye beside it shows it, and for an OpenAI-compatible provider <strong>Let the model think</strong>.

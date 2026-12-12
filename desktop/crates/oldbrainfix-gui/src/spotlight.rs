@@ -87,6 +87,9 @@ pub const PEOPLE: &str = "people";
 /// The Finances page (obf-1283), in the window with nothing over it,
 /// and its Categories, as the phone's pages.
 pub const FINANCES: &str = "finances";
+/// The Code languages page (obf-1285), out of the Settings, as the
+/// phone's page.
+pub const CODE_LANGUAGES: &str = "code-languages";
 /// File ▸ Import…'s dialog, as the phone's Imports page.
 pub const IMPORTS: &str = "imports";
 /// The dialog of an AXT file opened (obf-1146), as the phone's page.
@@ -450,12 +453,6 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "settings-show-tips",
                 text: L10n::spot_desk_settings_show_tips,
             },
-            // obf-1037.
-            Tip {
-                id: "settings-grammar",
-                anchor: "settings-grammar",
-                text: L10n::spot_desk_settings_grammar,
-            },
             Tip {
                 id: "settings-features",
                 anchor: "settings-features",
@@ -516,6 +513,19 @@ pub const MANIFEST: &[Screen] = &[
                 id: "people-actions",
                 anchor: "people-actions",
                 text: L10n::spot_people_actions,
+            },
+        ],
+    },
+    // The Code languages page, which left the Settings (obf-1285), its
+    // tip with it.
+    Screen {
+        id: CODE_LANGUAGES,
+        tips: &[
+            // obf-1037.
+            Tip {
+                id: "settings-grammar",
+                anchor: "settings-grammar",
+                text: L10n::spot_desk_settings_grammar,
             },
         ],
     },

@@ -214,18 +214,30 @@ void main() {
 
   testWidgets('a hit far down its page scrolls it into view', (tester) async {
     await start(tester);
-    await search(tester, 'code languages');
-    final found = find.widgetWithText(ListTile, en.grammarsHint).first;
+    // Typing is the last of Capture's long page.
+    await search(tester, 'two rows');
+    final found = find.widgetWithText(ListTile, en.twoRowEditor).first;
     await tester.tap(found);
     await tester.pumpAndSettle();
     expect(
       tester.widget<SettingsScreen>(find.byType(SettingsScreen)).page,
-      SettingsPage.other,
+      SettingsPage.capture,
     );
     expect(
-      find.widgetWithText(SettingsHeading, en.grammarsTitle).hitTestable(),
+      find.widgetWithText(SettingsHeading, en.settingsTyping).hitTestable(),
       findsOneWidget,
     );
+  });
+
+  testWidgets('finds no Code languages, Calendar or Ask\'s provider, which '
+      'left for their features (obf-1285)', (tester) async {
+    await start(tester);
+    for (final query in ['code languages', 'add grammar', 'api key']) {
+      await search(tester, query);
+      expect(nothing, findsOneWidget, reason: query);
+    }
+    expect(find.byKey(const ValueKey('calendarPage')), findsNothing);
+    expect(find.byKey(const ValueKey('ask-provider')), findsNothing);
   });
 
   testWidgets('finds no Categories or Payee rules, which left for the '

@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/calendar_screen.dart';
-import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_calendar.dart';
@@ -63,10 +62,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// Opens the Calendar page through its row in Settings.
+  /// Opens the Calendar page through the month calendar's bar, the only
+  /// way since its row left the Settings (obf-1285).
   Future<void> openSettings(WidgetTester tester) async {
-    await openSettingsPage(tester, SettingsPage.agenda);
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    await showAgenda(tester);
+    await tap(tester, find.byKey(const ValueKey('monthCalendar')));
     await tap(tester, find.byKey(const ValueKey('calendarPage')));
     expect(find.byType(CalendarScreen), findsOneWidget);
   }

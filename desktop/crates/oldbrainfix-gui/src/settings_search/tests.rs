@@ -35,7 +35,6 @@ fn every_section_lies_in_a_group_and_an_unknown_name_in_none() {
         ("speech", SettingsGroup::Capture),
         ("history", SettingsGroup::Privacy),
         ("ai", SettingsGroup::Other),
-        ("grammars", SettingsGroup::Other),
         ("tips", SettingsGroup::Help),
         ("features", SettingsGroup::Help),
         ("feedback", SettingsGroup::Help),
@@ -45,4 +44,6 @@ fn every_section_lies_in_a_group_and_an_unknown_name_in_none() {
     assert_eq!(SettingsGroup::of_section("backups"), None);
     // The Categories left the Settings for the Finances page (obf-1283).
     assert_eq!(SettingsGroup::of_section("categories"), None);
+    // Code languages left for the text format dialog (obf-1285).
+    assert_eq!(SettingsGroup::of_section("grammars"), None);
 }

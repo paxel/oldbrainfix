@@ -169,11 +169,11 @@ void main() {
       await openDeviceSettings(tester);
       final rows = {
         SettingsPage.look: ('Look', 'Look, Units'),
-        // The Calendar's section only where a calendar is.
         SettingsPage.agenda: ('Agenda and alarms', 'Agenda, Alarms, Nudges'),
         SettingsPage.capture: ('Capture', 'Capture, Quick note, Typing'),
         SettingsPage.privacy: ('Privacy', 'Privacy, History'),
-        SettingsPage.other: ('Other features', 'Ask, Code languages'),
+        // Code languages left for the editor (obf-1285).
+        SettingsPage.other: ('Other features', 'Ask'),
         SettingsPage.help: ('Help', 'Tips, Complexity, Send feedback'),
       };
       final tops = <double>[];

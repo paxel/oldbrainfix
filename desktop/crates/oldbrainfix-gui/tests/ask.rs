@@ -286,7 +286,7 @@ fn the_ai_is_off_by_default_also_with_a_provider_set_up_before() -> TestResult {
     let search = t.settings_search_hint();
     field(&harness, search).click();
     harness.run();
-    field(&harness, search).type_text("API key");
+    field(&harness, search).type_text("AI port");
     harness.run();
     // The hit opens the page of Other features at its row (obf-1284),
     // whose click opens the AI settings.
@@ -786,8 +786,9 @@ fn the_providers_card_keeps_it_on_this_computer_only() -> TestResult {
     let (store, _) = store()?;
     let t = L10n::new("en");
     let mut harness = harness(store, &Fake::default());
-    // Found by a search of the Settings, its row opens the AI settings
-    // (#335).
+    // The ⚙ beside the panel's heading opens the AI settings at it
+    // (obf-1285), the provider ready or not; the Settings' search finds
+    // it no more.
     harness.state_mut().open(Page::Settings);
     harness.run();
     let search = t.settings_search_hint();
@@ -795,15 +796,27 @@ fn the_providers_card_keeps_it_on_this_computer_only() -> TestResult {
     harness.run();
     field(&harness, search).type_text("API key");
     harness.run();
-    // The hit opens the page of Other features at its row (obf-1284),
-    // whose click opens the AI settings.
-    for _ in 0..2 {
+    assert!(
         harness
-            .get_by_role_and_label(Role::Button, t.ai_settings_open())
-            .click();
-        harness.run();
-    }
+            .query_all_by_role_and_label(Role::Button, t.ai_settings_open())
+            .next()
+            .is_none()
+    );
+    harness.state_mut().close_page();
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    assert_eq!(harness.state().selection(), &Selection::Ask);
+    harness
+        .get_by_role_and_label(Role::Button, t.ask_settings_button())
+        .click();
+    harness.run();
     assert_eq!(harness.state().page(), Some(Page::AiSettings));
+    // Over the Agenda, so the panel's own model box is not under the
+    // card's fields.
+    harness.state_mut().close_page();
+    harness.state_mut().select(Selection::Agenda);
+    harness.state_mut().open(Page::AiSettings);
+    harness.run();
     assert!(shows(&harness, t.ask_settings_title()));
     assert!(shows(&harness, t.ask_key_stays()));
     harness
@@ -879,7 +892,8 @@ fn let_the_model_think_is_off_and_shown_for_an_openai_compatible_provider_only()
     assert!(harness.state().store().ask_provider()?.thinks);
     let thinks = harness.get_by_role_and_label(Role::CheckBox, t.ask_thinks());
     assert_eq!(thinks.accesskit_node().toggled(), Some(Toggled::True));
-    // Found by a search of the Settings by its name.
+    // Not found by a search of the Settings: the Ask panel's ⚙ leads
+    // to it (obf-1285).
     harness.state_mut().open(Page::Settings);
     harness.run();
     let search = t.settings_search_hint();
@@ -887,7 +901,7 @@ fn let_the_model_think_is_off_and_shown_for_an_openai_compatible_provider_only()
     harness.run();
     field(&harness, search).type_text("model think");
     harness.run();
-    assert!(labelled(&harness, t.ai_settings_open()));
+    assert!(!labelled(&harness, t.ai_settings_open()));
     Ok(())
 }
 

@@ -1287,8 +1287,12 @@ There are three kinds, and an action takes the first that fits.
   grammars by name, and a pick is written at once; "Keep as code" picks
   the language the first line names. Search, Share and Copy give the
   text as written.
-- **Grammars of one's own in Settings ▸ Code languages** (obf-1037):
-  the section's line says what a grammar is, then each grammar the
+- **Grammars of one's own on the Code languages page** (obf-1037; out
+  of the Settings since obf-1285): "Code languages…" under the
+  Language of the text format badge's dialog (the Note's and a
+  Section's alike) closes the dialog and opens it, a page of its own on
+  the phone and a Page dialog over the Note on the desktop, with its
+  title and the arrow back. Its line says what a grammar is, then each grammar the
   person added by name, with "Replaces the built-in grammar for …"
   under it when it takes a built-in one's place (else its scope), and
   Remove beside it, which removes it at once; under them "Add
@@ -1702,10 +1706,11 @@ There are three kinds, and an action takes the first that fits.
   (experimental)" (#333), a switch of the phone in Settings offered in
   Advanced only, is on; while it is off there is no Ask button, no Ask
   page and no address by hand, and nothing else of pairing or sync
-  changes. While it is on, its group shows in Simple too, and under the
-  switch the row **Provider** names the provider and model ("Not set up
-  yet" while it cannot be asked) and opens its page, the phone's twin
-  of the desktop's provider card: the protocol as radio buttons, the
+  changes. While it is on, its group shows in Simple too. The provider
+  is no setting of Settings (obf-1285): **⚙** at the end of the Ask
+  page's bar (Provider, after New chat, Chats and Start over, not while
+  a question runs) opens its page, read again on the way back, the
+  phone's twin of the desktop's provider card: the protocol as radio buttons, the
   base URL only for an OpenAI-compatible provider with its error under
   it, the model, the API key hidden as typed with an eye button that
   shows it and the line that it stays on this phone, and for an
@@ -2235,8 +2240,9 @@ There are three kinds, and an action takes the first that fits.
   page: "Read from your calendar" (the appointment running at Capture,
   and the switch that shows the calendar's appointments on the Agenda,
   whose calendars are picked on a page of checkboxes, none at first) and
-  "Write to your calendar" (the calendar mirror); Settings has a row
-  leading to the same page. Nothing on the Agenda selects rows to share.
+  "Write to your calendar" (the calendar mirror). It is the only way
+  there: Settings have no Calendar row (obf-1285), and an app link to
+  `settings/calendar` made before opens the page. Nothing on the Agenda selects rows to share.
 - **The Agenda's rows are tight, their targets are not** (#208): on the
   phone every box and ⋮ is 40 by 40 dp, a heading at least 40 high with
   2 above and below it in its card, an entry 40 high, 6 between two
@@ -2870,12 +2876,16 @@ There are three kinds, and an action takes the first that fits.
   card with a row per group, its icon, its name and its sections' names
   under it, a tap opening the group's page, which has the arrow back and
   no search of its own. The groups and their sections, in this order:
-  Look (Look, Units); Agenda and alarms (Agenda, Alarms, Nudges,
-  Calendar); Capture (Capture, Quick note, Typing; Passwords and
-  passkeys stay under Capture); Privacy (Privacy, History); Other
-  features (Ask, Code languages); Help (Tips, Complexity,
-  Send feedback). A group with no section on this Device has no row.
-  Settings configures the app, not the features. An app link to a
+  Look (Look, Units); Agenda and alarms (Agenda, Alarms, Nudges);
+  Capture (Capture, Quick note, Typing; Passwords and passkeys stay
+  under Capture, being the phone's autofill service); Privacy (Privacy,
+  History); Other features (Ask, its switch alone); Help (Tips,
+  Complexity, Send feedback). A group with no section on this Device has
+  no row. Settings configures the app, not the features: a setting of
+  one feature sits on it (obf-1285), Ask's provider behind the Ask
+  page's ⚙, Code languages under the text format dialog's Language, the
+  Calendar page on the Month calendar's bar, Categories and Payee rules
+  on the Finances page (obf-1283). An app link to a
   section opens its group's page over the first page, at the section.
 - **Every Settings section is a card with its title on top** (obf-1085,
   C28): on the phone and the desktop each section's rows sit on one
@@ -3443,8 +3453,9 @@ There are three kinds, and an action takes the first that fits.
   provider's card only while it is on, then the AI port's card with its
   token's client config to copy. The Settings keep one row "AI…" in
   its place, which opens the page with the arrow back to the Settings;
-  the Settings' search finds the row by the words of every setting on
-  the page. The announcement of the open AI port opens the page at the
+  the Settings' search finds the row by the words of the switch and the
+  AI port, not by the provider's (obf-1285), which the Ask panel's ⚙
+  leads to. The announcement of the open AI port opens the page at the
   port's card. The standing line at the top says "AI port open" or "AI
   Task waits for review", no word of a pause: sync goes on (obf-1076),
   the drafts sent nowhere until Accept. On every page and dialog it
@@ -3461,7 +3472,9 @@ There are three kinds, and an action takes the first that fits.
   by Ask… and Ctrl+J (obf-1188), which also work while typing and over the Note
   dialog and put the cursor into its question field, whose text and
   hint are content, as big as the answers, 16 grown by Text size
-  (`theme::CONTENT`, obf-1229). Under its heading
+  (`theme::CONTENT`, obf-1229). At the right of its heading **⚙**
+  ("Ask panel settings", obf-1285) opens the AI settings at the
+  provider's card, always shown. Under its heading
   a line names the provider and the model and says that only what the
   model finds and reads is sent, never what is Hidden from AI; while
   the provider cannot be asked, a line under the question field says
@@ -4409,8 +4422,9 @@ There are three kinds, and an action takes the first that fits.
   title the group's name, the arrow back leading to the Settings. The
   desktop's groups: Look (This computer, Units); Agenda and alarms
   (Alarms, Nudges, Agenda); Capture (Quick capture, Quick note, Capture,
-  Speech model); Privacy (History); Other features (the row "AI…", Code
-  languages); Help (Tips, Complexity, Send feedback). An
+  Speech model); Privacy (History); Other features (the row "AI…");
+  Help (Tips, Complexity, Send feedback). Code languages left for the
+  text format dialog (obf-1285). An
   app link to a section opens its group's page over the Settings, at
   the section.
 - **A group's page is a column of cards** (draft, #196): each card
@@ -4430,7 +4444,7 @@ There are three kinds, and an action takes the first that fits.
   card lists each setting found, its label as a button and under it,
   small and weak, "Group ▸ Section", a click opening the group's page
   at that card. A card drawn as one piece (the row "AI…", Quick
-  capture, the speech model, Units, Features, Code languages) is one
+  capture, the speech model, Units, Features) is one
   setting, found by its heading. The intro line goes
   while a search runs, and a search that finds nothing says so in the
   dialog ("No setting matches “…”."), not at the top. ✕ in the field,

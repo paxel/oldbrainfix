@@ -26,7 +26,7 @@ use oldbrainfix_core::highlight::CodeColour;
 use oldbrainfix_core::text_format::{CODE, MARKDOWN};
 use oldbrainfix_core::{Notes, OwnProfile, PersonSettings, Places, SigningKey, Store};
 use oldbrainfix_gui::settings_search::SettingsGroup;
-use oldbrainfix_gui::{App, Selection, theme};
+use oldbrainfix_gui::{App, Page, Selection, theme};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -218,6 +218,47 @@ fn an_added_grammar_colours_its_code_and_is_offered_in_the_badge() -> TestResult
     click(&mut harness, "Text format: Code")?;
     assert!(radio(&harness, "COBOL"));
     assert!(radio(&harness, "Rust"));
+    // Under the languages, the page of one's own (obf-1285), the dialog
+    // closed for it.
+    click(&mut harness, "Code languages…")?;
+    assert_eq!(harness.state().page(), Some(Page::CodeLanguages));
+    assert!(!radio(&harness, "COBOL"));
+    assert!(shows(&harness, "source.cobol"));
+    assert!(harness.query_all_by_label("Add grammar…").next().is_some());
+    Ok(())
+}
+
+#[test]
+fn the_text_format_dialog_opens_the_code_languages_page_over_the_note() -> TestResult {
+    // A pointer's click, not the screen reader's: the page lies over the
+    // Note dialog (obf-1285).
+    let store = device()?;
+    let work = Places::new(&store).add_area("Work")?;
+    let code = note((&store, work.id.as_str()), "MOVE A TO B", CODE, None)?;
+    let store = Arc::new(store);
+    let dir = tempfile::tempdir()?;
+    let good = dir.path().join("COBOL.sublime-syntax");
+    std::fs::write(&good, cobol("source.cobol", "COBOL"))?;
+    let mut harness = window(&store, Selection::Unsorted, Some(&code), vec![good]);
+    click(&mut harness, "Text format: Code")?;
+    harness.get_by_label("Code languages…").click();
+    harness.run();
+    assert_eq!(harness.state().page(), Some(Page::CodeLanguages));
+    harness.get_by_label("Add grammar…").click();
+    harness.run();
+    assert_eq!(added_scopes(&store)?, ["source.cobol"]);
+    Ok(())
+}
+
+#[test]
+fn the_settings_hold_no_code_languages() -> TestResult {
+    // They left for the text format dialog (obf-1285).
+    let store = Arc::new(device()?);
+    let mut harness = window(&store, Selection::Unsorted, None, Vec::new());
+    harness.state_mut().open_settings(SettingsGroup::Other);
+    harness.run();
+    assert!(!shows(&harness, "Code languages"));
+    assert!(harness.query_all_by_label("Add grammar…").next().is_none());
     Ok(())
 }
 
@@ -234,8 +275,9 @@ fn a_grammar_of_a_built_in_scope_replaces_it_until_removed() -> TestResult {
     // The person's own one colours: no comment it does not know of.
     assert!(drawn_as(&harness, "MOVE", CodeColour::Keyword));
     assert!(!drawn_as(&harness, "says hello", CodeColour::Comment));
-    // Remove in the Settings brings the built-in one back at once.
-    harness.state_mut().open_settings(SettingsGroup::Other);
+    // Remove on the Code languages page brings the built-in one back
+    // at once.
+    harness.state_mut().open(Page::CodeLanguages);
     harness.run();
     assert!(shows(&harness, "My Rust"));
     click(&mut harness, "Remove")?;
@@ -253,13 +295,13 @@ fn a_grammar_of_a_built_in_scope_replaces_it_until_removed() -> TestResult {
 }
 
 #[test]
-fn the_settings_list_each_added_grammar_with_remove() -> TestResult {
+fn the_code_languages_page_lists_each_added_grammar_with_remove() -> TestResult {
     let store = device()?;
     add(&store, &cobol("source.cobol", "COBOL"))?;
     add(&store, &cobol("source.rust", "My Rust"))?;
     let store = Arc::new(store);
     let mut harness = window(&store, Selection::Unsorted, None, Vec::new());
-    harness.state_mut().open_settings(SettingsGroup::Other);
+    harness.state_mut().open(Page::CodeLanguages);
     harness.run();
     let harness = &mut harness;
     assert!(shows(harness, "Code languages"));
@@ -296,7 +338,7 @@ fn add_grammar_adds_the_file_picked_and_says_why_one_is_refused() -> TestResult 
         None,
         vec![broken.clone(), good.clone()],
     );
-    harness.state_mut().open_settings(SettingsGroup::Other);
+    harness.state_mut().open(Page::CodeLanguages);
     harness.run();
     click(&mut harness, "Add grammar…")?;
     // Refused: why, under the button; nothing added.

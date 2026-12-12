@@ -12,6 +12,7 @@ import 'areas_screen.dart';
 import 'backup_screen.dart';
 import 'big_screen.dart';
 import 'browser.dart';
+import 'calendar_screen.dart';
 import 'category_settings.dart';
 import 'covered_text.dart';
 import 'folder_platform.dart';
@@ -155,6 +156,10 @@ class AppLinks {
       // a link made before still leads there.
       case AppLinkKind.settings when link.target == 'categories':
         await push(CategoriesScreen(store: store));
+      // The Calendar page's row left the Settings (obf-1285); a link
+      // made before still leads to the page.
+      case AppLinkKind.settings when link.target == 'calendar':
+        await push(CalendarScreen(store: store));
       case AppLinkKind.settings:
         await push(
           SettingsScreen(
@@ -271,7 +276,6 @@ List<(String, String)> settingsSections(BuildContext context) {
     ('nudges', t.settingsNudges),
     ('capture', t.settingsCapture),
     ('quick-note', t.settingsQuickNote),
-    ('calendar', t.settingsCalendar),
     ('privacy', t.settingsPrivacy),
     ('typing', t.settingsTyping),
     ('history', t.settingsHistory),

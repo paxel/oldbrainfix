@@ -997,6 +997,15 @@ class _AskScreenState extends State<AskScreen> {
               label: t.phoneAskStartOver,
               onPressed: _startOver,
             ),
+          // The provider, its model and key (obf-1285), out of the
+          // Settings.
+          if (_asking == null)
+            BarAction(
+              key: const ValueKey('ask-settings'),
+              icon: Icons.settings_outlined,
+              label: t.phoneAskProvider,
+              onPressed: () => unawaited(_setUp()),
+            ),
         ],
       ),
       body: switch (_phase) {

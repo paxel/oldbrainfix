@@ -8,6 +8,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/l10n/app_localizations_en.dart';
 import 'package:oldbrainfix/src/app.dart';
+import 'package:oldbrainfix/src/code_languages_screen.dart';
 import 'package:oldbrainfix/src/note_card.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/person_screen.dart';
@@ -257,14 +258,43 @@ contexts:
     expect(coloured(drawn(tester)), expected(builtIn, rustCode));
   });
 
-  group('Settings ▸ Code languages', () {
-    Future<void> openSettings(WidgetTester tester) async {
+  group('the Code languages page (obf-1285)', () {
+    /// The page from the Language of a Code Note's text format badge,
+    /// out of the Settings since obf-1285.
+    Future<void> openPage(WidgetTester tester) async {
+      notes.capture(luaCode, format: TextFormats.code);
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        OldBrainFixApp(store: store, alarms: FakeAlarms(), files: files),
+      );
+      await tester.pumpAndSettle();
+      await swipeToAreas(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('All Notes'));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.byType(NoteCard).first);
+      await tester.pumpAndSettle();
+      await tester.tap(key('badge-format'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(key('code-languages'));
+      await tester.tap(key('code-languages'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CodeLanguagesScreen), findsOneWidget);
+      expect(key('code-language-none'), findsNothing, reason: 'closed');
+    }
+
+    testWidgets('is gone from the Settings, Other features without Code '
+        'languages', (tester) async {
       await tester.pumpWidget(
         OldBrainFixApp(store: store, alarms: FakeAlarms(), files: files),
       );
       await tester.pumpAndSettle();
       await openSettingsPage(tester, SettingsPage.other);
-    }
+      expect(find.text(t.grammarsTitle, skipOffstage: false), findsNothing);
+      expect(key('grammarAdd'), findsNothing);
+    });
 
     Future<void> tap(WidgetTester tester, Finder finder) async {
       await tester.ensureVisible(finder);
@@ -278,7 +308,7 @@ contexts:
       store
         ..addGrammar(bytesOf(lua))
         ..addGrammar(bytesOf(myRust));
-      await openSettings(tester);
+      await openPage(tester);
       expect(find.text(t.grammarsTitle), findsOneWidget);
       expect(find.text(t.grammarsHint), findsOneWidget);
       expect(find.text('Lua'), findsOneWidget);
@@ -297,7 +327,7 @@ contexts:
       files.nextPicked = [
         (name: 'Lua.sublime-syntax', bytes: bytesOf(lua), type: ''),
       ];
-      await openSettings(tester);
+      await openPage(tester);
       await tap(tester, key('grammarAdd'));
       expect(files.picks, 1);
       expect(store.grammars.added.map((g) => g.scope), ['source.lua']);
@@ -312,7 +342,7 @@ contexts:
       files.nextPicked = [
         (name: 'Beyond.sublime-syntax', bytes: bytesOf(beyond), type: ''),
       ];
-      await openSettings(tester);
+      await openPage(tester);
       await tap(tester, key('grammarAdd'));
       expect(store.grammars.added, isEmpty);
       final said = t.grammarRefused('Beyond.sublime-syntax', reasonOf(beyond));

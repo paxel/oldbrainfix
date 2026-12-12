@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
@@ -9,17 +8,13 @@ import 'alarm_sync.dart';
 import 'announcements.dart';
 import 'app_lock.dart';
 import 'areas_screen.dart';
-import 'ask_bot.dart';
-import 'ask_bot_screen.dart';
 import 'autofill_platform.dart';
 import 'big_screen.dart';
 import 'browser.dart';
-import 'calendar_screen.dart';
 import 'capture_context_screen.dart';
 import 'context_platform.dart';
 import 'features_choice.dart';
 import 'feedback_screen.dart';
-import 'file_platform.dart';
 import 'imports_screen.dart';
 import 'l10n.dart';
 import 'lock_settings.dart';
@@ -73,10 +68,10 @@ String settingsPageName(AppLocalizations t, SettingsPage page) =>
 /// name; null for a name the phone has no section of.
 SettingsPage? settingsPageOf(String section) => switch (section) {
   'look' || 'units' => SettingsPage.look,
-  'agenda' || 'alarms' || 'nudges' || 'calendar' => SettingsPage.agenda,
+  'agenda' || 'alarms' || 'nudges' => SettingsPage.agenda,
   'capture' || 'quick-note' || 'typing' => SettingsPage.capture,
   'privacy' || 'history' => SettingsPage.privacy,
-  'ask' || 'grammars' => SettingsPage.other,
+  'ask' => SettingsPage.other,
   'tips' || 'features' || 'feedback' => SettingsPage.help,
   _ => null,
 };
@@ -91,11 +86,11 @@ enum _UnitChoice { region, metric, imperial }
 /// screen again with [page]; together they hold: the theme, the text size (#326, obf-1019) and "Fat fingers"; the units of Tallies; "Notifications on this phone" (obf-1261), the alarm setup, the default Re-nag interval and the
 /// alarm sound; the
 /// Nudges' repeat and Quiet Hours; the Named Places, the Capture Context
-/// switches, the speech model, End a recording after a pause (obf-1053) and Print to Old Brain Fix (#293); what the quick note shows; the way to the Calendar page; the App Lock and
+/// switches, the speech model, End a recording after a pause (obf-1053) and Print to Old Brain Fix (#293); what the quick note shows; the App Lock and
 /// the Area Locks; whether Streaks show; while searching for the Imports,
 /// a line that leads to the Areas list, whose ⋮ holds them (obf-1096); in
-/// Advanced, Ask (#333); Show tips (obf-1060)
-/// and Show tips again (obf-1043); Code languages (obf-1037); and Send
+/// Advanced, Ask (#333), its provider on the Ask page's ⚙ (obf-1285); Show
+/// tips (obf-1060) and Show tips again (obf-1043); and Send
 /// feedback (#214). About is on the Profile page (#325). Each is a local setting, never synced,
 /// and applies at once; the alarms are armed again after each change.
 class SettingsScreen extends StatefulWidget {
@@ -327,36 +322,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _setAsk(bool on) {
     widget.store.askOn = on;
     setState(() => _askOn = on);
-  }
-
-  /// Where the provider Ask asks is kept (obf-1192), and the provider,
-  /// once read, for its row.
-  AskBotStore? _askBots;
-  AskProvider? _askProvider;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_askBots != null) return;
-    _askBots = AskBotScope.of(context);
-    unawaited(_readAskProvider());
-  }
-
-  Future<void> _readAskProvider() async {
-    final bots = _askBots;
-    if (bots == null) return;
-    final bot = await bots.read();
-    if (!mounted) return;
-    setState(() => _askProvider = bot.provider);
-  }
-
-  /// The provider's page, its row read again on the way back.
-  Future<void> _openAskProvider() async {
-    final bots = _askBots;
-    if (bots == null) return;
-    await _push(AskBotScreen(bot: bots));
-    if (!mounted) return;
-    await _readAskProvider();
   }
 
   /// End a recording after a pause (obf-1053): its seconds, 0 for Off;
@@ -851,32 +816,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           headingKey: _heading('quick-note'),
         ),
       ),
-      if (hasCalendarPage(context))
-        (
-          SettingsPage.agenda,
-          'calendar',
-          t.settingsCalendar,
-          SettingsGroup(
-            heading: t.settingsCalendar,
-            headingKey: _heading('calendar'),
-            children: [
-              SettingsSection(
-                children: [
-                  SettingsRow(
-                    words: [t.calendarPageTitle, t.settingsCalendarDetail],
-                    child: ListTile(
-                      key: const ValueKey('calendarPage'),
-                      leading: const Icon(Icons.event_outlined),
-                      title: Text(t.calendarPageTitle),
-                      subtitle: Text(t.settingsCalendarDetail),
-                      onTap: () => _push(CalendarScreen(store: widget.store)),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
       if (LockScope.of(context) case final lock?)
         (
           SettingsPage.privacy,
@@ -967,39 +906,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: Text(t.phoneAskSwitchDetail),
                     ),
                   ),
-                  // The provider the phone asks, its address,
-                  // model and key (obf-1192), as the
-                  // desktop's AI settings have them.
-                  if (_askOn)
-                    SettingsRow(
-                      words: [
-                        t.phoneAskProvider,
-                        t.phoneAskBotAnthropic,
-                        t.phoneAskBotOpenai,
-                        t.phoneAskBotUrl,
-                        t.phoneAskBotModel,
-                        t.phoneAskBotKey,
-                        t.phoneAskBotThinks,
-                      ],
-                      child: ListTile(
-                        key: const ValueKey('ask-provider'),
-                        leading: const Icon(Icons.smart_toy_outlined),
-                        title: Text(t.phoneAskProvider),
-                        subtitle: switch (_askProvider) {
-                          null => null,
-                          AskProvider(unready: _?) => Text(
-                            t.phoneAskProviderNone,
-                          ),
-                          final AskProvider provider => Text(
-                            t.phoneAskProviderShown(
-                              provider.name,
-                              provider.model,
-                            ),
-                          ),
-                        },
-                        onTap: () => unawaited(_openAskProvider()),
-                      ),
-                    ),
                 ],
               ),
             ],
@@ -1088,14 +994,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ],
         ),
-      ),
-      // The person's own too (obf-1037), Simple and
-      // Advanced alike.
-      (
-        SettingsPage.other,
-        'grammars',
-        t.grammarsTitle,
-        _GrammarSettings(store: widget.store, headingKey: _heading('grammars')),
       ),
       (
         SettingsPage.help,
@@ -1632,167 +1530,5 @@ class _QuickNoteSettingsState extends State<_QuickNoteSettings> {
         ),
       ],
     );
-  }
-}
-
-/// Code languages (obf-1037): the person's own grammars, a setting of the
-/// person synced to all of their own Devices, each with Remove, and "Add
-/// grammar…", which picks a file of any kind with the system's picker,
-/// as a Sublime syntax definition has no media type. A file the cores
-/// refuse is said in red under the button, with what is wrong, and
-/// nothing is added.
-class _GrammarSettings extends StatefulWidget {
-  final Store store;
-
-  /// The heading's key, for a search hit (obf-1284).
-  final Key? headingKey;
-
-  const _GrammarSettings({required this.store, this.headingKey});
-
-  @override
-  State<_GrammarSettings> createState() => _GrammarSettingsState();
-}
-
-class _GrammarSettingsState extends State<_GrammarSettings> {
-  late List<Grammar> _added = widget.store.grammars.added;
-
-  /// The file the last pick refused and why; null once one was added.
-  ({String file, String reason})? _refused;
-
-  var _picking = false;
-
-  Future<void> _add() async {
-    if (_picking) return;
-    final files = FileScope.of(context);
-    setState(() => _picking = true);
-    var picked = const <DeviceFile>[];
-    try {
-      picked = await files.pickFiles();
-    } finally {
-      if (mounted) setState(() => _picking = false);
-    }
-    ({String file, String reason})? refused;
-    var added = false;
-    try {
-      for (final file in picked) {
-        try {
-          widget.store.addGrammar(_grammarBytes(file.path));
-          added = true;
-        } on GrammarRefused catch (e) {
-          refused ??= (file: _fileName(file), reason: e.reason);
-        } on FileSystemException catch (e) {
-          refused ??= (file: _fileName(file), reason: e.message);
-        }
-      }
-    } finally {
-      dropDeviceFiles(picked);
-    }
-    if (!mounted) return;
-    setState(() {
-      _added = widget.store.grammars.added;
-      if (refused != null) {
-        _refused = refused;
-      } else if (added) {
-        _refused = null;
-      }
-    });
-  }
-
-  void _remove(String scope) {
-    widget.store.removeGrammar(scope);
-    setState(() => _added = widget.store.grammars.added);
-  }
-
-  /// An added grammar: its name, the built-in one it replaces or else its
-  /// scope, and Remove, which removes it at once.
-  SettingsRow _grammarRow(AppLocalizations t, Grammar grammar) {
-    final detail = switch (Grammars.builtIn.byScope(grammar.scope)) {
-      final builtIn? => t.grammarInPlaceOf(builtIn.name),
-      null => grammar.scope,
-    };
-    return SettingsRow(
-      words: [t.grammarsTitle, grammar.name, detail],
-      child: ListTile(
-        key: ValueKey('grammar-${grammar.scope}'),
-        leading: const Icon(Icons.code),
-        title: Text(grammar.name),
-        subtitle: Text(detail),
-        trailing: TextButton(
-          key: ValueKey('grammar-remove-${grammar.scope}'),
-          onPressed: () => _remove(grammar.scope),
-          child: Text(t.grammarRemove),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.t;
-    final refused = _refused;
-    return SettingsGroup(
-      heading: t.grammarsTitle,
-      headingKey: widget.headingKey,
-      children: [
-        SettingsSection(
-          children: [
-            SettingsRow(
-              words: [t.grammarsTitle, t.grammarsHint],
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Text(t.grammarsHint),
-              ),
-            ),
-            for (final grammar in _added) _grammarRow(t, grammar),
-            if (FileScope.of(context).pickable)
-              SettingsRow(
-                words: [t.grammarsTitle, t.grammarAdd],
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Spotlight(
-                      id: 'settings-grammar',
-                      child: ListTile(
-                        key: const ValueKey('grammarAdd'),
-                        leading: const Icon(Icons.add),
-                        title: Text(t.grammarAdd),
-                        enabled: !_picking,
-                        onTap: _add,
-                      ),
-                    ),
-                    if (refused != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                        child: Text(
-                          t.grammarRefused(refused.file, refused.reason),
-                          key: const ValueKey('grammarRefused'),
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// A picked file's name as the picker gave it, else its copy's.
-String _fileName(DeviceFile file) => file.name.isNotEmpty
-    ? file.name
-    : file.path.substring(file.path.lastIndexOf(Platform.pathSeparator) + 1);
-
-/// The first [maxGrammarBytes] and one more of the file at [path]: enough
-/// for the core to refuse a larger one, without reading a large one whole.
-List<int> _grammarBytes(String path) {
-  final file = File(path).openSync();
-  try {
-    return file.readSync(maxGrammarBytes + 1);
-  } finally {
-    file.closeSync();
   }
 }

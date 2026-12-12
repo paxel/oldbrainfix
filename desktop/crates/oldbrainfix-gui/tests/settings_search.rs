@@ -110,7 +110,9 @@ fn the_first_page_is_a_row_per_group_each_opening_its_page() -> TestResult {
     assert!(shows(&harness, "This computer, Units"));
     assert!(shows(&harness, "Alarms, Nudges, Agenda"));
     assert!(shows(&harness, "Quick capture, Quick note"));
-    assert!(shows(&harness, "AI settings, Code languages"));
+    // Code languages left for the text format dialog (obf-1285).
+    assert!(shows(&harness, "AI settings"));
+    assert!(!shows(&harness, "Code languages"));
     assert!(shows(&harness, "Tips, Send feedback, Complexity"));
     // No setting itself.
     assert!(!shows(&harness, "Bigger text and icons"));
@@ -236,7 +238,7 @@ fn a_hit_scrolls_its_card_into_view() -> TestResult {
     let mut app = App::new(store()?, "en");
     app.select(Selection::Unsorted);
     app.open(Page::Settings);
-    // Short, so Code languages lie below the page's first view.
+    // Short, so the Agenda's card lies below the page's first view.
     let mut harness = Harness::builder()
         .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 700.0))
@@ -248,21 +250,23 @@ fn a_hit_scrolls_its_card_into_view() -> TestResult {
             app,
         );
     harness.run();
-    search(&mut harness, "add grammar");
-    press(&mut harness, "Code languages")?;
+    let t = *harness.state().t();
+    let label = t.trash_done_reminder();
+    search(&mut harness, "one-time reminder is done");
+    press(&mut harness, label)?;
     harness.run();
     assert_eq!(
         harness.state().page(),
-        Some(Page::SettingsGroup(SettingsGroup::Other))
+        Some(Page::SettingsGroup(SettingsGroup::Agenda))
     );
     let card = harness
-        .query_all_by_label("Add grammar…")
+        .query_all_by_label(label)
         .last()
-        .ok_or("Add grammar…")?
+        .ok_or(label)?
         .rect();
     assert!(
         card.top() >= 0.0 && card.bottom() <= 700.0,
-        "Add grammar… on the screen: {card:?}"
+        "{label} on the screen: {card:?}"
     );
     Ok(())
 }
@@ -332,12 +336,9 @@ fn a_word_of_any_ai_setting_finds_the_row_that_opens_the_ai_settings() -> TestRe
     harness.state().store().set_ai_on(true)?;
     let t = *harness.state().t();
     for (word, there) in [
-        ("key", t.ask_key()),
         ("port", t.ai_port_open()),
-        ("provider", t.ask_settings_title()),
         ("docker", t.ai_reach_docker()),
         ("experimental", t.ai_switch()),
-        ("tried", t.ask_models_title()),
     ] {
         search(&mut harness, word);
         assert!(shows(&harness, t.settings_page_other()), "{word}");
@@ -358,9 +359,14 @@ fn a_word_of_any_ai_setting_finds_the_row_that_opens_the_ai_settings() -> TestRe
         harness.get_by_label("Clear search").click();
         harness.run();
     }
-    // A word of none of them leaves the row out.
-    search(&mut harness, "login");
-    assert!(!button(&harness, t.ai_settings_open()));
+    // A word of none of them leaves the row out, so do the Ask panel's
+    // provider, model and key, which its ⚙ leads to (obf-1285).
+    for word in ["login", "api key", "anthropic", "tried"] {
+        search(&mut harness, word);
+        assert!(!button(&harness, t.ai_settings_open()), "{word}");
+        harness.get_by_label("Clear search").click();
+        harness.run();
+    }
     Ok(())
 }
 

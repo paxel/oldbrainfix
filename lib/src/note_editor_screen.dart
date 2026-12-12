@@ -23,6 +23,7 @@ import 'capture_screen.dart' show insertAtCursor, pourIntoShopping;
 import 'calendar_platform.dart';
 import 'contacts_platform.dart';
 import 'checklist_view.dart';
+import 'code_languages_screen.dart';
 import 'context_platform.dart';
 import 'drafts.dart';
 import 'edit_history.dart';
@@ -2476,7 +2477,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final current = now.textFormat;
     final language = now.codeLanguage;
     final t = context.t;
-    final grammars = widget.notes.store.grammars;
+    final editor = context;
+    final store = widget.notes.store;
+    final grammars = store.grammars;
     Widget formats(BuildContext context) => ChoiceChips<String>(
       value: current,
       options: [
@@ -2529,6 +2532,19 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       _setCodeLanguage(scope, section: section);
                       Navigator.of(context).pop();
                     },
+                  ),
+                  // The person's own grammars (obf-1285), out of the
+                  // Settings.
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      key: const ValueKey('code-languages'),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        unawaited(openCodeLanguages(editor, store));
+                      },
+                      child: Text(t.grammarsOpen),
+                    ),
                   ),
                 ],
               ),

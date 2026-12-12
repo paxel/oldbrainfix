@@ -116,7 +116,7 @@ A Plain Note's whole text kept as code: shown in the fixed-width font exactly as
 _Avoid_: script, snippet, code block (a code block is part of a formatted text)
 
 **Grammar**:
-The file that colours code in one language: a standard Sublime syntax definition (`.sublime-syntax`), read as data, nothing of it run, within the subset both apps read alike (ADR 0054). About fifteen ship with the app. The person adds more with "Add grammar…" in Settings ▸ Code languages and removes them there (obf-1037); an added one is a setting of the person, on all of their own Devices and never another person's, and colours Code texts and code blocks of its language; one of a built-in language replaces the built-in one until it is removed. A file beyond the subset is refused with what is wrong, and nothing is added. German: Grammatik.
+The file that colours code in one language: a standard Sublime syntax definition (`.sublime-syntax`), read as data, nothing of it run, within the subset both apps read alike (ADR 0054). About fifteen ship with the app. The person adds more with "Add grammar…" on the Code languages page, opened by "Code languages…" under Language in the text format dialog (out of the Settings since obf-1285), and removes them there (obf-1037); an added one is a setting of the person, on all of their own Devices and never another person's, and colours Code texts and code blocks of its language; one of a built-in language replaces the built-in one until it is removed. A file beyond the subset is refused with what is wrong, and nothing is added. German: Grammatik.
 _Avoid_: plugin, syntax, highlighter, language file
 
 **Format bar**:

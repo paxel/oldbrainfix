@@ -212,11 +212,13 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
     );
     assert_eq!(
         due(&store, spotlight::SETTINGS)?,
-        [
-            "settings-show-tips",
-            "settings-grammar",
-            "settings-tips-switch"
-        ]
+        ["settings-show-tips", "settings-tips-switch"]
+    );
+    // Code languages left the Settings for their own page (obf-1285),
+    // their tip with them.
+    assert_eq!(
+        due(&store, spotlight::CODE_LANGUAGES)?,
+        ["settings-grammar"]
     );
     // 1.2.0's Finances page (obf-1283), and its Categories, whose tip
     // left the Settings with them.

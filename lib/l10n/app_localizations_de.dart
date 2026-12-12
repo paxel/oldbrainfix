@@ -1880,10 +1880,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get calendarWriteHeading => 'In deinen Kalender schreiben';
 
   @override
-  String get settingsCalendarDetail =>
-      'Was aus deinem Kalender gelesen und was in ihn geschrieben wird.';
-
-  @override
   String get calendarMirrorSwitch =>
       'Routinen und Erinnerungen in einen Kalender schreiben';
 
@@ -2139,9 +2135,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get passwordsTurnOff => 'Ausschalten';
-
-  @override
-  String get settingsCalendar => 'Kalender';
 
   @override
   String get settingsHistory => 'Verlauf';
@@ -7647,14 +7640,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get phoneAskProvider => 'Anbieter';
 
   @override
-  String phoneAskProviderShown(String provider, String model) {
-    return '$provider, Modell $model';
-  }
-
-  @override
-  String get phoneAskProviderNone => 'Noch nicht eingerichtet';
-
-  @override
   String get phoneAskSetUp => 'Anbieter einrichten';
 
   @override
@@ -7843,6 +7828,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get grammarsTitle => 'Codesprachen';
+
+  @override
+  String get grammarsOpen => 'Codesprachen …';
 
   @override
   String get grammarsHint =>

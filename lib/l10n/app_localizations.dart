@@ -2930,12 +2930,6 @@ abstract class AppLocalizations {
   /// **'Write to your calendar'**
   String get calendarWriteHeading;
 
-  /// No description provided for @settingsCalendarDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'What is read from your calendar and what is written to it.'**
-  String get settingsCalendarDetail;
-
   /// No description provided for @calendarMirrorSwitch.
   ///
   /// In en, this message translates to:
@@ -3367,12 +3361,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn off'**
   String get passwordsTurnOff;
-
-  /// No description provided for @settingsCalendar.
-  ///
-  /// In en, this message translates to:
-  /// **'Calendar'**
-  String get settingsCalendar;
 
   /// No description provided for @settingsHistory.
   ///
@@ -12188,23 +12176,11 @@ abstract class AppLocalizations {
   /// **'Ask on the Dashboard, which asks the provider you enter here about your Notes, and Address by hand on the Sync page. An address typed before stays, and sync still tries it.'**
   String get phoneAskSwitchDetail;
 
-  /// Row under the switch phoneAskSwitch in the phone's Settings and title of its page (obf-1192): the AI provider this phone's Ask asks, its address, model and API key.
+  /// The ⚙ on the Ask page (obf-1285) and the title of the page it opens (obf-1192): the AI provider this phone's Ask asks, its address, model and API key.
   ///
   /// In en, this message translates to:
   /// **'Provider'**
   String get phoneAskProvider;
-
-  /// Under the row phoneAskProvider: the provider set up.
-  ///
-  /// In en, this message translates to:
-  /// **'{provider}, model {model}'**
-  String phoneAskProviderShown(String provider, String model);
-
-  /// Under the row phoneAskProvider while the provider cannot be asked yet.
-  ///
-  /// In en, this message translates to:
-  /// **'Not set up yet'**
-  String get phoneAskProviderNone;
 
   /// Button beside Ask on the Ask page while the phone's provider cannot be asked (obf-1192): opens the page phoneAskProvider.
   ///
@@ -12506,11 +12482,17 @@ abstract class AppLocalizations {
   /// **'Open in another app'**
   String get openInOtherApp;
 
-  /// The heading of the Settings section of the person's own grammars (obf-1037): files that colour code in more languages.
+  /// The title of the Code languages page of the person's own grammars (obf-1037, out of the Settings since obf-1285): files that colour code in more languages.
   ///
   /// In en, this message translates to:
   /// **'Code languages'**
   String get grammarsTitle;
+
+  /// The button under Language in the text format badge's dialog of a Code text (obf-1285) that opens the Code languages page, where grammars of one's own are added.
+  ///
+  /// In en, this message translates to:
+  /// **'Code languages…'**
+  String get grammarsOpen;
 
   /// The line under the heading of the Settings section of the person's own grammars (obf-1037).
   ///
@@ -12518,7 +12500,7 @@ abstract class AppLocalizations {
   /// **'Add a Sublime syntax file (.sublime-syntax) to colour code in another language. It colours code on all your Devices, only for you.'**
   String get grammarsHint;
 
-  /// The button in Settings ▸ Code languages (obf-1037) that picks a grammar file with the system's picker and adds it.
+  /// The button on the Code languages page (obf-1037, obf-1285) that picks a grammar file with the system's picker and adds it.
   ///
   /// In en, this message translates to:
   /// **'Add grammar…'**
@@ -12752,7 +12734,7 @@ abstract class AppLocalizations {
   /// **'Simple or Advanced: Advanced also makes Tallies, Sessions, Frogs and Topics.'**
   String get spotSettingsFeatures;
 
-  /// A Spotlight (obf-1043) on Add grammar… in the Settings (new in 0.7.0): one sentence of what it does.
+  /// A Spotlight (obf-1043) on Add grammar… on the Code languages page (new in 0.7.0, out of the Settings since obf-1285): one sentence of what it does.
   ///
   /// In en, this message translates to:
   /// **'Add grammar… colours code in one more language, on all your Devices.'**

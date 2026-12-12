@@ -17,7 +17,7 @@ Amends ADR 0026, 0051 and 0063. The model was set once in the settings, typed by
 
 ## The model picked sticks
 
-- The combo box at the question field (beside it on the desktop, in a row above it on the phone, where a model name does not fit beside it) offers the provider's models and takes one typed; the model picked or typed is the Device's model setting (`ask:anthropic:model`, `ask:openai:model` on the desktop, the phone's provider in its secure storage), asked for every later question on this Device until another is picked. Settings shows the same choice.
+- The combo box at the question field (beside it on the desktop, in a row above it on the phone, where a model name does not fit beside it) offers the provider's models and takes one typed; the model picked or typed is the Device's model setting (`ask:anthropic:model`, `ask:openai:model` on the desktop, the phone's provider in its secure storage), asked for every later question on this Device until another is picked. The provider's settings show the same choice: the phone's page behind the Ask page's ⚙ (in Settings before obf-1285), the desktop's AI settings.
 - The x beside a model removes it from the list offered, which holds the models listed that were not removed, in the provider's order (`offered_models`, `offeredAskModels`). The models removed are a local setting of the Device per protocol, a JSON array of their names (`ask:anthropic:removed`, `ask:openai:removed` on the desktop; the phone keeps them beside its provider): never synced and in no Backup, like the rest of the provider's entry. A model removed comes back once it is picked or typed. Removing the model asked leaves it asked.
 
 ## The AI port

@@ -6,6 +6,7 @@ import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/app_links.dart';
 import 'package:oldbrainfix/src/backup_screen.dart';
+import 'package:oldbrainfix/src/calendar_screen.dart';
 import 'package:oldbrainfix/src/category_settings.dart';
 import 'package:oldbrainfix/src/folder_platform.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
@@ -140,6 +141,18 @@ void main() {
     await pumpAllNotes(tester);
     await tapLink(tester, 'categories');
     expect(find.byType(CategoriesScreen), findsOneWidget);
+    expect(find.byType(SettingsScreen), findsNothing);
+  });
+
+  testWidgets('a link to the Settings\' Calendar made before opens the '
+      'Calendar page, whose row left the Settings (obf-1285)', (tester) async {
+    notes.capture(
+      '[calendar](oldbrainfix://settings/calendar)',
+      format: TextFormats.markdown,
+    );
+    await pumpAllNotes(tester);
+    await tapLink(tester, 'calendar');
+    expect(find.byType(CalendarScreen), findsOneWidget);
     expect(find.byType(SettingsScreen), findsNothing);
   });
 

@@ -24,7 +24,9 @@ const _new070 = {
   'capture': ['capture-more'],
   'editor': ['editor-remind', 'editor-code-language', 'editor-linked-from'],
   'routine': ['routine-heads-ups'],
-  'settings': ['settings-show-tips', 'settings-grammar'],
+  'settings': ['settings-show-tips'],
+  // Code languages left the Settings for their own page (obf-1285).
+  'code-languages': ['settings-grammar'],
 };
 
 /// The tips of 1.0.0's new things (obf-1214): never in [before070]

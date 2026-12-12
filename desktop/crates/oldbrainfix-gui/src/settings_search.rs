@@ -50,7 +50,7 @@ impl SettingsGroup {
             "agenda" | "alarms" | "nudges" => SettingsGroup::Agenda,
             "quick-capture" | "quick-note" | "capture" | "speech" => SettingsGroup::Capture,
             "history" => SettingsGroup::Privacy,
-            "ai" | "grammars" => SettingsGroup::Other,
+            "ai" => SettingsGroup::Other,
             "tips" | "features" | "feedback" => SettingsGroup::Help,
             _ => return None,
         })
