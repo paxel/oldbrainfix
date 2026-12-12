@@ -118,8 +118,6 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('settings-search', (t) => t.spotSettingsSearch),
     SpotlightItem('settings-show-tips', (t) => t.spotSettingsShowTips),
     SpotlightItem('settings-features', (t) => t.spotSettingsFeatures),
-    // tip for obf-1246: the categories of transactions renamed, added or removed; payee rules fill them in.
-    SpotlightItem('settings-categories', (t) => t.spotSettingsCategories),
     SpotlightItem('settings-grammar', (t) => t.spotSettingsGrammar),
     SpotlightItem('settings-tips-switch', (t) => t.spotSettingsTipsSwitch),
     SpotlightItem('settings-passwords', (t) => t.spotSettingsPasswords),
@@ -139,6 +137,14 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
   'people': [
     // tip for obf-1280: the People page makes and imports Persons; Select acts on several.
     SpotlightItem('people-actions', (t) => t.spotPeopleActions),
+  ],
+  // The Finances page (obf-1283) and its Categories, which left the
+  // Settings, their tip with them.
+  'finances': [
+    // tip for obf-1283: the Finances page imports statements, keeps Categories and Payee rules, and makes Accounts.
+    SpotlightItem('finances-actions', (t) => t.spotFinancesActions),
+    // tip for obf-1246: the categories of transactions renamed, added or removed; payee rules fill them in.
+    SpotlightItem('settings-categories', (t) => t.spotSettingsCategories),
   ],
   'imports': [
     // tip for obf-1242: People from the phone's contacts or a vCard file, and back.

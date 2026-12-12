@@ -28,11 +28,11 @@ A payee rule is the field `payeeRule@` and the payee's key on the same entity, h
 
 - **Learning** (`rememberCategory`, `remember_category`): Save on a Transaction's form, added or edited, with a payee and a category, writes the rule for that payee when it differs, "Transfer" included; Save without a category leaves the payee's rule as it is. The same call adds a category typed there that the list does not show to the end of the list, as Add does, so the next Transaction offers it. A Transaction's form turns what was typed into a value (`categoryValue`, `category_value`): empty is none, "Transfer"'s name or `oldbrainfix.transfer` is "Transfer", a name the list shows is that value, anything else is the text as typed.
 - **Using** (`categoryForPayee`, `category_for_payee`): when the person types or picks a payee on the form and the category is still empty, the form fills in the rule's category; the person may change it before Save. An import (obf-1247) asks the same call for each Transaction it adds without a category. A rule changes no Transaction already written: "later" means from now on.
-- **Seeing and removing** (`payeeRules`, `payee_rules`): Settings ▸ Categories lists the rules by their key in code-unit order, each key as written, each with the category's name shown and Remove; Remove of a listed key nulls that field as written. A field whose value is empty or of more than one line lists nothing.
+- **Seeing and removing** (`payeeRules`, `payee_rules`): the Finances page's Payee rules (Settings ▸ Categories before obf-1283) list the rules by their key in code-unit order, each key as written, each with the category's name shown and Remove; Remove of a listed key nulls that field as written. A field whose value is empty or of more than one line lists nothing.
 
 ## Where it shows
 
-- **Settings ▸ Categories** on the phone and the desktop (`oldbrainfix://settings/categories`): the list in its order, each with Rename and Remove, "Add category", and under it the payee rules with Remove. "Transfer" shows as built in, without Rename or Remove.
+- **The Finances page's Categories and Payee rules** on the phone and the desktop (obf-1283; until then one section, Settings ▸ Categories): Categories, the list in its order, each with Rename and Remove, and "Add category"; Payee rules, a page of its own, the rules with Remove. "Transfer" shows as built in, without Rename or Remove. A link made before, `oldbrainfix://settings/categories`, opens Categories.
 - **A Transaction's form** offers the list's names and "Transfer" to pick, still takes any name typed, and fills the category from a payee rule as above.
 - **The months** on an Account's card and page show each category by its name shown.
 

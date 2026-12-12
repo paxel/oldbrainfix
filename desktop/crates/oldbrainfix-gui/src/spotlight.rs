@@ -84,6 +84,9 @@ pub const GROOMING: &str = "grooming";
 /// The People page (obf-1280), in the window with nothing over it, as
 /// the phone's page.
 pub const PEOPLE: &str = "people";
+/// The Finances page (obf-1283), in the window with nothing over it,
+/// and its Categories, as the phone's pages.
+pub const FINANCES: &str = "finances";
 /// File ▸ Import…'s dialog, as the phone's Imports page.
 pub const IMPORTS: &str = "imports";
 /// The dialog of an AXT file opened (obf-1146), as the phone's page.
@@ -464,12 +467,6 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "settings-tips-switch",
                 text: L10n::spot_settings_tips_switch,
             },
-            // tip for obf-1246: on "Add category", that the categories of transactions are renamed, added or removed here and payee rules fill them in.
-            Tip {
-                id: "settings-categories",
-                anchor: "settings-categories",
-                text: L10n::spot_settings_categories,
-            },
         ],
     },
     Screen {
@@ -519,6 +516,25 @@ pub const MANIFEST: &[Screen] = &[
                 id: "people-actions",
                 anchor: "people-actions",
                 text: L10n::spot_people_actions,
+            },
+        ],
+    },
+    // The Finances page (obf-1283) and its Categories, which left the
+    // Settings, their tip with them.
+    Screen {
+        id: FINANCES,
+        tips: &[
+            // tip for obf-1283: the Finances page imports statements, keeps Categories and Payee rules, and makes Accounts.
+            Tip {
+                id: "finances-actions",
+                anchor: "finances-actions",
+                text: L10n::spot_finances_actions,
+            },
+            // tip for obf-1246: on "Add category", that the categories of transactions are renamed, added or removed here and payee rules fill them in.
+            Tip {
+                id: "settings-categories",
+                anchor: "settings-categories",
+                text: L10n::spot_settings_categories,
             },
         ],
     },

@@ -382,6 +382,64 @@ void main() {
         [('', 7), ('CHF', 800), ('EUR', 1500)],
       );
     });
+
+    test('of one month add up per currency with the most spent on '
+        '(obf-1283)', () {
+      final giro = account('Giro', 'EUR');
+      final cash = account('Cash', 'EUR');
+      final franc = account('Franken', 'CHF');
+      final plain = notes.capture('Plain').id;
+      void add(String id, Day date, int amount, [String? category]) =>
+          accounts.add(id, date: date, amount: amount, category: category);
+      add(giro, Day(2026, 3, 1), 300000, 'Salary');
+      add(giro, Day(2026, 3, 2), -4520, 'Food');
+      add(cash, Day(2026, 3, 3), -1000, 'Food');
+      add(giro, Day(2026, 3, 4), -50000, AccountKeys.transferCategory);
+      add(cash, Day(2026, 3, 4), 50000, AccountKeys.transferCategory);
+      add(giro, Day(2026, 3, 5), -9000);
+      add(giro, Day(2026, 3, 6), -800, 'Rent');
+      add(cash, Day(2026, 3, 7), -800, 'Bus');
+      add(cash, Day(2026, 3, 8), -300, 'Toys');
+      add(giro, Day(2026, 3, 9), 2000, 'Gifts');
+      add(giro, Day(2026, 3, 31), -100, 'Gifts');
+      // Other months count not.
+      add(giro, Day(2026, 2, 28), -99999, 'Old');
+      add(giro, Day(2026, 4, 1), -99999, 'New');
+      final trashed = accounts.add(cash, date: Day(2026, 3, 9), amount: -7);
+      accounts.trashTransaction(trashed.id);
+      add(franc, Day(2026, 2, 1), -100, 'Food');
+      final totals = accounts.monthTotals([
+        giro,
+        cash,
+        giro,
+        franc,
+        plain,
+      ], Day(2026, 3, 15));
+      expect(
+        [
+          for (final t in totals)
+            [
+              t.currency,
+              t.income,
+              t.spending,
+              t.left,
+              for (final (category, sum) in t.mostSpent) '$category $sum',
+            ],
+        ],
+        [
+          ['CHF', 0, 0, 0],
+          [
+            'EUR',
+            302000,
+            -16520,
+            285480,
+            'Food -5520',
+            'Bus -800',
+            'Rent -800',
+          ],
+        ],
+      );
+    });
   });
 
   test('goes into a Pack as a Plain Note of its Name and Description', () {

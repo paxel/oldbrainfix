@@ -15,6 +15,7 @@ import 'browser.dart';
 import 'browser_add.dart';
 import 'capture_fan.dart';
 import 'capture_screen.dart';
+import 'finances_screen.dart';
 import 'grooming_screen.dart';
 import 'home_pages.dart';
 import 'imports_screen.dart';
@@ -326,8 +327,18 @@ class _DashboardScreenState extends State<DashboardScreen>
     ),
   );
 
-  /// The Settings on top: their first page, or [page] at [section].
-  Future<void> _openSettings({SettingsPage? page, String? section}) => _over(
+  /// The Finances page (obf-1283).
+  Future<void> _openFinances() => _over(
+    () => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            FinancesScreen(notes: widget.notes, places: widget.places),
+      ),
+    ),
+  );
+
+  /// The Settings on top, their first page.
+  Future<void> _openSettings() => _over(
     () => Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SettingsScreen(
@@ -335,8 +346,6 @@ class _DashboardScreenState extends State<DashboardScreen>
           alarms: widget.alarms,
           onThemeChanged: widget.onThemeChanged,
           trail: widget.trail,
-          page: page,
-          section: section,
         ),
       ),
     ),
@@ -430,11 +439,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         icon: const Icon(Icons.account_balance_wallet_outlined),
         label: t.dashboardFinances,
         count: count(counts?.accounts, t.dashboardAccounts),
-        // The Categories and payee rules, until Finances have a page of
-        // their own.
-        onPressed: () => unawaited(
-          _openSettings(page: SettingsPage.other, section: 'categories'),
-        ),
+        onPressed: () => unawaited(_openFinances()),
       ),
       DashboardButton(
         key: const ValueKey('dashboard-grooming'),

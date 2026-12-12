@@ -8,37 +8,32 @@ import 'account_note_view.dart';
 import 'announcements.dart';
 import 'l10n.dart';
 import 'look.dart';
+import 'page_bar.dart';
 import 'settings_search.dart';
 import 'spotlight.dart';
+import 'system_bars.dart';
 
-/// Settings ▸ Categories (obf-1246, ADR 0079): the person's categories of
-/// Transactions, a setting of the person on all of their own Devices, in
-/// their order, each with Rename and Remove; "Transfer" built in, without
-/// either; "Add category"; and under them the payee rules, each with
-/// Remove. A name the cores refuse is said under the field as it is
-/// typed. Remove on a category asks once, as it takes the category's
-/// payee rules with it and nothing brings it back; Remove on a payee rule
-/// goes at once, undone at the top.
-class CategorySettings extends StatefulWidget {
+/// The Finances page's Categories (obf-1246, ADR 0079; out of the
+/// Settings since obf-1283): the person's categories of Transactions, a
+/// setting of the person on all of their own Devices, in their order,
+/// each with Rename and Remove; "Transfer" built in, without either; and
+/// "Add category". A name the cores refuse is said under the field as it
+/// is typed. Remove asks once, as it takes the category's payee rules
+/// with it and nothing brings it back.
+class CategoriesScreen extends StatefulWidget {
   final Store store;
 
-  /// The heading's key, for an app link (#261).
-  final Key? headingKey;
-
-  const CategorySettings({super.key, required this.store, this.headingKey});
+  const CategoriesScreen({super.key, required this.store});
 
   @override
-  State<CategorySettings> createState() => _CategorySettingsState();
+  State<CategoriesScreen> createState() => _CategoriesScreenState();
 }
 
-class _CategorySettingsState extends State<CategorySettings> {
+class _CategoriesScreenState extends State<CategoriesScreen> {
   late final _categories = AccountCategories(widget.store);
 
   /// The list in its order: each value with its name shown.
   List<(String, String)> _list = const [];
-
-  /// The payee rules by their key, each with its category's name shown.
-  List<(PayeeRule, String)> _rules = const [];
 
   @override
   void didChangeDependencies() {
@@ -48,13 +43,9 @@ class _CategorySettingsState extends State<CategorySettings> {
 
   void _read() {
     final words = categoryWords(context.t);
-    String name(String value) => _categories.nameOf(value, shown: words);
     _list = [
       for (final category in _categories.categories())
-        (category.value, name(category.value)),
-    ];
-    _rules = [
-      for (final rule in _categories.payeeRules()) (rule, name(rule.category)),
+        (category.value, _categories.nameOf(category.value, shown: words)),
     ];
   }
 
@@ -130,100 +121,59 @@ class _CategorySettingsState extends State<CategorySettings> {
     setState(_read);
   }
 
-  /// Removes the payee rule [rule] at once; the top undoes it.
-  void _removeRule(PayeeRule rule) {
-    _categories.removePayeeRule(rule.payee);
-    setState(_read);
-    AnnouncementsScope.of(context)?.offerUndo(context.t.payeeRuleRemoved, () {
-      _categories.setPayeeRule(rule.payee, rule.category);
-      if (mounted) setState(_read);
-    });
-  }
-
-  SettingsRow _categoryRow(AppLocalizations t, String value, String name) =>
-      SettingsRow(
-        words: [t.settingsCategories, name],
-        child: ListTile(
-          key: ValueKey('category-$value'),
-          leading: const Icon(Icons.category_outlined),
-          title: Text(name),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                key: ValueKey('category-rename-$value'),
-                tooltip: t.rename,
-                onPressed: () => unawaited(_rename(value, name)),
-                icon: const Icon(Icons.edit_outlined),
-              ),
-              // Without words beside it, so the two buttons leave the name
-              // room on a narrow phone in German with Fat fingers on.
-              IconButton(
-                key: ValueKey('category-remove-$value'),
-                tooltip: t.remove,
-                onPressed: () => unawaited(_remove(value, name)),
-                icon: const Icon(Icons.remove_circle_outline),
-              ),
-            ],
-          ),
-        ),
-      );
-
-  SettingsRow _ruleRow(AppLocalizations t, PayeeRule rule, String name) =>
-      SettingsRow(
-        words: [t.settingsCategories, t.payeeRulesHeading, rule.payee, name],
-        // A search hit by its payee and category (obf-1284).
-        label: '${rule.payee} → $name',
-        child: ListTile(
-          key: ValueKey('payee-rule-${rule.payee}'),
-          leading: const Icon(Icons.rule),
-          title: Text(rule.payee),
-          subtitle: Text(name),
-          trailing: TextButton.icon(
-            key: ValueKey('payee-rule-remove-${rule.payee}'),
-            onPressed: () => _removeRule(rule),
-            icon: const Icon(Icons.remove_circle_outline),
-            label: Text(t.remove),
-          ),
+  Widget _categoryRow(AppLocalizations t, String value, String name) =>
+      ListTile(
+        key: ValueKey('category-$value'),
+        leading: const Icon(Icons.category_outlined),
+        title: Text(name),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              key: ValueKey('category-rename-$value'),
+              tooltip: t.rename,
+              onPressed: () => unawaited(_rename(value, name)),
+              icon: const Icon(Icons.edit_outlined),
+            ),
+            // Without words beside it, so the two buttons leave the name
+            // room on a narrow phone in German with Fat fingers on.
+            IconButton(
+              key: ValueKey('category-remove-$value'),
+              tooltip: t.remove,
+              onPressed: () => unawaited(_remove(value, name)),
+              icon: const Icon(Icons.remove_circle_outline),
+            ),
+          ],
         ),
       );
 
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    final theme = Theme.of(context);
-    return SettingsGroup(
-      heading: t.settingsCategories,
-      headingKey: widget.headingKey,
-      children: [
-        SettingsSection(
-          children: [
-            SettingsRow(
-              words: [t.settingsCategories, t.categoriesHint],
-              child: Padding(
+    return Scaffold(
+      appBar: pageBar(context, title: t.settingsCategories),
+      body: ListView(
+        padding: clearOfSystemBars(
+          context,
+          const EdgeInsets.symmetric(vertical: 8),
+        ),
+        children: [
+          SettingsSection(
+            children: [
+              Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: Text(t.categoriesHint),
               ),
-            ),
-            for (final (value, name) in _list) _categoryRow(t, value, name),
-            // Built in, the same in every language: neither renamed nor
-            // removed.
-            SettingsRow(
-              words: [
-                t.settingsCategories,
-                t.accountTransfer,
-                t.categoryTransferBuiltIn,
-              ],
-              child: ListTile(
+              for (final (value, name) in _list) _categoryRow(t, value, name),
+              // Built in, the same in every language: neither renamed nor
+              // removed.
+              ListTile(
                 key: const ValueKey('category-transfer'),
                 leading: const Icon(Icons.swap_horiz),
                 title: Text(t.accountTransfer),
                 subtitle: Text(t.categoryTransferBuiltIn),
               ),
-            ),
-            SettingsRow(
-              words: [t.settingsCategories, t.categoryAdd],
-              child: Padding(
+              Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
@@ -238,36 +188,90 @@ class _CategorySettingsState extends State<CategorySettings> {
                   ),
                 ),
               ),
-            ),
-            // The payee rules under the list, on the same card.
-            SettingsRow(
-              words: [
-                t.settingsCategories,
-                t.payeeRulesHeading,
-                t.payeeRulesHint,
-              ],
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Divider(height: 1),
-                    const SizedBox(height: 12),
-                    Text(
-                      t.payeeRulesHeading,
-                      style: theme.textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(t.payeeRulesHint),
-                  ],
-                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The Finances page's Payee rules (obf-1246, ADR 0079; out of the
+/// Settings since obf-1283): what they do, then each rule, its payee and
+/// its category's name, with Remove, which goes at once, undone at the
+/// top; "No payee rules yet." while there is none.
+class PayeeRulesScreen extends StatefulWidget {
+  final Store store;
+
+  const PayeeRulesScreen({super.key, required this.store});
+
+  @override
+  State<PayeeRulesScreen> createState() => _PayeeRulesScreenState();
+}
+
+class _PayeeRulesScreenState extends State<PayeeRulesScreen> {
+  late final _categories = AccountCategories(widget.store);
+
+  /// The payee rules by their key, each with its category's name shown.
+  List<(PayeeRule, String)> _rules = const [];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _read();
+  }
+
+  void _read() {
+    final words = categoryWords(context.t);
+    _rules = [
+      for (final rule in _categories.payeeRules())
+        (rule, _categories.nameOf(rule.category, shown: words)),
+    ];
+  }
+
+  /// Removes the payee rule [rule] at once; the top undoes it.
+  void _removeRule(PayeeRule rule) {
+    _categories.removePayeeRule(rule.payee);
+    setState(_read);
+    AnnouncementsScope.of(context)?.offerUndo(context.t.payeeRuleRemoved, () {
+      _categories.setPayeeRule(rule.payee, rule.category);
+      if (mounted) setState(_read);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: pageBar(context, title: t.payeeRulesHeading),
+      body: ListView(
+        padding: clearOfSystemBars(
+          context,
+          const EdgeInsets.symmetric(vertical: 8),
+        ),
+        children: [
+          SettingsSection(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Text(t.payeeRulesHint),
               ),
-            ),
-            for (final (rule, name) in _rules) _ruleRow(t, rule, name),
-            if (_rules.isEmpty)
-              SettingsRow(
-                words: [t.payeeRulesHeading, t.payeeRulesNone],
-                child: Padding(
+              for (final (rule, name) in _rules)
+                ListTile(
+                  key: ValueKey('payee-rule-${rule.payee}'),
+                  leading: const Icon(Icons.rule),
+                  title: Text(rule.payee),
+                  subtitle: Text(name),
+                  trailing: TextButton.icon(
+                    key: ValueKey('payee-rule-remove-${rule.payee}'),
+                    onPressed: () => _removeRule(rule),
+                    icon: const Icon(Icons.remove_circle_outline),
+                    label: Text(t.remove),
+                  ),
+                ),
+              if (_rules.isEmpty)
+                Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                   child: Text(
                     t.payeeRulesNone,
@@ -276,13 +280,13 @@ class _CategorySettingsState extends State<CategorySettings> {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                ),
-              )
-            else
-              const SizedBox(height: 8),
-          ],
-        ),
-      ],
+                )
+              else
+                const SizedBox(height: 8),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

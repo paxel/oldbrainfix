@@ -452,6 +452,35 @@ pub struct AccountTotal {
     pub balance: i64,
 }
 
+/// One calendar month of several Accounts of one currency added up
+/// (obf-1283), the Finances page's "This month": what came in and went
+/// out, without "Transfer", and the categories most spent on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AccountMonthTotal {
+    /// The ISO 4217 code; empty for the Accounts without a currency.
+    pub currency: String,
+    /// The sum of their months' incomes.
+    pub income: i64,
+    /// The sum of their months' spendings: a negative number, or 0.
+    pub spending: i64,
+    /// The [`MOST_SPENT_COUNT`] categories most spent on, each with its
+    /// sum over the Accounts, the most first, a tie by the stored value in
+    /// code-unit order: only those whose sum is negative, neither
+    /// "Transfer" nor none.
+    pub most_spent: Vec<(String, i64)>,
+}
+
+impl AccountMonthTotal {
+    /// What is left of the month: the income and the spending added, held
+    /// at the 64-bit limits.
+    pub fn left(&self) -> i64 {
+        self.income.saturating_add(self.spending)
+    }
+}
+
+/// How many categories [`AccountMonthTotal::most_spent`] holds.
+pub const MOST_SPENT_COUNT: usize = 3;
+
 /// The most an amount holds either way, in minor units: 10^15.
 pub const MAX_AMOUNT: i64 = 1_000_000_000_000_000;
 
@@ -592,6 +621,34 @@ pub fn months_of<'t>(
             }
         })
         .collect()
+}
+
+/// What [`AccountNotes::month_totals`] adds up of one currency.
+#[derive(Default)]
+struct MonthSums {
+    currency: String,
+    income: i64,
+    spending: i64,
+    categories: Vec<(String, i64)>,
+}
+
+/// `YYYY-MM` of `day`.
+fn month_of(day: Day) -> String {
+    day.to_string().chars().take(7).collect()
+}
+
+/// The categories of `sums` most spent on
+/// ([`AccountMonthTotal::most_spent`]).
+fn most_spent(sums: Vec<(String, i64)>) -> Vec<(String, i64)> {
+    let mut spent: Vec<(String, i64)> = sums
+        .into_iter()
+        .filter(|(category, sum)| {
+            *sum < 0 && !category.is_empty() && category != keys::TRANSFER_CATEGORY
+        })
+        .collect();
+    spent.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| utf16_cmp(&a.0, &b.0)));
+    spent.truncate(MOST_SPENT_COUNT);
+    spent
 }
 
 /// Making Accounts of Plain Notes and keeping their Transactions
@@ -892,6 +949,58 @@ impl<'a> AccountNotes<'a> {
         }
         sums.sort_by(|a, b| utf16_cmp(&a.currency, &b.currency));
         Ok(sums)
+    }
+
+    /// The month `day` falls in of the Accounts `note_ids` added per
+    /// currency, never converted (obf-1283): one total per code of the
+    /// Accounts, a code without a Transaction that month with nothing in
+    /// it, by code in code-unit order, the empty code of those without a
+    /// currency first. Each Account counts once; what is no Account counts
+    /// not.
+    pub fn month_totals<'i>(
+        &self,
+        note_ids: impl IntoIterator<Item = &'i str>,
+        day: Day,
+    ) -> Result<Vec<AccountMonthTotal>> {
+        let month = month_of(day);
+        let ids: BTreeSet<&str> = note_ids.into_iter().collect();
+        let mut sums: Vec<MonthSums> = Vec::new();
+        for id in ids {
+            let Some(account) = self.by_note(id)? else {
+                continue;
+            };
+            let code = account.currency.unwrap_or_default();
+            if !sums.iter().any(|s| s.currency == code) {
+                sums.push(MonthSums {
+                    currency: code.clone(),
+                    ..MonthSums::default()
+                });
+            }
+            let Some(sum) = sums.iter_mut().find(|s| s.currency == code) else {
+                continue;
+            };
+            let all = self.transactions(id)?;
+            for m in months_of(all.iter().filter(|t| month_of(t.date) == month)) {
+                sum.income = sum.income.saturating_add(m.income);
+                sum.spending = sum.spending.saturating_add(m.spending);
+                for (category, amount) in m.categories {
+                    match sum.categories.iter_mut().find(|(c, _)| *c == category) {
+                        Some((_, held)) => *held = held.saturating_add(amount),
+                        None => sum.categories.push((category, amount)),
+                    }
+                }
+            }
+        }
+        sums.sort_by(|a, b| utf16_cmp(&a.currency, &b.currency));
+        Ok(sums
+            .into_iter()
+            .map(|s| AccountMonthTotal {
+                currency: s.currency,
+                income: s.income,
+                spending: s.spending,
+                most_spent: most_spent(s.categories),
+            })
+            .collect())
     }
 
     fn require_changeable(&self, id: &str) -> Result<AccountTransaction> {

@@ -87,7 +87,7 @@ pub enum Undo {
         note: String,
     },
     /// The payee rule of the payee key `payee`, which gave the category
-    /// `category`, removed in Settings ▸ Categories (obf-1246).
+    /// `category`, removed on the Payee rules (obf-1246, obf-1283).
     PayeeRule { payee: String, category: String },
 }
 

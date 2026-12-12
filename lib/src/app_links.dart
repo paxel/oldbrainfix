@@ -12,6 +12,7 @@ import 'areas_screen.dart';
 import 'backup_screen.dart';
 import 'big_screen.dart';
 import 'browser.dart';
+import 'category_settings.dart';
 import 'covered_text.dart';
 import 'folder_platform.dart';
 import 'frogs_screen.dart';
@@ -150,6 +151,10 @@ class AppLinks {
         showAgenda(context);
       case AppLinkKind.unsorted:
         await openUnsorted(context, notes, places);
+      // Categories left the Settings for the Finances page (obf-1283);
+      // a link made before still leads there.
+      case AppLinkKind.settings when link.target == 'categories':
+        await push(CategoriesScreen(store: store));
       case AppLinkKind.settings:
         await push(
           SettingsScreen(
@@ -271,7 +276,6 @@ List<(String, String)> settingsSections(BuildContext context) {
     ('typing', t.settingsTyping),
     ('history', t.settingsHistory),
     ('features', t.features),
-    ('categories', t.settingsCategories),
   ];
 }
 

@@ -173,10 +173,7 @@ void main() {
         SettingsPage.agenda: ('Agenda and alarms', 'Agenda, Alarms, Nudges'),
         SettingsPage.capture: ('Capture', 'Capture, Quick note, Typing'),
         SettingsPage.privacy: ('Privacy', 'Privacy, History'),
-        SettingsPage.other: (
-          'Other features',
-          'Ask, Categories, Code languages',
-        ),
+        SettingsPage.other: ('Other features', 'Ask, Code languages'),
         SettingsPage.help: ('Help', 'Tips, Complexity, Send feedback'),
       };
       final tops = <double>[];

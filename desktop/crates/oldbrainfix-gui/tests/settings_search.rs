@@ -110,7 +110,7 @@ fn the_first_page_is_a_row_per_group_each_opening_its_page() -> TestResult {
     assert!(shows(&harness, "This computer, Units"));
     assert!(shows(&harness, "Alarms, Nudges, Agenda"));
     assert!(shows(&harness, "Quick capture, Quick note"));
-    assert!(shows(&harness, "AI settings, Code languages, Categories"));
+    assert!(shows(&harness, "AI settings, Code languages"));
     assert!(shows(&harness, "Tips, Send feedback, Complexity"));
     // No setting itself.
     assert!(!shows(&harness, "Bigger text and icons"));
@@ -236,7 +236,7 @@ fn a_hit_scrolls_its_card_into_view() -> TestResult {
     let mut app = App::new(store()?, "en");
     app.select(Selection::Unsorted);
     app.open(Page::Settings);
-    // Short, so Categories lie below the page's first view.
+    // Short, so Code languages lie below the page's first view.
     let mut harness = Harness::builder()
         .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 700.0))
@@ -248,21 +248,21 @@ fn a_hit_scrolls_its_card_into_view() -> TestResult {
             app,
         );
     harness.run();
-    search(&mut harness, "add category");
-    press(&mut harness, "Categories")?;
+    search(&mut harness, "add grammar");
+    press(&mut harness, "Code languages")?;
     harness.run();
     assert_eq!(
         harness.state().page(),
         Some(Page::SettingsGroup(SettingsGroup::Other))
     );
     let card = harness
-        .query_all_by_label("Add category")
+        .query_all_by_label("Add grammar…")
         .last()
-        .ok_or("Add category")?
+        .ok_or("Add grammar…")?
         .rect();
     assert!(
         card.top() >= 0.0 && card.bottom() <= 700.0,
-        "Add category on the screen: {card:?}"
+        "Add grammar… on the screen: {card:?}"
     );
     Ok(())
 }
@@ -384,5 +384,17 @@ fn the_tips_card_holds_show_tips_and_show_tips_again_under_it() -> TestResult {
     let again = exactly(&harness, "Show tips again").ok_or("no Show tips again")?;
     assert!(switch.max.y <= again.min.y);
     assert!(shows(&harness, "Each screen explains its buttons once."));
+    Ok(())
+}
+
+#[test]
+fn categories_and_payee_rules_are_found_no_more() -> TestResult {
+    // They left for the Finances page (obf-1283).
+    let mut harness = settings("en")?;
+    for query in ["categories", "payee rules", "add category"] {
+        search(&mut harness, query);
+        assert!(!button(&harness, "Categories"), "{query}");
+        assert!(!button(&harness, "Add category"), "{query}");
+    }
     Ok(())
 }

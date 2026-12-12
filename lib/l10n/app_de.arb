@@ -2527,5 +2527,17 @@
   "peopleNew": "Neue Person",
   "peopleNoneYet": "Noch keine Personen. Importiere sie oder lege eine neue Person an.",
   "peopleNothingFound": "Keine Person passt.",
-  "spotPeopleActions": "Lege hier eine Person an oder importiere sie; Auswählen wirkt auf mehrere Karten."
+  "spotPeopleActions": "Lege hier eine Person an oder importiere sie; Auswählen wirkt auf mehrere Karten.",
+  "financesSearchHint": "Konten durchsuchen",
+  "financesNewAccount": "Neues Konto",
+  "financesImportInto": "In welches Konto importieren?",
+  "financesThisMonth": "Dieser Monat",
+  "financesIn": "Rein",
+  "financesOut": "Raus",
+  "financesLeft": "Übrig",
+  "financesMostSpent": "Am meisten ausgegeben für",
+  "financesNoCurrency": "Ohne Währung",
+  "financesNoneYet": "Noch keine Konten. Lege ein neues Konto an.",
+  "financesNothingFound": "Kein Konto passt.",
+  "spotFinancesActions": "Importiere hier einen Kontoauszug, ordne Kategorien oder lege ein neues Konto an."
 }

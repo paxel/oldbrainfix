@@ -215,9 +215,14 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
         [
             "settings-show-tips",
             "settings-grammar",
-            "settings-tips-switch",
-            "settings-categories"
+            "settings-tips-switch"
         ]
+    );
+    // 1.2.0's Finances page (obf-1283), and its Categories, whose tip
+    // left the Settings with them.
+    assert_eq!(
+        due(&store, spotlight::FINANCES)?,
+        ["finances-actions", "settings-categories"]
     );
     // obf-1065's ⋮ of an Area or a Topic came after.
     assert_eq!(

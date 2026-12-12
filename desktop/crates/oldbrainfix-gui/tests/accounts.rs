@@ -7,11 +7,12 @@
 //! balances per currency while more than one Account is listed; a
 //! compact card says the balance; an Account has no Merge into…. The
 //! person's categories (obf-1246): the form offers them, fills one in
-//! from the payee's rule and remembers it on Save; Settings ▸ Categories
-//! adds, renames, refuses a name taken, removes a category after asking
-//! once and a payee rule at once, Ctrl+Z bringing the rule back; the
-//! months show a category by its new name. Import statement (obf-1247):
-//! on an Account's page only, while this Device may add to it; a CSV
+//! from the payee's rule and remembers it on Save; the Finances page's
+//! Categories and Payee rules (obf-1283) add, rename, refuse a name
+//! taken, remove a category after asking once and a payee rule at once,
+//! Ctrl+Z bringing the rule back; the months show a category by its new
+//! name. Import statement (obf-1247): on an Account's page only, while
+//! this Device may add to it; a CSV
 //! file asks its Import columns, suggested by its header, with its first
 //! row, and imports, the next one asking nothing and skipping what is
 //! there; Ctrl+Z takes an import back; a CAMT statement imports at once;
@@ -37,7 +38,6 @@ use oldbrainfix_core::account_statements::{AccountStatements, ImportColumns};
 use oldbrainfix_core::{Day, Notes, OwnProfile, Places, SigningKey, Store};
 use oldbrainfix_gui::account_view::{self, category_words};
 use oldbrainfix_gui::l10n::L10n;
-use oldbrainfix_gui::settings_search::SettingsGroup;
 use oldbrainfix_gui::{App, Page, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -536,12 +536,22 @@ fn an_untouched_category_keeps_its_value_on_save() -> TestResult {
     Ok(())
 }
 
-/// The Settings over the Agenda, in `language`.
-fn settings_in(store: &Arc<Store>, language: &str) -> Harness<'static, App> {
-    let mut harness = window_in(store, language, Selection::Agenda);
-    harness.state_mut().open_settings(SettingsGroup::Other);
-    harness.run();
-    harness
+/// The Finances page's `page` (obf-1283), its Categories or its Payee
+/// rules, opened by its button there, in `language`.
+fn finances_in(
+    store: &Arc<Store>,
+    language: &str,
+    page: Page,
+) -> Result<Harness<'static, App>, Box<dyn std::error::Error>> {
+    let mut harness = window_in(store, language, Selection::Finances);
+    let t = L10n::new(language);
+    let label = match page {
+        Page::PayeeRules => t.payee_rules_heading(),
+        _ => t.settings_categories(),
+    };
+    click(&mut harness, label)?;
+    assert_eq!(harness.state().page(), Some(page));
+    Ok(harness)
 }
 
 /// Whether the button `label` is enabled.
@@ -555,13 +565,12 @@ fn enabled(harness: &Harness<'_, App>, label: &str) -> Result<bool, Box<dyn std:
 }
 
 #[test]
-fn settings_add_rename_and_remove_categories() -> TestResult {
+fn finances_categories_add_rename_and_remove_categories() -> TestResult {
     let (store, _) = store()?;
     let food = account_categories::keys::FOOD;
-    let mut harness = settings_in(&store, "en");
+    let mut harness = finances_in(&store, "en", Page::Categories)?;
     assert!(shows(&harness, "Categories"));
     assert!(shows(&harness, "Built in: money between your own accounts"));
-    assert!(shows(&harness, "No payee rules yet."));
 
     // A name taken, in any case, or reserved is refused under the field.
     click(&mut harness, "Add category")?;
@@ -608,22 +617,19 @@ fn settings_add_rename_and_remove_categories() -> TestResult {
 }
 
 #[test]
-fn settings_remove_a_payee_rule_and_ctrl_z_brings_it_back() -> TestResult {
+fn finances_payee_rules_remove_one_and_ctrl_z_brings_it_back() -> TestResult {
     let (store, _) = store()?;
     let categories = AccountCategories::new(&store);
     categories.add_category("Pets", &english())?;
     categories.remember_category(Some("Vet Miller"), Some("Pets"), &english())?;
-    let mut harness = settings_in(&store, "en");
+    let mut harness = finances_in(&store, "en", Page::PayeeRules)?;
     assert!(shows(&harness, "Payee rules"));
     assert!(shows(&harness, "vet miller"));
     click(&mut harness, "Remove: vet miller")?;
     assert_eq!(categories.category_for_payee("Vet Miller")?, None);
     assert!(shows(&harness, "No payee rules yet."));
-    // At once, no question; the Settings stay.
-    assert_eq!(
-        harness.state().page(),
-        Some(Page::SettingsGroup(SettingsGroup::Other))
-    );
+    // At once, no question; the page stays.
+    assert_eq!(harness.state().page(), Some(Page::PayeeRules));
     harness.key_press_modifiers(Modifiers::COMMAND, egui::Key::Z);
     harness.run();
     assert_eq!(
@@ -631,16 +637,17 @@ fn settings_remove_a_payee_rule_and_ctrl_z_brings_it_back() -> TestResult {
         Some("Pets")
     );
     assert!(shows(&harness, "vet miller"));
-    assert_eq!(
-        harness.state().page(),
-        Some(Page::SettingsGroup(SettingsGroup::Other))
-    );
+    assert_eq!(harness.state().page(), Some(Page::PayeeRules));
 
     // A rule removed, then its category: Ctrl+Z brings no rule back for
     // a category the person no longer has.
     click(&mut harness, "Remove: vet miller")?;
+    harness.state_mut().open(Page::Categories);
+    harness.run();
     click(&mut harness, "Remove: Pets")?;
     click(&mut harness, "Remove")?;
+    harness.state_mut().open(Page::PayeeRules);
+    harness.run();
     harness.key_press_modifiers(Modifiers::COMMAND, egui::Key::Z);
     harness.run();
     assert_eq!(categories.category_for_payee("Vet Miller")?, None);
@@ -685,7 +692,7 @@ fn the_months_show_a_renamed_category_by_its_new_name() -> TestResult {
 /// The guide's scene (obf-1246), as `guide_frames` seeds it: Food
 /// renamed, four starters removed, Pets added and a payee rule for it.
 #[test]
-fn the_guide_scene_shows_the_list_and_the_rule_in_german() -> TestResult {
+fn the_guide_scene_shows_the_list_and_the_rule_on_its_page_in_german() -> TestResult {
     let (store, _) = store()?;
     let words = category_words(&L10n::new("de"));
     let categories = AccountCategories::new(&store);
@@ -719,15 +726,9 @@ fn the_guide_scene_shows_the_list_and_the_rule_in_german() -> TestResult {
             app,
         );
     harness.run();
-    harness.state_mut().open_settings(SettingsGroup::Other);
+    harness.state_mut().open(Page::Categories);
     harness.run();
-    harness
-        .get_all_by_label("tierarzt müller")
-        .next()
-        .ok_or("the payee rule")?
-        .scroll_to_me();
-    harness.run();
-    for seen in ["tierarzt müller", "Lebensmittel und Drogerie"] {
+    for seen in ["Kategorie hinzufügen", "Lebensmittel und Drogerie"] {
         let at = harness
             .query_all_by_label(seen)
             .last()
@@ -744,12 +745,16 @@ fn the_guide_scene_shows_the_list_and_the_rule_in_german() -> TestResult {
         "Haustiere",
         "Umbuchung",
         "Kategorie hinzufügen",
-        "Zahlungspartnerregeln",
-        "tierarzt müller",
     ] {
         assert!(shows(&harness, said), "{said}");
     }
     assert!(!shows(&harness, "Gesundheit"));
+    // The rule on the Payee rules, a page of its own (obf-1283).
+    assert!(!shows(&harness, "tierarzt müller"));
+    harness.state_mut().open(Page::PayeeRules);
+    harness.run();
+    assert!(shows(&harness, "Zahlungspartnerregeln"));
+    assert!(shows(&harness, "tierarzt müller"));
     Ok(())
 }
 

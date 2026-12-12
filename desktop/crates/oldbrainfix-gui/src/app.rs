@@ -73,7 +73,7 @@ use egui::{
     RichText, Role, Sense, TextEdit, Ui, WidgetInfo,
 };
 use oldbrainfix_core::account_categories::AccountCategories;
-use oldbrainfix_core::account_notes::{AccountNotes, account_currencies};
+use oldbrainfix_core::account_notes::{AccountMonthTotal, AccountNotes, account_currencies};
 use oldbrainfix_core::account_statements::{
     AccountStatements, StatementImport, StatementReading, StatementRows, keys as statement_keys,
 };
@@ -327,6 +327,13 @@ pub enum Selection {
     /// make and import them, and every Person in the lists shows as a
     /// compact card, by name.
     People,
+    /// The Finances page (obf-1283), reached from the Dashboard: its
+    /// search finds Accounts only, All lists them all again, its This
+    /// month card adds up every Account's month, its actions import a
+    /// statement, open Categories and Payee rules and make an Account,
+    /// and every Account in the lists shows as a compact card with its
+    /// balance, by name.
+    Finances,
     /// The Area or Topic with this id; an Area lists its Notes without a
     /// Topic, and its search also finds its Topics' Notes.
     Place(String),
@@ -387,6 +394,12 @@ pub enum Page {
     /// Every job running beside the window, with Abort (obf-1078); View ▸
     /// Running, and a click on the line under the menu bar.
     Running,
+    /// The person's categories of Transactions (obf-1246), from the
+    /// Finances page (obf-1283).
+    Categories,
+    /// The person's payee rules (obf-1246), from the Finances page
+    /// (obf-1283).
+    PayeeRules,
 }
 
 /// An action a click starts that runs on beside the window, or holds
@@ -870,6 +883,7 @@ struct CardsRead {
     card_logins: HashMap<String, LoginCard>,
     card_persons: HashMap<String, PersonNote>,
     card_accounts: HashMap<String, AccountShown>,
+    month_totals: Vec<AccountMonthTotal>,
 }
 
 impl CardsRead {
@@ -900,6 +914,7 @@ impl CardsRead {
             card_logins: view.card_logins.clone(),
             card_persons: view.card_persons.clone(),
             card_accounts: view.card_accounts.clone(),
+            month_totals: view.month_totals.clone(),
         }
     }
 }
@@ -1103,6 +1118,10 @@ struct View {
     /// The Notes listed that are an Account, with their balance,
     /// Transactions and months (obf-1245).
     card_accounts: HashMap<String, AccountShown>,
+    /// The Finances page's This month (obf-1283): the month of every
+    /// Account in the lists added up per currency, whatever the search;
+    /// empty elsewhere.
+    month_totals: Vec<AccountMonthTotal>,
     /// The Notes listed whose text this Device may change from their
     /// cards, a table full screen (#128): its to change, not in the
     /// trash, in a format known here.
@@ -1273,8 +1292,8 @@ struct View {
     /// The starred Areas and Topics, while Favourites shows (obf-1208);
     /// its Notes are the list's cards.
     favourite_places: (Vec<Area>, Vec<Topic>),
-    /// The person's categories and payee rules, while the Settings show
-    /// (obf-1246).
+    /// The person's categories and payee rules, while their pages show
+    /// (obf-1246, obf-1283).
     categories: Option<CategoriesShown>,
 }
 
@@ -1379,12 +1398,18 @@ enum Dialog {
     /// (obf-1241): an Area of their own for people.
     PeopleArea(String),
     /// The currency of the plain Note `note`, to be made an Account
-    /// (obf-1245), as typed; `wrong` once Create found no code in it.
+    /// (obf-1245), as typed; `wrong` once Create found no code in it. The
+    /// Finances page's New Account (obf-1283) asks it of an Account not
+    /// made yet: `name` holds the name asked, and `note` is empty.
     AccountCurrency {
         note: String,
+        name: Option<String>,
         code: String,
         wrong: bool,
     },
+    /// The Finances page's Import statement (obf-1283) while there are
+    /// more than one Account: which one, each by its Note's id and name.
+    ImportInto(Vec<(String, String)>),
     /// The offer after an Import of passwords made the Area with this id
     /// (obf-1199): that Area Hidden from AI, as the Area for passwords is.
     PasswordsImport(String),
@@ -1841,6 +1866,9 @@ pub enum NewKind {
     /// The People page's New Person (obf-1280): a Person of the name
     /// asked, in the Area for people.
     Person,
+    /// The Finances page's New Account (obf-1283): an Account of the
+    /// name asked, then of the currency asked, Unsorted.
+    Account,
 }
 
 /// What came of saving the changes for one person (#109).
@@ -2506,7 +2534,8 @@ enum Action {
     AddGrammar,
     /// Remove beside the person's grammar of this scope (obf-1037).
     RemoveGrammar(String),
-    /// What was asked on Settings ▸ Categories (obf-1246).
+    /// What was asked on the Categories or the Payee rules (obf-1246,
+    /// obf-1283).
     Category(CategoryAsk),
     /// Takes the name typed into the dialog that adds or renames a
     /// category (obf-1246).
@@ -2539,6 +2568,12 @@ enum Action {
     ExportAxt(AxtOf),
     /// The People page's selection as one vCard file (obf-1280).
     ExportVcardsOf(Vec<String>),
+    /// The Finances page's Import statement (obf-1283): into the one
+    /// Account, or asks which while there are more.
+    FinancesImport,
+    /// The Account of this Note picked for the Finances page's Import
+    /// statement (obf-1283).
+    ImportInto(String),
     /// Save…, Add, "Add … to People" or Cancel in a Pack's dialog.
     Pack(PackAsk),
     /// Mail, a save or the Notes tick on the Send feedback page (#214).
@@ -4979,6 +5014,8 @@ impl App {
             Some(TopDialog::Editor) if self.editor.is_some() => spotlight::ROUTINE_EDITOR,
             Some(TopDialog::QuickNote) => spotlight::QUICK_NOTE,
             Some(TopDialog::Page) if self.page() == Some(Page::Settings) => spotlight::SETTINGS,
+            // The Finances page's Categories (obf-1283).
+            Some(TopDialog::Page) if self.page() == Some(Page::Categories) => spotlight::FINANCES,
             // Each group's page is a visit of its own (obf-1284).
             Some(TopDialog::Page) if matches!(self.page(), Some(Page::SettingsGroup(_))) => {
                 return Some((spotlight::SETTINGS, format!("{:?}", self.page())));
@@ -4997,6 +5034,7 @@ impl App {
                 Selection::Ask => spotlight::ASK,
                 Selection::Grooming => spotlight::GROOMING,
                 Selection::People => spotlight::PEOPLE,
+                Selection::Finances => spotlight::FINANCES,
                 Selection::Place(id) => return Some((spotlight::LIST, id.clone())),
                 _ => return None,
             },
@@ -10194,6 +10232,7 @@ impl App {
             card_logins,
             card_persons,
             card_accounts,
+            month_totals,
         } = cards;
         // A card in the trash shows none, also kept from the Note shown
         // last.
@@ -10642,6 +10681,7 @@ impl App {
             card_logins,
             card_persons,
             card_accounts,
+            month_totals,
             card_changes,
             card_may,
             hidden_notes,
@@ -10735,7 +10775,9 @@ impl App {
             } else {
                 (Vec::new(), Vec::new())
             },
-            categories: match self.pages.contains(&Page::Settings) {
+            categories: match self.pages.contains(&Page::Categories)
+                || self.pages.contains(&Page::PayeeRules)
+            {
                 true => Some(category_view::read(store, &t)?),
                 false => None,
             },
@@ -12300,6 +12342,7 @@ impl App {
                         .unwrap_or_default();
                     self.dialog = Some(Dialog::AccountCurrency {
                         note: id,
+                        name: None,
                         code: code.to_string(),
                         wrong: false,
                     });
@@ -12307,12 +12350,24 @@ impl App {
                 }
             }
             Action::MakeAccount => {
-                if let Some(Dialog::AccountCurrency { note, code, wrong }) = &mut self.dialog {
+                if let Some(Dialog::AccountCurrency {
+                    note,
+                    name,
+                    code,
+                    wrong,
+                }) = &mut self.dialog
+                {
                     match account_currencies::code_of(code) {
                         // Said under the field; the dialog stays.
                         None => {
                             *wrong = true;
                             self.focus = true;
+                        }
+                        // The Finances page's New Account (obf-1283).
+                        Some(code) if name.is_some() => {
+                            let name = name.take().unwrap_or_default();
+                            self.dialog = None;
+                            self.create_account(&name, &code)?;
                         }
                         Some(code) => {
                             let note = note.clone();
@@ -12692,6 +12747,11 @@ impl App {
                 self.export_vcards(None)?;
             }
             Action::ExportVcardsOf(ids) => self.export_vcards(Some(ids))?,
+            Action::FinancesImport => self.finances_import()?,
+            Action::ImportInto(note) => {
+                self.dialog = None;
+                self.account_action(AccountAction::ImportStatement(note))?;
+            }
             Action::Sync(SyncAction::ImportPasswords) => {
                 // One Import at a time; its button is greyed meanwhile.
                 if !self.import.running()
@@ -14684,7 +14744,8 @@ impl App {
         Ok(())
     }
 
-    /// Does what was asked on Settings ▸ Categories (obf-1246): Add and
+    /// Does what was asked on the Categories or the Payee rules (obf-1246,
+    /// obf-1283): Add and
     /// Rename ask for the name, Remove on a category asks once, Remove
     /// on a payee rule goes at once and Ctrl+Z brings it back.
     fn category_asked(&mut self, asked: CategoryAsk) -> oldbrainfix_core::Result<()> {
@@ -15300,6 +15361,11 @@ impl App {
             AppLink::Unsorted => self.act(Action::Select(Selection::Unsorted))?,
             AppLink::Routines => self.act(Action::Select(Selection::AllRoutines))?,
             AppLink::Frogs => self.act(Action::Select(Selection::Frogs))?,
+            // Categories left the Settings for the Finances page
+            // (obf-1283); a link made before still leads there.
+            AppLink::Settings(Some(section)) if section == category_view::SECTION => {
+                self.act(Action::OpenPage(Page::Categories))?;
+            }
             AppLink::Settings(section) => {
                 self.act(Action::OpenPage(Page::Settings))?;
                 // A section opens its group's page there (obf-1284).
@@ -15343,7 +15409,11 @@ impl App {
         match kind {
             NewKind::Note => self.act(Action::NewNoteHere)?,
             NewKind::Editor => self.new_note_in(place.as_deref())?,
-            NewKind::Checklist | NewKind::Shopping | NewKind::Frog | NewKind::Person => {
+            NewKind::Checklist
+            | NewKind::Shopping
+            | NewKind::Frog
+            | NewKind::Person
+            | NewKind::Account => {
                 self.dialog = Some(Dialog::NewKind {
                     kind,
                     name: String::new(),
@@ -15418,6 +15488,23 @@ impl App {
         }
         if kind == NewKind::Person {
             return self.create_person(&name);
+        }
+        // Its currency next, the one of this Device's region first
+        // (obf-1283); nothing is made until it is given.
+        if kind == NewKind::Account {
+            let code = self
+                .region
+                .as_deref()
+                .and_then(account_currencies::for_region)
+                .unwrap_or_default();
+            self.dialog = Some(Dialog::AccountCurrency {
+                note: String::new(),
+                name: Some(name),
+                code: code.to_string(),
+                wrong: false,
+            });
+            self.focus = true;
+            return Ok(());
         }
         let place = self.list_place();
         let store = &*self.store;
@@ -16886,6 +16973,7 @@ impl App {
             Selection::All => vec![here(t.all_notes_title())],
             Selection::Unsorted => vec![here(t.unsorted())],
             Selection::People => vec![here(t.dashboard_people())],
+            Selection::Finances => vec![here(t.dashboard_finances())],
             Selection::Frogs => vec![here(t.frogs_title())],
             Selection::Tags => vec![here(t.tags_title())],
             Selection::Grooming => vec![here(t.desk_grooming_title())],
@@ -17508,10 +17596,11 @@ impl App {
                 i.pointer.button_pressed(PointerButton::Extra1)
                     || (!typing && i.consume_key(Modifiers::ALT, Key::ArrowLeft))
             });
-            // Over the Settings, Ctrl+Z outside a text field takes back a
-            // payee rule removed there (obf-1246), and nothing else.
+            // Over the Payee rules, Ctrl+Z outside a text field takes back
+            // a payee rule removed there (obf-1246, obf-1283), and nothing
+            // else.
             let rule_back = !typing
-                && self.pages.last() == Some(&Page::SettingsGroup(SettingsGroup::Other))
+                && self.pages.last() == Some(&Page::PayeeRules)
                 && matches!(self.undo, Some(Undo::PayeeRule { .. }));
             if let Some(top) = self.top_dialog().filter(|_| back) {
                 actions.push(top.back());
@@ -19631,6 +19720,7 @@ impl App {
                 | Selection::Place(_)
                 | Selection::Trash
                 | Selection::People
+                | Selection::Finances
         )
     }
 
@@ -19711,6 +19801,7 @@ impl App {
                 | Selection::Place(_)
                 | Selection::Trash
                 | Selection::People
+                | Selection::Finances
         );
         if !list
             || self.view.notes.is_empty()
@@ -20651,6 +20742,13 @@ impl App {
                         let since = |at| self.since_text(at);
                         let asked = running::page(ui, &t, tones, (&jobs, &ended), &since);
                         actions.extend(asked.map(Action::Running));
+                    }
+                    Page::Categories | Page::PayeeRules => {
+                        let shown = self.view.categories.clone().unwrap_or_default();
+                        let rules = page == Page::PayeeRules;
+                        if let Some(asked) = category_view::page(ui, &t, &shown, rules) {
+                            actions.push(Action::Category(asked));
+                        }
                     }
                     Page::Sync | Page::Pair => {
                         let wall = self.wall.clone();
@@ -21686,6 +21784,10 @@ impl App {
         if people {
             self.people_actions(ui, actions);
         }
+        let finances = self.selection == Selection::Finances;
+        if finances {
+            self.finances_top(ui, tones, actions);
+        }
         let trash = self.selection == Selection::Trash;
         // Room under the band before what does not scroll under it.
         let still = trash
@@ -21708,6 +21810,10 @@ impl App {
                 self.t.people_nothing_found()
             } else if people {
                 self.t.people_none_yet()
+            } else if finances && searched {
+                self.t.finances_nothing_found()
+            } else if finances {
+                self.t.finances_none_yet()
             } else if searched {
                 // A search that finds nothing, not an empty list.
                 self.t.nothing_found()
@@ -22145,6 +22251,83 @@ impl App {
         spotlight::anchor(ui, "people-actions", row.response.rect);
     }
 
+    /// The Finances page's top under its band (obf-1283): the This month
+    /// card while there is an Account, then its actions in the band's
+    /// framed look, wrapping where the window is narrow: Import statement
+    /// while there is an Account, greyed while an Import runs;
+    /// Categories; Payee rules; New Account.
+    fn finances_top(&self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        let t = self.t;
+        if !self.view.month_totals.is_empty() {
+            ui.add_space(8.0);
+            let words = account_view::category_words(&t);
+            let names = AccountCategories::new(&self.store);
+            let name = |value: &str| -> String {
+                names
+                    .name_of(value, &words)
+                    .unwrap_or_else(|_| value.to_string())
+            };
+            embossed(ui, tones, false, None, |ui| {
+                account_view::this_month(ui, &t, &self.view.month_totals, &name);
+            });
+        }
+        let sizes = BandSizes::of(ui);
+        ui.add_space(8.0);
+        let row = ui.horizontal_wrapped(|ui| {
+            if !self.view.month_totals.is_empty() {
+                let import = t.account_import_statement();
+                let idle = !self.import.running();
+                let imported = ui.add_enabled_ui(idle, |ui| {
+                    band_button(ui, (icons::UPLOAD_FILE, import, import), sizes, None)
+                });
+                if imported.inner.clicked() {
+                    actions.push(Action::FinancesImport);
+                }
+            }
+            let categories = t.settings_categories();
+            let open = (icons::CATEGORY, categories, categories);
+            if band_button(ui, open, sizes, None).clicked() {
+                actions.push(Action::OpenPage(Page::Categories));
+            }
+            let rules = t.payee_rules_heading();
+            if band_button(ui, (icons::RULE, rules, rules), sizes, None).clicked() {
+                actions.push(Action::OpenPage(Page::PayeeRules));
+            }
+            let new = t.finances_new_account();
+            if band_button(ui, (icons::WALLET, new, new), sizes, None).clicked() {
+                actions.push(Action::Add(NewKind::Account));
+            }
+        });
+        spotlight::anchor(ui, "finances-actions", row.response.rect);
+    }
+
+    /// The Finances page's Import statement (obf-1283): the file picked
+    /// goes into the one Account; with more, which one is asked first.
+    fn finances_import(&mut self) -> oldbrainfix_core::Result<()> {
+        let accounts = finances_accounts(&self.store)?;
+        match &accounts[..] {
+            [] => {}
+            [one] => self.account_action(AccountAction::ImportStatement(one.id.clone()))?,
+            _ => {
+                let named = accounts
+                    .iter()
+                    .map(|n| (n.id.clone(), axt_view::note_title(n)))
+                    .collect();
+                self.dialog = Some(Dialog::ImportInto(named));
+            }
+        }
+        Ok(())
+    }
+
+    /// The Finances page's New Account (obf-1283): a Note named `name`,
+    /// Unsorted, made an Account in `code`, then open in the Note dialog.
+    fn create_account(&mut self, name: &str, code: &str) -> oldbrainfix_core::Result<()> {
+        let store = &*self.store;
+        let made = Notes::new(store).capture(name, None, None)?;
+        AccountNotes::new(store).make(&made.id, code)?;
+        self.act(Action::SelectNote(made.id))
+    }
+
     fn list_hint(&self) -> Option<&'static str> {
         let t = self.t;
         match &self.selection {
@@ -22154,6 +22337,7 @@ impl App {
             Selection::Place(_) => Some(t.search_topic_hint()),
             Selection::Trash => Some(t.search_trash_hint()),
             Selection::People => Some(t.people_search_hint()),
+            Selection::Finances => Some(t.finances_search_hint()),
             _ => None,
         }
     }
@@ -22327,8 +22511,9 @@ impl App {
         let text = ui.visuals().text_color();
         let trash = self.selection == Selection::Trash;
         // The People page has All beside its search and no person filter:
-        // a Person is no one's Note to filter by (obf-1280).
-        let people = self.selection == Selection::People;
+        // a Person is no one's Note to filter by (obf-1280); so has the
+        // Finances page, of Accounts (obf-1283).
+        let people = matches!(self.selection, Selection::People | Selection::Finances);
         let switch = self.cards_key().is_some();
         let kinds = self.new_kinds();
         let gap = ui.spacing().item_spacing.x;
@@ -22407,7 +22592,8 @@ impl App {
                     actions.push(Action::AskEmptyTrash);
                 }
             }
-            // All empties the search: every Person again (obf-1280).
+            // All empties the search: every Person, or Account, again
+            // (obf-1280, obf-1283).
             if people {
                 let all = t.people_all();
                 if band_button(ui, (icons::PEOPLE, all, all), sizes, None).clicked() {
@@ -24073,6 +24259,7 @@ impl App {
                             NewKind::Checklist => t.new_checklist(),
                             NewKind::Shopping => t.new_shopping_list(),
                             NewKind::Person => t.people_new(),
+                            NewKind::Account => t.finances_new_account(),
                             _ => t.new_frog(),
                         };
                         let form = (title, t.create(), Action::CreateNamed);
@@ -24694,6 +24881,20 @@ impl App {
                     // Esc and a click beside it leave the Note plain.
                     Dialog::AccountCurrency { code, wrong, .. } => {
                         currency_form(ui, &t, (code, focus), wrong, actions);
+                    }
+                    // Which Account the Finances page's Import statement
+                    // goes into (obf-1283); Cancel, Esc and a click beside
+                    // it import nothing.
+                    Dialog::ImportInto(accounts) => {
+                        title(ui, t.finances_import_into());
+                        for (id, name) in accounts.iter() {
+                            if design::row_button(ui, name).clicked() {
+                                actions.push(Action::ImportInto(id.clone()));
+                            }
+                        }
+                        if design::row_button(ui, t.cancel()).clicked() {
+                            actions.push(Action::CloseDialog);
+                        }
                     }
                     Dialog::PeopleArea(note) => {
                         title(ui, t.desk_people_area_question());
@@ -25882,7 +26083,7 @@ impl App {
             DashboardAsked::Agenda => Action::Select(Selection::Agenda),
             DashboardAsked::Areas => Action::Select(Selection::All),
             DashboardAsked::People => Action::Select(Selection::People),
-            DashboardAsked::Finances => Action::SettingsAt("categories"),
+            DashboardAsked::Finances => Action::Select(Selection::Finances),
             DashboardAsked::Grooming => Action::Select(Selection::Grooming),
             DashboardAsked::Imports => Action::AskImport,
             DashboardAsked::Settings => Action::OpenPage(Page::Settings),
@@ -26422,7 +26623,6 @@ impl App {
             .unwrap_or(false);
         let grammars = text_marks_view::grammars(ui.ctx());
         let grammar_refused = self.grammar_refused.clone();
-        let categories = self.view.categories.clone().unwrap_or_default();
         let quick = self.view.capture_quick;
         let advanced = self.view.advanced;
         // The section an app link opened the Settings at (#261).
@@ -26985,27 +27185,6 @@ impl App {
                     }
                 });
                 land(ui, card.rect, "grammars");
-            }
-            // The person's categories and payee rules (obf-1246), on all
-            // of their own Devices.
-            let [categories_shown] = finder.keep(
-                (
-                    SettingsGroup::Other,
-                    category_view::SECTION,
-                    t.settings_categories(),
-                ),
-                Some(t.settings_categories()),
-                [category_view::shows(&t, &categories, q)],
-                [t.settings_categories()],
-            );
-            if categories_shown {
-                found = true;
-                embossed(ui, tones, false, None, |ui| {
-                    heading(ui, t.settings_categories(), category_view::SECTION);
-                    if let Some(asked) = category_view::section(ui, &t, &categories, q) {
-                        actions.push(Action::Category(asked));
-                    }
-                });
             }
             // Simple or Advanced, the person's (#197), last, so the
             // settings of this computer come first; found by its options.
@@ -27628,6 +27807,8 @@ fn page_title(t: &L10n, page: Page) -> &'static str {
         Page::Sync => t.sync_title(),
         Page::Pair => t.menu_pair(),
         Page::Running => t.running_title(),
+        Page::Categories => t.settings_categories(),
+        Page::PayeeRules => t.payee_rules_heading(),
     }
 }
 
@@ -28268,6 +28449,9 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
             }
             search.among(&ask.query, persons)?
         }
+        // Every Account in the lists, by name; its search finds Accounts
+        // only (obf-1283).
+        Selection::Finances => search.among(&ask.query, finances_accounts(store)?)?,
     };
     // Whose each card is and whether this Device may change it, read
     // for all of them at once (obf-1069).
@@ -28416,6 +28600,19 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
             card_accounts.insert(id.clone(), card);
         }
     }
+    // The Finances page's This month (obf-1283), of every Account
+    // whatever the search; the desktop has no Area Locks.
+    let month_totals = match ask.selection {
+        Selection::Finances => {
+            let ids: Vec<String> = finances_accounts(store)?
+                .into_iter()
+                .map(|n| n.id)
+                .collect();
+            let today = Day::today(store.now(), &*ask.wall);
+            AccountNotes::new(store).month_totals(ids.iter().map(String::as_str), today)?
+        }
+        _ => Vec::new(),
+    };
     Ok(CardsRead {
         notes: placed,
         sections,
@@ -28435,14 +28632,30 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         card_logins,
         card_persons,
         card_accounts,
+        month_totals,
     })
 }
 
 /// Whether the cards of `selection` are always compact, without a view
-/// switch: the Dashboard's Favourites (obf-1278) and the People page
-/// (obf-1280).
+/// switch: the Dashboard's Favourites (obf-1278), the People page
+/// (obf-1280) and the Finances page (obf-1283).
 fn always_compact(selection: &Selection) -> bool {
-    matches!(selection, Selection::Dashboard | Selection::People)
+    matches!(
+        selection,
+        Selection::Dashboard | Selection::People | Selection::Finances
+    )
+}
+
+/// The Accounts in the lists, by name, a tie by id: the Finances page's
+/// (obf-1283).
+fn finances_accounts(store: &Store) -> oldbrainfix_core::Result<Vec<Note>> {
+    let notes = Notes::new(store);
+    let mut accounts = Vec::new();
+    for id in AccountNotes::new(store).accounts()? {
+        accounts.extend(notes.by_id(&id)?);
+    }
+    accounts.sort_by_cached_key(|n| (axt_view::note_title(n).to_lowercase(), n.id.clone()));
+    Ok(accounts)
 }
 
 /// Which Note list `selection` shows, by the phone's names, each keeping
@@ -32854,6 +33067,7 @@ fn add_button(ui: &mut Ui, t: &L10n, kinds: &[NewKind], sizes: BandSizes) -> Opt
                 NewKind::Frog => (icons::FROG, t.frog()),
                 NewKind::Topic => (icons::NO_AREA_ICON, t.new_topic()),
                 NewKind::Person => (icons::PERSON_ADD, t.people_new()),
+                NewKind::Account => (icons::WALLET, t.finances_new_account()),
             };
             if menu_entry(ui, (icon, text), label).clicked() {
                 picked = Some(*kind);

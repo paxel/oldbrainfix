@@ -26,7 +26,8 @@ use std::collections::HashMap;
 use egui::{Align, Id, Layout, Response, RichText, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::account_categories::{self as categories, AccountCategories, ShownWords};
 use oldbrainfix_core::account_notes::{
-    self, AccountMonth, AccountNote, AccountNotes, AccountTotal, AccountTransaction, keys,
+    self, AccountMonth, AccountMonthTotal, AccountNote, AccountNotes, AccountTotal,
+    AccountTransaction, keys,
 };
 use oldbrainfix_core::account_statements::AccountStatements;
 use oldbrainfix_core::{Day, Result, Store};
@@ -471,6 +472,43 @@ fn month_rows(
     for (category, sum) in &month.categories {
         let name = category_name(t, names, Some(category));
         sum_row(ui, &name, &amount(*sum), 16.0);
+    }
+}
+
+/// The Finances page's This month (obf-1283), as the phone's card: per
+/// currency, its code heading it while there are more than one, In, Out
+/// and Left, then the categories most spent on, each by `name` of its
+/// stored value with its sum.
+pub fn this_month(
+    ui: &mut Ui,
+    t: &L10n,
+    totals: &[AccountMonthTotal],
+    name: &dyn Fn(&str) -> String,
+) {
+    let decimal = decimal_sign(t);
+    let weak = ui.visuals().weak_text_color();
+    ui.label(RichText::new(t.finances_this_month()).strong());
+    let many = totals.len() > 1;
+    for total in totals {
+        let currency = Some(total.currency.as_str());
+        let amount = |minor: i64| amount_text(minor, currency, decimal);
+        ui.add_space(4.0);
+        if many {
+            let code = match total.currency.is_empty() {
+                true => t.finances_no_currency(),
+                false => total.currency.as_str(),
+            };
+            ui.label(RichText::new(code).strong());
+        }
+        sum_row(ui, t.finances_in(), &amount(total.income), 0.0);
+        sum_row(ui, t.finances_out(), &amount(total.spending), 0.0);
+        sum_row(ui, t.finances_left(), &amount(total.left()), 0.0);
+        if !total.most_spent.is_empty() {
+            ui.label(RichText::new(t.finances_most_spent()).small().color(weak));
+            for (category, sum) in &total.most_spent {
+                sum_row(ui, &name(category), &amount(*sum), 16.0);
+            }
+        }
     }
 }
 

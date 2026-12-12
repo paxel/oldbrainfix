@@ -32,6 +32,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/dashboard_screen.dart';
 import 'package:oldbrainfix/src/persons_screen.dart';
+import 'package:oldbrainfix/src/finances_screen.dart';
+import 'package:oldbrainfix/src/category_settings.dart';
 import 'package:oldbrainfix/src/account_note_view.dart' show categoryWords;
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
@@ -3241,9 +3243,54 @@ void main() {
             expect(find.text(t.settingsIntro), findsOneWidget);
           });
 
-          // Settings ▸ Categories (obf-1246): the starter set with one
-          // renamed, some removed and one added, "Transfer" built in, and
-          // a payee rule, all on one screen.
+          // The Finances page (obf-1283), from the Dashboard's Finances:
+          // This month of a current account and the cash, the actions and
+          // the two Accounts with their balance.
+          boxFrame('lists-tallies-sessions-frogs', 'finances', (tester) async {
+            final seeded = seed();
+            final german = language == 'de';
+            final notes = Notes(seeded.store);
+            final accounts = AccountNotes(seeded.store);
+            final household = Places(seeded.store)
+                .areas()
+                .firstWhere((a) => a.starter == 'household')
+                .id;
+            String account(String name) {
+              final id = notes.capture(name, place: household).id;
+              accounts.make(id, 'EUR');
+              return id;
+            }
+
+            final giro = account(german ? 'Girokonto' : 'Current account');
+            final cash = account(german ? 'Bargeld' : 'Cash');
+            void add(String id, int day, int amount, String category) =>
+                accounts.add(
+                  id,
+                  date: Day(2026, 10, day),
+                  amount: amount,
+                  category: category,
+                );
+            add(giro, 1, 245000, AccountCategoryKeys.income);
+            add(giro, 2, -82000, AccountCategoryKeys.rent);
+            add(giro, 9, -18640, AccountCategoryKeys.food);
+            add(giro, 12, -4900, AccountCategoryKeys.transport);
+            add(giro, 15, -10000, AccountKeys.transferCategory);
+            add(cash, 15, 10000, AccountKeys.transferCategory);
+            add(cash, 20, -2350, AccountCategoryKeys.food);
+            add(cash, 24, -1200, AccountCategoryKeys.leisure);
+            await start(tester, seeded);
+            await _showDashboard(tester);
+            final finances = find.byKey(const ValueKey('dashboard-finances'));
+            await tester.ensureVisible(finances);
+            await tester.pumpAndSettle();
+            await _tap(tester, finances);
+            expect(find.byType(FinancesScreen), findsOneWidget);
+            expect(find.byKey(const ValueKey('finances-this-month')), findsOne);
+          });
+
+          // The Finances page's Categories (obf-1246, obf-1283): the
+          // starter set with one renamed, some removed and one added, and
+          // "Transfer" built in.
           boxFrame('lists-tallies-sessions-frogs', 'categories', (
             tester,
           ) async {
@@ -3268,17 +3315,17 @@ void main() {
                 category: german ? 'Haustiere' : 'Pets',
                 shown: words,
               );
-            final t = await start(tester, seeded);
-            await openSettingsPage(tester, t, SettingsPage.other);
-            // The rule at the bottom, the list above it.
-            final rule = find.byKey(
-              ValueKey(
-                german ? 'payee-rule-tierarzt müller' : 'payee-rule-vet miller',
-              ),
-            );
-            await Scrollable.ensureVisible(tester.element(rule), alignment: 1);
+            await start(tester, seeded);
+            await _showDashboard(tester);
+            final finances = find.byKey(const ValueKey('dashboard-finances'));
+            await tester.ensureVisible(finances);
             await tester.pumpAndSettle();
-            expect(rule.hitTestable(), findsOneWidget);
+            await _tap(tester, finances);
+            await _tap(
+              tester,
+              find.byKey(const ValueKey('finances-categories')),
+            );
+            expect(find.byType(CategoriesScreen), findsOneWidget);
             expect(
               find
                   .byKey(ValueKey('category-${AccountCategoryKeys.food}'))

@@ -215,7 +215,7 @@ final _scenarios = <Scenario>[
         'amounts with a dot, leading zeros, minus zero and beyond 10^15, a '
         'day there is not, none at all and a Transaction of a Plain Note. '
         '`accounts.json` holds what was read after each step, the months of '
-        'a range, the totals, amounts shown and read for each currency, the '
+        'a range, the totals, the months of all of them added up for five days (obf-1283), amounts shown and read for each currency, the '
         'sums held at the 64-bit limits, the decimals of every currency and '
         'the currency of every region.',
     build: _accounts,
@@ -8527,6 +8527,29 @@ void _accounts(Store store) {
       name: [
         for (final m in accounts.months(giro, from: from, until: until))
           month(m),
+      ],
+  };
+  // The Finances page's "This month" of every Note (obf-1283).
+  _accountsReads['monthTotals'] = {
+    for (final day in [
+      Day(2025, 12, 1),
+      Day(2026, 1, 15),
+      Day(2026, 2, 28),
+      Day(2026, 3, 1),
+      Day(2027, 1, 1),
+    ])
+      '$day': [
+        for (final t in accounts.monthTotals(all, day))
+          {
+            'currency': t.currency,
+            'income': t.income,
+            'spending': t.spending,
+            'left': t.left,
+            'mostSpent': [
+              for (final (category, sum) in t.mostSpent)
+                {'category': category, 'sum': sum},
+            ],
+          },
       ],
   };
   _accountsReads['totals'] = {

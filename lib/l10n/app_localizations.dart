@@ -14702,7 +14702,7 @@ abstract class AppLocalizations {
   /// **'Payee rule removed'**
   String get payeeRuleRemoved;
 
-  /// A Spotlight (obf-1043) on Add category in Settings ▸ Categories (obf-1246). At most 15 words.
+  /// A Spotlight (obf-1043) on Add category on the Finances page's Categories (obf-1246, obf-1283). At most 15 words.
   ///
   /// In en, this message translates to:
   /// **'Rename, add or remove the categories of your transactions; payee rules fill them in.'**
@@ -15217,6 +15217,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Make a Person or import them here; Select acts on several cards at once.'**
   String get spotPeopleActions;
+
+  /// The Finances page's search (obf-1283), which finds Accounts only.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Accounts'**
+  String get financesSearchHint;
+
+  /// The Finances page's action (obf-1283) that asks a name and a currency and makes an Account; also the name dialog's title.
+  ///
+  /// In en, this message translates to:
+  /// **'New Account'**
+  String get financesNewAccount;
+
+  /// Title of the list of Accounts the Finances page's Import statement (obf-1283) asks from while there are more than one.
+  ///
+  /// In en, this message translates to:
+  /// **'Import into which Account?'**
+  String get financesImportInto;
+
+  /// Heading of the Finances page's card (obf-1283) of the current month across all Accounts.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get financesThisMonth;
+
+  /// On the Finances page's This month card (obf-1283): the money that came in this month, transfers left out.
+  ///
+  /// In en, this message translates to:
+  /// **'In'**
+  String get financesIn;
+
+  /// On the Finances page's This month card (obf-1283): the money that went out this month, transfers left out.
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get financesOut;
+
+  /// On the Finances page's This month card (obf-1283): In and Out added, what is left of the month.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get financesLeft;
+
+  /// On the Finances page's This month card (obf-1283): heads the 3 categories most spent on this month.
+  ///
+  /// In en, this message translates to:
+  /// **'Most spent on'**
+  String get financesMostSpent;
+
+  /// On the Finances page's This month card (obf-1283): heads the sums of the Accounts without a currency.
+  ///
+  /// In en, this message translates to:
+  /// **'No currency'**
+  String get financesNoCurrency;
+
+  /// The Finances page (obf-1283) while there is no Account.
+  ///
+  /// In en, this message translates to:
+  /// **'No Accounts yet. Make a New Account.'**
+  String get financesNoneYet;
+
+  /// The Finances page (obf-1283) while its search finds no Account.
+  ///
+  /// In en, this message translates to:
+  /// **'No Account matches.'**
+  String get financesNothingFound;
+
+  /// A Spotlight (obf-1043) on the Finances page's actions (obf-1283): Import statement, Categories, Payee rules and New Account. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a statement, sort by categories or make a New Account here.'**
+  String get spotFinancesActions;
 }
 
 class _AppLocalizationsDelegate

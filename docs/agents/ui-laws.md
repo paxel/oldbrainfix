@@ -1787,8 +1787,8 @@ There are three kinds, and an action takes the first that fits.
   Unsorted ("7 Unsorted"); **People**, with how many Persons there are,
   which opens the People page (obf-1280, see "The People page");
   **Finances**, with how many
-  Accounts there are, which opens the Settings' page of Other features
-  at Categories; **Grooming**, which asks for the fingerprint or PIN
+  Accounts there are, which opens the Finances page (obf-1283, see "The
+  Finances page"); **Grooming**, which asks for the fingerprint or PIN
   first while a locked Area is closed (see "Grooming"); **Imports**, where a folder
   can be picked, which opens the page of the Imports; **Settings**, their
   first page; **Ask**, while it is on; and **Profile**, with the Profile
@@ -1803,8 +1803,7 @@ There are three kinds, and an action takes the first that fits.
   on the Agenda. Under the navigation buttons, under its heading
   "Quick", the **Quick section** (obf-1277, see Capture) has a button
   for each way to capture; under it the Favourites (obf-1278, see "The
-  Dashboard lists the Favourites"). Finances leads to a page of its own
-  once it has one.
+  Dashboard lists the Favourites").
 - **The People page** (obf-1280), reached from the Dashboard's People:
   on top the band (see Design system, The header band) with a search
   that finds Persons only, by their names, company, emails and phone
@@ -1824,6 +1823,29 @@ There are three kinds, and an action takes the first that fits.
   **Write to phone** where the phone has contacts, and Move to trash;
   no Merge into…, as a Person never merges. Phone: `PersonsScreen` in
   `persons_screen.dart`.
+- **The Finances page** (obf-1283), reached from the Dashboard's
+  Finances, built like the People page: on top the band with a search
+  that finds Accounts only, its ✕, and **All**. Under the band the
+  **This month** card while there is an Account: the current month of
+  every Account in the lists, whatever the search, per currency, its
+  code heading it while there are more than one: **In**, **Out** and
+  **Left** (In and Out added), transfers in neither, then "Most spent
+  on" and the 3 categories whose sum is most negative, each with its
+  sum, neither "Transfer" nor none among them. Under it a row of
+  outlined buttons, an icon before the words, wrapping: **Import
+  statement**, where files can be picked and while there is an
+  Account, into the one Account or, with more, the one picked from a
+  list asked first; **Categories** and **Payee rules**, each opening a
+  page of its own (they left the Settings); **New Account**, which asks
+  a name, then the currency, the region's in the field, makes the
+  Account Unsorted once both are given, and opens it. Under it every
+  Account in the lists, by name, as compact cards with their balance,
+  those of a closed locked Area left out, of the card too; a tap opens
+  the Account, and no view switch. **Select** selects as on the People
+  page, without Write to phone; no Merge into…, as an Account never
+  merges. An app link to the Settings' old Categories section opens
+  Categories. Phone: `FinancesScreen` in `finances_screen.dart`,
+  `CategoriesScreen` and `PayeeRulesScreen` in `category_settings.dart`.
 - Settings, Backups, Sync and About are reached only through the
   Dashboard: **Settings** has its button there, and **Profile** opens
   the Profile page: picture, name and short code; Backups and recovery;
@@ -2851,7 +2873,7 @@ There are three kinds, and an action takes the first that fits.
   Look (Look, Units); Agenda and alarms (Agenda, Alarms, Nudges,
   Calendar); Capture (Capture, Quick note, Typing; Passwords and
   passkeys stay under Capture); Privacy (Privacy, History); Other
-  features (Ask, Categories, Code languages); Help (Tips, Complexity,
+  features (Ask, Code languages); Help (Tips, Complexity,
   Send feedback). A group with no section on this Device has no row.
   Settings configures the app, not the features. An app link to a
   section opens its group's page over the first page, at the section.
@@ -3100,8 +3122,13 @@ There are three kinds, and an action takes the first that fits.
   compact card, by name, without the view switch; two or more selected
   add **Export people as vCard** to the selection bar, the desktop's way
   to a phone (`Selection::People`, `people_actions` in `app.rs`); no
-  sidebar row leads there; Finances opens the
-  Settings at Categories; Grooming shows Grooming; Imports opens File ▸
+  sidebar row leads there; Finances the Finances page (obf-1283, see
+  Phone ▸ Navigation, "The Finances page"): the band with **All**, the
+  This month card, Import statement, Categories, Payee rules and New
+  Account in the band's framed look, Categories and Payee rules each
+  opening its own Page dialog, then every Account as a compact card
+  with its balance, by name (`Selection::Finances`, `finances_top` in
+  `app.rs`); Grooming shows Grooming; Imports opens File ▸
   Import…'s dialog; Settings and Profile open their dialogs; Ask, while
   the AI is on, opens the Ask panel. Under them, under "Quick", the
   Quick section (obf-1277) in the same columns: **Text** opens the quick
@@ -4383,7 +4410,7 @@ There are three kinds, and an action takes the first that fits.
   desktop's groups: Look (This computer, Units); Agenda and alarms
   (Alarms, Nudges, Agenda); Capture (Quick capture, Quick note, Capture,
   Speech model); Privacy (History); Other features (the row "AI…", Code
-  languages, Categories); Help (Tips, Complexity, Send feedback). An
+  languages); Help (Tips, Complexity, Send feedback). An
   app link to a section opens its group's page over the Settings, at
   the section.
 - **A group's page is a column of cards** (draft, #196): each card
@@ -4403,8 +4430,8 @@ There are three kinds, and an action takes the first that fits.
   card lists each setting found, its label as a button and under it,
   small and weak, "Group ▸ Section", a click opening the group's page
   at that card. A card drawn as one piece (the row "AI…", Quick
-  capture, the speech model, Units, Features, Code languages,
-  Categories) is one setting, found by its heading. The intro line goes
+  capture, the speech model, Units, Features, Code languages) is one
+  setting, found by its heading. The intro line goes
   while a search runs, and a search that finds nothing says so in the
   dialog ("No setting matches “…”."), not at the top. ✕ in the field,
   or emptying it, shows the groups again; the search stays into a

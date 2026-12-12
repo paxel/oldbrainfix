@@ -9767,4 +9767,41 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotPeopleActions =>
       'Lege hier eine Person an oder importiere sie; Auswählen wirkt auf mehrere Karten.';
+
+  @override
+  String get financesSearchHint => 'Konten durchsuchen';
+
+  @override
+  String get financesNewAccount => 'Neues Konto';
+
+  @override
+  String get financesImportInto => 'In welches Konto importieren?';
+
+  @override
+  String get financesThisMonth => 'Dieser Monat';
+
+  @override
+  String get financesIn => 'Rein';
+
+  @override
+  String get financesOut => 'Raus';
+
+  @override
+  String get financesLeft => 'Übrig';
+
+  @override
+  String get financesMostSpent => 'Am meisten ausgegeben für';
+
+  @override
+  String get financesNoCurrency => 'Ohne Währung';
+
+  @override
+  String get financesNoneYet => 'Noch keine Konten. Lege ein neues Konto an.';
+
+  @override
+  String get financesNothingFound => 'Kein Konto passt.';
+
+  @override
+  String get spotFinancesActions =>
+      'Importiere hier einen Kontoauszug, ordne Kategorien oder lege ein neues Konto an.';
 }

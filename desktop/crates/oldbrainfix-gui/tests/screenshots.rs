@@ -1492,10 +1492,52 @@ fn all_guide_frames() -> TestResult {
             harness.state_mut().select(Selection::Frogs);
             harness.run();
             problems.extend(match_frame(&mut harness, &box_frame(LISTS, "frog"))?);
-            // Settings ▸ Categories (obf-1246): the starter set with one
-            // renamed, some removed and one added, "Transfer" built in,
-            // and a payee rule, as the phone's frame has them.
             let german = language == "de";
+            // The Finances page (obf-1283): This month of a current account
+            // and the cash, the actions and the two Accounts with their
+            // balance, as the phone's frame has them.
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                let household = Places::new(store)
+                    .areas()?
+                    .into_iter()
+                    .find(|a| a.name == texts.household)
+                    .map(|a| a.id);
+                let accounts = AccountNotes::new(store);
+                let account = |name: &str| -> oldbrainfix_core::Result<String> {
+                    let id = Notes::new(store)
+                        .capture(name, household.as_deref(), None)?
+                        .id;
+                    accounts.make(&id, "EUR")?;
+                    Ok(id)
+                };
+                let giro = account(if german {
+                    "Girokonto"
+                } else {
+                    "Current account"
+                })?;
+                let cash = account(if german { "Bargeld" } else { "Cash" })?;
+                let transfer = oldbrainfix_core::account_notes::keys::TRANSFER_CATEGORY;
+                for (id, day, amount, category) in [
+                    (&giro, 1, 245_000, category_keys::INCOME),
+                    (&giro, 2, -82_000, category_keys::RENT),
+                    (&giro, 9, -18_640, category_keys::FOOD),
+                    (&giro, 12, -4_900, category_keys::TRANSPORT),
+                    (&giro, 15, -10_000, transfer),
+                    (&cash, 15, 10_000, transfer),
+                    (&cash, 20, -2_350, category_keys::FOOD),
+                    (&cash, 22, -1_200, category_keys::LEISURE),
+                ] {
+                    let date = Day::new(2026, 10, day);
+                    accounts.add(id, date, amount, None, Some(category), None)?;
+                }
+                Ok(())
+            })?;
+            harness.state_mut().select(Selection::Finances);
+            harness.run();
+            problems.extend(match_frame(&mut harness, &box_frame(LISTS, "finances"))?);
+            // The Finances page's Categories (obf-1246, obf-1283): the
+            // starter set with one renamed, some removed and one added,
+            // and "Transfer" built in, as the phone's frame has them.
             let mut harness = window_with(texts, language, theme, |store, _| {
                 let words = category_words(&L10n::new(language));
                 let categories = AccountCategories::new(store);
@@ -1522,19 +1564,9 @@ fn all_guide_frames() -> TestResult {
                 };
                 categories.remember_category(Some(vet), Some(pets), &words)
             })?;
-            harness.state_mut().open_settings(SettingsGroup::Other);
+            harness.state_mut().select(Selection::Finances);
             harness.run();
-            // The rule at the bottom, the list above it.
-            let rule = if german {
-                "tierarzt müller"
-            } else {
-                "vet miller"
-            };
-            harness
-                .get_all_by_label(rule)
-                .next()
-                .ok_or("the payee rule")?
-                .scroll_to_me();
+            harness.state_mut().open(Page::Categories);
             harness.run();
             problems.extend(match_frame(&mut harness, &box_frame(LISTS, "categories"))?);
             // Import statement on an Account's page (obf-1247): the bank's

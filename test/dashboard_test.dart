@@ -7,6 +7,7 @@ import 'package:oldbrainfix/src/areas_screen.dart';
 import 'package:oldbrainfix/src/capture_fan.dart';
 import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/dashboard_screen.dart';
+import 'package:oldbrainfix/src/finances_screen.dart';
 import 'package:oldbrainfix/src/grooming_screen.dart';
 import 'package:oldbrainfix/src/persons_screen.dart';
 import 'package:oldbrainfix/src/profile_screen.dart';
@@ -169,11 +170,8 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    // Until Finances have a page of their own.
     await tap(tester, button('finances'));
-    final settings = tester.widget<SettingsScreen>(find.byType(SettingsScreen));
-    expect(settings.page, SettingsPage.other);
-    expect(settings.section, 'categories');
+    expect(find.byType(FinancesScreen), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 

@@ -180,14 +180,10 @@ fn its_buttons_lead_to_their_places() -> TestResult {
     harness.state_mut().close_page();
     harness.run();
 
-    // The Categories and payee rules, until Finances have a page.
+    // The Finances page (obf-1283).
     click(&mut harness, "Finances");
-    assert!(matches!(
-        harness.state().page(),
-        Some(Page::SettingsGroup(_))
-    ));
-    harness.state_mut().close_page();
-    harness.run();
+    assert_eq!(harness.state().selection(), &Selection::Finances);
+    assert_eq!(harness.state().page(), None);
 
     // The People page (obf-1280), with or without an Area for people.
     back(&mut harness);

@@ -6,6 +6,7 @@ import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/app_links.dart';
 import 'package:oldbrainfix/src/backup_screen.dart';
+import 'package:oldbrainfix/src/category_settings.dart';
 import 'package:oldbrainfix/src/folder_platform.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/settings_screen.dart';
@@ -128,6 +129,18 @@ void main() {
     // Scrolled to: on the screen, below the bar.
     expect(tester.getTopLeft(heading).dy, lessThan(900));
     expect(tester.getTopLeft(heading).dy, greaterThan(0));
+  });
+
+  testWidgets('a link to the Settings\' Categories made before opens the '
+      'Finances page\'s Categories (obf-1283)', (tester) async {
+    notes.capture(
+      '[categories](oldbrainfix://settings/categories)',
+      format: TextFormats.markdown,
+    );
+    await pumpAllNotes(tester);
+    await tapLink(tester, 'categories');
+    expect(find.byType(CategoriesScreen), findsOneWidget);
+    expect(find.byType(SettingsScreen), findsNothing);
   });
 
   testWidgets('a link to the Agenda goes back to it from any page', (

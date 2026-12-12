@@ -36,7 +36,6 @@ fn every_section_lies_in_a_group_and_an_unknown_name_in_none() {
         ("history", SettingsGroup::Privacy),
         ("ai", SettingsGroup::Other),
         ("grammars", SettingsGroup::Other),
-        ("categories", SettingsGroup::Other),
         ("tips", SettingsGroup::Help),
         ("features", SettingsGroup::Help),
         ("feedback", SettingsGroup::Help),
@@ -44,4 +43,6 @@ fn every_section_lies_in_a_group_and_an_unknown_name_in_none() {
         assert_eq!(SettingsGroup::of_section(section), Some(group), "{section}");
     }
     assert_eq!(SettingsGroup::of_section("backups"), None);
+    // The Categories left the Settings for the Finances page (obf-1283).
+    assert_eq!(SettingsGroup::of_section("categories"), None);
 }

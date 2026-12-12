@@ -43,7 +43,8 @@ const _new110 = {
   'calendar': ['calendar-agenda'],
   'grooming': ['grooming-empty-places'],
   'routine': ['routine-ring', 'routine-own-sound'],
-  'settings': ['settings-categories'],
+  // Categories left the Settings for the Finances page (obf-1283).
+  'finances': ['settings-categories'],
   'editor': [
     'editor-show-formatted',
     'editor-rich-paste',
@@ -60,6 +61,7 @@ const _new110 = {
 /// The tips of 1.2.0's new things: never in [before070] either.
 const _new120 = {
   'dashboard': ['dashboard-buttons', 'dashboard-quick', 'dashboard-favourites'],
+  'finances': ['finances-actions'],
 };
 
 /// The tips [before070] names whose element left its screen since, so

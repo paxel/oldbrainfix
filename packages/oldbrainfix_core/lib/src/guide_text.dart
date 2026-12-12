@@ -170,7 +170,7 @@ const guideJson = r'''
       "More details:",
       "The Dashboard has a button for Agenda, Areas, People, Finances, Grooming, Imports where the phone can pick a folder, Settings, Ask while it is switched on, and Profile. Some show a count of what waits: Agenda how many Routines and Reminders are due today and not yet done or skipped, Areas how many Notes are Unsorted, People how many Persons and Finances how many Accounts there are. A count of 0 shows nothing. The counts are read while the Dashboard shows, without holding the app up.",
       "Under them the Quick section captures a Note in one tap: Text, Voice, Photo, Gallery, Paste and File where the Device has them, Editor, and Reminder, which opens the editor of a new Reminder (see Capture a thought). On the desktop it has Text, File, Editor and Reminder. Under it the Dashboard lists your Favourites, the Areas, Topics and Notes you starred (see Find what you use most at once).",
-      "People opens the People page (see Find a person); Finances opens the Categories in Settings. On the phone, Back on the Agenda leads to the Dashboard, and Back on the Areas list to the Agenda. On the desktop, Areas shows All Notes, as the sidebar lists the Areas, and Imports opens File ▸ Import…."
+      "People opens the People page (see Find a person); Finances opens the Finances page (see Keep an eye on your money). On the phone, Back on the Agenda leads to the Dashboard, and Back on the Areas list to the Agenda. On the desktop, Areas shows All Notes, as the sidebar lists the Areas, and Imports opens File ▸ Import…."
      ]
     },
     {
@@ -1034,24 +1034,42 @@ const guideJson = r'''
      ]
     },
     {
+     "box": "keep-an-eye-on-your-money",
+     "lines": [
+      "## Keep an eye on your money (oldbrainfix://guide/lists-tallies-sessions-frogs#keep-an-eye-on-your-money)",
+      "See this month's money and all your Accounts on one page.",
+      "Phone:",
+      "1. Tap Finances on the Dashboard.",
+      "2. Read This month: In, Out and Left.",
+      "3. Tap an Account to see its transactions.",
+      "Desktop:",
+      "1. Click Finances on the Dashboard.",
+      "2. Read This month: In, Out and Left.",
+      "3. Click an Account to see its transactions.",
+      "More details:",
+      "This month adds up the current month of all your Accounts: In is the money that came in, Out the money that went out, and Left is In and Out together. Transfers between your own Accounts count in neither. Under them are the 3 categories you spent most on. Accounts in different currencies are added up per currency, never converted. The search does not change the card.",
+      "The search above finds Accounts only; All lists them all again. The buttons under it: Import statement asks which Account when you have more than one (see Import a bank statement); Categories and Payee rules open their pages (see Sort money into categories); New Account asks a name and a currency and makes the Account, Unsorted. Select acts on several Accounts as on a list of Notes. Accounts in a closed locked Area are left out, of This month too."
+     ]
+    },
+    {
      "box": "sort-money-into-categories",
      "lines": [
       "## Sort money into categories (oldbrainfix://guide/lists-tallies-sessions-frogs#sort-money-into-categories)",
       "Keep your own categories and let a payee fill in its category.",
       "Phone:",
-      "1. Tap Settings ▸ Other features on the Dashboard.",
-      "2. Under Categories, rename or remove a category.",
+      "1. Tap Finances ▸ Categories on the Dashboard.",
+      "2. Rename or remove a category.",
       "3. Tap Add category for one of your own.",
       "4. Save a transaction with a payee and a category.",
       "Desktop:",
-      "1. Click Edit ▸ Settings…, then Other features.",
-      "2. Under Categories, rename or remove a category.",
+      "1. Click Finances ▸ Categories on the Dashboard.",
+      "2. Rename or remove a category.",
       "3. Click Add category for one of your own.",
       "4. Save a transaction with a payee and a category.",
       "More details:",
       "One list of categories serves all your Accounts and is the same on all of your own Devices. It starts with Income, Rent, Food, Transport, Health, Insurance, Leisure and Shopping. A name you type on a transaction that the list does not have joins it. Transfer is built in, for money between your own Accounts, and cannot be renamed or removed.",
       "A renamed category shows its new name on every transaction, also older ones and those of others in a Shared Area. Removing a category keeps it on its transactions and removes its payee rules.",
-      "Saving a transaction with a payee and a category makes a payee rule: the next transaction of that payee gets that category while its category is still empty, and you can change it. A payee matches in any case and without spaces around it. Rules change no transaction already written. They are listed under Payee rules, each with Remove. The AI can read your categories but never your payee rules."
+      "Saving a transaction with a payee and a category makes a payee rule: the next transaction of that payee gets that category while its category is still empty, and you can change it. A payee matches in any case and without spaces around it. Rules change no transaction already written. They are listed on the Finances page under Payee rules, each with Remove. The AI can read your categories but never your payee rules."
      ]
     },
     {
@@ -1070,7 +1088,7 @@ const guideJson = r'''
       "3. Pick the file.",
       "4. For a CSV file, pick its columns and click Import.",
       "More details:",
-      "A CAMT file (camt.053, the XML statement of most European banks) is read as it is. A CSV file asks for its columns the first time: Date and Amount are needed, Payee and Text may stay empty. The columns are remembered for this Account, so the next import of that bank's file asks nothing. If the file no longer fits them, you are asked again.",
+      "A CAMT file (camt.053, the XML statement of most European banks) is read as it is. A CSV file asks for its columns the first time: Date and Amount are needed, Payee and Text may stay empty. The columns are remembered for this Account, so the next import of that bank's file asks nothing. If the file no longer fits them, you are asked again. Import statement on the Finances page does the same, asking first which Account when you have more than one.",
       "A transaction already there with the same day, amount, payee and bank reference is skipped, so a statement that overlaps the last one only adds what is new. A payee with a payee rule gets its category. When the import is done, the app says how many transactions came in, how many were already there and how many rows could not be read. Undo removes those it added: on the phone in the message, on the desktop under Edit ▸ Undo.",
       "A statement in another currency than the Account's is not imported. The AI never imports statements; it can only read and set an Account's import columns, which you review."
      ]
@@ -2961,7 +2979,7 @@ const guideJson = r'''
       "Mehr Details:",
       "Die Startseite hat einen Knopf für Agenda, Bereiche, Personen, Finanzen, Aufräumen, Importe, wo das Handy einen Ordner wählen kann, Einstellungen, Fragen, solange es eingeschaltet ist, und Profil. Manche zeigen eine Zahl dessen, was wartet: Agenda, wie viele Routinen und Erinnerungen heute fällig und noch nicht erledigt oder ausgelassen sind, Bereiche, wie viele Notizen unsortiert sind, Personen, wie viele Personen, und Finanzen, wie viele Konten es gibt. Eine Zahl 0 zeigt nichts. Die Zahlen werden gelesen, während die Startseite zu sehen ist, ohne die App aufzuhalten.",
       "Darunter erfasst der Abschnitt „Schnell“ eine Notiz mit einem Tippen: Text, Sprache, Foto, Galerie, Einfügen und Datei, wo das Gerät sie hat, Editor und Erinnerung, die den Editor einer neuen Erinnerung öffnet (siehe Einen Gedanken erfassen). Am Desktop hat er Text, Datei, Editor und Erinnerung. Darunter zeigt die Startseite deine Favoriten, die Bereiche, Themen und Notizen, die du markiert hast (siehe Das Meistgebrauchte sofort finden).",
-      "Personen öffnet die Seite Personen (siehe Eine Person finden); Finanzen öffnet die Kategorien in den Einstellungen. Auf dem Handy führt Zurück auf der Agenda zur Startseite und Zurück auf der Bereichsliste zur Agenda. Auf dem Desktop zeigt Bereiche alle Notizen, da die Seitenleiste die Bereiche auflistet, und Importe öffnet Datei ▸ Importieren …."
+      "Personen öffnet die Seite Personen (siehe Eine Person finden); Finanzen öffnet die Seite Finanzen (siehe Dein Geld im Blick behalten). Auf dem Handy führt Zurück auf der Agenda zur Startseite und Zurück auf der Bereichsliste zur Agenda. Auf dem Desktop zeigt Bereiche alle Notizen, da die Seitenleiste die Bereiche auflistet, und Importe öffnet Datei ▸ Importieren …."
      ]
     },
     {
@@ -3825,24 +3843,42 @@ const guideJson = r'''
      ]
     },
     {
+     "box": "dein-geld-im-blick-behalten",
+     "lines": [
+      "## Dein Geld im Blick behalten (oldbrainfix://guide/lists-tallies-sessions-frogs#dein-geld-im-blick-behalten)",
+      "Sieh das Geld dieses Monats und all deine Konten auf einer Seite.",
+      "Handy:",
+      "1. Tippe auf der Startseite auf Finanzen.",
+      "2. Lies Dieser Monat: Rein, Raus und Übrig.",
+      "3. Tippe ein Konto an, um seine Buchungen zu sehen.",
+      "Desktop:",
+      "1. Klicke auf der Startseite auf Finanzen.",
+      "2. Lies Dieser Monat: Rein, Raus und Übrig.",
+      "3. Klicke ein Konto an, um seine Buchungen zu sehen.",
+      "Mehr Details:",
+      "Dieser Monat addiert den laufenden Monat all deiner Konten: Rein ist das Geld, das hereinkam, Raus das Geld, das hinausging, und Übrig ist Rein und Raus zusammen. Umbuchungen zwischen deinen eigenen Konten zählen bei keinem. Darunter stehen die 3 Kategorien, für die du am meisten ausgegeben hast. Konten in verschiedenen Währungen werden je Währung addiert, nie umgerechnet. Die Suche ändert die Karte nicht.",
+      "Die Suche darüber findet nur Konten; Alle listet wieder alle. Die Knöpfe darunter: Kontoauszug importieren fragt, in welches Konto, wenn du mehr als eines hast (siehe Einen Kontoauszug importieren); Kategorien und Zahlungspartnerregeln öffnen ihre Seiten (siehe Geld in Kategorien sortieren); Neues Konto fragt nach einem Namen und einer Währung und legt das Konto an, unsortiert. Auswählen wirkt auf mehrere Konten wie in einer Liste von Notizen. Konten in einem geschlossenen gesperrten Bereich fehlen, auch in Dieser Monat."
+     ]
+    },
+    {
      "box": "geld-in-kategorien-sortieren",
      "lines": [
       "## Geld in Kategorien sortieren (oldbrainfix://guide/lists-tallies-sessions-frogs#geld-in-kategorien-sortieren)",
       "Halte deine eigenen Kategorien und lass einen Zahlungspartner seine Kategorie ausfüllen.",
       "Handy:",
-      "1. Tippe auf der Startseite auf Einstellungen ▸ Weitere Funktionen.",
-      "2. Benenne unter Kategorien eine Kategorie um oder entferne sie.",
+      "1. Tippe auf der Startseite auf Finanzen ▸ Kategorien.",
+      "2. Benenne eine Kategorie um oder entferne sie.",
       "3. Tippe Kategorie hinzufügen für eine eigene.",
       "4. Speichere eine Buchung mit Zahlungspartner und Kategorie.",
       "Desktop:",
-      "1. Klicke Bearbeiten ▸ Einstellungen …, dann Weitere Funktionen.",
-      "2. Benenne unter Kategorien eine Kategorie um oder entferne sie.",
+      "1. Klicke auf der Startseite auf Finanzen ▸ Kategorien.",
+      "2. Benenne eine Kategorie um oder entferne sie.",
       "3. Klicke Kategorie hinzufügen für eine eigene.",
       "4. Speichere eine Buchung mit Zahlungspartner und Kategorie.",
       "Mehr Details:",
       "Eine Liste von Kategorien dient all deinen Konten und ist auf all deinen eigenen Geräten gleich. Sie beginnt mit Einkommen, Miete, Lebensmittel, Verkehr, Gesundheit, Versicherungen, Freizeit und Einkäufe. Ein Name, den du an einer Buchung tippst und den die Liste nicht hat, kommt dazu. Umbuchung ist eingebaut, für Geld zwischen deinen eigenen Konten, und lässt sich weder umbenennen noch entfernen.",
       "Eine umbenannte Kategorie zeigt ihren neuen Namen an jeder Buchung, auch an älteren und an denen anderer in einem geteilten Bereich. Eine Kategorie zu entfernen lässt sie an ihren Buchungen und entfernt ihre Zahlungspartnerregeln.",
-      "Eine Buchung mit Zahlungspartner und Kategorie zu speichern macht eine Zahlungspartnerregel: Die nächste Buchung dieses Zahlungspartners bekommt diese Kategorie, solange ihre Kategorie noch leer ist, und du kannst sie ändern. Ein Zahlungspartner passt in jeder Schreibung und ohne Leerzeichen am Rand. Regeln ändern keine schon geschriebene Buchung. Sie stehen unter Zahlungspartnerregeln, jede mit Entfernen. Die KI kann deine Kategorien lesen, aber nie deine Zahlungspartnerregeln."
+      "Eine Buchung mit Zahlungspartner und Kategorie zu speichern macht eine Zahlungspartnerregel: Die nächste Buchung dieses Zahlungspartners bekommt diese Kategorie, solange ihre Kategorie noch leer ist, und du kannst sie ändern. Ein Zahlungspartner passt in jeder Schreibung und ohne Leerzeichen am Rand. Regeln ändern keine schon geschriebene Buchung. Sie stehen auf der Seite Finanzen unter Zahlungspartnerregeln, jede mit Entfernen. Die KI kann deine Kategorien lesen, aber nie deine Zahlungspartnerregeln."
      ]
     },
     {
@@ -3861,7 +3897,7 @@ const guideJson = r'''
       "3. Wähle die Datei.",
       "4. Wähle bei einer CSV-Datei die Spalten und klicke Importieren.",
       "Mehr Details:",
-      "Eine CAMT-Datei (camt.053, der XML-Kontoauszug der meisten europäischen Banken) wird gelesen, wie sie ist. Eine CSV-Datei fragt beim ersten Mal nach ihren Spalten: Datum und Betrag sind nötig, Zahlungspartner und Text dürfen leer bleiben. Die Spalten werden für dieses Konto gemerkt, der nächste Import einer Datei dieser Bank fragt also nichts. Passt die Datei nicht mehr zu ihnen, wirst du erneut gefragt.",
+      "Eine CAMT-Datei (camt.053, der XML-Kontoauszug der meisten europäischen Banken) wird gelesen, wie sie ist. Eine CSV-Datei fragt beim ersten Mal nach ihren Spalten: Datum und Betrag sind nötig, Zahlungspartner und Text dürfen leer bleiben. Die Spalten werden für dieses Konto gemerkt, der nächste Import einer Datei dieser Bank fragt also nichts. Passt die Datei nicht mehr zu ihnen, wirst du erneut gefragt. Kontoauszug importieren auf der Seite Finanzen tut dasselbe und fragt zuerst, in welches Konto, wenn du mehr als eines hast.",
       "Eine Buchung, die mit gleichem Tag, Betrag, Zahlungspartner und Bankreferenz schon da ist, wird übersprungen; ein Kontoauszug, der sich mit dem letzten überschneidet, fügt also nur Neues hinzu. Ein Zahlungspartner mit Zahlungspartnerregel bekommt seine Kategorie. Nach dem Import sagt die App, wie viele Buchungen dazukamen, wie viele schon da waren und wie viele Zeilen nicht lesbar waren. Rückgängig entfernt die hinzugefügten: auf dem Handy in der Meldung, auf dem Desktop unter Bearbeiten ▸ Rückgängig.",
       "Ein Kontoauszug in einer anderen Währung als der des Kontos wird nicht importiert. Die KI importiert nie Kontoauszüge; sie kann nur die Importspalten eines Kontos lesen und setzen, was du prüfst."
      ]

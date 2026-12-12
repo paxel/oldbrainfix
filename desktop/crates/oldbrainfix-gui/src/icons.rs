@@ -286,6 +286,10 @@ pub const DASHBOARD: char = '\u{efa1}';
 pub const PEOPLE: char = '\u{e488}';
 /// The Dashboard's Finances: `account_balance_wallet_outlined`.
 pub const WALLET: char = '\u{ee33}';
+/// The Finances page's Categories (obf-1283): `category_outlined`.
+pub const CATEGORY: char = '\u{ef37}';
+/// The Finances page's Payee rules (obf-1283): `rule`.
+pub const RULE: char = '\u{e547}';
 /// The Dashboard's Imports: `download_outlined`.
 pub const DOWNLOAD: char = '\u{eff2}';
 /// The Dashboard's Ask: `question_answer_outlined`.

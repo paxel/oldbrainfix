@@ -214,8 +214,8 @@ void main() {
 
   testWidgets('a hit far down its page scrolls it into view', (tester) async {
     await start(tester);
-    await search(tester, 'payee rules');
-    final found = find.widgetWithText(ListTile, en.payeeRulesHeading).first;
+    await search(tester, 'code languages');
+    final found = find.widgetWithText(ListTile, en.grammarsHint).first;
     await tester.tap(found);
     await tester.pumpAndSettle();
     expect(
@@ -223,9 +223,23 @@ void main() {
       SettingsPage.other,
     );
     expect(
-      find.widgetWithText(SettingsHeading, en.settingsCategories).hitTestable(),
+      find.widgetWithText(SettingsHeading, en.grammarsTitle).hitTestable(),
       findsOneWidget,
     );
+  });
+
+  testWidgets('finds no Categories or Payee rules, which left for the '
+      'Finances page (obf-1283)', (tester) async {
+    await start(tester);
+    for (final query in ['categories', 'payee rules']) {
+      await search(tester, query);
+      expect(
+        find.widgetWithText(ListTile, en.settingsCategories),
+        findsNothing,
+      );
+      expect(find.widgetWithText(ListTile, en.payeeRulesHeading), findsNothing);
+      expect(find.widgetWithText(ListTile, en.categoryAdd), findsNothing);
+    }
   });
 
   testWidgets('finds nothing, says so, and shows the groups again once '

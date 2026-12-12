@@ -636,18 +636,51 @@
 </box-more>
 </guide-box>
 
+<guide-box name="finances" data-tickets="obf-1283">
+<h2>Keep an eye on your money</h2>
+<p>See this month's money and all your Accounts on one page.</p>
+<box-tab device="phone" alt="The Finances page on the phone: This month with In, Out, Left and the categories most spent on, the buttons Import statement, Categories, Payee rules and New Account, and two Accounts with their balance">
+<li>Tap <strong>Finances</strong> on the Dashboard.</li>
+<li>Read <strong>This month</strong>: In, Out and Left.</li>
+<li>Tap an Account to see its transactions.</li>
+</box-tab>
+<box-tab device="desktop" alt="The Finances page on the desktop: This month with In, Out, Left and the categories most spent on, the buttons Import statement, Categories, Payee rules and New Account, and two Accounts with their balance">
+<li>Click <strong>Finances</strong> on the Dashboard.</li>
+<li>Read <strong>This month</strong>: In, Out and Left.</li>
+<li>Click an Account to see its transactions.</li>
+</box-tab>
+<box-more>
+<p>
+  <strong>This month</strong> adds up the current month of all your Accounts: In is the money that
+  came in, Out the money that went out, and Left is In and Out together. Transfers between your
+  own Accounts count in neither. Under them are the 3 categories you spent most on. Accounts in
+  different currencies are added up per currency, never converted. The search does not change the
+  card.
+</p>
+<p>
+  The search above finds Accounts only; <strong>All</strong> lists them all again. The buttons
+  under it: <strong>Import statement</strong> asks which Account when you have more than one (see
+  <a href="#import-a-bank-statement">Import a bank statement</a>); <strong>Categories</strong> and
+  <strong>Payee rules</strong> open their pages (see <a href="#sort-money-into-categories">Sort
+  money into categories</a>); <strong>New Account</strong> asks a name and a currency and makes
+  the Account, Unsorted. <strong>Select</strong> acts on several Accounts as on a list of Notes.
+  Accounts in a closed locked Area are left out, of This month too.
+</p>
+</box-more>
+</guide-box>
+
 <guide-box name="categories" data-tickets="obf-1246">
 <h2>Sort money into categories</h2>
 <p>Keep your own categories and let a payee fill in its category.</p>
-<box-tab device="phone" alt="Settings on the phone under Categories: Income, Rent, Groceries, Transport and Pets, Transfer as built in, Add category, and the payee rule Vet Miller to Pets">
-<li>Tap <strong>Settings</strong> ▸ <strong>Other features</strong> on the Dashboard.</li>
-<li>Under <strong>Categories</strong>, rename or remove a category.</li>
+<box-tab device="phone" alt="Categories on the phone: Income, Rent, Groceries, Transport and Pets, Transfer as built in, and Add category">
+<li>Tap <strong>Finances</strong> ▸ <strong>Categories</strong> on the Dashboard.</li>
+<li>Rename or remove a category.</li>
 <li>Tap <strong>Add category</strong> for one of your own.</li>
 <li>Save a transaction with a payee and a category.</li>
 </box-tab>
-<box-tab device="desktop" alt="The desktop Settings under Categories: Income, Rent, Groceries, Transport and Pets, Transfer as built in, Add category, and the payee rule Vet Miller to Pets">
-<li>Click <strong>Edit ▸ Settings…</strong>, then <strong>Other features</strong>.</li>
-<li>Under <strong>Categories</strong>, rename or remove a category.</li>
+<box-tab device="desktop" alt="Categories in the desktop app: Income, Rent, Groceries, Transport and Pets, Transfer as built in, and Add category">
+<li>Click <strong>Finances</strong> ▸ <strong>Categories</strong> on the Dashboard.</li>
+<li>Rename or remove a category.</li>
 <li>Click <strong>Add category</strong> for one of your own.</li>
 <li>Save a transaction with a payee and a category.</li>
 </box-tab>
@@ -666,8 +699,8 @@
   Saving a transaction with a payee and a category makes a payee rule: the next transaction of that
   payee gets that category while its category is still empty, and you can change it. A payee
   matches in any case and without spaces around it. Rules change no transaction already written.
-  They are listed under <strong>Payee rules</strong>, each with <strong>Remove</strong>. The AI can
-  read your categories but never your payee rules.
+  They are listed on the Finances page under <strong>Payee rules</strong>, each with
+  <strong>Remove</strong>. The AI can read your categories but never your payee rules.
 </p>
 </box-more>
 </guide-box>
@@ -692,7 +725,8 @@
   A CAMT file (camt.053, the XML statement of most European banks) is read as it is. A CSV file
   asks for its columns the first time: Date and Amount are needed, Payee and Text may stay empty.
   The columns are remembered for this Account, so the next import of that bank's file asks nothing.
-  If the file no longer fits them, you are asked again.
+  If the file no longer fits them, you are asked again. <strong>Import statement</strong> on the
+  Finances page does the same, asking first which Account when you have more than one.
 </p>
 <p>
   A transaction already there with the same day, amount, payee and bank reference is skipped, so a

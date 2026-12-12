@@ -331,7 +331,8 @@ fn a_settings_section_link_scrolls_its_section_into_view() -> TestResult {
 }
 
 #[test]
-fn a_categories_link_scrolls_settings_categories_into_view() -> TestResult {
+fn a_categories_link_made_before_opens_the_finances_categories() -> TestResult {
+    // Categories left the Settings for the Finances page (obf-1283).
     let store = Arc::new(device()?);
     let note = Notes::new(&store).capture_as(
         "[categories](oldbrainfix://settings/categories)",
@@ -339,22 +340,13 @@ fn a_categories_link_scrolls_settings_categories_into_view() -> TestResult {
         None,
         None,
     )?;
-    // Short, so Categories lie below the Settings' first view (obf-1246).
     let mut harness = window_of(&store, &note.id, 700.0);
     follow(&mut harness, "categories")?;
     harness.run();
-    assert_eq!(
-        harness.state().page(),
-        Some(Page::SettingsGroup(SettingsGroup::Other))
-    );
-    let heading = harness
-        .query_all_by_label("Categories")
-        .last()
-        .ok_or("the Categories heading")?
-        .rect();
+    assert_eq!(harness.state().page(), Some(Page::Categories));
     assert!(
-        heading.top() >= 0.0 && heading.bottom() <= 700.0,
-        "the Categories heading on the screen: {heading:?}"
+        harness.query_all_by_label("Add category").next().is_some(),
+        "Add category shows"
     );
     Ok(())
 }

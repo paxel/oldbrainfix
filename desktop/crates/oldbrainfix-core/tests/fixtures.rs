@@ -4146,6 +4146,34 @@ fn accounts_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
             .collect();
         ranges.insert(name.into(), json!(months));
     }
+    // The Finances page's "This month" of every Note (obf-1283).
+    let mut month_totals = serde_json::Map::new();
+    for d in [
+        day(2025, 12, 1),
+        day(2026, 1, 15),
+        day(2026, 2, 28),
+        day(2026, 3, 1),
+        day(2027, 1, 1),
+    ] {
+        let read: Vec<Value> = accounts
+            .month_totals(all.iter().map(|id| id.as_str()), d)?
+            .iter()
+            .map(|t| {
+                json!({
+                    "currency": t.currency,
+                    "income": t.income,
+                    "spending": t.spending,
+                    "left": t.left(),
+                    "mostSpent": t
+                        .most_spent
+                        .iter()
+                        .map(|(c, s)| json!({"category": c, "sum": s}))
+                        .collect::<Vec<_>>(),
+                })
+            })
+            .collect();
+        month_totals.insert(d.to_string(), json!(read));
+    }
     let currencies = [Some("EUR"), Some("JPY"), Some("KWD"), Some("XYZ"), None];
     let shown = [
         0,
@@ -4267,6 +4295,7 @@ fn accounts_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
         "wide": transaction(&wide),
         "ids": [salary.id, moved.id],
         "ranges": ranges,
+        "monthTotals": month_totals,
         "totals": {
             "giro and dinar": totals(&[&giro, &dinar])?,
             "twice": totals(&[&giro, &giro, &plain])?,
@@ -4300,6 +4329,7 @@ fn accounts_read_and_write_as_the_dart_core_has_them() -> TestResult {
         "wide",
         "ids",
         "ranges",
+        "monthTotals",
         "totals",
         "formatted",
         "parsed",

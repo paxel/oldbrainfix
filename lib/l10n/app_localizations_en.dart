@@ -9663,4 +9663,41 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotPeopleActions =>
       'Make a Person or import them here; Select acts on several cards at once.';
+
+  @override
+  String get financesSearchHint => 'Search Accounts';
+
+  @override
+  String get financesNewAccount => 'New Account';
+
+  @override
+  String get financesImportInto => 'Import into which Account?';
+
+  @override
+  String get financesThisMonth => 'This month';
+
+  @override
+  String get financesIn => 'In';
+
+  @override
+  String get financesOut => 'Out';
+
+  @override
+  String get financesLeft => 'Left';
+
+  @override
+  String get financesMostSpent => 'Most spent on';
+
+  @override
+  String get financesNoCurrency => 'No currency';
+
+  @override
+  String get financesNoneYet => 'No Accounts yet. Make a New Account.';
+
+  @override
+  String get financesNothingFound => 'No Account matches.';
+
+  @override
+  String get spotFinancesActions =>
+      'Import a statement, sort by categories or make a New Account here.';
 }
