@@ -13340,7 +13340,7 @@ abstract class AppLocalizations {
   /// **'Empty'**
   String get loginEmpty;
 
-  /// Button under a Login's username, password or one-time code (obf-1195, obf-1196): puts it on the clipboard; a password or a code is taken off again after 30 seconds.
+  /// Button under a Login's username or password (obf-1195): puts it on the clipboard; a password is taken off again after 30 seconds. Also what a tap on its one-time code does, said to a screen reader, the code taken off as the password is (obf-1196, obf-1296).
   ///
   /// In en, this message translates to:
   /// **'Copy'**
@@ -13352,7 +13352,7 @@ abstract class AppLocalizations {
   /// **'Change'**
   String get loginChange;
 
-  /// Under a Login's password or one-time code after Copy, until the clipboard is cleared (obf-1195, obf-1196).
+  /// Under a Login's password after Copy, or under its one-time code on its page or detailed card after a tap on the code, until the clipboard is cleared (obf-1195, obf-1196, obf-1296).
   ///
   /// In en, this message translates to:
   /// **'Copied. The clipboard is cleared in {seconds} seconds.'**

@@ -9,8 +9,10 @@
 //! password's change. Its one-time code (obf-1196): a link pasted or a
 //! secret typed gives the code of RFC 6238's test secret at the store's
 //! time with the seconds it still holds, the next period another; what
-//! gives none says why; Copy one-time code empties the clipboard as Copy
-//! password does; Replace code and Remove code, which asks first.
+//! gives none says why; a click on the code, on its page or its detailed
+//! card, copies it and empties the clipboard as Copy password does, with
+//! no Copy button of its own (obf-1296); Replace code and Remove code,
+//! which asks first.
 
 // Tests may compute and slice freely; rust.yml of paxel/gates lints
 // them with these lints allowed (obf-1252).
@@ -678,7 +680,14 @@ fn a_code_copied_leaves_the_clipboard_after_30_seconds() -> TestResult {
     Logins::new(&store).set_one_time_code(&id, Some(&rfc_link()))?;
     let kept = Kept::new();
     let mut harness = kept.dialog(&store, &elsewhere, &id);
-    click(&mut harness, "Copy one-time code")?;
+    // No button beside it (obf-1296): a click on the code, the pointer's.
+    assert!(
+        harness
+            .query_by_role_and_label(Role::Button, "Copy one-time code")
+            .is_none()
+    );
+    harness.get_by_label("081 804").click();
+    harness.run();
     // Its digits alone.
     assert_eq!(kept.last().as_deref(), Some("081804"));
     // A step is a quarter of a second: 25 seconds on, it is there.
@@ -764,5 +773,31 @@ fn a_detailed_card_shows_the_code_with_the_seconds_it_holds() -> TestResult {
     assert!(shows(&harness, "ada"));
     assert!(!shows(&harness, "050 471"));
     assert!(!shows(&harness, "One-time code"));
+    Ok(())
+}
+
+#[test]
+fn a_click_on_the_detailed_cards_code_copies_it_and_leaves_the_card() -> TestResult {
+    let (store, _, _) = clocked_store(RFC_TIME)?;
+    let id = bank_login(&store)?;
+    Logins::new(&store).set_one_time_code(&id, Some(&rfc_link()))?;
+    let kept = Kept::new();
+    let mut harness = window(&store, Selection::All, (&kept.copied, &kept.opened));
+    assert!(
+        harness
+            .query_by_role_and_label(Role::Button, "Copy one-time code")
+            .is_none()
+    );
+    // The pointer's click on the code (obf-1296): copied, its digits
+    // alone, and the card neither selected nor opened.
+    harness.get_by_label("081 804").click();
+    harness.run();
+    assert_eq!(kept.last().as_deref(), Some("081804"));
+    assert_eq!(harness.state().selected_note(), None);
+    assert!(harness.state().selected_cards().is_empty());
+    assert!(shows(&harness, "081 804"));
+    // Emptied as the page's copy is, 32 seconds on.
+    harness.run_steps(128);
+    assert_eq!(kept.last().as_deref(), Some(""));
     Ok(())
 }

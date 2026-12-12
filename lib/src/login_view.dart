@@ -220,9 +220,10 @@ class _CoveredSecretState extends State<CoveredSecret> {
 /// ([CoveredSecret]) with Copy, which takes it off the clipboard after
 /// [SecretClipboard.clearAfter], and a generator; its one-time code
 /// (obf-1196), the current code shown openly with the seconds it still
-/// holds and Copy, taken by scanning its QR code or from a pasted link;
-/// whether it has a passkey. Who may change the Note changes each field
-/// in a dialog of its own, one write each. It follows the log.
+/// holds, a tap on it copying it (obf-1296), taken by scanning its QR
+/// code or from a pasted link; whether it has a passkey. Who may change
+/// the Note changes each field in a dialog of its own, one write each.
+/// It follows the log.
 class LoginSection extends StatefulWidget {
   final Notes notes;
   final String noteId;
@@ -259,9 +260,7 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
   /// Whether a photo is read for its QR code.
   var _reading = false;
 
-  /// Whose copied code [SecretClipboard] waits to take off: not the
-  /// Note's own, which is its password's.
-  String get _codeOwner => '${widget.noteId} one-time code';
+  String get _codeOwner => _codeOwnerOf(widget.noteId);
 
   @override
   Store get log => widget.notes.store;
@@ -652,6 +651,7 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
                   left: _left,
                   period: otp.period,
                   style: value,
+                  onCopy: _copyCode,
                 ),
                 _ when login.oneTimeCode == null => Text(
                   t.loginOneTimeCodeNotSet,
@@ -660,8 +660,6 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
                 _ => Text(t.loginCodeUnusable, style: value),
               },
               actions: [
-                if (_otp != null)
-                  button('login-code-copy', Icons.copy, t.loginCopy, _copyCode),
                 if (_changes) ...[
                   if (photos.available)
                     button(
@@ -741,10 +739,17 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
   }
 }
 
+/// Whose copied one-time code of the Login [noteId] [SecretClipboard]
+/// waits to take off: not the Note's own, which is its password's. Its
+/// page and its card copy it alike (obf-1296).
+String _codeOwnerOf(String noteId) => '$noteId one-time code';
+
 /// A Login's one-time code on its detailed card (obf-1294): "One-time
 /// code" over the current code and the seconds it still holds, the next
-/// code once they run out, as its page shows it; nothing while the Note
-/// is no Login or holds no code one is computed of.
+/// code once they run out, as its page shows it; a tap on the code
+/// copies it as there, the rest of the card keeping its own tap
+/// (obf-1296); nothing while the Note is no Login or holds no code one
+/// is computed of.
 class CardLoginCode extends StatefulWidget {
   final Notes notes;
   final String noteId;
@@ -824,6 +829,14 @@ class _CardLoginCodeState extends State<CardLoginCode> {
     if ((_code, _left) != before) setState(() {});
   }
 
+  /// Copies the code of now, as its page does.
+  void _copy() {
+    final otp = _otp;
+    if (otp == null) return;
+    final code = otp.code(widget.notes.store.clock());
+    unawaited(SecretClipboard.copy(code, owner: _codeOwnerOf(widget.noteId)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final (otp, code) = (_otp, _code);
@@ -846,6 +859,19 @@ class _CardLoginCodeState extends State<CardLoginCode> {
             left: _left,
             period: otp.period,
             style: theme.textTheme.bodyMedium,
+            onCopy: _copy,
+          ),
+          ValueListenableBuilder(
+            valueListenable: SecretClipboard.pending,
+            builder: (context, owner, _) => owner != _codeOwnerOf(widget.noteId)
+                ? const SizedBox.shrink()
+                : Text(
+                    context.t.loginCopiedClears(
+                      SecretClipboard.clearAfter.inSeconds,
+                    ),
+                    key: const ValueKey('card-login-code-copied'),
+                    style: theme.textTheme.bodySmall?.copyWith(color: weak),
+                  ),
           ),
         ],
       ),
@@ -854,18 +880,23 @@ class _CardLoginCodeState extends State<CardLoginCode> {
 }
 
 /// The current one-time code ([oneTimeCodeShown]), shown openly as it
-/// holds for seconds only, and beside it a ring that empties as its
-/// seconds run out and the seconds left.
+/// holds for seconds only, a tap on it calling [onCopy] (obf-1296), and
+/// beside it a ring that empties as its seconds run out and the seconds
+/// left.
 class _CodeNow extends StatelessWidget {
   final String code;
   final int left;
   final int period;
   final TextStyle? style;
 
+  /// Puts the code of now on the clipboard.
+  final VoidCallback onCopy;
+
   const _CodeNow({
     required this.code,
     required this.left,
     required this.period,
+    required this.onCopy,
     this.style,
   });
 
@@ -879,11 +910,23 @@ class _CodeNow extends StatelessWidget {
       runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(
-          oneTimeCodeShown(code),
-          key: const ValueKey('login-code'),
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontFeatures: const [FontFeature.tabularFigures()],
+        // Its own tap, not the card's around it; no long-press, which
+        // stays the card's.
+        Semantics(
+          container: true,
+          button: true,
+          onTapHint: context.t.loginCopy,
+          onTap: onCopy,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onCopy,
+            child: Text(
+              oneTimeCodeShown(code),
+              key: const ValueKey('login-code'),
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
           ),
         ),
         Row(

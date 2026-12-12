@@ -2434,6 +2434,9 @@ enum Action {
     UnmakeLogin(String),
     /// What the page of the Login open asked (obf-1195).
     Login(LoginAsk),
+    /// Copies the one-time code of now of the Login with this id, its
+    /// detailed card's code clicked, as its page does (obf-1296).
+    CopyCardCode(String),
     /// Makes the plain Note with this id a Person, its text kept
     /// (obf-1241).
     MakePerson(String),
@@ -12341,6 +12344,11 @@ impl App {
                 }
             }
             Action::Login(asked) => self.login_action(asked)?,
+            Action::CopyCardCode(note) => {
+                if let Some(code) = Logins::new(&self.store).one_time_code_of(&note)? {
+                    self.copy_secret(code.code(self.store.now()));
+                }
+            }
             Action::MakePerson(id) => {
                 // A sync while the dialog was open may have changed it.
                 if PersonNotes::new(&self.store).may_make(&id)? {
@@ -22185,6 +22193,9 @@ impl App {
                 );
                 actions.extend(clicks.session.into_iter().map(Action::Session));
                 actions.extend(clicks.account.into_iter().map(Action::Account));
+                if clicks.login_code {
+                    actions.push(Action::CopyCardCode(id.clone()));
+                }
                 if let Some(picked) = clicks.picked {
                     // The right-click's File into…, Merge into…,
                     // Importance, Move to trash and Restore act on the
@@ -32899,6 +32910,9 @@ struct CardClicks {
     session: Vec<SessionAction>,
     /// What was asked of an Account on its full card (obf-1245).
     account: Vec<AccountAction>,
+    /// Whether the one-time code on a Login's full card was clicked
+    /// (obf-1296).
+    login_code: bool,
     /// The Note opened at a place a search found in it (obf-1114).
     found: Option<Action>,
 }
@@ -35675,6 +35689,7 @@ fn note_card(
     let mut tally_asked = Vec::new();
     let mut session_asked = Vec::new();
     let mut account_asked = Vec::new();
+    let mut login_code = false;
     // Where the boxes of today's Occurrences lie (#215).
     let mut today_rects = Vec::new();
     // The places a search found in it, inside it (obf-1114).
@@ -35838,9 +35853,14 @@ fn note_card(
                                     tally_rect = Some(drawn.response.rect);
                                 }
                                 // Never its password (obf-1195); its
-                                // one-time code (obf-1294).
-                                if let Some(login) = look.login {
-                                    login_view::card_rows(ui, (t, look.now), login, true);
+                                // one-time code (obf-1294), which takes
+                                // its own click (obf-1296).
+                                if let Some(login) = look.login
+                                    && let Some(code) =
+                                        login_view::card_rows(ui, (t, look.now), login, true)
+                                {
+                                    tally_rect = Some(code.rect);
+                                    login_code = code.clicked();
                                 }
                                 if let Some(person) = look.person {
                                     person_note_view::card_rows(ui, t, person, true);
@@ -36596,6 +36616,7 @@ fn note_card(
         tally: tally_asked,
         session: session_asked,
         account: account_asked,
+        login_code,
         found,
     }
 }

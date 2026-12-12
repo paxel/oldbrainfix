@@ -26,6 +26,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Feature settings moved to their features: Ask's provider behind Ask's ⚙, Code languages under Text format's Language, the Calendar page under Month calendar. ([obf-1285](https://github.com/paxel/oldbrainfix/issues/613))
 - Linked records of an AXT file, such as a cat's weights and vet visits, become parts of the cat's Note, below it as one document. ([obf-1289](https://github.com/paxel/oldbrainfix/issues/617))
 - AXT records of other types become Notes described with their app's icons and texts; a pet's weights become a Tally below its Note. ([obf-1290](https://github.com/paxel/oldbrainfix/issues/618))
+- A Login's one-time code has no Copy button any more: a tap or click on the code copies it, also on its detailed card. ([obf-1296](https://github.com/paxel/oldbrainfix/issues/625))
 
 ### Fixed
 

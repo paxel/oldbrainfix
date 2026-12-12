@@ -2361,8 +2361,10 @@ There are three kinds, and an action takes the first that fits.
   address as its package; the detailed view also shows "One-time code"
   over the current code and the seconds it still holds, the next code
   when they run out, as the Login's page does, while it holds one a code
-  is computed of (obf-1294); never its password or a passkey, and no
-  Copy there. A Login without a name shows "Login" there.
+  is computed of (obf-1294); a tap on the code copies it as on its page,
+  the time it is cleared in under it, the rest of the card keeping its
+  tap and long-press (obf-1296); never its password or a passkey, and no
+  Copy button there. A Login without a name shows "Login" there.
 - **A photo gets out of the Note** (#149): full screen its ⋮ offers
   Save photo, Copy photo and Share to an app on the phone (obf-1014),
   Save photo putting it into the phone's Pictures in the album "Old
@@ -2598,9 +2600,11 @@ There are three kinds, and an action takes the first that fits.
   background; One-time code (obf-1196), "Not set up" or the current
   code openly in two halves ("123 456"), a ring emptying beside it and
   the seconds it still holds, the next code showing when they run out,
+  a tap on the code copying it (obf-1296; it has no Copy button, and a
+  screen reader hears "Copy" as its tap),
   or "Set up, but no code can be computed from it" with why under it;
   "Has a passkey" while it holds one. Under each value its text buttons
-  with an icon: Copy (username, password, one-time code), Change
+  with an icon: Copy (username, password), Change
   (addresses, username, password), which opens a dialog with one field
   and Save, the password's hidden until its eye, and Make a password;
   under the one-time code Scan QR code (a photo with the camera app),
@@ -2609,7 +2613,7 @@ There are three kinds, and an action takes the first that fits.
   field and nothing saved) and, while it holds one, Remove, which asks
   first. A scanned QR code that holds no one-time code, or a photo
   without one, says so under the field, no announcement. Copy of the
-  password or the code says under it that the clipboard is cleared in
+  password or a tap on the code says under it that the clipboard is cleared in
   30 seconds, and takes it off then if the clipboard still holds it or
   does not say; no announcement. Make a
   password opens a small page: the password, Length (20 at first) with
@@ -3897,7 +3901,9 @@ There are three kinds, and an action takes the first that fits.
   Show password, Copy password and Make a password, One-time code
   (obf-1196) and, only where it has one, Passkey ("Saved"). The
   one-time code shows openly, 6 digits as "123 456" and 8 as
-  "1234 5678", with "12 s left" and Copy one-time code beside it, the
+  "1234 5678", with "12 s left" beside it, a click on the code copying
+  it (obf-1296: no Copy button, the pointing hand and the tip "Copy
+  one-time code" over it, its digits its name to a screen reader), the
   seconds counting down and the next code showing when they run out;
   under it Replace code and Remove code, which asks "Remove the
   one-time code?" with Cancel and Remove in the error colour. Without
@@ -3907,7 +3913,7 @@ There are three kinds, and an action takes the first that fits.
   and says why under the field in the error colour until it is typed
   into again. A secret alone is kept as a link under the Login's name.
   A value kept that gives no code says why in its place. Read only, the
-  code shows with Copy, or "None".
+  code shows, copied by a click, or "None".
   The password is covered: its field masks every character, also to a
   screen reader, and takes no Copy; the eye shows it until it is
   clicked again, the Login is not drawn for a frame or its window does
@@ -3916,7 +3922,7 @@ There are three kinds, and an action takes the first that fits.
   and Symbols; Generate puts a new password into the field and keeps
   it. A field is written when it is left, Generate is clicked or the
   Note is, never a key at a time; read only, the fields are words and
-  the password dots. Copy password and Copy one-time code put the
+  the password dots. Copy password and a click on the code put the
   password or the code of now, its digits alone, on the clipboard and,
   30 seconds later, empty it if it still holds them, so what was copied
   since stays; Copy says nothing. The kind badge
@@ -3970,7 +3976,9 @@ There are three kinds, and an action takes the first that fits.
   description as a list's Lines are; the detailed view also shows "One-time
   code" with the current code and the seconds it still holds, the next
   code when they run out, while it holds one a code is computed of
-  (obf-1294); never its password or a passkey, and no Copy there.
+  (obf-1294); a click on the code copies it as on its page, neither
+  selecting nor opening the card (obf-1296); never its password or a
+  passkey, and no Copy button there.
 - **A selection is acted on from a card's right-click** (#273, Q656):
   File into…, Importance ▸, Merge into… (on an Unsorted Note's card
   picked as a capture picks its Note, #308) and Move to trash, each only

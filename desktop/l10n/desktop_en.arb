@@ -1334,7 +1334,7 @@
   "deskLoginCodeLeft": "{seconds} s left",
   "@deskLoginCodeLeft": {"description": "Beside a Login's one-time code on the desktop (obf-1196): the seconds the code still holds, counting down.", "placeholders": {"seconds": {"type": "int", "example": "12"}}},
   "deskLoginCopyCode": "Copy one-time code",
-  "@deskLoginCopyCode": {"description": "Icon button beside a Login's one-time code on the desktop (obf-1196): puts the code of now on the clipboard, which is emptied 30 seconds later if it still holds it."},
+  "@deskLoginCopyCode": {"description": "Tooltip of a Login's one-time code on its page and its detailed card on the desktop (obf-1196, obf-1296): a click on the code puts the code of now on the clipboard, which is emptied 30 seconds later if it still holds it."},
   "deskLoginSaveCode": "Save code",
   "@deskLoginSaveCode": {"description": "Button beside the field of a Login's one-time code on the desktop (obf-1196): sets the code to the link or secret in it, Enter too."},
   "deskLoginReplaceCode": "Replace code",
