@@ -2184,8 +2184,9 @@ impl<'a> Notes<'a> {
     /// would put something Hidden from AI together with a Shared Area: a
     /// hidden Note into a Note of one, by the marks that hide it, or a
     /// Note of one into a hidden Note, by the marks that hide the target.
-    /// The marks of all of them, sorted, each once.
-    fn refuse_hidden_merge(&self, note_ids: &[String], into_id: &str) -> Result<()> {
+    /// The marks of all of them, sorted, each once. A Join of two Persons
+    /// refuses the same (obf-1281).
+    pub(crate) fn refuse_hidden_merge(&self, note_ids: &[String], into_id: &str) -> Result<()> {
         let marks = self.store.hidden_from_ai_marks()?;
         if marks.is_empty() {
             return Ok(());

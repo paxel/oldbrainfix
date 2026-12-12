@@ -1685,6 +1685,55 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame("getting-started", "find-people"),
             )?);
+            // Join two Persons (obf-1281): two Persons that are one,
+            // selected on the People page, in the Join dialog.
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                use oldbrainfix_core::person_notes::{Birthday, PersonPhone, keys};
+                let persons = PersonNotes::new(store);
+                let name = L10n::new(language).desk_people_area_name();
+                let area = persons.make_people_area(name, None)?;
+                let [anna, anni] = GUIDE_JOIN;
+                let anna = persons.add(anna, Some(&area.id))?;
+                let anni = persons.add(anni, Some(&area.id))?;
+                persons.set_text(&anna, keys::COMPANY, Some("Rosengarten"))?;
+                persons.set_text(&anni, keys::COMPANY, Some("Gartenbau"))?;
+                persons.set_phones(
+                    &anni,
+                    &[PersonPhone {
+                        label: "mobile".into(),
+                        number: "0171 5550123".into(),
+                    }],
+                )?;
+                persons.set_birthday(
+                    &anni,
+                    Some(Birthday {
+                        year: None,
+                        month: 5,
+                        day: 3,
+                    }),
+                )?;
+                Ok(())
+            })?;
+            harness.state_mut().select(Selection::People);
+            harness.run();
+            for (text, modifiers) in GUIDE_JOIN
+                .into_iter()
+                .zip([egui::Modifiers::NONE, egui::Modifiers::COMMAND])
+            {
+                harness.run_steps(50);
+                harness
+                    .get_by_role_and_label(Role::Button, text)
+                    .click_modifiers(modifiers);
+                harness.run();
+            }
+            harness
+                .get_by_role_and_label(Role::Button, L10n::new(language).people_join())
+                .click();
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("getting-started", "join-people"),
+            )?);
         }
     }
     assert!(
@@ -1694,6 +1743,9 @@ fn all_guide_frames() -> TestResult {
     );
     Ok(())
 }
+
+/// The two Persons of the Join frame (obf-1281), as the phone's.
+const GUIDE_JOIN: [&str; 2] = ["Anna Schmidt", "Anni"];
 
 /// The Persons of the People page's frame (obf-1280), as the phone's.
 const GUIDE_PEOPLE: [&str; 4] = ["Anna Schmidt", "Ben Okafor", "Carla Díaz", "David Novak"];

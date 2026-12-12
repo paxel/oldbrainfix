@@ -299,6 +299,11 @@ class Relations {
   List<Relation> heldBy(String noteId) =>
       _index().held[noteId] ?? const <Relation>[];
 
+  /// The Relations held by any Note that point at the Note [noteId] as
+  /// the log has them, by their id, then their holder's (obf-1281).
+  List<Relation> pointingAt(String noteId) =>
+      _index().pointing[noteId] ?? const <Relation>[];
+
   /// Whether the Note [noteId] may be given a Relation to the Note
   /// [otherId]: two Notes, neither in the trash nor merged, and this
   /// Device may change [noteId], which holds it, with room for one more.

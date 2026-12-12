@@ -2,7 +2,7 @@
 //! leads there; its band's search finds Persons only, All lists them all
 //! again; its actions make a New Person and import a vCard file; every
 //! Person shows as a compact card, by name, and two selected export as
-//! one vCard file.
+//! one vCard file or join into one (obf-1281).
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -196,5 +196,140 @@ fn two_selected_export_as_one_vcard_file() -> TestResult {
     assert!(written.contains("FN:Anna"));
     assert!(written.contains("FN:Carla"));
     assert!(!written.contains("FN:Ben"));
+    Ok(())
+}
+
+/// Selects the cards of `names` on the People page, the first alone.
+fn select(harness: &mut Harness<'_, App>, names: &[&str]) {
+    for (i, name) in names.iter().enumerate() {
+        let modifiers = if i == 0 {
+            Modifiers::NONE
+        } else {
+            Modifiers::COMMAND
+        };
+        harness.run_steps(50);
+        harness
+            .get_by_role_and_label(Role::Button, name)
+            .click_modifiers(modifiers);
+        harness.run();
+    }
+}
+
+#[test]
+fn join_two_persons_says_to_select_two_while_not_two_are() -> TestResult {
+    let store = Arc::new(store()?);
+    PersonNotes::new(&store).add("Anna", None)?;
+    PersonNotes::new(&store).add("Ben", None)?;
+    let mut harness = window(store.clone());
+    harness
+        .get_by_role_and_label(Role::Button, "Join two Persons")
+        .click();
+    harness.run();
+    assert_eq!(
+        harness.state().notice(),
+        Some("Select the two Persons to join with Ctrl+click, then click Join two Persons.")
+    );
+    Ok(())
+}
+
+#[test]
+fn two_persons_that_differ_in_nothing_join_at_once_and_ctrl_z_undoes_it() -> TestResult {
+    let store = Arc::new(store()?);
+    let anna = PersonNotes::new(&store).add("Anna", None)?;
+    let copy = PersonNotes::new(&store).add("Anna", None)?;
+    let mut harness = window(store.clone());
+    let notes = Notes::new(&store);
+    // Both cards are named Anna: the first, then the second.
+    for (i, modifiers) in [Modifiers::NONE, Modifiers::COMMAND]
+        .into_iter()
+        .enumerate()
+    {
+        harness.run_steps(50);
+        harness
+            .query_all_by_role_and_label(Role::Button, "Anna")
+            .nth(i)
+            .unwrap()
+            .click_modifiers(modifiers);
+        harness.run();
+    }
+    harness
+        .get_by_role_and_label(Role::Button, "Join two Persons")
+        .click();
+    harness.run();
+    let trashed = |id: &str| notes.by_id(id).unwrap().unwrap().is_trashed();
+    assert!(trashed(&anna) != trashed(&copy), "one went to the trash");
+    assert_eq!(harness.state().notice(), Some("Persons joined"));
+    harness.key_press_modifiers(Modifiers::COMMAND, egui::Key::Z);
+    harness.run();
+    assert!(!trashed(&anna) && !trashed(&copy), "both back");
+    assert_eq!(harness.state().notice(), None);
+    Ok(())
+}
+
+#[test]
+fn two_persons_that_differ_join_with_what_the_dialog_picks() -> TestResult {
+    use oldbrainfix_core::person_notes::keys;
+    let store = Arc::new(store()?);
+    let persons = PersonNotes::new(&store);
+    let anna = persons.add("Anna", None)?;
+    let ben = persons.add("Ben", None)?;
+    persons.set_text(&anna, keys::COMPANY, Some("Rosengarten"))?;
+    persons.set_text(&ben, keys::COMPANY, Some("Gartenbau"))?;
+    let mut harness = window(store.clone());
+    select(&mut harness, &["Anna", "Ben"]);
+    harness
+        .get_by_role_and_label(Role::Button, "Join two Persons")
+        .click();
+    harness.run();
+    assert!(shows(&harness, "Gartenbau"));
+    assert!(shows(&harness, "Company"));
+    // Both for the Name, Right for the company: the second of each.
+    harness
+        .query_all_by_role_and_label(Role::RadioButton, "Both")
+        .next()
+        .unwrap()
+        .click();
+    harness.run();
+    harness
+        .query_all_by_role_and_label(Role::RadioButton, "Right")
+        .nth(1)
+        .unwrap()
+        .click();
+    harness.run();
+    harness.get_by_role_and_label(Role::Button, "Join").click();
+    harness.run();
+    let notes = Notes::new(&store);
+    assert_eq!(notes.by_id(&anna)?.unwrap().text, "Anna\nBen");
+    assert_eq!(
+        persons.by_note(&anna)?.unwrap().company.as_deref(),
+        Some("Gartenbau")
+    );
+    assert!(notes.by_id(&ben)?.unwrap().is_trashed());
+    Ok(())
+}
+
+#[test]
+fn two_persons_that_may_not_be_joined_stay_and_the_notice_says_why() -> TestResult {
+    let store = Arc::new(store()?);
+    let house = Places::new(&store).add_area("Household")?;
+    let area = store.share(&house.id)?;
+    let anna = PersonNotes::new(&store).add("Anna", Some(&area))?;
+    let ben = PersonNotes::new(&store).add("Ben", None)?;
+    let mut harness = window(store.clone());
+    select(&mut harness, &["Anna", "Ben"]);
+    harness
+        .get_by_role_and_label(Role::Button, "Join two Persons")
+        .click();
+    harness.run();
+    assert_eq!(
+        harness.state().notice(),
+        Some(
+            "These two cannot be joined: they are in different Areas, one of them a Shared Area. \
+             File them in the same Area first."
+        )
+    );
+    let notes = Notes::new(&store);
+    assert!(!notes.by_id(&anna)?.unwrap().is_trashed());
+    assert!(!notes.by_id(&ben)?.unwrap().is_trashed());
     Ok(())
 }

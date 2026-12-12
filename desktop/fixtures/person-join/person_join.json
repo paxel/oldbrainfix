@@ -1,0 +1,328 @@
+{
+  "mayJoin": {
+    "pair": true,
+    "self": false,
+    "plain": false
+  },
+  "differences": [
+    {
+      "field": "name",
+      "left": "Anna Schmidt",
+      "right": "Anni",
+      "offersBoth": true
+    },
+    {
+      "field": "description",
+      "left": "Yoga #friends",
+      "right": "Neighbour #Street",
+      "offersBoth": true
+    },
+    {
+      "field": "person:company",
+      "left": "Rosengarten",
+      "right": "Gartenbau",
+      "offersBoth": false
+    }
+  ],
+  "done": {
+    "keep": "note:00000000000000000000000000000001",
+    "gone": "note:00000000000000000000000000000003",
+    "writes": [
+      {
+        "entity": "note:00000000000000000000000000000001",
+        "field": "text",
+        "before": "{\"format\":\"plain\",\"text\":\"Anna Schmidt\\nYoga #friends\"}",
+        "after": "{\"format\":\"plain\",\"text\":\"Anna Schmidt\\nAnni\\nYoga #friends\\n#Street\"}"
+      },
+      {
+        "entity": "note:00000000000000000000000000000001",
+        "field": "person:family_name",
+        "before": null,
+        "after": "Schmidt"
+      },
+      {
+        "entity": "note:00000000000000000000000000000001",
+        "field": "person:company",
+        "before": "Rosengarten",
+        "after": "Gartenbau"
+      },
+      {
+        "entity": "note:00000000000000000000000000000001",
+        "field": "person:phones",
+        "before": "[{\"label\":\"mobile\",\"number\":\"0171 1\"}]",
+        "after": "[{\"label\":\"mobile\",\"number\":\"0171 1\"},{\"label\":\"work\",\"number\":\"030 2\"}]"
+      },
+      {
+        "entity": "note:00000000000000000000000000000001",
+        "field": "person:emails",
+        "before": null,
+        "after": "[{\"address\":\"Anni@Example.org\",\"label\":\"\"}]"
+      },
+      {
+        "entity": "note:00000000000000000000000000000001",
+        "field": "person:addresses",
+        "before": null,
+        "after": "[{\"country\":\"\",\"label\":\"home\",\"locality\":\"Berlin\",\"postal_code\":\"\",\"region\":\"\",\"street\":\"Rosenweg 1\"}]"
+      },
+      {
+        "entity": "routine:00000000000000000000000000000006",
+        "field": "note",
+        "before": "note:00000000000000000000000000000003",
+        "after": "note:00000000000000000000000000000001"
+      },
+      {
+        "entity": "note:00000000000000000000000000000001",
+        "field": "relation:0000000000000000000000000000000a",
+        "before": null,
+        "after": "{\"kind\":\"axt.related\",\"note\":\"\",\"target\":\"note:00000000000000000000000000000009\"}"
+      },
+      {
+        "entity": "note:00000000000000000000000000000003",
+        "field": "relation:0000000000000000000000000000000a",
+        "before": "{\"kind\":\"axt.related\",\"note\":\"\",\"target\":\"note:00000000000000000000000000000009\"}",
+        "after": null
+      },
+      {
+        "entity": "note:00000000000000000000000000000007",
+        "field": "relation:00000000000000000000000000000008",
+        "before": "{\"kind\":\"oldbrainfix.met\",\"note\":\"\",\"target\":\"note:00000000000000000000000000000003\"}",
+        "after": "{\"kind\":\"oldbrainfix.met\",\"note\":\"\",\"target\":\"note:00000000000000000000000000000001\"}"
+      },
+      {
+        "entity": "note:00000000000000000000000000000001",
+        "field": "relation:0000000000000000000000000000000b",
+        "before": "{\"kind\":\"axt.related\",\"note\":\"\",\"target\":\"note:00000000000000000000000000000003\"}",
+        "after": null
+      },
+      {
+        "entity": "note:0000000000000000000000000000000c",
+        "field": "text",
+        "before": "{\"format\":\"markdown\",\"text\":\"See [her](oldbrainfix://note/note:00000000000000000000000000000003)\"}",
+        "after": "{\"format\":\"markdown\",\"text\":\"See [her](oldbrainfix://note/note:00000000000000000000000000000001)\"}"
+      }
+    ],
+    "birthdayChanged": true,
+    "birthdayBefore": null
+  },
+  "joined": {
+    "note:00000000000000000000000000000001": {
+      "text": "Anna Schmidt\nAnni\nYoga #friends\n#Street",
+      "trashed": false,
+      "person": {
+        "givenName": "Anna",
+        "familyName": "Schmidt",
+        "company": "Gartenbau",
+        "birthday": "--05-03",
+        "phones": [
+          {
+            "label": "mobile",
+            "number": "0171 1"
+          },
+          {
+            "label": "work",
+            "number": "030 2"
+          }
+        ],
+        "emails": [
+          {
+            "address": "Anni@Example.org",
+            "label": ""
+          }
+        ],
+        "addresses": [
+          {
+            "country": "",
+            "label": "home",
+            "locality": "Berlin",
+            "postal_code": "",
+            "region": "",
+            "street": "Rosenweg 1"
+          }
+        ]
+      },
+      "relations": [
+        {
+          "id": "0000000000000000000000000000000a",
+          "kind": "axt.related",
+          "target": "note:00000000000000000000000000000009"
+        }
+      ],
+      "birthdayRoutines": [
+        "routine:0000000000000000000000000000000e"
+      ]
+    },
+    "note:00000000000000000000000000000003": {
+      "text": "Anni\nNeighbour #Street",
+      "trashed": true,
+      "person": {
+        "givenName": "Anna",
+        "familyName": "Schmidt",
+        "company": "Gartenbau",
+        "birthday": "--05-03",
+        "phones": [
+          {
+            "label": "",
+            "number": "01711"
+          },
+          {
+            "label": "work",
+            "number": "030 2"
+          }
+        ],
+        "emails": [
+          {
+            "address": "Anni@Example.org",
+            "label": ""
+          }
+        ],
+        "addresses": [
+          {
+            "country": "",
+            "label": "home",
+            "locality": "Berlin",
+            "postal_code": "",
+            "region": "",
+            "street": "Rosenweg 1"
+          }
+        ]
+      },
+      "relations": [],
+      "birthdayRoutines": []
+    },
+    "call": "note:00000000000000000000000000000001",
+    "tally": [
+      "note:00000000000000000000000000000001"
+    ],
+    "linking": "See [her](oldbrainfix://note/note:00000000000000000000000000000001)"
+  },
+  "mayUndo": true,
+  "undone": {
+    "note:00000000000000000000000000000001": {
+      "text": "Anna Schmidt\nYoga #friends",
+      "trashed": false,
+      "person": {
+        "givenName": "Anna",
+        "familyName": null,
+        "company": "Rosengarten",
+        "birthday": null,
+        "phones": [
+          {
+            "label": "mobile",
+            "number": "0171 1"
+          }
+        ],
+        "emails": [],
+        "addresses": []
+      },
+      "relations": [
+        {
+          "id": "0000000000000000000000000000000b",
+          "kind": "axt.related",
+          "target": "note:00000000000000000000000000000003"
+        }
+      ],
+      "birthdayRoutines": []
+    },
+    "note:00000000000000000000000000000003": {
+      "text": "Anni\nNeighbour #Street",
+      "trashed": false,
+      "person": {
+        "givenName": "Anna",
+        "familyName": "Schmidt",
+        "company": "Gartenbau",
+        "birthday": "--05-03",
+        "phones": [
+          {
+            "label": "",
+            "number": "01711"
+          },
+          {
+            "label": "work",
+            "number": "030 2"
+          }
+        ],
+        "emails": [
+          {
+            "address": "Anni@Example.org",
+            "label": ""
+          }
+        ],
+        "addresses": [
+          {
+            "country": "",
+            "label": "home",
+            "locality": "Berlin",
+            "postal_code": "",
+            "region": "",
+            "street": "Rosenweg 1"
+          }
+        ]
+      },
+      "relations": [
+        {
+          "id": "0000000000000000000000000000000a",
+          "kind": "axt.related",
+          "target": "note:00000000000000000000000000000009"
+        }
+      ],
+      "birthdayRoutines": [
+        "routine:00000000000000000000000000000005"
+      ]
+    },
+    "call": "note:00000000000000000000000000000003",
+    "tally": [
+      "note:00000000000000000000000000000003"
+    ],
+    "linking": "See [her](oldbrainfix://note/note:00000000000000000000000000000003)"
+  },
+  "mayUndoAgain": false,
+  "copyDifferences": 0,
+  "copied": {
+    "note:00000000000000000000000000000001": {
+      "text": "Anna Schmidt\nYoga #friends",
+      "trashed": false,
+      "person": {
+        "givenName": "Anna",
+        "familyName": null,
+        "company": "Rosengarten",
+        "birthday": null,
+        "phones": [
+          {
+            "label": "mobile",
+            "number": "0171 1"
+          }
+        ],
+        "emails": [],
+        "addresses": []
+      },
+      "relations": [
+        {
+          "id": "0000000000000000000000000000000b",
+          "kind": "axt.related",
+          "target": "note:00000000000000000000000000000003"
+        }
+      ],
+      "birthdayRoutines": []
+    },
+    "note:0000000000000000000000000000000f": {
+      "text": "Anna Schmidt\nYoga #friends",
+      "trashed": true,
+      "person": {
+        "givenName": "Anna",
+        "familyName": null,
+        "company": "Rosengarten",
+        "birthday": null,
+        "phones": [],
+        "emails": [],
+        "addresses": []
+      },
+      "relations": [],
+      "birthdayRoutines": []
+    },
+    "call": "note:00000000000000000000000000000003",
+    "tally": [
+      "note:00000000000000000000000000000003"
+    ],
+    "linking": "See [her](oldbrainfix://note/note:00000000000000000000000000000003)"
+  }
+}

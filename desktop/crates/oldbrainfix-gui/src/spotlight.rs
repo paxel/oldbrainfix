@@ -514,6 +514,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "people-actions",
                 text: L10n::spot_people_actions,
             },
+            // tip for obf-1281: Join two Persons makes one of two selected.
+            Tip {
+                id: "people-join",
+                anchor: "people-join",
+                text: L10n::spot_people_join,
+            },
         ],
     },
     // The Code languages page, which left the Settings (obf-1285), its

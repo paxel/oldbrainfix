@@ -15194,11 +15194,95 @@ abstract class AppLocalizations {
   /// **'No Person matches.'**
   String get peopleNothingFound;
 
+  /// An action of the People page (obf-1281) and the title of its page: joins two Persons that are one person into one, field by field. Join is not Merge.
+  ///
+  /// In en, this message translates to:
+  /// **'Join two Persons'**
+  String get peopleJoin;
+
+  /// Phone announcement (obf-1281) when Join two Persons is tapped while not exactly two Persons are ticked; it starts Select.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick the two Persons to join, then tap Join two Persons.'**
+  String get peopleJoinSelect;
+
+  /// Desktop notice (obf-1281) when Join two Persons is clicked while not exactly two Persons are selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the two Persons to join with Ctrl+click, then click Join two Persons.'**
+  String get deskPeopleJoinSelect;
+
+  /// The line under the title of the Join page (obf-1281): the Person kept and the one moved to the trash.
+  ///
+  /// In en, this message translates to:
+  /// **'{keep} stays and takes what you pick; {other} goes to the trash. The phone numbers, email and postal addresses of both stay, each once.'**
+  String peopleJoinKeeps(String keep, String other);
+
+  /// A choice on the Join page (obf-1281): take the left Person's value, the one kept.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get peopleJoinLeft;
+
+  /// A choice on the Join page (obf-1281): take the right Person's value.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get peopleJoinRight;
+
+  /// A choice on the Join page (obf-1281) for the Name and the Description: keep both, the other name as the first line of the Description.
+  ///
+  /// In en, this message translates to:
+  /// **'Both'**
+  String get peopleJoinBoth;
+
+  /// The main action of the Join page (obf-1281).
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get peopleJoinDo;
+
+  /// Announcement after a Join of two Persons (obf-1281), with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Persons joined'**
+  String get peopleJoined;
+
+  /// Announcement on the phone and notice on the desktop (obf-1281) when the two Persons selected for Join two Persons may not be joined: the same Person twice.
+  ///
+  /// In en, this message translates to:
+  /// **'These two cannot be joined: it is the same Person twice.'**
+  String get peopleJoinRefusedSame;
+
+  /// Announcement on the phone and notice on the desktop (obf-1281) when the two Persons selected for Join two Persons may not be joined: one of them is no Person this Device may change.
+  ///
+  /// In en, this message translates to:
+  /// **'These two cannot be joined: you may not change one of them here.'**
+  String get peopleJoinRefusedMayNotChange;
+
+  /// Announcement on the phone and notice on the desktop (obf-1281) when the two Persons selected for Join two Persons may not be joined: the two are in different Areas and one is a Shared Area.
+  ///
+  /// In en, this message translates to:
+  /// **'These two cannot be joined: they are in different Areas, one of them a Shared Area. File them in the same Area first.'**
+  String get peopleJoinRefusedSharedArea;
+
+  /// Announcement on the phone and notice on the desktop (obf-1281) when the two Persons selected for Join two Persons may not be joined: one is Hidden from AI and the other shared.
+  ///
+  /// In en, this message translates to:
+  /// **'These two cannot be joined: one is Hidden from AI and the other is shared. Show it to the AI first.'**
+  String get peopleJoinRefusedHiddenFromAi;
+
   /// A Spotlight (obf-1043) on the People page's actions (obf-1280): New Person and the imports, and Select in its bar. At most 15 words.
   ///
   /// In en, this message translates to:
   /// **'Make a Person or import them here; Select acts on several cards at once.'**
   String get spotPeopleActions;
+
+  /// A Spotlight (obf-1043) on the People page's Join two Persons (obf-1281). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Select two Persons that are one; Join two Persons makes one of them.'**
+  String get spotPeopleJoin;
 
   /// The Finances page's search (obf-1283), which finds Accounts only.
   ///

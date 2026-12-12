@@ -1817,9 +1817,10 @@ There are three kinds, and an action takes the first that fits.
   outlined buttons, an icon before the words, wrapping: **New Person**,
   which asks a name and makes a Person in the Area for people, in none
   while there is none, offering that Area for the first as everywhere,
-  then opens it; **Import contacts** where the phone has contacts; and
+  then opens it; **Join two Persons** (obf-1281, see "Joining two
+  Persons"); **Import contacts** where the phone has contacts; and
   **Import a vCard file** where files can be picked, both as the
-  Imports page runs them. Join two Persons (obf-1281) joins this row.
+  Imports page runs them.
   Under it every Person in the lists of any Area, by name, as compact
   cards that name their place, those of a closed locked Area left out;
   a tap on a card opens the Person, and no view switch. **Select** in its
@@ -1828,6 +1829,20 @@ There are three kinds, and an action takes the first that fits.
   **Write to phone** where the phone has contacts, and Move to trash;
   no Merge into…, as a Person never merges. Phone: `PersonsScreen` in
   `persons_screen.dart`.
+- **Joining two Persons** (obf-1281, ADR 0087): Join two Persons acts
+  on the two Persons ticked, the first as the page lists them, by name,
+  kept. With not exactly two ticked it starts Select and the
+  announcement says to tick two. Two Persons that differ in nothing
+  else are joined at once. Otherwise the **Join page** opens: its bar
+  titled Join two Persons, a line naming the Person kept and the one
+  going to the trash, then for each field both hold differently its
+  label, the two values side by side, the kept one's on the left in the
+  text's colour and the other's in the weak colour, and choice chips
+  **Left**, **Right** and, for the Name and the Description, **Both**,
+  Left picked at first; at its end **Join**, filled, the page's one main
+  action. Back leaves it joining nothing. After a Join the announcement
+  "Persons joined" offers Undo. Phone: `joinPersons` and
+  `JoinPersonsScreen` in `join_persons_screen.dart`.
 - **The Finances page** (obf-1283), reached from the Dashboard's
   Finances, built like the People page: on top the band with a search
   that finds Accounts only, its ✕, and **All**. Under the band the
@@ -3135,7 +3150,12 @@ There are three kinds, and an action takes the first that fits.
   compact card, by name, without the view switch; two or more selected
   add **Export people as vCard** to the selection bar, the desktop's way
   to a phone (`Selection::People`, `people_actions` in `app.rs`); no
-  sidebar row leads there; Finances the Finances page (obf-1283, see
+  sidebar row leads there. **Join two Persons** (obf-1281) stands after
+  New Person and joins the two cards selected, as the phone's: with not
+  exactly two the notice says to select two with Ctrl+click; the Join
+  page is a dialog with the phone's parts, Cancel and the filled Join,
+  which Ctrl+Enter also runs; Ctrl+Z undoes the Join
+  (`join_persons.rs`, `Undo::Join`); Finances the Finances page (obf-1283, see
   Phone ▸ Navigation, "The Finances page"): the band with **All**, the
   This month card, Import statement, Categories, Payee rules and New
   Account in the band's framed look, Categories and Payee rules each

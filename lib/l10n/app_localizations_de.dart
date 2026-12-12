@@ -9753,8 +9753,59 @@ class AppLocalizationsDe extends AppLocalizations {
   String get peopleNothingFound => 'Keine Person passt.';
 
   @override
+  String get peopleJoin => 'Zwei Personen vereinen';
+
+  @override
+  String get peopleJoinSelect =>
+      'Hake die zwei Personen an, die du vereinen willst, dann tippe auf Zwei Personen vereinen.';
+
+  @override
+  String get deskPeopleJoinSelect =>
+      'Wähle die zwei Personen mit Strg+Klick aus, die du vereinen willst, dann klicke auf Zwei Personen vereinen.';
+
+  @override
+  String peopleJoinKeeps(String keep, String other) {
+    return '$keep bleibt und übernimmt, was du wählst; $other kommt in den Papierkorb. Die Telefonnummern, E-Mail-Adressen und Anschriften beider bleiben, jede einmal.';
+  }
+
+  @override
+  String get peopleJoinLeft => 'Links';
+
+  @override
+  String get peopleJoinRight => 'Rechts';
+
+  @override
+  String get peopleJoinBoth => 'Beide';
+
+  @override
+  String get peopleJoinDo => 'Vereinen';
+
+  @override
+  String get peopleJoined => 'Personen vereint';
+
+  @override
+  String get peopleJoinRefusedSame =>
+      'Diese zwei lassen sich nicht vereinen: Es ist zweimal dieselbe Person.';
+
+  @override
+  String get peopleJoinRefusedMayNotChange =>
+      'Diese zwei lassen sich nicht vereinen: Eine davon darfst du hier nicht ändern.';
+
+  @override
+  String get peopleJoinRefusedSharedArea =>
+      'Diese zwei lassen sich nicht vereinen: Sie liegen in verschiedenen Bereichen, einer davon ein Geteilter Bereich. Lege sie zuerst in denselben Bereich.';
+
+  @override
+  String get peopleJoinRefusedHiddenFromAi =>
+      'Diese zwei lassen sich nicht vereinen: Eine ist vor KI verborgen, die andere geteilt. Zeige sie zuerst der KI.';
+
+  @override
   String get spotPeopleActions =>
       'Lege hier eine Person an oder importiere sie; Auswählen wirkt auf mehrere Karten.';
+
+  @override
+  String get spotPeopleJoin =>
+      'Wähle zwei Personen, die eine sind; Zwei Personen vereinen macht eine daraus.';
 
   @override
   String get financesSearchHint => 'Konten durchsuchen';

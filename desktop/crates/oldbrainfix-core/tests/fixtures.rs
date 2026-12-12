@@ -54,7 +54,7 @@ use std::collections::BTreeMap;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 51] = [
+const SCENARIOS: [&str; 52] = [
     "account-categories",
     "account-statements",
     "accounts",
@@ -91,6 +91,7 @@ const SCENARIOS: [&str; 51] = [
     "parts",
     "passwords",
     "person-cards",
+    "person-join",
     "persons",
     "place-merge",
     "places",
@@ -4355,6 +4356,211 @@ fn accounts_read_and_write_as_the_dart_core_has_them() -> TestResult {
     Ok(())
 }
 
+/// The generator's `person-join` scenario (obf-1281).
+fn write_person_join(store: &Store) -> Built {
+    person_join_reads(store)?;
+    Ok(())
+}
+
+/// Writes the generator's `person-join` scenario into `store` and reads
+/// what its `_personJoin` reads, as `person_join.json` holds it.
+fn person_join_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::person_join::{JoinPick, PersonJoin, fields};
+    use oldbrainfix_core::person_notes::{
+        Birthday, PersonAddress, PersonEmail, PersonNotes, PersonPhone, keys,
+    };
+    use oldbrainfix_core::relations::{Relations, kinds};
+    use oldbrainfix_core::routines::keys as routine_keys;
+    let notes = Notes::new(store);
+    let persons = PersonNotes::new(store);
+    let join = PersonJoin::new(store);
+    let relations = Relations::new(store);
+    let person = |text: &str| -> Result<String, Box<dyn std::error::Error>> {
+        let id = notes.capture(text, None, None)?.id;
+        persons.make(&id)?;
+        Ok(id)
+    };
+    let phone = |label: &str, number: &str| PersonPhone {
+        label: label.into(),
+        number: number.into(),
+    };
+
+    let anna = person("Anna Schmidt\nYoga #friends")?;
+    let anni = person("Anni\nNeighbour #Street")?;
+    persons.set_text(&anna, keys::GIVEN_NAME, Some("Anna"))?;
+    persons.set_text(&anni, keys::GIVEN_NAME, Some("Anna"))?;
+    persons.set_text(&anni, keys::FAMILY_NAME, Some("Schmidt"))?;
+    persons.set_text(&anna, keys::COMPANY, Some("Rosengarten"))?;
+    persons.set_text(&anni, keys::COMPANY, Some("Gartenbau"))?;
+    persons.set_phones(&anna, &[phone("mobile", "0171 1")])?;
+    persons.set_phones(&anni, &[phone("", "01711"), phone("work", "030 2")])?;
+    persons.set_emails(
+        &anni,
+        &[PersonEmail {
+            label: String::new(),
+            address: "Anni@Example.org".into(),
+        }],
+    )?;
+    persons.set_addresses(
+        &anni,
+        &[PersonAddress {
+            label: "home".into(),
+            street: "Rosenweg 1".into(),
+            locality: "Berlin".into(),
+            ..PersonAddress::default()
+        }],
+    )?;
+    persons.set_birthday(
+        &anni,
+        Some(Birthday {
+            year: None,
+            month: 5,
+            day: 3,
+        }),
+    )?;
+    let call = Routines::new(store).spawn(
+        &anni,
+        &Schedule::new(Day::new(2026, 3, 1), &[], None).ok_or("a schedule")?,
+    )?;
+    let tally = notes.capture("Coffee", None, None)?.id;
+    relations.relate(&tally, &anni, kinds::MET, "")?;
+    let book = notes.capture("Book", None, None)?.id;
+    relations.relate(&anni, &book, kinds::RELATED, "")?;
+    relations.relate(&anna, &anni, kinds::RELATED, "")?;
+    let linking = notes.capture("See", None, None)?.id;
+    notes.set_format(&linking, "markdown")?;
+    notes.edit(&linking, &format!("See [her](oldbrainfix://note/{anni})"))?;
+    let plain = notes.capture("Anna", None, None)?.id;
+
+    let state = |ids: &[&String]| -> Result<Value, Box<dyn std::error::Error>> {
+        let mut out = serde_json::Map::new();
+        for id in ids {
+            let note = notes.by_id(id)?;
+            let person = persons.by_note(id)?.map(|p| {
+                json!({
+                    "givenName": p.given_name,
+                    "familyName": p.family_name,
+                    "company": p.company,
+                    "birthday": p.birthday.map(|b| b.value()),
+                    "phones": p.phones.iter().map(PersonPhone::to_json).collect::<Vec<_>>(),
+                    "emails": p.emails.iter().map(PersonEmail::to_json).collect::<Vec<_>>(),
+                    "addresses": p.addresses.iter().map(PersonAddress::to_json).collect::<Vec<_>>(),
+                })
+            });
+            let held: Vec<Value> = relations
+                .held_by(id)?
+                .into_iter()
+                .map(|r| json!({"id": r.id, "kind": r.kind, "target": r.target}))
+                .collect();
+            let birthdays: Vec<String> = persons
+                .birthday_routines(id)?
+                .into_iter()
+                .map(|r| r.id)
+                .collect();
+            out.insert(
+                (*id).clone(),
+                json!({
+                    "text": note.as_ref().map(|n| n.text.clone()),
+                    "trashed": note.as_ref().map(|n| n.is_trashed()),
+                    "person": person,
+                    "relations": held,
+                    "birthdayRoutines": birthdays,
+                }),
+            );
+        }
+        out.insert(
+            "call".into(),
+            json!(store.current(&call.id, routine_keys::NOTE)?),
+        );
+        let tally_targets: Vec<String> = relations
+            .held_by(&tally)?
+            .into_iter()
+            .map(|r| r.target)
+            .collect();
+        out.insert("tally".into(), json!(tally_targets));
+        out.insert(
+            "linking".into(),
+            json!(notes.by_id(&linking)?.map(|n| n.text)),
+        );
+        Ok(Value::Object(out))
+    };
+
+    let mut reads = serde_json::Map::new();
+    reads.insert(
+        "mayJoin".into(),
+        json!({
+            "pair": join.may_join(&anna, &anni)?,
+            "self": join.may_join(&anna, &anna)?,
+            "plain": join.may_join(&anna, &plain)?,
+        }),
+    );
+    let differences: Vec<Value> = join
+        .differences(&anna, &anni)?
+        .iter()
+        .map(|d| {
+            json!({
+                "field": d.field,
+                "left": d.left,
+                "right": d.right,
+                "offersBoth": d.offers_both(),
+            })
+        })
+        .collect();
+    reads.insert("differences".into(), json!(differences));
+    let picks = BTreeMap::from([
+        (fields::NAME.to_string(), JoinPick::Both),
+        (fields::DESCRIPTION.to_string(), JoinPick::Left),
+        (keys::COMPANY.to_string(), JoinPick::Right),
+    ]);
+    let done = join.join(&anna, &anni, &picks)?;
+    let writes: Vec<Value> = done
+        .writes
+        .iter()
+        .map(|w| {
+            json!({
+                "entity": w.entity,
+                "field": w.field,
+                "before": w.before,
+                "after": w.after,
+            })
+        })
+        .collect();
+    reads.insert(
+        "done".into(),
+        json!({
+            "keep": done.keep,
+            "gone": done.gone,
+            "writes": writes,
+            "birthdayChanged": done.birthday_changed,
+            "birthdayBefore": done.birthday_before,
+        }),
+    );
+    reads.insert("joined".into(), state(&[&anna, &anni])?);
+    reads.insert("mayUndo".into(), json!(join.may_undo(&done)?));
+    join.undo(&done)?;
+    reads.insert("undone".into(), state(&[&anna, &anni])?);
+    reads.insert("mayUndoAgain".into(), json!(join.may_undo(&done)?));
+    let copy = person("Anna Schmidt\nYoga #friends")?;
+    persons.set_text(&copy, keys::GIVEN_NAME, Some("Anna"))?;
+    persons.set_text(&copy, keys::COMPANY, Some("Rosengarten"))?;
+    reads.insert(
+        "copyDifferences".into(),
+        json!(join.differences(&anna, &copy)?.len()),
+    );
+    join.join(&anna, &copy, &BTreeMap::new())?;
+    reads.insert("copied".into(), state(&[&anna, &copy])?);
+    Ok(Value::Object(reads))
+}
+
+#[test]
+fn a_join_of_two_persons_reads_as_the_dart_core_has_it() -> TestResult {
+    let expected = read_json(&fixtures().join("person-join").join("person_join.json"))?;
+    let store = writer_store()?;
+    let ours = person_join_reads(&store)?;
+    assert_eq!(ours, expected);
+    Ok(())
+}
+
 /// The generator's `persons` scenario (obf-1241).
 fn write_persons(store: &Store) -> Built {
     persons_reads(store)?;
@@ -6060,7 +6266,7 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 51] = [
+    let writers: [(&str, Writer); 52] = [
         ("account-categories", write_account_categories),
         ("account-statements", write_account_statements),
         ("accounts", write_accounts),
@@ -6097,6 +6303,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("parts", write_parts),
         ("passwords", write_passwords),
         ("person-cards", write_person_cards),
+        ("person-join", write_person_join),
         ("persons", write_persons),
         ("place-merge", write_place_merge),
         ("places", write_places),

@@ -200,4 +200,85 @@ void main() {
     await tap(tester, find.byKey(const ValueKey('selection-write-to-phone')));
     expect([for (final c in contacts.written) c.name], ['Ben']);
   });
+
+  testWidgets('Join two Persons with none ticked starts Select and says to '
+      'tick two', (tester) async {
+    person('Anna');
+    person('Ben');
+    await start(tester);
+    await tap(tester, find.byKey(const ValueKey('people-join')));
+    expect(announcements.visible, en.peopleJoinSelect);
+    expect(find.text(en.notesSelected(0)), findsOneWidget);
+  });
+
+  testWidgets('two Persons that differ in no field join at once, and Undo '
+      'brings the other back', (tester) async {
+    final anna = person('Anna');
+    final copy = person('Anna');
+    PersonNotes(store).setPhones(copy, const [PersonPhone(number: '0171')]);
+    await start(tester);
+    await tap(tester, find.byKey(const ValueKey('selectNotes')));
+    await tap(tester, find.byKey(ValueKey('select-$anna')));
+    await tap(tester, find.byKey(ValueKey('select-$copy')));
+    await tap(tester, find.byKey(const ValueKey('people-join')));
+    final notes = Notes(store);
+    final kept = notes.byId(anna)!.isTrashed ? copy : anna;
+    final gone = kept == anna ? copy : anna;
+    expect(notes.byId(gone)!.isTrashed, isTrue);
+    expect(PersonNotes(store).byNote(kept)!.phones, hasLength(1));
+    expect(announcements.visible, en.peopleJoined);
+    expect(announcements.visibleUndoes, isTrue);
+    announcements.visibleAction!();
+    await tester.pumpAndSettle();
+    expect(notes.byId(gone)!.isTrashed, isFalse);
+  });
+
+  testWidgets('two Persons that differ open the Join page, whose picks the '
+      'Join takes', (tester) async {
+    final anna = person('Anna');
+    final ben = person('Ben');
+    final persons = PersonNotes(store)
+      ..setText(anna, PersonKeys.company, 'Rosengarten')
+      ..setText(ben, PersonKeys.company, 'Gartenbau');
+    await start(tester);
+    await tap(tester, find.byKey(const ValueKey('selectNotes')));
+    await tap(tester, find.byKey(ValueKey('select-$anna')));
+    await tap(tester, find.byKey(ValueKey('select-$ben')));
+    await tap(tester, find.byKey(const ValueKey('people-join')));
+    expect(find.text(en.peopleJoinKeeps('Anna', 'Ben')), findsOneWidget);
+    expect(find.text(en.noteName), findsOneWidget);
+    expect(find.text(en.personNoteCompany), findsOneWidget);
+    expect(find.text('Gartenbau'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('join-${PersonKeys.company}-both')),
+      findsNothing,
+    );
+    await tap(tester, find.byKey(const ValueKey('join-name-both')));
+    await tap(
+      tester,
+      find.byKey(const ValueKey('join-${PersonKeys.company}-right')),
+    );
+    await tap(tester, find.byKey(const ValueKey('join-do')));
+    expect(find.byType(PersonsScreen), findsOneWidget);
+    expect(Notes(store).byId(anna)!.text, 'Anna\nBen');
+    expect(persons.byNote(anna)!.company, 'Gartenbau');
+    expect(Notes(store).byId(ben)!.isTrashed, isTrue);
+    expect(announcements.visible, en.peopleJoined);
+  });
+
+  testWidgets('two Persons that may not be joined stay, and the '
+      'announcement says why', (tester) async {
+    final area = store.share(Places(store).addArea('Household').id);
+    final anna = person('Anna', place: area);
+    final ben = person('Ben');
+    await start(tester);
+    await tap(tester, find.byKey(const ValueKey('selectNotes')));
+    await tap(tester, find.byKey(ValueKey('select-$anna')));
+    await tap(tester, find.byKey(ValueKey('select-$ben')));
+    await tap(tester, find.byKey(const ValueKey('people-join')));
+    expect(announcements.visible, en.peopleJoinRefusedSharedArea);
+    expect(find.text(en.peopleJoinKeeps('Anna', 'Ben')), findsNothing);
+    expect(Notes(store).byId(anna)!.isTrashed, isFalse);
+    expect(Notes(store).byId(ben)!.isTrashed, isFalse);
+  });
 }

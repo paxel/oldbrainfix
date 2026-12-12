@@ -136,6 +136,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
   'people': [
     // tip for obf-1280: the People page makes and imports Persons; Select acts on several.
     SpotlightItem('people-actions', (t) => t.spotPeopleActions),
+    // tip for obf-1281: Join two Persons makes one of two selected.
+    SpotlightItem('people-join', (t) => t.spotPeopleJoin),
   ],
   // The Code languages page, which left the Settings (obf-1285), its
   // tip with it.

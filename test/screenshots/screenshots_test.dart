@@ -31,6 +31,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/dashboard_screen.dart';
+import 'package:oldbrainfix/src/join_persons_screen.dart';
 import 'package:oldbrainfix/src/persons_screen.dart';
 import 'package:oldbrainfix/src/finances_screen.dart';
 import 'package:oldbrainfix/src/category_settings.dart';
@@ -1762,6 +1763,38 @@ void main() {
             await tester.pumpAndSettle();
             await _tap(tester, people);
             expect(find.byType(PersonsScreen), findsOneWidget);
+          });
+
+          // Join two Persons (obf-1281): two Persons that are one, ticked
+          // on the People page, on the Join page.
+          boxFrame('getting-started', 'join-people', (tester) async {
+            final seeded = seed();
+            final t = await start(tester, seeded);
+            final persons = PersonNotes(seeded.store);
+            final area = persons.makePeopleArea(t.peopleAreaName);
+            final anna = persons.add('Anna Schmidt', place: area.id);
+            final anni = persons.add('Anni', place: area.id);
+            persons
+              ..setText(anna, PersonKeys.company, 'Rosengarten')
+              ..setText(anni, PersonKeys.company, 'Gartenbau')
+              ..setPhones(anni, const [
+                PersonPhone(label: 'mobile', number: '0171 5550123'),
+              ])
+              ..setBirthday(anni, const Birthday(month: 5, day: 3));
+            await tester.pumpAndSettle();
+            await _showDashboard(tester);
+            final people = find.byKey(const ValueKey('dashboard-people'));
+            await tester.ensureVisible(people);
+            await tester.pumpAndSettle();
+            await _tap(tester, people);
+            await _tap(tester, find.byKey(const ValueKey('selectNotes')));
+            await _tap(tester, find.byKey(ValueKey('select-$anna')));
+            await _tap(tester, find.byKey(ValueKey('select-$anni')));
+            final join = find.byKey(const ValueKey('people-join'));
+            await tester.ensureVisible(join);
+            await tester.pumpAndSettle();
+            await _tap(tester, join);
+            expect(find.byType(JoinPersonsScreen), findsOneWidget);
           });
 
           // Capture and sort: the Dashboard's Quick section (obf-1277), a

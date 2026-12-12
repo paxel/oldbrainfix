@@ -1,8 +1,9 @@
 //! What Ctrl+Z and Edit ▸ Undo take back on the desktop (#268, Q646
 //! (c)): the last delete of what can be restored, check-off, Skip or
 //! Tomorrow (#269), filing or Merge, Split to own Note (obf-1236), or the
-//! removal of a Relation (obf-1237) or of a payee rule (obf-1246), or a
-//! bank statement imported (obf-1247), in place of asking before it. Deleting what comes back asks
+//! removal of a Relation (obf-1237) or of a payee rule (obf-1246), a
+//! bank statement imported (obf-1247), or a Join of two Persons
+//! (obf-1281), in place of asking before it. Deleting what comes back asks
 //! nothing; deleting for good still asks once. The cards selected and
 //! moved to the trash or merged together come back with one (#273).
 //!
@@ -13,6 +14,7 @@
 use oldbrainfix_core::account_categories::AccountCategories;
 use oldbrainfix_core::account_notes::AccountNotes;
 use oldbrainfix_core::account_statements::AccountStatements;
+use oldbrainfix_core::person_join::{JoinDone, PersonJoin};
 use oldbrainfix_core::relations::{Relations, keys as relation_keys, kinds as relation_kinds};
 use oldbrainfix_core::{
     Checklists, Frogs, Notes, Occurrence, Places, Routines, ShoppingLists, Store, Tallies,
@@ -89,6 +91,9 @@ pub enum Undo {
     /// The payee rule of the payee key `payee`, which gave the category
     /// `category`, removed on the Payee rules (obf-1246, obf-1283).
     PayeeRule { payee: String, category: String },
+    /// Two Persons joined on the People page (obf-1281): its undo brings
+    /// the other back and every value the Join wrote that is still so.
+    Join(JoinDone),
 }
 
 impl Undo {
@@ -96,6 +101,7 @@ impl Undo {
     pub fn apply(self, store: &Store) -> oldbrainfix_core::Result<()> {
         match self {
             Undo::Note(id) => restore_note(store, &id)?,
+            Undo::Join(done) => PersonJoin::new(store).undo(&done)?,
             Undo::Notes(ids) => {
                 store.batch(|| ids.iter().try_for_each(|id| restore_note(store, id)))?;
             }

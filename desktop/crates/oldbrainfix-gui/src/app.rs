@@ -97,6 +97,7 @@ use oldbrainfix_core::note_kinds::{self, NoteKind};
 use oldbrainfix_core::offers::{self, HeldAreaOffer, OfferError, Transport};
 use oldbrainfix_core::one_time_codes::OneTimeCode;
 use oldbrainfix_core::packs::{self, OpenedPack, Pack, PackError, PackFrom, PackTicks};
+use oldbrainfix_core::person_join::{JoinPick, PersonJoin};
 use oldbrainfix_core::person_notes::{PersonNote, PersonNotes};
 use oldbrainfix_core::profile::ProfileChoice;
 use oldbrainfix_core::relations::Relations;
@@ -171,6 +172,7 @@ use crate::help_notes;
 use crate::history_view::{self, HistoryShown};
 use crate::hotkey::{self, Chord};
 use crate::icons;
+use crate::join_persons;
 use crate::keep_import::KeepSource;
 use crate::l10n::{self, L10n};
 use crate::leave_saves::{self, Leaving};
@@ -1398,6 +1400,8 @@ enum Dialog {
     PasswordsArea(String),
     /// "Make a Login" of a plain Note's lines (obf-1287).
     MakeLogin(make_login::MakeLoginForm),
+    /// Join two Persons (obf-1281): the fields they hold differently.
+    JoinPersons(join_persons::JoinForm),
     /// The offer after the first Person, the Note with this id, was made
     /// (obf-1241): an Area of their own for people.
     PeopleArea(String),
@@ -2415,6 +2419,13 @@ enum Action {
     MakeLogin(String),
     /// Opens "Make a Login" for the plain Note with this id (obf-1287).
     AskMakeLogin(String),
+    /// Join two Persons on the People page (obf-1281): the two cards
+    /// selected, joined at once when no field differs, else through the
+    /// Join dialog; with not exactly two selected, says to select two.
+    JoinPersons,
+    /// Joins the two Persons of the Join dialog with what it picks
+    /// (obf-1281).
+    JoinPersonsOfForm,
     /// Makes the Note of "Make a Login" a Login with what its fields
     /// hold (obf-1287).
     MakeLoginOfForm,
@@ -11198,6 +11209,10 @@ impl App {
                     {
                         self.notice = None;
                     }
+                    // "Persons joined" is no longer so (obf-1281).
+                    if matches!(undo, Undo::Join(_)) {
+                        self.notice = None;
+                    }
                     if matches!(undo, Undo::Split { .. }) {
                         self.undo_split(undo)?;
                         return Ok(());
@@ -12291,6 +12306,12 @@ impl App {
                 }
             }
             Action::MakeLogin(id) => self.make_login(&id, None)?,
+            Action::JoinPersons => self.join_persons()?,
+            Action::JoinPersonsOfForm => {
+                if let Some(Dialog::JoinPersons(form)) = self.dialog.take() {
+                    self.join_two(&form.keep, &form.other, &form.picks)?;
+                }
+            }
             Action::AskMakeLogin(id) => {
                 // Its lines as typed.
                 self.save_text()?;
@@ -19752,6 +19773,48 @@ impl App {
             .then_some(Action::AskMergeNotes(chosen))
     }
 
+    /// Join two Persons (obf-1281): the two Persons selected on the People
+    /// page, the first as the page lists them kept; joined at once when
+    /// no field differs, else the Join dialog opens. With not exactly two
+    /// selected it says to select two.
+    fn join_persons(&mut self) -> oldbrainfix_core::Result<()> {
+        let chosen = self.cards.in_order(&self.shown_cards());
+        let [keep, other] = &chosen[..] else {
+            self.notice = Some(self.t.desk_people_join_select().to_string());
+            return Ok(());
+        };
+        if let Some(why) = PersonJoin::new(&self.store).refusal(keep, other)? {
+            self.notice = Some(join_persons::refusal_text(&self.t, why));
+            return Ok(());
+        }
+        let form = join_persons::JoinForm::of(&self.store, keep, other)?;
+        if form.differences.is_empty() {
+            return self.join_two(keep, other, &BTreeMap::new());
+        }
+        self.dialog = Some(Dialog::JoinPersons(form));
+        Ok(())
+    }
+
+    /// Joins the Person `other` into the Person `keep` with `picks`
+    /// (obf-1281), as far as a sync left them joinable; Ctrl+Z undoes it.
+    fn join_two(
+        &mut self,
+        keep: &str,
+        other: &str,
+        picks: &BTreeMap<String, JoinPick>,
+    ) -> oldbrainfix_core::Result<()> {
+        if let Some(why) = PersonJoin::new(&self.store).refusal(keep, other)? {
+            self.notice = Some(join_persons::refusal_text(&self.t, why));
+            return Ok(());
+        }
+        self.save_text()?;
+        let done = PersonJoin::new(&self.store).join(keep, other, picks)?;
+        self.cards.clear();
+        self.undo = Some(Undo::Join(done));
+        self.notice = Some(self.t.people_joined().to_string());
+        Ok(())
+    }
+
     /// Makes the plain Note `id` a Login (obf-1195): as the Kind badge
     /// does, or with what the fields of "Make a Login" `form` hold
     /// (obf-1287); the first one offers the Area for passwords.
@@ -22237,9 +22300,9 @@ impl App {
     }
 
     /// The People page's actions under its band (obf-1280), in the band's
-    /// framed look, wrapping where the window is narrow: New Person, then
-    /// Import a vCard file, greyed while an Import runs. Join two Persons
-    /// (obf-1281) joins this row.
+    /// framed look, wrapping where the window is narrow: New Person, Join
+    /// two Persons (obf-1281), then Import a vCard file, greyed while an
+    /// Import runs.
     fn people_actions(&self, ui: &mut Ui, actions: &mut Vec<Action>) {
         let t = self.t;
         let sizes = BandSizes::of(ui);
@@ -22248,6 +22311,12 @@ impl App {
             let new = t.people_new();
             if band_button(ui, (icons::PERSON_ADD, new, new), sizes, None).clicked() {
                 actions.push(Action::Add(NewKind::Person));
+            }
+            let join = t.people_join();
+            let joined = band_button(ui, (icons::JOIN, join, join), sizes, None);
+            spotlight::anchor(ui, "people-join", joined.rect);
+            if joined.clicked() {
+                actions.push(Action::JoinPersons);
             }
             let import = t.import_vcards();
             let idle = !self.import.running();
@@ -24861,6 +24930,17 @@ impl App {
                     }
                     // Cancel, Esc and a click beside it leave the Note
                     // plain (obf-1287).
+                    // Cancel, Esc and a click beside it join nothing
+                    // (obf-1281).
+                    Dialog::JoinPersons(form) => match join_persons::dialog(ui, &t, form) {
+                        Some(join_persons::JoinAsk::Cancel) => {
+                            actions.push(Action::CloseDialog);
+                        }
+                        Some(join_persons::JoinAsk::Join) => {
+                            actions.push(Action::JoinPersonsOfForm);
+                        }
+                        None => {}
+                    },
                     Dialog::MakeLogin(form) => match make_login::dialog(ui, &t, form, focus) {
                         Some(make_login::MakeLoginAsk::Cancel) => {
                             actions.push(Action::CloseDialog);

@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'announcements.dart';
 import 'app_lock.dart';
 import 'areas_screen.dart';
 import 'browser.dart';
 import 'contacts_platform.dart';
 import 'file_platform.dart';
+import 'join_persons_screen.dart';
 import 'l10n.dart';
 import 'merge_into_screen.dart';
 import 'note_card.dart';
@@ -30,7 +32,8 @@ import 'tap_mark.dart';
 /// any Area shows, those of a closed locked Area left out. A tap on a
 /// card opens the Person. Select ticks cards as on a Note list, and
 /// the bar then acts on them as there, Write to phone among it; Merge
-/// into… is not offered, as a Person never merges.
+/// into… is not offered, as a Person never merges. Join two Persons
+/// (obf-1281) joins the two ticked, the first by name kept.
 class PersonsScreen extends StatefulWidget {
   final Notes notes;
   final Places places;
@@ -145,6 +148,23 @@ class _PersonsScreenState extends State<PersonsScreen>
     _reload();
     final note = widget.notes.byId(id);
     if (note != null) await _open(note);
+  }
+
+  /// Join two Persons (obf-1281): with exactly two Persons ticked, joins
+  /// the second into the first, as the page lists them; else starts
+  /// Select and says to tick the two.
+  Future<void> _join() async {
+    final ticked = selectedOf(_shown);
+    if (ticked.length != 2) {
+      if (!selecting) startSelecting();
+      AnnouncementsScope.of(context)?.announce(context.t.peopleJoinSelect);
+      return;
+    }
+    final [keep, other] = ticked;
+    if (await joinPersons(context, _store, keep.id, other.id) && mounted) {
+      stopSelecting();
+      _reload();
+    }
   }
 
   /// The Persons ticked into the phone's contacts, as new contacts.
@@ -264,8 +284,8 @@ class _PersonsScreenState extends State<PersonsScreen>
   }
 
   /// The actions for People, outlined buttons that wrap: New Person,
-  /// Import contacts where the phone has them, Import a vCard file where
-  /// files can be picked. Join two Persons (obf-1281) joins this row.
+  /// Join two Persons (obf-1281), Import contacts where the phone has
+  /// them, Import a vCard file where files can be picked.
   Widget _actions(BuildContext context) {
     final t = context.t;
     Widget action(String key, IconData icon, String label, VoidCallback run) =>
@@ -292,6 +312,15 @@ class _PersonsScreenState extends State<PersonsScreen>
               Icons.person_add_alt_1_outlined,
               t.peopleNew,
               () => unawaited(_newPerson()),
+            ),
+            Spotlight(
+              id: 'people-join',
+              child: action(
+                'people-join',
+                Icons.join_inner,
+                t.peopleJoin,
+                () => unawaited(_join()),
+              ),
             ),
             if (ContactsScope.of(context).available)
               action(

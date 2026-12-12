@@ -10,6 +10,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Zugang anlegen… unter Diese Notiz macht aus den Zeilen einer Notiz einen Zugang, jedes Feld aus ihnen gewählt oder getippt. ([obf-1287](https://github.com/paxel/oldbrainfix/issues/615))
 - Eine Seite Personen auf der Startseite: Personen suchen, alle zeigen, anlegen oder importieren und ihre kompakten Karten wie Notizen auswählen. ([obf-1280](https://github.com/paxel/oldbrainfix/issues/608))
 - Eine Seite Finanzen auf der Startseite: Rein, Raus und Übrig dieses Monats, deine Konten, Kontoauszug importieren, und Kategorien und Zahlungspartnerregeln aus den Einstellungen. ([obf-1283](https://github.com/paxel/oldbrainfix/issues/611))
+- Zwei Personen vereinen auf der Seite Personen: wo sie abweichen, Links, Rechts oder Beide wählen; Nummern und Anschriften kommen zusammen, die andere in den Papierkorb. ([obf-1281](https://github.com/paxel/oldbrainfix/issues/609))
 
 ### Geändert
 

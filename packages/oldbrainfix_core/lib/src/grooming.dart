@@ -687,10 +687,10 @@ class Grooming {
     final linkingSections = notes.sectionsOf(linking);
     store.batch(() {
       for (final id in linking) {
-        if (store.mayChange(id)) _relink(id, gone, kept.id);
+        if (store.mayChange(id)) relink(id, gone, kept.id);
         for (final section in linkingSections[id] ?? const <Section>[]) {
           if (notes.mayEditSection(section.id)) {
-            _relink(section.id, gone, kept.id);
+            relink(section.id, gone, kept.id);
           }
         }
       }
@@ -758,10 +758,10 @@ class Grooming {
         );
       }
       for (final id in linking) {
-        if (store.mayChange(id)) _relink(id, gone, kept.id);
+        if (store.mayChange(id)) relink(id, gone, kept.id);
         for (final section in linkingSections[id] ?? const <Section>[]) {
           if (notes.mayEditSection(section.id)) {
-            _relink(section.id, gone, kept.id);
+            relink(section.id, gone, kept.id);
           }
         }
       }
@@ -807,8 +807,8 @@ class Grooming {
   /// Points every app link to a Note of [from] in the text of the Note or
   /// Section [id] at [to]: only in a formatted text this version may
   /// change, as only there a link is one; nothing is written when none
-  /// is found.
-  void _relink(String id, Set<String> from, String to) {
+  /// is found. A Join of two Persons points them so too (obf-1281).
+  void relink(String id, Set<String> from, String to) {
     final stored = StoredText.read(store.current(id, NoteKeys.text));
     if (!stored.editable || stored.format != TextFormats.markdown) return;
     final text = relinked(stored.text, from, to);

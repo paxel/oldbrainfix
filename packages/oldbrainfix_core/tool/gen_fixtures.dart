@@ -201,6 +201,20 @@ final _scenarios = <Scenario>[
     build: _persons,
   ),
   (
+    name: 'person-join',
+    about:
+        'Joining two Persons (obf-1281): "Anna Schmidt" and "Anni" with '
+        'names, Descriptions with a tag each, companies that differ, phones '
+        'the same by their digits, an email, a postal address and a '
+        'birthday only Anni has, a Reminder on Anni, a "met" Relation of a '
+        'Tally to Anni, a Relation Anni holds and one Anna holds to Anni, '
+        'and an app link to Anni in a formatted Note; Anni joined into Anna '
+        'with the Name kept both, the Description left and the company '
+        'right; then undone; then an exact copy of Anna joined with no '
+        'pick. `person_join.json` holds what was read at each point.',
+    build: _personJoin,
+  ),
+  (
     name: 'accounts',
     about:
         'The Account kind (obf-1245): "Giro" made an Account in EUR, '
@@ -8907,6 +8921,133 @@ void _persons(Store store) {
         },
     },
   };
+}
+
+/// What the `person-join` scenario read at each of its points
+/// (obf-1281).
+final _personJoinReads = <String, Object?>{};
+
+/// The `person-join` scenario (obf-1281).
+void _personJoin(Store store) {
+  final notes = Notes(store);
+  final persons = PersonNotes(store);
+  final join = PersonJoin(store);
+  final relations = Relations(store);
+  String person(String text) {
+    final id = notes.capture(text).id;
+    persons.make(id);
+    return id;
+  }
+
+  final anna = person('Anna Schmidt\nYoga #friends');
+  final anni = person('Anni\nNeighbour #Street');
+  persons
+    ..setText(anna, PersonKeys.givenName, 'Anna')
+    ..setText(anni, PersonKeys.givenName, 'Anna')
+    ..setText(anni, PersonKeys.familyName, 'Schmidt')
+    ..setText(anna, PersonKeys.company, 'Rosengarten')
+    ..setText(anni, PersonKeys.company, 'Gartenbau')
+    ..setPhones(anna, const [PersonPhone(label: 'mobile', number: '0171 1')])
+    ..setPhones(anni, const [
+      PersonPhone(number: '01711'),
+      PersonPhone(label: 'work', number: '030 2'),
+    ])
+    ..setEmails(anni, const [PersonEmail(address: 'Anni@Example.org')])
+    ..setAddresses(anni, const [
+      PersonAddress(label: 'home', street: 'Rosenweg 1', locality: 'Berlin'),
+    ])
+    ..setBirthday(anni, const Birthday(month: 5, day: 3));
+  final call = Routines(store).spawn(anni, Schedule(start: Day(2026, 3, 1)));
+  final tally = notes.capture('Coffee').id;
+  relations.relate(tally, anni, RelationKinds.met);
+  final book = notes.capture('Book').id;
+  relations.relate(anni, book, RelationKinds.related);
+  relations.relate(anna, anni, RelationKinds.related);
+  final linking = notes.capture('See').id;
+  notes.setFormat(linking, TextFormats.markdown);
+  notes.edit(linking, 'See [her](oldbrainfix://note/$anni)');
+  final plain = notes.capture('Anna').id;
+
+  Object? state(List<String> ids) => {
+    for (final id in ids)
+      id: {
+        'text': notes.byId(id)?.text,
+        'trashed': notes.byId(id)?.isTrashed,
+        'person': switch (persons.byNote(id)) {
+          null => null,
+          final p => {
+            'givenName': p.givenName,
+            'familyName': p.familyName,
+            'company': p.company,
+            'birthday': p.birthday?.value,
+            'phones': [for (final x in p.phones) x.toJson()],
+            'emails': [for (final x in p.emails) x.toJson()],
+            'addresses': [for (final x in p.addresses) x.toJson()],
+          },
+        },
+        'relations': [
+          for (final r in relations.heldBy(id))
+            {'id': r.id, 'kind': r.kind, 'target': r.target},
+        ],
+        'birthdayRoutines': [
+          for (final r in persons.birthdayRoutines(id)) r.id,
+        ],
+      },
+    'call': store.current(call.id, RoutineKeys.note),
+    'tally': [for (final r in relations.heldBy(tally)) r.target],
+    'linking': notes.byId(linking)?.text,
+  };
+
+  _personJoinReads['mayJoin'] = {
+    'pair': join.mayJoin(anna, anni),
+    'self': join.mayJoin(anna, anna),
+    'plain': join.mayJoin(anna, plain),
+  };
+  _personJoinReads['differences'] = [
+    for (final d in join.differences(anna, anni))
+      {
+        'field': d.field,
+        'left': d.left,
+        'right': d.right,
+        'offersBoth': d.offersBoth,
+      },
+  ];
+  final done = join.join(
+    anna,
+    anni,
+    picks: {
+      JoinFields.name: JoinPick.both,
+      JoinFields.description: JoinPick.left,
+      PersonKeys.company: JoinPick.right,
+    },
+  );
+  _personJoinReads['done'] = {
+    'keep': done.keep,
+    'gone': done.gone,
+    'writes': [
+      for (final w in done.writes)
+        {
+          'entity': w.entity,
+          'field': w.field,
+          'before': w.before,
+          'after': w.after,
+        },
+    ],
+    'birthdayChanged': done.birthdayChanged,
+    'birthdayBefore': done.birthdayBefore,
+  };
+  _personJoinReads['joined'] = state([anna, anni]);
+  _personJoinReads['mayUndo'] = join.mayUndo(done);
+  join.undo(done);
+  _personJoinReads['undone'] = state([anna, anni]);
+  _personJoinReads['mayUndoAgain'] = join.mayUndo(done);
+  final copy = person('Anna Schmidt\nYoga #friends');
+  persons
+    ..setText(copy, PersonKeys.givenName, 'Anna')
+    ..setText(copy, PersonKeys.company, 'Rosengarten');
+  _personJoinReads['copyDifferences'] = join.differences(anna, copy).length;
+  join.join(anna, copy);
+  _personJoinReads['copied'] = state([anna, copy]);
 }
 
 /// What the `merge-kinds` scenario read after each of its steps
@@ -20657,6 +20798,12 @@ Future<void> main(List<String> args) async {
         _write(
           File('${out.path}/persons.json'),
           '${_json.convert(_personsReads)}\n',
+        );
+      }
+      if (scenario.name == 'person-join') {
+        _write(
+          File('${out.path}/person_join.json'),
+          '${_json.convert(_personJoinReads)}\n',
         );
       }
       if (scenario.name == 'person-cards') {

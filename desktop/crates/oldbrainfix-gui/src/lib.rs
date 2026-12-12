@@ -62,6 +62,7 @@ pub mod history_view;
 pub mod hotkey;
 pub mod icons;
 pub mod instance;
+pub mod join_persons;
 pub mod keep_import;
 pub mod l10n;
 #[cfg(target_os = "linux")]

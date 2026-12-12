@@ -73,3 +73,7 @@ Amended by obf-1244 (#576, Q11 of 2026-12-06): "Met with someone…" on the New 
 - **The Person shows it.** A Relation Met to a Tally with a Check field shows under Related, below its row, the day that Tally's first Check field was last ticked and how often this week, month and year, as the Tally's own card counts them (obf-1203), either way round; nothing is stored for it.
 - **Tallies made before.** A "Met with" Tally made before this is left as it is, unlinked; Relate to… with Met links it, and the Person then shows it. Its name is not matched to a Person, for the same reason as above.
 - **The AI port** has no "Met with" tool: `make_tally`, `make_person` and `relate_notes` draft the same. `read_note` of a Person lists the Relation with the Tally's id; `read_tally_entries` reads its ticks, so no counts are added to `read_note`, whose week would start on a day the AI port does not know.
+
+## Joining two Persons (obf-1281)
+
+Amended by ADR 0087: a Person still never merges, but two Persons that are one are joined on the People page, field by field; the other moves to the trash, its Routines, Relations and app links moved to the kept one.

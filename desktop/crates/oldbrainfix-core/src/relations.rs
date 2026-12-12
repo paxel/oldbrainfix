@@ -352,6 +352,17 @@ impl<'a> Relations<'a> {
         Ok(self.index()?.held.get(note_id).cloned().unwrap_or_default())
     }
 
+    /// The Relations held by any Note that point at the Note `note_id` as
+    /// the log has them, by their id, then their holder's (obf-1281).
+    pub fn pointing_at(&self, note_id: &str) -> Result<Vec<Relation>> {
+        Ok(self
+            .index()?
+            .pointing
+            .get(note_id)
+            .cloned()
+            .unwrap_or_default())
+    }
+
     /// Whether the Note `note_id` may be given a Relation to the Note
     /// `other_id`: two Notes, neither in the trash nor merged, and this
     /// Device may change `note_id`, which holds it, with room for one

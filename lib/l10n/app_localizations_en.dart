@@ -9649,8 +9649,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String get peopleNothingFound => 'No Person matches.';
 
   @override
+  String get peopleJoin => 'Join two Persons';
+
+  @override
+  String get peopleJoinSelect =>
+      'Tick the two Persons to join, then tap Join two Persons.';
+
+  @override
+  String get deskPeopleJoinSelect =>
+      'Select the two Persons to join with Ctrl+click, then click Join two Persons.';
+
+  @override
+  String peopleJoinKeeps(String keep, String other) {
+    return '$keep stays and takes what you pick; $other goes to the trash. The phone numbers, email and postal addresses of both stay, each once.';
+  }
+
+  @override
+  String get peopleJoinLeft => 'Left';
+
+  @override
+  String get peopleJoinRight => 'Right';
+
+  @override
+  String get peopleJoinBoth => 'Both';
+
+  @override
+  String get peopleJoinDo => 'Join';
+
+  @override
+  String get peopleJoined => 'Persons joined';
+
+  @override
+  String get peopleJoinRefusedSame =>
+      'These two cannot be joined: it is the same Person twice.';
+
+  @override
+  String get peopleJoinRefusedMayNotChange =>
+      'These two cannot be joined: you may not change one of them here.';
+
+  @override
+  String get peopleJoinRefusedSharedArea =>
+      'These two cannot be joined: they are in different Areas, one of them a Shared Area. File them in the same Area first.';
+
+  @override
+  String get peopleJoinRefusedHiddenFromAi =>
+      'These two cannot be joined: one is Hidden from AI and the other is shared. Show it to the AI first.';
+
+  @override
   String get spotPeopleActions =>
       'Make a Person or import them here; Select acts on several cards at once.';
+
+  @override
+  String get spotPeopleJoin =>
+      'Select two Persons that are one; Join two Persons makes one of them.';
 
   @override
   String get financesSearchHint => 'Search Accounts';

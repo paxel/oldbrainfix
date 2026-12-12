@@ -1838,7 +1838,7 @@ class Notes {
     if (!_kindsMerge(noteId, intoId)) {
       throw ArgumentError.value(noteId, 'noteId', 'may not merge by its kind');
     }
-    _refuseHiddenMerge([noteId], intoId);
+    refuseHiddenMerge([noteId], intoId);
     store.batch(() {
       store.append(noteId, NoteKeys.merged, intoId);
       moveMergedLines(store, [noteId], intoId);
@@ -1852,7 +1852,7 @@ class Notes {
   @internal
   void mergeAsSection(String noteId, String intoId) {
     _requireMergeable(noteId, intoId);
-    _refuseHiddenMerge([noteId], intoId);
+    refuseHiddenMerge([noteId], intoId);
     store.append(noteId, NoteKeys.merged, intoId);
   }
 
@@ -1909,7 +1909,7 @@ class Notes {
       return false;
     }
     try {
-      _refuseHiddenMerge([noteId], intoId);
+      refuseHiddenMerge([noteId], intoId);
     } on HiddenFromAiRefused {
       return false;
     }
@@ -1947,8 +1947,10 @@ class Notes {
   /// would put something Hidden from AI together with a Shared Area: a
   /// hidden Note into a Note of one, by the marks that hide it, or a Note
   /// of one into a hidden Note, by the marks that hide the target. The
-  /// marks of all of them, sorted, each once.
-  void _refuseHiddenMerge(List<String> noteIds, String intoId) {
+  /// marks of all of them, sorted, each once. A Join of two Persons
+  /// refuses the same (obf-1281).
+  @internal
+  void refuseHiddenMerge(List<String> noteIds, String intoId) {
     final marks = store.hiddenFromAiMarks();
     if (marks.isEmpty) return;
     bool shared(String id) {
@@ -2033,7 +2035,7 @@ class Notes {
         throw ArgumentError.value(id, 'noteIds', 'may not merge by its kind');
       }
     }
-    _refuseHiddenMerge(ids, intoId);
+    refuseHiddenMerge(ids, intoId);
     store.batch(() {
       for (final id in ids) {
         store.append(id, NoteKeys.merged, intoId);

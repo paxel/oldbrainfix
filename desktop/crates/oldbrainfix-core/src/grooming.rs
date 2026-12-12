@@ -1112,8 +1112,8 @@ impl<'a> Grooming<'a> {
     /// Points every app link to a Note of `from` in the text of the Note
     /// or Section `id` at `to`: only in a formatted text this version may
     /// change, as only there a link is one; nothing is written when none
-    /// is found.
-    fn relink(&self, id: &str, from: &HashSet<String>, to: &str) -> Result<()> {
+    /// is found. A Join of two Persons points them so too (obf-1281).
+    pub(crate) fn relink(&self, id: &str, from: &HashSet<String>, to: &str) -> Result<()> {
         let s = self.store;
         let stored = StoredText::read(s.current(id, note_keys::TEXT)?.as_deref());
         if !stored.editable || stored.format != text_format::MARKDOWN {

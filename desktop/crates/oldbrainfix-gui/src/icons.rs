@@ -301,6 +301,8 @@ pub const PERSON_ADD: char = '\u{f275}';
 /// The People page's Import a vCard file (obf-1280):
 /// `contact_page_outlined`.
 pub const CONTACT_PAGE: char = '\u{ef7a}';
+/// The People page's Join two Persons (obf-1281): `join_inner`.
+pub const JOIN: char = '\u{f0527}';
 pub const LATER: char = '\u{e556}';
 /// `swap_vert`: Grooming's Turn round on places of one name (obf-1221),
 /// as the phone's.
