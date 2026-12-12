@@ -1,0 +1,203 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:oldbrainfix/l10n/app_localizations_en.dart';
+import 'package:oldbrainfix/src/announcements.dart';
+import 'package:oldbrainfix/src/app.dart';
+import 'package:oldbrainfix/src/contacts_platform.dart';
+import 'package:oldbrainfix/src/note_editor_screen.dart';
+import 'package:oldbrainfix/src/persons_screen.dart';
+import 'package:oldbrainfix_core/oldbrainfix_core.dart';
+
+import 'fake_alarms.dart';
+import 'fake_files.dart';
+import 'fake_import.dart';
+import 'people_cards_test.dart' show FakeContacts;
+
+/// The People page (obf-1280): reached from the Dashboard, its search for
+/// Persons only with ✕ and All, its actions, and the Persons as compact
+/// cards that select as a Note list's do.
+void main() {
+  final en = AppLocalizationsEn();
+  late Store store;
+  late Announcements announcements;
+  late Directory dir;
+  late FakeFiles files;
+
+  setUp(() {
+    store = Store.inMemory()
+      ..starterSetOffered = true
+      ..alarmSetupDone = true;
+    announcements = Announcements();
+    dir = Directory.systemTemp.createTempSync('people_');
+    files = FakeFiles(dir);
+  });
+  tearDown(() {
+    announcements.dispose();
+    dir.deleteSync(recursive: true);
+    store.close();
+  });
+
+  Future<void> start(WidgetTester tester, {ContactsPlatform? contacts}) async {
+    await tester.pumpWidget(
+      OldBrainFixApp(
+        store: store,
+        alarms: FakeAlarms(),
+        folders: FakeImportFolders(),
+        files: files,
+        announcements: announcements,
+        contacts: contacts ?? const NoContacts(),
+        startOnDashboard: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final people = find.byKey(const ValueKey('dashboard-people'));
+    await tester.ensureVisible(people);
+    await tester.pumpAndSettle();
+    await tester.tap(people);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester tester, Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  /// A Person named [name] in [place].
+  String person(String name, {String? place}) =>
+      PersonNotes(store).add(name, place: place);
+
+  Finder card(String text) => find.descendant(
+    of: find.byType(PersonsScreen),
+    // Not the search field's text.
+    matching: find.byWidgetPredicate(
+      (widget) => widget is Text && (widget.data ?? '').contains(text),
+    ),
+  );
+
+  testWidgets('the Dashboard opens it, listing every Person by name and '
+      'nothing else', (tester) async {
+    final places = Places(store);
+    final work = places.addArea('Work');
+    person('Zoe');
+    person('Anna', place: work.id);
+    Notes(store).capture('Anna is no Person');
+    await start(tester);
+    expect(find.byType(PersonsScreen), findsOneWidget);
+    expect(find.text(en.dashboardPeople), findsWidgets);
+    expect(card('Zoe'), findsOneWidget);
+    expect(card('Anna'), findsOneWidget);
+    expect(card('Anna is no Person'), findsNothing);
+    final anna = tester.getTopLeft(card('Anna')).dy;
+    final zoe = tester.getTopLeft(card('Zoe')).dy;
+    expect(anna, lessThan(zoe));
+  });
+
+  testWidgets('its search finds Persons only, ✕ and All list them all '
+      'again', (tester) async {
+    person('Anna');
+    person('Ben');
+    Notes(store).capture('Ben bought milk');
+    await start(tester);
+    final field = find.descendant(
+      of: find.byKey(const ValueKey('people-search')),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(field, 'Ben');
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(card('Ben'), findsOneWidget);
+    expect(card('Anna'), findsNothing);
+    expect(card('milk'), findsNothing);
+
+    await tap(tester, find.byTooltip(en.clearSearch));
+    expect(card('Anna'), findsOneWidget);
+
+    await tester.enterText(field, 'Nobody');
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(find.text(en.peopleNothingFound), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('people-all')));
+    expect(card('Anna'), findsOneWidget);
+    expect(card('Ben'), findsOneWidget);
+  });
+
+  testWidgets("a closed locked Area's Persons stay out", (tester) async {
+    final places = Places(store);
+    final secret = places.addArea('Secret');
+    store.setPin('1234', iterations: 10);
+    store.setAreaLocked(secret.id, true);
+    person('Anna');
+    person('Hidden', place: secret.id);
+    await start(tester);
+    expect(card('Anna'), findsOneWidget);
+    expect(card('Hidden'), findsNothing);
+  });
+
+  testWidgets('with none it says how to get some', (tester) async {
+    await start(tester);
+    expect(find.text(en.peopleNoneYet), findsOneWidget);
+  });
+
+  testWidgets('its actions are New Person, Import contacts where the phone '
+      'has them and Import a vCard file', (tester) async {
+    await start(tester);
+    expect(find.byKey(const ValueKey('people-new')), findsOneWidget);
+    expect(find.byKey(const ValueKey('people-import-contacts')), findsNothing);
+    expect(find.byKey(const ValueKey('people-import-vcards')), findsOneWidget);
+  });
+
+  testWidgets('Import contacts shows where the phone has contacts', (
+    tester,
+  ) async {
+    await start(tester, contacts: FakeContacts({}));
+    expect(
+      find.byKey(const ValueKey('people-import-contacts')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('New Person makes a Person of the name in the Area for people '
+      'and opens it', (tester) async {
+    final area = PersonNotes(store).makePeopleArea('People');
+    person('Anna', place: area.id);
+    await start(tester);
+    await tap(tester, find.byKey(const ValueKey('people-new')));
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Carla',
+    );
+    await tap(tester, find.text(en.create));
+    final made = PersonCards(store).persons().firstWhere(
+      (id) => NoteKinds.name(Notes(store).byId(id)!.text) == 'Carla',
+    );
+    expect(Notes(store).byId(made)!.place, area.id);
+    expect(find.byType(NoteEditorScreen), findsOneWidget);
+  });
+
+  testWidgets('a tap on a card opens the Person', (tester) async {
+    person('Anna');
+    await start(tester);
+    await tap(tester, card('Anna'));
+    expect(find.byType(NoteEditorScreen), findsOneWidget);
+  });
+
+  testWidgets('Select ticks Persons; Write to phone sends those ticked, and '
+      'Merge into… is not offered', (tester) async {
+    person('Anna');
+    final ben = person('Ben');
+    final contacts = FakeContacts({});
+    await start(tester, contacts: contacts);
+    await tap(tester, find.byKey(const ValueKey('selectNotes')));
+    expect(find.byKey(const ValueKey('selection-merge')), findsNothing);
+    expect(find.byKey(const ValueKey('selection-file')), findsOneWidget);
+    expect(find.byKey(const ValueKey('selection-trash')), findsOneWidget);
+    await tap(tester, find.byKey(ValueKey('select-$ben')));
+    await tap(tester, find.byKey(const ValueKey('selection-write-to-phone')));
+    expect([for (final c in contacts.written) c.name], ['Ben']);
+  });
+}

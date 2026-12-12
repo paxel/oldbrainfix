@@ -20,7 +20,7 @@ use crate::icons;
 use crate::l10n::L10n;
 
 /// The counts on the Dashboard's buttons, as the phone's
-/// `DashboardCounts`, with the Area for people the People button opens.
+/// `DashboardCounts`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DashboardCounts {
     /// Today's Occurrences of Routines and Reminders neither Done nor
@@ -32,9 +32,6 @@ pub struct DashboardCounts {
     pub people: usize,
     /// The Accounts.
     pub accounts: usize,
-    /// The Area for people (obf-1269), the People button's place until
-    /// People have a page of their own; none while there is none.
-    pub people_area: Option<String>,
 }
 
 /// The Dashboard's counts of `store`, with days as `wall` shows them.
@@ -44,13 +41,12 @@ pub fn read_counts(store: &Store, wall: &WallClock) -> oldbrainfix_core::Result<
         .iter()
         .filter(|row| row.done().is_none() && row.routine.skipped_at(&row.occurrence).is_none())
         .count();
-    let people = PersonCards::new(store);
     Ok(DashboardCounts {
         due_today,
         unsorted: Notes::new(store).unsorted_count()?,
-        people: people.persons()?.len(),
+        // As many as the People page lists (obf-1280).
+        people: PersonCards::new(store).persons()?.len(),
         accounts: AccountNotes::new(store).accounts()?.len(),
-        people_area: people.people_area()?.map(|area| area.id),
     })
 }
 

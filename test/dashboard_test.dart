@@ -8,6 +8,7 @@ import 'package:oldbrainfix/src/capture_fan.dart';
 import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/dashboard_screen.dart';
 import 'package:oldbrainfix/src/grooming_screen.dart';
+import 'package:oldbrainfix/src/persons_screen.dart';
 import 'package:oldbrainfix/src/profile_screen.dart';
 import 'package:oldbrainfix/src/routine_editor_screen.dart';
 import 'package:oldbrainfix/src/settings_screen.dart';
@@ -183,20 +184,18 @@ void main() {
     expect(shows(DashboardScreen), isTrue);
   });
 
-  testWidgets('People opens the Area for people, and the Areas list while '
-      'there is none', (tester) async {
+  testWidgets('People opens the People page (obf-1280), with or without an '
+      'Area for people', (tester) async {
     await start(tester);
     await tap(tester, button('people'));
-    expect(shows(AreasScreen), isTrue);
+    expect(shows(PersonsScreen), isTrue);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
+    expect(shows(DashboardScreen), isTrue);
 
-    final area = PersonNotes(store).makePeopleArea('People');
+    PersonNotes(store).makePeopleArea('People');
     await tap(tester, button('people'));
-    final opened = tester.widget<AreaScreen>(find.byType(AreaScreen));
-    expect(opened.areaId, area.id);
+    expect(shows(PersonsScreen), isTrue);
   });
 
   testWidgets('Ask shows only while it is switched on', (tester) async {

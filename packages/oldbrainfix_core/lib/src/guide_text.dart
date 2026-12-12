@@ -170,7 +170,26 @@ const guideJson = r'''
       "More details:",
       "The Dashboard has a button for Agenda, Areas, People, Finances, Grooming, Imports where the phone can pick a folder, Settings, Ask while it is switched on, and Profile. Some show a count of what waits: Agenda how many Routines and Reminders are due today and not yet done or skipped, Areas how many Notes are Unsorted, People how many Persons and Finances how many Accounts there are. A count of 0 shows nothing. The counts are read while the Dashboard shows, without holding the app up.",
       "Under them the Quick section captures a Note in one tap: Text, Voice, Photo, Gallery, Paste and File where the Device has them, Editor, and Reminder, which opens the editor of a new Reminder (see Capture a thought). On the desktop it has Text, File, Editor and Reminder. Under it the Dashboard lists your Favourites, the Areas, Topics and Notes you starred (see Find what you use most at once).",
-      "People opens the Area \"People\", and the Areas list while there is none; Finances opens the Categories in Settings. On the phone, Back on the Agenda leads to the Dashboard, and Back on the Areas list to the Agenda. On the desktop, Areas shows All Notes, as the sidebar lists the Areas, and Imports opens File ▸ Import…."
+      "People opens the People page (see Find a person); Finances opens the Categories in Settings. On the phone, Back on the Agenda leads to the Dashboard, and Back on the Areas list to the Agenda. On the desktop, Areas shows All Notes, as the sidebar lists the Areas, and Imports opens File ▸ Import…."
+     ]
+    },
+    {
+     "box": "find-a-person",
+     "lines": [
+      "## Find a person (oldbrainfix://guide/getting-started#find-a-person)",
+      "Search, make and import your Persons on one page.",
+      "Phone:",
+      "1. Tap People on the Dashboard.",
+      "2. Type a name into the search, or tap All.",
+      "3. Tap a card to open the Person.",
+      "Desktop:",
+      "1. Click People on the Dashboard.",
+      "2. Type a name into the search, or click All.",
+      "3. Click a card to open the Person.",
+      "More details:",
+      "The page lists every Person in any Area by name, those of a locked Area only while it is open. The search finds Persons only, by their names, company, email addresses and phone numbers; ✕ and All list them all again.",
+      "Under the search, New Person asks a name and makes a Person in the Area \"People\"; Import contacts, on the phone, and Import a vCard file bring them in as the Imports do (see Import notes from another app).",
+      "Select in the phone's bar, or two cards selected on the desktop, acts on several Persons at once as on Notes: File into…, Importance, Export as AXT file…, Send to an app nearby… and Move to trash. The phone adds Write to phone, the desktop Export people as vCard. A Person never merges."
      ]
     }
    ],
@@ -2942,7 +2961,26 @@ const guideJson = r'''
       "Mehr Details:",
       "Die Startseite hat einen Knopf für Agenda, Bereiche, Personen, Finanzen, Aufräumen, Importe, wo das Handy einen Ordner wählen kann, Einstellungen, Fragen, solange es eingeschaltet ist, und Profil. Manche zeigen eine Zahl dessen, was wartet: Agenda, wie viele Routinen und Erinnerungen heute fällig und noch nicht erledigt oder ausgelassen sind, Bereiche, wie viele Notizen unsortiert sind, Personen, wie viele Personen, und Finanzen, wie viele Konten es gibt. Eine Zahl 0 zeigt nichts. Die Zahlen werden gelesen, während die Startseite zu sehen ist, ohne die App aufzuhalten.",
       "Darunter erfasst der Abschnitt „Schnell“ eine Notiz mit einem Tippen: Text, Sprache, Foto, Galerie, Einfügen und Datei, wo das Gerät sie hat, Editor und Erinnerung, die den Editor einer neuen Erinnerung öffnet (siehe Einen Gedanken erfassen). Am Desktop hat er Text, Datei, Editor und Erinnerung. Darunter zeigt die Startseite deine Favoriten, die Bereiche, Themen und Notizen, die du markiert hast (siehe Das Meistgebrauchte sofort finden).",
-      "Personen öffnet den Bereich „Personen“, und die Bereichsliste, solange es keinen gibt; Finanzen öffnet die Kategorien in den Einstellungen. Auf dem Handy führt Zurück auf der Agenda zur Startseite und Zurück auf der Bereichsliste zur Agenda. Auf dem Desktop zeigt Bereiche alle Notizen, da die Seitenleiste die Bereiche auflistet, und Importe öffnet Datei ▸ Importieren …."
+      "Personen öffnet die Seite Personen (siehe Eine Person finden); Finanzen öffnet die Kategorien in den Einstellungen. Auf dem Handy führt Zurück auf der Agenda zur Startseite und Zurück auf der Bereichsliste zur Agenda. Auf dem Desktop zeigt Bereiche alle Notizen, da die Seitenleiste die Bereiche auflistet, und Importe öffnet Datei ▸ Importieren …."
+     ]
+    },
+    {
+     "box": "eine-person-finden",
+     "lines": [
+      "## Eine Person finden (oldbrainfix://guide/getting-started#eine-person-finden)",
+      "Suche, lege an und importiere deine Personen auf einer Seite.",
+      "Handy:",
+      "1. Tippe auf der Startseite auf Personen.",
+      "2. Tippe einen Namen in die Suche, oder tippe auf Alle.",
+      "3. Tippe auf eine Karte, um die Person zu öffnen.",
+      "Desktop:",
+      "1. Klicke auf der Startseite auf Personen.",
+      "2. Tippe einen Namen in die Suche, oder klicke auf Alle.",
+      "3. Klicke auf eine Karte, um die Person zu öffnen.",
+      "Mehr Details:",
+      "Die Seite zeigt jede Person in jedem Bereich nach Namen, die eines gesperrten Bereichs nur, solange er offen ist. Die Suche findet nur Personen, nach Namen, Firma, E-Mail-Adressen und Telefonnummern; ✕ und Alle zeigen wieder alle.",
+      "Unter der Suche fragt Neue Person nach einem Namen und legt eine Person im Bereich „Personen“ an; Kontakte importieren, auf dem Handy, und Eine vCard-Datei importieren holen sie herein wie die Importe (siehe Notizen aus einer anderen App importieren).",
+      "Auswählen in der Leiste des Handys, oder zwei ausgewählte Karten am Desktop, wirkt auf mehrere Personen zugleich wie auf Notizen: Ablegen in…, Wichtigkeit, Als AXT-Datei exportieren…, An eine App in der Nähe senden… und In den Papierkorb. Das Handy hat dazu Ins Telefon schreiben, der Desktop Personen als vCard exportieren. Eine Person wird nie zusammengeführt."
      ]
     }
    ],

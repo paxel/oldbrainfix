@@ -1785,8 +1785,8 @@ There are three kinds, and an action takes the first that fits.
   **Agenda**, with how many Occurrences are due today and neither Done
   nor skipped ("3 due today"); **Areas**, with how many Notes are
   Unsorted ("7 Unsorted"); **People**, with how many Persons there are,
-  which opens the Area for people, its PIN first when it is locked, and
-  the Areas list while there is none; **Finances**, with how many
+  which opens the People page (obf-1280, see "The People page");
+  **Finances**, with how many
   Accounts there are, which opens the Settings' page of Other features
   at Categories; **Grooming**, which asks for the fingerprint or PIN
   first while a locked Area is closed (see "Grooming"); **Imports**, where a folder
@@ -1803,8 +1803,27 @@ There are three kinds, and an action takes the first that fits.
   on the Agenda. Under the navigation buttons, under its heading
   "Quick", the **Quick section** (obf-1277, see Capture) has a button
   for each way to capture; under it the Favourites (obf-1278, see "The
-  Dashboard lists the Favourites"). People
-  and Finances lead to a page of their own once they have one.
+  Dashboard lists the Favourites"). Finances leads to a page of its own
+  once it has one.
+- **The People page** (obf-1280), reached from the Dashboard's People:
+  on top the band (see Design system, The header band) with a search
+  that finds Persons only, by their names, company, emails and phone
+  numbers, its ✕, and **All** beside it, an outlined button that empties
+  the search and lists every Person again. Under the band a row of
+  outlined buttons, an icon before the words, wrapping: **New Person**,
+  which asks a name and makes a Person in the Area for people, in none
+  while there is none, offering that Area for the first as everywhere,
+  then opens it; **Import contacts** where the phone has contacts; and
+  **Import a vCard file** where files can be picked, both as the
+  Imports page runs them. Join two Persons (obf-1281) joins this row.
+  Under it every Person in the lists of any Area, by name, as compact
+  cards that name their place, those of a closed locked Area left out;
+  a tap on a card opens the Person, and no view switch. **Select** in its
+  bar selects as a Note list does (#273), with the selection's File
+  into…, Importance, Export as AXT file…, Send to an app nearby…,
+  **Write to phone** where the phone has contacts, and Move to trash;
+  no Merge into…, as a Person never merges. Phone: `PersonsScreen` in
+  `persons_screen.dart`.
 - Settings, Backups, Sync and About are reached only through the
   Dashboard: **Settings** has its button there, and **Profile** opens
   the Profile page: picture, name and short code; Backups and recovery;
@@ -3075,7 +3094,13 @@ There are three kinds, and an action takes the first that fits.
   (see Phone ▸ Navigation, "The Dashboard is the start page"), drawn in
   columns as wide as the list allows. Agenda shows the Agenda; Areas
   shows All Notes, the desktop's Areas being its sidebar; People the
-  Area for people, All Notes while there is none; Finances opens the
+  People page (obf-1280): the list's band, its search finding Persons
+  only, with **All** in place of the person filter, then New Person and
+  Import a vCard file in the band's framed look, then every Person as a
+  compact card, by name, without the view switch; two or more selected
+  add **Export people as vCard** to the selection bar, the desktop's way
+  to a phone (`Selection::People`, `people_actions` in `app.rs`); no
+  sidebar row leads there; Finances opens the
   Settings at Categories; Grooming shows Grooming; Imports opens File ▸
   Import…'s dialog; Settings and Profile open their dialogs; Ask, while
   the AI is on, opens the Ask panel. Under them, under "Quick", the

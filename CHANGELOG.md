@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 - The app opens on a Dashboard: a button for every place, with counts of what waits; Ask and Profile moved there from the Agenda's bar. ([obf-1276](https://github.com/paxel/oldbrainfix/issues/604))
 - Make a Login… under This Note makes a Login of a Note's lines, each field picked from them or typed. ([obf-1287](https://github.com/paxel/oldbrainfix/issues/615))
+- A People page from the Dashboard: search Persons, list All, make or import them, and select their compact cards as Notes. ([obf-1280](https://github.com/paxel/oldbrainfix/issues/608))
 
 ### Changed
 

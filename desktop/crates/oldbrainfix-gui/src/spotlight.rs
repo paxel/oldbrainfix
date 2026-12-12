@@ -81,6 +81,9 @@ pub const ASK: &str = "ask";
 /// The place Grooming (obf-1209), in the window with nothing over it, as
 /// the phone's page.
 pub const GROOMING: &str = "grooming";
+/// The People page (obf-1280), in the window with nothing over it, as
+/// the phone's page.
+pub const PEOPLE: &str = "people";
 /// File ▸ Import…'s dialog, as the phone's Imports page.
 pub const IMPORTS: &str = "imports";
 /// The dialog of an AXT file opened (obf-1146), as the phone's page.
@@ -505,6 +508,17 @@ pub const MANIFEST: &[Screen] = &[
                 id: "grooming-empty-places",
                 anchor: "grooming-empty-places",
                 text: L10n::spot_grooming_empty_places,
+            },
+        ],
+    },
+    Screen {
+        id: PEOPLE,
+        tips: &[
+            // tip for obf-1280: the People page makes and imports Persons; selected cards act together.
+            Tip {
+                id: "people-actions",
+                anchor: "people-actions",
+                text: L10n::spot_people_actions,
             },
         ],
     },

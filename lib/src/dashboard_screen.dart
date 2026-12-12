@@ -24,6 +24,7 @@ import 'merge_into_screen.dart';
 import 'note_card.dart';
 import 'note_editor_screen.dart';
 import 'page_bar.dart';
+import 'persons_screen.dart';
 import 'place_names.dart';
 import 'profile.dart';
 import 'profile_screen.dart';
@@ -312,16 +313,18 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   });
 
-  /// The Area for people, its PIN first when it is locked; the Areas
-  /// list while there is none, until People have a page of their own.
-  Future<void> _openPeople() async {
-    final area = PersonCards(_store).peopleArea();
-    if (area == null) {
-      widget.pager.showAreas();
-      return;
-    }
-    await _openArea(area);
-  }
+  /// The People page (obf-1280).
+  Future<void> _openPeople() => _over(
+    () => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PersonsScreen(
+          notes: widget.notes,
+          places: widget.places,
+          trail: widget.trail,
+        ),
+      ),
+    ),
+  );
 
   /// The Settings on top: their first page, or [page] at [section].
   Future<void> _openSettings({SettingsPage? page, String? section}) => _over(

@@ -189,20 +189,10 @@ fn its_buttons_lead_to_their_places() -> TestResult {
     harness.state_mut().close_page();
     harness.run();
 
-    // No Area for people yet: All Notes.
+    // The People page (obf-1280), with or without an Area for people.
     back(&mut harness);
     click(&mut harness, "People");
-    assert_eq!(harness.state().selection(), &Selection::All);
-    Ok(())
-}
-
-#[test]
-fn people_opens_the_area_for_people() -> TestResult {
-    let store = store()?;
-    let area = PersonNotes::new(&store).make_people_area("People", None)?;
-    let mut harness = window(store);
-    click(&mut harness, "People");
-    assert_eq!(harness.state().selection(), &Selection::Place(area.id));
+    assert_eq!(harness.state().selection(), &Selection::People);
     Ok(())
 }
 

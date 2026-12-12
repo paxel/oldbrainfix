@@ -9643,4 +9643,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotDashboardFavourites =>
       'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.';
+
+  @override
+  String get peopleSearchHint => 'Search People';
+
+  @override
+  String get peopleAll => 'All';
+
+  @override
+  String get peopleNew => 'New Person';
+
+  @override
+  String get peopleNoneYet =>
+      'No People yet. Import them or make a New Person.';
+
+  @override
+  String get peopleNothingFound => 'No Person matches.';
+
+  @override
+  String get spotPeopleActions =>
+      'Make a Person or import them here; Select acts on several cards at once.';
 }

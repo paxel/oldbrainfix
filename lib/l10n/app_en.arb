@@ -5151,5 +5151,17 @@
   "spotDashboardQuick": "Each button captures a Note at once; Reminder sets one up.",
   "@spotDashboardQuick": {"description": "A Spotlight (obf-1043) on the Dashboard's Quick section (obf-1277): Text, Voice, Photo, Gallery, Paste, File, Editor and Reminder. At most 15 words."},
   "spotDashboardFavourites": "Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.",
-  "@spotDashboardFavourites": {"description": "A Spotlight (obf-1043) on the Dashboard's Favourites (obf-1278), under the Quick section: one sentence of where a star is set; 'Add to Favourites' as the ⋮ menus name it. At most 15 words."}
+  "@spotDashboardFavourites": {"description": "A Spotlight (obf-1043) on the Dashboard's Favourites (obf-1278), under the Quick section: one sentence of where a star is set; 'Add to Favourites' as the ⋮ menus name it. At most 15 words."},
+  "peopleSearchHint": "Search People",
+  "@peopleSearchHint": {"description": "The hint in the search field of the People page (obf-1280), which finds Persons only, by their names, company, emails and phone numbers."},
+  "peopleAll": "All",
+  "@peopleAll": {"description": "The button beside the People page's search (obf-1280) that empties the search and lists every Person again."},
+  "peopleNew": "New Person",
+  "@peopleNew": {"description": "An action of the People page (obf-1280): asks a name and makes a Person of it in the Area for people. Also the title of the dialog that asks the name."},
+  "peopleNoneYet": "No People yet. Import them or make a New Person.",
+  "@peopleNoneYet": {"description": "The People page (obf-1280) while there is no Person; 'New Person' as its button says."},
+  "peopleNothingFound": "No Person matches.",
+  "@peopleNothingFound": {"description": "The People page (obf-1280) while its search finds no Person."},
+  "spotPeopleActions": "Make a Person or import them here; Select acts on several cards at once.",
+  "@spotPeopleActions": {"description": "A Spotlight (obf-1043) on the People page's actions (obf-1280): New Person and the imports, and Select in its bar. At most 15 words."}
 }

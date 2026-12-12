@@ -136,6 +136,10 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
   ],
   // The Calendar page.
   // The Imports page (obf-1096).
+  'people': [
+    // tip for obf-1280: the People page makes and imports Persons; Select acts on several.
+    SpotlightItem('people-actions', (t) => t.spotPeopleActions),
+  ],
   'imports': [
     // tip for obf-1242: People from the phone's contacts or a vCard file, and back.
     SpotlightItem('imports-people', (t) => t.spotImportsPeople),

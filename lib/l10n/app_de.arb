@@ -2521,5 +2521,11 @@
   "spotDashboardButtons": "Jeder Ort der App beginnt hier; die Zahlen sagen, was wartet.",
   "dashboardQuick": "Schnell",
   "spotDashboardQuick": "Jeder Knopf erfasst sofort eine Notiz; Erinnerung richtet eine ein.",
-  "spotDashboardFavourites": "„Zu Favoriten hinzufügen“ im ⋮ eines Bereichs, Themas oder einer Karte listet es hier."
+  "spotDashboardFavourites": "„Zu Favoriten hinzufügen“ im ⋮ eines Bereichs, Themas oder einer Karte listet es hier.",
+  "peopleSearchHint": "Personen durchsuchen",
+  "peopleAll": "Alle",
+  "peopleNew": "Neue Person",
+  "peopleNoneYet": "Noch keine Personen. Importiere sie oder lege eine neue Person an.",
+  "peopleNothingFound": "Keine Person passt.",
+  "spotPeopleActions": "Lege hier eine Person an oder importiere sie; Auswählen wirkt auf mehrere Karten."
 }

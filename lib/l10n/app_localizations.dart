@@ -15181,6 +15181,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.'**
   String get spotDashboardFavourites;
+
+  /// The hint in the search field of the People page (obf-1280), which finds Persons only, by their names, company, emails and phone numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Search People'**
+  String get peopleSearchHint;
+
+  /// The button beside the People page's search (obf-1280) that empties the search and lists every Person again.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get peopleAll;
+
+  /// An action of the People page (obf-1280): asks a name and makes a Person of it in the Area for people. Also the title of the dialog that asks the name.
+  ///
+  /// In en, this message translates to:
+  /// **'New Person'**
+  String get peopleNew;
+
+  /// The People page (obf-1280) while there is no Person; 'New Person' as its button says.
+  ///
+  /// In en, this message translates to:
+  /// **'No People yet. Import them or make a New Person.'**
+  String get peopleNoneYet;
+
+  /// The People page (obf-1280) while its search finds no Person.
+  ///
+  /// In en, this message translates to:
+  /// **'No Person matches.'**
+  String get peopleNothingFound;
+
+  /// A Spotlight (obf-1043) on the People page's actions (obf-1280): New Person and the imports, and Select in its bar. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a Person or import them here; Select acts on several cards at once.'**
+  String get spotPeopleActions;
 }
 
 class _AppLocalizationsDelegate

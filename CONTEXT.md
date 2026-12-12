@@ -273,7 +273,7 @@ The run of consecutive Occurrences of a Routine that were Done; a skipped one ne
 The share of a Routine's Occurrences that were Done over a period, those skipped left out and counted beside it, e.g. "92 % this month · 3 skipped".
 
 **Dashboard**:
-The start page (obf-1276), on the phone and the desktop: a button for every place of the app, Agenda, Areas, People, Finances, Grooming, Imports, Settings, Ask while it is on, and Profile, each with a count where one says what waits: the Occurrences due today and neither Done nor skipped, the Unsorted Notes, the Persons and the Accounts. Under them the Quick section (obf-1277), then the Favourites (obf-1278). On the phone it is one swipe left of the Agenda, on the desktop the sidebar's first row. German: Startseite.
+The start page (obf-1276), on the phone and the desktop: a button for every place of the app, Agenda, Areas, People, Finances, Grooming, Imports, Settings, Ask while it is on, and Profile, each with a count where one says what waits: the Occurrences due today and neither Done nor skipped, the Unsorted Notes, the Persons and the Accounts. Under them the Quick section (obf-1277), then the Favourites (obf-1278). People opens the People page (obf-1280): a search for Persons only with All, New Person and the People imports, and every Person in the lists as a compact card, by name, selecting as Notes do. On the phone it is one swipe left of the Agenda, on the desktop the sidebar's first row. German: Startseite.
 _Avoid_: home screen, start screen, overview
 
 **Agenda**:

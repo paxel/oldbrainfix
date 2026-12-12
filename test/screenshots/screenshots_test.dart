@@ -31,6 +31,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/dashboard_screen.dart';
+import 'package:oldbrainfix/src/persons_screen.dart';
 import 'package:oldbrainfix/src/account_note_view.dart' show categoryWords;
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
@@ -1150,6 +1151,14 @@ Future<AppLocalizations> _start(
   return AppLocalizations.of(context);
 }
 
+/// The Persons of the People page's frame (obf-1280).
+const _guidePeople = [
+  'Anna Schmidt',
+  'Ben Okafor',
+  'Carla Díaz',
+  'David Novak',
+];
+
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
   await tester.pumpAndSettle();
@@ -1732,6 +1741,25 @@ void main() {
             await start(tester, seed());
             await _showDashboard(tester);
             expect(find.byType(DashboardScreen), findsOneWidget);
+          });
+
+          // The People page (obf-1280), from the Dashboard's People, with
+          // a few Persons in the Area for people.
+          boxFrame('getting-started', 'find-people', (tester) async {
+            final seeded = seed();
+            final t = await start(tester, seeded);
+            final persons = PersonNotes(seeded.store);
+            final area = persons.makePeopleArea(t.peopleAreaName);
+            for (final name in _guidePeople) {
+              persons.add(name, place: area.id);
+            }
+            await tester.pumpAndSettle();
+            await _showDashboard(tester);
+            final people = find.byKey(const ValueKey('dashboard-people'));
+            await tester.ensureVisible(people);
+            await tester.pumpAndSettle();
+            await _tap(tester, people);
+            expect(find.byType(PersonsScreen), findsOneWidget);
           });
 
           // Capture and sort: the Dashboard's Quick section (obf-1277), a

@@ -322,6 +322,11 @@ pub enum Selection {
     /// Every Note neither in the trash nor merged.
     All,
     Unsorted,
+    /// The People page (obf-1280), reached from the Dashboard: its
+    /// search finds Persons only, All lists them all again, its actions
+    /// make and import them, and every Person in the lists shows as a
+    /// compact card, by name.
+    People,
     /// The Area or Topic with this id; an Area lists its Notes without a
     /// Topic, and its search also finds its Topics' Notes.
     Place(String),
@@ -1833,6 +1838,9 @@ pub enum NewKind {
     Session,
     Frog,
     Topic,
+    /// The People page's New Person (obf-1280): a Person of the name
+    /// asked, in the Area for people.
+    Person,
 }
 
 /// What came of saving the changes for one person (#109).
@@ -2529,6 +2537,8 @@ enum Action {
     /// Export as AXT file… (obf-1145): the Notes, or those of the Area or
     /// Topic, saved as one AXT file where the user says.
     ExportAxt(AxtOf),
+    /// The People page's selection as one vCard file (obf-1280).
+    ExportVcardsOf(Vec<String>),
     /// Save…, Add, "Add … to People" or Cancel in a Pack's dialog.
     Pack(PackAsk),
     /// Mail, a save or the Notes tick on the Send feedback page (#214).
@@ -4986,6 +4996,7 @@ impl App {
                 Selection::AllRoutines => spotlight::ALL_ROUTINES,
                 Selection::Ask => spotlight::ASK,
                 Selection::Grooming => spotlight::GROOMING,
+                Selection::People => spotlight::PEOPLE,
                 Selection::Place(id) => return Some((spotlight::LIST, id.clone())),
                 _ => return None,
             },
@@ -6286,14 +6297,19 @@ impl App {
         ));
     }
 
-    /// Export people as vCard… (obf-1242): every Person in one vCard 3.0
-    /// file, saved where the system's dialog says; with none, it says so
-    /// and asks nothing.
-    fn export_vcards(&mut self) -> oldbrainfix_core::Result<()> {
+    /// Export people as vCard… (obf-1242): the Persons `ids`, or every
+    /// Person for none, in one vCard 3.0 file, saved where the system's
+    /// dialog says; with none, it says so and asks nothing. The People
+    /// page's selection names them (obf-1280).
+    fn export_vcards(&mut self, ids: Option<Vec<String>>) -> oldbrainfix_core::Result<()> {
         let t = self.t;
         let cards = PersonCards::new(&self.store);
+        let ids = match ids {
+            Some(ids) => ids,
+            None => cards.persons()?,
+        };
         let mut going = Vec::new();
-        for id in cards.persons()? {
+        for id in ids {
             going.extend(cards.card_of(&id)?);
         }
         if going.is_empty() {
@@ -10055,8 +10071,9 @@ impl App {
     /// The cards' view as kept now, none where it cannot be read.
     fn card_view_now(&self) -> Option<(bool, HashSet<String>)> {
         let (compact, switched) = card_view(&self.store, self.cards_key()).ok()?;
-        // The Dashboard's Favourites are always compact (obf-1278).
-        Some((compact || self.selection == Selection::Dashboard, switched))
+        // The Dashboard's Favourites (obf-1278) and the People page
+        // (obf-1280) are always compact.
+        Some((compact || always_compact(&self.selection), switched))
     }
 
     /// Shows the cards' view as kept now without reading the cards again
@@ -12672,8 +12689,9 @@ impl App {
             }
             Action::Sync(SyncAction::ExportVcards) => {
                 self.dialog = None;
-                self.export_vcards()?;
+                self.export_vcards(None)?;
             }
+            Action::ExportVcardsOf(ids) => self.export_vcards(Some(ids))?,
             Action::Sync(SyncAction::ImportPasswords) => {
                 // One Import at a time; its button is greyed meanwhile.
                 if !self.import.running()
@@ -15325,7 +15343,7 @@ impl App {
         match kind {
             NewKind::Note => self.act(Action::NewNoteHere)?,
             NewKind::Editor => self.new_note_in(place.as_deref())?,
-            NewKind::Checklist | NewKind::Shopping | NewKind::Frog => {
+            NewKind::Checklist | NewKind::Shopping | NewKind::Frog | NewKind::Person => {
                 self.dialog = Some(Dialog::NewKind {
                     kind,
                     name: String::new(),
@@ -15398,6 +15416,9 @@ impl App {
             self.dialog = Some(Dialog::NewKind { kind, name });
             return Ok(());
         }
+        if kind == NewKind::Person {
+            return self.create_person(&name);
+        }
         let place = self.list_place();
         let store = &*self.store;
         let made = store.batch(|| {
@@ -15418,6 +15439,20 @@ impl App {
             self.start_lines = true;
         }
         Ok(())
+    }
+
+    /// The People page's New Person (obf-1280): a Person named `name` in
+    /// the Area for people, or in none while there is none; the first
+    /// offers that Area, as the first Person does everywhere, else it
+    /// opens in the Note dialog.
+    fn create_person(&mut self, name: &str) -> oldbrainfix_core::Result<()> {
+        let area = PersonCards::new(&self.store).people_area()?.map(|a| a.id);
+        let id = PersonNotes::new(&self.store).add(name, area.as_deref())?;
+        if PersonNotes::new(&self.store).offers_people_area(&id)? {
+            self.dialog = Some(Dialog::PeopleArea(id));
+            return Ok(());
+        }
+        self.act(Action::SelectNote(id))
     }
 
     /// Does what was asked of the New Tally page: Save makes the Tally
@@ -16850,6 +16885,7 @@ impl App {
             Selection::Month => vec![here(t.month_calendar_title())],
             Selection::All => vec![here(t.all_notes_title())],
             Selection::Unsorted => vec![here(t.unsorted())],
+            Selection::People => vec![here(t.dashboard_people())],
             Selection::Frogs => vec![here(t.frogs_title())],
             Selection::Tags => vec![here(t.tags_title())],
             Selection::Grooming => vec![here(t.desk_grooming_title())],
@@ -19590,7 +19626,11 @@ impl App {
     fn searches(&self) -> bool {
         matches!(
             self.selection,
-            Selection::All | Selection::Unsorted | Selection::Place(_) | Selection::Trash
+            Selection::All
+                | Selection::Unsorted
+                | Selection::Place(_)
+                | Selection::Trash
+                | Selection::People
         )
     }
 
@@ -19666,7 +19706,11 @@ impl App {
     fn list_keys(&self, ctx: &egui::Context, actions: &mut Vec<Action>) {
         let list = matches!(
             self.selection,
-            Selection::All | Selection::Unsorted | Selection::Place(_) | Selection::Trash
+            Selection::All
+                | Selection::Unsorted
+                | Selection::Place(_)
+                | Selection::Trash
+                | Selection::People
         );
         if !list
             || self.view.notes.is_empty()
@@ -21638,6 +21682,10 @@ impl App {
         if let Some(hint) = hint {
             self.list_band(ui, tones, hint, actions);
         }
+        let people = self.selection == Selection::People;
+        if people {
+            self.people_actions(ui, actions);
+        }
         let trash = self.selection == Selection::Trash;
         // Room under the band before what does not scroll under it.
         let still = trash
@@ -21655,7 +21703,12 @@ impl App {
             self.trashed_frogs(ui, tones, actions);
         }
         if self.view.notes.is_empty() {
-            let empty = if !self.searching.searched().trim().is_empty() {
+            let searched = !self.searching.searched().trim().is_empty();
+            let empty = if people && searched {
+                self.t.people_nothing_found()
+            } else if people {
+                self.t.people_none_yet()
+            } else if searched {
                 // A search that finds nothing, not an empty list.
                 self.t.nothing_found()
             } else if trash {
@@ -22067,6 +22120,31 @@ impl App {
         });
     }
 
+    /// The People page's actions under its band (obf-1280), in the band's
+    /// framed look, wrapping where the window is narrow: New Person, then
+    /// Import a vCard file, greyed while an Import runs. Join two Persons
+    /// (obf-1281) joins this row.
+    fn people_actions(&self, ui: &mut Ui, actions: &mut Vec<Action>) {
+        let t = self.t;
+        let sizes = BandSizes::of(ui);
+        ui.add_space(8.0);
+        let row = ui.horizontal_wrapped(|ui| {
+            let new = t.people_new();
+            if band_button(ui, (icons::PERSON_ADD, new, new), sizes, None).clicked() {
+                actions.push(Action::Add(NewKind::Person));
+            }
+            let import = t.import_vcards();
+            let idle = !self.import.running();
+            let imported = ui.add_enabled_ui(idle, |ui| {
+                band_button(ui, (icons::CONTACT_PAGE, import, import), sizes, None)
+            });
+            if imported.inner.clicked() {
+                actions.push(Action::Sync(SyncAction::ImportVcards));
+            }
+        });
+        spotlight::anchor(ui, "people-actions", row.response.rect);
+    }
+
     fn list_hint(&self) -> Option<&'static str> {
         let t = self.t;
         match &self.selection {
@@ -22075,6 +22153,7 @@ impl App {
             Selection::Place(id) if self.view.area(id).is_some() => Some(t.search_area_hint()),
             Selection::Place(_) => Some(t.search_topic_hint()),
             Selection::Trash => Some(t.search_trash_hint()),
+            Selection::People => Some(t.people_search_hint()),
             _ => None,
         }
     }
@@ -22140,7 +22219,8 @@ impl App {
     /// also while a field has the keyboard, Stop selecting, as Esc, then
     /// what a selected card's right-click does to all of them, each only
     /// where this Device may do it to one of them: File into…, Merge
-    /// into…, Importance, Export as AXT file… and Move to trash,
+    /// into…, Importance, Export as AXT file…, on the People page
+    /// Export people as vCard (obf-1280), and Move to trash,
     /// which asks nothing; in the trash Restore alone. Greyed while a
     /// dialog lies over the list, the Note dialog included.
     fn selection_bar(&self, ui: &mut Ui, actions: &mut Vec<Action>) {
@@ -22217,6 +22297,11 @@ impl App {
                 if button(ui, t.nearby_send()) {
                     actions.push(Action::SendNearby(AxtOf::Notes(chosen.clone())));
                 }
+                // The People page's Persons as one vCard file (obf-1280),
+                // the desktop's way to a phone.
+                if self.selection == Selection::People && button(ui, t.export_vcards()) {
+                    actions.push(Action::ExportVcardsOf(chosen.clone()));
+                }
                 if changes && theme::destructive(ui, true, t.move_to_trash()).clicked() {
                     actions.push(Action::TrashNotes(chosen.clone()));
                 }
@@ -22241,6 +22326,9 @@ impl App {
         let t = self.t;
         let text = ui.visuals().text_color();
         let trash = self.selection == Selection::Trash;
+        // The People page has All beside its search and no person filter:
+        // a Person is no one's Note to filter by (obf-1280).
+        let people = self.selection == Selection::People;
         let switch = self.cards_key().is_some();
         let kinds = self.new_kinds();
         let gap = ui.spacing().item_spacing.x;
@@ -22252,14 +22340,17 @@ impl App {
         if trash {
             beside += band_button_width(ui, t.desk_trash_empty_now(), sizes) + gap;
         }
-        if !trash {
+        if people {
+            beside += band_button_width(ui, t.people_all(), sizes) + gap;
+        }
+        if !trash && !people {
             let font = FontId::proportional(sizes.words);
             let words = ui
                 .painter()
                 .layout_no_wrap(t.person_filter().to_string(), font, text);
             beside += words.size().x + 2.0 * ui.spacing().button_padding.x + gap;
         }
-        let kept = if trash {
+        let kept = if trash || people {
             Vec::new()
         } else {
             self.filter_kept()
@@ -22316,7 +22407,15 @@ impl App {
                     actions.push(Action::AskEmptyTrash);
                 }
             }
-            if !trash {
+            // All empties the search: every Person again (obf-1280).
+            if people {
+                let all = t.people_all();
+                if band_button(ui, (icons::PEOPLE, all, all), sizes, None).clicked() {
+                    self.query.clear();
+                    actions.push(Action::Search);
+                }
+            }
+            if !trash && !people {
                 self.person_filter_menu(ui, sizes, actions);
                 self.person_filter_chips(ui, sizes, kept, actions);
             }
@@ -23973,6 +24072,7 @@ impl App {
                         let title = match kind {
                             NewKind::Checklist => t.new_checklist(),
                             NewKind::Shopping => t.new_shopping_list(),
+                            NewKind::Person => t.people_new(),
                             _ => t.new_frog(),
                         };
                         let form = (title, t.create(), Action::CreateNamed);
@@ -25778,14 +25878,10 @@ impl App {
             }
         });
         self.favourite_places(ui, tones, actions);
-        let people = counts.and_then(|c| c.people_area.clone());
         actions.extend(asked.into_iter().map(|asked| match asked {
             DashboardAsked::Agenda => Action::Select(Selection::Agenda),
             DashboardAsked::Areas => Action::Select(Selection::All),
-            DashboardAsked::People => match &people {
-                Some(area) => Action::Select(Selection::Place(area.clone())),
-                None => Action::Select(Selection::All),
-            },
+            DashboardAsked::People => Action::Select(Selection::People),
             DashboardAsked::Finances => Action::SettingsAt("categories"),
             DashboardAsked::Grooming => Action::Select(Selection::Grooming),
             DashboardAsked::Imports => Action::AskImport,
@@ -28162,6 +28258,16 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         }
         // Its search (#274) keeps the trash's order.
         Selection::Trash => search.among(&ask.query, notes.trashed()?)?,
+        // Every Person in the lists, by name; its search finds Persons
+        // only (obf-1280). The desktop has no Area Locks, so nothing is
+        // left out.
+        Selection::People => {
+            let mut persons = Vec::new();
+            for id in PersonCards::new(store).persons()? {
+                persons.extend(notes.by_id(&id)?);
+            }
+            search.among(&ask.query, persons)?
+        }
     };
     // Whose each card is and whether this Device may change it, read
     // for all of them at once (obf-1069).
@@ -28239,8 +28345,9 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
     }
     let is_area = matches!(&ask.selection, Selection::Place(id) if ask.areas.iter().any(|(a, _)| a.id == *id));
     let (compact, switched) = card_view(store, cards_key(&ask.selection, &ask.people, is_area))?;
-    // The Dashboard's Favourites are always compact (obf-1278).
-    let compact = compact || ask.selection == Selection::Dashboard;
+    // The Dashboard's Favourites (obf-1278) and the People page
+    // (obf-1280) are always compact.
+    let compact = compact || always_compact(&ask.selection);
     let glances = card_glance::read(store, &ask.t, &*ask.wall, units, &listed)?;
     // The Tallies on a detailed card, with their chart and entries
     // (#190).
@@ -28329,6 +28436,13 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         card_persons,
         card_accounts,
     })
+}
+
+/// Whether the cards of `selection` are always compact, without a view
+/// switch: the Dashboard's Favourites (obf-1278) and the People page
+/// (obf-1280).
+fn always_compact(selection: &Selection) -> bool {
+    matches!(selection, Selection::Dashboard | Selection::People)
 }
 
 /// Which Note list `selection` shows, by the phone's names, each keeping
@@ -32739,6 +32853,7 @@ fn add_button(ui: &mut Ui, t: &L10n, kinds: &[NewKind], sizes: BandSizes) -> Opt
                 NewKind::Session => (icons::SESSION, t.session()),
                 NewKind::Frog => (icons::FROG, t.frog()),
                 NewKind::Topic => (icons::NO_AREA_ICON, t.new_topic()),
+                NewKind::Person => (icons::PERSON_ADD, t.people_new()),
             };
             if menu_entry(ui, (icon, text), label).clicked() {
                 picked = Some(*kind);

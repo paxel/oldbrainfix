@@ -45,6 +45,7 @@ use oldbrainfix_core::account_notes::AccountNotes;
 use oldbrainfix_core::backup;
 use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::offers::Transport;
+use oldbrainfix_core::person_notes::PersonNotes;
 use oldbrainfix_core::{
     AreaRole, BoxState, Boxes, Checklists, ClockTime, Day, Frogs, ImportReport, Importance,
     NewFile, Notes, OwnProfile, PairedDevice, PersonSettings, Places, Routines, Schedule,
@@ -1635,6 +1636,23 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame("getting-started", "dashboard"),
             )?);
+            // The People page (obf-1280), from the Dashboard's People,
+            // with a few Persons in the Area for people.
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                let persons = PersonNotes::new(store);
+                let name = L10n::new(language).desk_people_area_name();
+                let area = persons.make_people_area(name, None)?;
+                for name in GUIDE_PEOPLE {
+                    persons.add(name, Some(&area.id))?;
+                }
+                Ok(())
+            })?;
+            harness.state_mut().select(Selection::People);
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("getting-started", "find-people"),
+            )?);
         }
     }
     assert!(
@@ -1644,6 +1662,9 @@ fn all_guide_frames() -> TestResult {
     );
     Ok(())
 }
+
+/// The Persons of the People page's frame (obf-1280), as the phone's.
+const GUIDE_PEOPLE: [&str; 4] = ["Anna Schmidt", "Ben Okafor", "Carla Díaz", "David Novak"];
 
 /// The window of [`window_with_texts`], held on the heap: a page of
 /// scenes keeps the test's stack small.

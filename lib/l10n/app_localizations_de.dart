@@ -9747,4 +9747,24 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotDashboardFavourites =>
       '„Zu Favoriten hinzufügen“ im ⋮ eines Bereichs, Themas oder einer Karte listet es hier.';
+
+  @override
+  String get peopleSearchHint => 'Personen durchsuchen';
+
+  @override
+  String get peopleAll => 'Alle';
+
+  @override
+  String get peopleNew => 'Neue Person';
+
+  @override
+  String get peopleNoneYet =>
+      'Noch keine Personen. Importiere sie oder lege eine neue Person an.';
+
+  @override
+  String get peopleNothingFound => 'Keine Person passt.';
+
+  @override
+  String get spotPeopleActions =>
+      'Lege hier eine Person an oder importiere sie; Auswählen wirkt auf mehrere Karten.';
 }

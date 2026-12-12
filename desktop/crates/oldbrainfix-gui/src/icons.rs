@@ -292,6 +292,11 @@ pub const DOWNLOAD: char = '\u{eff2}';
 pub const QUESTION_ANSWER: char = '\u{f2dd}';
 /// The Dashboard's Profile: `person_outline`.
 pub const PERSON_OUTLINE: char = '\u{e497}';
+/// The People page's New Person (obf-1280): `person_add_alt_1_outlined`.
+pub const PERSON_ADD: char = '\u{f275}';
+/// The People page's Import a vCard file (obf-1280):
+/// `contact_page_outlined`.
+pub const CONTACT_PAGE: char = '\u{ef7a}';
 pub const LATER: char = '\u{e556}';
 /// `swap_vert`: Grooming's Turn round on places of one name (obf-1221),
 /// as the phone's.

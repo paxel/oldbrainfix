@@ -8,6 +8,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 - Die App öffnet auf einer Startseite: ein Knopf je Ort, mit Zahlen dessen, was wartet; Fragen und Profil zogen aus der Leiste der Agenda dorthin. ([obf-1276](https://github.com/paxel/oldbrainfix/issues/604))
 - Zugang anlegen… unter Diese Notiz macht aus den Zeilen einer Notiz einen Zugang, jedes Feld aus ihnen gewählt oder getippt. ([obf-1287](https://github.com/paxel/oldbrainfix/issues/615))
+- Eine Seite Personen auf der Startseite: Personen suchen, alle zeigen, anlegen oder importieren und ihre kompakten Karten wie Notizen auswählen. ([obf-1280](https://github.com/paxel/oldbrainfix/issues/608))
 
 ### Geändert
 
