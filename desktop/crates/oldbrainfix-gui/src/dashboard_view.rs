@@ -1,0 +1,214 @@
+//! The Dashboard on the desktop's screen (obf-1276): the sidebar's first
+//! page and the window's start, a button for every place of the app with
+//! a count where one says what waits, as the phone's
+//! `dashboard_screen.dart` draws them. The counts are read on a thread
+//! of their own while it shows ([`read_counts`]); until they are in, the
+//! buttons show none.
+
+use egui::{FontId, Rect, RichText, Role, Sense, Ui, WidgetInfo};
+use oldbrainfix_core::account_notes::AccountNotes;
+use oldbrainfix_core::notes::Notes;
+use oldbrainfix_core::vcards::PersonCards;
+use oldbrainfix_core::{Routines, Store, WallClock};
+
+use crate::icons;
+use crate::l10n::L10n;
+
+/// The counts on the Dashboard's buttons, as the phone's
+/// `DashboardCounts`, with the Area for people the People button opens.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DashboardCounts {
+    /// Today's Occurrences of Routines and Reminders neither Done nor
+    /// skipped, as the Agenda lists them.
+    pub due_today: usize,
+    /// The Notes that are Unsorted.
+    pub unsorted: usize,
+    /// The Persons.
+    pub people: usize,
+    /// The Accounts.
+    pub accounts: usize,
+    /// The Area for people (obf-1269), the People button's place until
+    /// People have a page of their own; none while there is none.
+    pub people_area: Option<String>,
+}
+
+/// The Dashboard's counts of `store`, with days as `wall` shows them.
+pub fn read_counts(store: &Store, wall: &WallClock) -> oldbrainfix_core::Result<DashboardCounts> {
+    let today = Routines::new(store).agenda(wall)?.today_rows;
+    let due_today = today
+        .iter()
+        .filter(|row| row.done().is_none() && row.routine.skipped_at(&row.occurrence).is_none())
+        .count();
+    let people = PersonCards::new(store);
+    Ok(DashboardCounts {
+        due_today,
+        unsorted: Notes::new(store).unsorted_count()?,
+        people: people.persons()?.len(),
+        accounts: AccountNotes::new(store).accounts()?.len(),
+        people_area: people.people_area()?.map(|area| area.id),
+    })
+}
+
+/// What a click on the Dashboard asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DashboardAsked {
+    Agenda,
+    Areas,
+    People,
+    Finances,
+    Grooming,
+    Imports,
+    Settings,
+    Ask,
+    Profile,
+}
+
+/// The Dashboard: its heading, then the navigation buttons in columns of
+/// equal width, two and more as the list grows; `ai_on` shows Ask. What
+/// comes later goes under them.
+pub fn page(
+    ui: &mut Ui,
+    t: &L10n,
+    counts: Option<&DashboardCounts>,
+    ai_on: bool,
+    asked: &mut Vec<DashboardAsked>,
+) {
+    let text = ui.visuals().text_color();
+    ui.horizontal(|ui| {
+        icons::show(ui, icons::DASHBOARD, 22.0, text);
+        ui.heading(RichText::new(t.dashboard_title()).color(text));
+    });
+    ui.add_space(8.0);
+    ui.label(RichText::new(t.dashboard_navigation()).strong().color(text));
+    ui.add_space(8.0);
+    let count = |n: Option<usize>, said: &dyn Fn(i64) -> String| match n {
+        Some(n) if n > 0 => Some(said(n as i64)),
+        _ => None,
+    };
+    let mut buttons = vec![
+        (
+            DashboardAsked::Agenda,
+            icons::AGENDA,
+            t.agenda_title().to_string(),
+            count(counts.map(|c| c.due_today), &|n| t.dashboard_due_today(n)),
+        ),
+        (
+            DashboardAsked::Areas,
+            icons::NO_AREA_ICON,
+            t.areas_title().to_string(),
+            count(counts.map(|c| c.unsorted), &|n| t.dashboard_unsorted(n)),
+        ),
+        (
+            DashboardAsked::People,
+            icons::PEOPLE,
+            t.dashboard_people().to_string(),
+            count(counts.map(|c| c.people), &|n| t.dashboard_persons(n)),
+        ),
+        (
+            DashboardAsked::Finances,
+            icons::WALLET,
+            t.dashboard_finances().to_string(),
+            count(counts.map(|c| c.accounts), &|n| t.dashboard_accounts(n)),
+        ),
+        (
+            DashboardAsked::Grooming,
+            icons::GROOMING,
+            t.desk_grooming_title().to_string(),
+            None,
+        ),
+        (
+            DashboardAsked::Imports,
+            icons::DOWNLOAD,
+            t.dashboard_imports().to_string(),
+            None,
+        ),
+        (
+            DashboardAsked::Settings,
+            icons::SETTINGS,
+            t.settings_title().to_string(),
+            None,
+        ),
+    ];
+    // While the AI is switched on (#334).
+    if ai_on {
+        buttons.push((
+            DashboardAsked::Ask,
+            icons::QUESTION_ANSWER,
+            t.phone_ask_title().to_string(),
+            None,
+        ));
+    }
+    buttons.push((
+        DashboardAsked::Profile,
+        icons::PERSON_OUTLINE,
+        t.profile_title().to_string(),
+        None,
+    ));
+    const GAP: f32 = 12.0;
+    let width = ui.available_width();
+    let columns = ((width / 200.0).floor() as usize).clamp(2, 4);
+    let button_width = (width - GAP * (columns as f32 - 1.0)) / columns as f32;
+    let all = ui.vertical(|ui| {
+        ui.spacing_mut().item_spacing.y = GAP;
+        for row in buttons.chunks(columns) {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = GAP;
+                for (what, icon, label, count) in row {
+                    if button(ui, *icon, label, count.as_deref(), button_width).clicked() {
+                        asked.push(*what);
+                    }
+                }
+            });
+        }
+    });
+    crate::spotlight::anchor(ui, "dashboard-buttons", all.response.rect);
+}
+
+/// A navigation button: the outlined kind's frame (UI laws, Buttons),
+/// its icon over its words in the accent and its count under them; a
+/// screen reader reads them as one.
+fn button(ui: &mut Ui, icon: char, label: &str, count: Option<&str>, width: f32) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, 88.0), Sense::click());
+    let said = match count {
+        Some(count) => format!("{label}, {count}"),
+        None => label.to_string(),
+    };
+    let enabled = ui.is_enabled();
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, &said));
+    if ui.is_rect_visible(rect) {
+        // The frame egui's button paints, for this state.
+        let look = *ui.style().visuals.widgets.state(resp.widget_state());
+        let frame = rect.expand(look.expansion);
+        ui.painter().rect(
+            frame,
+            16.0,
+            look.weak_bg_fill,
+            look.bg_stroke,
+            egui::StrokeKind::Inside,
+        );
+        let accent = ui.visuals().hyperlink_color;
+        let weak = ui.visuals().weak_text_color();
+        let left = rect.left() + 16.0;
+        let glyph =
+            Rect::from_min_size(egui::pos2(left, rect.top() + 12.0), egui::vec2(24.0, 24.0));
+        icons::paint(ui.painter(), glyph, icon, accent);
+        let painter = ui.painter().with_clip_rect(rect.shrink(4.0));
+        painter.text(
+            egui::pos2(left, rect.top() + 44.0),
+            egui::Align2::LEFT_TOP,
+            label,
+            FontId::proportional(16.0),
+            accent,
+        );
+        if let Some(count) = count {
+            painter.text(
+                egui::pos2(left, rect.top() + 64.0),
+                egui::Align2::LEFT_TOP,
+                count,
+                FontId::proportional(13.0),
+                weak,
+            );
+        }
+    }
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+}

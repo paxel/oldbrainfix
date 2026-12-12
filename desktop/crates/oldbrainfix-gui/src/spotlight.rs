@@ -57,6 +57,8 @@ pub struct Screen {
     pub tips: &'static [Tip],
 }
 
+/// The Dashboard (obf-1276), in the window with nothing over it.
+pub const DASHBOARD: &str = "dashboard";
 /// The Agenda, in the window with nothing over it.
 pub const AGENDA: &str = "agenda";
 /// The quick note's dialog.
@@ -92,6 +94,17 @@ pub const AXT: &str = "axt";
 /// `// tip for obf-NNNN` above it, the entry's ticket, which
 /// `tool/feature_help_check.py` looks for (obf-1248, ADR 0070).
 pub const MANIFEST: &[Screen] = &[
+    Screen {
+        id: DASHBOARD,
+        tips: &[
+            // tip for obf-1276: every place of the app is a button on the Dashboard, with counts.
+            Tip {
+                id: "dashboard-buttons",
+                anchor: "dashboard-buttons",
+                text: L10n::spot_dashboard_buttons,
+            },
+        ],
+    },
     Screen {
         id: AGENDA,
         tips: &[

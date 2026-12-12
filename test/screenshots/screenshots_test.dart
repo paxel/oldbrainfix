@@ -30,6 +30,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
+import 'package:oldbrainfix/src/dashboard_screen.dart';
 import 'package:oldbrainfix/src/account_note_view.dart' show categoryWords;
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
@@ -1154,6 +1155,29 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+/// Shows the Dashboard (obf-1276): the sidebar's row on the big screen,
+/// else a swipe right from the Agenda the frames start on.
+Future<void> _showDashboard(WidgetTester tester) async {
+  final row = find.byKey(const ValueKey('sidebar-dashboard'));
+  if (row.evaluate().isNotEmpty) return _tap(tester, row);
+  await tester.fling(
+    find.byKey(const ValueKey('homePages')),
+    const Offset(600, 0),
+    2000,
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Opens the Profile page as the user does, from the Dashboard
+/// (obf-1276).
+Future<void> _openProfile(WidgetTester tester) async {
+  await _showDashboard(tester);
+  final profile = find.byKey(const ValueKey('profile'));
+  await tester.ensureVisible(profile);
+  await tester.pumpAndSettle();
+  await _tap(tester, profile);
+}
+
 /// What [boundary] shows now at [dpr]: as PNG and as raw RGBA.
 Future<({int width, int height, Uint8List png, Uint8List rgba})> _capture(
   WidgetTester tester,
@@ -1683,6 +1707,13 @@ void main() {
             await _tap(tester, find.byKey(const ValueKey('first-new')));
             await _tap(tester, find.text(t.starterSetDone));
             expect(find.byType(SetupScreen), findsOneWidget);
+          });
+
+          // The Dashboard (obf-1276), the start page, with its counts.
+          boxFrame('getting-started', 'dashboard', (tester) async {
+            await start(tester, seed());
+            await _showDashboard(tester);
+            expect(find.byType(DashboardScreen), findsOneWidget);
           });
 
           // Capture and sort: the fan of "+", a thought typed as a quick
@@ -2394,7 +2425,7 @@ void main() {
               _guideDpr,
               speech: FakeSpeech(installed: WhisperModel.base.sha256),
             );
-            await _tap(tester, find.byTooltip(t.profileTitle));
+            await _openProfile(tester);
             final settings = find.byKey(const ValueKey('deviceSettings'));
             await tester.ensureVisible(settings);
             await _tap(tester, settings);
@@ -2489,7 +2520,7 @@ void main() {
               seed().store,
               _guideDpr,
             );
-            await _tap(tester, find.byTooltip(t.profileTitle));
+            await _openProfile(tester);
             final settings = find.byKey(const ValueKey('deviceSettings'));
             await tester.ensureVisible(settings);
             await _tap(tester, settings);
@@ -2564,7 +2595,7 @@ void main() {
             Finder finder, {
             bool open = true,
           }) async {
-            await _tap(tester, find.byTooltip(t.profileTitle));
+            await _openProfile(tester);
             await tester.scrollUntilVisible(
               finder,
               300,
@@ -2654,8 +2685,8 @@ void main() {
           }
 
           boxFrame(sharing176, 'send-profile', (tester) async {
-            final t = await sharingApp(tester, _Seeded(texts, people: true));
-            await _tap(tester, find.byTooltip(t.profileTitle));
+            await sharingApp(tester, _Seeded(texts, people: true));
+            await _openProfile(tester);
             expect(find.byKey(const ValueKey('sendProfile')), findsOneWidget);
           });
 
@@ -2860,7 +2891,7 @@ void main() {
             WidgetTester tester,
             AppLocalizations t,
           ) async {
-            await _tap(tester, find.byTooltip(t.profileTitle));
+            await _openProfile(tester);
             await _tap(tester, find.byKey(const ValueKey('backups')));
             expect(find.byType(BackupScreen), findsOneWidget);
           }
@@ -2870,7 +2901,7 @@ void main() {
             WidgetTester tester,
             AppLocalizations t,
           ) async {
-            await _tap(tester, find.byTooltip(t.profileTitle));
+            await _openProfile(tester);
             final settings = find.byKey(const ValueKey('deviceSettings'));
             await tester.ensureVisible(settings);
             await _tap(tester, settings);
@@ -3387,8 +3418,8 @@ void main() {
           boxFrame(desktop178, 'menu-bar', (tester) async {
             // A Profile of fixed keys: its short code is the same on
             // every run.
-            final t = await sharingApp(tester, _Seeded(texts, people: true));
-            await _tap(tester, find.byTooltip(t.profileTitle));
+            await sharingApp(tester, _Seeded(texts, people: true));
+            await _openProfile(tester);
             expect(
               find.byKey(const ValueKey('deviceSettings')),
               findsOneWidget,

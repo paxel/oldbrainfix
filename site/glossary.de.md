@@ -270,9 +270,13 @@ Die Folge aufeinanderfolgender Fälligkeiten einer Routine, die erledigt wurden;
 **Einhaltung** [Adherence]:
 Der Anteil der Fälligkeiten einer Routine, die in einem Zeitraum erledigt wurden, ohne die ausgelassenen, die daneben gezählt werden, etwa "92 % in diesem Monat · 3 ausgelassen".
 
+**Startseite** [Dashboard]:
+Die Seite, mit der die App beginnt, auf dem Telefon und dem Desktop: ein Knopf für jeden Ort der App, Agenda, Bereiche, Personen, Finanzen, Aufräumen, Importe, Einstellungen, Fragen, solange es eingeschaltet ist, und Profil, jeder mit einer Zahl, wo eine sagt, was wartet: die heute fälligen Fälligkeiten, die weder erledigt noch ausgelassen sind, die unsortierten Notizen, die Personen und die Konten. Auf dem Telefon liegt sie eine Wischbewegung links der Agenda, auf dem Desktop ist sie die erste Zeile der Seitenleiste.
+_Avoid_: Startbildschirm, Übersicht, Dashboard
+
 **Agenda** [Agenda]:
-Der Startbildschirm: die Fälligkeiten von heute, dann gedimmt morgen, mit der Verpasst-Übersicht und der Zahl der unsortierten Notizen obenauf.
-_Avoid_: Dashboard, Tagesansicht, Startseite
+Die Fälligkeiten von heute, dann gedimmt morgen, mit der Verpasst-Übersicht und der Zahl der unsortierten Notizen obenauf; eine Wischbewegung rechts der Startseite.
+_Avoid_: Tagesansicht
 
 **Kalenderseite** [Calendar page]:
 Die Seite des Telefons für seine Kalender: „Aus deinem Kalender lesen“, das die Termine der gewählten Kalender auf der Agenda zeigt und beim Erfassen den laufenden Termin festhält, und „In deinen Kalender schreiben“, das die Routinen und Erinnerungen in einen Kalender schreibt. Nur auf dem Telefon: Der Desktop hat keine Kalenderseite und zeigt keine Termine.

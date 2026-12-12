@@ -280,6 +280,18 @@ pub const OUTLINE: char = '\u{e669}';
 /// `cleaning_services_outlined`: the place Grooming (obf-1209), as the
 /// phone's row; `schedule`: its Later.
 pub const GROOMING: char = '\u{ef56}';
+/// The Dashboard (obf-1276): `dashboard_outlined`.
+pub const DASHBOARD: char = '\u{efa1}';
+/// The Dashboard's People: `people_outline`.
+pub const PEOPLE: char = '\u{e488}';
+/// The Dashboard's Finances: `account_balance_wallet_outlined`.
+pub const WALLET: char = '\u{ee33}';
+/// The Dashboard's Imports: `download_outlined`.
+pub const DOWNLOAD: char = '\u{eff2}';
+/// The Dashboard's Ask: `question_answer_outlined`.
+pub const QUESTION_ANSWER: char = '\u{f2dd}';
+/// The Dashboard's Profile: `person_outline`.
+pub const PERSON_OUTLINE: char = '\u{e497}';
 pub const LATER: char = '\u{e556}';
 /// `swap_vert`: Grooming's Turn round on places of one name (obf-1221),
 /// as the phone's.

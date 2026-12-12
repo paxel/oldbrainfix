@@ -1620,6 +1620,14 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame("getting-started", "set-up"),
             )?);
+            // The Dashboard (obf-1276), the start page, with its counts.
+            let mut harness = window(texts, language, theme)?;
+            harness.state_mut().select(Selection::Dashboard);
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("getting-started", "dashboard"),
+            )?);
         }
     }
     assert!(

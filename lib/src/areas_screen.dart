@@ -396,23 +396,11 @@ class _AreasScreenState extends State<AreasScreen>
     _reload();
   }
 
-  /// Opens the place Grooming (obf-1209): with a locked Area closed, the
-  /// fingerprint or PIN first, given to search the locked Areas too, so
-  /// they open; refused, it searches the open Areas only.
+  /// Opens the place Grooming (obf-1209), the fingerprint or PIN first
+  /// while a locked Area is closed ([openGrooming]).
   Future<void> _openGrooming() async {
     _stopRearranging();
-    final lock = LockScope.of(context);
-    if (lock != null && lock.closedAreas.isNotEmpty) {
-      final title = context.t.groomingUnlock;
-      if (await confirmOwner(context, lock, title: title)) {
-        for (final id in lock.closedAreas) {
-          lock.openArea(id);
-        }
-      }
-      if (!mounted) return;
-    }
-    await Navigator.of(context)
-        .push(groomingRoute(widget.notes, widget.places, widget.trail));
+    await openGrooming(context, widget.notes, widget.places, widget.trail);
     if (!mounted) return;
     _reload();
   }

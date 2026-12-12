@@ -43,6 +43,7 @@ pub mod cli;
 pub mod click_trace;
 pub mod covered;
 pub mod crash_copies;
+pub mod dashboard_view;
 pub mod design;
 pub mod doodles;
 pub mod enrich;

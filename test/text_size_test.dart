@@ -117,6 +117,7 @@ void main() {
       await tap(tester, find.byType(BackButton));
       await tap(tester, find.byType(BackButton));
       await tap(tester, find.byType(BackButton));
+      await showAgenda(tester);
       expect(
         textOf(tester, row),
         closeTo(10 * 1.5 * size.factor, 0.001),

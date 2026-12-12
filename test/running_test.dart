@@ -159,16 +159,19 @@ void main() {
       await frames(tester);
     }
 
-    testWidgets('the Agenda\'s bar has Running as an icon of its own, the '
-        'Profile picture last and no ⋮ (obf-1172)', (tester) async {
+    testWidgets('the Agenda\'s bar has Running as an icon of its own, last, '
+        'and no ⋮ (obf-1172, obf-1276)', (tester) async {
       await tester.pumpWidget(
         OldBrainFixApp(store: store, alarms: FakeAlarms()),
       );
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('bar-more')), findsNothing);
       final running = tester.getCenter(find.byKey(const ValueKey('running')));
-      final profile = tester.getCenter(find.byKey(const ValueKey('profile')));
-      expect(running.dx, lessThan(profile.dx));
+      final month = tester.getCenter(
+        find.byKey(const ValueKey('monthCalendar')),
+      );
+      expect(month.dx, lessThan(running.dx));
+      expect(find.byKey(const ValueKey('profile')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('running')));
       await frames(tester);
       expect(find.byType(RunningScreen), findsOneWidget);

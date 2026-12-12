@@ -91,17 +91,16 @@ void main() {
     });
   });
 
-  group('the Profile picture', () {
-    testWidgets('sits in the Agenda\'s top bar where the gear was and leads '
-        'to Settings through the Profile page; no drawer, no ⋮ menu', (
-      tester,
-    ) async {
+  group('the Profile', () {
+    testWidgets('is a button of the Dashboard, not in the Agenda\'s bar, and '
+        'leads to Settings through the Profile page; no drawer, no ⋮ menu '
+        '(obf-1276)', (tester) async {
       await start(tester);
       expect(
         find.descendant(of: find.byType(AppBar), matching: profileButton),
-        findsOneWidget,
+        findsNothing,
       );
-      expect(find.byTooltip('Profile'), findsOneWidget);
+      expect(find.byTooltip('Profile'), findsNothing);
       expect(find.byIcon(Icons.settings_outlined), findsNothing);
       final agenda = find.descendant(
         of: find.byType(AgendaScreen),
@@ -344,6 +343,9 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.pageBack();
+      await tester.pumpAndSettle();
+      // Back on the Dashboard, where the Profile is (obf-1276).
+      await tester.tap(find.byKey(const ValueKey('dashboard-agenda')));
       await tester.pumpAndSettle();
       expect(find.byType(AgendaScreen), findsOneWidget);
       expect(find.text('pills'), findsNothing);

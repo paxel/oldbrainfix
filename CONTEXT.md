@@ -272,9 +272,13 @@ The run of consecutive Occurrences of a Routine that were Done; a skipped one ne
 **Adherence**:
 The share of a Routine's Occurrences that were Done over a period, those skipped left out and counted beside it, e.g. "92 % this month · 3 skipped".
 
+**Dashboard**:
+The start page (obf-1276), on the phone and the desktop: a button for every place of the app, Agenda, Areas, People, Finances, Grooming, Imports, Settings, Ask while it is on, and Profile, each with a count where one says what waits: the Occurrences due today and neither Done nor skipped, the Unsorted Notes, the Persons and the Accounts. On the phone it is one swipe left of the Agenda, on the desktop the sidebar's first row. German: Startseite.
+_Avoid_: home screen, start screen, overview
+
 **Agenda**:
-The home screen: today's Occurrences, then two Frogs to eat one of, then the rest of the week dimmed (tomorrow and the five days after), with the Missed Summary and the Unsorted count on top.
-_Avoid_: dashboard, today view, home
+Today's Occurrences, then two Frogs to eat one of, then the rest of the week dimmed (tomorrow and the five days after), with the Missed Summary and the Unsorted count on top; one swipe right of the Dashboard.
+_Avoid_: today view, home
 
 **Calendar page**:
 The phone's page for its calendars: "Read from your calendar", which shows the appointments of the calendars picked on the Agenda and notes the running appointment at Capture, and "Write to your calendar", which writes the Routines and Reminders into a calendar. Phone-only: the desktop has no Calendar page and shows no appointments. German: Kalenderseite.

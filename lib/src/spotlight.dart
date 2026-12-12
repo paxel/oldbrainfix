@@ -39,7 +39,11 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('agenda-unsorted', (t) => t.spotAgendaUnsorted),
     SpotlightItem('agenda-browse', (t) => t.spotAgendaBrowse),
     SpotlightItem('agenda-quiet', (t) => t.spotAgendaQuiet),
-    SpotlightItem('agenda-profile', (t) => t.spotAgendaProfile),
+  ],
+  // The Profile left the Agenda's bar for the Dashboard (obf-1276).
+  'dashboard': [
+    // tip for obf-1276: every place of the app is a button on the Dashboard, with counts.
+    SpotlightItem('dashboard-buttons', (t) => t.spotDashboardButtons),
   ],
   'capture': [
     SpotlightItem('capture-nudge', (t) => t.spotCaptureNudge),

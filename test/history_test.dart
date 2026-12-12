@@ -207,6 +207,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
+      await showAgenda(tester);
       await editSchedule(tester, find.text('pills').first);
       await tap(tester, historyButton);
       expect(streak, findsNothing);

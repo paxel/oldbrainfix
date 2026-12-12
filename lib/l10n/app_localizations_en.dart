@@ -6563,11 +6563,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickStart7 =>
-      'Tap your Profile picture at the top right of the Agenda, then \"Back up this Device\" and \"Set up Backups\".';
+      'Tap Profile on the Dashboard, then \"Back up this Device\" and \"Set up Backups\".';
 
   @override
   String get helpQuickStart8 =>
-      'Tap your Profile picture, then \"Sync with another Device\", and scan the code your other Device shows.';
+      'Tap Profile on the Dashboard, then \"Sync with another Device\", and scan the code your other Device shows.';
 
   @override
   String get helpQuickStartDesktopTitle =>
@@ -7557,7 +7557,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phoneAskSwitchDetail =>
-      'Ask in the Agenda\'s bar, which asks the provider you enter here about your Notes, and Address by hand on the Sync page. An address typed before stays, and sync still tries it.';
+      'Ask on the Dashboard, which asks the provider you enter here about your Notes, and Address by hand on the Sync page. An address typed before stays, and sync still tries it.';
 
   @override
   String get phoneAskProvider => 'Provider';
@@ -9605,4 +9605,61 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotAxtRemember =>
       'Ticked, this app\'s later files come in without asking.';
+
+  @override
+  String get dashboardTitle => 'Dashboard';
+
+  @override
+  String get dashboardNavigation => 'Go to';
+
+  @override
+  String get dashboardPeople => 'People';
+
+  @override
+  String get dashboardFinances => 'Finances';
+
+  @override
+  String get dashboardImports => 'Imports';
+
+  @override
+  String dashboardDueToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count due today',
+      one: '1 due today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardUnsorted(int count) {
+    return '$count Unsorted';
+  }
+
+  @override
+  String dashboardPersons(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count People',
+      one: '1 Person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardAccounts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Accounts',
+      one: '1 Account',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get spotDashboardButtons =>
+      'Every place of the app starts here; the numbers say what waits.';
 }

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/areas_screen.dart';
+import 'package:oldbrainfix/src/dashboard_screen.dart';
 import 'package:oldbrainfix/src/browser.dart';
 import 'package:oldbrainfix/src/note_card.dart';
 import 'package:oldbrainfix/src/nudge_screen.dart';
@@ -384,8 +385,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AgendaScreen), findsOneWidget);
 
-      // The Agenda is the top level: right leads nowhere.
+      // Right of the Agenda is the Dashboard (obf-1276), and back.
       await swipe(tester, 400);
+      expect(find.byType(DashboardScreen), findsOneWidget);
+      expect(find.byType(AgendaScreen), findsNothing);
+      await swipe(tester, -400);
       expect(find.byType(AgendaScreen), findsOneWidget);
       expect(find.byType(AreasScreen), findsNothing);
 
@@ -772,9 +776,9 @@ void main() {
     ) async {
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
-      // Revealing the bar's last button moves the pages towards the
-      // Areas list; they go back to the Agenda.
-      await tester.ensureVisible(find.byKey(const ValueKey('profile')));
+      // Revealing a button of the bar moves the pages towards the Areas
+      // list; they go back to the Agenda.
+      await tester.ensureVisible(find.byKey(const ValueKey('monthCalendar')));
       await tester.pumpAndSettle();
       expect(find.byType(AgendaScreen), findsOneWidget);
       expect(find.byType(AreasScreen), findsNothing);

@@ -33,6 +33,7 @@ const _tallWindow = 600.0;
 
 /// The kinds of place the sidebar leads to.
 enum PlaceKind {
+  dashboard,
   agenda,
   unsorted,
   allNotes,
@@ -269,7 +270,8 @@ class Sidebar extends StatefulWidget {
   final BigScreen scope;
   final ShownPlace? shown;
 
-  /// The first page's, which marks the Agenda or the Areas list.
+  /// The first page's, which marks the Dashboard, the Agenda or the
+  /// Areas list.
   final ValueListenable<int>? homePage;
 
   const Sidebar({super.key, required this.scope, this.shown, this.homePage});
@@ -368,6 +370,8 @@ class _SidebarState extends State<Sidebar> with ReloadsOnLogChange {
     final pager = scope.pager;
     void push(Route<void> route) => unawaited(navigator.push(route));
     switch (place.kind) {
+      case PlaceKind.dashboard:
+        pager.jumpToDashboard();
       case PlaceKind.agenda:
         pager.jumpToAgenda();
       case PlaceKind.areas:
@@ -465,6 +469,13 @@ class _SidebarState extends State<Sidebar> with ReloadsOnLogChange {
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
+        // The start page first (obf-1276).
+        _entry(
+          const ShownPlace(PlaceKind.dashboard),
+          shown,
+          icon: const Icon(Icons.dashboard_outlined),
+          label: t.dashboardTitle,
+        ),
         _entry(
           const ShownPlace(PlaceKind.agenda),
           shown,
@@ -564,11 +575,11 @@ class _SidebarState extends State<Sidebar> with ReloadsOnLogChange {
               : ValueListenableBuilder<int>(
                   valueListenable: homePage,
                   builder: (_, page, _) => _list(
-                    ShownPlace(
-                      page == HomePager.areas
-                          ? PlaceKind.areas
-                          : PlaceKind.agenda,
-                    ),
+                    ShownPlace(switch (page) {
+                      HomePager.areas => PlaceKind.areas,
+                      HomePager.dashboard => PlaceKind.dashboard,
+                      _ => PlaceKind.agenda,
+                    }),
                   ),
                 ),
         ),

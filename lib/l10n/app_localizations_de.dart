@@ -6635,11 +6635,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get helpQuickStart7 =>
-      'Tippe oben rechts in der Agenda auf dein Profilbild, dann auf „Dieses Gerät sichern“ und „Sicherungen einrichten“.';
+      'Tippe auf der Startseite auf Profil, dann auf „Dieses Gerät sichern“ und „Sicherungen einrichten“.';
 
   @override
   String get helpQuickStart8 =>
-      'Tippe auf dein Profilbild, dann auf „Mit einem anderen Gerät synchronisieren“, und scanne den Code deines anderen Geräts.';
+      'Tippe auf der Startseite auf Profil, dann auf „Mit einem anderen Gerät synchronisieren“, und scanne den Code deines anderen Geräts.';
 
   @override
   String get helpQuickStartDesktopTitle =>
@@ -7643,7 +7643,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get phoneAskSwitchDetail =>
-      'Fragen in der Leiste der Agenda, das den Anbieter, den du hier eingibst, zu deinen Notizen fragt, und Adresse von Hand auf der Seite Synchronisieren. Eine schon eingetippte Adresse bleibt, und die Synchronisierung versucht sie weiter.';
+      'Fragen auf der Startseite, das den Anbieter, den du hier eingibst, zu deinen Notizen fragt, und Adresse von Hand auf der Seite Synchronisieren. Eine schon eingetippte Adresse bleibt, und die Synchronisierung versucht sie weiter.';
 
   @override
   String get phoneAskProvider => 'Anbieter';
@@ -9715,4 +9715,55 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotAxtRemember =>
       'Angehakt kommen die späteren Dateien dieser App ohne Nachfrage.';
+
+  @override
+  String get dashboardTitle => 'Startseite';
+
+  @override
+  String get dashboardNavigation => 'Gehe zu';
+
+  @override
+  String get dashboardPeople => 'Personen';
+
+  @override
+  String get dashboardFinances => 'Finanzen';
+
+  @override
+  String get dashboardImports => 'Importe';
+
+  @override
+  String dashboardDueToday(int count) {
+    return '$count heute fällig';
+  }
+
+  @override
+  String dashboardUnsorted(int count) {
+    return '$count unsortiert';
+  }
+
+  @override
+  String dashboardPersons(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen',
+      one: '1 Person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardAccounts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Konten',
+      one: '1 Konto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get spotDashboardButtons =>
+      'Jeder Ort der App beginnt hier; die Zahlen sagen, was wartet.';
 }

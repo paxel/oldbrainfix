@@ -271,12 +271,13 @@ void main() {
       expect(named.all(), isEmpty);
       expect(notes.byId(note.id)?.context.location, home);
 
-      // Back on the Agenda, through the page of Capture, Settings and the
-      // Profile page, and into the browser.
+      // Back on the Dashboard, through the page of Capture, Settings and
+      // the Profile page, then the Agenda, and into the browser.
       await tap(tester, find.byType(BackButton));
       await tap(tester, find.byType(BackButton));
       await tap(tester, find.byType(BackButton));
       await tap(tester, find.byType(BackButton));
+      await showAgenda(tester);
       await tap(tester, find.byKey(const ValueKey('browse')));
       await tap(tester, find.byTooltip('All Notes'));
       // In the full card's one line under the text (#170).

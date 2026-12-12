@@ -56,6 +56,16 @@ const _new110 = {
   ],
 };
 
+/// The tips of 1.2.0's new things: never in [before070] either.
+const _new120 = {
+  'dashboard': ['dashboard-buttons'],
+};
+
+/// The tips [before070] names whose element left its screen since, so
+/// its screen has them no more: the Profile picture left the Agenda's
+/// bar for the Dashboard (obf-1276).
+const _gone = {'agenda-profile'};
+
 Set<String> _seen(Store store, String screen) => {
   for (final id in seenSpotlights(store, screen).split(','))
     if (id.isNotEmpty) id,
@@ -130,12 +140,13 @@ void main() {
             item.id,
         };
         for (final id in ids) {
+          if (_gone.contains(id)) continue;
           expect(items, contains(id), reason: '$screen: $id');
         }
       }
       // Each map on its own: a screen with tips in several releases is a
       // key of each.
-      for (final added in [_new070, _new100, _new110]) {
+      for (final added in [_new070, _new100, _new110, _new120]) {
         for (final MapEntry(key: screen, value: ids) in added.entries) {
           for (final id in ids) {
             expect(spotlightScreenOf(id), screen, reason: id);
@@ -152,7 +163,7 @@ void main() {
           for (final item in dueSpotlights('agenda-today,agenda-plus', items))
             item.id,
         ],
-        ['agenda-unsorted', 'agenda-browse', 'agenda-quiet', 'agenda-profile'],
+        ['agenda-unsorted', 'agenda-browse', 'agenda-quiet'],
       );
       expect(dueSpotlights('', items), hasLength(items.length));
     });
@@ -287,7 +298,7 @@ void main() {
     });
 
     /// A page with four of the Agenda's anchors; the Unsorted count only
-    /// while [unsorted] says so, Quiet today never.
+    /// while [unsorted] says so, Quiet today last in the bar.
     Widget host({bool scope = true, bool held = false}) => MaterialApp(
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -311,10 +322,10 @@ void main() {
                 ),
               ),
               Spotlight(
-                id: 'agenda-profile',
+                id: 'agenda-quiet',
                 child: IconButton(
                   onPressed: () {},
-                  icon: const Icon(Icons.person_outline),
+                  icon: const Icon(Icons.notifications_off_outlined),
                 ),
               ),
             ],
@@ -381,7 +392,7 @@ void main() {
 
       await tester.tap(next);
       await tester.pumpAndSettle();
-      expect(find.text(en.spotAgendaProfile), findsOneWidget);
+      expect(find.text(en.spotAgendaQuiet), findsOneWidget);
       expect(find.text(en.spotDone), findsOneWidget);
 
       await tester.tap(next);
@@ -391,7 +402,7 @@ void main() {
         'agenda-plus',
         'agenda-today',
         'agenda-browse',
-        'agenda-profile',
+        'agenda-quiet',
       });
     });
 
@@ -402,7 +413,7 @@ void main() {
         'agenda-plus',
         'agenda-today',
         'agenda-browse',
-        'agenda-profile',
+        'agenda-quiet',
       ]);
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
@@ -428,7 +439,7 @@ void main() {
         'agenda-plus',
         'agenda-unsorted',
         'agenda-browse',
-        'agenda-profile',
+        'agenda-quiet',
       ]);
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
@@ -528,7 +539,7 @@ void main() {
         'agenda-plus',
         'agenda-today',
         'agenda-browse',
-        'agenda-profile',
+        'agenda-quiet',
       });
     });
 
@@ -1049,15 +1060,15 @@ void main() {
       }
       expect(store.localSetting(spotlightsStartedKey), '1');
 
-      // Back on the Agenda, its whole tour.
-      // Back through Help, Settings and the Profile page; a tip on the
-      // way takes a step of its own.
+      // Back on the Dashboard, where the Profile is (obf-1276), its
+      // whole tour. Back through Help, Settings and the Profile page; a
+      // tip on the way takes a step of its own.
       for (var i = 0; i < 6; i++) {
-        if (find.text(en.spotAgendaPlus).evaluate().isNotEmpty) break;
+        if (find.text(en.spotDashboardButtons).evaluate().isNotEmpty) break;
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
       }
-      expect(find.text(en.spotAgendaPlus), findsOneWidget);
+      expect(find.text(en.spotDashboardButtons), findsOneWidget);
     });
   });
 }

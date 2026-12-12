@@ -6,23 +6,35 @@ import 'package:material_ui/material_ui.dart';
 import 'big_screen.dart';
 import 'spotlight.dart';
 
-/// Which of the app's two first pages shows, the Agenda or the Areas
-/// list, and the way between them (#258).
+/// Which of the app's three first pages shows, the Dashboard, the Agenda
+/// or the Areas list, and the way between them (#258, obf-1276).
 class HomePager {
   static const _duration = Duration(milliseconds: 300);
   static const _curve = Curves.easeInOutCubic;
 
+  /// The page the Dashboard is, the start page (obf-1276).
+  static const dashboard = 0;
+
   /// The page the Agenda is.
-  static const agenda = 0;
+  static const agenda = 1;
 
   /// The page the Areas list is.
-  static const areas = 1;
+  static const areas = 2;
 
-  final controller = PageController();
+  /// The pages, starting on [start]: the app starts on the Dashboard;
+  /// a test may start on another page.
+  HomePager({this.start = dashboard})
+    : controller = PageController(initialPage: start),
+      shown = ValueNotifier<int>(start);
+
+  /// The page the app starts on, which the lock shows again.
+  final int start;
+
+  final PageController controller;
 
   /// The page the pages came to rest on; it changes only once a swipe,
   /// the folder or back has finished, never in the middle.
-  final shown = ValueNotifier<int>(agenda);
+  final ValueNotifier<int> shown;
 
   /// Whether the system's animations are off: then the pages change at
   /// once.
@@ -46,8 +58,18 @@ class HomePager {
   /// Goes back to the Agenda, as back on the Areas list does.
   void showAgenda() => _show(agenda);
 
-  /// Shows the Agenda at once, as when the app locks.
+  /// Shows the Agenda at once, as an app link to it does.
   void jumpToAgenda() => _jump(agenda);
+
+  /// Goes back to the Dashboard, as back on the Agenda does (obf-1276).
+  void showDashboard() => _show(dashboard);
+
+  /// Shows the Dashboard at once, as the big screen's sidebar does.
+  void jumpToDashboard() => _jump(dashboard);
+
+  /// Shows the start page at once, as when the app locks: the Dashboard
+  /// (obf-1276).
+  void jumpToStart() => _jump(start);
 
   void _jump(int page) {
     if (!controller.hasClients || controller.page == page) return;
@@ -66,21 +88,24 @@ class HomePager {
   }
 }
 
-/// The app's first page: the Agenda and the Areas list side by side, one
-/// swipe apart, with the platform's own start and fling of a drag
-/// (#258). Both are built from the start and kept, so a swipe builds
-/// neither. Back on the Areas list, by the system or its bar, goes to
-/// the Agenda. On iOS a drag from the left edge moves neither (Q570).
-/// On the big screen the sidebar stands beside them and moves between
-/// them in place of the swipe (obf-1148).
+/// The app's first pages: the Dashboard, the Agenda and the Areas list
+/// side by side, one swipe apart, with the platform's own start and
+/// fling of a drag (#258, obf-1276). All are built from the start and
+/// kept, so a swipe builds none. Back on the Areas list, by the system
+/// or its bar, goes to the Agenda, and back on the Agenda to the
+/// Dashboard. On iOS a drag from the left edge moves none (Q570). On the
+/// big screen the sidebar stands beside them and moves between them in
+/// place of the swipe (obf-1148).
 class HomePages extends StatefulWidget {
   final HomePager pager;
+  final Widget dashboard;
   final Widget agenda;
   final Widget areas;
 
   const HomePages({
     super.key,
     required this.pager,
+    required this.dashboard,
     required this.agenda,
     required this.areas,
   });
@@ -111,7 +136,8 @@ class _HomePagesState extends State<HomePages> {
     return false;
   }
 
-  /// Only a swipe, the folder, back and the lock change the page shown.
+  /// Only a swipe, the Dashboard's buttons, the folder, back and the lock
+  /// change the page shown.
   void _rested(ScrollMetrics metrics) {
     // A finger caught the pages: they rest only once it lets go.
     if (_fingers > 0) return;
@@ -177,7 +203,7 @@ class _HomePagesState extends State<HomePages> {
         child: PageView(
           key: const ValueKey('homePages'),
           controller: pager.controller,
-          // The page not shown is laid out beside it, built ahead.
+          // The pages beside the one shown are laid out, built ahead.
           allowImplicitScrolling: true,
           // The way to the touch slop counts: a quick flick that passes the
           // slop only with its last move still moves the pages, and so
@@ -193,6 +219,7 @@ class _HomePagesState extends State<HomePages> {
               ? const _StillPagePhysics()
               : null,
           children: [
+            _page(HomePager.dashboard, widget.dashboard),
             _page(HomePager.agenda, widget.agenda),
             _page(HomePager.areas, widget.areas),
           ],
@@ -202,9 +229,16 @@ class _HomePagesState extends State<HomePages> {
     final home = ValueListenableBuilder<int>(
       valueListenable: pager.shown,
       builder: (_, shown, child) => PopScope(
-        canPop: shown == HomePager.agenda,
+        canPop: shown == HomePager.dashboard,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) pager.showAgenda();
+          if (didPop) return;
+          // One page back: the Areas list to the Agenda, the Agenda to
+          // the Dashboard (obf-1276).
+          if (shown == HomePager.areas) {
+            pager.showAgenda();
+          } else {
+            pager.showDashboard();
+          }
         },
         child: child ?? pages,
       ),

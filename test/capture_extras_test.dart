@@ -391,7 +391,6 @@ void main() {
           'monthCalendar',
           'quietToday',
           'running',
-          'profile',
         ])
           tester.getTopLeft(find.byKey(ValueKey(key))).dx,
       ];

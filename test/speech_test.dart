@@ -756,6 +756,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
       }
+      await showAgenda(tester);
       await openRunningPage(tester);
       expect(find.text('Downloading the speech model'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('running-abort')));

@@ -164,6 +164,7 @@ void main() {
     await tap(tester, back);
     await tap(tester, find.byType(BackButton));
     await tap(tester, find.byType(BackButton));
+    await showAgenda(tester);
     final box = tester.getSize(find.byType(AgendaBox).first);
     expect(box.width, closeTo(40 * 1.3, 0.001));
     expect(box.height, closeTo(40 * 1.3, 0.001));
@@ -207,7 +208,6 @@ void main() {
       'monthCalendar',
       'quietToday',
       'running',
-      'profile',
     ]) {
       expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
     }
@@ -218,20 +218,24 @@ void main() {
   group('with Fat fingers on, a phone in German fits', () {
     setUp(() => store.fatFingers = true);
 
-    testWidgets("the Agenda's bar, All Routines and Running in ⋮ "
-        '(#246, obf-1185)', (tester) async {
+    testWidgets("the Agenda's bar, all of it and no ⋮, since Ask and the "
+        'Profile left it for the Dashboard (#246, obf-1185, obf-1276)', (
+      tester,
+    ) async {
       germanPhone(tester);
       await start(tester, context: FakeContext());
       expectBarClear(tester);
-      for (final key in ['browse', 'monthCalendar', 'quietToday', 'profile']) {
+      for (final key in [
+        'browse',
+        'allRoutines',
+        'monthCalendar',
+        'quietToday',
+        'running',
+      ]) {
         expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
       }
-      expect(find.byKey(const ValueKey('allRoutines')), findsNothing);
-      expect(find.byKey(const ValueKey('running')), findsNothing);
+      expect(find.byKey(const ValueKey('bar-more')), findsNothing);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.byKey(const ValueKey('bar-more')));
-      await tester.pumpAndSettle();
-      expect(find.text('Alle Routinen und Erinnerungen'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('allRoutines')));
       await tester.pumpAndSettle();
       expect(find.byType(AllRoutinesScreen), findsOneWidget);

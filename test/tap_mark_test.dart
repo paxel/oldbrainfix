@@ -485,6 +485,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
+      await showAgenda(tester);
       await tester.tap(find.byIcon(Icons.add));
       await tester.pump();
       expect(mark, findsNothing);

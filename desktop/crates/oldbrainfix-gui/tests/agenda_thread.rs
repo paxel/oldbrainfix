@@ -20,8 +20,8 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::schedule::Recurrence;
 use oldbrainfix_core::{ClockTime, Day, Notes, Occurrence, Routines, Schedule, SigningKey, Store};
-use oldbrainfix_gui::App;
 use oldbrainfix_gui::app::local_wall;
+use oldbrainfix_gui::{App, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -289,8 +289,10 @@ fn the_window_shows_before_its_first_agenda_read_is_in_the_line_moving_meanwhile
     let gate = Gate::new(open(&path)?);
     Routines::new(&shown).create("pills", &daily(3)?)?;
     Notes::new(&shown).capture("nees mor sauce", None, None)?;
-    // As the app opens it: nothing read the Agenda yet.
-    let app = App::opening(shown.clone(), "en", gate.opener());
+    // As the app opens it: nothing read the Agenda yet. It opens on the
+    // Dashboard (obf-1276); the Agenda clicked before the first frame.
+    let mut app = App::opening(shown.clone(), "en", gate.opener());
+    app.select(Selection::Agenda);
     assert_eq!(app.agenda_read(), (false, true));
     let mut harness = window(app);
     // The first frame, its read held at the gate: the menu bar and the

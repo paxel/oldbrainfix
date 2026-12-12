@@ -20,7 +20,6 @@ import 'app_lock.dart';
 import 'appointments.dart';
 import 'area_offer_screen.dart';
 import 'areas_screen.dart';
-import 'ask_screen.dart';
 import 'big_screen.dart';
 import 'browser.dart';
 import 'all_routines_screen.dart';
@@ -46,8 +45,6 @@ import 'people_cards.dart';
 import 'place_names.dart';
 import 'nudge_screen.dart';
 import 'photo_platform.dart';
-import 'profile.dart';
-import 'profile_screen.dart';
 import 'routine_editor_screen.dart';
 import 'routine_history_screen.dart';
 import 'run_over.dart';
@@ -65,7 +62,7 @@ import 'unit_system.dart';
 /// What the menu of an Occurrence's row does.
 enum _RowChoice { schedule, history }
 
-/// The home screen (CONTEXT.md): today's Occurrences, all-day first and
+/// The Agenda (CONTEXT.md), one swipe right of the Dashboard: today's Occurrences, all-day first and
 /// then by time, a visible gap, and tomorrow's in dimmer colours, then
 /// the five days after the same way, each under its weekday and date.
 /// Each is checked off as Done on its own, the coming days' already
@@ -74,9 +71,8 @@ enum _RowChoice { schedule, history }
 /// then shows on top with its enrich options
 /// until the browser opens or the app comes back. The app bar's folder,
 /// its first action, opens the notes browser; the bar also opens the list
-/// of all Routines and Reminders and the Calendar page, makes a Routine
-/// without a Note, and has the Profile picture in its corner, the only
-/// way to Settings. Each
+/// of all Routines and Reminders and the Calendar page; the Profile,
+/// Settings and Ask are on the Dashboard (obf-1276). Each
 /// row's ⋮, or a long press on it, answers it, opens its schedule, and a
 /// Routine's leads to its history. A red
 /// banner on top shows while alarms lack a permission, and leads to the
@@ -150,13 +146,8 @@ class AgendaScreen extends StatefulWidget {
   /// The quick entry points asking for a capture screen.
   final CaptureRequests requests;
 
-  /// The user's own Profile, whose picture opens the Profile page.
-  final OwnProfileModel profile;
-
-  /// Called after the theme was changed in Settings.
-  final VoidCallback? onThemeChanged;
-
-  /// The way to the Areas list beside the Agenda (#258).
+  /// The way to the Areas list and the Dashboard beside the Agenda
+  /// (#258, obf-1276).
   final HomePager pager;
 
   /// The Occurrence a notification tap asks to show marked (obf-1039).
@@ -168,10 +159,8 @@ class AgendaScreen extends StatefulWidget {
     required this.places,
     required this.trail,
     required this.alarms,
-    required this.profile,
     required this.pager,
     this.requests = const NoCaptureRequests(),
-    this.onThemeChanged,
     this.focus,
   });
 
@@ -191,8 +180,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
   late final _frogs = Frogs(widget.notes.store);
   late final _sessions = Sessions(widget.notes.store);
 
-  /// Whether Ask is switched on (#333, obf-1192), read with the rows.
-  var _mayAsk = false;
   late final _checklists = Checklists(widget.notes.store);
   late final _shopping = ShoppingLists(widget.notes.store);
 
@@ -332,17 +319,26 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     super.dispose();
   }
 
-  /// The Areas list came to rest in view, or the Agenda again. Back on
-  /// the Agenda once the swipe is over, never during it, the Areas
-  /// opened meanwhile close and it reads its rows again.
+  /// The Areas list came to rest in view, the Dashboard, or the Agenda
+  /// again. Back on the Agenda once the swipe is over, never during it,
+  /// the Areas opened meanwhile close and it reads its rows again; from
+  /// the Dashboard, whose Settings choose the calendars, its
+  /// appointments too (obf-1276).
   void _pageShown() {
-    if (widget.pager.shown.value == HomePager.areas) {
+    final shown = widget.pager.shown.value;
+    final from = _lastPage;
+    _lastPage = shown;
+    if (shown != HomePager.agenda) {
       _capturedId = null;
       return;
     }
     _closeAreas();
     _reload();
+    if (from == HomePager.dashboard) unawaited(_readCalendar());
   }
+
+  /// The page shown before, for [_pageShown].
+  late int _lastPage = widget.pager.shown.value;
 
   /// Reloads just after the next local midnight, or when the next
   /// Occurrence becomes Missed if that comes first, while the Agenda is
@@ -449,8 +445,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
   void _load() {
     AgendaScreen.loads++;
     final store = widget.notes.store;
-    // Settings, behind the Profile or an app link, switch Ask.
-    _mayAsk = store.askOn;
     final FutureOr<AgendaLoad> loading;
     // Writes today's picks when they are new, before the rows read their
     // Done; the log's change they make is no reason to read again.
@@ -932,23 +926,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     if (!mounted) return;
     _reload();
   }
-
-  Future<void> _openProfile() async {
-    await openProfile(
-      context,
-      widget.notes.store,
-      widget.alarms,
-      widget.profile,
-      onThemeChanged: widget.onThemeChanged,
-      trail: widget.trail,
-    );
-    if (!mounted) return;
-    _reload();
-    // Settings lead to the Calendar page too.
-    unawaited(_readCalendar());
-  }
-
-  Future<void> _openAsk() => openAsk(context, widget.notes.store);
 
   /// "Quiet today" (obf-1044): nothing notifies until midnight; the line
   /// on top shows it at once, so nothing is announced. The log's change
@@ -1629,18 +1606,10 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                   ),
                 ),
               // What does not fit goes into ⋮, All Routines and Running
-              // first, then from the end; the folder and the Profile
-              // picture never (UI laws, "The bar", obf-1185). New Routine
-              // and New Session are on All Routines.
-              // Asking this phone's provider, once Ask is switched on
-              // (#333, obf-1192).
-              if (_mayAsk)
-                BarAction(
-                  key: const ValueKey('ask'),
-                  label: t.phoneAskTitle,
-                  onPressed: _openAsk,
-                  icon: Icons.question_answer_outlined,
-                ),
+              // first, then from the end; the folder never (UI laws, "The
+              // bar", obf-1185). New Routine and New Session are on All
+              // Routines. Ask and the Profile are on the Dashboard
+              // (obf-1276).
               BarAction(
                 key: const ValueKey('allRoutines'),
                 label: t.allRoutinesTitle,
@@ -1677,17 +1646,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                   icon: Icons.timelapse,
                   foldsFirst: true,
                 ),
-              // The Profile picture, where the settings gear was: Settings,
-              // Sync and Backups are reached through the Profile page.
-              Spotlight(
-                id: 'agenda-profile',
-                child: IconButton(
-                  key: const ValueKey('profile'),
-                  tooltip: t.profileTitle,
-                  onPressed: _openProfile,
-                  icon: OwnProfileAvatar(model: widget.profile),
-                ),
-              ),
             ],
           ),
           // Where the list is, for a notification tap to scroll it.

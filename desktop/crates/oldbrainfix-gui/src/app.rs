@@ -151,6 +151,7 @@ use crate::checklist_view::{
 use crate::click_trace::ClickTrace;
 use crate::covered;
 use crate::crash_copies::{CrashCopies, CrashCopy, Offer};
+use crate::dashboard_view::{self, DashboardAsked, DashboardCounts};
 use crate::design;
 use crate::doodles;
 use crate::enrich::{self, Enricher};
@@ -284,8 +285,12 @@ struct SplitOffer {
 /// What the middle pane shows.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Selection {
+    /// The start page (obf-1276): a button for every place of the app,
+    /// with their counts; first in the sidebar, and where the window
+    /// opens.
+    Dashboard,
     /// What the user starred (obf-1208): the Areas, the Topics and the
-    /// Notes, first in the sidebar.
+    /// Notes, under the Dashboard in the sidebar.
     Favourites,
     /// The Occurrences of today and the six days after, the Missed
     /// Summary and the Unsorted count.
@@ -698,6 +703,27 @@ struct TagRow {
     seq: Option<i64>,
     /// The read running.
     running: Option<std::sync::mpsc::Receiver<TagsRead>>,
+}
+
+/// The name of the thread that reads the Dashboard's counts (obf-1276).
+pub const DASHBOARD_THREAD: &str = "dashboard counts";
+
+/// The Dashboard's counts read, at the log's mark the read began at.
+type DashboardRead = (i64, oldbrainfix_core::Result<DashboardCounts>);
+
+/// The Dashboard's counts (obf-1276), read apart from the View while it
+/// shows, as [`TagRow`]'s tags are: on a thread of their own where the
+/// window has the Agenda's opener, once for each mark of the log, and on
+/// the window's thread without one.
+#[derive(Default)]
+struct DashboardRow {
+    /// The counts read last, shown until the next read is in; none
+    /// before the first.
+    counts: Option<DashboardCounts>,
+    /// The log's mark they were read at.
+    seq: Option<i64>,
+    /// The read running.
+    running: Option<std::sync::mpsc::Receiver<DashboardRead>>,
 }
 
 /// A Pack's work running off the window's thread (#165): its answer to
@@ -3077,6 +3103,8 @@ pub struct App {
     agenda_reads: Option<AgendaReads>,
     /// The most used tags under All Notes' search (obf-1074).
     tag_row: TagRow,
+    /// The Dashboard's counts (obf-1276).
+    dashboard: DashboardRow,
     /// The Pack work running on threads of their own, on connections
     /// the Agenda's opener hands them, with what each does.
     pack_work: Vec<PackRunning>,
@@ -3665,7 +3693,7 @@ impl App {
     }
 
     /// The App over `store`, speaking `locale`, as the window opens it
-    /// (obf-1090): the Agenda read on its thread from the start, on the
+    /// (obf-1090), on the Dashboard (obf-1276): the Agenda read on its thread from the start, on the
     /// store `open` hands it each time ([`App::set_agenda_store`]), so
     /// that the window's first frame waits for no read of it. Its first
     /// read starts with that frame, once what the window is set up with
@@ -3680,6 +3708,8 @@ impl App {
         if let Some(reads) = &mut app.agenda_reads {
             reads.held = true;
         }
+        // The window opens on the Dashboard, the start page (obf-1276).
+        app.selection = Selection::Dashboard;
         app.first_read();
         app
     }
@@ -3862,6 +3892,7 @@ impl App {
             syncing: None,
             agenda_reads: None,
             tag_row: TagRow::default(),
+            dashboard: DashboardRow::default(),
             pack_work: Vec::new(),
             unsorted_wanted: None,
             changes_wanted: None,
@@ -4948,6 +4979,7 @@ impl App {
             }
             Some(_) => return None,
             None => match &self.selection {
+                Selection::Dashboard => spotlight::DASHBOARD,
                 Selection::Agenda if self.agenda_waiting() => return None,
                 Selection::Agenda => spotlight::AGENDA,
                 Selection::Unsorted => spotlight::UNSORTED,
@@ -7988,6 +8020,81 @@ impl App {
         }
     }
 
+    /// Reads the Dashboard's counts (obf-1276) while it shows, where the
+    /// log changed since they were read: on a thread with the Agenda's
+    /// opener, else here.
+    fn read_dashboard(&mut self) {
+        if self.selection != Selection::Dashboard || self.alone.is_some() {
+            return;
+        }
+        // Not before the window's first frame, which waits for no read
+        // (obf-1090), nor while one runs.
+        let held = self.agenda_reads.as_ref().is_some_and(|reads| reads.held);
+        if held || self.dashboard.running.is_some() {
+            return;
+        }
+        let Ok(seq) = self.store.current_seq() else {
+            return;
+        };
+        if self.dashboard.seq == Some(seq) {
+            return;
+        }
+        fn read(store: &Store, wall: &oldbrainfix_core::WallClock) -> DashboardRead {
+            let seq = store.current_seq().unwrap_or_default();
+            (seq, dashboard_view::read_counts(store, wall))
+        }
+        match self.agenda_reads.as_ref().map(|reads| reads.open.clone()) {
+            Some(open) => {
+                let (sent, arrives) = std::sync::mpsc::channel();
+                let wall = self.wall.clone();
+                let spawned = std::thread::Builder::new()
+                    .name(DASHBOARD_THREAD.to_string())
+                    .spawn(move || drop(sent.send(read(&open(), &*wall))));
+                match spawned {
+                    Ok(_) => self.dashboard.running = Some(arrives),
+                    // No thread to be had: read here.
+                    Err(_) => self.dashboard_read(read(&self.store, &*self.wall)),
+                }
+            }
+            None => self.dashboard_read(read(&self.store, &*self.wall)),
+        }
+    }
+
+    /// Keeps the Dashboard's counts `read`; one that failed says so and
+    /// is read again at the log's next mark.
+    fn dashboard_read(&mut self, (seq, counts): DashboardRead) {
+        self.dashboard.seq = Some(seq);
+        match counts {
+            Ok(counts) => self.dashboard.counts = Some(counts),
+            Err(e) => self.error = Some(e.to_string()),
+        }
+    }
+
+    /// Shows the Dashboard's counts from their thread once they are in,
+    /// and reads them again where the log changed meanwhile. The window
+    /// looks again shortly while the read runs.
+    fn dashboard_arrived(&mut self, ctx: &egui::Context) {
+        // The first read, held until the window's first frame.
+        if self.dashboard.seq.is_none() && self.dashboard.running.is_none() {
+            self.read_dashboard();
+        }
+        let Some(running) = &self.dashboard.running else {
+            return;
+        };
+        match running.try_recv() {
+            Ok(read) => {
+                self.dashboard.running = None;
+                self.dashboard_read(read);
+                self.read_dashboard();
+                ctx.request_repaint();
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {
+                ctx.request_repaint_after(std::time::Duration::from_millis(30));
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => self.dashboard.running = None,
+        }
+    }
+
     /// Shows the most used tags from their thread once they are in, and
     /// reads them again where the log changed meanwhile. The window looks
     /// again shortly while the read runs.
@@ -9682,6 +9789,8 @@ impl App {
         self.keep_cards = false;
         // All Notes' most used tags, where the log changed (obf-1074).
         self.read_tags();
+        // The Dashboard's counts, where the log changed (obf-1276).
+        self.read_dashboard();
         // What emptying the trash deletes, while it shows (obf-1095).
         self.count_trash();
         if let Some(e) = left {
@@ -16730,6 +16839,7 @@ impl App {
         let agenda = || (t.agenda_title().to_string(), Some(Selection::Agenda));
         let here = |name: &str| (name.to_string(), None);
         match &self.selection {
+            Selection::Dashboard => vec![here(t.dashboard_title())],
             Selection::Favourites => vec![here(t.favourites_title())],
             Selection::Agenda => vec![here(t.agenda_title())],
             Selection::Month => vec![here(t.month_calendar_title())],
@@ -16917,6 +17027,7 @@ impl App {
         self.place_notified();
         self.search_arrived(ui.ctx());
         self.tags_arrived(ui.ctx());
+        self.dashboard_arrived(ui.ctx());
         self.trash_counts_arrived(ui.ctx());
         self.grooming_arrived(ui.ctx());
         self.pack_arrived(ui.ctx());
@@ -18776,7 +18887,9 @@ impl App {
                     count => t.sidebar_unsorted(count as i64),
                 };
                 let rows = [
-                    // What the user starred, first (obf-1208).
+                    // The start page first (obf-1276), then what the user
+                    // starred (obf-1208).
+                    (Selection::Dashboard, icons::DASHBOARD, t.dashboard_title()),
                     (Selection::Favourites, icons::STAR, t.favourites_title()),
                     (Selection::Agenda, icons::AGENDA, t.agenda_title()),
                     (Selection::Month, icons::MONTH, t.month_calendar_title()),
@@ -20197,6 +20310,7 @@ impl App {
                 // (obf-1014).
                 ui.menu_button(RichText::new(t.desk_menu_go_to()).color(text), |ui| {
                     let places = [
+                        (t.dashboard_title(), Selection::Dashboard),
                         (t.favourites_title(), Selection::Favourites),
                         (t.agenda_title(), Selection::Agenda),
                         (t.unsorted(), Selection::Unsorted),
@@ -21447,6 +21561,7 @@ impl App {
 
     fn notes_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         match self.selection {
+            Selection::Dashboard => return self.dashboard_pane(ui, actions),
             Selection::Agenda => return self.agenda_pane(ui, tones, actions),
             Selection::Month => return self.month_pane(ui, tones, actions),
             Selection::SentItemsWaiting => return self.held_pane(ui, tones, actions),
@@ -25656,6 +25771,34 @@ impl App {
     /// beside the window, then its groups, each on a card with what Do it
     /// does, its Notes, Later and Do it; "Nothing to tidy up." without
     /// any.
+    /// The Dashboard (obf-1276): its buttons with the counts read last,
+    /// each leading to its place. People is the Area for people and
+    /// Finances the Categories and payee rules, until each has a page of
+    /// its own; Areas is All Notes, the desktop's Areas being its
+    /// sidebar.
+    fn dashboard_pane(&self, ui: &mut Ui, actions: &mut Vec<Action>) {
+        let mut asked = Vec::new();
+        let counts = self.dashboard.counts.as_ref();
+        list_scroll(ui, ("notes", Selection::Dashboard), |ui| {
+            dashboard_view::page(ui, &self.t, counts, self.view.ai_on, &mut asked);
+        });
+        let people = counts.and_then(|c| c.people_area.clone());
+        actions.extend(asked.into_iter().map(|asked| match asked {
+            DashboardAsked::Agenda => Action::Select(Selection::Agenda),
+            DashboardAsked::Areas => Action::Select(Selection::All),
+            DashboardAsked::People => match &people {
+                Some(area) => Action::Select(Selection::Place(area.clone())),
+                None => Action::Select(Selection::All),
+            },
+            DashboardAsked::Finances => Action::SettingsAt("categories"),
+            DashboardAsked::Grooming => Action::Select(Selection::Grooming),
+            DashboardAsked::Imports => Action::AskImport,
+            DashboardAsked::Settings => Action::OpenPage(Page::Settings),
+            DashboardAsked::Ask => Action::OpenAsk,
+            DashboardAsked::Profile => Action::OpenPage(Page::Profile),
+        }));
+    }
+
     fn grooming_pane(&self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         let shown = if self.grooming.searching() {
             GroomingShown::Searching
@@ -27969,7 +28112,8 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
     let shown = match &ask.selection {
         // A Note window shows its Note alone (#287).
         _ if ask.alone => Vec::new(),
-        Selection::Agenda
+        Selection::Dashboard
+        | Selection::Agenda
         | Selection::Month
         | Selection::SentItemsWaiting
         | Selection::AreaOffersWaiting

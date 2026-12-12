@@ -71,8 +71,9 @@ void main() {
           expect(line.toLowerCase(), contains(tap), reason: line);
         }
       }
-      expect(quickStartLines(en)[6], contains('Profile picture'));
-      expect(quickStartLines(de)[6], contains('Profilbild'));
+      // The Profile is on the Dashboard (obf-1276).
+      expect(quickStartLines(en)[6], contains('Profile on the Dashboard'));
+      expect(quickStartLines(de)[6], contains('Startseite auf Profil'));
     });
 
     test('the Quick start\'s Description links each Line\'s place, then '

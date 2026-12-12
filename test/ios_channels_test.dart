@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:oldbrainfix/src/dashboard_screen.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
 import 'package:oldbrainfix/src/alarm_platform.dart';
 import 'package:oldbrainfix/src/app.dart';
@@ -347,7 +348,8 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byType(ProfileScreen), findsNothing);
-      expect(find.byType(AgendaScreen), findsOneWidget);
+      // Back on the Dashboard, where the Profile is (obf-1276).
+      expect(find.byType(DashboardScreen), findsOneWidget);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
@@ -405,6 +407,7 @@ void main() {
     await settle(tester);
 
     expect(tester.takeException(), isNull);
-    expect(find.byType(AgendaScreen), findsOneWidget);
+    // Back on the Dashboard, where the Profile is (obf-1276).
+    expect(find.byType(DashboardScreen), findsOneWidget);
   });
 }

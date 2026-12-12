@@ -54,6 +54,15 @@ There are three kinds, and an action takes the first that fits.
   `app.rs` draws that frame at the band's height, and
   `capture_choices::open_in_editor` wears it across the width
   (obf-1081). Do not use it for the main action or in a menu.
+- **The Dashboard's navigation buttons are the outlined kind, tall**
+  (obf-1276): the outline and tonal fill of the outlined kind, radius
+  16, 88 high, in columns of equal width, two on a phone and up to four
+  as the page grows; inside, at the left, the place's icon over its
+  words, both in the accent, and under them its count in the weak
+  colour, where one says what waits, else nothing. A screen reader reads
+  the words and the count as one. Phone: `DashboardButton` in
+  `dashboard_screen.dart`. Desktop: `dashboard_view::button`. Use it
+  only on the Dashboard.
 - **Text with icon: a lesser action inside a card or a row** ("Copy
   text", the Frogs' "Another one"). It has no frame: the icon and the
   words are both in the accent, which is what makes it a button, and it
@@ -1690,8 +1699,8 @@ There are three kinds, and an action takes the first that fits.
   OpenAI-compatible provider "Let the model think". What is typed counts
   at once and is kept in the phone's secure storage (Keychain, Android
   Keystore), never synced and in no Backup; a storage that did not keep
-  it is announced at the top. It is a `BarAction` in the Agenda's bar
-  after the folder, shown while Ask is on, and opens the Ask page, which
+  it is announced at the top. It is a button of the Dashboard (obf-1276),
+  shown while Ask is on, and opens the Ask page, which
   asks the phone's own provider directly as the desktop's Ask panel
   does (see Desktop, "Menu bar and keys"), no computer involved. Before
   the first question to a provider, protocol, address and model alike,
@@ -1756,29 +1765,61 @@ There are three kinds, and an action takes the first that fits.
   paired Device of the user's own that hosts on the Sync page, a field with its line of what it is
   for and its error under it once it is left or submitted; one kept
   while Ask is off is still tried by sync.
+- **The Dashboard is the start page** (obf-1276, Q1): the app opens on
+  it once the first start's pages are done, the lock shows it again,
+  and it is the first of the three first pages. Under its heading "Go to" one
+  button per place (see Design system, Buttons), in this order:
+  **Agenda**, with how many Occurrences are due today and neither Done
+  nor skipped ("3 due today"); **Areas**, with how many Notes are
+  Unsorted ("7 Unsorted"); **People**, with how many Persons there are,
+  which opens the Area for people, its PIN first when it is locked, and
+  the Areas list while there is none; **Finances**, with how many
+  Accounts there are, which opens the Settings' page of Other features
+  at Categories; **Grooming**, which asks for the fingerprint or PIN
+  first as its row on the Areas list does; **Imports**, where a folder
+  can be picked, which opens the page of the Imports; **Settings**, their
+  first page; **Ask**, while it is on; and **Profile**, with the Profile
+  picture as its icon, which opens the Profile page. A count of 0 shows
+  nothing, and so do Grooming, Imports, Settings, Ask and Profile, which
+  have no count that says what waits. The counts are read while the
+  Dashboard shows, in an isolate of their own beside the app, never
+  holding a frame up, again as the log changes and back from a page
+  opened over it; until they are in, no count shows. Every Area counts,
+  a closed locked one too: a number tells nothing of what its Notes
+  hold. Back on the Dashboard the Areas opened meanwhile close, as back
+  on the Agenda. What later tickets add goes under the navigation
+  buttons. People and Finances lead to a page of their own once they
+  have one.
 - Settings, Backups, Sync and About are reached only through the
-  **Profile picture in the Agenda's top corner**. It
-  opens the Profile page: picture, name and short code; Backups and
-  recovery; Your Devices; People; Settings of this Device; then About
-  Old Brain Fix, an entry of its own beside them, never inside the
-  Settings (#325, Q728). No hamburger menu, no ⋮ menu for them.
-- The levels run Agenda, Areas list, Area, Topic: **the Agenda is the
-  level above the Areas list**. **Swipe left on the Agenda opens the
-  Areas list**, as the folder does. In the notes browser, **swipe
-  right goes back** one level (Topic, Area, Areas list, Agenda) and
-  **swipe left goes forward** into the last selected Area or Topic, if
-  there is one. The last selected Area and Topic are highlighted.
-- **The Agenda and the Areas list are two pages of one `PageView`**
-  (#258), side by side: the platform's own drag and fling
-  (`PageScrollPhysics`), counted from the touch-down so a quick short
-  flick switches both ways; letting go past the middle or with a fling
-  switches, otherwise they spring back. The Areas list is built with
-  the Agenda and kept, so a swipe builds neither page. Back on the
-  Areas list, by the system or its bar's arrow, and the folder move
-  between them; nothing else does, and the lock goes back to the
-  Agenda. An Area, a Topic and their Notes are pages pushed on top, as
-  is the Areas list of a tag's search. On iOS a drag that starts at the
-  left edge moves neither page (Q570). With the system's animations off
+  Dashboard: **Settings** has its button there, and **Profile** opens
+  the Profile page: picture, name and short code; Backups and recovery;
+  Your Devices; People; Settings of this Device, a second way to the
+  Settings; then About Old Brain Fix, an entry of its own beside them,
+  never inside the Settings (#325, Q728). No hamburger menu, no ⋮ menu
+  for them.
+- The levels run Dashboard, Agenda, Areas list, Area, Topic: **the
+  Agenda is the level above the Areas list**, and the Dashboard the one
+  above the Agenda. **Swipe left on the Dashboard opens the Agenda, and
+  on the Agenda the Areas list**, as the folder does; swipe right goes
+  back from the Areas list to the Agenda and from the Agenda to the
+  Dashboard. In the notes browser, **swipe right goes back** one level
+  (Topic, Area, Areas list, Agenda) and **swipe left goes forward** into
+  the last selected Area or Topic, if there is one. The last selected
+  Area and Topic are highlighted.
+- **The Dashboard, the Agenda and the Areas list are three pages of one
+  `PageView`** (#258, obf-1276), side by side in this order: the
+  platform's own drag and fling (`PageScrollPhysics`), counted from the
+  touch-down so a quick short flick switches both ways; letting go past
+  the middle or with a fling switches, otherwise they spring back. All
+  three are built with the first and kept, so a swipe builds none. Back,
+  by the system or the Areas list's bar's arrow, goes one page back, the
+  Areas list to the Agenda and the Agenda to the Dashboard, where it
+  leaves the app; the Dashboard's buttons and the folder move between
+  them too; nothing else does, and the lock goes back to the Dashboard.
+  An app link to the Agenda and a tap on the Catch-up Notification show
+  the Agenda. An Area, a Topic and their Notes are pages pushed on top,
+  as is the Areas list of a tag's search. On iOS a drag that starts at
+  the left edge moves no page (Q570). With the system's animations off
   the pages still follow the finger, and letting go lands at once.
 - **In an Area, a Topic and All Notes "+" fans out** its kinds (#161),
   each an icon with its words, upward from the button as the Agenda's
@@ -2096,18 +2137,17 @@ There are three kinds, and an action takes the first that fits.
 
 ### Agenda
 
-- **The Agenda's bar on the phone holds 7 at most** (obf-1185), in this
-  order: the folder, Ask (once switched on and paired), All Routines and
-  Reminders, Month calendar (obf-1167), Quiet today (while today is not
-  quiet), Running, then the Profile picture in the corner. New Routine
+- **The Agenda's bar on the phone holds 5 at most** (obf-1185,
+  obf-1276), in this order: the folder, All Routines and Reminders,
+  Month calendar (obf-1167), Quiet today (while today is not quiet) and
+  Running; Ask and the Profile picture left it for the Dashboard. New Routine
   and New Session are not on it: they are on All Routines and Reminders.
   The desktop's holds All Routines and Reminders, new Routine and New
   Session (only in Advanced, #246), without Month calendar, which is in
   its sidebar, and Quiet today last (see Desktop). When the phone's bar
-  is full, as with Fat fingers on a narrow phone, All Routines and
-  Running go into ⋮ first, in this order, then the last of the others,
-  after the Profile picture (see The bar); the folder and the Profile
-  picture never do. All Routines and Reminders lists every one
+  is too narrow for all of them, All Routines and
+  Running go into ⋮ first, in this order, then the last of the others
+  (see The bar); the folder never does. All Routines and Reminders lists every one
   alphabetically by name, also those beyond the week, and a tap opens its
   editor; its bar's **New Routine or Reminder** (obf-1185) opens the
   editor of a new Routine whose Note is the text typed there, its New
@@ -2687,11 +2727,11 @@ There are three kinds, and an action takes the first that fits.
   Rearrange with two Areas or more, Import… where a folder can be
   picked, Running last. The Agenda has no ⋮ of its own (obf-1172):
   Running and Quiet today are icons in its bar, Running also when
-  nothing runs, and the Profile picture is last; its 7 fit a phone 360
-  wide (obf-1185). Only a bar too narrow for all of them, as with Fat
-  fingers, folds into ⋮, All Routines and Running first.
+  nothing runs, and last; its 5 fit a phone 360 wide (obf-1185,
+  obf-1276), with Fat fingers too. Only a bar too narrow for all of
+  them folds into ⋮, All Routines and Running first.
   Nothing adapts to use. Settings, Backups and
-  Sync never go into ⋮; they stay behind the Profile picture. A page
+  Sync never go into ⋮; they stay on the Dashboard (obf-1276). A page
   gives such an action as a `BarAction`; the bar counts a button 48
   wide, 1.3 times with Fat fingers (#224).
 - A destructive action has no special place: last in the order, on the
@@ -2721,17 +2761,19 @@ There are three kinds, and an action takes the first that fits.
 
 - **From 700 dp wide the phone app takes the desktop's layout**
   (obf-1148), on a tablet, an iPad, and a phone held sideways that wide:
-  **the sidebar** on the left, 240 wide, with the Agenda, Unsorted with
+  **the sidebar** on the left, 240 wide, with the Dashboard (obf-1276),
+  the Agenda, Unsorted with
   its count as the desktop's, All Notes, Frogs, Areas, under it each
   Area with its Topics, then Tags and the Trash, marking the place
   shown; **the list** beside it, the phone's own pages, each as it is
   on the phone with the room left of the window. Below 700 dp nothing
   of it shows and the phone's layout stands as above. It replaces
-  Navigation's folder and the swipe between the Agenda and the Areas
-  list: the Agenda's bar has no folder, the two pages do not swipe, and
-  the sidebar's Agenda and Areas move between them.
+  Navigation's folder and the swipe between the Dashboard, the Agenda and
+  the Areas list: the Agenda's bar has no folder, the three pages do not
+  swipe, and the sidebar's Dashboard, Agenda and Areas move between
+  them.
 - **A tap in the sidebar shows its place anew**: the pages over the
-  Agenda or the Areas list close, as the desktop's sidebar shows a
+  Dashboard, the Agenda or the Areas list close, as the desktop's sidebar shows a
   place. Areas shows the Areas list, with its search, row of tags, ⋮
   and "+"; an Area and a Topic open over the Areas list, a Topic over
   its Area, so back leads up the levels as on the phone; Tags opens the
@@ -2892,7 +2934,8 @@ There are three kinds, and an action takes the first that fits.
 
 - The desktop window is a classic desktop window (#145): **the menu
   bar** on top (File, Edit, View, AI, Sync, Help); **the
-  sidebar** on the left with Favourites (obf-1208), the Agenda, the
+  sidebar** on the left with the Dashboard (obf-1276), where the window
+  opens, Favourites (obf-1208), the Agenda, the
   Month calendar (obf-1167),
   Unsorted, All Notes, Frogs, the
   Areas with their Topics, Grooming (obf-1209) and the Trash, marking the place shown (the
@@ -2994,13 +3037,28 @@ There are three kinds, and an action takes the first that fits.
   asks for no folder; its links are found where the file lies
   (obf-1151).
 - **Unsorted says how many Notes it holds in the sidebar** ("Unsorted
-  7", #279), as the one list that asks to be emptied; no other place
-  shows a count, and an empty Unsorted shows none. **An Area with Topics
+  7", #279), as the one list that asks to be emptied; no other row of
+  the sidebar shows a count, and an empty Unsorted shows none. The
+  Dashboard's buttons have their counts (obf-1276). **An Area with Topics
   folds and unfolds them with the chevron at the end of its row**
   (#279), a click on it selecting nothing; this Device keeps each fold
   (ADR 0008), as lists keep theirs, Areas starting unfolded. A folded
   Area still shows the Topic shown under it, marked.
-- **Favourites lead the sidebar** (obf-1208): its first row, a star
+- **The Dashboard is the sidebar's first row** (obf-1276), a
+  `dashboard_outlined` icon and "Dashboard", and the place the window
+  opens on: its heading, "Go to" and the buttons of the phone's Dashboard
+  (see Phone ▸ Navigation, "The Dashboard is the start page"), drawn in
+  columns as wide as the list allows. Agenda shows the Agenda; Areas
+  shows All Notes, the desktop's Areas being its sidebar; People the
+  Area for people, All Notes while there is none; Finances opens the
+  Settings at Categories; Grooming shows Grooming; Imports opens File ▸
+  Import…'s dialog; Settings and Profile open their dialogs; Ask, while
+  the AI is on, opens the Ask panel. Its counts are those of the phone,
+  read on a thread of their own with the Agenda's opener while it
+  shows, once for each mark of the log, the window's first frame waiting
+  for none.
+- **Favourites lead the sidebar's places** (obf-1208): its row under
+  the Dashboard, a star
   and "Favourites", shows in the list what the user starred, under the
   arrows and the path as the places without a band, in the groups Areas,
   Topics and Notes, a group with none left out. An Area's and a Topic's
@@ -3190,7 +3248,7 @@ There are three kinds, and an action takes the first that fits.
   dialog on a new Note filed there, obf-1140), Quick note, Import…, Open ▸ (Markdown file…, Pack…, AXT file…
   (obf-1146), A Backup…), Export as vault… and Quit; **Edit** Undo, Cut, Copy, Paste,
   Find in Note (Ctrl+F) where it opens the Note's find bar, else Search,
-  and Settings…; **View** Go to ▸ (Favourites, Agenda, Unsorted, All Notes, Frogs,
+  and Settings…; **View** Go to ▸ (Dashboard, Favourites, Agenda, Unsorted, All Notes, Frogs,
   All Routines and Reminders, the one shown marked), Running, Detailed
   views, Compact views, Theme ▸ and Text size ▸. Attach a file… and
   Save as Markdown… are the Note dialog's, under Add and Share. The
@@ -3213,8 +3271,8 @@ There are three kinds, and an action takes the first that fits.
   while the AI is on (obf-1188), and in the editor of a Note's text
   Ctrl+K is the format bar's Link, as Ctrl+B, Ctrl+I and Ctrl+U are
   its bold, italic and underline. On the desktop the menu bar leads to Settings, Backups and
-  Sync in place of the Profile picture, and only Help ▸ About Old Brain
-  Fix to About, which the Settings do not show (#325, Q728).
+  Sync, as the Dashboard's Settings and Profile do (obf-1276), and only
+  Help ▸ About Old Brain Fix to About, which the Settings do not show (#325, Q728).
 - **View ▸ Text size** (#326, obf-1019): Normal, Larger and Largest,
   then Larger text (Ctrl+Plus, Ctrl+= too) and Smaller text
   (Ctrl+Minus), each greyed at its end; the keys work as the menu bar's

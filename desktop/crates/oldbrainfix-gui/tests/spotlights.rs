@@ -238,6 +238,8 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
     // 1.1.0's tips of apps nearby and an app's first AXT file (obf-1033).
     assert_eq!(due(&store, spotlight::IMPORTS)?, ["imports-nearby"]);
     assert_eq!(due(&store, spotlight::AXT)?, ["axt-remember"]);
+    // 1.2.0's tip of the Dashboard (obf-1276).
+    assert_eq!(due(&store, spotlight::DASHBOARD)?, ["dashboard-buttons"]);
     // Once only.
     spotlight::show_again(&store)?;
     assert!(!spotlight::seed(&store, false)?);
@@ -851,6 +853,9 @@ fn the_agendas_tour_waits_for_its_first_read_and_takes_quiet_today_along() -> Te
         }
         own.clone()
     });
+    // It opens on the Dashboard (obf-1276); the Agenda clicked before
+    // the first frame.
+    app.select(Selection::Agenda);
     app.set_spotlights(true)?;
     spotlight::show_again(&shown)?;
     let mut harness = Harness::builder()

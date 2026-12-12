@@ -39,7 +39,12 @@ void main() {
 
   Future<void> start(WidgetTester tester) async {
     await tester.pumpWidget(
-      OldBrainFixApp(store: store, alarms: FakeAlarms(), profile: platform),
+      OldBrainFixApp(
+        store: store,
+        alarms: FakeAlarms(),
+        profile: platform,
+        startOnDashboard: true,
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -51,10 +56,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder inAgendaBar(Finder finder) => find.descendant(
-    of: find.byType(AppBar),
-    matching: find.descendant(of: profileButton, matching: finder),
-  );
+  /// [finder] in the Dashboard's Profile button (obf-1276), where the
+  /// Agenda's Profile picture was.
+  Finder onDashboard(Finder finder) =>
+      find.descendant(of: profileButton, matching: finder);
 
   group('the own Profile', () {
     testWidgets('is made from the phone\'s name at the first start, asking '
@@ -65,10 +70,10 @@ void main() {
       expect(profile.picture, isNull);
       expect(find.byType(Dialog), findsNothing);
       expect(store.allEntries(), isEmpty, reason: 'nothing leaves the Device');
-      // Its initials on its colour, where the gear was.
-      expect(inAgendaBar(find.text('AP')), findsOneWidget);
+      // Its initials on its colour, on the Dashboard's Profile button.
+      expect(onDashboard(find.text('AP')), findsOneWidget);
       final circle = tester.widget<Container>(
-        inAgendaBar(find.byKey(const ValueKey('profilePlaceholder'))),
+        onDashboard(find.byKey(const ValueKey('profilePlaceholder'))),
       );
       expect(
         (circle.decoration! as BoxDecoration).color,
@@ -84,7 +89,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await start(tester);
       expect(store.ownProfile!.name, 'Kitchen phone');
-      expect(inAgendaBar(find.text('KP')), findsOneWidget);
+      expect(onDashboard(find.text('KP')), findsOneWidget);
     });
 
     testWidgets('shows a person until the defaults are known', (tester) async {
@@ -172,7 +177,7 @@ void main() {
       expect(find.text('Grace Hopper'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(inAgendaBar(find.text('GH')), findsOneWidget);
+      expect(onDashboard(find.text('GH')), findsOneWidget);
 
       // A changed phone name no longer replaces it.
       platform.name = 'Other';
@@ -209,7 +214,7 @@ void main() {
       tester.platformDispatcher.localesTestValue = const [Locale('de')];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
       await start(tester);
-      expect(find.byTooltip('Profil'), findsOneWidget);
+      expect(find.text('Profil'), findsOneWidget);
       await openProfilePage(tester);
       expect(find.text('Dein Code'), findsOneWidget);
       await tester.ensureVisible(find.text('Einstellungen dieses Geräts'));
@@ -247,7 +252,7 @@ void main() {
       await start(tester);
       sync();
       await tester.pumpAndSettle();
-      expect(inAgendaBar(find.text('A')), findsOneWidget);
+      expect(onDashboard(find.text('A')), findsOneWidget);
       await openProfilePage(tester);
       expect(find.text('Ada'), findsOneWidget);
 

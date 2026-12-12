@@ -23,6 +23,29 @@ import 'routine_editor_screen.dart' show deviceWallClock;
 import 'spotlight.dart';
 import 'system_bars.dart';
 
+/// Opens the place Grooming (obf-1209), from the Areas list or the
+/// Dashboard (obf-1276): with a locked Area closed, the fingerprint or
+/// PIN first, given to search the locked Areas too, so they open;
+/// refused, it searches the open Areas only. Returns once it is left.
+Future<void> openGrooming(
+  BuildContext context,
+  Notes notes,
+  Places places,
+  BrowserTrail trail,
+) async {
+  final lock = LockScope.of(context);
+  if (lock != null && lock.closedAreas.isNotEmpty) {
+    final title = context.t.groomingUnlock;
+    if (await confirmOwner(context, lock, title: title)) {
+      for (final id in lock.closedAreas) {
+        lock.openArea(id);
+      }
+    }
+    if (!context.mounted) return;
+  }
+  await Navigator.of(context).push(groomingRoute(notes, places, trail));
+}
+
 /// The page of the place Grooming, from the top of the Areas list
 /// (obf-1209). The Areas list asks for the fingerprint or PIN first, so
 /// the locked Areas closed when it opens stay out of its search.

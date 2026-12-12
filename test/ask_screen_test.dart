@@ -1527,15 +1527,16 @@ void main() {
   }
 
   group('Ask (experimental)', () {
-    testWidgets('is off at first: no Ask in the Agenda\'s bar', (tester) async {
+    testWidgets('is off at first: no Ask on the Dashboard', (tester) async {
       await startApp(tester);
+      await showDashboard(tester);
       expect(store.askOn, isFalse);
       expect(key('ask'), findsNothing);
       expect(find.byTooltip('Ask'), findsNothing);
     });
 
     testWidgets('is switched on in Settings in Advanced only, found by the '
-        'search, and shows Ask in the Agenda\'s bar at once, with no '
+        'search, and shows Ask on the Dashboard at once, with no '
         'computer paired', (tester) async {
       // Never chosen is Advanced.
       await startApp(tester);
@@ -1624,6 +1625,7 @@ void main() {
     await startApp(tester, secrets: secrets);
     tester.view.physicalSize = const Size(411, 860);
     await tester.pumpAndSettle();
+    await showDashboard(tester);
     await tester.tap(key('ask'));
     await tester.pumpAndSettle();
     expect(key('ask-answer-0'), findsOneWidget);
@@ -2113,6 +2115,7 @@ void main() {
       // open at once, and lists nothing before it is allowed.
       botsIn(secrets, AskProvider.entered(AskProtocol.openai));
       await startApp(tester, secrets: secrets);
+      await showDashboard(tester);
       await tester.tap(key('ask'));
       await tester.pumpAndSettle();
       expect(find.textContaining('No model is named'), findsOneWidget);

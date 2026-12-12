@@ -10577,13 +10577,13 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickStart7.
   ///
   /// In en, this message translates to:
-  /// **'Tap your Profile picture at the top right of the Agenda, then \"Back up this Device\" and \"Set up Backups\".'**
+  /// **'Tap Profile on the Dashboard, then \"Back up this Device\" and \"Set up Backups\".'**
   String get helpQuickStart7;
 
   /// No description provided for @helpQuickStart8.
   ///
   /// In en, this message translates to:
-  /// **'Tap your Profile picture, then \"Sync with another Device\", and scan the code your other Device shows.'**
+  /// **'Tap Profile on the Dashboard, then \"Sync with another Device\", and scan the code your other Device shows.'**
   String get helpQuickStart8;
 
   /// The first line of the Quick start's Description (#260), folded under its name: the desktop's way for each step follows, one line each.
@@ -11984,7 +11984,7 @@ abstract class AppLocalizations {
   /// **'It stays where it was; take the mark off, then file it.'**
   String get captureNotFiledHiddenFix;
 
-  /// Title of the phone's Ask page and its button in the Agenda's bar (#267, obf-1192): asks the provider entered on this phone about the Notes.
+  /// Title of the phone's Ask page and its button on the Dashboard (#267, obf-1192, obf-1276): asks the provider entered on this phone about the Notes.
   ///
   /// In en, this message translates to:
   /// **'Ask'**
@@ -12191,7 +12191,7 @@ abstract class AppLocalizations {
   /// Under the switch phoneAskSwitch in the phone's Settings.
   ///
   /// In en, this message translates to:
-  /// **'Ask in the Agenda\'s bar, which asks the provider you enter here about your Notes, and Address by hand on the Sync page. An address typed before stays, and sync still tries it.'**
+  /// **'Ask on the Dashboard, which asks the provider you enter here about your Notes, and Address by hand on the Sync page. An address typed before stays, and sync still tries it.'**
   String get phoneAskSwitchDetail;
 
   /// Row under the switch phoneAskSwitch in the phone's Settings and title of its page (obf-1192): the AI provider this phone's Ask asks, its address, model and API key.
@@ -15139,6 +15139,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ticked, this app\'s later files come in without asking.'**
   String get spotAxtRemember;
+
+  /// The start page (obf-1276), one swipe left of the Agenda, with a button for every place of the app; its title and the sidebar's row.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard'**
+  String get dashboardTitle;
+
+  /// The heading over the Dashboard's navigation buttons (obf-1276).
+  ///
+  /// In en, this message translates to:
+  /// **'Go to'**
+  String get dashboardNavigation;
+
+  /// The Dashboard's button to the Persons (obf-1276): the Area for people until People have a page of their own.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get dashboardPeople;
+
+  /// The Dashboard's button to money (obf-1276): the Categories and payee rules until Finances have a page of their own.
+  ///
+  /// In en, this message translates to:
+  /// **'Finances'**
+  String get dashboardFinances;
+
+  /// The Dashboard's button to the page of the Imports (obf-1276).
+  ///
+  /// In en, this message translates to:
+  /// **'Imports'**
+  String get dashboardImports;
+
+  /// The count on the Dashboard's Agenda button (obf-1276): today's Occurrences of Routines and Reminders neither Done nor skipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 due today} other{{count} due today}}'**
+  String dashboardDueToday(int count);
+
+  /// The count on the Dashboard's Areas button (obf-1276): how many Notes are Unsorted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Unsorted'**
+  String dashboardUnsorted(int count);
+
+  /// The count on the Dashboard's People button (obf-1276): how many Persons there are.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Person} other{{count} People}}'**
+  String dashboardPersons(int count);
+
+  /// The count on the Dashboard's Finances button (obf-1276): how many Accounts there are.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Account} other{{count} Accounts}}'**
+  String dashboardAccounts(int count);
+
+  /// A Spotlight (obf-1043) on the Dashboard's buttons (obf-1276). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Every place of the app starts here; the numbers say what waits.'**
+  String get spotDashboardButtons;
 }
 
 class _AppLocalizationsDelegate
