@@ -325,9 +325,10 @@ fn ctrl_n_file_new_note_and_plus_open_the_quick_note_and_no_list_has_a_capture_f
     assert!(harness.state().quick_note_open());
     click(&mut harness, "Close");
     assert!(!harness.state().quick_note_open());
-    // The Agenda's "+", its Quick note (obf-1141).
-    click(&mut harness, "New Note");
-    click(&mut harness, "Quick note");
+    // The Dashboard's Text (obf-1277), once the Agenda's "+".
+    harness.state_mut().select(Selection::Dashboard);
+    harness.run();
+    click(&mut harness, "Text");
     assert!(harness.state().quick_note_open());
     Ok(())
 }
@@ -704,9 +705,11 @@ fn menu_entries(harness: &Harness<'_, App>) -> Vec<String> {
 }
 
 #[test]
-fn the_agendas_and_unsorteds_plus_offer_the_quick_note_and_the_editor() -> TestResult {
+fn unsorteds_plus_offers_the_quick_note_and_the_editor() -> TestResult {
     let (store, _) = store()?;
-    for selection in [Selection::Agenda, Selection::Unsorted] {
+    // The Agenda's went to the Dashboard (obf-1277).
+    let selection = Selection::Unsorted;
+    {
         let mut harness = window(&store, selection.clone());
         click(&mut harness, "New Note");
         assert_eq!(

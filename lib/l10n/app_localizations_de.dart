@@ -580,7 +580,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get nothingToday =>
-      'Heute steht nichts an. Tippe auf +, um einen Gedanken festzuhalten.';
+      'Heute steht nichts an. Halte einen Gedanken auf der Startseite fest.';
 
   @override
   String agendaDay(DateTime day) {
@@ -6611,7 +6611,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get helpQuickStart1 =>
-      'Tippe unten rechts in der Agenda auf das runde +, dann auf Text, schreib einen Gedanken und tippe auf 1 Std.';
+      'Tippe auf der Startseite auf Text, schreib einen Gedanken und tippe auf 1 Std.';
 
   @override
   String get helpQuickStart2 =>
@@ -6619,11 +6619,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get helpQuickStart3 =>
-      'Schreib unter + eine Aufgabe, tippe „Im Editor öffnen“, dann + und Erinnere mich …; stell die Zeit ein und speichere.';
+      'Tippe auf der Startseite auf Erinnerung, schreib eine Aufgabe, stell die Zeit ein und speichere.';
 
   @override
   String get helpQuickStart4 =>
-      'Schreib unter + eine Gewohnheit, tippe „Im Editor öffnen“, dann + und Erinnere mich …; wähl Alle …, wann, und Speichern.';
+      'Tippe auf der Startseite auf Erinnerung, schreib eine Gewohnheit, wähl Alle …, wann, und Speichern.';
 
   @override
   String get helpQuickStart5 =>
@@ -6655,7 +6655,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get helpQuickStartDesktop3 =>
-      'Erinnerung: in der Schnellnotiz schreiben, „Im Editor öffnen“ klicken, dann + und Erinnere mich …; die Zeit einstellen und Speichern klicken.';
+      'Erinnerung: auf der Startseite Erinnerung klicken, schreiben, die Zeit einstellen und Speichern klicken.';
 
   @override
   String get helpQuickStartDesktop4 =>
@@ -7893,10 +7893,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get settingsTipsSwitchDetail =>
       'Jede Seite erklärt ihre Schaltflächen einmal.';
-
-  @override
-  String get spotAgendaPlus =>
-      '„+“ erfasst eine Notiz; halte es gedrückt, um sofort zu schreiben.';
 
   @override
   String get spotAgendaToday =>
@@ -9766,4 +9762,11 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotDashboardButtons =>
       'Jeder Ort der App beginnt hier; die Zahlen sagen, was wartet.';
+
+  @override
+  String get dashboardQuick => 'Schnell';
+
+  @override
+  String get spotDashboardQuick =>
+      'Jeder Knopf erfasst sofort eine Notiz; Erinnerung richtet eine ein.';
 }

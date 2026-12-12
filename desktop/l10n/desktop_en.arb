@@ -856,8 +856,6 @@
   "@askUnreadableFix": {"description": "Fix when the provider's answer could not be read."},
   "askTooManyRoundsFix": "Ask a narrower question.",
   "@askTooManyRoundsFix": {"description": "Fix when the model searched too long."},
-  "spotDeskAgendaAdd": "Writes a thought down at once; you sort it in later.",
-  "@spotDeskAgendaAdd": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside the Agenda's \"+\"."},
   "spotDeskAgendaPlaces": "Unsorted, All Notes and your Areas with their Topics are here.",
   "@spotDeskAgendaPlaces": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside the sidebar."},
   "spotDeskAgendaBack": "Back and forward lead through the places shown before, as in a browser.",

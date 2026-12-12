@@ -1157,6 +1157,14 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 
 /// Shows the Dashboard (obf-1276): the sidebar's row on the big screen,
 /// else a swipe right from the Agenda the frames start on.
+/// The Dashboard with its Quick section in view (obf-1277), the
+/// Agenda's "+" fan once.
+Future<void> _showQuick(WidgetTester tester) async {
+  await _showDashboard(tester);
+  await tester.ensureVisible(quickButton('reminder'));
+  await tester.pumpAndSettle();
+}
+
 Future<void> _showDashboard(WidgetTester tester) async {
   final row = find.byKey(const ValueKey('sidebar-dashboard'));
   if (row.evaluate().isNotEmpty) return _tap(tester, row);
@@ -1532,11 +1540,12 @@ void _storeScreenshots({required bool iphone}) {
             backArrow();
           });
 
+          // The Dashboard's Quick section (obf-1277), the fan of "+" once.
           frame('5-fan.png', (tester) async {
             await start(tester, _Seeded(texts));
-            await tap(tester, find.byIcon(Icons.add));
+            await _showQuick(tester);
             for (final way in ['text', 'voice', 'photo', 'gallery']) {
-              expect(fanEntry(way), findsOneWidget);
+              expect(quickButton(way), findsOneWidget);
             }
           });
 
@@ -1716,14 +1725,15 @@ void main() {
             expect(find.byType(DashboardScreen), findsOneWidget);
           });
 
-          // Capture and sort: the fan of "+", a thought typed as a quick
-          // entry opens it, the quick note filed into the Household, the
-          // Unsorted Notes, the Note editor and its History.
+          // Capture and sort: the Dashboard's Quick section (obf-1277), a
+          // thought typed as a quick entry opens it, the quick note filed
+          // into the Household, the Unsorted Notes, the Note editor and
+          // its History.
           boxFrame('capture-and-sort', 'capture', (tester) async {
             await start(tester, seed());
-            await _tap(tester, find.byIcon(Icons.add));
+            await _showQuick(tester);
             for (final way in ['text', 'voice', 'photo', 'gallery', 'paste']) {
-              expect(fanEntry(way), findsOneWidget);
+              expect(quickButton(way), findsOneWidget);
             }
           });
 
@@ -3458,8 +3468,8 @@ void main() {
 
           boxFrame(desktop178, 'drop', (tester) async {
             await start(tester, seed());
-            await _tap(tester, find.byIcon(Icons.add));
-            expect(fanEntry('gallery'), findsOneWidget);
+            await _showQuick(tester);
+            expect(quickButton('gallery'), findsOneWidget);
           });
 
           boxFrame(desktop178, 'notifications', (tester) async {

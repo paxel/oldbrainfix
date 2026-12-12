@@ -385,8 +385,7 @@ void main() {
       await tester.pumpAndSettle();
 
       photos.clipboard = SharedItem(text: copied.single ?? '');
-      await tap(tester, find.byIcon(Icons.add));
-      await tap(tester, fanEntry('paste'));
+      await openCaptureBy(tester, 'paste');
       await saveCapture(tester);
       final pasted = notes.all().firstWhere((n) => n.id != list.id);
       expect(pasted.textFormat, TextFormats.markdown);

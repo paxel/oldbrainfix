@@ -43,11 +43,11 @@ A part of a long Plain Note's own text shown at a time (obf-1240, ADR 0074): on 
 _Avoid_: page (a screen), sheet
 
 **Capture**:
-The act of creating a Note through one of the quick entry points (the "+" button, a widget, a tile, a shortcut (which the phone's own key or gesture settings or a button-mapper app can also start; the app reads no key itself), the desktop hotkey). Capturing never asks for sorting or unlocking.
+The act of creating a Note through one of the quick entry points (the Dashboard's Quick section, the lock screen's "+" button, a widget, a tile, a shortcut (which the phone's own key or gesture settings or a button-mapper app can also start; the app reads no key itself), the desktop hotkey). Capturing never asks for sorting or unlocking.
 _Avoid_: quick add, record
 
 **Quick note**:
-The text capture screen, and on the desktop the quick note dialog of the window (File ▸ New Note, Ctrl+N, "+") and the capture popup: the text at the top, under it the three Nudge buttons (10 min, 30 min, 1 h) and under them Open in the editor, nothing else, Simple and Advanced alike (#352, obf-1080). Open in the editor saves the Note Unsorted, nudged in 1 h, and opens it in the Note editor in its place, on the desktop the Note dialog; Android's Back, the iPhone's back arrow and the desktop's Esc save it so too, and an empty text saves nothing. Photo, Voice, Gallery, Paste, File, the Kind, Add to Note… (there Merge into…), Remind me…, File into…, the Frog, the Importance and the format bar are the full editor's. An entry point that starts with a recording, a photo, pictures, the clipboard, files, a share or a list's place opens it with that shown above the text. The Nudge buttons can be switched off for a single Save, which a Note filed by a list's "+" gets too. German: Schnellnotiz.
+The text capture screen, and on the desktop the quick note dialog of the window (File ▸ New Note, Ctrl+N, the Dashboard's Text) and the capture popup: the text at the top, under it the three Nudge buttons (10 min, 30 min, 1 h) and under them Open in the editor, nothing else, Simple and Advanced alike (#352, obf-1080). Open in the editor saves the Note Unsorted, nudged in 1 h, and opens it in the Note editor in its place, on the desktop the Note dialog; Android's Back, the iPhone's back arrow and the desktop's Esc save it so too, and an empty text saves nothing. Photo, Voice, Gallery, Paste, File, the Kind, Add to Note… (there Merge into…), Remind me…, File into…, the Frog, the Importance and the format bar are the full editor's. An entry point that starts with a recording, a photo, pictures, the clipboard, files, a share or a list's place opens it with that shown above the text. The Nudge buttons can be switched off for a single Save, which a Note filed by a list's "+" gets too. German: Schnellnotiz.
 _Avoid_: quick add
 
 **Capture Context**:
@@ -94,7 +94,7 @@ How much a Note matters: unimportant, normal (default) or important.
 _Avoid_: priority, star
 
 **Paste**:
-Capturing what the clipboard holds: on the phone "Paste" in the fan of "+", which reads the clipboard only when tapped and fills the quick note with its text and with its picture as the Note's photo, both into one Note, and "Paste" in the Note editor, which does so into the Note open; on the desktop Ctrl+V in the empty quick note and Paste in the Note dialog (#352). German: Einfügen.
+Capturing what the clipboard holds: on the phone "Paste" in the Dashboard's Quick section and in the fan of the lock screen's "+", which reads the clipboard only when tapped and fills the quick note with its text and with its picture as the Note's photo, both into one Note, and "Paste" in the Note editor, which does so into the Note open; on the desktop Ctrl+V in the empty quick note and Paste in the Note dialog (#352). German: Einfügen.
 _Avoid_: import, clipboard capture
 
 **Import**:

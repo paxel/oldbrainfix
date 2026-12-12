@@ -573,7 +573,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agendaTomorrow => 'Tomorrow';
 
   @override
-  String get nothingToday => 'Nothing due today. Tap + to capture a thought.';
+  String get nothingToday =>
+      'Nothing due today. Capture a thought from the Dashboard.';
 
   @override
   String agendaDay(DateTime day) {
@@ -6539,7 +6540,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickStart1 =>
-      'Tap the round + at the bottom right of the Agenda, then Text, type a thought and tap 1 h.';
+      'Tap Text on the Dashboard, type a thought and tap 1 h.';
 
   @override
   String get helpQuickStart2 =>
@@ -6547,11 +6548,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickStart3 =>
-      'Type a task in +, tap Open in the editor, then + and Remind me…; set its time and tap Save.';
+      'Tap Reminder on the Dashboard, type a task, set its time and tap Save.';
 
   @override
   String get helpQuickStart4 =>
-      'Type a habit in +, tap Open in the editor, then + and Remind me…; pick Every …, set when, and Save.';
+      'Tap Reminder on the Dashboard, type a habit, pick Every …, set when, and Save.';
 
   @override
   String get helpQuickStart5 =>
@@ -6583,7 +6584,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickStartDesktop3 =>
-      'Reminder: in the quick note, type, click Open in the editor, then + and Remind me…; set its time and click Save.';
+      'Reminder: click Reminder on the Dashboard, type, set its time and click Save.';
 
   @override
   String get helpQuickStartDesktop4 =>
@@ -7807,10 +7808,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsTipsSwitchDetail =>
       'Each screen explains its buttons once.';
-
-  @override
-  String get spotAgendaPlus =>
-      '+ captures a Note; hold it to start typing at once.';
 
   @override
   String get spotAgendaToday =>
@@ -9662,4 +9659,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotDashboardButtons =>
       'Every place of the app starts here; the numbers say what waits.';
+
+  @override
+  String get dashboardQuick => 'Quick';
+
+  @override
+  String get spotDashboardQuick =>
+      'Each button captures a Note at once; Reminder sets one up.';
 }

@@ -209,3 +209,66 @@ fn ask_shows_only_while_the_ai_is_on() -> TestResult {
     assert!(!shows(&harness, "Ask"));
     Ok(())
 }
+
+/// The Quick section under the navigation buttons (obf-1277), the
+/// Agenda's "+" once: Text opens the quick note, File holds the files
+/// picked in it, Editor opens the Note dialog on an empty Unsorted Note
+/// and Reminder the editor of a new Reminder. The phone's Voice, Photo,
+/// Gallery and Paste have no button here, and the Agenda has no "+".
+#[test]
+fn the_quick_section_captures_and_sets_up_a_reminder() -> TestResult {
+    let store = Arc::new(store()?);
+    let dir = tempfile::tempdir()?;
+    let file = dir.path().join("list.pdf");
+    std::fs::write(&file, b"%PDF-1.4")?;
+    let mut app = App::new(store.clone(), "en");
+    app.select(Selection::Dashboard);
+    app.set_files_picker(Box::new(move |_| vec![file.clone()]));
+    let mut harness = harness(app);
+    for label in ["Quick", "Text", "File", "Editor", "Reminder"] {
+        assert!(shows(&harness, label), "{label}");
+    }
+    for label in ["Voice", "Photo", "Gallery", "Paste"] {
+        assert!(!shows(&harness, label), "{label}");
+    }
+
+    click(&mut harness, "Text");
+    assert!(harness.state().quick_note_open());
+    harness.key_press(egui::Key::Escape);
+    harness.run();
+    assert!(!harness.state().quick_note_open());
+    assert!(Notes::new(&store).all()?.is_empty());
+
+    // The file waits in the quick note; leaving keeps it on a Note.
+    click(&mut harness, "File");
+    assert!(harness.state().quick_note_open());
+    harness.key_press(egui::Key::Escape);
+    harness.run();
+    assert_eq!(Notes::new(&store).all()?.len(), 1);
+
+    click(&mut harness, "Editor");
+    assert!(harness.state().note_open());
+    let id = harness
+        .state()
+        .selected_note()
+        .ok_or("the Note")?
+        .to_string();
+    let made = Notes::new(&store).by_id(&id)?.ok_or("the Note")?;
+    assert!(made.is_unsorted());
+    assert_eq!(made.text, "");
+    // Left empty, it makes nothing.
+    harness.key_press(egui::Key::Escape);
+    harness.run();
+    assert!(!harness.state().note_open());
+    assert_eq!(Notes::new(&store).all()?.len(), 1);
+
+    click(&mut harness, "Reminder");
+    let editor = harness.state().routine_editor().ok_or("the editor")?;
+    assert!(editor.once());
+
+    let mut app = App::new(store, "en");
+    app.select(Selection::Agenda);
+    let agenda = crate::harness(app);
+    assert!(!shows(&agenda, "New Note"));
+    Ok(())
+}

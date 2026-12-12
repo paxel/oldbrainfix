@@ -349,6 +349,8 @@ void main() {
     tester,
   ) async {
     await start(tester, ipadLandscape);
+    // Text is the Dashboard's (obf-1277).
+    await go(tester, 'dashboard');
     await openTextCapture(tester);
     await tester.enterText(find.byType(TextField), 'ring the plumber');
     await tester.pump();

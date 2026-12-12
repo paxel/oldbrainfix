@@ -176,13 +176,13 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get captureFanClose;
 
-  /// Screen reader hint of the long press on the Agenda's and the lock screen's + (#282): it opens text capture at once, without the fan. Lowercase, as Android reads it after "Double-tap and hold to".
+  /// Screen reader hint of the long press on the lock screen's + (#282, obf-1277): it opens text capture at once, without the fan. Lowercase, as Android reads it after "Double-tap and hold to".
   ///
   /// In en, this message translates to:
   /// **'write a Note at once'**
   String get captureLongPressHint;
 
-  /// Screen reader action of the Agenda's and the lock screen's + on the iPhone (#282), the long press's: opens text capture at once, without the fan.
+  /// Screen reader action of the lock screen's + on the iPhone (#282, obf-1277), the long press's: opens text capture at once, without the fan.
   ///
   /// In en, this message translates to:
   /// **'Write a Note at once'**
@@ -1061,7 +1061,7 @@ abstract class AppLocalizations {
   /// No description provided for @nothingToday.
   ///
   /// In en, this message translates to:
-  /// **'Nothing due today. Tap + to capture a thought.'**
+  /// **'Nothing due today. Capture a thought from the Dashboard.'**
   String get nothingToday;
 
   /// Heading of a day on the Agenda after tomorrow: its weekday and date, as in "Thursday, 29 Oct".
@@ -10541,7 +10541,7 @@ abstract class AppLocalizations {
   /// A Line of the Quick start Checklist (#180, #260): where and how on the phone, the exact place and gesture, up to about 20 words, nothing of Advanced (no Tallies, Sessions, Frogs or Topics).
   ///
   /// In en, this message translates to:
-  /// **'Tap the round + at the bottom right of the Agenda, then Text, type a thought and tap 1 h.'**
+  /// **'Tap Text on the Dashboard, type a thought and tap 1 h.'**
   String get helpQuickStart1;
 
   /// No description provided for @helpQuickStart2.
@@ -10553,13 +10553,13 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickStart3.
   ///
   /// In en, this message translates to:
-  /// **'Type a task in +, tap Open in the editor, then + and Remind me…; set its time and tap Save.'**
+  /// **'Tap Reminder on the Dashboard, type a task, set its time and tap Save.'**
   String get helpQuickStart3;
 
   /// No description provided for @helpQuickStart4.
   ///
   /// In en, this message translates to:
-  /// **'Type a habit in +, tap Open in the editor, then + and Remind me…; pick Every …, set when, and Save.'**
+  /// **'Tap Reminder on the Dashboard, type a habit, pick Every …, set when, and Save.'**
   String get helpQuickStart4;
 
   /// No description provided for @helpQuickStart5.
@@ -10607,7 +10607,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickStartDesktop3.
   ///
   /// In en, this message translates to:
-  /// **'Reminder: in the quick note, type, click Open in the editor, then + and Remind me…; set its time and click Save.'**
+  /// **'Reminder: click Reminder on the Dashboard, type, set its time and click Save.'**
   String get helpQuickStartDesktop3;
 
   /// No description provided for @helpQuickStartDesktop4.
@@ -12601,12 +12601,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Each screen explains its buttons once.'**
   String get settingsTipsSwitchDetail;
-
-  /// A Spotlight (obf-1043) on the Agenda's +: one sentence of what it does.
-  ///
-  /// In en, this message translates to:
-  /// **'+ captures a Note; hold it to start typing at once.'**
-  String get spotAgendaPlus;
 
   /// A Spotlight (obf-1043) on the Agenda's Today heading: one sentence of what it does.
   ///
@@ -15199,6 +15193,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Every place of the app starts here; the numbers say what waits.'**
   String get spotDashboardButtons;
+
+  /// The heading over the Dashboard's Quick section (obf-1277), under the navigation buttons: a button for each way to capture a Note, then Reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick'**
+  String get dashboardQuick;
+
+  /// A Spotlight (obf-1043) on the Dashboard's Quick section (obf-1277): Text, Voice, Photo, Gallery, Paste, File, Editor and Reminder. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Each button captures a Note at once; Reminder sets one up.'**
+  String get spotDashboardQuick;
 }
 
 class _AppLocalizationsDelegate

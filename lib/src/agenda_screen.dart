@@ -24,7 +24,6 @@ import 'big_screen.dart';
 import 'browser.dart';
 import 'all_routines_screen.dart';
 import 'card_glance.dart';
-import 'browser_add.dart';
 import 'capture_fan.dart';
 import 'capture_requests.dart';
 import 'capture_screen.dart';
@@ -66,10 +65,9 @@ enum _RowChoice { schedule, history }
 /// then by time, a visible gap, and tomorrow's in dimmer colours, then
 /// the five days after the same way, each under its weekday and date.
 /// Each is checked off as Done on its own, the coming days' already
-/// today. "+"
-/// fans out Text, Voice, Photo, Gallery, Paste and File to capture a Note, whose card
-/// then shows on top with its enrich options
-/// until the browser opens or the app comes back. The app bar's folder,
+/// today. A Note captured from the Dashboard's Quick section (obf-1277)
+/// shows its card on top with its enrich options until the browser opens
+/// or the app comes back; the Agenda has no "+" of its own. The app bar's folder,
 /// its first action, opens the notes browser; the bar also opens the list
 /// of all Routines and Reminders and the Calendar page; the Profile,
 /// Settings and Ask are on the Dashboard (obf-1276). Each
@@ -240,9 +238,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
   /// stack.
   var _opening = false;
 
-  /// Where "+" sits, so the fan opens from it.
-  final _plus = GlobalKey();
-
   /// The Occurrence a notification tap asked for (obf-1039), until its
   /// rows are read; then the one marked and where, until the app goes
   /// out of sight or another tap asks for another.
@@ -289,6 +284,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     widget.notes.store.addListener(_logChanged);
     _requests = widget.requests.arrived.listen((_) => _openWaiting());
     widget.pager.shown.addListener(_pageShown);
+    widget.pager.captured.addListener(_capturedOnDashboard);
     widget.focus?.addListener(_focusAsked);
     // Asked before the Agenda came up, as on a start by the tap.
     _seeking = widget.focus?.take();
@@ -314,6 +310,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     widget.alarms.removeListener(_alarmsChanged);
     widget.notes.store.removeListener(_logChanged);
     widget.pager.shown.removeListener(_pageShown);
+    widget.pager.captured.removeListener(_capturedOnDashboard);
     widget.focus?.removeListener(_focusAsked);
     _lifecycle.dispose();
     super.dispose();
@@ -335,6 +332,16 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     _closeAreas();
     _reload();
     if (from == HomePager.dashboard) unawaited(_readCalendar());
+  }
+
+  /// A Note captured on the Dashboard (obf-1277) shows on top, as one
+  /// captured here does.
+  void _capturedOnDashboard() {
+    final id = widget.pager.captured.value;
+    if (id == null) return;
+    widget.pager.captured.value = null;
+    _capturedId = id;
+    _reloadIfMounted();
   }
 
   /// The page shown before, for [_pageShown].
@@ -756,57 +763,14 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     if (mounted) setState(() {});
   }
 
-  /// Fans out the ways to capture from "+", the ones this Device has,
-  /// and opens the capture screen of the way picked; Editor opens an
-  /// empty Note in the Note editor (obf-1141).
-  Future<void> _capture() async {
-    final fan = captureFanFor(context, _plus, editor: true);
-    if (fan == null) return;
-    final way = await Navigator.of(context).push(fan);
-    if (way == null || !mounted) return;
-    if (way == CaptureWay.editor) {
-      final made = await editNew(
-        context,
-        widget.notes,
-        widget.places,
-        null,
-        onChanged: _reloadIfMounted,
-      );
-      if (made == null) return;
-      // Shown on top, as a Note captured here is.
-      _capturedId = made;
-      _reloadIfMounted();
-      return;
-    }
-    await captureNote(
-      context,
-      widget.notes,
-      voice: way == CaptureWay.voice,
-      photo: way == CaptureWay.photo,
-      gallery: way == CaptureWay.gallery,
-      paste: way == CaptureWay.paste,
-      file: way == CaptureWay.file,
-      onCaptured: (id) => _capturedId = id,
-      onChanged: _reloadIfMounted,
-    );
-  }
-
-  /// Opens text Capture at once, as a long press on "+" asks (#282).
-  Future<void> _captureText() => captureNote(
-    context,
-    widget.notes,
-    onCaptured: (id) => _capturedId = id,
-    onChanged: _reloadIfMounted,
-  );
-
-  /// Closes the fan of "+", here or on the lock screen, when it is open,
-  /// before a share or a quick entry point opens Capture over it.
+  /// Closes the fan of the lock screen's "+" when it is open, before a
+  /// share or a quick entry point opens Capture over it.
   void _closeFan() =>
       Navigator.of(context).popUntil((route) => route is! CaptureFanRoute);
 
   /// Opens Capture for each share waiting, one after the other, then
-  /// the capture screen an entry point asked for, the same as "+" with
-  /// voice or the camera started. A shared Note starts Unsorted.
+  /// the capture screen an entry point asked for, the same as the
+  /// Dashboard's Voice or Photo. A shared Note starts Unsorted.
   Future<void> _openWaiting() async {
     final photos = _photos;
     if (photos == null || _opening) return;
@@ -1655,7 +1619,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
               return false;
             },
             child: ListView(
-              padding: clearOfFloatingButtons(
+              padding: clearOfSystemBars(
                 context,
                 const EdgeInsets.only(top: 8),
               ),
@@ -1828,15 +1792,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                   ],
                 ],
               ],
-            ),
-          ),
-          floatingActionButton: Spotlight(
-            id: 'agenda-plus',
-            child: CapturePlus(
-              plusKey: _plus,
-              heroTag: 'capture',
-              onPressed: _capture,
-              onLongPress: _captureText,
             ),
           ),
         ),

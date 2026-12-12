@@ -62,7 +62,10 @@ There are three kinds, and an action takes the first that fits.
   colour, where one says what waits, else nothing. A screen reader reads
   the words and the count as one. Phone: `DashboardButton` in
   `dashboard_screen.dart`. Desktop: `dashboard_view::button`. Use it
-  only on the Dashboard.
+  only on the Dashboard. Its Quick section's buttons (obf-1277) are the
+  plain outlined kind, an icon before the words, 48 high, in the same
+  columns. Phone: `QuickButton` in `dashboard_screen.dart`. Desktop:
+  `dashboard_view::quick_button`.
 - **Text with icon: a lesser action inside a card or a row** ("Copy
   text", the Frogs' "Another one"). It has no frame: the icon and the
   words are both in the accent, which is what makes it a button, and it
@@ -401,8 +404,8 @@ There are three kinds, and an action takes the first that fits.
   sort, and its "+" ▸ Note opens the full editor, the phone's Note editor
   and the desktop's Note dialog, on a new Note filed there without a
   Nudge. Left with nothing in it, it makes nothing. The widgets, the
-  Agenda's "+", the lock screen, the tray, Quick note and All Notes keep
-  the quick note, and so does a file dropped onto an Area or a Topic on
+  Dashboard's Quick section (obf-1277), the lock screen, the tray, Quick
+  note and All Notes keep the quick note, and so does a file dropped onto an Area or a Topic on
   the desktop, which files it there with one Save and no Nudge.
 
 ### Agenda
@@ -423,8 +426,8 @@ There are three kinds, and an action takes the first that fits.
 - After a visible gap comes tomorrow, in dimmer colours, then the five
   days after it, each under its weekday and date, dimmed alike. Every
   day shows, an empty one with "Nothing planned"; only an empty today
-  says how to capture instead ("Nothing due today. Tap + to capture a
-  thought."). The later days'
+  says how to capture instead ("Nothing due today. Capture a thought
+  from the Dashboard.", obf-1277). The later days'
   Occurrences can be checked off today.
 - **Every group on the Agenda is a heading with its entries under it**
   (#208): a Shopping List, a Checklist, a Checklist Routine's Occurrence
@@ -1623,9 +1626,10 @@ There are three kinds, and an action takes the first that fits.
   it, and controls anchored at the bottom sit above it. **The end of a
   page also clears its floating buttons** (#158): the last row scrolls
   fully above them, their margin and a gap included.
-- The Agenda carries one floating button: **"+"** captures a Note.
-  Nothing else floats, except the ways "+" fans out while it is open (see
-  Capture). **The folder**, first in the Agenda's top bar, opens the
+- **The Agenda has no floating button** (obf-1277): capture is the
+  Dashboard's Quick section (see Capture); only the lock screen keeps a
+  floating "+", and nothing else floats there but the ways it fans out
+  while it is open. **The folder**, first in the Agenda's top bar, opens the
   Areas list (#221); search by text and by #tag stays inside the
   browser.
 - **Tags under the Areas list's search** (obf-1074): while its search
@@ -1787,9 +1791,10 @@ There are three kinds, and an action takes the first that fits.
   opened over it; until they are in, no count shows. Every Area counts,
   a closed locked one too: a number tells nothing of what its Notes
   hold. Back on the Dashboard the Areas opened meanwhile close, as back
-  on the Agenda. What later tickets add goes under the navigation
-  buttons. People and Finances lead to a page of their own once they
-  have one.
+  on the Agenda. Under the navigation buttons, under its heading
+  "Quick", the **Quick section** (obf-1277, see Capture) has a button
+  for each way to capture. What later tickets add goes under it. People
+  and Finances lead to a page of their own once they have one.
 - Settings, Backups, Sync and About are reached only through the
   Dashboard: **Settings** has its button there, and **Profile** opens
   the Profile page: picture, name and short code; Backups and recovery;
@@ -1822,8 +1827,8 @@ There are three kinds, and an action takes the first that fits.
   the left edge moves no page (Q570). With the system's animations off
   the pages still follow the finger, and letting go lands at once.
 - **In an Area, a Topic and All Notes "+" fans out** its kinds (#161),
-  each an icon with its words, upward from the button as the Agenda's
-  fan does. Its Note opens, in an Area or a Topic, the Note editor on a
+  each an icon with its words, upward from the button as the lock
+  screen's fan does. Its Note opens, in an Area or a Topic, the Note editor on a
   new Note filed there, the cursor in its text and the keyboard up, with
   no "Add a part" (obf-1140); in All Notes, the quick note.
 
@@ -1862,8 +1867,8 @@ There are three kinds, and an action takes the first that fits.
 - **Long-press is the secondary action**: a menu, or the editor when
   there is only one thing to do. A long-press on a Note card opens its
   editor, as Edit in its ⋮ does; nothing else opens it from a card. A
-  long-press on "+" of the Agenda or the lock screen opens text capture
-  (#282; see Capture). A long-press never changes data by itself.
+  long-press on the lock screen's "+" opens text capture (#282; see
+  Capture). A long-press never changes data by itself.
 - **An Area moves while rearranging** (#280, obf-1089): the phone's
   Areas list's ⋮ in the top bar offers Rearrange with two Areas or more.
   Until Done, which takes ⋮'s place, leaving the page or a search, each
@@ -1941,11 +1946,17 @@ There are three kinds, and an action takes the first that fits.
 
 ### Capture
 
-- **The Agenda's "+" fans out Text, Voice, Photo, Gallery, Paste and
-  File** (File: #267), and so does the lock screen's, each an icon with
-  its words, upward from the button; it is not a bottom sheet. While
-  the fan is open, "+" reads as close; a second tap on it, a tap
-  outside or Back closes the fan. Text opens text capture, Voice starts
+- **The Dashboard's Quick section captures** (obf-1277): under the
+  navigation buttons one plain button per way, Text, Voice, Photo,
+  Gallery, Paste and File (File: #267), each the Device has, then
+  Editor and Reminder; one tap each, no fan and no "+" on the
+  Dashboard. A Note captured there shows on top of the Agenda, which
+  the app then shows, as a Note captured on the Agenda did; Reminder
+  stays on the Dashboard. The Agenda has no "+" any more. **The lock
+  screen's "+" fans out** the same ways but Editor and Reminder, each
+  an icon with its words, upward from the button; it is not a bottom
+  sheet. While the fan is open, "+" reads as close; a second tap on
+  it, a tap outside or Back closes the fan. Text opens text capture, Voice starts
   recording at once, Photo opens the camera, Gallery opens the system's
   picture picker and continues as a photo Note, Paste opens text capture
   filled from the clipboard: its text in the field, its picture as the
@@ -1956,24 +1967,28 @@ There are three kinds, and an action takes the first that fits.
   than 256 MB, or one that cannot be read, is not attached and is
   announced, the others are. The clipboard is read only on
   that tap, never on opening or in the background. **A long press on
-  "+" opens text capture at once** (#282), the Agenda's and the lock
-  screen's alike, as Text in the fan does, with no fan; a tap still fans
-  out. A screen reader announces the long press with the button ("write
+  the lock screen's "+" opens text capture at once** (#282), as Text in
+  the fan does, with no fan; a tap still fans out. On the Dashboard Text
+  is one tap, so it has no long press. A screen reader announces the long press with the button ("write
   a Note at once"), and on the iPhone, whose VoiceOver has no long press,
   it is among the button's actions. The text capture
   screen keeps its Photo, Voice, Gallery, Paste and File buttons. Every other
   quick entry point (widget, tile, shortcut, also when the phone's key
   or gesture settings or a button-mapper app start it; no code reads a
   key) opens its capture screen directly, with no fan and no screen in between.
-- **The Agenda's fan has Editor at the top** (obf-1141), above File,
-  the entry farthest from "+", with the editor's pencil: it opens an
-  empty Note in the Note editor, the cursor in its text and the keyboard
-  up, with no "Add a part". Left by Back it is kept Unsorted with a
-  Nudge in 1 h, as the quick note's Open in the editor keeps it, and
-  shows on top of the Agenda as a Note captured there does; left with
-  nothing in it, it makes nothing. The lock screen's fan has no Editor,
-  as the editor shows the Areas; the long press on "+" stays text
-  capture.
+- **Editor follows File in the Quick section** (obf-1141, obf-1277),
+  with the editor's pencil: it opens an empty Note in the Note editor,
+  the cursor in its text and the keyboard up, with no "Add a part".
+  Left by Back it is kept Unsorted with a Nudge in 1 h, as the quick
+  note's Open in the editor keeps it, and shows on top of the Agenda as
+  a Note captured there does; left with nothing in it, it makes nothing
+  and the Dashboard stays. The lock screen's fan has no Editor, as the
+  editor shows the Areas.
+- **Reminder ends the Quick section** (obf-1277), with the alarm
+  clock: it opens the editor of a new Reminder at once, whose Note is
+  made from the text typed there, once at the next full hour, with the
+  chips In 1 h, Tonight, Tomorrow and In a week (#271), as New Routine
+  or Reminder set to Once offers them. The lock screen has none.
 - **A Tally's shortcut opens its entry page directly** (#284): "Add to
   home screen" in a Tally's card's ⋮, offered where this Device may add
   entries to it, pins a shortcut named as the Tally (Android's own
@@ -3053,7 +3068,16 @@ There are three kinds, and an action takes the first that fits.
   Area for people, All Notes while there is none; Finances opens the
   Settings at Categories; Grooming shows Grooming; Imports opens File ▸
   Import…'s dialog; Settings and Profile open their dialogs; Ask, while
-  the AI is on, opens the Ask panel. Its counts are those of the phone,
+  the AI is on, opens the Ask panel. Under them, under "Quick", the
+  Quick section (obf-1277) in the same columns: **Text** opens the quick
+  note dialog; **File** the system's file dialog, whose files wait in
+  the quick note as dropped ones do; **Editor** the Note dialog on an
+  empty Unsorted Note, as Unsorted's "Editor" does; **Reminder** the
+  editor of a new Reminder. The phone's Voice, Photo, Gallery and Paste
+  have no button here: a recording and a paste go onto a Note in its
+  dialog, a picture comes from a file, and there is no camera (see
+  "What the desktop does not have"). The Agenda has no "+". After a
+  capture the window stays where it was, as after the quick note. Its counts are those of the phone,
   read on a thread of their own with the Agenda's opener while it
   shows, once for each mark of the log, the window's first frame waiting
   for none.
@@ -3145,7 +3169,7 @@ There are three kinds, and an action takes the first that fits.
   into view.
 - **On the desktop "+" sits at the end of the list's heading** (#146, #161),
   in a list of Notes last in its band's second row (obf-1064) as "+ New Note" in a button's frame (obf-1067), and opens a menu of the same kinds, Note first, each with its icon and
-  words. The Agenda's "+" and Unsorted's "+ New Note" open a small menu
+  words. The Agenda has none since obf-1277; Unsorted's "+ New Note" opens a small menu
   (obf-1141): "Quick note" first, which opens the quick note, then
   "Editor" with the editor's pencil, which opens the Note dialog on an
   empty Unsorted Note nudged in 1 h, as the quick note's Open in the
@@ -3935,8 +3959,8 @@ There are three kinds, and an action takes the first that fits.
 ### Capture
 
 - **On the desktop** the capture popup and the window's quick note
-  dialog, which File ▸ New Note, Ctrl+N and "Quick note" in the Agenda's
-  and Unsorted's "+" open (#146, obf-1141), are the quick note; while an Area or a Topic is
+  dialog, which File ▸ New Note, Ctrl+N, "Quick note" in Unsorted's "+"
+  and the Dashboard's Text open (#146, obf-1141, obf-1277), are the quick note; while an Area or a Topic is
   shown, File ▸ New Note and Ctrl+N open the Note dialog on a new Note
   filed there instead, as its "+ New Note ▸ Note" does (obf-1140), and
   only files dropped onto it open a quick note that files the Note

@@ -43,9 +43,21 @@ class HomePager {
   /// The page the folder, back or the lock moves to, until it is there.
   int? _goingTo;
 
+  /// The Note last captured by the Dashboard's Quick section (obf-1277),
+  /// for the Agenda to show on top as one captured there.
+  final captured = ValueNotifier<String?>(null);
+
   void dispose() {
     controller.dispose();
     shown.dispose();
+    captured.dispose();
+  }
+
+  /// Goes to the Agenda with the Note [id], just captured on the
+  /// Dashboard, on top, as a capture from the Agenda shows it.
+  void showCaptured(String id) {
+    captured.value = id;
+    showAgenda();
   }
 
   /// Goes to the Areas list, as the folder does.

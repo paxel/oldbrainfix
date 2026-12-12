@@ -33,8 +33,9 @@ class SpotlightItem {
 /// Added entry has `// tip for obf-NNNN` above it, the entry's ticket,
 /// which `tool/feature_help_check.py` looks for (obf-1248, ADR 0070).
 final Map<String, List<SpotlightItem>> spotlightManifest = {
+  // The capture "+" left the Agenda for the Dashboard's Quick section
+  // (obf-1277).
   'agenda': [
-    SpotlightItem('agenda-plus', (t) => t.spotAgendaPlus),
     SpotlightItem('agenda-today', (t) => t.spotAgendaToday),
     SpotlightItem('agenda-unsorted', (t) => t.spotAgendaUnsorted),
     SpotlightItem('agenda-browse', (t) => t.spotAgendaBrowse),
@@ -44,6 +45,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
   'dashboard': [
     // tip for obf-1276: every place of the app is a button on the Dashboard, with counts.
     SpotlightItem('dashboard-buttons', (t) => t.spotDashboardButtons),
+    // tip for obf-1277: each Quick button captures at once; Reminder sets one up.
+    SpotlightItem('dashboard-quick', (t) => t.spotDashboardQuick),
   ],
   'capture': [
     SpotlightItem('capture-nudge', (t) => t.spotCaptureNudge),

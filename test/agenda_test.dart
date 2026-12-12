@@ -95,12 +95,14 @@ void main() {
       .any((o) => o.opacity == AgendaScreen.tomorrowOpacity);
 
   group('the Agenda', () {
-    testWidgets('is the home screen, with only "+" floating and the folder '
-        'in the top bar', (tester) async {
+    testWidgets('is the home screen, with nothing floating, capture being '
+        'the Dashboard\'s (obf-1277), and the folder in the top bar', (
+      tester,
+    ) async {
       await start(tester);
       expect(find.byType(AgendaScreen), findsOneWidget);
-      expect(find.byType(FloatingActionButton), findsOneWidget);
-      expect(find.byTooltip('Capture a Note'), findsOneWidget);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.byTooltip('Capture a Note'), findsNothing);
       final folder = find.byKey(const ValueKey('browse'));
       expect(
         find.descendant(of: find.byType(AppBar), matching: folder),
@@ -121,7 +123,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.text('Nothing due today. Tap + to capture a thought.'),
+        find.text('Nothing due today. Capture a thought from the Dashboard.'),
         findsOneWidget,
       );
       // Only today tells how to capture; tomorrow and every later day
@@ -450,7 +452,7 @@ void main() {
       // Everything of today checked off: the day says so.
       await tap(tester, find.byType(Checkbox).first);
       expect(
-        find.text('Nothing due today. Tap + to capture a thought.'),
+        find.text('Nothing due today. Capture a thought from the Dashboard.'),
         findsOneWidget,
       );
       store.agendaHidesChecked = false;

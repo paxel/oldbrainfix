@@ -58,13 +58,14 @@ const _new110 = {
 
 /// The tips of 1.2.0's new things: never in [before070] either.
 const _new120 = {
-  'dashboard': ['dashboard-buttons'],
+  'dashboard': ['dashboard-buttons', 'dashboard-quick'],
 };
 
 /// The tips [before070] names whose element left its screen since, so
 /// its screen has them no more: the Profile picture left the Agenda's
-/// bar for the Dashboard (obf-1276).
-const _gone = {'agenda-profile'};
+/// bar for the Dashboard (obf-1276), and the capture "+" left the Agenda
+/// for the Dashboard's Quick section (obf-1277).
+const _gone = {'agenda-profile', 'agenda-plus'};
 
 Set<String> _seen(Store store, String screen) => {
   for (final id in seenSpotlights(store, screen).split(','))
@@ -159,10 +160,7 @@ void main() {
     test('due is what was not shown, in the manifest order', () {
       final items = spotlightManifest['agenda']!;
       expect(
-        [
-          for (final item in dueSpotlights('agenda-today,agenda-plus', items))
-            item.id,
-        ],
+        [for (final item in dueSpotlights('agenda-today', items)) item.id],
         ['agenda-unsorted', 'agenda-browse', 'agenda-quiet'],
       );
       expect(dueSpotlights('', items), hasLength(items.length));
@@ -236,7 +234,7 @@ void main() {
       tips.set(false);
       expect(tips.value, isFalse);
       expect(store.localSetting(tipsOffKey), 'true');
-      markSpotlightsSeen(store, 'agenda', ['agenda-plus']);
+      markSpotlightsSeen(store, 'agenda', ['agenda-today']);
       resetSpotlights(store);
       expect(tips.value, isTrue);
       expect(store.localSetting(tipsOffKey), isNull);
@@ -244,9 +242,9 @@ void main() {
     });
 
     test('marks add to those there', () {
-      markSpotlightsSeen(store, 'agenda', ['agenda-plus']);
-      markSpotlightsSeen(store, 'agenda', ['agenda-today', 'agenda-plus']);
-      expect(_seen(store, 'agenda'), {'agenda-plus', 'agenda-today'});
+      markSpotlightsSeen(store, 'agenda', ['agenda-browse']);
+      markSpotlightsSeen(store, 'agenda', ['agenda-today', 'agenda-browse']);
+      expect(_seen(store, 'agenda'), {'agenda-browse', 'agenda-today'});
     });
   });
 
@@ -297,7 +295,7 @@ void main() {
       store.close();
     });
 
-    /// A page with four of the Agenda's anchors; the Unsorted count only
+    /// A page with three of the Agenda's anchors; the Unsorted count only
     /// while [unsorted] says so, Quiet today last in the bar.
     Widget host({bool scope = true, bool held = false}) => MaterialApp(
       localizationsDelegates: appLocalizationsDelegates,
@@ -350,13 +348,6 @@ void main() {
               ),
             ],
           ),
-          floatingActionButton: Spotlight(
-            id: 'agenda-plus',
-            child: FloatingActionButton(
-              onPressed: () {},
-              child: const Icon(Icons.add),
-            ),
-          ),
         ),
       ),
     );
@@ -376,15 +367,10 @@ void main() {
         'last says Got it, an absent element stays due', (tester) async {
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
-      expect(find.text(en.spotAgendaPlus), findsOneWidget);
-      expect(_seen(store, 'agenda'), {'agenda-plus'});
+      expect(find.text(en.spotAgendaToday), findsOneWidget);
+      expect(_seen(store, 'agenda'), {'agenda-today'});
       expect(find.text(en.spotNext), findsOneWidget);
       expect(find.text(en.spotSkip), findsOneWidget);
-
-      await tester.tap(next);
-      await tester.pumpAndSettle();
-      expect(find.text(en.spotAgendaToday), findsOneWidget);
-      expect(_seen(store, 'agenda'), {'agenda-plus', 'agenda-today'});
 
       await tester.tap(next);
       await tester.pumpAndSettle();
@@ -399,7 +385,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(tip, findsNothing);
       expect(_seen(store, 'agenda'), {
-        'agenda-plus',
         'agenda-today',
         'agenda-browse',
         'agenda-quiet',
@@ -410,7 +395,6 @@ void main() {
       tester,
     ) async {
       markSpotlightsSeen(store, 'agenda', [
-        'agenda-plus',
         'agenda-today',
         'agenda-browse',
         'agenda-quiet',
@@ -436,7 +420,6 @@ void main() {
     testWidgets('a tip follows its element when the page moves it in a '
         'later frame (obf-1214)', (tester) async {
       markSpotlightsSeen(store, 'agenda', [
-        'agenda-plus',
         'agenda-unsorted',
         'agenda-browse',
         'agenda-quiet',
@@ -458,7 +441,7 @@ void main() {
         'answers (obf-1214)', (tester) async {
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
-      expect(find.text(en.spotAgendaPlus), findsOneWidget);
+      expect(find.text(en.spotAgendaToday), findsOneWidget);
       final navigator = tester.state<NavigatorState>(
         find.byType(Navigator).first,
       );
@@ -474,16 +457,16 @@ void main() {
 
       navigator.pop();
       await tester.pumpAndSettle();
-      expect(find.text(en.spotAgendaPlus), findsOneWidget);
+      expect(find.text(en.spotAgendaToday), findsOneWidget);
       await tester.tap(next);
       await tester.pumpAndSettle();
-      expect(find.text(en.spotAgendaToday), findsOneWidget);
+      expect(find.text(en.spotAgendaBrowse), findsOneWidget);
     });
 
     testWidgets('a tip whose element leaves the page closes (obf-1214)', (
       tester,
     ) async {
-      markSpotlightsSeen(store, 'agenda', ['agenda-plus', 'agenda-today']);
+      markSpotlightsSeen(store, 'agenda', ['agenda-today']);
       unsorted.value = true;
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
@@ -536,7 +519,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(tip, findsNothing);
       expect(_seen(store, 'agenda'), {
-        'agenda-plus',
         'agenda-today',
         'agenda-browse',
         'agenda-quiet',
@@ -562,7 +544,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
-      expect(find.text(en.spotAgendaPlus), findsOneWidget);
+      expect(find.text(en.spotAgendaToday), findsOneWidget);
     });
 
     testWidgets('No more tips switches Show tips off at once; the rest '
@@ -575,7 +557,7 @@ void main() {
       expect(tip, findsNothing);
       expect(TipsSwitch.of(store).value, isFalse);
       expect(store.localSetting(tipsOffKey), 'true');
-      expect(_seen(store, 'agenda'), {'agenda-plus'});
+      expect(_seen(store, 'agenda'), {'agenda-today'});
 
       // The page coming back on top shows none.
       final navigator = tester.state<NavigatorState>(find.byType(Navigator));
@@ -633,7 +615,7 @@ void main() {
       await tester.tapAt(const Offset(4, 300));
       await tester.pumpAndSettle();
       expect(tip, findsNothing);
-      expect(_seen(store, 'agenda'), hasLength(4));
+      expect(_seen(store, 'agenda'), hasLength(3));
     });
 
     testWidgets('Back ends the tour', (tester) async {
@@ -643,7 +625,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(tip, findsNothing);
-      expect(_seen(store, 'agenda'), hasLength(4));
+      expect(_seen(store, 'agenda'), hasLength(3));
     });
 
     testWidgets('the card sits beside its element, inside the screen', (
@@ -652,9 +634,9 @@ void main() {
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
       final card = tester.getRect(find.byKey(const ValueKey('spotCard')));
-      final plus = tester.getRect(find.byType(FloatingActionButton));
+      final today = tester.getRect(find.text('Today'));
       final size = tester.getSize(find.byType(Scaffold));
-      expect(card.overlaps(plus), isFalse);
+      expect(card.overlaps(today), isFalse);
       expect(card.left, greaterThanOrEqualTo(0));
       expect(card.top, greaterThanOrEqualTo(0));
       expect(card.right, lessThanOrEqualTo(size.width));
@@ -669,7 +651,7 @@ void main() {
 
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
-      expect(find.text(en.spotAgendaPlus), findsOneWidget);
+      expect(find.text(en.spotAgendaToday), findsOneWidget);
     });
 
     testWidgets('all marked, nothing shows', (tester) async {
@@ -697,7 +679,7 @@ void main() {
       // Back on top, its tips still due show.
       navigator.pop();
       await tester.pumpAndSettle();
-      expect(find.text(en.spotAgendaPlus), findsOneWidget);
+      expect(find.text(en.spotAgendaToday), findsOneWidget);
     });
   });
 
@@ -969,7 +951,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Start'));
       await tester.pumpAndSettle();
-      expect(find.text(en.spotAgendaPlus), findsOneWidget);
+      expect(find.text(en.spotAgendaToday), findsOneWidget);
       expect(store.localSetting(spotlightsStartedKey), '1');
     });
 

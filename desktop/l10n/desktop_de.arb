@@ -457,7 +457,6 @@
   "askNoReplyFix": "Prüfe das Netz und die Adresse des Anbieters in den KI-Einstellungen, dann frag noch einmal.",
   "askUnreadableFix": "Prüfe, ob die Basis-URL in den KI-Einstellungen zu einer OpenAI-kompatiblen API führt.",
   "askTooManyRoundsFix": "Stell eine engere Frage.",
-  "spotDeskAgendaAdd": "Schreibt einen Gedanken sofort auf; einsortieren kannst du ihn später.",
   "spotDeskAgendaPlaces": "Hier findest du Unsortiert, Alle Notizen und deine Bereiche mit ihren Themen.",
   "spotDeskAgendaBack": "Zurück und Vorwärts führen durch die zuvor gezeigten Orte, wie im Browser.",
   "spotDeskAgendaAllRoutines": "Zeigt alle Routinen und Erinnerungen, die du eingerichtet hast.",

@@ -297,7 +297,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    const nothingToday = 'Nothing due today. Tap + to capture a thought.';
+    const nothingToday =
+        'Nothing due today. Capture a thought from the Dashboard.';
 
     testWidgets('shows the last rows until the new read is in', (tester) async {
       routines.create('pills', daily());

@@ -5,19 +5,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations_de.dart';
 import 'package:oldbrainfix/l10n/app_localizations_en.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
-import 'package:oldbrainfix/src/all_routines_screen.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/app_lock.dart';
 import 'package:oldbrainfix/src/capture_requests.dart';
 import 'package:oldbrainfix/src/capture_fan.dart';
 import 'package:oldbrainfix/src/capture_screen.dart';
+import 'package:oldbrainfix/src/dashboard_screen.dart';
 import 'package:oldbrainfix/src/lock_screen.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/photo_platform.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_capture_requests.dart';
+import 'fake_lock.dart';
 import 'fake_photos.dart';
 import 'fake_voice.dart';
 import 'open_capture.dart';
@@ -42,17 +43,27 @@ void main() {
   });
   tearDown(() => store.close());
 
-  Future<void> start(WidgetTester tester) async {
+  /// The app; behind the App Lock when [locked], whose lock screen keeps
+  /// the "+" and its fan (obf-1277).
+  Future<void> start(WidgetTester tester, {bool locked = false}) async {
+    if (locked) {
+      store
+        ..setPin('2468', iterations: 10)
+        ..appLockOn = true;
+    }
     await tester.pumpWidget(
       OldBrainFixApp(
         store: store,
         requests: requests,
         voice: voice,
         photos: photos,
+        lock: FakeBiometrics(can: false),
       ),
     );
     await tester.pumpAndSettle();
   }
+
+  final lockScreen = find.byType(LockScreen);
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
     await tester.tap(finder);
@@ -61,7 +72,7 @@ void main() {
 
   final plus = find.byIcon(Icons.add);
   final close = find.byKey(const ValueKey('captureFanClose'));
-  const ways = ['text', 'voice', 'photo', 'gallery', 'paste', 'editor'];
+  const ways = ['text', 'voice', 'photo', 'gallery', 'paste'];
 
   void expectFanOpen(bool open) {
     for (final way in ways) {
@@ -70,28 +81,57 @@ void main() {
     expect(close, open ? findsOneWidget : findsNothing);
   }
 
-  group('"+" on the Agenda', () {
-    testWidgets('fans out Text, Voice, Photo, Gallery, Paste and Editor at '
-        'the top, each with its words, and opens no capture by itself', (
-      tester,
-    ) async {
+  group('The Dashboard\'s Quick section (obf-1277)', () {
+    testWidgets('shows only the ways the Device has, then Editor and '
+        'Reminder', (tester) async {
+      await tester.pumpWidget(OldBrainFixApp(store: store));
+      await tester.pumpAndSettle();
+      await showDashboard(tester);
+
+      for (final way in ['text', 'editor', 'reminder']) {
+        expect(quickButton(way), findsOneWidget, reason: way);
+      }
+      for (final way in ['voice', 'photo', 'gallery', 'paste']) {
+        expect(quickButton(way), findsNothing, reason: way);
+      }
+      expect(plus, findsNothing);
+    });
+
+    testWidgets('has the ways in the order of the fan, then Editor and '
+        'Reminder, and opens no capture by itself', (tester) async {
       await start(tester);
+      await showDashboard(tester);
+      final order = [...ways, 'editor', 'reminder'];
+      final at = [for (final way in order) tester.getTopLeft(quickButton(way))];
+      for (var i = 1; i < at.length; i++) {
+        expect(
+          at[i].dy > at[i - 1].dy ||
+              (at[i].dy == at[i - 1].dy && at[i].dx > at[i - 1].dx),
+          isTrue,
+          reason: order[i],
+        );
+      }
+      expect(find.byType(CaptureScreen), findsNothing);
+      expect(voice.starts, 0);
+      expect(photos.taken, 0);
+      expect(photos.picks, 0);
+      expect(photos.pastes, 0);
+    });
+  });
+
+  group('"+" on the lock screen', () {
+    testWidgets('fans out Text, Voice, Photo, Gallery and Paste, each with '
+        'its words, and opens no capture by itself', (tester) async {
+      await start(tester, locked: true);
       await tap(tester, plus);
 
       expectFanOpen(true);
-      for (final label in [
-        'Text',
-        'Voice',
-        'Photo',
-        'Gallery',
-        'Paste',
-        'Editor',
-      ]) {
+      for (final label in ['Text', 'Voice', 'Photo', 'Gallery', 'Paste']) {
         expect(find.text(label), findsOneWidget);
       }
+      expect(fanEntry('editor'), findsNothing);
       expect(find.byType(CaptureScreen), findsNothing);
-      // The fan opens upward from "+", Text nearest it, Editor at the top
-      // (obf-1141).
+      // The fan opens upward from "+", Text nearest it.
       final closeTop = tester.getRect(close).top;
       final tops = [for (final way in ways) tester.getRect(fanEntry(way)).top];
       expect(tops.first, lessThan(closeTop));
@@ -106,12 +146,17 @@ void main() {
     });
 
     testWidgets('shows only the ways the Device has', (tester) async {
-      await tester.pumpWidget(OldBrainFixApp(store: store));
+      store
+        ..setPin('2468', iterations: 10)
+        ..appLockOn = true;
+      await tester.pumpWidget(
+        OldBrainFixApp(store: store, lock: FakeBiometrics(can: false)),
+      );
       await tester.pumpAndSettle();
       await tap(tester, plus);
 
       expect(fanEntry('text'), findsOneWidget);
-      expect(fanEntry('editor'), findsOneWidget);
+      expect(fanEntry('editor'), findsNothing);
       expect(fanEntry('voice'), findsNothing);
       expect(fanEntry('photo'), findsNothing);
       expect(fanEntry('gallery'), findsNothing);
@@ -121,18 +166,11 @@ void main() {
     testWidgets('speaks German', (tester) async {
       tester.platformDispatcher.localesTestValue = const [Locale('de')];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-      await start(tester);
+      await start(tester, locked: true);
       await tap(tester, plus);
 
       final de = AppLocalizationsDe();
-      for (final label in [
-        de.text,
-        de.voice,
-        de.photo,
-        de.gallery,
-        de.paste,
-        de.captureFanEditor,
-      ]) {
+      for (final label in [de.text, de.voice, de.photo, de.gallery, de.paste]) {
         expect(find.text(label), findsOneWidget);
       }
       expect(find.byTooltip(de.captureFanClose), findsOneWidget);
@@ -141,7 +179,7 @@ void main() {
 
   group('The fan closes', () {
     testWidgets('on a second tap of "+", which reads as close', (tester) async {
-      await start(tester);
+      await start(tester, locked: true);
       await tap(tester, plus);
       expect(
         find.descendant(of: close, matching: find.byIcon(Icons.close)),
@@ -158,32 +196,26 @@ void main() {
     testWidgets('on a tap outside, which opens nothing under it', (
       tester,
     ) async {
-      await start(tester);
+      await start(tester, locked: true);
       await tap(tester, plus);
 
-      // Where the button for All Routines and Reminders is, under the
-      // fan's shade.
-      final allRoutines = find.byTooltip(en.allRoutinesTitle);
-      await tester.tapAt(tester.getCenter(allRoutines));
+      await tester.tapAt(const Offset(8, 8));
       await tester.pumpAndSettle();
 
       expectFanOpen(false);
-      expect(find.byType(AllRoutinesScreen), findsNothing);
-      expect(find.byType(AgendaScreen), findsOneWidget);
-      // With the fan closed, the same tap opens it.
-      await tap(tester, allRoutines);
-      expect(find.byType(AllRoutinesScreen), findsOneWidget);
+      expect(find.byType(CaptureScreen), findsNothing);
+      expect(lockScreen, findsOneWidget);
     });
 
-    testWidgets('on Back, staying on the Agenda', (tester) async {
-      await start(tester);
+    testWidgets('on Back, staying on the lock screen', (tester) async {
+      await start(tester, locked: true);
       await tap(tester, plus);
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
       expectFanOpen(false);
-      expect(find.byType(AgendaScreen), findsOneWidget);
+      expect(lockScreen, findsOneWidget);
       // "+" opens it again.
       await tap(tester, plus);
       expectFanOpen(true);
@@ -191,7 +223,7 @@ void main() {
 
     testWidgets('when an entry point asks for Capture meanwhile, which '
         'opens directly', (tester) async {
-      await start(tester);
+      await start(tester, locked: true);
       await tap(tester, plus);
 
       requests.request(CaptureMode.voice);
@@ -203,10 +235,11 @@ void main() {
       await tap(tester, find.byKey(const ValueKey('stopRecording')));
       await saveCapture(tester);
       expectFanOpen(false);
-      expect(find.byType(AgendaScreen), findsOneWidget);
+      expect(lockScreen, findsOneWidget);
     });
   });
 
+  // From the Dashboard's Quick section (obf-1277), as from the fan.
   group('Each way opens its capture', () {
     testWidgets('Text opens text Capture with the keyboard up', (tester) async {
       await start(tester);
@@ -226,8 +259,7 @@ void main() {
 
     testWidgets('Voice starts recording at once', (tester) async {
       await start(tester);
-      await tap(tester, plus);
-      await tap(tester, fanEntry('voice'));
+      await openCaptureBy(tester, 'voice');
 
       expect(find.byType(CaptureScreen), findsOneWidget);
       expect(voice.starts, 1);
@@ -241,8 +273,7 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await tap(tester, plus);
-      await tap(tester, fanEntry('photo'));
+      await openCaptureBy(tester, 'photo');
 
       expect(photos.taken, 1);
       expect(find.byType(CaptureScreen), findsOneWidget);
@@ -255,8 +286,7 @@ void main() {
     ) async {
       photos.nextPicked = [onePixelPng, otherPng];
       await start(tester);
-      await tap(tester, plus);
-      await tap(tester, fanEntry('gallery'));
+      await openCaptureBy(tester, 'gallery');
 
       expect(photos.picks, 1);
       expect(photos.taken, 0);
@@ -273,8 +303,7 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await tap(tester, plus);
-      await tap(tester, fanEntry('gallery'));
+      await openCaptureBy(tester, 'gallery');
 
       expect(photos.picks, 1);
       expect(find.byType(CaptureScreen), findsOneWidget);
@@ -288,8 +317,7 @@ void main() {
     ) async {
       photos.clipboard = const SharedItem(text: 'call the vet');
       await start(tester);
-      await tap(tester, plus);
-      await tap(tester, fanEntry('paste'));
+      await openCaptureBy(tester, 'paste');
 
       expect(photos.pastes, 1);
       expect(find.byType(CaptureScreen), findsOneWidget);
@@ -312,8 +340,7 @@ void main() {
         photos: [onePixelPng],
       );
       await start(tester);
-      await tap(tester, plus);
-      await tap(tester, fanEntry('paste'));
+      await openCaptureBy(tester, 'paste');
 
       final note = notes.all().single;
       expect(note.text, 'the old flat');
@@ -326,8 +353,7 @@ void main() {
         'Note', (tester) async {
       photos.clipboard = const SharedItem(text: '# Groceries\n- milk');
       await start(tester);
-      await tap(tester, plus);
-      await tap(tester, fanEntry('paste'));
+      await openCaptureBy(tester, 'paste');
       await saveCapture(tester);
 
       expect(notes.all().single.textFormat, TextFormats.markdown);
@@ -336,8 +362,7 @@ void main() {
     testWidgets('Paste with nothing usable opens text Capture empty and '
         'says so in the screen', (tester) async {
       await start(tester);
-      await tap(tester, plus);
-      await tap(tester, fanEntry('paste'));
+      await openCaptureBy(tester, 'paste');
 
       expect(photos.pastes, 1);
       expect(find.byType(CaptureScreen), findsOneWidget);
@@ -352,7 +377,7 @@ void main() {
       expect(notes.all().single.text, 'call');
     });
   });
-  group('Editor (obf-1141)', () {
+  group('Editor (obf-1141), in the Quick section (obf-1277)', () {
     Finder noteText() => find.descendant(
       of: find.byKey(const ValueKey('note-text')),
       matching: find.byType(TextField),
@@ -363,8 +388,7 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await tap(tester, plus);
-      await tap(tester, fanEntry('editor'));
+      await openCaptureBy(tester, 'editor');
 
       expect(find.byType(NoteEditorScreen), findsOneWidget);
       expect(find.byType(CaptureScreen), findsNothing);
@@ -380,7 +404,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
-      expect(find.byType(AgendaScreen), findsOneWidget);
+      expect(find.byType(AgendaScreen).hitTestable(), findsOneWidget);
       final note = notes.all().single;
       expect(note.text, 'call the vet');
       expect(note.place, isNull);
@@ -388,14 +412,15 @@ void main() {
       expect(find.text('call the vet'), findsOneWidget);
     });
 
-    testWidgets('left empty makes nothing', (tester) async {
+    testWidgets('left empty makes nothing, the Dashboard staying', (
+      tester,
+    ) async {
       await start(tester);
-      await tap(tester, plus);
-      await tap(tester, fanEntry('editor'));
+      await openCaptureBy(tester, 'editor');
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
-      expect(find.byType(AgendaScreen), findsOneWidget);
+      expect(find.byType(DashboardScreen).hitTestable(), findsOneWidget);
       expect(notes.all(), isEmpty);
     });
 
@@ -419,7 +444,7 @@ void main() {
     });
   });
 
-  group('A long press on "+" (#282)', () {
+  group('A long press on the lock screen\'s "+" (#282)', () {
     /// The hints a screen reader gives for the long press of [data].
     List<String?> longPressHints(SemanticsData data) => [
       for (final id in data.customSemanticsActionIds ?? const <int>[])
@@ -429,7 +454,7 @@ void main() {
     ];
 
     testWidgets('opens text Capture at once, with no fan', (tester) async {
-      await start(tester);
+      await start(tester, locked: true);
       await tester.longPress(plus);
       await tester.pumpAndSettle();
 
@@ -443,7 +468,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'call the vet');
       await saveCapture(tester);
       expect(notes.all().single.text, 'call the vet');
-      expect(find.byType(AgendaScreen), findsOneWidget);
+      expect(lockScreen, findsOneWidget);
       // A tap still fans out.
       await tap(tester, plus);
       expectFanOpen(true);
@@ -451,7 +476,7 @@ void main() {
 
     testWidgets('is told to a screen reader with the button', (tester) async {
       final semantics = tester.ensureSemantics();
-      await start(tester);
+      await start(tester, locked: true);
 
       final data = tester.getSemantics(plus).getSemanticsData();
       expect(data.tooltip, en.captureTooltip);
@@ -476,7 +501,7 @@ void main() {
       final semantics = tester.ensureSemantics();
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       try {
-        await start(tester);
+        await start(tester, locked: true);
         final data = tester.getSemantics(plus).getSemanticsData();
         final labels = [
           for (final id in data.customSemanticsActionIds ?? const <int>[])
@@ -493,7 +518,7 @@ void main() {
       tester.platformDispatcher.localesTestValue = const [Locale('de')];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
       final semantics = tester.ensureSemantics();
-      await start(tester);
+      await start(tester, locked: true);
 
       final de = AppLocalizationsDe();
       final data = tester.getSemantics(plus).getSemanticsData();

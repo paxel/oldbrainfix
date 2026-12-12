@@ -231,7 +231,7 @@ void main() {
     await start(tester);
     expect(checklistRows(), isEmpty);
     expect(
-      find.text('Nothing due today. Tap + to capture a thought.'),
+      find.text('Nothing due today. Capture a thought from the Dashboard.'),
       findsOneWidget,
     );
   });

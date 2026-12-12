@@ -88,6 +88,15 @@ Future<ScheduleChoice?> chooseSchedule(
 Future<bool> newRoutine(BuildContext context, Notes notes, Places places) =>
     _push(context, RoutineEditorScreen(notes: notes, places: places));
 
+/// Opens the editor for a new Reminder whose Note is made behind the
+/// scenes from the text typed there, as the Dashboard's Reminder does
+/// (obf-1277); true when one was made.
+Future<bool> newReminder(BuildContext context, Notes notes, Places places) =>
+    _push(
+      context,
+      RoutineEditorScreen(notes: notes, places: places, reminder: true),
+    );
+
 /// Opens the editor for a new Session whose Note is made behind the
 /// scenes from the text typed there; true when one was made.
 Future<bool> newSession(BuildContext context, Notes notes, Places places) =>

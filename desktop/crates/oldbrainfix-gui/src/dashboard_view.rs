@@ -3,7 +3,12 @@
 //! a count where one says what waits, as the phone's
 //! `dashboard_screen.dart` draws them. The counts are read on a thread
 //! of their own while it shows ([`read_counts`]); until they are in, the
-//! buttons show none.
+//! buttons show none. Under them the Quick section (obf-1277): Text, the
+//! quick note; File, files picked into it; Editor, the Note dialog on an
+//! empty Note; Reminder, the editor of a new Reminder. The phone's Voice,
+//! Photo, Gallery and Paste have no way of their own on the desktop: a
+//! recording and a paste go onto a Note in its dialog, a picture comes
+//! from a file, and there is no camera.
 
 use egui::{FontId, Rect, RichText, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::account_notes::AccountNotes;
@@ -61,11 +66,20 @@ pub enum DashboardAsked {
     Settings,
     Ask,
     Profile,
+    /// The Quick section's Text: the quick note (obf-1277).
+    Text,
+    /// The Quick section's File: files picked into the quick note.
+    File,
+    /// The Quick section's Editor: the Note dialog on an empty Note.
+    Editor,
+    /// The Quick section's Reminder: the editor of a new Reminder.
+    Reminder,
 }
 
 /// The Dashboard: its heading, then the navigation buttons in columns of
-/// equal width, two and more as the list grows; `ai_on` shows Ask. What
-/// comes later goes under them.
+/// equal width, two and more as the list grows; `ai_on` shows Ask. Under
+/// them the Quick section in the same columns (obf-1277). What comes
+/// later goes under it.
 pub fn page(
     ui: &mut Ui,
     t: &L10n,
@@ -162,6 +176,64 @@ pub fn page(
         }
     });
     crate::spotlight::anchor(ui, "dashboard-buttons", all.response.rect);
+    ui.add_space(24.0);
+    ui.label(RichText::new(t.dashboard_quick()).strong().color(text));
+    ui.add_space(8.0);
+    let quick = [
+        (DashboardAsked::Text, icons::NEW_NOTE, t.text()),
+        (DashboardAsked::File, icons::ATTACH_FILE, t.file()),
+        (DashboardAsked::Editor, icons::EDIT, t.capture_fan_editor()),
+        (DashboardAsked::Reminder, icons::ADD_ALARM, t.reminder()),
+    ];
+    let all = ui.vertical(|ui| {
+        ui.spacing_mut().item_spacing.y = GAP;
+        for row in quick.chunks(columns) {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = GAP;
+                for (what, icon, label) in row {
+                    if quick_button(ui, *icon, label, button_width).clicked() {
+                        asked.push(*what);
+                    }
+                }
+            });
+        }
+    });
+    crate::spotlight::anchor(ui, "dashboard-quick", all.response.rect);
+}
+
+/// A button of the Quick section (obf-1277): the outlined kind's frame
+/// (UI laws, Buttons), its icon before its words, both in the accent.
+fn quick_button(ui: &mut Ui, icon: char, label: &str, width: f32) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, 48.0), Sense::click());
+    let enabled = ui.is_enabled();
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
+    if ui.is_rect_visible(rect) {
+        let look = *ui.style().visuals.widgets.state(resp.widget_state());
+        let frame = rect.expand(look.expansion);
+        ui.painter().rect(
+            frame,
+            8.0,
+            look.weak_bg_fill,
+            look.bg_stroke,
+            egui::StrokeKind::Inside,
+        );
+        let accent = ui.visuals().hyperlink_color;
+        let left = rect.left() + 16.0;
+        let glyph = Rect::from_min_size(
+            egui::pos2(left, rect.center().y - 10.0),
+            egui::vec2(20.0, 20.0),
+        );
+        icons::paint(ui.painter(), glyph, icon, accent);
+        let painter = ui.painter().with_clip_rect(rect.shrink(4.0));
+        painter.text(
+            egui::pos2(left + 28.0, rect.center().y),
+            egui::Align2::LEFT_CENTER,
+            label,
+            FontId::proportional(15.0),
+            accent,
+        );
+    }
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 /// A navigation button: the outlined kind's frame (UI laws, Buttons),

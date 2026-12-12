@@ -4,9 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/areas_screen.dart';
+import 'package:oldbrainfix/src/capture_fan.dart';
+import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/dashboard_screen.dart';
 import 'package:oldbrainfix/src/grooming_screen.dart';
 import 'package:oldbrainfix/src/profile_screen.dart';
+import 'package:oldbrainfix/src/routine_editor_screen.dart';
 import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -204,5 +207,71 @@ void main() {
     Notes(store).capture('Something');
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('ask')), findsOneWidget);
+  });
+
+  group('the Quick section (obf-1277)', () {
+    Finder quick(String way) => find.byKey(ValueKey('dashboard-quick-$way'));
+
+    testWidgets('has Text, Editor and Reminder under the navigation '
+        'buttons, and the Agenda has no "+"', (tester) async {
+      await start(tester);
+      for (final way in ['text', 'editor', 'reminder']) {
+        expect(quick(way), findsOneWidget, reason: way);
+      }
+      expect(
+        tester.getTopLeft(quick('text')).dy,
+        greaterThan(tester.getBottomLeft(button('settings')).dy),
+      );
+      await tap(tester, button('agenda'));
+      expect(find.byType(CapturePlus), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(AgendaScreen),
+          matching: find.byType(FloatingActionButton),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('Text captures in one tap, and the Note shows on top of '
+        'the Agenda', (tester) async {
+      await start(tester);
+      await tap(tester, quick('text'));
+      expect(find.byType(CaptureScreen), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'nees mor sauce');
+      await tap(tester, find.byKey(const ValueKey('nudge60')));
+      expect(Notes(store).all().single.text, 'nees mor sauce');
+      expect(shows(AgendaScreen), isTrue);
+      expect(find.text('nees mor sauce'), findsOneWidget);
+    });
+
+    testWidgets('Editor opens an empty Note in the editor; left empty, '
+        'it makes nothing', (tester) async {
+      await start(tester);
+      await tap(tester, quick('editor'));
+      expect(Notes(store).all().single.text, '');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(Notes(store).all(), isEmpty);
+      expect(shows(DashboardScreen), isTrue);
+    });
+
+    testWidgets('Reminder opens the editor of a new Reminder at once', (
+      tester,
+    ) async {
+      await start(tester);
+      await tap(tester, quick('reminder'));
+      expect(find.byType(RoutineEditorScreen), findsOneWidget);
+      expect(find.text('New Reminder'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).first, 'call the plumber');
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(RoutineEditorScreen), findsNothing);
+      final reminder = Routines(store).all().single;
+      expect(reminder.isReminder, isTrue);
+      expect(Notes(store).all().single.text, 'call the plumber');
+      expect(shows(DashboardScreen), isTrue);
+    });
   });
 }

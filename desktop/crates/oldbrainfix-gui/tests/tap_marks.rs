@@ -300,7 +300,7 @@ fn a_switch_a_choice_and_a_box_show_a_mark() -> TestResult {
 #[test]
 fn a_menus_entry_shows_a_mark() -> TestResult {
     let store = store()?;
-    let mut harness = window(&store, Selection::Agenda);
+    let mut harness = window(&store, Selection::Unsorted);
     pointer_click(&mut harness, "New Note");
     assert_eq!(marks(&harness).len(), 1);
     for _ in 0..4 {

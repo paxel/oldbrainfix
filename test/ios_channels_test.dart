@@ -397,7 +397,8 @@ void main() {
     await settle(tester);
     await backFromCapture(tester);
     await settle(tester);
-    expect(find.byType(AgendaScreen), findsOneWidget);
+    // Nothing captured: the Dashboard, where Text is (obf-1277).
+    expect(find.byType(DashboardScreen), findsOneWidget);
 
     await openDeviceSettings(tester);
     await settle(tester);

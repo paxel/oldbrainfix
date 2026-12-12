@@ -120,9 +120,7 @@ void main() {
       (name: 'Plan.zip', bytes: Uint8List(1200), type: 'application/zip'),
     ];
     await start(tester);
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pumpAndSettle();
-    await tap(tester, fanEntry('file'));
+    await openCaptureBy(tester, 'file');
     await settle(tester);
     expect(find.byType(CaptureScreen), findsOneWidget);
     expect(files.picks, 1);

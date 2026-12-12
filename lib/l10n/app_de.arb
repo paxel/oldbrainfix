@@ -160,7 +160,7 @@
   "deleteNamedPlaceDetail": "Notizen, die dort erfasst wurden, zeigen wieder ihre Koordinaten.",
   "agendaToday": "Heute",
   "agendaTomorrow": "Morgen",
-  "nothingToday": "Heute steht nichts an. Tippe auf +, um einen Gedanken festzuhalten.",
+  "nothingToday": "Heute steht nichts an. Halte einen Gedanken auf der Startseite fest.",
   "agendaDay": "{day}",
   "@agendaDay": {
     "placeholders": {
@@ -1748,10 +1748,10 @@
   "featuresAdvancedDetail": "Dazu Strichlisten, Einheiten, Frösche, Themen, die Formatleiste und Rollen in geteilten Bereichen.",
   "helpAreaName": "Old Brain Fix",
   "helpQuickStartTitle": "Schnellstart",
-  "helpQuickStart1": "Tippe unten rechts in der Agenda auf das runde +, dann auf Text, schreib einen Gedanken und tippe auf 1 Std.",
+  "helpQuickStart1": "Tippe auf der Startseite auf Text, schreib einen Gedanken und tippe auf 1 Std.",
   "helpQuickStart2": "Tippe in der Agenda auf „1 unsortiert“, dann unter der Notiz auf den Ordner mit Pfeil und wähl einen Bereich.",
-  "helpQuickStart3": "Schreib unter + eine Aufgabe, tippe „Im Editor öffnen“, dann + und Erinnere mich …; stell die Zeit ein und speichere.",
-  "helpQuickStart4": "Schreib unter + eine Gewohnheit, tippe „Im Editor öffnen“, dann + und Erinnere mich …; wähl Alle …, wann, und Speichern.",
+  "helpQuickStart3": "Tippe auf der Startseite auf Erinnerung, schreib eine Aufgabe, stell die Zeit ein und speichere.",
+  "helpQuickStart4": "Tippe auf der Startseite auf Erinnerung, schreib eine Gewohnheit, wähl Alle …, wann, und Speichern.",
   "helpQuickStart5": "Tippe auf das Kästchen vor dieser Zeile, um sie abzuhaken: So funktioniert eine Checkliste.",
   "helpQuickStart6": "Tippe oben in der Agenda auf den Ordner oder wische nach links, durchsuche alle Notizen und öffne deine Bereiche.",
   "helpQuickStart7": "Tippe auf der Startseite auf Profil, dann auf „Dieses Gerät sichern“ und „Sicherungen einrichten“.",
@@ -1759,7 +1759,7 @@
   "helpQuickStartDesktopTitle": "Auf dem Desktop (auf macOS Cmd statt Strg):",
   "helpQuickStartDesktop1": "Erfassen: Datei ▸ Neue Notiz oder Strg+N, schreiben, dann Strg+Enter.",
   "helpQuickStartDesktop2": "Ablegen: in der Seitenleiste unter Unsortiert die Karte auf einen Bereich ziehen, oder Rechtsklick, Ablegen in …, und den Bereich wählen.",
-  "helpQuickStartDesktop3": "Erinnerung: in der Schnellnotiz schreiben, „Im Editor öffnen“ klicken, dann + und Erinnere mich …; die Zeit einstellen und Speichern klicken.",
+  "helpQuickStartDesktop3": "Erinnerung: auf der Startseite Erinnerung klicken, schreiben, die Zeit einstellen und Speichern klicken.",
   "helpQuickStartDesktop4": "Routine: genauso, dann Alle … und wann sie sich wiederholt.",
   "helpQuickStartDesktop5": "Abhaken: auf das Kästchen vor einer Zeile klicken.",
   "helpQuickStartDesktop6": "Suchen und stöbern: einen Bereich in der Seitenleiste anklicken, oder Bearbeiten ▸ Suchen (Strg+F).",
@@ -2092,7 +2092,6 @@
   "settingsTips": "Tipps",
   "settingsTipsSwitch": "Tipps zeigen",
   "settingsTipsSwitchDetail": "Jede Seite erklärt ihre Schaltflächen einmal.",
-  "spotAgendaPlus": "„+“ erfasst eine Notiz; halte es gedrückt, um sofort zu schreiben.",
   "spotAgendaToday": "Unter Heute steht, was fällig ist; hake es ab, sobald es erledigt ist.",
   "spotAgendaUnsorted": "Noch nicht abgelegte Notizen warten hier unsortiert, bis du sie sortierst.",
   "spotAgendaBrowse": "Der Ordner öffnet deine Bereiche und Themen mit den abgelegten Notizen.",
@@ -2524,5 +2523,7 @@
   "dashboardUnsorted": "{count} unsortiert",
   "dashboardPersons": "{count, plural, =1{1 Person} other{{count} Personen}}",
   "dashboardAccounts": "{count, plural, =1{1 Konto} other{{count} Konten}}",
-  "spotDashboardButtons": "Jeder Ort der App beginnt hier; die Zahlen sagen, was wartet."
+  "spotDashboardButtons": "Jeder Ort der App beginnt hier; die Zahlen sagen, was wartet.",
+  "dashboardQuick": "Schnell",
+  "spotDashboardQuick": "Jeder Knopf erfasst sofort eine Notiz; Erinnerung richtet eine ein."
 }

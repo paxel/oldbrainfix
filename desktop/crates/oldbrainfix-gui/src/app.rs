@@ -4,8 +4,8 @@
 //! the list in the middle, under the back and forward buttons and the
 //! path to the place. A Note opens as a dialog over the window, one at a
 //! time (#146), its settings as badges under its text (#160); closing it
-//! saves. File ▸ New Note, Ctrl+N and "+" open the quick note as a dialog
-//! too; "+" at the top of All Notes, an Area or a Topic also makes a
+//! saves. File ▸ New Note, Ctrl+N and the Dashboard's Text (obf-1277)
+//! open the quick note as a dialog too; "+" at the top of All Notes, an Area or a Topic also makes a
 //! Checklist, a Shopping List, a Tally, a Session or a Frog there (#161).
 //! The Routine editor, the New Tally page and a Tally's pages open as
 //! dialogs over what they were opened from. The Settings and everything
@@ -1824,8 +1824,8 @@ enum Announcer {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NewKind {
     Note,
-    /// "Editor" of the Agenda's and Unsorted's "+" (obf-1141): an empty
-    /// Note in the Note dialog.
+    /// "Editor" of Unsorted's "+" (obf-1141) and of the Dashboard
+    /// (obf-1277): an empty Note in the Note dialog.
     Editor,
     Checklist,
     Shopping,
@@ -1924,8 +1924,8 @@ enum Action {
     ClosePage,
     /// Abort or Go on on the page Running (obf-1078).
     Running(running::Act),
-    /// The Agenda's and Unsorted's "+" and the files dropped: the quick
-    /// note's dialog (#146), the cursor in its field.
+    /// Unsorted's "+", the Dashboard's Text (obf-1277) and the files
+    /// dropped: the quick note's dialog (#146), the cursor in its field.
     NewNote,
     /// File ▸ New Note (Ctrl+N) and "+ New Note ▸ Note": in an Area or a
     /// Topic the Note dialog on a new Note filed there, the cursor in its
@@ -2150,8 +2150,8 @@ enum Action {
     /// Plays recordings at this speed from now on, the one playing
     /// included, and keeps it on this Device.
     Speed(f64),
-    /// "Attach a file…" (#267): asks the system's dialog for files and
-    /// does with them what a drop does.
+    /// "Attach a file…" (#267) and the Dashboard's File (obf-1277): asks
+    /// the system's dialog for files and does with them what a drop does.
     AttachFiles,
     /// "Attach a file…" in a card's Add ▸ (obf-1014): asks for files and
     /// attaches them to that Note, as a drop on its dialog does.
@@ -15024,7 +15024,7 @@ impl App {
     /// Opens the Note dialog on a new, empty Note filed into `place`, the
     /// Area or Topic shown (obf-1140): someone who sorted wants the full
     /// editor there, not the quick note. No Nudge, as for any sorted Note;
-    /// without a place, by the Agenda's and Unsorted's "Editor"
+    /// without a place, by Unsorted's and the Dashboard's "Editor"
     /// (obf-1141), Unsorted and nudged in 1 h, as the quick note's Open in
     /// the editor does. Left as it was made, it goes again.
     fn new_note_in(&mut self, place: Option<&str>) -> oldbrainfix_core::Result<()> {
@@ -22326,7 +22326,7 @@ impl App {
             // (obf-1070); last, so the buttons before it keep their place
             // where it is not.
             if let Some(kinds) = kinds
-                && let Some(kind) = add_button(ui, &t, &kinds, Some(sizes))
+                && let Some(kind) = add_button(ui, &t, &kinds, sizes)
             {
                 actions.push(Action::Add(kind));
             }
@@ -24870,7 +24870,7 @@ impl App {
         }
     }
 
-    /// The Agenda (UI laws, "Agenda"): "+" for the quick note, the Missed
+    /// The Agenda (UI laws, "Agenda"): the Missed
     /// Summary until "Seen", the "x Unsorted" banner, the "x Sent Items
     /// waiting" line opening their list, the "x shared Areas waiting" line
     /// opening theirs, today's Occurrences with the Shopping Lists' and
@@ -25032,12 +25032,7 @@ impl App {
         ui.allocate_ui_with_layout(row, centred, |ui| {
             ui.heading(RichText::new(t.agenda_title()).color(text));
             // As the phone's bar, without its Calendar (UI laws, "The
-            // Agenda's bar").
-            // "+" captures, as the phone's Agenda's does (#146): in the
-            // quick note or the Note dialog (obf-1141).
-            if let Some(kind) = add_button(ui, &t, &[NewKind::Note, NewKind::Editor], None) {
-                actions.push(Action::Add(kind));
-            }
+            // Agenda's bar"); capture is the Dashboard's (obf-1277).
             // Room for the buttons at the end: 24 wide and 8 apart, and
             // New Session only in Advanced (#197, #246); then Quiet today,
             // once the Agenda is read (obf-1044, obf-1066), room for the
@@ -25796,6 +25791,14 @@ impl App {
             DashboardAsked::Settings => Action::OpenPage(Page::Settings),
             DashboardAsked::Ask => Action::OpenAsk,
             DashboardAsked::Profile => Action::OpenPage(Page::Profile),
+            // The Agenda's "+" was their place until obf-1277.
+            DashboardAsked::Text => Action::NewNote,
+            DashboardAsked::File => Action::AttachFiles,
+            DashboardAsked::Editor => Action::Add(NewKind::Editor),
+            DashboardAsked::Reminder => Action::NewRoutine {
+                note: None,
+                reminder: true,
+            },
         }));
     }
 
@@ -32695,30 +32698,21 @@ fn band_search(
 }
 
 /// "+" at the top of a list (#146, #161): its menu offers `kinds`, Note
-/// first, each with its icon and words; on the Agenda and in Unsorted
-/// "Quick note" and "Editor" (obf-1141). The kind picked. In a list's band, of `band`'s sizes, it
-/// reads "+ New Note" in a button's frame (obf-1067); the Agenda's is
-/// the icon alone.
-fn add_button(
-    ui: &mut Ui,
-    t: &L10n,
-    kinds: &[NewKind],
-    band: Option<BandSizes>,
-) -> Option<NewKind> {
+/// first, each with its icon and words; in Unsorted "Quick note" and
+/// "Editor" (obf-1141). The kind picked. In the list's band, of `sizes`,
+/// it reads "+ New Note" in a button's frame (obf-1067).
+fn add_button(ui: &mut Ui, t: &L10n, kinds: &[NewKind], sizes: BandSizes) -> Option<NewKind> {
     let text = ui.visuals().text_color();
-    let button = |ui: &mut Ui, label: &str| match band {
-        Some(sizes) => {
-            let resp = band_button(ui, (icons::ADD, t.menu_new_note(), label), sizes, None);
-            if label == t.menu_new_note() {
-                resp
-            } else {
-                resp.on_hover_text(label)
-            }
+    let button = |ui: &mut Ui, label: &str| {
+        let resp = band_button(ui, (icons::ADD, t.menu_new_note(), label), sizes, None);
+        if label == t.menu_new_note() {
+            resp
+        } else {
+            resp.on_hover_text(label)
         }
-        None => sized_icon_button(ui, (icons::ADD, label, text), (24.0, 20.0)),
     };
-    // The Agenda's and Unsorted's "+" capture (obf-1141): "New Note",
-    // its menu "Quick note" and "Editor".
+    // Unsorted's "+" captures (obf-1141): "New Note", its menu "Quick
+    // note" and "Editor".
     let captures = kinds.contains(&NewKind::Editor);
     let add = button(
         ui,

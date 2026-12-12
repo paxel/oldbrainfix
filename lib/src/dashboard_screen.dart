@@ -10,6 +10,9 @@ import 'areas_screen.dart';
 import 'ask_screen.dart';
 import 'big_screen.dart';
 import 'browser.dart';
+import 'browser_add.dart';
+import 'capture_fan.dart';
+import 'capture_screen.dart';
 import 'grooming_screen.dart';
 import 'home_pages.dart';
 import 'imports_screen.dart';
@@ -19,7 +22,7 @@ import 'page_bar.dart';
 import 'place_names.dart';
 import 'profile.dart';
 import 'profile_screen.dart';
-import 'routine_editor_screen.dart' show deviceWallClock;
+import 'routine_editor_screen.dart' show deviceWallClock, newReminder;
 import 'run_over.dart';
 import 'settings_screen.dart';
 import 'spotlight.dart';
@@ -91,8 +94,11 @@ Future<DashboardCounts> _isolated(Store store, String path) => runIsolated(
 /// The start page (obf-1276): one swipe left of the Agenda, a button for
 /// every place of the app, with a count where one says what waits. The
 /// counts are read while it shows, beside the app, and again as the log
-/// changes; until they are in, the buttons show none. What comes later
-/// goes under the navigation buttons.
+/// changes; until they are in, the buttons show none. Under them the
+/// Quick section (obf-1277) has a button for each way to capture this
+/// Device has, as the lock screen's "+" fans them out, then Editor and
+/// Reminder; a Note captured there shows on top of the Agenda, as one
+/// captured on the Agenda did. What comes later goes under it.
 class DashboardScreen extends StatefulWidget {
   final Notes notes;
   final Places places;
@@ -291,6 +297,42 @@ class _DashboardScreenState extends State<DashboardScreen>
     ),
   );
 
+  void _readIfMounted() {
+    if (mounted) reloadLog();
+  }
+
+  /// Captures a Note by [way], as the fan's entry did (UI laws,
+  /// "Capture"); a Note made shows on top of the Agenda.
+  Future<void> _capture(CaptureWay way) => _over(() async {
+    if (way == CaptureWay.editor) {
+      final made = await editNew(
+        context,
+        widget.notes,
+        widget.places,
+        null,
+        onChanged: _readIfMounted,
+      );
+      if (made != null && mounted) widget.pager.showCaptured(made);
+      return;
+    }
+    // At once, as the Agenda showed it under what Capture asks after.
+    await captureNote(
+      context,
+      widget.notes,
+      voice: way == CaptureWay.voice,
+      photo: way == CaptureWay.photo,
+      gallery: way == CaptureWay.gallery,
+      paste: way == CaptureWay.paste,
+      file: way == CaptureWay.file,
+      onCaptured: widget.pager.showCaptured,
+      onChanged: _readIfMounted,
+    );
+  });
+
+  /// The editor of a new Reminder, at once (obf-1277).
+  Future<void> _newReminder() =>
+      _over(() async => newReminder(context, widget.notes, widget.places));
+
   @override
   Widget build(BuildContext context) {
     final t = context.t;
@@ -390,6 +432,32 @@ class _DashboardScreenState extends State<DashboardScreen>
             id: 'dashboard-buttons',
             child: DashboardButtons(children: buttons),
           ),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+            child: Text(t.dashboardQuick, style: sectionHeading(context)),
+          ),
+          Spotlight(
+            id: 'dashboard-quick',
+            child: DashboardButtons(
+              children: [
+                for (final way in [...captureWays(context), CaptureWay.editor])
+                  if (captureWayLook(t, way) case (final icon, final label))
+                    QuickButton(
+                      key: ValueKey('dashboard-quick-${way.name}'),
+                      icon: icon,
+                      label: label,
+                      onPressed: () => unawaited(_capture(way)),
+                    ),
+                QuickButton(
+                  key: const ValueKey('dashboard-quick-reminder'),
+                  icon: Icons.add_alarm,
+                  label: t.reminder,
+                  onPressed: () => unawaited(_newReminder()),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -475,4 +543,31 @@ class DashboardButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A button of the Dashboard's Quick section (obf-1277): the outlined
+/// kind, its icon before its words (UI laws, "Buttons"), as wide as a
+/// navigation button above it.
+class QuickButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  const QuickButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    onPressed: onPressed,
+    style: OutlinedButton.styleFrom(
+      alignment: AlignmentDirectional.centerStart,
+      minimumSize: const Size.fromHeight(48),
+    ),
+    icon: Icon(icon),
+    label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+  );
 }

@@ -58,10 +58,8 @@ void main() {
     testWidgets('is not offered where there is none', (tester) async {
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
-      await tap(tester, find.byIcon(Icons.add));
-      expect(fanEntry('photo'), findsNothing);
-      await tester.tapAt(Offset.zero);
-      await tester.pumpAndSettle();
+      await showDashboard(tester);
+      expect(quickButton('photo'), findsNothing);
       await openTextCapture(tester);
       expect(find.byType(CaptureScreen), findsOneWidget);
       expect(camera, findsNothing);
@@ -121,9 +119,7 @@ void main() {
       final shot = Completer<Uint8List?>();
       photos.camera = shot;
       await start(tester);
-      await tester.tap(find.byIcon(Icons.add));
-      await tester.pumpAndSettle();
-      await tester.tap(fanEntry('photo'));
+      await openCaptureBy(tester, 'photo');
       await tester.pump();
       await tester.pump();
       // The camera app covers ours: nothing typed, nothing to keep yet.
@@ -152,9 +148,7 @@ void main() {
         'them', (tester) async {
       photos.picker = Completer();
       await start(tester);
-      await tester.tap(find.byIcon(Icons.add));
-      await tester.pumpAndSettle();
-      await tester.tap(fanEntry('gallery'));
+      await openCaptureBy(tester, 'gallery');
       // The page is in; the pictures are still being read.
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));

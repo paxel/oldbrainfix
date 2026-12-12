@@ -4,15 +4,45 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 
+import '../l10n/app_localizations.dart';
 import 'file_platform.dart';
 import 'l10n.dart';
 import 'photo_platform.dart';
 import 'tap_mark.dart';
 import 'voice_platform.dart';
 
-/// A way the Agenda's "+" fans out to capture a Note; [editor] opens an
-/// empty Note in the Note editor (obf-1141).
+/// A way to capture a Note, a button of the Dashboard's Quick section
+/// (obf-1277) and, all but [editor], an entry of the lock screen's "+"
+/// fan; [editor] opens an empty Note in the Note editor (obf-1141).
 enum CaptureWay { text, voice, photo, gallery, paste, file, editor }
+
+/// The icon and the words of [way], in the fan and on the Dashboard
+/// alike.
+(IconData, String) captureWayLook(AppLocalizations t, CaptureWay way) =>
+    switch (way) {
+      CaptureWay.text => (Icons.edit_note, t.text),
+      CaptureWay.voice => (Icons.mic_none, t.voice),
+      CaptureWay.photo => (Icons.photo_camera_outlined, t.photo),
+      CaptureWay.gallery => (Icons.photo_library_outlined, t.gallery),
+      CaptureWay.paste => (Icons.content_paste, t.paste),
+      CaptureWay.file => (Icons.attach_file, t.file),
+      CaptureWay.editor => (Icons.edit_outlined, t.captureFanEditor),
+    };
+
+/// The ways to capture this Device has, Text always, in the order the
+/// fan shows them from its button and the Dashboard from its start;
+/// without Editor, which the Dashboard adds.
+List<CaptureWay> captureWays(BuildContext context) {
+  final photos = PhotoScope.of(context);
+  return [
+    CaptureWay.text,
+    if (VoiceScope.of(context).available) CaptureWay.voice,
+    if (photos.available) CaptureWay.photo,
+    if (photos.pickable) CaptureWay.gallery,
+    if (photos.pasteable) CaptureWay.paste,
+    if (FileScope.of(context).pickable) CaptureWay.file,
+  ];
+}
 
 /// One entry of a fan: its key, its icon and its words.
 typedef FanEntry = ({Key key, Widget icon, String label});
@@ -132,7 +162,7 @@ Rect? fanAnchor(BuildContext context, BuildContext? button) {
   return box.localToGlobal(Offset.zero, ancestor: over) & box.size;
 }
 
-/// The "+" of the Agenda and the lock screen (UI laws, "Capture"): a
+/// The lock screen's "+" (UI laws, "Capture"): a
 /// tap runs [onPressed], which fans out the ways to capture; a long press
 /// runs [onLongPress], which opens text Capture at once (#282), with the
 /// platform's touch as a card's long press gives it. A screen reader
@@ -190,8 +220,8 @@ class CapturePlus extends StatelessWidget {
   }
 }
 
-/// The Agenda's "+" opened: the capture [ways] fanned out, Text nearest
-/// the button.
+/// The lock screen's "+" opened: the capture [ways] fanned out, Text
+/// nearest the button.
 class CaptureFanRoute extends FanRoute<CaptureWay> {
   CaptureFanRoute({
     required super.anchor,
@@ -204,16 +234,7 @@ class CaptureFanRoute extends FanRoute<CaptureWay> {
        );
 
   static FanEntry _describe(BuildContext context, CaptureWay way) {
-    final t = context.t;
-    final (icon, label) = switch (way) {
-      CaptureWay.text => (Icons.edit_note, t.text),
-      CaptureWay.voice => (Icons.mic_none, t.voice),
-      CaptureWay.photo => (Icons.photo_camera_outlined, t.photo),
-      CaptureWay.gallery => (Icons.photo_library_outlined, t.gallery),
-      CaptureWay.paste => (Icons.content_paste, t.paste),
-      CaptureWay.file => (Icons.attach_file, t.file),
-      CaptureWay.editor => (Icons.edit_outlined, t.captureFanEditor),
-    };
+    final (icon, label) = captureWayLook(context.t, way);
     return (
       key: ValueKey('captureFan-${way.name}'),
       icon: Icon(icon),
@@ -223,28 +244,13 @@ class CaptureFanRoute extends FanRoute<CaptureWay> {
 }
 
 /// The fan for the "+" button laid out at [plus], with the ways this
-/// Device has; Text always, and with [editor] Editor at the top
-/// (obf-1141): the Agenda's, not the lock screen's, as the editor shows
-/// the Areas. Null while [plus] is not laid out.
-CaptureFanRoute? captureFanFor(
-  BuildContext context,
-  GlobalKey plus, {
-  bool editor = false,
-}) {
+/// Device has ([captureWays]). Null while [plus] is not laid out.
+CaptureFanRoute? captureFanFor(BuildContext context, GlobalKey plus) {
   final anchor = fanAnchor(context, plus.currentContext);
   if (anchor == null) return null;
-  final photos = PhotoScope.of(context);
   return CaptureFanRoute(
     anchor: anchor,
-    ways: [
-      CaptureWay.text,
-      if (VoiceScope.of(context).available) CaptureWay.voice,
-      if (photos.available) CaptureWay.photo,
-      if (photos.pickable) CaptureWay.gallery,
-      if (photos.pasteable) CaptureWay.paste,
-      if (FileScope.of(context).pickable) CaptureWay.file,
-      if (editor) CaptureWay.editor,
-    ],
+    ways: captureWays(context),
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
   );
 }

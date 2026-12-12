@@ -103,16 +103,19 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "dashboard-buttons",
                 text: L10n::spot_dashboard_buttons,
             },
+            // tip for obf-1277: each Quick button captures at once; Reminder sets one up.
+            Tip {
+                id: "dashboard-quick",
+                anchor: "dashboard-quick",
+                text: L10n::spot_dashboard_quick,
+            },
         ],
     },
     Screen {
         id: AGENDA,
+        // The capture "+" left the Agenda for the Dashboard's Quick
+        // section (obf-1277).
         tips: &[
-            Tip {
-                id: "agenda-add",
-                anchor: "add",
-                text: L10n::spot_desk_agenda_add,
-            },
             Tip {
                 id: "agenda-places",
                 anchor: "sidebar",

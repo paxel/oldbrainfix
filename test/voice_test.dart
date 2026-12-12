@@ -82,10 +82,9 @@ void main() {
     testWidgets('is not offered where there is no microphone', (tester) async {
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
-      await tap(tester, find.byIcon(Icons.add));
-      expect(fanEntry('voice'), findsNothing);
-      await tester.tapAt(Offset.zero);
-      await tester.pumpAndSettle();
+      await showDashboard(tester);
+      expect(quickButton('voice'), findsNothing);
+      await showAgenda(tester);
       final note = notes.capture('milk');
       await edit(tester, note);
       expect(editorVoice, findsNothing);
