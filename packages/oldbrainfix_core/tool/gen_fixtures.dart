@@ -1250,7 +1250,11 @@ final _scenarios = <Scenario>[
         'receipts holding only a Note in the trash, an Area Bikes holding '
         'only a Note merged into one filed nowhere, an empty help Area and '
         'an empty Area for people; then (obf-1274) two Persons "Anna Schmidt" '
-        'with every field the same and one with another phone number. '
+        'with every field the same and one with another phone number; then '
+        '(obf-1282) Persons "Ben Weber" with +49 171 5550199, "ben  weber" '
+        'with 0171 5550199 and ben@example.org, "Ben Weber" with '
+        'BEN@example.org only and "Ben Weber" with another phone number, '
+        'and two "Carla" with neither phone nor email, one working at Acme. '
         '`grooming.json` holds the Area taken as '
         'locked, the groups Grooming finds before and after Do it on each '
         'group of duplicates, junk, older versions, one subject and empty '
@@ -1384,6 +1388,24 @@ final _scenarios = <Scenario>[
           ..make(id)
           ..setPhones(id, [PersonPhone(number: phone)]);
       }
+      // Persons that are one (obf-1282): by a phone number, then an email
+      // address, one Ben of another number, and two without either.
+      for (final (i, (name, phone, email)) in [
+        ('Ben Weber', '+49 171 5550199', null),
+        ('ben  weber', '0171 5550199', 'ben@example.org'),
+        ('Ben Weber', null, 'BEN@example.org'),
+        ('Ben Weber', '0172 5550111', null),
+        ('Carla', null, null),
+        ('Carla', null, null),
+      ].indexed) {
+        final id = notes.capture(name).id;
+        persons
+          ..make(id)
+          ..setPhones(id, [if (phone != null) PersonPhone(number: phone)])
+          ..setEmails(id, [if (email != null) PersonEmail(address: email)])
+          // The last Carla works somewhere, so the two are no copies.
+          ..setText(id, PersonKeys.company, i == 5 ? 'Acme' : null);
+      }
       void read() => _groomingReads.add({
         'entries': store.allEntries().length,
         'groups': _groomingOf(store),
@@ -1407,7 +1429,7 @@ final _scenarios = <Scenario>[
             );
           case Junk():
             _groomingDone.add(grooming.trashJunk(group, wallClock: _europe));
-          case ImportArea() || SameName():
+          case ImportArea() || SameName() || SamePerson():
             break;
           case MergeGroup():
             _groomingDone.add(grooming.mergeGroup(group));
@@ -9327,6 +9349,11 @@ List<Object> _groomingOf(
         'kind': 'sameName',
         'keep': keep,
         'other': other,
+      },
+      SamePerson(:final keep, :final notes) => {
+        'kind': 'samePerson',
+        'keep': keep,
+        'notes': [for (final note in notes) note.id],
       },
       EmptyPlaces(:final places) => {'kind': 'emptyPlaces', 'places': places},
     },

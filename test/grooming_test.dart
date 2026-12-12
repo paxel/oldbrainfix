@@ -477,6 +477,58 @@ void main() {
     expect(places.topicById(attic), isNotNull);
   });
 
+  testWidgets('Persons that are one show as a group; Do it joins the second '
+      'into the first, two at a time, and back on Join keeps the group '
+      '(obf-1282)', (tester) async {
+    final persons = PersonNotes(store);
+    String person(String company, {String? email}) {
+      final id = capture('Ben Weber');
+      persons
+        ..make(id)
+        ..setPhones(id, [const PersonPhone(number: '0171 5550199')])
+        ..setEmails(id, [if (email != null) PersonEmail(address: email)])
+        ..setText(id, PersonKeys.company, company);
+      return id;
+    }
+
+    final kept = person('Acme');
+    final second = person('Beta');
+    final third = person('Acme', email: 'ben@example.org');
+    await openGrooming(tester);
+    expect(key('grooming-person-$kept'), findsOneWidget);
+    expect(find.text(en.groomingSamePerson(3)), findsOneWidget);
+    for (final id in [kept, second, third]) {
+      expect(key('grooming-note-$id'), findsOneWidget);
+    }
+
+    // Back from the Join page joins nothing.
+    await tap(tester, key('grooming-do-person-$kept'));
+    expect(find.text(en.peopleJoinKeeps('Ben Weber', 'Ben Weber')), findsOne);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(notes.byId(second)?.isTrashed, isFalse);
+    expect(find.text(en.groomingSamePerson(3)), findsOneWidget);
+
+    await tap(tester, key('grooming-do-person-$kept'));
+    await tap(tester, key('join-${PersonKeys.company}-right'));
+    await tap(tester, key('join-do'));
+    expect(find.byType(GroomingScreen), findsOneWidget);
+    expect(notes.byId(second)?.isTrashed, isTrue);
+    expect(persons.byNote(kept)?.company, 'Beta');
+    expect(find.text(en.groomingSamePerson(2)), findsOneWidget);
+    expect(key('grooming-note-$second'), findsNothing);
+
+    // The last two differ in nothing now but the company: Join asks again.
+    await tap(tester, key('grooming-do-person-$kept'));
+    await tap(tester, key('join-do'));
+    expect(notes.byId(third)?.isTrashed, isTrue);
+    expect(persons.byNote(kept)?.emails, [
+      const PersonEmail(address: 'ben@example.org'),
+    ]);
+    expect(key('grooming-person-$kept'), findsNothing);
+    expect(find.text(en.groomingNothing), findsOneWidget);
+  });
+
   testWidgets('nothing found says so', (tester) async {
     capture('Only once');
     await openGrooming(tester);

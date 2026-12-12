@@ -503,6 +503,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "grooming-empty-places",
                 text: L10n::spot_grooming_empty_places,
             },
+            // tip for obf-1282: on a group of Persons that are one, Do it joins them; waits while there is none.
+            Tip {
+                id: "grooming-same-person",
+                anchor: "grooming-same-person",
+                text: L10n::spot_grooming_same_person,
+            },
         ],
     },
     Screen {

@@ -8667,6 +8667,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'importAreas': 'Import Areas',
       'versions': 'Versions',
       'subjects': 'One subject',
+      'samePerson': 'Same Person',
       'sameNames': 'Same name',
       'other': 'Empty places',
     });
@@ -8797,6 +8798,33 @@ class AppLocalizationsEn extends AppLocalizations {
       one: 'Do it merges the other one into the first, where it becomes a Section.',
     );
     return '$_temp0 $_temp1 Their Routines and Reminders show under the one kept, and links go to it.';
+  }
+
+  @override
+  String groomingSamePerson(int count) {
+    return '$count Persons that are one';
+  }
+
+  @override
+  String groomingSamePersonProposal(int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: 'Do it joins the second into the first, asking where they differ; the others follow one at a time.',
+      one: 'Do it joins the second into the first, asking where they differ.',
+    );
+    return 'Same name, and a phone number or email address in common or none at all. $_temp0';
+  }
+
+  @override
+  String deskGroomingSamePerson(int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: 'Join the second Person into the first, then the others one at a time: same name, and a phone number or email address in common or none at all',
+      one: 'Join the second Person into the first: same name, and a phone number or email address in common or none at all',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -9698,6 +9726,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotPeopleActions =>
       'Make a Person or import them here; Select acts on several cards at once.';
+
+  @override
+  String get spotGroomingSamePerson =>
+      'Persons that are one show here; Do it joins them.';
 
   @override
   String get spotPeopleJoin =>

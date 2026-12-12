@@ -13934,10 +13934,10 @@ abstract class AppLocalizations {
   /// **'Search the locked Areas too'**
   String get groomingUnlock;
 
-  /// A filter chip at the top of the page Grooming (obf-1271): only the ticked sections are searched and shown, remembered on this Device; only Same content is ticked at first.
+  /// A filter chip at the top of the page Grooming (obf-1271): only the ticked sections are searched and shown, remembered on this Device; only Same content is ticked at first; Same Person (obf-1282) finds Persons that are one.
   ///
   /// In en, this message translates to:
-  /// **'{section, select, duplicates{Same content} junk{Junk} importAreas{Import Areas} versions{Versions} subjects{One subject} sameNames{Same name} other{Empty places}}'**
+  /// **'{section, select, duplicates{Same content} junk{Junk} importAreas{Import Areas} versions{Versions} subjects{One subject} samePerson{Same Person} sameNames{Same name} other{Empty places}}'**
   String groomingSection(String section);
 
   /// On the page Grooming while its search runs (obf-1209).
@@ -14035,6 +14035,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{why, select, title{They have the same title.} tags{They have the same tags.} words{They have many rare words in common.} other{They are about one subject.}} {others, plural, =1{Do it merges the other one into the first, where it becomes a Section.} other{Do it merges the other {others} into the first, where they become Sections.}} Their Routines and Reminders show under the one kept, and links go to it.'**
   String groomingSubjectProposal(String why, int others);
+
+  /// The title of a group of Persons that are one on the page Grooming (obf-1282): the same name and a phone number or email address in common, or none at all, as an import matches a contact.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Persons that are one'**
+  String groomingSamePerson(int count);
+
+  /// Under 'groomingSamePerson' on the page Grooming (obf-1282): why the Persons were found, then what Do it does: it opens Join (obf-1281) for the first two. others is the number of Persons after the first.
+  ///
+  /// In en, this message translates to:
+  /// **'Same name, and a phone number or email address in common or none at all. {others, plural, =1{Do it joins the second into the first, asking where they differ.} other{Do it joins the second into the first, asking where they differ; the others follow one at a time.}}'**
+  String groomingSamePersonProposal(int others);
+
+  /// What Do it does for a group of Persons that are one in Grooming on the desktop (obf-1282): it opens Join (obf-1281) for the first two. others is the number of Persons after the first.
+  ///
+  /// In en, this message translates to:
+  /// **'{others, plural, =1{Join the second Person into the first: same name, and a phone number or email address in common or none at all} other{Join the second Person into the first, then the others one at a time: same name, and a phone number or email address in common or none at all}}'**
+  String deskGroomingSamePerson(int others);
 
   /// Announced at the top after Do it on older versions or one subject on the page Grooming merged Notes (obf-1210); name is the first line of the Note kept.
   ///
@@ -15277,6 +15295,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Make a Person or import them here; Select acts on several cards at once.'**
   String get spotPeopleActions;
+
+  /// A Spotlight (obf-1043) on a group of Persons that are one on the page Grooming (obf-1282): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Persons that are one show here; Do it joins them.'**
+  String get spotGroomingSamePerson;
 
   /// A Spotlight (obf-1043) on the People page's Join two Persons (obf-1281). At most 15 words.
   ///

@@ -13357,6 +13357,29 @@ impl App {
                 }
                 return Ok(());
             }
+            // Persons that are one (obf-1282): Join for the first two, as
+            // the People page joins them; the group stays until they are
+            // joined, so Cancel in the Join dialog keeps it.
+            GroomingAsked::DoIt(key)
+                if matches!(
+                    self.grooming.group(&key),
+                    Some(oldbrainfix_core::GroomingGroup::SamePerson(_))
+                ) =>
+            {
+                let pair = match self.grooming.group(&key) {
+                    Some(oldbrainfix_core::GroomingGroup::SamePerson(p)) => match &p.notes[..] {
+                        [keep, other, ..] => Some((keep.id.clone(), other.id.clone())),
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                if let Some((keep, other)) = pair
+                    && self.dialog.is_none()
+                {
+                    return self.join_pair(&keep, &other);
+                }
+                return Ok(());
+            }
             GroomingAsked::DoIt(key) => key,
             GroomingAsked::Delete(key) => {
                 if !matches!(self.dialog, Some(Dialog::DeleteEmpty { .. })) {
@@ -13421,6 +13444,7 @@ impl App {
                 oldbrainfix_core::GroomingGroup::ImportArea(_)
                 | oldbrainfix_core::GroomingGroup::OlderVersions(_)
                 | oldbrainfix_core::GroomingGroup::OneSubject(_)
+                | oldbrainfix_core::GroomingGroup::SamePerson(_)
                 | oldbrainfix_core::GroomingGroup::SameName(_)
                 | oldbrainfix_core::GroomingGroup::EmptyPlaces { .. } => Vec::new(),
             }
@@ -19783,6 +19807,14 @@ impl App {
             self.notice = Some(self.t.desk_people_join_select().to_string());
             return Ok(());
         };
+        self.join_pair(keep, other)
+    }
+
+    /// Joins the Person `other` into the Person `keep` (obf-1281): at once
+    /// when no field differs, else in the Join dialog; refused, it says
+    /// why. The People page's Join two Persons and Grooming's Do it on
+    /// Persons that are one (obf-1282) both start here.
+    fn join_pair(&mut self, keep: &str, other: &str) -> oldbrainfix_core::Result<()> {
         if let Some(why) = PersonJoin::new(&self.store).refusal(keep, other)? {
             self.notice = Some(join_persons::refusal_text(&self.t, why));
             return Ok(());
@@ -19809,6 +19841,8 @@ impl App {
         }
         self.save_text()?;
         let done = PersonJoin::new(&self.store).join(keep, other, picks)?;
+        // Grooming's Persons that are one lose the one gone (obf-1282).
+        self.grooming.joined(&self.store, keep, other)?;
         self.cards.clear();
         self.undo = Some(Undo::Join(done));
         self.notice = Some(self.t.people_joined().to_string());
@@ -26306,6 +26340,16 @@ impl App {
                             ..GroupShown::doable()
                         }
                     }
+                    GroomingGroup::SamePerson(p) => {
+                        let others = p.notes.len().saturating_sub(1) as i64;
+                        GroupShown {
+                            key,
+                            proposal: t.desk_grooming_same_person(others),
+                            spot: Some("grooming-same-person"),
+                            notes: notes(p.notes.as_slice(), Some(p.keep.as_str())),
+                            ..GroupShown::doable()
+                        }
+                    }
                     GroomingGroup::SameName(s) => self.grooming_same(key, s),
                     GroomingGroup::EmptyPlaces { places } => {
                         self.grooming_empty(key, places, (dark, weak))
@@ -26313,7 +26357,7 @@ impl App {
                 }
             })
             // Empty places none of which the sidebar knows show nothing.
-            .filter(|shown| shown.spot.is_none() || !shown.places.is_empty())
+            .filter(|shown| shown.spot != Some("grooming-empty-places") || !shown.places.is_empty())
             .collect()
     }
 

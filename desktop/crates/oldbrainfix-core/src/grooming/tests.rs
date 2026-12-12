@@ -89,6 +89,11 @@ fn shown(store: &Store, closed: &[&str], locked: &[&str]) -> Made<Vec<Vec<String
                 out.extend(o.notes.into_iter().map(|n| n.id));
                 out
             }
+            GroomingGroup::SamePerson(p) => {
+                let mut out = vec!["samePerson".to_string(), p.keep];
+                out.extend(p.notes.into_iter().map(|n| n.id));
+                out
+            }
             GroomingGroup::SameName(same) => vec![
                 "sameName".to_string(),
                 same.keep,
@@ -993,4 +998,125 @@ fn words_are_runs_of_letters_and_digits_the_same_in_both_cores() {
         words("a-b c\u{d7}d \u{e9}f 1.5 x\u{1f642}y"),
         ["a", "b", "c", "d", "\u{e9}f", "1", "5", "x", "y"]
     );
+}
+
+/// A Person named `name` with `phones`, `emails` and `company`, filed in
+/// `place`, as the Dart core's test makes one (obf-1282).
+fn person(
+    store: &Store,
+    name: &str,
+    phones: &[&str],
+    emails: &[&str],
+    company: Option<&str>,
+    place: Option<&str>,
+) -> Made<String> {
+    use crate::person_notes::{PersonEmail, PersonPhone, keys as person_keys};
+    let id = capture(store, name, place)?;
+    let persons = PersonNotes::new(store);
+    persons.make(&id)?;
+    let phones: Vec<PersonPhone> = phones
+        .iter()
+        .map(|p| PersonPhone {
+            label: String::new(),
+            number: p.to_string(),
+        })
+        .collect();
+    persons.set_phones(&id, &phones)?;
+    let emails: Vec<PersonEmail> = emails
+        .iter()
+        .map(|e| PersonEmail {
+            label: String::new(),
+            address: e.to_string(),
+        })
+        .collect();
+    persons.set_emails(&id, &emails)?;
+    persons.set_text(&id, person_keys::COMPANY, company)?;
+    Ok(id)
+}
+
+#[test]
+fn same_person_by_a_phone_or_email_in_common_joined_through_each_other() -> TestResult {
+    let (store, _) = clocked()?;
+    let ben = person(&store, "Ben Weber", &["+49 171 5550199"], &[], None, None)?;
+    let second = person(
+        &store,
+        "ben  weber",
+        &["0171 5550199"],
+        &["ben@example.org"],
+        None,
+        None,
+    )?;
+    let third = person(&store, "Ben Weber", &[], &["BEN@example.org"], None, None)?;
+    person(&store, "Ben Weber", &["0172 5550111"], &[], None, None)?;
+    person(&store, "Anna Weber", &["0171 5550199"], &[], None, None)?;
+    assert_eq!(
+        shown(&store, &[], &[])?,
+        [row(&["samePerson", &ben, &ben, &second, &third])]
+    );
+    Ok(())
+}
+
+#[test]
+fn same_person_with_neither_phone_nor_email_not_when_only_one_has_any() -> TestResult {
+    let (store, _) = clocked()?;
+    let carla = person(&store, "Carla", &[], &[], None, None)?;
+    let again = person(&store, "Carla", &[], &[], Some("Acme"), None)?;
+    person(&store, "Dora", &[], &[], None, None)?;
+    person(&store, "Dora", &[], &["dora@example.org"], None, None)?;
+    assert_eq!(
+        shown(&store, &[], &[])?,
+        [row(&["samePerson", &carla, &carla, &again])]
+    );
+    Ok(())
+}
+
+#[test]
+fn same_person_keeps_one_in_a_locked_area_exact_copies_are_duplicates() -> TestResult {
+    let (store, _) = clocked()?;
+    let vault = Places::new(&store).add_area("Vault")?.id;
+    let loose = person(&store, "Ben", &["0171 5550199"], &[], None, None)?;
+    let locked = person(
+        &store,
+        "Ben",
+        &["0171 5550199"],
+        &["ben@example.org"],
+        None,
+        Some(&vault),
+    )?;
+    assert_eq!(
+        shown(&store, &[], &[&vault])?,
+        [row(&["samePerson", &locked, &locked, &loose])]
+    );
+    let copy = person(
+        &store,
+        "Ben",
+        &["0171 5550199"],
+        &["ben@example.org"],
+        None,
+        None,
+    )?;
+    assert_eq!(
+        shown(&store, &[], &[&vault])?,
+        [row(&["duplicates", &locked, &locked, &copy])]
+    );
+    Ok(())
+}
+
+#[test]
+fn same_person_only_while_its_section_is_ticked_which_it_is_not_at_first() -> TestResult {
+    let (store, _) = clocked()?;
+    person(&store, "Carla", &[], &[], None, None)?;
+    person(&store, "Carla", &[], &[], Some("Acme"), None)?;
+    let ticked = crate::DeviceSettings::new(&store).grooming_sections()?;
+    assert!(!ticked.contains(&GroomingSection::SamePerson));
+    let none = HashSet::new();
+    for section in GroomingSection::ALL {
+        let shown = HashSet::from([section]);
+        let found = Grooming::new(&store)
+            .search_in(&wall, &none, &none, &shown, &|| false)?
+            .ok_or("stopped")?;
+        let expected = usize::from(section == GroomingSection::SamePerson);
+        assert_eq!(found.len(), expected, "{}", section.name());
+    }
+    Ok(())
 }

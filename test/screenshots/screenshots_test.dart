@@ -1929,6 +1929,38 @@ void main() {
             expect(find.text(t.groomingEmptyPlaces(2)), findsOneWidget);
           });
 
+          // Persons that are one (obf-1282): Anna Schmidt twice in the
+          // Area for people, of one phone number written two ways, shown
+          // once Same Person is ticked at the top.
+          boxFrame('capture-and-sort', 'same-person', (tester) async {
+            final seeded = seed();
+            final t = await start(tester, seeded);
+            final persons = PersonNotes(seeded.store);
+            final area = persons.makePeopleArea(t.peopleAreaName);
+            for (final (number, company) in [
+              ('0171 5550123', 'Rosengarten'),
+              ('+49 171 5550123', 'Gartenbau'),
+            ]) {
+              final id = persons.add('Anna Schmidt', place: area.id);
+              persons
+                ..setText(id, PersonKeys.company, company)
+                ..setPhones(id, [PersonPhone(label: 'mobile', number: number)]);
+            }
+            await tester.pumpAndSettle();
+            await _openGrooming(tester);
+            expect(find.byType(GroomingScreen), findsOneWidget);
+            // Same Person ticked at the top, Same content off.
+            await _tap(
+              tester,
+              find.byKey(const ValueKey('grooming-section-samePerson')),
+            );
+            await _tap(
+              tester,
+              find.byKey(const ValueKey('grooming-section-duplicates')),
+            );
+            expect(find.text(t.groomingSamePerson(2)), findsOneWidget);
+          });
+
           /// The boiler's Note, with its two Amends, in the Note editor.
           Future<void> boilerEditor(WidgetTester tester) async {
             final t = await start(tester, seed());

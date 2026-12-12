@@ -12,6 +12,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - A People page from the Dashboard: search Persons, list All, make or import them, and select their compact cards as Notes. ([obf-1280](https://github.com/paxel/oldbrainfix/issues/608))
 - A Finances page from the Dashboard: This month's In, Out and Left, your Accounts, Import statement, and Categories and Payee rules from Settings. ([obf-1283](https://github.com/paxel/oldbrainfix/issues/611))
 - Join two Persons on the People page: pick Left, Right or Both where they differ; phones and addresses combine, the other goes to the trash. ([obf-1281](https://github.com/paxel/oldbrainfix/issues/609))
+- Grooming's Same Person finds Persons of one name sharing a phone number or email address, as an import matches them; Do it joins them. ([obf-1282](https://github.com/paxel/oldbrainfix/issues/610))
 
 ### Changed
 

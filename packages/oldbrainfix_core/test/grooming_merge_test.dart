@@ -47,6 +47,7 @@ void main() {
         Junk() => ['junk'],
         ImportArea() => ['importArea'],
         SameName() => ['sameName'],
+        SamePerson() => ['samePerson'],
         EmptyPlaces() => ['emptyPlaces'],
       },
   ];

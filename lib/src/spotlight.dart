@@ -130,6 +130,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
   'grooming': [
     // tip for obf-1250: empty Areas and Topics, ticked, deleted by Do it.
     SpotlightItem('grooming-empty-places', (t) => t.spotGroomingEmptyPlaces),
+    // tip for obf-1282: Persons that are one, Do it joins them.
+    SpotlightItem('grooming-same-person', (t) => t.spotGroomingSamePerson),
   ],
   // The Calendar page.
   // The Imports page (obf-1096).

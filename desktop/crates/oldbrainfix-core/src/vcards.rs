@@ -17,7 +17,8 @@ use crate::imports::ImportProgress;
 use crate::note_kinds;
 use crate::notes::{Notes, keys as note_keys};
 use crate::person_notes::{
-    Birthday, PersonAddress, PersonEmail, PersonNotes, PersonPhone, keys, one_line, street_of,
+    Birthday, PersonAddress, PersonEmail, PersonNote, PersonNotes, PersonPhone, keys, one_line,
+    street_of,
 };
 use crate::places::{Area, Places, Stopping};
 use crate::store::{Store, utf16_cmp};
@@ -939,6 +940,16 @@ impl Known {
             .iter()
             .any(|p| self.phones.iter().any(|q| same_phone(p, q)))
     }
+}
+
+/// Whether the Person `a`, its Note named `a_name`, and the Person `b`,
+/// named `b_name`, are one by the rule a card is matched with a Person by
+/// (obf-1270): the same Name and a phone number or email address in
+/// common, or neither holding any. Grooming offers such Persons for Join
+/// (obf-1282). As the Dart core's `PersonCards.samePerson`.
+pub fn same_person(a_name: &str, a: &PersonNote, b_name: &str, b: &PersonNote) -> bool {
+    let other = Known::of(String::new(), b_name, &b.phones, &b.emails);
+    Known::of(String::new(), a_name, &a.phones, &a.emails).matches(&other)
 }
 
 /// `name` as a match compares it: trimmed, runs of white space as one

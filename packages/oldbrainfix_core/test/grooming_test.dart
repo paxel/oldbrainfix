@@ -73,6 +73,11 @@ void main() {
           other,
           '$mergeable',
         ],
+        SamePerson(:final keep, :final notes) => [
+          'samePerson',
+          keep,
+          for (final n in notes) n.id,
+        ],
         EmptyPlaces(:final places) => ['emptyPlaces', ...places],
       },
   ];
@@ -241,6 +246,96 @@ void main() {
       expect(kinds({GroomingSection.duplicates}), ['Duplicates']);
       expect(kinds({GroomingSection.junk}), ['Junk']);
       expect(kinds({}), isEmpty);
+    });
+  });
+
+  group('same Person (obf-1282)', () {
+    late PersonNotes persons;
+    setUp(() => persons = PersonNotes(store));
+
+    String person(
+      String name, {
+      List<String> phones = const [],
+      List<String> emails = const [],
+      String? company,
+      String? place,
+    }) {
+      final id = capture(name, place: place);
+      persons
+        ..make(id)
+        ..setPhones(id, [for (final p in phones) PersonPhone(number: p)])
+        ..setEmails(id, [for (final e in emails) PersonEmail(address: e)])
+        ..setText(id, PersonKeys.company, company);
+      return id;
+    }
+
+    test('the same Name and a phone number or email address in common, '
+        'as an import matches a card; joined through each other', () {
+      final ben = person('Ben Weber', phones: ['+49 171 5550199']);
+      final second = person(
+        'ben  weber',
+        phones: ['0171 5550199'],
+        emails: ['ben@example.org'],
+      );
+      final third = person('Ben Weber', emails: ['BEN@example.org']);
+      person('Ben Weber', phones: ['0172 5550111']);
+      person('Anna Weber', phones: ['0171 5550199']);
+      expect(shown(), [
+        ['samePerson', ben, ben, second, third],
+      ]);
+    });
+
+    test('the same Name and neither with a phone number or email address; '
+        'not when only one has any', () {
+      final carla = person('Carla');
+      final again = person('Carla', company: 'Acme');
+      person('Dora');
+      person('Dora', emails: ['dora@example.org']);
+      expect(shown(), [
+        ['samePerson', carla, carla, again],
+      ]);
+    });
+
+    test('one in a locked Area is kept first; exact copies are duplicates '
+        'and no Same Person', () {
+      final vault = places.addArea('Vault').id;
+      final loose = person('Ben', phones: ['0171 5550199']);
+      final locked = person(
+        'Ben',
+        phones: ['0171 5550199'],
+        emails: ['ben@example.org'],
+        place: vault,
+      );
+      expect(shown(locked: {vault}), [
+        ['samePerson', locked, locked, loose],
+      ]);
+      final copy = person(
+        'Ben',
+        phones: ['0171 5550199'],
+        emails: ['ben@example.org'],
+      );
+      expect(shown(locked: {vault}), [
+        ['duplicates', locked, locked, copy],
+      ]);
+    });
+
+    test('only while its section is ticked, which it is not at first', () {
+      person('Carla');
+      person('Carla', company: 'Acme');
+      expect(
+        store.groomingSections,
+        isNot(contains(GroomingSection.samePerson)),
+      );
+      final shownBy = {
+        for (final section in GroomingSection.values)
+          section: Grooming(store)
+              .search(wallClock: wall, shown: {section})!
+              .length,
+      };
+      expect(shownBy, {
+        for (final section in GroomingSection.values)
+          section: section == GroomingSection.samePerson ? 1 : 0,
+      });
     });
   });
 

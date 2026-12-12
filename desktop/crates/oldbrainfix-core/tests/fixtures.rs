@@ -2887,6 +2887,41 @@ fn write_grooming(store: &Store) -> Built {
             }],
         )?;
     }
+    // Persons that are one (obf-1282): by a phone number, then an email
+    // address, one Ben of another number, and two without either, the
+    // last working at Acme.
+    for (i, (name, phone, email)) in [
+        ("Ben Weber", Some("+49 171 5550199"), None),
+        ("ben  weber", Some("0171 5550199"), Some("ben@example.org")),
+        ("Ben Weber", None, Some("BEN@example.org")),
+        ("Ben Weber", Some("0172 5550111"), None),
+        ("Carla", None, None),
+        ("Carla", None, None),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let id = notes.capture(name, None, None)?.id;
+        persons.make(&id)?;
+        let phones: Vec<_> = phone
+            .map(|number| oldbrainfix_core::person_notes::PersonPhone {
+                label: String::new(),
+                number: number.to_string(),
+            })
+            .into_iter()
+            .collect();
+        persons.set_phones(&id, &phones)?;
+        let emails: Vec<_> = email
+            .map(|address| oldbrainfix_core::person_notes::PersonEmail {
+                label: String::new(),
+                address: address.to_string(),
+            })
+            .into_iter()
+            .collect();
+        persons.set_emails(&id, &emails)?;
+        let company = (i == 5).then_some("Acme");
+        persons.set_text(&id, oldbrainfix_core::person_notes::keys::COMPANY, company)?;
+    }
     let none = HashSet::new();
     let locked = HashSet::from([secrets]);
     let search = || -> Result<Vec<GroomingGroup>, Box<dyn std::error::Error>> {
@@ -2910,7 +2945,9 @@ fn write_grooming(store: &Store) -> Built {
             GroomingGroup::Junk(junk) => {
                 grooming.trash_junk(junk, &berlin)?;
             }
-            GroomingGroup::ImportArea(_) | GroomingGroup::SameName(_) => {}
+            GroomingGroup::ImportArea(_)
+            | GroomingGroup::SameName(_)
+            | GroomingGroup::SamePerson(_) => {}
             GroomingGroup::OlderVersions(_) | GroomingGroup::OneSubject(_) => {
                 grooming.merge_group(&group)?;
             }
@@ -2964,6 +3001,11 @@ fn grooming_json(groups: &[oldbrainfix_core::GroomingGroup]) -> Value {
                     "kind": "sameName",
                     "keep": same.keep,
                     "other": same.other,
+                }),
+                GroomingGroup::SamePerson(same) => json!({
+                    "kind": "samePerson",
+                    "keep": same.keep,
+                    "notes": ids(&same.notes),
                 }),
                 GroomingGroup::EmptyPlaces { places } => json!({
                     "kind": "emptyPlaces",
@@ -3050,7 +3092,9 @@ fn grooming_finds_and_does_what_the_dart_core_does() -> TestResult {
                 GroomingGroup::Junk(group) => {
                     done.push(grooming.trash_junk(group, &berlin)?);
                 }
-                GroomingGroup::ImportArea(_) | GroomingGroup::SameName(_) => {}
+                GroomingGroup::ImportArea(_)
+                | GroomingGroup::SameName(_)
+                | GroomingGroup::SamePerson(_) => {}
                 GroomingGroup::OlderVersions(_) | GroomingGroup::OneSubject(_) => {
                     done.push(grooming.merge_group(group)?);
                 }

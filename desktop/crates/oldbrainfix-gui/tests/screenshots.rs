@@ -1157,6 +1157,41 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame("capture-and-sort", "empty-places"),
             )?);
+            // Persons that are one (obf-1282): Anna Schmidt twice in the
+            // Area for people, of one phone number written two ways, Same
+            // Person alone ticked at the top.
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                use oldbrainfix_core::person_notes::{PersonPhone, keys};
+                oldbrainfix_core::DeviceSettings::new(store).set_grooming_sections(
+                    &[oldbrainfix_core::GroomingSection::SamePerson]
+                        .into_iter()
+                        .collect(),
+                )?;
+                let persons = PersonNotes::new(store);
+                let name = L10n::new(language).desk_people_area_name();
+                let area = persons.make_people_area(name, None)?;
+                for (number, company) in [
+                    ("0171 5550123", "Rosengarten"),
+                    ("+49 171 5550123", "Gartenbau"),
+                ] {
+                    let id = persons.add("Anna Schmidt", Some(&area.id))?;
+                    persons.set_text(&id, keys::COMPANY, Some(company))?;
+                    persons.set_phones(
+                        &id,
+                        &[PersonPhone {
+                            label: "mobile".into(),
+                            number: number.into(),
+                        }],
+                    )?;
+                }
+                Ok(())
+            })?;
+            harness.state_mut().select(Selection::Grooming);
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("capture-and-sort", "same-person"),
+            )?);
             // An AI Task that fixed a typo and filed two Unsorted Notes
             // into the Household waits for its review: since before the
             // window opened, so the review shows at once.

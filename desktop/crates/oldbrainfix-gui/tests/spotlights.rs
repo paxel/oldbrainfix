@@ -240,8 +240,12 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
     // 1.1.0's tips of the Ask panel's model box (obf-1249) and New chat
     // (obf-1232).
     assert_eq!(due(&store, spotlight::ASK)?, ["ask-model", "ask-new-chat"]);
-    // 1.1.0's tip of Grooming's empty Areas and Topics (obf-1250).
-    assert_eq!(due(&store, spotlight::GROOMING)?, ["grooming-empty-places"]);
+    // 1.1.0's tip of Grooming's empty Areas and Topics (obf-1250), and
+    // 1.2.0's of its Persons that are one (obf-1282).
+    assert_eq!(
+        due(&store, spotlight::GROOMING)?,
+        ["grooming-empty-places", "grooming-same-person"]
+    );
     // 1.1.0's tips of apps nearby and an app's first AXT file (obf-1033).
     assert_eq!(due(&store, spotlight::IMPORTS)?, ["imports-nearby"]);
     assert_eq!(due(&store, spotlight::AXT)?, ["axt-remember"]);
@@ -993,7 +997,10 @@ fn groomings_tip_points_at_the_empty_places_and_waits_without_them() -> TestResu
     let mut harness = window(&store, Selection::Grooming)?;
     harness.run_steps(4);
     assert_eq!(harness.state().spotlight_showing(), None);
-    assert_eq!(due(&store, spotlight::GROOMING)?, ["grooming-empty-places"]);
+    assert_eq!(
+        due(&store, spotlight::GROOMING)?,
+        ["grooming-empty-places", "grooming-same-person"]
+    );
     drop(harness);
     Places::new(&store).add_area("Health")?;
     let mut harness = window(&store, Selection::Grooming)?;
@@ -1176,5 +1183,33 @@ fn the_note_dialogs_tour_points_at_a_parts_handle() -> TestResult {
     let shown = walk(&mut harness)?;
     assert!(shown.contains(&"note-parts"), "{shown:?}");
     assert!(!due(&store, spotlight::NOTE_DIALOG)?.contains(&"note-parts"));
+    Ok(())
+}
+
+/// Grooming's tip of Persons that are one (obf-1282) points at their
+/// group, and waits while there is none.
+#[test]
+fn groomings_tip_points_at_persons_that_are_one() -> TestResult {
+    use oldbrainfix_core::person_notes::{PersonNotes, keys};
+    let store = store()?;
+    oldbrainfix_core::DeviceSettings::new(&store).set_grooming_sections(
+        &[oldbrainfix_core::GroomingSection::SamePerson]
+            .into_iter()
+            .collect(),
+    )?;
+    let persons = PersonNotes::new(&store);
+    persons.add("Carla", None)?;
+    let other = persons.add("Carla", None)?;
+    persons.set_text(&other, keys::COMPANY, Some("Acme"))?;
+    let mut harness = window(&store, Selection::Grooming)?;
+    harness.run_steps(4);
+    assert_eq!(
+        harness.state().spotlight_showing(),
+        Some("grooming-same-person")
+    );
+    assert!(says(
+        &harness,
+        "Persons that are one show here; Do it joins them."
+    ));
     Ok(())
 }

@@ -1690,6 +1690,12 @@ There are three kinds, and an action takes the first that fits.
   renamed apart, the group goes without an announcement. Two that may
   not be merged say so and have no Do it and no Turn round; Rename the
   second is then outlined, offered where this Device may rename it.
+  Persons that are one (obf-1282), Same Person ticked at the top, say
+  "2 Persons that are one", why they were found and that Do it joins the
+  second into the first, the Persons as compact cards, the one kept
+  first; Do it opens Join (obf-1281), joining at once where no field
+  differs, and after each Join the group shows the rest, gone once one
+  is left; back from the Join page leaves it as it was.
   With nothing found it says "Nothing to tidy up."
 - **The tag tree** (#267, Q623, Q639): "All tags…" at the end of the row
   of tags opens every tag of the Notes by its levels, the top
@@ -3229,7 +3235,14 @@ There are three kinds, and an action takes the first that fits.
   Garden", what the first and the second each hold, Do it (merges the
   second into the first, no notice, no Undo), Turn round (never when
   the first is the app's own Area) and Rename the second; two that may
-  not be merged say so and offer only Rename. With
+  not be merged say so and offer only Rename. Persons that are one
+  (obf-1282), Same Person ticked at the top, say what Do it does ("Join
+  the second Person into the first: same name, and a phone number or
+  email address in common or none at all") over the Persons as rows, the
+  one kept first; Do it opens the Join dialog (obf-1281), joining at once
+  where no field differs, Ctrl+Z undoing it, and after each Join the
+  group shows the rest, gone once one is left; Cancel leaves it as it
+  was. With
   nothing found the place says "Nothing to tidy up."; with the rest put
   off by Later, "Nothing else for now. What you put off with Later shows
   again when you next open Grooming."; a search that broke off says so,

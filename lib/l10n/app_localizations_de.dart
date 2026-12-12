@@ -8765,6 +8765,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'importAreas': 'Import-Bereiche',
       'versions': 'Fassungen',
       'subjects': 'Dieselbe Sache',
+      'samePerson': 'Dieselbe Person',
       'sameNames': 'Gleicher Name',
       'other': 'Leere Bereiche',
     });
@@ -8895,6 +8896,33 @@ class AppLocalizationsDe extends AppLocalizations {
       one: 'Erledigen führt die andere mit der ersten zusammen, wo sie ein Abschnitt wird.',
     );
     return '$_temp0 $_temp1 Ihre Routinen und Erinnerungen erscheinen unter der behaltenen, und Links führen zu ihr.';
+  }
+
+  @override
+  String groomingSamePerson(int count) {
+    return '$count Personen, die eine sind';
+  }
+
+  @override
+  String groomingSamePersonProposal(int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: 'Erledigen vereint die zweite mit der ersten und fragt, wo sie sich unterscheiden; die anderen folgen einzeln.',
+      one: 'Erledigen vereint die zweite mit der ersten und fragt, wo sie sich unterscheiden.',
+    );
+    return 'Gleicher Name und eine Telefonnummer oder E-Mail-Adresse gemeinsam oder gar keine. $_temp0';
+  }
+
+  @override
+  String deskGroomingSamePerson(int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: 'Die zweite Person mit der ersten vereinen, dann die anderen einzeln: gleicher Name und eine Telefonnummer oder E-Mail-Adresse gemeinsam oder gar keine',
+      one: 'Die zweite Person mit der ersten vereinen: gleicher Name und eine Telefonnummer oder E-Mail-Adresse gemeinsam oder gar keine',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -9802,6 +9830,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotPeopleActions =>
       'Lege hier eine Person an oder importiere sie; Auswählen wirkt auf mehrere Karten.';
+
+  @override
+  String get spotGroomingSamePerson =>
+      'Personen, die eine sind, stehen hier; „Erledigen“ vereint sie.';
 
   @override
   String get spotPeopleJoin =>
