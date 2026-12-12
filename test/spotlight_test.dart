@@ -31,7 +31,8 @@ const _new070 = {
 /// either, so an updated Device shows them once.
 const _new100 = {
   'editor': ['editor-favourite', 'editor-format-bar', 'editor-login-code'],
-  'areas': ['areas-favourites', 'areas-grooming'],
+  // The Areas list's 'areas-favourites' and 'areas-grooming' left with
+  // their rows for the Dashboard (obf-1278).
   'selection': ['selection-all'],
   'settings': ['settings-passwords'],
 };
@@ -58,7 +59,7 @@ const _new110 = {
 
 /// The tips of 1.2.0's new things: never in [before070] either.
 const _new120 = {
-  'dashboard': ['dashboard-buttons', 'dashboard-quick'],
+  'dashboard': ['dashboard-buttons', 'dashboard-quick', 'dashboard-favourites'],
 };
 
 /// The tips [before070] names whose element left its screen since, so
@@ -747,25 +748,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SpotlightTip), findsNothing);
       expect(_seen(store, 'calendar'), {'calendar-agenda'});
-    });
-
-    testWidgets('an updated Device sees Favourites and Grooming explained '
-        'on the Areas list (obf-1214)', (tester) async {
-      store.starterSetOffered = true;
-      await start(tester);
-      await tester.tap(find.byKey(const ValueKey('spotNext')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('browse')));
-      await tester.pumpAndSettle();
-      expect(find.text(en.spotAreasFavourites), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('spotNext')));
-      await tester.pumpAndSettle();
-      expect(find.text(en.spotAreasGrooming), findsOneWidget);
-      expect(find.text(en.spotDone), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('spotNext')));
-      await tester.pumpAndSettle();
-      expect(find.byType(SpotlightTip), findsNothing);
-      expect(_seen(store, 'areas'), {'areas-favourites', 'areas-grooming'});
     });
 
     testWidgets('the Note editor shows its new tips in place: Favourite, '

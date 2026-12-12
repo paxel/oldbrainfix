@@ -8010,7 +8010,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get spotEditorFavourite =>
-      'Steht Favorit auf Ein, erscheint diese Notiz in den Favoriten oben bei den Bereichen.';
+      'Steht Favorit auf Ein, erscheint diese Notiz in den Favoriten auf der Startseite.';
 
   @override
   String get spotEditorFormatBar =>
@@ -8019,14 +8019,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotEditorLoginCode =>
       'Scanne hier den QR-Code der Website; dann steht der aktuelle Einmalcode zum Kopieren da.';
-
-  @override
-  String get spotAreasFavourites =>
-      '„Zu Favoriten hinzufügen“ im ⋮ eines Bereichs, Themas oder einer Karte listet es hier.';
-
-  @override
-  String get spotAreasGrooming =>
-      'Aufräumen findet Doppeltes, leere Notizen und ältere Fassungen; „Erledigen“ räumt jede Gruppe auf.';
 
   @override
   String get spotSelectionAll =>
@@ -8764,18 +8756,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get favouritesEmpty =>
       'Markiere Bereiche, Themen und Notizen mit einem Stern, um sie hier zu finden.';
-
-  @override
-  String favouritesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count mit Stern',
-      one: '1 mit Stern',
-      zero: 'Noch nichts mit Stern',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get favouritesAreas => 'Bereiche';
@@ -9769,4 +9749,8 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotDashboardQuick =>
       'Jeder Knopf erfasst sofort eine Notiz; Erinnerung richtet eine ein.';
+
+  @override
+  String get spotDashboardFavourites =>
+      '„Zu Favoriten hinzufügen“ im ⋮ eines Bereichs, Themas oder einer Karte listet es hier.';
 }

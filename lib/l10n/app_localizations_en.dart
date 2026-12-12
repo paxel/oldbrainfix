@@ -7923,7 +7923,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spotEditorFavourite =>
-      'With Favourite on, this Note shows in Favourites at the top of the Areas.';
+      'With Favourite on, this Note shows in Favourites on the Dashboard.';
 
   @override
   String get spotEditorFormatBar =>
@@ -7932,14 +7932,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotEditorLoginCode =>
       'Scan the site\'s QR code here; the current one-time code then shows, ready to copy.';
-
-  @override
-  String get spotAreasFavourites =>
-      'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.';
-
-  @override
-  String get spotAreasGrooming =>
-      'Grooming finds duplicates, empty Notes and older versions; Do it tidies each group up.';
 
   @override
   String get spotSelectionAll =>
@@ -8667,18 +8659,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get favouritesEmpty =>
       'Star Areas, Topics and Notes to find them here.';
-
-  @override
-  String favouritesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count starred',
-      one: '1 starred',
-      zero: 'Nothing starred yet',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get favouritesAreas => 'Areas';
@@ -9666,4 +9646,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotDashboardQuick =>
       'Each button captures a Note at once; Reminder sets one up.';
+
+  @override
+  String get spotDashboardFavourites =>
+      'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.';
 }

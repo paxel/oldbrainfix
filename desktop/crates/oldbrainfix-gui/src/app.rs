@@ -10054,7 +10054,9 @@ impl App {
 
     /// The cards' view as kept now, none where it cannot be read.
     fn card_view_now(&self) -> Option<(bool, HashSet<String>)> {
-        card_view(&self.store, self.cards_key()).ok()
+        let (compact, switched) = card_view(&self.store, self.cards_key()).ok()?;
+        // The Dashboard's Favourites are always compact (obf-1278).
+        Some((compact || self.selection == Selection::Dashboard, switched))
     }
 
     /// Shows the cards' view as kept now without reading the cards again
@@ -10705,7 +10707,10 @@ impl App {
             },
             ai_on: self.store.ai_on()?,
             starred: self.store.starred_ids()?.into_iter().collect(),
-            favourite_places: if self.selection == Selection::Favourites {
+            favourite_places: if matches!(
+                self.selection,
+                Selection::Favourites | Selection::Dashboard
+            ) {
                 // The desktop has no Area Locks: nothing is closed. The
                 // Areas in the sidebar's order.
                 let shown = store.favourites_by(&HashSet::new(), |a| area_name(&t, a))?;
@@ -18887,10 +18892,9 @@ impl App {
                     count => t.sidebar_unsorted(count as i64),
                 };
                 let rows = [
-                    // The start page first (obf-1276), then what the user
-                    // starred (obf-1208).
+                    // The start page first (obf-1276), which lists what
+                    // the user starred (obf-1278).
                     (Selection::Dashboard, icons::DASHBOARD, t.dashboard_title()),
-                    (Selection::Favourites, icons::STAR, t.favourites_title()),
                     (Selection::Agenda, icons::AGENDA, t.agenda_title()),
                     (Selection::Month, icons::MONTH, t.month_calendar_title()),
                     (Selection::Unsorted, icons::UNSORTED, unsorted.as_str()),
@@ -18901,9 +18905,6 @@ impl App {
                     let on = self.selection == selection;
                     let shown = (0.0, RowName::Plain);
                     let resp = row(ui, tones, on, shown, Some((icon, text)), label, false);
-                    if selection == Selection::Favourites {
-                        spotlight::anchor(ui, "favourites", resp.rect);
-                    }
                     if resp.clicked() {
                         actions.push(Action::Select(selection));
                     }
@@ -19126,20 +19127,7 @@ impl App {
                 // The tag tree opens from All Notes' row of tags
                 // (obf-1074).
                 ui.add_space(12.0);
-                // Grooming above the Trash (obf-1209), without a count:
-                // it searches only once it shows. Not in a Legacy space,
-                // whose Notes are another person's to take over.
-                if self.legacy_space.is_none() {
-                    let on = self.selection == Selection::Grooming;
-                    let grooming = Some((icons::GROOMING, text));
-                    let shown = (0.0, RowName::Plain);
-                    let label = t.desk_grooming_title();
-                    let resp = row(ui, tones, on, shown, grooming, label, false);
-                    spotlight::anchor(ui, "grooming", resp.rect);
-                    if resp.clicked() {
-                        actions.push(Action::Select(Selection::Grooming));
-                    }
-                }
+                // Grooming left for the Dashboard (obf-1278).
                 let on = self.selection == Selection::Trash;
                 let trash = Some((icons::OPEN_TRASH, text));
                 if row(
@@ -21561,7 +21549,14 @@ impl App {
 
     fn notes_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         match self.selection {
-            Selection::Dashboard => return self.dashboard_pane(ui, actions),
+            // Without starred Notes its buttons and the starred Areas and
+            // Topics alone, else they go over the cards (obf-1278).
+            Selection::Dashboard if self.view.notes.is_empty() => {
+                list_scroll(ui, ("notes", Selection::Dashboard), |ui| {
+                    self.dashboard_top(ui, tones, actions);
+                });
+                return;
+            }
             Selection::Agenda => return self.agenda_pane(ui, tones, actions),
             Selection::Month => return self.month_pane(ui, tones, actions),
             Selection::SentItemsWaiting => return self.held_pane(ui, tones, actions),
@@ -21701,11 +21696,15 @@ impl App {
             false => find_marks::text_key(&searched),
         };
         let favourites = place == Selection::Favourites;
+        let dashboard = place == Selection::Dashboard;
         let output = list_scroll(ui, ("notes", place), |ui| {
             // Favourites' starred Areas and Topics over its Notes
-            // (obf-1208).
+            // (obf-1208), on the Dashboard under its buttons (obf-1278).
             if favourites {
                 self.favourite_places(ui, tones, actions);
+            }
+            if dashboard {
+                self.dashboard_top(ui, tones, actions);
             }
             // Room for the emboss around every card.
             ui.spacing_mut().item_spacing.y = 16.0;
@@ -25770,13 +25769,32 @@ impl App {
     /// each leading to its place. People is the Area for people and
     /// Finances the Categories and payee rules, until each has a page of
     /// its own; Areas is All Notes, the desktop's Areas being its
-    /// sidebar.
-    fn dashboard_pane(&self, ui: &mut Ui, actions: &mut Vec<Action>) {
+    /// sidebar. Under them the Favourites (obf-1278): their heading, the
+    /// starred Areas and Topics and the heading of the starred Notes,
+    /// whose cards follow; with nothing starred, how to star.
+    fn dashboard_top(&self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         let mut asked = Vec::new();
         let counts = self.dashboard.counts.as_ref();
-        list_scroll(ui, ("notes", Selection::Dashboard), |ui| {
+        ui.scope(|ui| {
+            // The window's spacing, also over the cards'.
+            ui.spacing_mut().item_spacing.y = ui.ctx().global_style().spacing.item_spacing.y;
             dashboard_view::page(ui, &self.t, counts, self.view.ai_on, &mut asked);
+            ui.add_space(24.0);
+            let text = ui.visuals().text_color();
+            let heading = ui.label(
+                RichText::new(self.t.favourites_title())
+                    .strong()
+                    .color(text),
+            );
+            spotlight::anchor(ui, "dashboard-favourites", heading.rect);
+            let (areas, topics) = &self.view.favourite_places;
+            if areas.is_empty() && topics.is_empty() && self.view.notes.is_empty() {
+                ui.add_space(4.0);
+                let weak = ui.visuals().weak_text_color();
+                ui.label(RichText::new(self.t.favourites_empty()).color(weak));
+            }
         });
+        self.favourite_places(ui, tones, actions);
         let people = counts.and_then(|c| c.people_area.clone());
         actions.extend(asked.into_iter().map(|asked| match asked {
             DashboardAsked::Agenda => Action::Select(Selection::Agenda),
@@ -28115,8 +28133,7 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
     let shown = match &ask.selection {
         // A Note window shows its Note alone (#287).
         _ if ask.alone => Vec::new(),
-        Selection::Dashboard
-        | Selection::Agenda
+        Selection::Agenda
         | Selection::Month
         | Selection::SentItemsWaiting
         | Selection::AreaOffersWaiting
@@ -28129,8 +28146,9 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         | Selection::History(_) => Vec::new(),
         Selection::All => store.notes_by(search.notes(&ask.query, None)?, &ask.people)?,
         // Only what is starred is read (obf-1208), newest capture first;
-        // the desktop has no Area Locks, so nothing is closed.
-        Selection::Favourites => store.favourites(&HashSet::new())?.notes,
+        // the desktop has no Area Locks, so nothing is closed. The
+        // Dashboard lists them under its Quick section (obf-1278).
+        Selection::Favourites | Selection::Dashboard => store.favourites(&HashSet::new())?.notes,
         Selection::Unsorted => {
             // Its search (#274) keeps the list's order, oldest first.
             let mut unsorted = notes.unsorted()?;
@@ -28238,6 +28256,8 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
     }
     let is_area = matches!(&ask.selection, Selection::Place(id) if ask.areas.iter().any(|(a, _)| a.id == *id));
     let (compact, switched) = card_view(store, cards_key(&ask.selection, &ask.people, is_area))?;
+    // The Dashboard's Favourites are always compact (obf-1278).
+    let compact = compact || ask.selection == Selection::Dashboard;
     let glances = card_glance::read(store, &ask.t, &*ask.wall, units, &listed)?;
     // The Tallies on a detailed card, with their chart and entries
     // (#190).

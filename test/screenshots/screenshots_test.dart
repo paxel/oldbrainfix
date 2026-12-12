@@ -49,7 +49,6 @@ import 'package:oldbrainfix/src/calendar_screen.dart';
 import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/conflicts_screen.dart';
 import 'package:oldbrainfix/src/backup_screen.dart';
-import 'package:oldbrainfix/src/favourites_screen.dart';
 import 'package:oldbrainfix/src/feedback_screen.dart';
 import 'package:oldbrainfix/src/file_platform.dart';
 import 'package:oldbrainfix/src/first_start_screen.dart';
@@ -1176,6 +1175,15 @@ Future<void> _showDashboard(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Opens Grooming as the user does, from the Dashboard (obf-1278).
+Future<void> _openGrooming(WidgetTester tester) async {
+  await _showDashboard(tester);
+  final grooming = find.byKey(const ValueKey('dashboard-grooming'));
+  await tester.ensureVisible(grooming);
+  await tester.pumpAndSettle();
+  await _tap(tester, grooming);
+}
+
 /// Opens the Profile page as the user does, from the Dashboard
 /// (obf-1276).
 Future<void> _openProfile(WidgetTester tester) async {
@@ -1780,7 +1788,7 @@ void main() {
           });
 
           // Favourites (obf-1208): the Household and the boiler's Note
-          // starred, the page opened from the top of the Areas list.
+          // starred, listed on the Dashboard under Quick (obf-1278).
           boxFrame('capture-and-sort', 'favourites', (tester) async {
             final seeded = seed();
             final household = Places(seeded.store)
@@ -1791,10 +1799,24 @@ void main() {
                 .inside(household.id)
                 .firstWhere((n) => n.text == texts.boiler);
             seeded.store.setStarred(boiler.id, true);
-            final t = await start(tester, seeded);
-            await _tap(tester, find.byTooltip(t.browseTooltip));
-            await _tap(tester, find.byKey(const ValueKey('favourites-row')));
-            expect(find.byType(FavouritesScreen), findsOneWidget);
+            await start(tester, seeded);
+            await _showDashboard(tester);
+            // Scrolled to the Favourites' heading at the top.
+            final heading = find.byKey(const ValueKey('dashboard-favourites'));
+            await tester.scrollUntilVisible(
+              heading,
+              300,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(DashboardScreen),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+            await Scrollable.ensureVisible(tester.element(heading));
+            await tester.pumpAndSettle();
+            final area = find.byKey(ValueKey('favourite-area-${household.id}'));
+            expect(area, findsOneWidget);
           });
 
           // Grooming (obf-1209): the bedroom paint noted again Unsorted,
@@ -1803,8 +1825,7 @@ void main() {
             final seeded = seed();
             Notes(seeded.store).capture(texts.paint);
             final t = await start(tester, seeded);
-            await _tap(tester, find.byTooltip(t.browseTooltip));
-            await _tap(tester, find.byKey(const ValueKey('grooming-row')));
+            await _openGrooming(tester);
             expect(find.byType(GroomingScreen), findsOneWidget);
             expect(find.text(t.groomingDuplicates(2)), findsWidgets);
           });
@@ -1817,8 +1838,7 @@ void main() {
             Places(seeded.store)
                 .plantStarterSet({'household', 'garden', 'health', 'doctor'});
             final t = await start(tester, seeded);
-            await _tap(tester, find.byTooltip(t.browseTooltip));
-            await _tap(tester, find.byKey(const ValueKey('grooming-row')));
+            await _openGrooming(tester);
             expect(find.byType(GroomingScreen), findsOneWidget);
             // Empty places ticked at the top (obf-1271), Same content off.
             await _tap(

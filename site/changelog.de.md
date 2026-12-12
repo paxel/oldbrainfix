@@ -12,6 +12,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 ### Geändert
 
 - Das Erfassen zog vom „+“ der Agenda in den Abschnitt „Schnell“ der Startseite: ein Tippen für Text, Sprache, Foto, Galerie, Einfügen, Datei, Editor oder Erinnerung. ([obf-1277](https://github.com/paxel/oldbrainfix/issues/605))
+- Die Favoriten zogen auf die Startseite, unter „Schnell“; die Bereichsliste und die Seitenleiste haben keine Zeilen mehr für Favoriten und Aufräumen. ([obf-1278](https://github.com/paxel/oldbrainfix/issues/606))
 - Die Gruppen im Notiz-Editor sind Reiter: Einer zeigt seine Knöpfe, ein Tippen auf ihn klappt ihn ein, und jedes Gerät behält den letzten. ([obf-1286](https://github.com/paxel/oldbrainfix/issues/614))
 - Die Einstellungen öffnen auf einer kurzen Seite: die Suche und eine Zeile je Gruppe mit eigener Seite; ein Suchtreffer öffnet die Seite seiner Gruppe dort. ([obf-1284](https://github.com/paxel/oldbrainfix/issues/612))
 

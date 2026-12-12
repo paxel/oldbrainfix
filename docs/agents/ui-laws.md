@@ -1640,19 +1640,18 @@ There are three kinds, and an action takes the first that fits.
   a tag in a text does. Wider than the page the row moves sideways under
   the finger. It leaves out the Notes of a locked Area while it is
   closed, and is read only while the Areas list shows.
-- **Favourites lead the Areas list** (obf-1208): over the Areas, while
-  no search runs, a row with a star, "Favourites" and how many it lists
-  ("Nothing starred yet" at first), which never moves with the Areas. It
-  opens a page with the groups Areas, Topics and Notes, a group with
-  none left out: an Area opens its page, a locked one after its PIN; a
-  Topic, named with its Area under it, its page; the Notes are cards as
-  in every list, with their ⋮, Select and the compact view. With nothing
-  starred the page says "Star Areas, Topics and Notes to find them
-  here." It reads only what is starred, and leaves out the Topics and
-  Notes of a locked Area while it is closed.
-- **Grooming under Favourites** (obf-1209, ADR 0067): the next row,
-  a broom and "Grooming" with no count, which never moves with the
-  Areas either. While a locked Area is closed, its tap first asks for
+- **The Dashboard lists the Favourites** (obf-1208, obf-1278): under
+  its Quick section, under the heading "Favourites", the groups Areas,
+  Topics and Notes, a group with none left out: an Area opens its page,
+  a locked one after its PIN; a Topic, named with its Area under it, its
+  page; the Notes are compact cards with their ⋮, no Select and no switch
+  of the view. With nothing starred it says "Star Areas, Topics and Notes
+  to find them here." It reads only what is starred, again as the log
+  changes and back on the Dashboard, and leaves out the Topics and Notes
+  of a locked Area while it is closed. The Areas list has no row of
+  Favourites and none of Grooming (obf-1278).
+- **Grooming** (obf-1209, ADR 0067), opened by its button on the
+  Dashboard (obf-1276). While a locked Area is closed, its tap first asks for
   the fingerprint or PIN ("Search the locked Areas too"): given, the
   locked Areas open as an Area's unlock opens it; refused, only the
   open Areas are searched. The page says "Searching…" while the search
@@ -1780,7 +1779,7 @@ There are three kinds, and an action takes the first that fits.
   the Areas list while there is none; **Finances**, with how many
   Accounts there are, which opens the Settings' page of Other features
   at Categories; **Grooming**, which asks for the fingerprint or PIN
-  first as its row on the Areas list does; **Imports**, where a folder
+  first while a locked Area is closed (see "Grooming"); **Imports**, where a folder
   can be picked, which opens the page of the Imports; **Settings**, their
   first page; **Ask**, while it is on; and **Profile**, with the Profile
   picture as its icon, which opens the Profile page. A count of 0 shows
@@ -1793,7 +1792,8 @@ There are three kinds, and an action takes the first that fits.
   hold. Back on the Dashboard the Areas opened meanwhile close, as back
   on the Agenda. Under the navigation buttons, under its heading
   "Quick", the **Quick section** (obf-1277, see Capture) has a button
-  for each way to capture. What later tickets add goes under it. People
+  for each way to capture; under it the Favourites (obf-1278, see "The
+  Dashboard lists the Favourites"). People
   and Finances lead to a page of their own once they have one.
 - Settings, Backups, Sync and About are reached only through the
   Dashboard: **Settings** has its button there, and **Profile** opens
@@ -2950,10 +2950,10 @@ There are three kinds, and an action takes the first that fits.
 - The desktop window is a classic desktop window (#145): **the menu
   bar** on top (File, Edit, View, AI, Sync, Help); **the
   sidebar** on the left with the Dashboard (obf-1276), where the window
-  opens, Favourites (obf-1208), the Agenda, the
+  opens, the Agenda, the
   Month calendar (obf-1167),
   Unsorted, All Notes, Frogs, the
-  Areas with their Topics, Grooming (obf-1209) and the Trash, marking the place shown (the
+  Areas with their Topics and the Trash, marking the place shown (the
   tag tree opens from All Notes, obf-1074); **the list** in
   the middle. **A Note opens as a dialog over the window** (#146), one at
   a time, over the list and the sidebar but not the menu bar, which
@@ -3077,29 +3077,32 @@ There are three kinds, and an action takes the first that fits.
   have no button here: a recording and a paste go onto a Note in its
   dialog, a picture comes from a file, and there is no camera (see
   "What the desktop does not have"). The Agenda has no "+". After a
-  capture the window stays where it was, as after the quick note. Its counts are those of the phone,
+  capture the window stays where it was, as after the quick note. Under
+  the Quick section the Favourites (obf-1278, see "The Dashboard lists
+  the Favourites"). Its counts are those of the phone,
   read on a thread of their own with the Agenda's opener while it
   shows, once for each mark of the log, the window's first frame waiting
   for none.
-- **Favourites lead the sidebar's places** (obf-1208): its row under
-  the Dashboard, a star
-  and "Favourites", shows in the list what the user starred, under the
-  arrows and the path as the places without a band, in the groups Areas,
-  Topics and Notes, a group with none left out. An Area's and a Topic's
-  row are drawn as in the sidebar, a Topic named with its Area
-  ("Household / Repairs"); a click shows the place, a right-click offers
-  Remove from Favourites. The Notes are cards as in every list, newest
-  capture first, with their menu, the view button and the selection by
-  click; no band, so no search, no person filter, no "+" and no
-  selection bar, and the list's keys (Up, Down, Ctrl+A, Delete, 1 to 3)
-  rest there. With nothing starred
-  the list says "Star Areas, Topics and Notes to find them here." It
-  reads only what is starred, read again as a star changes; a Note in
-  the trash or merged is left out, its star kept. The desktop has no
-  Area Locks, so nothing else is left out.
-- **Grooming above the Trash** (obf-1209, ADR 0067): a row with a broom
-  (`cleaning_services_outlined`, as the phone's) and "Grooming", no
-  count. It searches only once it shows: on a thread of its own with
+- **The Dashboard lists the Favourites** (obf-1208, obf-1278): under
+  the Quick section, under the heading "Favourites", what the user
+  starred in the groups Areas, Topics and Notes, a group with none left
+  out. An Area's and a Topic's row are drawn as in the sidebar, a Topic
+  named with its Area ("Household / Repairs"); a click shows the place,
+  a right-click offers Remove from Favourites. The Notes are compact
+  cards, newest capture first, with their menu and the selection by
+  click, no view button; no band, so no search, no person filter, no
+  "+" and no selection bar, and the list's keys (Up, Down, Ctrl+A,
+  Delete, 1 to 3) rest there. With nothing starred it says "Star Areas,
+  Topics and Notes to find them here." It reads only what is starred,
+  read again as a star changes; a Note in the trash or merged is left
+  out, its star kept. The desktop has no Area Locks, so nothing else is
+  left out. View ▸ Go to ▸ Favourites still shows them as a place of
+  their own, under the arrows and the path, the Notes there as in every
+  list with the view button. The sidebar has no row of Favourites and
+  none of Grooming (obf-1278).
+- **Grooming** (obf-1209, ADR 0067), shown by its button on the
+  Dashboard (obf-1276), a broom (`cleaning_services_outlined`, as the
+  phone's) and "Grooming", no count. It searches only once it shows: on a thread of its own with
   the Import's connection to the database, the window usable meanwhile,
   under its heading a spinner and "Searching…"; leaving the place stops
   the search and forgets what it found, and coming back searches anew.

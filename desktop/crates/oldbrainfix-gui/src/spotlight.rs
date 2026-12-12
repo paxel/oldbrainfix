@@ -109,30 +109,24 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "dashboard-quick",
                 text: L10n::spot_dashboard_quick,
             },
+            // tip for obf-1278: the starred Areas, Topics and Notes are listed on the Dashboard.
+            Tip {
+                id: "dashboard-favourites",
+                anchor: "dashboard-favourites",
+                text: L10n::spot_dashboard_favourites,
+            },
         ],
     },
     Screen {
         id: AGENDA,
         // The capture "+" left the Agenda for the Dashboard's Quick
-        // section (obf-1277).
+        // section (obf-1277); Favourites and Grooming left the sidebar
+        // for the Dashboard (obf-1278), and their tips with them.
         tips: &[
             Tip {
                 id: "agenda-places",
                 anchor: "sidebar",
                 text: L10n::spot_desk_agenda_places,
-            },
-            // obf-1208, obf-1214: on Favourites in the sidebar.
-            Tip {
-                id: "agenda-favourites",
-                anchor: "favourites",
-                text: L10n::spot_desk_agenda_favourites,
-            },
-            // obf-1209, obf-1214: on Grooming in the sidebar, as the
-            // phone says it.
-            Tip {
-                id: "agenda-grooming",
-                anchor: "grooming",
-                text: L10n::spot_areas_grooming,
             },
             Tip {
                 id: "agenda-back",

@@ -2121,11 +2121,9 @@
   "spotSettingsFeatures": "Einfach oder Erweitert: Erweitert legt auch Strichlisten, Einheiten, Frösche und Themen an.",
   "spotSettingsGrammar": "„Grammatik hinzufügen …“ färbt Code in einer weiteren Sprache ein, auf all deinen Geräten.",
   "spotSettingsTipsSwitch": "Ausgeschaltet zeigt keine Seite einen Tipp; „Keine Tipps mehr“ tut dasselbe.",
-  "spotEditorFavourite": "Steht Favorit auf Ein, erscheint diese Notiz in den Favoriten oben bei den Bereichen.",
+  "spotEditorFavourite": "Steht Favorit auf Ein, erscheint diese Notiz in den Favoriten auf der Startseite.",
   "spotEditorFormatBar": "Beim Schreiben färbt, verdeckt und zeichnet die Formatleiste über der Tastatur und fügt Bilder ein.",
   "spotEditorLoginCode": "Scanne hier den QR-Code der Website; dann steht der aktuelle Einmalcode zum Kopieren da.",
-  "spotAreasFavourites": "„Zu Favoriten hinzufügen“ im ⋮ eines Bereichs, Themas oder einer Karte listet es hier.",
-  "spotAreasGrooming": "Aufräumen findet Doppeltes, leere Notizen und ältere Fassungen; „Erledigen“ räumt jede Gruppe auf.",
   "spotSelectionAll": "„Alle auswählen“ wählt jede Karte dieser Liste aus, um mit allen zugleich etwas zu tun.",
   "spotSettingsPasswords": "Hier füllen deine Zugänge Passwörter in anderen Apps aus, und Websites speichern Passkeys darin.",
   "spotSettingsPasswordsSave": "Nach einer Anmeldung in einer anderen App legt Speichern ihr Passwort in einen Zugang.",
@@ -2315,7 +2313,6 @@
   "addToFavourites": "Zu Favoriten hinzufügen",
   "removeFromFavourites": "Aus Favoriten entfernen",
   "favouritesEmpty": "Markiere Bereiche, Themen und Notizen mit einem Stern, um sie hier zu finden.",
-  "favouritesCount": "{count, plural, =0{Noch nichts mit Stern} =1{1 mit Stern} other{{count} mit Stern}}",
   "favouritesAreas": "Bereiche",
   "favouritesTopics": "Themen",
   "favouritesNotes": "Notizen",
@@ -2525,5 +2522,6 @@
   "dashboardAccounts": "{count, plural, =1{1 Konto} other{{count} Konten}}",
   "spotDashboardButtons": "Jeder Ort der App beginnt hier; die Zahlen sagen, was wartet.",
   "dashboardQuick": "Schnell",
-  "spotDashboardQuick": "Jeder Knopf erfasst sofort eine Notiz; Erinnerung richtet eine ein."
+  "spotDashboardQuick": "Jeder Knopf erfasst sofort eine Notiz; Erinnerung richtet eine ein.",
+  "spotDashboardFavourites": "„Zu Favoriten hinzufügen“ im ⋮ eines Bereichs, Themas oder einer Karte listet es hier."
 }

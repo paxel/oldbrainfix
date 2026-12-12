@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import '../l10n/app_localizations.dart';
 import 'agenda_reader.dart';
 import 'alarm_sync.dart';
 import 'app_lock.dart';
+import 'area_look.dart';
 import 'areas_screen.dart';
 import 'ask_screen.dart';
 import 'big_screen.dart';
@@ -18,11 +20,15 @@ import 'home_pages.dart';
 import 'imports_screen.dart';
 import 'l10n.dart';
 import 'look.dart';
+import 'merge_into_screen.dart';
+import 'note_card.dart';
+import 'note_editor_screen.dart';
 import 'page_bar.dart';
 import 'place_names.dart';
 import 'profile.dart';
 import 'profile_screen.dart';
-import 'routine_editor_screen.dart' show deviceWallClock, newReminder;
+import 'routine_editor_screen.dart'
+    show deviceWallClock, newReminder, spawnFromNote;
 import 'run_over.dart';
 import 'settings_screen.dart';
 import 'spotlight.dart';
@@ -98,7 +104,9 @@ Future<DashboardCounts> _isolated(Store store, String path) => runIsolated(
 /// Quick section (obf-1277) has a button for each way to capture this
 /// Device has, as the lock screen's "+" fans them out, then Editor and
 /// Reminder; a Note captured there shows on top of the Agenda, as one
-/// captured on the Agenda did. What comes later goes under it.
+/// captured on the Agenda did. Under it the Favourites (obf-1278): the
+/// starred Areas, Topics and Notes in their groups, the Notes as compact
+/// cards, the Topics and Notes of a closed locked Area left out.
 class DashboardScreen extends StatefulWidget {
   final Notes notes;
   final Places places;
@@ -147,6 +155,14 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   late final AppLifecycleListener _lifecycle;
 
+  /// The Favourites (obf-1278): the starred Areas, Topics and Notes.
+  List<Area> _starredAreas = const [];
+  List<Topic> _starredTopics = const [];
+
+  /// The Area of each starred Topic, by its id.
+  Map<String, Area> _topicAreas = const {};
+  List<PlacedNote> _starredNotes = const [];
+
   bool get _shown => widget.pager.shown.value == HomePager.dashboard;
 
   @override
@@ -162,6 +178,13 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A language or an Area opened or closed: the Favourites again.
+    _readFavourites();
+  }
+
+  @override
   void dispose() {
     widget.pager.shown.removeListener(_pageShown);
     _lifecycle.dispose();
@@ -173,6 +196,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   void _pageShown() {
     if (!_shown) return;
     LockScope.of(context)?.closeAreas();
+    setState(_readFavourites);
     _read();
   }
 
@@ -180,7 +204,26 @@ class _DashboardScreenState extends State<DashboardScreen>
   /// into sight after a change: read while it is the page shown.
   @override
   void reloadLog() {
-    if (_shown) _read();
+    if (!_shown) return;
+    setState(_readFavourites);
+    _read();
+  }
+
+  /// Reads the Favourites (obf-1278), only what is starred, without the
+  /// Topics and Notes of the locked Areas closed.
+  void _readFavourites() {
+    final t = context.t;
+    final (:areas, :topics, :notes) = _store.favourites(
+      closed: LockScope.of(context)?.closedAreas ?? const <String>{},
+      shown: (area) => areaName(t, area),
+    );
+    _starredAreas = areas;
+    _starredTopics = topics;
+    _topicAreas = {
+      for (final topic in topics)
+        topic.areaId: ?widget.places.areaById(topic.areaId),
+    };
+    _starredNotes = placeNotes(widget.places, notes);
   }
 
   /// Reads the counts, one read at a time: a change meanwhile reads once
@@ -228,8 +271,46 @@ class _DashboardScreenState extends State<DashboardScreen>
     await open();
     if (!mounted) return;
     LockScope.of(context)?.closeAreas();
+    setState(_readFavourites);
     _read();
   }
+
+  /// [area]'s page, its PIN first when it is locked.
+  Future<void> _openArea(Area area) => _over(() async {
+    final open = await openLockedArea(
+      context,
+      LockScope.of(context),
+      area.id,
+      areaName(context.t, area),
+    );
+    if (!open || !mounted) return;
+    widget.trail.choseArea(area);
+    await Navigator.of(context).push(
+      BrowserRoute<void>(
+        place: ShownPlace.area(area.id),
+        builder: (_) => AreaScreen(
+          notes: widget.notes,
+          places: widget.places,
+          trail: widget.trail,
+          areaId: area.id,
+        ),
+      ),
+    );
+  });
+
+  Future<void> _openTopic(Topic topic) => _over(() async {
+    widget.trail.choseTopic(topic);
+    await Navigator.of(context).push(
+      BrowserRoute<void>(
+        place: ShownPlace.topic(topic.id),
+        builder: (_) => TopicScreen(
+          notes: widget.notes,
+          places: widget.places,
+          topicId: topic.id,
+        ),
+      ),
+    );
+  });
 
   /// The Area for people, its PIN first when it is locked; the Areas
   /// list while there is none, until People have a page of their own.
@@ -239,27 +320,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       widget.pager.showAreas();
       return;
     }
-    await _over(() async {
-      final open = await openLockedArea(
-        context,
-        LockScope.of(context),
-        area.id,
-        areaName(context.t, area),
-      );
-      if (!open || !mounted) return;
-      widget.trail.choseArea(area);
-      await Navigator.of(context).push(
-        BrowserRoute<void>(
-          place: ShownPlace.area(area.id),
-          builder: (_) => AreaScreen(
-            notes: widget.notes,
-            places: widget.places,
-            trail: widget.trail,
-            areaId: area.id,
-          ),
-        ),
-      );
-    });
+    await _openArea(area);
   }
 
   /// The Settings on top: their first page, or [page] at [section].
@@ -416,52 +477,167 @@ class _DashboardScreenState extends State<DashboardScreen>
         onPressed: () => unawaited(_openProfile()),
       ),
     ];
+    // The buttons 16 in from the edges, the Favourites' rows and cards
+    // as wide as on every list.
+    const sides = EdgeInsets.symmetric(horizontal: 16);
     return Scaffold(
       appBar: pageBar(context, title: t.dashboardTitle),
       body: ListView(
         padding: clearOfSystemBars(
           context,
-          const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          const EdgeInsets.fromLTRB(0, 8, 0, 16),
         ),
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
             child: Text(t.dashboardNavigation, style: sectionHeading(context)),
           ),
           Spotlight(
             id: 'dashboard-buttons',
-            child: DashboardButtons(children: buttons),
+            child: Padding(
+              padding: sides,
+              child: DashboardButtons(children: buttons),
+            ),
           ),
           const SizedBox(height: 16),
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
             child: Text(t.dashboardQuick, style: sectionHeading(context)),
           ),
           Spotlight(
             id: 'dashboard-quick',
-            child: DashboardButtons(
-              children: [
-                for (final way in [...captureWays(context), CaptureWay.editor])
-                  if (captureWayLook(t, way) case (final icon, final label))
-                    QuickButton(
-                      key: ValueKey('dashboard-quick-${way.name}'),
-                      icon: icon,
-                      label: label,
-                      onPressed: () => unawaited(_capture(way)),
-                    ),
-                QuickButton(
-                  key: const ValueKey('dashboard-quick-reminder'),
-                  icon: Icons.add_alarm,
-                  label: t.reminder,
-                  onPressed: () => unawaited(_newReminder()),
-                ),
-              ],
+            child: Padding(
+              padding: sides,
+              child: DashboardButtons(
+                children: [
+                  for (final way in [
+                    ...captureWays(context),
+                    CaptureWay.editor,
+                  ])
+                    if (captureWayLook(t, way) case (final icon, final label))
+                      QuickButton(
+                        key: ValueKey('dashboard-quick-${way.name}'),
+                        icon: icon,
+                        label: label,
+                        onPressed: () => unawaited(_capture(way)),
+                      ),
+                  QuickButton(
+                    key: const ValueKey('dashboard-quick-reminder'),
+                    icon: Icons.add_alarm,
+                    label: t.reminder,
+                    onPressed: () => unawaited(_newReminder()),
+                  ),
+                ],
+              ),
             ),
           ),
+          const SizedBox(height: 16),
+          ..._favourites(t),
         ],
       ),
     );
   }
+
+  /// The Favourites under the Quick section (obf-1278), as their page
+  /// showed them until then: under the heading "Favourites" the groups
+  /// Areas, Topics and Notes, a group with none left out; with nothing
+  /// starred, how to star.
+  List<Widget> _favourites(AppLocalizations t) {
+    final lock = LockScope.of(context);
+    final empty =
+        _starredAreas.isEmpty &&
+        _starredTopics.isEmpty &&
+        _starredNotes.isEmpty;
+    return [
+      Spotlight(
+        id: 'dashboard-favourites',
+        child: Padding(
+          key: const ValueKey('dashboard-favourites'),
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
+          child: Text(t.favouritesTitle, style: sectionHeading(context)),
+        ),
+      ),
+      if (empty)
+        Padding(
+          key: const ValueKey('dashboard-favourites-empty'),
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+          child: Text(t.favouritesEmpty),
+        ),
+      if (_starredAreas.isNotEmpty) ...[
+        _FavouritesHeading(t.favouritesAreas),
+        for (final area in _starredAreas)
+          placeRow(
+            key: ValueKey('favourite-area-${area.id}'),
+            title: areaName(t, area),
+            leading: areaMark(area),
+            locked: lock?.isAreaClosed(area.id) ?? false,
+            onTap: () => unawaited(_openArea(area)),
+          ),
+      ],
+      if (_starredTopics.isNotEmpty) ...[
+        _FavouritesHeading(t.favouritesTopics),
+        for (final topic in _starredTopics)
+          if (_topicAreas[topic.areaId] case final area?)
+            placeRow(
+              key: ValueKey('favourite-topic-${topic.id}'),
+              title: topicName(t, topic),
+              // Its Area, as two Areas may hold a Topic of one name.
+              subtitle: areaName(t, area),
+              leading: topicMark(context, area, topic) ?? areaMark(area),
+              onTap: () => unawaited(_openTopic(topic)),
+            ),
+      ],
+      if (_starredNotes.isNotEmpty) ...[
+        _FavouritesHeading(t.favouritesNotes),
+        // Compact, as nothing else on the Dashboard is long.
+        ...diaryCards(
+          context,
+          _starredNotes,
+          (note) => unawaited(
+            _over(() => fileNote(context, widget.notes, widget.places, note)),
+          ),
+          (note) => unawaited(
+            _over(() => mergeNote(context, widget.notes, widget.places, note)),
+          ),
+          (note) => unawaited(
+            _over(() => openNote(context, widget.notes, widget.places, note)),
+          ),
+          notes: widget.notes,
+          onChanged: _readIfMounted,
+          // From every Area: no title names one.
+          showPlace: (_) => true,
+          onSchedule: (note, spawn) => unawaited(
+            _over(
+              () => spawnFromNote(
+                context,
+                widget.notes,
+                widget.places,
+                note,
+                spawn: spawn,
+              ),
+            ),
+          ),
+          compact: true,
+        ),
+      ],
+    ];
+  }
+}
+
+/// The heading of a group of the Favourites: Areas, Topics or Notes.
+class _FavouritesHeading extends StatelessWidget {
+  final String text;
+
+  const _FavouritesHeading(this.text);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
+    child: Semantics(
+      header: true,
+      child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+    ),
+  );
 }
 
 /// The Dashboard's buttons in columns of equal width, two on a phone and

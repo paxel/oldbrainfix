@@ -238,6 +238,9 @@ fn leaving_it_stops_the_search_and_coming_back_searches_anew() -> TestResult {
     assert!(!shows(&harness, KEEP_HOUSEHOLD));
     // Back, it searches again.
     go.send(())?;
+    // Its button on the Dashboard (obf-1278).
+    button(&harness, "Dashboard").click();
+    harness.run();
     button(&harness, "Grooming").click();
     step_until(&mut harness, |h| shows(h, KEEP_HOUSEHOLD));
     assert_eq!(asked.load(Ordering::SeqCst), 2);
@@ -287,7 +290,7 @@ fn later_hides_the_group_until_grooming_shows_again() -> TestResult {
     // Put off, it is not "nothing to tidy up".
     assert!(!shows(&harness, NOTHING));
     assert!(shows(&harness, PUT_OFF));
-    button(&harness, "All Notes").click();
+    button(&harness, "Dashboard").click();
     harness.run();
     button(&harness, "Grooming").click();
     harness.run();

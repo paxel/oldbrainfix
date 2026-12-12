@@ -170,7 +170,7 @@ The second and last level, inside an Area, e.g. Household/Kitchen, Kids/School. 
 _Avoid_: category (a Category is a Transaction's), subcategory, tag (a Tag is a #word of the text)
 
 **Favourite**:
-An Area, a Topic or a Note the user starred, so they find it at once in the place Favourites (obf-1208): on the phone at the top of the Areas list, on the desktop at the top of the sidebar, in the groups Areas, Topics and Notes. The star is the user's own, kept on their own Devices as an Override is, so in a Shared Area each person stars for themselves and nobody else sees it. Favourites lists only what is starred: the Areas in the person's own order, the Topics by their Areas, the Notes newest capture first. A Note in the trash or merged, an Area or Topic that is gone, and the Topics and Notes of a locked Area while it is closed are left out; a starred Area that is locked stays. German: Favorit.
+An Area, a Topic or a Note the user starred, so they find it at once in the Favourites (obf-1208), listed on the Dashboard under its Quick section (obf-1278) in the groups Areas, Topics and Notes, the Notes as compact cards; the desktop's View ▸ Go to ▸ Favourites shows them as a page too. The star is the user's own, kept on their own Devices as an Override is, so in a Shared Area each person stars for themselves and nobody else sees it. Favourites lists only what is starred: the Areas in the person's own order, the Topics by their Areas, the Notes newest capture first. A Note in the trash or merged, an Area or Topic that is gone, and the Topics and Notes of a locked Area while it is closed are left out; a starred Area that is locked stays. German: Favorit.
 _Avoid_: bookmark, pin, like
 
 **Grooming**:
@@ -273,7 +273,7 @@ The run of consecutive Occurrences of a Routine that were Done; a skipped one ne
 The share of a Routine's Occurrences that were Done over a period, those skipped left out and counted beside it, e.g. "92 % this month · 3 skipped".
 
 **Dashboard**:
-The start page (obf-1276), on the phone and the desktop: a button for every place of the app, Agenda, Areas, People, Finances, Grooming, Imports, Settings, Ask while it is on, and Profile, each with a count where one says what waits: the Occurrences due today and neither Done nor skipped, the Unsorted Notes, the Persons and the Accounts. On the phone it is one swipe left of the Agenda, on the desktop the sidebar's first row. German: Startseite.
+The start page (obf-1276), on the phone and the desktop: a button for every place of the app, Agenda, Areas, People, Finances, Grooming, Imports, Settings, Ask while it is on, and Profile, each with a count where one says what waits: the Occurrences due today and neither Done nor skipped, the Unsorted Notes, the Persons and the Accounts. Under them the Quick section (obf-1277), then the Favourites (obf-1278). On the phone it is one swipe left of the Agenda, on the desktop the sidebar's first row. German: Startseite.
 _Avoid_: home screen, start screen, overview
 
 **Agenda**:

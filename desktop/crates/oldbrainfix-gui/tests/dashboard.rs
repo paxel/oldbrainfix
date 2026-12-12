@@ -89,8 +89,8 @@ fn the_window_opens_on_it_and_the_sidebar_leads_there_first() -> TestResult {
         assert!(shows(&harness, label), "{label}");
     }
     assert!(shows(&harness, "Settings") && shows(&harness, "Profile"));
-    // The sidebar's first row: above Favourites; the page's heading has
-    // the name too, right of the sidebar.
+    // The sidebar's first row: above the Agenda's; the page's heading
+    // has the name too, right of the sidebar.
     let sidebar_row = |harness: &Harness<'_, App>| {
         harness
             .query_all_by_label("Dashboard")
@@ -98,8 +98,12 @@ fn the_window_opens_on_it_and_the_sidebar_leads_there_first() -> TestResult {
             .map(|node| node.rect())
     };
     let row = sidebar_row(&harness).ok_or("the sidebar's row")?;
-    let favourites = harness.get_by_label("Favourites").rect();
-    assert!(row.bottom() <= favourites.top());
+    let agenda = harness
+        .query_all_by_label("Agenda")
+        .min_by(|a, b| a.rect().left().total_cmp(&b.rect().left()))
+        .ok_or("the sidebar's Agenda")?
+        .rect();
+    assert!(row.bottom() <= agenda.top());
     harness.state_mut().select(Selection::Agenda);
     harness.run();
     // On the Agenda only the sidebar's row has the name.

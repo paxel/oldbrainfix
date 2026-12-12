@@ -1,12 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/areas_screen.dart';
-import 'package:oldbrainfix/src/browser.dart';
-import 'package:oldbrainfix/src/favourites_screen.dart';
-import 'package:oldbrainfix/src/home_pages.dart';
-import 'package:oldbrainfix/src/l10n.dart';
+import 'package:oldbrainfix/src/dashboard_screen.dart';
 import 'package:oldbrainfix/src/note_card.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/setting_badges.dart';
@@ -14,11 +10,12 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'card_menu.dart';
 import 'editor_actions.dart';
+import 'fake_alarms.dart';
 
 /// Favourites on the phone (obf-1208): a star from a card's ⋮, the menu
-/// of an Area and of a Topic and the Note editor's badge; the place
-/// Favourites at the top of the Areas list lists only what is starred,
-/// and reading it reads no more for many Notes than for a few.
+/// of an Area and of a Topic and the Note editor's badge; the Dashboard
+/// lists only what is starred under its Quick section (obf-1278), and
+/// the Areas list has no row of Favourites or Grooming any more.
 void main() {
   late Store store;
   late Notes notes;
@@ -52,19 +49,36 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  /// The app on the Areas list.
-  Future<void> openAreas(WidgetTester tester) async {
+  /// The app on the Dashboard.
+  Future<void> openDashboard(WidgetTester tester) async {
     tall(tester);
-    await tester.pumpWidget(OldBrainFixApp(store: store));
+    await tester.pumpWidget(
+      OldBrainFixApp(
+        store: store,
+        alarms: FakeAlarms(),
+        startOnDashboard: true,
+      ),
+    );
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip('Search and browse'));
   }
 
-  Future<void> openFavourites(WidgetTester tester) =>
-      tap(tester, key('favourites-row'));
+  /// The app on the Areas list, one page past the Agenda.
+  Future<void> openAreas(WidgetTester tester) async {
+    await openDashboard(tester);
+    await tap(tester, key('dashboard-areas'));
+  }
 
-  Finder onFavourites(Finder finder) =>
-      find.descendant(of: find.byType(FavouritesScreen), matching: finder);
+  /// Back from the Areas list over the Agenda to the Dashboard.
+  Future<void> backToDashboard(WidgetTester tester) async {
+    for (var i = 0; i < 2; i++) {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+    expect(find.byType(DashboardScreen).hitTestable(), findsOneWidget);
+  }
+
+  Finder onDashboard(Finder finder) =>
+      find.descendant(of: find.byType(DashboardScreen), matching: finder);
 
   /// The card of the Note whose text holds [text].
   Finder card(String text) => find
@@ -74,8 +88,11 @@ void main() {
       )
       .first;
 
+  const empty = 'Star Areas, Topics and Notes to find them here.';
+
   testWidgets('a Note starred from its card\'s ⋮ shows a star and is '
-      'listed in Favourites; Remove there takes it off', (tester) async {
+      'listed on the Dashboard as a compact card; Remove there takes it '
+      'off', (tester) async {
     final milk = notes.capture('Buy milk').id;
     notes.capture('Call the plumber');
     await openAreas(tester);
@@ -106,36 +123,36 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('1 starred'), findsOneWidget);
-    await openFavourites(tester);
+    await backToDashboard(tester);
     expect(
-      onFavourites(find.textContaining('Buy milk', findRichText: true)),
+      onDashboard(find.textContaining('Buy milk', findRichText: true)),
       findsOneWidget,
     );
     expect(
-      onFavourites(find.textContaining('plumber', findRichText: true)),
+      onDashboard(find.textContaining('plumber', findRichText: true)),
       findsNothing,
     );
-    expect(onFavourites(find.text('Notes')), findsOneWidget);
-    expect(onFavourites(find.text('Areas')), findsNothing);
+    expect(onDashboard(find.text('Notes')), findsOneWidget);
+    expect(onDashboard(find.text('Topics')), findsNothing);
+    expect(onDashboard(find.text(empty)), findsNothing);
+    final shown = tester.widget<NoteCard>(onDashboard(find.byType(NoteCard)));
+    expect(shown.full, isFalse);
 
-    await tap(tester, onFavourites(key('note-menu')));
+    await tap(tester, onDashboard(key('note-menu')));
     await openCardGroup(tester, 'note-star');
     expect(find.text('Remove from Favourites'), findsOneWidget);
     await tap(tester, key('note-star'));
     expect(store.isStarred(milk), isFalse);
     expect(
-      onFavourites(find.textContaining('Buy milk', findRichText: true)),
+      onDashboard(find.textContaining('Buy milk', findRichText: true)),
       findsNothing,
     );
-    expect(
-      find.text('Star Areas, Topics and Notes to find them here.'),
-      findsOneWidget,
-    );
+    expect(onDashboard(find.text(empty)), findsOneWidget);
   });
 
   testWidgets('an Area starred from its menu and a Topic from its menu are '
-      'listed, each opening its page; unstarred they go', (tester) async {
+      'listed on the Dashboard under Quick, each opening its page; '
+      'unstarred they go', (tester) async {
     final health = places.addArea('Health');
     final running = places.addTopic(health.id, 'Running');
     places.addArea('Work');
@@ -151,14 +168,19 @@ void main() {
     expect(store.isStarred(running.id), isTrue);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('2 starred'), findsOneWidget);
+    await backToDashboard(tester);
 
-    await openFavourites(tester);
     expect(key('favourite-area-${health.id}'), findsOneWidget);
     expect(key('favourite-topic-${running.id}'), findsOneWidget);
-    expect(onFavourites(find.text('Work')), findsNothing);
-    expect(onFavourites(find.text('Areas')), findsOneWidget);
-    expect(onFavourites(find.text('Topics')), findsOneWidget);
+    expect(onDashboard(find.text('Work')), findsNothing);
+    // The group's heading, besides the button Areas.
+    expect(onDashboard(find.text('Areas')), findsNWidgets(2));
+    expect(onDashboard(find.text('Topics')), findsOneWidget);
+    // Under the Quick section's last button.
+    expect(
+      tester.getTopLeft(key('favourite-area-${health.id}')).dy,
+      greaterThan(tester.getBottomLeft(key('dashboard-quick-reminder')).dy),
+    );
 
     await tap(tester, key('favourite-topic-${running.id}'));
     expect(find.byType(TopicScreen), findsOneWidget);
@@ -178,6 +200,37 @@ void main() {
     expect(key('favourite-area-${health.id}'), findsOneWidget);
   });
 
+  testWidgets('the Areas list has no row of Favourites or Grooming', (
+    tester,
+  ) async {
+    places.addArea('Health');
+    await openAreas(tester);
+    expect(find.byType(AreasScreen), findsOneWidget);
+    expect(key('favourites-row'), findsNothing);
+    expect(key('grooming-row'), findsNothing);
+  });
+
+  testWidgets('a locked Area\'s starred Topics and Notes are left out '
+      'while it is closed', (tester) async {
+    final diary = places.addArea('Diary');
+    final days = places.addTopic(diary.id, 'Days');
+    final secret = notes.capture('Secret plan', place: diary.id).id;
+    store
+      ..setStarred(diary.id, true)
+      ..setStarred(days.id, true)
+      ..setStarred(secret, true);
+    store
+      ..setPin('2468', iterations: 10)
+      ..setAreaLocked(diary.id, true);
+    await openDashboard(tester);
+    expect(key('favourite-area-${diary.id}'), findsOneWidget);
+    expect(key('favourite-topic-${days.id}'), findsNothing);
+    expect(
+      onDashboard(find.textContaining('Secret plan', findRichText: true)),
+      findsNothing,
+    );
+  });
+
   testWidgets('the Area menu keeps to seven entries, its exports under '
       'Export', (tester) async {
     final health = places.addArea('Health');
@@ -190,39 +243,27 @@ void main() {
     expect(key('area-axt-${health.id}'), findsOneWidget);
   });
 
-  testWidgets('a starred Note in the trash is neither listed nor counted', (
-    tester,
-  ) async {
+  testWidgets('a starred Note in the trash is not listed', (tester) async {
     final old = notes.capture('Old receipt').id;
     store.setStarred(old, true);
     notes.trash(old);
-    await openAreas(tester);
-    expect(find.text('Nothing starred yet'), findsOneWidget);
-    await openFavourites(tester);
+    await openDashboard(tester);
     expect(
-      onFavourites(find.textContaining('Old receipt', findRichText: true)),
+      onDashboard(find.textContaining('Old receipt', findRichText: true)),
       findsNothing,
     );
-    expect(
-      find.text('Star Areas, Topics and Notes to find them here.'),
-      findsOneWidget,
-    );
+    expect(onDashboard(find.text(empty)), findsOneWidget);
   });
 
-  testWidgets('with nothing starred Favourites says how to fill it', (
+  testWidgets('with nothing starred the Dashboard says how to fill it', (
     tester,
   ) async {
     places.addArea('Health');
     notes.capture('Buy milk');
-    await openAreas(tester);
-    expect(key('favourites-row'), findsOneWidget);
-    expect(find.text('Nothing starred yet'), findsOneWidget);
-    await openFavourites(tester);
-    expect(
-      find.text('Star Areas, Topics and Notes to find them here.'),
-      findsOneWidget,
-    );
-    expect(onFavourites(find.byType(NoteCard)), findsNothing);
+    await openDashboard(tester);
+    expect(onDashboard(find.text('Favourites')), findsOneWidget);
+    expect(onDashboard(find.text(empty)), findsOneWidget);
+    expect(onDashboard(find.byType(NoteCard)), findsNothing);
   });
 
   testWidgets('the Note editor\'s badge stars the Note and takes the star '
@@ -244,57 +285,5 @@ void main() {
     await tap(tester, key('badge-switch'));
     await tap(tester, key('badge-close'));
     expect(shown(), 'On');
-  });
-
-  testWidgets('the Favourites row of the Areas list reads as often for many '
-      'Notes as for a few', (tester) async {
-    final home = places.addArea('Home');
-    void seed(int count) {
-      for (var i = 0; i < count; i++) {
-        now = now.add(const Duration(minutes: 1));
-        notes.capture('Note $i', place: home.id);
-      }
-    }
-
-    seed(3);
-    store.setStarred(notes.capture('Starred', place: home.id).id, true);
-    tall(tester);
-    // Beside the Agenda while the Agenda shows: the tags under the
-    // search field, which read every Note on purpose, wait meanwhile
-    // (obf-1074), so only the list itself and its Favourites row read.
-    final shown = ValueNotifier(HomePager.agenda);
-    addTearDown(shown.dispose);
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: AreasScreen(
-          notes: notes,
-          places: places,
-          trail: BrowserTrail(),
-          onBack: () {},
-          pageShown: shown,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('1 starred'), findsOneWidget);
-
-    var round = 0;
-    Future<int> reads() async {
-      // A change of the log the list reads again after.
-      places.rename(home.id, 'Home ${round++}');
-      final before = store.historyReads + store.loggedReads;
-      await tester.pump();
-      return store.historyReads + store.loggedReads - before;
-    }
-
-    // The first read after the start reads what then stays.
-    await reads();
-    final few = await reads();
-    seed(40);
-    await tester.pumpAndSettle();
-    expect(await reads(), few);
-    expect(find.text('1 starred'), findsOneWidget);
   });
 }

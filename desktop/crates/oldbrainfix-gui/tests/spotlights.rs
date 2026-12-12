@@ -150,7 +150,7 @@ fn due_tips_are_those_not_shown_in_the_manifests_order() {
         .map(|t| t.id)
         .collect();
     assert!(!rest.contains(&"agenda-places") && !rest.contains(&"agenda-back"));
-    assert_eq!(rest.first(), Some(&"agenda-favourites"));
+    assert_eq!(rest.first(), Some(&"agenda-all-routines"));
     assert!(spotlight::tips("no such screen").is_empty());
 }
 
@@ -178,10 +178,7 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
     let store = store()?;
     assert!(spotlight::seed(&store, false)?);
     // 1.0.0's tips stay due too (obf-1214).
-    assert_eq!(
-        due(&store, spotlight::AGENDA)?,
-        ["agenda-favourites", "agenda-grooming", "agenda-quiet"]
-    );
+    assert_eq!(due(&store, spotlight::AGENDA)?, ["agenda-quiet"]);
     assert_eq!(due(&store, spotlight::QUICK_NOTE)?, ["quick-more"]);
     assert_eq!(
         due(&store, spotlight::NOTE_DIALOG)?,
@@ -241,11 +238,15 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
     // 1.1.0's tips of apps nearby and an app's first AXT file (obf-1033).
     assert_eq!(due(&store, spotlight::IMPORTS)?, ["imports-nearby"]);
     assert_eq!(due(&store, spotlight::AXT)?, ["axt-remember"]);
-    // 1.2.0's tips of the Dashboard (obf-1276) and its Quick section
-    // (obf-1277).
+    // 1.2.0's tips of the Dashboard (obf-1276), its Quick section
+    // (obf-1277) and its Favourites (obf-1278).
     assert_eq!(
         due(&store, spotlight::DASHBOARD)?,
-        ["dashboard-buttons", "dashboard-quick"]
+        [
+            "dashboard-buttons",
+            "dashboard-quick",
+            "dashboard-favourites"
+        ]
     );
     // Once only.
     spotlight::show_again(&store)?;
@@ -349,14 +350,11 @@ fn the_agendas_tour_marks_each_tip_before_it_shows_and_next_chains() -> TestResu
         "Unsorted, All Notes and your Areas with their Topics are here."
     ));
     assert!(!due(&store, spotlight::AGENDA)?.contains(&"agenda-places"));
-    assert!(due(&store, spotlight::AGENDA)?.contains(&"agenda-favourites"));
+    assert!(due(&store, spotlight::AGENDA)?.contains(&"agenda-back"));
 
     click(&mut harness, "Next")?;
-    assert_eq!(
-        harness.state().spotlight_showing(),
-        Some("agenda-favourites")
-    );
-    assert!(!due(&store, spotlight::AGENDA)?.contains(&"agenda-favourites"));
+    assert_eq!(harness.state().spotlight_showing(), Some("agenda-back"));
+    assert!(!due(&store, spotlight::AGENDA)?.contains(&"agenda-back"));
 
     // To the last, whose button says Got it and ends the tour.
     for _ in 0..10 {
@@ -623,10 +621,7 @@ fn switched_on_a_first_start_gets_every_tip_and_an_updated_device_the_new_ones()
     let updated = store()?;
     let mut app = App::new(updated.clone(), "en");
     app.set_spotlights(true)?;
-    assert_eq!(
-        due(&updated, spotlight::AGENDA)?,
-        ["agenda-favourites", "agenda-grooming", "agenda-quiet"]
-    );
+    assert_eq!(due(&updated, spotlight::AGENDA)?, ["agenda-quiet"]);
     Ok(())
 }
 
@@ -680,7 +675,7 @@ fn no_more_tips_switches_them_off_at_once_and_show_tips_again_on() -> TestResult
     assert_eq!(store.local_setting("tipsOff")?.as_deref(), Some("true"));
     assert!(!DeviceSettings::new(&store).tips_on()?);
     // The rest stays due for when they are on again.
-    assert!(due(&store, spotlight::AGENDA)?.contains(&"agenda-favourites"));
+    assert!(due(&store, spotlight::AGENDA)?.contains(&"agenda-back"));
     harness.state_mut().open_settings(SettingsGroup::Help);
     harness.run();
     harness.run_steps(4);

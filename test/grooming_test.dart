@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/areas_screen.dart';
+import 'package:oldbrainfix/src/dashboard_screen.dart';
 import 'package:oldbrainfix/src/folder_platform.dart';
 import 'package:oldbrainfix/src/grooming_screen.dart';
 import 'package:oldbrainfix/src/import_run.dart';
@@ -82,29 +83,34 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// The app on the Areas list.
-  Future<void> openAreas(WidgetTester tester, {JobRunner? runner}) async {
+  /// The app on the Dashboard, whose button opens Grooming (obf-1276,
+  /// obf-1278).
+  Future<void> openDashboard(WidgetTester tester, {JobRunner? runner}) async {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      OldBrainFixApp(store: store, lock: biometrics, jobRunner: runner),
+      OldBrainFixApp(
+        store: store,
+        lock: biometrics,
+        jobRunner: runner,
+        startOnDashboard: true,
+      ),
     );
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip(en.browseTooltip));
   }
 
-  /// The place Grooming opened from the Areas list, its search done.
+  /// The place Grooming opened from the Dashboard, its search done.
   Future<void> openGrooming(WidgetTester tester) async {
-    await openAreas(tester);
-    await tap(tester, key('grooming-row'));
+    await openDashboard(tester);
+    await tap(tester, key('dashboard-grooming'));
     expect(find.byType(GroomingScreen), findsOneWidget);
   }
 
   /// Opens the place while [runner] holds the search: the page shows.
   Future<void> openHeld(WidgetTester tester, _GatedRunner runner) async {
-    await openAreas(tester, runner: runner);
-    await tester.tap(key('grooming-row'));
+    await openDashboard(tester, runner: runner);
+    await tester.tap(key('dashboard-grooming'));
     // The spinner never settles: the route's way in, then its first
     // frame, after which the search starts.
     await tester.pump();
@@ -130,14 +136,21 @@ void main() {
     final home = places.addArea('Home').id;
     final kept = capture('License ABC-123', place: home);
     final other = capture('License ABC-123');
-    await openAreas(tester, runner: runner);
+    await openDashboard(tester, runner: runner);
     expect(
-      find.descendant(of: key('grooming-row'), matching: find.byType(Text)),
+      find.descendant(
+        of: key('dashboard-grooming'),
+        matching: find.text(en.groomingTitle),
+      ),
       findsOneWidget,
+    );
+    expect(
+      tester.widget<DashboardButton>(key('dashboard-grooming')).count,
+      isNull,
       reason: 'its name alone',
     );
 
-    await tester.tap(key('grooming-row'));
+    await tester.tap(key('dashboard-grooming'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.pump();
@@ -252,7 +265,7 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tap(tester, key('grooming-row'));
+    await tap(tester, key('dashboard-grooming'));
     expect(key('grooming-duplicates-$kept'), findsOneWidget);
   });
 
@@ -312,8 +325,8 @@ void main() {
       'open Areas only', (tester) async {
     final pills = lockedPills();
     biometrics.answer = false;
-    await openAreas(tester);
-    await tap(tester, key('grooming-row'));
+    await openDashboard(tester);
+    await tap(tester, key('dashboard-grooming'));
     // Biometrics refused, the PIN given up as well.
     expect(key('pinField'), findsOneWidget);
     await tap(tester, find.text(en.cancel));
@@ -734,8 +747,8 @@ void main() {
     store.biometricsOn = true;
     store.setAreaLocked(arrived, true);
     biometrics.answer = false;
-    await openAreas(tester);
-    await tap(tester, key('grooming-row'));
+    await openDashboard(tester);
+    await tap(tester, key('dashboard-grooming'));
     await tap(tester, find.text(en.cancel));
 
     final id = 'same-$garden-$arrived';

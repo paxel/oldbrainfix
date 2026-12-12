@@ -12779,7 +12779,7 @@ abstract class AppLocalizations {
   /// A Spotlight (obf-1043) on the Note editor's Favourite badge (new in 1.0.0, obf-1208, obf-1214): one sentence of what it does.
   ///
   /// In en, this message translates to:
-  /// **'With Favourite on, this Note shows in Favourites at the top of the Areas.'**
+  /// **'With Favourite on, this Note shows in Favourites on the Dashboard.'**
   String get spotEditorFavourite;
 
   /// A Spotlight (obf-1043) on the Note editor's text in Advanced, whose Format bar shows only while typing (new in 1.0.0: colours, highlights, sizes, images, rings and arrows, covered text and the line kind picker, obf-1181 to obf-1184, obf-1189, obf-1190, obf-1214): one sentence of what it does.
@@ -12793,18 +12793,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scan the site\'s QR code here; the current one-time code then shows, ready to copy.'**
   String get spotEditorLoginCode;
-
-  /// A Spotlight (obf-1043) on Favourites at the top of the Areas list (new in 1.0.0, obf-1208, obf-1214): one sentence of what it does and where a star is set; 'Add to Favourites' as the ⋮ menus name it.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.'**
-  String get spotAreasFavourites;
-
-  /// A Spotlight (obf-1043) on Grooming on the Areas list (new in 1.0.0, obf-1209, obf-1210, obf-1214): one sentence of what it does; 'Do it' as its page names the button.
-  ///
-  /// In en, this message translates to:
-  /// **'Grooming finds duplicates, empty Notes and older versions; Do it tidies each group up.'**
-  String get spotAreasGrooming;
 
   /// A Spotlight (obf-1043) on Select all in the bar of a list of cards while it selects (new in 1.0.0, obf-1206, obf-1214): one sentence of what it does.
   ///
@@ -13939,12 +13927,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Star Areas, Topics and Notes to find them here.'**
   String get favouritesEmpty;
-
-  /// Under Favourites at the top of the Areas list: how many Areas, Topics and Notes it lists (obf-1208).
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{Nothing starred yet} =1{1 starred} other{{count} starred}}'**
-  String favouritesCount(int count);
 
   /// The heading of the starred Areas on the page Favourites (obf-1208).
   ///
@@ -15205,6 +15187,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Each button captures a Note at once; Reminder sets one up.'**
   String get spotDashboardQuick;
+
+  /// A Spotlight (obf-1043) on the Dashboard's Favourites (obf-1278), under the Quick section: one sentence of where a star is set; 'Add to Favourites' as the ⋮ menus name it. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.'**
+  String get spotDashboardFavourites;
 }
 
 class _AppLocalizationsDelegate

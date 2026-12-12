@@ -1077,7 +1077,8 @@ fn all_guide_frames() -> TestResult {
                 &box_frame("capture-and-sort", "sort-later"),
             )?);
             // Favourites (obf-1208): the Household, its Repairs and the
-            // kitchen tap's Note starred, the place first in the sidebar.
+            // kitchen tap's Note starred, listed on the Dashboard under
+            // its Quick section (obf-1278), scrolled to them.
             let mut harness = window_with(texts, language, theme, |store, ids| {
                 let places = Places::new(store);
                 let household = places
@@ -1093,7 +1094,13 @@ fn all_guide_frames() -> TestResult {
                 }
                 store.set_starred(&ids[0], true)
             })?;
-            harness.state_mut().select(Selection::Favourites);
+            harness.state_mut().select(Selection::Dashboard);
+            harness.run();
+            harness
+                .get_all_by_label(L10n::new(language).favourites_title())
+                .last()
+                .ok_or("the Dashboard's Favourites")?
+                .scroll_to_me();
             harness.run();
             problems.extend(match_frame(
                 &mut harness,

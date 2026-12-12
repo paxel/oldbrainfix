@@ -47,6 +47,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('dashboard-buttons', (t) => t.spotDashboardButtons),
     // tip for obf-1277: each Quick button captures at once; Reminder sets one up.
     SpotlightItem('dashboard-quick', (t) => t.spotDashboardQuick),
+    // tip for obf-1278: the starred Areas, Topics and Notes are listed on the Dashboard.
+    SpotlightItem('dashboard-favourites', (t) => t.spotDashboardFavourites),
   ],
   'capture': [
     SpotlightItem('capture-nudge', (t) => t.spotCaptureNudge),
@@ -87,11 +89,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     // Last, as the UI laws say (obf-1072).
     SpotlightItem('editor-add-part', (t) => t.spotEditorAddPart),
   ],
-  // The Areas list beside the Agenda.
-  'areas': [
-    SpotlightItem('areas-favourites', (t) => t.spotAreasFavourites),
-    SpotlightItem('areas-grooming', (t) => t.spotAreasGrooming),
-  ],
+  // The Areas list's Favourites and Grooming left for the Dashboard
+  // (obf-1278), and their tips with them.
   // The bar of a list of cards while it selects.
   'selection': [SpotlightItem('selection-all', (t) => t.spotSelectionAll)],
   // An Area's list and a Topic's alike.
