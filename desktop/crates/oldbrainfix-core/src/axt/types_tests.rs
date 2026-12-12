@@ -738,24 +738,26 @@ fn relations_become_relations_of_the_notes_taken() -> TestResult {
             .map(|r| (r.id, r.kind, r.target, r.note))
             .collect())
     };
+    // Each a part of the Note it links to (obf-1289); Ada's link back
+    // keeps its kind, as the visit is a part of her already.
     assert_eq!(
         held(visit_note)?,
         vec![
             (
                 "a1a1a1a1000040008000000000000001".to_string(),
-                "org.example.v1.patient".to_string(),
+                relation_kinds::PART_OF.to_string(),
                 ada_note.clone(),
                 String::new()
             ),
             (
                 "a1a1a1a1000040008000000000000004".to_string(),
-                "axt.related".to_string(),
+                relation_kinds::PART_OF.to_string(),
                 memo_note.clone(),
                 String::new()
             ),
             (
                 "a1a1a1a1000040008000000000000007".to_string(),
-                "axt.related".to_string(),
+                relation_kinds::PART_OF.to_string(),
                 earlier_note.clone(),
                 String::new()
             ),
@@ -793,6 +795,261 @@ fn relations_become_relations_of_the_notes_taken() -> TestResult {
     ben.axt_take(&again, &chosen, None)?;
     assert_eq!(held(visit_note)?.len(), 3);
     assert_eq!(ben.all_entries()?.len(), before);
+    Ok(())
+}
+
+/// AXT's `Pet` and `Measurement` (`types/axt/example/v1`), their fields
+/// by their names, labels and kinds, as cat(a)log sends them and as the
+/// Dart test's.
+fn pet_and_measurement_types() -> Made<(TypeDescription, TypeDescription)> {
+    let field = |name: &str, label: &str, kind: Json| json!({"name": name, "doc": "A field.", "texts": {"label": label}, "kind": kind});
+    let pet = TypeDescription::from_json(&json!({
+        "name": "pet",
+        "doc": "A pet.",
+        "texts": {"label": "Pet"},
+        "kind": {"axt.ObjectField": {
+            "name": types::PET,
+            "version": 1,
+            "title": "name",
+            "fields": [
+                field("name", "Name", json!({"axt.StringField": {}})),
+                field("species", "Species", json!({"axt.StringField": {}})),
+                field("notes", "Notes", json!({"axt.StringField": {"multiline": true}})),
+                field("relations", "Relations", json!({"axt.RelationField": {}})),
+            ],
+        }},
+    }))
+    .map_err(|e| e.to_string())?;
+    let measurement = TypeDescription::from_json(&json!({
+        "name": "measurement",
+        "doc": "A measurement.",
+        "texts": {"label": "Measurement"},
+        "kind": {"axt.ObjectField": {
+            "name": types::MEASUREMENT,
+            "version": 1,
+            "title": "quantity",
+            "fields": [
+                field("quantity", "Quantity", json!({"axt.StringField": {}})),
+                field("value", "Value", json!({"axt.DoubleField": {}})),
+                field("unit", "Unit", json!({"axt.UcumField": {}})),
+                field("subject", "Subject", json!({"axt.StringField": {}})),
+                field("relations", "Relations", json!({"axt.RelationField": {}})),
+            ],
+        }},
+    }))
+    .map_err(|e| e.to_string())?;
+    Ok((pet, measurement))
+}
+
+/// A Pet named `name`, with `links`.
+fn pet(name: &str, links: Vec<Value>) -> Value {
+    record(vec![
+        ("name", s(name)),
+        ("species", s("Cat")),
+        ("notes", s("")),
+        ("relations", Value::Array(links)),
+    ])
+}
+
+/// A weight of `value` g of `subject`, with `links`.
+fn weight(value: f64, subject: &str, links: Vec<Value>) -> Value {
+    record(vec![
+        ("quantity", s("Weight")),
+        ("value", Value::Double(value)),
+        ("unit", s("g")),
+        ("subject", s(subject)),
+        ("relations", Value::Array(links)),
+    ])
+}
+
+#[test]
+fn a_pets_measurements_and_vet_visits_become_parts_of_its_note_as_catalog_sends_them() -> TestResult
+{
+    let ben = device(2, "Ben")?;
+    let (pet_type, measurement_type) = pet_and_measurement_types()?;
+    let appointment_type = description_of(types::APPOINTMENT)?;
+    let mut app = App::new(150);
+    let mia_id = "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d";
+    let leo_id = "3b4c5d6e-7f8a-4b9c-8d0e-2f3a4b5c6d7e";
+    let linked_id = "4c5d6e7f-8a9b-4c0d-9e1f-3a4b5c6d7e8f";
+    let named_id = "5d6e7f8a-9b0c-4d1e-8f2a-4b5c6d7e8f9a";
+    let stranger_id = "6e7f8a9b-0c1d-4e2f-9a3b-5c6d7e8f9a0b";
+    let visit_id = "7f8a9b0c-1d2e-4f3a-8b4c-6d7e8f9a0b1c";
+    let to = |id: &str, kind: &str, target: &str| -> Made<ax::AxtRelation> {
+        Ok(ax::AxtRelation::try_from(relation(id, kind, target, None))?)
+    };
+    let vet_visit: Value = ax::Appointment {
+        title: "Vet: Mia and Leo".into(),
+        start: ax::AxtDateTime {
+            year: 2026,
+            month: 12,
+            day: 3,
+            hour: 10,
+            minute: 0,
+            second: 0,
+            millisecond: 0,
+            zone: None,
+            offset_seconds: None,
+            instant_ms: None,
+        },
+        end: None,
+        all_day: false,
+        location: String::new(),
+        notes: String::new(),
+        reminders: Vec::new(),
+        relations: vec![
+            to(
+                "c3c3c3c3-0000-4000-8000-000000000003",
+                "axt.related",
+                mia_id,
+            )?,
+            to(
+                "c3c3c3c3-0000-4000-8000-000000000004",
+                "axt.related",
+                leo_id,
+            )?,
+        ],
+        extensions: Vec::new(),
+    }
+    .into();
+    let records = [
+        OutgoingRecord::new(mia_id, &pet_type, pet("Mia", Vec::new())),
+        // A kitten, linked to its mother.
+        OutgoingRecord::new(
+            leo_id,
+            &pet_type,
+            pet(
+                "Leo",
+                vec![relation(
+                    "c3c3c3c3-0000-4000-8000-000000000001",
+                    "axt.parent",
+                    mia_id,
+                    None,
+                )],
+            ),
+        ),
+        // Linked to Mia, and named by its subject too: one part.
+        OutgoingRecord::new(
+            linked_id,
+            &measurement_type,
+            weight(
+                4200.0,
+                "Mia",
+                vec![relation(
+                    "c3c3c3c3-0000-4000-8000-000000000002",
+                    "axt.related",
+                    mia_id,
+                    None,
+                )],
+            ),
+        ),
+        // Named by its subject alone.
+        OutgoingRecord::new(
+            named_id,
+            &measurement_type,
+            weight(4300.0, " Mia ", Vec::new()),
+        ),
+        // A subject no Pet or Person of the file is.
+        OutgoingRecord::new(
+            stranger_id,
+            &measurement_type,
+            weight(5000.0, "Tom", Vec::new()),
+        ),
+        // A vet visit for both.
+        OutgoingRecord::new(visit_id, &appointment_type, vet_visit),
+    ];
+    let file = read(&ben, &app.write(0, &records)?)?;
+    let subject_of = |id: &str| -> Option<AxtRelationDraft> {
+        file.records
+            .iter()
+            .find(|r| r.id == id)?
+            .draft
+            .as_ref()?
+            .relations
+            .iter()
+            .find(|r| r.id == id.replace('-', ""))
+            .cloned()
+    };
+    let named = subject_of(named_id).ok_or("named")?;
+    assert_eq!(named.target, mia_id);
+    assert_eq!(named.kind, relation_kinds::RELATED);
+    assert_eq!(subject_of(linked_id).ok_or("linked")?.target, mia_id);
+    assert_eq!(subject_of(stranger_id), None);
+    let all: Vec<String> = file.records.iter().map(|r| r.id.clone()).collect();
+    let made = ben.axt_take(&file, &all, None)?;
+    let [mia, leo, linked, named, stranger, visit] = made.as_slice() else {
+        return Err("six Notes".into());
+    };
+    let parts = |id: &str| -> Made<Vec<String>> {
+        Ok(Relations::new(&ben)
+            .parts_of(id, &HashSet::new())?
+            .into_iter()
+            .map(|p| p.other.id)
+            .collect::<Vec<_>>())
+    };
+    // In the file's order, as they were captured.
+    let want = vec![leo.clone(), linked.clone(), named.clone(), visit.clone()];
+    assert_eq!(parts(mia)?, want);
+    assert_eq!(parts(leo)?, vec![visit.clone()]);
+    assert!(parts(stranger)?.is_empty());
+    assert!(Relations::new(&ben).held_by(stranger)?.is_empty());
+    assert_eq!(Relations::new(&ben).held_by(linked)?.len(), 1);
+    // The same file again: nothing new.
+    let before = ben.all_entries()?.len();
+    let again = read(&ben, &app.write(1, &records)?)?;
+    ben.axt_take(&again, &all, None)?;
+    assert_eq!(ben.all_entries()?.len(), before);
+    assert_eq!(parts(mia)?, want);
+    Ok(())
+}
+
+#[test]
+fn a_subject_that_names_two_pets_of_the_file_is_a_part_of_neither_nor_of_one_of_another_file()
+-> TestResult {
+    let ben = device(2, "Ben")?;
+    let (pet_type, measurement_type) = pet_and_measurement_types()?;
+    let mut app = App::new(150);
+    let first_id = "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d";
+    let second_id = "3b4c5d6e-7f8a-4b9c-8d0e-2f3a4b5c6d7e";
+    let weight_id = "4c5d6e7f-8a9b-4c0d-9e1f-3a4b5c6d7e8f";
+    let later_id = "5d6e7f8a-9b0c-4d1e-8f2a-4b5c6d7e8f9a";
+    let file = read(
+        &ben,
+        &app.write(
+            0,
+            &[
+                OutgoingRecord::new(first_id, &pet_type, pet("Mia", Vec::new())),
+                OutgoingRecord::new(second_id, &pet_type, pet("Mia", Vec::new())),
+                OutgoingRecord::new(
+                    weight_id,
+                    &measurement_type,
+                    weight(4200.0, "Mia", Vec::new()),
+                ),
+            ],
+        )?,
+    )?;
+    let all: Vec<String> = file.records.iter().map(|r| r.id.clone()).collect();
+    let made = ben.axt_take(&file, &all, None)?;
+    let [first, second, measured] = made.as_slice() else {
+        return Err("three Notes".into());
+    };
+    let none = HashSet::new();
+    assert!(Relations::new(&ben).held_by(measured)?.is_empty());
+    assert!(Relations::new(&ben).parts_of(first, &none)?.is_empty());
+    assert!(Relations::new(&ben).parts_of(second, &none)?.is_empty());
+    let later = read(
+        &ben,
+        &app.write(
+            1,
+            &[OutgoingRecord::new(
+                later_id,
+                &measurement_type,
+                weight(4300.0, "Mia", Vec::new()),
+            )],
+        )?,
+    )?;
+    let alone = ben.axt_take(&later, &[later_id.to_string()], None)?;
+    assert!(Relations::new(&ben).held_by(&alone[0])?.is_empty());
     Ok(())
 }
 

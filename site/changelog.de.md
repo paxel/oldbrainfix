@@ -22,6 +22,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Die Einstellungen öffnen auf einer kurzen Seite: die Suche und eine Zeile je Gruppe mit eigener Seite; ein Suchtreffer öffnet die Seite seiner Gruppe dort. ([obf-1284](https://github.com/paxel/oldbrainfix/issues/612))
 - Die Agenda beginnt mit Schaltflächen: Neue Erinnerung, Neue Routine, Neue Einheit, Heute ruhig; ihre Leiste behält nur Alle Routinen, Monatskalender und Im Hintergrund. ([obf-1279](https://github.com/paxel/oldbrainfix/issues/607))
 - Einstellungen einzelner Funktionen zogen zu ihnen: der Anbieter von Fragen hinter dessen ⚙, Codesprachen unter Sprache im Textformat, die Seite Kalender in den Monatskalender. ([obf-1285](https://github.com/paxel/oldbrainfix/issues/613))
+- Verknüpfte Einträge einer AXT-Datei, etwa Gewichte und Tierarztbesuche einer Katze, werden Teile der Notiz der Katze, darunter als ein Dokument. ([obf-1289](https://github.com/paxel/oldbrainfix/issues/617))
 
 ### Behoben
 

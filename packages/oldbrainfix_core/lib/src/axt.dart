@@ -5,9 +5,11 @@
 /// or Routine as a `Task`; a `Note`, a `Task` and an `Appointment` that
 /// come in become Notes, a `Person` a Person, and every other type a
 /// Plain Note of its fields by their names (obf-1033, ADR 0085), each
-/// with the Relations of its record. The desktop core reads and writes
-/// the same records (`axt.rs`); the file's bytes differ, as the library
-/// draws its sync marker and the low bits of each version at random.
+/// with the Relations of its record: a record linked to another record
+/// of its sender becomes a part of that record's Note (obf-1289, ADR
+/// 0073). The desktop core reads and writes the same records
+/// (`axt.rs`); the file's bytes differ, as the library draws its sync
+/// marker and the low bits of each version at random.
 /// Apps nearby exchange the same records over a live connection
 /// (`axt_nearby.dart`).
 library;
@@ -49,6 +51,8 @@ abstract final class AxtTypes {
   static const task = 'axt.example.v1.Task';
   static const appointment = 'axt.example.v1.Appointment';
   static const person = 'axt.example.v1.Person';
+  static const pet = 'axt.example.v1.Pet';
+  static const measurement = 'axt.example.v1.Measurement';
 
   /// The types a record of becomes a Note of their own kind; a record of
   /// any other type becomes a Plain Note of its fields (ADR 0085).
@@ -769,6 +773,7 @@ class AxtFiles {
     // same id that the library applied replaces what came before, and
     // moves to where it lies.
     final read = <String, AxtRecord>{};
+    final subjects = <String, String>{};
     var next = 0;
     for (final r in result.records) {
       final changed = _changing.contains(r.result);
@@ -777,6 +782,11 @@ class AxtFiles {
       final value = change?.id == r.id ? change?.value : null;
       final type = value == null ? null : change?.type;
       read.remove(r.id);
+      subjects.remove(r.id);
+      if (value?['subject'] case final String s
+          when type == AxtTypes.measurement) {
+        if (_line(s) case final subject?) subjects[r.id] = subject;
+      }
       read[r.id] = AxtRecord(
         id: r.id,
         version: r.version,
@@ -793,7 +803,10 @@ class AxtFiles {
       shortFingerprint: preview.shortFingerprint,
       appName: preview.appName,
       fromOwnDevice: own,
-      records: _classified(preview.sender, read.values.toList()),
+      records: _classified(
+        preview.sender,
+        _subjectsLinked(read.values.toList(), subjects),
+      ),
       asks: own || await _firstContact(bytes),
       bytes: Uint8List.fromList(bytes),
     );
@@ -964,8 +977,9 @@ class AxtFiles {
   ///
   /// The record's relations to records of the same sender that Notes
   /// were taken from become Relations of its Note, new or updated
-  /// (ADR 0072), written after every Note; where each came from
-  /// ([AxtFrom]), with the record's version, is written last.
+  /// (ADR 0072), it a part of theirs (obf-1289), written after every
+  /// Note; where each came from ([AxtFrom]), with the record's version,
+  /// is written last.
   ///
   /// The file is applied through the library on its state here
   /// ([AxtState]), in the same transaction as the Notes, with [remember]
@@ -1174,10 +1188,14 @@ class AxtFiles {
   /// Gives the Note [holder] the [relations] of its record of [sender]
   /// it does not hold yet (ADR 0085): each to the Note taken from a
   /// record of the same sender ([targets], by the record id in lower
-  /// case), under the relation's own id. One to a record of another
-  /// sender, to a record no Note was taken from or to its own Note is
-  /// left out, as is one under an id it holds, one of a kind and target
-  /// it holds already, and one past the [RelationKeys.maxPerNote]th.
+  /// case), under the relation's own id, as [RelationKinds.partOf]
+  /// whatever its kind, so the Note shows below the one it links to
+  /// (obf-1289, ADR 0073); of its own kind where that Note is a part of
+  /// [holder] already, so two never hold each other. One to a record of
+  /// another sender, to a record no Note was taken from or to its own
+  /// Note is left out, as is one under an id it holds, one of a kind and
+  /// target it holds already, and one past the
+  /// [RelationKeys.maxPerNote]th.
   void _relate(
     String holder,
     List<AxtRelationDraft> relations,
@@ -1193,18 +1211,26 @@ class AxtFiles {
       if (r.sender != null && r.sender != sender) continue;
       final target = targets[r.target.toLowerCase()];
       if (target == null || target == holder) continue;
-      if (ids.contains(r.id) || pairs.contains((r.kind, target))) continue;
+      final kind = _isPartOf(target, holder) ? r.kind : RelationKinds.partOf;
+      if (ids.contains(r.id) || pairs.contains((kind, target))) continue;
       if (count >= RelationKeys.maxPerNote) return;
       store.append(
         holder,
         RelationKeys.of(r.id),
-        Relation.value(r.kind, target, r.note),
+        Relation.value(kind, target, r.note),
       );
       ids.add(r.id);
-      pairs.add((r.kind, target));
+      pairs.add((kind, target));
       count++;
     }
   }
+
+  /// Whether the Note [part] holds [RelationKinds.partOf] to the Note
+  /// [whole].
+  bool _isPartOf(String part, String whole) =>
+      Relations(store)
+          .heldBy(part)
+          .any((r) => r.kind == RelationKinds.partOf && r.target == whole);
 
   /// The Reminders and Routines of the Note [noteId] not in the trash,
   /// by id, found by what ever named the Note rather than by reading
@@ -1688,6 +1714,59 @@ List<AxtRelationDraft> _relationsOf(Object? value) {
     }
   }
   return out;
+}
+
+/// [records] of a file, each `Measurement` whose `subject` ([subjects],
+/// on one line by its record id) is the first line of the Note of
+/// exactly one `Pet` or `Person` among them given a relation to that
+/// record after its own (obf-1289): `axt.related`, under the
+/// Measurement's own id, so it is one however often it is taken, and
+/// one with the Measurement's own relation to that record.
+List<AxtRecord> _subjectsLinked(
+  List<AxtRecord> records,
+  Map<String, String> subjects,
+) {
+  if (subjects.isEmpty) return records;
+  final named = <String, List<String>>{};
+  for (final r in records) {
+    if (r.type != AxtTypes.pet && r.type != AxtTypes.person) continue;
+    if (r.draft?.text.split('\n').first case final first?) {
+      if (_line(first) case final name?) (named[name] ??= []).add(r.id);
+    }
+  }
+  return [
+    for (final r in records)
+      if ((subjects[r.id], r.draft) case (final subject?, final draft?)
+          when _hex32.hasMatch(r.id.replaceAll('-', '').toLowerCase()))
+        if (named[subject] case [final target])
+          AxtRecord(
+            id: r.id,
+            version: r.version,
+            type: r.type,
+            result: r.result,
+            draft: AxtNoteDraft(
+              text: draft.text,
+              format: draft.format,
+              schedule: draft.schedule,
+              done: draft.done,
+              doneAt: draft.doneAt,
+              headsUps: draft.headsUps,
+              person: draft.person,
+              relations: [
+                ...draft.relations,
+                AxtRelationDraft(
+                  id: r.id.replaceAll('-', '').toLowerCase(),
+                  kind: RelationKinds.related,
+                  target: target,
+                ),
+              ],
+            ),
+          )
+        else
+          r
+      else
+        r,
+  ];
 }
 
 /// The members of the brick [kind] holds when it is [brick], as a

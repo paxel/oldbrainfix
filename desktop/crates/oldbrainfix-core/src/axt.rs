@@ -5,8 +5,9 @@
 //! `Note`, a Note with a Reminder or Routine as a `Task`; a `Note`, a
 //! `Task` and an `Appointment` that come in become Notes, a `Person` a
 //! Person, and every other type a Plain Note of its fields by their
-//! names (obf-1033, ADR 0085), each with the Relations of its record.
-//! Both cores write the same records; the file's bytes differ, as the
+//! names (obf-1033, ADR 0085), each with the Relations of its record:
+//! a record linked to another record of its sender becomes a part of
+//! that record's Note (obf-1289, ADR 0073). Both cores write the same records; the file's bytes differ, as the
 //! library draws its sync marker and the low bits of each version at
 //! random.
 
@@ -47,6 +48,8 @@ pub mod types {
     pub const TASK: &str = "axt.example.v1.Task";
     pub const APPOINTMENT: &str = "axt.example.v1.Appointment";
     pub const PERSON: &str = "axt.example.v1.Person";
+    pub const PET: &str = "axt.example.v1.Pet";
+    pub const MEASUREMENT: &str = "axt.example.v1.Measurement";
 
     /// The types a record of becomes a Note of their own kind; a record
     /// of any other type becomes a Plain Note of its fields (ADR 0085).
@@ -785,6 +788,7 @@ impl Store {
         // same id that the library applied replaces what came before, and
         // moves to where it lies.
         let mut records: Vec<AxtRecord> = Vec::new();
+        let mut subjects: HashMap<String, String> = HashMap::new();
         let mut handed = changes.iter();
         for r in result.records {
             let result = r.result.as_str().to_string();
@@ -800,16 +804,25 @@ impl Store {
             if let Some(at) = held {
                 records.remove(at);
             }
+            subjects.remove(&r.id);
             let (type_name, draft) = match change {
                 Some(RecordChange {
                     id,
                     type_name: Some(t),
                     value: Some(value),
                     ..
-                }) if *id == r.id => (
-                    Some(t.clone()),
-                    draft_of(t, value, wall_clock, descriptions.get(t)),
-                ),
+                }) if *id == r.id => {
+                    if t == types::MEASUREMENT
+                        && let Some(Value::String(s)) = value.field("subject").map(bare)
+                        && let Some(subject) = line(s)
+                    {
+                        subjects.insert(r.id.clone(), subject);
+                    }
+                    (
+                        Some(t.clone()),
+                        draft_of(t, value, wall_clock, descriptions.get(t)),
+                    )
+                }
                 _ => (None, None),
             };
             records.push(AxtRecord {
@@ -827,7 +840,7 @@ impl Store {
         let own = self.axt_own_sender(&key)?;
         Ok(Ok(AxtFile {
             from_own_device: own,
-            records: self.axt_classified(&preview.sender, &records)?,
+            records: self.axt_classified(&preview.sender, &subjects_linked(records, &subjects))?,
             asks: own || self.axt_first_contact(bytes)?,
             bytes: Some(bytes.to_vec()),
             sender: preview.sender,
@@ -1293,7 +1306,11 @@ impl Store {
     /// a record of another sender, to a record no Note was taken from or
     /// to its own Note is left out, as is one under an id it holds, one of
     /// a kind and target it holds already, and one past the
-    /// [`relation_keys::MAX_PER_NOTE`]th.
+    /// [`relation_keys::MAX_PER_NOTE`]th. Each is
+    /// [`relation_kinds::PART_OF`] whatever its kind, so the Note shows
+    /// below the one it links to (obf-1289, ADR 0073); of its own kind
+    /// where that Note is a part of `holder` already, so two never hold
+    /// each other.
     fn axt_relate(
         &self,
         holder: &str,
@@ -1318,8 +1335,16 @@ impl Store {
             let Some(target) = targets.get(&r.target.to_lowercase()) else {
                 continue;
             };
-            let pair = (r.kind.clone(), target.clone());
-            if target == holder || ids.contains(&r.id) || pairs.contains(&pair) {
+            if target == holder {
+                continue;
+            }
+            let kind = if self.axt_is_part_of(target, holder)? {
+                r.kind.clone()
+            } else {
+                relation_kinds::PART_OF.to_string()
+            };
+            let pair = (kind, target.clone());
+            if ids.contains(&r.id) || pairs.contains(&pair) {
                 continue;
             }
             if count >= relation_keys::MAX_PER_NOTE {
@@ -1328,7 +1353,7 @@ impl Store {
             self.append(
                 holder,
                 &relation_keys::of(&r.id),
-                Some(&Relation::value(&r.kind, target, &r.note)),
+                Some(&Relation::value(&pair.0, target, &r.note)),
                 None,
             )?;
             ids.insert(r.id.clone());
@@ -1336,6 +1361,15 @@ impl Store {
             count = count.saturating_add(1);
         }
         Ok(())
+    }
+
+    /// Whether the Note `part` holds [`relation_kinds::PART_OF`] to the
+    /// Note `whole`, as the Dart core's `_isPartOf`.
+    fn axt_is_part_of(&self, part: &str, whole: &str) -> Result<bool> {
+        Ok(Relations::new(self)
+            .held_by(part)?
+            .iter()
+            .any(|r| r.kind == relation_kinds::PART_OF && r.target == whole))
     }
 
     /// The Reminders and Routines of the Note `note_id` not in the trash,
@@ -2003,6 +2037,50 @@ fn relations_of(value: Option<&Value>) -> Vec<AxtRelationDraft> {
         });
     }
     out
+}
+
+/// `records` of a file, as the Dart core's `_subjectsLinked`: each
+/// `Measurement` whose `subject` (`subjects`, on one line by its record
+/// id) is the first line of the Note of exactly one `Pet` or `Person`
+/// among them given a relation to that record after its own (obf-1289):
+/// `axt.related`, under the Measurement's own id, so it is one however
+/// often it is taken, and one with the Measurement's own relation to
+/// that record.
+fn subjects_linked(
+    mut records: Vec<AxtRecord>,
+    subjects: &HashMap<String, String>,
+) -> Vec<AxtRecord> {
+    if subjects.is_empty() {
+        return records;
+    }
+    let mut named: HashMap<String, Vec<String>> = HashMap::new();
+    for r in &records {
+        let named_type = matches!(r.type_name.as_deref(), Some(types::PET | types::PERSON));
+        if let (true, Some(draft)) = (named_type, &r.draft)
+            && let Some(name) = line(draft.text.split('\n').next().unwrap_or(""))
+        {
+            named.entry(name).or_default().push(r.id.clone());
+        }
+    }
+    for r in &mut records {
+        let id = r.id.replace('-', "").to_lowercase();
+        let hex32 = id.len() == 32
+            && id
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+        if let (true, Some(subject), Some(draft)) = (hex32, subjects.get(&r.id), &mut r.draft)
+            && let Some([target]) = named.get(subject).map(Vec::as_slice)
+        {
+            draft.relations.push(AxtRelationDraft {
+                id,
+                kind: relation_kinds::RELATED.to_string(),
+                target: target.clone(),
+                sender: None,
+                note: String::new(),
+            });
+        }
+    }
+    records
 }
 
 /// The members of the brick `kind` holds when it is `brick`, as a

@@ -50,7 +50,7 @@ use oldbrainfix_core::{
     TallyRule, UnitSystem, WireEntry, Wordless, dart_iso, parse_time,
 };
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -15431,6 +15431,44 @@ fn axt_files_go_as_the_dart_core_writes_reads_and_takes_them() -> TestResult {
         );
     }
     assert_eq!(Value::Object(relations), types["relations"]);
+
+    // The catalog's file of a cat (obf-1289): Ben reads it as the Dart
+    // core does and takes every record into Vet, into the same entries,
+    // each linked record a part of the Pet's Note.
+    let pets = &expected["pets"];
+    *clock.lock() = parse_time(pets["at"].as_str().ok_or("pets at")?)?;
+    let file = read("pets")?;
+    assert_eq!(axt_file_json(&file), pets["read"]);
+    let mark = ben.current_seq()?;
+    let taken_pets = ben.axt_take(&file, &ids_of(&file), Some(&vet.id))?;
+    assert_eq!(lines_after(&ben, mark)?, lines_of(&dir.join("pets.jsonl"))?);
+    assert_eq!(json!(taken_pets), pets["taken"]);
+    let relations_of = oldbrainfix_core::relations::Relations::new(&ben);
+    let mut relations = serde_json::Map::new();
+    let mut parts = serde_json::Map::new();
+    for id in &taken_pets {
+        let held = relations_of.held_by(id)?;
+        relations.insert(
+            id.clone(),
+            json!(
+                held.iter()
+                    .map(|r| json!([r.id, r.kind, r.target, r.note]))
+                    .collect::<Vec<_>>()
+            ),
+        );
+        parts.insert(
+            id.clone(),
+            json!(
+                relations_of
+                    .parts_of(id, &HashSet::new())?
+                    .iter()
+                    .map(|p| p.other.id.clone())
+                    .collect::<Vec<_>>()
+            ),
+        );
+    }
+    assert_eq!(Value::Object(relations), pets["relations"]);
+    assert_eq!(Value::Object(parts), pets["parts"]);
     Ok(())
 }
 

@@ -157,6 +157,74 @@ final TypeDescription noteType = TypeDescription.fromJson(
   jsonDecode(axtNoteDescription),
 );
 
+final TypeDescription appointmentType = TypeDescription.fromJson(
+  jsonDecode(axtAppointmentDescription),
+);
+
+/// AXT's `Pet` (`types/axt/example/v1/Pet.1.json`), its fields by their
+/// names, labels and kinds, as cat(a)log sends it.
+final TypeDescription petType = TypeDescription.fromJson({
+  'name': 'pet',
+  'doc': 'A pet.',
+  'texts': {'label': 'Pet'},
+  'kind': {
+    'axt.ObjectField': {
+      'name': AxtTypes.pet,
+      'version': 1,
+      'title': 'name',
+      'fields': [
+        _field('name', 'Name', {'axt.StringField': _empty}),
+        _field('species', 'Species', {'axt.StringField': _empty}),
+        _field('notes', 'Notes', {
+          'axt.StringField': {'multiline': true},
+        }),
+        _field('relations', 'Relations', {'axt.RelationField': _empty}),
+      ],
+    },
+  },
+});
+
+/// AXT's `Measurement` (`types/axt/example/v1/Measurement.1.json`), as
+/// cat(a)log sends it.
+final TypeDescription measurementType = TypeDescription.fromJson({
+  'name': 'measurement',
+  'doc': 'A measurement.',
+  'texts': {'label': 'Measurement'},
+  'kind': {
+    'axt.ObjectField': {
+      'name': AxtTypes.measurement,
+      'version': 1,
+      'title': 'quantity',
+      'fields': [
+        _field('quantity', 'Quantity', {'axt.StringField': _empty}),
+        _field('value', 'Value', {'axt.DoubleField': _empty}),
+        _field('unit', 'Unit', {'axt.UcumField': _empty}),
+        _field('subject', 'Subject', {'axt.StringField': _empty}),
+        _field('relations', 'Relations', {'axt.RelationField': _empty}),
+      ],
+    },
+  },
+});
+
+/// A Pet named [name], with [links].
+Map<String, Object?> pet(
+  String name, [
+  List<Map<String, Object?>> links = const [],
+]) => {'name': name, 'species': 'Cat', 'notes': '', 'relations': links};
+
+/// A weight of [value] g of [subject], with [links].
+Map<String, Object?> weight(
+  double value,
+  String subject, [
+  List<Map<String, Object?>> links = const [],
+]) => {
+  'quantity': 'Weight',
+  'value': value,
+  'unit': 'g',
+  'subject': subject,
+  'relations': links,
+};
+
 /// A relation [id] of [kind] to the record [target] of [sender], the
 /// file's own with null.
 Map<String, Object?> relation(
@@ -576,15 +644,17 @@ void main() {
       for (final r in Relations(ben).heldBy(id))
         (r.id, r.kind, r.target, r.note),
     ];
+    // Each a part of the Note it links to (obf-1289); Ada's link back
+    // keeps its kind, as the visit is a part of her already.
     expect(held(visitNote), [
+      ('a1a1a1a1000040008000000000000001', RelationKinds.partOf, adaNote, ''),
+      ('a1a1a1a1000040008000000000000004', RelationKinds.partOf, memoNote, ''),
       (
-        'a1a1a1a1000040008000000000000001',
-        'org.example.v1.patient',
-        adaNote,
+        'a1a1a1a1000040008000000000000007',
+        RelationKinds.partOf,
+        earlierNote,
         '',
       ),
-      ('a1a1a1a1000040008000000000000004', 'axt.related', memoNote, ''),
-      ('a1a1a1a1000040008000000000000007', 'axt.related', earlierNote, ''),
     ]);
     expect(held(adaNote), [
       ('b2b2b2b2000040008000000000000001', 'axt.related', visitNote, 'Yearly'),
@@ -612,6 +682,138 @@ void main() {
     AxtFiles(ben).take(again, chosen);
     expect(held(visitNote), hasLength(3));
     expect(ben.allEntries().length, before);
+  });
+
+  test("a Pet's Measurements and vet visits become parts of its Note, as "
+      'cat(a)log sends them (obf-1289)', () async {
+    final app = App(150);
+    const miaId = '2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d';
+    const leoId = '3b4c5d6e-7f8a-4b9c-8d0e-2f3a4b5c6d7e';
+    const linkedId = '4c5d6e7f-8a9b-4c0d-9e1f-3a4b5c6d7e8f';
+    const namedId = '5d6e7f8a-9b0c-4d1e-8f2a-4b5c6d7e8f9a';
+    const strangerId = '6e7f8a9b-0c1d-4e2f-9a3b-5c6d7e8f9a0b';
+    const visitId = '7f8a9b0c-1d2e-4f3a-8b4c-6d7e8f9a0b1c';
+    Map<String, Object?> vetVisit(List<Map<String, Object?>> links) => {
+      'title': 'Vet: Mia and Leo',
+      'start': {
+        'year': 2026,
+        'month': 12,
+        'day': 3,
+        'hour': 10,
+        'minute': 0,
+        'second': 0,
+        'millisecond': 0,
+        'zone': null,
+        'offset_seconds': null,
+        'instant_ms': null,
+      },
+      'end': null,
+      'all_day': false,
+      'location': '',
+      'notes': '',
+      'reminders': <Object?>[],
+      'relations': links,
+      'extensions': <Object?>[],
+    };
+    final records = [
+      OutgoingRecord(miaId, petType, pet('Mia')),
+      // A kitten, linked to its mother.
+      OutgoingRecord(
+        leoId,
+        petType,
+        pet('Leo', [
+          relation('c3c3c3c3-0000-4000-8000-000000000001', 'axt.parent', miaId),
+        ]),
+      ),
+      // Linked to Mia, and named by its subject too: one part.
+      OutgoingRecord(
+        linkedId,
+        measurementType,
+        weight(4200, 'Mia', [
+          relation(
+            'c3c3c3c3-0000-4000-8000-000000000002',
+            'axt.related',
+            miaId,
+          ),
+        ]),
+      ),
+      // Named by its subject alone.
+      OutgoingRecord(namedId, measurementType, weight(4300, ' Mia ')),
+      // A subject no Pet or Person of the file is.
+      OutgoingRecord(strangerId, measurementType, weight(5000, 'Tom')),
+      // A vet visit for both.
+      OutgoingRecord(
+        visitId,
+        appointmentType,
+        vetVisit([
+          relation(
+            'c3c3c3c3-0000-4000-8000-000000000003',
+            'axt.related',
+            miaId,
+          ),
+          relation(
+            'c3c3c3c3-0000-4000-8000-000000000004',
+            'axt.related',
+            leoId,
+          ),
+        ]),
+      ),
+    ];
+    final file = await read(await app.write(0, records));
+    AxtRelationDraft? subjectOf(String id) => file.records
+        .firstWhere((r) => r.id == id)
+        .draft!
+        .relations
+        .where((r) => r.id == id.replaceAll('-', ''))
+        .firstOrNull;
+    expect(subjectOf(namedId)?.target, miaId);
+    expect(subjectOf(namedId)?.kind, RelationKinds.related);
+    expect(subjectOf(linkedId)?.target, miaId);
+    expect(subjectOf(strangerId), isNull);
+    final [mia, leo, linked, named, stranger, visit] = AxtFiles(ben)
+        .take(file, [for (final r in file.records) r.id]);
+    List<String> parts(String id) => [
+      for (final p in Relations(ben).partsOf(id)) p.other.id,
+    ];
+    expect(parts(mia), [leo, linked, named, visit]);
+    expect(parts(leo), [visit]);
+    expect(parts(stranger), isEmpty);
+    expect(Relations(ben).heldBy(stranger), isEmpty);
+    expect(Relations(ben).heldBy(linked), hasLength(1));
+    // The same file again: nothing new.
+    final before = ben.allEntries().length;
+    final again = await read(await app.write(1, records));
+    AxtFiles(ben).take(again, [for (final r in again.records) r.id]);
+    expect(ben.allEntries().length, before);
+    expect(parts(mia), [leo, linked, named, visit]);
+  });
+
+  test('a subject that names two Pets of the file is a part of neither, and '
+      'a Pet named so by a Measurement of another file is none', () async {
+    final app = App(150);
+    const firstId = '2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d';
+    const secondId = '3b4c5d6e-7f8a-4b9c-8d0e-2f3a4b5c6d7e';
+    const weightId = '4c5d6e7f-8a9b-4c0d-9e1f-3a4b5c6d7e8f';
+    const laterId = '5d6e7f8a-9b0c-4d1e-8f2a-4b5c6d7e8f9a';
+    final file = await read(
+      await app.write(0, [
+        OutgoingRecord(firstId, petType, pet('Mia')),
+        OutgoingRecord(secondId, petType, pet('Mia')),
+        OutgoingRecord(weightId, measurementType, weight(4200, 'Mia')),
+      ]),
+    );
+    final [first, second, measured] = AxtFiles(ben)
+        .take(file, [for (final r in file.records) r.id]);
+    expect(Relations(ben).heldBy(measured), isEmpty);
+    expect(Relations(ben).partsOf(first), isEmpty);
+    expect(Relations(ben).partsOf(second), isEmpty);
+    final later = await read(
+      await app.write(1, [
+        OutgoingRecord(laterId, measurementType, weight(4300, 'Mia')),
+      ]),
+    );
+    final [alone] = AxtFiles(ben).take(later, [laterId]);
+    expect(Relations(ben).heldBy(alone), isEmpty);
   });
 
   test("a relation to a record another person's Device says a Note came "

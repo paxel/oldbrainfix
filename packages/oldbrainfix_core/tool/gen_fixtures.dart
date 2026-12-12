@@ -19541,6 +19541,245 @@ Future<Uint8List> _typesAxt() async {
   ]);
 }
 
+/// The catalog's file of a cat (obf-1289), a day after its file of other
+/// types, as cat(a)log sends one: AXT's `Pet` Mia and her kitten Leo,
+/// who links to her as his mother; her weights as `Measurement`s, one
+/// linked to her and naming her as its `subject`, one naming her alone,
+/// one naming no Pet of the file; and a vet visit for both as an
+/// `Appointment` linked to each. No real cat(a)log export was at hand:
+/// the records follow AXT's example types and cat(a)log's code.
+Future<Uint8List> _petsAxt() async {
+  Map<String, Object?> field(
+    String name,
+    String label,
+    Object kind, {
+    bool required = false,
+  }) => {
+    'name': name,
+    'doc': 'A field.',
+    'texts': {'label': label},
+    'required': required,
+    'kind': kind,
+  };
+  const none = <String, Object?>{};
+  final pet = TypeDescription.fromJson({
+    'name': 'pet',
+    'doc': 'A pet: an animal the user keeps, such as a cat or a dog.',
+    'texts': {'label': 'Pet'},
+    'kind': {
+      'axt.ObjectField': {
+        'name': 'axt.example.v1.Pet',
+        'version': 1,
+        'title': 'name',
+        'fields': [
+          field('name', 'Name', {'axt.StringField': none}),
+          field('species', 'Species', {'axt.StringField': none}),
+          field('breed', 'Breed', {'axt.StringField': none}),
+          field('sex', 'Sex', {
+            'axt.EnumField': {
+              'name': 'PetSex',
+              'symbols': [
+                {
+                  'symbol': 'UNKNOWN',
+                  'texts': {'label': 'Unknown'},
+                },
+                {
+                  'symbol': 'FEMALE',
+                  'texts': {'label': 'Female'},
+                },
+                {
+                  'symbol': 'MALE',
+                  'texts': {'label': 'Male'},
+                },
+              ],
+              'fallback': 'UNKNOWN',
+            },
+          }),
+          field('neutered', 'Neutered', {'axt.BooleanField': none}),
+          field('birthday', 'Birthday', {'axt.DateField': none}),
+          field('microchip', 'Microchip', {'axt.StringField': none}),
+          field('notes', 'Notes', {
+            'axt.StringField': {'multiline': true},
+          }),
+          field('relations', 'Relations', {'axt.RelationField': none}),
+          field('extensions', 'Extensions', {'axt.ExtensionField': none}),
+        ],
+      },
+    },
+  });
+  final measurement = TypeDescription.fromJson({
+    'name': 'measurement',
+    'doc': 'One measured value or count at a point in time.',
+    'texts': {'label': 'Measurement'},
+    'kind': {
+      'axt.ObjectField': {
+        'name': 'axt.example.v1.Measurement',
+        'version': 1,
+        'title': 'quantity',
+        'fields': [
+          field('quantity', 'Quantity', {'axt.StringField': none}),
+          field('value', 'Value', {'axt.DoubleField': none}, required: true),
+          field('unit', 'Unit', {
+            'axt.UcumField': {'default': '1'},
+          }),
+          field('measured_at', 'Measured at', {
+            'axt.DateTimeField': {'anchor': 'INSTANT'},
+          }, required: true),
+          field('subject', 'Subject', {'axt.StringField': none}),
+          field('notes', 'Notes', {
+            'axt.StringField': {'multiline': true},
+          }),
+          field('relations', 'Relations', {'axt.RelationField': none}),
+          field('extensions', 'Extensions', {'axt.ExtensionField': none}),
+        ],
+      },
+    },
+  });
+  const miaId = 'e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e7f8';
+  const leoId = 'f2b3c4d5-e6f7-4081-92a3-b4c5d6e7f809';
+  Map<String, Object?> toPet(
+    String id,
+    String target,
+    String name, [
+    String kind = 'axt.related',
+    Map<String, Object?> attributes = const {},
+  ]) => {
+    'id': id,
+    'kind': kind,
+    'target': {
+      'id': target,
+      'sender': null,
+      'type': 'axt.example.v1.Pet',
+      'text': name,
+    },
+    'note': '',
+    'start': null,
+    'end': null,
+    'attributes': attributes,
+  };
+  Map<String, Object?> floating(int d, int h, int m) => {
+    'year': 2026,
+    'month': 11,
+    'day': d,
+    'hour': h,
+    'minute': m,
+    'second': 0,
+    'millisecond': 0,
+    'zone': null,
+    'offset_seconds': null,
+    'instant_ms': null,
+  };
+  Map<String, Object?> weight(
+    double grams,
+    int day,
+    String subject,
+    List<Map<String, Object?>> links,
+  ) => {
+    'quantity': 'Weight',
+    'value': grams,
+    'unit': 'g',
+    'measured_at': floating(day, 8, 30),
+    'subject': subject,
+    'notes': '',
+    'relations': links,
+    'extensions': <Object?>[],
+  };
+  Map<String, Object?> petValue(
+    String name,
+    String sex,
+    Map<String, Object?>? birthday,
+    List<Map<String, Object?>> links,
+  ) => {
+    'name': name,
+    'species': 'Cat',
+    'breed': 'European Shorthair',
+    'sex': sex,
+    'neutered': name == 'Mia' ? true : null,
+    'birthday': birthday,
+    'microchip': name == 'Mia' ? '276098106543210' : '',
+    'notes': '',
+    'relations': links,
+    'extensions': <Object?>[],
+  };
+  final node = await AxtNode.open(
+    store: _AxtMemory(),
+    signingSeed: Uint8List.fromList(List.generate(32, (i) => 200 - i)),
+    manifest: {
+      'app_name': 'cat-a-log',
+      'app_url': null,
+      'formats': [1],
+      'takes': <Object?>[],
+      'any_type': null,
+      'sends': null,
+      'encryption_key': null,
+      'relay': null,
+    },
+    clock: () => DateTime.utc(2026, 11, 23),
+  );
+  return node.writeFile([
+    OutgoingRecord(
+      miaId,
+      pet,
+      petValue('Mia', 'FEMALE', {'year': 2021, 'month': 4, 'day': 2}, []),
+    ),
+    OutgoingRecord(
+      leoId,
+      pet,
+      petValue(
+        'Leo',
+        'MALE',
+        {'year': 2025, 'month': 6, 'day': null},
+        [
+          toPet(
+            '0c1d2e3f-4a5b-8c6d-9e7f-8091a2b3c4d5',
+            miaId,
+            'Mia',
+            'axt.parent',
+            {'role': 'mother'},
+          ),
+        ],
+      ),
+    ),
+    OutgoingRecord(
+      '1d2e3f4a-5b6c-8d7e-8f90-91a2b3c4d5e6',
+      measurement,
+      weight(4200, 1, 'Mia', [
+        toPet('2e3f4a5b-6c7d-8e8f-9091-a2b3c4d5e6f7', miaId, 'Mia'),
+      ]),
+    ),
+    OutgoingRecord(
+      '3f4a5b6c-7d8e-8f90-a1b2-c3d4e5f60718',
+      measurement,
+      weight(4350, 15, 'Mia', []),
+    ),
+    OutgoingRecord(
+      '4a5b6c7d-8e9f-8a01-b2c3-d4e5f6071829',
+      measurement,
+      weight(5100, 15, 'Tom', []),
+    ),
+    OutgoingRecord(
+      '5b6c7d8e-9fa0-8b12-83d4-e5f60718293a',
+      TypeDescription.fromJson(jsonDecode(axtAppointmentDescription)),
+      {
+        'title': 'Vet: vaccination',
+        'start': floating(28, 9, 15),
+        'end': null,
+        'all_day': false,
+        'location': '',
+        'notes': 'Bring both carriers',
+        'reminders': [
+          {'months': 0, 'days': -1, 'millis': 0},
+        ],
+        'relations': [
+          toPet('6c7d8e9f-a0b1-8c23-94e5-f60718293a4b', miaId, 'Mia'),
+          toPet('7d8e9fa0-b1c2-8d34-a5f6-0718293a4b5c', leoId, 'Leo'),
+        ],
+        'extensions': <Object?>[],
+      },
+    ),
+  ]);
+}
+
 /// The library's state for one file, in memory.
 final class _AxtMemory implements AxtStore {
   final _values = <String, Uint8List>{};
@@ -19923,6 +20162,20 @@ Future<void> _axtFixture(Directory root) async {
     final takenTypes = AxtFiles(ben)
         .take(types, [for (final r in types.records) r.id], place: vet.id);
     _writeAfter(ben, typesMark, File('${out.path}/types.jsonl'));
+    // The catalog's file of a cat (obf-1289), written when it is missing
+    // or with `UPDATE_AXT=1`: Ben reads it and takes every record into
+    // Vet, each linked record a part of the Pet's Note.
+    final petsFile = File('${dir.path}/pets.axt');
+    if (update || !petsFile.existsSync()) {
+      _writeBytes(petsFile, await _petsAxt());
+    }
+    _held = DateTime.utc(2026, 11, 25, 17);
+    final pets = await AxtFiles(ben)
+        .read(petsFile.readAsBytesSync(), wallClock: (utc) => utc);
+    final petsMark = ben.currentSeq();
+    final takenPets = AxtFiles(ben)
+        .take(pets, [for (final r in pets.records) r.id], place: vet.id);
+    _writeAfter(ben, petsMark, File('${out.path}/pets.jsonl'));
     _write(
       File('${out.path}/expected.json'),
       '${_json.convert({
@@ -19956,6 +20209,19 @@ Future<void> _axtFixture(Directory root) async {
             for (final id in takenTypes) id: [
                 for (final r in Relations(ben).heldBy(id)) [r.id, r.kind, r.target, r.note],
               ],
+          },
+        },
+        'pets': {
+          'at': '2026-11-25T17:00:00.000Z',
+          'read': _axtFileJson(pets),
+          'taken': takenPets,
+          'relations': {
+            for (final id in takenPets) id: [
+                for (final r in Relations(ben).heldBy(id)) [r.id, r.kind, r.target, r.note],
+              ],
+          },
+          'parts': {
+            for (final id in takenPets) id: [for (final p in Relations(ben).partsOf(id)) p.other.id],
           },
         },
       })}\n',
@@ -20648,7 +20914,16 @@ Future<void> main(List<String> args) async {
     'Visits in Unsorted, the Person a Person in Vet, the Relations to the '
     'Person and back and to the catalog\'s Appointment taken before, '
     'those to another sender, to itself, of a kind and target held and '
-    'to a thing outside AXT left out).\n'
+    'to a thing outside AXT left out; each Relation it keeps makes the '
+    'holder a part of the Note it links to, but the Person\'s back to the '
+    'Visit, which is a part of her already). Then the catalog\'s file of '
+    'a cat (obf-1289, `tests/axt/pets.axt`): two Pets, the kitten linked '
+    'to its mother, Measurements linked to her and naming her as their '
+    'subject, naming her alone and naming no Pet of the file, and a vet '
+    'visit linked to both; Ben reads it (`pets.read`, the subject that '
+    'names one Pet a relation to it) and takes every record into Vet '
+    '(`pets.jsonl`, each linked record a part of the Pet\'s Note, '
+    '`pets.parts`).\n'
     '- `block/`: Ann shares her Household with Carol as a Member and '
     'joins the School Carol manages; Carol writes a Note with a photo and '
     'its Photo Text, Amends Ann\'s Note and checks off Ann\'s Routine, and '
