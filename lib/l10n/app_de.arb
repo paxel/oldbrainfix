@@ -2340,6 +2340,8 @@
   "favouritesAreas": "Bereiche",
   "favouritesTopics": "Themen",
   "favouritesNotes": "Notizen",
+  "favouritesLocked": "{count, plural, =1{1 Favorit in gesperrten Bereichen} other{{count} Favoriten in gesperrten Bereichen}}",
+  "favouritesUnlock": "Favoriten in gesperrten Bereichen zeigen",
   "areaExport": "Exportieren",
   "groomingTitle": "Aufräumen",
   "groomingUnlock": "Auch die gesperrten Bereiche durchsuchen",

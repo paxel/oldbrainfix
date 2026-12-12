@@ -1664,8 +1664,16 @@ There are three kinds, and an action takes the first that fits.
   of the view. With nothing starred it says "Star Areas, Topics and Notes
   to find them here." It reads only what is starred, again as the log
   changes and back on the Dashboard, and leaves out the Topics and Notes
-  of a locked Area while it is closed. The Areas list has no row of
-  Favourites and none of Grooming (obf-1278).
+  of a locked Area while it is closed. While any are left out, one row
+  under the heading counts them, "3 Favourites in locked Areas" with
+  Unlock beside it, naming no Topic and no Note (obf-1295): its tap asks
+  for the fingerprint, face or PIN once ("Show the Favourites in locked
+  Areas") and opens all their Areas; refused, nothing opens. The Areas
+  opened there or by a starred Area's row stay open while the user works
+  from the Dashboard, opening a Favourite and coming back included, and
+  close when another page is shown or the app goes to the background
+  (not while the system asks for the fingerprint or face). The Areas list
+  has no row of Favourites and none of Grooming (obf-1278).
 - **Grooming** (obf-1209, ADR 0067), opened by its button on the
   Dashboard (obf-1276). While a locked Area is closed, its tap first asks for
   the fingerprint or PIN ("Search the locked Areas too"): given, the
@@ -1825,7 +1833,8 @@ There are three kinds, and an action takes the first that fits.
   opened over it; until they are in, no count shows. Every Area counts,
   a closed locked one too: a number tells nothing of what its Notes
   hold. Back on the Dashboard the Areas opened meanwhile close, as back
-  on the Agenda. Under the navigation buttons, under its heading
+  on the Agenda, but those opened from its Favourites (obf-1295), which
+  close when another page shows or the app goes to the background. Under the navigation buttons, under its heading
   "Quick", the **Quick section** (obf-1277, see Capture) has a button
   for each way to capture; under it the Favourites (obf-1278, see "The
   Dashboard lists the Favourites").

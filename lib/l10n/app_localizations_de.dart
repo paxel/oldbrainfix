@@ -8842,6 +8842,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String get favouritesNotes => 'Notizen';
 
   @override
+  String favouritesLocked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Favoriten in gesperrten Bereichen',
+      one: '1 Favorit in gesperrten Bereichen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get favouritesUnlock => 'Favoriten in gesperrten Bereichen zeigen';
+
+  @override
   String get areaExport => 'Exportieren';
 
   @override

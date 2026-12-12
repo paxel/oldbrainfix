@@ -108,7 +108,9 @@ Future<DashboardCounts> _isolated(Store store, String path) => runIsolated(
 /// Reminder; a Note captured there shows on top of the Agenda, as one
 /// captured on the Agenda did. Under it the Favourites (obf-1278): the
 /// starred Areas, Topics and Notes in their groups, the Notes as compact
-/// cards, the Topics and Notes of a closed locked Area left out.
+/// cards, the Topics and Notes of a closed locked Area left out; while
+/// any are, one row counts them and unlocks their Areas (obf-1295), which
+/// stay open while the user works from the Dashboard.
 class DashboardScreen extends StatefulWidget {
   final Notes notes;
   final Places places;
@@ -165,14 +167,29 @@ class _DashboardScreenState extends State<DashboardScreen>
   Map<String, Area> _topicAreas = const {};
   List<PlacedNote> _starredNotes = const [];
 
+  /// The starred Topics and Notes left out as their locked Areas are
+  /// closed (obf-1295), and those Areas.
+  var _lockedFavourites = 0;
+  Set<String> _lockedAreas = const {};
+
+  /// The locked Areas opened from the Dashboard (obf-1295), by the row of
+  /// the Favourites in locked Areas or a starred Area's row: they stay
+  /// open while the user works from the Dashboard, and close when another
+  /// page shows or the app goes to the background.
+  var _kept = <String>{};
+
   bool get _shown => widget.pager.shown.value == HomePager.dashboard;
+
+  /// The app's lock, listened to: an Area opened or closed anywhere reads
+  /// the Favourites again (obf-1295).
+  AppLock? _lock;
 
   @override
   void initState() {
     super.initState();
     widget.pager.shown.addListener(_pageShown);
     // Maybe a new day meanwhile.
-    _lifecycle = AppLifecycleListener(onResume: reloadLog);
+    _lifecycle = AppLifecycleListener(onResume: reloadLog, onHide: _hidden);
     // After the first frame, which waits for nothing.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) reloadLog();
@@ -182,24 +199,61 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final lock = LockScope.of(context);
+    if (lock != _lock) {
+      _lock?.removeListener(_lockChanged);
+      _lock = lock?..addListener(_lockChanged);
+    }
     // A language or an Area opened or closed: the Favourites again.
     _readFavourites();
+  }
+
+  /// An Area opened or closed: the Favourites again (obf-1295).
+  void _lockChanged() {
+    if (mounted) setState(_readFavourites);
   }
 
   @override
   void dispose() {
     widget.pager.shown.removeListener(_pageShown);
+    _lock?.removeListener(_lockChanged);
     _lifecycle.dispose();
     super.dispose();
   }
 
-  /// Back on the Dashboard, the Areas opened meanwhile close, as back on
-  /// the Agenda, and the counts are read again.
+  /// Another page shown, or the Dashboard again: the Areas opened close,
+  /// those the Dashboard kept open too (obf-1295); back on the Dashboard,
+  /// as back on the Agenda, the counts are read again.
   void _pageShown() {
-    if (!_shown) return;
+    _kept = {};
     LockScope.of(context)?.closeAreas();
+    if (!_shown) return;
     setState(_readFavourites);
     _read();
+  }
+
+  /// The app went to the background: the Areas the Dashboard kept open
+  /// close (obf-1295), but not while the system asks for the fingerprint
+  /// or face, which hides the app too.
+  void _hidden() {
+    final lock = LockScope.of(context);
+    if (lock == null || _kept.isEmpty || lock.asking) return;
+    final kept = _kept;
+    _kept = {};
+    lock.closeAreas(where: kept.contains);
+    setState(_readFavourites);
+  }
+
+  /// Closes the Areas opened over the Dashboard, but those it keeps open
+  /// (obf-1295) while they still are.
+  void _closeOver() {
+    final lock = LockScope.of(context);
+    if (lock == null) return;
+    _kept = {
+      for (final id in _kept)
+        if (!lock.isAreaClosed(id)) id,
+    };
+    lock.closeAreas(where: (id) => !_kept.contains(id));
   }
 
   /// The log changed while the Dashboard is in sight, or it came back
@@ -212,13 +266,32 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   /// Reads the Favourites (obf-1278), only what is starred, without the
-  /// Topics and Notes of the locked Areas closed.
+  /// Topics and Notes of the locked Areas closed, which it counts with
+  /// their Areas (obf-1295).
   void _readFavourites() {
     final t = context.t;
+    final closed = LockScope.of(context)?.closedAreas ?? const <String>{};
+    String shown(Area area) => areaName(t, area);
     final (:areas, :topics, :notes) = _store.favourites(
-      closed: LockScope.of(context)?.closedAreas ?? const <String>{},
-      shown: (area) => areaName(t, area),
+      closed: closed,
+      shown: shown,
     );
+    var locked = 0;
+    final lockedAreas = <String>{};
+    if (closed.isNotEmpty) {
+      final all = _store.favourites(shown: shown);
+      final locks = AreaLocks(_store);
+      for (final areaId in [
+        for (final topic in all.topics) topic.areaId,
+        for (final note in all.notes) locks.lockedAreaOf(note),
+      ]) {
+        if (areaId == null || !closed.contains(areaId)) continue;
+        locked++;
+        lockedAreas.add(areaId);
+      }
+    }
+    _lockedFavourites = locked;
+    _lockedAreas = lockedAreas;
     _starredAreas = areas;
     _starredTopics = topics;
     _topicAreas = {
@@ -267,25 +340,30 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
-  /// [open] over the Dashboard; back on it the Areas opened there close
-  /// and the counts and Ask are read again.
+  /// [open] over the Dashboard; back on it the Areas opened there close,
+  /// but those the Dashboard keeps open (obf-1295), and the counts and
+  /// Ask are read again.
   Future<void> _over(Future<void> Function() open) async {
     await open();
     if (!mounted) return;
-    LockScope.of(context)?.closeAreas();
+    _closeOver();
     setState(_readFavourites);
     _read();
   }
 
-  /// [area]'s page, its PIN first when it is locked.
+  /// [area]'s page, its PIN first when it is locked; a locked Area opened
+  /// so stays open back on the Dashboard (obf-1295).
   Future<void> _openArea(Area area) => _over(() async {
+    final lock = LockScope.of(context);
+    final closed = lock?.isAreaClosed(area.id) ?? false;
     final open = await openLockedArea(
       context,
-      LockScope.of(context),
+      lock,
       area.id,
       areaName(context.t, area),
     );
     if (!open || !mounted) return;
+    if (closed) _kept.add(area.id);
     widget.trail.choseArea(area);
     await Navigator.of(context).push(
       BrowserRoute<void>(
@@ -313,6 +391,26 @@ class _DashboardScreenState extends State<DashboardScreen>
       ),
     );
   });
+
+  /// The fingerprint, face or PIN once, then every locked Area that holds
+  /// a starred Topic or Note opens, and they show in the Favourites
+  /// (obf-1295); refused, nothing opens.
+  Future<void> _unlockFavourites() async {
+    final lock = LockScope.of(context);
+    if (lock == null) return;
+    final areas = _lockedAreas;
+    final ok = await confirmOwner(
+      context,
+      lock,
+      title: context.t.favouritesUnlock,
+    );
+    if (!ok || !mounted) return;
+    for (final id in areas) {
+      lock.openArea(id);
+      _kept.add(id);
+    }
+    setState(_readFavourites);
+  }
 
   /// The People page (obf-1280).
   Future<void> _openPeople() => _over(
@@ -548,14 +646,16 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   /// The Favourites under the Quick section (obf-1278), as their page
   /// showed them until then: under the heading "Favourites" the groups
-  /// Areas, Topics and Notes, a group with none left out; with nothing
+  /// Areas, Topics and Notes, a group with none left out, above them the
+  /// row of those in locked Areas closed (obf-1295); with nothing
   /// starred, how to star.
   List<Widget> _favourites(AppLocalizations t) {
     final lock = LockScope.of(context);
     final empty =
         _starredAreas.isEmpty &&
         _starredTopics.isEmpty &&
-        _starredNotes.isEmpty;
+        _starredNotes.isEmpty &&
+        _lockedFavourites == 0;
     return [
       Spotlight(
         id: 'dashboard-favourites',
@@ -570,6 +670,19 @@ class _DashboardScreenState extends State<DashboardScreen>
           key: const ValueKey('dashboard-favourites-empty'),
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
           child: Text(t.favouritesEmpty),
+        ),
+      // Naming no Note and no Topic, only how many (obf-1295).
+      if (_lockedFavourites > 0)
+        placeRow(
+          key: const ValueKey('favourites-locked'),
+          title: t.favouritesLocked(_lockedFavourites),
+          leading: const Icon(Icons.lock_outline),
+          onTap: () => unawaited(_unlockFavourites()),
+          trailing: TextButton(
+            key: const ValueKey('favourites-unlock'),
+            onPressed: () => unawaited(_unlockFavourites()),
+            child: Text(t.unlock),
+          ),
         ),
       if (_starredAreas.isNotEmpty) ...[
         _FavouritesHeading(t.favouritesAreas),

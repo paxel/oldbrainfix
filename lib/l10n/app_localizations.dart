@@ -14090,6 +14090,18 @@ abstract class AppLocalizations {
   /// **'Notes'**
   String get favouritesNotes;
 
+  /// The one row of the Dashboard's Favourites while starred Topics and Notes are left out as their locked Areas are closed (obf-1295): how many, naming none; 'Unlock' stands beside it.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Favourite in locked Areas} other{{count} Favourites in locked Areas}}'**
+  String favouritesLocked(int count);
+
+  /// Title of the fingerprint, face or PIN request behind the row 'favouritesLocked' (obf-1295): given, every locked Area holding a starred Topic or Note opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the Favourites in locked Areas'**
+  String get favouritesUnlock;
+
   /// The entry of an Area's menu in the Areas list that opens Export as Pack… and Export as AXT file… in a second menu, so the menu keeps to seven entries (obf-1208).
   ///
   /// In en, this message translates to:

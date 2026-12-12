@@ -20,7 +20,9 @@ abstract final class LockFreeRoutes {
 /// "Privacy"). The app starts locked when the App Lock is on, and locks
 /// again once it was in the background for the Device's re-lock time;
 /// an Area opened with the PIN or biometrics stays open until then, or
-/// until the user is back on the Agenda. Which Areas are locked, the
+/// until the user is back on the Agenda or the Dashboard; those the
+/// Dashboard kept open close in the background too (obf-1295). Which
+/// Areas are locked, the
 /// PIN and the rest are this Device's settings (ADR 0008).
 class AppLock extends ChangeNotifier {
   final Store store;
@@ -73,12 +75,21 @@ class AppLock extends ChangeNotifier {
     if (_open.add(areaId)) notifyListeners();
   }
 
-  /// Closes every Area opened, as when the user is back on the Agenda.
-  void closeAreas() {
-    if (_open.isEmpty) return;
-    _open.clear();
-    notifyListeners();
+  /// Closes every Area opened, as when the user is back on the Agenda;
+  /// with [where], only the open Areas it says yes to.
+  void closeAreas({bool Function(String areaId)? where}) {
+    final before = _open.length;
+    if (where == null) {
+      _open.clear();
+    } else {
+      _open.removeWhere(where);
+    }
+    if (_open.length != before) notifyListeners();
   }
+
+  /// Whether the system asks for biometrics or the screen lock now, which
+  /// sends the app to the background without the user leaving it.
+  bool get asking => _asking > 0;
 
   /// The app went to the background. While the system asks for
   /// biometrics or the screen lock, it does not count.

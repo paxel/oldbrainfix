@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/src/app.dart';
+import 'package:oldbrainfix/src/app_lock.dart';
 import 'package:oldbrainfix/src/areas_screen.dart';
 import 'package:oldbrainfix/src/dashboard_screen.dart';
+import 'package:oldbrainfix/src/lock_platform.dart';
 import 'package:oldbrainfix/src/note_card.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/setting_badges.dart';
@@ -11,6 +13,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'card_menu.dart';
 import 'editor_actions.dart';
 import 'fake_alarms.dart';
+import 'fake_lock.dart';
 
 /// Favourites on the phone (obf-1208): a star from a card's ⋮, the menu
 /// of an Area and of a Topic and the Note editor's badge; the Dashboard
@@ -50,12 +53,16 @@ void main() {
   }
 
   /// The app on the Dashboard.
-  Future<void> openDashboard(WidgetTester tester) async {
+  Future<void> openDashboard(
+    WidgetTester tester, {
+    LockPlatform lock = const NoBiometrics(),
+  }) async {
     tall(tester);
     await tester.pumpWidget(
       OldBrainFixApp(
         store: store,
         alarms: FakeAlarms(),
+        lock: lock,
         startOnDashboard: true,
       ),
     );
@@ -231,6 +238,166 @@ void main() {
     );
   });
 
+  group('Favourites in locked Areas (obf-1295)', () {
+    late Area diary;
+    late Topic days;
+    late Area logins;
+    late String bank;
+
+    setUp(() {
+      diary = places.addArea('Diary');
+      days = places.addTopic(diary.id, 'Days');
+      final plan = notes.capture('Secret plan', place: days.id).id;
+      logins = places.addArea('Logins');
+      bank = notes.capture('Bank login', place: logins.id).id;
+      store
+        ..setStarred(days.id, true)
+        ..setStarred(plan, true)
+        ..setStarred(bank, true)
+        ..setPin('2468', iterations: 10)
+        ..setAreaLocked(diary.id, true)
+        ..setAreaLocked(logins.id, true);
+    });
+
+    Finder row() => onDashboard(key('favourites-locked'));
+    Finder named(String text) =>
+        onDashboard(find.textContaining(text, findRichText: true));
+
+    void hidden() {
+      expect(row(), findsOneWidget);
+      expect(named('3 Favourites in locked Areas'), findsOneWidget);
+      expect(key('favourite-topic-${days.id}'), findsNothing);
+      expect(named('Secret plan'), findsNothing);
+      expect(named('Bank login'), findsNothing);
+      expect(named('Diary'), findsNothing);
+      expect(named('Logins'), findsNothing);
+    }
+
+    void shown() {
+      expect(row(), findsNothing);
+      expect(key('favourite-topic-${days.id}'), findsOneWidget);
+      expect(named('Secret plan'), findsOneWidget);
+      expect(named('Bank login'), findsOneWidget);
+    }
+
+    /// Unlock on the row, then the PIN.
+    Future<void> unlock(WidgetTester tester) async {
+      await tap(tester, key('favourites-unlock'));
+      expect(key('pinField'), findsOneWidget);
+      await tester.enterText(key('pinField'), '2468');
+      await tap(tester, find.text('Unlock').last);
+    }
+
+    testWidgets('while closed one row counts them, naming none', (
+      tester,
+    ) async {
+      await openDashboard(tester);
+      hidden();
+      expect(onDashboard(find.text(empty)), findsNothing);
+    });
+
+    testWidgets('Unlock asks for the PIN once and shows them all', (
+      tester,
+    ) async {
+      await openDashboard(tester);
+      await unlock(tester);
+      expect(key('pinField'), findsNothing);
+      shown();
+    });
+
+    testWidgets('the fingerprint once opens them all, the app hidden while '
+        'the system asks', (tester) async {
+      final vault = places.addArea('Vault');
+      store
+        ..setStarred(vault.id, true)
+        ..setAreaLocked(vault.id, true)
+        ..biometricsOn = true;
+      final lock = _HidingBiometrics(tester);
+      await openDashboard(tester, lock: lock);
+      await tap(tester, key('favourites-unlock'));
+      expect(lock.asked, ['Show the Favourites in locked Areas']);
+      shown();
+      // Another Area's fingerprint hides the app again: they stay open.
+      await tap(tester, key('favourite-area-${vault.id}'));
+      expect(lock.asked, hasLength(2));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      shown();
+    });
+
+    testWidgets('refused, nothing opens', (tester) async {
+      await openDashboard(tester);
+      await tap(tester, key('favourites-unlock'));
+      await tap(tester, find.text('Cancel'));
+      hidden();
+    });
+
+    testWidgets('they stay shown after opening a Favourite and coming '
+        'back', (tester) async {
+      await openDashboard(tester);
+      await unlock(tester);
+      await tester.ensureVisible(card('Bank login'));
+      await tester.longPress(card('Bank login'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NoteEditorScreen), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(DashboardScreen).hitTestable(), findsOneWidget);
+      shown();
+    });
+
+    testWidgets('another page shown closes them', (tester) async {
+      await openDashboard(tester);
+      await unlock(tester);
+      await tap(tester, key('dashboard-agenda'));
+      expect(
+        onDashboard(
+          find.textContaining(
+            'Bank login',
+            findRichText: true,
+            skipOffstage: false,
+          ),
+        ),
+        findsNothing,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(DashboardScreen).hitTestable(), findsOneWidget);
+      hidden();
+    });
+
+    testWidgets('they stay shown back from Grooming, which closes the '
+        'other locked Areas it opened', (tester) async {
+      final vault = places.addArea('Vault');
+      store.setAreaLocked(vault.id, true);
+      await openDashboard(tester);
+      await unlock(tester);
+      await tap(tester, key('dashboard-grooming'));
+      await tester.enterText(key('pinField'), '2468');
+      await tap(tester, find.text('Unlock').last);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(DashboardScreen).hitTestable(), findsOneWidget);
+      shown();
+      final lock = tester.widget<LockScope>(find.byType(LockScope)).lock;
+      expect(lock.isAreaClosed(vault.id), isTrue);
+    });
+
+    testWidgets('the app in the background closes them', (tester) async {
+      await openDashboard(tester);
+      await unlock(tester);
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      await tester.pumpAndSettle();
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      hidden();
+    });
+  });
+
   testWidgets('the Area menu keeps to seven entries, its exports under '
       'Export', (tester) async {
     final health = places.addArea('Health');
@@ -286,4 +453,24 @@ void main() {
     await tap(tester, key('badge-close'));
     expect(shown(), 'On');
   });
+}
+
+/// Biometrics that send the app to the background while they ask, as the
+/// system's prompt does, and come back before they answer.
+class _HidingBiometrics extends FakeBiometrics {
+  final WidgetTester tester;
+
+  _HidingBiometrics(this.tester);
+
+  @override
+  Future<bool> authenticate({required String title}) async {
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    final answer = await super.authenticate(title: title);
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    return answer;
+  }
 }
