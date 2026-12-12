@@ -7609,6 +7609,98 @@ class AppLocalizationsEn extends AppLocalizations {
       'Off asks the model to answer without thinking first. A model that always thinks, such as qwen3:4b, thinks anyway.';
 
   @override
+  String get phoneAskBotChanges => 'Let Ask change your Notes';
+
+  @override
+  String get phoneAskBotChangesDetail =>
+      'Off, Ask only reads. On, the model may change Notes, Areas and Topics, Routines and Reminders, Logins and Favourites when you ask it to; nothing is kept until you accept it on the Ask page. It never sends, shares or changes settings, nor checks anything off.';
+
+  @override
+  String get phoneAskChangesWaiting => 'Changes by Ask wait for your review';
+
+  @override
+  String get phoneAskReview => 'Review';
+
+  @override
+  String get phoneAskReviewTitle => 'Review the changes';
+
+  @override
+  String get phoneAskReviewIntro =>
+      'Nothing of this is kept until you accept it. Where you changed something yourself after Ask did, your edit stays.';
+
+  @override
+  String get phoneAskReviewNone => 'No changes.';
+
+  @override
+  String get phoneAskReviewAccept => 'Accept';
+
+  @override
+  String get phoneAskReviewReject => 'Reject';
+
+  @override
+  String get phoneAskAccepted => 'The changes by Ask were kept.';
+
+  @override
+  String get phoneAskRejected =>
+      'The changes by Ask were rejected; nothing was kept.';
+
+  @override
+  String get phoneAskFieldPlace => 'Area or Topic';
+
+  @override
+  String get phoneAskFieldMerged => 'Merged into';
+
+  @override
+  String get phoneAskReviewLocked => 'In a locked Area';
+
+  @override
+  String phoneAskReviewWas(String after, String before) {
+    return '$after (was $before)';
+  }
+
+  @override
+  String get phoneAskReviewRemoved => 'removed';
+
+  @override
+  String get phoneAskKindNoteAdded => 'Notes added';
+
+  @override
+  String get phoneAskKindNoteFiled => 'Notes filed';
+
+  @override
+  String get phoneAskKindNoteMerged => 'Notes merged';
+
+  @override
+  String get phoneAskKindNoteTrashed => 'Notes moved to the trash';
+
+  @override
+  String get phoneAskKindNoteRestored => 'Notes restored';
+
+  @override
+  String get phoneAskKindNoteText => 'Texts changed';
+
+  @override
+  String get phoneAskKindNoteImportance => 'Importance changed';
+
+  @override
+  String get phoneAskKindList => 'Checklists and Shopping Lists changed';
+
+  @override
+  String get phoneAskKindLogin => 'Logins changed';
+
+  @override
+  String get phoneAskKindFrog => 'Frogs changed';
+
+  @override
+  String get phoneAskKindRoutine => 'Routines and Reminders changed';
+
+  @override
+  String get phoneAskKindPlace => 'Areas and Topics changed';
+
+  @override
+  String get phoneAskKindOther => 'Other changes';
+
+  @override
   String get phoneAskBotNotSaved =>
       'The provider could not be kept on this phone.';
 
@@ -9387,6 +9479,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotAskNewChat =>
       'New chat keeps this chat under Chats, where you open it again later.';
+
+  @override
+  String get spotAskReview =>
+      'Review shows what Ask changed; nothing is kept until you accept it.';
 
   @override
   String groomingEmptyPlaces(int count) {

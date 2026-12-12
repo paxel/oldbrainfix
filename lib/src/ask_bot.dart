@@ -11,7 +11,8 @@ import 'secrets_platform.dart';
 /// loses no key, as the desktop keeps `ask:anthropic:*` and
 /// `ask:openai:*`. This phone's alone: kept in its secure storage, never
 /// synced and in no Backup. Beside each protocol's provider it keeps the
-/// models taken off Ask's list of that protocol (obf-1249, ADR 0081).
+/// models taken off Ask's list of that protocol (obf-1249, ADR 0081), and
+/// whether Ask may change the Notes (obf-1288), off at first.
 class AskBot {
   final AskProtocol protocol;
   final AskProvider anthropic;
@@ -21,12 +22,18 @@ class AskBot {
   final List<String> removedAnthropic;
   final List<String> removedOpenai;
 
+  /// Whether the model may change the Notes on this phone, each change a
+  /// Pending Change that waits for the user's Accept (obf-1288); off at
+  /// first, and for an entry kept before.
+  final bool mayChange;
+
   AskBot({
     this.protocol = AskProtocol.anthropic,
     AskProvider? anthropic,
     AskProvider? openai,
     this.removedAnthropic = const [],
     this.removedOpenai = const [],
+    this.mayChange = false,
   }) : anthropic = anthropic ?? AskProvider.entered(AskProtocol.anthropic),
        openai = openai ?? AskProvider.entered(AskProtocol.openai);
 
@@ -37,6 +44,16 @@ class AskBot {
   /// The models taken off the chosen protocol's list (obf-1249).
   List<String> get removed =>
       protocol == AskProtocol.anthropic ? removedAnthropic : removedOpenai;
+
+  /// The entry with Ask allowed to change the Notes, or not (obf-1288).
+  AskBot allowChanges(bool on) => AskBot(
+    protocol: protocol,
+    anthropic: anthropic,
+    openai: openai,
+    removedAnthropic: removedAnthropic,
+    removedOpenai: removedOpenai,
+    mayChange: on,
+  );
 
   /// The entry with [protocol] chosen.
   AskBot choose(AskProtocol protocol) => _with(protocol: protocol);
@@ -88,10 +105,12 @@ class AskBot {
     openai: openai ?? this.openai,
     removedAnthropic: removedAnthropic ?? this.removedAnthropic,
     removedOpenai: removedOpenai ?? this.removedOpenai,
+    mayChange: mayChange,
   );
 
   Map<String, Object?> toJson() => {
     'anthropic': anthropic.toJson(),
+    'mayChange': mayChange,
     'openai': openai.toJson(),
     'protocol': protocol.name,
     'removedAnthropic': removedAnthropic,
@@ -109,6 +128,7 @@ class AskBot {
       openai: AskProvider.fromJson(json['openai']),
       removedAnthropic: _names(json['removedAnthropic']),
       removedOpenai: _names(json['removedOpenai']),
+      mayChange: json['mayChange'] == true,
     );
   }
 
@@ -124,7 +144,8 @@ class AskBot {
       other.anthropic == anthropic &&
       other.openai == openai &&
       listEquals(other.removedAnthropic, removedAnthropic) &&
-      listEquals(other.removedOpenai, removedOpenai);
+      listEquals(other.removedOpenai, removedOpenai) &&
+      other.mayChange == mayChange;
 
   @override
   int get hashCode => Object.hash(
@@ -133,6 +154,7 @@ class AskBot {
     openai,
     Object.hashAll(removedAnthropic),
     Object.hashAll(removedOpenai),
+    mayChange,
   );
 }
 

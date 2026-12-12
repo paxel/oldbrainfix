@@ -1719,8 +1719,10 @@ There are three kinds, and an action takes the first that fits.
   phone's twin of the desktop's provider card: the protocol as radio buttons, the
   base URL only for an OpenAI-compatible provider with its error under
   it, the model, the API key hidden as typed with an eye button that
-  shows it and the line that it stays on this phone, and for an
-  OpenAI-compatible provider "Let the model think". What is typed counts
+  shows it and the line that it stays on this phone, for an
+  OpenAI-compatible provider "Let the model think", and for either
+  protocol "Let Ask change your Notes", off at first, with its line
+  (obf-1288). What is typed counts
   at once and is kept in the phone's secure storage (Keychain, Android
   Keystore), never synced and in no Backup; a storage that did not keep
   it is announced at the top. It is a button of the Dashboard (obf-1276),
@@ -1738,7 +1740,17 @@ There are three kinds, and an action takes the first that fits.
   question runs, a status line under it says "Asking Anthropic…", once
   Notes were read "Asking Anthropic… 3 Notes read", with Stop, which
   puts the question back into the field and ends the question at its
-  next round. A question not answered goes back into the field,
+  next round. **While Ask's changes wait** (obf-1288, ADR 0063), a
+  line above the field says "Changes by Ask wait for your review" with
+  Review beside it, greyed while a question runs, also once "Let Ask
+  change your Notes" is off again; Review opens a page of the changes
+  grouped by kind, each with the Note, Area, Topic or Routine it changes
+  and what each field was and becomes, a password and a one-time code
+  covered and what lies in a locked Area while it is closed named only
+  by that, with Accept, which keeps them all, and Reject, which keeps
+  none, each announced. Until Accept nothing of them shows anywhere
+  else on the phone: no list, card, alarm, Autofill, sync, send or
+  export reads them. A question not answered goes back into the field,
   and its cause and fix stay under it, with Details, until the next is
   asked (#317). **The questions stand as a thread above the field, the
   oldest first** (#315), **each question at the right in a bubble, its

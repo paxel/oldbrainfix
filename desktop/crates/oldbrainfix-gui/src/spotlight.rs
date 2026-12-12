@@ -492,6 +492,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "ask-new-chat",
                 text: L10n::spot_ask_new_chat,
             },
+            // tip for obf-1288: on Review beside "AI Task waits for review", what Ask changed, kept only once accepted.
+            Tip {
+                id: "ask-review",
+                anchor: "ask-review",
+                text: L10n::spot_ask_review,
+            },
         ],
     },
     Screen {

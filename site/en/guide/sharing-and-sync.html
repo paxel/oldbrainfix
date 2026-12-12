@@ -750,13 +750,14 @@
 </box-more>
 </guide-box>
 
-<guide-box name="ai-task">
+<guide-box name="ai-task" data-tickets="obf-1288">
 <h2 id="the-ai-task">Let an AI work on your Notes</h2>
 <p>Have an AI model of your choice do one task on your Notes, such as fixing typos.</p>
-<box-tab device="phone" alt="The phone's Sync with the Laptop among its paired Devices, the shared folder and the bundles">
-<li>Pair the phone with the computer.</li>
-<li>Run the AI Task in the desktop app.</li>
-<li>Sync the phone once the review is done.</li>
+<box-tab device="phone" alt="Review the changes on the phone: the bedroom paint filed into Service, the hoover bags made important and the spare key added to Favourites, each with what it was before, then Accept and Reject">
+<li>Tap <strong>Ask</strong> on the Dashboard, then ⚙.</li>
+<li>Switch on <strong>Let Ask change your Notes</strong>.</li>
+<li>Ask for a change, such as “File what is new”.</li>
+<li>Tap <strong>Review</strong>, then <strong>Accept</strong> or <strong>Reject</strong>.</li>
 </box-tab>
 <box-tab device="desktop" alt="Review the AI Task: two Notes filed into Household and a typo fixed, each with before and after, Accept all and Reject all">
 <li>Click <strong>AI ▸ AI settings…</strong>, then <strong>Open the AI port</strong>.</li>
@@ -767,8 +768,19 @@
 </box-tab>
 <box-more>
 <p>
-  The AI Task runs only in the desktop app; the phone gets its accepted changes by sync. On the
-  desktop, Settings, <strong>Open the AI port</strong> opens a port reachable only with its token,
+  On the phone, Ask does it (see <a href="desktop-app.html#ask-about-your-notes">Ask about your
+  Notes</a>) once <strong>Let Ask change your Notes</strong> is on under ⚙ on the Ask page, for this
+  phone only and off at first. The model may then change Notes and Sections, where Notes are filed,
+  Merges, the trash, Importance, captured details, Areas, Topics, Routines and Reminders, Logins and
+  their values, and Favourites; it sets up no Tally, Session, list or Frog there. Its changes wait as
+  one AI Task on the phone and show nowhere else on it, not in the lists, the alarms or Autofill, nor
+  in what it syncs or sends, until you accept them. <strong>Changes by Ask wait for your
+  review</strong> on the Ask page says so, and <strong>Review</strong> lists them, a password and a
+  one-time code covered; it stays while they wait, also after the switch is off again. Switched off,
+  Ask only reads.
+</p>
+<p>
+  On the desktop, Settings, <strong>Open the AI port</strong> opens a port reachable only with its token,
   and shows its address with ways to copy what a client needs: <strong>Copy client config</strong>
   for MCP clients that connect over HTTP, <strong>Copy the command for Claude Code</strong> and
   <strong>Copy the config for Claude Desktop</strong>. While the port is open and until the review,

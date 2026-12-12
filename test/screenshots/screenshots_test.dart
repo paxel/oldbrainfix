@@ -38,6 +38,7 @@ import 'package:oldbrainfix/src/category_settings.dart';
 import 'package:oldbrainfix/src/account_note_view.dart' show categoryWords;
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
+import 'package:oldbrainfix/src/ask_review_screen.dart';
 import 'package:oldbrainfix/src/ask_screen.dart';
 import 'package:oldbrainfix/src/all_routines_screen.dart';
 import 'package:oldbrainfix/src/appointments.dart';
@@ -2997,10 +2998,40 @@ void main() {
           });
 
           boxFrame(sharing176, 'ai-task', (tester) async {
-            // The phone's Sync with the Laptop paired: an AI Task's
-            // changes come from there once accepted.
-            final t = await sharingApp(tester, _Seeded(texts, conflict: true));
-            await openSync(tester, t, find.text('Laptop'));
+            // The review of what the phone's Ask changed (obf-1288): the
+            // hoover bags made important, the paint filed with the car's
+            // service, the spare key starred.
+            final seeded = seed();
+            final store = seeded.store;
+            Note note(String text) =>
+                Notes(store).all().firstWhere((n) => n.text == text);
+            final hoover = note(texts.hooverBags);
+            final paint = note(texts.paint);
+            final car = note(texts.carService).place;
+            store.forAi(() {
+              store.askChange('set_importance', {
+                'id': hoover.id,
+                'importance': 'important',
+              });
+              store.askChange('file_note', {'id': paint.id, 'place': car});
+              store.askChange('set_favourite', {
+                'id': note(texts.spareKey).id,
+                'favourite': true,
+              });
+            });
+            final task = store.aiTask;
+            expect(task, isNotNull);
+            await start(tester, seeded);
+            unawaited(
+              Navigator.of(tester.element(find.byType(AgendaScreen))).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      AskReviewScreen(store: store, task: task ?? ''),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byKey(const ValueKey('ask-review-accept')), findsOne);
           });
 
           // Backups, locks and privacy (#177): Backups before and after

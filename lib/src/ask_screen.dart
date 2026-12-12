@@ -13,6 +13,7 @@ import 'app_links.dart';
 import 'app_lock.dart';
 import 'ask_bot.dart';
 import 'ask_bot_screen.dart';
+import 'ask_review_screen.dart';
 import 'bundle_platform.dart';
 import 'covered_text.dart';
 import 'crash_guard.dart' show mailBodyLimit, mailUri;
@@ -288,6 +289,10 @@ class _AskScreenState extends State<AskScreen> {
   /// The last question not answered, until the next is asked (#317).
   _Failed? _failed;
 
+  /// The AI Task of what Ask changed, while it waits for review
+  /// (obf-1288).
+  String? _task;
+
   /// The questions answered, the oldest first (#315).
   final _asked = <_Asked>[];
 
@@ -348,6 +353,7 @@ class _AskScreenState extends State<AskScreen> {
     if (!mounted) return;
     setState(() {
       _show(bot.provider);
+      _task = widget.store.aiTask;
       _removed = bot.removed;
       _rows = null;
       if (!_restored) _restore();
@@ -525,6 +531,20 @@ class _AskScreenState extends State<AskScreen> {
     );
   }
 
+  /// Opens the review of what Ask changed (obf-1288), and reads again
+  /// on the way back whether it still waits.
+  Future<void> _review() async {
+    final task = _task;
+    if (task == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AskReviewScreen(store: widget.store, task: task),
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _task = widget.store.aiTask);
+  }
+
   /// Opens the provider's page, and reads it again on the way back.
   Future<void> _setUp() async {
     await Navigator.of(context).push(
@@ -561,7 +581,8 @@ class _AskScreenState extends State<AskScreen> {
     final store = widget.store;
     // Read again before each question: the provider may have been
     // changed in the Settings since.
-    final provider = (await widget.bot.read()).provider;
+    final bot = await widget.bot.read();
+    final provider = bot.provider;
     if (!mounted || _asking != null) return;
     if (provider.unready != null || !store.askAllowed(provider)) {
       setState(() => _show(provider));
@@ -591,6 +612,8 @@ class _AskScreenState extends State<AskScreen> {
           question,
           askNow(store.clock(), widget.wall),
           language: language,
+          // Changes only while the user lets it (obf-1288).
+          mayChange: bot.mayChange,
         ),
         widget.transport,
         widget.wall,
@@ -607,6 +630,7 @@ class _AskScreenState extends State<AskScreen> {
       setState(() {
         _asking = null;
         _askingId = null;
+        _task = store.aiTask;
         _asked.add(
           _Asked(
             question,
@@ -627,6 +651,7 @@ class _AskScreenState extends State<AskScreen> {
       setState(() {
         _asking = null;
         _askingId = null;
+        _task = store.aiTask;
         if (_question.text.isEmpty) _question.text = question;
         _failed = _Failed(question, cause, fix, '$e');
       });
@@ -1019,6 +1044,33 @@ class _AskScreenState extends State<AskScreen> {
     );
   }
 
+  /// The line that Ask's changes wait for review, with Review
+  /// (obf-1288): shown while they wait, also once Ask may no longer
+  /// change anything.
+  Widget _waitingReview(AppLocalizations t) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            t.phoneAskChangesWaiting,
+            key: const ValueKey('ask-changes-waiting'),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Spotlight(
+          id: 'ask-review',
+          child: OutlinedButton.icon(
+            key: const ValueKey('ask-review'),
+            onPressed: _asking == null ? () => unawaited(_review()) : null,
+            icon: const Icon(Icons.rate_review_outlined),
+            label: Text(t.phoneAskReview),
+          ),
+        ),
+      ],
+    ),
+  );
+
   /// What the provider lacks to be asked, and where to set it, for the
   /// question field while it cannot be asked (#317).
   String? _unreadyText(AppLocalizations t) {
@@ -1111,6 +1163,7 @@ class _AskScreenState extends State<AskScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (_task != null) _waitingReview(t),
                 if (unready == null)
                   Text(
                     t.phoneAskSends(name, provider?.model ?? ''),

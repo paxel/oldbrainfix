@@ -797,13 +797,14 @@
 </box-more>
 </guide-box>
 
-<guide-box name="ai-task">
+<guide-box name="ai-task" data-tickets="obf-1288">
 <h2 id="die-ki-aufgabe">Eine KI an deinen Notizen arbeiten lassen</h2>
 <p>Lass ein KI-Modell deiner Wahl eine Aufgabe an deinen Notizen erledigen, etwa Tippfehler beheben.</p>
-<box-tab device="phone" alt="Synchronisieren auf dem Handy mit dem Laptop unter den gekoppelten Geräten, dem geteilten Ordner und den Bündeln">
-<li>Kopple das Handy mit dem Computer.</li>
-<li>Führe die KI-Aufgabe in der Desktop-App aus.</li>
-<li>Gleiche das Handy ab, sobald die Prüfung fertig ist.</li>
+<box-tab device="phone" alt="Änderungen prüfen auf dem Handy: die Farbe fürs Schlafzimmer in Service einsortiert, die Staubsaugerbeutel wichtig und der Ersatzschlüssel zu den Favoriten, jeweils mit dem Wert vorher, darunter Annehmen und Ablehnen">
+<li>Tippe auf der Startseite auf <strong>Fragen</strong>, dann auf ⚙.</li>
+<li>Schalte <strong>Fragen darf deine Notizen ändern</strong> ein.</li>
+<li>Bitte um eine Änderung, etwa „Sortiere das Neue ein“.</li>
+<li>Tippe <strong>Prüfen</strong>, dann <strong>Annehmen</strong> oder <strong>Ablehnen</strong>.</li>
 </box-tab>
 <box-tab device="desktop" alt="KI-Aufgabe prüfen: zwei Notizen in Haushalt einsortiert und ein Tippfehler behoben, jeweils mit Vorher und Nachher, Alle annehmen und Alle ablehnen">
 <li>Klicke <strong>KI ▸ KI-Einstellungen …</strong>, dann <strong>KI-Port öffnen</strong>.</li>
@@ -814,8 +815,20 @@
 </box-tab>
 <box-more>
 <p>
-  Die KI-Aufgabe läuft nur in der Desktop-App; das Handy bekommt ihre angenommenen Änderungen durch den
-  Abgleich. Auf dem Desktop öffnet Einstellungen, <strong>KI-Port öffnen</strong> einen Port, der nur
+  Auf dem Handy erledigt das Fragen (siehe <a href="desktop-app.html#zu-deinen-notizen-fragen">Zu
+  deinen Notizen fragen</a>), sobald <strong>Fragen darf deine Notizen ändern</strong> unter ⚙ auf der
+  Fragen-Seite an ist, nur für dieses Handy und anfangs aus. Das Modell darf dann Notizen und
+  Abschnitte ändern, einsortieren, zusammenführen, in den Papierkorb legen, die Wichtigkeit und
+  erfasste Details, Bereiche, Themen, Routinen und Erinnerungen, Zugänge und ihre Werte und die
+  Favoriten; Strichlisten, Einheiten, Listen und Frösche richtet es dort nicht ein. Seine Änderungen
+  warten als eine KI-Aufgabe auf dem Handy und zeigen sich dort nirgends sonst, nicht in den Listen,
+  den Alarmen oder beim automatischen Ausfüllen, noch in dem, was es abgleicht oder sendet, bis du sie
+  annimmst. <strong>Änderungen von Fragen warten auf deine Prüfung</strong> auf der Fragen-Seite sagt
+  es, und <strong>Prüfen</strong> listet sie, ein Passwort und ein Einmalcode verdeckt; die Zeile
+  bleibt, solange sie warten, auch wenn der Schalter wieder aus ist. Ausgeschaltet liest Fragen nur.
+</p>
+<p>
+  Auf dem Desktop öffnet Einstellungen, <strong>KI-Port öffnen</strong> einen Port, der nur
   mit seinem Token erreichbar ist, und zeigt seine Adresse mit Wegen, zu kopieren, was ein Client
   braucht: <strong>Client-Konfiguration kopieren</strong> für MCP-Clients, die über HTTP verbinden,
   <strong>Befehl für Claude Code kopieren</strong> und <strong>Konfiguration für Claude Desktop

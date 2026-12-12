@@ -10031,6 +10031,77 @@ fn addresses_by_hand_are_read_as_the_dart_core_does() -> TestResult {
     Ok(())
 }
 
+/// The generator's `ask-changes` fixture (obf-1288): the change tools of
+/// the phone's Ask are the AI port's of the same names, word for word,
+/// the phone's model is told the desktop's `SYSTEM`, and each call drafts
+/// the same changes into the AI Task, with the same outputs, as the AI
+/// port's tool does here; what the Dart core refuses is refused here too.
+#[test]
+fn the_change_tools_of_the_phones_ask_draft_as_the_ai_port_does() -> TestResult {
+    use oldbrainfix_core::ai_tools::{ToolContent, tools};
+    use oldbrainfix_core::ask::SYSTEM;
+    let dir = fixtures().join("ask-changes");
+    let fixture = read_json(&dir.join("ask_changes.json"))?;
+    let text = |v: &Value| -> Result<String, Box<dyn std::error::Error>> {
+        Ok(v.as_str().ok_or(format!("{v} is text"))?.to_string())
+    };
+    assert_eq!(text(&fixture["system"])?, SYSTEM);
+    let port = tools();
+    let phone = fixture["tools"].as_array().ok_or("tools")?;
+    assert_eq!(phone.len(), 30);
+    for tool in phone {
+        let mut same = port
+            .iter()
+            .find(|t| t["name"] == tool["name"])
+            .cloned()
+            .ok_or(format!("no tool {}", tool["name"]))?;
+        if let Some(fields) = same.as_object_mut() {
+            fields.remove("annotations");
+        }
+        assert_eq!(&same, tool);
+    }
+    let now = parse_time(&text(&fixture["now"])?)?;
+    let mut store = Store::in_memory(Box::new(move || now), || Ok(writer_key()))?;
+    store.set_local_setting("author", "Ada")?;
+    insert_lines(&store, &dir.join("notes.jsonl"))?;
+    counted_ids(&mut store, 0xa00);
+    let task = store.open_ai_task()?;
+    assert_eq!(task, text(&fixture["task"])?);
+    let calls = fixture["calls"].as_array().ok_or("calls")?;
+    assert!(calls.len() > 40);
+    for call in calls {
+        let name = text(&call["name"])?;
+        let (said, failed) = match store.ai_tool(&task, &name, &call["args"], &berlin) {
+            Ok(out) => (
+                out.content
+                    .iter()
+                    .filter_map(|c| match c {
+                        ToolContent::Text(t) => Some(t.as_str()),
+                        ToolContent::Jpeg(_) => None,
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+                out.is_error,
+            ),
+            Err(e) => (e.to_string(), true),
+        };
+        assert_eq!(
+            json!(failed),
+            call["isError"],
+            "{name} {} {said}",
+            call["args"]
+        );
+        // Why one is refused is said in each core's words.
+        if !failed {
+            assert_eq!(said, text(&call["text"])?, "{name} {}", call["args"]);
+        }
+    }
+    let set = store.pending_set(&task)?.ok_or("the AI Task")?;
+    let file: Value = serde_json::from_str(&set.encode()?)?;
+    assert_eq!(file["changes"], fixture["changes"]);
+    Ok(())
+}
+
 /// The generator's `ask-tools` fixture (obf-1192, ADR 0063): every tool
 /// of Ask hands out the same bytes as the Dart core's for the same store,
 /// Hidden from AI left out alike, and the model is told the same.

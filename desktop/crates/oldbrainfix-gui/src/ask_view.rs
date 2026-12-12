@@ -380,7 +380,9 @@ pub fn page(
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(t.ask_task_waits()).color(text));
             let review = egui::Button::new(RichText::new(t.ai_review_open()).color(text));
-            if ui.add_enabled(shown.reviews, review).clicked() {
+            let review = ui.add_enabled(shown.reviews, review);
+            crate::spotlight::anchor(ui, "ask-review", review.rect);
+            if review.clicked() {
                 asked.push(AskAsked::Review);
             }
         });

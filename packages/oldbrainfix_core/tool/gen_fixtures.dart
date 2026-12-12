@@ -10202,6 +10202,178 @@ Store _store() {
   return store;
 }
 
+/// The change tools of the phone's Ask (obf-1288,
+/// `ask-changes/ask_changes.json`): each called on Ada's log at a held
+/// clock, ids counted from 0xa01, as the desktop core's AI port answers
+/// them into its AI Task; the outputs and the drafts the desktop core
+/// must hand out the same.
+void _askChangesFixture(Directory root) {
+  final out = Directory('${root.path}/ask-changes')
+    ..createSync(recursive: true);
+  final store = _store();
+  try {
+    final places = Places(store);
+    final notes = Notes(store);
+    final routines = Routines(store);
+    final home = places.addArea('Home');
+    final garden = places.addTopic(home.id, 'Garden');
+    final health = places.addArea('Health');
+    final twin = _arrivedArea(store, 'Home ');
+    final diary = places.addArea('Diary');
+    store.setHiddenFromAi(diary.id, true);
+    final milk = notes.capture('Milk\nTwo litres', place: home.id);
+    final dentist = notes.capture('Dentist');
+    final amend = notes.amend(dentist.id, 'Friday maybe');
+    store.append(dentist.id, NoteKeys.location, '52.52,13.40');
+    final roses = notes.capture('Roses', place: garden.id);
+    final old = notes.capture('Old roses');
+    final pills = notes.capture('Pills');
+    final routine = routines.spawn(
+      pills.id,
+      Schedule(
+        start: Day(2026, 1, 1),
+        times: [ClockTime(8, 0)],
+        rule: Recurrence.parse('FREQ=DAILY'),
+      ),
+    );
+    final gone = routines.spawn(
+      pills.id,
+      Schedule(start: Day(2026, 1, 5), times: [ClockTime(20, 0)]),
+    );
+    routines.trash(gone.id);
+    final bank = notes.capture('Bank\nuser: ada');
+    final trashed = notes.capture('Old plan');
+    notes.trash(trashed.id);
+    final secret = notes.capture('Blood results', place: health.id);
+    store.setHiddenFromAi(secret.id, true);
+    final starred = notes.capture('Recipes');
+    store.setStarred(starred.id, true);
+    final log = StringBuffer();
+    for (final entry in store.allEntries()) {
+      log.writeln(jsonEncode(entry.toJson()));
+    }
+    _write(File('${out.path}/notes.jsonl'), log.toString());
+    _held = _tick;
+    var ids = 0xa00;
+    Store.idMaker = () => (++ids).toRadixString(16).padLeft(32, '0');
+    final calls = <(String, Map<String, Object?>)>[
+      ('capture_note', {'text': 'Call the bank\nabout the card'}),
+      (
+        'capture_note',
+        {'text': 'Seeds', 'place': garden.id, 'textFormat': 'plain'},
+      ),
+      ('edit_note', {'id': milk.id, 'text': 'Milk\nOat milk, two litres'}),
+      ('amend_note', {'id': milk.id, 'text': 'Or soy'}),
+      ('edit_section', {'id': amend.id, 'text': 'Friday at 9:00'}),
+      ('file_note', {'id': dentist.id, 'place': health.id}),
+      ('merge_notes', {'id': old.id, 'into': roses.id}),
+      ('set_importance', {'id': dentist.id, 'importance': 'important'}),
+      ('set_text_format', {'id': milk.id, 'format': 'markdown'}),
+      ('remove_captured', {'id': dentist.id, 'detail': 'place'}),
+      ('restore_note', {'id': trashed.id}),
+      ('add_area', {'name': 'Car'}),
+      ('add_topic', {'area': health.id, 'name': 'Teeth'}),
+      ('rename_place', {'id': garden.id, 'name': 'Backyard'}),
+      ('set_area_colour', {'id': health.id, 'colour': 'green'}),
+      ('set_area_icon', {'id': health.id, 'icon': 'health'}),
+      ('set_topic_icon', {'id': garden.id, 'icon': 'garden'}),
+      ('merge_places', {'id': twin, 'into': home.id}),
+      (
+        'add_routine',
+        {
+          'note': dentist.id,
+          'start': '2026-01-09',
+          'times': ['09:00'],
+        },
+      ),
+      (
+        'add_routine',
+        {
+          'text': 'Water the plants',
+          'start': '2026-01-02',
+          'times': <String>[],
+          'rule': 'FREQ=WEEKLY;BYDAY=SA',
+        },
+      ),
+      (
+        'reschedule_routine',
+        {
+          'id': routine.id,
+          'start': '2026-01-01',
+          'times': ['07:30'],
+          'rule': 'FREQ=DAILY',
+        },
+      ),
+      ('set_renag', {'id': routine.id, 'minutes': 10}),
+      ('set_escalation', {'id': routine.id, 'after': 3}),
+      ('set_sound', {'id': routine.id, 'sound': 'bell'}),
+      (
+        'set_heads_ups',
+        {
+          'id': routine.id,
+          'minutes': [10, 60],
+        },
+      ),
+      ('restore_routine', {'id': gone.id}),
+      (
+        'make_login',
+        {
+          'id': bank.id,
+          'password': 'kiwi-42',
+          'addresses': ['bank.example'],
+          'oneTimeCode': 'JBSW Y3DP EHPK 3PXP',
+        },
+      ),
+      ('set_login', {'id': bank.id, 'username': 'ada.l'}),
+      ('set_favourite', {'id': health.id, 'favourite': true}),
+      ('set_favourite', {'id': starred.id, 'favourite': false}),
+      ('trash_routine', {'id': routine.id}),
+      ('trash_note', {'id': roses.id}),
+      ('delete_place', {'id': garden.id, 'notesGo': 'area'}),
+      // Refused, and nothing drafted.
+      ('edit_note', {'id': secret.id, 'text': 'Fine'}),
+      ('file_note', {'id': pills.id, 'place': diary.id}),
+      ('delete_place', {'id': diary.id, 'notesGo': 'trash'}),
+      ('set_favourite', {'id': secret.id, 'favourite': true}),
+      ('merge_notes', {'id': bank.id, 'into': milk.id}),
+      ('set_sound', {'id': gone.id, 'sound': 'gong'}),
+      ('set_renag', {'id': routine.id}),
+      ('set_login', {'id': bank.id}),
+      ('make_login', {'id': bank.id}),
+      ('add_routine', {'start': '2026-01-02', 'times': <String>[]}),
+      ('send_note', {'id': milk.id}),
+    ];
+    final answered = [
+      for (final (name, args) in calls)
+        () {
+          final output = store.askTool(name, args, _europe, mayChange: true);
+          return {
+            'name': name,
+            'args': args,
+            'text': output.text,
+            'isError': output.isError,
+          };
+        }(),
+    ];
+    final task = store.aiTask;
+    final set = task == null ? null : store.pendingSet(task);
+    _write(
+      File('${out.path}/ask_changes.json'),
+      '${_json.convert({
+        'now': _iso(_held!),
+        'system': askChangeSystem,
+        'tools': askChangeTools(),
+        'calls': answered,
+        'task': task,
+        'changes': [for (final c in set?.changes ?? const <PendingChange>[]) c.toJson()],
+      })}\n',
+    );
+  } finally {
+    store.close();
+    _held = null;
+  }
+}
+
 /// Writes the Area [name] as [Places.addArea] does, past its check
 /// (obf-1220): one with a name another Area has, as it may arrive from
 /// elsewhere. Its id.
@@ -20036,6 +20208,15 @@ Future<void> main(List<String> args) async {
     'spaces read to the models or to a refused key, an error or an '
     'unreadable reply, and the models offered once some are removed '
     '(`ask_tools.json`).\n'
+    '- `ask-changes/`: the change tools of the phone\'s Ask once the user '
+    'allowed them (obf-1288): Ada\'s log (`notes.jsonl`) with Areas and a '
+    'Topic, two Areas of one name, Notes, an Amend, a Note with its place '
+    'of capture, a Routine and one in the trash, a Note for a Login, a '
+    'star, and a Note and an Area Hidden from AI; at a held clock, ids '
+    'counted from 0xa01, each change tool called with sample arguments, '
+    'those refused among them, its output as text and whether it is an '
+    'error, then the AI Task\'s drafts as its file holds them, with the '
+    'system prompt and the change tools\' schemas (`ask_changes.json`).\n'
     '- `later_formats.json`: what files and values of a later version '
     '(ADR 0034) come to: Sent Items, Backup header lines, the opened keys '
     'and Profiles files of the shared folder and local settings, with '
@@ -20926,6 +21107,7 @@ Future<void> main(List<String> args) async {
   }
   // Last: it reads no counted bytes the others take after it.
   _askToolsFixture(root);
+  _askChangesFixture(root);
   _write(File('${root.path}/README.md'), index.toString());
   stdout.writeln('Wrote ${_scenarios.length} scenarios to ${root.path}');
 }

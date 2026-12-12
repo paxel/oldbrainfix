@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:meta/meta.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import 'ai_task.dart';
 import 'blobs.dart';
 import 'conflicts.dart';
 import 'entry.dart';
@@ -145,6 +146,8 @@ class Store {
     _judgement = null;
     _overlay = null;
     _shownJudged = null;
+    _overlayAi = null;
+    _shownJudgedAi = null;
     _forgetWorkedOut();
   }
 
@@ -334,6 +337,7 @@ class Store {
   /// the app wrote ([laterSetting]): that stays as it is, and an update
   /// notice says so ([UpdateNotices.settingsSource]).
   void setLocalSetting(String key, String value) {
+    _refuseWhileDrafting();
     if (_keepsLater(key)) return;
     _db.execute(
       'INSERT OR REPLACE INTO local_settings (key, value) VALUES (?, ?)',
@@ -343,6 +347,7 @@ class Store {
 
   /// Removes [key], unless a later version wrote it, as [setLocalSetting].
   void removeLocalSetting(String key) {
+    _refuseWhileDrafting();
     if (_keepsLater(key)) return;
     _db.execute('DELETE FROM local_settings WHERE key = ?', [key]);
   }
@@ -378,6 +383,7 @@ class Store {
   /// and returns the hash it is kept under. The same photo twice is kept
   /// once.
   String putPhoto(Uint8List bytes) {
+    _refuseWhileDrafting();
     final clean = stripJpegMetadata(bytes);
     final hash = sha256.convert(clean).toString();
     _photos.put(hash, clean);
@@ -392,6 +398,7 @@ class Store {
   /// Keeps the voice recording [bytes] as they are and returns the hash
   /// it is kept under. The same recording twice is kept once.
   String putAudio(Uint8List bytes) {
+    _refuseWhileDrafting();
     final hash = sha256.convert(bytes).toString();
     _audio.put(hash, bytes);
     return hash;
@@ -407,6 +414,7 @@ class Store {
   /// the hash they are kept under (ADR 0047). The same file twice is
   /// kept once.
   String putFile(Uint8List bytes) {
+    _refuseWhileDrafting();
     final hash = sha256.convert(bytes).toString();
     _files.put(hash, bytes);
     return hash;
@@ -426,6 +434,7 @@ class Store {
   /// returns the hash they are kept under (obf-1258, ADR 0086). The same
   /// sound twice is kept once.
   String putSound(Uint8List bytes) {
+    _refuseWhileDrafting();
     final hash = sha256.convert(bytes).toString();
     _sounds.put(hash, bytes);
     return hash;
@@ -460,14 +469,17 @@ class Store {
 
   /// Lets go of the bytes of the [kind] blob [hash]; returns whether
   /// they were here. Only the log says when that is right (ADR 0020).
-  bool dropBlob(String kind, String hash) =>
-      _blobsOf(kind)?.remove(hash) ?? false;
+  bool dropBlob(String kind, String hash) {
+    _refuseWhileDrafting();
+    return _blobsOf(kind)?.remove(hash) ?? false;
+  }
 
   /// Keeps [bytes] another Device holds under [hash], as they are: they
   /// were made the way this Device makes them over there. Bytes whose
   /// SHA-256 is not [hash], or of an unknown [kind], are not kept;
   /// returns whether they were.
   bool putBlob(String kind, String hash, Uint8List bytes) {
+    _refuseWhileDrafting();
     if (sha256.convert(bytes).toString() != hash) return false;
     final blobs = _blobsOf(kind);
     if (blobs == null) return false;
@@ -486,6 +498,9 @@ class Store {
   /// transaction, so another connection's append waits for it instead of
   /// taking the same number (#207).
   Entry append(String entity, String field, String? value, {DateTime? date}) {
+    // Inside an AI Task's drafting it is a Pending Change instead
+    // (obf-1288, [AiTask.drafting]).
+    if (drafter case final draft?) return draft(entity, field, value, date);
     if (_db.autocommit) {
       return batch(() => append(entity, field, value, date: date));
     }
@@ -847,6 +862,34 @@ class Store {
   List<Entry>? _overlay;
   JudgedLog? _shownJudged;
 
+  /// The same as the AI sees them inside [forAi] while an AI Task waits
+  /// on the phone, not shown to anyone else ([_aiSeesDrafts]).
+  List<Entry>? _overlayAi;
+  JudgedLog? _shownJudgedAi;
+
+  /// Where [append] goes inside [AiTask.drafting] (obf-1288): the draft
+  /// of the change into the AI Task, checked; null outside it.
+  @internal
+  Entry Function(String entity, String field, String? value, DateTime? date)?
+  drafter;
+
+  /// An error inside [AiTask.drafting]: what is no entry cannot wait for
+  /// Accept, nor be left behind by a Reject, as the desktop core's
+  /// `refuse_while_drafting`.
+  void _refuseWhileDrafting() {
+    if (drafter != null) {
+      throw StateError('an AI Task writes only Pending Changes');
+    }
+  }
+
+  /// Whether the reads see the drafts of an AI Task that is not shown
+  /// (obf-1288): as the AI sees the store ([forAi]), so that a tool reads
+  /// what the tools before it drafted, as on the desktop, where the set
+  /// is shown; nothing else on the phone sees them before Accept.
+  bool get _aiSeesDrafts =>
+      _aiDepth > 0 &&
+      _pending.values.any((s) => !s.shown && s.kind == aiTaskPendingKind);
+
   /// The set [id] as its file holds it now, and so as this store shows
   /// it from now on: another store open on the same file, such as the
   /// phone's background sync, may have changed or ended it. Null when it
@@ -891,6 +934,8 @@ class Store {
     }
     _overlay = null;
     _shownJudged = null;
+    _overlayAi = null;
+    _shownJudgedAi = null;
     _forgetWorkedOut();
   }
 
@@ -944,7 +989,12 @@ class Store {
   /// applies, and nothing an edit of the user's own made since gives way
   /// to at Accept ([PendingChanges.givesWay]): the reads show what Accept
   /// will keep.
-  List<Entry> get _shown => _overlay ??= _seeingAll<List<Entry>>(() {
+  List<Entry> get _shown => _aiSeesDrafts
+      ? _overlayAi ??= _overlayOf(ai: true)
+      : _overlay ??= _overlayOf(ai: false);
+
+  /// [_shown] worked out, with the AI Tasks not shown when [ai].
+  List<Entry> _overlayOf({required bool ai}) => _seeingAll<List<Entry>>(() {
     if (_pending.isEmpty) return const <Entry>[];
     final self = deviceId;
     final name = author;
@@ -953,7 +1003,7 @@ class Store {
     var drafted = 0;
     final out = <Entry>[];
     for (final set in sortedPendingSets()) {
-      if (!set.shown) continue;
+      if (!set.shown && !(ai && set.kind == aiTaskPendingKind)) continue;
       final ids = {for (final r in set.received) r.entry.id};
       bool givesWay(String entity, String field, int mark) => PendingChanges(
         this,
@@ -993,7 +1043,7 @@ class Store {
   JudgedLog get _displayJudged {
     final shown = _shown;
     if (shown.isEmpty) return judged;
-    return _shownJudged ??=
+    JudgedLog judge() =>
         !shown.any((e) => e.field.startsWith('role:')) &&
             identical(judged, JudgedLog.none)
         ? JudgedLog.none
@@ -1001,6 +1051,9 @@ class Store {
             ..._entries('SELECT * FROM entries WHERE $_applied ORDER BY seq'),
             ...shown,
           ]);
+    return _aiSeesDrafts
+        ? _shownJudgedAi ??= judge()
+        : _shownJudged ??= judge();
   }
 
   /// [a] against [b] by their UTF-8 bytes, as SQLite orders text.
@@ -1177,6 +1230,11 @@ class Store {
     }
   }
 
+  /// [body] reading everything inside [forAi], as what checks an AI
+  /// Task's draft reads (obf-1288).
+  @internal
+  T seeingAll<T>(T Function() body) => _seeingAll(body);
+
   /// Whether the reads leave out what is Hidden from AI now ([forAi]).
   @internal
   bool get readsForAi => _aiDepth > 0 && _aiSeeingAll == 0;
@@ -1350,8 +1408,9 @@ class Store {
   /// returns is shared by every caller, so nobody changes it.
   @internal
   T workedOut<T>(Object key, T Function() build) {
-    // Inside [forAi] worked out anew and not kept.
-    if (readsForAi) return build();
+    // Inside [forAi] worked out anew and not kept, also what works out
+    // what is hidden while the AI sees its drafts (obf-1288).
+    if (readsForAi || _aiSeesDrafts) return build();
     final seq = currentSeq();
     if (seq != _workedSeq) {
       _forgetWorkedOut();

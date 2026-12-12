@@ -12,6 +12,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Eine Seite Finanzen auf der Startseite: Rein, Raus und Übrig dieses Monats, deine Konten, Kontoauszug importieren, und Kategorien und Zahlungspartnerregeln aus den Einstellungen. ([obf-1283](https://github.com/paxel/oldbrainfix/issues/611))
 - Zwei Personen vereinen auf der Seite Personen: wo sie abweichen, Links, Rechts oder Beide wählen; Nummern und Anschriften kommen zusammen, die andere in den Papierkorb. ([obf-1281](https://github.com/paxel/oldbrainfix/issues/609))
 - „Dieselbe Person“ in Aufräumen findet Personen eines Namens mit gemeinsamer Telefonnummer oder E-Mail-Adresse, wie ein Import sie zuordnet; „Erledigen“ vereint sie. ([obf-1282](https://github.com/paxel/oldbrainfix/issues/610))
+- Fragen auf dem Handy darf deine Notizen ändern, wenn du es unter seinem ⚙ erlaubst; jede Änderung wartet auf der Fragen-Seite auf deine Prüfung. ([obf-1288](https://github.com/paxel/oldbrainfix/issues/616))
 
 ### Geändert
 

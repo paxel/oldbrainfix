@@ -1,7 +1,10 @@
 import 'dart:convert';
 
+import 'package:meta/meta.dart';
+
 import 'account_categories.dart';
 import 'account_notes.dart';
+import 'ask_changes.dart';
 import 'ask_guide.dart';
 import 'axt.dart';
 import 'checklists.dart';
@@ -738,13 +741,20 @@ extension AskTools on Store {
   /// List's struck Lines. `read_guide` reads the guide in [language],
   /// the app's, English where the guide has none (obf-1223). A tool
   /// there is none of, or one that fails, says why in an output marked as
-  /// an error.
+  /// an error. While the user lets Ask change the Notes ([mayChange],
+  /// obf-1288), a change tool ([askChangeToolNames]) drafts its change
+  /// into the AI Task ([AskChanges.askChange]); else it is a tool there is
+  /// none of, and nothing is written.
   AskToolOutput askTool(
     String name,
     Object? args,
     WallClock wall, {
     String language = 'en',
+    bool mayChange = false,
   }) {
+    if (mayChange && askChangeToolNames.contains(name)) {
+      return askChange(name, args);
+    }
     if (!askToolNames.contains(name)) {
       return AskToolOutput.failed('no tool $name');
     }
@@ -759,6 +769,12 @@ extension AskTools on Store {
       return AskToolOutput.failed('$e');
     }
   }
+
+  /// The kind `read_note` names for the Note [note] (`plain`,
+  /// `checklist`, `tally`, `login`, …), for the change tools of Ask
+  /// (obf-1288).
+  @internal
+  String askKindOf(Note note) => _kindOf(_kinds(), note).kind;
 
   /// The Tallies, open Frogs and Sessions, by their Notes.
   _Kinds _kinds() {

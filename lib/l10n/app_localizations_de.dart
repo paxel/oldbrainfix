@@ -7694,6 +7694,99 @@ class AppLocalizationsDe extends AppLocalizations {
       'Aus bittet das Modell, ohne vorheriges Nachdenken zu antworten. Ein Modell, das immer nachdenkt, etwa qwen3:4b, denkt trotzdem nach.';
 
   @override
+  String get phoneAskBotChanges => 'Fragen darf deine Notizen ändern';
+
+  @override
+  String get phoneAskBotChangesDetail =>
+      'Aus liest Fragen nur. An darf das Modell Notizen, Bereiche und Themen, Routinen und Erinnerungen, Zugänge und Favoriten ändern, wenn du es darum bittest; nichts wird behalten, bevor du es auf der Fragen-Seite annimmst. Es sendet, teilt und ändert keine Einstellungen und hakt nichts ab.';
+
+  @override
+  String get phoneAskChangesWaiting =>
+      'Änderungen von Fragen warten auf deine Prüfung';
+
+  @override
+  String get phoneAskReview => 'Prüfen';
+
+  @override
+  String get phoneAskReviewTitle => 'Änderungen prüfen';
+
+  @override
+  String get phoneAskReviewIntro =>
+      'Nichts davon wird behalten, bevor du es annimmst. Wo du nach Fragen selbst etwas geändert hast, bleibt deine Änderung.';
+
+  @override
+  String get phoneAskReviewNone => 'Keine Änderungen.';
+
+  @override
+  String get phoneAskReviewAccept => 'Annehmen';
+
+  @override
+  String get phoneAskReviewReject => 'Ablehnen';
+
+  @override
+  String get phoneAskAccepted => 'Die Änderungen von Fragen wurden übernommen.';
+
+  @override
+  String get phoneAskRejected =>
+      'Die Änderungen von Fragen wurden abgelehnt; nichts wurde behalten.';
+
+  @override
+  String get phoneAskFieldPlace => 'Bereich oder Thema';
+
+  @override
+  String get phoneAskFieldMerged => 'Zusammengeführt in';
+
+  @override
+  String get phoneAskReviewLocked => 'In einem gesperrten Bereich';
+
+  @override
+  String phoneAskReviewWas(String after, String before) {
+    return '$after (vorher $before)';
+  }
+
+  @override
+  String get phoneAskReviewRemoved => 'entfernt';
+
+  @override
+  String get phoneAskKindNoteAdded => 'Neue Notizen';
+
+  @override
+  String get phoneAskKindNoteFiled => 'Einsortierte Notizen';
+
+  @override
+  String get phoneAskKindNoteMerged => 'Zusammengeführte Notizen';
+
+  @override
+  String get phoneAskKindNoteTrashed => 'In den Papierkorb gelegte Notizen';
+
+  @override
+  String get phoneAskKindNoteRestored => 'Wiederhergestellte Notizen';
+
+  @override
+  String get phoneAskKindNoteText => 'Geänderte Texte';
+
+  @override
+  String get phoneAskKindNoteImportance => 'Geänderte Wichtigkeit';
+
+  @override
+  String get phoneAskKindList => 'Geänderte Checklisten und Einkaufslisten';
+
+  @override
+  String get phoneAskKindLogin => 'Geänderte Zugänge';
+
+  @override
+  String get phoneAskKindFrog => 'Geänderte Frösche';
+
+  @override
+  String get phoneAskKindRoutine => 'Geänderte Routinen und Erinnerungen';
+
+  @override
+  String get phoneAskKindPlace => 'Geänderte Bereiche und Themen';
+
+  @override
+  String get phoneAskKindOther => 'Andere Änderungen';
+
+  @override
   String get phoneAskBotNotSaved =>
       'Der Anbieter konnte auf diesem Telefon nicht gespeichert werden.';
 
@@ -9492,6 +9585,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotAskNewChat =>
       '„Neue Unterhaltung“ legt diese Unterhaltung unter „Unterhaltungen“ ab, wo du sie später wieder öffnest.';
+
+  @override
+  String get spotAskReview =>
+      'Prüfen zeigt, was Fragen geändert hat; nichts bleibt, bevor du es annimmst.';
 
   @override
   String groomingEmptyPlaces(int count) {

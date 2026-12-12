@@ -175,6 +175,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('ask-model', (t) => t.spotAskModel),
     // tip for obf-1232: New chat keeps the chat under Chats to open again.
     SpotlightItem('ask-new-chat', (t) => t.spotAskNewChat),
+    // tip for obf-1288: Review shows what Ask changed, kept only once accepted.
+    SpotlightItem('ask-review', (t) => t.spotAskReview),
   ],
 };
 

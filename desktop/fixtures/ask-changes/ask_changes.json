@@ -1,0 +1,1660 @@
+{
+  "now": "2026-01-01T10:01:15.000Z",
+  "system": "You answer questions about the user's own Notes in Old Brain Fix, a memory aid, and about the app itself. First decide which of the two the question is about.\nA question about the app itself, such as \"What can you do for me?\" or how something works, is not about the Notes: never call find_notes for it. Call read_guide with {}, then with the page that fits, then with its box that fits. Answer briefly from the guide only, linking the box you used with the address read_guide gives.\nDo these steps for every other question, which is about the Notes:\n1. Call find_notes first, always, before you answer. Give it the main words of the question one by one, such as {\"words\": [\"dentist\", \"appointment\"]}, then search again with synonyms and other spellings in the language of the question. Use list_new for what came in since a time, and list_notes for the titles of the Notes in an Area or Topic, of the Unsorted ones or of all. Use read_tally_entries with the id of a Tally for what it counted.\n2. Call read_note with the id of every Note you want to use. What find_notes and list_new show is not enough; only read_note counts. A Note an earlier answer named counts only once you read it again in this question.\n3. Answer briefly and only from the Notes you read with read_note in this question, never from general knowledge or a guess. The Areas, Topics, titles, tags, Tally entries, Routines and check-offs the other tools list count too.\n4. Link the Note of every statement as a Markdown link: its title as the label, oldbrainfix://note/ and its id as the address. A link to a Note you did not read with read_note is removed.\n5. Only when you searched and found nothing about it, answer only \"That's not in your Notes\", translated into the language of the question.\nExample: the question is \"When is the dentist?\". You call find_notes with words [\"dentist\", \"doctor\"]. It finds the Note note:3f2a titled \"Dentist\". You call read_note with id \"note:3f2a\". It says \"Dentist on Friday at 9:00\". You answer: \"On Friday at 9:00, see [Dentist](oldbrainfix://note/note:3f2a).\"\nAnswer in the language of the question. Change something only when the user asks for it, such as filing what is new into Areas and Topics or adding tags to a text. Every change waits for the user's review in the app, so say what you changed and that it waits for review, linking only the Notes you read. Notes the user hid from the AI do not exist for you.",
+  "tools": [
+    {
+      "description": "Captures a new Note, filed into an Area or Topic when one is given. Its text is formatted text (textFormat markdown) unless plain is asked for: links, such as [title](oldbrainfix://note/<id>) to another Note, and formatting work only in formatted text, and show as written in a plain one.",
+      "inputSchema": {
+        "properties": {
+          "place": {
+            "description": "The id of the Area or Topic",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text",
+            "type": "string"
+          },
+          "textFormat": {
+            "description": "markdown (formatted text) when left out, or plain",
+            "enum": [
+              "plain",
+              "markdown"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "name": "capture_note"
+    },
+    {
+      "description": "Replaces the text of a Note, which keeps its format (textFormat): links and formatting work only in formatted text (markdown), and set_text_format makes a plain text formatted.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          },
+          "text": {
+            "description": "The new text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "name": "edit_note"
+    },
+    {
+      "description": "Adds a dated Section to a Note.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          },
+          "text": {
+            "description": "The Section's text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "name": "amend_note"
+    },
+    {
+      "description": "Replaces the text of one Section of a Note, an Amend or a merged Note, by the id read_note lists for it. The Section keeps its place and its capture time; read_note shows when its text was last modified and by whom.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Section",
+            "type": "string"
+          },
+          "text": {
+            "description": "The new text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "name": "edit_section"
+    },
+    {
+      "description": "Files a Note into an Area or Topic, out of Unsorted or wherever it was.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          },
+          "place": {
+            "description": "The id of the Area or Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "place"
+        ],
+        "type": "object"
+      },
+      "name": "file_note"
+    },
+    {
+      "description": "Merges one Note into another of its kind: it becomes a Section of the other and leaves every list. A plain Note merges into a plain Note, of any text format; a checklist into a checklist and a shoppingList into a shoppingList, which takes its Lines, a name the shoppingList has already not twice. A tally and a session never merge, nor two Notes of different kinds, and a login never merges here, neither way.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Note to merge",
+            "type": "string"
+          },
+          "into": {
+            "description": "The id of the Note it goes into",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "into"
+        ],
+        "type": "object"
+      },
+      "name": "merge_notes"
+    },
+    {
+      "description": "Sets how much a Note matters.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          },
+          "importance": {
+            "enum": [
+              "unimportant",
+              "normal",
+              "important"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "importance"
+        ],
+        "type": "object"
+      },
+      "name": "set_importance"
+    },
+    {
+      "description": "Sets the format of a plain Note's text: plain, markdown (formatted text) or code (the whole text shown as written in a fixed-width font, unwrapped, nothing in it read as a format, a box or a tag). The text stays as written; a formatted text is never made plain, and a Note whose text is code becomes no other kind.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "plain",
+              "markdown",
+              "code"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "format"
+        ],
+        "type": "object"
+      },
+      "name": "set_text_format"
+    },
+    {
+      "description": "Removes one captured detail from the Capture Context of a Note or Section: where it was captured (place), the calendar events running (event), the Bluetooth devices connected (device) or the app it was shared in from (app). The capture time and the other details stay.",
+      "inputSchema": {
+        "properties": {
+          "detail": {
+            "enum": [
+              "place",
+              "event",
+              "device",
+              "app"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of the Note or Section",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "detail"
+        ],
+        "type": "object"
+      },
+      "name": "remove_captured"
+    },
+    {
+      "description": "Moves a Note to the trash with the Routines and Reminders spawned from it; restoring it within 30 days brings them back.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "trash_note"
+    },
+    {
+      "description": "Brings a Note back from the trash, with the Routines and Reminders that went with it.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "restore_note"
+    },
+    {
+      "description": "Adds an Area.",
+      "inputSchema": {
+        "properties": {
+          "name": {
+            "description": "The name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "name": "add_area"
+    },
+    {
+      "description": "Adds a Topic inside an Area.",
+      "inputSchema": {
+        "properties": {
+          "area": {
+            "description": "The id of the Area",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "area",
+          "name"
+        ],
+        "type": "object"
+      },
+      "name": "add_topic"
+    },
+    {
+      "description": "Renames an Area or Topic.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Area or Topic",
+            "type": "string"
+          },
+          "name": {
+            "description": "The new name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "name": "rename_place"
+    },
+    {
+      "description": "Sets or clears the colour of an Area.",
+      "inputSchema": {
+        "properties": {
+          "colour": {
+            "description": "The colour as the app stores it, or null for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of the Area",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "colour"
+        ],
+        "type": "object"
+      },
+      "name": "set_area_colour"
+    },
+    {
+      "description": "Sets or clears the icon of an Area.",
+      "inputSchema": {
+        "properties": {
+          "icon": {
+            "description": "One of the app's Area icons, or null for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of the Area",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "icon"
+        ],
+        "type": "object"
+      },
+      "name": "set_area_icon"
+    },
+    {
+      "description": "Sets or clears the icon of a Topic, one of the Area icons; it shows in its Area's colour.",
+      "inputSchema": {
+        "properties": {
+          "icon": {
+            "description": "One of the app's Area icons, or null for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of the Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "icon"
+        ],
+        "type": "object"
+      },
+      "name": "set_topic_icon"
+    },
+    {
+      "description": "Deletes an Area with its Topics, or a Topic; its Notes go back to Unsorted, into the trash, or (for a Topic) into its Area.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Area or Topic",
+            "type": "string"
+          },
+          "notesGo": {
+            "enum": [
+              "unsorted",
+              "trash",
+              "area"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "notesGo"
+        ],
+        "type": "object"
+      },
+      "name": "delete_place"
+    },
+    {
+      "description": "Merges an Area into another Area of the same name, or a Topic into another Topic of the same name in the same Area (obf-1221): its Notes and Topics go into the one kept, a Topic of a name the kept Area has merging into that Topic, and it is gone. Only for two Areas shared with the same people, or with nobody.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Area or Topic that goes",
+            "type": "string"
+          },
+          "into": {
+            "description": "The id of the Area or Topic kept",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "into"
+        ],
+        "type": "object"
+      },
+      "name": "merge_places"
+    },
+    {
+      "description": "Adds a Routine, or a Reminder when it has no rule: spawned from a Note, or from a new Note with the text given.",
+      "inputSchema": {
+        "properties": {
+          "rule": {
+            "description": "How it repeats, as an RFC 5545 RRULE such as FREQ=DAILY or FREQ=WEEKLY;BYDAY=MO,TH; left out for a Reminder, which happens once",
+            "type": "string"
+          },
+          "start": {
+            "description": "The first day, YYYY-MM-DD",
+            "type": "string"
+          },
+          "times": {
+            "description": "The times of day, HH:MM in 24 hours; empty for all day",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "note": {
+            "description": "The id of the Note it is spawned from",
+            "type": "string"
+          },
+          "text": {
+            "description": "The text of a new Note to spawn it from, when no note is given",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "times"
+        ],
+        "type": "object"
+      },
+      "name": "add_routine"
+    },
+    {
+      "description": "Gives a Routine or Reminder a new schedule. What was Done stays Done.",
+      "inputSchema": {
+        "properties": {
+          "rule": {
+            "description": "How it repeats, as an RFC 5545 RRULE such as FREQ=DAILY or FREQ=WEEKLY;BYDAY=MO,TH; left out for a Reminder, which happens once",
+            "type": "string"
+          },
+          "start": {
+            "description": "The first day, YYYY-MM-DD",
+            "type": "string"
+          },
+          "times": {
+            "description": "The times of day, HH:MM in 24 hours; empty for all day",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "description": "The id of the Routine",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "times"
+        ],
+        "type": "object"
+      },
+      "name": "reschedule_routine"
+    },
+    {
+      "description": "Sets how often an ignored Occurrence of a Routine fires again, or back to the Device's default with null.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Routine",
+            "type": "string"
+          },
+          "minutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "minutes"
+        ],
+        "type": "object"
+      },
+      "name": "set_renag"
+    },
+    {
+      "description": "Turns Escalation on after so many ignored Re-nags, or off with null.",
+      "inputSchema": {
+        "properties": {
+          "after": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of the Routine",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "after"
+        ],
+        "type": "object"
+      },
+      "name": "set_escalation"
+    },
+    {
+      "description": "Sets the sound a Routine or Reminder rings with on every Device, one of the sounds that ship with the app, gentle to urgent: chime, bell, marimba, pulse, rising, urgent; null rings each Device's own sound. Escalation keeps the system's alarm sound. It cannot set or replace a sound of the user's own (sound: own).",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Routine",
+            "type": "string"
+          },
+          "sound": {
+            "enum": [
+              "chime",
+              "bell",
+              "marimba",
+              "pulse",
+              "rising",
+              "urgent",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "sound"
+        ],
+        "type": "object"
+      },
+      "name": "set_sound"
+    },
+    {
+      "description": "Sets the user's own Heads-ups of a Routine or Reminder, on their own Devices only: one notification each, so many minutes before an Occurrence starts, from 1 to 43200; an empty list clears them. An all-day Occurrence takes whole days only (multiples of 1440). Done, Skip or a snooze before a Heads-up cancels it.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Routine",
+            "type": "string"
+          },
+          "minutes": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "minutes"
+        ],
+        "type": "object"
+      },
+      "name": "set_heads_ups"
+    },
+    {
+      "description": "Moves a Routine or Reminder to the trash; its Note stays.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Routine",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "trash_routine"
+    },
+    {
+      "description": "Brings a Routine or Reminder back from the trash.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Routine",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "restore_routine"
+    },
+    {
+      "description": "Makes a Note a Login: its lines with a label (user:, pass:, otp:, url:) or an address fill its values, then the values given replace them.",
+      "inputSchema": {
+        "properties": {
+          "addresses": {
+            "description": "Its web addresses, domains and apps (androidapp://<package>); null or empty for none",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          },
+          "oneTimeCode": {
+            "description": "Its one-time code: an otpauth:// link or the base32 secret; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "password": {
+            "description": "Its password, as given; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "username": {
+            "description": "Its username; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "make_login"
+    },
+    {
+      "description": "Sets a Login's username, password, addresses or one-time code; what is left out stays.",
+      "inputSchema": {
+        "properties": {
+          "addresses": {
+            "description": "Its web addresses, domains and apps (androidapp://<package>); null or empty for none",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          },
+          "oneTimeCode": {
+            "description": "Its one-time code: an otpauth:// link or the base32 secret; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "password": {
+            "description": "Its password, as given; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "username": {
+            "description": "Its username; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "set_login"
+    },
+    {
+      "description": "Stars an Area, Topic or Note among the user's Favourites, or takes the star off.",
+      "inputSchema": {
+        "properties": {
+          "favourite": {
+            "description": "true to star it, false to take the star off",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The id of the Area, Topic or Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "favourite"
+        ],
+        "type": "object"
+      },
+      "name": "set_favourite"
+    }
+  ],
+  "calls": [
+    {
+      "name": "capture_note",
+      "args": {
+        "text": "Call the bank\nabout the card"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000a02\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "capture_note",
+      "args": {
+        "text": "Seeds",
+        "place": "topic:00000000000000000000000000000002",
+        "textFormat": "plain"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000a03\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "edit_note",
+      "args": {
+        "id": "note:00000000000000000000000000000006",
+        "text": "Milk\nOat milk, two litres"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000006\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "amend_note",
+      "args": {
+        "id": "note:00000000000000000000000000000006",
+        "text": "Or soy"
+      },
+      "text": "{\"id\":\"section:00000000000000000000000000000a04\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "edit_section",
+      "args": {
+        "id": "section:00000000000000000000000000000008",
+        "text": "Friday at 9:00"
+      },
+      "text": "{\"id\":\"section:00000000000000000000000000000008\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "file_note",
+      "args": {
+        "id": "note:00000000000000000000000000000007",
+        "place": "area:00000000000000000000000000000003"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000007\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "merge_notes",
+      "args": {
+        "id": "note:0000000000000000000000000000000a",
+        "into": "note:00000000000000000000000000000009"
+      },
+      "text": "{\"id\":\"note:0000000000000000000000000000000a\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_importance",
+      "args": {
+        "id": "note:00000000000000000000000000000007",
+        "importance": "important"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000007\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_text_format",
+      "args": {
+        "id": "note:00000000000000000000000000000006",
+        "format": "markdown"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000006\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "remove_captured",
+      "args": {
+        "id": "note:00000000000000000000000000000007",
+        "detail": "place"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000007\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "restore_note",
+      "args": {
+        "id": "note:0000000000000000000000000000000f"
+      },
+      "text": "{\"id\":\"note:0000000000000000000000000000000f\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "add_area",
+      "args": {
+        "name": "Car"
+      },
+      "text": "{\"id\":\"area:00000000000000000000000000000a05\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "add_topic",
+      "args": {
+        "area": "area:00000000000000000000000000000003",
+        "name": "Teeth"
+      },
+      "text": "{\"id\":\"topic:00000000000000000000000000000a06\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "rename_place",
+      "args": {
+        "id": "topic:00000000000000000000000000000002",
+        "name": "Backyard"
+      },
+      "text": "{\"id\":\"topic:00000000000000000000000000000002\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_area_colour",
+      "args": {
+        "id": "area:00000000000000000000000000000003",
+        "colour": "green"
+      },
+      "text": "{\"id\":\"area:00000000000000000000000000000003\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_area_icon",
+      "args": {
+        "id": "area:00000000000000000000000000000003",
+        "icon": "health"
+      },
+      "text": "{\"id\":\"area:00000000000000000000000000000003\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_topic_icon",
+      "args": {
+        "id": "topic:00000000000000000000000000000002",
+        "icon": "garden"
+      },
+      "text": "{\"id\":\"topic:00000000000000000000000000000002\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "merge_places",
+      "args": {
+        "id": "area:00000000000000000000000000000004",
+        "into": "area:00000000000000000000000000000001"
+      },
+      "text": "{\"id\":\"area:00000000000000000000000000000001\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "add_routine",
+      "args": {
+        "note": "note:00000000000000000000000000000007",
+        "start": "2026-01-09",
+        "times": [
+          "09:00"
+        ]
+      },
+      "text": "{\"id\":\"routine:00000000000000000000000000000a07\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "add_routine",
+      "args": {
+        "text": "Water the plants",
+        "start": "2026-01-02",
+        "times": [],
+        "rule": "FREQ=WEEKLY;BYDAY=SA"
+      },
+      "text": "{\"id\":\"routine:00000000000000000000000000000a09\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "reschedule_routine",
+      "args": {
+        "id": "routine:0000000000000000000000000000000c",
+        "start": "2026-01-01",
+        "times": [
+          "07:30"
+        ],
+        "rule": "FREQ=DAILY"
+      },
+      "text": "{\"id\":\"routine:0000000000000000000000000000000c\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_renag",
+      "args": {
+        "id": "routine:0000000000000000000000000000000c",
+        "minutes": 10
+      },
+      "text": "{\"id\":\"routine:0000000000000000000000000000000c\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_escalation",
+      "args": {
+        "id": "routine:0000000000000000000000000000000c",
+        "after": 3
+      },
+      "text": "{\"id\":\"routine:0000000000000000000000000000000c\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_sound",
+      "args": {
+        "id": "routine:0000000000000000000000000000000c",
+        "sound": "bell"
+      },
+      "text": "{\"id\":\"routine:0000000000000000000000000000000c\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_heads_ups",
+      "args": {
+        "id": "routine:0000000000000000000000000000000c",
+        "minutes": [
+          10,
+          60
+        ]
+      },
+      "text": "{\"id\":\"routine:0000000000000000000000000000000c\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "restore_routine",
+      "args": {
+        "id": "routine:0000000000000000000000000000000d"
+      },
+      "text": "{\"id\":\"routine:0000000000000000000000000000000d\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "make_login",
+      "args": {
+        "id": "note:0000000000000000000000000000000e",
+        "password": "kiwi-42",
+        "addresses": [
+          "bank.example"
+        ],
+        "oneTimeCode": "JBSW Y3DP EHPK 3PXP"
+      },
+      "text": "{\"id\":\"note:0000000000000000000000000000000e\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_login",
+      "args": {
+        "id": "note:0000000000000000000000000000000e",
+        "username": "ada.l"
+      },
+      "text": "{\"id\":\"note:0000000000000000000000000000000e\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_favourite",
+      "args": {
+        "id": "area:00000000000000000000000000000003",
+        "favourite": true
+      },
+      "text": "{\"id\":\"area:00000000000000000000000000000003\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_favourite",
+      "args": {
+        "id": "note:00000000000000000000000000000011",
+        "favourite": false
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000011\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "trash_routine",
+      "args": {
+        "id": "routine:0000000000000000000000000000000c"
+      },
+      "text": "{\"id\":\"routine:0000000000000000000000000000000c\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "trash_note",
+      "args": {
+        "id": "note:00000000000000000000000000000009"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000009\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "delete_place",
+      "args": {
+        "id": "topic:00000000000000000000000000000002",
+        "notesGo": "area"
+      },
+      "text": "{\"id\":\"topic:00000000000000000000000000000002\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "edit_note",
+      "args": {
+        "id": "note:00000000000000000000000000000010",
+        "text": "Fine"
+      },
+      "text": "not a Note: note:00000000000000000000000000000010",
+      "isError": true
+    },
+    {
+      "name": "file_note",
+      "args": {
+        "id": "note:0000000000000000000000000000000b",
+        "place": "area:00000000000000000000000000000005"
+      },
+      "text": "not an Area or Topic: area:00000000000000000000000000000005",
+      "isError": true
+    },
+    {
+      "name": "delete_place",
+      "args": {
+        "id": "area:00000000000000000000000000000005",
+        "notesGo": "trash"
+      },
+      "text": "not an Area: area:00000000000000000000000000000005",
+      "isError": true
+    },
+    {
+      "name": "set_favourite",
+      "args": {
+        "id": "note:00000000000000000000000000000010",
+        "favourite": true
+      },
+      "text": "not an Area, Topic or Note: note:00000000000000000000000000000010",
+      "isError": true
+    },
+    {
+      "name": "merge_notes",
+      "args": {
+        "id": "note:0000000000000000000000000000000e",
+        "into": "note:00000000000000000000000000000006"
+      },
+      "text": "a Login does not merge: note:0000000000000000000000000000000e",
+      "isError": true
+    },
+    {
+      "name": "set_sound",
+      "args": {
+        "id": "routine:0000000000000000000000000000000d",
+        "sound": "gong"
+      },
+      "text": "not a shipped sound: gong",
+      "isError": true
+    },
+    {
+      "name": "set_renag",
+      "args": {
+        "id": "routine:0000000000000000000000000000000c"
+      },
+      "text": "minutes is missing",
+      "isError": true
+    },
+    {
+      "name": "set_login",
+      "args": {
+        "id": "note:0000000000000000000000000000000e"
+      },
+      "text": "nothing to set: give username, password, addresses, oneTimeCode",
+      "isError": true
+    },
+    {
+      "name": "make_login",
+      "args": {
+        "id": "note:0000000000000000000000000000000e"
+      },
+      "text": "note:0000000000000000000000000000000e is a Login already: set_login sets its values",
+      "isError": true
+    },
+    {
+      "name": "add_routine",
+      "args": {
+        "start": "2026-01-02",
+        "times": []
+      },
+      "text": "a note or a text is needed",
+      "isError": true
+    },
+    {
+      "name": "send_note",
+      "args": {
+        "id": "note:00000000000000000000000000000006"
+      },
+      "text": "no tool send_note",
+      "isError": true
+    }
+  ],
+  "task": "00000000000000000000000000000a01",
+  "changes": [
+    {
+      "date": "2026-01-01T10:01:15.000Z",
+      "entity": "note:00000000000000000000000000000a02",
+      "field": "$type",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "note"
+    },
+    {
+      "date": "2026-01-01T10:01:15.000Z",
+      "entity": "note:00000000000000000000000000000a02",
+      "field": "captured",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "2026-01-01T10:01:15.000Z"
+    },
+    {
+      "date": "2026-01-01T10:01:15.000Z",
+      "entity": "note:00000000000000000000000000000a02",
+      "field": "text",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "{\"format\":\"markdown\",\"text\":\"Call the bank\\nabout the card\"}"
+    },
+    {
+      "date": "2026-01-01T10:01:15.000Z",
+      "entity": "note:00000000000000000000000000000a03",
+      "field": "$type",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "note"
+    },
+    {
+      "date": "2026-01-01T10:01:15.000Z",
+      "entity": "note:00000000000000000000000000000a03",
+      "field": "captured",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "2026-01-01T10:01:15.000Z"
+    },
+    {
+      "date": "2026-01-01T10:01:15.000Z",
+      "entity": "note:00000000000000000000000000000a03",
+      "field": "text",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "{\"format\":\"plain\",\"text\":\"Seeds\"}"
+    },
+    {
+      "date": "2026-01-01T10:01:15.000Z",
+      "entity": "note:00000000000000000000000000000a03",
+      "field": "place",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "topic:00000000000000000000000000000002"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000006",
+      "field": "text",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "{\"format\":\"plain\",\"text\":\"Milk\\nOat milk, two litres\"}"
+    },
+    {
+      "date": "2026-01-01T10:01:15.000Z",
+      "entity": "section:00000000000000000000000000000a04",
+      "field": "$type",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "section"
+    },
+    {
+      "date": "2026-01-01T10:01:15.000Z",
+      "entity": "section:00000000000000000000000000000a04",
+      "field": "note",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "note:00000000000000000000000000000006"
+    },
+    {
+      "date": "2026-01-01T10:01:15.000Z",
+      "entity": "section:00000000000000000000000000000a04",
+      "field": "captured",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "2026-01-01T10:01:15.000Z"
+    },
+    {
+      "date": "2026-01-01T10:01:15.000Z",
+      "entity": "section:00000000000000000000000000000a04",
+      "field": "text",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "{\"format\":\"plain\",\"text\":\"Or soy\"}"
+    },
+    {
+      "date": null,
+      "entity": "section:00000000000000000000000000000008",
+      "field": "text",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "{\"format\":\"plain\",\"text\":\"Friday at 9:00\"}"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000007",
+      "field": "place",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "area:00000000000000000000000000000003"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000000a",
+      "field": "merged",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "note:00000000000000000000000000000009"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000007",
+      "field": "importance",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "important"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000006",
+      "field": "text",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "{\"format\":\"markdown\",\"text\":\"Milk\\nOat milk, two litres\"}"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000007",
+      "field": "location",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": null
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000000f",
+      "field": "trashed",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": null
+    },
+    {
+      "date": null,
+      "entity": "area:00000000000000000000000000000a05",
+      "field": "$type",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "area"
+    },
+    {
+      "date": null,
+      "entity": "area:00000000000000000000000000000a05",
+      "field": "name",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "Car"
+    },
+    {
+      "date": null,
+      "entity": "topic:00000000000000000000000000000a06",
+      "field": "$type",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "topic"
+    },
+    {
+      "date": null,
+      "entity": "topic:00000000000000000000000000000a06",
+      "field": "area",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "area:00000000000000000000000000000003"
+    },
+    {
+      "date": null,
+      "entity": "topic:00000000000000000000000000000a06",
+      "field": "name",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "Teeth"
+    },
+    {
+      "date": null,
+      "entity": "topic:00000000000000000000000000000002",
+      "field": "name",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "Backyard"
+    },
+    {
+      "date": null,
+      "entity": "area:00000000000000000000000000000003",
+      "field": "colour",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "green"
+    },
+    {
+      "date": null,
+      "entity": "area:00000000000000000000000000000003",
+      "field": "icon",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "health"
+    },
+    {
+      "date": null,
+      "entity": "topic:00000000000000000000000000000002",
+      "field": "icon",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "garden"
+    },
+    {
+      "date": null,
+      "entity": "area:00000000000000000000000000000004",
+      "field": "$type",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": null
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a07",
+      "field": "$type",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "routine"
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a07",
+      "field": "note",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "note:00000000000000000000000000000007"
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a07",
+      "field": "start",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "2026-01-09"
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a07",
+      "field": "times",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "09:00"
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a07",
+      "field": "rule",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": null
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000007",
+      "field": "spawned",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "2026-01-01T10:01:15.000Z"
+    },
+    {
+      "date": "2026-01-01T10:01:15.000Z",
+      "entity": "note:00000000000000000000000000000a08",
+      "field": "$type",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "note"
+    },
+    {
+      "date": "2026-01-01T10:01:15.000Z",
+      "entity": "note:00000000000000000000000000000a08",
+      "field": "captured",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "2026-01-01T10:01:15.000Z"
+    },
+    {
+      "date": "2026-01-01T10:01:15.000Z",
+      "entity": "note:00000000000000000000000000000a08",
+      "field": "text",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "{\"format\":\"plain\",\"text\":\"Water the plants\"}"
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a09",
+      "field": "$type",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "routine"
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a09",
+      "field": "note",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "note:00000000000000000000000000000a08"
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a09",
+      "field": "start",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "2026-01-02"
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a09",
+      "field": "times",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": ""
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a09",
+      "field": "rule",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "FREQ=WEEKLY;BYDAY=SA"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000a08",
+      "field": "spawned",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "2026-01-01T10:01:15.000Z"
+    },
+    {
+      "date": null,
+      "entity": "routine:0000000000000000000000000000000c",
+      "field": "times",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "07:30"
+    },
+    {
+      "date": null,
+      "entity": "routine:0000000000000000000000000000000c",
+      "field": "renag",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "10"
+    },
+    {
+      "date": null,
+      "entity": "routine:0000000000000000000000000000000c",
+      "field": "escalation",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "3"
+    },
+    {
+      "date": null,
+      "entity": "routine:0000000000000000000000000000000c",
+      "field": "sound",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "bell"
+    },
+    {
+      "date": null,
+      "entity": "headsups:routine:0000000000000000000000000000000c",
+      "field": "headsUps",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "10,60"
+    },
+    {
+      "date": null,
+      "entity": "routine:0000000000000000000000000000000d",
+      "field": "trashed",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": null
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000000e",
+      "field": "kind",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "login:00000000000000000000000000000a0a"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000000e",
+      "field": "text",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "{\"format\":\"plain\",\"text\":\"Bank\"}"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000000e",
+      "field": "spawned",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "2026-01-01T10:01:15.000Z"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000000e",
+      "field": "login:username",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "ada"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000000e",
+      "field": "login:password",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "kiwi-42"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000000e",
+      "field": "login:addresses",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "bank.example"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000000e",
+      "field": "login:otp",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "otpauth://totp/Bank?secret=JBSWY3DPEHPK3PXP"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000000e",
+      "field": "login:username",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "ada.l"
+    },
+    {
+      "date": null,
+      "entity": "star:area:00000000000000000000000000000003",
+      "field": "starred",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "on"
+    },
+    {
+      "date": null,
+      "entity": "star:note:00000000000000000000000000000011",
+      "field": "starred",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": null
+    },
+    {
+      "date": null,
+      "entity": "routine:0000000000000000000000000000000c",
+      "field": "trashed",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "2026-01-01T10:01:15.000Z"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000009",
+      "field": "trashed",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "2026-01-01T10:01:15.000Z"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000a03",
+      "field": "place",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": "area:00000000000000000000000000000001"
+    },
+    {
+      "date": null,
+      "entity": "topic:00000000000000000000000000000002",
+      "field": "$type",
+      "made": "2026-01-01T10:01:15.000Z",
+      "mark": 62,
+      "value": null
+    }
+  ]
+}

@@ -1775,6 +1775,125 @@ void main() {
     });
   });
 
+  group('changes by Ask (obf-1288)', () {
+    testWidgets('are off at first; the switch on the provider\'s page '
+        'keeps them on in the secure storage', (tester) async {
+      store.askOn = true;
+      final secrets = FakeSecrets();
+      await startApp(tester, secrets: secrets);
+      await showDashboard(tester);
+      await tester.tap(key('ask'));
+      await tester.pumpAndSettle();
+      await tester.tap(key('ask-settings'));
+      await tester.pumpAndSettle();
+      Switch toggle() => tester.widget<Switch>(key('ask-bot-changes'));
+      expect(find.text('Let Ask change your Notes'), findsOneWidget);
+      expect(toggle().value, isFalse);
+      await tester.tap(key('ask-bot-changes'));
+      await tester.pumpAndSettle();
+      expect(toggle().value, isTrue);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      final kept = jsonDecode(secrets.kept['ask-bot']!) as Map;
+      expect(kept['mayChange'], isTrue);
+    });
+
+    testWidgets('off, the model is offered no change tool, and one it '
+        'calls changes nothing', (tester) async {
+      store.allowAsking(fakeClaude);
+      final milk = Notes(store).capture('Milk');
+      final claude = FakeProvider()
+        ..tool('edit_note', {'id': milk.id, 'text': 'Oat milk'});
+      await pumpAsk(tester, claude);
+      await ask(tester, 'Make it oat milk');
+      final tools = [
+        for (final t
+            in (jsonDecode(claude.sent.first.body) as Map)['tools'] as List)
+          (t as Map)['name'],
+      ];
+      expect(tools, isNot(contains('edit_note')));
+      expect(store.aiTask, isNull);
+      expect(key('ask-changes-waiting'), findsNothing);
+      expect(Notes(store).byId(milk.id)?.text, 'Milk');
+    });
+
+    testWidgets('on, a change waits for review on the Ask page, and Accept '
+        'keeps it', (tester) async {
+      store.allowAsking(fakeClaude);
+      final milk = Notes(store).capture('Milk');
+      final secrets = FakeSecrets();
+      final bots = AskBotStore(secrets)
+        ..keep(AskBot(anthropic: fakeClaude).allowChanges(true));
+      final claude = FakeProvider()
+        ..tool('edit_note', {'id': milk.id, 'text': 'Oat milk'});
+      await pumpAsk(tester, claude, bots: bots);
+      await ask(tester, 'Make it oat milk');
+      final body = jsonDecode(claude.sent.first.body) as Map;
+      expect([
+        for (final t in body['tools'] as List) (t as Map)['name'],
+      ], containsAll(['edit_note', 'make_login', 'set_favourite']));
+      expect(((body['system'] as List).first as Map)['text'], askChangeSystem);
+      expect(Notes(store).byId(milk.id)?.text, 'Milk', reason: 'waits');
+      expect(find.text('Changes by Ask wait for your review'), findsOneWidget);
+      await tester.tap(key('ask-review'));
+      await tester.pumpAndSettle();
+      expect(find.text('Review the changes'), findsOneWidget);
+      expect(find.text('Texts changed'), findsOneWidget);
+      expect(find.text('Text: Oat milk (was Milk)'), findsOneWidget);
+      await tester.tap(key('ask-review-accept'));
+      await tester.pumpAndSettle();
+      expect(announcements.visible, 'The changes by Ask were kept.');
+      expect(Notes(store).byId(milk.id)?.text, 'Oat milk');
+      expect(key('ask-changes-waiting'), findsNothing);
+    });
+
+    testWidgets('on, a change that changes nothing leaves no review '
+        'waiting', (tester) async {
+      store.allowAsking(fakeClaude);
+      final milk = Notes(store).capture('Milk');
+      Notes(store).setImportance(milk.id, Importance.important);
+      final bots = AskBotStore(FakeSecrets())
+        ..keep(AskBot(anthropic: fakeClaude).allowChanges(true));
+      final claude = FakeProvider()
+        ..tool('set_importance', {'id': milk.id, 'importance': 'important'});
+      await pumpAsk(tester, claude, bots: bots);
+      await ask(tester, 'Make the milk important');
+      expect(claude.sent.length, greaterThan(1), reason: 'the tool ran');
+      expect(store.aiTask, isNull);
+      expect(key('ask-changes-waiting'), findsNothing);
+      expect(key('ask-review'), findsNothing);
+    });
+
+    testWidgets('Reject keeps nothing, also once Ask may no longer change '
+        'anything; a password shows covered', (tester) async {
+      store.allowAsking(fakeClaude);
+      final bank = Notes(store).capture('Bank\nuser: ada');
+      store.forAi(
+        () => store.askChange('make_login', {
+          'id': bank.id,
+          'password': 'kiwi-42',
+        }),
+      );
+      final claude = FakeProvider();
+      await pumpAsk(tester, claude);
+      expect(key('ask-changes-waiting'), findsOneWidget);
+      await tester.tap(key('ask-review'));
+      await tester.pumpAndSettle();
+      expect(find.text('Logins changed'), findsOneWidget);
+      expect(find.text('Password: ••••••'), findsOneWidget);
+      expect(find.textContaining('kiwi-42'), findsNothing);
+      await tester.tap(key('ask-review-reject'));
+      await tester.pumpAndSettle();
+      expect(
+        announcements.visible,
+        'The changes by Ask were rejected; nothing was kept.',
+      );
+      expect(store.aiTask, isNull);
+      expect(Logins(store).isLogin(bank.id), isFalse);
+      expect(key('ask-changes-waiting'), findsNothing);
+    });
+  });
+
   group('the model (obf-1249)', () {
     const models = ['qwen2.5:3b', 'qwen3:4b', 'llama3.2:3b'];
 
