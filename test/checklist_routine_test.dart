@@ -6,6 +6,7 @@ import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'reveal.dart';
+import 'open_settings.dart';
 
 /// A Checklist with a Routine (#121): each Occurrence's row on the Agenda
 /// shows the Lines as checked for it, checkable there; the last Line
@@ -202,7 +203,7 @@ void main() {
       'shows on its Agenda row', (tester) async {
     final routine = packing();
     await start(tester);
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
     final bath = key('checklist-check-${lineId('Bath')}');
     expect(bath, findsOneWidget);
@@ -222,7 +223,7 @@ void main() {
       'on', (tester) async {
     final routine = packing();
     await start(tester);
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
     await tester.longPress(find.text('Packing').first);
     await tester.pumpAndSettle();

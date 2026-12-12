@@ -15,6 +15,7 @@ import 'package:oldbrainfix/src/routine_editor_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_alarms.dart';
+import 'open_settings.dart';
 
 /// The time budget (#339, Q753): every tap shows its effect within
 /// 100 ms, every page change within 500 ms. A test machine's clock says
@@ -56,7 +57,7 @@ void main() {
       await tester.pumpWidget(OldBrainFixApp(store: store, alarms: alarms));
       await tester.pumpAndSettle();
       // Away on the Areas list, as a tap can come from anywhere.
-      await tester.tap(find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       final marked = find.byKey(const ValueKey('agenda-marked'));
 

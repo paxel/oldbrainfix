@@ -10,6 +10,7 @@ import 'package:oldbrainfix/src/text_marks_view.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'editor_actions.dart';
+import 'open_settings.dart';
 
 /// Code coloured by its language (obf-1036): a Code text by the language
 /// its Note stores, a code block by the one its fence names; without
@@ -169,7 +170,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('All Notes'));
       await tester.pumpAndSettle();

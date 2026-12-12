@@ -15,6 +15,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'editor_actions.dart';
 import 'reveal.dart';
+import 'open_settings.dart';
 
 /// A Person on the phone (obf-1241, ADR 0075): the kind badge makes one
 /// of a Plain Note and back, its text kept; the first Person offers the
@@ -222,7 +223,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(OldBrainFixApp(store: store));
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
     expect(find.text('Acme · Buyer'), findsOneWidget);
     expect(find.text('3 May 1980'), findsOneWidget);

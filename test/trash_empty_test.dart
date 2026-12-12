@@ -13,6 +13,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_alarms.dart';
 import 'fake_import.dart';
+import 'open_settings.dart';
 
 /// Runs a long job inline, the one after [hold] is set only once [gate]
 /// opens.
@@ -124,7 +125,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Trash'));
       await tester.pumpAndSettle();

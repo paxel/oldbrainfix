@@ -10,6 +10,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'add_a_part.dart';
 import 'editor_actions.dart';
 import 'open_capture.dart';
+import 'open_settings.dart';
 
 /// Amend only when asked (obf-1072): the Note editor never shows the
 /// Amend box on its own. A Note being made has no "Add a part"; an
@@ -96,7 +97,7 @@ void main() {
     tester,
   ) async {
     await start(tester);
-    await tap(tester, key('browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
     await tap(tester, find.byTooltip('Add here'));
     await tap(tester, key('addFan-checklist'));

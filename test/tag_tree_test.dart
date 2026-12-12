@@ -10,6 +10,8 @@ import 'package:oldbrainfix/src/note_card.dart';
 import 'package:oldbrainfix/src/tag_tree_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'open_settings.dart';
+
 /// The tag tree (#267, Q623, Q639): the row of the most used tags under
 /// the Areas list's search (obf-1074) searches for one and ends in "All
 /// tags…", which opens every tag by its levels with their counts; a tag
@@ -42,7 +44,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(OldBrainFixApp(store: store));
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
   }
 
   /// Opens the tag tree by All tags… at the end of the row of tags.
@@ -288,7 +290,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(key('tag-chips'), findsNothing);
     expect(find.byType(AgendaScreen), findsOneWidget);
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     expect(rowLeft(), 0);
 
     for (var i = 0; i < 12; i++) {
@@ -339,7 +341,7 @@ void main() {
       find.byKey(const ValueKey('tag-chip-#travel'), skipOffstage: false),
       findsNothing,
     );
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     expect(key('tag-chip-#travel'), findsOneWidget);
   });
 
@@ -380,7 +382,7 @@ void main() {
       find.byKey(const ValueKey('tag-chip-#affair'), skipOffstage: false),
       findsNothing,
     );
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     expect(key('tag-chip-#life'), findsOneWidget);
     expect(key('tag-chip-#affair'), findsNothing);
   });

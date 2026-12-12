@@ -11,6 +11,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'card_menu.dart';
 import 'editor_actions.dart';
 import 'reveal.dart';
+import 'open_settings.dart';
 
 Map<String, Object?> wire(Map<String, Object?> json) =>
     jsonDecode(jsonEncode(json)) as Map<String, Object?>;
@@ -91,7 +92,7 @@ void main() {
   /// Starts the app and opens every Note's card from the browser.
   Future<void> startAtNotes(WidgetTester tester, [Store? on]) async {
     await start(tester, on);
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
   }
 

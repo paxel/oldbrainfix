@@ -193,7 +193,7 @@ void main() {
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('areas-more')));
       await tester.pumpAndSettle();

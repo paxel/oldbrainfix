@@ -11,6 +11,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'add_a_part.dart';
 import 'editor_actions.dart';
 import 'reveal.dart';
+import 'open_settings.dart';
 
 void main() {
   late Store store;
@@ -56,7 +57,7 @@ void main() {
   /// Starts the app and opens every Note's card from the browser.
   Future<void> startAtNotes(WidgetTester tester) async {
     await start(tester);
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
   }
 
@@ -247,7 +248,7 @@ void main() {
 
   group('trash', () {
     Future<void> openTrash(WidgetTester tester) async {
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tap(tester, find.byTooltip('Trash'));
     }
 
@@ -329,7 +330,7 @@ void main() {
       addTearDown(tester.view.reset);
 
       await start(tester);
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tap(tester, find.text('Household'));
       expect(cards(), ['unimportant, new', 'normal', 'important, old']);
 
@@ -362,7 +363,7 @@ void main() {
     notes.trash(notes.capture('weg', place: long.id).id);
 
     await start(tester);
-    await tap(tester, find.byTooltip('Suchen und stöbern'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('Alle Notizen'));
     await edit(tester, find.text('Soße kaufen'));
     await tap(tester, find.byKey(const ValueKey('badge-importance')));

@@ -65,8 +65,9 @@ const _new120 = {
 /// The tips [before070] names whose element left its screen since, so
 /// its screen has them no more: the Profile picture left the Agenda's
 /// bar for the Dashboard (obf-1276), and the capture "+" left the Agenda
-/// for the Dashboard's Quick section (obf-1277).
-const _gone = {'agenda-profile', 'agenda-plus'};
+/// for the Dashboard's Quick section (obf-1277), and the folder left the
+/// Agenda's bar (obf-1279).
+const _gone = {'agenda-profile', 'agenda-plus', 'agenda-browse'};
 
 Set<String> _seen(Store store, String screen) => {
   for (final id in seenSpotlights(store, screen).split(','))
@@ -162,7 +163,7 @@ void main() {
       final items = spotlightManifest['agenda']!;
       expect(
         [for (final item in dueSpotlights('agenda-today', items)) item.id],
-        ['agenda-unsorted', 'agenda-browse', 'agenda-quiet'],
+        ['agenda-unsorted', 'agenda-quiet'],
       );
       expect(dueSpotlights('', items), hasLength(items.length));
     });
@@ -243,9 +244,9 @@ void main() {
     });
 
     test('marks add to those there', () {
-      markSpotlightsSeen(store, 'agenda', ['agenda-browse']);
-      markSpotlightsSeen(store, 'agenda', ['agenda-today', 'agenda-browse']);
-      expect(_seen(store, 'agenda'), {'agenda-browse', 'agenda-today'});
+      markSpotlightsSeen(store, 'agenda', ['agenda-quiet']);
+      markSpotlightsSeen(store, 'agenda', ['agenda-today', 'agenda-quiet']);
+      expect(_seen(store, 'agenda'), {'agenda-quiet', 'agenda-today'});
     });
   });
 
@@ -314,13 +315,6 @@ void main() {
           appBar: AppBar(
             actions: [
               Spotlight(
-                id: 'agenda-browse',
-                child: IconButton(
-                  onPressed: () {},
-                  icon: const Icon(Icons.folder_outlined),
-                ),
-              ),
-              Spotlight(
                 id: 'agenda-quiet',
                 child: IconButton(
                   onPressed: () {},
@@ -375,31 +369,19 @@ void main() {
 
       await tester.tap(next);
       await tester.pumpAndSettle();
-      expect(find.text(en.spotAgendaBrowse), findsOneWidget);
-
-      await tester.tap(next);
-      await tester.pumpAndSettle();
       expect(find.text(en.spotAgendaQuiet), findsOneWidget);
       expect(find.text(en.spotDone), findsOneWidget);
 
       await tester.tap(next);
       await tester.pumpAndSettle();
       expect(tip, findsNothing);
-      expect(_seen(store, 'agenda'), {
-        'agenda-today',
-        'agenda-browse',
-        'agenda-quiet',
-      });
+      expect(_seen(store, 'agenda'), {'agenda-today', 'agenda-quiet'});
     });
 
     testWidgets('an element that shows later gets its tip then, once', (
       tester,
     ) async {
-      markSpotlightsSeen(store, 'agenda', [
-        'agenda-today',
-        'agenda-browse',
-        'agenda-quiet',
-      ]);
+      markSpotlightsSeen(store, 'agenda', ['agenda-today', 'agenda-quiet']);
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
       expect(tip, findsNothing);
@@ -420,11 +402,7 @@ void main() {
 
     testWidgets('a tip follows its element when the page moves it in a '
         'later frame (obf-1214)', (tester) async {
-      markSpotlightsSeen(store, 'agenda', [
-        'agenda-unsorted',
-        'agenda-browse',
-        'agenda-quiet',
-      ]);
+      markSpotlightsSeen(store, 'agenda', ['agenda-unsorted', 'agenda-quiet']);
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
       expect(find.text(en.spotAgendaToday), findsOneWidget);
@@ -461,7 +439,7 @@ void main() {
       expect(find.text(en.spotAgendaToday), findsOneWidget);
       await tester.tap(next);
       await tester.pumpAndSettle();
-      expect(find.text(en.spotAgendaBrowse), findsOneWidget);
+      expect(find.text(en.spotAgendaQuiet), findsOneWidget);
     });
 
     testWidgets('a tip whose element leaves the page closes (obf-1214)', (
@@ -519,11 +497,7 @@ void main() {
       await tester.tap(skip);
       await tester.pumpAndSettle();
       expect(tip, findsNothing);
-      expect(_seen(store, 'agenda'), {
-        'agenda-today',
-        'agenda-browse',
-        'agenda-quiet',
-      });
+      expect(_seen(store, 'agenda'), {'agenda-today', 'agenda-quiet'});
     });
 
     testWidgets('with Show tips off no tip shows and none is marked; on '
@@ -616,7 +590,7 @@ void main() {
       await tester.tapAt(const Offset(4, 300));
       await tester.pumpAndSettle();
       expect(tip, findsNothing);
-      expect(_seen(store, 'agenda'), hasLength(3));
+      expect(_seen(store, 'agenda'), hasLength(2));
     });
 
     testWidgets('Back ends the tour', (tester) async {
@@ -626,7 +600,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(tip, findsNothing);
-      expect(_seen(store, 'agenda'), hasLength(3));
+      expect(_seen(store, 'agenda'), hasLength(2));
     });
 
     testWidgets('the card sits beside its element, inside the screen', (
@@ -763,7 +737,7 @@ void main() {
             item.id,
       ]);
       await start(tester);
-      await tester.tap(find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(en.allNotesTitle));
       await tester.pumpAndSettle();
@@ -794,7 +768,7 @@ void main() {
           if (item.id != 'editor-show-formatted') item.id,
       ]);
       await start(tester);
-      await tester.tap(find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(en.allNotesTitle));
       await tester.pumpAndSettle();
@@ -819,7 +793,7 @@ void main() {
           if (item.id != 'editor-rich-paste') item.id,
       ]);
       await start(tester);
-      await tester.tap(find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(en.allNotesTitle));
       await tester.pumpAndSettle();
@@ -844,7 +818,7 @@ void main() {
           if (item.id != 'editor-split') item.id,
       ]);
       await start(tester);
-      await tester.tap(find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(en.allNotesTitle));
       await tester.pumpAndSettle();
@@ -869,7 +843,7 @@ void main() {
           if (item.id != 'editor-relate') item.id,
       ]);
       await start(tester);
-      await tester.tap(find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(en.allNotesTitle));
       await tester.pumpAndSettle();
@@ -898,7 +872,7 @@ void main() {
           if (item.id != 'editor-parts') item.id,
       ]);
       await start(tester);
-      await tester.tap(find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(en.allNotesTitle));
       await tester.pumpAndSettle();

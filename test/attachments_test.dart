@@ -24,6 +24,7 @@ import 'fake_files.dart';
 import 'fake_ocr.dart';
 import 'fake_photos.dart';
 import 'open_capture.dart';
+import 'open_settings.dart';
 
 /// Attachments on the phone (#267, ADR 0047): a file of any kind picked
 /// in Capture, the editor or shared in goes onto the Note; it shows with
@@ -104,7 +105,7 @@ void main() {
 
   Future<void> allNotes(WidgetTester tester) async {
     await start(tester);
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
   }
 
@@ -139,7 +140,7 @@ void main() {
     expect(read.removedAttachmentTexts, [read.attachments.first.hash]);
     // A .zip has no text and is not read.
     expect(read.attachmentTexts, isEmpty);
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
     expect(
       find.descendant(

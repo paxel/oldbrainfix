@@ -16,6 +16,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'card_menu.dart';
 import 'fake_photos.dart';
 import 'reveal.dart';
+import 'open_settings.dart';
 
 final talk = Uint8List.fromList([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 1]);
 final hum = Uint8List.fromList([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 2]);
@@ -170,7 +171,7 @@ void main() {
         ..removePhoto(note.id, note.photos.first)
         ..capture('call the garage');
       await start(tester);
-      await tap(tester, find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await tester.enterText(
         find.descendant(
           of: find.byType(AreasScreen),

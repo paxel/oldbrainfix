@@ -145,9 +145,9 @@ fn the_agenda_group_names_new_session_after_new_routine_as_the_phone() -> TestRe
     assert_eq!(
         names,
         [
-            "Search and browse",
             "All Routines and Reminders",
-            "New Routine or Reminder",
+            "New Reminder",
+            "New Routine",
             "New Session",
             "Unsorted",
         ]

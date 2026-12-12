@@ -14,6 +14,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'bundle_test.dart' show FakeBundles;
 import 'editor_actions.dart';
+import 'open_settings.dart';
 
 /// "Export as AXT file…" (obf-1145, ADR 0056): beside every "Export as
 /// Pack…", the Notes go as an AXT file to the share sheet, nothing asked,
@@ -78,8 +79,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> browse(WidgetTester tester) =>
-      tap(tester, find.byTooltip('Search and browse'));
+  Future<void> browse(WidgetTester tester) => swipeToAreas(tester);
 
   Future<void> allNotes(WidgetTester tester) async {
     await browse(tester);

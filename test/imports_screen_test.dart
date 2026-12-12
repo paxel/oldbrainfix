@@ -64,7 +64,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('areas-more')));
       await tester.pumpAndSettle();
@@ -136,7 +136,7 @@ void main() {
 
     testWidgets('is offered only where a folder can be picked', (tester) async {
       await start(tester);
-      await tester.tap(find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('areas-more')));
       await tester.pumpAndSettle();

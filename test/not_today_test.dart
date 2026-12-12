@@ -9,6 +9,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'announced.dart';
 import 'fake_alarms.dart';
+import 'open_settings.dart';
 
 /// Snooze and Not today wherever an Occurrence is answered (#269): the
 /// Agenda row's ⋮, the Note editor's Due line and the notification; a
@@ -282,7 +283,7 @@ void main() {
   group("the Note editor's Due line", () {
     /// From the Agenda, opens the editor of the Note showing [text].
     Future<void> openNote(WidgetTester tester, String text) async {
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tap(tester, find.byTooltip('All Notes'));
       await tester.longPress(find.text(text).first);
       await tester.pumpAndSettle();

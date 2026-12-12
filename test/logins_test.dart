@@ -12,6 +12,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'editor_actions.dart';
 import 'reveal.dart';
+import 'open_settings.dart';
 
 /// A Login on the phone (obf-1195, ADR 0064): the kind badge makes one of
 /// a Plain Note and back; its page shows its addresses, its username and
@@ -359,7 +360,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(OldBrainFixApp(store: store));
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
     expect(find.text('emil'), findsOneWidget);
     expect(find.text('https://mail.example.com'), findsOneWidget);

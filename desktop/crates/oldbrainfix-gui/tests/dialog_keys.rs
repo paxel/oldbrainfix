@@ -356,7 +356,7 @@ fn the_routine_editor_opens_in_its_first_field_and_ctrl_enter_saves_it() -> Test
     harness.state_mut().select(Selection::Agenda);
     harness.run();
     harness
-        .get_by_role_and_label(Role::Button, t.new_routine_tooltip())
+        .get_by_role_and_label(Role::Button, t.new_routine())
         .click();
     harness.run();
     assert!(harness.state().routine_editor().is_some());

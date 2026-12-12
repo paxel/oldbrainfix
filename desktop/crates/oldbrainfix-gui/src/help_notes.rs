@@ -53,10 +53,13 @@ pub static GROUPS: [Group; 3] = [
         slug: "agenda",
         heading: L10n::help_icons_agenda,
         icons: &[
-            (L10n::help_icon_browse, L10n::help_icon_browse_means),
             (
                 L10n::help_icon_all_routines,
                 L10n::help_icon_all_routines_means,
+            ),
+            (
+                L10n::help_icon_new_reminder,
+                L10n::help_icon_new_reminder_means,
             ),
             (
                 L10n::help_icon_new_routine,

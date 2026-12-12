@@ -9,6 +9,8 @@ import 'package:oldbrainfix/src/agenda_screen.dart';
 import 'package:oldbrainfix/src/question_mark_background.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'open_settings.dart';
+
 void main() {
   Store openStore() {
     final store = Store.inMemory()..starterSetOffered = true;
@@ -143,7 +145,7 @@ void main() {
     final store = openStore();
     Notes(store).capture('nees mor sauce');
     await tester.pumpWidget(OldBrainFixApp(store: store));
-    await tester.tap(find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('All Notes'));
     await tester.pumpAndSettle();

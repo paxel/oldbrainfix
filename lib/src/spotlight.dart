@@ -34,11 +34,10 @@ class SpotlightItem {
 /// which `tool/feature_help_check.py` looks for (obf-1248, ADR 0070).
 final Map<String, List<SpotlightItem>> spotlightManifest = {
   // The capture "+" left the Agenda for the Dashboard's Quick section
-  // (obf-1277).
+  // (obf-1277), and the folder left its bar (obf-1279).
   'agenda': [
     SpotlightItem('agenda-today', (t) => t.spotAgendaToday),
     SpotlightItem('agenda-unsorted', (t) => t.spotAgendaUnsorted),
-    SpotlightItem('agenda-browse', (t) => t.spotAgendaBrowse),
     SpotlightItem('agenda-quiet', (t) => t.spotAgendaQuiet),
   ],
   // The Profile left the Agenda's bar for the Dashboard (obf-1276).

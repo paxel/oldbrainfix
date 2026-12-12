@@ -14,6 +14,7 @@ import 'package:oldbrainfix/src/two_row_text_field.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'folder_test.dart' show FakeFolders;
+import 'open_settings.dart';
 
 /// App links (#261, ADR 0046): a Markdown link with the app's scheme
 /// opens its Note, Area or Topic, the Agenda, Unsorted or one of the
@@ -52,7 +53,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('All Notes'));
     await tester.pumpAndSettle();
@@ -139,7 +140,7 @@ void main() {
     await pumpAllNotes(tester);
     await tapLink(tester, 'to the agenda');
     expect(find.byTooltip('All Notes'), findsNothing);
-    expect(find.byTooltip('Search and browse'), findsOneWidget);
+    expect(find.byKey(const ValueKey('agendaButtons')), findsOneWidget);
   });
 
   testWidgets('a file link opens a file of the shared folder after one '

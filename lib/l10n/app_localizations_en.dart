@@ -70,9 +70,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dismissAnnouncement => 'Dismiss';
 
   @override
-  String get browseTooltip => 'Search and browse';
-
-  @override
   String get areasTitle => 'Areas';
 
   @override
@@ -6560,7 +6557,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickStart6 =>
-      'Tap the folder at the top of the Agenda, or swipe left, to search all Notes and open your Areas.';
+      'Tap Areas on the Dashboard, or swipe left on the Agenda, to search all Notes and open your Areas.';
 
   @override
   String get helpQuickStart7 =>
@@ -6679,22 +6676,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'gives the Note a Routine or Reminder, in Advanced also a Frog or Session.';
 
   @override
-  String get helpIconBrowse => 'Search and browse';
-
-  @override
-  String get helpIconBrowseMeans => 'opens your Areas and searches every Note.';
-
-  @override
   String get helpIconAllRoutines => 'All Routines and Reminders';
 
   @override
   String get helpIconAllRoutinesMeans => 'lists every Routine and Reminder.';
 
   @override
-  String get helpIconNewRoutine => 'New Routine or Reminder';
+  String get helpIconNewReminder => 'New Reminder';
 
   @override
-  String get helpIconNewRoutineMeans => 'makes one with a new Note.';
+  String get helpIconNewReminderMeans => 'makes a Reminder with a new Note.';
+
+  @override
+  String get helpIconNewRoutine => 'New Routine';
+
+  @override
+  String get helpIconNewRoutineMeans => 'makes a Routine with a new Note.';
 
   @override
   String get helpIconNewSession => 'New Session';
@@ -7816,10 +7813,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotAgendaUnsorted =>
       'Notes not filed yet wait here as Unsorted, to be sorted later.';
-
-  @override
-  String get spotAgendaBrowse =>
-      'The folder opens your Areas and Topics, where filed Notes are.';
 
   @override
   String get spotAgendaQuiet =>

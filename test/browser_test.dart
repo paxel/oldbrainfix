@@ -12,6 +12,8 @@ import 'package:oldbrainfix/src/nudge_screen.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'open_settings.dart';
+
 /// The text field of the Note editor.
 final editorText = find.descendant(
   of: find.byKey(const ValueKey('note-text')),
@@ -47,7 +49,7 @@ void main() {
 
   Future<void> openBrowser(WidgetTester tester) async {
     await tester.pumpWidget(OldBrainFixApp(store: store));
-    await tester.tap(find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
   }
 
@@ -540,7 +542,7 @@ void main() {
       expect(pageLeft(tester, AgendaScreen), 0);
 
       // Taps still work afterwards.
-      await tester.tap(find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await open(tester, 'Household');
       expect(find.byType(AreaScreen), findsOneWidget);
@@ -677,13 +679,12 @@ void main() {
         findsNothing,
       );
 
-      await tester.tap(find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('Household'), findsOneWidget);
-      expect(
-        find.bySemanticsLabel('Search and browse', skipOffstage: false),
-        findsNothing,
-      );
+      // In the semantics tree: the Agenda's row of buttons (obf-1279) is
+      // read no more.
+      expect(find.semantics.byLabel('New Reminder'), findsNothing);
       semantics.dispose();
     });
 
@@ -717,7 +718,7 @@ void main() {
       expect(pageLeft(tester, AgendaScreen), 0);
 
       // The folder changes at once too.
-      await tester.tap(find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tester.pump();
       expect(find.byType(AreasScreen), findsOneWidget);
       expect(pageLeft(tester, AreasScreen), 0);
@@ -734,18 +735,14 @@ void main() {
       expect(find.byType(AreasScreen), findsNothing);
     });
 
-    testWidgets('the folder and back go between the Agenda and the Areas '
+    testWidgets('a swipe and back go between the Agenda and the Areas '
         'list', (tester) async {
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
 
-      // The folder slides the Areas list in.
-      await tester.tap(find.byTooltip('Search and browse'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 150));
-      expect(pageLeft(tester, AreasScreen), greaterThan(0));
-      expect(pageLeft(tester, AgendaScreen), lessThan(0));
-      await tester.pumpAndSettle();
+      // The Agenda's bar has no folder (obf-1279): a swipe shows the
+      // Areas list.
+      await swipeToAreas(tester);
       expect(find.byType(AreasScreen), findsOneWidget);
       expect(find.byType(AgendaScreen), findsNothing);
       expect(routes(tester), 1);
@@ -759,7 +756,7 @@ void main() {
       expect(find.byType(BackButton), findsNothing);
 
       // The system's back, from an Area to the Areas list to the Agenda.
-      await tester.tap(find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await open(tester, 'Household');
       await tester.binding.handlePopRoute();
@@ -771,7 +768,7 @@ void main() {
       expect(find.byType(AreasScreen), findsNothing);
     });
 
-    testWidgets('only a swipe, the folder and back change the page', (
+    testWidgets('only a swipe, a button and back change the page', (
       tester,
     ) async {
       await tester.pumpWidget(OldBrainFixApp(store: store));
@@ -875,7 +872,7 @@ void main() {
       await swipe(tester, 400);
 
       // Leaving the browser keeps the way back in.
-      await tester.tap(find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       expect(highlighted(tester, 'Household'), isTrue);
       await swipe(tester, -400);

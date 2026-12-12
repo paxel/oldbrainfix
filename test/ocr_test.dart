@@ -16,6 +16,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'fake_ocr.dart';
 import 'fake_photos.dart';
 import 'open_capture.dart';
+import 'open_settings.dart';
 
 /// [text] as a Photo Text goes into a plain Note's text (obf-1234).
 String block(String text) => ExtractedText.block(TextFormats.plain, text);
@@ -208,7 +209,7 @@ void main() {
       notes.capture('', photos: [onePixelPng]);
       notes.capture('call the garage');
       await start(tester);
-      await tap(tester, find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await tester.enterText(
         find.descendant(
           of: find.byType(AreasScreen),

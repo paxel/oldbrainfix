@@ -16,6 +16,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_photos.dart';
 import 'table_menu.dart';
+import 'open_settings.dart';
 
 /// Tables in formatted text (#128, ADR 0033): drawn at the text's size
 /// in the text, long cells wrapping, moving sideways when wider than
@@ -1325,7 +1326,7 @@ void main() {
       final id = notes.capture(shop, format: TextFormats.markdown).id;
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('All Notes'));
       await tester.pumpAndSettle();
@@ -1356,7 +1357,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('All Notes'));
       await tester.pumpAndSettle();
@@ -1490,7 +1491,7 @@ void main() {
       notes.capture(wide(rows: 200), format: TextFormats.markdown);
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('All Notes'));
       await tester.pumpAndSettle();
@@ -1517,7 +1518,7 @@ void main() {
       final photos = FakePhotos();
       await tester.pumpWidget(OldBrainFixApp(store: store, photos: photos));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('All Notes'));
       await tester.pumpAndSettle();
@@ -1549,7 +1550,7 @@ void main() {
       final photos = FakePhotos();
       await tester.pumpWidget(OldBrainFixApp(store: store, photos: photos));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'oat');
       await tester.pump(BrowserSearchField.pause);
@@ -1575,7 +1576,7 @@ void main() {
       final id = notes.capture(fruit, format: TextFormats.markdown).id;
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'pear');
       await tester.pump(BrowserSearchField.pause);
@@ -1598,7 +1599,7 @@ void main() {
       final box = notes.byId(id)!.boxes.single;
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('All Notes'));
       await tester.pumpAndSettle();

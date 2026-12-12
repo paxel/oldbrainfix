@@ -16,6 +16,7 @@ import 'card_menu.dart';
 import 'editor_actions.dart';
 import 'held_ticks.dart';
 import 'reveal.dart';
+import 'open_settings.dart';
 
 Map<String, Object?> wire(Map<String, Object?> json) =>
     jsonDecode(jsonEncode(json)) as Map<String, Object?>;
@@ -59,7 +60,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(OldBrainFixApp(store: on ?? store));
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
   }
 

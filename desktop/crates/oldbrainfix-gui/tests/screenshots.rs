@@ -120,7 +120,7 @@ struct Texts {
     keep: &'static str,
     /// The History in the Note dialog's ⋮ (obf-1065).
     history: &'static str,
-    /// The Agenda's "New Routine or Reminder", the hint of its text, the
+    /// The Agenda's "New Routine" (obf-1279), the hint of its text, the
     /// schedule's Weekdays, the Escalation's switch and the Ring's Bell
     /// and Listen (obf-1256).
     new_routine: &'static str,
@@ -207,7 +207,7 @@ const EN: Texts = Texts {
     import: "Import…",
     keep: "Google Keep…",
     history: "History",
-    new_routine: "New Routine or Reminder",
+    new_routine: "New Routine",
     what_hint: "What is to be done?",
     weekdays: "Weekdays",
     once: "Once",
@@ -285,7 +285,7 @@ const DE: Texts = Texts {
     import: "Importieren …",
     keep: "Google Keep …",
     history: "Verlauf",
-    new_routine: "Neue Routine oder Erinnerung",
+    new_routine: "Neue Routine",
     what_hint: "Was ist zu tun?",
     weekdays: "Wochentage",
     once: "Einmal",
@@ -1238,7 +1238,7 @@ fn all_guide_frames() -> TestResult {
                 &box_frame("capture-and-sort", "history"),
             )?);
             // Routines and the Agenda (#173): a new Routine typed from the
-            // Agenda's bar and set to Once with its chips (#271), the snack's schedule on weekdays, its Re-nag
+            // buttons under the Agenda's bar and set to Once with its chips (#271), the snack's schedule on weekdays, its Re-nag
             // and Escalation, a Reminder due now in its Note's dialog, the
             // Missed Summary, the snack's History, the Agenda, All Routines
             // and Reminders, and an Occurrence's menu with Share.

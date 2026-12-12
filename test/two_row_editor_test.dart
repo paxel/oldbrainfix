@@ -11,6 +11,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'add_a_part.dart';
 import 'open_capture.dart';
+import 'open_settings.dart';
 
 void main() {
   final bar = find.byKey(const ValueKey('two-row-bar'));
@@ -759,7 +760,7 @@ void main() {
       notes.capture('buy sauce');
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('All Notes'));
       await tester.pumpAndSettle();
@@ -842,7 +843,7 @@ void main() {
       Notes(store).capture('hello wonderful world');
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('All Notes'));
       await tester.pumpAndSettle();

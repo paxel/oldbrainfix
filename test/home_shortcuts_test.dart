@@ -13,6 +13,7 @@ import 'card_menu.dart';
 import 'fake_home_shortcuts.dart';
 import 'fake_lock.dart';
 import 'reveal.dart';
+import 'open_settings.dart';
 
 /// A Tally's shortcut on the home screen (#284): "Add to home screen" in
 /// its card's ⋮ pins it, a tap on it opens the Tally's entry page, and
@@ -85,7 +86,7 @@ void main() {
   /// Starts the app and opens every Note's card from the browser.
   Future<void> startAtNotes(WidgetTester tester) async {
     await start(tester);
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
   }
 
@@ -135,7 +136,7 @@ void main() {
         ..setAreaLocked(health.id, true)
         ..setAreaMasked(health.id, true);
       await start(tester);
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tap(tester, find.text('Health'));
       await tester.enterText(find.byKey(const ValueKey('pinField')), pin);
       await tap(tester, find.widgetWithText(TextButton, 'Unlock'));
@@ -374,7 +375,7 @@ void main() {
     expect(entryPage, findsNothing);
     expect(calls.map((call) => call.method), ['take', 'leave']);
 
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
     await cardMenu(tester);
     await tap(tester, key('note-add-to-home'));

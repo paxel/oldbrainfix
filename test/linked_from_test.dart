@@ -9,6 +9,7 @@ import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'folder_test.dart' show FakeFolders;
+import 'open_settings.dart';
 
 /// A Note shows the Notes that link to it (obf-1035): "Linked from" at
 /// the end of its detailed card and of its editor, one row per Note by
@@ -51,7 +52,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('All Notes'));
     await tester.pumpAndSettle();

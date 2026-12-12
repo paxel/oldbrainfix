@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:oldbrainfix/src/agenda_screen.dart';
+import 'package:oldbrainfix/src/areas_screen.dart';
 import 'package:oldbrainfix/src/dashboard_screen.dart';
 import 'package:oldbrainfix/src/settings_screen.dart';
 
@@ -21,12 +23,51 @@ Future<void> showDashboard(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Shows the Areas list as the user does from the Agenda or the
+/// Dashboard: a swipe left, twice from the Dashboard, as the folder left
+/// the Agenda's bar (obf-1279). Shown already, it stays.
+Future<void> swipeToAreas(WidgetTester tester) async {
+  for (var swipes = 0; swipes < 2; swipes++) {
+    if (find.byType(AreasScreen).hitTestable().evaluate().isNotEmpty) {
+      return;
+    }
+    await tester.fling(
+      find.byKey(const ValueKey('homePages')),
+      const Offset(-600, 0),
+      2000,
+    );
+    // Not settled: a line moving under a bar never settles.
+    await tester.pump();
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+  }
+}
+
+/// Scrolls the Agenda down until [finder] is built: the row of buttons
+/// on top (obf-1279) pushes the later rows down.
+Future<void> revealOnAgenda(WidgetTester tester, Finder finder) async {
+  final list = find
+      .descendant(
+        of: find.byType(AgendaScreen),
+        matching: find.byType(Scrollable),
+      )
+      .first;
+  for (var i = 0; i < 20 && finder.evaluate().isEmpty; i++) {
+    await tester.drag(list, const Offset(0, -200));
+    await tester.pump();
+  }
+}
+
 /// Shows the Agenda as the user does from the Dashboard: its Agenda
 /// button (obf-1276), as back from the Profile page leads there. Shown
 /// already, it stays.
 Future<void> showAgenda(WidgetTester tester) async {
-  final agenda = find.byKey(const ValueKey('dashboard-agenda')).hitTestable();
-  if (agenda.evaluate().isEmpty) return;
+  if (find.byType(DashboardScreen).hitTestable().evaluate().isEmpty) return;
+  // The Dashboard may be scrolled down, as to the Profile button.
+  final agenda = find.byKey(const ValueKey('dashboard-agenda'));
+  await tester.ensureVisible(agenda);
+  await tester.pump();
   await tester.tap(agenda);
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));
@@ -70,8 +111,7 @@ Future<void> openSettingsPage(WidgetTester tester, SettingsPage page) async {
 /// Opens the page of the Imports as the user does (obf-1096): the Areas
 /// list from the Agenda, then ⋮ ▸ Import… in its top bar.
 Future<void> openImports(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('browse')));
-  await tester.pumpAndSettle();
+  await swipeToAreas(tester);
   await tester.tap(find.byKey(const ValueKey('areas-more')));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const ValueKey('areas-import')));

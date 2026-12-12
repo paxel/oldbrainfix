@@ -8,6 +8,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'card_menu.dart';
 import 'editor_actions.dart';
 import 'reveal.dart';
+import 'open_settings.dart';
 
 /// Checklists on the Agenda (#143, #208, #219): each without a Routine
 /// shows today as a heading with its name and its open Lines indented
@@ -55,7 +56,7 @@ void main() {
   /// Starts the app and opens every Note's card from the browser.
   Future<void> startAtNotes(WidgetTester tester) async {
     await start(tester);
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
   }
 

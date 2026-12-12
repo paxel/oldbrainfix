@@ -14,6 +14,7 @@ import 'bundle_test.dart' show FakeBundles;
 import 'card_menu.dart';
 import 'editor_actions.dart';
 import 'fake_profile.dart';
+import 'open_settings.dart';
 
 void main() {
   late Store store;
@@ -146,7 +147,7 @@ void main() {
         ..alarmSetupDone = true;
       ann = Store.inMemory();
       await start(tester, store);
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tap(tester, find.byKey(ValueKey('area-menu-${health.id}')));
       await tap(tester, find.byKey(ValueKey('area-export-${health.id}')));
       await tap(tester, find.byKey(ValueKey('area-pack-${health.id}')));
@@ -191,7 +192,7 @@ void main() {
         ..alarmSetupDone = true;
       ann = Store.inMemory();
       await start(tester, store);
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tap(tester, find.byKey(ValueKey('area-menu-${health.id}')));
       await tap(tester, find.byKey(ValueKey('area-export-${health.id}')));
       await tap(tester, find.byKey(ValueKey('area-pack-${health.id}')));
@@ -213,7 +214,7 @@ void main() {
         ..alarmSetupDone = true;
       ann = Store.inMemory();
       await start(tester, store);
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tap(tester, find.text('Health'));
       await tap(tester, find.byKey(ValueKey('topic-menu-${running.id}')));
       await tap(tester, find.byKey(ValueKey('topic-pack-${running.id}')));
@@ -262,7 +263,7 @@ void main() {
         ..alarmSetupDone = true;
       ann = Store.inMemory();
       await start(tester, store);
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tap(tester, find.byKey(ValueKey('area-menu-${health.id}')));
       packTicksWorkedOut = 0;
       await tap(tester, find.byKey(ValueKey('area-export-${health.id}')));
@@ -288,7 +289,7 @@ void main() {
         ..alarmSetupDone = true;
       ann = Store.inMemory();
       await start(tester, store);
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tap(tester, find.byKey(ValueKey('area-menu-${health.id}')));
       await tap(tester, find.byKey(ValueKey('area-export-${health.id}')));
       await tap(tester, find.byKey(ValueKey('area-pack-${health.id}')));
@@ -382,7 +383,7 @@ void main() {
           .all()
           .firstWhere((n) => n.text == 'Drink water');
       expect(store.packFrom(water.id)?.name, 'Ann');
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tap(tester, find.text('Health'));
       expect(find.byKey(ValueKey('pack-from-${water.id}')), findsOneWidget);
       final card = find.ancestor(

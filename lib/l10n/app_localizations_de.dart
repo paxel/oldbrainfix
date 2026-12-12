@@ -70,9 +70,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get dismissAnnouncement => 'Ausblenden';
 
   @override
-  String get browseTooltip => 'Suchen und stöbern';
-
-  @override
   String get areasTitle => 'Bereiche';
 
   @override
@@ -6631,7 +6628,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get helpQuickStart6 =>
-      'Tippe oben in der Agenda auf den Ordner oder wische nach links, durchsuche alle Notizen und öffne deine Bereiche.';
+      'Tippe auf der Startseite auf Bereiche oder wische in der Agenda nach links, durchsuche alle Notizen und öffne deine Bereiche.';
 
   @override
   String get helpQuickStart7 =>
@@ -6752,13 +6749,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'gibt der Notiz eine Routine oder Erinnerung, in Erweitert auch einen Frosch oder eine Einheit.';
 
   @override
-  String get helpIconBrowse => 'Suchen und stöbern';
-
-  @override
-  String get helpIconBrowseMeans =>
-      'öffnet deine Bereiche und durchsucht jede Notiz.';
-
-  @override
   String get helpIconAllRoutines => 'Alle Routinen und Erinnerungen';
 
   @override
@@ -6766,10 +6756,18 @@ class AppLocalizationsDe extends AppLocalizations {
       'listet jede Routine und Erinnerung auf.';
 
   @override
-  String get helpIconNewRoutine => 'Neue Routine oder Erinnerung';
+  String get helpIconNewReminder => 'Neue Erinnerung';
 
   @override
-  String get helpIconNewRoutineMeans => 'legt eine mit einer neuen Notiz an.';
+  String get helpIconNewReminderMeans =>
+      'legt eine Erinnerung mit einer neuen Notiz an.';
+
+  @override
+  String get helpIconNewRoutine => 'Neue Routine';
+
+  @override
+  String get helpIconNewRoutineMeans =>
+      'legt eine Routine mit einer neuen Notiz an.';
 
   @override
   String get helpIconNewSession => 'Neue Einheit';
@@ -7901,10 +7899,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotAgendaUnsorted =>
       'Noch nicht abgelegte Notizen warten hier unsortiert, bis du sie sortierst.';
-
-  @override
-  String get spotAgendaBrowse =>
-      'Der Ordner öffnet deine Bereiche und Themen mit den abgelegten Notizen.';
 
   @override
   String get spotAgendaQuiet =>

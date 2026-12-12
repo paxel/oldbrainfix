@@ -506,7 +506,7 @@ fn a_new_reminder_starts_at_the_next_full_hour_and_its_field_holds_the_current_t
 #[test]
 fn the_unit_of_every_n_is_a_row_of_choice_chips_below_the_stepper() -> TestResult {
     let mut harness = harness("2026-10-25T11:00:00.000Z", "en")?;
-    harness.get_by_label("New Routine or Reminder").click();
+    harness.get_by_label("New Routine").click();
     harness.run();
     type_into(&mut harness, "What is to be done?", "Clean the bike chain");
     harness.get_by_label("More").click();
@@ -564,7 +564,7 @@ fn plus<'a>(harness: &'a Harness<'_, App>, n: usize) -> egui_kittest::Node<'a> {
 fn the_simple_editor_repeats_on_the_last_weekday_of_a_month_a_number_of_times() -> TestResult {
     // Sunday, 25 October 2026: the fourth Sunday of its month.
     let mut harness = harness("2026-10-25T11:00:00.000Z", "en")?;
-    harness.get_by_label("New Routine or Reminder").click();
+    harness.get_by_label("New Routine").click();
     harness.run();
     type_into(&mut harness, "What is to be done?", "Descale the kettle");
     // The kinds are a row of choice chips, the first beside the next.
@@ -615,7 +615,7 @@ fn the_simple_editor_repeats_on_the_last_weekday_of_a_month_a_number_of_times() 
 #[test]
 fn the_simple_editor_repeats_on_a_day_of_the_month_until_a_day() -> TestResult {
     let mut harness = harness("2026-10-25T11:00:00.000Z", "en")?;
-    harness.get_by_label("New Routine or Reminder").click();
+    harness.get_by_label("New Routine").click();
     harness.run();
     type_into(&mut harness, "What is to be done?", "Clean the gutters");
     radio(&harness, "Monthly on a day").click();
@@ -647,7 +647,7 @@ fn the_simple_editor_repeats_on_a_day_of_the_month_until_a_day() -> TestResult {
 #[test]
 fn the_advanced_editor_refuses_what_it_cannot_read() -> TestResult {
     let mut harness = harness("2026-10-25T11:00:00.000Z", "en")?;
-    harness.get_by_label("New Routine or Reminder").click();
+    harness.get_by_label("New Routine").click();
     harness.run();
     type_into(&mut harness, "What is to be done?", "Change the filter");
     harness.get_by_label("Advanced").click();
@@ -923,10 +923,10 @@ fn with_done_reminders_trashed_done_moves_the_note_to_the_trash() -> TestResult 
 }
 
 #[test]
-fn new_session_on_the_agendas_bar_opens_the_new_session_page_in_advanced() -> TestResult {
+fn new_session_under_the_agendas_bar_opens_the_new_session_page_in_advanced() -> TestResult {
     let mut harness = harness("2026-10-25T11:00:00.000Z", "en")?;
-    // After New Routine, inside the window (#246).
-    let routine = harness.get_by_label("New Routine or Reminder").rect();
+    // After New Routine, inside the window (#246, obf-1279).
+    let routine = harness.get_by_label("New Routine").rect();
     let session = harness.get_by_label("New Session").rect();
     assert!(routine.right() <= session.left(), "{routine:?} {session:?}");
     assert!((routine.center().y - session.center().y).abs() < 1.0);
@@ -939,11 +939,11 @@ fn new_session_on_the_agendas_bar_opens_the_new_session_page_in_advanced() -> Te
 }
 
 #[test]
-fn the_agendas_bar_has_no_new_session_in_simple() -> TestResult {
+fn the_agendas_buttons_have_no_new_session_in_simple() -> TestResult {
     let store = store("2026-10-25T11:00:00.000Z")?;
     PersonSettings::new(&store).set_advanced(false)?;
     let harness = window(store, "en");
-    assert!(shows(&harness, "New Routine or Reminder"));
+    assert!(shows(&harness, "New Routine"));
     assert!(!shows(&harness, "New Session"));
     Ok(())
 }

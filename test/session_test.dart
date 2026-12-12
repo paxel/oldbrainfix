@@ -18,6 +18,7 @@ import 'accent_row.dart';
 import 'editor_actions.dart';
 import 'open_capture.dart';
 import 'reveal.dart';
+import 'open_settings.dart';
 
 void main() {
   late Store store;
@@ -121,7 +122,7 @@ void main() {
       now = now.add(const Duration(days: 1));
       sessions.pickToday(wall);
       await start(tester);
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tap(tester, find.byTooltip('All Notes'));
       await reveal(tester, key('session-runs'));
       expect(key('session-run-0'), findsOneWidget);
@@ -881,6 +882,7 @@ void main() {
       await start(tester);
 
       // Tomorrow is a Sunday.
+      await revealOnAgenda(tester, find.text('Picks 2 Tallies'));
       expect(find.text('Picks 1 Tally'), findsOneWidget);
       expect(find.text('Picks 2 Tallies'), findsWidgets);
       expect(find.text('Push-ups 20 times'), findsOneWidget);

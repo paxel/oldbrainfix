@@ -126,7 +126,7 @@ void main() {
     testWidgets('is the only way to Settings: the notes browser keeps just '
         'All Notes, Frogs, the trash and ⋮ without Settings', (tester) async {
       await start(tester);
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       expect(find.byType(AreasScreen), findsOneWidget);
       final actions = find.descendant(
         of: find.byType(AppBar),

@@ -268,7 +268,7 @@ fn a_chip_is_read_again_at_the_click() -> TestResult {
 fn a_new_routine_offers_the_chips_once_set_to_once_in_simple() -> TestResult {
     let (store, _) = store(NOW)?;
     let mut harness = window(&store, Selection::Agenda);
-    harness.get_by_label("New Routine or Reminder").click();
+    harness.get_by_label("New Routine").click();
     harness.run();
     assert!(harness.state().routine_editor().is_some());
     // A new Routine starts every day: no chips.

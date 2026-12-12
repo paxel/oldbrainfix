@@ -212,12 +212,6 @@ abstract class AppLocalizations {
   /// **'Dismiss'**
   String get dismissAnnouncement;
 
-  /// No description provided for @browseTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Search and browse'**
-  String get browseTooltip;
-
   /// No description provided for @areasTitle.
   ///
   /// In en, this message translates to:
@@ -1838,7 +1832,7 @@ abstract class AppLocalizations {
   /// **'Routines and Reminders in the Quiet Hours'**
   String get quietChannel;
 
-  /// The Agenda's bar action (the phone) or button (the desktop) that makes today a quiet day: everything shows, nothing notifies (obf-1044).
+  /// The button over the Agenda's rows (obf-1279) that makes today a quiet day: everything shows, nothing notifies (obf-1044).
   ///
   /// In en, this message translates to:
   /// **'Quiet today'**
@@ -10571,7 +10565,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickStart6.
   ///
   /// In en, this message translates to:
-  /// **'Tap the folder at the top of the Agenda, or swipe left, to search all Notes and open your Areas.'**
+  /// **'Tap Areas on the Dashboard, or swipe left on the Agenda, to search all Notes and open your Areas.'**
   String get helpQuickStart6;
 
   /// No description provided for @helpQuickStart7.
@@ -10778,18 +10772,6 @@ abstract class AppLocalizations {
   /// **'gives the Note a Routine or Reminder, in Advanced also a Frog or Session.'**
   String get helpIconAddMeans;
 
-  /// No description provided for @helpIconBrowse.
-  ///
-  /// In en, this message translates to:
-  /// **'Search and browse'**
-  String get helpIconBrowse;
-
-  /// No description provided for @helpIconBrowseMeans.
-  ///
-  /// In en, this message translates to:
-  /// **'opens your Areas and searches every Note.'**
-  String get helpIconBrowseMeans;
-
   /// No description provided for @helpIconAllRoutines.
   ///
   /// In en, this message translates to:
@@ -10802,19 +10784,31 @@ abstract class AppLocalizations {
   /// **'lists every Routine and Reminder.'**
   String get helpIconAllRoutinesMeans;
 
+  /// The Agenda's New Reminder button (obf-1279) in the help Note on icons (#180); its meaning follows in helpIconNewReminderMeans.
+  ///
+  /// In en, this message translates to:
+  /// **'New Reminder'**
+  String get helpIconNewReminder;
+
+  /// No description provided for @helpIconNewReminderMeans.
+  ///
+  /// In en, this message translates to:
+  /// **'makes a Reminder with a new Note.'**
+  String get helpIconNewReminderMeans;
+
   /// No description provided for @helpIconNewRoutine.
   ///
   /// In en, this message translates to:
-  /// **'New Routine or Reminder'**
+  /// **'New Routine'**
   String get helpIconNewRoutine;
 
   /// No description provided for @helpIconNewRoutineMeans.
   ///
   /// In en, this message translates to:
-  /// **'makes one with a new Note.'**
+  /// **'makes a Routine with a new Note.'**
   String get helpIconNewRoutineMeans;
 
-  /// The Agenda bar's New Session in the help Note on icons (#180, #246); its meaning follows in helpIconNewSessionMeans.
+  /// The Agenda's New Session button (#246, obf-1279) in the help Note on icons (#180); its meaning follows in helpIconNewSessionMeans.
   ///
   /// In en, this message translates to:
   /// **'New Session'**
@@ -12614,13 +12608,7 @@ abstract class AppLocalizations {
   /// **'Notes not filed yet wait here as Unsorted, to be sorted later.'**
   String get spotAgendaUnsorted;
 
-  /// A Spotlight (obf-1043) on the Agenda's folder: one sentence of what it does.
-  ///
-  /// In en, this message translates to:
-  /// **'The folder opens your Areas and Topics, where filed Notes are.'**
-  String get spotAgendaBrowse;
-
-  /// A Spotlight (obf-1043) on Quiet today in the Agenda's bar or its ⋮ menu (new in 0.7.0): one sentence of what it does.
+  /// A Spotlight (obf-1043) on Quiet today among the buttons over the Agenda's rows (new in 0.7.0, there since obf-1279): one sentence of what it does.
   ///
   /// In en, this message translates to:
   /// **'Quiet today: nothing rings until midnight, and everything still shows.'**

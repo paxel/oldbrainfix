@@ -11,6 +11,7 @@ import 'package:oldbrainfix/src/tally_entry_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'card_menu.dart';
+import 'open_settings.dart';
 
 /// Every kind has a compact and a detailed view (#189): the list's switch
 /// sets the view of all cards, a tap switches one card, remembered on this
@@ -50,7 +51,7 @@ void main() {
   }
 
   Future<void> openAllNotes(WidgetTester tester) async {
-    await tap(tester, find.byKey(const ValueKey('browse')));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
   }
 

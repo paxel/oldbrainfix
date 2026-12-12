@@ -215,7 +215,7 @@ void main() {
       }
       expect(find.byType(AgendaScreen), findsOneWidget);
       expect(find.byKey(const Key('syncLineMoving')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await frames(tester);
       expect(find.byType(AreasScreen), findsOneWidget);
       expect(find.byKey(const Key('syncLineMoving')), findsOneWidget);

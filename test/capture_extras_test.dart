@@ -72,7 +72,7 @@ void main() {
   }
 
   Future<void> openEditor(WidgetTester tester, String text) async {
-    await tap(tester, find.byKey(const ValueKey('browse')));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
     await tester.longPress(find.text(text));
     await tester.pumpAndSettle();
@@ -383,15 +383,10 @@ void main() {
 
     testWidgets('the Agenda bar keeps its order', (tester) async {
       await start(tester);
-      // New Routine and New Session are on All Routines (obf-1185).
+      // New Routine and New Session are on All Routines (obf-1185); the
+      // folder and Quiet today left the bar (obf-1279).
       final xs = [
-        for (final key in [
-          'browse',
-          'allRoutines',
-          'monthCalendar',
-          'quietToday',
-          'running',
-        ])
+        for (final key in ['allRoutines', 'monthCalendar', 'running'])
           tester.getTopLeft(find.byKey(ValueKey(key))).dx,
       ];
       expect(xs, [...xs]..sort());

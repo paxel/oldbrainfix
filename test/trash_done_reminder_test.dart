@@ -59,7 +59,7 @@ void main() {
 
   /// From the Agenda, shows All Notes as cards.
   Future<void> allNotes(WidgetTester tester) async {
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
   }
 

@@ -97,6 +97,7 @@ import '../fake_speech.dart';
 import '../fake_voice.dart';
 import '../legacy_seed.dart';
 import '../open_capture.dart';
+import '../open_settings.dart';
 import '../reveal.dart';
 
 /// The phone's screen in logical pixels and the density of a common
@@ -1484,7 +1485,7 @@ void _storeScreenshots({required bool iphone}) {
                 ),
               );
             } else {
-              await tap(tester, find.byTooltip(t.browseTooltip));
+              await swipeToAreas(tester);
               await tap(tester, find.text(t.starterHousehold));
             }
             expect(find.byType(AreaScreen), findsOneWidget);
@@ -1694,7 +1695,7 @@ void main() {
           Future<void> importRows(WidgetTester tester) async {
             final dir = Directory('build/guide-import')
               ..createSync(recursive: true);
-            final t = await _start(
+            await _start(
               tester,
               boundary,
               language,
@@ -1702,7 +1703,7 @@ void main() {
               _guideDpr,
               folders: DirFolders(dir.path),
             );
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.byKey(const ValueKey('areas-more')));
             await _tap(tester, find.byKey(const ValueKey('areas-import')));
             expect(find.byKey(const ValueKey('importKeep')), findsOneWidget);
@@ -1868,7 +1869,7 @@ void main() {
           /// The boiler's Note, with its two Amends, in the Note editor.
           Future<void> boilerEditor(WidgetTester tester) async {
             final t = await start(tester, seed());
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.text(t.starterHousehold));
             await tester.longPress(find.text(texts.boiler));
             await tester.pumpAndSettle();
@@ -1899,15 +1900,17 @@ void main() {
           });
 
           // Routines and the Agenda (#173): a new Reminder typed from the
-          // bar of All Routines and Reminders (obf-1185) with its chips, the snack's schedule on weekdays,
+          // Agenda's New Reminder (obf-1279) with its chips, the snack's schedule on weekdays,
           // its Re-nag and Escalation, a Reminder due now in its Note's
           // editor, the Missed Summary, the snack's History, the Agenda
           // with its groups, All Routines and Reminders and the Calendar
           // page.
           boxFrame('routines-and-agenda', 'set-up', (tester) async {
             final t = await start(tester, seed());
-            await _tap(tester, find.byKey(const ValueKey('allRoutines')));
-            await _tap(tester, find.byTooltip(t.newRoutineTooltip));
+            await _tap(
+              tester,
+              find.byKey(const ValueKey('agenda-new-reminder')),
+            );
             await tester.enterText(
               find.byType(TextField).first,
               texts.captureText,
@@ -2084,7 +2087,7 @@ void main() {
               tester,
               _Seeded(texts, lists: true)..store.themeChoice = choice,
             );
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.text(t.starterHousehold));
           }
 
@@ -2244,7 +2247,7 @@ void main() {
 
           boxFrame('lists-tallies-sessions-frogs', 'frog', (tester) async {
             final t = await start(tester, seed());
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.byTooltip(t.frogsTitle));
             expect(find.byType(FrogsScreen), findsOneWidget);
           });
@@ -2272,7 +2275,7 @@ void main() {
               _guideDpr,
               speech: speech,
             );
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.text(t.starterHousehold));
             return t;
           }
@@ -2395,7 +2398,7 @@ void main() {
               )..store.themeChoice = choice).store,
               _guideDpr,
             );
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             final field = find.widgetWithText(TextField, t.searchAllHint);
             await tester.enterText(field, query);
             await tester.pump(BrowserSearchField.pause);
@@ -2422,14 +2425,8 @@ void main() {
               ..capture('#$life/$health/$back')
               ..capture('#$life/$health')
               ..capture(language == 'de' ? '#garten' : '#garden');
-            final t = await _start(
-              tester,
-              boundary,
-              language,
-              seeded.store,
-              _guideDpr,
-            );
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await _start(tester, boundary, language, seeded.store, _guideDpr);
+            await swipeToAreas(tester);
             // "All tags…" ends the row of tags (obf-1074).
             await tester.drag(
               find.byKey(const ValueKey('tag-chips')),
@@ -2536,7 +2533,7 @@ void main() {
               seeded.store,
               _guideDpr,
             );
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.text(t.starterHousehold));
           });
 
@@ -2684,7 +2681,7 @@ void main() {
             final household = Places(seeded.store)
                 .areas()
                 .firstWhere((a) => a.starter == 'household');
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(
               tester,
               find.byKey(ValueKey('area-menu-${household.id}')),
@@ -2696,7 +2693,7 @@ void main() {
           /// The boiler's card in the Household with its ⋮ open.
           Future<AppLocalizations> boilerMenu(WidgetTester tester) async {
             final t = await sharingApp(tester, _Seeded(texts, people: true));
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.text(t.starterHousehold));
             final card = find.ancestor(
               of: find.text(texts.boiler),
@@ -2764,7 +2761,7 @@ void main() {
             final work = Places(seeded.store)
                 .areas()
                 .firstWhere((a) => a.starter == 'work');
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.byKey(ValueKey('area-menu-${work.id}')));
             await _tap(tester, find.text(t.peopleTitle).last);
             expect(find.byType(PeopleScreen), findsOneWidget);
@@ -2801,7 +2798,7 @@ void main() {
             final household = Places(seeded.store)
                 .areas()
                 .firstWhere((a) => a.starter == 'household');
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(
               tester,
               find.byKey(ValueKey('area-menu-${household.id}')),
@@ -2965,7 +2962,7 @@ void main() {
             );
             Logins(seeded.store).make(bank.id);
             final t = await start(tester, seeded);
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.text(t.starterHousehold));
             await tester.longPress(find.text('Bank'));
             await tester.pumpAndSettle();
@@ -2986,7 +2983,7 @@ void main() {
               place: household.id,
             );
             final t = await start(tester, seeded);
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.text(t.starterHousehold));
             // A plain Note's card shows its lines as one text.
             await tester.longPress(
@@ -3194,8 +3191,8 @@ void main() {
                 .areas()
                 .firstWhere((a) => a.starter == 'household')
                 .id;
-            final t = await start(tester, seeded);
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await start(tester, seeded);
+            await swipeToAreas(tester);
             await _tap(tester, find.byKey(ValueKey('area-menu-$household')));
             expect(
               find.byKey(ValueKey('area-hidden-from-ai-$household')),
@@ -3321,7 +3318,7 @@ void main() {
               _guideDpr,
               files: files,
             );
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.text(t.starterHousehold));
             final name = find.text(german ? 'Girokonto' : 'Current account');
             await tester.scrollUntilVisible(
@@ -3470,7 +3467,7 @@ void main() {
 
           boxFrame(desktop178, 'keys', (tester) async {
             final t = await start(tester, seed());
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             expect(find.text(t.starterHousehold), findsOneWidget);
           });
 

@@ -33,14 +33,14 @@ class HomePager {
   final PageController controller;
 
   /// The page the pages came to rest on; it changes only once a swipe,
-  /// the folder or back has finished, never in the middle.
+  /// a button or back has finished, never in the middle.
   final ValueNotifier<int> shown;
 
   /// Whether the system's animations are off: then the pages change at
   /// once.
   var still = false;
 
-  /// The page the folder, back or the lock moves to, until it is there.
+  /// The page a button, back or the lock moves to, until it is there.
   int? _goingTo;
 
   /// The Note last captured by the Dashboard's Quick section (obf-1277),
@@ -60,7 +60,7 @@ class HomePager {
     showAgenda();
   }
 
-  /// Goes to the Areas list, as the folder does.
+  /// Goes to the Areas list, as the Dashboard's Areas does.
   void showAreas() => _show(areas);
 
   /// Shows the Areas list at once, as the big screen's sidebar does
@@ -93,7 +93,7 @@ class HomePager {
     if (!controller.hasClients || controller.page == page) return;
     if (still) return _jump(page);
     _goingTo = page;
-    // The folder or back: nothing waits for it.
+    // A button or back: nothing waits for it.
     unawaited(
       controller.animateToPage(page, duration: _duration, curve: _curve),
     );
@@ -148,7 +148,7 @@ class _HomePagesState extends State<HomePages> {
     return false;
   }
 
-  /// Only a swipe, the Dashboard's buttons, the folder, back and the lock
+  /// Only a swipe, the Dashboard's buttons, back and the lock
   /// change the page shown.
   void _rested(ScrollMetrics metrics) {
     // A finger caught the pages: they rest only once it lets go.

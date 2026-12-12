@@ -4,6 +4,8 @@ import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/browser.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'open_settings.dart';
+
 /// Select all in a phone Note list's selection bar (obf-1206).
 void main() {
   late Store store;
@@ -100,7 +102,7 @@ void main() {
       'milk',
     ], place: home.id);
     await start(tester);
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tester.enterText(find.byType(TextField), 'apple');
     await tester.pump(BrowserSearchField.pause);
     await tester.pumpAndSettle();
@@ -132,7 +134,7 @@ void main() {
       Routines(store).trashNote(id);
     }
     await start(tester);
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('Trash'));
     await tap(tester, key('selectNotes'));
     await tap(tester, key('selection-all'));

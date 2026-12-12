@@ -311,7 +311,7 @@ void main() {
       await start(tester);
       await tester.enterText(find.byKey(const ValueKey('lockPin')), pin);
       await tap(tester, find.byKey(const ValueKey('unlockPin')));
-      await tap(tester, find.byTooltip(en.browseTooltip));
+      await swipeToAreas(tester);
       await tap(tester, find.byTooltip(en.allNotesTitle));
       expect(find.text('secret plan'), findsOneWidget);
 
@@ -348,7 +348,7 @@ void main() {
       await start(tester);
       await tester.enterText(find.byKey(const ValueKey('lockPin')), pin);
       await tap(tester, find.byKey(const ValueKey('unlockPin')));
-      await tap(tester, find.byTooltip(en.browseTooltip));
+      await swipeToAreas(tester);
       await tap(tester, find.byTooltip(en.allNotesTitle));
       await back(tester);
       await back(tester);
@@ -400,7 +400,7 @@ void main() {
       await start(tester);
       await tester.enterText(find.byKey(const ValueKey('lockPin')), pin);
       await tap(tester, find.byKey(const ValueKey('unlockPin')));
-      await tap(tester, find.byTooltip(en.browseTooltip));
+      await swipeToAreas(tester);
       await tap(tester, find.byTooltip(en.allNotesTitle));
 
       photos.share(const SharedItem(text: 'https://example.org/pills'));
@@ -475,7 +475,7 @@ void main() {
     testWidgets('keeps the Area closed until the PIN is given', (tester) async {
       lockedDoctor();
       await start(tester);
-      await tap(tester, find.byTooltip(en.browseTooltip));
+      await swipeToAreas(tester);
 
       expect(find.byIcon(Icons.lock_outline), findsOneWidget);
       await tap(tester, find.text('Doctor'));
@@ -495,7 +495,7 @@ void main() {
         'Unlock, and shows it again as it was (obf-1275)', (tester) async {
       lockedDoctor();
       await start(tester);
-      await tap(tester, find.byTooltip(en.browseTooltip));
+      await swipeToAreas(tester);
       await tap(tester, find.text('Doctor'));
       await enterPin(tester, pin);
       expect(find.text('Pills'), findsOneWidget);
@@ -521,7 +521,7 @@ void main() {
         'typed (obf-1275)', (tester) async {
       final (doctor: _, :note, routine: _) = lockedDoctor();
       await start(tester);
-      await tap(tester, find.byTooltip(en.browseTooltip));
+      await swipeToAreas(tester);
       await tap(tester, find.text('Doctor'));
       await enterPin(tester, pin);
       final page = tester.element(find.byType(AreaScreen));
@@ -547,7 +547,7 @@ void main() {
     ) async {
       final (:doctor, note: _, routine: _) = lockedDoctor();
       await start(tester);
-      await tap(tester, find.byTooltip(en.browseTooltip));
+      await swipeToAreas(tester);
       // The Area's own ⋮, not the list's in the top bar (obf-1096).
       final menu = find.byKey(ValueKey('area-menu-${doctor.id}'));
 
@@ -569,7 +569,7 @@ void main() {
       biometrics.can = true;
       store.biometricsOn = true;
       await start(tester);
-      await tap(tester, find.byTooltip(en.browseTooltip));
+      await swipeToAreas(tester);
 
       await tap(tester, find.text('Doctor'));
       expect(biometrics.asked, [en.unlockArea('Doctor')]);
@@ -581,7 +581,7 @@ void main() {
       lockedDoctor();
       notes.capture('Pills for the cat');
       await start(tester);
-      await tap(tester, find.byTooltip(en.browseTooltip));
+      await swipeToAreas(tester);
 
       await tester.enterText(find.byType(TextField), 'Pill');
       await tester.pump(BrowserSearchField.pause);
@@ -606,7 +606,7 @@ void main() {
       await back(tester);
 
       // Back on the Agenda: closed again.
-      await tap(tester, find.byTooltip(en.browseTooltip));
+      await swipeToAreas(tester);
       await tap(tester, find.byTooltip(en.allNotesTitle));
       expect(find.text('Pills'), findsNothing);
     });

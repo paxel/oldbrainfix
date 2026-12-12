@@ -10,6 +10,7 @@ import 'package:oldbrainfix/src/pack_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'bundle_test.dart' show FakeBundles;
+import 'open_settings.dart';
 
 /// An export of a Login asks once whether its password and one-time code
 /// go along (obf-1200, ADR 0064), "No" picked at the start: without them
@@ -62,7 +63,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(OldBrainFixApp(store: store, bundles: files));
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     if (all) await tap(tester, find.byTooltip('All Notes'));
   }
 

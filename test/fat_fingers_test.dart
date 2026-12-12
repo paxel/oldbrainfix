@@ -165,6 +165,7 @@ void main() {
     await tap(tester, find.byType(BackButton));
     await tap(tester, find.byType(BackButton));
     await showAgenda(tester);
+    await revealOnAgenda(tester, find.byType(AgendaBox));
     final box = tester.getSize(find.byType(AgendaBox).first);
     expect(box.width, closeTo(40 * 1.3, 0.001));
     expect(box.height, closeTo(40 * 1.3, 0.001));
@@ -197,17 +198,21 @@ void main() {
     expect(iconOf(tester, agenda), closeTo(24 * 1.3, 0.001));
   });
 
-  testWidgets("a phone in German fits the Agenda's bar, all of it and no ⋮ "
-      '(#246, obf-1185)', (tester) async {
+  testWidgets("a phone in German fits the Agenda's bar, all of it and no ⋮, "
+      'and the buttons over the rows (#246, obf-1185, obf-1279)', (
+    tester,
+  ) async {
     germanPhone(tester);
     await start(tester, context: FakeContext());
     expectBarClear(tester);
     for (final key in [
-      'browse',
       'allRoutines',
       'monthCalendar',
-      'quietToday',
       'running',
+      // The buttons over the rows (obf-1279), wrapping where they must.
+      'agenda-new-reminder',
+      'agenda-new-routine',
+      'quietToday',
     ]) {
       expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
     }
@@ -218,19 +223,20 @@ void main() {
   group('with Fat fingers on, a phone in German fits', () {
     setUp(() => store.fatFingers = true);
 
-    testWidgets("the Agenda's bar, all of it and no ⋮, since Ask and the "
-        'Profile left it for the Dashboard (#246, obf-1185, obf-1276)', (
-      tester,
-    ) async {
+    testWidgets("the Agenda's bar, all of it and no ⋮, since Ask, the "
+        'Profile, the folder and Quiet today left it (#246, obf-1185, '
+        'obf-1276, obf-1279), and the buttons over the rows', (tester) async {
       germanPhone(tester);
       await start(tester, context: FakeContext());
       expectBarClear(tester);
       for (final key in [
-        'browse',
         'allRoutines',
         'monthCalendar',
-        'quietToday',
         'running',
+        // The buttons over the rows (obf-1279), wrapping where they must.
+        'agenda-new-reminder',
+        'agenda-new-routine',
+        'quietToday',
       ]) {
         expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
       }
@@ -276,7 +282,7 @@ void main() {
       final note = notes.capture('Soße kaufen');
       notes.amend(note.id, 'Gekauft');
       await start(tester);
-      await tester.tap(find.byTooltip('Suchen und stöbern'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Alle Notizen'));
       await tester.pumpAndSettle();

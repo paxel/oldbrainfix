@@ -16,6 +16,7 @@ import 'package:oldbrainfix/src/trash_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'open_capture.dart';
+import 'open_settings.dart';
 
 /// The text field of the Note editor.
 final editorText = find.descendant(
@@ -134,11 +135,6 @@ void main() {
           reason: 'the list beside it',
         );
         expect(marked(tester, 'agenda'), isTrue);
-        expect(
-          find.byKey(const ValueKey('browse')),
-          findsNothing,
-          reason: 'the sidebar leads to the Areas',
-        );
 
         for (final (key, page) in [
           ('area-${home.id}', AreaScreen),
@@ -186,9 +182,8 @@ void main() {
   testWidgets('at 390x844 the phone keeps its layout', (tester) async {
     await start(tester, phone);
     expect(sidebar, findsNothing);
-    expect(find.byKey(const ValueKey('browse')), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('browse')));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Household'));
     await tester.pumpAndSettle();
@@ -202,7 +197,6 @@ void main() {
       "phone's layout", (tester) async {
     await start(tester, ipadLandscape, bigScreen: false);
     expect(sidebar, findsNothing);
-    expect(find.byKey(const ValueKey('browse')), findsOneWidget);
   });
 
   testWidgets('turning across 700 dp keeps the place shown', (tester) async {

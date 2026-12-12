@@ -8,6 +8,7 @@ import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'open_capture.dart';
+import 'open_settings.dart';
 
 /// Tags in the text of a Note and its Sections (#126, ADR 0032): drawn
 /// in the accent colour on full and compact cards, in the editor and its
@@ -48,7 +49,7 @@ void main() {
 
   Future<void> startAtNotes(WidgetTester tester) async {
     await start(tester);
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
   }
 

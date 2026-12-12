@@ -6,6 +6,8 @@ import 'package:oldbrainfix/src/note_card.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'open_settings.dart';
+
 /// "Show as formatted text" (obf-1235): under a plain Note's text in the
 /// Note editor while a block read out into it uses a format; one tap
 /// makes the whole text formatted, its words as written (ADR 0033).
@@ -33,7 +35,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(OldBrainFixApp(store: store));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('All Notes'));
     await tester.pumpAndSettle();

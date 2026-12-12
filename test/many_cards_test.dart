@@ -7,6 +7,7 @@ import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'folder_test.dart' show FakeFolders;
+import 'open_settings.dart';
 
 /// A list of many Notes reads what its cards show once for the list
 /// (obf-1069): a tap that only switches a card's view reads nothing
@@ -39,7 +40,7 @@ void main() {
       OldBrainFixApp(store: store, folders: FakeFolders()),
     );
     await tester.pumpAndSettle();
-    await tester.tap(key('browse'));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('All Notes'));
     await tester.pumpAndSettle();

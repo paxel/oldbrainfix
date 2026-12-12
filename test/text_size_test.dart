@@ -118,6 +118,13 @@ void main() {
       await tap(tester, find.byType(BackButton));
       await tap(tester, find.byType(BackButton));
       await showAgenda(tester);
+      await revealOnAgenda(
+        tester,
+        find.descendant(
+          of: find.byType(AgendaGroup),
+          matching: find.text('pills'),
+        ),
+      );
       expect(
         textOf(tester, row),
         closeTo(10 * 1.5 * size.factor, 0.001),
@@ -157,7 +164,7 @@ void main() {
     Checklists(store).make(trip);
     store.textSize = TextSize.larger;
     await start(tester);
-    await tester.tap(find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('All Notes'));
     await tester.pumpAndSettle();
@@ -261,7 +268,7 @@ void main() {
       );
       notes.setFormat(note.id, TextFormats.markdown);
       await start(tester);
-      await tester.tap(find.byTooltip('Suchen und stöbern'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Alle Notizen'));
       await tester.pumpAndSettle();

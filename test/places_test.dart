@@ -6,6 +6,8 @@ import 'package:oldbrainfix/src/agenda_screen.dart';
 import 'package:oldbrainfix/src/starter_set_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'open_settings.dart';
+
 void main() {
   Store openStore({bool offered = true}) {
     final store = Store.inMemory()..starterSetOffered = offered;
@@ -19,7 +21,7 @@ void main() {
   }
 
   Future<void> openAreas(WidgetTester tester) async {
-    await tester.tap(find.byKey(const ValueKey('browse')));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
   }
 

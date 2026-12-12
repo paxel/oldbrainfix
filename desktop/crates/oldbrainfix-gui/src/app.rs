@@ -24986,71 +24986,41 @@ impl App {
     fn agenda_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         let t = self.t;
         let text = ui.visuals().text_color();
-        // One row as tall as Quiet today's framed button, all of it
-        // centred in it (obf-1066).
         let sizes = BandSizes::of(ui);
         let row = egui::vec2(ui.available_width(), sizes.row);
         let centred = egui::Layout::left_to_right(egui::Align::Center);
-        let quiet = self.view.agenda.as_ref().map(|a| a.quiet);
-        let quiet_width = quiet.map_or(0.0, |_| {
-            let words = [t.quiet_today(), t.end_quiet_day()];
-            let widest = words
-                .iter()
-                .map(|w| band_button_width(ui, w, sizes))
-                .fold(0.0, f32::max);
-            widest + ui.spacing().item_spacing.x
-        });
-        // Quiet today, the phone's bar action, in the band's framed look;
-        // End quiet day in its place while today is quiet.
-        let quiet_button = |ui: &mut Ui, quiet: bool, actions: &mut Vec<Action>| {
-            let word = if quiet {
-                t.end_quiet_day()
-            } else {
-                t.quiet_today()
-            };
-            let width = quiet_width - ui.spacing().item_spacing.x;
-            let resp = ui
-                .allocate_ui_with_layout(
-                    egui::vec2(width, sizes.row),
-                    egui::Layout::right_to_left(egui::Align::Center),
-                    |ui| band_button(ui, (icons::NOTIFICATIONS_OFF, word, word), sizes, None),
-                )
-                .inner;
-            if !quiet {
-                spotlight::anchor(ui, "quiet-today", resp.rect);
-            }
-            if resp.clicked() {
-                actions.push(if quiet {
-                    Action::EndQuietDay
-                } else {
-                    Action::QuietToday
-                });
-            }
-        };
-        let mut below = None;
         ui.allocate_ui_with_layout(row, centred, |ui| {
             ui.heading(RichText::new(t.agenda_title()).color(text));
-            // As the phone's bar, without its Calendar (UI laws, "The
-            // Agenda's bar"); capture is the Dashboard's (obf-1277).
-            // Room for the buttons at the end: 24 wide and 8 apart, and
-            // New Session only in Advanced (#197, #246); then Quiet today,
-            // once the Agenda is read (obf-1044, obf-1066), room for the
-            // wider of its two words so that its right edge keeps its
-            // place. Too narrow for it, as with Bigger text and icons in
-            // the smallest window, it goes to the line under the bar, at
-            // the right, and the bar stays in the window.
-            let advanced = self.view.advanced;
-            let buttons = usize::from(advanced).saturating_add(2);
-            let icons_room = buttons as f32 * 32.0 - 4.0;
-            let beside = ui.available_width() >= icons_room + quiet_width;
-            let room = icons_room + if beside { quiet_width } else { 0.0 };
-            ui.add_space((ui.available_width() - room).max(0.0));
+            // The bar keeps All Routines (UI laws, "The Agenda's bar",
+            // obf-1279): Month calendar is in the sidebar, Running in the
+            // menu bar, capture the Dashboard's (obf-1277), and making
+            // and Quiet today are the buttons under it.
+            ui.add_space((ui.available_width() - 28.0).max(0.0));
             let all = icon_button(ui, icons::ALL_ROUTINES, t.all_routines_title(), text);
             spotlight::anchor(ui, "all-routines", all.rect);
             if all.clicked() {
                 actions.push(Action::Select(Selection::AllRoutines));
             }
-            let new = icon_button(ui, icons::ADD_ALARM, t.new_routine_tooltip(), text);
+        });
+        // A row of buttons over the rows (obf-1279), in the band's framed
+        // look, wrapping where the window is narrow: New Reminder, New
+        // Routine, New Session only in Advanced (#197, #246), then Quiet
+        // today once the Agenda is read (obf-1044, obf-1066), which reads
+        // End quiet day in its place while today is quiet, last so that
+        // nothing moves when it does.
+        let advanced = self.view.advanced;
+        let quiet = self.view.agenda.as_ref().map(|a| a.quiet);
+        ui.add_space(4.0);
+        ui.horizontal_wrapped(|ui| {
+            let reminder = t.new_reminder();
+            if band_button(ui, (icons::ADD_ALARM, reminder, reminder), sizes, None).clicked() {
+                actions.push(Action::NewRoutine {
+                    note: None,
+                    reminder: true,
+                });
+            }
+            let routine = t.new_routine();
+            let new = band_button(ui, (icons::REPEAT, routine, routine), sizes, None);
             spotlight::anchor(ui, "new-routine", new.rect);
             if new.clicked() {
                 actions.push(Action::NewRoutine {
@@ -25059,18 +25029,31 @@ impl App {
                 });
             }
             // Filed into no Area, so this Device may always set one up.
-            if advanced && icon_button(ui, icons::SESSION, t.new_session(), text).clicked() {
+            let session = t.new_session();
+            if advanced
+                && band_button(ui, (icons::SESSION, session, session), sizes, None).clicked()
+            {
                 actions.push(Action::NewSession(None));
             }
-            match quiet {
-                Some(quiet) if beside => quiet_button(ui, quiet, actions),
-                _ => below = quiet,
+            if let Some(quiet) = quiet {
+                let word = if quiet {
+                    t.end_quiet_day()
+                } else {
+                    t.quiet_today()
+                };
+                let resp = band_button(ui, (icons::NOTIFICATIONS_OFF, word, word), sizes, None);
+                if !quiet {
+                    spotlight::anchor(ui, "quiet-today", resp.rect);
+                }
+                if resp.clicked() {
+                    actions.push(if quiet {
+                        Action::EndQuietDay
+                    } else {
+                        Action::QuietToday
+                    });
+                }
             }
         });
-        if let Some(quiet) = below {
-            let right = egui::Layout::right_to_left(egui::Align::Center);
-            ui.allocate_ui_with_layout(row, right, |ui| quiet_button(ui, quiet, actions));
-        }
         ui.add_space(8.0);
         ui.spacing_mut().item_spacing.y = 16.0;
         let Some(agenda) = self.view.agenda.clone() else {

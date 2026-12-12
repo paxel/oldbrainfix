@@ -67,10 +67,12 @@ enum _RowChoice { schedule, history }
 /// Each is checked off as Done on its own, the coming days' already
 /// today. A Note captured from the Dashboard's Quick section (obf-1277)
 /// shows its card on top with its enrich options until the browser opens
-/// or the app comes back; the Agenda has no "+" of its own. The app bar's folder,
-/// its first action, opens the notes browser; the bar also opens the list
-/// of all Routines and Reminders and the Calendar page; the Profile,
-/// Settings and Ask are on the Dashboard (obf-1276). Each
+/// or the app comes back; the Agenda has no "+" of its own. Over its rows
+/// a row of buttons makes a new Reminder, Routine or Session and today
+/// quiet (obf-1279); the bar opens the list of all Routines and
+/// Reminders, the month calendar and Running. The Areas list is a swipe
+/// away and the Dashboard's; the Profile, Settings and Ask are on the
+/// Dashboard (obf-1276). Each
 /// row's ⋮, or a long press on it, answers it, opens its schedule, and a
 /// Routine's leads to its history. A red
 /// banner on top shows while alarms lack a permission, and leads to the
@@ -822,8 +824,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     }
   }
 
-  void _browse() => widget.pager.showAreas();
-
   void _searchTag(BuildContext _, String query) =>
       unawaited(Navigator.of(context).push(_areasRoute(query)));
 
@@ -907,6 +907,27 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
 
   Future<void> _openAllRoutines() async {
     await openAllRoutines(context, widget.notes, widget.places);
+    if (!mounted) return;
+    _routineEdited();
+  }
+
+  /// The buttons over the rows (obf-1279): the editor of a new
+  /// Reminder, Routine or Session, and back from it the alarms armed
+  /// again, as back from All Routines.
+  Future<void> _newReminder() async {
+    await newReminder(context, widget.notes, widget.places);
+    if (!mounted) return;
+    _routineEdited();
+  }
+
+  Future<void> _newRoutine() async {
+    await newRoutine(context, widget.notes, widget.places);
+    if (!mounted) return;
+    _routineEdited();
+  }
+
+  Future<void> _newSession() async {
+    await newSession(context, widget.notes, widget.places);
     if (!mounted) return;
     _routineEdited();
   }
@@ -1537,9 +1558,10 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
         else if (entry.checklist case final checklist?)
           _checklistRow(t, checklist),
     ];
-    // Swipe left opens the notes browser, as the folder does: the pages'
-    // own swipe (HomePages). The tips wait for the first rows, which say
-    // whether today is quiet and Quiet today stays in the bar (obf-1214).
+    // Swipe left opens the notes browser, as the Dashboard's Areas does:
+    // the pages' own swipe (HomePages). The tips wait for the first rows,
+    // which say whether today is quiet and Quiet today stays among the
+    // buttons (obf-1214, obf-1279).
     return _TipsWait(
       held: _days == null,
       child: TagSearchScope(
@@ -1557,23 +1579,11 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
               excludeFromSemantics: true,
             ),
             actions: [
-              // The Areas list, first in the bar (#221); on the big screen
-              // the sidebar leads there (obf-1148).
-              if (!BigScreen.of(context))
-                Spotlight(
-                  id: 'agenda-browse',
-                  child: IconButton(
-                    key: const ValueKey('browse'),
-                    tooltip: t.browseTooltip,
-                    onPressed: _browse,
-                    icon: const Icon(Icons.folder_outlined),
-                  ),
-                ),
               // What does not fit goes into ⋮, All Routines and Running
-              // first, then from the end; the folder never (UI laws, "The
-              // bar", obf-1185). New Routine and New Session are on All
-              // Routines. Ask and the Profile are on the Dashboard
-              // (obf-1276).
+              // first (UI laws, "The bar", obf-1185). The folder, Ask, the
+              // Profile and Quiet today left the bar (obf-1276, obf-1279):
+              // the Areas list is the Dashboard's button and the swipe,
+              // Quiet today one of the buttons over the rows.
               BarAction(
                 key: const ValueKey('allRoutines'),
                 label: t.allRoutinesTitle,
@@ -1588,16 +1598,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                 onPressed: _openMonth,
                 icon: Icons.calendar_month_outlined,
               ),
-              // Offered while today is not quiet; End on the line ends it
-              // (obf-1044).
-              if (_quietUntil == null)
-                BarAction(
-                  key: const ValueKey('quietToday'),
-                  spotlight: 'agenda-quiet',
-                  label: t.quietToday,
-                  onPressed: _quietToday,
-                  icon: Icons.notifications_off_outlined,
-                ),
               // What runs in the background, an icon of its own also when
               // nothing runs, so a finished or failed job can be read
               // afterwards; no ⋮ on the Agenda (obf-1172) unless the bar
@@ -1624,6 +1624,14 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                 const EdgeInsets.only(top: 8),
               ),
               children: [
+                // Over everything the Agenda lists (obf-1279).
+                _AgendaButtons(
+                  advanced: widget.notes.store.advanced,
+                  onReminder: _newReminder,
+                  onRoutine: _newRoutine,
+                  onSession: _newSession,
+                  onQuiet: _quietUntil == null ? _quietToday : null,
+                ),
                 // First in the Agenda's order (obf-1044).
                 if (_quietUntil != null) _QuietDayLine(onEnd: _endQuietDay),
                 if (widget.alarms.missing.isNotEmpty)
@@ -1848,6 +1856,72 @@ class _AlarmsBanner extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The row of buttons over the Agenda's rows (obf-1279), the outlined
+/// kind with an icon before the words, wrapping onto a second line where
+/// the page is too narrow: New Reminder, New Routine, New Session (only
+/// in Advanced, #197) and Quiet today, offered while today is not quiet
+/// ([onQuiet] null while it is; End on the quiet day's line ends it).
+class _AgendaButtons extends StatelessWidget {
+  final bool advanced;
+  final VoidCallback onReminder;
+  final VoidCallback onRoutine;
+  final VoidCallback onSession;
+  final VoidCallback? onQuiet;
+
+  const _AgendaButtons({
+    required this.advanced,
+    required this.onReminder,
+    required this.onRoutine,
+    required this.onSession,
+    required this.onQuiet,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final quiet = onQuiet;
+    return Padding(
+      key: const ValueKey('agendaButtons'),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          OutlinedButton.icon(
+            key: const ValueKey('agenda-new-reminder'),
+            onPressed: onReminder,
+            icon: const Icon(Icons.add_alarm),
+            label: Text(t.newReminder),
+          ),
+          OutlinedButton.icon(
+            key: const ValueKey('agenda-new-routine'),
+            onPressed: onRoutine,
+            icon: const Icon(Icons.repeat),
+            label: Text(t.newRoutine),
+          ),
+          if (advanced)
+            OutlinedButton.icon(
+              key: const ValueKey('agenda-new-session'),
+              onPressed: onSession,
+              icon: const Icon(Icons.event_repeat),
+              label: Text(t.newSession),
+            ),
+          if (quiet != null)
+            Spotlight(
+              id: 'agenda-quiet',
+              child: OutlinedButton.icon(
+                key: const ValueKey('quietToday'),
+                onPressed: quiet,
+                icon: const Icon(Icons.notifications_off_outlined),
+                label: Text(t.quietToday),
+              ),
+            ),
+        ],
       ),
     );
   }

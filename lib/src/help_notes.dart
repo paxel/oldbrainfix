@@ -52,10 +52,10 @@ String _frog(AppLocalizations t) => t.helpIconFrog;
 String _frogMeans(AppLocalizations t) => t.helpIconFrogMeans;
 String _add(AppLocalizations t) => t.helpIconAdd;
 String _addMeans(AppLocalizations t) => t.helpIconAddMeans;
-String _browse(AppLocalizations t) => t.helpIconBrowse;
-String _browseMeans(AppLocalizations t) => t.helpIconBrowseMeans;
 String _allRoutines(AppLocalizations t) => t.helpIconAllRoutines;
 String _allRoutinesMeans(AppLocalizations t) => t.helpIconAllRoutinesMeans;
+String _newReminder(AppLocalizations t) => t.helpIconNewReminder;
+String _newReminderMeans(AppLocalizations t) => t.helpIconNewReminderMeans;
 String _newRoutine(AppLocalizations t) => t.helpIconNewRoutine;
 String _newRoutineMeans(AppLocalizations t) => t.helpIconNewRoutineMeans;
 String _newSession(AppLocalizations t) => t.helpIconNewSession;
@@ -75,7 +75,8 @@ String _agenda(AppLocalizations t) => t.helpIconsAgenda;
 String _card(AppLocalizations t) => t.helpIconsCard;
 
 /// The icons the help Note explains, by group, as the screens draw them:
-/// the Note editor's badges, the Agenda's bar and banner, a Note card's
+/// the Note editor's badges, the Agenda's bar, buttons (obf-1279) and
+/// banner, a Note card's
 /// buttons. The desktop's `help_notes.rs` names the same keys.
 const helpIconGroups = [
   HelpIconGroup('badges', _badges, [
@@ -89,9 +90,9 @@ const helpIconGroups = [
     HelpIcon(Icons.add, _add, _addMeans),
   ]),
   HelpIconGroup('agenda', _agenda, [
-    HelpIcon(Icons.folder_outlined, _browse, _browseMeans),
     HelpIcon(Icons.format_list_bulleted, _allRoutines, _allRoutinesMeans),
-    HelpIcon(Icons.add_alarm, _newRoutine, _newRoutineMeans),
+    HelpIcon(Icons.add_alarm, _newReminder, _newReminderMeans),
+    HelpIcon(Icons.repeat, _newRoutine, _newRoutineMeans),
     HelpIcon(Icons.event_repeat, _newSession, _newSessionMeans),
     HelpIcon(Icons.move_to_inbox, _unsorted, _unsortedMeans),
   ]),

@@ -3,7 +3,6 @@ import 'dart:isolate';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/merge_into_screen.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/note_card.dart';
@@ -17,6 +16,7 @@ import 'bundle_test.dart' show FakeBundles;
 
 import 'card_menu.dart';
 import 'editor_actions.dart';
+import 'open_settings.dart';
 
 /// Hidden from AI on the phone (#267, ADR 0049): the switch in a card's
 /// ⋮, an Area's menu and the Note editor's badge, a shield on what is
@@ -54,10 +54,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> start(
-    WidgetTester tester, {
-    String browse = 'Search and browse',
-  }) async {
+  Future<void> start(WidgetTester tester) async {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -65,7 +62,7 @@ void main() {
       OldBrainFixApp(store: store, bundles: FakeBundles(dir)),
     );
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip(browse));
+    await swipeToAreas(tester);
   }
 
   Future<void> allNotes(WidgetTester tester) async {
@@ -169,11 +166,7 @@ void main() {
         addTearDown(tester.platformDispatcher.clearLocalesTestValue);
       }
       final health = places.addArea('Health');
-      await start(
-        tester,
-        browse: lookupAppLocalizations(Locale(german ? 'de' : 'en'))
-            .browseTooltip,
-      );
+      await start(tester);
       await tap(tester, key('area-menu-${health.id}'));
       final entry = key('area-hidden-from-ai-${health.id}');
       Rect of(Type type) => tester.getRect(

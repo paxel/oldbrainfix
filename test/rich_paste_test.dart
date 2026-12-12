@@ -12,6 +12,7 @@ import 'package:oldbrainfix/src/two_row_text_field.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_photos.dart';
+import 'open_settings.dart';
 
 /// A rich paste in a text of the Note editor (obf-1174): HTML beside the
 /// clipboard's text goes into a formatted text as its Markdown; a plain
@@ -221,7 +222,7 @@ void main() {
       final photos = FakePhotos()..clipboardWithHtml = rich;
       await tester.pumpWidget(OldBrainFixApp(store: store, photos: photos));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('All Notes'));
       await tester.pumpAndSettle();

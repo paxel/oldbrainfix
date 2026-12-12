@@ -13,6 +13,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'editor_actions.dart';
 import 'open_capture.dart';
+import 'open_settings.dart';
 
 void main() {
   late Store store;
@@ -92,6 +93,7 @@ void main() {
       expect(notes.unsorted(), isEmpty);
       expect(find.byType(AgendaScreen), findsOneWidget, reason: 'opens none');
       expect(find.text('Eat a frog'), findsOneWidget);
+      await revealOnAgenda(tester, row(made));
       expect(
         find.descendant(of: row(made), matching: find.text('wash the windows')),
         findsOneWidget,
@@ -425,7 +427,7 @@ void main() {
       final all = [frog('cupboard'), frog('old DVDs')];
       frogs.markDone(all[1].id);
       await start(tester);
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       final bar = find.byType(AppBar);
       final button = find.descendant(
         of: bar,

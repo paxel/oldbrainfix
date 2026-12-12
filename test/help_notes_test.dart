@@ -63,8 +63,7 @@ void main() {
       // Where and how, as the user asked: the phone's places and taps.
       expect(
         quickStartLines(en).first,
-        'Tap the round + at the bottom right of the Agenda, then Text, '
-        'type a thought and tap 1 h.',
+        'Tap Text on the Dashboard, type a thought and tap 1 h.',
       );
       for (final (t, tap) in [(en, 'tap'), (de, 'tippe')]) {
         for (final line in quickStartLines(t)) {
@@ -180,15 +179,16 @@ void main() {
       }
     });
 
-    test('the Agenda group shows the Agenda bar\'s icons in its order, New '
-        'Session after New Routine (#246), then the Unsorted banner', () {
+    test('the Agenda group shows All Routines, then the buttons New '
+        'Reminder, New Routine and New Session (#246, obf-1279), then the '
+        'Unsorted banner', () {
       final agenda = helpIconGroups.singleWhere((g) => g.slug == 'agenda');
       expect(
         [for (final icon in agenda.icons) icon.icon],
         [
-          Icons.folder_outlined,
           Icons.format_list_bulleted,
           Icons.add_alarm,
+          Icons.repeat,
           Icons.event_repeat,
           Icons.move_to_inbox,
         ],
