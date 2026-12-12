@@ -10,6 +10,8 @@ import 'package:oldbrainfix/src/lock_screen.dart';
 import 'package:oldbrainfix/src/named_places_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'open_settings.dart';
+
 /// Every page with a floating button scrolls its last row above it
 /// (#158), on top of the room for the navigation bar (#61).
 void main() {
@@ -51,7 +53,7 @@ void main() {
   Future<void> openBrowser(WidgetTester tester) async {
     await tester.pumpWidget(OldBrainFixApp(store: store));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
   }
 
@@ -90,7 +92,8 @@ void main() {
     expect(tester.getRect(rows.last).bottom, lessThanOrEqualTo(top));
   }
 
-  testWidgets('the Agenda scrolls its last row above "+"', (tester) async {
+  testWidgets('the Agenda has no "+" (obf-1277) and scrolls its last row '
+      'above the navigation bar', (tester) async {
     phoneWithNavigationBar(tester);
     final routines = Routines(store);
     for (var i = 0; i < 6; i++) {
@@ -106,7 +109,13 @@ void main() {
     await tester.pumpWidget(OldBrainFixApp(store: store));
     await tester.pumpAndSettle();
 
-    await expectLastRowAboveButtons(tester);
+    expect(find.byType(FloatingActionButton), findsNothing);
+    await scrollToEnd(tester);
+    final rows = find.descendant(of: list(), matching: find.byType(Embossed));
+    expect(rows, findsWidgets);
+    final screen =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    expect(tester.getRect(rows.last).bottom, lessThanOrEqualTo(screen - bar));
   });
 
   testWidgets('the Areas list scrolls its last Area above "+"', (tester) async {
