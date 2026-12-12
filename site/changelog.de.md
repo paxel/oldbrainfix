@@ -20,6 +20,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Die Agenda beginnt mit Schaltflächen: Neue Erinnerung, Neue Routine, Neue Einheit, Heute ruhig; ihre Leiste behält nur Alle Routinen, Monatskalender und Im Hintergrund. ([obf-1279](https://github.com/paxel/oldbrainfix/issues/607))
 - Einstellungen einzelner Funktionen zogen zu ihnen: der Anbieter von Fragen hinter dessen ⚙, Codesprachen unter Sprache im Textformat, die Seite Kalender in den Monatskalender. ([obf-1285](https://github.com/paxel/oldbrainfix/issues/613))
 
+### Behoben
+
+- Die Detailansicht eines Zugangs zeigt seinen Einmalcode mit den verbleibenden Sekunden, nicht nur der geöffnete Zugang. ([obf-1294](https://github.com/paxel/oldbrainfix/issues/623))
+
 ## [1.1.1] - 2026-12-11
 
 ### Geändert

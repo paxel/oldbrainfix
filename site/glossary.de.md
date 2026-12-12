@@ -457,7 +457,7 @@ Eine Notiz, die ein Passwort aufbewahrt (obf-1195): Ihr Text ist ihr Name und ih
 _Avoid_: Passworteintrag, Konto (ein Konto hält Buchungen), Anmeldedaten, Eintrag (der gehört zu einer Strichliste)
 
 **Einmalcode** [One-time code]:
-Der zweite Faktor, den ein Zugang aufbewahrt (obf-1196): ein Code aus 6 oder 8 Ziffern, der alle 30 Sekunden wechselt oder so oft, wie seine Website es sagt, berechnet aus einem Geheimnis, das die Website als QR-Code oder als „otpauth://“-Link gibt (TOTP, mit SHA1, SHA256 oder SHA512). Das Handy nimmt ihn, indem es den QR-Code scannt, oder aus einem eingefügten Link, der Computer aus einem eingefügten Link oder dem getippten Geheimnis; der Zugang zeigt den aktuellen Code mit den Sekunden, die er noch gilt. Ein Code nach Zähler (HOTP) wird nicht genommen. Das Geheimnis geht nie an die KI oder in die Suche, und ein Export nimmt es nur mit, wenn man es so sagt.
+Der zweite Faktor, den ein Zugang aufbewahrt (obf-1196): ein Code aus 6 oder 8 Ziffern, der alle 30 Sekunden wechselt oder so oft, wie seine Website es sagt, berechnet aus einem Geheimnis, das die Website als QR-Code oder als „otpauth://“-Link gibt (TOTP, mit SHA1, SHA256 oder SHA512). Das Handy nimmt ihn, indem es den QR-Code scannt, oder aus einem eingefügten Link, der Computer aus einem eingefügten Link oder dem getippten Geheimnis; der Zugang zeigt den aktuellen Code mit den Sekunden, die er noch gilt, auch auf seiner Karte in der Detailansicht (obf-1294). Ein Code nach Zähler (HOTP) wird nicht genommen. Das Geheimnis geht nie an die KI oder in die Suche, und ein Export nimmt es nur mit, wenn man es so sagt.
 _Avoid_: OTP, 2FA-Code, Token, TAN
 
 **Sicherung** [Backup]:

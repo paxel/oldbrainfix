@@ -741,6 +741,118 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
   }
 }
 
+/// A Login's one-time code on its detailed card (obf-1294): "One-time
+/// code" over the current code and the seconds it still holds, the next
+/// code once they run out, as its page shows it; nothing while the Note
+/// is no Login or holds no code one is computed of.
+class CardLoginCode extends StatefulWidget {
+  final Notes notes;
+  final String noteId;
+
+  /// The Note's kind as its list read it; read here when null.
+  final NoteKind Function()? kind;
+
+  const CardLoginCode({
+    super.key,
+    required this.notes,
+    required this.noteId,
+    this.kind,
+  });
+
+  @override
+  State<CardLoginCode> createState() => _CardLoginCodeState();
+}
+
+class _CardLoginCodeState extends State<CardLoginCode> {
+  OneTimeCode? _otp;
+  String? _code;
+  var _left = 0;
+
+  /// Reads the code anew each second while there is one.
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(CardLoginCode old) {
+    super.didUpdateWidget(old);
+    // Its code changes without its text, so this reads every time the
+    // card is built anew.
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  void _load() {
+    final store = widget.notes.store;
+    final kind = widget.kind?.call() ?? NoteKinds(store).of(widget.noteId);
+    _otp = kind == NoteKind.login
+        ? Logins(store).oneTimeCodeOf(widget.noteId)
+        : null;
+    _readCode();
+    if (_otp == null) {
+      _ticker?.cancel();
+      _ticker = null;
+    } else {
+      _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    }
+  }
+
+  void _readCode() {
+    final otp = _otp;
+    if (otp == null) {
+      _code = null;
+      return;
+    }
+    final at = widget.notes.store.clock();
+    _code = otp.code(at);
+    _left = otp.secondsLeft(at);
+  }
+
+  void _tick() {
+    if (!mounted) return;
+    final before = (_code, _left);
+    _readCode();
+    if ((_code, _left) != before) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (otp, code) = (_otp, _code);
+    if (otp == null || code == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final weak = theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      key: const ValueKey('card-login-code'),
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.t.loginOneTimeCode,
+            style: theme.textTheme.labelMedium?.copyWith(color: weak),
+          ),
+          const SizedBox(height: 2),
+          _CodeNow(
+            code: code,
+            left: _left,
+            period: otp.period,
+            style: theme.textTheme.bodyMedium,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The current one-time code ([oneTimeCodeShown]), shown openly as it
 /// holds for seconds only, and beside it a ring that empties as its
 /// seconds run out and the seconds left.

@@ -60,22 +60,29 @@ pub fn read(store: &Store, note_id: &str) -> Result<Option<LoginShown>> {
 }
 
 /// What a Login's card shows under its name (obf-1195): its username and
-/// its first address, never a secret.
+/// its first address, never a secret; its detailed view its one-time code
+/// where its link gives one (obf-1294), computed when it is drawn.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LoginCard {
     pub username: Option<String>,
     pub address: Option<String>,
+    pub code: Option<OneTimeCode>,
 }
 
 /// What the card of the Note `note_id` shows of it while it is a Login.
 pub fn card_of(store: &Store, note_id: &str) -> Result<Option<LoginCard>> {
-    Ok(Logins::new(store).by_note(note_id)?.map(|login| LoginCard {
+    let logins = Logins::new(store);
+    let Some(login) = logins.by_note(note_id)? else {
+        return Ok(None);
+    };
+    Ok(Some(LoginCard {
         username: login.username,
         address: login
             .addresses
             .first()
             .map(String::as_str)
             .map(shown_address),
+        code: logins.one_time_code_of(note_id)?,
     }))
 }
 
@@ -603,8 +610,10 @@ fn generator(ui: &mut Ui, t: &L10n, typed: &mut Typed, asks: &mut Vec<LoginAsk>)
 }
 
 /// A Login's lines on its card under its name (obf-1195): its username
-/// and its first address, small; never its password.
-pub fn card_rows(ui: &mut Ui, card: &LoginCard) {
+/// and its first address, small; never its password. The `detailed`
+/// view shows its one-time code at `now` under them with the seconds it
+/// still holds (obf-1294), as its page does, without Copy.
+pub fn card_rows(ui: &mut Ui, (t, now): (&L10n, DateTime<Utc>), card: &LoginCard, detailed: bool) {
     let weak = ui.visuals().weak_text_color();
     for words in [&card.username, &card.address].into_iter().flatten() {
         ui.add(
@@ -616,6 +625,30 @@ pub fn card_rows(ui: &mut Ui, card: &LoginCard) {
             .truncate(),
         );
     }
+    let Some(code) = card.code.as_ref().filter(|_| detailed) else {
+        return;
+    };
+    ui.label(
+        RichText::new(t.desk_login_one_time_code())
+            .size(theme::content(ui, 13.0))
+            .color(weak),
+    );
+    ui.horizontal(|ui| {
+        let text = ui.visuals().text_color();
+        ui.label(
+            RichText::new(grouped(&code.code(now)))
+                .size(theme::content(ui, 18.0))
+                .color(text),
+        );
+        let left = i64::from(code.seconds_left(now));
+        ui.label(RichText::new(t.desk_login_code_left(left)).color(weak));
+    });
+    // Drawn again at the next second, as its page is.
+    let into = now.timestamp_subsec_millis().min(999);
+    let frame = Duration::try_from_secs_f32(ui.input(|i| i.predicted_dt)).unwrap_or_default();
+    let next =
+        Duration::from_millis(u64::from(1000_u32.saturating_sub(into))).saturating_add(frame);
+    ui.ctx().request_repaint_after(next);
 }
 
 /// A secret value of a change in a Note's History (obf-1195), the

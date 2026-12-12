@@ -21,6 +21,7 @@ import 'iphone_words.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'menu_groups.dart';
+import 'login_view.dart';
 import 'person_note_view.dart';
 import 'person_screen.dart';
 import 'photo_views.dart';
@@ -461,6 +462,11 @@ class NoteCard extends StatelessWidget {
   /// nothing when null.
   final Notes? account;
 
+  /// The Notes the Note's Login is read from, if it is one: on a [full]
+  /// card its one-time code with the seconds it still holds (obf-1294);
+  /// nothing when null.
+  final Notes? login;
+
   /// Reads the Note's kind (#188), never while building: a Note of a
   /// kind shows its name as the title, on a [full] card its description
   /// folded under it; a plain Note when null.
@@ -547,6 +553,7 @@ class NoteCard extends StatelessWidget {
     this.session,
     this.person,
     this.account,
+    this.login,
     this.kind,
     this.glance,
     this.boxes,
@@ -630,6 +637,7 @@ class NoteCard extends StatelessWidget {
     final session = full ? this.session : null;
     final person = full ? this.person : null;
     final account = full ? this.account : null;
+    final login = full ? this.login : null;
     // A Note is at most one of them; the others draw nothing. A Tally's
     // and a Session's compact view is its glance.
     Widget? lists(bool full) =>
@@ -638,7 +646,8 @@ class NoteCard extends StatelessWidget {
             tally == null &&
             session == null &&
             person == null &&
-            account == null
+            account == null &&
+            login == null
         ? null
         : Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -662,6 +671,8 @@ class NoteCard extends StatelessWidget {
                 CardPerson(notes: person, noteId: note.id, kind: kind),
               if (account != null)
                 CardAccount(notes: account, noteId: note.id, kind: kind),
+              if (login != null)
+                CardLoginCode(notes: login, noteId: note.id, kind: kind),
             ],
           );
     final acts =

@@ -21,6 +21,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - The Agenda starts with buttons: New Reminder, New Routine, New Session, Quiet today; its bar keeps only All Routines, Month calendar and Running. ([obf-1279](https://github.com/paxel/oldbrainfix/issues/607))
 - Feature settings moved to their features: Ask's provider behind Ask's ⚙, Code languages under Text format's Language, the Calendar page under Month calendar. ([obf-1285](https://github.com/paxel/oldbrainfix/issues/613))
 
+### Fixed
+
+- A Login's detailed card shows its one-time code with the seconds left, not only the opened Login. ([obf-1294](https://github.com/paxel/oldbrainfix/issues/623))
+
 ---
 
 Historical changes have been moved to [OLDER_CHANGES.md](OLDER_CHANGES.md).

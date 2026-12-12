@@ -459,7 +459,7 @@ A Note that keeps a password (obf-1195): its text is its Name and Description, a
 _Avoid_: password entry, account (an Account keeps Transactions), credential, item
 
 **One-time code**:
-The second factor a Login keeps (obf-1196): a code of 6 or 8 digits that changes every 30 seconds, or as often as its site says, computed from a secret the site gives as a QR code or an "otpauth://" link (TOTP, with SHA1, SHA256 or SHA512). The phone takes it by scanning the QR code or from a pasted link, the desktop from a pasted link or the secret typed; the Login shows the current code with the seconds it still holds. A counter-based code (HOTP) is not taken. The secret never goes to the AI or Search, and an export takes it only when the person says so. German: Einmalcode.
+The second factor a Login keeps (obf-1196): a code of 6 or 8 digits that changes every 30 seconds, or as often as its site says, computed from a secret the site gives as a QR code or an "otpauth://" link (TOTP, with SHA1, SHA256 or SHA512). The phone takes it by scanning the QR code or from a pasted link, the desktop from a pasted link or the secret typed; the Login shows the current code with the seconds it still holds, on its detailed card too (obf-1294). A counter-based code (HOTP) is not taken. The secret never goes to the AI or Search, and an export takes it only when the person says so. German: Einmalcode.
 _Avoid_: OTP, 2FA code, token, TAN
 
 **Backup**:

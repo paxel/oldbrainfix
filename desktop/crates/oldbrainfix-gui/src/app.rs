@@ -22005,6 +22005,7 @@ impl App {
                     session: self.view.sessions.contains(id),
                     session_shown: self.view.card_sessions.get(id),
                     login: self.view.card_logins.get(id),
+                    now: self.store.now(),
                     person: self.view.card_persons.get(id),
                     account: self.view.card_accounts.get(id),
                     menu: self.card_menu.as_ref(),
@@ -32630,8 +32631,12 @@ struct CardLook<'a> {
     session: bool,
     session_shown: Option<&'a SessionCardShown>,
     /// What a Login shows under its name and description, its username
-    /// and first address (obf-1195); `None` for a Note that is no Login.
+    /// and first address (obf-1195), on a full card its one-time code
+    /// (obf-1294); `None` for a Note that is no Login.
     login: Option<&'a LoginCard>,
+    /// The store's time, which a Login's one-time code is computed at
+    /// (obf-1294).
+    now: DateTime<Utc>,
     /// What a Person shows under its name and description (obf-1241);
     /// `None` for a Note that is no Person.
     person: Option<&'a PersonNote>,
@@ -35703,9 +35708,10 @@ fn note_card(
                                     });
                                     tally_rect = Some(drawn.response.rect);
                                 }
-                                // Never its password (obf-1195).
+                                // Never its password (obf-1195); its
+                                // one-time code (obf-1294).
                                 if let Some(login) = look.login {
-                                    login_view::card_rows(ui, login);
+                                    login_view::card_rows(ui, (t, look.now), login, true);
                                 }
                                 if let Some(person) = look.person {
                                     person_note_view::card_rows(ui, t, person, true);
@@ -35810,7 +35816,7 @@ fn note_card(
                         } else if let Some((list, _)) = look.shopping {
                             shopping_view::card_count(ui, t, list);
                         } else if let Some(login) = look.login {
-                            login_view::card_rows(ui, login);
+                            login_view::card_rows(ui, (t, look.now), login, false);
                         } else if let Some(person) = look.person {
                             person_note_view::card_rows(ui, t, person, false);
                         } else if let Some(account) = look.account {

@@ -2314,8 +2314,11 @@ There are three kinds, and an action takes the first that fits.
 
 - **A Login's card shows its name, its username and its first address**
   (obf-1195, ADR 0064), in the compact and the detailed view, an app's
-  address as its package; never its password, its one-time code or a
-  passkey. A Login without a name shows "Login" there.
+  address as its package; the detailed view also shows "One-time code"
+  over the current code and the seconds it still holds, the next code
+  when they run out, as the Login's page does, while it holds one a code
+  is computed of (obf-1294); never its password or a passkey, and no
+  Copy there. A Login without a name shows "Login" there.
 - **A photo gets out of the Note** (#149): full screen its ⋮ offers
   Save photo, Copy photo and Share to an app on the phone (obf-1014),
   Save photo putting it into the phone's Pictures in the album "Old
@@ -3908,8 +3911,10 @@ There are three kinds, and an action takes the first that fits.
   dialog.
 - **A Login's card shows its name, its username and its first
   address** (obf-1195), in both views, small under the name and
-  description as a list's Lines are; never its password, its one-time
-  code or a passkey.
+  description as a list's Lines are; the detailed view also shows "One-time
+  code" with the current code and the seconds it still holds, the next
+  code when they run out, while it holds one a code is computed of
+  (obf-1294); never its password or a passkey, and no Copy there.
 - **A selection is acted on from a card's right-click** (#273, Q656):
   File into…, Importance ▸, Merge into… (on an Unsorted Note's card
   picked as a capture picks its Note, #308) and Move to trash, each only

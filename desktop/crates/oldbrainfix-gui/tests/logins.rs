@@ -734,3 +734,35 @@ fn remove_code_asks_first() -> TestResult {
     assert!(code_field(&harness));
     Ok(())
 }
+
+#[test]
+fn a_detailed_card_shows_the_code_with_the_seconds_it_holds() -> TestResult {
+    let (store, _, clock) = clocked_store(RFC_TIME)?;
+    let id = bank_login(&store)?;
+    Logins::new(&store).set_one_time_code(&id, Some(&rfc_link()))?;
+    let kept = Kept::new();
+    let mut harness = window(&store, Selection::All, (&kept.copied, &kept.opened));
+    // The detailed card, the Login not opened: the code and the seconds
+    // it holds (obf-1294), never the password.
+    assert_eq!(harness.state().selected_note(), None);
+    assert!(shows(&harness, "ada"));
+    assert!(shows(&harness, "One-time code"));
+    assert!(shows(&harness, "081 804"));
+    assert!(shows(&harness, "10 s left"));
+    assert!(!anywhere(&harness, "x"));
+    // The next period: another code.
+    clock.fetch_add(11_000_000, Ordering::SeqCst);
+    harness.run_steps(2);
+    assert!(shows(&harness, "050 471"));
+    assert!(shows(&harness, "29 s left"));
+    assert!(!shows(&harness, "081 804"));
+    // The compact card: its username and address alone (obf-1195).
+    harness
+        .get_by_role_and_label(Role::Button, "Show compact views")
+        .click();
+    harness.run();
+    assert!(shows(&harness, "ada"));
+    assert!(!shows(&harness, "050 471"));
+    assert!(!shows(&harness, "One-time code"));
+    Ok(())
+}
