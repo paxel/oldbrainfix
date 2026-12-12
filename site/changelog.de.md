@@ -26,6 +26,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Verknüpfte Einträge einer AXT-Datei, etwa Gewichte und Tierarztbesuche einer Katze, werden Teile der Notiz der Katze, darunter als ein Dokument. ([obf-1289](https://github.com/paxel/oldbrainfix/issues/617))
 - AXT-Einträge anderer Typen werden Notizen, beschrieben mit Symbolen und Texten ihrer App; die Gewichte eines Tiers werden eine Strichliste unter seiner Notiz. ([obf-1290](https://github.com/paxel/oldbrainfix/issues/618))
 - Der Einmalcode eines Zugangs hat keinen Knopf Kopieren mehr: Ein Tippen oder Klick auf den Code kopiert ihn, auch in seiner Detailansicht. ([obf-1296](https://github.com/paxel/oldbrainfix/issues/625))
+- Die Website nutzt die Breite des Fensters; Text behält eine lesbare Zeilenlänge, und eine breite Tabelle rollt seitwärts, statt ihre Zeilen zu stauchen. ([obf-1293](https://github.com/paxel/oldbrainfix/issues/622))
 
 ### Behoben
 

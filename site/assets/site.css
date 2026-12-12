@@ -23,7 +23,7 @@
   --header-h: 3.5rem;
   --gutter-l: max(16px, env(safe-area-inset-left, 0px));
   --gutter-r: max(16px, env(safe-area-inset-right, 0px));
-  --measure: 70ch;
+  --measure: 90ch;
   --radius: 8px;
   --ease: 160ms ease-out;
 }
@@ -224,14 +224,42 @@ hr {
   margin: 0 0 1.25rem;
 }
 
+/* The column takes the window's width; prose keeps a reading width, while
+   tables, code and images use the whole column (obf-1293). */
+.content p,
+.content li,
+.content dd,
+.content blockquote,
+.content h1,
+.content h2,
+.content h3,
+.content h4,
+.content .callout {
+  max-width: var(--measure);
+}
+
+.content td p,
+.content td li,
+.content th p {
+  max-width: none;
+}
+
+.content .lede {
+  max-width: 60ch;
+}
+
+/* A table grows past the column when its cells need it, and its wrapper
+   scrolls sideways instead of wrapping a row into many lines. */
 table {
   border-collapse: collapse;
-  width: 100%;
+  width: max-content;
+  min-width: 100%;
   font-size: 0.95rem;
 }
 
 th,
 td {
+  min-width: 9rem;
   text-align: left;
   padding: 0.5rem 0.75rem;
   border-bottom: 1px solid var(--rule);
@@ -556,7 +584,6 @@ th {
   grid-template-areas: "sidebar content toc";
   column-gap: 2.5rem;
   width: 100%;
-  max-width: 1440px;
   margin: 0 auto;
   padding-left: var(--gutter-l);
   padding-right: var(--gutter-r);
@@ -617,7 +644,6 @@ th {
 .content {
   grid-area: content;
   min-width: 0;
-  max-width: var(--measure);
   padding: 2rem 0 4rem;
 }
 
@@ -1152,13 +1178,15 @@ h3:hover .anchor,
   border-radius: 6px;
 }
 
-/* A phone frame stands upright beside its text; a desk frame lies full width. */
+/* A phone frame stands upright beside its text; a desk frame lies full width,
+   up to the 40rem it had before the column took the window's width (obf-1293). */
 .frame {
   margin: 0 0 1.5rem;
 }
 
 .frame img {
   display: block;
+  max-width: min(100%, 40rem);
   border: 1px solid var(--rule);
   border-radius: var(--radius);
   background: var(--surface);
@@ -1390,7 +1418,7 @@ h2 small {
 }
 
 .box-panel .frame img {
-  max-width: 100%;
+  max-width: min(100%, 40rem);
   height: auto;
 }
 
