@@ -6,6 +6,8 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'package:oldbrainfix_core/src/axt_types.dart';
 import 'package:test/test.dart';
 
+import 'axt_types_test.dart' show App, measure, measuredType;
+
 import 'people_test.dart' show device;
 import 'shared_areas_test.dart' show exchange, ticking;
 
@@ -500,6 +502,61 @@ void main() {
         throwsStateError,
       );
       expect(ben.allEntries().length, after);
+    });
+
+    test("a Pet's weight takes no entry where this Device may no longer "
+        'write in her Note: it stays a Note (obf-1290)', () async {
+      final app = App(150);
+      final pet = TypeDescription.fromJson({
+        'name': 'pet',
+        'doc': 'A pet.',
+        'texts': {'label': 'Pet'},
+        'kind': {
+          'axt.ObjectField': {
+            'name': AxtTypes.pet,
+            'version': 1,
+            'title': 'name',
+            'fields': [
+              {
+                'name': 'name',
+                'doc': 'A field.',
+                'texts': {'label': 'Name'},
+                'kind': {'axt.StringField': <String, Object?>{}},
+              },
+            ],
+          },
+        },
+      });
+      const miaId = '2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d';
+      const weightId = '4c5d6e7f-8a9b-4c0d-9e1f-3a4b5c6d7e8f';
+      final mia = OutgoingRecord(miaId, pet, {'name': 'Mia'});
+      Future<AxtFile> read(Uint8List bytes) =>
+          AxtFiles(ben).read(bytes, wallClock: _utc);
+      final first = await read(await app.write(0, [mia]));
+      final [miaNote] = AxtFiles(ben).take(first, [miaId]);
+      final house = Places(ann).addArea('Household');
+      final area = ann.share(house.id);
+      exchange(ben, ann, inviting: Invite(area, role: AreaRole.member));
+      Notes(ben).file(miaNote, area);
+      ben.leaveArea(area);
+      expect(ben.mayWriteIn(miaNote), isFalse);
+      final later = await read(
+        await app.write(1, [
+          mia,
+          OutgoingRecord(weightId, measuredType, measure(4200, 1, 'Mia')),
+        ]),
+      );
+      // Her Note is still the one taken from her record.
+      expect(later.records.first.noteId, miaNote);
+      final [weightNote] = AxtFiles(ben)
+          .take(later, [for (final r in later.records) r.id]);
+      expect(weightNote, startsWith('note:'));
+      expect(Notes(ben).byId(weightNote)?.text, startsWith('📈 Weight'));
+      expect(Tallies(ben).all(), isEmpty);
+      expect(
+        Tallies(ben).entryById('tallyEntry:${weightId.replaceAll('-', '')}'),
+        isNull,
+      );
     });
 
     test("what another person's Device wrote counts for nothing", () async {

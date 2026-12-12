@@ -19544,20 +19544,25 @@ Future<Uint8List> _typesAxt() async {
 /// The catalog's file of a cat (obf-1289), a day after its file of other
 /// types, as cat(a)log sends one: AXT's `Pet` Mia and her kitten Leo,
 /// who links to her as his mother; her weights as `Measurement`s, one
-/// linked to her and naming her as its `subject`, one naming her alone,
-/// one naming no Pet of the file; and a vet visit for both as an
-/// `Appointment` linked to each. No real cat(a)log export was at hand:
-/// the records follow AXT's example types and cat(a)log's code.
+/// linked to her and naming her as its `subject`, one naming her alone
+/// with notes of two lines, one naming no Pet of the file; her
+/// temperature in `Cel`; and a vet visit for both as an `Appointment`
+/// linked to each. The descriptions carry emoji and help texts as
+/// AXT's example types do, the microchip none (obf-1290). No real
+/// cat(a)log export was at hand: the records follow AXT's example types
+/// and cat(a)log's code.
 Future<Uint8List> _petsAxt() async {
   Map<String, Object?> field(
     String name,
     String label,
     Object kind, {
     bool required = false,
+    String emoji = '',
+    String help = '',
   }) => {
     'name': name,
     'doc': 'A field.',
-    'texts': {'label': label},
+    'texts': {'label': label, 'emoji': emoji, 'help': help},
     'required': required,
     'kind': kind,
   };
@@ -19565,17 +19570,21 @@ Future<Uint8List> _petsAxt() async {
   final pet = TypeDescription.fromJson({
     'name': 'pet',
     'doc': 'A pet: an animal the user keeps, such as a cat or a dog.',
-    'texts': {'label': 'Pet'},
+    'texts': {
+      'label': 'Pet',
+      'emoji': '🐾',
+      'help': 'An animal that is kept, such as a cat or a dog.',
+    },
     'kind': {
       'axt.ObjectField': {
         'name': 'axt.example.v1.Pet',
         'version': 1,
         'title': 'name',
         'fields': [
-          field('name', 'Name', {'axt.StringField': none}),
-          field('species', 'Species', {'axt.StringField': none}),
-          field('breed', 'Breed', {'axt.StringField': none}),
-          field('sex', 'Sex', {
+          field('name', 'Name', {'axt.StringField': none}, emoji: '🏷️'),
+          field('species', 'Species', {'axt.StringField': none}, emoji: '🐈'),
+          field('breed', 'Breed', {'axt.StringField': none}, emoji: '🧬'),
+          field('sex', 'Sex', emoji: '⚧️', {
             'axt.EnumField': {
               'name': 'PetSex',
               'symbols': [
@@ -19585,18 +19594,20 @@ Future<Uint8List> _petsAxt() async {
                 },
                 {
                   'symbol': 'FEMALE',
-                  'texts': {'label': 'Female'},
+                  'texts': {'label': 'Female', 'emoji': '♀️'},
                 },
                 {
                   'symbol': 'MALE',
-                  'texts': {'label': 'Male'},
+                  'texts': {'label': 'Male', 'emoji': '♂️'},
                 },
               ],
               'fallback': 'UNKNOWN',
             },
           }),
-          field('neutered', 'Neutered', {'axt.BooleanField': none}),
-          field('birthday', 'Birthday', {'axt.DateField': none}),
+          field('neutered', 'Neutered', {
+            'axt.BooleanField': none,
+          }, emoji: '✂️'),
+          field('birthday', 'Birthday', {'axt.DateField': none}, emoji: '🎂'),
           field('microchip', 'Microchip', {'axt.StringField': none}),
           field('notes', 'Notes', {
             'axt.StringField': {'multiline': true},
@@ -19610,22 +19621,39 @@ Future<Uint8List> _petsAxt() async {
   final measurement = TypeDescription.fromJson({
     'name': 'measurement',
     'doc': 'One measured value or count at a point in time.',
-    'texts': {'label': 'Measurement'},
+    'texts': {
+      'label': 'Measurement',
+      'emoji': '📈',
+      'help':
+          'A measured value or a count at a point in time, such as a weight.',
+    },
     'kind': {
       'axt.ObjectField': {
         'name': 'axt.example.v1.Measurement',
         'version': 1,
         'title': 'quantity',
         'fields': [
-          field('quantity', 'Quantity', {'axt.StringField': none}),
-          field('value', 'Value', {'axt.DoubleField': none}, required: true),
+          field('quantity', 'Quantity', {'axt.StringField': none}, emoji: '📋'),
+          field(
+            'value',
+            'Value',
+            {'axt.DoubleField': none},
+            required: true,
+            emoji: '🔢',
+          ),
           field('unit', 'Unit', {
             'axt.UcumField': {'default': '1'},
-          }),
-          field('measured_at', 'Measured at', {
-            'axt.DateTimeField': {'anchor': 'INSTANT'},
-          }, required: true),
-          field('subject', 'Subject', {'axt.StringField': none}),
+          }, emoji: '📐'),
+          field(
+            'measured_at',
+            'Measured at',
+            {
+              'axt.DateTimeField': {'anchor': 'INSTANT'},
+            },
+            required: true,
+            emoji: '🕒',
+          ),
+          field('subject', 'Subject', {'axt.StringField': none}, emoji: '🎯'),
           field('notes', 'Notes', {
             'axt.StringField': {'multiline': true},
           }),
@@ -19673,14 +19701,17 @@ Future<Uint8List> _petsAxt() async {
     double grams,
     int day,
     String subject,
-    List<Map<String, Object?>> links,
-  ) => {
-    'quantity': 'Weight',
+    List<Map<String, Object?>> links, {
+    String quantity = 'Weight',
+    String unit = 'g',
+    String notes = '',
+  }) => {
+    'quantity': quantity,
     'value': grams,
-    'unit': 'g',
+    'unit': unit,
     'measured_at': floating(day, 8, 30),
     'subject': subject,
-    'notes': '',
+    'notes': notes,
     'relations': links,
     'extensions': <Object?>[],
   };
@@ -19750,7 +19781,12 @@ Future<Uint8List> _petsAxt() async {
     OutgoingRecord(
       '3f4a5b6c-7d8e-8f90-a1b2-c3d4e5f60718',
       measurement,
-      weight(4350, 15, 'Mia', []),
+      weight(4350, 15, 'Mia', [], notes: 'After the vet\nshe ate well'),
+    ),
+    OutgoingRecord(
+      '8e9fa0b1-c2d3-8e45-b607-18293a4b5c6d',
+      measurement,
+      weight(38.6, 15, 'Mia', [], quantity: 'Temperature', unit: 'Cel'),
     ),
     OutgoingRecord(
       '4a5b6c7d-8e9f-8a01-b2c3-d4e5f6071829',
@@ -19859,6 +19895,14 @@ Map<String, Object?> _axtFileJson(AxtFile file) => {
                   'note': x.note,
                 },
             ],
+            if (d.measure case final m?)
+              'measure': {
+                'quantity': m.quantity,
+                'unit': m.unit,
+                'value': m.value,
+                'at': m.at.toUtc().toIso8601String(),
+                'line': m.line,
+              },
           },
         },
       },
@@ -20919,11 +20963,15 @@ Future<void> main(List<String> args) async {
     'Visit, which is a part of her already). Then the catalog\'s file of '
     'a cat (obf-1289, `tests/axt/pets.axt`): two Pets, the kitten linked '
     'to its mother, Measurements linked to her and naming her as their '
-    'subject, naming her alone and naming no Pet of the file, and a vet '
-    'visit linked to both; Ben reads it (`pets.read`, the subject that '
-    'names one Pet a relation to it) and takes every record into Vet '
-    '(`pets.jsonl`, each linked record a part of the Pet\'s Note, '
-    '`pets.parts`).\n'
+    'subject, naming her alone and naming no Pet of the file, her '
+    'temperature, and a vet visit linked to both, the descriptions with '
+    'emoji and help texts; Ben reads it (`pets.read`, each Note '
+    'described by the emoji and help texts, the subject that names one '
+    'Pet a relation to it, the numeric Measurements their entries) and '
+    'takes every record into Vet (`pets.jsonl`, each linked record a '
+    'part of the Pet\'s Note, `pets.parts`, the Measurements linked to '
+    'her entries of a Tally of each unit that is a part of her, '
+    'obf-1290).\n'
     '- `block/`: Ann shares her Household with Carol as a Member and '
     'joins the School Carol manages; Carol writes a Note with a photo and '
     'its Photo Text, Amends Ann\'s Note and checks off Ann\'s Routine, and '

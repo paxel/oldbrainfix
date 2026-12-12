@@ -404,7 +404,7 @@ The key that signs every AXT file the user's Devices write, one per Profile (obf
 _Avoid_: Device key (each Device signs its entries with a key of its own), backup key
 
 **Remembered sender**:
-An app whose AXT records the user accepted with "Always take from this sender" ticked, when its first file opened or its first connection nearby came (obf-1033, ADR 0085). Its later files are taken on opening, into Unsorted, without asking; only the key that sent a record may update or delete the Note taken from it. Remembered on that Device only. Every record becomes a Note: an Appointment a Note with a Reminder, a Task one with a Reminder or Routine, a Person a Person, any other type a Note that shows its fields by their names, in Unsorted; links between records become Relations. German: bekannter Absender.
+An app whose AXT records the user accepted with "Always take from this sender" ticked, when its first file opened or its first connection nearby came (obf-1033, ADR 0085). Its later files are taken on opening, into Unsorted, without asking; only the key that sent a record may update or delete the Note taken from it. Remembered on that Device only. Every record becomes a Note: an Appointment a Note with a Reminder, a Task one with a Reminder or Routine, a Person a Person, any other type a Note described by its fields' icons and names, in Unsorted, but a numeric Measurement linked to a Note an entry of a Tally below that Note (obf-1290); links between records become Relations. German: bekannter Absender.
 _Avoid_: trusted app, contact (a Person is a Note), paired Device (Pairing joins the user's own Devices)
 
 **App nearby**:

@@ -1054,6 +1054,594 @@ fn a_subject_that_names_two_pets_of_the_file_is_a_part_of_neither_nor_of_one_of_
 }
 
 #[test]
+fn a_type_of_its_own_is_described_by_the_emoji_and_help_texts_of_its_description() -> TestResult {
+    let ben = device(2, "Ben")?;
+    let car = TypeDescription::from_json(&json!({
+        "name": "car",
+        "doc": "A car.",
+        "texts": {"label": "Car", "emoji": "🚗", "help": "A car the user drives."},
+        "kind": {"axt.ObjectField": {
+            "name": "org.example.v1.Car",
+            "version": 1,
+            "title": "name",
+            "fields": [
+                {"name": "name", "doc": "A field.", "texts": {"label": "Name", "emoji": "🏷️"},
+                 "kind": {"axt.StringField": {}}},
+                {"name": "fuel", "doc": "A field.",
+                 "texts": {"label": "Fuel", "emoji": "🔋", "help": "Its fuel."},
+                 "kind": {"axt.EnumField": {
+                    "name": "CarFuel",
+                    "symbols": [
+                        {"symbol": "PETROL", "texts": {"label": "Petrol", "emoji": "⛽"}},
+                        {"symbol": "ELECTRIC", "texts": {"emoji": "⚡"}},
+                    ],
+                    "fallback": "PETROL",
+                }}},
+                {"name": "plate", "doc": "A field.", "texts": {"label": "Plate"},
+                 "kind": {"axt.StringField": {}}},
+            ],
+        }},
+    }))
+    .map_err(|e| e.to_string())?;
+    let mut app = App::new(150);
+    let fuel = Value::Enum {
+        index: 1,
+        symbol: "ELECTRIC".into(),
+    };
+    let value = record(vec![
+        ("name", s("Rosie")),
+        ("fuel", fuel),
+        ("plate", s("B-OB 1")),
+    ]);
+    let file = read(
+        &ben,
+        &app.write(
+            0,
+            &[OutgoingRecord::new(
+                "8c9d0e1f-2a3b-4c4d-8e5f-6a7b8c9d0e1f",
+                &car,
+                value,
+            )],
+        )?,
+    )?;
+    let draft = file.records[0].draft.as_ref().ok_or("a draft")?;
+    assert_eq!(
+        draft.text,
+        "🚗 Rosie\nA car the user drives.\n🔋 Fuel: ⚡ ELECTRIC\nPlate: B-OB 1"
+    );
+    assert_eq!(draft.measure, None);
+    Ok(())
+}
+
+#[test]
+fn a_pets_numeric_measurements_become_entries_of_a_tally_of_each_unit_a_part_of_her_note()
+-> TestResult {
+    let ben = device(2, "Ben")?;
+    let mut app = App::new(150);
+    let mia_id = "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d";
+    let first_id = "4c5d6e7f-8a9b-4c0d-9e1f-3a4b5c6d7e8f";
+    let second_id = "5d6e7f8a-9b0c-4d1e-8f2a-4b5c6d7e8f9a";
+    let fever_id = "6e7f8a9b-0c1d-4e2f-9a3b-5c6d7e8f9a0b";
+    let tom_id = "7f8a9b0c-1d2e-4f3a-8b4c-6d7e8f9a0b1c";
+    let later_id = "8a9b0c1d-2e3f-4a4b-9c5d-7e8f9a0b1c2d";
+    let field = |name: &str, label: &str, kind: Json| json!({"name": name, "doc": "A field.", "texts": {"label": label}, "kind": kind});
+    let pet_type = TypeDescription::from_json(&json!({
+        "name": "pet",
+        "doc": "A pet.",
+        "texts": {"label": "Pet", "emoji": "🐾"},
+        "kind": {"axt.ObjectField": {
+            "name": types::PET,
+            "version": 1,
+            "title": "name",
+            "fields": [
+                field("name", "Name", json!({"axt.StringField": {}})),
+                field("relations", "Relations", json!({"axt.RelationField": {}})),
+            ],
+        }},
+    }))
+    .map_err(|e| e.to_string())?;
+    let measured = TypeDescription::from_json(&json!({
+        "name": "measurement",
+        "doc": "A measurement.",
+        "texts": {"label": "Measurement", "emoji": "📈"},
+        "kind": {"axt.ObjectField": {
+            "name": types::MEASUREMENT,
+            "version": 1,
+            "title": "quantity",
+            "fields": [
+                field("quantity", "Quantity", json!({"axt.StringField": {}})),
+                field("value", "Value", json!({"axt.DoubleField": {}})),
+                field("unit", "Unit", json!({"axt.UcumField": {}})),
+                field("measured_at", "Measured at", json!({"axt.DateTimeField": {"anchor": "INSTANT"}})),
+                field("subject", "Subject", json!({"axt.StringField": {}})),
+                field("notes", "Notes", json!({"axt.StringField": {"multiline": true}})),
+                field("relations", "Relations", json!({"axt.RelationField": {}})),
+            ],
+        }},
+    }))
+    .map_err(|e| e.to_string())?;
+    let at = |day: i32| {
+        record(vec![
+            ("year", int(2026)),
+            ("month", int(11)),
+            ("day", int(day)),
+            ("hour", int(8)),
+            ("minute", int(30)),
+            ("second", int(0)),
+            ("millisecond", int(0)),
+            ("zone", Value::Null),
+            ("offset_seconds", Value::Null),
+            ("instant_ms", Value::Null),
+        ])
+    };
+    let measure = |value: f64,
+                   day: i32,
+                   subject: &str,
+                   quantity: &str,
+                   unit: &str,
+                   notes: &str,
+                   links: Vec<Value>| {
+        record(vec![
+            ("quantity", s(quantity)),
+            ("value", Value::Double(value)),
+            ("unit", s(unit)),
+            ("measured_at", at(day)),
+            ("subject", s(subject)),
+            ("notes", s(notes)),
+            ("relations", Value::Array(links)),
+        ])
+    };
+    let mia = OutgoingRecord::new(
+        mia_id,
+        &pet_type,
+        record(vec![
+            ("name", s("Mia")),
+            ("relations", Value::Array(Vec::new())),
+        ]),
+    );
+    let records = vec![
+        mia.clone(),
+        // Linked to Mia.
+        OutgoingRecord::new(
+            first_id,
+            &measured,
+            measure(
+                4200.0,
+                1,
+                "Mia",
+                "Weight",
+                "g",
+                "",
+                vec![relation(
+                    "c3c3c3c3-0000-4000-8000-000000000002",
+                    "axt.related",
+                    mia_id,
+                    None,
+                )],
+            ),
+        ),
+        // Named by its subject alone, with notes.
+        OutgoingRecord::new(
+            second_id,
+            &measured,
+            measure(
+                4350.0,
+                15,
+                "Mia",
+                "Weight",
+                "g",
+                "After the vet\nshe ate well",
+                Vec::new(),
+            ),
+        ),
+        // Another unit: a Tally of its own.
+        OutgoingRecord::new(
+            fever_id,
+            &measured,
+            measure(38.6, 15, "Mia", "Temperature", "Cel", "", Vec::new()),
+        ),
+        // A subject no Pet of the file is: a Note, as before.
+        OutgoingRecord::new(
+            tom_id,
+            &measured,
+            measure(5100.0, 15, "Tom", "Weight", "g", "", Vec::new()),
+        ),
+    ];
+    let file = read(&ben, &app.write(0, &records)?)?;
+    let first = file
+        .records
+        .iter()
+        .find(|r| r.id == first_id)
+        .and_then(|r| r.draft.as_ref())
+        .and_then(|d| d.measure.clone())
+        .ok_or("a measure")?;
+    assert_eq!(first.quantity, "Weight");
+    assert_eq!(first.unit, "g");
+    assert_eq!(first.value, "4.2");
+    assert_eq!(dart_iso(first.at), "2026-11-01T08:30:00.000Z");
+    let all: Vec<String> = file.records.iter().map(|r| r.id.clone()).collect();
+    let entry_of = |id: &str| format!("tallyEntry:{}", id.replace('-', ""));
+    let made = ben.axt_take(&file, &all, None)?;
+    // The Notes, then the entries: one for each record taken.
+    let [mia_note, tom_note, entries @ ..] = made.as_slice() else {
+        return Err("two Notes".into());
+    };
+    assert_eq!(
+        entries.to_vec(),
+        [first_id, second_id, fever_id].map(entry_of).to_vec()
+    );
+    let notes = Notes::new(&ben);
+    let mia_text = notes.by_id(mia_note)?.ok_or("Mia")?.text;
+    assert_eq!(mia_text.split('\n').next(), Some("🐾 Mia"));
+    let parts = |id: &str| -> Made<Vec<String>> {
+        Ok(Relations::new(&ben)
+            .parts_of(id, &HashSet::new())?
+            .into_iter()
+            .map(|p| p.other.id)
+            .collect::<Vec<_>>())
+    };
+    let [weights, fevers] = parts(mia_note)?.try_into().map_err(|_| "two parts")?;
+    let (weights, fevers) = (&weights, &fevers);
+    assert_eq!(notes.by_id(weights)?.ok_or("Weight")?.text, "Weight");
+    let tallies = Tallies::new(&ben);
+    let fields_of = |id: &str| -> Made<Vec<crate::tallies::TallyField>> {
+        Ok(tallies.by_note(id)?.ok_or("a Tally")?.fields)
+    };
+    let [weight] = fields_of(weights)?.try_into().map_err(|_| "one field")?;
+    assert_eq!(
+        (weight.name.as_str(), weight.unit.as_str()),
+        ("Weight", "g")
+    );
+    let [fever] = fields_of(fevers)?.try_into().map_err(|_| "one field")?;
+    assert_eq!(
+        (fever.name.as_str(), fever.unit.as_str()),
+        ("Temperature", "°C")
+    );
+    let first_entry = tallies
+        .entry_by_id(&entry_of(first_id))?
+        .ok_or("an entry")?;
+    assert_eq!(&first_entry.note_id, weights);
+    assert_eq!(dart_iso(first_entry.at), "2026-11-01T08:30:00.000Z");
+    assert_eq!(
+        first_entry.values,
+        BTreeMap::from([(weight.id.clone(), 4.2)])
+    );
+    let second_entry = tallies
+        .entry_by_id(&entry_of(second_id))?
+        .ok_or("an entry")?;
+    assert_eq!(second_entry.line, "After the vet she ate well");
+    let fever_entry = tallies
+        .entry_by_id(&entry_of(fever_id))?
+        .ok_or("an entry")?;
+    assert_eq!(
+        fever_entry.values,
+        BTreeMap::from([(fever.id.clone(), 38.6)])
+    );
+    let everyone = crate::people::PersonFilter::default();
+    assert_eq!(tallies.entries(weights, &everyone)?.len(), 2);
+    // Tom's weight stays a Note of its own, a part of nothing.
+    assert!(tallies.by_note(tom_note)?.is_none());
+    assert!(Relations::new(&ben).held_by(tom_note)?.is_empty());
+    assert!(tallies.entry_by_id(&entry_of(tom_id))?.is_none());
+    // The same file again: the entries are what it holds, nothing new.
+    let before = ben.all_entries()?.len();
+    let again = read(&ben, &app.write(1, &records)?)?;
+    let entered = again
+        .records
+        .iter()
+        .find(|r| r.id == first_id)
+        .ok_or("the first")?;
+    assert_eq!(entered.kind, AxtRecordKind::Stale);
+    assert_eq!(entered.note_id.as_deref(), Some(weights.as_str()));
+    let again_ids: Vec<String> = again.records.iter().map(|r| r.id.clone()).collect();
+    assert!(ben.axt_take(&again, &again_ids, None)?.is_empty());
+    assert_eq!(ben.all_entries()?.len(), before);
+    // A later weight joins her Tally of grams.
+    let later = read(
+        &ben,
+        &app.write(
+            2,
+            &[
+                mia,
+                OutgoingRecord::new(
+                    later_id,
+                    &measured,
+                    measure(4400.0, 22, "Mia", "Weight", "g", "", Vec::new()),
+                ),
+            ],
+        )?,
+    )?;
+    let later_ids: Vec<String> = later.records.iter().map(|r| r.id.clone()).collect();
+    assert_eq!(
+        ben.axt_take(&later, &later_ids, None)?,
+        [entry_of(later_id)]
+    );
+    assert_eq!(tallies.entries(weights, &everyone)?.len(), 3);
+    let later_entry = tallies
+        .entry_by_id(&entry_of(later_id))?
+        .ok_or("an entry")?;
+    assert_eq!(
+        later_entry.values,
+        BTreeMap::from([(weight.id.clone(), 4.4)])
+    );
+    assert_eq!(parts(mia_note)?, vec![weights.clone(), fevers.clone()]);
+    Ok(())
+}
+
+/// AXT's `Measurement` with its time and notes, as cat(a)log sends it
+/// and as the Dart test's `measuredType`.
+pub(super) fn measured_type() -> Made<TypeDescription> {
+    let field = |name: &str, label: &str, kind: Json| json!({"name": name, "doc": "A field.", "texts": {"label": label}, "kind": kind});
+    Ok(TypeDescription::from_json(&json!({
+        "name": "measurement",
+        "doc": "A measurement.",
+        "texts": {"label": "Measurement", "emoji": "📈"},
+        "kind": {"axt.ObjectField": {
+            "name": types::MEASUREMENT,
+            "version": 1,
+            "title": "quantity",
+            "fields": [
+                field("quantity", "Quantity", json!({"axt.StringField": {}})),
+                field("value", "Value", json!({"axt.DoubleField": {}})),
+                field("unit", "Unit", json!({"axt.UcumField": {}})),
+                field("measured_at", "Measured at", json!({"axt.DateTimeField": {"anchor": "INSTANT"}})),
+                field("subject", "Subject", json!({"axt.StringField": {}})),
+                field("notes", "Notes", json!({"axt.StringField": {"multiline": true}})),
+                field("relations", "Relations", json!({"axt.RelationField": {}})),
+            ],
+        }},
+    }))
+    .map_err(|e| e.to_string())?)
+}
+
+/// A floating time of 2026 at `hour`:30 on `day` of `month`, as the Dart
+/// test's `floatingAt`.
+pub(super) fn floating_at(day: i32, month: i32, hour: i32) -> Value {
+    record(vec![
+        ("year", int(2026)),
+        ("month", int(month)),
+        ("day", int(day)),
+        ("hour", int(hour)),
+        ("minute", int(30)),
+        ("second", int(0)),
+        ("millisecond", int(0)),
+        ("zone", Value::Null),
+        ("offset_seconds", Value::Null),
+        ("instant_ms", Value::Null),
+    ])
+}
+
+/// A Measurement of `value` in `unit`, named `quantity`, of Mia at `at`.
+pub(super) fn measured(value: f64, quantity: &str, unit: &str, at: Value) -> Value {
+    record(vec![
+        ("quantity", s(quantity)),
+        ("value", Value::Double(value)),
+        ("unit", s(unit)),
+        ("measured_at", at),
+        ("subject", s("Mia")),
+        ("notes", s("")),
+        ("relations", Value::Array(Vec::new())),
+    ])
+}
+
+#[test]
+fn a_new_tally_is_filed_where_the_note_it_is_a_part_of_is() -> TestResult {
+    let ben = device(2, "Ben")?;
+    let mut app = App::new(150);
+    let pet = TypeDescription::from_json(&json!({
+        "name": "pet",
+        "doc": "A pet.",
+        "texts": {"label": "Pet"},
+        "kind": {"axt.ObjectField": {
+            "name": types::PET,
+            "version": 1,
+            "title": "name",
+            "fields": [{"name": "name", "doc": "A field.", "texts": {"label": "Name"},
+                        "kind": {"axt.StringField": {}}}],
+        }},
+    }))
+    .map_err(|e| e.to_string())?;
+    let measured_type = measured_type()?;
+    let (mia_id, leo_id) = (
+        "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d",
+        "3b4c5d6e-7f8a-4b9c-8d0e-2f3a4b5c6d7e",
+    );
+    let mia = OutgoingRecord::new(mia_id, &pet, record(vec![("name", s("Mia"))]));
+    let leo = OutgoingRecord::new(leo_id, &pet, record(vec![("name", s("Leo"))]));
+    let first = read(&ben, &app.write(0, &[mia.clone(), leo.clone()])?)?;
+    let made = ben.axt_take(&first, &[mia_id.to_string(), leo_id.to_string()], None)?;
+    let [mia_note, leo_note] = made.as_slice() else {
+        return Err("two Notes".into());
+    };
+    let pets = Places::new(&ben).add_area("Pets")?;
+    Notes::new(&ben).file(mia_note, &pets.id)?;
+    let with_name = |name: &str| {
+        let mut value = measured(900.0, "Weight", "g", floating_at(1, 11, 8));
+        if let Value::Record(fields) = &mut value {
+            for (n, v) in fields.iter_mut() {
+                if n == "subject" {
+                    *v = s(name);
+                }
+            }
+        }
+        value
+    };
+    let later = read(
+        &ben,
+        &app.write(
+            1,
+            &[
+                mia,
+                leo,
+                OutgoingRecord::new(
+                    "4c5d6e7f-8a9b-4c0d-9e1f-3a4b5c6d7e8f",
+                    &measured_type,
+                    with_name("Mia"),
+                ),
+                OutgoingRecord::new(
+                    "5d6e7f8a-9b0c-4d1e-8f2a-4b5c6d7e8f9a",
+                    &measured_type,
+                    with_name("Leo"),
+                ),
+            ],
+        )?,
+    )?;
+    let ids: Vec<String> = later.records.iter().map(|r| r.id.clone()).collect();
+    ben.axt_take(&later, &ids, None)?;
+    let none = HashSet::new();
+    let [mia_tally] = Relations::new(&ben)
+        .parts_of(mia_note, &none)?
+        .try_into()
+        .map_err(|_| "one part")?;
+    assert_eq!(mia_tally.other.place.as_deref(), Some(pets.id.as_str()));
+    assert!(!mia_tally.other.is_unsorted());
+    let [leo_tally] = Relations::new(&ben)
+        .parts_of(leo_note, &none)?
+        .try_into()
+        .map_err(|_| "one part")?;
+    assert_eq!(leo_tally.other.place, None);
+    assert!(leo_tally.other.is_unsorted());
+    let fields = Tallies::new(&ben)
+        .by_note(&leo_tally.other.id)?
+        .ok_or("a Tally")?
+        .fields;
+    assert_eq!(fields.len(), 1);
+    Ok(())
+}
+
+#[test]
+fn a_measurements_entry_counts_at_its_time_on_this_devices_wall_clock() -> TestResult {
+    // Central European time: summer time until 01:00 UTC on 25 October.
+    let switch = DateTime::parse_from_rfc3339("2026-10-25T01:00:00Z")?.with_timezone(&Utc);
+    let berlin = move |at: DateTime<Utc>| {
+        let hours = if at < switch { 2 } else { 1 };
+        (at + chrono::TimeDelta::hours(hours)).naive_utc()
+    };
+    let ben = device(2, "Ben")?;
+    let mut app = App::new(150);
+    let measured_type = measured_type()?;
+    let zoned = record(vec![
+        ("year", int(2026)),
+        ("month", int(12)),
+        ("day", int(3)),
+        ("hour", int(10)),
+        ("minute", int(30)),
+        ("second", int(0)),
+        ("millisecond", int(0)),
+        ("zone", s("Europe/Berlin")),
+        ("offset_seconds", int(3600)),
+        ("instant_ms", Value::Long(1_796_290_200_000)),
+    ]);
+    let values = [
+        measured(4200.0, "Weight", "g", floating_at(24, 10, 8)),
+        measured(4200.0, "Weight", "g", floating_at(25, 10, 8)),
+        measured(4200.0, "Weight", "g", floating_at(25, 10, 0)),
+        measured(3.0, "Treats", "1", floating_at(1, 11, 8)),
+        measured(38.6, "Weight", "Cel", zoned),
+        measured(2e12, "Weight", "g", floating_at(1, 11, 8)),
+    ];
+    let records: Vec<OutgoingRecord> = values
+        .into_iter()
+        .enumerate()
+        .map(|(i, v)| {
+            OutgoingRecord::new(
+                format!("1a1a1a1a-0000-4000-8000-00000000000{}", i + 1),
+                &measured_type,
+                v,
+            )
+        })
+        .collect();
+    let file = ben
+        .axt_read(&app.write(0, &records)?, &berlin)?
+        .map_err(|_| "no AXT file")?;
+    let measures: Vec<Option<AxtMeasureDraft>> = file
+        .records
+        .iter()
+        .map(|r| r.draft.as_ref().and_then(|d| d.measure.clone()))
+        .collect();
+    let [summer, winter, early, treats, zoned, huge] =
+        measures.try_into().map_err(|_| "six records")?;
+    let at = |m: &Option<AxtMeasureDraft>| m.as_ref().map(|m| dart_iso(m.at));
+    assert_eq!(at(&summer).as_deref(), Some("2026-10-24T06:30:00.000Z"));
+    assert_eq!(at(&winter).as_deref(), Some("2026-10-25T07:30:00.000Z"));
+    assert_eq!(at(&early).as_deref(), Some("2026-10-24T22:30:00.000Z"));
+    let treats = treats.ok_or("treats")?;
+    assert_eq!(
+        (
+            treats.quantity.as_str(),
+            treats.unit.as_str(),
+            treats.value.as_str()
+        ),
+        ("Treats", "", "3")
+    );
+    assert_eq!(at(&zoned).as_deref(), Some("2026-12-03T09:30:00.000Z"));
+    let zoned = zoned.ok_or("zoned")?;
+    assert_eq!((zoned.unit.as_str(), zoned.value.as_str()), ("°C", "38.6"));
+    // NaN and infinities are left out: the Dart library does not read
+    // them.
+    assert_eq!(huge, None);
+    Ok(())
+}
+
+#[test]
+fn a_measurement_taken_as_a_note_before_stays_that_note_when_its_pet_comes_later() -> TestResult {
+    let ben = device(2, "Ben")?;
+    let mut app = App::new(150);
+    let mia_id = "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d";
+    let weight_id = "4c5d6e7f-8a9b-4c0d-9e1f-3a4b5c6d7e8f";
+    let pet_type = TypeDescription::from_json(&json!({
+        "name": "pet",
+        "doc": "A pet.",
+        "texts": {"label": "Pet"},
+        "kind": {"axt.ObjectField": {
+            "name": types::PET,
+            "version": 1,
+            "title": "name",
+            "fields": [{"name": "name", "doc": "A field.", "texts": {"label": "Name"},
+                        "kind": {"axt.StringField": {}}}],
+        }},
+    }))
+    .map_err(|e| e.to_string())?;
+    let measured_type = measured_type()?;
+    let records = [
+        OutgoingRecord::new(mia_id, &pet_type, record(vec![("name", s("Mia"))])),
+        OutgoingRecord::new(
+            weight_id,
+            &measured_type,
+            measured(4200.0, "Weight", "g", floating_at(1, 11, 8)),
+        ),
+    ];
+    // The weight alone, its Pet unticked: a Note, as it links to none.
+    let file = read(&ben, &app.write(0, &records)?)?;
+    let made = ben.axt_take(&file, &[weight_id.to_string()], None)?;
+    let [weight_note] = made.as_slice() else {
+        return Err("one Note".into());
+    };
+    let text = Notes::new(&ben).by_id(weight_note)?.ok_or("a Note")?.text;
+    assert_eq!(text.split('\n').next(), Some("📈 Weight"));
+    // The whole file later: the Pet comes, the weight stays that Note.
+    let again = read(&ben, &app.write(1, &records)?)?;
+    let last = again.records.last().ok_or("records")?;
+    assert_eq!(last.kind, AxtRecordKind::Stale);
+    assert_eq!(last.note_id.as_deref(), Some(weight_note.as_str()));
+    let ids: Vec<String> = again.records.iter().map(|r| r.id.clone()).collect();
+    let made = ben.axt_take(&again, &ids, None)?;
+    let [mia_note] = made.as_slice() else {
+        return Err("one Note".into());
+    };
+    let tallies = Tallies::new(&ben);
+    assert!(tallies.all()?.is_empty());
+    let entry = format!("tallyEntry:{}", weight_id.replace('-', ""));
+    assert!(tallies.entry_by_id(&entry)?.is_none());
+    assert!(
+        Relations::new(&ben)
+            .parts_of(mia_note, &HashSet::new())?
+            .is_empty()
+    );
+    Ok(())
+}
+
+#[test]
 fn a_relation_to_a_record_another_persons_device_says_a_note_came_from_is_left_out() -> TestResult {
     let ben = device(2, "Ben")?;
     let visit_type = visit_type()?;

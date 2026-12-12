@@ -15143,6 +15143,35 @@ fn axt_json(value: &axt_protocol::Value) -> Value {
 
 /// An AXT file as the generator's `_axtFileJson` writes it.
 fn axt_file_json(file: &oldbrainfix_core::axt::AxtFile) -> Value {
+    let mut json = axt_file_json_without_measures(file);
+    // A numeric Measurement's entry (obf-1290), only where there is one.
+    for (r, out) in file.records.iter().zip(
+        json["records"]
+            .as_array_mut()
+            .map(|a| a.iter_mut())
+            .into_iter()
+            .flatten(),
+    ) {
+        if let (Some(m), Some(draft)) = (
+            r.draft.as_ref().and_then(|d| d.measure.as_ref()),
+            out["draft"].as_object_mut(),
+        ) {
+            draft.insert(
+                "measure".into(),
+                json!({
+                    "quantity": m.quantity,
+                    "unit": m.unit,
+                    "value": m.value,
+                    "at": dart_iso(m.at),
+                    "line": m.line,
+                }),
+            );
+        }
+    }
+    json
+}
+
+fn axt_file_json_without_measures(file: &oldbrainfix_core::axt::AxtFile) -> Value {
     json!({
         "sender": file.sender,
         "shortFingerprint": file.short_fingerprint,

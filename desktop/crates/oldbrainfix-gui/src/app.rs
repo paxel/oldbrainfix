@@ -6453,9 +6453,14 @@ impl App {
             Ok(made) => {
                 self.dialog = None;
                 let wrote = before.is_none_or(|b| self.store.current_seq().ok() != Some(b));
+                // A numeric Measurement becomes an entry of a Tally, no
+                // Note (obf-1290): the records are counted then.
+                let entries = made
+                    .iter()
+                    .any(|id| id.starts_with(oldbrainfix_core::tallies::keys::ENTRY_PREFIX));
                 self.notice = Some(if made.is_empty() && !wrote {
                     t.axt_nothing_changed().to_string()
-                } else if changes {
+                } else if changes || entries {
                     t.axt_records_taken(made.len().saturating_add(changed) as i64)
                 } else {
                     t.axt_taken(made.len() as i64)

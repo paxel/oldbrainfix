@@ -1741,14 +1741,14 @@
       "records": [
         {
           "id": "e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e7f8",
-          "version": 117662810112024691,
+          "version": 117662810112018956,
           "type": "axt.example.v1.Pet",
           "result": "APPLIED",
           "kind": "new",
           "noteId": null,
           "kept": false,
           "draft": {
-            "text": "Mia\nSpecies: Cat\nBreed: European Shorthair\nSex: Female\nNeutered: yes\nBirthday: 2021-04-02\nMicrochip: 276098106543210",
+            "text": "🐾 Mia\nAn animal that is kept, such as a cat or a dog.\n🐈 Species: Cat\n🧬 Breed: European Shorthair\n⚧️ Sex: ♀️ Female\n✂️ Neutered: yes\n🎂 Birthday: 2021-04-02\nMicrochip: 276098106543210",
             "format": "plain",
             "schedule": null,
             "done": false,
@@ -1760,14 +1760,14 @@
         },
         {
           "id": "f2b3c4d5-e6f7-4081-92a3-b4c5d6e7f809",
-          "version": 117662810112054023,
+          "version": 117662810112041308,
           "type": "axt.example.v1.Pet",
           "result": "APPLIED",
           "kind": "new",
           "noteId": null,
           "kept": false,
           "draft": {
-            "text": "Leo\nSpecies: Cat\nBreed: European Shorthair\nSex: Male\nBirthday: 2025-06",
+            "text": "🐾 Leo\nAn animal that is kept, such as a cat or a dog.\n🐈 Species: Cat\n🧬 Breed: European Shorthair\n⚧️ Sex: ♂️ Male\n🎂 Birthday: 2025-06",
             "format": "plain",
             "schedule": null,
             "done": false,
@@ -1787,14 +1787,14 @@
         },
         {
           "id": "1d2e3f4a-5b6c-8d7e-8f90-91a2b3c4d5e6",
-          "version": 117662810112076007,
+          "version": 117662810112051084,
           "type": "axt.example.v1.Measurement",
           "result": "APPLIED",
           "kind": "new",
           "noteId": null,
           "kept": false,
           "draft": {
-            "text": "Weight\nValue: 4200\nUnit: g\nMeasured at: 2026-11-01 08:30\nSubject: Mia",
+            "text": "📈 Weight\nA measured value or a count at a point in time, such as a weight.\n🔢 Value: 4200\n📐 Unit: g\n🕒 Measured at: 2026-11-01 08:30\n🎯 Subject: Mia",
             "format": "plain",
             "schedule": null,
             "done": false,
@@ -1816,19 +1816,26 @@
                 "sender": null,
                 "note": ""
               }
-            ]
+            ],
+            "measure": {
+              "quantity": "Weight",
+              "unit": "g",
+              "value": "4.2",
+              "at": "2026-11-01T08:30:00.000Z",
+              "line": ""
+            }
           }
         },
         {
           "id": "3f4a5b6c-7d8e-8f90-a1b2-c3d4e5f60718",
-          "version": 117662810112097779,
+          "version": 117662810112054340,
           "type": "axt.example.v1.Measurement",
           "result": "APPLIED",
           "kind": "new",
           "noteId": null,
           "kept": false,
           "draft": {
-            "text": "Weight\nValue: 4350\nUnit: g\nMeasured at: 2026-11-15 08:30\nSubject: Mia",
+            "text": "📈 Weight\nA measured value or a count at a point in time, such as a weight.\n🔢 Value: 4350\n📐 Unit: g\n🕒 Measured at: 2026-11-15 08:30\n🎯 Subject: Mia\nNotes: After the vet\nshe ate well",
             "format": "plain",
             "schedule": null,
             "done": false,
@@ -1843,31 +1850,79 @@
                 "sender": null,
                 "note": ""
               }
-            ]
+            ],
+            "measure": {
+              "quantity": "Weight",
+              "unit": "g",
+              "value": "4.35",
+              "at": "2026-11-15T08:30:00.000Z",
+              "line": "After the vet she ate well"
+            }
           }
         },
         {
-          "id": "4a5b6c7d-8e9f-8a01-b2c3-d4e5f6071829",
-          "version": 117662810112102239,
+          "id": "8e9fa0b1-c2d3-8e45-b607-18293a4b5c6d",
+          "version": 117662810112057147,
           "type": "axt.example.v1.Measurement",
           "result": "APPLIED",
           "kind": "new",
           "noteId": null,
           "kept": false,
           "draft": {
-            "text": "Weight\nValue: 5100\nUnit: g\nMeasured at: 2026-11-15 08:30\nSubject: Tom",
+            "text": "📈 Temperature\nA measured value or a count at a point in time, such as a weight.\n🔢 Value: 38.6\n📐 Unit: Cel\n🕒 Measured at: 2026-11-15 08:30\n🎯 Subject: Mia",
             "format": "plain",
             "schedule": null,
             "done": false,
             "doneAt": null,
             "headsUps": [],
             "person": null,
-            "relations": []
+            "relations": [
+              {
+                "id": "8e9fa0b1c2d38e45b60718293a4b5c6d",
+                "kind": "axt.related",
+                "target": "e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e7f8",
+                "sender": null,
+                "note": ""
+              }
+            ],
+            "measure": {
+              "quantity": "Temperature",
+              "unit": "°C",
+              "value": "38.6",
+              "at": "2026-11-15T08:30:00.000Z",
+              "line": ""
+            }
+          }
+        },
+        {
+          "id": "4a5b6c7d-8e9f-8a01-b2c3-d4e5f6071829",
+          "version": 117662810112071553,
+          "type": "axt.example.v1.Measurement",
+          "result": "APPLIED",
+          "kind": "new",
+          "noteId": null,
+          "kept": false,
+          "draft": {
+            "text": "📈 Weight\nA measured value or a count at a point in time, such as a weight.\n🔢 Value: 5100\n📐 Unit: g\n🕒 Measured at: 2026-11-15 08:30\n🎯 Subject: Tom",
+            "format": "plain",
+            "schedule": null,
+            "done": false,
+            "doneAt": null,
+            "headsUps": [],
+            "person": null,
+            "relations": [],
+            "measure": {
+              "quantity": "Weight",
+              "unit": "g",
+              "value": "5.1",
+              "at": "2026-11-15T08:30:00.000Z",
+              "line": ""
+            }
           }
         },
         {
           "id": "5b6c7d8e-9fa0-8b12-83d4-e5f60718293a",
-          "version": 117662810112120012,
+          "version": 117662810112094730,
           "type": "axt.example.v1.Appointment",
           "result": "APPLIED",
           "kind": "new",
@@ -1914,8 +1969,9 @@
       "note:0000000000000000000000000000201d",
       "note:0000000000000000000000000000201e",
       "note:0000000000000000000000000000201f",
-      "note:00000000000000000000000000002020",
-      "note:00000000000000000000000000002021"
+      "tallyEntry:1d2e3f4a5b6c8d7e8f9091a2b3c4d5e6",
+      "tallyEntry:3f4a5b6c7d8e8f90a1b2c3d4e5f60718",
+      "tallyEntry:8e9fa0b1c2d38e45b60718293a4b5c6d"
     ],
     "relations": {
       "note:0000000000000000000000000000201c": [],
@@ -1927,24 +1983,8 @@
           ""
         ]
       ],
-      "note:0000000000000000000000000000201e": [
-        [
-          "2e3f4a5b6c7d8e8f9091a2b3c4d5e6f7",
-          "oldbrainfix.part_of",
-          "note:0000000000000000000000000000201c",
-          ""
-        ]
-      ],
+      "note:0000000000000000000000000000201e": [],
       "note:0000000000000000000000000000201f": [
-        [
-          "3f4a5b6c7d8e8f90a1b2c3d4e5f60718",
-          "oldbrainfix.part_of",
-          "note:0000000000000000000000000000201c",
-          ""
-        ]
-      ],
-      "note:00000000000000000000000000002020": [],
-      "note:00000000000000000000000000002021": [
         [
           "6c7d8e9fa0b18c2394e5f60718293a4b",
           "oldbrainfix.part_of",
@@ -1957,22 +1997,26 @@
           "note:0000000000000000000000000000201d",
           ""
         ]
-      ]
+      ],
+      "tallyEntry:1d2e3f4a5b6c8d7e8f9091a2b3c4d5e6": [],
+      "tallyEntry:3f4a5b6c7d8e8f90a1b2c3d4e5f60718": [],
+      "tallyEntry:8e9fa0b1c2d38e45b60718293a4b5c6d": []
     },
     "parts": {
       "note:0000000000000000000000000000201c": [
         "note:0000000000000000000000000000201d",
-        "note:0000000000000000000000000000201e",
         "note:0000000000000000000000000000201f",
-        "note:00000000000000000000000000002021"
+        "note:00000000000000000000000000002021",
+        "note:00000000000000000000000000002024"
       ],
       "note:0000000000000000000000000000201d": [
-        "note:00000000000000000000000000002021"
+        "note:0000000000000000000000000000201f"
       ],
       "note:0000000000000000000000000000201e": [],
       "note:0000000000000000000000000000201f": [],
-      "note:00000000000000000000000000002020": [],
-      "note:00000000000000000000000000002021": []
+      "tallyEntry:1d2e3f4a5b6c8d7e8f9091a2b3c4d5e6": [],
+      "tallyEntry:3f4a5b6c7d8e8f90a1b2c3d4e5f60718": [],
+      "tallyEntry:8e9fa0b1c2d38e45b60718293a4b5c6d": []
     }
   }
 }

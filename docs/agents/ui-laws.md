@@ -916,8 +916,10 @@ There are three kinds, and an action takes the first that fits.
   place, Unsorted at first, opens at the finger Unsorted, then the Areas
   and Topics this Device may file into, as File into… lists them, and
   while a ticked record brings a Reminder or Routine only where it may
-  make them. "Take it" makes the ticked records Notes there, says how
-  many at the top and closes the page; greyed while nothing is ticked.
+  make them. "Take it" makes the ticked records Notes there (a numeric
+  Measurement linked to a Note an entry of a Tally below it, obf-1290),
+  says how many at the top and closes the page; greyed while nothing is
+  ticked.
   A file that does not read, and a place refused, are announced at the
   top with why.
 - **A later AXT file of the same sender changes what was taken**
