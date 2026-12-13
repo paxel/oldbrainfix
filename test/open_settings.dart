@@ -59,6 +59,24 @@ Future<void> revealOnAgenda(WidgetTester tester, Finder finder) async {
   }
 }
 
+/// Scrolls the Dashboard until [finder] is built and shows it whole: the
+/// Kind buttons (obf-1299) push the Quick section below the fold of a
+/// small phone.
+Future<void> revealOnDashboard(WidgetTester tester, Finder finder) async {
+  final list = find
+      .descendant(
+        of: find.byType(DashboardScreen),
+        matching: find.byType(Scrollable),
+      )
+      .first;
+  for (var i = 0; i < 20 && finder.evaluate().isEmpty; i++) {
+    await tester.drag(list, const Offset(0, -200));
+    await tester.pump();
+  }
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+}
+
 /// Shows the Agenda as the user does from the Dashboard: its Agenda
 /// button (obf-1276), as back from the Profile page leads there. Shown
 /// already, it stays.

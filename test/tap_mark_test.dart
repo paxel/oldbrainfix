@@ -463,6 +463,7 @@ void main() {
       await tester.pumpWidget(OldBrainFixApp(store: store, tapMarks: true));
       await tester.pumpAndSettle();
       await showDashboard(tester);
+      await revealOnDashboard(tester, quickButton('text'));
       await tester.tap(quickButton('text'));
       await tester.pump();
       expect(mark, findsOneWidget);
@@ -488,6 +489,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       await showDashboard(tester);
+      await revealOnDashboard(tester, quickButton('text'));
       await tester.tap(quickButton('text'));
       await tester.pump();
       expect(mark, findsNothing);
@@ -499,6 +501,7 @@ void main() {
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
       await showDashboard(tester);
+      await revealOnDashboard(tester, quickButton('text'));
       await tester.tap(quickButton('text'));
       await tester.pump();
       expect(mark, findsNothing);

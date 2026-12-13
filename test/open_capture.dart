@@ -33,8 +33,7 @@ Future<void> openCaptureBy(WidgetTester tester, String way) async {
   if (quickButton(way).hitTestable().evaluate().isEmpty) {
     await showDashboard(tester);
   }
-  await tester.ensureVisible(quickButton(way));
-  await tester.pumpAndSettle();
+  await revealOnDashboard(tester, quickButton(way));
   await tester.tap(quickButton(way));
   await tester.pumpAndSettle();
 }

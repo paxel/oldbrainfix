@@ -341,8 +341,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
-      // Back on the Dashboard, where the Profile is (obf-1276).
-      await tester.tap(find.byKey(const ValueKey('dashboard-agenda')));
+      // Back on the Dashboard, where the Profile is (obf-1276), scrolled
+      // down to it.
+      final agenda = find.byKey(const ValueKey('dashboard-agenda'));
+      await revealOnDashboard(tester, agenda);
+      await tester.tap(agenda);
       await tester.pumpAndSettle();
       expect(find.byType(AgendaScreen), findsOneWidget);
       expect(find.text('pills'), findsNothing);
