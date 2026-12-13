@@ -12320,6 +12320,12 @@ abstract class AppLocalizations {
   /// **'Off, Ask only reads. On, the model may change Notes, Areas and Topics, Routines and Reminders, Logins and Favourites when you ask it to; nothing is kept until you accept it on the Ask page. It never sends, shares or changes settings, nor checks anything off.'**
   String get phoneAskBotChangesDetail;
 
+  /// Under the switch phoneAskBotChanges while it is on and the provider speaks the OpenAI protocol (obf-1288). OLLAMA_CONTEXT_LENGTH=8192 stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes need a context of 8192 tokens or more. For Ollama, start it with OLLAMA_CONTEXT_LENGTH=8192: its default of 4096 cuts the request, and the model then gets nothing done.'**
+  String get phoneAskBotChangesContext;
+
   /// Line at the top of the Ask page while the AI Task of the phone's Ask waits for Accept or Reject (obf-1288).
   ///
   /// In en, this message translates to:

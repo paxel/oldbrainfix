@@ -7739,6 +7739,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Aus liest Fragen nur. An darf das Modell Notizen, Bereiche und Themen, Routinen und Erinnerungen, Zugänge und Favoriten ändern, wenn du es darum bittest; nichts wird behalten, bevor du es auf der Fragen-Seite annimmst. Es sendet, teilt und ändert keine Einstellungen und hakt nichts ab.';
 
   @override
+  String get phoneAskBotChangesContext =>
+      'Änderungen brauchen einen Kontext von 8192 Token oder mehr. Starte Ollama mit OLLAMA_CONTEXT_LENGTH=8192: sein Standard von 4096 schneidet die Anfrage ab, und das Modell erledigt dann nichts.';
+
+  @override
   String get phoneAskChangesWaiting =>
       'Änderungen von Fragen warten auf deine Prüfung';
 

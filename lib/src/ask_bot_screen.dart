@@ -280,6 +280,14 @@ class _AskBotScreenState extends State<AskBotScreen> {
                   value: bot.mayChange,
                   onChanged: _allowChanges,
                 ),
+                if (bot.mayChange && bot.protocol == AskProtocol.openai) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    t.phoneAskBotChangesContext,
+                    key: const ValueKey('ask-bot-changes-context'),
+                    style: weak,
+                  ),
+                ],
               ],
             ),
     );

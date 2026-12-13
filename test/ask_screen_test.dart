@@ -1793,6 +1793,11 @@ void main() {
       await tester.tap(key('ask-bot-changes'));
       await tester.pumpAndSettle();
       expect(toggle().value, isTrue);
+      expect(key('ask-bot-changes-context'), findsNothing);
+      await tester.tap(key('ask-bot-openai'));
+      await tester.pumpAndSettle();
+      expect(toggle().value, isTrue);
+      expect(find.textContaining('OLLAMA_CONTEXT_LENGTH=8192'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
       final kept = jsonDecode(secrets.kept['ask-bot']!) as Map;

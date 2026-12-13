@@ -4194,6 +4194,8 @@
   "@phoneAskBotChanges": {"description": "Switch on the provider's page of the Ask page (obf-1288): lets the model file, edit, merge, move to the trash and set up Notes, Areas, Topics, Routines, Reminders, Logins and Favourites, each change waiting for review."},
   "phoneAskBotChangesDetail": "Off, Ask only reads. On, the model may change Notes, Areas and Topics, Routines and Reminders, Logins and Favourites when you ask it to; nothing is kept until you accept it on the Ask page. It never sends, shares or changes settings, nor checks anything off.",
   "@phoneAskBotChangesDetail": {"description": "Under the switch phoneAskBotChanges."},
+  "phoneAskBotChangesContext": "Changes need a context of 8192 tokens or more. For Ollama, start it with OLLAMA_CONTEXT_LENGTH=8192: its default of 4096 cuts the request, and the model then gets nothing done.",
+  "@phoneAskBotChangesContext": {"description": "Under the switch phoneAskBotChanges while it is on and the provider speaks the OpenAI protocol (obf-1288). OLLAMA_CONTEXT_LENGTH=8192 stays as it is."},
   "phoneAskChangesWaiting": "Changes by Ask wait for your review",
   "@phoneAskChangesWaiting": {"description": "Line at the top of the Ask page while the AI Task of the phone's Ask waits for Accept or Reject (obf-1288)."},
   "phoneAskReview": "Review",
