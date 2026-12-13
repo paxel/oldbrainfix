@@ -2,13 +2,18 @@
 # Ask end to end against a real local model (obf-1024, #331): starts
 # Ollama in a container with a small tool-calling model, runs the ignored
 # tests of desktop/crates/oldbrainfix-gui/tests/ask_e2e.rs against it (the
-# desktop's question and the Ask panel drawn into PNG files), and stops it
-# again. No CI job runs this; see docs/agents/ask-e2e.md.
+# desktop's question and the Ask panel drawn into PNG files), then the
+# phone's in packages/oldbrainfix_core/test/ask_e2e_test.dart (obf-1301:
+# a question and the obf-1288 change), and stops it again. No CI job runs
+# this; see docs/agents/ask-e2e.md.
 #
 #   tool/ask-e2e.sh run [filter]   build, start, test, stop (the default)
 #   tool/ask-e2e.sh start          start Ollama and pull the model
 #   tool/ask-e2e.sh test [filter]  run the tests against a started Ollama
 #   tool/ask-e2e.sh stop           stop and remove the container
+#
+# A filter runs only the desktop's tests whose name holds it; the filter
+# "phone" runs only the phone's.
 #
 # The build runs before the model starts, so the two never need memory
 # at once. Settings, all optional:
@@ -77,11 +82,21 @@ cargo_test() {
     cargo test -j "$JOBS" -p oldbrainfix-gui --test ask_e2e --locked "$@")
 }
 
+phone_test() {
+  (cd packages/oldbrainfix_core && nice -n 19 flutter test \
+    --concurrency=1 --reporter expanded test/ask_e2e_test.dart)
+}
+
 test_() {
   export ASK_E2E_URL="$BASE/v1" ASK_E2E_MODEL="$MODEL"
   status=0
   # One question at a time: the model answers one request at a time.
-  cargo_test -- --ignored --test-threads=1 --nocapture "$@" || status=$?
+  if [ "${1:-}" != phone ]; then
+    cargo_test -- --ignored --test-threads=1 --nocapture "$@" || status=$?
+  fi
+  if [ $# -eq 0 ] || [ "$1" = phone ]; then
+    phone_test || status=$?
+  fi
   echo "--- Ollama after the run"
   curl -sS "$BASE/api/ps" || true
   echo
@@ -95,8 +110,10 @@ case "${1:-run}" in
   test) shift; test_ "$@" ;;
   run)
     [ $# -gt 0 ] && shift
-    echo "building the tests…"
-    cargo_test --no-run
+    if [ "${1:-}" != phone ]; then
+      echo "building the tests…"
+      cargo_test --no-run
+    fi
     trap stop EXIT INT TERM
     start
     test_ "$@"
