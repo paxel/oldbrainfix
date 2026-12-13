@@ -138,7 +138,12 @@ fn a_held_post_sync_waits_past_the_answer_limit_and_nothing_else_does() -> TestR
         })
     };
     let address = SocketAddr::new(info.host.parse()?, info.port);
-    let mut client = Client::new(address, &info.fingerprint, &info.pin)?;
+    let mut client = Client::new(
+        address,
+        &info.fingerprint,
+        Some(info.pin.clone()),
+        CONNECT_TIMEOUT,
+    )?;
     client.answer_timeout = Duration::from_millis(200);
     let vector = client.call("GET", "/vector", None).map(|_| ());
     let sync = client
@@ -198,6 +203,102 @@ fn another_certificate_a_wrong_pin_and_other_networks_are_refused() -> TestResul
     assert_eq!(
         failure(lan_sync(&desk, &gone, "Desk")),
         Some(SyncFailure::Unreachable)
+    );
+    Ok(())
+}
+
+/// Runs `work` while `store` answers on `host`: as the paired host
+/// when `paired`, else as the host of a code.
+fn while_hosting<T>(store: &Store, host: Host, paired: bool, work: impl FnOnce() -> T) -> T {
+    let stop = AtomicBool::new(false);
+    std::thread::scope(|s| {
+        let stop = &stop;
+        s.spawn(move || {
+            while !stop.load(Ordering::Relaxed) {
+                let Some(request) = host.wait_request(Duration::from_millis(20)) else {
+                    continue;
+                };
+                let answered = if paired {
+                    store.serve_paired(&request, "Host")
+                } else {
+                    store.serve(&request, "Host")
+                };
+                let Ok((response, session)) = answered else {
+                    request.reply(crate::lan::Response::status(500));
+                    continue;
+                };
+                request.reply(response);
+                if let Some(session) = session
+                    && !paired
+                {
+                    store.remember_joiner(&session).ok();
+                }
+            }
+        });
+        let done = work();
+        stop.store(true, Ordering::Relaxed);
+        done
+    })
+}
+
+#[test]
+fn two_paired_desktops_join_each_other_on_their_own_either_way_round() -> TestResult {
+    let a = Store::in_memory(ticking(), || Ok(SigningKey::from_seed([1; 32])))?;
+    let b = Store::in_memory(ticking(), || Ok(SigningKey::from_seed([2; 32])))?;
+    let loopback = IpAddr::V4(Ipv4Addr::LOCALHOST);
+    // Paired once: b typed the code a showed.
+    let host = Host::start(&a.tls_identity()?, "246810", Some(loopback))?;
+    let info = decode_pair_code(&host.pair_code(true)).ok_or("a code")?;
+    while_hosting(&a, host, false, || lan_sync(&b, &info, "Desk B"))?;
+
+    // From then on each joins the other's paired host without a PIN,
+    // whichever typed the code.
+    for (joiner, hoster, text) in [(&b, &a, "Written on A"), (&a, &b, "Written on B")] {
+        Notes::new(hoster).capture(text, None, None)?;
+        let paired = hoster.start_paired_host(loopback)?;
+        let port = paired.port();
+        let device = joiner
+            .paired_device(&hoster.device_id()?)?
+            .ok_or("paired")?;
+        let joined = while_hosting(hoster, paired, true, || {
+            paired_sync(joiner, &device, "127.0.0.1", port, "Joiner")
+        })?;
+        assert_eq!(joined.session.peer, hoster.device_id()?);
+        assert!(Notes::new(joiner).all()?.iter().any(|n| n.text == text));
+        // Found there: kept as where it was.
+        let kept = joiner
+            .paired_device(&hoster.device_id()?)?
+            .ok_or("paired")?;
+        assert_eq!(
+            (kept.host.as_deref(), kept.port),
+            (Some("127.0.0.1"), Some(port))
+        );
+    }
+
+    // A host whose certificate is not the one pinned gets nothing; a
+    // host that does not know the joiner declines it.
+    let stranger = Store::in_memory(ticking(), || Ok(SigningKey::from_seed([3; 32])))?;
+    let paired = stranger.start_paired_host(loopback)?;
+    let port = paired.port();
+    let device = b.paired_device(&a.device_id()?)?.ok_or("paired")?;
+    let wrong = while_hosting(&stranger, paired, true, || {
+        paired_sync(&b, &device, "127.0.0.1", port, "Desk B")
+    });
+    assert_eq!(failure(wrong), Some(SyncFailure::WrongHost));
+    let paired = stranger.start_paired_host(loopback)?;
+    let port = paired.port();
+    let posing = PairedDevice {
+        fingerprint: hex::encode(stranger.tls_identity()?.fingerprint),
+        ..device.clone()
+    };
+    let declined = while_hosting(&stranger, paired, true, || {
+        paired_sync(&b, &posing, "127.0.0.1", port, "Desk B")
+    });
+    assert_eq!(failure(declined), Some(SyncFailure::Declined));
+    // Outside the local network only at an address by hand.
+    assert_eq!(
+        failure(paired_sync(&b, &device, "8.8.8.8", port, "Desk B")),
+        Some(SyncFailure::NotPrivate)
     );
     Ok(())
 }

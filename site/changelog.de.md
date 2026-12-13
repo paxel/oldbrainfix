@@ -31,6 +31,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 ### Behoben
 
 - Die Detailansicht eines Zugangs zeigt seinen Einmalcode mit den verbleibenden Sekunden, nicht nur der geöffnete Zugang. ([obf-1294](https://github.com/paxel/oldbrainfix/issues/623))
+- Zwei gekoppelte Desktops halten sich jetzt von selbst auf dem neuesten Stand, nicht nur nach einem Abgleich mit eingetipptem Code. ([obf-1297](https://github.com/paxel/oldbrainfix/issues/627))
 
 ## [1.1.1] - 2026-12-11
 

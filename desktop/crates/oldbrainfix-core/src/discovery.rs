@@ -3,9 +3,14 @@
 //! instance and host names and only TXT entry are this Device's id. No
 //! names: the computer's host name is often its owner's, and anyone on
 //! the network hears the record. The phone resolves it, then checks the
-//! certificate against the one it pinned before it sends anything.
+//! certificate against the one it pinned before it sends anything. The
+//! desktop looks for the other paired hosts the same way ([`Browser`],
+//! obf-1297) and joins them on its own.
 
-use mdns_sd::{ServiceDaemon, ServiceInfo};
+use std::collections::HashMap;
+use std::net::Ipv4Addr;
+
+use mdns_sd::{ServiceDaemon, ServiceEvent, ServiceInfo};
 
 use crate::{Error, Result};
 
@@ -57,6 +62,96 @@ impl Drop for Advertiser {
         if let Ok(done) = self.daemon.unregister(&self.fullname) {
             drop(done.recv_timeout(std::time::Duration::from_secs(1)));
         }
+        drop(self.daemon.shutdown());
+    }
+}
+
+/// Looks for the paired hosts on the network (obf-1297), as the phone's
+/// `NsdManager` does: every record of [`SERVICE_TYPE`] by the device id
+/// in its TXT entry, at its IPv4 addresses and port, for as long as
+/// this lives.
+pub struct Browser {
+    daemon: ServiceDaemon,
+    events: mdns_sd::Receiver<ServiceEvent>,
+    found: Found,
+}
+
+impl Browser {
+    pub fn start() -> Result<Browser> {
+        let daemon = ServiceDaemon::new().map_err(|e| Error::Invalid(format!("mdns: {e}")))?;
+        let events = daemon
+            .browse(SERVICE_TYPE)
+            .map_err(|e| Error::Invalid(format!("mdns: {e}")))?;
+        Ok(Browser {
+            daemon,
+            events,
+            found: Found::default(),
+        })
+    }
+
+    /// Takes in what the network said since the last look.
+    pub fn poll(&mut self) {
+        while let Ok(event) = self.events.try_recv() {
+            self.found.take(event);
+        }
+    }
+
+    /// Where the host of `device_id` is, while its record stays on the
+    /// network ([`Found::at`]).
+    pub fn found(&mut self, device_id: &str) -> Vec<(String, u16)> {
+        self.poll();
+        self.found.at(device_id)
+    }
+}
+
+/// The records found, by their full names.
+#[derive(Debug, Default)]
+pub struct Found(HashMap<String, (String, Vec<Ipv4Addr>, u16)>);
+
+impl Found {
+    /// Takes in one `event` of a browse.
+    pub fn take(&mut self, event: ServiceEvent) {
+        match event {
+            ServiceEvent::ServiceResolved(service) => {
+                let id = service.get_property_val_str(ID_KEY).map(str::to_string);
+                let addresses: Vec<Ipv4Addr> = service.get_addresses_v4().into_iter().collect();
+                if let Some(id) = id
+                    && !addresses.is_empty()
+                {
+                    self.0.insert(
+                        service.get_fullname().to_string(),
+                        (id, addresses, service.get_port()),
+                    );
+                }
+            }
+            ServiceEvent::ServiceRemoved(_, fullname) => {
+                self.0.remove(&fullname);
+            }
+            _ => {}
+        }
+    }
+
+    /// Every address the host of `device_id` was found at, those of a
+    /// home network (192.168.x.x) first, as another adapter's, such as a
+    /// container's bridge, is often unreachable from elsewhere.
+    pub fn at(&self, device_id: &str) -> Vec<(String, u16)> {
+        let mut found: Vec<(Ipv4Addr, u16)> = self
+            .0
+            .values()
+            .filter(|(id, _, _)| id == device_id)
+            .flat_map(|(_, addresses, port)| addresses.iter().map(|a| (*a, *port)))
+            .collect();
+        found.sort_by_key(|(address, _)| (!address.octets().starts_with(&[192, 168]), *address));
+        found
+            .into_iter()
+            .map(|(address, port)| (address.to_string(), port))
+            .collect()
+    }
+}
+
+impl Drop for Browser {
+    fn drop(&mut self) {
+        drop(self.daemon.stop_browse(SERVICE_TYPE));
         drop(self.daemon.shutdown());
     }
 }

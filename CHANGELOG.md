@@ -32,6 +32,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ### Fixed
 
 - A Login's detailed card shows its one-time code with the seconds left, not only the opened Login. ([obf-1294](https://github.com/paxel/oldbrainfix/issues/623))
+- Two paired desktops now keep each other up to date on their own, not only after a sync with a typed code. ([obf-1297](https://github.com/paxel/oldbrainfix/issues/627))
 
 ---
 
