@@ -9869,6 +9869,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get dashboardKindUnlock => 'Show those in locked Areas too';
+
+  @override
   String get spotDashboardKinds =>
       'Logins, Tallies and lists each open the search, showing only that Kind.';
 

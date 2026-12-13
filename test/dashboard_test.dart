@@ -9,6 +9,7 @@ import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/dashboard_screen.dart';
 import 'package:oldbrainfix/src/finances_screen.dart';
 import 'package:oldbrainfix/src/grooming_screen.dart';
+import 'package:oldbrainfix/src/lock_platform.dart';
 import 'package:oldbrainfix/src/persons_screen.dart';
 import 'package:oldbrainfix/src/profile_screen.dart';
 import 'package:oldbrainfix/src/routine_editor_screen.dart';
@@ -234,6 +235,89 @@ void main() {
     await tap(tester, button('kind-tally'));
     expect(find.text('Gym'), findsOneWidget);
     expect(find.text('Mail'), findsNothing);
+  });
+
+  group('a Kind button while a locked Area holding its Notes is closed '
+      '(obf-1299)', () {
+    setUp(() {
+      final notes = Notes(store);
+      final vault = Places(store).addArea('Passwords');
+      final hidden = notes.capture('Hidden', place: vault.id).id;
+      Logins(store).make(hidden);
+      final open = notes.capture('Open').id;
+      Logins(store).make(open);
+      store
+        ..setPin('2468', iterations: 10)
+        ..setAreaLocked(vault.id, true);
+    });
+
+    Future<void> startLocked(WidgetTester tester) async {
+      await tester.pumpWidget(
+        OldBrainFixApp(
+          store: store,
+          alarms: FakeAlarms(),
+          lock: const NoBiometrics(),
+          startOnDashboard: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      // The locked one is counted.
+      expect(find.text('2 Logins'), findsOneWidget);
+      await tap(tester, button('kind-login'));
+      expect(find.byKey(const ValueKey('pinField')), findsOneWidget);
+    }
+
+    testWidgets('asks first; given, the search lists it too, and it stays '
+        'open back on the Dashboard', (tester) async {
+      await startLocked(tester);
+      await tester.enterText(find.byKey(const ValueKey('pinField')), '2468');
+      await tap(tester, find.text('Unlock').last);
+      expect(shows(AreasScreen), isTrue);
+      expect(find.text('Hidden'), findsOneWidget);
+      expect(find.text('Open'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(shows(DashboardScreen), isTrue);
+      // Open still: no second ask.
+      await tap(tester, button('kind-login'));
+      expect(find.byKey(const ValueKey('pinField')), findsNothing);
+      expect(find.text('Hidden'), findsOneWidget);
+    });
+
+    testWidgets('refused, the search lists those of the open Areas', (
+      tester,
+    ) async {
+      await startLocked(tester);
+      await tap(tester, find.text('Cancel'));
+      expect(shows(AreasScreen), isTrue);
+      expect(find.text('Open'), findsOneWidget);
+      expect(find.text('Hidden'), findsNothing);
+    });
+  });
+
+  testWidgets('a Kind button without Notes in a closed locked Area opens '
+      'at once, asking nothing (obf-1299)', (tester) async {
+    final notes = Notes(store);
+    final vault = Places(store).addArea('Passwords');
+    notes.capture('Diary', place: vault.id);
+    final open = notes.capture('Open').id;
+    Logins(store).make(open);
+    store
+      ..setPin('2468', iterations: 10)
+      ..setAreaLocked(vault.id, true);
+    await tester.pumpWidget(
+      OldBrainFixApp(
+        store: store,
+        alarms: FakeAlarms(),
+        lock: const NoBiometrics(),
+        startOnDashboard: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, button('kind-login'));
+    expect(find.byKey(const ValueKey('pinField')), findsNothing);
+    expect(shows(AreasScreen), isTrue);
+    expect(find.text('Open'), findsOneWidget);
   });
 
   testWidgets('People opens the People page (obf-1280), with or without an '

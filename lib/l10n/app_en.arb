@@ -5240,6 +5240,8 @@
   "@dashboardShoppingListCount": {"description": "The count on the Dashboard's Shopping Lists button (obf-1299): how many Shopping Lists there are.", "placeholders": {"count": {"type": "int"}}},
   "dashboardChecklistCount": "{count, plural, =1{1 Checklist} other{{count} Checklists}}",
   "@dashboardChecklistCount": {"description": "The count on the Dashboard's Checklists button (obf-1299): how many Checklists there are.", "placeholders": {"count": {"type": "int"}}},
+  "dashboardKindUnlock": "Show those in locked Areas too",
+  "@dashboardKindUnlock": {"description": "Title of the fingerprint, face or PIN request behind a Kind button of the Dashboard (Logins, Tallies, Shopping Lists, Checklists, obf-1299) while a locked Area holding such Notes is closed: given, those Areas open and the search lists their Notes too."},
   "spotDashboardKinds": "Logins, Tallies and lists each open the search, showing only that Kind.",
   "@spotDashboardKinds": {"description": "A Spotlight (obf-1043) on the Dashboard's Logins button (obf-1299): it and Tallies, Shopping Lists and Checklists open the search with a Kind filter typed in. At most 15 words."},
   "peopleSearchHint": "Search People",

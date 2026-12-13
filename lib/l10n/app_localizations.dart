@@ -15458,6 +15458,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 Checklist} other{{count} Checklists}}'**
   String dashboardChecklistCount(int count);
 
+  /// Title of the fingerprint, face or PIN request behind a Kind button of the Dashboard (Logins, Tallies, Shopping Lists, Checklists, obf-1299) while a locked Area holding such Notes is closed: given, those Areas open and the search lists their Notes too.
+  ///
+  /// In en, this message translates to:
+  /// **'Show those in locked Areas too'**
+  String get dashboardKindUnlock;
+
   /// A Spotlight (obf-1043) on the Dashboard's Logins button (obf-1299): it and Tallies, Shopping Lists and Checklists open the search with a Kind filter typed in. At most 15 words.
   ///
   /// In en, this message translates to:

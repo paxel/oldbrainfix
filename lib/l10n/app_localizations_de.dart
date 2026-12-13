@@ -9974,6 +9974,9 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get dashboardKindUnlock => 'Auch die in gesperrten Bereichen zeigen';
+
+  @override
   String get spotDashboardKinds =>
       'Zugänge, Strichlisten und Listen öffnen jeweils die Suche, nur mit dieser Art.';
 

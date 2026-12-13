@@ -2568,6 +2568,7 @@
   "dashboardTallyCount": "{count, plural, =1{1 Strichliste} other{{count} Strichlisten}}",
   "dashboardShoppingListCount": "{count, plural, =1{1 Einkaufsliste} other{{count} Einkaufslisten}}",
   "dashboardChecklistCount": "{count, plural, =1{1 Checkliste} other{{count} Checklisten}}",
+  "dashboardKindUnlock": "Auch die in gesperrten Bereichen zeigen",
   "spotDashboardKinds": "Zugänge, Strichlisten und Listen öffnen jeweils die Suche, nur mit dieser Art.",
   "peopleSearchHint": "Personen durchsuchen",
   "peopleAll": "Alle",

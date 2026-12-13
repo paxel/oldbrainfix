@@ -1747,7 +1747,8 @@ There are three kinds, and an action takes the first that fits.
   filter counts; a later one and one of an unknown Kind (`kind:frog`) are
   searched as text. What a search's cards mark and the find bar of a Note
   opened from them find are its words without the filter. A closed
-  locked Area's Notes stay out, as in every list. Both cores read a query
+  locked Area's Notes stay out, as in every list (but see the Dashboard's
+  Kind buttons). Both cores read a query
   alike (`kind_filter.dart`, `kind_filter.rs`, `kind_filters.json`); the
   words live there, not in the strings.
 - **Ask** (#267, ADR 0051, obf-1192, ADR 0063) is experimental and off until "Ask
@@ -1859,7 +1860,14 @@ There are three kinds, and an action takes the first that fits.
   every Note with their Kind filter typed in, in the app's language (see
   "The Kind filter"), its cards with the usual search and selection; on
   the phone the Areas list's search on a page of its own, as a tag
-  tapped opens it, on the desktop All Notes searched; **Grooming**, which asks for the fingerprint or PIN
+  tapped opens it, on the desktop All Notes searched. On the phone, while
+  a closed locked Area holds Notes its count counts, its tap first asks
+  for the fingerprint, face or PIN once ("Show those in locked Areas
+  too"), as the Favourites' Unlock does (obf-1295): given, those Areas
+  open and the list shows what the count counts, and they stay open
+  while the user works from the Dashboard and close as the Favourites'
+  do; refused, the search lists the open Areas' Notes only. Without such
+  a Note it opens at once; **Grooming**, which asks for the fingerprint or PIN
   first while a locked Area is closed (see "Grooming"); **Imports**, where a folder
   can be picked, which opens the page of the Imports; **Settings**, their
   first page; **Ask**, while it is on; and **Profile**, with the Profile

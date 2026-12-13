@@ -57,6 +57,10 @@ class DashboardCounts {
   /// many as its search lists.
   final Map<NoteKind, int> kinds;
 
+  /// The locked Areas holding Notes counted in [kinds], by Kind: what a
+  /// Kind's button opens first while one is closed (obf-1299).
+  final Map<NoteKind, Set<String>> kindAreas;
+
   final int seq;
 
   const DashboardCounts({
@@ -65,6 +69,7 @@ class DashboardCounts {
     required this.people,
     required this.accounts,
     this.kinds = const {},
+    this.kindAreas = const {},
     required this.seq,
   });
 }
@@ -75,6 +80,7 @@ class DashboardCounts {
 DashboardCounts readDashboardCounts(Store store, WallClock wallClock) {
   final seq = store.currentSeq();
   final today = Routines(store).agenda(wallClock).todayRows;
+  final (kinds, kindAreas) = _kindCounts(store);
   return DashboardCounts(
     dueToday: [
       for (final row in today)
@@ -83,7 +89,8 @@ DashboardCounts readDashboardCounts(Store store, WallClock wallClock) {
     unsorted: Notes(store).unsortedCount(),
     people: PersonCards(store).persons().length,
     accounts: AccountNotes(store).accounts().length,
-    kinds: _kindCounts(store),
+    kinds: kinds,
+    kindAreas: kindAreas,
     seq: seq,
   );
 }
@@ -96,16 +103,23 @@ const dashboardKinds = [
   NoteKind.checklist,
 ];
 
-/// How many Notes in the lists are of each of [dashboardKinds]: the
-/// Notes their Kind filter finds, read in one pass.
-Map<NoteKind, int> _kindCounts(Store store) {
+/// How many Notes in the lists are of each of [dashboardKinds], the
+/// Notes their Kind filter finds, and the locked Areas they are filed in,
+/// read in one pass.
+(Map<NoteKind, int>, Map<NoteKind, Set<String>>) _kindCounts(Store store) {
   final kinds = NoteKinds(store);
+  final locks = AreaLocks(store);
   final counts = <NoteKind, int>{};
+  final areas = <NoteKind, Set<String>>{};
   for (final note in Notes(store).all()) {
     final kind = kinds.ofNote(note);
-    if (dashboardKinds.contains(kind)) counts[kind] = (counts[kind] ?? 0) + 1;
+    if (!dashboardKinds.contains(kind)) continue;
+    counts[kind] = (counts[kind] ?? 0) + 1;
+    if (locks.lockedAreaOf(note) case final area?) {
+      (areas[kind] ??= {}).add(area);
+    }
   }
-  return counts;
+  return (counts, areas);
 }
 
 /// Reads the counts where [reader] reads the Agenda: in an isolate of
@@ -452,9 +466,32 @@ class _DashboardScreenState extends State<DashboardScreen>
   );
 
   /// The search over every Note with the Kind filter of [kind] typed in,
-  /// in the app's language (obf-1299).
-  Future<void> _openKind(NoteKind kind) => _over(
-    () => Navigator.of(context).push(
+  /// in the app's language (obf-1299). While a locked Area holding Notes
+  /// it counts is closed, the fingerprint, face or PIN first, once, as
+  /// the Favourites' Unlock asks (obf-1295): given, those Areas open and
+  /// stay open while the user works from the Dashboard, so the list
+  /// shows what the count counts; refused, the open Areas' alone.
+  Future<void> _openKind(NoteKind kind) => _over(() async {
+    final lock = LockScope.of(context);
+    final closed = {
+      for (final id in _counts?.kindAreas[kind] ?? const <String>{})
+        if (lock?.isAreaClosed(id) ?? false) id,
+    };
+    if (lock != null && closed.isNotEmpty) {
+      final ok = await confirmOwner(
+        context,
+        lock,
+        title: context.t.dashboardKindUnlock,
+      );
+      if (!mounted) return;
+      if (ok) {
+        for (final id in closed) {
+          lock.openArea(id);
+          _kept.add(id);
+        }
+      }
+    }
+    await Navigator.of(context).push(
       BrowserRoute<void>(
         place: const ShownPlace(PlaceKind.areas),
         builder: (_) => AreasScreen(
@@ -464,8 +501,8 @@ class _DashboardScreenState extends State<DashboardScreen>
           query: KindFilter.typed(kind, context.t.localeName),
         ),
       ),
-    ),
-  );
+    );
+  });
 
   /// The Finances page (obf-1283).
   Future<void> _openFinances() => _over(
