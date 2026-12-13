@@ -27,6 +27,9 @@
 #   ASK_E2E_LIMIT_SECS  how long an answer may take (default 120)
 #   ASK_E2E_HARD_SECS   how long a test waits at all (default 900)
 #   ASK_E2E_JOBS        Rust build jobs (default 1)
+#   ASK_E2E_CONTEXT     Ollama's context in tokens (default 8192): with
+#                       changes on, Ask's request is about 6500 tokens,
+#                       and Ollama's own default of 4096 cuts it
 #   CONTAINER           docker or podman (default: docker, else podman)
 # The desktop's gui tests link ALSA and draw through wgpu: a software
 # Vulkan such as lavapipe draws the PNG files, as for tool/guide-frames.sh.
@@ -40,6 +43,7 @@ MODEL="${ASK_E2E_MODEL:-qwen2.5:3b}"
 PORT="${ASK_E2E_PORT:-11435}"
 CACHE="${ASK_E2E_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/oldbrainfix/ask-e2e}"
 JOBS="${ASK_E2E_JOBS:-1}"
+CONTEXT="${ASK_E2E_CONTEXT:-8192}"
 BASE="http://127.0.0.1:$PORT"
 if [ -z "${CONTAINER:-}" ]; then
   if command -v docker >/dev/null 2>&1; then CONTAINER=docker; else CONTAINER=podman; fi
@@ -50,6 +54,7 @@ start() {
   if ! "$CONTAINER" container inspect "$NAME" >/dev/null 2>&1; then
     # Only this computer reaches it; :Z lets SELinux allow the cache.
     nice -n 19 "$CONTAINER" run -d --rm --name "$NAME" \
+      -e "OLLAMA_CONTEXT_LENGTH=$CONTEXT" \
       -p "127.0.0.1:$PORT:11434" -v "$CACHE:/root/.ollama:Z" "$IMAGE" >/dev/null
   fi
   i=0
@@ -62,7 +67,7 @@ start() {
     fi
     sleep 1
   done
-  echo "Ollama $(curl -sf "$BASE/api/version") on $BASE, models in $CACHE"
+  echo "Ollama $(curl -sf "$BASE/api/version") on $BASE, context $CONTEXT, models in $CACHE"
   echo "pulling $MODEL…"
   curl -sSf "$BASE/api/pull" -d "{\"model\":\"$MODEL\",\"stream\":false}"
   echo
