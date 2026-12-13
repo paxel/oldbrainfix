@@ -60,8 +60,8 @@ Future<void> revealOnAgenda(WidgetTester tester, Finder finder) async {
 }
 
 /// Scrolls the Dashboard until [finder] is built and shows it whole: the
-/// Kind buttons (obf-1299) push the Quick section below the fold of a
-/// small phone.
+/// Favourites push the "Go to" buttons under the Quick section
+/// (obf-1299) below the fold.
 Future<void> revealOnDashboard(WidgetTester tester, Finder finder) async {
   final list = find
       .descendant(
@@ -69,6 +69,12 @@ Future<void> revealOnDashboard(WidgetTester tester, Finder finder) async {
         matching: find.byType(Scrollable),
       )
       .first;
+  // Scrolled down before, as to the Profile, it starts from the top.
+  if (finder.evaluate().isEmpty) {
+    final position = tester.state<ScrollableState>(list).position;
+    position.jumpTo(position.minScrollExtent);
+    await tester.pump();
+  }
   for (var i = 0; i < 20 && finder.evaluate().isEmpty; i++) {
     await tester.drag(list, const Offset(0, -200));
     await tester.pump();
@@ -95,8 +101,7 @@ Future<void> showAgenda(WidgetTester tester) async {
 /// there from the Agenda.
 Future<void> openProfilePage(WidgetTester tester) async {
   await showDashboard(tester);
-  await tester.ensureVisible(profileButton);
-  await tester.pumpAndSettle();
+  await revealOnDashboard(tester, profileButton);
   await tester.tap(profileButton);
   await tester.pumpAndSettle();
 }

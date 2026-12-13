@@ -1622,6 +1622,7 @@ void main() {
     tester.view.physicalSize = const Size(411, 860);
     await tester.pumpAndSettle();
     await showDashboard(tester);
+    await revealOnDashboard(tester, key('ask'));
     await tester.tap(key('ask'));
     await tester.pumpAndSettle();
     expect(key('ask-answer-0'), findsOneWidget);

@@ -15392,7 +15392,7 @@ abstract class AppLocalizations {
   /// **'Every place of the app starts here; the numbers say what waits.'**
   String get spotDashboardButtons;
 
-  /// The heading over the Dashboard's Quick section (obf-1277), under the navigation buttons: a button for each way to capture a Note, then Reminder.
+  /// The heading over the Dashboard's Quick section (obf-1277), on its top (obf-1299): a button for each way to capture a Note, then Reminder.
   ///
   /// In en, this message translates to:
   /// **'Quick'**

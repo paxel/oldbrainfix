@@ -21857,11 +21857,13 @@ impl App {
 
     fn notes_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         match self.selection {
-            // Without starred Notes its buttons and the starred Areas and
-            // Topics alone, else they go over the cards (obf-1278).
+            // Without starred Notes its Quick section, the starred Areas
+            // and Topics and its buttons alone, else the cards go between
+            // (obf-1278, obf-1299).
             Selection::Dashboard if self.view.notes.is_empty() => {
                 list_scroll(ui, ("notes", Selection::Dashboard), |ui| {
                     self.dashboard_top(ui, tones, actions);
+                    self.dashboard_go_to(ui, actions);
                 });
                 return;
             }
@@ -22024,7 +22026,8 @@ impl App {
         let dashboard = place == Selection::Dashboard;
         let output = list_scroll(ui, ("notes", place), |ui| {
             // Favourites' starred Areas and Topics over its Notes
-            // (obf-1208), on the Dashboard under its buttons (obf-1278).
+            // (obf-1208), on the Dashboard under its Quick section
+            // (obf-1278).
             if favourites {
                 self.favourite_places(ui, tones, actions);
             }
@@ -22311,6 +22314,10 @@ impl App {
                     };
                     actions.push(Action::PickCard(id.clone(), pick));
                 }
+            }
+            // The Dashboard's buttons under its Favourites (obf-1299).
+            if dashboard {
+                self.dashboard_go_to(ui, actions);
             }
             if grown.abs() > 0.5 && scroll_to.is_none() {
                 ui.scroll_with_delta_animation(
@@ -26267,20 +26274,17 @@ impl App {
     /// beside the window, then its groups, each on a card with what Do it
     /// does, its Notes, Later and Do it; "Nothing to tidy up." without
     /// any.
-    /// The Dashboard (obf-1276): its buttons with the counts read last,
-    /// each leading to its place. People is the Area for people and
-    /// Finances the Categories and payee rules, until each has a page of
-    /// its own; Areas is All Notes, the desktop's Areas being its
-    /// sidebar. Under them the Favourites (obf-1278): their heading, the
-    /// starred Areas and Topics and the heading of the starred Notes,
-    /// whose cards follow; with nothing starred, how to star.
+    /// The Dashboard's top (obf-1276): its Quick section (obf-1277), then
+    /// the Favourites (obf-1278): their heading, the starred Areas and
+    /// Topics and the heading of the starred Notes, whose cards follow;
+    /// with nothing starred, how to star. [`Self::dashboard_go_to`] goes
+    /// under them (obf-1299).
     fn dashboard_top(&self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         let mut asked = Vec::new();
-        let counts = self.dashboard.counts.as_ref();
         ui.scope(|ui| {
             // The window's spacing, also over the cards'.
             ui.spacing_mut().item_spacing.y = ui.ctx().global_style().spacing.item_spacing.y;
-            dashboard_view::page(ui, &self.t, counts, self.view.ai_on, &mut asked);
+            dashboard_view::page(ui, &self.t, &mut asked);
             ui.add_space(24.0);
             let text = ui.visuals().text_color();
             let heading = ui.label(
@@ -26297,6 +26301,29 @@ impl App {
             }
         });
         self.favourite_places(ui, tones, actions);
+        self.dashboard_asked(asked, actions);
+    }
+
+    /// The Dashboard's navigation buttons under "Go to" (obf-1276), under
+    /// the Favourites and their cards (obf-1299), with the counts read
+    /// last, each leading to its place. People is the Area for people and
+    /// Finances the Categories and payee rules, until each has a page of
+    /// its own; Areas is All Notes, the desktop's Areas being its
+    /// sidebar.
+    fn dashboard_go_to(&self, ui: &mut Ui, actions: &mut Vec<Action>) {
+        let mut asked = Vec::new();
+        let counts = self.dashboard.counts.as_ref();
+        ui.scope(|ui| {
+            // The window's spacing, also under the cards'.
+            ui.spacing_mut().item_spacing.y = ui.ctx().global_style().spacing.item_spacing.y;
+            ui.add_space(24.0);
+            dashboard_view::go_to(ui, &self.t, counts, self.view.ai_on, &mut asked);
+        });
+        self.dashboard_asked(asked, actions);
+    }
+
+    /// What a click on the Dashboard asked for, as the window's actions.
+    fn dashboard_asked(&self, asked: Vec<DashboardAsked>, actions: &mut Vec<Action>) {
         actions.extend(asked.into_iter().map(|asked| match asked {
             DashboardAsked::Agenda => Action::Select(Selection::Agenda),
             DashboardAsked::Areas => Action::Select(Selection::All),

@@ -1171,11 +1171,10 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 /// Shows the Dashboard (obf-1276): the sidebar's row on the big screen,
 /// else a swipe right from the Agenda the frames start on.
 /// The Dashboard with its Quick section in view (obf-1277), the
-/// Agenda's "+" fan once.
+/// Agenda's "+" fan once: on its top (obf-1299).
 Future<void> _showQuick(WidgetTester tester) async {
   await _showDashboard(tester);
-  await tester.ensureVisible(quickButton('reminder'));
-  await tester.pumpAndSettle();
+  expect(quickButton('reminder').hitTestable(), findsOneWidget);
 }
 
 Future<void> _showDashboard(WidgetTester tester) async {

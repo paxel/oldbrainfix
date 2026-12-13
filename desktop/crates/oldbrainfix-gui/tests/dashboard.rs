@@ -321,3 +321,39 @@ fn the_quick_section_captures_and_sets_up_a_reminder() -> TestResult {
     assert!(!shows(&agenda, "New Note"));
     Ok(())
 }
+
+/// The Quick section on top, the Favourites under it, the navigation
+/// buttons under "Go to" last (obf-1299), without a starred Note and
+/// under the starred Notes' cards.
+#[test]
+fn quick_comes_first_then_the_favourites_then_go_to() -> TestResult {
+    let top = |harness: &Harness<'_, App>, label: &str| {
+        harness
+            .query_all_by_label(label)
+            .last()
+            .unwrap_or_else(|| panic!("no {label}"))
+            .rect()
+    };
+    let harness = window(store()?);
+    let text = top(&harness, "Text");
+    let favourites = top(&harness, "Favourites");
+    let go_to = top(&harness, "Go to");
+    let agenda = top(&harness, "Agenda");
+    assert!(text.bottom() <= favourites.top());
+    assert!(favourites.bottom() <= go_to.top());
+    assert!(go_to.bottom() <= agenda.top());
+
+    let store = store()?;
+    let id = Notes::new(&store)
+        .capture("the kitchen tap drips", None, None)?
+        .id;
+    store.set_starred(&id, true)?;
+    let harness = window(store);
+    assert_eq!(harness.state().shown_notes(), std::slice::from_ref(&id));
+    let text = top(&harness, "Text");
+    let notes = top(&harness, "Notes");
+    let go_to = top(&harness, "Go to");
+    assert!(text.bottom() <= notes.top());
+    assert!(notes.bottom() <= go_to.top());
+    Ok(())
+}

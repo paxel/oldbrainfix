@@ -3,12 +3,13 @@
 //! a count where one says what waits, as the phone's
 //! `dashboard_screen.dart` draws them. The counts are read on a thread
 //! of their own while it shows ([`read_counts`]); until they are in, the
-//! buttons show none. Under them the Quick section (obf-1277): Text, the
+//! buttons show none. On top the Quick section (obf-1277): Text, the
 //! quick note; File, files picked into it; Editor, the Note dialog on an
 //! empty Note; Reminder, the editor of a new Reminder. The phone's Voice,
 //! Photo, Gallery and Paste have no way of their own on the desktop: a
 //! recording and a paste go onto a Note in its dialog, a picture comes
-//! from a file, and there is no camera.
+//! from a file, and there is no camera. The navigation buttons go under
+//! the Favourites, under the heading "Go to" (obf-1299).
 
 use egui::{FontId, Rect, RichText, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::account_notes::AccountNotes;
@@ -105,11 +106,59 @@ pub enum DashboardAsked {
     Reminder,
 }
 
-/// The Dashboard: its heading, then the navigation buttons in columns of
-/// equal width, two and more as the list grows; `ai_on` shows Ask. Under
-/// them the Quick section in the same columns (obf-1277). What comes
-/// later goes under it.
-pub fn page(
+/// The space between the Dashboard's buttons.
+const GAP: f32 = 12.0;
+
+/// How many columns of equal width the Dashboard's buttons take, two and
+/// more as the page grows, and how wide each is.
+fn columns(ui: &Ui) -> (usize, f32) {
+    let width = ui.available_width();
+    let columns = ((width / 200.0).floor() as usize).clamp(2, 4);
+    (
+        columns,
+        (width - GAP * (columns as f32 - 1.0)) / columns as f32,
+    )
+}
+
+/// The Dashboard's top: its heading, then the Quick section (obf-1277)
+/// in columns of equal width. The Favourites go under it, then
+/// [`go_to`] (obf-1299).
+pub fn page(ui: &mut Ui, t: &L10n, asked: &mut Vec<DashboardAsked>) {
+    let text = ui.visuals().text_color();
+    ui.horizontal(|ui| {
+        icons::show(ui, icons::DASHBOARD, 22.0, text);
+        ui.heading(RichText::new(t.dashboard_title()).color(text));
+    });
+    ui.add_space(8.0);
+    ui.label(RichText::new(t.dashboard_quick()).strong().color(text));
+    ui.add_space(8.0);
+    let (columns, button_width) = columns(ui);
+    let quick = [
+        (DashboardAsked::Text, icons::NEW_NOTE, t.text()),
+        (DashboardAsked::File, icons::ATTACH_FILE, t.file()),
+        (DashboardAsked::Editor, icons::EDIT, t.capture_fan_editor()),
+        (DashboardAsked::Reminder, icons::ADD_ALARM, t.reminder()),
+    ];
+    let all = ui.vertical(|ui| {
+        ui.spacing_mut().item_spacing.y = GAP;
+        for row in quick.chunks(columns) {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = GAP;
+                for (what, icon, label) in row {
+                    if quick_button(ui, *icon, label, button_width).clicked() {
+                        asked.push(*what);
+                    }
+                }
+            });
+        }
+    });
+    crate::spotlight::anchor(ui, "dashboard-quick", all.response.rect);
+}
+
+/// The Dashboard's navigation buttons under the heading "Go to", under
+/// the Favourites (obf-1299), in the Quick section's columns; `ai_on`
+/// shows Ask.
+pub fn go_to(
     ui: &mut Ui,
     t: &L10n,
     counts: Option<&DashboardCounts>,
@@ -117,11 +166,6 @@ pub fn page(
     asked: &mut Vec<DashboardAsked>,
 ) {
     let text = ui.visuals().text_color();
-    ui.horizontal(|ui| {
-        icons::show(ui, icons::DASHBOARD, 22.0, text);
-        ui.heading(RichText::new(t.dashboard_title()).color(text));
-    });
-    ui.add_space(8.0);
     ui.label(RichText::new(t.dashboard_navigation()).strong().color(text));
     ui.add_space(8.0);
     let count = |n: Option<usize>, said: &dyn Fn(i64) -> String| match n {
@@ -212,10 +256,7 @@ pub fn page(
         t.profile_title().to_string(),
         None,
     ));
-    const GAP: f32 = 12.0;
-    let width = ui.available_width();
-    let columns = ((width / 200.0).floor() as usize).clamp(2, 4);
-    let button_width = (width - GAP * (columns as f32 - 1.0)) / columns as f32;
+    let (columns, button_width) = columns(ui);
     let all = ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = GAP;
         for row in buttons.chunks(columns) {
@@ -235,29 +276,6 @@ pub fn page(
         }
     });
     crate::spotlight::anchor(ui, "dashboard-buttons", all.response.rect);
-    ui.add_space(24.0);
-    ui.label(RichText::new(t.dashboard_quick()).strong().color(text));
-    ui.add_space(8.0);
-    let quick = [
-        (DashboardAsked::Text, icons::NEW_NOTE, t.text()),
-        (DashboardAsked::File, icons::ATTACH_FILE, t.file()),
-        (DashboardAsked::Editor, icons::EDIT, t.capture_fan_editor()),
-        (DashboardAsked::Reminder, icons::ADD_ALARM, t.reminder()),
-    ];
-    let all = ui.vertical(|ui| {
-        ui.spacing_mut().item_spacing.y = GAP;
-        for row in quick.chunks(columns) {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = GAP;
-                for (what, icon, label) in row {
-                    if quick_button(ui, *icon, label, button_width).clicked() {
-                        asked.push(*what);
-                    }
-                }
-            });
-        }
-    });
-    crate::spotlight::anchor(ui, "dashboard-quick", all.response.rect);
 }
 
 /// A button of the Quick section (obf-1277): the outlined kind's frame

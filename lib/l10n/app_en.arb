@@ -5219,7 +5219,7 @@
   "spotDashboardButtons": "Every place of the app starts here; the numbers say what waits.",
   "@spotDashboardButtons": {"description": "A Spotlight (obf-1043) on the Dashboard's buttons (obf-1276). At most 15 words."},
   "dashboardQuick": "Quick",
-  "@dashboardQuick": {"description": "The heading over the Dashboard's Quick section (obf-1277), under the navigation buttons: a button for each way to capture a Note, then Reminder."},
+  "@dashboardQuick": {"description": "The heading over the Dashboard's Quick section (obf-1277), on its top (obf-1299): a button for each way to capture a Note, then Reminder."},
   "spotDashboardQuick": "Each button captures a Note at once; Reminder sets one up.",
   "@spotDashboardQuick": {"description": "A Spotlight (obf-1043) on the Dashboard's Quick section (obf-1277): Text, Voice, Photo, Gallery, Paste, File, Editor and Reminder. At most 15 words."},
   "spotDashboardFavourites": "Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.",

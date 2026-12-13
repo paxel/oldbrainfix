@@ -1846,8 +1846,12 @@ There are three kinds, and an action takes the first that fits.
   while Ask is off is still tried by sync.
 - **The Dashboard is the start page** (obf-1276, Q1): the app opens on
   it once the first start's pages are done, the lock shows it again,
-  and it is the first of the three first pages. Under its heading "Go to" one
-  button per place (see Design system, Buttons), in this order:
+  and it is the first of the three first pages. On top, under its
+  heading "Quick", the **Quick section** (obf-1277, see Capture) has a
+  button for each way to capture, so capture needs no scroll on a small
+  phone (obf-1299); under it the Favourites (obf-1278, see "The
+  Dashboard lists the Favourites"). Under them, under its heading "Go
+  to", one button per place (see Design system, Buttons), in this order:
   **Agenda**, with how many Occurrences are due today and neither Done
   nor skipped ("3 due today"); **Areas**, with how many Notes are
   Unsorted ("7 Unsorted"); **People**, with how many Persons there are,
@@ -1880,10 +1884,7 @@ There are three kinds, and an action takes the first that fits.
   a closed locked one too: a number tells nothing of what its Notes
   hold. Back on the Dashboard the Areas opened meanwhile close, as back
   on the Agenda, but those opened from its Favourites (obf-1295), which
-  close when another page shows or the app goes to the background. Under the navigation buttons, under its heading
-  "Quick", the **Quick section** (obf-1277, see Capture) has a button
-  for each way to capture; under it the Favourites (obf-1278, see "The
-  Dashboard lists the Favourites").
+  close when another page shows or the app goes to the background.
 - **The People page** (obf-1280), reached from the Dashboard's People:
   on top the band (see Design system, The header band) with a search
   that finds Persons only, by their names, company, emails and phone
@@ -2092,8 +2093,8 @@ There are three kinds, and an action takes the first that fits.
 
 ### Capture
 
-- **The Dashboard's Quick section captures** (obf-1277): under the
-  navigation buttons one plain button per way, Text, Voice, Photo,
+- **The Dashboard's Quick section captures** (obf-1277): on top of
+  the Dashboard (obf-1299) one plain button per way, Text, Voice, Photo,
   Gallery, Paste and File (File: #267), each the Device has, then
   Editor and Reminder; one tap each, no fan and no "+" on the
   Dashboard. A Note captured there shows on top of the Agenda, which
@@ -3219,9 +3220,10 @@ There are three kinds, and an action takes the first that fits.
   Area still shows the Topic shown under it, marked.
 - **The Dashboard is the sidebar's first row** (obf-1276), a
   `dashboard_outlined` icon and "Dashboard", and the place the window
-  opens on: its heading, "Go to" and the buttons of the phone's Dashboard
-  (see Phone ▸ Navigation, "The Dashboard is the start page"), drawn in
-  columns as wide as the list allows. Agenda shows the Agenda; Areas
+  opens on: its heading, the Quick section and the Favourites (below),
+  then "Go to" and the buttons of the phone's Dashboard, in the phone's
+  order (see Phone ▸ Navigation, "The Dashboard is the start page";
+  obf-1299), drawn in columns as wide as the list allows. Agenda shows the Agenda; Areas
   shows All Notes, the desktop's Areas being its sidebar; People the
   People page (obf-1280): the list's band, its search finding Persons
   only, with **All** in place of the person filter, then New Person and
@@ -3242,8 +3244,9 @@ There are three kinds, and an action takes the first that fits.
   with its balance, by name (`Selection::Finances`, `finances_top` in
   `app.rs`); Grooming shows Grooming; Imports opens File ▸
   Import…'s dialog; Settings and Profile open their dialogs; Ask, while
-  the AI is on, opens the Ask panel. Under them, under "Quick", the
-  Quick section (obf-1277) in the same columns: **Text** opens the quick
+  the AI is on, opens the Ask panel. Over them, on top under the
+  heading, under "Quick", the Quick section (obf-1277) in the same
+  columns: **Text** opens the quick
   note dialog; **File** the system's file dialog, whose files wait in
   the quick note as dropped ones do; **Editor** the Note dialog on an
   empty Unsorted Note, as Unsorted's "Editor" does; **Reminder** the
@@ -3253,7 +3256,8 @@ There are three kinds, and an action takes the first that fits.
   "What the desktop does not have"). The Agenda has no "+". After a
   capture the window stays where it was, as after the quick note. Under
   the Quick section the Favourites (obf-1278, see "The Dashboard lists
-  the Favourites"). Its counts are those of the phone,
+  the Favourites"), and under them, under the starred Notes' cards too,
+  "Go to" and its buttons (obf-1299). Its counts are those of the phone,
   read on a thread of their own with the Agenda's opener while it
   shows, once for each mark of the log, the window's first frame waiting
   for none.

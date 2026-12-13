@@ -139,10 +139,7 @@ Future<DashboardCounts> _isolated(Store store, String path) => runIsolated(
   (own) => readDashboardCounts(own, deviceWallClock),
 );
 
-/// The start page (obf-1276): one swipe left of the Agenda, a button for
-/// every place of the app, with a count where one says what waits. The
-/// counts are read while it shows, beside the app, and again as the log
-/// changes; until they are in, the buttons show none. Under them the
+/// The start page (obf-1276): one swipe left of the Agenda. On top the
 /// Quick section (obf-1277) has a button for each way to capture this
 /// Device has, as the lock screen's "+" fans them out, then Editor and
 /// Reminder; a Note captured there shows on top of the Agenda, as one
@@ -150,7 +147,11 @@ Future<DashboardCounts> _isolated(Store store, String path) => runIsolated(
 /// starred Areas, Topics and Notes in their groups, the Notes as compact
 /// cards, the Topics and Notes of a closed locked Area left out; while
 /// any are, one row counts them and unlocks their Areas (obf-1295), which
-/// stay open while the user works from the Dashboard.
+/// stay open while the user works from the Dashboard. Under them, under
+/// "Go to", a button for every place of the app, with a count where one
+/// says what waits; below Quick, so capture needs no scroll (obf-1299). The counts are read while it shows, beside
+/// the app, and again as the log changes; until they are in, the buttons
+/// show none.
 class DashboardScreen extends StatefulWidget {
   final Notes notes;
   final Places places;
@@ -689,18 +690,6 @@ class _DashboardScreenState extends State<DashboardScreen>
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
-            child: Text(t.dashboardNavigation, style: sectionHeading(context)),
-          ),
-          Spotlight(
-            id: 'dashboard-buttons',
-            child: Padding(
-              padding: sides,
-              child: DashboardButtons(children: buttons),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
             child: Text(t.dashboardQuick, style: sectionHeading(context)),
           ),
           Spotlight(
@@ -732,6 +721,18 @@ class _DashboardScreenState extends State<DashboardScreen>
           ),
           const SizedBox(height: 16),
           ..._favourites(t),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
+            child: Text(t.dashboardNavigation, style: sectionHeading(context)),
+          ),
+          Spotlight(
+            id: 'dashboard-buttons',
+            child: Padding(
+              padding: sides,
+              child: DashboardButtons(children: buttons),
+            ),
+          ),
         ],
       ),
     );

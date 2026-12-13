@@ -347,15 +347,22 @@ void main() {
   group('the Quick section (obf-1277)', () {
     Finder quick(String way) => find.byKey(ValueKey('dashboard-quick-$way'));
 
-    testWidgets('has Text, Editor and Reminder under the navigation '
-        'buttons, and the Agenda has no "+"', (tester) async {
+    testWidgets('has Text, Editor and Reminder on top, the Favourites '
+        'and the navigation buttons under them, and the Agenda has no "+"', (
+      tester,
+    ) async {
       await start(tester);
       for (final way in ['text', 'editor', 'reminder']) {
         expect(quick(way), findsOneWidget, reason: way);
       }
+      final favourites = find.byKey(const ValueKey('dashboard-favourites'));
       expect(
-        tester.getTopLeft(quick('text')).dy,
-        greaterThan(tester.getBottomLeft(button('settings')).dy),
+        tester.getTopLeft(favourites).dy,
+        greaterThan(tester.getBottomLeft(quick('reminder')).dy),
+      );
+      expect(
+        tester.getTopLeft(button('agenda')).dy,
+        greaterThan(tester.getBottomLeft(favourites).dy),
       );
       await tap(tester, button('agenda'));
       expect(find.byType(CapturePlus), findsNothing);
@@ -366,6 +373,17 @@ void main() {
         ),
         findsNothing,
       );
+    });
+
+    testWidgets('Text shows on the first screen of a small phone, '
+        'without a scroll (obf-1299)', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await start(tester);
+      final text = quick('text');
+      expect(text.hitTestable(), findsOneWidget);
+      expect(tester.getBottomLeft(text).dy, lessThanOrEqualTo(800));
     });
 
     testWidgets('Text captures in one tap, and the Note shows on top of '
