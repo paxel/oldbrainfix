@@ -5032,6 +5032,8 @@ impl App {
             Some(TopDialog::Editor) if self.editor.is_some() => spotlight::ROUTINE_EDITOR,
             Some(TopDialog::QuickNote) => spotlight::QUICK_NOTE,
             Some(TopDialog::Page) if self.page() == Some(Page::Settings) => spotlight::SETTINGS,
+            // The paired Devices' Sync now (obf-1298).
+            Some(TopDialog::Page) if self.page() == Some(Page::Sync) => spotlight::SYNC,
             // The Finances page's Categories (obf-1283).
             Some(TopDialog::Page) if self.page() == Some(Page::Categories) => spotlight::FINANCES,
             // Out of the Settings (obf-1285).
@@ -13291,6 +13293,13 @@ impl App {
                 });
             }
             Action::Sync(SyncAction::AutoSync(id, on)) => self.store.set_auto_sync(&id, on)?,
+            // The joining thread joins it at its next look (obf-1298).
+            Action::Sync(SyncAction::SyncNow(id)) => {
+                self.sync_goes_on();
+                if let Some(syncing) = &self.syncing {
+                    syncing.ask(&id);
+                }
+            }
             Action::Sync(SyncAction::Keep {
                 entity,
                 unit,
@@ -20872,7 +20881,10 @@ impl App {
                     Page::Sync | Page::Pair => {
                         let wall = self.wall.clone();
                         let pair = page == Page::Pair;
-                        let shown = self.sync.show(ui, &t, tones, (&self.store, &wall), pair);
+                        let syncing = self.syncing.as_ref();
+                        let shown =
+                            self.sync
+                                .show(ui, &t, tones, (&self.store, &wall, syncing), pair);
                         if let Some(asked) = shown {
                             actions.push(Action::Sync(asked));
                         }

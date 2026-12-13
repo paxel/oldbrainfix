@@ -11,6 +11,7 @@ import 'auto_sync.dart';
 import 'bundle_platform.dart';
 import 'page_bar.dart';
 import 'sent_item_screen.dart';
+import 'spotlight.dart';
 import 'conflicts_screen.dart';
 import 'failure_dialog.dart';
 import 'folder_platform.dart';
@@ -99,6 +100,19 @@ class _SyncScreenState extends State<SyncScreen> {
   String? _bundleFor;
   var _bundleBusy = false;
 
+  /// The app's automatic sync, whose changes to the paired Devices' rows
+  /// (obf-1298) this page follows; none in some tests.
+  AutoSync? _auto;
+
+  /// Moves "synced 5 min ago" on while the page stays open.
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(const Duration(seconds: 30), (_) => _reread());
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -107,6 +121,17 @@ class _SyncScreenState extends State<SyncScreen> {
       _named = true;
       unawaited(_nameFolder());
     }
+    final auto = AutoSyncScope.of(context);
+    if (!identical(auto, _auto)) {
+      _auto?.paired.removeListener(_reread);
+      _auto = auto?..paired.addListener(_reread);
+    }
+  }
+
+  /// Reads the paired Devices again, as a sync or discovery changed them.
+  void _reread() {
+    if (!mounted) return;
+    setState(() => _paired = widget.store.pairedDevices());
   }
 
   Future<void> _nameFolder() async {
@@ -172,6 +197,8 @@ class _SyncScreenState extends State<SyncScreen> {
 
   @override
   void dispose() {
+    _ticker?.cancel();
+    _auto?.paired.removeListener(_reread);
     _code.dispose();
     super.dispose();
   }
@@ -637,6 +664,13 @@ class _SyncScreenState extends State<SyncScreen> {
     );
   }
 
+  /// Whether the paired [device] is on the network now (obf-1298), as
+  /// the app's automatic sync knows; without one, only when it synced
+  /// within [reachWindow].
+  bool reachable(PairedDevice device) =>
+      _auto?.reachable(device) ??
+      widget.store.clock().difference(device.lastSync) < reachWindow;
+
   /// Everything past the ways to pair, which the first start leaves
   /// out.
   List<Widget> _rest(AppLocalizations t, DateFormat when) => [
@@ -671,13 +705,40 @@ class _SyncScreenState extends State<SyncScreen> {
         subtitle: Text(
           [
             if (device.shared) t.pairedPerson,
-            t.pairedLastSync(when.format(device.lastSync.toLocal())),
+            pairedStatus(t, device, widget.store.clock(), reachable(device)),
           ].join('\n'),
         ),
-        control: TextButton.icon(
-          onPressed: () => _forget(device),
-          icon: const Icon(Icons.link_off),
-          label: Text(t.forgetDevice),
+        control: Wrap(
+          spacing: 8,
+          children: [
+            Spotlight(
+              id: 'sync-now',
+              on: identical(device, _paired.first),
+              child: TextButton.icon(
+                key: ValueKey('sync-now-${device.id}'),
+                // Only a Device that hosts can be joined, and only while
+                // it is found.
+                onPressed:
+                    _auto == null ||
+                        !reachable(device) ||
+                        device.fingerprint.length != 64 ||
+                        (_auto?.asked(device.id) ?? false)
+                    ? null
+                    : () => _auto?.syncNow(device.id),
+                icon: const Icon(Icons.sync),
+                label: Text(
+                  (_auto?.asked(device.id) ?? false)
+                      ? t.syncSyncing
+                      : t.pairedSyncNow,
+                ),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => _forget(device),
+              icon: const Icon(Icons.link_off),
+              label: Text(t.forgetDevice),
+            ),
+          ],
         ),
       ),
       // Only a Device that hosts can be found and synced with.
@@ -824,6 +885,39 @@ String updateNoticeText(
     UpdateNeeded.here => t.syncFailUpdateHere,
     UpdateNeeded.there => t.syncFailUpdateThere,
   };
+}
+
+/// A paired [device]'s line on the Sync page (obf-1298): whether it is
+/// [reachable] and when it last synced with this Device, as at [now],
+/// such as "Reachable · synced 5 min ago": in minutes within the hour,
+/// in hours the same day, then "yesterday" and in days, by the calendar
+/// of this Device.
+String pairedStatus(
+  AppLocalizations t,
+  PairedDevice device,
+  DateTime now,
+  bool reachable,
+) {
+  final reach = reachable ? t.pairedReachable : t.pairedNotFound;
+  return '$reach · ${syncedAgo(t, device.lastSync, now)}';
+}
+
+/// When a paired Device last synced with this one, at [last], as at
+/// [now] (obf-1298).
+String syncedAgo(AppLocalizations t, DateTime last, DateTime now) {
+  final since = now.difference(last);
+  final minutes = since.inMinutes < 0 ? 0 : since.inMinutes;
+  if (minutes < 60) return t.pairedSyncedMinutes(minutes);
+  final today = now.toLocal();
+  final then = last.toLocal();
+  final days = DateTime.utc(
+    today.year,
+    today.month,
+    today.day,
+  ).difference(DateTime.utc(then.year, then.month, then.day)).inDays;
+  return days < 1
+      ? t.pairedSyncedHours(since.inHours)
+      : t.pairedSyncedDays(days);
 }
 
 /// What a joiner says while the Device [info] names may ask its user

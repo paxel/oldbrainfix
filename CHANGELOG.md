@@ -14,6 +14,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Join two Persons on the People page: pick Left, Right or Both where they differ; phones and addresses combine, the other goes to the trash. ([obf-1281](https://github.com/paxel/oldbrainfix/issues/609))
 - Grooming's Same Person finds Persons of one name sharing a phone number or email address, as an import matches them; Do it joins them. ([obf-1282](https://github.com/paxel/oldbrainfix/issues/610))
 - The phone's Ask may change your Notes once allowed under its ⚙; each change waits on the Ask page for your review. ([obf-1288](https://github.com/paxel/oldbrainfix/issues/616))
+- Each paired Device in Sync says whether it is Reachable or Not found and when it last synced, and has its own Sync now. ([obf-1298](https://github.com/paxel/oldbrainfix/issues/628))
 
 ### Changed
 

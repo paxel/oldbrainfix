@@ -2486,9 +2486,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pairedNone => 'No paired Devices yet.';
 
   @override
-  String pairedLastSync(String when) {
-    return 'Last synced $when';
+  String get pairedReachable => 'Reachable';
+
+  @override
+  String get pairedNotFound => 'Not found';
+
+  @override
+  String pairedSyncedMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'synced $minutes min ago',
+      one: 'synced 1 min ago',
+      zero: 'synced just now',
+    );
+    return '$_temp0';
   }
+
+  @override
+  String pairedSyncedHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'synced $hours hours ago',
+      one: 'synced 1 hour ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pairedSyncedDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'synced $days days ago',
+      one: 'synced yesterday',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pairedSyncNow => 'Sync now';
 
   @override
   String get forgetDevice => 'Forget';
@@ -9497,6 +9535,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotAskReview =>
       'Review shows what Ask changed; nothing is kept until you accept it.';
+
+  @override
+  String get spotSyncNow =>
+      'Each Device shows if it is reachable; Sync now syncs with that one at once.';
 
   @override
   String groomingEmptyPlaces(int count) {

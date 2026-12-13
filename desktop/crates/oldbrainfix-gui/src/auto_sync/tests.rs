@@ -224,3 +224,42 @@ fn the_line_shows_while_a_sync_runs_and_goes_past_its_limit() {
     assert!(!syncing.running());
     assert!(!syncing.shows_line(Duration::from_secs(3600)));
 }
+
+#[test]
+fn sync_now_joins_a_paired_device_at_once_with_its_switch_off_and_while_paused() -> TestResult {
+    let a = new_store(1)?;
+    let b = new_store(2)?;
+    pair(&a, &b)?;
+    Notes::new(&a).capture("Written on desk A", None, None)?;
+    let id = a.device_id()?;
+    b.set_auto_sync(&id, false)?;
+    let mut hosting = PairedHosting::new(IpAddr::V4(Ipv4Addr::LOCALHOST), false);
+    hosting.check(&a);
+    let port = hosting.port().ok_or("hosting")?;
+    b.set_hand_address(&id, &format!("127.0.0.1:{port}"))?;
+    let syncing = Syncing::default();
+    syncing.pause();
+    let stop = AtomicBool::new(false);
+    let mut joining = PairedJoining::new(Duration::from_secs(60), false);
+    let (alone, asked) = std::thread::scope(|s| {
+        let (a, stop) = (&a, &stop);
+        s.spawn(move || {
+            let served = Syncing::default();
+            while !stop.load(Ordering::Relaxed) {
+                hosting.step(a, "Desk A", Duration::from_millis(20), &served);
+            }
+        });
+        // Its switch off: not joined on its own.
+        let alone = joining.step(&b, "Desk B", &syncing, stop).len();
+        syncing.ask(&id);
+        let waiting = syncing.asked(&id);
+        let asked = joining.step(&b, "Desk B", &syncing, stop).len();
+        stop.store(true, Ordering::Relaxed);
+        (alone, waiting.then_some(asked))
+    });
+    assert_eq!(alone, 0);
+    assert_eq!(asked, Some(1), "asked, then joined");
+    assert!(!syncing.asked(&id), "its join ended");
+    assert_eq!(texts(&b)?, ["Written on desk A"]);
+    Ok(())
+}

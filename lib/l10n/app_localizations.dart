@@ -3956,11 +3956,41 @@ abstract class AppLocalizations {
   /// **'No paired Devices yet.'**
   String get pairedNone;
 
-  /// No description provided for @pairedLastSync.
+  /// A paired Device's row in the paired Devices (obf-1298): it is on the network now, before when it last synced, such as 'Reachable · synced 5 min ago'.
   ///
   /// In en, this message translates to:
-  /// **'Last synced {when}'**
-  String pairedLastSync(String when);
+  /// **'Reachable'**
+  String get pairedReachable;
+
+  /// A paired Device's row in the paired Devices (obf-1298): it is not on the network now, before when it last synced, such as 'Not found · synced yesterday'.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found'**
+  String get pairedNotFound;
+
+  /// When a paired Device last synced with this one, less than an hour ago (obf-1298), after 'Reachable · ' or 'Not found · '.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =0{synced just now} =1{synced 1 min ago} other{synced {minutes} min ago}}'**
+  String pairedSyncedMinutes(int minutes);
+
+  /// When a paired Device last synced with this one, earlier today (obf-1298), after 'Reachable · ' or 'Not found · '.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{synced 1 hour ago} other{synced {hours} hours ago}}'**
+  String pairedSyncedHours(int hours);
+
+  /// When a paired Device last synced with this one, as how many days before today (obf-1298), after 'Reachable · ' or 'Not found · '.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{synced yesterday} other{synced {days} days ago}}'**
+  String pairedSyncedDays(int days);
+
+  /// The button on each paired Device's row (obf-1298): syncs with that Device at once; greyed while it is not found.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get pairedSyncNow;
 
   /// No description provided for @forgetDevice.
   ///
@@ -15037,6 +15067,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Review shows what Ask changed; nothing is kept until you accept it.'**
   String get spotAskReview;
+
+  /// A Spotlight (obf-1043) on the first paired Device's Sync now, on the phone's Sync page and the desktop's Sync dialog (obf-1298). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Each Device shows if it is reachable; Sync now syncs with that one at once.'**
+  String get spotSyncNow;
 
   /// The title of the group of empty Areas and Topics on the page Grooming (obf-1250): those in which no Note outside the trash is filed; each is a row with a tick box.
   ///

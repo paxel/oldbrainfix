@@ -631,8 +631,10 @@
 </p>
 <p>
   „Gekoppelte Geräte im selben WLAN synchronisieren sich von selbst: während die App offen ist und im
-  Hintergrund jede Viertelstunde.“ Unter „Gekoppelte Geräte“ listet die Seite jedes mit seinem letzten
-  Abgleich und <strong>Vergessen</strong>; ein Gerät, das im Netz gefunden werden kann, hat außerdem den
+  Hintergrund jede Viertelstunde.“ Unter „Gekoppelte Geräte“ listet die Seite jedes damit, ob es gerade
+  im Netz ist und wann es zuletzt synchronisiert wurde, mit <strong>Jetzt synchronisieren</strong> und
+  <strong>Vergessen</strong> (siehe <a href="#jetzt-synchronisieren">Eines deiner
+  Geräte jetzt synchronisieren</a>); ein Gerät, das im Netz gefunden werden kann, hat außerdem den
   Schalter <strong>Automatisch synchronisieren</strong>, der anfangs an ist. Das Gerät eines anderen
   Menschen, getroffen beim Teilen eines Bereichs vor Ort, steht dort als „Gerät einer anderen Person“
   und bekommt nur die Bereiche, die mit ihm geteilt sind.
@@ -666,6 +668,44 @@
   Auf dem iPhone führen andere Geräte es als „Apple iPhone“. Es zeigt seinen Code und ist für andere
   Geräte nur erreichbar, solange Old Brain Fix darauf offen ist. Im Hintergrund gleicht es nur ab,
   wenn iOS ihm Zeit gibt, nicht jede Viertelstunde, und wann das ist, entscheidet iOS.
+</p>
+</box-more>
+</guide-box>
+
+<guide-box name="paired-now" data-tickets="obf-1298">
+<h2 id="jetzt-synchronisieren">Eines deiner Geräte jetzt synchronisieren</h2>
+<p>Sieh, welches gekoppelte Gerät im Netz ist, und synchronisiere sofort mit ihm.</p>
+<box-tab device="phone" alt="Synchronisieren bei Gekoppelte Geräte: Desk erreichbar, vor 1 Min. synchronisiert, mit Jetzt synchronisieren; Tablet nicht gefunden, gestern synchronisiert, sein Jetzt synchronisieren ausgegraut">
+<li>Tippe auf der Startseite auf <strong>Profil</strong>.</li>
+<li>Tippe <strong>Mit einem anderen Gerät synchronisieren</strong>.</li>
+<li>Tippe unter „Gekoppelte Geräte“ beim Gerät <strong>Jetzt synchronisieren</strong>.</li>
+</box-tab>
+<box-tab device="desktop" alt="Der Dialog Synchronisieren bei Gekoppelte Geräte: der Laptop erreichbar mit Jetzt synchronisieren, die anderen Geräte nicht gefunden, ihr Jetzt synchronisieren ausgegraut">
+<li>Klicke <strong>Synchronisieren ▸ Jetzt synchronisieren</strong>.</li>
+<li>Scrolle hinunter zu „Gekoppelte Geräte“.</li>
+<li>Klicke in der Zeile des Geräts <strong>Jetzt synchronisieren</strong>.</li>
+</box-tab>
+<box-more>
+<p>
+  Die Zeile jedes gekoppelten Geräts sagt, ob es gerade im Netz ist und wann es zuletzt mit diesem
+  Gerät synchronisiert wurde: „Erreichbar · vor 5 Min. synchronisiert“ oder „Nicht gefunden · gestern
+  synchronisiert“. Erreichbar heißt, das lokale Netz findet es gerade, oder es hat in den letzten zwei
+  Minuten mit diesem Gerät synchronisiert, wie eines, das über seine Adresse von Hand jede Minute
+  erreicht wird. Ein Gerät, auf dem die App geschlossen ist, das nicht im WLAN oder ausgeschaltet ist,
+  ist nicht gefunden.
+</p>
+<p>
+  <strong>Jetzt synchronisieren</strong> synchronisiert sofort mit diesem einen Gerät, auch wenn sein
+  Schalter „Automatisch synchronisieren“ aus ist, und zeigt währenddessen „Wird synchronisiert …“; ein
+  laufender Abgleich endet zuerst. Es ist ausgegraut, solange das Gerät nicht gefunden ist, und bei
+  einem Gerät, das diesem immer nur beigetreten ist und selbst nicht erreicht werden kann. Eine Pause,
+  begonnen mit „Abbrechen“ auf der Seite „Im Hintergrund“, endet damit. Ein gelungener Abgleich zeigt
+  „gerade synchronisiert“. Auf dem Handy wird ein Gerät, das ein Abgleich nirgends erreicht hat, „nicht
+  gefunden“, bis das Netz es wieder findet.
+</p>
+<p>
+  Wann ein Gerät zuletzt synchronisiert wurde, bleibt nur auf diesem Gerät und wird nie abgeglichen;
+  jedes Gerät führt sein eigenes.
 </p>
 </box-more>
 </guide-box>

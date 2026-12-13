@@ -1583,6 +1583,22 @@ There are three kinds, and an action takes the first that fits.
   "Syncing…". A tap or click on the line, or a little above it, opens
   the page Running (obf-1078; see Phone ▸ Dialogs and pages and Desktop ▸
   Menu bar and keys).
+- **Each paired Device's row says whether it is reachable and when it
+  last synced, with its own Sync now** (obf-1298), in the phone's Sync
+  page and the desktop's Sync dialog alike: under its name (on the
+  desktop after it, in its row), in the weak colour, "Reachable" or "Not found", a middle dot, then when it last
+  synced with this Device, either way round ("Reachable · synced 5 min
+  ago", "Not found · synced yesterday": in minutes within the hour, in
+  hours the same day, then by the calendar). Reachable means mDNS finds
+  it now, or it synced within the last two minutes; on the phone a
+  join that reached it at no address makes it Not found until
+  discovery hears of it again. Its **Sync now** (the row's kind, beside
+  Forget) joins that one Device at once, its switch on or off, in turn
+  with the automatic joins, never beside them, and ends a pause Abort
+  began; it reads "Syncing…" while asked, and is greyed while the
+  Device is Not found or never hosted. Nothing is announced: the row
+  itself shows how it went. When it last synced is kept on this Device
+  only, in the paired Device's local setting, never synced (ADR 0008).
 - **Deleting an Area runs beside the app** (obf-1093), in both apps:
   once the dialog is answered, the Area's row says how many of its Notes
   have gone ("Being deleted: 120 of 340 Notes moved"), a spinner in

@@ -271,7 +271,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.textContaining('sync on their own'), findsOneWidget);
-      expect(find.textContaining('Last synced'), findsOneWidget);
+      expect(find.text('Desk'), findsOneWidget);
+      expect(find.textContaining('synced 3 hours ago'), findsOneWidget);
       final toggle = find.byKey(ValueKey('auto-${desk.deviceId}'));
       await tester.scrollUntilVisible(
         toggle,
@@ -292,6 +293,134 @@ void main() {
       expect(phone.autoSyncOn(desk.deviceId), isTrue);
       expect(sync.background, isTrue);
       auto.dispose();
+    });
+  });
+
+  group('a paired Device\'s row (obf-1298)', () {
+    Future<void> showSync(WidgetTester tester, AutoSync auto) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => PhotoScope(
+            photos: FakePhotos(),
+            bytes: (_) => null,
+            child: AutoSyncScope(
+              sync: auto,
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
+          home: SyncScreen(store: phone),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('says whether it is found and when it synced, and syncs '
+        'now while found, its switch off', (tester) async {
+      pairDesk();
+      phone.setAutoSync(desk.deviceId, false);
+      final auto = autoSync();
+      await showSync(tester, auto);
+      final button = find.byKey(ValueKey('sync-now-${desk.deviceId}'));
+      await tester.scrollUntilVisible(
+        button,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Not found · synced 3 hours ago'), findsOneWidget);
+      expect(tester.widget<TextButton>(button).onPressed, isNull);
+
+      sync.find(FoundHost(desk.deviceId, '192.168.1.7', 4001));
+      await tester.pumpAndSettle();
+      expect(find.text('Reachable · synced 3 hours ago'), findsOneWidget);
+      expect(joined, isEmpty, reason: 'its switch is off');
+      expect(tester.widget<TextButton>(button).onPressed, isNotNull);
+
+      parked = Completer<void>();
+      await tester.tap(button);
+      await tester.pump();
+      expect(joined, [('192.168.1.7', 4001, 'Pixel')]);
+      expect(find.text('Syncing…'), findsOneWidget);
+      expect(tester.widget<TextButton>(button).onPressed, isNull);
+      parked!.complete();
+      parked = null;
+      await tester.pumpAndSettle();
+      expect(Notes(phone).all(), isEmpty);
+      expect(find.text('Sync now'), findsWidgets);
+      expect(auto.asked(desk.deviceId), isFalse);
+
+      // Gone from the network: a join reaches it nowhere.
+      failure = SyncFailure.unreachable;
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(joined, hasLength(3), reason: 'where found, then where last');
+      expect(find.text('Not found · synced 3 hours ago'), findsOneWidget);
+      expect(tester.widget<TextButton>(button).onPressed, isNull);
+      auto.dispose();
+    });
+
+    testWidgets('a Device that just synced is reachable without discovery', (
+      tester,
+    ) async {
+      pairDesk();
+      now = DateTime.utc(2026, 10, 24, 6, 1);
+      final auto = autoSync();
+      final device = phone.pairedDevice(desk.deviceId)!;
+      expect(auto.reachable(device), isTrue);
+      now = DateTime.utc(2026, 10, 24, 6, 2);
+      expect(auto.reachable(device), isFalse);
+      auto.dispose();
+    });
+
+    testWidgets('a Device that answered and refused stays reachable; one '
+        'paused lets its Sync now go', (tester) async {
+      pairDesk();
+      phone.setAutoSync(desk.deviceId, false);
+      final auto = autoSync();
+      final device = phone.pairedDevice(desk.deviceId)!;
+      sync.find(FoundHost(desk.deviceId, '192.168.1.7', 4001));
+      await tester.pump();
+      expect(auto.reachable(device), isTrue);
+      failure = SyncFailure.declined;
+      auto.syncNow(desk.deviceId);
+      await tester.pump();
+      expect(joined, hasLength(2), reason: 'where found, then where last');
+      expect(auto.reachable(device), isTrue);
+      parked = Completer<void>();
+      auto.syncNow(desk.deviceId);
+      expect(auto.asked(desk.deviceId), isTrue);
+      auto.pause();
+      expect(auto.asked(desk.deviceId), isFalse);
+      parked!.complete();
+      parked = null;
+      await tester.pump();
+      auto.dispose();
+    });
+
+    test('says when it last synced in minutes, hours, then days', () {
+      final en = lookupAppLocalizations(const Locale('en'));
+      final de = lookupAppLocalizations(const Locale('de'));
+      final at = DateTime(2026, 12, 13, 9, 30);
+      String said(DateTime last) => syncedAgo(en, last, at);
+      expect(said(at), 'synced just now');
+      expect(said(DateTime(2026, 12, 13, 9, 29)), 'synced 1 min ago');
+      expect(said(DateTime(2026, 12, 13, 9, 25)), 'synced 5 min ago');
+      expect(said(DateTime(2026, 12, 13, 8, 30)), 'synced 1 hour ago');
+      expect(said(DateTime(2026, 12, 13, 0, 10)), 'synced 9 hours ago');
+      // Before midnight is yesterday, however few hours ago.
+      expect(said(DateTime(2026, 12, 12, 23)), 'synced yesterday');
+      expect(said(DateTime(2026, 12, 10, 12)), 'synced 3 days ago');
+      expect(
+        syncedAgo(de, DateTime(2026, 12, 12, 23), at),
+        'gestern synchronisiert',
+      );
+      expect(
+        syncedAgo(de, DateTime(2026, 12, 13, 9, 25), at),
+        'vor 5 Min. synchronisiert',
+      );
     });
   });
 

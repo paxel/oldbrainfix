@@ -2962,6 +2962,36 @@ void main() {
             expect(find.byKey(const ValueKey('show-code')), findsOneWidget);
           });
 
+          // A computer that synced a minute ago is reachable, its Sync
+          // now ready; a tablet not seen since yesterday is not found
+          // (obf-1298).
+          boxFrame(sharing176, 'paired-now', (tester) async {
+            final seeded = _Seeded(texts);
+            for (final (id, name, print, ago) in [
+              ('device:guide-desk', 'Desk', 'ab', const Duration(minutes: 1)),
+              ('device:guide-tablet', 'Tablet', 'cd', const Duration(days: 1)),
+            ]) {
+              seeded.store.rememberDevice(
+                PairedDevice(
+                  id: id,
+                  name: name,
+                  fingerprint: print * 32,
+                  host: null,
+                  port: null,
+                  lastSync: _now.subtract(ago),
+                ),
+              );
+            }
+            final t = await sharingApp(tester, seeded);
+            await openSync(
+              tester,
+              t,
+              find.byKey(const ValueKey('auto-device:guide-tablet')),
+              find.text(t.pairedDevicesTitle),
+            );
+            expect(find.text(t.pairedSyncNow), findsNWidgets(2));
+          });
+
           boxFrame(sharing176, 'shared-folder', (tester) async {
             final t = await sharingApp(tester, _Seeded(texts));
             await openSync(

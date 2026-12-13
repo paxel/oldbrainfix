@@ -64,6 +64,8 @@ const _new110 = {
 const _new120 = {
   'dashboard': ['dashboard-buttons', 'dashboard-quick', 'dashboard-favourites'],
   'finances': ['finances-actions'],
+  // The paired Devices' Sync now (obf-1298).
+  'sync': ['sync-now'],
 };
 
 /// The tips [before070] names whose element left its screen since, so

@@ -178,6 +178,11 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     // tip for obf-1288: Review shows what Ask changed, kept only once accepted.
     SpotlightItem('ask-review', (t) => t.spotAskReview),
   ],
+  // The Sync page (obf-1298).
+  'sync': [
+    // tip for obf-1298: each paired Device says whether it is reachable; Sync now syncs with it at once.
+    SpotlightItem('sync-now', (t) => t.spotSyncNow),
+  ],
 };
 
 /// The tips of what the screens held up to 0.6.1, by screen: a Device

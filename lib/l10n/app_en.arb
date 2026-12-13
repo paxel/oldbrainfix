@@ -1589,14 +1589,18 @@
   "syncFailFailed": "Sync broke off. Nothing was lost; try again.",
   "pairedDevicesTitle": "Paired Devices",
   "pairedNone": "No paired Devices yet.",
-  "pairedLastSync": "Last synced {when}",
-  "@pairedLastSync": {
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
+  "pairedReachable": "Reachable",
+  "@pairedReachable": {"description": "A paired Device's row in the paired Devices (obf-1298): it is on the network now, before when it last synced, such as 'Reachable · synced 5 min ago'."},
+  "pairedNotFound": "Not found",
+  "@pairedNotFound": {"description": "A paired Device's row in the paired Devices (obf-1298): it is not on the network now, before when it last synced, such as 'Not found · synced yesterday'."},
+  "pairedSyncedMinutes": "{minutes, plural, =0{synced just now} =1{synced 1 min ago} other{synced {minutes} min ago}}",
+  "@pairedSyncedMinutes": {"description": "When a paired Device last synced with this one, less than an hour ago (obf-1298), after 'Reachable · ' or 'Not found · '.", "placeholders": {"minutes": {"type": "int"}}},
+  "pairedSyncedHours": "{hours, plural, =1{synced 1 hour ago} other{synced {hours} hours ago}}",
+  "@pairedSyncedHours": {"description": "When a paired Device last synced with this one, earlier today (obf-1298), after 'Reachable · ' or 'Not found · '.", "placeholders": {"hours": {"type": "int"}}},
+  "pairedSyncedDays": "{days, plural, =1{synced yesterday} other{synced {days} days ago}}",
+  "@pairedSyncedDays": {"description": "When a paired Device last synced with this one, as how many days before today (obf-1298), after 'Reachable · ' or 'Not found · '.", "placeholders": {"days": {"type": "int"}}},
+  "pairedSyncNow": "Sync now",
+  "@pairedSyncNow": {"description": "The button on each paired Device's row (obf-1298): syncs with that Device at once; greyed while it is not found."},
   "forgetDevice": "Forget",
   "syncSettingsStay": "Simple or Advanced and the Trash setting sync to your own Devices; other settings stay on each Device.",
   "syncAutomatically": "Sync automatically",
@@ -5105,6 +5109,8 @@
   "spotAskNewChat": "New chat keeps this chat under Chats, where you open it again later.",
   "@spotAskNewChat": {"description": "A Spotlight (obf-1043) on New chat in the Ask page's bar (obf-1232). At most 15 words."},
   "spotAskReview": "Review shows what Ask changed; nothing is kept until you accept it.",
+  "spotSyncNow": "Each Device shows if it is reachable; Sync now syncs with that one at once.",
+  "@spotSyncNow": {"description": "A Spotlight (obf-1043) on the first paired Device's Sync now, on the phone's Sync page and the desktop's Sync dialog (obf-1298). At most 15 words."},
   "@spotAskReview": {"description": "A Spotlight (obf-1043) on Review beside the line that Ask's changes wait for review, on the Ask page and the desktop's Ask panel (obf-1288). At most 15 words."},
   "groomingEmptyPlaces": "{count, plural, =1{1 empty Area or Topic} other{{count} empty Areas and Topics}}",
   "@groomingEmptyPlaces": {"description": "The title of the group of empty Areas and Topics on the page Grooming (obf-1250): those in which no Note outside the trash is filed; each is a row with a tick box.", "placeholders": {"count": {"type": "int", "example": "3"}}},

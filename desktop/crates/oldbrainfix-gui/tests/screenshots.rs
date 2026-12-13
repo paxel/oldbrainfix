@@ -31,7 +31,7 @@
     clippy::string_slice
 )]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -53,6 +53,7 @@ use oldbrainfix_core::{
 };
 use oldbrainfix_gui::account_view::category_words;
 use oldbrainfix_gui::app::open_note_groups;
+use oldbrainfix_gui::auto_sync::Syncing;
 use oldbrainfix_gui::enrich::{Engine, Enricher, Kind};
 use oldbrainfix_gui::feedback_view::FeedbackFacts;
 use oldbrainfix_gui::l10n::L10n;
@@ -2240,7 +2241,9 @@ fn window_with_people(
             store.share_area_with(&work, &people.lena, AreaRole::Member, Transport::Bundle)?;
         }
         if seed.devices {
-            let at = parse_time("2026-10-26T07:55:00.000Z")?;
+            // Synced a while before the store's now, as the rows say it
+            // (obf-1298).
+            let at = store.now() - Duration::minutes(5);
             for (n, (name, shared)) in [
                 ("Laptop", false),
                 ("Phone", false),
@@ -2380,7 +2383,7 @@ fn sharing_frames(
         devices: true,
         ..plain
     };
-    let scenes: [(&str, PeopleSeed, PeopleScene); 18] = [
+    let scenes: [(&str, PeopleSeed, PeopleScene); 19] = [
         ("send-profile", plain, |harness, _, _| {
             harness.state_mut().open(Page::Profile);
             harness.run();
@@ -2492,6 +2495,24 @@ fn sharing_frames(
             sync_to(harness, &bundles)
         }),
         ("bundle", synced, |harness, _, _| {
+            let stay = harness.state().t().sync_settings_stay().to_string();
+            sync_to(harness, &stay)
+        }),
+        // The Laptop hosts and is found: its Sync now is the one not
+        // greyed (obf-1298).
+        ("paired-now", synced, |harness, _, _| {
+            let laptop = format!("{:032x}", 0x2000);
+            let store = harness.state().store();
+            let mut device = store
+                .paired_devices()?
+                .into_iter()
+                .find(|device| device.id == laptop)
+                .ok_or("the Laptop")?;
+            device.fingerprint = "ab".repeat(32);
+            store.remember_device(&device)?;
+            let syncing = Syncing::default();
+            syncing.set_found(HashSet::from([laptop]));
+            harness.state_mut().set_syncing(syncing);
             let stay = harness.state().t().sync_settings_stay().to_string();
             sync_to(harness, &stay)
         }),

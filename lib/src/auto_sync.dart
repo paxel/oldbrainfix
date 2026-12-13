@@ -131,6 +131,11 @@ const hostWindow = Duration(minutes: 2);
 /// tried again.
 const retryEvery = Duration(seconds: 15);
 
+/// How long after its last sync, either way round, a paired Device
+/// counts as reachable although discovery did not hear of it (obf-1298):
+/// one reached only at its address by hand syncs each minute.
+const reachWindow = Duration(minutes: 2);
+
 /// Automatic sync while the app is open (ADR 0003): with every paired
 /// Device that syncs on its own and through the shared folder, at once
 /// when the app shows, when the periodic work comes due meanwhile and
@@ -146,7 +151,9 @@ const retryEvery = Duration(seconds: 15);
 /// was closed, for the announcement at the top. The folder rounds, the
 /// joins and the merges of the paired host run where [runner] runs them,
 /// in the app an isolate of their own (#225); [syncing] says while a
-/// folder round or a join does.
+/// folder round or a join does. The Sync page asks it whether a paired
+/// Device is reachable and has it sync one now ([syncNow], obf-1298), in
+/// turn with the automatic joins.
 class AutoSync extends ChangeNotifier {
   final Store store;
   final SyncPlatform platform;
@@ -193,6 +200,18 @@ class AutoSync extends ChangeNotifier {
 
   /// Where discovery last heard each Device.
   final _found = <String, FoundHost>{};
+
+  /// When discovery heard each paired Device since the app last showed,
+  /// and when a join of each last reached it at no address (obf-1298).
+  final _heard = <String, DateTime>{};
+  final _missed = <String, DateTime>{};
+
+  /// The paired Devices Sync now asked for, until their join ended.
+  final _asked = <String>{};
+
+  /// Counts each change of what the Sync page's paired Devices show
+  /// (obf-1298): one heard of or missed, a Sync now asked or ended.
+  final paired = ValueNotifier<int>(0);
   final _subscriptions = <StreamSubscription<void>>[];
   Timer? _timer;
   var _running = false;
@@ -246,6 +265,33 @@ class AutoSync extends ChangeNotifier {
     final found? => (host: found.host, port: found.port),
     null => null,
   };
+
+  /// Whether the paired [device] is reachable now (obf-1298): it synced
+  /// with this Device within [reachWindow], either way round, or
+  /// discovery heard of it since the app showed and no join missed it
+  /// after that.
+  bool reachable(PairedDevice device) {
+    if (store.clock().difference(device.lastSync) < reachWindow) return true;
+    final heard = _heard[device.id];
+    final missed = _missed[device.id];
+    return heard != null && (missed == null || heard.isAfter(missed));
+  }
+
+  /// Whether Sync now asked for the paired Device [id] and its join has
+  /// not ended yet.
+  bool asked(String id) => _asked.contains(id);
+
+  /// Sync now on a paired Device's row (obf-1298): joins the Device [id]
+  /// that hosts at once, its switch on or off, after a join under way
+  /// and before the next automatic one; a pause Abort began ends, as
+  /// with every sync by hand.
+  void syncNow(String id) {
+    if (_disposed || _asked.contains(id)) return;
+    goOn();
+    _asked.add(id);
+    paired.value++;
+    unawaited(_run());
+  }
 
   List<String> get _devices => [
     for (final device in store.autoSyncDevices()) device.id,
@@ -336,6 +382,8 @@ class AutoSync extends ChangeNotifier {
     _open = false;
     _timer?.cancel();
     unawaited(platform.stopDiscovery());
+    // Discovery hears every Device again when it starts again.
+    _heard.clear();
     _host();
     _schedule.flush(clock());
     unawaited(_run());
@@ -409,6 +457,7 @@ class AutoSync extends ChangeNotifier {
     if (_disposed) return;
     _synced.add(session.peer);
     _schedule.succeeded(session.peer, clock());
+    paired.value++;
     if (session.conflicts.isNotEmpty) {
       _conflicts += session.conflicts.length;
       notifyListeners();
@@ -502,6 +551,8 @@ class AutoSync extends ChangeNotifier {
   void _hostFound(FoundHost host) {
     if (_disposed || store.pairedDevice(host.device) == null) return;
     _found[host.device] = host;
+    _heard[host.device] = clock();
+    paired.value++;
     _schedule.found(host.device, clock());
     unawaited(_run());
   }
@@ -523,6 +574,11 @@ class AutoSync extends ChangeNotifier {
     if (_paused || _disposed) return;
     _paused = true;
     _timer?.cancel();
+    // A Sync now not begun yet is let go (obf-1298).
+    if (_asked.isNotEmpty) {
+      _asked.clear();
+      paired.value++;
+    }
     notifyListeners();
   }
 
@@ -551,9 +607,18 @@ class AutoSync extends ChangeNotifier {
     _running = true;
     try {
       while (!_disposed && !_paused) {
-        final devices = store.autoSyncDevices();
+        // Sync now first (obf-1298): only a Device that hosts can be
+        // joined; an ask for any other ends here.
+        final asked = [
+          for (final d in store.pairedDevices())
+            if (_asked.contains(d.id) && d.fingerprint.length == 64) d,
+        ];
+        if (_asked.length != asked.length) {
+          _asked.retainAll(asked.map((d) => d.id));
+          paired.value++;
+        }
         final due = _schedule.take(_devices, clock());
-        if (due.isEmpty) break;
+        if (due.isEmpty && asked.isEmpty) break;
         if (due.contains(folderId)) {
           try {
             await syncFolder();
@@ -561,57 +626,76 @@ class AutoSync extends ChangeNotifier {
             // Not now: tried again on the next occasion.
           }
         }
-        if (!devices.any((d) => due.contains(d.id))) continue;
+        final devices = [
+          ...asked,
+          for (final d in store.autoSyncDevices())
+            if (due.contains(d.id) && !_asked.contains(d.id)) d,
+        ];
+        if (devices.isEmpty) continue;
         final name = await deviceName();
         for (final device in devices) {
           if (_disposed) return;
           // Paused meanwhile: the Device after the one under way waits.
           if (_paused) break;
-          if (!due.contains(device.id)) continue;
-          final found = _found[device.id];
-          // Where mDNS found it, else at its address by hand, else where
-          // it was last (#267).
-          final addresses = store.pairedAddresses(
-            device,
-            found: found == null ? null : (host: found.host, port: found.port),
-          );
-          for (final at in addresses) {
-            try {
-              final result = await _work(
-                () => runner.join(
-                  store,
-                  device,
-                  host: at.host,
-                  port: at.port,
-                  name: name,
-                ),
-              );
-              _schedule.succeeded(device.id, clock());
-              _synced.add(device.id);
-              if (result.session.conflicts.isNotEmpty && !_disposed) {
-                _conflicts += result.session.conflicts.length;
-                notifyListeners();
-              }
-              break;
-            } on SyncException catch (e) {
-              // Stopped meanwhile, its store may be closed (obf-1059).
-              if (_disposed) return;
-              // An update is needed: announced once, tried again all the
-              // same.
-              _noteUpdate(store, device.id, e);
-              _takeUpdates();
-              if (e.needsUpdate) break;
-            } on Object {
-              // Not there, or not now: the next address, or the next
-              // occasion.
-            }
-          }
+          await _join(device, name);
+          if (_disposed) return;
+          if (_asked.remove(device.id)) paired.value++;
         }
       }
     } finally {
       _running = false;
       _arm();
     }
+  }
+
+  /// Joins the paired [device] as this Device named [name], at each of
+  /// its addresses in turn until one answers; one that answered at none
+  /// is missed (obf-1298), one that answered and refused is not.
+  Future<void> _join(PairedDevice device, String name) async {
+    var answered = false;
+    final found = _found[device.id];
+    // Where mDNS found it, else at its address by hand, else where
+    // it was last (#267).
+    final addresses = store.pairedAddresses(
+      device,
+      found: found == null ? null : (host: found.host, port: found.port),
+    );
+    for (final at in addresses) {
+      try {
+        final result = await _work(
+          () => runner.join(
+            store,
+            device,
+            host: at.host,
+            port: at.port,
+            name: name,
+          ),
+        );
+        _schedule.succeeded(device.id, clock());
+        _synced.add(device.id);
+        if (!_disposed) paired.value++;
+        if (result.session.conflicts.isNotEmpty && !_disposed) {
+          _conflicts += result.session.conflicts.length;
+          notifyListeners();
+        }
+        return;
+      } on SyncException catch (e) {
+        // Stopped meanwhile, its store may be closed (obf-1059).
+        if (_disposed) return;
+        if (e.failure != SyncFailure.unreachable) answered = true;
+        // An update is needed: announced once, tried again all the
+        // same.
+        _noteUpdate(store, device.id, e);
+        _takeUpdates();
+        if (e.needsUpdate) return;
+      } on Object {
+        // Not there, or not now: the next address, or the next
+        // occasion.
+      }
+    }
+    if (_disposed || answered) return;
+    _missed[device.id] = clock();
+    paired.value++;
   }
 
   /// Runs [job], [syncing] meanwhile.
@@ -630,6 +714,7 @@ class AutoSync extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     syncing.dispose();
+    paired.dispose();
     _timer?.cancel();
     if (_hosting case final running?) {
       _hosting = null;

@@ -94,6 +94,8 @@ pub const CODE_LANGUAGES: &str = "code-languages";
 pub const IMPORTS: &str = "imports";
 /// The dialog of an AXT file opened (obf-1146), as the phone's page.
 pub const AXT: &str = "axt";
+/// The Sync dialog (obf-1298), as the phone's Sync page.
+pub const SYNC: &str = "sync";
 
 /// Every screen's tips, in the order each tour shows them. A ticket that
 /// adds something to a screen adds its tip to that screen's list here
@@ -585,6 +587,17 @@ pub const MANIFEST: &[Screen] = &[
                 id: "axt-remember",
                 anchor: "axt-remember",
                 text: L10n::spot_axt_remember,
+            },
+        ],
+    },
+    Screen {
+        id: SYNC,
+        tips: &[
+            // tip for obf-1298: on the first paired Device's Sync now, whether each is reachable and Sync now with one at once.
+            Tip {
+                id: "sync-now",
+                anchor: "sync-now",
+                text: L10n::spot_sync_now,
             },
         ],
     },

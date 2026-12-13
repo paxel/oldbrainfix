@@ -595,10 +595,11 @@
 </p>
 <p>
   "Paired Devices on the same Wi-Fi sync on their own, while the app is open and every quarter of an
-  hour in the background." Under Paired Devices, Sync lists each one with when it last synced,
-  <strong>Forget</strong>; a Device that can be found on the network also has the switch <strong>Sync
-  automatically</strong>, on by default. Another person's Device, met by sharing an Area in person,
-  shows as "Another person's Device" and gets only the Areas shared with them.
+  hour in the background." Under Paired Devices, Sync lists each one with whether it is on the
+  network now and when it last synced, <strong>Sync now</strong> and <strong>Forget</strong> (see
+  <a href="#sync-now">Sync one of your Devices now</a>); a Device that can be found on the network
+  also has the switch <strong>Sync automatically</strong>, on by default. Another person's Device,
+  met by sharing an Area in person, shows as "Another person's Device" and gets only the Areas shared with them.
 </p>
 <p>
   While this Device syncs, through the network or the shared folder, a thin line moves back and
@@ -625,6 +626,41 @@
   On the iPhone, other Devices list it as "Apple iPhone". It shows its code and can be reached by
   other Devices only while Old Brain Fix is open on it. In the background it syncs only when iOS
   gives it time, not every quarter of an hour, and iOS decides when that is.
+</p>
+</box-more>
+</guide-box>
+
+<guide-box name="paired-now" data-tickets="obf-1298">
+<h2 id="sync-now">Sync one of your Devices now</h2>
+<p>See which paired Device is on the network, and sync with it at once.</p>
+<box-tab device="phone" alt="Sync at Paired Devices: Desk Reachable, synced 1 min ago, with Sync now; Tablet Not found, synced yesterday, its Sync now greyed">
+<li>Tap <strong>Profile</strong> on the Dashboard.</li>
+<li>Tap <strong>Sync with another Device</strong>.</li>
+<li>Tap <strong>Sync now</strong> on the Device under Paired Devices.</li>
+</box-tab>
+<box-tab device="desktop" alt="The Sync dialog at Paired Devices: the Laptop Reachable with Sync now, the other Devices Not found, their Sync now greyed">
+<li>Click <strong>Sync ▸ Sync now</strong>.</li>
+<li>Scroll down to Paired Devices.</li>
+<li>Click <strong>Sync now</strong> on the Device's row.</li>
+</box-tab>
+<box-more>
+<p>
+  Each paired Device's row says whether it is on the network now and when it last synced with this
+  Device: "Reachable · synced 5 min ago" or "Not found · synced yesterday". Reachable means the
+  local network finds it now, or it synced with this Device in the last two minutes, as one reached
+  at its address by hand does every minute. A Device the app is closed on, out of the Wi-Fi or
+  switched off is Not found.
+</p>
+<p>
+  <strong>Sync now</strong> syncs with that one Device at once, also when its switch Sync
+  automatically is off, and says "Syncing…" meanwhile; a sync under way ends first. It is greyed
+  while the Device is Not found, and on a Device that only ever joined this one and cannot be
+  reached itself. A pause begun with Abort on the page Running ends with it. A sync that went
+  through says "synced just now". On the phone, a Device a sync reached nowhere turns Not found
+  until the network finds it again.
+</p>
+<p>
+  When a Device last synced is kept on this Device only and never synced; each Device keeps its own.
 </p>
 </box-more>
 </guide-box>
