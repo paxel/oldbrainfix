@@ -53,6 +53,7 @@ pub mod import_formats;
 pub mod imports;
 pub mod join;
 pub mod keys;
+pub mod kind_filter;
 pub mod lan;
 pub mod legacy;
 pub mod legacy_space;

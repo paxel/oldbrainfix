@@ -784,17 +784,19 @@
 </box-more>
 </guide-box>
 
-<guide-box name="search">
+<guide-box name="search" data-tickets="obf-1299">
 <h2>Search your Notes</h2>
 <p>Find Notes by a word in their text, Transcripts, Photo Texts and lists.</p>
 <box-tab device="phone" alt="The search of all Notes for boiler: a voice Note found by its Transcript and the boiler's service by its text">
 <li>Tap <strong>Areas</strong> on the Dashboard.</li>
 <li>Type a word into <strong>Search all Notes</strong>.</li>
+<li>Type <code>kind:login</code> before it to find Logins only.</li>
 <li>Tap a place found under a card.</li>
 </box-tab>
 <box-tab device="desktop" alt="All Notes searched for boiler: a voice Note found by its Transcript and the boiler's service by its text">
 <li>Press Ctrl+F.</li>
 <li>Type a word.</li>
+<li>Type <code>kind:login</code> before it to find Logins only.</li>
 <li>Click a place found at the end of a card.</li>
 </box-tab>
 <box-more>
@@ -808,6 +810,19 @@
   included, the names of its files, the text lines of its Tally's
   entries and the Lines of its Checklist or Shopping List. A formatted text is searched as it reads:
   "bold" finds "**bold**", and the Markdown marks are found nowhere.
+</p>
+<p>
+  A Kind filter shows only the Notes of one Kind: <code>kind:</code> and the Kind's name in one
+  word, lower case. <code>kind:plainnote</code>, <code>kind:checklist</code>,
+  <code>kind:shoppinglist</code>, <code>kind:tally</code>, <code>kind:session</code>,
+  <code>kind:person</code>, <code>kind:account</code> and <code>kind:login</code>. Alone it lists
+  every Note of that Kind; with words, those holding them: <code>kind:login bank</code> finds the
+  Logins holding "bank", wherever the filter stands. The German words work too, such as
+  <code>art:zugang</code>. The first filter counts; an unknown Kind, such as <code>kind:frog</code>,
+  is searched as text. The Dashboard's <strong>Logins</strong>, <strong>Tallies</strong>,
+  <strong>Shopping Lists</strong> and <strong>Checklists</strong> open this search with their filter
+  typed in. On the phone, the Notes of a locked Area show only while it is open, as in every
+  search.
 </p>
 <p>
   On the phone each card of a search lists the first three places found in its Note, over its

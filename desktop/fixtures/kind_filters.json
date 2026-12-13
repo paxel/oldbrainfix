@@ -1,0 +1,197 @@
+{
+  "languages": {
+    "en": {
+      "prefix": "kind",
+      "words": {
+        "plain": "plainnote",
+        "checklist": "checklist",
+        "shoppingList": "shoppinglist",
+        "tally": "tally",
+        "session": "session",
+        "person": "person",
+        "account": "account",
+        "login": "login"
+      },
+      "typed": {
+        "plain": "kind:plainnote",
+        "checklist": "kind:checklist",
+        "shoppingList": "kind:shoppinglist",
+        "tally": "kind:tally",
+        "session": "kind:session",
+        "login": "kind:login",
+        "person": "kind:person",
+        "account": "kind:account"
+      }
+    },
+    "de": {
+      "prefix": "art",
+      "words": {
+        "plain": "einfachenotiz",
+        "checklist": "checkliste",
+        "shoppingList": "einkaufsliste",
+        "tally": "strichliste",
+        "session": "einheit",
+        "person": "person",
+        "account": "konto",
+        "login": "zugang"
+      },
+      "typed": {
+        "plain": "art:einfachenotiz",
+        "checklist": "art:checkliste",
+        "shoppingList": "art:einkaufsliste",
+        "tally": "art:strichliste",
+        "session": "art:einheit",
+        "login": "art:zugang",
+        "person": "art:person",
+        "account": "art:konto"
+      }
+    }
+  },
+  "cases": [
+    {
+      "kind": null,
+      "query": "",
+      "words": ""
+    },
+    {
+      "kind": "login",
+      "query": "kind:login",
+      "words": ""
+    },
+    {
+      "kind": "tally",
+      "query": "  kind:tally  ",
+      "words": ""
+    },
+    {
+      "kind": "login",
+      "query": "kind:login bank",
+      "words": "bank"
+    },
+    {
+      "kind": "login",
+      "query": "bank kind:login",
+      "words": "bank"
+    },
+    {
+      "kind": "login",
+      "query": "my  bank kind:login card",
+      "words": "my  bank card"
+    },
+    {
+      "kind": "login",
+      "query": "art:zugang",
+      "words": ""
+    },
+    {
+      "kind": "login",
+      "query": "Kind:Login",
+      "words": ""
+    },
+    {
+      "kind": "shoppingList",
+      "query": "ART:Einkaufsliste milch",
+      "words": "milch"
+    },
+    {
+      "kind": "login",
+      "query": "art:login",
+      "words": ""
+    },
+    {
+      "kind": "login",
+      "query": "kind:zugang",
+      "words": ""
+    },
+    {
+      "kind": "plain",
+      "query": "kind:plainnote",
+      "words": ""
+    },
+    {
+      "kind": "plain",
+      "query": "art:einfachenotiz",
+      "words": ""
+    },
+    {
+      "kind": "session",
+      "query": "kind:session art:einheit",
+      "words": "art:einheit"
+    },
+    {
+      "kind": null,
+      "query": "kind:frog",
+      "words": "kind:frog"
+    },
+    {
+      "kind": "tally",
+      "query": "kind:frog kind:tally",
+      "words": "kind:frog"
+    },
+    {
+      "kind": null,
+      "query": "kind:",
+      "words": "kind:"
+    },
+    {
+      "kind": null,
+      "query": "kind: login",
+      "words": "kind: login"
+    },
+    {
+      "kind": null,
+      "query": "kind login",
+      "words": "kind login"
+    },
+    {
+      "kind": null,
+      "query": "kindof:login",
+      "words": "kindof:login"
+    },
+    {
+      "kind": null,
+      "query": "xkind:login",
+      "words": "xkind:login"
+    },
+    {
+      "kind": null,
+      "query": "kind:login,",
+      "words": "kind:login,"
+    },
+    {
+      "kind": null,
+      "query": "#kind:login",
+      "words": "#kind:login"
+    },
+    {
+      "kind": "account",
+      "query": "#bank kind:account",
+      "words": "#bank"
+    },
+    {
+      "kind": "login",
+      "query": "kind:login\tbank card　x",
+      "words": "bank card　x"
+    },
+    {
+      "kind": "login",
+      "query": "kind:login bank",
+      "words": "bank"
+    },
+    {
+      "kind": null,
+      "query": "﻿kind:login",
+      "words": "﻿kind:login"
+    },
+    {
+      "kind": "login",
+      "query": "kind:lögin",
+      "words": ""
+    },
+    {
+      "kind": "shoppingList",
+      "query": "KIND:SHOPPINGLIST",
+      "words": ""
+    }
+  ]
+}

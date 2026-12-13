@@ -53,6 +53,10 @@ class DashboardCounts {
   /// The Accounts ([AccountNotes.accounts]).
   final int accounts;
 
+  /// The Notes in the lists of each Kind with a button (obf-1299), as
+  /// many as its search lists.
+  final Map<NoteKind, int> kinds;
+
   final int seq;
 
   const DashboardCounts({
@@ -60,6 +64,7 @@ class DashboardCounts {
     required this.unsorted,
     required this.people,
     required this.accounts,
+    this.kinds = const {},
     required this.seq,
   });
 }
@@ -78,8 +83,29 @@ DashboardCounts readDashboardCounts(Store store, WallClock wallClock) {
     unsorted: Notes(store).unsortedCount(),
     people: PersonCards(store).persons().length,
     accounts: AccountNotes(store).accounts().length,
+    kinds: _kindCounts(store),
     seq: seq,
   );
+}
+
+/// The Kinds with a button on the Dashboard (obf-1299), in its order.
+const dashboardKinds = [
+  NoteKind.login,
+  NoteKind.tally,
+  NoteKind.shoppingList,
+  NoteKind.checklist,
+];
+
+/// How many Notes in the lists are of each of [dashboardKinds]: the
+/// Notes their Kind filter finds, read in one pass.
+Map<NoteKind, int> _kindCounts(Store store) {
+  final kinds = NoteKinds(store);
+  final counts = <NoteKind, int>{};
+  for (final note in Notes(store).all()) {
+    final kind = kinds.ofNote(note);
+    if (dashboardKinds.contains(kind)) counts[kind] = (counts[kind] ?? 0) + 1;
+  }
+  return counts;
 }
 
 /// Reads the counts where [reader] reads the Agenda: in an isolate of
@@ -425,6 +451,22 @@ class _DashboardScreenState extends State<DashboardScreen>
     ),
   );
 
+  /// The search over every Note with the Kind filter of [kind] typed in,
+  /// in the app's language (obf-1299).
+  Future<void> _openKind(NoteKind kind) => _over(
+    () => Navigator.of(context).push(
+      BrowserRoute<void>(
+        place: const ShownPlace(PlaceKind.areas),
+        builder: (_) => AreasScreen(
+          notes: widget.notes,
+          places: widget.places,
+          trail: widget.trail,
+          query: KindFilter.typed(kind, context.t.localeName),
+        ),
+      ),
+    ),
+  );
+
   /// The Finances page (obf-1283).
   Future<void> _openFinances() => _over(
     () => Navigator.of(context).push(
@@ -539,6 +581,20 @@ class _DashboardScreenState extends State<DashboardScreen>
         count: count(counts?.accounts, t.dashboardAccounts),
         onPressed: () => unawaited(_openFinances()),
       ),
+      for (final kind in dashboardKinds)
+        if (_kindLook(t, kind) case (final label, final said))
+          // The tip on the first stands for all four (obf-1299).
+          Spotlight(
+            id: 'dashboard-kinds',
+            on: kind == dashboardKinds.first,
+            child: DashboardButton(
+              key: ValueKey('dashboard-kind-${kind.name}'),
+              icon: Icon(kindIcon(kind)),
+              label: label,
+              count: count(counts?.kinds[kind], said),
+              onPressed: () => unawaited(_openKind(kind)),
+            ),
+          ),
       DashboardButton(
         key: const ValueKey('dashboard-grooming'),
         icon: const Icon(Icons.cleaning_services_outlined),
@@ -760,6 +816,19 @@ class _FavouritesHeading extends StatelessWidget {
     ),
   );
 }
+
+/// The words of the button of [kind], one of [dashboardKinds], and of
+/// its count.
+(String, String Function(int)) _kindLook(AppLocalizations t, NoteKind kind) =>
+    switch (kind) {
+      NoteKind.login => (t.dashboardLogins, t.dashboardLoginCount),
+      NoteKind.tally => (t.dashboardTallies, t.dashboardTallyCount),
+      NoteKind.shoppingList => (
+        t.dashboardShoppingLists,
+        t.dashboardShoppingListCount,
+      ),
+      _ => (t.dashboardChecklists, t.dashboardChecklistCount),
+    };
 
 /// The Dashboard's buttons in columns of equal width, two on a phone and
 /// more as the page grows (obf-1276).

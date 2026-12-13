@@ -9918,6 +9918,66 @@ class AppLocalizationsDe extends AppLocalizations {
       '„Zu Favoriten hinzufügen“ im ⋮ eines Bereichs, Themas oder einer Karte listet es hier.';
 
   @override
+  String get dashboardLogins => 'Zugänge';
+
+  @override
+  String get dashboardTallies => 'Strichlisten';
+
+  @override
+  String get dashboardShoppingLists => 'Einkaufslisten';
+
+  @override
+  String get dashboardChecklists => 'Checklisten';
+
+  @override
+  String dashboardLoginCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Zugänge',
+      one: '1 Zugang',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardTallyCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Strichlisten',
+      one: '1 Strichliste',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardShoppingListCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Einkaufslisten',
+      one: '1 Einkaufsliste',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardChecklistCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Checklisten',
+      one: '1 Checkliste',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get spotDashboardKinds =>
+      'Zugänge, Strichlisten und Listen öffnen jeweils die Suche, nur mit dieser Art.';
+
+  @override
   String get peopleSearchHint => 'Personen durchsuchen';
 
   @override

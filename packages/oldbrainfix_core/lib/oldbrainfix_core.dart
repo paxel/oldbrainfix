@@ -49,6 +49,7 @@ export 'src/host_identity.dart';
 export 'src/ics.dart';
 export 'src/import_formats.dart';
 export 'src/imports.dart';
+export 'src/kind_filter.dart';
 export 'src/lan.dart';
 export 'src/lan_host.dart';
 export 'src/legacy.dart';

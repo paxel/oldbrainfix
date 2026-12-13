@@ -9813,6 +9813,66 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.';
 
   @override
+  String get dashboardLogins => 'Logins';
+
+  @override
+  String get dashboardTallies => 'Tallies';
+
+  @override
+  String get dashboardShoppingLists => 'Shopping Lists';
+
+  @override
+  String get dashboardChecklists => 'Checklists';
+
+  @override
+  String dashboardLoginCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Logins',
+      one: '1 Login',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardTallyCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Tallies',
+      one: '1 Tally',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardShoppingListCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Shopping Lists',
+      one: '1 Shopping List',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardChecklistCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Checklists',
+      one: '1 Checklist',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get spotDashboardKinds =>
+      'Logins, Tallies and lists each open the search, showing only that Kind.';
+
+  @override
   String get peopleSearchHint => 'Search People';
 
   @override

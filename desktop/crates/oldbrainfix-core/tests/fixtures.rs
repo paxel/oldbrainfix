@@ -12699,6 +12699,66 @@ fn transcripts_are_guarded_as_the_dart_core_guards_them() -> TestResult {
     Ok(())
 }
 
+// ---------------------------------------------------------- Kind filter
+
+/// The generator's `kind_filters.json` (obf-1299): the words of each
+/// language and queries read into their Kind and words as the Dart core
+/// reads them.
+#[test]
+fn kind_filters_are_read_as_the_dart_core_reads_them() -> TestResult {
+    use oldbrainfix_core::kind_filter::{LANGUAGES, parse, typed};
+    use oldbrainfix_core::note_kinds::NoteKind;
+    fn name(kind: NoteKind) -> &'static str {
+        match kind {
+            NoteKind::Plain => "plain",
+            NoteKind::Checklist => "checklist",
+            NoteKind::ShoppingList => "shoppingList",
+            NoteKind::Tally => "tally",
+            NoteKind::Session => "session",
+            NoteKind::Login => "login",
+            NoteKind::Person => "person",
+            NoteKind::Account => "account",
+        }
+    }
+    let fixture = read_json(&fixtures().join("kind_filters.json"))?;
+    let languages = fixture["languages"].as_object().ok_or("languages")?;
+    assert_eq!(languages.len(), LANGUAGES.len());
+    for language in &LANGUAGES {
+        let theirs = &languages[language.code];
+        assert_eq!(theirs["prefix"].as_str(), Some(language.prefix));
+        let words: serde_json::Map<String, Value> = language
+            .words
+            .iter()
+            .map(|(kind, word)| (name(*kind).to_string(), json!(word)))
+            .collect();
+        assert_eq!(theirs["words"], Value::Object(words), "{}", language.code);
+        let typed_words: serde_json::Map<String, Value> = language
+            .words
+            .iter()
+            .map(|(kind, _)| (name(*kind).to_string(), json!(typed(*kind, language.code))))
+            .collect();
+        assert_eq!(
+            theirs["typed"],
+            Value::Object(typed_words),
+            "{}",
+            language.code
+        );
+    }
+    let cases = fixture["cases"].as_array().ok_or("cases")?;
+    assert!(cases.len() >= 20);
+    for case in cases {
+        let query = case["query"].as_str().ok_or("query")?;
+        let filter = parse(query);
+        let ours = json!({
+            "kind": filter.kind.map(name),
+            "query": query,
+            "words": filter.words,
+        });
+        assert_eq!(&ours, case, "{query:?}");
+    }
+    Ok(())
+}
+
 // ----------------------------------------------------------------- Tags
 
 #[test]

@@ -420,7 +420,8 @@ class _AreasScreenState extends State<AreasScreen>
       widget.notes,
       widget.places,
       note,
-      find: (query: _searched, at: at),
+      // The words searched, without a Kind filter (obf-1299).
+      find: (query: KindFilter.parse(_searched).words, at: at),
     );
     if (!mounted) return;
     _reload();
@@ -928,7 +929,7 @@ class _AreasScreenState extends State<AreasScreen>
                               onSwitch: switchView,
                               selected: selecting ? selected : null,
                               onSelect: setSelected,
-                              find: _searched,
+                              find: KindFilter.parse(_searched).words,
                               onFind: _openAt,
                             )
                           : rows,
@@ -1213,7 +1214,8 @@ class _AreaScreenState extends State<AreaScreen>
       widget.notes,
       widget.places,
       note,
-      find: (query: _searched, at: at),
+      // The words searched, without a Kind filter (obf-1299).
+      find: (query: KindFilter.parse(_searched).words, at: at),
     );
     if (!mounted) return;
     _reload();
@@ -1490,7 +1492,7 @@ class _AreaScreenState extends State<AreaScreen>
                           onSwitch: switchView,
                           selected: selecting ? selected : null,
                           onSelect: setSelected,
-                          find: _searched,
+                          find: KindFilter.parse(_searched).words,
                           onFind: _openAt,
                         )
                       : _browsing(t, area),
@@ -1668,7 +1670,8 @@ class _TopicScreenState extends State<TopicScreen>
       widget.notes,
       widget.places,
       note,
-      find: (query: _searched, at: at),
+      // The words searched, without a Kind filter (obf-1299).
+      find: (query: KindFilter.parse(_searched).words, at: at),
     );
     if (!mounted) return;
     _reload();
@@ -1807,7 +1810,7 @@ class _TopicScreenState extends State<TopicScreen>
                           onSwitch: switchView,
                           selected: selecting ? selected : null,
                           onSelect: setSelected,
-                          find: _searched,
+                          find: KindFilter.parse(_searched).words,
                           onFind: _openAt,
                         )
                       : _diary.isEmpty

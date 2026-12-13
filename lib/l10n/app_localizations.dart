@@ -15410,6 +15410,60 @@ abstract class AppLocalizations {
   /// **'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.'**
   String get spotDashboardFavourites;
 
+  /// The Dashboard's button that opens the search over every Note filtered to the Logins (obf-1299).
+  ///
+  /// In en, this message translates to:
+  /// **'Logins'**
+  String get dashboardLogins;
+
+  /// The Dashboard's button that opens the search over every Note filtered to the Tallies (obf-1299).
+  ///
+  /// In en, this message translates to:
+  /// **'Tallies'**
+  String get dashboardTallies;
+
+  /// The Dashboard's button that opens the search over every Note filtered to the Shopping Lists (obf-1299).
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping Lists'**
+  String get dashboardShoppingLists;
+
+  /// The Dashboard's button that opens the search over every Note filtered to the Checklists (obf-1299).
+  ///
+  /// In en, this message translates to:
+  /// **'Checklists'**
+  String get dashboardChecklists;
+
+  /// The count on the Dashboard's Logins button (obf-1299): how many Logins there are.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Login} other{{count} Logins}}'**
+  String dashboardLoginCount(int count);
+
+  /// The count on the Dashboard's Tallies button (obf-1299): how many Tallies there are.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Tally} other{{count} Tallies}}'**
+  String dashboardTallyCount(int count);
+
+  /// The count on the Dashboard's Shopping Lists button (obf-1299): how many Shopping Lists there are.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Shopping List} other{{count} Shopping Lists}}'**
+  String dashboardShoppingListCount(int count);
+
+  /// The count on the Dashboard's Checklists button (obf-1299): how many Checklists there are.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Checklist} other{{count} Checklists}}'**
+  String dashboardChecklistCount(int count);
+
+  /// A Spotlight (obf-1043) on the Dashboard's Logins button (obf-1299): it and Tallies, Shopping Lists and Checklists open the search with a Kind filter typed in. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Logins, Tallies and lists each open the search, showing only that Kind.'**
+  String get spotDashboardKinds;
+
   /// The hint in the search field of the People page (obf-1280), which finds Persons only, by their names, company, emails and phone numbers.
   ///
   /// In en, this message translates to:

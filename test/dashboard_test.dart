@@ -182,6 +182,60 @@ void main() {
     expect(shows(DashboardScreen), isTrue);
   });
 
+  testWidgets('Logins, Tallies, Shopping Lists and Checklists count their '
+      'Notes and open the search with their Kind filter typed in '
+      '(obf-1299)', (tester) async {
+    final notes = Notes(store);
+    final bank = notes.capture('Bank').id;
+    Logins(store).make(bank);
+    final mail = notes.capture('Mail').id;
+    Logins(store).make(mail);
+    final gym = notes.capture('Gym').id;
+    Tallies(store).addField(gym, name: 'Reps', unit: 'reps');
+    final trip = notes.capture('Trip\nSocks').id;
+    Checklists(store).make(trip);
+    notes.capture('Bank holiday');
+    await start(tester);
+    for (final name in ['login', 'tally', 'shoppingList', 'checklist']) {
+      expect(button('kind-$name'), findsOneWidget, reason: name);
+    }
+    expect(find.text('2 Logins'), findsOneWidget);
+    expect(find.text('1 Tally'), findsOneWidget);
+    expect(find.text('1 Checklist'), findsOneWidget);
+    expect(find.textContaining('Shopping List'), findsOneWidget);
+    // As many as the search lists.
+    expect(Search(store).notes('kind:login'), hasLength(2));
+
+    await tap(tester, button('kind-login'));
+    expect(shows(AreasScreen), isTrue);
+    expect(
+      tester.widget<AreasScreen>(find.byType(AreasScreen)).query,
+      'kind:login',
+    );
+    expect(find.text('Mail'), findsOneWidget);
+    expect(find.text('Bank'), findsOneWidget);
+    expect(find.text('Gym'), findsNothing);
+    expect(find.text('Bank holiday'), findsNothing);
+
+    // With a word, the Logins holding it.
+    await tester.enterText(
+      find.widgetWithText(TextField, 'kind:login'),
+      'kind:login bank',
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    // Its name, and the place found marked under it: the word alone.
+    expect(find.text('Bank'), findsWidgets);
+    expect(find.text('Mail'), findsNothing);
+    expect(find.text('Bank holiday'), findsNothing);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(shows(DashboardScreen), isTrue);
+    await tap(tester, button('kind-tally'));
+    expect(find.text('Gym'), findsOneWidget);
+    expect(find.text('Mail'), findsNothing);
+  });
+
   testWidgets('People opens the People page (obf-1280), with or without an '
       'Area for people', (tester) async {
     await start(tester);

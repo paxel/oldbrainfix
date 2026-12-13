@@ -15744,6 +15744,63 @@ Map<String, Object?> _oneTimeCodes() {
   };
 }
 
+/// The Kind filter of a search (obf-1299): each language's prefix and
+/// word of each Kind, and queries read into their Kind and their words.
+Map<String, Object?> _kindFilters() {
+  const queries = [
+    '',
+    'kind:login',
+    '  kind:tally  ',
+    'kind:login bank',
+    'bank kind:login',
+    'my  bank kind:login card',
+    'art:zugang',
+    'Kind:Login',
+    'ART:Einkaufsliste milch',
+    'art:login',
+    'kind:zugang',
+    'kind:plainnote',
+    'art:einfachenotiz',
+    'kind:session art:einheit',
+    'kind:frog',
+    'kind:frog kind:tally',
+    'kind:',
+    'kind: login',
+    'kind login',
+    'kindof:login',
+    'xkind:login',
+    'kind:login,',
+    '#kind:login',
+    '#bank kind:account',
+    'kind:login\tbank\u00a0card\u3000x',
+    '\u0085kind:login\u2028bank',
+    '\ufeffkind:login',
+    'kind:l\u00f6gin',
+    'KIND:SHOPPINGLIST',
+  ];
+  return {
+    'languages': {
+      for (final MapEntry(key: language, value: (prefix, words))
+          in KindFilter.languages.entries)
+        language: {
+          'prefix': prefix,
+          'words': {
+            for (final MapEntry(:key, :value) in words.entries) key.name: value,
+          },
+          'typed': {
+            for (final kind in NoteKind.values)
+              kind.name: KindFilter.typed(kind, language),
+          },
+        },
+    },
+    'cases': [
+      for (final query in queries)
+        if (KindFilter.parse(query) case final filter)
+          {'kind': filter.kind?.name, 'query': query, 'words': filter.words},
+    ],
+  };
+}
+
 Map<String, Object?> _textTags() {
   const texts = [
     '',
@@ -20578,6 +20635,13 @@ Future<void> main(List<String> args) async {
     'shape and alone, in inline code, a link, a table and a web address, '
     'task list items saved formatted and plain (#263), and astral '
     'characters and line breaks of every kind.\n'
+    '- `kind_filters.json`: the Kind filter of a search (obf-1299): the '
+    'filter word and the word of each Kind in English and German, what the '
+    'Dashboard types for each Kind, and queries read into their Kind and the '
+    'words searched: a filter alone, beside words, folded, of either '
+    'language, the first of two, and those that are text: an unknown Kind, '
+    'a colon alone or apart, punctuation after it, a word before it, and '
+    'blanks of several kinds.\n'
     '- `text_tags.json`: tags in texts: for each text the tags found, each '
     'as written, as searched and where it lies, counted in code points; in '
     'many scripts, after spaces of any kind, punctuation, emoji and status '
@@ -21051,6 +21115,10 @@ Future<void> main(List<String> args) async {
   _write(
     File('${root.path}/text_tags.json'),
     '${_json.convert(_textTags())}\n',
+  );
+  _write(
+    File('${root.path}/kind_filters.json'),
+    '${_json.convert(_kindFilters())}\n',
   );
   _write(File('${root.path}/logins.json'), '${_json.convert(_logins())}\n');
   _write(

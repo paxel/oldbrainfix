@@ -44,6 +44,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
   'dashboard': [
     // tip for obf-1276: every place of the app is a button on the Dashboard, with counts.
     SpotlightItem('dashboard-buttons', (t) => t.spotDashboardButtons),
+    // tip for obf-1299: Logins, Tallies and lists each open the search filtered to their Kind.
+    SpotlightItem('dashboard-kinds', (t) => t.spotDashboardKinds),
     // tip for obf-1277: each Quick button captures at once; Reminder sets one up.
     SpotlightItem('dashboard-quick', (t) => t.spotDashboardQuick),
     // tip for obf-1278: the starred Areas, Topics and Notes are listed on the Dashboard.

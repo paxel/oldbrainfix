@@ -62,7 +62,13 @@ const _new110 = {
 
 /// The tips of 1.2.0's new things: never in [before070] either.
 const _new120 = {
-  'dashboard': ['dashboard-buttons', 'dashboard-quick', 'dashboard-favourites'],
+  'dashboard': [
+    'dashboard-buttons',
+    // The Kind buttons (obf-1299).
+    'dashboard-kinds',
+    'dashboard-quick',
+    'dashboard-favourites',
+  ],
   'finances': ['finances-actions'],
   // The paired Devices' Sync now (obf-1298).
   'sync': ['sync-now'],

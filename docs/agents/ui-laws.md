@@ -1734,6 +1734,22 @@ There are three kinds, and an action takes the first that fits.
   twelve, the one typed exactly left out; a tap fills it in. The tree
   and the chips leave out the Notes of a locked Area while it is closed,
   as every list does.
+- **The Kind filter** (obf-1299): every search of Notes, on the phone
+  and the desktop and in Ask's search alike, reads a word `kind:` and a
+  Kind's name in one word, lower case, as a filter: `kind:plainnote`,
+  `kind:checklist`, `kind:shoppinglist`, `kind:tally`, `kind:session`,
+  `kind:person`, `kind:account`, `kind:login`, and in German `art:` with
+  `einfachenotiz`, `checkliste`, `einkaufsliste`, `strichliste`,
+  `einheit`, `person`, `konto`, `zugang`. Every language's words count in
+  every language, folded as the search folds (`Art:Zugang`). Alone it
+  lists every Note of that Kind; with words, those of its Kind holding
+  them (`kind:login bank`), wherever it stands among them. Only the first
+  filter counts; a later one and one of an unknown Kind (`kind:frog`) are
+  searched as text. What a search's cards mark and the find bar of a Note
+  opened from them find are its words without the filter. A closed
+  locked Area's Notes stay out, as in every list. Both cores read a query
+  alike (`kind_filter.dart`, `kind_filter.rs`, `kind_filters.json`); the
+  words live there, not in the strings.
 - **Ask** (#267, ADR 0051, obf-1192, ADR 0063) is experimental and off until "Ask
   (experimental)" (#333), a switch of the phone in Settings offered in
   Advanced only, is on; while it is off there is no Ask button, no Ask
@@ -1837,7 +1853,13 @@ There are three kinds, and an action takes the first that fits.
   which opens the People page (obf-1280, see "The People page");
   **Finances**, with how many
   Accounts there are, which opens the Finances page (obf-1283, see "The
-  Finances page"); **Grooming**, which asks for the fingerprint or PIN
+  Finances page"); **Logins**, **Tallies**, **Shopping Lists** and
+  **Checklists** (obf-1299), each with how many Notes of its Kind are in
+  the lists, as many as its search finds, which open the search over
+  every Note with their Kind filter typed in, in the app's language (see
+  "The Kind filter"), its cards with the usual search and selection; on
+  the phone the Areas list's search on a page of its own, as a tag
+  tapped opens it, on the desktop All Notes searched; **Grooming**, which asks for the fingerprint or PIN
   first while a locked Area is closed (see "Grooming"); **Imports**, where a folder
   can be picked, which opens the page of the Imports; **Settings**, their
   first page; **Ask**, while it is on; and **Profile**, with the Profile

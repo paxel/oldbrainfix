@@ -114,6 +114,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "dashboard-buttons",
                 text: L10n::spot_dashboard_buttons,
             },
+            // tip for obf-1299: on the Logins button, Logins, Tallies and lists each open the search filtered to their Kind.
+            Tip {
+                id: "dashboard-kinds",
+                anchor: "dashboard-kinds",
+                text: L10n::spot_dashboard_kinds,
+            },
             // tip for obf-1277: each Quick button captures at once; Reminder sets one up.
             Tip {
                 id: "dashboard-quick",

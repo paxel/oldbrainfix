@@ -14,6 +14,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - „Dieselbe Person“ in Aufräumen findet Personen eines Namens mit gemeinsamer Telefonnummer oder E-Mail-Adresse, wie ein Import sie zuordnet; „Erledigen“ vereint sie. ([obf-1282](https://github.com/paxel/oldbrainfix/issues/610))
 - Fragen auf dem Handy darf deine Notizen ändern, wenn du es unter seinem ⚙ erlaubst; jede Änderung wartet auf der Fragen-Seite auf deine Prüfung. ([obf-1288](https://github.com/paxel/oldbrainfix/issues/616))
 - Jedes gekoppelte Gerät in Synchronisieren zeigt, ob es erreichbar oder nicht gefunden ist und wann es zuletzt synchronisiert wurde, und hat ein eigenes Jetzt synchronisieren. ([obf-1298](https://github.com/paxel/oldbrainfix/issues/628))
+- Die Suche filtert nach Art: „art:zugang bank“ findet die Zugänge mit „bank“; Zugänge, Strichlisten, Einkaufslisten und Checklisten auf der Startseite öffnen sie gefiltert. ([obf-1299](https://github.com/paxel/oldbrainfix/issues/629))
 
 ### Geändert
 

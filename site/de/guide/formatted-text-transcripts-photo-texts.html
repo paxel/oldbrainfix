@@ -836,17 +836,19 @@
 </box-more>
 </guide-box>
 
-<guide-box name="search">
+<guide-box name="search" data-tickets="obf-1299">
 <h2>Deine Notizen durchsuchen</h2>
 <p>Finde Notizen an einem Wort in ihrem Text, ihren Transkripten, Fototexten und Listen.</p>
 <box-tab device="phone" alt="Die Suche in allen Notizen nach Therme: eine Sprachnotiz an ihrem Transkript gefunden und die Wartung der Therme an ihrem Text">
 <li>Tippe auf der Startseite <strong>Bereiche</strong>.</li>
 <li>Tippe ein Wort in <strong>Alle Notizen durchsuchen</strong>.</li>
+<li>Tippe <code>art:zugang</code> davor, um nur Zugänge zu finden.</li>
 <li>Tippe eine gefundene Stelle unter einer Karte.</li>
 </box-tab>
 <box-tab device="desktop" alt="Alle Notizen nach Therme durchsucht: eine Sprachnotiz an ihrem Transkript gefunden und die Wartung der Therme an ihrem Text">
 <li>Drücke Strg+F.</li>
 <li>Tippe ein Wort.</li>
+<li>Tippe <code>art:zugang</code> davor, um nur Zugänge zu finden.</li>
 <li>Klicke eine gefundene Stelle am Ende einer Karte.</li>
 </box-tab>
 <box-more>
@@ -862,6 +864,21 @@
   den Textzeilen der Einträge ihrer Strichliste
   und in den Zeilen ihrer Checkliste oder Einkaufsliste. Ein formatierter Text wird so durchsucht,
   wie er sich liest: „fett“ findet „**fett**“, und die Markdown-Zeichen werden nirgends gefunden.
+</p>
+<p>
+  Ein Art-Filter zeigt nur die Notizen einer Art: <code>art:</code> und der Name der Art in einem
+  Wort, kleingeschrieben. <code>art:einfachenotiz</code>, <code>art:checkliste</code>,
+  <code>art:einkaufsliste</code>, <code>art:strichliste</code>, <code>art:einheit</code>,
+  <code>art:person</code>, <code>art:konto</code> und <code>art:zugang</code>. Allein zeigt er jede
+  Notiz dieser Art; mit Wörtern die, die sie enthalten: <code>art:zugang bank</code> findet die
+  Zugänge mit „bank“, wo der Filter auch steht. Die englischen Wörter gelten auch:
+  <code>kind:plainnote</code>, <code>kind:checklist</code>, <code>kind:shoppinglist</code>,
+  <code>kind:tally</code>, <code>kind:session</code>, <code>kind:person</code>,
+  <code>kind:account</code> und <code>kind:login</code>. Der erste Filter zählt; eine unbekannte Art,
+  etwa <code>art:frosch</code>, wird als Text gesucht. <strong>Zugänge</strong>,
+  <strong>Strichlisten</strong>, <strong>Einkaufslisten</strong> und <strong>Checklisten</strong> auf
+  der Startseite öffnen diese Suche mit ihrem Filter. Auf dem Handy zeigen sich die Notizen eines
+  gesperrten Bereichs nur, solange er offen ist, wie bei jeder Suche.
 </p>
 <p>
   Auf dem Handy listet jede Karte einer Suche die ersten drei Stellen, die in ihrer Notiz gefunden

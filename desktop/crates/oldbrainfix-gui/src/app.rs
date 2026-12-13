@@ -92,6 +92,7 @@ use oldbrainfix_core::findings::{self, Finding, FindingPart};
 use oldbrainfix_core::highlight::Grammars;
 use oldbrainfix_core::ics::routines_ics;
 use oldbrainfix_core::imports::{EarlierImport, ImportSummary};
+use oldbrainfix_core::kind_filter;
 use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::note_kinds::{self, NoteKind};
 use oldbrainfix_core::offers::{self, HeldAreaOffer, OfferError, Transport};
@@ -11324,7 +11325,7 @@ impl App {
             }
             Action::OpenFinding(id, finding) => {
                 self.act(Action::SelectNote(id.clone()))?;
-                let query = self.searching.searched().trim().to_string();
+                let query = self.searched_words();
                 let bar = FindBar::new(&query, false);
                 let bar = match finding {
                     Some(finding) => bar.starting_at(*finding),
@@ -15385,7 +15386,7 @@ impl App {
     /// (obf-1047), while it is among the cards found and its card did
     /// not show it found nowhere in it.
     fn found_on_card(&self, id: &str) -> Option<String> {
-        let query = self.searching.searched().trim();
+        let query = self.searched_words();
         if query.is_empty() || !self.searches() || self.alone.is_some() {
             return None;
         }
@@ -15393,9 +15394,18 @@ impl App {
             return None;
         }
         match self.card_findings.get(id) {
-            Some((searched, _, found)) if searched == query && found.is_empty() => None,
-            _ => Some(query.to_string()),
+            Some((searched, _, found)) if *searched == query && found.is_empty() => None,
+            _ => Some(query),
         }
+    }
+
+    /// The words the list shown was searched for, trimmed, without a Kind
+    /// filter (obf-1299): what its cards and a Note opened from them mark.
+    fn searched_words(&self) -> String {
+        kind_filter::parse(self.searching.searched())
+            .words
+            .trim()
+            .to_string()
     }
 
     /// Where what "+" makes goes: the Area or Topic the list shows, none
@@ -21964,7 +21974,7 @@ impl App {
         let place = self.selection.clone();
         // A search's cards show where it found their Notes (obf-1047,
         // C7b): its places marked in them, and listed under each.
-        let searched = self.searching.searched().trim().to_string();
+        let searched = self.searched_words();
         // Those of other words are of no use any more.
         if self
             .card_findings
@@ -26236,6 +26246,11 @@ impl App {
             DashboardAsked::Areas => Action::Select(Selection::All),
             DashboardAsked::People => Action::Select(Selection::People),
             DashboardAsked::Finances => Action::Select(Selection::Finances),
+            // The search of All Notes with the Kind filter in the app's
+            // language (obf-1299).
+            DashboardAsked::Kind(kind) => {
+                Action::SearchFor(kind_filter::typed(kind, self.t.locale()))
+            }
             DashboardAsked::Grooming => Action::Select(Selection::Grooming),
             DashboardAsked::Imports => Action::AskImport,
             DashboardAsked::Settings => Action::OpenPage(Page::Settings),

@@ -15,7 +15,11 @@ use std::sync::Arc;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use oldbrainfix_core::account_notes::AccountNotes;
+use oldbrainfix_core::checklists::Checklists;
+use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::person_notes::PersonNotes;
+use oldbrainfix_core::search::Search;
+use oldbrainfix_core::tallies::Tallies;
 use oldbrainfix_core::{
     ClockTime, Day, Notes, Recurrence, Routines, Schedule, SigningKey, Store, parse_time,
 };
@@ -189,6 +193,61 @@ fn its_buttons_lead_to_their_places() -> TestResult {
     back(&mut harness);
     click(&mut harness, "People");
     assert_eq!(harness.state().selection(), &Selection::People);
+    Ok(())
+}
+
+/// Logins, Tallies, Shopping Lists and Checklists (obf-1299) count their
+/// Notes and open the search of All Notes with their Kind filter typed
+/// in, in the app's language.
+#[test]
+fn the_kind_buttons_count_and_open_the_search_filtered_to_their_kind() -> TestResult {
+    let store = Arc::new(store()?);
+    let notes = Notes::new(&store);
+    let bank = notes.capture("Bank", None, None)?.id;
+    Logins::new(&store).make(&bank)?;
+    let mail = notes.capture("Mail", None, None)?.id;
+    Logins::new(&store).make(&mail)?;
+    let gym = notes.capture("Gym", None, None)?.id;
+    Tallies::new(&store).add_field(&gym, "Reps", "reps", None, None)?;
+    let trip = notes.capture("Trip\nSocks", None, None)?.id;
+    Checklists::new(&store).make(&trip)?;
+    notes.capture("Bank holiday", None, None)?;
+    let mut app = App::new(store.clone(), "en");
+    app.select(Selection::Dashboard);
+    let mut harness = harness(app);
+    assert!(shows(&harness, "Logins, 2 Logins"));
+    assert!(shows(&harness, "Tallies, 1 Tally"));
+    assert!(shows(&harness, "Checklists, 1 Checklist"));
+    assert!(shows(&harness, "Shopping Lists"));
+    // As many as the search lists.
+    assert_eq!(Search::new(&store).notes("kind:login", None)?.len(), 2);
+
+    click(&mut harness, "Logins, 2 Logins");
+    assert_eq!(harness.state().selection(), &Selection::All);
+    assert_eq!(harness.state().query(), "kind:login");
+    let mut shown = harness.state().shown_notes();
+    shown.sort();
+    let mut logins = vec![bank.clone(), mail];
+    logins.sort();
+    assert_eq!(shown, logins);
+
+    // With a word, the Logins holding it.
+    harness.state_mut().set_query("kind:login bank");
+    harness.run();
+    assert_eq!(harness.state().shown_notes(), vec![bank]);
+
+    harness.state_mut().select(Selection::Dashboard);
+    harness.run();
+    click(&mut harness, "Tallies, 1 Tally");
+    assert_eq!(harness.state().shown_notes(), vec![gym]);
+
+    // In German, its words.
+    let mut app = App::new(store, "de");
+    app.select(Selection::Dashboard);
+    let mut harness = self::harness(app);
+    click(&mut harness, "Zugänge, 2 Zugänge");
+    assert_eq!(harness.state().query(), "art:zugang");
+    assert_eq!(harness.state().shown_notes().len(), 2);
     Ok(())
 }
 

@@ -12,6 +12,7 @@
 
 use egui::{FontId, Rect, RichText, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::account_notes::AccountNotes;
+use oldbrainfix_core::note_kinds::NoteKind;
 use oldbrainfix_core::notes::Notes;
 use oldbrainfix_core::vcards::PersonCards;
 use oldbrainfix_core::{Routines, Store, WallClock};
@@ -32,7 +33,18 @@ pub struct DashboardCounts {
     pub people: usize,
     /// The Accounts.
     pub accounts: usize,
+    /// The Notes in the lists of each of [`KINDS`] (obf-1299), as many as
+    /// its search lists, in that order.
+    pub kinds: [usize; 4],
 }
+
+/// The Kinds with a button on the Dashboard (obf-1299), in its order.
+pub const KINDS: [NoteKind; 4] = [
+    NoteKind::Login,
+    NoteKind::Tally,
+    NoteKind::ShoppingList,
+    NoteKind::Checklist,
+];
 
 /// The Dashboard's counts of `store`, with days as `wall` shows them.
 pub fn read_counts(store: &Store, wall: &WallClock) -> oldbrainfix_core::Result<DashboardCounts> {
@@ -47,7 +59,25 @@ pub fn read_counts(store: &Store, wall: &WallClock) -> oldbrainfix_core::Result<
         // As many as the People page lists (obf-1280).
         people: PersonCards::new(store).persons()?.len(),
         accounts: AccountNotes::new(store).accounts()?.len(),
+        kinds: kind_counts(store)?,
     })
+}
+
+/// How many Notes in the lists are of each of [`KINDS`]: the Notes their
+/// Kind filter finds, read in one pass.
+fn kind_counts(store: &Store) -> oldbrainfix_core::Result<[usize; 4]> {
+    let mut counts = [0usize; 4];
+    for note in Notes::new(store).all()? {
+        let kind = NoteKind::of_note(store, &note)?;
+        if let Some(n) = KINDS
+            .iter()
+            .zip(counts.iter_mut())
+            .find_map(|(k, n)| (*k == kind).then_some(n))
+        {
+            *n = n.saturating_add(1);
+        }
+    }
+    Ok(counts)
 }
 
 /// What a click on the Dashboard asks for.
@@ -57,6 +87,9 @@ pub enum DashboardAsked {
     Areas,
     People,
     Finances,
+    /// One of [`KINDS`]: the search of All Notes with its Kind filter
+    /// typed in (obf-1299).
+    Kind(NoteKind),
     Grooming,
     Imports,
     Settings,
@@ -120,6 +153,31 @@ pub fn page(
             t.dashboard_finances().to_string(),
             count(counts.map(|c| c.accounts), &|n| t.dashboard_accounts(n)),
         ),
+    ];
+    for (at, kind) in KINDS.into_iter().enumerate() {
+        let (icon, label, said): (char, &str, &dyn Fn(i64) -> String) = match kind {
+            NoteKind::Login => (icons::LOGIN, t.dashboard_logins(), &|n| {
+                t.dashboard_login_count(n)
+            }),
+            NoteKind::Tally => (icons::TALLY, t.dashboard_tallies(), &|n| {
+                t.dashboard_tally_count(n)
+            }),
+            NoteKind::ShoppingList => (icons::SHOPPING_CART, t.dashboard_shopping_lists(), &|n| {
+                t.dashboard_shopping_list_count(n)
+            }),
+            _ => (icons::CHECKLIST, t.dashboard_checklists(), &|n| {
+                t.dashboard_checklist_count(n)
+            }),
+        };
+        let n = counts.and_then(|c| c.kinds.get(at).copied());
+        buttons.push((
+            DashboardAsked::Kind(kind),
+            icon,
+            label.to_string(),
+            count(n, said),
+        ));
+    }
+    buttons.extend([
         (
             DashboardAsked::Grooming,
             icons::GROOMING,
@@ -138,7 +196,7 @@ pub fn page(
             t.settings_title().to_string(),
             None,
         ),
-    ];
+    ]);
     // While the AI is switched on (#334).
     if ai_on {
         buttons.push((
@@ -164,7 +222,12 @@ pub fn page(
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = GAP;
                 for (what, icon, label, count) in row {
-                    if button(ui, *icon, label, count.as_deref(), button_width).clicked() {
+                    let clicked = button(ui, *icon, label, count.as_deref(), button_width);
+                    // The tip on the first Kind stands for all four.
+                    if *what == DashboardAsked::Kind(NoteKind::Login) {
+                        crate::spotlight::anchor(ui, "dashboard-kinds", clicked.rect);
+                    }
+                    if clicked.clicked() {
                         asked.push(*what);
                     }
                 }

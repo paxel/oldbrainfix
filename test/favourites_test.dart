@@ -248,7 +248,8 @@ void main() {
       diary = places.addArea('Diary');
       days = places.addTopic(diary.id, 'Days');
       final plan = notes.capture('Secret plan', place: days.id).id;
-      logins = places.addArea('Logins');
+      // Not "Logins", which the Dashboard's Logins button says (obf-1299).
+      logins = places.addArea('Passwords');
       bank = notes.capture('Bank login', place: logins.id).id;
       store
         ..setStarred(days.id, true)
@@ -270,7 +271,7 @@ void main() {
       expect(named('Secret plan'), findsNothing);
       expect(named('Bank login'), findsNothing);
       expect(named('Diary'), findsNothing);
-      expect(named('Logins'), findsNothing);
+      expect(named('Passwords'), findsNothing);
     }
 
     void shown() {
