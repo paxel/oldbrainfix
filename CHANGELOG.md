@@ -23,6 +23,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Favourites moved to the Dashboard, listed under Quick; the Areas list and the sidebar no longer have rows for Favourites and Grooming. ([obf-1278](https://github.com/paxel/oldbrainfix/issues/606))
 - On the phone, the Dashboard's Favourites count those in closed locked Areas in one row, whose Unlock shows them all after one fingerprint or PIN. ([obf-1295](https://github.com/paxel/oldbrainfix/issues/624))
 - The Note editor's groups are tabs: one shows its buttons, a tap on it folds it, and each Device keeps the last one. ([obf-1286](https://github.com/paxel/oldbrainfix/issues/614))
+- On the desktop the Note's groups are tabs along the bottom; Save sits at their end while something typed is unsaved, and Ctrl+S saves. ([obf-1300](https://github.com/paxel/oldbrainfix/issues/630))
 - Settings open on a short page: the search and one row per group, each with its own page; a search hit opens that page. ([obf-1284](https://github.com/paxel/oldbrainfix/issues/612))
 - The Agenda starts with buttons: New Reminder, New Routine, New Session, Quiet today; its bar keeps only All Routines, Month calendar and Running. ([obf-1279](https://github.com/paxel/oldbrainfix/issues/607))
 - Feature settings moved to their features: Ask's provider behind Ask's ⚙, Code languages under Text format's Language, the Calendar page under Month calendar. ([obf-1285](https://github.com/paxel/oldbrainfix/issues/613))

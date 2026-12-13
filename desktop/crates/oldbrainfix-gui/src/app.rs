@@ -2637,7 +2637,7 @@ enum Action {
     CancelBlock,
     /// Keeps whether the "Blocked" section of People is open.
     BlockedOpen(bool),
-    /// Chooses the tab of the Note's rail named, or folds it, and keeps
+    /// Chooses the tab of the Note's groups named, or folds it, and keeps
     /// that on this Device (obf-1239, obf-1286).
     GroupOpen(&'static str, bool),
     /// Asks to compare the sender's short code in person, and what that
@@ -3102,7 +3102,7 @@ pub struct App {
     /// Whether the Note dialog's last Paste found nothing, said in grey
     /// under its button until the Note dialog closes (#352).
     note_paste_empty: bool,
-    /// The group chosen among the tabs of the rail of the Note dialog
+    /// The group chosen among the tabs of the groups of the Note dialog
     /// and a Note's own window (obf-1239, obf-1286), as this Device keeps
     /// it; none, all folded.
     group_chosen: Option<&'static str>,
@@ -16710,33 +16710,58 @@ impl App {
     /// [`App::save_note_text`] and [`App::save_sections`] would: the
     /// Note's text, and each Section's that differs from what is stored.
     fn crash_open(&self) -> Option<(CrashCopy, bool)> {
-        let (placed, sections) = self.view.detail.as_ref()?;
-        let note = &placed.note;
-        if self.text_of.as_deref() != Some(note.id.as_str()) || note.is_trashed() {
-            return None;
-        }
+        let (placed, _) = self.view.detail.as_ref()?;
         let typed = self.typed_text();
-        let text = typed.trim();
-        let text_unsaved = note.text_editable
-            && !self.kinded_unchanged(&note.text)
-            && !text.is_empty()
-            && text != note.text;
+        let text_unsaved = self.text_unsaved(&typed)?;
         let changed: BTreeMap<String, String> = self
-            .section_texts
-            .iter()
-            .filter(|(id, field)| {
-                let text = field.text.trim();
-                !text.is_empty() && sections.iter().any(|s| &s.id == *id && s.text != text)
-            })
+            .unsaved_sections()
             .map(|(id, field)| (id.clone(), field.text.clone()))
             .collect();
         let unsaved = text_unsaved || !changed.is_empty();
         let copy = CrashCopy {
-            note: note.id.clone(),
+            note: placed.note.id.clone(),
             text: typed,
             sections: changed,
         };
         Some((copy, unsaved))
+    }
+
+    /// Whether a save would write anything typed into the Note open now
+    /// (obf-1300), as [`App::crash_open`] tells it: what shows Save at
+    /// the end of its row of tabs.
+    fn note_unsaved(&self) -> bool {
+        self.text_unsaved(&self.typed_text())
+            .is_some_and(|text| text || self.unsaved_sections().next().is_some())
+    }
+
+    /// Whether a save would write the Note open's text `typed`; `None`
+    /// while no Note is open to type into, or one in the trash.
+    fn text_unsaved(&self, typed: &str) -> Option<bool> {
+        let (placed, _) = self.view.detail.as_ref()?;
+        let note = &placed.note;
+        if self.text_of.as_deref() != Some(note.id.as_str()) || note.is_trashed() {
+            return None;
+        }
+        let text = typed.trim();
+        Some(
+            note.text_editable
+                && !self.kinded_unchanged(&note.text)
+                && !text.is_empty()
+                && text != note.text,
+        )
+    }
+
+    /// The Sections of the Note open whose typed text a save would write.
+    fn unsaved_sections(&self) -> impl Iterator<Item = (&String, &SectionField)> {
+        let sections = self
+            .view
+            .detail
+            .as_ref()
+            .map_or(&[][..], |(_, sections)| sections.as_slice());
+        self.section_texts.iter().filter(move |(id, field)| {
+            let text = field.text.trim();
+            !text.is_empty() && sections.iter().any(|s| &s.id == *id && s.text != text)
+        })
     }
 
     /// Looks at what is typed into the Note open for its crash copy
@@ -23066,7 +23091,13 @@ impl App {
         let before = find_marks::set(ui.ctx(), marks);
         // The menus of its fields and texts offer Search (obf-1055).
         let searched = text_menu::searches(ui.ctx(), true);
+        // Save shows by what was typed before the bar was drawn: typed
+        // to or from what is stored, the bar is drawn again (obf-1300).
+        let unsaved = self.note_unsaved();
         self.note_content(ui, tones, actions);
+        if self.note_unsaved() != unsaved {
+            ui.ctx().request_repaint();
+        }
         text_menu::searches(ui.ctx(), searched);
         find_marks::set(ui.ctx(), before);
     }
@@ -23150,6 +23181,15 @@ impl App {
         // And those of the Person open (obf-1241).
         self.person_typed
             .follow(self.view.person_note.as_ref().map(|shown| &shown.person));
+        // Save at the end of the row of tabs while a save would write
+        // what is typed (obf-1300); Ctrl+S (Cmd on macOS) saves too, while
+        // no dialog lies over the Note.
+        let unsaved = self.note_unsaved();
+        if theme::on_top(ui) && ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::S)) {
+            actions.push(Action::SaveText);
+        }
+        // The groups' buttons take at most a third of it (obf-1300).
+        let room = ui.available_height();
         let Some((placed, sections)) = &self.view.detail else {
             return;
         };
@@ -23469,36 +23509,54 @@ impl App {
             let (heading, icon) = (t.editor_group_tidy(), icons::TIDY);
             groups.push(ActionGroup::new("tidy", heading, icon, Vec::new(), draw));
         }
-        // The groups on the window, not in the Note (obf-1239): a rail
-        // along the right edge, the text taking the rest and moving on
-        // its own.
-        let rail = (ui.available_width() * 0.3).clamp(RAIL_MIN, RAIL_MAX);
-        egui::Panel::right(ui.scope_id().with("note rail"))
-            .exact_size(rail)
-            .resizable(false)
+        // The groups on the window, not in the Note (obf-1239): a bar
+        // along the bottom (obf-1300), the text taking the rest and moving
+        // on its own.
+        // As high as it was drawn: drawn higher or lower, the pass is
+        // drawn again at once, so it never shows cut or a frame late.
+        let bar_key = ui.scope_id().with("note groups");
+        let bar_high = ui.data(|d| d.get_temp::<f32>(bar_key)).unwrap_or(BAR_GUESS);
+        egui::Panel::bottom(bar_key)
+            .exact_size(bar_high)
             .frame(Frame::NONE.inner_margin(Margin {
-                left: 12,
+                top: BAR_TOP,
                 ..Margin::ZERO
             }))
             .show(ui, |ui| {
-                egui::ScrollArea::vertical()
-                    .id_salt("note rail")
-                    .auto_shrink([false, false])
-                    .show(ui, |ui| {
-                        ui.spacing_mut().item_spacing.y = GROUP_SPACING.y;
-                        // A recording running ends by one big stop button,
-                        // over the groups (#352).
-                        if has_recorder
-                            && let Some(elapsed) = recording
-                            && media_view::recording_stop(ui, &t, elapsed)
-                        {
-                            actions.push(Action::StopRecording);
-                        }
-                        rail_groups(ui, self.group_chosen, groups, actions);
-                        if paste_empty {
-                            paste::empty_line(ui, &t);
-                        }
-                    });
+                // Laid out in all the room the Note has, so what it needs
+                // does not hang on how high it was drawn.
+                let free = egui::Rect::from_min_size(
+                    ui.cursor().min,
+                    egui::vec2(ui.available_width(), room.max(bar_high)),
+                );
+                let builder = egui::UiBuilder::new().max_rect(free);
+                let drawn = ui.scope_builder(builder, |ui| {
+                    ui.spacing_mut().item_spacing.y = GROUP_SPACING.y;
+                    // A recording running ends by one big stop button,
+                    // over the groups (#352).
+                    if has_recorder
+                        && let Some(elapsed) = recording
+                        && media_view::recording_stop(ui, &t, elapsed)
+                    {
+                        actions.push(Action::StopRecording);
+                    }
+                    if paste_empty {
+                        paste::empty_line(ui, &t);
+                    }
+                    let save = unsaved.then(|| t.save());
+                    groups_bar(ui, (self.group_chosen, room / 3.0), groups, save, actions);
+                    ui.min_rect().height()
+                });
+                let drawn = drawn.inner + f32::from(BAR_TOP);
+                if (drawn - bar_high).abs() > 0.5 && !ui.is_sizing_pass() {
+                    ui.data_mut(|d| d.insert_temp(bar_key, drawn));
+                    ui.ctx()
+                        .request_discard("the Note's bar of groups resized (obf-1300)");
+                    // Past the passes a frame may have, in the next.
+                    if !ui.ctx().will_discard() {
+                        ui.ctx().request_repaint();
+                    }
+                }
             });
         egui::ScrollArea::vertical()
             .id_salt("note")
@@ -23543,7 +23601,6 @@ impl App {
                                         id: Id::unique(("section text", &section.id)),
                                         of: &section.id,
                                         section: true,
-                                        stored: &section.text,
                                         formatted: section.text_format == text_format::MARKDOWN,
                                         // A Code text coloured by its own
                                         // language (obf-1236).
@@ -23858,7 +23915,6 @@ impl App {
                             id: Id::unique(("note text", &note.id)),
                             of: &note.id,
                             section: false,
-                            stored: &note.text,
                             formatted,
                             code,
                             language: note.code_language.as_deref(),
@@ -24145,7 +24201,7 @@ impl App {
                             .show(ui);
                         covered::follow_cursor(ui, id, amend, laid);
                         let field = output.response.response.clone();
-                        // Opened from the rail, it comes into view on a long
+                        // Opened from the tabs, it comes into view on a long
                         // Note (obf-1239).
                         if focused_now {
                             field.scroll_to_me(Some(egui::Align::Center));
@@ -28347,13 +28403,13 @@ fn cancel(ui: &mut Ui, t: &L10n, actions: &mut Vec<Action>) {
 /// open (#90), the phone's.
 const BLOCKED_OPEN: &str = "peopleBlockedOpen";
 
-/// The groups of the rail of the Note dialog and a Note's own window
+/// The groups of the tabs of the Note dialog and a Note's own window
 /// (obf-1073, obf-1239), by name, in their order, as the phone's Note
 /// editor names them.
 const NOTE_GROUPS: [&str; 4] = ["this-note", "add", "share", "tidy"];
 
 /// The local setting that keeps which group of [`NOTE_GROUPS`] is chosen
-/// among the rail's tabs (obf-1239, obf-1286), its name; nothing kept is
+/// among the Note's tabs (obf-1239, obf-1286), its name; nothing kept is
 /// all folded. This Device's alone, never synced, as the phone names it.
 const GROUP_CHOSEN: &str = "editorGroupOpen";
 
@@ -28363,14 +28419,14 @@ fn group_open_setting(name: &str) -> String {
     format!("{GROUP_CHOSEN}:{name}")
 }
 
-/// Keeps the group This Note chosen on the rail of `store`'s Device
+/// Keeps the group This Note chosen among the tabs of `store`'s Device
 /// (obf-1239, obf-1286), as the person may leave it: for a kittest or a
 /// frame of what it holds; the others are a click on their tab away.
 pub fn open_note_groups(store: &Store) -> oldbrainfix_core::Result<()> {
     choose_note_group(store, "this-note")
 }
 
-/// Keeps the group `name` of [`NOTE_GROUPS`] chosen on the rail of
+/// Keeps the group `name` of [`NOTE_GROUPS`] chosen among the tabs of
 /// `store`'s Device (obf-1286): for a kittest or a frame of what it
 /// holds.
 pub fn choose_note_group(store: &Store, name: &str) -> oldbrainfix_core::Result<()> {
@@ -32246,11 +32302,6 @@ const GROUP_SPACING: egui::Vec2 = egui::vec2(8.0, 8.0);
 /// a row of them lines up (obf-1073).
 const GROUP_BUTTON_HEIGHT: f32 = 26.0;
 
-/// How wide the rail of groups is at least and at most (obf-1239), a
-/// third of the Note dialog or the window between.
-const RAIL_MIN: f32 = 150.0;
-const RAIL_MAX: f32 = 240.0;
-
 /// What draws a group's compact buttons (obf-1073), adding what they ask.
 type GroupDraw<'a> = Box<dyn FnOnce(&mut Ui, &mut Vec<Action>) + 'a>;
 
@@ -32284,49 +32335,79 @@ impl<'a> ActionGroup<'a> {
     }
 }
 
-/// The groups of the Note on the rail along the editor's right edge
-/// (obf-1239) as tabs (obf-1286): a row of their icons and names,
-/// wrapping where the rail is narrow, a click choosing one and showing
-/// only its buttons under the row, wrapping, another click on it folding
-/// it; `chosen` the group this Device keeps chosen. Not chosen, the tips
-/// of what a group holds point at its tab.
-fn rail_groups(
+/// The room over the Note's bar of groups (obf-1300), and how high the
+/// bar is guessed before it was drawn once.
+const BAR_TOP: i8 = 8;
+const BAR_GUESS: f32 = 64.0;
+
+/// How many places the row of tabs has (obf-1300): the four groups and
+/// Save, each as wide, so a tab stays where it is as Save comes and goes
+/// and where a Note shows fewer groups.
+const TAB_PLACES: f32 = 5.0;
+
+/// The groups of the Note on the bar along the bottom of the Note dialog
+/// or a Note's own window (obf-1239, obf-1300) as tabs (obf-1286): one
+/// row of them, each its icon over its name, side by side across the
+/// width, a click choosing one and showing only its buttons above the
+/// row, wrapping and moving on their own at most `high` high, another
+/// click on it folding it; `chosen` the group this Device keeps chosen.
+/// Not chosen, the tips of what a group holds point at its tab. `save`,
+/// while a save would write what is typed, is the filled Save at the
+/// row's right end.
+fn groups_bar(
     ui: &mut Ui,
-    chosen: Option<&'static str>,
+    (chosen, high): (Option<&'static str>, f32),
     groups: Vec<ActionGroup<'_>>,
+    save: Option<&str>,
     actions: &mut Vec<Action>,
 ) {
-    ui.horizontal_wrapped(|ui| {
-        for group in &groups {
-            let on = chosen == Some(group.key);
-            let tab = group_fold(ui, (group.icon, group.heading), on);
+    let place = (ui.available_width() - GROUP_SPACING.x * (TAB_PLACES - 1.0)) / TAB_PLACES;
+    let tabs: Vec<_> = groups
+        .iter()
+        .map(|group| (group.key, group.icon, group.heading, group.spots.clone()))
+        .collect();
+    // One that this Note does not show leaves the row folded.
+    if let Some(group) = groups.into_iter().find(|group| chosen == Some(group.key)) {
+        egui::ScrollArea::vertical()
+            .id_salt("note groups")
+            .max_height(high)
+            .auto_shrink([false, true])
+            .show(ui, |ui| {
+                ui.spacing_mut().item_spacing = GROUP_SPACING;
+                ui.spacing_mut().interact_size.y = GROUP_BUTTON_HEIGHT;
+                ui.horizontal_wrapped(|ui| (group.draw)(ui, actions));
+            });
+    }
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = GROUP_SPACING.x;
+        for (key, icon, heading, spots) in &tabs {
+            let on = chosen == Some(*key);
+            let tab = group_fold(ui, (*icon, heading), on, place);
             if tab.clicked() {
-                actions.push(Action::GroupOpen(group.key, !on));
+                actions.push(Action::GroupOpen(key, !on));
             }
             if !on {
-                for spot in &group.spots {
+                for spot in spots {
                     spotlight::anchor(ui, spot, tab.rect);
                 }
             }
         }
+        if let Some(save) = save {
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if design::filled_tab_button(ui, icons::SAVE, save, place).clicked() {
+                    actions.push(Action::SaveText);
+                }
+            });
+        }
     });
-    // One that this Note does not show leaves the row folded.
-    if let Some(group) = groups.into_iter().find(|group| chosen == Some(group.key)) {
-        ui.scope(|ui| {
-            ui.spacing_mut().item_spacing = GROUP_SPACING;
-            ui.spacing_mut().interact_size.y = GROUP_BUTTON_HEIGHT;
-            ui.horizontal_wrapped(|ui| (group.draw)(ui, actions));
-        });
-        ui.add_space(GROUP_SPACING.y);
-    }
 }
 
-/// The tab of a group on the rail (obf-1239, obf-1286): its icon and its
-/// name, a text button of the design system (obf-1081) on the accent's
-/// tint while chosen; a screen reader hears its name and whether it is
-/// open.
-fn group_fold(ui: &mut Ui, (icon, name): (char, &str), open: bool) -> egui::Response {
-    let fold = design::tab_button(ui, icon, name, open);
+/// The tab of a group on the bar (obf-1239, obf-1286, obf-1300), `width`
+/// wide: its icon over its name, a tab button of the design system on
+/// the accent's tint while chosen; a screen reader hears its name, a
+/// button and whether it is open.
+fn group_fold(ui: &mut Ui, (icon, name): (char, &str), open: bool, width: f32) -> egui::Response {
+    let fold = design::tab_button(ui, icon, name, open, width);
     ui.ctx().accesskit_node_builder(fold.id, |node| {
         node.set_expanded(open);
     });
@@ -33355,8 +33436,7 @@ struct EditedText<'a> {
     /// The Note or Section whose text it is, and whether a Section's.
     of: &'a str,
     section: bool,
-    /// Its text as stored, and whether it is a formatted one.
-    stored: &'a str,
+    /// Whether its text is a formatted one.
     formatted: bool,
     /// Whether it is a Code text (#213), the scope of the grammar it is
     /// coloured by (obf-1036), and whether a paste that looks like code
@@ -34431,9 +34511,9 @@ fn edited_text(
         if let Some(asked) = text_marks_view::box_clicks(ui, &t, marked, &spots, edit.ticks) {
             actions.push(box_action(of.to_string(), asked));
         }
-        // The line typed on never hides under the bar or Save (obf-1177).
-        let saves = !edited.trim().is_empty() && edited.trim() != edit.stored;
-        pins.keep_cursor(ui, &output, before, saves);
+        // The line typed on never hides under the bar (obf-1177); Save
+        // is on the row of tabs (obf-1300).
+        pins.keep_cursor(ui, &output, before, false);
         // A heading picked in the Outline (obf-1180) shows at the top
         // once the cursor is at it, in a pass after the pick.
         let jump = ui.data(|d| d.get_temp::<u64>(jump_id(id)));
@@ -34583,15 +34663,6 @@ fn edited_text(
         None => {}
     }
     text_marks_view::remember_text(ui, id, edited);
-    let changed = edited.trim();
-    let saves = !changed.is_empty() && changed != edit.stored;
-    let saved = pins.buttons(ui, saves, |ui| {
-        ui.horizontal(|ui| saves && theme::primary(ui, true, t.save()).clicked())
-            .inner
-    });
-    if saved {
-        actions.push(Action::SaveText);
-    }
     pins.keep(ui);
 }
 
@@ -34735,7 +34806,6 @@ fn kinded_text(
             id,
             of: &note.id,
             section: false,
-            stored: note_kinds::description(&note.text),
             formatted,
             code: false,
             language: None,

@@ -450,7 +450,7 @@ fn captured_badge(harness: &Harness<'_, App>, captured: DateTime<Utc>) -> egui::
 }
 
 #[test]
-fn the_sections_read_on_under_the_notes_text_its_badges_on_the_rail() -> TestResult {
+fn the_sections_read_on_under_the_notes_text_its_badges_on_the_bar() -> TestResult {
     let store = store()?;
     let notes = Notes::new(&store);
     let boiler = notes.capture("Boiler knocks", None, None)?;
@@ -463,16 +463,16 @@ fn the_sections_read_on_under_the_notes_text_its_badges_on_the_rail() -> TestRes
         panic!("two Section fields, not {fields:?}");
     };
     // In the Note's text box, one after the other, the badges on the
-    // rail beside them (obf-1239).
+    // bar under them (obf-1239, obf-1300).
     let badge = captured_badge(&harness, boiler.captured);
     assert!(text.bottom() <= first.top(), "{text:?} {first:?}");
     assert!(first.bottom() <= second.top(), "{first:?} {second:?}");
-    assert!(second.right() <= badge.left(), "{second:?} {badge:?}");
+    assert!(second.bottom() <= badge.top(), "{second:?} {badge:?}");
     Ok(())
 }
 
 #[test]
-fn a_checklists_sections_stay_below_its_badges() -> TestResult {
+fn a_checklists_sections_stay_above_its_badges_on_the_bar() -> TestResult {
     let store = store()?;
     let notes = Notes::new(&store);
     let packing = notes.capture("Packing\nPassport\nTicket", None, None)?;
@@ -484,7 +484,7 @@ fn a_checklists_sections_stay_below_its_badges() -> TestResult {
         .ok_or("the Section's field")?
         .rect();
     let badge = captured_badge(&harness, packing.captured);
-    assert!(badge.bottom() <= field.top(), "{badge:?} {field:?}");
+    assert!(field.bottom() <= badge.top(), "{field:?} {badge:?}");
     Ok(())
 }
 

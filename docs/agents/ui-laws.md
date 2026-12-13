@@ -812,8 +812,8 @@ There are three kinds, and an action takes the first that fits.
   field and the description its own field; nothing is rewritten for the
   display, and leaving both unchanged writes nothing.
 - **The Note editor shows each setting of the Note as a badge** (#160),
-  in one wrapping row under This Note on the editor's bar or rail
-  (obf-1239), like a shield: left an icon for *which
+  in one wrapping row under This Note on the editor's bar (obf-1239,
+  obf-1300), like a shield: left an icon for *which
   setting* the badge is, the same for every value (one for the kind,
   one for the Importance, …), right its value (#192), as an **icon**
   where the setting has a fixed set of values (the text
@@ -3910,17 +3910,27 @@ There are three kinds, and an action takes the first that fits.
   list starts right at the line, so what scrolls goes under the line
   and no edge in the page's or the dialog's colour cuts it.
 - **The Note dialog's buttons stand in four named groups** (obf-1073,
-  C16), as in the phone's Note editor, in a Note's own window too,
-  **on a rail along the editor's right edge, not in the Note**
-  (obf-1239): a third of the dialog or window wide, at least 150 and
-  at most 240, the groups **tabs** as on the phone (obf-1286): a row of
-  them at the rail's top, wrapping where the rail is narrow, each its
-  icon and its name, a tab button (`design::tab_button`, a text button
-  on the accent's tint while chosen); a click chooses one and shows only
-  its buttons under the tabs, one group at a time, and a click on the
-  chosen tab folds it; a screen reader hears its name, a button and
-  whether it is open. The rail moves on its own where the chosen group
-  is taller than it, and the text takes the rest and moves on its own.
+  C16), as in the phone's Note editor, in a Note's own window too, the
+  same in both, **on a bar along the bottom, not in the Note**
+  (obf-1239, obf-1300): the groups are **tabs** as on the phone
+  (obf-1286), one row of them side by side across the width, each its
+  icon over its name in the accent, a tab button (`design::tab_button`,
+  on the accent's tint while chosen), its name cut short with "…" where
+  the dialog is narrow; a click chooses one and shows only its buttons
+  above the row, one group at a time, and a click on the chosen tab
+  folds it, leaving only the row; a screen reader hears its name, a
+  button and whether it is open. The chosen group's buttons are at most
+  a third of the dialog or window high and move on their own; the text
+  takes the rest and moves on its own. **Save is a fifth button at the
+  row's right end** (obf-1300), the disk over "Save", filled in the
+  accent (`design::filled_tab_button`) so it does not read as a tab, a
+  plain button to a screen reader; it shows only while something typed
+  into the Note's text, its name or a Section's is not saved, and goes
+  once saved. Each of the five has a fifth of the row, so a tab stays
+  where it is as Save comes and goes. There is no autosave: Save stays
+  until clicked or the Note is left (which saves), Ctrl+S (Cmd+S on
+  macOS) and Ctrl+Enter in the field save too, and the Crash copy stays
+  the net. The text's own card has no Save.
   Which tab is chosen is kept on this Device (local setting
   `editorGroupOpen`, as the phone names it, never synced), all folded
   at first, an older version's `editorGroupOpen:<group>` read as on the
@@ -3938,7 +3948,7 @@ There are three kinds, and an action takes the first that fits.
   wrapping. A group with nothing this Device may do shows no tab, and
   a Note in the trash shows This Note and Restore only. While a
   recording runs, its time and the big stop button stand over the
-  tabs, at the rail's top. The desktop takes no photo, so Add has no Photo.
+  tabs, at the bar's top. The desktop takes no photo, so Add has no Photo.
 - **A Login shows its fields under its name and description**
   (obf-1195, ADR 0064), in the Note dialog and a Note's own window, as
   a list's Lines do: Addresses (a field, one a line, and under it each
@@ -4206,13 +4216,14 @@ There are three kinds, and an action takes the first that fits.
   its grid"), whose column widths are dragged at their borders. As on
   the phone, what is typed right before or after a table goes on a line
   of its own, so the table keeps its rows.
-- **On a long text the format bar and Save stay in view** (obf-1177),
-  in the Note dialog and in a Note's own window alike: while the field
+- **On a long text the format bar stays in view** (obf-1177), in the
+  Note dialog and in a Note's own window alike: while the field
   reaches there, its format bar stays at the top of what the dialog or
-  the window shows and the row of its Save (Add in "Add a part") at
-  the bottom, each on the field's ground with a thin line towards the
+  the window shows and, in "Add a part", the row of its Add at the
+  bottom, each on the field's ground with a thin line towards the
   text, which scrolls under them; a text that fits shows them where
-  they always are. The line typed on scrolls clear of both. The
+  they always are. The line typed on scrolls clear of both. Save is
+  on the bar of tabs under the text (obf-1300), always in view. The
   dialog's and the window's own bar, with Undo, Redo, ⋮ and the cross,
   stays above the text in any case.
 - **What is typed survives a crash** (obf-1178): while text is typed
@@ -4220,7 +4231,7 @@ There are three kinds, and an action takes the first that fits.
   window and is not saved, a Crash copy of it is written beside the
   database once typing rests for two seconds, off the window's thread,
   outside the log: never synced, in no History, no step of Undo. It
-  goes once the text is saved (Ctrl+Enter, Save, leaving the Note,
+  goes once the text is saved (Ctrl+Enter, Ctrl+S, Save, leaving the Note,
   closing the window) or typed back to what is stored; nothing goes
   into the log any sooner than before. A start that finds one asks
   once the main window is free, one copy at a time, in a dialog naming

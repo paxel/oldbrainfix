@@ -534,7 +534,7 @@ fn a_routine_saved_from_the_note_dialog_in_unsorted_opens_the_next_note() -> Tes
         .get_all_by_label("Remind me…")
         .last()
         .ok_or("Remind me…")?
-        .click();
+        .click_accesskit();
     harness.run();
     assert!(harness.state().routine_editor().is_some());
     // Not saved yet: the Note is still Unsorted and still open.

@@ -179,10 +179,10 @@ fn each_kind_shows_its_name_its_folded_description_its_content_then_the_rest() -
         assert!(name <= description, "{kind}");
         assert!(description < content, "{kind}");
         assert!(content < section, "{kind}");
-        // The badges on the rail beside it (obf-1239).
+        // The badges on the bar under it (obf-1239, obf-1300).
         let badge = harness.get_by_label(&format!("Kind: {kind}")).rect();
         assert!(
-            name_field(&harness).rect().right() <= badge.left(),
+            name_field(&harness).rect().bottom() <= badge.top(),
             "{kind}"
         );
         // A click unfolds it into its field.

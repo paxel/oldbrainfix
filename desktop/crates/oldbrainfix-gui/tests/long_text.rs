@@ -1,8 +1,8 @@
 //! A long text in the Note dialog and in a Note's own window on the
 //! desktop (obf-1177), driven headless by egui_kittest: its format bar
-//! and its Save stay in view while the text scrolls under them, at its
-//! start and at its end, and the bar kept at the top takes a click over
-//! the text under it.
+//! stays in view while the text scrolls under it, at its start and at its
+//! end, Save on the row of tabs at the bottom (obf-1300) too, and the bar
+//! kept at the top takes a click over the text under it.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -104,7 +104,7 @@ fn in_view(harness: &Harness<'_, App>, size: egui::Vec2, at: &str) {
 }
 
 /// Types at the start of the text and at its end, the bar and Save in
-/// view each time, and keeps both with the pinned Save.
+/// view each time, and keeps both with Save on the row of tabs.
 fn typed_at_both_ends(
     harness: &mut Harness<'_, App>,
     store: &Store,
@@ -123,8 +123,7 @@ fn typed_at_both_ends(
     harness.get_by(|n| n.is_focused()).type_text(" end");
     harness.run();
     in_view(harness, size, "at the end");
-    // The pinned Save over the text takes the pointer, not the text
-    // under it.
+    // Save under the text takes the pointer, not the text.
     harness
         .query_all_by_role_and_label(Role::Button, "Save")
         .next()

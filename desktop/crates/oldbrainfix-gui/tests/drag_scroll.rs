@@ -117,9 +117,15 @@ fn label(harness: &Harness<'_, App>, text: &str) -> Rect {
         .rect()
 }
 
-/// The pointer `out` below the window, held there `frames` frames.
+/// The pointer `out` below the bottom of what the text shows, the top
+/// of the bar of the Note's groups (obf-1300), held there `frames`
+/// frames.
 fn past_the_bottom(harness: &mut Harness<'_, App>, x: f32, out: f32, frames: usize) -> Pos2 {
-    let at = egui::pos2(x, HEIGHT + out);
+    let bar = harness
+        .query_all_by(|n| n.data().is_expanded().is_some())
+        .map(|n| n.rect().top())
+        .fold(HEIGHT, f32::min);
+    let at = egui::pos2(x, bar + out);
     harness.event(Event::PointerMoved(at));
     for _ in 0..frames {
         harness.step();

@@ -1,5 +1,7 @@
-//! The tabs of the Note's rail in a kittest (obf-1286): only the chosen
-//! group's buttons show, so a test chooses the one it reaches into.
+//! The tabs of the Note's groups in a kittest (obf-1286), on the bar at
+//! the bottom of the Note dialog and a Note's own window (obf-1300): only
+//! the chosen group's buttons show, so a test chooses the one it reaches
+//! into.
 
 // Not every test file uses each helper; a test's helper may panic (#229).
 #![allow(dead_code, clippy::panic)]

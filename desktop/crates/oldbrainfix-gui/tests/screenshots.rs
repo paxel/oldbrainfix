@@ -826,8 +826,8 @@ fn window_with_clock(
 ) -> Result<Harness<'static, App>, Box<dyn std::error::Error>> {
     let (store, ids, now) = demo_with_clock(x)?;
     prepare(&store, &ids, &now)?;
-    // The groups of the Note's rail open, as their buttons are what the
-    // guide's boxes show (obf-1239).
+    // This Note chosen among the Note's tabs, as its buttons are what the
+    // guide's boxes show (obf-1239, obf-1300).
     open_note_groups(&store)?;
     // The guide's frames show no tip (obf-1043).
     oldbrainfix_gui::spotlight::mark_all_seen(&store)?;
@@ -2050,7 +2050,7 @@ fn speech_model_frame(
     Ok(problem)
 }
 
-/// Chooses the tab `name` of the Note's rail where it is not chosen
+/// Chooses the tab `name` of the Note's groups where it is not chosen
 /// (obf-1286): only the chosen group's buttons show.
 fn choose_tab(harness: &mut Harness<'_, App>, name: &str) {
     let tab = harness

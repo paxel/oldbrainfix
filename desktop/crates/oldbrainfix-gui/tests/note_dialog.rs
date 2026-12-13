@@ -15,9 +15,10 @@
 //! goes with its Remove after one question while the time stays, and
 //! where this Device may change the Note only (#162). The Amend box
 //! shows only once "Add a part" opened it (obf-1072). The dialog's
-//! buttons stand in four named groups (obf-1073) on a rail along its
-//! right edge, each folded until a click opens it, kept open on this
-//! Device (obf-1239).
+//! buttons stand in four named groups (obf-1073) as tabs on a bar along
+//! its bottom (obf-1300), folded until a click chooses one, kept chosen
+//! on this Device (obf-1239, obf-1286), with Save at the row's end only
+//! while something typed is not saved.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -1527,34 +1528,38 @@ fn the_dialogs_buttons_stand_in_four_named_groups() -> TestResult {
         heading_names(&harness),
         ["This Note", "Add", "Share", "Tidy"]
     );
-    // The chosen one's buttons under the row of tabs (obf-1286).
+    // The chosen one's buttons above the row of tabs (obf-1300).
     let tabs = headings(&harness);
-    let under = tabs.iter().map(|(_, at)| at.bottom()).fold(0.0, f32::max);
+    let above = tabs.iter().map(|(_, at)| at.top()).fold(f32::MAX, f32::min);
     let kind = harness
         .query_all_by(|n| n.label().is_some_and(|l| l.starts_with("Kind:")))
         .next()
         .unwrap()
         .rect();
-    assert!(kind.top() >= under, "{kind:?} under {tabs:?}");
+    assert!(kind.bottom() <= above, "{kind:?} above {tabs:?}");
     assert!(!shows(&harness, "Copy text"));
     assert_grouped(&mut harness);
     Ok(())
 }
 
 #[test]
-fn the_groups_start_folded_as_tabs_on_a_rail_at_the_right_and_a_click_shows_one() -> TestResult {
+fn the_groups_start_folded_as_tabs_on_a_bar_at_the_bottom_and_a_click_shows_one() -> TestResult {
     let (store, _) = store_folded()?;
     let tap = Notes::new(&store).capture("Fix the tap", None, None)?.id;
     let mut harness = window(&store, Selection::All);
     harness.state_mut().select_note(&tap);
     harness.run();
-    // Folded tabs along the right edge of the text.
+    // Folded tabs side by side in one row under the text (obf-1300).
     let folds = headings(&harness);
     let names: Vec<&str> = folds.iter().map(|(n, _)| n.as_str()).collect();
     assert_eq!(names, ["This Note", "Add", "Share", "Tidy"]);
     let text = harness.get_by_label("Note text").rect();
     for (name, at) in &folds {
-        assert!(at.left() > text.right(), "{name}");
+        assert!(at.top() > text.bottom(), "{name}");
+        assert_eq!(at.top(), folds[0].1.top(), "{name}");
+    }
+    for pair in folds.windows(2) {
+        assert!(pair[1].1.left() >= pair[0].1.right(), "{pair:?}");
     }
     for name in names {
         let fold = harness.get_by_label(name);
@@ -1566,15 +1571,18 @@ fn the_groups_start_folded_as_tabs_on_a_rail_at_the_right_and_a_click_shows_one(
     }
     assert!(!shows_badge(&harness, "Kind:"));
     assert!(!shows(&harness, "Copy text"));
-    // A click shows its buttons under the tabs; the others stay folded.
+    // A click shows its buttons above the tabs; the others stay folded.
+    let folded_row = folds[0].1.top();
     harness.get_by_label("Share").click();
     harness.run();
     let share = harness.get_by_label("Share");
     assert_eq!(share.accesskit_node().data().is_expanded(), Some(true));
     let copy = harness.get_by_label("Copy text").rect();
     for (name, at) in headings(&harness) {
-        assert!(copy.top() >= at.bottom(), "{name}");
+        assert!(copy.bottom() <= at.top(), "{name}");
     }
+    // The row stays at the bottom, its buttons rising over it.
+    assert_eq!(harness.get_by_label("Share").rect().top(), folded_row);
     assert!(!shows_badge(&harness, "Kind:"));
     assert_eq!(
         store.local_setting("editorGroupOpen")?.as_deref(),
@@ -1655,7 +1663,7 @@ fn a_group_this_version_does_not_have_leaves_the_tabs_folded_and_is_kept() -> Te
 }
 
 #[test]
-fn as_narrow_as_the_dialog_goes_the_rail_keeps_its_groups_beside_the_text() -> TestResult {
+fn as_narrow_as_the_dialog_goes_the_bar_keeps_its_groups_under_the_text() -> TestResult {
     let (store, _) = store()?;
     let tap = Notes::new(&store).capture("Fix the tap", None, None)?.id;
     store.set_local_setting(NOTE_DIALOG_SIZE, "320,1000")?;
@@ -1666,9 +1674,10 @@ fn as_narrow_as_the_dialog_goes_the_rail_keeps_its_groups_beside_the_text() -> T
     let folds = headings(&harness);
     assert_eq!(folds.len(), 4);
     for (name, at) in &folds {
-        assert!(at.left() > text.right(), "{name}");
+        assert!(at.top() > text.bottom(), "{name}");
+        assert_eq!(at.top(), folds[0].1.top(), "{name}");
     }
-    assert!(text.width() > 100.0, "{text:?}");
+    assert!(text.width() > 200.0, "{text:?}");
     assert_grouped(&mut harness);
     Ok(())
 }
@@ -1740,4 +1749,74 @@ fn in_accent(harness: &Harness<'_, App>, label: &str) -> bool {
         .shapes
         .iter()
         .any(|clipped| flat(&clipped.shape, label, accent))
+}
+
+/// Save on the row of tabs (obf-1300), where it shows.
+fn save_button<'a>(harness: &'a Harness<'_, App>) -> Option<Node<'a>> {
+    harness
+        .query_all_by_role_and_label(Role::Button, "Save")
+        .next()
+}
+
+/// Types `text` at the end of the Note's text, which keeps the keyboard.
+fn type_into_note(harness: &mut Harness<'_, App>, text: &str) {
+    harness.get_by_label("Note text").focus();
+    harness.run();
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::End);
+    harness.run();
+    harness.get_by(|n| n.is_focused()).type_text(text);
+    harness.run();
+}
+
+#[test]
+fn save_shows_at_the_end_of_the_tabs_only_while_something_typed_is_not_saved() -> TestResult {
+    let (store, _) = store_folded()?;
+    let tap = Notes::new(&store).capture("Fix the tap", None, None)?.id;
+    let mut harness = window(&store, Selection::All);
+    harness.state_mut().select_note(&tap);
+    harness.run();
+    assert!(save_button(&harness).is_none());
+    type_into_note(&mut harness, " today");
+    let save = save_button(&harness).ok_or("no Save")?;
+    // A filled button, not a tab: no open or folded, right of the tabs,
+    // in their row.
+    assert_eq!(save.accesskit_node().data().is_expanded(), None);
+    let save = save.rect();
+    let tabs = headings(&harness);
+    assert_eq!(tabs.len(), 4);
+    for (name, at) in &tabs {
+        assert!(save.left() >= at.right(), "{name}");
+        assert_eq!(save.top(), at.top(), "{name}");
+    }
+    // Not in the Note: under its text.
+    let text = harness.get_by_label("Note text").rect();
+    assert!(save.top() > text.bottom(), "{save:?} {text:?}");
+    // Its click saves, and it goes.
+    save_button(&harness).ok_or("no Save")?.click_accesskit();
+    harness.run();
+    // Saved by Save, not by leaving the field, which keeps the keyboard.
+    assert!(harness.get_by_label("Note text").is_focused());
+    let saved = Notes::new(&store).by_id(&tap)?.ok_or("the Note")?.text;
+    assert_eq!(saved, "Fix the tap today");
+    assert!(save_button(&harness).is_none());
+    Ok(())
+}
+
+#[test]
+fn ctrl_s_saves_the_note_typed_into_and_save_goes() -> TestResult {
+    let (store, _) = store()?;
+    let tap = Notes::new(&store).capture("Fix the tap", None, None)?.id;
+    let mut harness = window(&store, Selection::All);
+    harness.state_mut().select_note(&tap);
+    harness.run();
+    type_into_note(&mut harness, " now");
+    assert!(save_button(&harness).is_some());
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::S);
+    harness.run();
+    let saved = Notes::new(&store).by_id(&tap)?.ok_or("the Note")?.text;
+    assert_eq!(saved, "Fix the tap now");
+    // The field still has the keyboard: Ctrl+S saved, not leaving it.
+    assert!(harness.get_by_label("Note text").is_focused());
+    assert!(save_button(&harness).is_none());
+    Ok(())
 }

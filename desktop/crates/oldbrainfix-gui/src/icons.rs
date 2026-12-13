@@ -28,11 +28,14 @@ pub const ADD: char = '\u{e047}';
 /// `upload_file`: Import statement on an Account's page (obf-1247).
 pub const UPLOAD_FILE: char = '\u{e696}';
 /// `tune`, `share_outlined` and `cleaning_services_outlined`: the groups
-/// This Note, Share and Tidy on the Note's rail (obf-1239), as the phone
+/// This Note, Share and Tidy on the Note's bar of tabs (obf-1239), as the phone
 /// marks them.
 pub const TUNE: char = '\u{e683}';
 pub const SHARE: char = '\u{f378}';
 pub const TIDY: char = '\u{ef56}';
+/// `save`, the disk: Save at the end of the Note's row of tabs
+/// (obf-1300).
+pub const SAVE: char = '\u{e550}';
 pub const REMOVE: char = '\u{e516}';
 pub const AGENDA: char = '\u{e66a}';
 pub const SETTINGS: char = '\u{e57f}';
