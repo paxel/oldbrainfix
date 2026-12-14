@@ -281,7 +281,7 @@ jobs:
             --recursive
             ./
       - name: No known vulnerability (unmaintained notices reported only)
-        run: python3 tool/osv_gate.py osv-results.json
+        run: python3 tool/osv_gate.py osv-results.json osv-scanner.toml
       # The submodule at the tag third_party/README.md names, and
       # licenses/common.txt naming the same release, or the release stops
       # (#247). An update needs the Transcripts checked, so a newer

@@ -1,3 +1,4 @@
+import datetime
 import json
 import pathlib
 import tempfile
@@ -34,13 +35,18 @@ def results(*vulns):
 
 
 class OsvGateTest(unittest.TestCase):
-    def run_gate(self, data):
+    def run_gate(self, data, accepted=None, today=None):
         with tempfile.TemporaryDirectory() as tmp:
             path = pathlib.Path(tmp) / "osv.json"
             path.write_text(json.dumps(data), encoding="utf-8")
+            argv = ["osv_gate.py", str(path)]
+            if accepted is not None:
+                toml = pathlib.Path(tmp) / "osv-scanner.toml"
+                toml.write_text(accepted, encoding="utf-8")
+                argv.append(str(toml))
             out = StringIO()
             with redirect_stdout(out):
-                code = main(["osv_gate.py", str(path)])
+                code = main(argv, today=today)
             return code, out.getvalue()
 
     def test_no_findings_passes(self):
@@ -70,28 +76,7 @@ class OsvGateTest(unittest.TestCase):
         self.assertEqual(self.run_gate(results({"id": "OSV-1"}))[0], 1)
 
     def test_a_vulnerable_submodule_commit_fails_and_names_the_commit(self):
-        # As osv-scanner 2.7 --include-git-root reports the submodule
-        # third_party/whisper.cpp pinned to v1.9.4 (#247): no name or
-        # version, only the commit, found through the repository's .git.
-        submodule = {
-            "results": [
-                {
-                    "source": {"path": "/repo/.git", "type": "git"},
-                    "packages": [
-                        {
-                            "package": {
-                                "name": "",
-                                "version": "",
-                                "ecosystem": "GIT",
-                                "commit": "927cfce34f31707e17f2bff35c349632fb9e2c3a",
-                            },
-                            "vulnerabilities": [vuln("CVE-2026-110810")],
-                        }
-                    ],
-                }
-            ]
-        }
-        code, out = self.run_gate(submodule)
+        code, out = self.run_gate(SUBMODULE)
         self.assertEqual(code, 1)
         self.assertIn(
             "VULNERABILITY: CVE-2026-110810 commit "
@@ -99,9 +84,60 @@ class OsvGateTest(unittest.TestCase):
             out,
         )
 
+    def test_an_accepted_submodule_advisory_passes_until_its_date(self):
+        code, out = self.run_gate(
+            SUBMODULE, ACCEPTED, today=datetime.date(2027, 3, 14)
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("accepted (no offset path used): CVE-2026-110810", out)
+
+    def test_an_accepted_submodule_advisory_fails_after_its_date(self):
+        code, out = self.run_gate(
+            SUBMODULE, ACCEPTED, today=datetime.date(2027, 3, 15)
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("VULNERABILITY: CVE-2026-110810", out)
+
+    def test_the_exceptions_do_not_reach_a_lockfile_finding(self):
+        accepted = ACCEPTED.replace("CVE-2026-110810", "GHSA-xxxx")
+        code, _ = self.run_gate(
+            results(vuln("GHSA-xxxx")), accepted, today=datetime.date(2027, 1, 1)
+        )
+        self.assertEqual(code, 1)
+
     def test_missing_results_fail_as_a_broken_scan(self):
         with redirect_stdout(StringIO()):
             self.assertEqual(main(["osv_gate.py", "/nonexistent/osv.json"]), 2)
+
+
+ACCEPTED = """
+[[IgnoredVulns]]
+id = "CVE-2026-110810"
+ignoreUntil = 2027-03-14
+reason = "no offset path used"
+"""
+
+# As osv-scanner 2.7 --include-git-root reports the submodule
+# third_party/whisper.cpp pinned to v1.9.4 (#247): no name or version,
+# only the commit, found through the repository's .git.
+SUBMODULE = {
+    "results": [
+        {
+            "source": {"path": "/repo/.git", "type": "git"},
+            "packages": [
+                {
+                    "package": {
+                        "name": "",
+                        "version": "",
+                        "ecosystem": "GIT",
+                        "commit": "927cfce34f31707e17f2bff35c349632fb9e2c3a",
+                    },
+                    "vulnerabilities": [vuln("CVE-2026-110810")],
+                }
+            ],
+        }
+    ]
+}
 
 
 if __name__ == "__main__":

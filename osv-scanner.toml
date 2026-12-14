@@ -3,6 +3,9 @@
 # in the weekly Security run). Each lockfile has its own file beside it:
 # desktop/osv-scanner.toml, android/ocr/osv-scanner.toml and
 # packages/oldbrainfix_core/osv-scanner.toml when the core needs one.
+# The [[IgnoredVulns]] here also cover the submodule third_party/whisper.cpp,
+# found by its commit through .git, where the scanner reads no file:
+# tool/osv_gate.py applies them to it.
 # Each entry says why the app is not exposed and why no update removes
 # it, and carries a date; when the date passes, the gate fails again:
 # that is the review.
