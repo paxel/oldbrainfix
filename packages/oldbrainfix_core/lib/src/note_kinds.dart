@@ -62,6 +62,22 @@ class NoteKinds {
     };
   }
 
+  /// The kind of [note], read as [of] reads it, from the Note's own list
+  /// kind rather than its fields read again: what search filters by
+  /// (obf-1299).
+  NoteKind ofNote(Note note) {
+    if (Tallies(store).isTally(note.id)) return NoteKind.tally;
+    if (Sessions(store).isSessionNote(note.id)) return NoteKind.session;
+    return switch (note.listKind) {
+      ChecklistKeys.checklist => NoteKind.checklist,
+      ShoppingKeys.shopping => NoteKind.shoppingList,
+      LoginKeys.login => NoteKind.login,
+      PersonKeys.person => NoteKind.person,
+      AccountKeys.account => NoteKind.account,
+      _ => NoteKind.plain,
+    };
+  }
+
   /// The name of a Note of a kind with the text [text]: its first line,
   /// as stored, without a line break. Shown, nothing is written.
   static String name(String text) {

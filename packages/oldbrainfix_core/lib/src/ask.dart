@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'ai_task.dart';
 import 'app_link.dart';
+import 'ask_changes.dart';
 import 'ask_tools.dart';
 import 'markdown.dart';
 import 'schedule.dart';
@@ -16,7 +18,9 @@ import 'store.dart';
 /// Chat Completions API, which DeepSeek, OpenRouter, Ollama, LM Studio
 /// and most others speak. The model works through the asking tools
 /// ([askToolNames]), answered here by [AskTools.askTool] as the AI sees
-/// the store. They only read: the model changes nothing (ADR 0058).
+/// the store. They only read, unless the user lets the model change the
+/// Notes ([AskConversation.mayChange], obf-1288): each change then waits
+/// as a Pending Change of the AI Task for the user's Accept.
 ///
 /// An [AskConversation] is the protocol alone, with no network and no
 /// store: it gives the next [ProviderRequest], takes its
@@ -773,6 +777,12 @@ class AskConversation {
   /// (obf-1223).
   final String language;
 
+  /// Whether the user lets the model change the Notes (obf-1288): it is
+  /// then told [askChangeSystem] and offered the change tools
+  /// ([askChangeTools]) after the read tools; else the request is the
+  /// one that only reads.
+  final bool mayChange;
+
   /// Whether the provider refused the request asking its model not to
   /// think, so that it is asked without (#318).
   var _noThinkingRefused = false;
@@ -781,13 +791,15 @@ class AskConversation {
   /// reads: [askNow]), after the session's [earlier] exchanges. Those go
   /// in the same one user turn, as a block for context before the
   /// question (#315). `read_guide` reads the guide in [language], the
-  /// app's (obf-1223).
+  /// app's (obf-1223). [mayChange] lets the model change the Notes, each
+  /// change waiting for the user's Accept (obf-1288).
   AskConversation(
     this.provider,
     List<AskExchange> earlier,
     this.question,
     String now, {
     this.language = 'en',
+    this.mayChange = false,
   }) : _messages = [
          {
            'role': 'user',
@@ -802,6 +814,16 @@ class AskConversation {
   /// The messages so far, the user's turn first, as they go to the
   /// provider.
   List<Map<String, Object?>> get messages => List.unmodifiable(_messages);
+
+  /// What the model is told: whether it only reads or may change.
+  String get _system => mayChange ? askChangeSystem : askSystem;
+
+  /// The tools offered: those that read, then those that change while
+  /// [mayChange].
+  List<Map<String, Object?>> get _tools => [
+    ...askTools(),
+    if (mayChange) ...askChangeTools(),
+  ];
 
   /// The next request to the provider.
   ProviderRequest request() {
@@ -818,13 +840,13 @@ class AskConversation {
           'system': [
             {
               'cache_control': {'type': 'ephemeral'},
-              'text': askSystem,
+              'text': _system,
               'type': 'text',
             },
           ],
           'thinking': {'type': 'adaptive'},
           'tools': [
-            for (final t in askTools())
+            for (final t in _tools)
               {
                 'description': t['description'],
                 'input_schema': t['inputSchema'],
@@ -844,12 +866,12 @@ class AskConversation {
       case AskProtocol.openai:
         final body = <String, Object?>{
           'messages': [
-            {'role': 'system', 'content': askSystem},
+            {'role': 'system', 'content': _system},
             ..._messages,
           ],
           'model': _trim(provider.model),
           'tools': [
-            for (final t in askTools())
+            for (final t in _tools)
               {
                 'function': {
                   'description': t['description'],
@@ -1306,18 +1328,41 @@ extension AskOnDevice on Store {
   /// hears how many Notes the model read so far ([askNoteRead]) before
   /// and after each round of tools (#317); false from it stops the
   /// question there ([AskFailure.stopped]). Throws an [AskError] for a
-  /// question without an answer.
+  /// question without an answer. An AI Task the model opened and left
+  /// without a change is declined ([AiTask.dropEmptyAiTask]) unless one
+  /// waited before, as on the desktop (obf-1288).
   Future<AskAnswer> ask(
     AskConversation conversation,
     AskTransport transport,
     WallClock wall, {
     bool Function(int read)? progress,
-  }) {
+  }) async {
+    final before = aiTask;
+    try {
+      return await _askHere(conversation, transport, wall, progress);
+    } finally {
+      if (before == null) {
+        if (aiTask case final task?) dropEmptyAiTask(task);
+      }
+    }
+  }
+
+  Future<AskAnswer> _askHere(
+    AskConversation conversation,
+    AskTransport transport,
+    WallClock wall,
+    bool Function(int read)? progress,
+  ) {
     final read = <String>[];
     bool goesOn() => progress?.call(read.length) ?? true;
     return runAsk(conversation, transport, (calls) {
       if (!goesOn()) return null;
-      final outputs = askCalls(calls, wall, language: conversation.language);
+      final outputs = askCalls(
+        calls,
+        wall,
+        language: conversation.language,
+        mayChange: conversation.mayChange,
+      );
       for (final (i, call) in calls.indexed) {
         if (askNoteRead(call, outputs[i]) case final id?
             when !read.contains(id)) {
@@ -1334,8 +1379,15 @@ extension AskOnDevice on Store {
     List<AskToolCall> calls,
     WallClock wall, {
     String language = 'en',
+    bool mayChange = false,
   }) => [
     for (final call in calls)
-      askTool(call.name, call.args, wall, language: language),
+      askTool(
+        call.name,
+        call.args,
+        wall,
+        language: language,
+        mayChange: mayChange,
+      ),
   ];
 }

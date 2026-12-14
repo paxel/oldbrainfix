@@ -6,6 +6,8 @@ import 'package:oldbrainfix/src/note_card.dart';
 import 'package:oldbrainfix/src/text_marks_view.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'open_settings.dart';
+
 /// A search over the Notes runs once typing pauses (obf-1068, C11): each
 /// letter shows in the field at once, the results follow
 /// [BrowserSearchField.pause] after the last one, and a letter typed
@@ -33,7 +35,7 @@ void main() {
 
   Future<void> openBrowser(WidgetTester tester) async {
     await tester.pumpWidget(OldBrainFixApp(store: store));
-    await tester.tap(find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
   }
 

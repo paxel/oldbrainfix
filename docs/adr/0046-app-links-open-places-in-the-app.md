@@ -56,3 +56,5 @@ It is the part at a Note's end, after its Sections, in the detailed view, the No
 ## Consequences
 
 `Markdown.mayOpen` allows the app links `AppLink.parse` reads, so they draw and open as links on cards, in the read views and in the editors; the notifications' and the iPhone widget's own addresses of the scheme stay closed. The fixture `markdown.json` holds the parsed links, `mayOpen` and the labelled link edit. A Device of 0.4.x shows an app link as its words, which do not open.
+
+Amended by obf-1284: the Settings are a short first page with one row per group, each opening a page of its own. A link to a section opens the Settings with the page of that section's group over them, scrolled to the section; the section names stay as they are, and a name the app has no section of opens the first page.

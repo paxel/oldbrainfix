@@ -688,3 +688,65 @@ fn an_account_goes_into_a_pack_as_a_plain_note_of_its_name_and_description() -> 
     }
     Ok(())
 }
+
+#[test]
+fn the_months_of_several_accounts_add_up_with_the_most_spent_on() -> TestResult {
+    let store = device(1, "Ann")?;
+    let accounts = AccountNotes::new(&store);
+    let giro = account(&store, "Giro", "EUR", None)?;
+    let cash = account(&store, "Cash", "EUR", None)?;
+    let franc = account(&store, "Franken", "CHF", None)?;
+    let plain = Notes::new(&store).capture("Plain", None, None)?.id;
+    let add = |id: &str, d: Day, amount: i64, category: Option<&str>| {
+        accounts.add(id, d, amount, None, category, None)
+    };
+    let transfer = Some(keys::TRANSFER_CATEGORY);
+    add(&giro, day(2026, 3, 1), 300_000, Some("Salary"))?;
+    add(&giro, day(2026, 3, 2), -4520, Some("Food"))?;
+    add(&cash, day(2026, 3, 3), -1000, Some("Food"))?;
+    add(&giro, day(2026, 3, 4), -50_000, transfer)?;
+    add(&cash, day(2026, 3, 4), 50_000, transfer)?;
+    add(&giro, day(2026, 3, 5), -9000, None)?;
+    add(&giro, day(2026, 3, 6), -800, Some("Rent"))?;
+    add(&cash, day(2026, 3, 7), -800, Some("Bus"))?;
+    add(&cash, day(2026, 3, 8), -300, Some("Toys"))?;
+    add(&giro, day(2026, 3, 9), 2000, Some("Gifts"))?;
+    add(&giro, day(2026, 3, 31), -100, Some("Gifts"))?;
+    // Other months count not.
+    add(&giro, day(2026, 2, 28), -99_999, Some("Old"))?;
+    add(&giro, day(2026, 4, 1), -99_999, Some("New"))?;
+    let trashed = add(&cash, day(2026, 3, 9), -7, None)?;
+    accounts.trash_transaction(&trashed.id)?;
+    add(&franc, day(2026, 2, 1), -100, Some("Food"))?;
+    let totals = accounts.month_totals(
+        [&giro, &cash, &giro, &franc, &plain].map(String::as_str),
+        day(2026, 3, 15),
+    )?;
+    type Read<'a> = (&'a str, i64, i64, i64, Vec<(&'a str, i64)>);
+    let read: Vec<Read> = totals
+        .iter()
+        .map(|t| {
+            (
+                t.currency.as_str(),
+                t.income,
+                t.spending,
+                t.left(),
+                t.most_spent.iter().map(|(c, s)| (c.as_str(), *s)).collect(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        read,
+        [
+            ("CHF", 0, 0, 0, vec![]),
+            (
+                "EUR",
+                302_000,
+                -16_520,
+                285_480,
+                vec![("Food", -5520), ("Bus", -800), ("Rent", -800)]
+            ),
+        ]
+    );
+    Ok(())
+}

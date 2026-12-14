@@ -12,6 +12,7 @@ import 'editor_actions.dart';
 import 'fake_photos.dart';
 import 'fake_voice.dart';
 import 'open_capture.dart';
+import 'open_settings.dart';
 
 /// An Unsorted Note's card merges into another Note as a Section with
 /// Merge into…, as every card does (obf-1014), picked with a filter and
@@ -91,7 +92,7 @@ void main() {
   group('An Unsorted Note\'s card', () {
     Future<void> allNotes(WidgetTester tester) async {
       await start(tester);
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tap(tester, find.byTooltip('All Notes'));
     }
 

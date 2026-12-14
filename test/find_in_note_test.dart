@@ -10,6 +10,8 @@ import 'package:oldbrainfix/src/note_card.dart';
 import 'package:oldbrainfix/src/text_marks_view.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'open_settings.dart';
+
 /// Search leads to what it found (obf-1047): a card of the search lists
 /// the places found in its Note, three and how many more, each its line
 /// with the place on a tint; a tap on one opens the Note there with the
@@ -32,7 +34,7 @@ void main() {
 
   Future<void> search(WidgetTester tester, String query) async {
     await tester.pumpWidget(OldBrainFixApp(store: store));
-    await tester.tap(find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), query);
     await tester.pump(BrowserSearchField.pause);

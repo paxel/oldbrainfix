@@ -23,6 +23,7 @@ import 'capture_screen.dart' show insertAtCursor, pourIntoShopping;
 import 'calendar_platform.dart';
 import 'contacts_platform.dart';
 import 'checklist_view.dart';
+import 'code_languages_screen.dart';
 import 'context_platform.dart';
 import 'drafts.dart';
 import 'edit_history.dart';
@@ -39,6 +40,7 @@ import 'line_editing.dart';
 import 'location.dart';
 import 'login_secrets.dart';
 import 'login_view.dart';
+import 'make_login_dialog.dart';
 import 'look.dart';
 import 'merge_into_screen.dart';
 import 'note_card.dart';
@@ -712,10 +714,25 @@ const editorGroups = ['this-note', 'add', 'share', 'tidy'];
 /// text while the keyboard is open (obf-1239).
 const shortRoom = 320.0;
 
-/// The local setting that keeps the group [name] of [editorGroups] open
-/// in the Note editor (obf-1239), 'true' then; nothing kept is folded.
-/// This Device's alone, never synced.
-String editorGroupOpenSetting(String name) => 'editorGroupOpen:$name';
+/// The local setting that keeps which group of [editorGroups] is chosen
+/// in the Note editor's tabs (obf-1239, obf-1286), its name; nothing
+/// kept is all folded. This Device's alone, never synced.
+const editorGroupOpenSetting = 'editorGroupOpen';
+
+/// The local setting that kept the group [name] open before only one
+/// stood open (obf-1239), 'true' then.
+String _oldGroupOpenSetting(String name) => 'editorGroupOpen:$name';
+
+/// The group of [editorGroups] chosen in the Note editor on [store]'s
+/// Device (obf-1286): where only the settings of the groups each open
+/// are kept, the first of them; none, all folded.
+String? chosenEditorGroup(Store store) =>
+    store.localSetting(editorGroupOpenSetting) ??
+    editorGroups
+        .where(
+          (name) => store.localSetting(_oldGroupOpenSetting(name)) == 'true',
+        )
+        .firstOrNull;
 
 /// One group of the Note editor's bar (obf-1239): its [name] of
 /// [editorGroups], its heading and icon, the tips among its children
@@ -933,24 +950,23 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   String _foundIn = '';
   final _scroll = ScrollController();
 
-  /// The groups open on the bar at the page's bottom (obf-1239), by
-  /// name, as this Device keeps them: all folded at first.
-  late final _openGroups = {
-    for (final name in editorGroups)
-      if (widget.notes.store.localSetting(editorGroupOpenSetting(name)) ==
-          'true')
-        name,
-  };
+  /// The group chosen on the bar at the page's bottom (obf-1239,
+  /// obf-1286), by name, as this Device keeps it: all folded at first.
+  late String? _chosenGroup = chosenEditorGroup(widget.notes.store);
 
-  /// Opens the group [name] on the bar, or folds it, and keeps that on
-  /// this Device (obf-1239).
+  /// Chooses the group [name] on the bar, or folds it where it is chosen,
+  /// and keeps that on this Device (obf-1286), in place of the settings
+  /// each group kept before (obf-1239).
   void _toggleGroup(String name) {
     final store = widget.notes.store;
-    final opens = !_openGroups.contains(name);
-    setState(() => opens ? _openGroups.add(name) : _openGroups.remove(name));
-    opens
-        ? store.setLocalSetting(editorGroupOpenSetting(name), 'true')
-        : store.removeLocalSetting(editorGroupOpenSetting(name));
+    final chosen = _chosenGroup == name ? null : name;
+    setState(() => _chosenGroup = chosen);
+    chosen == null
+        ? store.removeLocalSetting(editorGroupOpenSetting)
+        : store.setLocalSetting(editorGroupOpenSetting, chosen);
+    for (final old in editorGroups) {
+      store.removeLocalSetting(_oldGroupOpenSetting(old));
+    }
   }
 
   /// What is selected in each Section's text only read, by its id: the
@@ -2461,7 +2477,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final current = now.textFormat;
     final language = now.codeLanguage;
     final t = context.t;
-    final grammars = widget.notes.store.grammars;
+    final editor = context;
+    final store = widget.notes.store;
+    final grammars = store.grammars;
     Widget formats(BuildContext context) => ChoiceChips<String>(
       value: current,
       options: [
@@ -2514,6 +2532,19 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       _setCodeLanguage(scope, section: section);
                       Navigator.of(context).pop();
                     },
+                  ),
+                  // The person's own grammars (obf-1285), out of the
+                  // Settings.
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      key: const ValueKey('code-languages'),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        unawaited(openCodeLanguages(editor, store));
+                      },
+                      child: Text(t.grammarsOpen),
+                    ),
                   ),
                 ],
               ),
@@ -2654,9 +2685,41 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// description. Whether it did.
   bool _makeLogin() {
     final logins = Logins(widget.notes.store);
+    final picks = _loginPicks;
+    _loginPicks = null;
     if (!logins.mayMake(widget.noteId)) return false;
-    logins.make(widget.noteId);
+    if (picks == null) {
+      logins.make(widget.noteId);
+    } else {
+      logins.makeWith(
+        widget.noteId,
+        username: picks.username,
+        password: picks.password,
+        address: picks.address,
+      );
+    }
     return true;
+  }
+
+  /// What "Make a Login" was given (obf-1287), for [_makeLogin] to make
+  /// the Login with; null for the Kind badge's.
+  LoginPicks? _loginPicks;
+
+  /// "Make a Login…" under This Note (obf-1287): asks for the Login's web
+  /// address, username and password among the lines of the Note's text as
+  /// typed, then makes it a Login with them as the Kind badge does.
+  Future<void> _makeLoginOfLines() async {
+    _saveText();
+    final note = widget.notes.byId(widget.noteId);
+    if (note == null) return;
+    final picks = await askLoginPicks(
+      context,
+      note.text,
+      markdown: note.textFormat == TextFormats.markdown,
+    );
+    if (picks == null || !mounted) return;
+    _loginPicks = picks;
+    await _changeKind(NoteKind.login);
   }
 
   /// Makes the Login a Plain Note again (obf-1195), its fields lines of
@@ -3375,10 +3438,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         );
 
   /// The bar at the page's bottom (obf-1239), above the keyboard and what
-  /// rides on it: each of [groups] folded to its icon and name side by
-  /// side, a tap opening it in place above the bar, the groups open one
-  /// under another and moving on their own at most a third of the
-  /// [room] the page has high.
+  /// rides on it: [groups] as tabs (obf-1286), one row with each one's
+  /// icon and name, a tap choosing one and showing only its buttons
+  /// under the row, another tap on it folding it; they move on their own
+  /// at most a third of the [room] the page has high.
   Widget _groupsBar(List<_EditorGroup> groups, double room) {
     // In a short room with the keyboard open, as a phone held sideways,
     // the bar gives the text its place until the keyboard closes.
@@ -3388,10 +3451,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
     final high = room / 3;
     final scheme = Theme.of(context).colorScheme;
-    final open = [
-      for (final group in groups)
-        if (_openGroups.contains(group.name)) group,
-    ];
+    // One that this Note does not show leaves the row folded.
+    final chosen = groups.where((g) => g.name == _chosenGroup).firstOrNull;
     return ValueListenableBuilder<double>(
       valueListenable: TwoRowTextField.riding,
       builder: (context, riding, bar) => Padding(
@@ -3410,26 +3471,28 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Divider(height: 1),
-              if (open.isNotEmpty)
+              Row(
+                children: [
+                  for (final group in groups)
+                    Expanded(child: _fold(group, group == chosen)),
+                ],
+              ),
+              if (chosen != null)
                 ConstrainedBox(
                   constraints: BoxConstraints(maxHeight: high),
                   child: SingleChildScrollView(
                     key: const ValueKey('editor-groups-open'),
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [for (final group in open) _openGroup(group)],
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    child: KeyedSubtree(
+                      key: ValueKey('editor-group-${chosen.name}'),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: chosen.children,
+                      ),
                     ),
                   ),
                 ),
-              Row(
-                children: [
-                  for (final group in groups)
-                    Expanded(
-                      child: _fold(group, _openGroups.contains(group.name)),
-                    ),
-                ],
-              ),
             ],
           ),
         ),
@@ -3437,29 +3500,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
   }
 
-  /// The open [group]: its heading, read as a heading, over its buttons.
-  Widget _openGroup(_EditorGroup group) => Padding(
-    key: ValueKey('editor-group-${group.name}'),
-    padding: const EdgeInsets.only(bottom: 16),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // A heading of its own for a screen reader, not read as a part
-        // of the first button.
-        Semantics(
-          container: true,
-          header: true,
-          child: Text(group.heading, style: sectionHeading(context)),
-        ),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: group.children),
-      ],
-    ),
-  );
-
-  /// The fold of [group] on the bar, its icon over its name in the
-  /// accent's colour, on the accent's tint while [open]; a tap opens or
-  /// folds it. Folded, the tips of what it holds point at it.
+  /// The tab of [group] on the bar (obf-1286), its icon over its name in
+  /// the accent's colour, on the accent's tint while [open], chosen; a
+  /// tap chooses or folds it. Not chosen, the tips of what it holds point
+  /// at it.
   Widget _fold(_EditorGroup group, bool open) {
     final scheme = Theme.of(context).colorScheme;
     final Widget fold = Semantics(
@@ -4787,6 +4831,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final (:note, :area, :topic, :changes, schedules: _, amends: _, author: _) =
         placed;
     final editable = changes && note.textEditable;
+    // "Make a Login…" where the Kind badge offers a Login (obf-1287).
+    final makesLogin = _kinds.contains(NoteKind.login);
     final when = DateFormat.yMd(Localizations.localeOf(context).toString())
         .add_Hm();
     final colour = areaColour(area?.colour, Theme.of(context).brightness);
@@ -4897,8 +4943,23 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                 placed.changes &&
                                     note.textFormat == TextFormats.code,
                               ),
+                              ('editor-make-login', makesLogin),
                             ],
-                            [_badges(placed, when, place, colour)],
+                            [
+                              _badges(placed, when, place, colour),
+                              // A Login of the Note's lines (obf-1287).
+                              if (makesLogin)
+                                Spotlight(
+                                  id: 'editor-make-login',
+                                  child: _groupButton(
+                                    key: const ValueKey('editor-make-login'),
+                                    label: t.makeLogin,
+                                    onPressed: () =>
+                                        unawaited(_makeLoginOfLines()),
+                                    icon: Icons.key_outlined,
+                                  ),
+                                ),
+                            ],
                           ),
                           ..._groups(t, placed, note, editable),
                         ], room.maxHeight),

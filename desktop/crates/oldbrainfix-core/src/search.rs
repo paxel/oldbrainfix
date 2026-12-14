@@ -9,6 +9,10 @@
 //! folded ([`crate::findings::fold`], obf-1047): in lower case, without
 //! accents and umlauts, "ß" as "ss".
 //!
+//! A query may carry a Kind filter ([`crate::kind_filter`], obf-1299),
+//! `kind:login bank`: then only the Notes of that Kind count, and the
+//! rest of the query is what their text is searched for.
+//!
 //! The full-text index (ADR 0048, [`crate::search_index`]) names the
 //! entities that may hold a query, and only those are read; without it,
 //! or for a query holding a box's glyph, which a tick changes, every Note
@@ -19,6 +23,8 @@ use std::collections::{HashMap, HashSet};
 use crate::Result;
 use crate::checklists::{Checklists, keys as checklist_keys};
 use crate::findings::fold;
+use crate::kind_filter;
+use crate::note_kinds::NoteKind;
 use crate::notes::{Note, Notes, keys};
 use crate::places::Places;
 use crate::search_index;
@@ -67,8 +73,31 @@ impl<'a> Search<'a> {
     /// blank one finds everything, one that folds to nothing, such as an
     /// accent alone, nothing. With `within`,
     /// only the Notes inside that Area or Topic count (an Area's Topics
-    /// included).
+    /// included). A Kind filter keeps only the Notes of its Kind; alone,
+    /// it finds every Note of that Kind.
     pub fn notes(&self, query: &str, within: Option<&str>) -> Result<Vec<Note>> {
+        let filter = kind_filter::parse(query);
+        let found = self.text_notes(&filter.words, within)?;
+        self.of_kind(filter.kind, found)
+    }
+
+    /// Those of `found` of `kind`, all of them without one, in their
+    /// order.
+    fn of_kind(&self, kind: Option<NoteKind>, found: Vec<Note>) -> Result<Vec<Note>> {
+        let Some(kind) = kind else {
+            return Ok(found);
+        };
+        let mut kept = Vec::new();
+        for note in found {
+            if NoteKind::of_note(self.store, &note)? == kind {
+                kept.push(note);
+            }
+        }
+        Ok(kept)
+    }
+
+    /// [`Search::notes`] for the text `query`, without a Kind filter.
+    fn text_notes(&self, query: &str, within: Option<&str>) -> Result<Vec<Note>> {
         let notes = Notes::new(self.store);
         let typed = query.trim();
         let wanted = fold(typed);
@@ -150,8 +179,16 @@ impl<'a> Search<'a> {
 
     /// Those of `scope` that `query` finds, as [`Search::notes`] finds
     /// them, in the order given: for a list the search does not read
-    /// itself, such as the trash (#274). A blank query keeps them all.
+    /// itself, such as the trash (#274). A blank query keeps them all, a
+    /// Kind filter alone those of its Kind.
     pub fn among(&self, query: &str, scope: Vec<Note>) -> Result<Vec<Note>> {
+        let filter = kind_filter::parse(query);
+        let scope = self.of_kind(filter.kind, scope)?;
+        self.text_among(&filter.words, scope)
+    }
+
+    /// [`Search::among`] for the text `query`, without a Kind filter.
+    fn text_among(&self, query: &str, scope: Vec<Note>) -> Result<Vec<Note>> {
         let typed = query.trim();
         if typed.is_empty() {
             return Ok(scope);

@@ -111,7 +111,9 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
   /// cards of [shown] (obf-1206), then what the selection offers, each
   /// greyed while nothing is ticked; Move to trash last, or in the Trash
   /// Restore alone. Merge into… is greyed too while not [merges]: a
-  /// ticked Note's Kind never merges (obf-1236).
+  /// ticked Note's Kind never merges (obf-1236). The People page passes
+  /// [onWriteToPhone] (obf-1280), the ticked Persons into the phone's
+  /// contacts.
   List<Widget> selectionActions(
     BuildContext context,
     Iterable<PlacedNote> shown, {
@@ -121,6 +123,7 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
     ValueChanged<Importance>? onImportance,
     VoidCallback? onExportAxt,
     VoidCallback? onSendNearby,
+    VoidCallback? onWriteToPhone,
     VoidCallback? onTrash,
     VoidCallback? onRestore,
   }) {
@@ -181,6 +184,13 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
           // Into ⋮ before the others where the bar is full (obf-1033).
           foldsFirst: true,
           onPressed: any ? onSendNearby : null,
+        ),
+      if (onWriteToPhone != null)
+        BarAction(
+          key: const ValueKey('selection-write-to-phone'),
+          icon: Icons.phone_android_outlined,
+          label: t.writeToPhone,
+          onPressed: any ? onWriteToPhone : null,
         ),
       if (onRestore != null)
         BarAction(

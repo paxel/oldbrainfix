@@ -2,6 +2,8 @@ import 'package:meta/meta.dart';
 
 import 'checklists.dart';
 import 'findings.dart';
+import 'kind_filter.dart';
+import 'note_kinds.dart';
 import 'notes.dart';
 import 'places.dart';
 import 'search_index.dart';
@@ -18,6 +20,9 @@ import 'text_format.dart';
 /// but those gone, and the username and the addresses of a Login, never
 /// its password or one-time code (ADR 0064). Capture Context joins
 /// later.
+/// A query may carry a Kind filter ([KindFilter], obf-1299), `kind:login
+/// bank`: then only the Notes of that Kind count, and the rest of the
+/// query is what their text is searched for.
 /// A formatted text counts as it reads without its marks (ADR 0033), a
 /// text in a format not known here as its source text.
 /// A text and a query are matched folded ([Findings.fold], obf-1047):
@@ -50,6 +55,23 @@ class Search {
   /// nothing, such as an accent alone, nothing. With [within], only the
   /// Notes inside that Area or Topic count (an Area's Topics included).
   List<Note> notes(String query, {String? within}) {
+    final filter = KindFilter.parse(query);
+    final found = _notes(filter.words, within);
+    return _ofKind(filter.kind, found);
+  }
+
+  /// Those of [found] of [kind], all of them without one, in their order.
+  List<Note> _ofKind(NoteKind? kind, List<Note> found) {
+    if (kind == null) return found;
+    final kinds = NoteKinds(store);
+    return [
+      for (final note in found)
+        if (kinds.ofNote(note) == kind) note,
+    ];
+  }
+
+  /// [notes] for the text [query], without a Kind filter.
+  List<Note> _notes(String query, String? within) {
     final notes = Notes(store);
     final typed = query.trim();
     final wanted = Findings.fold(typed);
@@ -93,8 +115,15 @@ class Search {
 
   /// Those of [scope] that [query] finds, as [notes] finds them, in the
   /// order given: for a list the search does not read itself, such as the
-  /// trash (#274). A blank query keeps them all.
+  /// trash (#274). A blank query keeps them all, a Kind filter alone
+  /// those of its Kind.
   List<Note> among(String query, List<Note> scope) {
+    final filter = KindFilter.parse(query);
+    return _among(filter.words, _ofKind(filter.kind, scope));
+  }
+
+  /// [among] for the text [query], without a Kind filter.
+  List<Note> _among(String query, List<Note> scope) {
     final typed = query.trim();
     if (typed.isEmpty) return scope;
     final wanted = Findings.fold(typed);

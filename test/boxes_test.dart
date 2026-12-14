@@ -17,6 +17,7 @@ import 'card_menu.dart';
 import 'editor_actions.dart';
 import 'held_ticks.dart';
 import 'open_capture.dart';
+import 'open_settings.dart';
 
 Map<String, Object?> wire(Map<String, Object?> json) =>
     jsonDecode(jsonEncode(json)) as Map<String, Object?>;
@@ -64,7 +65,7 @@ void main() {
 
   Future<void> startAtNotes(WidgetTester tester, [Store? on]) async {
     await start(tester, on);
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
   }
 

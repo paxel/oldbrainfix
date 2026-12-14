@@ -11,6 +11,8 @@ import 'package:oldbrainfix/src/look.dart';
 import 'package:oldbrainfix/src/nudge_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'open_settings.dart';
+
 void main() {
   late Store store;
   late Places places;
@@ -40,7 +42,7 @@ void main() {
 
   Future<void> openBrowser(WidgetTester tester) async {
     await tester.pumpWidget(OldBrainFixApp(store: store));
-    await tester.tap(find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
   }
 

@@ -154,7 +154,7 @@ fn the_settings_scroll_under_their_searchs_line() -> TestResult {
     app.open(Page::Settings);
     let harness = window(app);
     let t = *harness.state().t();
-    on_the_band(&harness, t.settings_search_hint(), t.settings_computer());
+    on_the_band(&harness, t.settings_search_hint(), t.settings_page_agenda());
     Ok(())
 }
 

@@ -17,6 +17,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_alarms.dart';
 import 'fake_photos.dart';
+import 'open_settings.dart';
 
 void main() {
   late Store store;
@@ -1047,7 +1048,7 @@ void main() {
         'opens it on top, and back goes to the Areas list', (tester) async {
       notes.capture('nees mor sauce');
       await start(tester);
-      await tester.tap(find.byTooltip(en.browseTooltip));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       expect(find.byType(AreasScreen), findsOneWidget);
 

@@ -18,6 +18,7 @@ use egui_kittest::kittest::Queryable;
 use oldbrainfix_core::{DeviceSettings, Note, Notes, SigningKey, Store, dart_iso, parse_time};
 use oldbrainfix_gui::hotkey::{Chord, Control, Status};
 use oldbrainfix_gui::popup::{CapturePopup, Outcome};
+use oldbrainfix_gui::settings_search::SettingsGroup;
 use oldbrainfix_gui::{App, Page};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -244,7 +245,7 @@ fn settings(status: Status) -> Result<Settings, Box<dyn std::error::Error>> {
     let mut app = App::new(store()?, "en");
     let control: Rc<RefCell<dyn Control>> = fake.clone();
     app.set_hotkey(Some(control));
-    app.open(Page::Settings);
+    app.open_settings(SettingsGroup::Capture);
     let mut harness = Harness::builder()
         .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1600.0))
@@ -360,7 +361,10 @@ fn record_keys_takes_the_chord_pressed_and_no_key_of_the_app_meanwhile() -> Test
     // Alt+Left would leave the Settings; it is no chord and waits.
     harness.key_press_modifiers(Modifiers::ALT, Key::ArrowLeft);
     harness.run();
-    assert_eq!(harness.state().page(), Some(Page::Settings));
+    assert_eq!(
+        harness.state().page(),
+        Some(Page::SettingsGroup(SettingsGroup::Capture))
+    );
     assert!(harness.query_by_label("Press the keys…").is_some());
     // Ctrl+F would search the Settings; recorded, it is the hotkey.
     harness.key_press_modifiers(
@@ -402,7 +406,10 @@ fn esc_and_leaving_the_settings_stop_recording_and_keep_the_hotkey() -> TestResu
     // Esc stops it, and leaves the Settings open.
     harness.key_press(Key::Escape);
     harness.run();
-    assert_eq!(harness.state().page(), Some(Page::Settings));
+    assert_eq!(
+        harness.state().page(),
+        Some(Page::SettingsGroup(SettingsGroup::Capture))
+    );
     assert!(harness.query_by_label("Record keys").is_some());
     assert_eq!(stored(&harness)?, before);
     assert!(fake.borrow().moved.is_empty());

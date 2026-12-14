@@ -6,6 +6,7 @@ import 'package:oldbrainfix/src/tally_view.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'reveal.dart';
+import 'open_settings.dart';
 
 /// A Tally's Check field says when it was last ticked and how often this
 /// calendar week, month and year, on its card and its compact view, and
@@ -46,7 +47,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(OldBrainFixApp(store: store));
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
   }
 

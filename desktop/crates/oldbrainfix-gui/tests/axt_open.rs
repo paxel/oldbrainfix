@@ -72,6 +72,13 @@ fn catalog() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../oldbrainfix-core/tests/axt/catalog.axt")
 }
 
+/// cat-a-log's file of a cat (obf-1289, obf-1290): two Pets, her
+/// weights and temperature, one weight of a Pet not in the file, and a
+/// vet visit.
+fn pets_file() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../oldbrainfix-core/tests/axt/pets.axt")
+}
+
 /// cat-a-log's file of a Person and a `org.example.v1.Visit` (ADR 0085).
 fn types_file() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../oldbrainfix-core/tests/axt/types.axt")
@@ -240,6 +247,27 @@ fn another_apps_file_takes_every_type() -> TestResult {
     assert_eq!(texts.len(), 3, "{texts:?}");
     assert!(texts.iter().all(|t| !t.is_empty()));
     assert!(texts.contains(&"Memo\ntext: Not for Old Brain Fix".to_string()));
+    Ok(())
+}
+
+#[test]
+fn a_cats_weights_count_as_records_taken_into_a_tally() -> TestResult {
+    let (desk, _) = desk()?;
+    let mut harness = window(App::new(desk.clone(), "en"));
+    drop_file(&mut harness, &pets_file());
+    assert!(shows(&harness, "From cat-a-log"));
+    click(&mut harness, "Accept");
+    // Seven records: four Notes, and three Measurements entries of the
+    // cat's Tallies of grams and degrees (obf-1290).
+    assert_eq!(harness.state().notice(), Some("7 records taken"));
+    let mut tallies: Vec<String> = oldbrainfix_core::Tallies::new(&desk)
+        .all()?
+        .into_iter()
+        .filter_map(|t| Notes::new(&desk).by_id(&t.note_id).ok().flatten())
+        .map(|n| n.text)
+        .collect();
+    tallies.sort();
+    assert_eq!(tallies, ["Temperature", "Weight"]);
     Ok(())
 }
 

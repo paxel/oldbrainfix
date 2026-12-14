@@ -211,6 +211,39 @@ impl GroomingPlace {
         Some(taken)
     }
 
+    /// The Person `gone` was joined into the Person `keep` (obf-1282): it
+    /// leaves the groups of Persons that are one, which show the Person
+    /// kept as `store` holds it now, and a group left with one Person
+    /// goes, the page going to the next. As the phone's `_join`.
+    pub fn joined(
+        &mut self,
+        store: &Store,
+        keep: &str,
+        gone: &str,
+    ) -> oldbrainfix_core::Result<()> {
+        let kept = Notes::new(store).by_id(keep)?;
+        let State::Found(groups) = &mut self.state else {
+            return Ok(());
+        };
+        for group in groups.iter_mut() {
+            if let GroomingGroup::SamePerson(p) = group {
+                p.notes.retain(|n| n.id != gone);
+                if let (Some(kept), Some(slot)) = (&kept, p.notes.iter_mut().find(|n| n.id == keep))
+                {
+                    *slot = kept.clone();
+                }
+            }
+        }
+        let done = groups
+            .iter()
+            .find(|g| matches!(g, GroomingGroup::SamePerson(p) if p.notes.len() < 2))
+            .map(group_key);
+        if let Some(key) = done {
+            self.take(&key);
+        }
+        Ok(())
+    }
+
     /// The key of the group the page goes to the top of, once: taken by
     /// the frame that shows it (obf-1273).
     pub fn take_go_to(&self) -> Option<String> {
@@ -404,6 +437,7 @@ pub fn group_key(group: &GroomingGroup) -> String {
         GroomingGroup::ImportArea(a) => format!("importArea:{}", a.area_id),
         GroomingGroup::OlderVersions(v) => format!("olderVersions:{}", v.keep),
         GroomingGroup::OneSubject(o) => format!("oneSubject:{}", o.keep),
+        GroomingGroup::SamePerson(p) => format!("samePerson:{}", p.keep),
         GroomingGroup::SameName(s) => same_key(s),
         GroomingGroup::EmptyPlaces { .. } => "emptyPlaces".to_string(),
     }

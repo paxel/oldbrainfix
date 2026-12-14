@@ -1484,6 +1484,7 @@ fn no_tool_writes_the_users_own_data() {
         "order_parts",
         "make_person",
         "set_person",
+        "join_persons",
         "make_account",
         "set_import_columns",
         "add_category",
@@ -3587,5 +3588,113 @@ fn import_columns_are_read_and_set_up_as_pending_changes() -> TestResult {
     let task = store.open_ai_task()?;
     let read = call(&store, &task, "read_import_columns", &json!({"note": giro}))?;
     assert_eq!(json_of(&read)?, columns);
+    Ok(())
+}
+
+/// `join_persons` joins two Persons as the People page does (obf-1281),
+/// a Pending Change until accepted: the other's Reminder and Relation
+/// move to the kept Person and it goes to the trash.
+#[test]
+fn join_persons_drafts_a_join_of_two_persons() -> TestResult {
+    use crate::person_notes::PersonNotes;
+    use crate::relations::{Relations, kinds};
+    let store = store();
+    let notes = Notes::new(&store);
+    let persons = PersonNotes::new(&store);
+    let anna = notes.capture("Anna Schmidt", None, None)?.id;
+    let anni = notes.capture("Anni", None, None)?.id;
+    persons.make(&anna)?;
+    persons.make(&anni)?;
+    persons.set_text(
+        &anna,
+        crate::person_notes::keys::COMPANY,
+        Some("Rosengarten"),
+    )?;
+    persons.set_text(&anni, crate::person_notes::keys::COMPANY, Some("Gartenbau"))?;
+    let schedule = crate::Schedule::new(crate::Day::new(2026, 3, 1), &[], None).ok_or("a day")?;
+    let call_her = crate::Routines::new(&store).spawn(&anni, &schedule)?;
+    let tally = notes.capture("Coffee", None, None)?.id;
+    Relations::new(&store).relate(&tally, &anni, kinds::MET, "")?;
+    let task = store.open_ai_task()?;
+    // Outside join_persons an AI Task never moves a Routine to another
+    // Note: its Note is written only when it is made (ADR 0087).
+    let refused = |routine: &str, to: &str, joining: bool| -> Made<String> {
+        let write = || {
+            store
+                .append(routine, crate::routines::keys::NOTE, Some(to), None)
+                .map(drop)
+        };
+        let moved = store.drafting(&task, || {
+            if joining {
+                store.joining_persons(&anni, &anna, write)
+            } else {
+                write()
+            }
+        });
+        Ok(moved.err().ok_or("refused")?.to_string())
+    };
+    let made_once = "written when it was made";
+    assert!(refused(&call_her.id, &anna, false)?.contains(made_once));
+    // Not even inside a Join to anything but the kept Person, nor a
+    // Routine of anyone but the one going.
+    let coffee = crate::Routines::new(&store).spawn(&tally, &schedule)?;
+    assert!(refused(&call_her.id, &tally, true)?.contains(made_once));
+    assert!(refused(&coffee.id, &anna, true)?.contains(made_once));
+    for bad in [
+        json!({"id": anna, "other": anna}),
+        json!({"id": anna, "other": tally}),
+        json!({"id": anna, "other": anni, "picks": {"company": "both"}}),
+        json!({"id": anna, "other": anni, "picks": {"phones": "left"}}),
+    ] {
+        assert!(call(&store, &task, "join_persons", &bad)?.is_error, "{bad}");
+    }
+    let out = call(
+        &store,
+        &task,
+        "join_persons",
+        &json!({"id": anna, "other": anni, "picks": {"name": "both", "company": "right"}}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    // The kept text and company, whether the other is in the trash, the
+    // Reminder's Note and the Tally's Relation targets.
+    type Joined = (String, Option<String>, bool, Option<String>, Vec<String>);
+    let drafted = |s: &Store| -> Made<Joined> {
+        let notes = Notes::new(s);
+        Ok((
+            notes.by_id(&anna)?.ok_or("Anna")?.text,
+            PersonNotes::new(s)
+                .by_note(&anna)?
+                .ok_or("a Person")?
+                .company,
+            notes.by_id(&anni)?.ok_or("Anni")?.is_trashed(),
+            s.current(&call_her.id, crate::routines::keys::NOTE)?,
+            Relations::new(s)
+                .held_by(&tally)?
+                .into_iter()
+                .map(|r| r.target)
+                .collect(),
+        ))
+    };
+    let joined = (
+        "Anna Schmidt\nAnni".to_string(),
+        Some("Gartenbau".to_string()),
+        true,
+        Some(anna.clone()),
+        vec![anna.clone()],
+    );
+    assert_eq!(drafted(&store)?, joined);
+    assert_eq!(
+        store.log_only(|| drafted(&store))?,
+        (
+            "Anna Schmidt".to_string(),
+            Some("Rosengarten".to_string()),
+            false,
+            Some(anni.clone()),
+            vec![anni.clone()],
+        ),
+        "drafted only"
+    );
+    store.accept_pending(&task)?;
+    assert_eq!(store.log_only(|| drafted(&store))?, joined, "kept");
     Ok(())
 }

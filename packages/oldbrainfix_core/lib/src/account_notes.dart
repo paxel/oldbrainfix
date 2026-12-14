@@ -485,6 +485,38 @@ class AccountTotal {
   const AccountTotal({required this.currency, required this.balance});
 }
 
+/// One calendar month of several Accounts of one currency added up
+/// (obf-1283), the Finances page's "This month": what came in and went
+/// out, without "Transfer", and the categories most spent on.
+class AccountMonthTotal {
+  /// The ISO 4217 code; empty for the Accounts without a currency.
+  final String currency;
+
+  /// The sum of their months' incomes ([AccountMonth.income]).
+  final int income;
+
+  /// The sum of their months' spendings ([AccountMonth.spending]): a
+  /// negative number, or 0.
+  final int spending;
+
+  /// The [AccountNotes.mostSpentCount] categories most spent on, each with
+  /// its sum over the Accounts, the most first, a tie by the stored value
+  /// in code-unit order: only those whose sum is negative, neither
+  /// "Transfer" nor none.
+  final List<(String, int)> mostSpent;
+
+  const AccountMonthTotal({
+    required this.currency,
+    required this.income,
+    required this.spending,
+    required this.mostSpent,
+  });
+
+  /// What is left of the month: [income] and [spending] added, held at
+  /// the 64-bit limits.
+  int get left => AccountNotes.addHeld(income, spending);
+}
+
 /// Making Accounts of Plain Notes and keeping their Transactions
 /// (obf-1245, ADR 0078). An Account stays an Account. A Transaction is
 /// judged like a Tally entry (ADR 0013): anyone with a role in the Area
@@ -768,6 +800,68 @@ class AccountNotes {
       for (final code in codes)
         AccountTotal(currency: code, balance: sums[code] ?? 0),
     ];
+  }
+
+  /// How many categories [AccountMonthTotal.mostSpent] holds.
+  static const mostSpentCount = 3;
+
+  /// The month [day] falls in of the Accounts [noteIds] added per
+  /// currency, never converted (obf-1283): one total per code of the
+  /// Accounts, a code without a Transaction that month with nothing in
+  /// it, by code in code-unit order, the empty code of those without a
+  /// currency first. Each Account counts once; what is no Account counts
+  /// not.
+  List<AccountMonthTotal> monthTotals(Iterable<String> noteIds, Day day) {
+    final month = _monthOf(day);
+    final incomes = <String, int>{};
+    final spendings = <String, int>{};
+    final categories = <String, Map<String, int>>{};
+    for (final id in noteIds.toSet()) {
+      final account = byNote(id);
+      if (account == null) continue;
+      final code = account.currency ?? '';
+      incomes[code] ??= 0;
+      spendings[code] ??= 0;
+      final sums = categories[code] ??= {};
+      final found = monthsOf([
+        for (final t in transactions(id))
+          if (_monthOf(t.date) == month) t,
+      ]);
+      for (final m in found) {
+        incomes[code] = addHeld(incomes[code] ?? 0, m.income);
+        spendings[code] = addHeld(spendings[code] ?? 0, m.spending);
+        for (final MapEntry(key: category, value: sum)
+            in m.categories.entries) {
+          sums[category] = addHeld(sums[category] ?? 0, sum);
+        }
+      }
+    }
+    final codes = incomes.keys.toList()..sort();
+    return [
+      for (final code in codes)
+        AccountMonthTotal(
+          currency: code,
+          income: incomes[code] ?? 0,
+          spending: spendings[code] ?? 0,
+          mostSpent: _mostSpent(categories[code] ?? const {}),
+        ),
+    ];
+  }
+
+  /// The categories of [sums] most spent on ([AccountMonthTotal.mostSpent]).
+  static List<(String, int)> _mostSpent(Map<String, int> sums) {
+    final spent = [
+      for (final MapEntry(key: category, value: sum) in sums.entries)
+        if (sum < 0 &&
+            category.isNotEmpty &&
+            category != AccountKeys.transferCategory)
+          (category, sum),
+    ];
+    spent.sort((a, b) {
+      final bySum = a.$2.compareTo(b.$2);
+      return bySum != 0 ? bySum : a.$1.compareTo(b.$1);
+    });
+    return spent.take(mostSpentCount).toList();
   }
 
   /// [a] + [b], held at the largest and smallest 64-bit numbers.

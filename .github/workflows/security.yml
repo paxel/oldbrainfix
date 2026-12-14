@@ -21,10 +21,12 @@ permissions:
 
 jobs:
   gate:
-    uses: paxel/gates/.github/workflows/release-gate.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    uses: paxel/gates/.github/workflows/release-gate.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
     permissions:
       contents: read
       security-events: read
+      pull-requests: read
+      checks: read
     with:
       strict: true
     secrets:
@@ -42,12 +44,19 @@ jobs:
       # --include-git-root reads the submodule's commit from this
       # repository's index; third_party itself is not walked, so the
       # lockfiles of whisper.cpp's examples and bindings stay out. The
-      # repository's lockfiles are scanned again on the way.
+      # repository's lockfiles are scanned again on the way. As in CI,
+      # tool/osv_gate.py decides, with the root osv-scanner.toml's
+      # exceptions for the submodule's commit.
       - name: osv-scanner
+        continue-on-error: true
         uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
         with:
           scan-args: |-
+            --format=json
+            --output-file=osv-results.json
             --include-git-root
             --x-exclude=third_party
             --recursive
             ./
+      - name: No known vulnerability (unmaintained notices reported only)
+        run: python3 tool/osv_gate.py osv-results.json osv-scanner.toml

@@ -14,6 +14,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'editor_actions.dart';
 import 'fake_files.dart';
 import 'reveal.dart';
+import 'open_settings.dart';
 
 /// A bank statement imported into an Account on the phone (obf-1247, ADR
 /// 0080): "Import statement" beside "Add transaction" on its page only;
@@ -291,7 +292,7 @@ void main() {
     account();
     await tester.pumpWidget(OldBrainFixApp(store: store, files: files));
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
     expect(key('account-add-transaction'), findsOneWidget);
     expect(key('account-import-statement'), findsNothing);

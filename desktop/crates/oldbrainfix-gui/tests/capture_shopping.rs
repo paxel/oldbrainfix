@@ -12,7 +12,8 @@
 // them with these lints allowed (obf-1252).
 #![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
 
-use oldbrainfix_gui::app::open_note_groups;
+mod rail;
+use oldbrainfix_gui::app::choose_note_group;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::time::{Duration as StdDuration, Instant};
@@ -47,7 +48,8 @@ fn store() -> Result<(Arc<Store>, String), Box<dyn std::error::Error>> {
             .unwrap_or_default()
     });
     let store = Store::in_memory(clock, || Ok(SigningKey::from_seed([3; 32])))?;
-    open_note_groups(&store)?;
+    // Tidy chosen on the rail, where Add to a Shopping List stands.
+    choose_note_group(&store, "tidy")?;
     OwnProfile::new(&store).apply_defaults("Desk", None)?;
     let list = Notes::new(&store)
         .capture("Groceries\nMilk", None, None)?
@@ -88,6 +90,7 @@ fn shows<S>(harness: &Harness<'_, S>, label: &str) -> bool {
 }
 
 fn click<S>(harness: &mut Harness<'_, S>, label: &str) {
+    rail::reveal(harness, label);
     harness
         .get_by_role_and_label(Role::Button, label)
         .click_accesskit();

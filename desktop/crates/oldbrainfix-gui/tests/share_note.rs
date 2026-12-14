@@ -12,6 +12,7 @@
 // them with these lints allowed (obf-1252).
 #![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -85,6 +86,7 @@ fn window(app: App) -> Harness<'static, App> {
 
 /// Clicks the last of the widgets labelled `label`.
 fn click(harness: &mut Harness<'_, App>, label: &str) -> TestResult {
+    rail::reveal(harness, label);
     harness
         .query_all_by_label(label)
         .last()

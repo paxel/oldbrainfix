@@ -70,9 +70,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get dismissAnnouncement => 'Ausblenden';
 
   @override
-  String get browseTooltip => 'Suchen und stöbern';
-
-  @override
   String get areasTitle => 'Bereiche';
 
   @override
@@ -580,7 +577,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get nothingToday =>
-      'Heute steht nichts an. Tippe auf +, um einen Gedanken festzuhalten.';
+      'Heute steht nichts an. Halte einen Gedanken auf der Startseite fest.';
 
   @override
   String agendaDay(DateTime day) {
@@ -1883,10 +1880,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get calendarWriteHeading => 'In deinen Kalender schreiben';
 
   @override
-  String get settingsCalendarDetail =>
-      'Was aus deinem Kalender gelesen und was in ihn geschrieben wird.';
-
-  @override
   String get calendarMirrorSwitch =>
       'Routinen und Erinnerungen in einen Kalender schreiben';
 
@@ -1993,6 +1986,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String settingsSearchNothing(String query) {
     return 'Keine Einstellung passt zu „$query“.';
   }
+
+  @override
+  String get settingsPageAgenda => 'Agenda und Alarme';
+
+  @override
+  String get settingsPageOther => 'Weitere Funktionen';
+
+  @override
+  String get settingsPageHelp => 'Hilfe';
 
   @override
   String get settingsLook => 'Aussehen';
@@ -2133,9 +2135,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get passwordsTurnOff => 'Ausschalten';
-
-  @override
-  String get settingsCalendar => 'Kalender';
 
   @override
   String get settingsHistory => 'Verlauf';
@@ -2506,9 +2505,47 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pairedNone => 'Noch keine gekoppelten Geräte.';
 
   @override
-  String pairedLastSync(String when) {
-    return 'Zuletzt synchronisiert $when';
+  String get pairedReachable => 'Erreichbar';
+
+  @override
+  String get pairedNotFound => 'Nicht gefunden';
+
+  @override
+  String pairedSyncedMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'vor $minutes Min. synchronisiert',
+      one: 'vor 1 Min. synchronisiert',
+      zero: 'gerade synchronisiert',
+    );
+    return '$_temp0';
   }
+
+  @override
+  String pairedSyncedHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'vor $hours Stunden synchronisiert',
+      one: 'vor 1 Stunde synchronisiert',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pairedSyncedDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'vor $days Tagen synchronisiert',
+      one: 'gestern synchronisiert',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pairedSyncNow => 'Jetzt synchronisieren';
 
   @override
   String get forgetDevice => 'Vergessen';
@@ -6602,7 +6639,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get helpQuickStart1 =>
-      'Tippe unten rechts in der Agenda auf das runde +, dann auf Text, schreib einen Gedanken und tippe auf 1 Std.';
+      'Tippe auf der Startseite auf Text, schreib einen Gedanken und tippe auf 1 Std.';
 
   @override
   String get helpQuickStart2 =>
@@ -6610,11 +6647,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get helpQuickStart3 =>
-      'Schreib unter + eine Aufgabe, tippe „Im Editor öffnen“, dann + und Erinnere mich …; stell die Zeit ein und speichere.';
+      'Tippe auf der Startseite auf Erinnerung, schreib eine Aufgabe, stell die Zeit ein und speichere.';
 
   @override
   String get helpQuickStart4 =>
-      'Schreib unter + eine Gewohnheit, tippe „Im Editor öffnen“, dann + und Erinnere mich …; wähl Alle …, wann, und Speichern.';
+      'Tippe auf der Startseite auf Erinnerung, schreib eine Gewohnheit, wähl Alle …, wann, und Speichern.';
 
   @override
   String get helpQuickStart5 =>
@@ -6622,15 +6659,15 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get helpQuickStart6 =>
-      'Tippe oben in der Agenda auf den Ordner oder wische nach links, durchsuche alle Notizen und öffne deine Bereiche.';
+      'Tippe auf der Startseite auf Bereiche oder wische in der Agenda nach links, durchsuche alle Notizen und öffne deine Bereiche.';
 
   @override
   String get helpQuickStart7 =>
-      'Tippe oben rechts in der Agenda auf dein Profilbild, dann auf „Dieses Gerät sichern“ und „Sicherungen einrichten“.';
+      'Tippe auf der Startseite auf Profil, dann auf „Dieses Gerät sichern“ und „Sicherungen einrichten“.';
 
   @override
   String get helpQuickStart8 =>
-      'Tippe auf dein Profilbild, dann auf „Mit einem anderen Gerät synchronisieren“, und scanne den Code deines anderen Geräts.';
+      'Tippe auf der Startseite auf Profil, dann auf „Mit einem anderen Gerät synchronisieren“, und scanne den Code deines anderen Geräts.';
 
   @override
   String get helpQuickStartDesktopTitle =>
@@ -6646,7 +6683,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get helpQuickStartDesktop3 =>
-      'Erinnerung: in der Schnellnotiz schreiben, „Im Editor öffnen“ klicken, dann + und Erinnere mich …; die Zeit einstellen und Speichern klicken.';
+      'Erinnerung: auf der Startseite Erinnerung klicken, schreiben, die Zeit einstellen und Speichern klicken.';
 
   @override
   String get helpQuickStartDesktop4 =>
@@ -6743,13 +6780,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'gibt der Notiz eine Routine oder Erinnerung, in Erweitert auch einen Frosch oder eine Einheit.';
 
   @override
-  String get helpIconBrowse => 'Suchen und stöbern';
-
-  @override
-  String get helpIconBrowseMeans =>
-      'öffnet deine Bereiche und durchsucht jede Notiz.';
-
-  @override
   String get helpIconAllRoutines => 'Alle Routinen und Erinnerungen';
 
   @override
@@ -6757,10 +6787,18 @@ class AppLocalizationsDe extends AppLocalizations {
       'listet jede Routine und Erinnerung auf.';
 
   @override
-  String get helpIconNewRoutine => 'Neue Routine oder Erinnerung';
+  String get helpIconNewReminder => 'Neue Erinnerung';
 
   @override
-  String get helpIconNewRoutineMeans => 'legt eine mit einer neuen Notiz an.';
+  String get helpIconNewReminderMeans =>
+      'legt eine Erinnerung mit einer neuen Notiz an.';
+
+  @override
+  String get helpIconNewRoutine => 'Neue Routine';
+
+  @override
+  String get helpIconNewRoutineMeans =>
+      'legt eine Routine mit einer neuen Notiz an.';
 
   @override
   String get helpIconNewSession => 'Neue Einheit';
@@ -7634,18 +7672,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get phoneAskSwitchDetail =>
-      'Fragen in der Leiste der Agenda, das den Anbieter, den du hier eingibst, zu deinen Notizen fragt, und Adresse von Hand auf der Seite Synchronisieren. Eine schon eingetippte Adresse bleibt, und die Synchronisierung versucht sie weiter.';
+      'Fragen auf der Startseite, das den Anbieter, den du hier eingibst, zu deinen Notizen fragt, und Adresse von Hand auf der Seite Synchronisieren. Eine schon eingetippte Adresse bleibt, und die Synchronisierung versucht sie weiter.';
 
   @override
   String get phoneAskProvider => 'Anbieter';
-
-  @override
-  String phoneAskProviderShown(String provider, String model) {
-    return '$provider, Modell $model';
-  }
-
-  @override
-  String get phoneAskProviderNone => 'Noch nicht eingerichtet';
 
   @override
   String get phoneAskSetUp => 'Anbieter einrichten';
@@ -7700,6 +7730,103 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get phoneAskBotThinksDetail =>
       'Aus bittet das Modell, ohne vorheriges Nachdenken zu antworten. Ein Modell, das immer nachdenkt, etwa qwen3:4b, denkt trotzdem nach.';
+
+  @override
+  String get phoneAskBotChanges => 'Fragen darf deine Notizen ändern';
+
+  @override
+  String get phoneAskBotChangesDetail =>
+      'Aus liest Fragen nur. An darf das Modell Notizen, Bereiche und Themen, Routinen und Erinnerungen, Zugänge und Favoriten ändern, wenn du es darum bittest; nichts wird behalten, bevor du es auf der Fragen-Seite annimmst. Es sendet, teilt und ändert keine Einstellungen und hakt nichts ab.';
+
+  @override
+  String get phoneAskBotChangesContext =>
+      'Änderungen brauchen einen Kontext von 8192 Token oder mehr. Starte Ollama mit OLLAMA_CONTEXT_LENGTH=8192: sein Standard von 4096 schneidet die Anfrage ab, und das Modell erledigt dann nichts.';
+
+  @override
+  String get phoneAskChangesWaiting =>
+      'Änderungen von Fragen warten auf deine Prüfung';
+
+  @override
+  String get phoneAskReview => 'Prüfen';
+
+  @override
+  String get phoneAskReviewTitle => 'Änderungen prüfen';
+
+  @override
+  String get phoneAskReviewIntro =>
+      'Nichts davon wird behalten, bevor du es annimmst. Wo du nach Fragen selbst etwas geändert hast, bleibt deine Änderung.';
+
+  @override
+  String get phoneAskReviewNone => 'Keine Änderungen.';
+
+  @override
+  String get phoneAskReviewAccept => 'Annehmen';
+
+  @override
+  String get phoneAskReviewReject => 'Ablehnen';
+
+  @override
+  String get phoneAskAccepted => 'Die Änderungen von Fragen wurden übernommen.';
+
+  @override
+  String get phoneAskRejected =>
+      'Die Änderungen von Fragen wurden abgelehnt; nichts wurde behalten.';
+
+  @override
+  String get phoneAskFieldPlace => 'Bereich oder Thema';
+
+  @override
+  String get phoneAskFieldMerged => 'Zusammengeführt in';
+
+  @override
+  String get phoneAskReviewLocked => 'In einem gesperrten Bereich';
+
+  @override
+  String phoneAskReviewWas(String after, String before) {
+    return '$after (vorher $before)';
+  }
+
+  @override
+  String get phoneAskReviewRemoved => 'entfernt';
+
+  @override
+  String get phoneAskKindNoteAdded => 'Neue Notizen';
+
+  @override
+  String get phoneAskKindNoteFiled => 'Einsortierte Notizen';
+
+  @override
+  String get phoneAskKindNoteMerged => 'Zusammengeführte Notizen';
+
+  @override
+  String get phoneAskKindNoteTrashed => 'In den Papierkorb gelegte Notizen';
+
+  @override
+  String get phoneAskKindNoteRestored => 'Wiederhergestellte Notizen';
+
+  @override
+  String get phoneAskKindNoteText => 'Geänderte Texte';
+
+  @override
+  String get phoneAskKindNoteImportance => 'Geänderte Wichtigkeit';
+
+  @override
+  String get phoneAskKindList => 'Geänderte Checklisten und Einkaufslisten';
+
+  @override
+  String get phoneAskKindLogin => 'Geänderte Zugänge';
+
+  @override
+  String get phoneAskKindFrog => 'Geänderte Frösche';
+
+  @override
+  String get phoneAskKindRoutine => 'Geänderte Routinen und Erinnerungen';
+
+  @override
+  String get phoneAskKindPlace => 'Geänderte Bereiche und Themen';
+
+  @override
+  String get phoneAskKindOther => 'Andere Änderungen';
 
   @override
   String get phoneAskBotNotSaved =>
@@ -7838,6 +7965,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get grammarsTitle => 'Codesprachen';
 
   @override
+  String get grammarsOpen => 'Codesprachen …';
+
+  @override
   String get grammarsHint =>
       'Füge eine Sublime-Syntaxdatei (.sublime-syntax) hinzu, um Code in einer weiteren Sprache einzufärben. Sie färbt Code auf all deinen Geräten, nur für dich.';
 
@@ -7886,20 +8016,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Jede Seite erklärt ihre Schaltflächen einmal.';
 
   @override
-  String get spotAgendaPlus =>
-      '„+“ erfasst eine Notiz; halte es gedrückt, um sofort zu schreiben.';
-
-  @override
   String get spotAgendaToday =>
       'Unter Heute steht, was fällig ist; hake es ab, sobald es erledigt ist.';
 
   @override
   String get spotAgendaUnsorted =>
       'Noch nicht abgelegte Notizen warten hier unsortiert, bis du sie sortierst.';
-
-  @override
-  String get spotAgendaBrowse =>
-      'Der Ordner öffnet deine Bereiche und Themen mit den abgelegten Notizen.';
 
   @override
   String get spotAgendaQuiet =>
@@ -8005,7 +8127,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get spotEditorFavourite =>
-      'Steht Favorit auf Ein, erscheint diese Notiz in den Favoriten oben bei den Bereichen.';
+      'Steht Favorit auf Ein, erscheint diese Notiz in den Favoriten auf der Startseite.';
 
   @override
   String get spotEditorFormatBar =>
@@ -8014,14 +8136,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotEditorLoginCode =>
       'Scanne hier den QR-Code der Website; dann steht der aktuelle Einmalcode zum Kopieren da.';
-
-  @override
-  String get spotAreasFavourites =>
-      '„Zu Favoriten hinzufügen“ im ⋮ eines Bereichs, Themas oder einer Karte listet es hier.';
-
-  @override
-  String get spotAreasGrooming =>
-      'Aufräumen findet Doppeltes, leere Notizen und ältere Fassungen; „Erledigen“ räumt jede Gruppe auf.';
 
   @override
   String get spotSelectionAll =>
@@ -8312,6 +8426,22 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get loginGenerateUse => 'Dieses Passwort verwenden';
+
+  @override
+  String get makeLogin => 'Zugang anlegen…';
+
+  @override
+  String get makeLoginTitle => 'Zugang anlegen';
+
+  @override
+  String get makeLoginText =>
+      'Jedes Feld bietet die Zeilen dieser Notiz an. Wähle eine oder tippe.';
+
+  @override
+  String get makeLoginAddress => 'Webadresse';
+
+  @override
+  String get makeLoginLines => 'Zeilen der Notiz';
 
   @override
   String get passwordsAreaName => 'Passwörter';
@@ -8745,18 +8875,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Markiere Bereiche, Themen und Notizen mit einem Stern, um sie hier zu finden.';
 
   @override
-  String favouritesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count mit Stern',
-      one: '1 mit Stern',
-      zero: 'Noch nichts mit Stern',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get favouritesAreas => 'Bereiche';
 
   @override
@@ -8764,6 +8882,20 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get favouritesNotes => 'Notizen';
+
+  @override
+  String favouritesLocked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Favoriten in gesperrten Bereichen',
+      one: '1 Favorit in gesperrten Bereichen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get favouritesUnlock => 'Favoriten in gesperrten Bereichen zeigen';
 
   @override
   String get areaExport => 'Exportieren';
@@ -8782,6 +8914,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'importAreas': 'Import-Bereiche',
       'versions': 'Fassungen',
       'subjects': 'Dieselbe Sache',
+      'samePerson': 'Dieselbe Person',
       'sameNames': 'Gleicher Name',
       'other': 'Leere Bereiche',
     });
@@ -8912,6 +9045,33 @@ class AppLocalizationsDe extends AppLocalizations {
       one: 'Erledigen führt die andere mit der ersten zusammen, wo sie ein Abschnitt wird.',
     );
     return '$_temp0 $_temp1 Ihre Routinen und Erinnerungen erscheinen unter der behaltenen, und Links führen zu ihr.';
+  }
+
+  @override
+  String groomingSamePerson(int count) {
+    return '$count Personen, die eine sind';
+  }
+
+  @override
+  String groomingSamePersonProposal(int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: 'Erledigen vereint die zweite mit der ersten und fragt, wo sie sich unterscheiden; die anderen folgen einzeln.',
+      one: 'Erledigen vereint die zweite mit der ersten und fragt, wo sie sich unterscheiden.',
+    );
+    return 'Gleicher Name und eine Telefonnummer oder E-Mail-Adresse gemeinsam oder gar keine. $_temp0';
+  }
+
+  @override
+  String deskGroomingSamePerson(int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: 'Die zweite Person mit der ersten vereinen, dann die anderen einzeln: gleicher Name und eine Telefonnummer oder E-Mail-Adresse gemeinsam oder gar keine',
+      one: 'Die zweite Person mit der ersten vereinen: gleicher Name und eine Telefonnummer oder E-Mail-Adresse gemeinsam oder gar keine',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -9094,6 +9254,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotEditorRelate =>
       'Verbinde diese Notiz mit einer anderen, etwa einen Tag mit seiner Reise.';
+
+  @override
+  String get spotEditorMakeLogin =>
+      'Mach aus den Zeilen dieser Notiz einen Zugang, jedes Feld gewählt oder getippt.';
 
   @override
   String get partTakeOut => 'Aus diesem Dokument nehmen';
@@ -9479,6 +9643,14 @@ class AppLocalizationsDe extends AppLocalizations {
       '„Neue Unterhaltung“ legt diese Unterhaltung unter „Unterhaltungen“ ab, wo du sie später wieder öffnest.';
 
   @override
+  String get spotAskReview =>
+      'Prüfen zeigt, was Fragen geändert hat; nichts bleibt, bevor du es annimmst.';
+
+  @override
+  String get spotSyncNow =>
+      'Jedes Gerät zeigt, ob es erreichbar ist; Jetzt synchronisieren gleicht sofort mit ihm ab.';
+
+  @override
   String groomingEmptyPlaces(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -9686,4 +9858,241 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotAxtRemember =>
       'Angehakt kommen die späteren Dateien dieser App ohne Nachfrage.';
+
+  @override
+  String get dashboardTitle => 'Startseite';
+
+  @override
+  String get dashboardNavigation => 'Gehe zu';
+
+  @override
+  String get dashboardPeople => 'Personen';
+
+  @override
+  String get dashboardFinances => 'Finanzen';
+
+  @override
+  String get dashboardImports => 'Importe';
+
+  @override
+  String dashboardDueToday(int count) {
+    return '$count heute fällig';
+  }
+
+  @override
+  String dashboardUnsorted(int count) {
+    return '$count unsortiert';
+  }
+
+  @override
+  String dashboardPersons(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen',
+      one: '1 Person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardAccounts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Konten',
+      one: '1 Konto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get spotDashboardButtons =>
+      'Jeder Ort der App beginnt hier; die Zahlen sagen, was wartet.';
+
+  @override
+  String get dashboardQuick => 'Schnell';
+
+  @override
+  String get spotDashboardQuick =>
+      'Jeder Knopf erfasst sofort eine Notiz; Erinnerung richtet eine ein.';
+
+  @override
+  String get spotDashboardFavourites =>
+      '„Zu Favoriten hinzufügen“ im ⋮ eines Bereichs, Themas oder einer Karte listet es hier.';
+
+  @override
+  String get dashboardLogins => 'Zugänge';
+
+  @override
+  String get dashboardTallies => 'Strichlisten';
+
+  @override
+  String get dashboardShoppingLists => 'Einkaufslisten';
+
+  @override
+  String get dashboardChecklists => 'Checklisten';
+
+  @override
+  String dashboardLoginCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Zugänge',
+      one: '1 Zugang',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardTallyCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Strichlisten',
+      one: '1 Strichliste',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardShoppingListCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Einkaufslisten',
+      one: '1 Einkaufsliste',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardChecklistCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Checklisten',
+      one: '1 Checkliste',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardKindUnlock => 'Auch die in gesperrten Bereichen zeigen';
+
+  @override
+  String get spotDashboardKinds =>
+      'Zugänge, Strichlisten und Listen öffnen jeweils die Suche, nur mit dieser Art.';
+
+  @override
+  String get peopleSearchHint => 'Personen durchsuchen';
+
+  @override
+  String get peopleAll => 'Alle';
+
+  @override
+  String get peopleNew => 'Neue Person';
+
+  @override
+  String get peopleNoneYet =>
+      'Noch keine Personen. Importiere sie oder lege eine neue Person an.';
+
+  @override
+  String get peopleNothingFound => 'Keine Person passt.';
+
+  @override
+  String get peopleJoin => 'Zwei Personen vereinen';
+
+  @override
+  String get peopleJoinSelect =>
+      'Hake die zwei Personen an, die du vereinen willst, dann tippe auf Zwei Personen vereinen.';
+
+  @override
+  String get deskPeopleJoinSelect =>
+      'Wähle die zwei Personen mit Strg+Klick aus, die du vereinen willst, dann klicke auf Zwei Personen vereinen.';
+
+  @override
+  String peopleJoinKeeps(String keep, String other) {
+    return '$keep bleibt und übernimmt, was du wählst; $other kommt in den Papierkorb. Die Telefonnummern, E-Mail-Adressen und Anschriften beider bleiben, jede einmal.';
+  }
+
+  @override
+  String get peopleJoinLeft => 'Links';
+
+  @override
+  String get peopleJoinRight => 'Rechts';
+
+  @override
+  String get peopleJoinBoth => 'Beide';
+
+  @override
+  String get peopleJoinDo => 'Vereinen';
+
+  @override
+  String get peopleJoined => 'Personen vereint';
+
+  @override
+  String get peopleJoinRefusedSame =>
+      'Diese zwei lassen sich nicht vereinen: Es ist zweimal dieselbe Person.';
+
+  @override
+  String get peopleJoinRefusedMayNotChange =>
+      'Diese zwei lassen sich nicht vereinen: Eine davon darfst du hier nicht ändern.';
+
+  @override
+  String get peopleJoinRefusedSharedArea =>
+      'Diese zwei lassen sich nicht vereinen: Sie liegen in verschiedenen Bereichen, einer davon ein Geteilter Bereich. Lege sie zuerst in denselben Bereich.';
+
+  @override
+  String get peopleJoinRefusedHiddenFromAi =>
+      'Diese zwei lassen sich nicht vereinen: Eine ist vor KI verborgen, die andere geteilt. Zeige sie zuerst der KI.';
+
+  @override
+  String get spotPeopleActions =>
+      'Lege hier eine Person an oder importiere sie; Auswählen wirkt auf mehrere Karten.';
+
+  @override
+  String get spotGroomingSamePerson =>
+      'Personen, die eine sind, stehen hier; „Erledigen“ vereint sie.';
+
+  @override
+  String get spotPeopleJoin =>
+      'Wähle zwei Personen, die eine sind; Zwei Personen vereinen macht eine daraus.';
+
+  @override
+  String get financesSearchHint => 'Konten durchsuchen';
+
+  @override
+  String get financesNewAccount => 'Neues Konto';
+
+  @override
+  String get financesImportInto => 'In welches Konto importieren?';
+
+  @override
+  String get financesThisMonth => 'Dieser Monat';
+
+  @override
+  String get financesIn => 'Rein';
+
+  @override
+  String get financesOut => 'Raus';
+
+  @override
+  String get financesLeft => 'Übrig';
+
+  @override
+  String get financesMostSpent => 'Am meisten ausgegeben für';
+
+  @override
+  String get financesNoCurrency => 'Ohne Währung';
+
+  @override
+  String get financesNoneYet => 'Noch keine Konten. Lege ein neues Konto an.';
+
+  @override
+  String get financesNothingFound => 'Kein Konto passt.';
+
+  @override
+  String get spotFinancesActions =>
+      'Importiere hier einen Kontoauszug, ordne Kategorien oder lege ein neues Konto an.';
 }

@@ -7,6 +7,8 @@ import 'package:oldbrainfix/src/drafts.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'open_settings.dart';
+
 void main() {
   late Store store;
   late Notes notes;
@@ -36,7 +38,7 @@ void main() {
   /// Starts the app and opens every Note's card from the browser.
   Future<void> startAtNotes(WidgetTester tester) async {
     await start(tester);
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
   }
 

@@ -28,11 +28,14 @@ pub const ADD: char = '\u{e047}';
 /// `upload_file`: Import statement on an Account's page (obf-1247).
 pub const UPLOAD_FILE: char = '\u{e696}';
 /// `tune`, `share_outlined` and `cleaning_services_outlined`: the groups
-/// This Note, Share and Tidy on the Note's rail (obf-1239), as the phone
+/// This Note, Share and Tidy on the Note's bar of tabs (obf-1239), as the phone
 /// marks them.
 pub const TUNE: char = '\u{e683}';
 pub const SHARE: char = '\u{f378}';
 pub const TIDY: char = '\u{ef56}';
+/// `save`, the disk: Save at the end of the Note's row of tabs
+/// (obf-1300).
+pub const SAVE: char = '\u{e550}';
 pub const REMOVE: char = '\u{e516}';
 pub const AGENDA: char = '\u{e66a}';
 pub const SETTINGS: char = '\u{e57f}';
@@ -280,6 +283,29 @@ pub const OUTLINE: char = '\u{e669}';
 /// `cleaning_services_outlined`: the place Grooming (obf-1209), as the
 /// phone's row; `schedule`: its Later.
 pub const GROOMING: char = '\u{ef56}';
+/// The Dashboard (obf-1276): `dashboard_outlined`.
+pub const DASHBOARD: char = '\u{efa1}';
+/// The Dashboard's People: `people_outline`.
+pub const PEOPLE: char = '\u{e488}';
+/// The Dashboard's Finances: `account_balance_wallet_outlined`.
+pub const WALLET: char = '\u{ee33}';
+/// The Finances page's Categories (obf-1283): `category_outlined`.
+pub const CATEGORY: char = '\u{ef37}';
+/// The Finances page's Payee rules (obf-1283): `rule`.
+pub const RULE: char = '\u{e547}';
+/// The Dashboard's Imports: `download_outlined`.
+pub const DOWNLOAD: char = '\u{eff2}';
+/// The Dashboard's Ask: `question_answer_outlined`.
+pub const QUESTION_ANSWER: char = '\u{f2dd}';
+/// The Dashboard's Profile: `person_outline`.
+pub const PERSON_OUTLINE: char = '\u{e497}';
+/// The People page's New Person (obf-1280): `person_add_alt_1_outlined`.
+pub const PERSON_ADD: char = '\u{f275}';
+/// The People page's Import a vCard file (obf-1280):
+/// `contact_page_outlined`.
+pub const CONTACT_PAGE: char = '\u{ef7a}';
+/// The People page's Join two Persons (obf-1281): `join_inner`.
+pub const JOIN: char = '\u{f0527}';
 pub const LATER: char = '\u{e556}';
 /// `swap_vert`: Grooming's Turn round on places of one name (obf-1221),
 /// as the phone's.

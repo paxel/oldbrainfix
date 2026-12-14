@@ -23,7 +23,9 @@ every release.
 
 A release is tested and tagged on its release branch (obf-1267): the
 pull request `release/X.Y.Z` into `summer` runs CI, CodeQL, iOS and the
-site build (pull requests run them, pushes do not), the tag goes on that
+site build (pull requests run them; of the pushes only a merge into
+`summer` runs CI, once, for SonarQube Cloud's view of `summer`, obf-1292;
+CodeQL and Scorecard analyse `summer` weekly and by hand), the tag goes on that
 branch's head while the pull request is open, and the merge into `summer`
 comes after the release. A tag on the head of an open pull request, or on
 `summer`'s merge of a pull request whose head commit has the same tree,

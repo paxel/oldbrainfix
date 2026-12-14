@@ -8,6 +8,7 @@ import 'package:oldbrainfix/src/calendar_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_appointments.dart';
+import 'open_settings.dart' show revealOnAgenda;
 
 void main() {
   late Store store;
@@ -363,6 +364,7 @@ void main() {
       expect(source.events, hasLength(1), reason: 'the calendar stays');
 
       // ⋮ offers the same.
+      await revealOnAgenda(tester, menu('l@2026-10-24'));
       await tap(tester, menu('l@2026-10-24'));
       await tap(tester, find.text(copy));
       expect(notes.all(), hasLength(2));

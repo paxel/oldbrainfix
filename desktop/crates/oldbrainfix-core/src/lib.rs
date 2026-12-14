@@ -53,6 +53,7 @@ pub mod import_formats;
 pub mod imports;
 pub mod join;
 pub mod keys;
+pub mod kind_filter;
 pub mod lan;
 pub mod legacy;
 pub mod legacy_space;
@@ -73,6 +74,7 @@ pub mod pairing;
 pub mod password_exports;
 pub mod pending;
 pub mod people;
+pub mod person_join;
 pub mod person_notes;
 pub mod person_settings;
 pub mod photos;
@@ -139,7 +141,7 @@ pub use file_text::{FileKind, FileReading};
 pub use frogs::{Frog, Frogs, FrogsToday};
 pub use grooming::{
     Duplicates, Grooming, GroomingGroup, GroomingSection, ImportArea, Junk, JunkKind,
-    OlderVersions, OneSubject, SameName, SubjectWhy, VersionWhy,
+    OlderVersions, OneSubject, SameName, SamePerson, SubjectWhy, VersionWhy,
 };
 pub use help_notes::{HelpNotes, HelpTexts, WhatsNew, compare_versions, parse_whats_new};
 pub use history::{

@@ -21,6 +21,7 @@
     clippy::string_slice
 )]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -140,6 +141,7 @@ fn last<'a, S>(harness: &'a Harness<'_, S>, label: &'a str) -> Node<'a> {
 }
 
 fn click<S>(harness: &mut Harness<'_, S>, label: &str) {
+    rail::reveal(harness, label);
     last(harness, label).click_accesskit();
     harness.run();
 }
@@ -354,7 +356,7 @@ fn the_routine_editor_opens_in_its_first_field_and_ctrl_enter_saves_it() -> Test
     harness.state_mut().select(Selection::Agenda);
     harness.run();
     harness
-        .get_by_role_and_label(Role::Button, t.new_routine_tooltip())
+        .get_by_role_and_label(Role::Button, t.new_routine())
         .click();
     harness.run();
     assert!(harness.state().routine_editor().is_some());

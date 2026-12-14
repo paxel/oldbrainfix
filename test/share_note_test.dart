@@ -12,6 +12,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'bundle_test.dart' show FakeBundles;
 import 'editor_actions.dart';
 import 'fake_photos.dart';
+import 'open_settings.dart';
 
 void main() {
   var now = DateTime.utc(2026, 10, 24, 9);
@@ -60,13 +61,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (final step in [
-      find.byTooltip('Search and browse'),
-      find.byTooltip('All Notes'),
-    ]) {
-      await tester.tap(step);
-      await tester.pumpAndSettle();
-    }
+    await swipeToAreas(tester);
+    await tester.tap(find.byTooltip('All Notes'));
+    await tester.pumpAndSettle();
   }
 
   /// Shares the one Note from its card's ⋮.

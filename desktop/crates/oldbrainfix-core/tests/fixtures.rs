@@ -50,11 +50,11 @@ use oldbrainfix_core::{
     TallyRule, UnitSystem, WireEntry, Wordless, dart_iso, parse_time,
 };
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 51] = [
+const SCENARIOS: [&str; 52] = [
     "account-categories",
     "account-statements",
     "accounts",
@@ -91,6 +91,7 @@ const SCENARIOS: [&str; 51] = [
     "parts",
     "passwords",
     "person-cards",
+    "person-join",
     "persons",
     "place-merge",
     "places",
@@ -2886,6 +2887,41 @@ fn write_grooming(store: &Store) -> Built {
             }],
         )?;
     }
+    // Persons that are one (obf-1282): by a phone number, then an email
+    // address, one Ben of another number, and two without either, the
+    // last working at Acme.
+    for (i, (name, phone, email)) in [
+        ("Ben Weber", Some("+49 171 5550199"), None),
+        ("ben  weber", Some("0171 5550199"), Some("ben@example.org")),
+        ("Ben Weber", None, Some("BEN@example.org")),
+        ("Ben Weber", Some("0172 5550111"), None),
+        ("Carla", None, None),
+        ("Carla", None, None),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let id = notes.capture(name, None, None)?.id;
+        persons.make(&id)?;
+        let phones: Vec<_> = phone
+            .map(|number| oldbrainfix_core::person_notes::PersonPhone {
+                label: String::new(),
+                number: number.to_string(),
+            })
+            .into_iter()
+            .collect();
+        persons.set_phones(&id, &phones)?;
+        let emails: Vec<_> = email
+            .map(|address| oldbrainfix_core::person_notes::PersonEmail {
+                label: String::new(),
+                address: address.to_string(),
+            })
+            .into_iter()
+            .collect();
+        persons.set_emails(&id, &emails)?;
+        let company = (i == 5).then_some("Acme");
+        persons.set_text(&id, oldbrainfix_core::person_notes::keys::COMPANY, company)?;
+    }
     let none = HashSet::new();
     let locked = HashSet::from([secrets]);
     let search = || -> Result<Vec<GroomingGroup>, Box<dyn std::error::Error>> {
@@ -2909,7 +2945,9 @@ fn write_grooming(store: &Store) -> Built {
             GroomingGroup::Junk(junk) => {
                 grooming.trash_junk(junk, &berlin)?;
             }
-            GroomingGroup::ImportArea(_) | GroomingGroup::SameName(_) => {}
+            GroomingGroup::ImportArea(_)
+            | GroomingGroup::SameName(_)
+            | GroomingGroup::SamePerson(_) => {}
             GroomingGroup::OlderVersions(_) | GroomingGroup::OneSubject(_) => {
                 grooming.merge_group(&group)?;
             }
@@ -2963,6 +3001,11 @@ fn grooming_json(groups: &[oldbrainfix_core::GroomingGroup]) -> Value {
                     "kind": "sameName",
                     "keep": same.keep,
                     "other": same.other,
+                }),
+                GroomingGroup::SamePerson(same) => json!({
+                    "kind": "samePerson",
+                    "keep": same.keep,
+                    "notes": ids(&same.notes),
                 }),
                 GroomingGroup::EmptyPlaces { places } => json!({
                     "kind": "emptyPlaces",
@@ -3049,7 +3092,9 @@ fn grooming_finds_and_does_what_the_dart_core_does() -> TestResult {
                 GroomingGroup::Junk(group) => {
                     done.push(grooming.trash_junk(group, &berlin)?);
                 }
-                GroomingGroup::ImportArea(_) | GroomingGroup::SameName(_) => {}
+                GroomingGroup::ImportArea(_)
+                | GroomingGroup::SameName(_)
+                | GroomingGroup::SamePerson(_) => {}
                 GroomingGroup::OlderVersions(_) | GroomingGroup::OneSubject(_) => {
                     done.push(grooming.merge_group(group)?);
                 }
@@ -4146,6 +4191,34 @@ fn accounts_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
             .collect();
         ranges.insert(name.into(), json!(months));
     }
+    // The Finances page's "This month" of every Note (obf-1283).
+    let mut month_totals = serde_json::Map::new();
+    for d in [
+        day(2025, 12, 1),
+        day(2026, 1, 15),
+        day(2026, 2, 28),
+        day(2026, 3, 1),
+        day(2027, 1, 1),
+    ] {
+        let read: Vec<Value> = accounts
+            .month_totals(all.iter().map(|id| id.as_str()), d)?
+            .iter()
+            .map(|t| {
+                json!({
+                    "currency": t.currency,
+                    "income": t.income,
+                    "spending": t.spending,
+                    "left": t.left(),
+                    "mostSpent": t
+                        .most_spent
+                        .iter()
+                        .map(|(c, s)| json!({"category": c, "sum": s}))
+                        .collect::<Vec<_>>(),
+                })
+            })
+            .collect();
+        month_totals.insert(d.to_string(), json!(read));
+    }
     let currencies = [Some("EUR"), Some("JPY"), Some("KWD"), Some("XYZ"), None];
     let shown = [
         0,
@@ -4267,6 +4340,7 @@ fn accounts_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
         "wide": transaction(&wide),
         "ids": [salary.id, moved.id],
         "ranges": ranges,
+        "monthTotals": month_totals,
         "totals": {
             "giro and dinar": totals(&[&giro, &dinar])?,
             "twice": totals(&[&giro, &giro, &plain])?,
@@ -4300,6 +4374,7 @@ fn accounts_read_and_write_as_the_dart_core_has_them() -> TestResult {
         "wide",
         "ids",
         "ranges",
+        "monthTotals",
         "totals",
         "formatted",
         "parsed",
@@ -4322,6 +4397,211 @@ fn accounts_read_and_write_as_the_dart_core_has_them() -> TestResult {
     ours.sort();
     theirs.sort();
     assert_eq!(ours, theirs);
+    Ok(())
+}
+
+/// The generator's `person-join` scenario (obf-1281).
+fn write_person_join(store: &Store) -> Built {
+    person_join_reads(store)?;
+    Ok(())
+}
+
+/// Writes the generator's `person-join` scenario into `store` and reads
+/// what its `_personJoin` reads, as `person_join.json` holds it.
+fn person_join_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::person_join::{JoinPick, PersonJoin, fields};
+    use oldbrainfix_core::person_notes::{
+        Birthday, PersonAddress, PersonEmail, PersonNotes, PersonPhone, keys,
+    };
+    use oldbrainfix_core::relations::{Relations, kinds};
+    use oldbrainfix_core::routines::keys as routine_keys;
+    let notes = Notes::new(store);
+    let persons = PersonNotes::new(store);
+    let join = PersonJoin::new(store);
+    let relations = Relations::new(store);
+    let person = |text: &str| -> Result<String, Box<dyn std::error::Error>> {
+        let id = notes.capture(text, None, None)?.id;
+        persons.make(&id)?;
+        Ok(id)
+    };
+    let phone = |label: &str, number: &str| PersonPhone {
+        label: label.into(),
+        number: number.into(),
+    };
+
+    let anna = person("Anna Schmidt\nYoga #friends")?;
+    let anni = person("Anni\nNeighbour #Street")?;
+    persons.set_text(&anna, keys::GIVEN_NAME, Some("Anna"))?;
+    persons.set_text(&anni, keys::GIVEN_NAME, Some("Anna"))?;
+    persons.set_text(&anni, keys::FAMILY_NAME, Some("Schmidt"))?;
+    persons.set_text(&anna, keys::COMPANY, Some("Rosengarten"))?;
+    persons.set_text(&anni, keys::COMPANY, Some("Gartenbau"))?;
+    persons.set_phones(&anna, &[phone("mobile", "0171 1")])?;
+    persons.set_phones(&anni, &[phone("", "01711"), phone("work", "030 2")])?;
+    persons.set_emails(
+        &anni,
+        &[PersonEmail {
+            label: String::new(),
+            address: "Anni@Example.org".into(),
+        }],
+    )?;
+    persons.set_addresses(
+        &anni,
+        &[PersonAddress {
+            label: "home".into(),
+            street: "Rosenweg 1".into(),
+            locality: "Berlin".into(),
+            ..PersonAddress::default()
+        }],
+    )?;
+    persons.set_birthday(
+        &anni,
+        Some(Birthday {
+            year: None,
+            month: 5,
+            day: 3,
+        }),
+    )?;
+    let call = Routines::new(store).spawn(
+        &anni,
+        &Schedule::new(Day::new(2026, 3, 1), &[], None).ok_or("a schedule")?,
+    )?;
+    let tally = notes.capture("Coffee", None, None)?.id;
+    relations.relate(&tally, &anni, kinds::MET, "")?;
+    let book = notes.capture("Book", None, None)?.id;
+    relations.relate(&anni, &book, kinds::RELATED, "")?;
+    relations.relate(&anna, &anni, kinds::RELATED, "")?;
+    let linking = notes.capture("See", None, None)?.id;
+    notes.set_format(&linking, "markdown")?;
+    notes.edit(&linking, &format!("See [her](oldbrainfix://note/{anni})"))?;
+    let plain = notes.capture("Anna", None, None)?.id;
+
+    let state = |ids: &[&String]| -> Result<Value, Box<dyn std::error::Error>> {
+        let mut out = serde_json::Map::new();
+        for id in ids {
+            let note = notes.by_id(id)?;
+            let person = persons.by_note(id)?.map(|p| {
+                json!({
+                    "givenName": p.given_name,
+                    "familyName": p.family_name,
+                    "company": p.company,
+                    "birthday": p.birthday.map(|b| b.value()),
+                    "phones": p.phones.iter().map(PersonPhone::to_json).collect::<Vec<_>>(),
+                    "emails": p.emails.iter().map(PersonEmail::to_json).collect::<Vec<_>>(),
+                    "addresses": p.addresses.iter().map(PersonAddress::to_json).collect::<Vec<_>>(),
+                })
+            });
+            let held: Vec<Value> = relations
+                .held_by(id)?
+                .into_iter()
+                .map(|r| json!({"id": r.id, "kind": r.kind, "target": r.target}))
+                .collect();
+            let birthdays: Vec<String> = persons
+                .birthday_routines(id)?
+                .into_iter()
+                .map(|r| r.id)
+                .collect();
+            out.insert(
+                (*id).clone(),
+                json!({
+                    "text": note.as_ref().map(|n| n.text.clone()),
+                    "trashed": note.as_ref().map(|n| n.is_trashed()),
+                    "person": person,
+                    "relations": held,
+                    "birthdayRoutines": birthdays,
+                }),
+            );
+        }
+        out.insert(
+            "call".into(),
+            json!(store.current(&call.id, routine_keys::NOTE)?),
+        );
+        let tally_targets: Vec<String> = relations
+            .held_by(&tally)?
+            .into_iter()
+            .map(|r| r.target)
+            .collect();
+        out.insert("tally".into(), json!(tally_targets));
+        out.insert(
+            "linking".into(),
+            json!(notes.by_id(&linking)?.map(|n| n.text)),
+        );
+        Ok(Value::Object(out))
+    };
+
+    let mut reads = serde_json::Map::new();
+    reads.insert(
+        "mayJoin".into(),
+        json!({
+            "pair": join.may_join(&anna, &anni)?,
+            "self": join.may_join(&anna, &anna)?,
+            "plain": join.may_join(&anna, &plain)?,
+        }),
+    );
+    let differences: Vec<Value> = join
+        .differences(&anna, &anni)?
+        .iter()
+        .map(|d| {
+            json!({
+                "field": d.field,
+                "left": d.left,
+                "right": d.right,
+                "offersBoth": d.offers_both(),
+            })
+        })
+        .collect();
+    reads.insert("differences".into(), json!(differences));
+    let picks = BTreeMap::from([
+        (fields::NAME.to_string(), JoinPick::Both),
+        (fields::DESCRIPTION.to_string(), JoinPick::Left),
+        (keys::COMPANY.to_string(), JoinPick::Right),
+    ]);
+    let done = join.join(&anna, &anni, &picks)?;
+    let writes: Vec<Value> = done
+        .writes
+        .iter()
+        .map(|w| {
+            json!({
+                "entity": w.entity,
+                "field": w.field,
+                "before": w.before,
+                "after": w.after,
+            })
+        })
+        .collect();
+    reads.insert(
+        "done".into(),
+        json!({
+            "keep": done.keep,
+            "gone": done.gone,
+            "writes": writes,
+            "birthdayChanged": done.birthday_changed,
+            "birthdayBefore": done.birthday_before,
+        }),
+    );
+    reads.insert("joined".into(), state(&[&anna, &anni])?);
+    reads.insert("mayUndo".into(), json!(join.may_undo(&done)?));
+    join.undo(&done)?;
+    reads.insert("undone".into(), state(&[&anna, &anni])?);
+    reads.insert("mayUndoAgain".into(), json!(join.may_undo(&done)?));
+    let copy = person("Anna Schmidt\nYoga #friends")?;
+    persons.set_text(&copy, keys::GIVEN_NAME, Some("Anna"))?;
+    persons.set_text(&copy, keys::COMPANY, Some("Rosengarten"))?;
+    reads.insert(
+        "copyDifferences".into(),
+        json!(join.differences(&anna, &copy)?.len()),
+    );
+    join.join(&anna, &copy, &BTreeMap::new())?;
+    reads.insert("copied".into(), state(&[&anna, &copy])?);
+    Ok(Value::Object(reads))
+}
+
+#[test]
+fn a_join_of_two_persons_reads_as_the_dart_core_has_it() -> TestResult {
+    let expected = read_json(&fixtures().join("person-join").join("person_join.json"))?;
+    let store = writer_store()?;
+    let ours = person_join_reads(&store)?;
+    assert_eq!(ours, expected);
     Ok(())
 }
 
@@ -6030,7 +6310,7 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 51] = [
+    let writers: [(&str, Writer); 52] = [
         ("account-categories", write_account_categories),
         ("account-statements", write_account_statements),
         ("accounts", write_accounts),
@@ -6067,6 +6347,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("parts", write_parts),
         ("passwords", write_passwords),
         ("person-cards", write_person_cards),
+        ("person-join", write_person_join),
         ("persons", write_persons),
         ("place-merge", write_place_merge),
         ("places", write_places),
@@ -9750,6 +10031,77 @@ fn addresses_by_hand_are_read_as_the_dart_core_does() -> TestResult {
     Ok(())
 }
 
+/// The generator's `ask-changes` fixture (obf-1288): the change tools of
+/// the phone's Ask are the AI port's of the same names, word for word,
+/// the phone's model is told the desktop's `SYSTEM`, and each call drafts
+/// the same changes into the AI Task, with the same outputs, as the AI
+/// port's tool does here; what the Dart core refuses is refused here too.
+#[test]
+fn the_change_tools_of_the_phones_ask_draft_as_the_ai_port_does() -> TestResult {
+    use oldbrainfix_core::ai_tools::{ToolContent, tools};
+    use oldbrainfix_core::ask::SYSTEM;
+    let dir = fixtures().join("ask-changes");
+    let fixture = read_json(&dir.join("ask_changes.json"))?;
+    let text = |v: &Value| -> Result<String, Box<dyn std::error::Error>> {
+        Ok(v.as_str().ok_or(format!("{v} is text"))?.to_string())
+    };
+    assert_eq!(text(&fixture["system"])?, SYSTEM);
+    let port = tools();
+    let phone = fixture["tools"].as_array().ok_or("tools")?;
+    assert_eq!(phone.len(), 30);
+    for tool in phone {
+        let mut same = port
+            .iter()
+            .find(|t| t["name"] == tool["name"])
+            .cloned()
+            .ok_or(format!("no tool {}", tool["name"]))?;
+        if let Some(fields) = same.as_object_mut() {
+            fields.remove("annotations");
+        }
+        assert_eq!(&same, tool);
+    }
+    let now = parse_time(&text(&fixture["now"])?)?;
+    let mut store = Store::in_memory(Box::new(move || now), || Ok(writer_key()))?;
+    store.set_local_setting("author", "Ada")?;
+    insert_lines(&store, &dir.join("notes.jsonl"))?;
+    counted_ids(&mut store, 0xa00);
+    let task = store.open_ai_task()?;
+    assert_eq!(task, text(&fixture["task"])?);
+    let calls = fixture["calls"].as_array().ok_or("calls")?;
+    assert!(calls.len() > 40);
+    for call in calls {
+        let name = text(&call["name"])?;
+        let (said, failed) = match store.ai_tool(&task, &name, &call["args"], &berlin) {
+            Ok(out) => (
+                out.content
+                    .iter()
+                    .filter_map(|c| match c {
+                        ToolContent::Text(t) => Some(t.as_str()),
+                        ToolContent::Jpeg(_) => None,
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+                out.is_error,
+            ),
+            Err(e) => (e.to_string(), true),
+        };
+        assert_eq!(
+            json!(failed),
+            call["isError"],
+            "{name} {} {said}",
+            call["args"]
+        );
+        // Why one is refused is said in each core's words.
+        if !failed {
+            assert_eq!(said, text(&call["text"])?, "{name} {}", call["args"]);
+        }
+    }
+    let set = store.pending_set(&task)?.ok_or("the AI Task")?;
+    let file: Value = serde_json::from_str(&set.encode()?)?;
+    assert_eq!(file["changes"], fixture["changes"]);
+    Ok(())
+}
+
 /// The generator's `ask-tools` fixture (obf-1192, ADR 0063): every tool
 /// of Ask hands out the same bytes as the Dart core's for the same store,
 /// Hidden from AI left out alike, and the model is told the same.
@@ -12347,6 +12699,66 @@ fn transcripts_are_guarded_as_the_dart_core_guards_them() -> TestResult {
     Ok(())
 }
 
+// ---------------------------------------------------------- Kind filter
+
+/// The generator's `kind_filters.json` (obf-1299): the words of each
+/// language and queries read into their Kind and words as the Dart core
+/// reads them.
+#[test]
+fn kind_filters_are_read_as_the_dart_core_reads_them() -> TestResult {
+    use oldbrainfix_core::kind_filter::{LANGUAGES, parse, typed};
+    use oldbrainfix_core::note_kinds::NoteKind;
+    fn name(kind: NoteKind) -> &'static str {
+        match kind {
+            NoteKind::Plain => "plain",
+            NoteKind::Checklist => "checklist",
+            NoteKind::ShoppingList => "shoppingList",
+            NoteKind::Tally => "tally",
+            NoteKind::Session => "session",
+            NoteKind::Login => "login",
+            NoteKind::Person => "person",
+            NoteKind::Account => "account",
+        }
+    }
+    let fixture = read_json(&fixtures().join("kind_filters.json"))?;
+    let languages = fixture["languages"].as_object().ok_or("languages")?;
+    assert_eq!(languages.len(), LANGUAGES.len());
+    for language in &LANGUAGES {
+        let theirs = &languages[language.code];
+        assert_eq!(theirs["prefix"].as_str(), Some(language.prefix));
+        let words: serde_json::Map<String, Value> = language
+            .words
+            .iter()
+            .map(|(kind, word)| (name(*kind).to_string(), json!(word)))
+            .collect();
+        assert_eq!(theirs["words"], Value::Object(words), "{}", language.code);
+        let typed_words: serde_json::Map<String, Value> = language
+            .words
+            .iter()
+            .map(|(kind, _)| (name(*kind).to_string(), json!(typed(*kind, language.code))))
+            .collect();
+        assert_eq!(
+            theirs["typed"],
+            Value::Object(typed_words),
+            "{}",
+            language.code
+        );
+    }
+    let cases = fixture["cases"].as_array().ok_or("cases")?;
+    assert!(cases.len() >= 20);
+    for case in cases {
+        let query = case["query"].as_str().ok_or("query")?;
+        let filter = parse(query);
+        let ours = json!({
+            "kind": filter.kind.map(name),
+            "query": query,
+            "words": filter.words,
+        });
+        assert_eq!(&ours, case, "{query:?}");
+    }
+    Ok(())
+}
+
 // ----------------------------------------------------------------- Tags
 
 #[test]
@@ -14791,6 +15203,35 @@ fn axt_json(value: &axt_protocol::Value) -> Value {
 
 /// An AXT file as the generator's `_axtFileJson` writes it.
 fn axt_file_json(file: &oldbrainfix_core::axt::AxtFile) -> Value {
+    let mut json = axt_file_json_without_measures(file);
+    // A numeric Measurement's entry (obf-1290), only where there is one.
+    for (r, out) in file.records.iter().zip(
+        json["records"]
+            .as_array_mut()
+            .map(|a| a.iter_mut())
+            .into_iter()
+            .flatten(),
+    ) {
+        if let (Some(m), Some(draft)) = (
+            r.draft.as_ref().and_then(|d| d.measure.as_ref()),
+            out["draft"].as_object_mut(),
+        ) {
+            draft.insert(
+                "measure".into(),
+                json!({
+                    "quantity": m.quantity,
+                    "unit": m.unit,
+                    "value": m.value,
+                    "at": dart_iso(m.at),
+                    "line": m.line,
+                }),
+            );
+        }
+    }
+    json
+}
+
+fn axt_file_json_without_measures(file: &oldbrainfix_core::axt::AxtFile) -> Value {
     json!({
         "sender": file.sender,
         "shortFingerprint": file.short_fingerprint,
@@ -15079,6 +15520,44 @@ fn axt_files_go_as_the_dart_core_writes_reads_and_takes_them() -> TestResult {
         );
     }
     assert_eq!(Value::Object(relations), types["relations"]);
+
+    // The catalog's file of a cat (obf-1289): Ben reads it as the Dart
+    // core does and takes every record into Vet, into the same entries,
+    // each linked record a part of the Pet's Note.
+    let pets = &expected["pets"];
+    *clock.lock() = parse_time(pets["at"].as_str().ok_or("pets at")?)?;
+    let file = read("pets")?;
+    assert_eq!(axt_file_json(&file), pets["read"]);
+    let mark = ben.current_seq()?;
+    let taken_pets = ben.axt_take(&file, &ids_of(&file), Some(&vet.id))?;
+    assert_eq!(lines_after(&ben, mark)?, lines_of(&dir.join("pets.jsonl"))?);
+    assert_eq!(json!(taken_pets), pets["taken"]);
+    let relations_of = oldbrainfix_core::relations::Relations::new(&ben);
+    let mut relations = serde_json::Map::new();
+    let mut parts = serde_json::Map::new();
+    for id in &taken_pets {
+        let held = relations_of.held_by(id)?;
+        relations.insert(
+            id.clone(),
+            json!(
+                held.iter()
+                    .map(|r| json!([r.id, r.kind, r.target, r.note]))
+                    .collect::<Vec<_>>()
+            ),
+        );
+        parts.insert(
+            id.clone(),
+            json!(
+                relations_of
+                    .parts_of(id, &HashSet::new())?
+                    .iter()
+                    .map(|p| p.other.id.clone())
+                    .collect::<Vec<_>>()
+            ),
+        );
+    }
+    assert_eq!(Value::Object(relations), pets["relations"]);
+    assert_eq!(Value::Object(parts), pets["parts"]);
     Ok(())
 }
 

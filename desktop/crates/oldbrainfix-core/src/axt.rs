@@ -5,8 +5,11 @@
 //! `Note`, a Note with a Reminder or Routine as a `Task`; a `Note`, a
 //! `Task` and an `Appointment` that come in become Notes, a `Person` a
 //! Person, and every other type a Plain Note of its fields by their
-//! names (obf-1033, ADR 0085), each with the Relations of its record.
-//! Both cores write the same records; the file's bytes differ, as the
+//! names and icons (obf-1033, obf-1290, ADR 0085), each with the
+//! Relations of its record: a record linked to another record of its
+//! sender becomes a part of that record's Note (obf-1289, ADR 0073), and
+//! a numeric `Measurement` so linked an entry of a Tally that is
+//! (obf-1290). Both cores write the same records; the file's bytes differ, as the
 //! library draws its sync marker and the low bits of each version at
 //! random.
 
@@ -37,6 +40,8 @@ use crate::routines::{Routine, Routines, heads_up_keys, keys as routine_keys};
 use crate::schedule::{ClockTime, Day, Occurrence, Recurrence, Schedule, Until, WallClock};
 use crate::signing::device_id_from_key;
 use crate::store::Store;
+use crate::tallies::{Tallies, keys as tally_keys};
+use crate::tally_units::{self, UnitSystem};
 use crate::text_format;
 use crate::text_tags;
 use crate::{Error, Result};
@@ -47,6 +52,8 @@ pub mod types {
     pub const TASK: &str = "axt.example.v1.Task";
     pub const APPOINTMENT: &str = "axt.example.v1.Appointment";
     pub const PERSON: &str = "axt.example.v1.Person";
+    pub const PET: &str = "axt.example.v1.Pet";
+    pub const MEASUREMENT: &str = "axt.example.v1.Measurement";
 
     /// The types a record of becomes a Note of their own kind; a record
     /// of any other type becomes a Plain Note of its fields (ADR 0085).
@@ -140,6 +147,26 @@ pub struct AxtNoteDraft {
     pub person: Option<AxtPersonDraft>,
     /// The record's relations to other records, in its order.
     pub relations: Vec<AxtRelationDraft>,
+    /// The entry of a numeric `Measurement`, which it becomes in place
+    /// of the Note where it links to a Note (obf-1290); `None` for every
+    /// other record.
+    pub measure: Option<AxtMeasureDraft>,
+}
+
+/// A numeric `Measurement` as it becomes an entry of a Tally (obf-1290,
+/// ADR 0085), as the Dart core's `AxtMeasureDraft`: the `quantity` that
+/// names the Tally and its field, the field's `unit` (a known unit's
+/// code, or the UCUM code as typed, empty for a count), the `value` in
+/// that unit's base unit as the log keeps it
+/// ([`tally_units::encode_number`]), when it was measured, `at`, and its
+/// notes on one line, `line`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AxtMeasureDraft {
+    pub quantity: String,
+    pub unit: String,
+    pub value: String,
+    pub at: DateTime<Utc>,
+    pub line: String,
 }
 
 /// The fields a record of `Person` gives its Person (ADR 0075, 0085), as
@@ -785,6 +812,8 @@ impl Store {
         // same id that the library applied replaces what came before, and
         // moves to where it lies.
         let mut records: Vec<AxtRecord> = Vec::new();
+        let mut subjects: HashMap<String, String> = HashMap::new();
+        let mut names: HashMap<String, String> = HashMap::new();
         let mut handed = changes.iter();
         for r in result.records {
             let result = r.result.as_str().to_string();
@@ -800,16 +829,32 @@ impl Store {
             if let Some(at) = held {
                 records.remove(at);
             }
+            subjects.remove(&r.id);
+            names.remove(&r.id);
             let (type_name, draft) = match change {
                 Some(RecordChange {
                     id,
                     type_name: Some(t),
                     value: Some(value),
                     ..
-                }) if *id == r.id => (
-                    Some(t.clone()),
-                    draft_of(t, value, wall_clock, descriptions.get(t)),
-                ),
+                }) if *id == r.id => {
+                    if t == types::MEASUREMENT
+                        && let Some(Value::String(s)) = value.field("subject").map(bare)
+                        && let Some(subject) = line(s)
+                    {
+                        subjects.insert(r.id.clone(), subject);
+                    }
+                    if t == types::PET
+                        && let Some(Value::String(n)) = value.field("name").map(bare)
+                        && let Some(name) = line(n)
+                    {
+                        names.insert(r.id.clone(), name);
+                    }
+                    (
+                        Some(t.clone()),
+                        draft_of(t, value, wall_clock, descriptions.get(t)),
+                    )
+                }
                 _ => (None, None),
             };
             records.push(AxtRecord {
@@ -827,7 +872,10 @@ impl Store {
         let own = self.axt_own_sender(&key)?;
         Ok(Ok(AxtFile {
             from_own_device: own,
-            records: self.axt_classified(&preview.sender, &records)?,
+            records: self.axt_classified(
+                &preview.sender,
+                &subjects_linked(records, &subjects, &names),
+            )?,
             asks: own || self.axt_first_contact(bytes)?,
             bytes: Some(bytes.to_vec()),
             sender: preview.sender,
@@ -943,6 +991,16 @@ impl Store {
         live: bool,
     ) -> Result<AxtRecord> {
         let Some(first) = taken.first() else {
+            // A Measurement taken as an entry of a Tally before is that
+            // entry (obf-1290): it stays as it was taken, in the Tally it
+            // is in.
+            if r.draft.as_ref().is_some_and(|d| d.measure.is_some())
+                && let Some(entry) = entry_of(&r.id)
+                && self.current(&entry, tally_keys::TYPE)?.is_some()
+            {
+                let tally = self.current(&entry, tally_keys::NOTE)?;
+                return Ok(r.classified(AxtRecordKind::Stale, tally.as_deref(), false));
+            }
             let kind = if r.draft.is_some() {
                 AxtRecordKind::New
             } else {
@@ -1065,11 +1123,13 @@ impl Store {
     /// [`Store::axt_take`] takes it. A file of the user's own never goes
     /// through the library.
     ///
-    /// Returns the new Notes' ids. Refused before anything is written, the
-    /// library's state included, for a place that is no Area or Topic,
-    /// where this Device may not write, or may not make Reminders and
-    /// Routines, or may not change a Note to update or delete, and for
-    /// bytes the library no longer takes as a whole.
+    /// Returns the new Notes' ids, then the ids of the Tally entries
+    /// written (obf-1290), one for each record taken. Refused before
+    /// anything is written, the library's state included, for a place
+    /// that is no Area or Topic, where this Device may not write, or may
+    /// not make Reminders and Routines, or may not change a Note to
+    /// update or delete, and for bytes the library no longer takes as a
+    /// whole.
     pub fn axt_take_with(
         &self,
         file: &AxtFile,
@@ -1187,9 +1247,10 @@ impl Store {
 
     /// Writes `plan` of a file of `sender`, new Notes in `place`, as the
     /// Dart core's `_write`: the Notes first, then their Relations, then
-    /// where each came from, so all a record brought lies before what
-    /// says so and is no change of the user's. Returns the new Notes'
-    /// ids.
+    /// the entries of the Measurements that link to a Note (obf-1290),
+    /// then where each Note came from, so all a record brought lies
+    /// before what says so and is no change of the user's. Returns the
+    /// new Notes' ids, the Tallies made among them.
     fn axt_write_plan(
         &self,
         sender: &str,
@@ -1201,10 +1262,35 @@ impl Store {
             let mut targets = plan.targets.clone();
             let mut holders: Vec<(String, &AxtNoteDraft)> = Vec::new();
             let mut froms: Vec<(String, AxtFrom)> = Vec::new();
+            // The records that become Notes, which a Measurement may link
+            // to.
+            let mut notes: HashSet<String> = targets.keys().cloned().collect();
+            for r in &plan.records {
+                if r.kind == AxtRecordKind::New
+                    && r.type_name.is_some()
+                    && r.draft.as_ref().is_some_and(|d| d.measure.is_none())
+                {
+                    notes.insert(r.id.to_lowercase());
+                }
+            }
+            let mut measured: Vec<(&str, &AxtMeasureDraft, String)> = Vec::new();
             for record in &plan.records {
                 let note_id = record.note_id.as_deref();
                 match (record.kind, &record.draft, &record.type_name, note_id) {
                     (AxtRecordKind::New, Some(draft), Some(type_name), _) => {
+                        // A Note taken before that this Device may not
+                        // write in takes no entry (obf-1290): the record
+                        // stays a Note.
+                        if let Some(measure) = &draft.measure
+                            && let Some(subject) = subject_of(&record.id, draft, sender, &notes)
+                            && match plan.targets.get(&subject) {
+                                Some(held) => self.may_write_in(held)?,
+                                None => true,
+                            }
+                        {
+                            measured.push((&record.id, measure, subject));
+                            continue;
+                        }
                         let id = self.axt_make(type_name, draft, place)?;
                         made.push(id.clone());
                         targets.insert(record.id.to_lowercase(), id.clone());
@@ -1236,11 +1322,127 @@ impl Store {
             for (holder, draft) in &holders {
                 self.axt_relate(holder, &draft.relations, sender, &targets)?;
             }
+            let mut tallies: HashMap<(String, String), String> = HashMap::new();
+            for (id, measure, subject) in &measured {
+                if let Some(note) = targets.get(subject) {
+                    self.axt_enter(id, measure, note, &mut tallies, &mut made)?;
+                }
+            }
             for (note_id, from) in &froms {
                 self.append(note_id, keys::FROM, Some(&from.encode()), None)?;
             }
             Ok(made)
         })
+    }
+
+    /// Writes the `Measurement` `id` as `measure` an entry of the Tally of
+    /// its unit that is a part of the Note `subject` (obf-1290), as the
+    /// Dart core's `_enter`: the one `tallies` holds by the Note and the
+    /// unit, made in this take, else the first part of `subject` that is
+    /// a Tally with a field of that unit this Device may write in, else a
+    /// new Tally named by the quantity, a part of `subject`, filed where
+    /// `subject` is, in Unsorted with it. The entry counts for the field
+    /// of the quantity and the unit, one added where the Tally has none,
+    /// a Tally in Unsorted staying there; its id is added to `made`. Its
+    /// id is the record's ([`entry_of`]), so one written already is left
+    /// as it is.
+    fn axt_enter(
+        &self,
+        id: &str,
+        measure: &AxtMeasureDraft,
+        subject: &str,
+        tallies: &mut HashMap<(String, String), String>,
+        made: &mut Vec<String>,
+    ) -> Result<()> {
+        let Some(entry) = entry_of(id) else {
+            return Ok(());
+        };
+        if self.current(&entry, tally_keys::TYPE)?.is_some() {
+            return Ok(());
+        }
+        let all = Tallies::new(self);
+        let key = (subject.to_string(), measure.unit.clone());
+        let held = match tallies.get(&key) {
+            Some(tally) => Some(tally.clone()),
+            None => self.axt_tally_of(subject, &measure.unit)?,
+        };
+        let tally = match held {
+            Some(tally) => tally,
+            None => {
+                let whole = Notes::new(self).by_id(subject)?.and_then(|n| n.place);
+                let note = Notes::new(self)
+                    .capture(&measure.quantity, whole.as_deref(), None)?
+                    .id;
+                self.append(
+                    &note,
+                    &relation_keys::of(&self.new_id()?),
+                    Some(&Relation::value(relation_kinds::PART_OF, subject, "")),
+                    None,
+                )?;
+                note
+            }
+        };
+        tallies.insert(key, tally.clone());
+        let found = all.by_note(&tally)?.and_then(|t| {
+            t.fields
+                .into_iter()
+                .find(|f| {
+                    f.note_id == tally
+                        && !f.check
+                        && f.unit == measure.unit
+                        && f.name == measure.quantity
+                })
+                .map(|f| f.id)
+        });
+        let field = match found {
+            Some(field) => field,
+            None => {
+                let unsorted = Notes::new(self)
+                    .by_id(&tally)?
+                    .is_some_and(|n| n.is_unsorted());
+                let field = all.add_field(&tally, &measure.quantity, &measure.unit, None, None)?;
+                // A field takes a Tally out of Unsorted; this one stays
+                // with the Note it is a part of.
+                if unsorted {
+                    self.append(&tally, note_keys::SPAWNED, None, None)?;
+                }
+                field
+            }
+        };
+        let at = dart_iso(measure.at);
+        self.append(&entry, tally_keys::TYPE, Some(tally_keys::TYPE_ENTRY), None)?;
+        self.append(&entry, tally_keys::NOTE, Some(&tally), None)?;
+        self.append(&entry, tally_keys::AT, Some(&at), None)?;
+        self.append(
+            &entry,
+            &tally_keys::value(&field),
+            Some(&measure.value),
+            None,
+        )?;
+        if !measure.line.is_empty() {
+            self.append(&entry, tally_keys::LINE, Some(&measure.line), None)?;
+        }
+        made.push(entry);
+        Ok(())
+    }
+
+    /// The first part of the Note `subject` (ADR 0073) that is a Tally
+    /// with a number field of `unit` on its own Note and this Device may
+    /// write in, as the Dart core's `_tallyOf`; `None` for none.
+    fn axt_tally_of(&self, subject: &str, unit: &str) -> Result<Option<String>> {
+        let all = Tallies::new(self);
+        for part in Relations::new(self).parts_of(subject, &HashSet::new())? {
+            let id = part.other.id;
+            let fits = all.by_note(&id)?.is_some_and(|t| {
+                t.fields
+                    .iter()
+                    .any(|f| f.note_id == id && !f.check && f.unit == unit)
+            });
+            if fits && self.may_write_in(&id)? {
+                return Ok(Some(id));
+            }
+        }
+        Ok(None)
     }
 
     /// A new Note of a record of `type_name` as `draft` makes it, in
@@ -1293,7 +1495,11 @@ impl Store {
     /// a record of another sender, to a record no Note was taken from or
     /// to its own Note is left out, as is one under an id it holds, one of
     /// a kind and target it holds already, and one past the
-    /// [`relation_keys::MAX_PER_NOTE`]th.
+    /// [`relation_keys::MAX_PER_NOTE`]th. Each is
+    /// [`relation_kinds::PART_OF`] whatever its kind, so the Note shows
+    /// below the one it links to (obf-1289, ADR 0073); of its own kind
+    /// where that Note is a part of `holder` already, so two never hold
+    /// each other.
     fn axt_relate(
         &self,
         holder: &str,
@@ -1318,8 +1524,16 @@ impl Store {
             let Some(target) = targets.get(&r.target.to_lowercase()) else {
                 continue;
             };
-            let pair = (r.kind.clone(), target.clone());
-            if target == holder || ids.contains(&r.id) || pairs.contains(&pair) {
+            if target == holder {
+                continue;
+            }
+            let kind = if self.axt_is_part_of(target, holder)? {
+                r.kind.clone()
+            } else {
+                relation_kinds::PART_OF.to_string()
+            };
+            let pair = (kind, target.clone());
+            if ids.contains(&r.id) || pairs.contains(&pair) {
                 continue;
             }
             if count >= relation_keys::MAX_PER_NOTE {
@@ -1328,7 +1542,7 @@ impl Store {
             self.append(
                 holder,
                 &relation_keys::of(&r.id),
-                Some(&Relation::value(&r.kind, target, &r.note)),
+                Some(&Relation::value(&pair.0, target, &r.note)),
                 None,
             )?;
             ids.insert(r.id.clone());
@@ -1336,6 +1550,15 @@ impl Store {
             count = count.saturating_add(1);
         }
         Ok(())
+    }
+
+    /// Whether the Note `part` holds [`relation_kinds::PART_OF`] to the
+    /// Note `whole`, as the Dart core's `_isPartOf`.
+    fn axt_is_part_of(&self, part: &str, whole: &str) -> Result<bool> {
+        Ok(Relations::new(self)
+            .held_by(part)?
+            .iter()
+            .any(|r| r.kind == relation_kinds::PART_OF && r.target == whole))
     }
 
     /// The Reminders and Routines of the Note `note_id` not in the trash,
@@ -1741,6 +1964,7 @@ fn draft_of(
         heads_ups: Vec::new(),
         person: None,
         relations: relations.clone(),
+        measure: None,
     };
     match type_name {
         types::NOTE => {
@@ -1847,12 +2071,102 @@ fn draft_of(
                 .filter_map(|f| f.get("name").and_then(Json::as_str))
                 .flat_map(|name| relations_of(value.field(name)))
                 .collect();
+            let measure = (type_name == types::MEASUREMENT)
+                .then(|| measure_of(value, wall_clock, label_of(description)))
+                .flatten();
             Some(AxtNoteDraft {
                 relations,
+                measure,
                 ..plain(any_text(type_name, description, object, &fields, value))
             })
         }
     }
+}
+
+/// The entry a `Measurement` `value` makes (obf-1290), as the Dart
+/// core's `_measureOf`: its `quantity` on one line, else `label`, the
+/// type's, else "Measurement"; its `unit` as a Tally field's
+/// ([`tally_unit`]); its `value` in that unit's base unit; its
+/// `measured_at`, a zoned one at its instant, a floating one at that time
+/// on this Device's wall clock ([`from_wall`]); and its `notes` on one
+/// line. `None` where its value is no number a field holds, or it names
+/// no time of a day there is.
+fn measure_of(value: &Value, wall_clock: &WallClock, label: &str) -> Option<AxtMeasureDraft> {
+    let Some(Value::Double(amount)) = value.field("value").map(bare) else {
+        return None;
+    };
+    let measured = value.field("measured_at").map(bare)?;
+    if !matches!(measured, Value::Record(_)) {
+        return None;
+    }
+    let unit = tally_unit(&line(raw_text(value, "unit")).unwrap_or_default());
+    let base = tally_units::to_base(*amount, &unit, UnitSystem::Metric);
+    let encoded = tally_units::encode_number(base)?;
+    let at = match measured.field("instant_ms").map(bare) {
+        Some(Value::Long(ms)) => DateTime::from_timestamp_millis(*ms)?,
+        Some(Value::Int(ms)) => DateTime::from_timestamp_millis(i64::from(*ms))?,
+        _ => from_wall(wall_time(measured)?, wall_clock),
+    };
+    // Beyond the year 9999 is no time, as the Dart core's.
+    if !(1..=9999).contains(&at.year()) {
+        return None;
+    }
+    let quantity = line(raw_text(value, "quantity"))
+        .or_else(|| line(label))
+        .unwrap_or_else(|| "Measurement".to_string());
+    Some(AxtMeasureDraft {
+        quantity,
+        unit,
+        value: encoded,
+        at,
+        line: line(raw_text(value, "notes")).unwrap_or_default(),
+    })
+}
+
+/// A Tally field's unit for the UCUM code `ucum` (obf-1290), as the
+/// Dart core's `_tallyUnit`: `°C` for `Cel`, `°` for `deg`, none for a
+/// count (`1` or none), else the code as it is.
+fn tally_unit(ucum: &str) -> String {
+    match ucum {
+        "" | "1" => String::new(),
+        "Cel" => "°C".to_string(),
+        "deg" => "°".to_string(),
+        other => other.to_string(),
+    }
+}
+
+/// The time a floating AXT date and time `value` reads, as the Dart
+/// core's `_wallTime`; `None` where it names no time of a day from the
+/// year 1 to 9999 there is.
+fn wall_time(value: &Value) -> Option<chrono::NaiveDateTime> {
+    let part = |name: &str| match value.field(name).map(bare) {
+        Some(Value::Int(n)) => Some(i64::from(*n)),
+        Some(Value::Long(n)) => Some(*n),
+        _ => None,
+    };
+    let (y, mo, d) = (part("year")?, part("month")?, part("day")?);
+    let [h, mi, s, ms] = ["hour", "minute", "second", "millisecond"].map(|n| part(n).unwrap_or(0));
+    if !(1..=9999).contains(&y) || h > 23 || mi > 59 || s > 59 || ms > 999 {
+        return None;
+    }
+    let small = |n: i64| u32::try_from(n).ok();
+    chrono::NaiveDate::from_ymd_opt(i32::try_from(y).ok()?, small(mo)?, small(d)?)?
+        .and_hms_milli_opt(small(h)?, small(mi)?, small(s)?, small(ms)?)
+}
+
+/// The instant whose time on `wall_clock` is `wall`, as the Dart core's
+/// `_fromWall`: `wall` less the wall clock's offset there, taken twice
+/// so a change of the offset in between counts.
+fn from_wall(wall: chrono::NaiveDateTime, wall_clock: &WallClock) -> DateTime<Utc> {
+    let mut at = wall.and_utc();
+    for _ in 0..2 {
+        let shown = wall_clock(at);
+        let offset = shown.signed_duration_since(at.naive_utc());
+        // Within the years 1 to 9999 and any offset a clock has, it
+        // stays in range.
+        at = wall.and_utc().checked_sub_signed(offset).unwrap_or(at);
+    }
+    at
 }
 
 /// `text` on one line, its line breaks as spaces, trimmed; `None` when
@@ -2005,6 +2319,55 @@ fn relations_of(value: Option<&Value>) -> Vec<AxtRelationDraft> {
     out
 }
 
+/// `records` of a file, as the Dart core's `_subjectsLinked`: each
+/// `Measurement` whose `subject` (`subjects`, on one line by its record
+/// id) is the name of exactly one `Pet` (`names`, its `name` on one line
+/// by its record id) or the first line of the Note of exactly one
+/// `Person` among them given a relation to that record after its own
+/// (obf-1289):
+/// `axt.related`, under the Measurement's own id, so it is one however
+/// often it is taken, and one with the Measurement's own relation to
+/// that record.
+fn subjects_linked(
+    mut records: Vec<AxtRecord>,
+    subjects: &HashMap<String, String>,
+    names: &HashMap<String, String>,
+) -> Vec<AxtRecord> {
+    if subjects.is_empty() {
+        return records;
+    }
+    let mut named: HashMap<String, Vec<String>> = HashMap::new();
+    for r in &records {
+        let name = match (r.type_name.as_deref(), &r.draft) {
+            (Some(types::PET), Some(_)) => names.get(&r.id).cloned(),
+            (Some(types::PERSON), Some(draft)) => line(draft.text.split('\n').next().unwrap_or("")),
+            _ => None,
+        };
+        if let Some(name) = name {
+            named.entry(name).or_default().push(r.id.clone());
+        }
+    }
+    for r in &mut records {
+        let id = r.id.replace('-', "").to_lowercase();
+        let hex32 = id.len() == 32
+            && id
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+        if let (true, Some(subject), Some(draft)) = (hex32, subjects.get(&r.id), &mut r.draft)
+            && let Some([target]) = named.get(subject).map(Vec::as_slice)
+        {
+            draft.relations.push(AxtRelationDraft {
+                id,
+                kind: relation_kinds::RELATED.to_string(),
+                target: target.clone(),
+                sender: None,
+                note: String::new(),
+            });
+        }
+    }
+    records
+}
+
 /// The members of the brick `kind` holds when it is `brick`, as a
 /// description's JSON form holds them: `{"axt.ObjectField": {…}}`.
 fn members<'a>(kind: Option<&'a Json>, brick: &str) -> Option<&'a Json> {
@@ -2032,18 +2395,73 @@ fn fields_of(object: Option<&Json>) -> Vec<&Json> {
 /// The label of the texts of `of`: a field, a symbol or a type; empty for
 /// none.
 fn label_of(of: Option<&Json>) -> &str {
+    text_of_texts(of, "label")
+}
+
+/// The text `name` of the texts of `of`; empty for none.
+fn text_of_texts<'a>(of: Option<&'a Json>, name: &str) -> &'a str {
     of.and_then(|o| o.get("texts"))
-        .and_then(|t| t.get("label"))
+        .and_then(|t| t.get(name))
         .and_then(Json::as_str)
         .unwrap_or("")
 }
 
+/// The emoji of the texts of `of` on one line and a space after it;
+/// empty for none (obf-1290), as the Dart core's `_emojiOf`.
+fn emoji_of(of: Option<&Json>) -> String {
+    line(text_of_texts(of, "emoji"))
+        .map(|e| format!("{e} "))
+        .unwrap_or_default()
+}
+
+/// The help text of the texts of `of` on one line; `None` for none
+/// (obf-1290), as the Dart core's `_helpOf`.
+fn help_of(of: Option<&Json>) -> Option<String> {
+    line(text_of_texts(of, "help"))
+}
+
+/// The record id, in lower case, of the Note the `Measurement` `id` is
+/// an entry for (obf-1290), as the Dart core's `_subjectOf`: the target
+/// of its first relation to a record of `sender` among `notes`, the
+/// records that are or become Notes, other than itself; `None` where it
+/// links to none, or where its id makes no entry id, so that it becomes
+/// a Note.
+fn subject_of(
+    id: &str,
+    draft: &AxtNoteDraft,
+    sender: &str,
+    notes: &HashSet<String>,
+) -> Option<String> {
+    entry_of(id)?;
+    let own = id.to_lowercase();
+    draft
+        .relations
+        .iter()
+        .filter(|r| r.sender.as_deref().is_none_or(|s| s == sender))
+        .map(|r| r.target.to_lowercase())
+        .find(|target| *target != own && notes.contains(target))
+}
+
+/// The id of the Tally entry the `Measurement` `record_id` becomes
+/// (obf-1290), as the Dart core's `_entryOf`: its UUID as 32 lower-case
+/// hexadecimal digits, so it is one however often it is taken; `None`
+/// for an id that is none.
+fn entry_of(record_id: &str) -> Option<String> {
+    let hex = record_id.replace('-', "").to_lowercase();
+    let hex32 = hex.len() == 32
+        && hex
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+    hex32.then(|| format!("{}{hex}", tally_keys::ENTRY_PREFIX))
+}
+
 /// The text of a record `value` of `type_name` none of
-/// [`types::TAKEN`], by its `description` (ADR 0085), as the Dart core's
-/// `_anyText`: first the shown value of the field its object names as
-/// its title, the type's label or the last part of its name; then each
-/// other field whose shown value is not empty, as `<label>: <value>`, a
-/// line each.
+/// [`types::TAKEN`], by its `description` (ADR 0085, obf-1290), as the
+/// Dart core's `_anyText`: first the type's emoji and the shown value of
+/// the field its object names as its title, the type's label or the last
+/// part of its name; then the type's help text; then each other field
+/// whose shown value is not empty, as `<emoji> <label>: <value>`, a line
+/// each.
 fn any_text(
     type_name: &str,
     description: Option<&Json>,
@@ -2065,7 +2483,8 @@ fn any_text(
         } else if !shown.is_empty() {
             let label = label_of(Some(field));
             out.push(format!(
-                "{}: {shown}",
+                "{}{}: {shown}",
+                emoji_of(Some(field)),
                 if label.is_empty() { name } else { label }
             ));
         }
@@ -2080,7 +2499,8 @@ fn any_text(
             .unwrap_or(type_name)
             .to_string();
     }
-    std::iter::once(head)
+    std::iter::once(format!("{}{head}", emoji_of(description)))
+        .chain(help_of(description))
         .chain(out)
         .collect::<Vec<_>>()
         .join("\n")
@@ -2111,14 +2531,19 @@ fn shown(field: &Json, value: Option<&Value>) -> String {
         ("axt.IntField" | "axt.LongField", Value::Long(n)) => n.to_string(),
         ("axt.DoubleField", Value::Double(x)) => double_text(*x),
         ("axt.EnumField", Value::Enum { symbol, .. }) => {
-            let label = member("symbols")
+            let found = member("symbols")
                 .and_then(Json::as_array)
                 .into_iter()
                 .flatten()
-                .filter(|s| s.get("symbol").and_then(Json::as_str) == Some(symbol.as_str()))
-                .map(|s| label_of(Some(s)))
-                .find(|l| !l.is_empty());
-            label.unwrap_or(symbol).to_string()
+                .find(|s| s.get("symbol").and_then(Json::as_str) == Some(symbol.as_str()));
+            match found {
+                Some(s) => {
+                    let label = label_of(Some(s));
+                    let shown = if label.is_empty() { symbol } else { label };
+                    format!("{}{shown}", emoji_of(Some(s)))
+                }
+                None => symbol.clone(),
+            }
         }
         ("axt.DateField", Value::Record(_)) => date_text(value),
         ("axt.DateTimeField", Value::Record(_)) => {

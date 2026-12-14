@@ -43,6 +43,7 @@ pub mod cli;
 pub mod click_trace;
 pub mod covered;
 pub mod crash_copies;
+pub mod dashboard_view;
 pub mod design;
 pub mod doodles;
 pub mod enrich;
@@ -61,6 +62,7 @@ pub mod history_view;
 pub mod hotkey;
 pub mod icons;
 pub mod instance;
+pub mod join_persons;
 pub mod keep_import;
 pub mod l10n;
 #[cfg(target_os = "linux")]
@@ -73,6 +75,7 @@ pub mod login;
 pub mod login_view;
 #[cfg(target_os = "macos")]
 pub mod mac_open;
+pub mod make_login;
 pub mod md_doc;
 pub mod md_source;
 pub mod md_view;

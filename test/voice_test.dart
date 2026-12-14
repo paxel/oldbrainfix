@@ -11,6 +11,7 @@ import 'package:oldbrainfix/src/note_card.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/recording_pause.dart';
 import 'package:oldbrainfix/src/voice_platform.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'editor_actions.dart';
@@ -81,10 +82,9 @@ void main() {
     testWidgets('is not offered where there is no microphone', (tester) async {
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
-      await tap(tester, find.byIcon(Icons.add));
-      expect(fanEntry('voice'), findsNothing);
-      await tester.tapAt(Offset.zero);
-      await tester.pumpAndSettle();
+      await showDashboard(tester);
+      expect(quickButton('voice'), findsNothing);
+      await showAgenda(tester);
       final note = notes.capture('milk');
       await edit(tester, note);
       expect(editorVoice, findsNothing);
@@ -621,7 +621,7 @@ void main() {
     testWidgets('is chosen in Settings ▸ Capture, Off at first, and kept on '
         'this Device', (tester) async {
       await start(tester);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.capture);
       final choice = find.byKey(const ValueKey('recordingPause'));
       await tester.scrollUntilVisible(
         choice,
@@ -663,7 +663,7 @@ void main() {
     testWidgets('is not offered where there is no microphone', (tester) async {
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.capture);
       expect(find.byKey(const ValueKey('recordingPause')), findsNothing);
     });
 

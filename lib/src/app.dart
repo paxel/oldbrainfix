@@ -28,6 +28,7 @@ import 'auto_sync.dart';
 import 'browser.dart';
 import 'bundle_platform.dart';
 import 'conflicts_screen.dart';
+import 'dashboard_screen.dart';
 import 'calendar_mirror.dart';
 import 'calendar_platform.dart';
 import 'contacts_platform.dart';
@@ -274,6 +275,11 @@ class OldBrainFixApp extends StatefulWidget {
   /// screenshot keeps the phone's layout unless it switches it on.
   final bool bigScreen;
 
+  /// Whether the app starts on the Dashboard, its start page (obf-1276);
+  /// only the app `main.dart` starts, so every test and screenshot
+  /// starts on the Agenda it was written for unless it switches it on.
+  final bool startOnDashboard;
+
   const OldBrainFixApp({
     super.key,
     required this.store,
@@ -320,6 +326,7 @@ class OldBrainFixApp extends StatefulWidget {
     this.spotlights = false,
     this.tapMarks = false,
     this.bigScreen = false,
+    this.startOnDashboard = false,
   });
 
   @override
@@ -522,9 +529,12 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
     super.dispose();
   }
 
-  /// The Agenda and the Areas list beside it (#258), kept here so an
-  /// app link to the Agenda shows it from any page (#261).
-  final _pager = HomePager();
+  /// The Dashboard, the Agenda and the Areas list beside each other
+  /// (#258, obf-1276), kept here so an app link to the Agenda shows it
+  /// from any page (#261).
+  late final _pager = HomePager(
+    start: widget.startOnDashboard ? HomePager.dashboard : HomePager.agenda,
+  );
 
   /// What the format bar's "Link to…" picks from (#261).
   Future<LinkTarget?> _pickLink(BuildContext context) =>
@@ -1305,12 +1315,13 @@ class _HomeState extends State<_Home> {
     unawaited(_offerSavedLogin());
   }
 
-  /// Removes every route over the Agenda up to the first that needs no
-  /// unlocking: Capture, and what it opened, stays and the full-screen
-  /// alarm too, the browser goes, the Areas list beside the Agenda as
-  /// well. Unsaved text in the editor is kept in its draft.
+  /// Removes every route over the first pages up to the first that needs
+  /// no unlocking: Capture, and what it opened, stays and the full-screen
+  /// alarm too, the browser goes, and the Dashboard, the start page,
+  /// shows again (obf-1276). Unsaved text in the editor is kept in its
+  /// draft.
   void _clearBrowsing() {
-    _pager.jumpToAgenda();
+    _pager.jumpToStart();
     final navigator = Navigator.of(context);
     final routes = widget.routes.routes;
     final free = routes.indexWhere(LockFreeRoutes.contains);
@@ -1876,14 +1887,21 @@ class _HomeState extends State<_Home> {
             enabled: !_locked,
             child: HomePages(
               pager: _pager,
+              dashboard: DashboardScreen(
+                notes: widget.notes,
+                places: widget.places,
+                trail: widget.trail,
+                alarms: widget.alarms,
+                profile: widget.profile,
+                onThemeChanged: widget.onThemeChanged,
+                pager: _pager,
+              ),
               agenda: AgendaScreen(
                 notes: widget.notes,
                 places: widget.places,
                 trail: widget.trail,
                 alarms: widget.alarms,
                 requests: widget.requests,
-                profile: widget.profile,
-                onThemeChanged: widget.onThemeChanged,
                 pager: _pager,
                 focus: _agendaFocus,
               ),

@@ -144,6 +144,28 @@ void main() {
     expect(Routines(store).all(), hasLength(1));
   });
 
+  testWidgets("a cat's weights count as records taken into a Tally "
+      '(obf-1290)', (tester) async {
+    await start(tester);
+    files.open(
+      copyOf(
+        File('desktop/crates/oldbrainfix-core/tests/axt/pets.axt')
+            .readAsBytesSync(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('From cat-a-log'), findsOneWidget);
+    await tap(tester, key('axt-take'));
+
+    // Seven records: four Notes, and three Measurements entries of the
+    // cat's Tallies of grams and degrees.
+    expect(announcements.visible, '7 records taken');
+    final tallies = [
+      for (final t in Tallies(store).all()) Notes(store).byId(t.noteId)?.text,
+    ]..sort();
+    expect(tallies, ['Temperature', 'Weight']);
+  });
+
   testWidgets('another app\'s first file: its name, every type ticked, '
       '"Always take from this sender" ticked, and Accept takes the ticked '
       'ones into Unsorted', (tester) async {

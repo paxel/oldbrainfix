@@ -9,8 +9,10 @@
 //! password's change. Its one-time code (obf-1196): a link pasted or a
 //! secret typed gives the code of RFC 6238's test secret at the store's
 //! time with the seconds it still holds, the next period another; what
-//! gives none says why; Copy one-time code empties the clipboard as Copy
-//! password does; Replace code and Remove code, which asks first.
+//! gives none says why; a click on the code, on its page or its detailed
+//! card, copies it and empties the clipboard as Copy password does, with
+//! no Copy button of its own (obf-1296); Replace code and Remove code,
+//! which asks first.
 
 // Tests may compute and slice freely; rust.yml of paxel/gates lints
 // them with these lints allowed (obf-1252).
@@ -309,6 +311,97 @@ fn the_kind_badge_makes_a_login_of_the_lines_its_password_covered() -> TestResul
     Ok(())
 }
 
+/// The text the field `label` of "Make a Login" holds (obf-1287).
+fn box_text(harness: &Harness<'_, App>, label: &str) -> Option<String> {
+    harness
+        .get_by_role_and_label(Role::TextInput, label)
+        .value()
+}
+
+/// Picks the line `line` in the list of the `at`th combo box of "Make a
+/// Login" (obf-1287), the web address's first.
+fn pick_line(harness: &mut Harness<'_, App>, at: usize, line: &str) -> TestResult {
+    harness
+        .query_all_by_label("Lines of the Note")
+        .nth(at)
+        .ok_or("the list button")?
+        .click();
+    harness.run();
+    harness
+        .query_all_by_label(line)
+        .last()
+        .ok_or(format!("{line:?}"))?
+        .click();
+    harness.run();
+    Ok(())
+}
+
+#[test]
+fn make_a_login_starts_on_the_kind_badges_fields_and_takes_a_line_picked() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = Notes::new(&store).capture(BANK, None, None)?.id;
+    let kept = Kept::new();
+    let mut harness = kept.dialog(&store, &elsewhere, &id);
+    click(&mut harness, "Make a Login…")?;
+    assert!(shows(&harness, "Make a Login"));
+    assert_eq!(
+        box_text(&harness, "Web address").as_deref(),
+        Some("https://bank.example")
+    );
+    assert_eq!(box_text(&harness, "Username").as_deref(), Some("ada"));
+    assert_eq!(box_text(&harness, "Password").as_deref(), Some("x"));
+    // Every line of the Note is offered, its name too; another field's
+    // line goes in as it is.
+    pick_line(&mut harness, 1, "Bank")?;
+    assert_eq!(box_text(&harness, "Username").as_deref(), Some("Bank"));
+    pick_line(&mut harness, 2, "user: ada")?;
+    assert_eq!(box_text(&harness, "Password").as_deref(), Some("user: ada"));
+    click(&mut harness, "Create")?;
+    // The first Login offers the Area for passwords, as the badge's does.
+    assert!(shows(&harness, "Make Passwords Area"));
+    click(&mut harness, "Not now")?;
+    let login = Logins::new(&store).by_note(&id)?.ok_or("a Login")?;
+    assert_eq!(login.username.as_deref(), Some("Bank"));
+    assert_eq!(login.password.as_deref(), Some("user: ada"));
+    assert_eq!(login.addresses, ["https://bank.example"]);
+    assert_eq!(text_of(&store, &id)?, "Bank");
+    assert!(shows(&harness, "Kind: Login"));
+    // A Login is offered it no more.
+    assert!(!shows(&harness, "Make a Login…"));
+    Ok(())
+}
+
+#[test]
+fn make_a_login_takes_what_is_typed_and_cancel_leaves_the_note_plain() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = Notes::new(&store)
+        .capture("Shop\nada@example.org\nsecret 42", None, None)?
+        .id;
+    let kept = Kept::new();
+    let mut harness = kept.dialog(&store, &elsewhere, &id);
+    click(&mut harness, "Make a Login…")?;
+    assert_eq!(box_text(&harness, "Web address").as_deref(), Some(""));
+    click(&mut harness, "Cancel")?;
+    assert!(!Logins::new(&store).is_login(&id)?);
+    click(&mut harness, "Make a Login…")?;
+    harness
+        .get_by_role_and_label(Role::TextInput, "Web address")
+        .click();
+    harness.run();
+    harness.get_by(|n| n.is_focused()).type_text("shop.example");
+    harness.run();
+    pick_line(&mut harness, 1, "ada@example.org")?;
+    pick_line(&mut harness, 2, "secret 42")?;
+    click(&mut harness, "Create")?;
+    let login = Logins::new(&store).by_note(&id)?.ok_or("a Login")?;
+    assert_eq!(login.addresses, ["shop.example"]);
+    assert_eq!(login.username.as_deref(), Some("ada@example.org"));
+    assert_eq!(login.password.as_deref(), Some("secret 42"));
+    // The password's line left the text (ADR 0064); the username's stays.
+    assert_eq!(text_of(&store, &id)?, "Shop\nada@example.org");
+    Ok(())
+}
+
 #[test]
 fn the_eye_shows_the_password_and_covers_it_again() -> TestResult {
     let (store, elsewhere) = store()?;
@@ -587,7 +680,14 @@ fn a_code_copied_leaves_the_clipboard_after_30_seconds() -> TestResult {
     Logins::new(&store).set_one_time_code(&id, Some(&rfc_link()))?;
     let kept = Kept::new();
     let mut harness = kept.dialog(&store, &elsewhere, &id);
-    click(&mut harness, "Copy one-time code")?;
+    // No button beside it (obf-1296): a click on the code, the pointer's.
+    assert!(
+        harness
+            .query_by_role_and_label(Role::Button, "Copy one-time code")
+            .is_none()
+    );
+    harness.get_by_label("081 804").click();
+    harness.run();
     // Its digits alone.
     assert_eq!(kept.last().as_deref(), Some("081804"));
     // A step is a quarter of a second: 25 seconds on, it is there.
@@ -641,5 +741,63 @@ fn remove_code_asks_first() -> TestResult {
     assert!(!shows(&harness, "081 804"));
     // None again: the field for one.
     assert!(code_field(&harness));
+    Ok(())
+}
+
+#[test]
+fn a_detailed_card_shows_the_code_with_the_seconds_it_holds() -> TestResult {
+    let (store, _, clock) = clocked_store(RFC_TIME)?;
+    let id = bank_login(&store)?;
+    Logins::new(&store).set_one_time_code(&id, Some(&rfc_link()))?;
+    let kept = Kept::new();
+    let mut harness = window(&store, Selection::All, (&kept.copied, &kept.opened));
+    // The detailed card, the Login not opened: the code and the seconds
+    // it holds (obf-1294), never the password.
+    assert_eq!(harness.state().selected_note(), None);
+    assert!(shows(&harness, "ada"));
+    assert!(shows(&harness, "One-time code"));
+    assert!(shows(&harness, "081 804"));
+    assert!(shows(&harness, "10 s left"));
+    assert!(!anywhere(&harness, "x"));
+    // The next period: another code.
+    clock.fetch_add(11_000_000, Ordering::SeqCst);
+    harness.run_steps(2);
+    assert!(shows(&harness, "050 471"));
+    assert!(shows(&harness, "29 s left"));
+    assert!(!shows(&harness, "081 804"));
+    // The compact card: its username and address alone (obf-1195).
+    harness
+        .get_by_role_and_label(Role::Button, "Show compact views")
+        .click();
+    harness.run();
+    assert!(shows(&harness, "ada"));
+    assert!(!shows(&harness, "050 471"));
+    assert!(!shows(&harness, "One-time code"));
+    Ok(())
+}
+
+#[test]
+fn a_click_on_the_detailed_cards_code_copies_it_and_leaves_the_card() -> TestResult {
+    let (store, _, _) = clocked_store(RFC_TIME)?;
+    let id = bank_login(&store)?;
+    Logins::new(&store).set_one_time_code(&id, Some(&rfc_link()))?;
+    let kept = Kept::new();
+    let mut harness = window(&store, Selection::All, (&kept.copied, &kept.opened));
+    assert!(
+        harness
+            .query_by_role_and_label(Role::Button, "Copy one-time code")
+            .is_none()
+    );
+    // The pointer's click on the code (obf-1296): copied, its digits
+    // alone, and the card neither selected nor opened.
+    harness.get_by_label("081 804").click();
+    harness.run();
+    assert_eq!(kept.last().as_deref(), Some("081804"));
+    assert_eq!(harness.state().selected_note(), None);
+    assert!(harness.state().selected_cards().is_empty());
+    assert!(shows(&harness, "081 804"));
+    // Emptied as the page's copy is, 32 seconds on.
+    harness.run_steps(128);
+    assert_eq!(kept.last().as_deref(), Some(""));
     Ok(())
 }

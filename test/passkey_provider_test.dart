@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/passkey_platform.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_alarms.dart';
@@ -81,7 +82,7 @@ void main() {
         'Android\'s list of providers (obf-1215)', (tester) async {
       mockChannel();
       await start(tester);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.capture);
       await tester.scrollUntilVisible(
         key('passwords'),
         200,
@@ -115,7 +116,7 @@ void main() {
       mockChannel();
       supported = false;
       await start(tester);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.capture);
       expect(
         find.text('Passwords and passkeys', skipOffstage: false),
         findsNothing,
@@ -126,7 +127,7 @@ void main() {
       tester,
     ) async {
       await start(tester, passkeys: const NoPasskeys());
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.capture);
       expect(
         find.text('Passwords and passkeys', skipOffstage: false),
         findsNothing,

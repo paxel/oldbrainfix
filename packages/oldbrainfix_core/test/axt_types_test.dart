@@ -157,6 +157,137 @@ final TypeDescription noteType = TypeDescription.fromJson(
   jsonDecode(axtNoteDescription),
 );
 
+final TypeDescription appointmentType = TypeDescription.fromJson(
+  jsonDecode(axtAppointmentDescription),
+);
+
+/// AXT's `Pet` (`types/axt/example/v1/Pet.1.json`), its fields by their
+/// names, labels and kinds, as cat(a)log sends it.
+final TypeDescription petType = TypeDescription.fromJson({
+  'name': 'pet',
+  'doc': 'A pet.',
+  'texts': {'label': 'Pet'},
+  'kind': {
+    'axt.ObjectField': {
+      'name': AxtTypes.pet,
+      'version': 1,
+      'title': 'name',
+      'fields': [
+        _field('name', 'Name', {'axt.StringField': _empty}),
+        _field('species', 'Species', {'axt.StringField': _empty}),
+        _field('notes', 'Notes', {
+          'axt.StringField': {'multiline': true},
+        }),
+        _field('relations', 'Relations', {'axt.RelationField': _empty}),
+      ],
+    },
+  },
+});
+
+/// AXT's `Measurement` (`types/axt/example/v1/Measurement.1.json`), as
+/// cat(a)log sends it.
+final TypeDescription measurementType = TypeDescription.fromJson({
+  'name': 'measurement',
+  'doc': 'A measurement.',
+  'texts': {'label': 'Measurement'},
+  'kind': {
+    'axt.ObjectField': {
+      'name': AxtTypes.measurement,
+      'version': 1,
+      'title': 'quantity',
+      'fields': [
+        _field('quantity', 'Quantity', {'axt.StringField': _empty}),
+        _field('value', 'Value', {'axt.DoubleField': _empty}),
+        _field('unit', 'Unit', {'axt.UcumField': _empty}),
+        _field('subject', 'Subject', {'axt.StringField': _empty}),
+        _field('relations', 'Relations', {'axt.RelationField': _empty}),
+      ],
+    },
+  },
+});
+
+/// A Pet named [name], with [links].
+Map<String, Object?> pet(
+  String name, [
+  List<Map<String, Object?>> links = const [],
+]) => {'name': name, 'species': 'Cat', 'notes': '', 'relations': links};
+
+/// A weight of [value] g of [subject], with [links].
+Map<String, Object?> weight(
+  double value,
+  String subject, [
+  List<Map<String, Object?>> links = const [],
+]) => {
+  'quantity': 'Weight',
+  'value': value,
+  'unit': 'g',
+  'subject': subject,
+  'relations': links,
+};
+
+/// AXT's `Measurement` with its time and notes, as cat(a)log sends it
+/// (obf-1290).
+final TypeDescription measuredType = TypeDescription.fromJson({
+  'name': 'measurement',
+  'doc': 'A measurement.',
+  'texts': {'label': 'Measurement', 'emoji': '📈'},
+  'kind': {
+    'axt.ObjectField': {
+      'name': AxtTypes.measurement,
+      'version': 1,
+      'title': 'quantity',
+      'fields': [
+        _field('quantity', 'Quantity', {'axt.StringField': _empty}),
+        _field('value', 'Value', {'axt.DoubleField': _empty}),
+        _field('unit', 'Unit', {'axt.UcumField': _empty}),
+        _field('measured_at', 'Measured at', {
+          'axt.DateTimeField': {'anchor': 'INSTANT'},
+        }),
+        _field('subject', 'Subject', {'axt.StringField': _empty}),
+        _field('notes', 'Notes', {
+          'axt.StringField': {'multiline': true},
+        }),
+        _field('relations', 'Relations', {'axt.RelationField': _empty}),
+      ],
+    },
+  },
+});
+
+/// A floating time of 2026 at [hour]:30, on [day] of [month].
+Map<String, Object?> floatingAt(int day, {int month = 11, int hour = 8}) => {
+  'year': 2026,
+  'month': month,
+  'day': day,
+  'hour': hour,
+  'minute': 30,
+  'second': 0,
+  'millisecond': 0,
+  'zone': null,
+  'offset_seconds': null,
+  'instant_ms': null,
+};
+
+/// A Measurement of [value] in [unit] of [subject] at [at], or at 8:30 on
+/// [day] of November 2026.
+Map<String, Object?> measure(
+  double value,
+  int day,
+  String subject, {
+  String quantity = 'Weight',
+  String unit = 'g',
+  String notes = '',
+  Map<String, Object?>? at,
+  List<Map<String, Object?>> links = const [],
+}) => {
+  'quantity': quantity,
+  'value': value,
+  'unit': unit,
+  'measured_at': at ?? floatingAt(day),
+  'subject': subject,
+  'notes': notes,
+  'relations': links,
+};
+
 /// A relation [id] of [kind] to the record [target] of [sender], the
 /// file's own with null.
 Map<String, Object?> relation(
@@ -576,15 +707,17 @@ void main() {
       for (final r in Relations(ben).heldBy(id))
         (r.id, r.kind, r.target, r.note),
     ];
+    // Each a part of the Note it links to (obf-1289); Ada's link back
+    // keeps its kind, as the visit is a part of her already.
     expect(held(visitNote), [
+      ('a1a1a1a1000040008000000000000001', RelationKinds.partOf, adaNote, ''),
+      ('a1a1a1a1000040008000000000000004', RelationKinds.partOf, memoNote, ''),
       (
-        'a1a1a1a1000040008000000000000001',
-        'org.example.v1.patient',
-        adaNote,
+        'a1a1a1a1000040008000000000000007',
+        RelationKinds.partOf,
+        earlierNote,
         '',
       ),
-      ('a1a1a1a1000040008000000000000004', 'axt.related', memoNote, ''),
-      ('a1a1a1a1000040008000000000000007', 'axt.related', earlierNote, ''),
     ]);
     expect(held(adaNote), [
       ('b2b2b2b2000040008000000000000001', 'axt.related', visitNote, 'Yearly'),
@@ -612,6 +745,490 @@ void main() {
     AxtFiles(ben).take(again, chosen);
     expect(held(visitNote), hasLength(3));
     expect(ben.allEntries().length, before);
+  });
+
+  test("a Pet's Measurements and vet visits become parts of its Note, as "
+      'cat(a)log sends them (obf-1289)', () async {
+    final app = App(150);
+    const miaId = '2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d';
+    const leoId = '3b4c5d6e-7f8a-4b9c-8d0e-2f3a4b5c6d7e';
+    const linkedId = '4c5d6e7f-8a9b-4c0d-9e1f-3a4b5c6d7e8f';
+    const namedId = '5d6e7f8a-9b0c-4d1e-8f2a-4b5c6d7e8f9a';
+    const strangerId = '6e7f8a9b-0c1d-4e2f-9a3b-5c6d7e8f9a0b';
+    const visitId = '7f8a9b0c-1d2e-4f3a-8b4c-6d7e8f9a0b1c';
+    Map<String, Object?> vetVisit(List<Map<String, Object?>> links) => {
+      'title': 'Vet: Mia and Leo',
+      'start': {
+        'year': 2026,
+        'month': 12,
+        'day': 3,
+        'hour': 10,
+        'minute': 0,
+        'second': 0,
+        'millisecond': 0,
+        'zone': null,
+        'offset_seconds': null,
+        'instant_ms': null,
+      },
+      'end': null,
+      'all_day': false,
+      'location': '',
+      'notes': '',
+      'reminders': <Object?>[],
+      'relations': links,
+      'extensions': <Object?>[],
+    };
+    final records = [
+      OutgoingRecord(miaId, petType, pet('Mia')),
+      // A kitten, linked to its mother.
+      OutgoingRecord(
+        leoId,
+        petType,
+        pet('Leo', [
+          relation('c3c3c3c3-0000-4000-8000-000000000001', 'axt.parent', miaId),
+        ]),
+      ),
+      // Linked to Mia, and named by its subject too: one part.
+      OutgoingRecord(
+        linkedId,
+        measurementType,
+        weight(4200, 'Mia', [
+          relation(
+            'c3c3c3c3-0000-4000-8000-000000000002',
+            'axt.related',
+            miaId,
+          ),
+        ]),
+      ),
+      // Named by its subject alone.
+      OutgoingRecord(namedId, measurementType, weight(4300, ' Mia ')),
+      // A subject no Pet or Person of the file is.
+      OutgoingRecord(strangerId, measurementType, weight(5000, 'Tom')),
+      // A vet visit for both.
+      OutgoingRecord(
+        visitId,
+        appointmentType,
+        vetVisit([
+          relation(
+            'c3c3c3c3-0000-4000-8000-000000000003',
+            'axt.related',
+            miaId,
+          ),
+          relation(
+            'c3c3c3c3-0000-4000-8000-000000000004',
+            'axt.related',
+            leoId,
+          ),
+        ]),
+      ),
+    ];
+    final file = await read(await app.write(0, records));
+    AxtRelationDraft? subjectOf(String id) => file.records
+        .firstWhere((r) => r.id == id)
+        .draft!
+        .relations
+        .where((r) => r.id == id.replaceAll('-', ''))
+        .firstOrNull;
+    expect(subjectOf(namedId)?.target, miaId);
+    expect(subjectOf(namedId)?.kind, RelationKinds.related);
+    expect(subjectOf(linkedId)?.target, miaId);
+    expect(subjectOf(strangerId), isNull);
+    final [mia, leo, linked, named, stranger, visit] = AxtFiles(ben)
+        .take(file, [for (final r in file.records) r.id]);
+    List<String> parts(String id) => [
+      for (final p in Relations(ben).partsOf(id)) p.other.id,
+    ];
+    expect(parts(mia), [leo, linked, named, visit]);
+    expect(parts(leo), [visit]);
+    expect(parts(stranger), isEmpty);
+    expect(Relations(ben).heldBy(stranger), isEmpty);
+    expect(Relations(ben).heldBy(linked), hasLength(1));
+    // The same file again: nothing new.
+    final before = ben.allEntries().length;
+    final again = await read(await app.write(1, records));
+    AxtFiles(ben).take(again, [for (final r in again.records) r.id]);
+    expect(ben.allEntries().length, before);
+    expect(parts(mia), [leo, linked, named, visit]);
+  });
+
+  test('a subject that names two Pets of the file is a part of neither, and '
+      'a Pet named so by a Measurement of another file is none', () async {
+    final app = App(150);
+    const firstId = '2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d';
+    const secondId = '3b4c5d6e-7f8a-4b9c-8d0e-2f3a4b5c6d7e';
+    const weightId = '4c5d6e7f-8a9b-4c0d-9e1f-3a4b5c6d7e8f';
+    const laterId = '5d6e7f8a-9b0c-4d1e-8f2a-4b5c6d7e8f9a';
+    final file = await read(
+      await app.write(0, [
+        OutgoingRecord(firstId, petType, pet('Mia')),
+        OutgoingRecord(secondId, petType, pet('Mia')),
+        OutgoingRecord(weightId, measurementType, weight(4200, 'Mia')),
+      ]),
+    );
+    final [first, second, measured] = AxtFiles(ben)
+        .take(file, [for (final r in file.records) r.id]);
+    expect(Relations(ben).heldBy(measured), isEmpty);
+    expect(Relations(ben).partsOf(first), isEmpty);
+    expect(Relations(ben).partsOf(second), isEmpty);
+    final later = await read(
+      await app.write(1, [
+        OutgoingRecord(laterId, measurementType, weight(4300, 'Mia')),
+      ]),
+    );
+    final [alone] = AxtFiles(ben).take(later, [laterId]);
+    expect(Relations(ben).heldBy(alone), isEmpty);
+  });
+
+  test('a type of its own is described by the emoji and help texts of its '
+      'description (obf-1290)', () async {
+    final car = TypeDescription.fromJson({
+      'name': 'car',
+      'doc': 'A car.',
+      'texts': {
+        'label': 'Car',
+        'emoji': '🚗',
+        'help': 'A car the user drives.',
+      },
+      'kind': {
+        'axt.ObjectField': {
+          'name': 'org.example.v1.Car',
+          'version': 1,
+          'title': 'name',
+          'fields': [
+            {
+              ..._field('name', 'Name', {'axt.StringField': _empty}),
+              'texts': {'label': 'Name', 'emoji': '🏷️'},
+            },
+            {
+              ..._field('fuel', 'Fuel', {
+                'axt.EnumField': {
+                  'name': 'CarFuel',
+                  'symbols': [
+                    {
+                      'symbol': 'PETROL',
+                      'texts': {'label': 'Petrol', 'emoji': '⛽'},
+                    },
+                    {
+                      'symbol': 'ELECTRIC',
+                      'texts': {'emoji': '⚡'},
+                    },
+                  ],
+                  'fallback': 'PETROL',
+                },
+              }),
+              'texts': {'label': 'Fuel', 'emoji': '🔋', 'help': 'Its fuel.'},
+            },
+            _field('plate', 'Plate', {'axt.StringField': _empty}),
+          ],
+        },
+      },
+    });
+    final app = App(150);
+    final file = await read(
+      await app.write(0, [
+        OutgoingRecord('8c9d0e1f-2a3b-4c4d-8e5f-6a7b8c9d0e1f', car, {
+          'name': 'Rosie',
+          'fuel': 'ELECTRIC',
+          'plate': 'B-OB 1',
+        }),
+      ]),
+    );
+    expect(
+      file.records.single.draft?.text,
+      '🚗 Rosie\nA car the user drives.\n🔋 Fuel: ⚡ ELECTRIC\nPlate: B-OB 1',
+    );
+    expect(file.records.single.draft?.measure, isNull);
+  });
+
+  test("a Pet's numeric Measurements become entries of a Tally of each "
+      'unit, a part of her Note; taken again they add nothing, and a later '
+      'one joins its Tally (obf-1290)', () async {
+    final app = App(150);
+    const miaId = '2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d';
+    const firstId = '4c5d6e7f-8a9b-4c0d-9e1f-3a4b5c6d7e8f';
+    const secondId = '5d6e7f8a-9b0c-4d1e-8f2a-4b5c6d7e8f9a';
+    const feverId = '6e7f8a9b-0c1d-4e2f-9a3b-5c6d7e8f9a0b';
+    const tomId = '7f8a9b0c-1d2e-4f3a-8b4c-6d7e8f9a0b1c';
+    const laterId = '8a9b0c1d-2e3f-4a4b-9c5d-7e8f9a0b1c2d';
+    final petWithEmoji = TypeDescription.fromJson({
+      'name': 'pet',
+      'doc': 'A pet.',
+      'texts': {'label': 'Pet', 'emoji': '🐾'},
+      'kind': {
+        'axt.ObjectField': {
+          'name': AxtTypes.pet,
+          'version': 1,
+          'title': 'name',
+          'fields': [
+            _field('name', 'Name', {'axt.StringField': _empty}),
+            _field('relations', 'Relations', {'axt.RelationField': _empty}),
+          ],
+        },
+      },
+    });
+    final measured = measuredType;
+    final mia = OutgoingRecord(miaId, petWithEmoji, {
+      'name': 'Mia',
+      'relations': <Object?>[],
+    });
+    final records = [
+      mia,
+      // Linked to Mia.
+      OutgoingRecord(
+        firstId,
+        measured,
+        measure(
+          4200,
+          1,
+          'Mia',
+          links: [
+            relation(
+              'c3c3c3c3-0000-4000-8000-000000000002',
+              'axt.related',
+              miaId,
+            ),
+          ],
+        ),
+      ),
+      // Named by its subject alone, with notes.
+      OutgoingRecord(
+        secondId,
+        measured,
+        measure(4350, 15, 'Mia', notes: 'After the vet\nshe ate well'),
+      ),
+      // Another unit: a Tally of its own.
+      OutgoingRecord(
+        feverId,
+        measured,
+        measure(38.6, 15, 'Mia', quantity: 'Temperature', unit: 'Cel'),
+      ),
+      // A subject no Pet of the file is: a Note, as before.
+      OutgoingRecord(tomId, measured, measure(5100, 15, 'Tom')),
+    ];
+    final file = await read(await app.write(0, records));
+    final first = file.records.firstWhere((r) => r.id == firstId);
+    expect(first.draft?.measure?.quantity, 'Weight');
+    expect(first.draft?.measure?.unit, 'g');
+    expect(first.draft?.measure?.value, '4.2');
+    expect(first.draft?.measure?.at, DateTime.utc(2026, 11, 1, 8, 30));
+    String entryOf(String id) => 'tallyEntry:${id.replaceAll('-', '')}';
+    // The Notes, then the entries: one for each record taken.
+    final [miaNote, tomNote, ...entries] = AxtFiles(ben)
+        .take(file, [for (final r in file.records) r.id]);
+    expect(entries, [
+      for (final id in [firstId, secondId, feverId]) entryOf(id),
+    ]);
+    expect(Notes(ben).byId(miaNote)?.text.split('\n').first, '🐾 Mia');
+    List<String> parts(String id) => [
+      for (final p in Relations(ben).partsOf(id)) p.other.id,
+    ];
+    final [weights, fevers] = parts(miaNote);
+    expect(Notes(ben).byId(weights)?.text, 'Weight');
+    final tallies = Tallies(ben);
+    final [weight] = tallies.byNote(weights)?.fields ?? <TallyField>[];
+    expect((weight.name, weight.unit), ('Weight', 'g'));
+    final [fever] = tallies.byNote(fevers)?.fields ?? <TallyField>[];
+    expect((fever.name, fever.unit), ('Temperature', '°C'));
+    final firstEntry = tallies.entryById(entryOf(firstId));
+    expect(firstEntry?.noteId, weights);
+    expect(firstEntry?.at, DateTime.utc(2026, 11, 1, 8, 30));
+    expect(firstEntry?.values, {weight.id: 4.2});
+    expect(
+      tallies.entryById(entryOf(secondId))?.line,
+      'After the vet she ate well',
+    );
+    expect(tallies.entryById(entryOf(feverId))?.values, {fever.id: 38.6});
+    expect(tallies.entries(weights), hasLength(2));
+    // Tom's weight stays a Note of its own, a part of nothing.
+    expect(tallies.byNote(tomNote), isNull);
+    expect(Relations(ben).heldBy(tomNote), isEmpty);
+    expect(tallies.entryById(entryOf(tomId)), isNull);
+    // The same file again: the entries are what it holds, nothing new.
+    final before = ben.allEntries().length;
+    final again = await read(await app.write(1, records));
+    final entered = again.records.firstWhere((r) => r.id == firstId);
+    expect(entered.kind, AxtRecordKind.stale);
+    expect(entered.noteId, weights);
+    expect(
+      AxtFiles(ben).take(again, [for (final r in again.records) r.id]),
+      isEmpty,
+    );
+    expect(ben.allEntries().length, before);
+    // A later weight joins her Tally of grams.
+    final later = await read(
+      await app.write(2, [
+        mia,
+        OutgoingRecord(laterId, measured, measure(4400, 22, 'Mia')),
+      ]),
+    );
+    expect(AxtFiles(ben).take(later, [for (final r in later.records) r.id]), [
+      entryOf(laterId),
+    ]);
+    expect(tallies.entries(weights), hasLength(3));
+    expect(tallies.entryById(entryOf(laterId))?.values, {weight.id: 4.4});
+    expect(parts(miaNote), [weights, fevers]);
+  });
+
+  test('a new Tally is filed where the Note it is a part of is, and stays '
+      'in Unsorted with one there (obf-1290)', () async {
+    final app = App(150);
+    final pet = TypeDescription.fromJson({
+      'name': 'pet',
+      'doc': 'A pet.',
+      'texts': {'label': 'Pet'},
+      'kind': {
+        'axt.ObjectField': {
+          'name': AxtTypes.pet,
+          'version': 1,
+          'title': 'name',
+          'fields': [
+            _field('name', 'Name', {'axt.StringField': _empty}),
+          ],
+        },
+      },
+    });
+    const miaId = '2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d';
+    const leoId = '3b4c5d6e-7f8a-4b9c-8d0e-2f3a4b5c6d7e';
+    final mia = OutgoingRecord(miaId, pet, {'name': 'Mia'});
+    final leo = OutgoingRecord(leoId, pet, {'name': 'Leo'});
+    final first = await read(await app.write(0, [mia, leo]));
+    final [miaNote, leoNote] = AxtFiles(ben).take(first, [miaId, leoId]);
+    final pets = Places(ben).addArea('Pets');
+    Notes(ben).file(miaNote, pets.id);
+    final later = await read(
+      await app.write(1, [
+        mia,
+        leo,
+        OutgoingRecord(
+          '4c5d6e7f-8a9b-4c0d-9e1f-3a4b5c6d7e8f',
+          measuredType,
+          measure(4200, 1, 'Mia'),
+        ),
+        OutgoingRecord(
+          '5d6e7f8a-9b0c-4d1e-8f2a-4b5c6d7e8f9a',
+          measuredType,
+          measure(900, 1, 'Leo'),
+        ),
+      ]),
+    );
+    AxtFiles(ben).take(later, [for (final r in later.records) r.id]);
+    final [miaTally] = Relations(ben).partsOf(miaNote);
+    expect(miaTally.other.place, pets.id);
+    expect(miaTally.other.isUnsorted, isFalse);
+    final [leoTally] = Relations(ben).partsOf(leoNote);
+    expect(leoTally.other.place, isNull);
+    expect(leoTally.other.isUnsorted, isTrue);
+    expect(Tallies(ben).byNote(leoTally.other.id)?.fields, hasLength(1));
+  });
+
+  test("a Measurement's entry counts at its time on this Device's wall "
+      'clock, a count has no unit, and one beyond what a field holds has '
+      'none (obf-1290)', () async {
+    // Central European time: summer time until 01:00 UTC on 25 October.
+    DateTime berlin(DateTime utc) => utc.add(
+      Duration(hours: utc.isBefore(DateTime.utc(2026, 10, 25, 1)) ? 2 : 1),
+    );
+    final app = App(150);
+    final records = [
+      (
+        '1a1a1a1a-0000-4000-8000-000000000001',
+        measure(4200, 24, 'Mia', at: floatingAt(24, month: 10)),
+      ),
+      (
+        '1a1a1a1a-0000-4000-8000-000000000002',
+        measure(4200, 25, 'Mia', at: floatingAt(25, month: 10)),
+      ),
+      (
+        '1a1a1a1a-0000-4000-8000-000000000003',
+        measure(4200, 25, 'Mia', at: floatingAt(25, month: 10, hour: 0)),
+      ),
+      (
+        '1a1a1a1a-0000-4000-8000-000000000004',
+        measure(3, 1, 'Mia', unit: '1', quantity: 'Treats'),
+      ),
+      (
+        '1a1a1a1a-0000-4000-8000-000000000005',
+        measure(
+          38.6,
+          1,
+          'Mia',
+          unit: 'Cel',
+          at: {
+            ...floatingAt(3, month: 12, hour: 10),
+            'zone': 'Europe/Berlin',
+            'offset_seconds': 3600,
+            'instant_ms': 1796290200000,
+          },
+        ),
+      ),
+      ('1a1a1a1a-0000-4000-8000-000000000006', measure(2e12, 1, 'Mia')),
+    ];
+    final file = await AxtFiles(ben).read(
+      await app.write(0, [
+        for (final (id, value) in records)
+          OutgoingRecord(id, measuredType, value),
+      ]),
+      wallClock: berlin,
+    );
+    final [summer, winter, early, treats, zoned, huge] = [
+      for (final r in file.records) r.draft?.measure,
+    ];
+    expect(summer?.at, DateTime.utc(2026, 10, 24, 6, 30));
+    expect(winter?.at, DateTime.utc(2026, 10, 25, 7, 30));
+    expect(early?.at, DateTime.utc(2026, 10, 24, 22, 30));
+    expect(
+      (treats?.quantity, treats?.unit, treats?.value),
+      ('Treats', '', '3'),
+    );
+    expect(
+      zoned?.at,
+      DateTime.fromMillisecondsSinceEpoch(1796290200000, isUtc: true),
+    );
+    expect((zoned?.unit, zoned?.value), ('°C', '38.6'));
+    // NaN and infinities are left out: the library does not read them.
+    expect(huge, isNull);
+  });
+
+  test('a Measurement taken as a Note before stays that Note when its Pet '
+      'comes later (obf-1290)', () async {
+    final app = App(150);
+    const miaId = '2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d';
+    const weightId = '4c5d6e7f-8a9b-4c0d-9e1f-3a4b5c6d7e8f';
+    final petWithName = TypeDescription.fromJson({
+      'name': 'pet',
+      'doc': 'A pet.',
+      'texts': {'label': 'Pet'},
+      'kind': {
+        'axt.ObjectField': {
+          'name': AxtTypes.pet,
+          'version': 1,
+          'title': 'name',
+          'fields': [
+            _field('name', 'Name', {'axt.StringField': _empty}),
+          ],
+        },
+      },
+    });
+    final records = [
+      OutgoingRecord(miaId, petWithName, {'name': 'Mia'}),
+      OutgoingRecord(weightId, measuredType, measure(4200, 1, 'Mia')),
+    ];
+    // The weight alone, its Pet unticked: a Note, as it links to none.
+    final file = await read(await app.write(0, records));
+    final [weightNote] = AxtFiles(ben).take(file, [weightId]);
+    expect(Notes(ben).byId(weightNote)?.text.split('\n').first, '📈 Weight');
+    // The whole file later: the Pet comes, the weight stays that Note.
+    final again = await read(await app.write(1, records));
+    expect(again.records.last.kind, AxtRecordKind.stale);
+    expect(again.records.last.noteId, weightNote);
+    final [miaNote] = AxtFiles(ben)
+        .take(again, [for (final r in again.records) r.id]);
+    expect(Tallies(ben).all(), isEmpty);
+    expect(
+      Tallies(ben).entryById('tallyEntry:${weightId.replaceAll('-', '')}'),
+      isNull,
+    );
+    expect(Relations(ben).partsOf(miaNote), isEmpty);
   });
 
   test("a relation to a record another person's Device says a Note came "

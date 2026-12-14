@@ -7,10 +7,15 @@
 //! ways. A host that invites this Device to a Shared Area (ADR 0013)
 //! gets nothing of its own but its Profile; the other way round, this
 //! Device inviting a host, is not offered here.
+//!
+//! A paired Device's host is joined the same way without a code
+//! (obf-1297, [`sync_paired_device`]), as the Dart core's `pairedSync`:
+//! the certificate pinned for it, and this Device's proof over the
+//! host's nonce in every request instead of a PIN.
 
 use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{IpAddr, SocketAddr, TcpStream};
+use std::net::{IpAddr, SocketAddr, TcpStream, ToSocketAddrs};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -23,11 +28,13 @@ use serde_json::Value;
 
 use crate::lan::{
     DEVICE_HEADER, FORMAT_HEADER, FormatRange, INVITE_HEADER, Joining, MAX_BLOB_BYTES,
-    MAX_ENTRIES_BYTES, OWN_FORMATS, PIN_HEADER, PairInfo, Session, TYPED_FINGERPRINT_BYTES,
-    apply_answer_as, fingerprint_of, is_private_host, sync_request_as,
+    MAX_ENTRIES_BYTES, NONCE_HEADER, OWN_FORMATS, PIN_HEADER, PROOF_HEADER, PairInfo, Session,
+    TYPED_FINGERPRINT_BYTES, apply_answer_as, fingerprint_of, is_private_host, paired_proof_bytes,
+    sync_request_as,
 };
 use crate::pairing::PairedDevice;
 use crate::store::Store;
+use crate::successor::SUCCESSOR_HEADER;
 use crate::sync::{UpdateNeeded, split_blob_ref};
 use crate::{Error, Result};
 
@@ -66,6 +73,14 @@ pub struct JoinResult {
 
 /// How long connecting may take.
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
+
+/// How long connecting to a paired Device on its own may take, as the
+/// Dart core's `quickPairedSync`: it is tried again later anyway.
+pub const PAIRED_CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// How long a paired host may stay silent within an answer: it asks
+/// nobody, and the app waits for a join under way when it quits.
+pub const PAIRED_ANSWER_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// How long an answer may take. `POST /sync` has no limit: the host
 /// holds it while its user is asked, and the join waits as long as that
@@ -106,9 +121,156 @@ pub fn lan_sync(store: &Store, info: &PairInfo, name: &str) -> Result<JoinResult
     let client = Client::new(
         SocketAddr::new(address, info.port),
         &info.fingerprint,
-        &info.pin,
+        Some(info.pin.clone()),
+        CONNECT_TIMEOUT,
     )?;
+    sync_with(
+        store,
+        &client,
+        name,
+        &info.pin,
+        None,
+        Some((info.host.clone(), info.port)),
+        &info.fingerprint,
+    )
+}
 
+/// Joins the paired host of `device` at `host` and `port` on its own,
+/// as the Dart core's `pairedSync` (obf-1297): [`reach_paired`], then
+/// [`PairedReached::sync`].
+pub fn paired_sync(
+    store: &Store,
+    device: &PairedDevice,
+    host: &str,
+    port: u16,
+    name: &str,
+) -> Result<JoinResult> {
+    reach_paired(store, device, host, port)?.sync(store, name)
+}
+
+/// A paired host that answered with a nonce, ready to sync.
+pub struct PairedReached {
+    client: Client,
+    device: String,
+    pinned: Vec<u8>,
+    /// Where it was found, unless at its address by hand.
+    at: Option<(String, u16)>,
+}
+
+/// Reaches the paired host of `device` at `host` and `port`: its
+/// certificate must be the one pinned for it, and it hands out the
+/// nonce every request then carries this Device's proof over, instead
+/// of a PIN. Reached only on the local network or at its address by
+/// hand, which is not kept as where it was found. Gives up soon on a
+/// Device that does not answer; it is tried again later anyway.
+pub fn reach_paired(
+    store: &Store,
+    device: &PairedDevice,
+    host: &str,
+    port: u16,
+) -> Result<PairedReached> {
+    if !store.may_reach_paired(device, host)? {
+        return Err(failed(SyncFailure::NotPrivate));
+    }
+    let pinned = hex::decode(&device.fingerprint)
+        .ok()
+        .filter(|f| f.len() == 32)
+        .ok_or_else(|| failed(SyncFailure::WrongHost))?;
+    let address = (host, port)
+        .to_socket_addrs()
+        .ok()
+        .and_then(|mut all| all.next())
+        .ok_or_else(|| failed(SyncFailure::Unreachable))?;
+    // So the host can join this Device the other way round later.
+    store.tls_identity()?;
+    let mut client = Client::new(address, &pinned, None, PAIRED_CONNECT_TIMEOUT)?;
+    client.answer_timeout = PAIRED_ANSWER_TIMEOUT;
+    let challenge = client
+        .call("GET", "/challenge", None)?
+        .ok_or_else(|| failed(SyncFailure::Failed))?;
+    let nonce = serde_json::from_slice::<Value>(&challenge.body)
+        .ok()
+        .and_then(|v| v.get("nonce").and_then(Value::as_str).map(str::to_string))
+        .filter(|n| !n.is_empty())
+        .ok_or_else(|| failed(SyncFailure::Failed))?;
+    let proof = store
+        .signing_key()?
+        .sign(&paired_proof_bytes(&device.id, &nonce));
+    client.headers = vec![
+        (DEVICE_HEADER, store.device_id()?),
+        (NONCE_HEADER, nonce),
+        (PROOF_HEADER, proof),
+    ];
+    // A restored Device is taken as its predecessor's successor on its
+    // first request (obf-1169).
+    if let Some(statement) = store.successor_statement()? {
+        client.headers.push((SUCCESSOR_HEADER, statement.header()));
+    }
+    let at = (!store.is_hand_address(device, host)?).then(|| (host.to_string(), port));
+    Ok(PairedReached {
+        client,
+        device: device.id.clone(),
+        pinned,
+        at,
+    })
+}
+
+impl PairedReached {
+    /// Syncs both ways with the host reached, as this Device named `name`.
+    pub fn sync(&self, store: &Store, name: &str) -> Result<JoinResult> {
+        sync_with(
+            store,
+            &self.client,
+            name,
+            "",
+            Some(&self.device),
+            self.at.clone(),
+            &self.pinned,
+        )
+    }
+}
+
+/// Syncs with the paired `device` now, trying in turn where mDNS
+/// `found` it, its address by hand and where it was last
+/// ([`Store::paired_addresses`]); the first that answers counts, its
+/// sync run inside `during` (the sync line), an unreachable address
+/// not. An update needed ends the tries at once. The entry point of
+/// automatic sync and of Sync now on the desktop (obf-1297).
+pub fn sync_paired_device(
+    store: &Store,
+    device: &PairedDevice,
+    found: &[(String, u16)],
+    name: &str,
+    during: impl Fn(&dyn Fn() -> Result<JoinResult>) -> Result<JoinResult>,
+) -> Result<JoinResult> {
+    let mut last = failed(SyncFailure::Unreachable);
+    for (host, port) in store.paired_addresses(device, found)? {
+        let tried = reach_paired(store, device, &host, port)
+            .and_then(|reached| during(&|| reached.sync(store, name)));
+        match tried {
+            Ok(done) => return Ok(done),
+            Err(Error::Sync(failure @ (SyncFailure::UpdateHere | SyncFailure::UpdateThere))) => {
+                return Err(failed(failure));
+            }
+            Err(e) => last = e,
+        }
+    }
+    Err(last)
+}
+
+/// The session after the host answered: `GET /vector`, `POST /sync`
+/// with what the host lacks, then the blobs. A host naming another
+/// Device than `expected` is not the one paired; after the session the
+/// host is remembered, found `at` when that is known.
+fn sync_with(
+    store: &Store,
+    client: &Client,
+    name: &str,
+    pin: &str,
+    expected: Option<&str>,
+    at: Option<(String, u16)>,
+    fingerprint: &[u8],
+) -> Result<JoinResult> {
     let vector = client
         .call("GET", "/vector", None)?
         .ok_or_else(|| failed(SyncFailure::Failed))?;
@@ -120,6 +282,11 @@ pub fn lan_sync(store: &Store, info: &PairInfo, name: &str) -> Result<JoinResult
         )));
     }
     let host_device = vector.header(DEVICE_HEADER).unwrap_or_default().to_string();
+    // The certificate is the pinned one; a host naming another Device
+    // all the same is not the one paired.
+    if expected.is_some_and(|id| id != host_device) {
+        return Err(failed(SyncFailure::WrongHost));
+    }
     let host_vector: HashMap<String, i64> =
         serde_json::from_slice(&vector.body).map_err(|_| failed(SyncFailure::Failed))?;
     let invited = vector.header(INVITE_HEADER) == Some("1");
@@ -133,7 +300,7 @@ pub fn lan_sync(store: &Store, info: &PairInfo, name: &str) -> Result<JoinResult
     } else {
         Joining::Plain
     };
-    let request = sync_request_as(store, &host_vector, name, &host_device, &info.pin, joining)?;
+    let request = sync_request_as(store, &host_vector, name, &host_device, pin, joining)?;
     let sent = client
         .call("POST", "/sync", Some(request.to_string().into_bytes()))?
         .ok_or_else(|| failed(SyncFailure::Failed))?;
@@ -149,13 +316,14 @@ pub fn lan_sync(store: &Store, info: &PairInfo, name: &str) -> Result<JoinResult
     }
     let session = apply_answer_as(store, &answer, shared, None)?;
     if !session.peer.is_empty() {
-        let seen = client.seen().unwrap_or_else(|| info.fingerprint.clone());
+        let seen = client.seen().unwrap_or_else(|| fingerprint.to_vec());
+        let (host, port) = at.map_or((None, None), |(h, p)| (Some(h), Some(p)));
         store.remember_device(&PairedDevice {
             id: session.peer.clone(),
             name: session.name.clone(),
             fingerprint: hex::encode(seen),
-            host: Some(info.host.clone()),
-            port: Some(info.port),
+            host,
+            port,
             last_sync: store.now(),
             shared,
         })?;
@@ -177,7 +345,7 @@ pub fn lan_sync(store: &Store, info: &PairInfo, name: &str) -> Result<JoinResult
         None
     };
     let mut counts = (0, 0);
-    match swap_blobs(store, &client, &answer, areas.as_ref(), &mut counts) {
+    match swap_blobs(store, client, &answer, areas.as_ref(), &mut counts) {
         // Counted what landed; the rest waits for the next sync.
         Ok(()) | Err(Error::Sync(_)) => {}
         Err(e) => return Err(e),
@@ -259,7 +427,12 @@ impl Answer {
 /// HTTPS to the host, one connection per request, its certificate pinned.
 struct Client {
     address: SocketAddr,
-    pin: String,
+    /// The PIN of a code; none in a paired session, which carries
+    /// [`Client::headers`] instead.
+    pin: Option<String>,
+    /// The paired Device's headers over the host's nonce.
+    headers: Vec<(&'static str, String)>,
+    connect_timeout: Duration,
     /// How long an answer other than to `POST /sync` may take.
     answer_timeout: Duration,
     config: Arc<rustls::ClientConfig>,
@@ -267,7 +440,12 @@ struct Client {
 }
 
 impl Client {
-    fn new(address: SocketAddr, fingerprint: &[u8], pin: &str) -> Result<Client> {
+    fn new(
+        address: SocketAddr,
+        fingerprint: &[u8],
+        pin: Option<String>,
+        connect_timeout: Duration,
+    ) -> Result<Client> {
         #[expect(
             deprecated,
             reason = "the cipher suites the phone's TLS speaks, as before"
@@ -287,7 +465,9 @@ impl Client {
             .with_no_client_auth();
         Ok(Client {
             address,
-            pin: pin.to_string(),
+            pin,
+            headers: Vec::new(),
+            connect_timeout,
             answer_timeout: ANSWER_TIMEOUT,
             config: Arc::new(config),
             seen,
@@ -323,8 +503,11 @@ impl Client {
                 update_failure(
                     FormatRange::parse(answer.header(FORMAT_HEADER)).update_needed(OWN_FORMATS),
                 )
-            } else {
+            } else if self.pin.is_some() {
                 SyncFailure::WrongPin
+            } else {
+                // No PIN to be wrong for a paired Device: the host said no.
+                SyncFailure::Declined
             };
             return Err(failed(failure));
         }
@@ -344,7 +527,7 @@ impl Client {
         path: &str,
         body: Option<&[u8]>,
     ) -> std::result::Result<(u16, Answer), Broken> {
-        let sock = TcpStream::connect_timeout(&self.address, CONNECT_TIMEOUT)
+        let sock = TcpStream::connect_timeout(&self.address, self.connect_timeout)
             .map_err(|_| Broken::Connect)?;
         let broken = |e: std::io::Error| {
             let tls = e
@@ -352,8 +535,9 @@ impl Client {
                 .is_some_and(|inner| inner.downcast_ref::<rustls::Error>().is_some());
             if tls { Broken::Tls } else { Broken::Io }
         };
-        // The one request the host's question holds waits for it.
-        let held = method == "POST" && path == "/sync";
+        // The one request the host's question holds waits for it; the
+        // paired host asks nobody.
+        let held = method == "POST" && path == "/sync" && self.pin.is_some();
         sock.set_read_timeout((!held).then_some(self.answer_timeout))
             .map_err(broken)?;
         sock.set_write_timeout(Some(CONNECT_TIMEOUT))
@@ -365,12 +549,17 @@ impl Client {
         let mut tls = rustls::StreamOwned::new(conn, sock);
         let body = body.unwrap_or_default();
         let mut head = format!(
-            "{method} {path} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\nContent-Length: {}\r\n{PIN_HEADER}: {}\r\n{FORMAT_HEADER}: {}\r\n",
+            "{method} {path} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\nContent-Length: {}\r\n{FORMAT_HEADER}: {}\r\n",
             self.address,
             body.len(),
-            self.pin,
             OWN_FORMATS.encode(),
         );
+        if let Some(pin) = &self.pin {
+            head.push_str(&format!("{PIN_HEADER}: {pin}\r\n"));
+        }
+        for (name, value) in &self.headers {
+            head.push_str(&format!("{name}: {value}\r\n"));
+        }
         if !body.is_empty() && !path.starts_with("/blob/") {
             head.push_str("Content-Type: application/json\r\n");
         }

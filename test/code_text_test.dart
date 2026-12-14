@@ -12,6 +12,7 @@ import 'package:oldbrainfix/src/two_row_text_field.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'editor_actions.dart';
+import 'open_settings.dart';
 
 /// A Code text (#213): a Plain Note's whole text in monospace exactly as
 /// written, unwrapped, nothing in it a format, a box or a tag; set in the
@@ -118,7 +119,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('All Notes'));
       await tester.pumpAndSettle();
@@ -225,7 +226,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('All Notes'));
       await tester.pumpAndSettle();
@@ -262,6 +263,7 @@ void main() {
       expect(key('code-sideways'), findsOneWidget);
       // A Code text becomes no other kind, nor a Session from "+".
       expect(tester.widget<SettingBadge>(key('badge-kind')).onTap, isNull);
+      await revealInEditor(tester, key('badge-add'));
       await tester.tap(key('badge-add'));
       await tester.pumpAndSettle();
       expect(key('spawn-remind'), findsOneWidget);
@@ -269,6 +271,7 @@ void main() {
       await tester.tapAt(Offset.zero);
       await tester.pumpAndSettle();
 
+      await revealInEditor(tester, key('badge-format'));
       await tester.tap(key('badge-format'));
       await tester.pumpAndSettle();
       await tester.tap(key('format-markdown'));

@@ -13,6 +13,7 @@ import 'editor_actions.dart';
 import 'held_ticks.dart';
 import 'open_capture.dart';
 import 'reveal.dart';
+import 'open_settings.dart';
 
 void main() {
   late Store store;
@@ -95,33 +96,22 @@ void main() {
       .any((o) => o.opacity == AgendaScreen.tomorrowOpacity);
 
   group('the Agenda', () {
-    testWidgets('is the home screen, with only "+" floating and the folder '
-        'in the top bar', (tester) async {
+    testWidgets('is the home screen, with nothing floating, capture being '
+        'the Dashboard\'s (obf-1277), and no folder in the top bar '
+        '(obf-1279)', (tester) async {
       await start(tester);
       expect(find.byType(AgendaScreen), findsOneWidget);
-      expect(find.byType(FloatingActionButton), findsOneWidget);
-      expect(find.byTooltip('Capture a Note'), findsOneWidget);
-      final folder = find.byKey(const ValueKey('browse'));
-      expect(
-        find.descendant(of: find.byType(AppBar), matching: folder),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: folder,
-          matching: find.byIcon(Icons.folder_outlined),
-        ),
-        findsOneWidget,
-      );
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.byTooltip('Capture a Note'), findsNothing);
       expect(
         find.descendant(
           of: find.byType(AppBar),
-          matching: find.byTooltip('Search and browse'),
+          matching: find.byIcon(Icons.folder_outlined),
         ),
-        findsOneWidget,
+        findsNothing,
       );
       expect(
-        find.text('Nothing due today. Tap + to capture a thought.'),
+        find.text('Nothing due today. Capture a thought from the Dashboard.'),
         findsOneWidget,
       );
       // Only today tells how to capture; tomorrow and every later day
@@ -450,7 +440,7 @@ void main() {
       // Everything of today checked off: the day says so.
       await tap(tester, find.byType(Checkbox).first);
       expect(
-        find.text('Nothing due today. Tap + to capture a thought.'),
+        find.text('Nothing due today. Capture a thought from the Dashboard.'),
         findsOneWidget,
       );
       store.agendaHidesChecked = false;
@@ -571,11 +561,12 @@ void main() {
       final dentist = notes.capture('dentist');
       tall(tester);
       await start(tester);
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tap(tester, find.byTooltip('All Notes'));
       await tester.longPress(find.text('dentist'));
       await tester.pumpAndSettle();
 
+      await revealInEditor(tester, find.byKey(const ValueKey('badge-add')));
       await tap(tester, find.byKey(const ValueKey('badge-add')));
       await tap(tester, find.byKey(const ValueKey('spawn-remind')));
       await tap(tester, find.text('Save'));
@@ -589,6 +580,7 @@ void main() {
 
       expect(find.byType(NoteEditorScreen), findsOneWidget);
       // The Routine keeps the Reminder's time it started with (#344).
+      await revealInEditor(tester, find.text('Every day · 10:00'));
       expect(find.text('Every day · 10:00'), findsOneWidget);
       expect(find.textContaining('Once, '), findsOneWidget);
       final spawned = routines.ofNote(dentist.id);
@@ -605,7 +597,7 @@ void main() {
         'Remind me… switched to repeating (#344)', (tester) async {
       notes.capture('water the plants');
       await start(tester);
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tap(tester, find.byTooltip('All Notes'));
       await tap(tester, find.byTooltip('Routine, Reminder, Frog or Session'));
       expect(find.byType(BottomSheet), findsNothing);
@@ -626,7 +618,7 @@ void main() {
         'its day and time (#344)', (tester) async {
       notes.capture('water the plants');
       await start(tester);
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tap(tester, find.byTooltip('All Notes'));
       await tap(tester, find.byTooltip('Routine, Reminder, Frog or Session'));
       await tap(tester, find.text('Remind me…').last);
@@ -800,7 +792,7 @@ void main() {
       expect(routine.schedule.rule?.format(), 'FREQ=MONTHLY;BYDAY=1MO,-1FR');
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tap(tester, find.byTooltip('All Notes'));
       await tester.longPress(find.text('pills'));
       await tester.pumpAndSettle();
@@ -831,7 +823,7 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tap(tester, find.byTooltip('All Notes'));
       await tester.longPress(find.text('pills'));
       await tester.pumpAndSettle();

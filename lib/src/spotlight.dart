@@ -33,13 +33,23 @@ class SpotlightItem {
 /// Added entry has `// tip for obf-NNNN` above it, the entry's ticket,
 /// which `tool/feature_help_check.py` looks for (obf-1248, ADR 0070).
 final Map<String, List<SpotlightItem>> spotlightManifest = {
+  // The capture "+" left the Agenda for the Dashboard's Quick section
+  // (obf-1277), and the folder left its bar (obf-1279).
   'agenda': [
-    SpotlightItem('agenda-plus', (t) => t.spotAgendaPlus),
     SpotlightItem('agenda-today', (t) => t.spotAgendaToday),
     SpotlightItem('agenda-unsorted', (t) => t.spotAgendaUnsorted),
-    SpotlightItem('agenda-browse', (t) => t.spotAgendaBrowse),
     SpotlightItem('agenda-quiet', (t) => t.spotAgendaQuiet),
-    SpotlightItem('agenda-profile', (t) => t.spotAgendaProfile),
+  ],
+  // The Profile left the Agenda's bar for the Dashboard (obf-1276).
+  'dashboard': [
+    // tip for obf-1276: every place of the app is a button on the Dashboard, with counts.
+    SpotlightItem('dashboard-buttons', (t) => t.spotDashboardButtons),
+    // tip for obf-1299: Logins, Tallies and lists each open the search filtered to their Kind.
+    SpotlightItem('dashboard-kinds', (t) => t.spotDashboardKinds),
+    // tip for obf-1277: each Quick button captures at once; Reminder sets one up.
+    SpotlightItem('dashboard-quick', (t) => t.spotDashboardQuick),
+    // tip for obf-1278: the starred Areas, Topics and Notes are listed on the Dashboard.
+    SpotlightItem('dashboard-favourites', (t) => t.spotDashboardFavourites),
   ],
   'capture': [
     SpotlightItem('capture-nudge', (t) => t.spotCaptureNudge),
@@ -70,6 +80,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('editor-person-birthday', (t) => t.spotEditorPersonBirthday),
     // tip for obf-1245: an Account keeps transactions in one currency with balance and monthly sums; a transfer is two transactions in "Transfer".
     SpotlightItem('editor-account', (t) => t.spotEditorAccount),
+    // tip for obf-1287: a Login made of the Note's lines, each field picked or typed.
+    SpotlightItem('editor-make-login', (t) => t.spotEditorMakeLogin),
     // tip for obf-1247: a bank's CAMT or CSV statement imported into an Account; what is already there is skipped.
     SpotlightItem(
       'editor-import-statement',
@@ -78,11 +90,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     // Last, as the UI laws say (obf-1072).
     SpotlightItem('editor-add-part', (t) => t.spotEditorAddPart),
   ],
-  // The Areas list beside the Agenda.
-  'areas': [
-    SpotlightItem('areas-favourites', (t) => t.spotAreasFavourites),
-    SpotlightItem('areas-grooming', (t) => t.spotAreasGrooming),
-  ],
+  // The Areas list's Favourites and Grooming left for the Dashboard
+  // (obf-1278), and their tips with them.
   // The bar of a list of cards while it selects.
   'selection': [SpotlightItem('selection-all', (t) => t.spotSelectionAll)],
   // An Area's list and a Topic's alike.
@@ -111,9 +120,6 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('settings-search', (t) => t.spotSettingsSearch),
     SpotlightItem('settings-show-tips', (t) => t.spotSettingsShowTips),
     SpotlightItem('settings-features', (t) => t.spotSettingsFeatures),
-    // tip for obf-1246: the categories of transactions renamed, added or removed; payee rules fill them in.
-    SpotlightItem('settings-categories', (t) => t.spotSettingsCategories),
-    SpotlightItem('settings-grammar', (t) => t.spotSettingsGrammar),
     SpotlightItem('settings-tips-switch', (t) => t.spotSettingsTipsSwitch),
     SpotlightItem('settings-passwords', (t) => t.spotSettingsPasswords),
     // tip for obf-1263: Save after a sign-in in another app puts its password into a Login.
@@ -126,9 +132,30 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
   'grooming': [
     // tip for obf-1250: empty Areas and Topics, ticked, deleted by Do it.
     SpotlightItem('grooming-empty-places', (t) => t.spotGroomingEmptyPlaces),
+    // tip for obf-1282: Persons that are one, Do it joins them.
+    SpotlightItem('grooming-same-person', (t) => t.spotGroomingSamePerson),
   ],
   // The Calendar page.
   // The Imports page (obf-1096).
+  'people': [
+    // tip for obf-1280: the People page makes and imports Persons; Select acts on several.
+    SpotlightItem('people-actions', (t) => t.spotPeopleActions),
+    // tip for obf-1281: Join two Persons makes one of two selected.
+    SpotlightItem('people-join', (t) => t.spotPeopleJoin),
+  ],
+  // The Code languages page, which left the Settings (obf-1285), its
+  // tip with it.
+  'code-languages': [
+    SpotlightItem('settings-grammar', (t) => t.spotSettingsGrammar),
+  ],
+  // The Finances page (obf-1283) and its Categories, which left the
+  // Settings, their tip with them.
+  'finances': [
+    // tip for obf-1283: the Finances page imports statements, keeps Categories and Payee rules, and makes Accounts.
+    SpotlightItem('finances-actions', (t) => t.spotFinancesActions),
+    // tip for obf-1246: the categories of transactions renamed, added or removed; payee rules fill them in.
+    SpotlightItem('settings-categories', (t) => t.spotSettingsCategories),
+  ],
   'imports': [
     // tip for obf-1242: People from the phone's contacts or a vCard file, and back.
     SpotlightItem('imports-people', (t) => t.spotImportsPeople),
@@ -150,6 +177,13 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('ask-model', (t) => t.spotAskModel),
     // tip for obf-1232: New chat keeps the chat under Chats to open again.
     SpotlightItem('ask-new-chat', (t) => t.spotAskNewChat),
+    // tip for obf-1288: Review shows what Ask changed, kept only once accepted.
+    SpotlightItem('ask-review', (t) => t.spotAskReview),
+  ],
+  // The Sync page (obf-1298).
+  'sync': [
+    // tip for obf-1298: each paired Device says whether it is reachable; Sync now syncs with it at once.
+    SpotlightItem('sync-now', (t) => t.spotSyncNow),
   ],
 };
 

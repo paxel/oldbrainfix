@@ -7,19 +7,36 @@
 //! PIN stays for the first Pairing in the Sync dialogs. With the Legacy
 //! directories, Legacy copies go over too (ADR 0066,
 //! [`Store::serve_paired_with`]).
+//!
+//! The other way round, the desktop joins the user's own paired Devices
+//! on its own as a phone joins it (obf-1297, [`PairedJoining`]): where
+//! mDNS finds them, at their address by hand or where they were last,
+//! once in [`JOIN_EVERY`], so two desktops keep each other up to date.
+//! The same thread tells the Sync dialog which paired Devices mDNS finds
+//! now, and joins one at once when its Sync now asks ([`Syncing::ask`],
+//! obf-1298), so a sync by hand never runs beside the automatic one.
 
+use std::collections::{HashMap, HashSet};
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use oldbrainfix_core::Store;
-use oldbrainfix_core::discovery::Advertiser;
+use oldbrainfix_core::discovery::{Advertiser, Browser};
+use oldbrainfix_core::join::{SyncFailure, sync_paired_device};
 use oldbrainfix_core::lan::{Host, Session};
 use oldbrainfix_core::legacy_transfer::LegacyDirs;
+use oldbrainfix_core::pairing::PairedDevice;
+use oldbrainfix_core::{Error, Store};
 
 /// How often it looks whether a paired Device syncs on its own.
 pub const CHECK_EVERY: Duration = Duration::from_secs(5);
+
+/// How often the desktop joins a paired Device on its own (obf-1297),
+/// as the phone's `AutoSyncSchedule.every`, counted from the last sync
+/// with it either way round ([`join_wait`]).
+pub const JOIN_EVERY: Duration = Duration::from_secs(60);
 
 /// Whether a sync of this Device runs now, on any of its threads (#225):
 /// what the line under the menu bar shows. Each start and end wakes the
@@ -33,7 +50,19 @@ pub struct Syncing {
     /// and no automatic sync starts until Sync now or Go on lowers it,
     /// or the app starts again.
     paused: Arc<AtomicBool>,
+    /// What the paired Devices' rows show and ask of [`PairedJoining`]
+    /// (obf-1298).
+    nearby: Arc<Mutex<Nearby>>,
     wake: Option<Arc<dyn Fn() + Send + Sync>>,
+}
+
+/// The paired Devices as the joining thread sees them for the Sync
+/// dialog (obf-1298): which mDNS finds on the network now, and which
+/// Sync now asked to join, in turn, each until its join ended.
+#[derive(Default)]
+struct Nearby {
+    found: HashSet<String>,
+    asked: Vec<String>,
 }
 
 impl Syncing {
@@ -43,6 +72,7 @@ impl Syncing {
             running: Arc::default(),
             since: Arc::default(),
             paused: Arc::default(),
+            nearby: Arc::default(),
             wake: Some(Arc::new(wake)),
         }
     }
@@ -89,6 +119,62 @@ impl Syncing {
     /// Whether the automatic syncs are paused.
     pub fn paused(&self) -> bool {
         self.paused.load(Ordering::SeqCst)
+    }
+
+    /// Whether mDNS finds the paired Device `id` on the network now
+    /// (obf-1298), as the joining thread last looked.
+    pub fn found(&self, id: &str) -> bool {
+        self.nearby
+            .lock()
+            .is_ok_and(|nearby| nearby.found.contains(id))
+    }
+
+    /// The paired Devices mDNS finds now, as the joining thread looked;
+    /// the window wakes when they changed.
+    pub fn set_found(&self, found: HashSet<String>) {
+        let changed = self.nearby.lock().is_ok_and(|mut nearby| {
+            let changed = nearby.found != found;
+            nearby.found = found;
+            changed
+        });
+        if changed {
+            self.wake();
+        }
+    }
+
+    /// Sync now on the paired Device `id`'s row (obf-1298): the joining
+    /// thread joins it at its next look, before any automatic join.
+    pub fn ask(&self, id: &str) {
+        if let Ok(mut nearby) = self.nearby.lock()
+            && !nearby.asked.iter().any(|asked| asked == id)
+        {
+            nearby.asked.push(id.to_string());
+        }
+        self.wake();
+    }
+
+    /// Whether Sync now asked for the Device `id` and its join has not
+    /// ended yet.
+    pub fn asked(&self, id: &str) -> bool {
+        self.nearby
+            .lock()
+            .is_ok_and(|nearby| nearby.asked.iter().any(|asked| asked == id))
+    }
+
+    /// The Devices Sync now asked for, in turn.
+    fn asked_now(&self) -> Vec<String> {
+        self.nearby
+            .lock()
+            .map(|nearby| nearby.asked.clone())
+            .unwrap_or_default()
+    }
+
+    /// The join Sync now asked for the Device `id` ended.
+    fn answered(&self, id: &str) {
+        if let Ok(mut nearby) = self.nearby.lock() {
+            nearby.asked.retain(|asked| asked != id);
+        }
+        self.wake();
     }
 
     /// Runs `work` as a sync: [`Syncing::running`] meanwhile.
@@ -280,8 +366,245 @@ impl PairedHosting {
     }
 }
 
+/// When each paired Device last synced with this one in this run,
+/// either way round, or was last tried: shared by the paired host and
+/// [`PairedJoining`].
+#[derive(Clone, Default)]
+pub struct Met(Arc<Mutex<HashMap<String, Instant>>>);
+
+impl Met {
+    /// The Device `id` synced with this one, or was tried, now.
+    pub fn note(&self, id: &str) {
+        if let Ok(mut met) = self.0.lock() {
+            met.insert(id.to_string(), Instant::now());
+        }
+    }
+
+    pub fn last(&self, id: &str) -> Option<Instant> {
+        self.0.lock().ok().and_then(|met| met.get(id).copied())
+    }
+}
+
+/// How long after the last sync with the Device `other`, either way
+/// round, this Device `own` joins it: the lower id after `every`, the
+/// higher only after half as long again, when the other did not come.
+/// So two desktops sync once in an interval, not in turn both ways, and
+/// a phone that joins every minute is not joined back.
+pub fn join_wait(own: &str, other: &str, every: Duration) -> Duration {
+    if own < other {
+        every
+    } else {
+        every.saturating_add(every.checked_div(2).unwrap_or_default())
+    }
+}
+
+/// The joining side of automatic sync on the desktop (obf-1297): joins
+/// the user's own paired Devices that host, their switch for automatic
+/// sync on, each once in an interval, as a phone joins the desktop.
+pub struct PairedJoining {
+    every: Duration,
+    /// Whether it looks for the paired hosts with mDNS; not in tests.
+    browse: bool,
+    browser: Option<Browser>,
+    started: Instant,
+    met: Met,
+    /// What went wrong last, for the log.
+    pub error: Option<String>,
+}
+
+impl Default for PairedJoining {
+    fn default() -> Self {
+        PairedJoining::new(JOIN_EVERY, true)
+    }
+}
+
+impl PairedJoining {
+    pub fn new(every: Duration, browse: bool) -> PairedJoining {
+        PairedJoining {
+            every,
+            browse,
+            browser: None,
+            started: Instant::now(),
+            met: Met::default(),
+            error: None,
+        }
+    }
+
+    /// When each paired Device last synced with this one.
+    pub fn met(&self) -> Met {
+        self.met.clone()
+    }
+
+    /// How long its loop sleeps between looks.
+    pub fn tick(&self) -> Duration {
+        self.every
+            .checked_div(4)
+            .unwrap_or_default()
+            .min(Duration::from_millis(500))
+    }
+
+    /// The Devices this one joins on its own: the user's own, not
+    /// another person's paired by invite; hosting, with the whole
+    /// fingerprint of their certificate pinned; their switch on.
+    pub fn candidates(store: &Store) -> oldbrainfix_core::Result<Vec<PairedDevice>> {
+        let mut devices = Vec::new();
+        for device in store.paired_devices()? {
+            if !device.shared && device.fingerprint.len() == 64 && store.auto_sync_on(&device.id)? {
+                devices.push(device);
+            }
+        }
+        Ok(devices)
+    }
+
+    /// Whether `device` is due for this Device `own` at `now`: never
+    /// synced in this run, the lower id at once and the higher after its
+    /// wait from the start.
+    fn due(&self, own: &str, device: &str, now: Instant) -> bool {
+        let wait = join_wait(own, device, self.every);
+        match self.met.last(device) {
+            Some(at) => now.saturating_duration_since(at) >= wait,
+            None => own < device || now.saturating_duration_since(self.started) >= wait,
+        }
+    }
+
+    /// Joins the Devices Sync now asked for (obf-1298), then every
+    /// Device that is due, as this Device named `name`, each join as a
+    /// sync of `syncing`; the automatic ones not while paused (obf-1078),
+    /// and none after `stop`. Tells `syncing` which paired Devices that
+    /// host mDNS finds now. Returns the completed sessions.
+    pub fn step(
+        &mut self,
+        store: &Store,
+        name: &str,
+        syncing: &Syncing,
+        stop: &AtomicBool,
+    ) -> Vec<Session> {
+        let mut sessions = Vec::new();
+        if let Some(browser) = &mut self.browser {
+            browser.poll();
+        }
+        let hosts: Vec<PairedDevice> = match store.paired_devices() {
+            Ok(paired) => paired
+                .into_iter()
+                .filter(|device| device.fingerprint.len() == 64)
+                .collect(),
+            Err(e) => {
+                self.error = Some(e.to_string());
+                return sessions;
+            }
+        };
+        // Looked for while any paired Device hosts, its switch on or
+        // off: its row says whether it is on the network.
+        if hosts.is_empty() {
+            self.browser = None;
+        } else if self.browse && self.browser.is_none() {
+            match Browser::start() {
+                Ok(browser) => self.browser = Some(browser),
+                Err(e) => self.error = Some(e.to_string()),
+            }
+        }
+        let found = match &mut self.browser {
+            Some(browser) => hosts
+                .iter()
+                .filter(|device| !browser.found(&device.id).is_empty())
+                .map(|device| device.id.clone())
+                .collect(),
+            None => HashSet::new(),
+        };
+        syncing.set_found(found);
+        // Sync now: its switch, its turn and a pause do not count.
+        for id in syncing.asked_now() {
+            if stop.load(Ordering::Relaxed) {
+                return sessions;
+            }
+            if let Some(device) = hosts.iter().find(|device| device.id == id) {
+                sessions.extend(self.join(store, device, name, syncing));
+            }
+            syncing.answered(&id);
+        }
+        if syncing.paused() {
+            return sessions;
+        }
+        let devices = match PairedJoining::candidates(store) {
+            Ok(devices) => devices,
+            Err(e) => {
+                self.error = Some(e.to_string());
+                return sessions;
+            }
+        };
+        if devices.is_empty() {
+            return sessions;
+        }
+        let own = match store.device_id() {
+            Ok(own) => own,
+            Err(e) => {
+                self.error = Some(e.to_string());
+                return sessions;
+            }
+        };
+        for device in devices {
+            // Paused or ending meanwhile: the Device after the one under
+            // way waits.
+            if syncing.paused() || stop.load(Ordering::Relaxed) {
+                break;
+            }
+            if !self.due(&own, &device.id, Instant::now()) {
+                continue;
+            }
+            let found = self.found(&device.id);
+            // Nowhere to look for it yet: looked at again on the next
+            // tick, as mDNS may find it any moment.
+            match store.paired_addresses(&device, &found) {
+                Ok(addresses) if addresses.is_empty() => continue,
+                Ok(_) => {}
+                Err(e) => {
+                    self.error = Some(e.to_string());
+                    continue;
+                }
+            }
+            sessions.extend(self.join(store, &device, name, syncing));
+        }
+        sessions
+    }
+
+    /// Where mDNS finds the host of `device` now.
+    fn found(&mut self, device: &str) -> Vec<(String, u16)> {
+        self.browser
+            .as_mut()
+            .map(|b| b.found(device))
+            .unwrap_or_default()
+    }
+
+    /// Joins `device` now, as this Device named `name`, as a sync of
+    /// `syncing`: the completed session, if it went through.
+    fn join(
+        &mut self,
+        store: &Store,
+        device: &PairedDevice,
+        name: &str,
+        syncing: &Syncing,
+    ) -> Option<Session> {
+        let found = self.found(&device.id);
+        // Tried now, whatever comes of it: the next try waits.
+        self.met.note(&device.id);
+        match sync_paired_device(store, device, &found, name, |sync| syncing.during(sync)) {
+            Ok(joined) => {
+                self.met.note(&device.id);
+                Some(joined.session)
+            }
+            // Not on the network now: nothing to tell.
+            Err(Error::Sync(SyncFailure::Unreachable)) => None,
+            Err(e) => {
+                self.error = Some(format!("{}: {e}", device.name));
+                None
+            }
+        }
+    }
+}
+
 /// Runs the paired host until `stop`, as this Device named `name`, each
-/// answer as a sync of `syncing`, Legacy copies kept in `legacy`;
+/// answer as a sync of `syncing`, Legacy copies kept in `legacy`; and
+/// joins the paired Devices on their hosts in turn ([`PairedJoining`]).
 /// `synced` hears of every completed session. Conflicts that came in are
 /// kept to be announced the next time the window looks.
 pub fn run(
@@ -290,26 +613,75 @@ pub fn run(
     stop: &AtomicBool,
     syncing: &Syncing,
     legacy: Option<LegacyDirs>,
+    synced: impl FnMut(&Session),
+) {
+    let hosting = PairedHosting::default().with_legacy(legacy);
+    run_with(
+        store,
+        name,
+        stop,
+        syncing,
+        hosting,
+        PairedJoining::default(),
+        synced,
+    );
+}
+
+/// [`run`] with `hosting` and `joining` as given: the joins on a thread
+/// of their own, so two desktops joining each other at once each still
+/// answer the other.
+pub fn run_with(
+    store: &Store,
+    name: &str,
+    stop: &AtomicBool,
+    syncing: &Syncing,
+    mut hosting: PairedHosting,
+    mut joining: PairedJoining,
     mut synced: impl FnMut(&Session),
 ) {
-    let mut hosting = PairedHosting::default().with_legacy(legacy);
-    // Told once, not every few seconds while it lasts.
-    let mut told: Option<String> = None;
-    while !stop.load(Ordering::Relaxed) {
-        for session in hosting.step(store, name, Duration::from_millis(500), syncing) {
-            if !session.conflicts.is_empty()
-                && let Err(e) = store.set_conflicts_arrived(true)
-            {
-                eprintln!("oldbrainfix: {e}");
+    let met = joining.met();
+    let (joined, sessions_in) = channel::<Session>();
+    std::thread::scope(|scope| {
+        scope.spawn(move || {
+            let mut told: Option<String> = None;
+            while !stop.load(Ordering::Relaxed) {
+                for session in joining.step(store, name, syncing, stop) {
+                    if joined.send(session).is_err() {
+                        return;
+                    }
+                }
+                tell(&mut joining.error, &mut told);
+                std::thread::sleep(joining.tick());
             }
-            synced(&session);
+        });
+        // Told once, not every few seconds while it lasts.
+        let mut told: Option<String> = None;
+        while !stop.load(Ordering::Relaxed) {
+            let mut sessions = hosting.step(store, name, Duration::from_millis(500), syncing);
+            for session in &sessions {
+                met.note(&session.peer);
+            }
+            sessions.extend(sessions_in.try_iter());
+            for session in sessions {
+                if !session.conflicts.is_empty()
+                    && let Err(e) = store.set_conflicts_arrived(true)
+                {
+                    eprintln!("oldbrainfix: {e}");
+                }
+                synced(&session);
+            }
+            tell(&mut hosting.error, &mut told);
         }
-        if let Some(e) = hosting.error.take()
-            && told.as_ref() != Some(&e)
-        {
-            eprintln!("oldbrainfix: {e}");
-            told = Some(e);
-        }
+    });
+}
+
+/// Writes `error` to the log, unless it is the one `told` last.
+fn tell(error: &mut Option<String>, told: &mut Option<String>) {
+    if let Some(e) = error.take()
+        && told.as_ref() != Some(&e)
+    {
+        eprintln!("oldbrainfix: {e}");
+        *told = Some(e);
     }
 }
 

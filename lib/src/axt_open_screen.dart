@@ -390,10 +390,13 @@ class _AxtOpenScreenState extends State<AxtOpenScreen> {
       store.removeListener(heard);
       if (mounted) setState(() => _busy = false);
     }
+    // A numeric Measurement becomes an entry of a Tally, no Note
+    // (obf-1290): the records are counted then.
+    final entries = made.any((id) => id.startsWith(TallyKeys.entryPrefix));
     announcements?.announce(
       !wrote
           ? t.axtNothingChanged
-          : changes
+          : changes || entries
           ? t.axtRecordsTaken(ticked.length)
           : t.axtTaken(made.length),
     );

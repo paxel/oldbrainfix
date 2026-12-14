@@ -14,6 +14,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'accent_row.dart';
 import 'open_capture.dart';
+import 'open_settings.dart';
 
 Map<String, Object?> wire(Map<String, Object?> json) =>
     jsonDecode(jsonEncode(json)) as Map<String, Object?>;
@@ -65,7 +66,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(OldBrainFixApp(store: store));
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     switch (page) {
       case _Page.area:
         await tap(tester, find.text('Household'));
@@ -607,7 +608,7 @@ void main() {
     expect(ben.mayManage(home.id), isFalse);
 
     await tester.pumpWidget(OldBrainFixApp(store: ben));
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.text('Household'));
     await tap(tester, find.byTooltip('Add here'));
     for (final kind in NewKind.values) {

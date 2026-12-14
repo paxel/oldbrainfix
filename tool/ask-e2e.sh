@@ -2,13 +2,18 @@
 # Ask end to end against a real local model (obf-1024, #331): starts
 # Ollama in a container with a small tool-calling model, runs the ignored
 # tests of desktop/crates/oldbrainfix-gui/tests/ask_e2e.rs against it (the
-# desktop's question and the Ask panel drawn into PNG files), and stops it
-# again. No CI job runs this; see docs/agents/ask-e2e.md.
+# desktop's question and the Ask panel drawn into PNG files), then the
+# phone's in packages/oldbrainfix_core/test/ask_e2e_test.dart (obf-1301:
+# a question and the obf-1288 change), and stops it again. No CI job runs
+# this; see docs/agents/ask-e2e.md.
 #
 #   tool/ask-e2e.sh run [filter]   build, start, test, stop (the default)
 #   tool/ask-e2e.sh start          start Ollama and pull the model
 #   tool/ask-e2e.sh test [filter]  run the tests against a started Ollama
 #   tool/ask-e2e.sh stop           stop and remove the container
+#
+# A filter runs only the desktop's tests whose name holds it; the filter
+# "phone" runs only the phone's.
 #
 # The build runs before the model starts, so the two never need memory
 # at once. Settings, all optional:
@@ -22,6 +27,9 @@
 #   ASK_E2E_LIMIT_SECS  how long an answer may take (default 120)
 #   ASK_E2E_HARD_SECS   how long a test waits at all (default 900)
 #   ASK_E2E_JOBS        Rust build jobs (default 1)
+#   ASK_E2E_CONTEXT     Ollama's context in tokens (default 8192): with
+#                       changes on, Ask's request is about 6500 tokens,
+#                       and Ollama's own default of 4096 cuts it
 #   CONTAINER           docker or podman (default: docker, else podman)
 # The desktop's gui tests link ALSA and draw through wgpu: a software
 # Vulkan such as lavapipe draws the PNG files, as for tool/guide-frames.sh.
@@ -35,6 +43,7 @@ MODEL="${ASK_E2E_MODEL:-qwen2.5:3b}"
 PORT="${ASK_E2E_PORT:-11435}"
 CACHE="${ASK_E2E_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/oldbrainfix/ask-e2e}"
 JOBS="${ASK_E2E_JOBS:-1}"
+CONTEXT="${ASK_E2E_CONTEXT:-8192}"
 BASE="http://127.0.0.1:$PORT"
 if [ -z "${CONTAINER:-}" ]; then
   if command -v docker >/dev/null 2>&1; then CONTAINER=docker; else CONTAINER=podman; fi
@@ -45,6 +54,7 @@ start() {
   if ! "$CONTAINER" container inspect "$NAME" >/dev/null 2>&1; then
     # Only this computer reaches it; :Z lets SELinux allow the cache.
     nice -n 19 "$CONTAINER" run -d --rm --name "$NAME" \
+      -e "OLLAMA_CONTEXT_LENGTH=$CONTEXT" \
       -p "127.0.0.1:$PORT:11434" -v "$CACHE:/root/.ollama:Z" "$IMAGE" >/dev/null
   fi
   i=0
@@ -57,7 +67,7 @@ start() {
     fi
     sleep 1
   done
-  echo "Ollama $(curl -sf "$BASE/api/version") on $BASE, models in $CACHE"
+  echo "Ollama $(curl -sf "$BASE/api/version") on $BASE, context $CONTEXT, models in $CACHE"
   echo "pulling $MODEL…"
   curl -sSf "$BASE/api/pull" -d "{\"model\":\"$MODEL\",\"stream\":false}"
   echo
@@ -77,11 +87,21 @@ cargo_test() {
     cargo test -j "$JOBS" -p oldbrainfix-gui --test ask_e2e --locked "$@")
 }
 
+phone_test() {
+  (cd packages/oldbrainfix_core && nice -n 19 flutter test \
+    --concurrency=1 --reporter expanded test/ask_e2e_test.dart)
+}
+
 test_() {
   export ASK_E2E_URL="$BASE/v1" ASK_E2E_MODEL="$MODEL"
   status=0
   # One question at a time: the model answers one request at a time.
-  cargo_test -- --ignored --test-threads=1 --nocapture "$@" || status=$?
+  if [ "${1:-}" != phone ]; then
+    cargo_test -- --ignored --test-threads=1 --nocapture "$@" || status=$?
+  fi
+  if [ $# -eq 0 ] || [ "$1" = phone ]; then
+    phone_test || status=$?
+  fi
   echo "--- Ollama after the run"
   curl -sS "$BASE/api/ps" || true
   echo
@@ -95,8 +115,10 @@ case "${1:-run}" in
   test) shift; test_ "$@" ;;
   run)
     [ $# -gt 0 ] && shift
-    echo "building the tests…"
-    cargo_test --no-run
+    if [ "${1:-}" != phone ]; then
+      echo "building the tests…"
+      cargo_test --no-run
+    fi
     trap stop EXIT INT TERM
     start
     test_ "$@"

@@ -13,6 +13,7 @@
     clippy::indexing_slicing
 )]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::sync::{Arc, Mutex};
 
@@ -21,6 +22,7 @@ use egui::{Key, Modifiers};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::{Harness, Node};
 use oldbrainfix_core::{Notes, Places, SigningKey, Store};
+use oldbrainfix_gui::settings_search::SettingsGroup;
 use oldbrainfix_gui::{App, Page, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -273,7 +275,8 @@ fn the_edit_menu_finds_opens_the_settings_and_hands_the_clipboard_to_the_field()
     pick(&mut harness, "Edit", "Settings… Ctrl+,");
     harness.run();
     assert_eq!(harness.state().page(), Some(Page::Settings));
-    assert!(shows(&harness, "Notifications on this computer"));
+    // Its first page, one row per group (obf-1284).
+    assert!(shows(&harness, "Agenda and alarms"));
     // The list stays where it was under it.
     assert_eq!(harness.state().selection(), &Selection::All);
     Ok(())
@@ -338,6 +341,7 @@ fn the_menu_bar_has_no_area_or_note_menu_and_the_note_dialog_holds_its_entries()
     harness.state_mut().select_note(&tap);
     harness.run();
     // Save as Markdown… under Share in the dialog (obf-1014).
+    rail::reveal(&mut harness, "Save as Markdown…");
     assert!(shows(&harness, "Save as Markdown…"));
 
     // Ctrl+M asks where, and files it there.
@@ -367,6 +371,7 @@ fn the_menu_bar_has_no_area_or_note_menu_and_the_note_dialog_holds_its_entries()
     harness.run();
 
     // Move to trash asks nothing (#268); Edit ▸ Undo brings it back.
+    rail::reveal(&mut harness, "Move to trash");
     last(&harness, "Move to trash").click_accesskit();
     harness.step();
     harness.run();
@@ -396,6 +401,7 @@ fn the_note_dialog_names_move_to_trash_as_the_phone_does_and_moves_the_open_note
         harness.state_mut().select_note(&tap);
         harness.run();
         assert!(harness.query_by_label(delete).is_none(), "{language}");
+        rail::reveal(&mut harness, entry);
         last(&harness, entry).click_accesskit();
         harness.run();
         let note = Notes::new(harness.state().store())
@@ -537,10 +543,26 @@ fn a_dialog_closes_by_its_button_esc_and_back_and_leads_back_to_the_one_it_came_
     harness.state_mut().open(Page::Settings);
     harness.run();
     assert!(harness.query_by_label("Back to Settings").is_none());
-    // Below the AI cards, out of the dialog's view.
+    // On the page of Help (obf-1284).
+    harness
+        .query_all_by_label("Help")
+        .last()
+        .ok_or("the row of Help")?
+        .click_accesskit();
+    harness.run();
+    assert_eq!(
+        harness.state().page(),
+        Some(Page::SettingsGroup(SettingsGroup::Help))
+    );
     harness.get_by_label("Send feedback").click_accesskit();
     harness.run();
     assert_eq!(harness.state().page(), Some(Page::Feedback));
+    harness.get_by_label("Back to Help").click();
+    harness.run();
+    assert_eq!(
+        harness.state().page(),
+        Some(Page::SettingsGroup(SettingsGroup::Help))
+    );
     harness.get_by_label("Back to Settings").click();
     harness.run();
     assert_eq!(harness.state().page(), Some(Page::Settings));
@@ -715,6 +737,7 @@ fn an_undo_with_nothing_left_does_nothing_and_filing_from_unsorted_goes_back() -
 
 /// The Note dialog's Move to trash, for the Note open.
 fn trash_open(harness: &mut Harness<'_, App>) {
+    rail::reveal(harness, "Move to trash");
     last(harness, "Move to trash").click_accesskit();
     harness.step();
     harness.run();

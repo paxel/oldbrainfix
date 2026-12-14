@@ -320,7 +320,7 @@ void main() {
       routines.create('pills', daily([at(20)]));
       await start(tester);
       expect(alarms.armed.first.alarm.renag, const Duration(minutes: 10));
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.agenda);
       await tap(
         tester,
         find.descendant(

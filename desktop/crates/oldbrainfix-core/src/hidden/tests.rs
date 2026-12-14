@@ -951,3 +951,51 @@ fn a_sessions_pool_keeps_its_hidden_tallies_and_a_place_holding_one_stays() -> T
     assert_eq!(notes.by_id(&diary)?.and_then(|n| n.place), Some(home));
     Ok(())
 }
+
+#[test]
+fn a_join_of_two_persons_is_refused_across_a_shared_area_and_for_a_hidden_one() -> TestResult {
+    use crate::person_join::{JoinRefusal, PersonJoin};
+    let (ann, _, area) = household()?;
+    let notes = Notes::new(&ann);
+    let person = |text: &str, place: Option<&str>| -> Made<String> {
+        let id = notes.capture(text, place, None)?.id;
+        crate::person_notes::PersonNotes::new(&ann).make(&id)?;
+        Ok(id)
+    };
+    let join = PersonJoin::new(&ann);
+    let anna = person("Anna", Some(&area))?;
+    let anni = person("Anni", None)?;
+    assert_eq!(join.refusal(&anna, &anni)?, Some(JoinRefusal::SharedArea));
+    assert_eq!(join.refusal(&anni, &anna)?, Some(JoinRefusal::SharedArea));
+    let annie = person("Annie", Some(&area))?;
+    assert_eq!(join.refusal(&anna, &annie)?, None);
+    // Marked before it was shared, as two own Devices apart could.
+    ann.append(&keys::of(&annie), keys::HIDDEN, Some(keys::ON), None)?;
+    assert_eq!(
+        join.refusal(&anna, &annie)?,
+        Some(JoinRefusal::HiddenFromAi)
+    );
+    assert_eq!(
+        join.refusal(&annie, &anna)?,
+        Some(JoinRefusal::HiddenFromAi)
+    );
+    assert!(join.join(&anna, &annie, &BTreeMap::new()).is_err());
+    let diary = person("Diary", None)?;
+    ann.set_hidden_from_ai(&diary, true)?;
+    assert_eq!(
+        join.refusal(&anna, &diary)?,
+        Some(JoinRefusal::HiddenFromAi)
+    );
+    assert_eq!(
+        join.refusal(&diary, &anna)?,
+        Some(JoinRefusal::HiddenFromAi)
+    );
+    assert_eq!(join.refusal(&diary, &anni)?, None);
+    assert_eq!(join.refusal(&anna, &anna)?, Some(JoinRefusal::Same));
+    let plain = notes.capture("Anna", None, None)?.id;
+    assert_eq!(
+        join.refusal(&anna, &plain)?,
+        Some(JoinRefusal::MayNotChange)
+    );
+    Ok(())
+}

@@ -31,7 +31,7 @@
     clippy::string_slice
 )]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -45,6 +45,7 @@ use oldbrainfix_core::account_notes::AccountNotes;
 use oldbrainfix_core::backup;
 use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::offers::Transport;
+use oldbrainfix_core::person_notes::PersonNotes;
 use oldbrainfix_core::{
     AreaRole, BoxState, Boxes, Checklists, ClockTime, Day, Frogs, ImportReport, Importance,
     NewFile, Notes, OwnProfile, PairedDevice, PersonSettings, Places, Routines, Schedule,
@@ -52,10 +53,12 @@ use oldbrainfix_core::{
 };
 use oldbrainfix_gui::account_view::category_words;
 use oldbrainfix_gui::app::open_note_groups;
+use oldbrainfix_gui::auto_sync::Syncing;
 use oldbrainfix_gui::enrich::{Engine, Enricher, Kind};
 use oldbrainfix_gui::feedback_view::FeedbackFacts;
 use oldbrainfix_gui::l10n::L10n;
 use oldbrainfix_gui::popup::{CapturePopup, Outcome};
+use oldbrainfix_gui::settings_search::SettingsGroup;
 use oldbrainfix_gui::speech::{Download, SpeechModel, Status};
 use oldbrainfix_gui::window_sizes;
 use oldbrainfix_gui::{App, Page, Selection};
@@ -119,7 +122,7 @@ struct Texts {
     keep: &'static str,
     /// The History in the Note dialog's ⋮ (obf-1065).
     history: &'static str,
-    /// The Agenda's "New Routine or Reminder", the hint of its text, the
+    /// The Agenda's "New Routine" (obf-1279), the hint of its text, the
     /// schedule's Weekdays, the Escalation's switch and the Ring's Bell
     /// and Listen (obf-1256).
     new_routine: &'static str,
@@ -206,7 +209,7 @@ const EN: Texts = Texts {
     import: "Import…",
     keep: "Google Keep…",
     history: "History",
-    new_routine: "New Routine or Reminder",
+    new_routine: "New Routine",
     what_hint: "What is to be done?",
     weekdays: "Weekdays",
     once: "Once",
@@ -284,7 +287,7 @@ const DE: Texts = Texts {
     import: "Importieren …",
     keep: "Google Keep …",
     history: "Verlauf",
-    new_routine: "Neue Routine oder Erinnerung",
+    new_routine: "Neue Routine",
     what_hint: "Was ist zu tun?",
     weekdays: "Wochentage",
     once: "Einmal",
@@ -823,8 +826,8 @@ fn window_with_clock(
 ) -> Result<Harness<'static, App>, Box<dyn std::error::Error>> {
     let (store, ids, now) = demo_with_clock(x)?;
     prepare(&store, &ids, &now)?;
-    // The groups of the Note's rail open, as their buttons are what the
-    // guide's boxes show (obf-1239).
+    // This Note chosen among the Note's tabs, as its buttons are what the
+    // guide's boxes show (obf-1239, obf-1300).
     open_note_groups(&store)?;
     // The guide's frames show no tip (obf-1043).
     oldbrainfix_gui::spotlight::mark_all_seen(&store)?;
@@ -1076,7 +1079,8 @@ fn all_guide_frames() -> TestResult {
                 &box_frame("capture-and-sort", "sort-later"),
             )?);
             // Favourites (obf-1208): the Household, its Repairs and the
-            // kitchen tap's Note starred, the place first in the sidebar.
+            // kitchen tap's Note starred, listed on the Dashboard under
+            // its Quick section (obf-1278), scrolled to them.
             let mut harness = window_with(texts, language, theme, |store, ids| {
                 let places = Places::new(store);
                 let household = places
@@ -1092,7 +1096,13 @@ fn all_guide_frames() -> TestResult {
                 }
                 store.set_starred(&ids[0], true)
             })?;
-            harness.state_mut().select(Selection::Favourites);
+            harness.state_mut().select(Selection::Dashboard);
+            harness.run();
+            harness
+                .get_all_by_label(L10n::new(language).favourites_title())
+                .last()
+                .ok_or("the Dashboard's Favourites")?
+                .scroll_to_me();
             harness.run();
             problems.extend(match_frame(
                 &mut harness,
@@ -1147,6 +1157,41 @@ fn all_guide_frames() -> TestResult {
             problems.extend(match_frame(
                 &mut harness,
                 &box_frame("capture-and-sort", "empty-places"),
+            )?);
+            // Persons that are one (obf-1282): Anna Schmidt twice in the
+            // Area for people, of one phone number written two ways, Same
+            // Person alone ticked at the top.
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                use oldbrainfix_core::person_notes::{PersonPhone, keys};
+                oldbrainfix_core::DeviceSettings::new(store).set_grooming_sections(
+                    &[oldbrainfix_core::GroomingSection::SamePerson]
+                        .into_iter()
+                        .collect(),
+                )?;
+                let persons = PersonNotes::new(store);
+                let name = L10n::new(language).desk_people_area_name();
+                let area = persons.make_people_area(name, None)?;
+                for (number, company) in [
+                    ("0171 5550123", "Rosengarten"),
+                    ("+49 171 5550123", "Gartenbau"),
+                ] {
+                    let id = persons.add("Anna Schmidt", Some(&area.id))?;
+                    persons.set_text(&id, keys::COMPANY, Some(company))?;
+                    persons.set_phones(
+                        &id,
+                        &[PersonPhone {
+                            label: "mobile".into(),
+                            number: number.into(),
+                        }],
+                    )?;
+                }
+                Ok(())
+            })?;
+            harness.state_mut().select(Selection::Grooming);
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("capture-and-sort", "same-person"),
             )?);
             // An AI Task that fixed a typo and filed two Unsorted Notes
             // into the Household waits for its review: since before the
@@ -1230,7 +1275,7 @@ fn all_guide_frames() -> TestResult {
                 &box_frame("capture-and-sort", "history"),
             )?);
             // Routines and the Agenda (#173): a new Routine typed from the
-            // Agenda's bar and set to Once with its chips (#271), the snack's schedule on weekdays, its Re-nag
+            // buttons under the Agenda's bar and set to Once with its chips (#271), the snack's schedule on weekdays, its Re-nag
             // and Escalation, a Reminder due now in its Note's dialog, the
             // Missed Summary, the snack's History, the Agenda, All Routines
             // and Reminders, and an Occurrence's menu with Share.
@@ -1483,10 +1528,52 @@ fn all_guide_frames() -> TestResult {
             harness.state_mut().select(Selection::Frogs);
             harness.run();
             problems.extend(match_frame(&mut harness, &box_frame(LISTS, "frog"))?);
-            // Settings ▸ Categories (obf-1246): the starter set with one
-            // renamed, some removed and one added, "Transfer" built in,
-            // and a payee rule, as the phone's frame has them.
             let german = language == "de";
+            // The Finances page (obf-1283): This month of a current account
+            // and the cash, the actions and the two Accounts with their
+            // balance, as the phone's frame has them.
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                let household = Places::new(store)
+                    .areas()?
+                    .into_iter()
+                    .find(|a| a.name == texts.household)
+                    .map(|a| a.id);
+                let accounts = AccountNotes::new(store);
+                let account = |name: &str| -> oldbrainfix_core::Result<String> {
+                    let id = Notes::new(store)
+                        .capture(name, household.as_deref(), None)?
+                        .id;
+                    accounts.make(&id, "EUR")?;
+                    Ok(id)
+                };
+                let giro = account(if german {
+                    "Girokonto"
+                } else {
+                    "Current account"
+                })?;
+                let cash = account(if german { "Bargeld" } else { "Cash" })?;
+                let transfer = oldbrainfix_core::account_notes::keys::TRANSFER_CATEGORY;
+                for (id, day, amount, category) in [
+                    (&giro, 1, 245_000, category_keys::INCOME),
+                    (&giro, 2, -82_000, category_keys::RENT),
+                    (&giro, 9, -18_640, category_keys::FOOD),
+                    (&giro, 12, -4_900, category_keys::TRANSPORT),
+                    (&giro, 15, -10_000, transfer),
+                    (&cash, 15, 10_000, transfer),
+                    (&cash, 20, -2_350, category_keys::FOOD),
+                    (&cash, 22, -1_200, category_keys::LEISURE),
+                ] {
+                    let date = Day::new(2026, 10, day);
+                    accounts.add(id, date, amount, None, Some(category), None)?;
+                }
+                Ok(())
+            })?;
+            harness.state_mut().select(Selection::Finances);
+            harness.run();
+            problems.extend(match_frame(&mut harness, &box_frame(LISTS, "finances"))?);
+            // The Finances page's Categories (obf-1246, obf-1283): the
+            // starter set with one renamed, some removed and one added,
+            // and "Transfer" built in, as the phone's frame has them.
             let mut harness = window_with(texts, language, theme, |store, _| {
                 let words = category_words(&L10n::new(language));
                 let categories = AccountCategories::new(store);
@@ -1513,19 +1600,9 @@ fn all_guide_frames() -> TestResult {
                 };
                 categories.remember_category(Some(vet), Some(pets), &words)
             })?;
-            harness.state_mut().open(Page::Settings);
+            harness.state_mut().select(Selection::Finances);
             harness.run();
-            // The rule at the bottom, the list above it.
-            let rule = if german {
-                "tierarzt müller"
-            } else {
-                "vet miller"
-            };
-            harness
-                .get_all_by_label(rule)
-                .next()
-                .ok_or("the payee rule")?
-                .scroll_to_me();
+            harness.state_mut().open(Page::Categories);
             harness.run();
             problems.extend(match_frame(&mut harness, &box_frame(LISTS, "categories"))?);
             // Import statement on an Account's page (obf-1247): the bank's
@@ -1601,19 +1678,97 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame(CALENDAR_APPS, "routines-into-family-calendar"),
             )?);
-            // The Settings dialog with this computer's switches, the AI
-            // port and the hotkey, over the Agenda: the tray's box, as the
-            // tray itself is drawn by the system.
+            // The first page of the Settings, its line on what syncs
+            // under the search (obf-1284).
             let mut harness = window(texts, language, theme)?;
             harness.state_mut().open(Page::Settings);
+            problems.extend(match_frame(&mut harness, &box_frame(PRIVACY, "privacy"))?);
+            // The Settings' page Look with this computer's switches over
+            // the Agenda: the tray's box, as the tray itself is drawn by
+            // the system.
+            let mut harness = window(texts, language, theme)?;
+            harness.state_mut().open_settings(SettingsGroup::Look);
             problems.extend(match_frame(&mut harness, &box_frame(DESKTOP, "tray"))?);
             // Asking from away (#267): the computer keeps running from
             // login, the home server the phone asks.
             problems.extend(match_frame(&mut harness, &box_frame(DESKTOP, "ask-away"))?);
-            problems.extend(match_frame(&mut harness, &box_frame(PRIVACY, "privacy"))?);
             problems.extend(match_frame(
                 &mut harness,
                 &box_frame("getting-started", "set-up"),
+            )?);
+            // The Dashboard (obf-1276), the start page, with its counts.
+            let mut harness = window(texts, language, theme)?;
+            harness.state_mut().select(Selection::Dashboard);
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("getting-started", "dashboard"),
+            )?);
+            // The People page (obf-1280), from the Dashboard's People,
+            // with a few Persons in the Area for people.
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                let persons = PersonNotes::new(store);
+                let name = L10n::new(language).desk_people_area_name();
+                let area = persons.make_people_area(name, None)?;
+                for name in GUIDE_PEOPLE {
+                    persons.add(name, Some(&area.id))?;
+                }
+                Ok(())
+            })?;
+            harness.state_mut().select(Selection::People);
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("getting-started", "find-people"),
+            )?);
+            // Join two Persons (obf-1281): two Persons that are one,
+            // selected on the People page, in the Join dialog.
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                use oldbrainfix_core::person_notes::{Birthday, PersonPhone, keys};
+                let persons = PersonNotes::new(store);
+                let name = L10n::new(language).desk_people_area_name();
+                let area = persons.make_people_area(name, None)?;
+                let [anna, anni] = GUIDE_JOIN;
+                let anna = persons.add(anna, Some(&area.id))?;
+                let anni = persons.add(anni, Some(&area.id))?;
+                persons.set_text(&anna, keys::COMPANY, Some("Rosengarten"))?;
+                persons.set_text(&anni, keys::COMPANY, Some("Gartenbau"))?;
+                persons.set_phones(
+                    &anni,
+                    &[PersonPhone {
+                        label: "mobile".into(),
+                        number: "0171 5550123".into(),
+                    }],
+                )?;
+                persons.set_birthday(
+                    &anni,
+                    Some(Birthday {
+                        year: None,
+                        month: 5,
+                        day: 3,
+                    }),
+                )?;
+                Ok(())
+            })?;
+            harness.state_mut().select(Selection::People);
+            harness.run();
+            for (text, modifiers) in GUIDE_JOIN
+                .into_iter()
+                .zip([egui::Modifiers::NONE, egui::Modifiers::COMMAND])
+            {
+                harness.run_steps(50);
+                harness
+                    .get_by_role_and_label(Role::Button, text)
+                    .click_modifiers(modifiers);
+                harness.run();
+            }
+            harness
+                .get_by_role_and_label(Role::Button, L10n::new(language).people_join())
+                .click();
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("getting-started", "join-people"),
             )?);
         }
     }
@@ -1624,6 +1779,12 @@ fn all_guide_frames() -> TestResult {
     );
     Ok(())
 }
+
+/// The two Persons of the Join frame (obf-1281), as the phone's.
+const GUIDE_JOIN: [&str; 2] = ["Anna Schmidt", "Anni"];
+
+/// The Persons of the People page's frame (obf-1280), as the phone's.
+const GUIDE_PEOPLE: [&str; 4] = ["Anna Schmidt", "Ben Okafor", "Carla Díaz", "David Novak"];
 
 /// The window of [`window_with_texts`], held on the heap: a page of
 /// scenes keeps the test's stack small.
@@ -1874,7 +2035,7 @@ fn speech_model_frame(
     }
     let mut harness = Box::new(window(texts, language, theme)?);
     harness.state_mut().set_enrichers(None, None, Some(speech));
-    harness.state_mut().open(Page::Settings);
+    harness.state_mut().open_settings(SettingsGroup::Capture);
     harness.run();
     let title = harness.state().t().speech_model_title().to_string();
     harness
@@ -1887,6 +2048,20 @@ fn speech_model_frame(
     drop(harness);
     models.close()?;
     Ok(problem)
+}
+
+/// Chooses the tab `name` of the Note's groups where it is not chosen
+/// (obf-1286): only the chosen group's buttons show.
+fn choose_tab(harness: &mut Harness<'_, App>, name: &str) {
+    let tab = harness
+        .query_all_by(|n| {
+            n.label().as_deref() == Some(name) && n.data().is_expanded() == Some(false)
+        })
+        .next();
+    if let Some(tab) = tab {
+        tab.click();
+        harness.run();
+    }
 }
 
 /// What [`window_with_people`] seeded: Lena's Profile id, the bike
@@ -2066,7 +2241,9 @@ fn window_with_people(
             store.share_area_with(&work, &people.lena, AreaRole::Member, Transport::Bundle)?;
         }
         if seed.devices {
-            let at = parse_time("2026-10-26T07:55:00.000Z")?;
+            // Synced a while before the store's now, as the rows say it
+            // (obf-1298).
+            let at = store.now() - Duration::minutes(5);
             for (n, (name, shared)) in [
                 ("Laptop", false),
                 ("Phone", false),
@@ -2206,7 +2383,7 @@ fn sharing_frames(
         devices: true,
         ..plain
     };
-    let scenes: [(&str, PeopleSeed, PeopleScene); 18] = [
+    let scenes: [(&str, PeopleSeed, PeopleScene); 19] = [
         ("send-profile", plain, |harness, _, _| {
             harness.state_mut().open(Page::Profile);
             harness.run();
@@ -2238,6 +2415,8 @@ fn sharing_frames(
         ("share-to-app", plain, |harness, people, _| {
             harness.state_mut().select_note(&people.note);
             harness.run();
+            let share = harness.state().t().share().to_string();
+            choose_tab(harness, &share);
             let copy = harness.state().t().copy_text().to_string();
             harness
                 .query_all_by_label(&copy)
@@ -2250,6 +2429,8 @@ fn sharing_frames(
         ("send-note", plain, |harness, people, _| {
             harness.state_mut().select_note(&people.note);
             harness.run();
+            let share = harness.state().t().share().to_string();
+            choose_tab(harness, &share);
             let send = harness.state().t().send_to_person().to_string();
             click_first(harness, &send)
         }),
@@ -2314,6 +2495,24 @@ fn sharing_frames(
             sync_to(harness, &bundles)
         }),
         ("bundle", synced, |harness, _, _| {
+            let stay = harness.state().t().sync_settings_stay().to_string();
+            sync_to(harness, &stay)
+        }),
+        // The Laptop hosts and is found: its Sync now is the one not
+        // greyed (obf-1298).
+        ("paired-now", synced, |harness, _, _| {
+            let laptop = format!("{:032x}", 0x2000);
+            let store = harness.state().store();
+            let mut device = store
+                .paired_devices()?
+                .into_iter()
+                .find(|device| device.id == laptop)
+                .ok_or("the Laptop")?;
+            device.fingerprint = "ab".repeat(32);
+            store.remember_device(&device)?;
+            let syncing = Syncing::default();
+            syncing.set_found(HashSet::from([laptop]));
+            harness.state_mut().set_syncing(syncing);
             let stay = harness.state().t().sync_settings_stay().to_string();
             sync_to(harness, &stay)
         }),
@@ -2424,7 +2623,7 @@ fn privacy_frames(
     theme: egui::Theme,
     box_frame: impl Fn(&str) -> String,
 ) -> Result<Vec<String>, Box<dyn std::error::Error>> {
-    let scenes: [(&str, PrivacyScene); 9] = [
+    let scenes: [(&str, PrivacyScene); 10] = [
         ("set-up", |harness, _| {
             harness.state_mut().open(Page::Backups);
             harness.run();
@@ -2494,6 +2693,34 @@ fn privacy_frames(
             harness.run();
             Ok(())
         }),
+        // Make a Login of a plain Note's lines (obf-1287): the username's
+        // list open on every line of the Note.
+        ("make-login", |harness, texts| {
+            let store = harness.state().store();
+            let household = Places::new(store)
+                .areas()?
+                .into_iter()
+                .find(|a| a.name == texts.household)
+                .ok_or("the Household Area")?;
+            let notes = Notes::new(store);
+            let text =
+                "Bank\n4711-0815\nada@example.org\npass: Tiger-Lily-58\nhttps://bank.example";
+            let id = notes.capture(text, None, None)?.id;
+            notes.file(&id, &household.id)?;
+            harness.state_mut().select_note(&id);
+            harness.run();
+            let make = harness.state().t().make_login().to_string();
+            harness.get_by_label(&make).click();
+            harness.run();
+            let lines = harness.state().t().make_login_lines().to_string();
+            harness
+                .query_all_by_label(&lines)
+                .nth(1)
+                .ok_or("the username's list")?
+                .click();
+            harness.run();
+            Ok(())
+        }),
         // The Household marked Hidden from AI (#267): the shields on its
         // row and its cards, and its right-click with the switch ticked.
         ("hidden-from-ai", |harness, texts| {
@@ -2520,15 +2747,15 @@ fn privacy_frames(
             let block = harness.state().t().person_block().to_string();
             click_first(harness, &block)
         }),
-        // Send feedback (#214), opened from the Settings, with words and
-        // this computer's facts held.
+        // Send feedback (#214), opened from the Settings' page Help, with
+        // words and this computer's facts held.
         ("feedback", |harness, _| {
             harness.state_mut().set_feedback_facts(FeedbackFacts {
                 version: "0.4.0".into(),
                 system: "Debian GNU/Linux 13 (trixie), x86_64".into(),
                 install: ".deb".into(),
             });
-            harness.state_mut().open(Page::Settings);
+            harness.state_mut().open_settings(SettingsGroup::Help);
             harness.run();
             let t = harness.state().t();
             let (open, field) = (t.feedback_title(), t.feedback_text_label());
@@ -2666,6 +2893,8 @@ fn desktop_frames(
     let captured = Notes::new(harness.state().store()).capture(texts.capture, None, None)?;
     harness.state_mut().select_note(&captured.id);
     harness.run();
+    let add = harness.state().t().add().to_string();
+    choose_tab(&mut harness, &add);
     problems.extend(match_frame(&mut harness, &box_frame("missing"))?);
     drop(harness);
     let mut harness = Box::new(popup(texts, language, theme)?);

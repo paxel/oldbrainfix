@@ -10,6 +10,7 @@
     clippy::indexing_slicing
 )]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -531,6 +532,7 @@ fn a_text_in_an_unknown_format_shows_as_it_is_and_is_never_overwritten() -> Test
     harness.key_press_modifiers(Modifiers::COMMAND, Key::Enter);
     harness.run();
     // Amend adds a Section and leaves the text as it is.
+    rail::reveal(&mut harness, "Add a part");
     harness.get_by_label("Add a part").click();
     harness.run();
     field(&harness, "What's new?").click();
@@ -604,6 +606,7 @@ fn a_note_in_an_unknown_format_is_merged_with_its_text_as_it_is() -> TestResult 
         .ok_or("selected")?
         .to_string();
     let before = harness.state().store().current(&id, "text")?;
+    rail::reveal(&mut harness, "Merge into…");
     harness.get_by_label("Merge into…").click_accesskit();
     // The picker over the Note dialog takes a few frames to settle.
     harness.run_steps(8);
@@ -663,6 +666,7 @@ fn a_note_is_amended_weighed_trashed_restored_and_merged() -> TestResult {
     harness.run();
     assert_eq!(note(&harness, &kettle)?.importance, Importance::Important);
 
+    rail::reveal(&mut harness, "Add a part");
     harness.get_by_label("Add a part").click();
     harness.run();
     field(&harness, "What's new?").click();
@@ -676,6 +680,7 @@ fn a_note_is_amended_weighed_trashed_restored_and_merged() -> TestResult {
     assert!(shows(&harness, "Vinegar works"));
 
     // Deleting asks nothing (#268); Ctrl+Z brings the Note back.
+    rail::reveal(&mut harness, "Move to trash");
     harness.get_by_label("Move to trash").click();
     harness.run();
     assert!(!shows(&harness, "Move this Note to the trash?"));
@@ -1025,6 +1030,7 @@ fn the_editor_speaks_german() -> TestResult {
         "In den Papierkorb",
         "Teil hinzufügen",
     ] {
+        rail::reveal(&mut harness, label);
         assert!(shows(&harness, label), "{label}");
     }
     assert!(harness.state().error().is_none());

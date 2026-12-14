@@ -13,6 +13,7 @@ import 'big_screen.dart';
 import 'browser.dart';
 import 'folder_platform.dart';
 import 'import_run.dart';
+import 'join_persons_screen.dart';
 import 'l10n.dart';
 import 'look.dart' show DestructiveButton;
 import 'note_card.dart';
@@ -22,6 +23,29 @@ import 'place_names.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
 import 'spotlight.dart';
 import 'system_bars.dart';
+
+/// Opens the place Grooming (obf-1209), from the Areas list or the
+/// Dashboard (obf-1276): with a locked Area closed, the fingerprint or
+/// PIN first, given to search the locked Areas too, so they open;
+/// refused, it searches the open Areas only. Returns once it is left.
+Future<void> openGrooming(
+  BuildContext context,
+  Notes notes,
+  Places places,
+  BrowserTrail trail,
+) async {
+  final lock = LockScope.of(context);
+  if (lock != null && lock.closedAreas.isNotEmpty) {
+    final title = context.t.groomingUnlock;
+    if (await confirmOwner(context, lock, title: title)) {
+      for (final id in lock.closedAreas) {
+        lock.openArea(id);
+      }
+    }
+    if (!context.mounted) return;
+  }
+  await Navigator.of(context).push(groomingRoute(notes, places, trail));
+}
 
 /// The page of the place Grooming, from the top of the Areas list
 /// (obf-1209). The Areas list asks for the fingerprint or PIN first, so
@@ -72,7 +96,10 @@ LongWork<List<GroomingGroup>?> groomingSearchJob(
 /// swaps the two, and Rename names the second anew. The empty Areas and
 /// Topics (obf-1250) are rows with a box each, all ticked; a tap on a
 /// row opens the place, and Do it, asked once, deletes the ticked ones,
-/// with no undo as Delete has none. Swipe right goes back.
+/// with no undo as Delete has none. Persons that are one (obf-1282) show
+/// as cards; Do it joins the second into the first as Join does
+/// (obf-1281), and the group stays with the rest while two are left.
+/// Swipe right goes back.
 class GroomingScreen extends StatefulWidget {
   final Notes notes;
   final Places places;
@@ -412,6 +439,8 @@ class _GroomingScreenState extends State<GroomingScreen> {
         _merged(group, grooming.mergeGroup(group));
       case SameName():
         _merge(group);
+      case SamePerson():
+        await _join(group);
       case EmptyPlaces(:final places):
         final ticked = [
           for (final id in places)
@@ -508,6 +537,33 @@ class _GroomingScreenState extends State<GroomingScreen> {
       // One of the two is gone meanwhile.
     }
     _settle(group);
+  }
+
+  /// Do it on Persons that are one (obf-1282): the second is joined into
+  /// the first as Join does, its page asking where they differ. Joined,
+  /// the group shows the rest, the first still kept, and goes once one
+  /// is left; left without a Join, it stays as it was.
+  Future<void> _join(SamePerson group) async {
+    if (group.notes case [final keep, final other, ...]) {
+      if (!await joinPersons(context, _store, keep.id, other.id) || !mounted) {
+        return;
+      }
+      final rest = [
+        for (final note in group.notes)
+          if (note.id != other.id) note,
+      ];
+      final groups = _groups;
+      if (rest.length < 2 || groups == null) {
+        _settle(group);
+        return;
+      }
+      final left = SamePerson(keep: group.keep, notes: rest);
+      setState(
+        () => _read([
+          for (final shown in groups) shown == group ? left : shown,
+        ], fresh: false),
+      );
+    }
   }
 
   void _turn(SameName group) => setState(() {
@@ -663,9 +719,11 @@ class _GroomingScreenState extends State<GroomingScreen> {
                   shown: _shownOf(t, day, group),
                   lines: group is SameName ? _linesOf(t, group) : const [],
                   rows: group is EmptyPlaces ? _emptyRows(t, group) : const [],
-                  spotlight: group is EmptyPlaces
-                      ? 'grooming-empty-places'
-                      : null,
+                  spotlight: switch (group) {
+                    EmptyPlaces() => 'grooming-empty-places',
+                    SamePerson() => 'grooming-same-person',
+                    _ => null,
+                  },
                   notes: [
                     for (final note in _notesOf(group)) ?_placed[note.id],
                   ],
@@ -753,6 +811,10 @@ class _GroomingScreenState extends State<GroomingScreen> {
         (true, _) => t.groomingSameTopicsProposal,
       },
     ),
+    SamePerson(:final notes) => (
+      title: t.groomingSamePerson(notes.length),
+      proposal: t.groomingSamePersonProposal(notes.length - 1),
+    ),
     EmptyPlaces(:final places) => (
       title: t.groomingEmptyPlaces(places.length),
       proposal: t.groomingEmptyPlacesProposal,
@@ -826,6 +888,7 @@ List<Note> _notesOf(GroomingGroup group) => switch (group) {
   Junk(:final notes) => notes,
   ImportArea() => const [],
   MergeGroup(:final notes) => notes,
+  SamePerson(:final notes) => notes,
   SameName() => const [],
   EmptyPlaces() => const [],
 };
@@ -833,6 +896,7 @@ List<Note> _notesOf(GroomingGroup group) => switch (group) {
 /// The part of the keys of [group]'s widgets that tells it from the
 /// others: its kind and the Note kept, the kind of junk or the Area;
 /// older versions and one subject by the Note they are merged into;
+/// Persons that are one by the Person kept;
 /// places of one name by the two as found, turned round or not; the
 /// empty places, one group at most, by their kind alone.
 @visibleForTesting
@@ -843,6 +907,7 @@ String groupKey(GroomingGroup group) => switch (group) {
   OlderVersions(:final keep) => 'versions-$keep',
   OneSubject(:final keep) => 'subject-$keep',
   SameName(:final keep, :final other) => 'same-$keep-$other',
+  SamePerson(:final keep) => 'person-$keep',
   EmptyPlaces() => 'empty-places',
 };
 

@@ -13,6 +13,7 @@ import 'package:oldbrainfix/src/text_marks_view.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'reveal.dart';
+import 'open_settings.dart';
 
 /// A Section's text, an Amend's or a merged Note's, is edited in the Note
 /// editor as the Note's text is, by the same people, and shows when it
@@ -164,7 +165,7 @@ void main() {
     final amend = notes.amend(note.id, 'Called the plumber');
     await tester.pumpWidget(OldBrainFixApp(store: store));
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
 
     final part = key('section:${amend.id}');
@@ -217,7 +218,7 @@ void main() {
     notes.editSection(amend.id, 'Moved to Thursday');
     await tester.pumpWidget(OldBrainFixApp(store: store));
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
 
     expect(find.text('Moved to Thursday'), findsOneWidget);

@@ -834,7 +834,27 @@ class PersonCards {
   /// [address] as a match compares it: trimmed, lower case.
   static String matchedEmail(String address) => address.trim().toLowerCase();
 
-  _Known _known(
+  /// Whether the Person [a], its Note named [aName], and the Person [b],
+  /// named [bName], are one by the rule a card is matched with a Person
+  /// by (obf-1270): the same Name and a phone number or email address in
+  /// common, or neither holding any. Grooming offers such Persons for
+  /// Join (obf-1282). As `same_person` in `vcards.rs`.
+  static bool samePerson(
+    String aName,
+    PersonNote a,
+    String bName,
+    PersonNote b,
+  ) {
+    final other = _known('', bName, b.phones, b.emails);
+    return _known(
+      '',
+      aName,
+      a.phones,
+      a.emails,
+    ).matches(other.name, other.phones, other.emails);
+  }
+
+  static _Known _known(
     String id,
     String name,
     Iterable<PersonPhone> phones,

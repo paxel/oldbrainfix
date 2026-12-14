@@ -8,6 +8,7 @@ import 'package:oldbrainfix/src/text_pages_view.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_photos.dart';
+import 'open_settings.dart';
 
 /// Long Notes read in pages on their detailed card (obf-1240): Back,
 /// the page number and Next under the text, Whole Note kept on this
@@ -42,7 +43,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(OldBrainFixApp(store: store, photos: FakePhotos()));
     await tester.pumpAndSettle();
-    await tap(tester, find.byKey(const ValueKey('browse')));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
   }
 
@@ -154,7 +155,7 @@ void main() {
   ) async {
     notes.capture('${lines(60)}\nthe zebra crossing');
     await tester.pumpWidget(OldBrainFixApp(store: store, photos: FakePhotos()));
-    await tester.tap(find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'zebra');
     await tester.pump(BrowserSearchField.pause);
@@ -175,7 +176,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(OldBrainFixApp(store: store, photos: FakePhotos()));
     await tester.pumpAndSettle();
-    await tap(tester, find.byKey(const ValueKey('browse')));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
 
     expect(tester.takeException(), isNull);

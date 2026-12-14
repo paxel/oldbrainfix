@@ -16,11 +16,9 @@ import 'big_screen.dart';
 import 'browser.dart';
 import 'browser_add.dart';
 import 'failure_dialog.dart';
-import 'favourites_screen.dart';
 import 'favourites_view.dart';
 import 'file_into_screen.dart';
 import 'frogs_screen.dart';
-import 'grooming_screen.dart';
 import 'hidden_from_ai_view.dart';
 import 'home_pages.dart';
 import 'imports_screen.dart';
@@ -95,10 +93,6 @@ class _AreasScreenState extends State<AreasScreen>
 
   /// The marks Hidden from AI, of Areas and Notes alike (#267).
   Set<String> _hidden = const {};
-
-  /// How many Areas, Topics and Notes the place Favourites lists
-  /// (obf-1208), read from the stars alone while no search runs.
-  int _favourites = 0;
 
   /// The name each person's Profile shows, by Profile id.
   Map<String, String> _names = const {};
@@ -215,8 +209,6 @@ class _AreasScreenState extends State<AreasScreen>
     setState(() {
       _readTags();
       if (_tagsStale) _tags.value = const [];
-      // A closed Area's Topics and Notes are not counted.
-      _readFavourites();
     });
   }
 
@@ -266,19 +258,6 @@ class _AreasScreenState extends State<AreasScreen>
     // A search shows no Areas to move.
     if (_searched.trim().isNotEmpty) _rearranging = false;
     _readTags();
-    _readFavourites();
-  }
-
-  /// Counts what Favourites lists (obf-1208), without the Topics and
-  /// Notes of the locked Areas closed; only the starred are read, and
-  /// nothing while a search hides the row.
-  void _readFavourites() {
-    if (_searched.trim().isNotEmpty) return;
-    final (:areas, :topics, :notes) = widget.places.store.favourites(
-      closed: LockScope.of(context)?.closedAreas ?? const <String>{},
-      shown: _shown,
-    );
-    _favourites = areas.length + topics.length + notes.length;
   }
 
   void _filtered(PersonFilter people) => setState(() {
@@ -387,36 +366,6 @@ class _AreasScreenState extends State<AreasScreen>
     _reload();
   }
 
-  /// Opens the place Favourites (obf-1208).
-  Future<void> _openFavourites() async {
-    _stopRearranging();
-    await Navigator.of(context)
-        .push(favouritesRoute(widget.notes, widget.places, widget.trail));
-    if (!mounted) return;
-    _reload();
-  }
-
-  /// Opens the place Grooming (obf-1209): with a locked Area closed, the
-  /// fingerprint or PIN first, given to search the locked Areas too, so
-  /// they open; refused, it searches the open Areas only.
-  Future<void> _openGrooming() async {
-    _stopRearranging();
-    final lock = LockScope.of(context);
-    if (lock != null && lock.closedAreas.isNotEmpty) {
-      final title = context.t.groomingUnlock;
-      if (await confirmOwner(context, lock, title: title)) {
-        for (final id in lock.closedAreas) {
-          lock.openArea(id);
-        }
-      }
-      if (!mounted) return;
-    }
-    await Navigator.of(context)
-        .push(groomingRoute(widget.notes, widget.places, widget.trail));
-    if (!mounted) return;
-    _reload();
-  }
-
   /// Opens the Frog view: the open Frogs and the eaten ones folded.
   Future<void> _openFrogs() async {
     _stopRearranging();
@@ -471,7 +420,8 @@ class _AreasScreenState extends State<AreasScreen>
       widget.notes,
       widget.places,
       note,
-      find: (query: _searched, at: at),
+      // The words searched, without a Kind filter (obf-1299).
+      find: (query: KindFilter.parse(_searched).words, at: at),
     );
     if (!mounted) return;
     _reload();
@@ -671,38 +621,6 @@ class _AreasScreenState extends State<AreasScreen>
           ),
     ];
   }
-
-  /// The place Favourites at the top of the Areas (obf-1208): a star,
-  /// its name and how many it lists; its tip says where a star is set
-  /// (obf-1214).
-  Widget _favouritesRow(AppLocalizations t) => Spotlight(
-    id: 'areas-favourites',
-    child: _PlaceRow(
-      key: const ValueKey('favourites-row'),
-      title: t.favouritesTitle,
-      subtitle: t.favouritesCount(_favourites),
-      leading: Icon(Icons.star, color: Theme.of(context).colorScheme.primary),
-      onTap: _openFavourites,
-      menu: null,
-    ),
-  );
-
-  /// The place Grooming under Favourites (obf-1209): its name alone, no
-  /// count, as it searches only when opened; its tip says what it finds
-  /// (obf-1214).
-  Widget _groomingRow(AppLocalizations t) => Spotlight(
-    id: 'areas-grooming',
-    child: _PlaceRow(
-      key: const ValueKey('grooming-row'),
-      title: t.groomingTitle,
-      leading: Icon(
-        Icons.cleaning_services_outlined,
-        color: Theme.of(context).colorScheme.primary,
-      ),
-      onTap: _openGrooming,
-      menu: null,
-    ),
-  );
 
   /// Who a Shared [area] is shared with, under its name; null for one
   /// of the person's own.
@@ -988,19 +906,11 @@ class _AreasScreenState extends State<AreasScreen>
                   ),
                 ),
                 const SearchHeaderLine(),
-                // Favourites lead the Areas (obf-1208), never among those
-                // that move.
-                if (!searching)
-                  SliverPadding(
-                    padding: EdgeInsets.only(top: padding.top),
-                    sliver: SliverToBoxAdapter(child: _favouritesRow(t)),
-                  ),
-                // Grooming under them (obf-1209), never among the Areas
-                // either.
-                if (!searching) SliverToBoxAdapter(child: _groomingRow(t)),
+                // Favourites and Grooming left for the Dashboard
+                // (obf-1276, obf-1278).
                 if (searching || _areas.isEmpty)
                   SliverPadding(
-                    padding: searching ? padding : padding.copyWith(top: 0),
+                    padding: padding,
                     sliver: SliverList.list(
                       children: searching
                           ? _hitCards(
@@ -1019,7 +929,7 @@ class _AreasScreenState extends State<AreasScreen>
                               onSwitch: switchView,
                               selected: selecting ? selected : null,
                               onSelect: setSelected,
-                              find: _searched,
+                              find: KindFilter.parse(_searched).words,
                               onFind: _openAt,
                             )
                           : rows,
@@ -1029,7 +939,7 @@ class _AreasScreenState extends State<AreasScreen>
                   // The Areas move only while rearranging (obf-1089): a
                   // long press never changes data (#280).
                   SliverPadding(
-                    padding: padding.copyWith(top: 0),
+                    padding: padding,
                     sliver: SliverReorderableList(
                       itemCount: rows.length,
                       itemBuilder: (_, index) => rows[index],
@@ -1304,7 +1214,8 @@ class _AreaScreenState extends State<AreaScreen>
       widget.notes,
       widget.places,
       note,
-      find: (query: _searched, at: at),
+      // The words searched, without a Kind filter (obf-1299).
+      find: (query: KindFilter.parse(_searched).words, at: at),
     );
     if (!mounted) return;
     _reload();
@@ -1581,7 +1492,7 @@ class _AreaScreenState extends State<AreaScreen>
                           onSwitch: switchView,
                           selected: selecting ? selected : null,
                           onSelect: setSelected,
-                          find: _searched,
+                          find: KindFilter.parse(_searched).words,
                           onFind: _openAt,
                         )
                       : _browsing(t, area),
@@ -1759,7 +1670,8 @@ class _TopicScreenState extends State<TopicScreen>
       widget.notes,
       widget.places,
       note,
-      find: (query: _searched, at: at),
+      // The words searched, without a Kind filter (obf-1299).
+      find: (query: KindFilter.parse(_searched).words, at: at),
     );
     if (!mounted) return;
     _reload();
@@ -1898,7 +1810,7 @@ class _TopicScreenState extends State<TopicScreen>
                           onSwitch: switchView,
                           selected: selecting ? selected : null,
                           onSelect: setSelected,
-                          find: _searched,
+                          find: KindFilter.parse(_searched).words,
                           onFind: _openAt,
                         )
                       : _diary.isEmpty

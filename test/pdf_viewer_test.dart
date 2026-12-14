@@ -18,6 +18,7 @@ import 'bundle_test.dart' show FakeBundles;
 import 'fake_files.dart';
 import 'fake_ocr.dart';
 import 'fake_photos.dart';
+import 'open_settings.dart';
 
 /// The PDF viewer on the phone (#286): a tap on an attached PDF shows it
 /// full screen, its pages swiped and zoomed, drawn only around the page
@@ -110,7 +111,7 @@ void main() {
       ),
     );
     await settle(tester);
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
     await tap(tester, find.text('Lease.pdf'));
   }

@@ -70,9 +70,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dismissAnnouncement => 'Dismiss';
 
   @override
-  String get browseTooltip => 'Search and browse';
-
-  @override
   String get areasTitle => 'Areas';
 
   @override
@@ -573,7 +570,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agendaTomorrow => 'Tomorrow';
 
   @override
-  String get nothingToday => 'Nothing due today. Tap + to capture a thought.';
+  String get nothingToday =>
+      'Nothing due today. Capture a thought from the Dashboard.';
 
   @override
   String agendaDay(DateTime day) {
@@ -1870,10 +1868,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calendarWriteHeading => 'Write to your calendar';
 
   @override
-  String get settingsCalendarDetail =>
-      'What is read from your calendar and what is written to it.';
-
-  @override
   String get calendarMirrorSwitch =>
       'Write Routines and Reminders into a calendar';
 
@@ -1980,6 +1974,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String settingsSearchNothing(String query) {
     return 'No setting matches “$query”.';
   }
+
+  @override
+  String get settingsPageAgenda => 'Agenda and alarms';
+
+  @override
+  String get settingsPageOther => 'Other features';
+
+  @override
+  String get settingsPageHelp => 'Help';
 
   @override
   String get settingsLook => 'Look';
@@ -2120,9 +2123,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordsTurnOff => 'Turn off';
-
-  @override
-  String get settingsCalendar => 'Calendar';
 
   @override
   String get settingsHistory => 'History';
@@ -2486,9 +2486,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pairedNone => 'No paired Devices yet.';
 
   @override
-  String pairedLastSync(String when) {
-    return 'Last synced $when';
+  String get pairedReachable => 'Reachable';
+
+  @override
+  String get pairedNotFound => 'Not found';
+
+  @override
+  String pairedSyncedMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'synced $minutes min ago',
+      one: 'synced 1 min ago',
+      zero: 'synced just now',
+    );
+    return '$_temp0';
   }
+
+  @override
+  String pairedSyncedHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'synced $hours hours ago',
+      one: 'synced 1 hour ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pairedSyncedDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'synced $days days ago',
+      one: 'synced yesterday',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pairedSyncNow => 'Sync now';
 
   @override
   String get forgetDevice => 'Forget';
@@ -6530,7 +6568,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickStart1 =>
-      'Tap the round + at the bottom right of the Agenda, then Text, type a thought and tap 1 h.';
+      'Tap Text on the Dashboard, type a thought and tap 1 h.';
 
   @override
   String get helpQuickStart2 =>
@@ -6538,11 +6576,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickStart3 =>
-      'Type a task in +, tap Open in the editor, then + and Remind me…; set its time and tap Save.';
+      'Tap Reminder on the Dashboard, type a task, set its time and tap Save.';
 
   @override
   String get helpQuickStart4 =>
-      'Type a habit in +, tap Open in the editor, then + and Remind me…; pick Every …, set when, and Save.';
+      'Tap Reminder on the Dashboard, type a habit, pick Every …, set when, and Save.';
 
   @override
   String get helpQuickStart5 =>
@@ -6550,15 +6588,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickStart6 =>
-      'Tap the folder at the top of the Agenda, or swipe left, to search all Notes and open your Areas.';
+      'Tap Areas on the Dashboard, or swipe left on the Agenda, to search all Notes and open your Areas.';
 
   @override
   String get helpQuickStart7 =>
-      'Tap your Profile picture at the top right of the Agenda, then \"Back up this Device\" and \"Set up Backups\".';
+      'Tap Profile on the Dashboard, then \"Back up this Device\" and \"Set up Backups\".';
 
   @override
   String get helpQuickStart8 =>
-      'Tap your Profile picture, then \"Sync with another Device\", and scan the code your other Device shows.';
+      'Tap Profile on the Dashboard, then \"Sync with another Device\", and scan the code your other Device shows.';
 
   @override
   String get helpQuickStartDesktopTitle =>
@@ -6574,7 +6612,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpQuickStartDesktop3 =>
-      'Reminder: in the quick note, type, click Open in the editor, then + and Remind me…; set its time and click Save.';
+      'Reminder: click Reminder on the Dashboard, type, set its time and click Save.';
 
   @override
   String get helpQuickStartDesktop4 =>
@@ -6669,22 +6707,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'gives the Note a Routine or Reminder, in Advanced also a Frog or Session.';
 
   @override
-  String get helpIconBrowse => 'Search and browse';
-
-  @override
-  String get helpIconBrowseMeans => 'opens your Areas and searches every Note.';
-
-  @override
   String get helpIconAllRoutines => 'All Routines and Reminders';
 
   @override
   String get helpIconAllRoutinesMeans => 'lists every Routine and Reminder.';
 
   @override
-  String get helpIconNewRoutine => 'New Routine or Reminder';
+  String get helpIconNewReminder => 'New Reminder';
 
   @override
-  String get helpIconNewRoutineMeans => 'makes one with a new Note.';
+  String get helpIconNewReminderMeans => 'makes a Reminder with a new Note.';
+
+  @override
+  String get helpIconNewRoutine => 'New Routine';
+
+  @override
+  String get helpIconNewRoutineMeans => 'makes a Routine with a new Note.';
 
   @override
   String get helpIconNewSession => 'New Session';
@@ -7548,18 +7586,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phoneAskSwitchDetail =>
-      'Ask in the Agenda\'s bar, which asks the provider you enter here about your Notes, and Address by hand on the Sync page. An address typed before stays, and sync still tries it.';
+      'Ask on the Dashboard, which asks the provider you enter here about your Notes, and Address by hand on the Sync page. An address typed before stays, and sync still tries it.';
 
   @override
   String get phoneAskProvider => 'Provider';
-
-  @override
-  String phoneAskProviderShown(String provider, String model) {
-    return '$provider, model $model';
-  }
-
-  @override
-  String get phoneAskProviderNone => 'Not set up yet';
 
   @override
   String get phoneAskSetUp => 'Set up provider';
@@ -7615,6 +7645,102 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get phoneAskBotThinksDetail =>
       'Off asks the model to answer without thinking first. A model that always thinks, such as qwen3:4b, thinks anyway.';
+
+  @override
+  String get phoneAskBotChanges => 'Let Ask change your Notes';
+
+  @override
+  String get phoneAskBotChangesDetail =>
+      'Off, Ask only reads. On, the model may change Notes, Areas and Topics, Routines and Reminders, Logins and Favourites when you ask it to; nothing is kept until you accept it on the Ask page. It never sends, shares or changes settings, nor checks anything off.';
+
+  @override
+  String get phoneAskBotChangesContext =>
+      'Changes need a context of 8192 tokens or more. For Ollama, start it with OLLAMA_CONTEXT_LENGTH=8192: its default of 4096 cuts the request, and the model then gets nothing done.';
+
+  @override
+  String get phoneAskChangesWaiting => 'Changes by Ask wait for your review';
+
+  @override
+  String get phoneAskReview => 'Review';
+
+  @override
+  String get phoneAskReviewTitle => 'Review the changes';
+
+  @override
+  String get phoneAskReviewIntro =>
+      'Nothing of this is kept until you accept it. Where you changed something yourself after Ask did, your edit stays.';
+
+  @override
+  String get phoneAskReviewNone => 'No changes.';
+
+  @override
+  String get phoneAskReviewAccept => 'Accept';
+
+  @override
+  String get phoneAskReviewReject => 'Reject';
+
+  @override
+  String get phoneAskAccepted => 'The changes by Ask were kept.';
+
+  @override
+  String get phoneAskRejected =>
+      'The changes by Ask were rejected; nothing was kept.';
+
+  @override
+  String get phoneAskFieldPlace => 'Area or Topic';
+
+  @override
+  String get phoneAskFieldMerged => 'Merged into';
+
+  @override
+  String get phoneAskReviewLocked => 'In a locked Area';
+
+  @override
+  String phoneAskReviewWas(String after, String before) {
+    return '$after (was $before)';
+  }
+
+  @override
+  String get phoneAskReviewRemoved => 'removed';
+
+  @override
+  String get phoneAskKindNoteAdded => 'Notes added';
+
+  @override
+  String get phoneAskKindNoteFiled => 'Notes filed';
+
+  @override
+  String get phoneAskKindNoteMerged => 'Notes merged';
+
+  @override
+  String get phoneAskKindNoteTrashed => 'Notes moved to the trash';
+
+  @override
+  String get phoneAskKindNoteRestored => 'Notes restored';
+
+  @override
+  String get phoneAskKindNoteText => 'Texts changed';
+
+  @override
+  String get phoneAskKindNoteImportance => 'Importance changed';
+
+  @override
+  String get phoneAskKindList => 'Checklists and Shopping Lists changed';
+
+  @override
+  String get phoneAskKindLogin => 'Logins changed';
+
+  @override
+  String get phoneAskKindFrog => 'Frogs changed';
+
+  @override
+  String get phoneAskKindRoutine => 'Routines and Reminders changed';
+
+  @override
+  String get phoneAskKindPlace => 'Areas and Topics changed';
+
+  @override
+  String get phoneAskKindOther => 'Other changes';
 
   @override
   String get phoneAskBotNotSaved =>
@@ -7752,6 +7878,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get grammarsTitle => 'Code languages';
 
   @override
+  String get grammarsOpen => 'Code languages…';
+
+  @override
   String get grammarsHint =>
       'Add a Sublime syntax file (.sublime-syntax) to colour code in another language. It colours code on all your Devices, only for you.';
 
@@ -7800,20 +7929,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Each screen explains its buttons once.';
 
   @override
-  String get spotAgendaPlus =>
-      '+ captures a Note; hold it to start typing at once.';
-
-  @override
   String get spotAgendaToday =>
       'Today lists what is due; tick each one off once it is done.';
 
   @override
   String get spotAgendaUnsorted =>
       'Notes not filed yet wait here as Unsorted, to be sorted later.';
-
-  @override
-  String get spotAgendaBrowse =>
-      'The folder opens your Areas and Topics, where filed Notes are.';
 
   @override
   String get spotAgendaQuiet =>
@@ -7917,7 +8038,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spotEditorFavourite =>
-      'With Favourite on, this Note shows in Favourites at the top of the Areas.';
+      'With Favourite on, this Note shows in Favourites on the Dashboard.';
 
   @override
   String get spotEditorFormatBar =>
@@ -7926,14 +8047,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotEditorLoginCode =>
       'Scan the site\'s QR code here; the current one-time code then shows, ready to copy.';
-
-  @override
-  String get spotAreasFavourites =>
-      'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.';
-
-  @override
-  String get spotAreasGrooming =>
-      'Grooming finds duplicates, empty Notes and older versions; Do it tidies each group up.';
 
   @override
   String get spotSelectionAll =>
@@ -8224,6 +8337,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginGenerateUse => 'Use this password';
+
+  @override
+  String get makeLogin => 'Make a Login…';
+
+  @override
+  String get makeLoginTitle => 'Make a Login';
+
+  @override
+  String get makeLoginText =>
+      'Each field offers the lines of this Note. Pick one or type.';
+
+  @override
+  String get makeLoginAddress => 'Web address';
+
+  @override
+  String get makeLoginLines => 'Lines of the Note';
 
   @override
   String get passwordsAreaName => 'Passwords';
@@ -8647,18 +8776,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Star Areas, Topics and Notes to find them here.';
 
   @override
-  String favouritesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count starred',
-      one: '1 starred',
-      zero: 'Nothing starred yet',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get favouritesAreas => 'Areas';
 
   @override
@@ -8666,6 +8783,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get favouritesNotes => 'Notes';
+
+  @override
+  String favouritesLocked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Favourites in locked Areas',
+      one: '1 Favourite in locked Areas',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get favouritesUnlock => 'Show the Favourites in locked Areas';
 
   @override
   String get areaExport => 'Export';
@@ -8684,6 +8815,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'importAreas': 'Import Areas',
       'versions': 'Versions',
       'subjects': 'One subject',
+      'samePerson': 'Same Person',
       'sameNames': 'Same name',
       'other': 'Empty places',
     });
@@ -8814,6 +8946,33 @@ class AppLocalizationsEn extends AppLocalizations {
       one: 'Do it merges the other one into the first, where it becomes a Section.',
     );
     return '$_temp0 $_temp1 Their Routines and Reminders show under the one kept, and links go to it.';
+  }
+
+  @override
+  String groomingSamePerson(int count) {
+    return '$count Persons that are one';
+  }
+
+  @override
+  String groomingSamePersonProposal(int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: 'Do it joins the second into the first, asking where they differ; the others follow one at a time.',
+      one: 'Do it joins the second into the first, asking where they differ.',
+    );
+    return 'Same name, and a phone number or email address in common or none at all. $_temp0';
+  }
+
+  @override
+  String deskGroomingSamePerson(int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: 'Join the second Person into the first, then the others one at a time: same name, and a phone number or email address in common or none at all',
+      one: 'Join the second Person into the first: same name, and a phone number or email address in common or none at all',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -8995,6 +9154,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotEditorRelate =>
       'Relate this Note to another, such as a day to its trip.';
+
+  @override
+  String get spotEditorMakeLogin =>
+      'Make a Login of this Note\'s lines, each field picked or typed.';
 
   @override
   String get partTakeOut => 'Take out of this document';
@@ -9374,6 +9537,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'New chat keeps this chat under Chats, where you open it again later.';
 
   @override
+  String get spotAskReview =>
+      'Review shows what Ask changed; nothing is kept until you accept it.';
+
+  @override
+  String get spotSyncNow =>
+      'Each Device shows if it is reachable; Sync now syncs with that one at once.';
+
+  @override
   String groomingEmptyPlaces(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -9576,4 +9747,247 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotAxtRemember =>
       'Ticked, this app\'s later files come in without asking.';
+
+  @override
+  String get dashboardTitle => 'Dashboard';
+
+  @override
+  String get dashboardNavigation => 'Go to';
+
+  @override
+  String get dashboardPeople => 'People';
+
+  @override
+  String get dashboardFinances => 'Finances';
+
+  @override
+  String get dashboardImports => 'Imports';
+
+  @override
+  String dashboardDueToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count due today',
+      one: '1 due today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardUnsorted(int count) {
+    return '$count Unsorted';
+  }
+
+  @override
+  String dashboardPersons(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count People',
+      one: '1 Person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardAccounts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Accounts',
+      one: '1 Account',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get spotDashboardButtons =>
+      'Every place of the app starts here; the numbers say what waits.';
+
+  @override
+  String get dashboardQuick => 'Quick';
+
+  @override
+  String get spotDashboardQuick =>
+      'Each button captures a Note at once; Reminder sets one up.';
+
+  @override
+  String get spotDashboardFavourites =>
+      'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.';
+
+  @override
+  String get dashboardLogins => 'Logins';
+
+  @override
+  String get dashboardTallies => 'Tallies';
+
+  @override
+  String get dashboardShoppingLists => 'Shopping Lists';
+
+  @override
+  String get dashboardChecklists => 'Checklists';
+
+  @override
+  String dashboardLoginCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Logins',
+      one: '1 Login',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardTallyCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Tallies',
+      one: '1 Tally',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardShoppingListCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Shopping Lists',
+      one: '1 Shopping List',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardChecklistCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Checklists',
+      one: '1 Checklist',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardKindUnlock => 'Show those in locked Areas too';
+
+  @override
+  String get spotDashboardKinds =>
+      'Logins, Tallies and lists each open the search, showing only that Kind.';
+
+  @override
+  String get peopleSearchHint => 'Search People';
+
+  @override
+  String get peopleAll => 'All';
+
+  @override
+  String get peopleNew => 'New Person';
+
+  @override
+  String get peopleNoneYet =>
+      'No People yet. Import them or make a New Person.';
+
+  @override
+  String get peopleNothingFound => 'No Person matches.';
+
+  @override
+  String get peopleJoin => 'Join two Persons';
+
+  @override
+  String get peopleJoinSelect =>
+      'Tick the two Persons to join, then tap Join two Persons.';
+
+  @override
+  String get deskPeopleJoinSelect =>
+      'Select the two Persons to join with Ctrl+click, then click Join two Persons.';
+
+  @override
+  String peopleJoinKeeps(String keep, String other) {
+    return '$keep stays and takes what you pick; $other goes to the trash. The phone numbers, email and postal addresses of both stay, each once.';
+  }
+
+  @override
+  String get peopleJoinLeft => 'Left';
+
+  @override
+  String get peopleJoinRight => 'Right';
+
+  @override
+  String get peopleJoinBoth => 'Both';
+
+  @override
+  String get peopleJoinDo => 'Join';
+
+  @override
+  String get peopleJoined => 'Persons joined';
+
+  @override
+  String get peopleJoinRefusedSame =>
+      'These two cannot be joined: it is the same Person twice.';
+
+  @override
+  String get peopleJoinRefusedMayNotChange =>
+      'These two cannot be joined: you may not change one of them here.';
+
+  @override
+  String get peopleJoinRefusedSharedArea =>
+      'These two cannot be joined: they are in different Areas, one of them a Shared Area. File them in the same Area first.';
+
+  @override
+  String get peopleJoinRefusedHiddenFromAi =>
+      'These two cannot be joined: one is Hidden from AI and the other is shared. Show it to the AI first.';
+
+  @override
+  String get spotPeopleActions =>
+      'Make a Person or import them here; Select acts on several cards at once.';
+
+  @override
+  String get spotGroomingSamePerson =>
+      'Persons that are one show here; Do it joins them.';
+
+  @override
+  String get spotPeopleJoin =>
+      'Select two Persons that are one; Join two Persons makes one of them.';
+
+  @override
+  String get financesSearchHint => 'Search Accounts';
+
+  @override
+  String get financesNewAccount => 'New Account';
+
+  @override
+  String get financesImportInto => 'Import into which Account?';
+
+  @override
+  String get financesThisMonth => 'This month';
+
+  @override
+  String get financesIn => 'In';
+
+  @override
+  String get financesOut => 'Out';
+
+  @override
+  String get financesLeft => 'Left';
+
+  @override
+  String get financesMostSpent => 'Most spent on';
+
+  @override
+  String get financesNoCurrency => 'No currency';
+
+  @override
+  String get financesNoneYet => 'No Accounts yet. Make a New Account.';
+
+  @override
+  String get financesNothingFound => 'No Account matches.';
+
+  @override
+  String get spotFinancesActions =>
+      'Import a statement, sort by categories or make a New Account here.';
 }

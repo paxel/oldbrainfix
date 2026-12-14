@@ -2,7 +2,41 @@
 
 Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `CHANGELOG.md` und `OLDER_CHANGES.md` im Wurzelverzeichnis, in einer Datei: die aktuelle Version oben ohne Datum, die veröffentlichten darunter mit dem Datum ihres Tags. Die Seite "Was ist neu" der Dokumentation wird daraus gebaut; eine englische Version ohne deutschen Abschnitt lässt den Bau fehlschlagen.
 
-## [1.1.1]
+## [1.2.0]
+
+### Neu
+
+- Die App öffnet auf einer Startseite: ein Knopf je Ort, mit Zahlen dessen, was wartet; Fragen und Profil zogen aus der Leiste der Agenda dorthin. ([obf-1276](https://github.com/paxel/oldbrainfix/issues/604))
+- Zugang anlegen… unter Diese Notiz macht aus den Zeilen einer Notiz einen Zugang, jedes Feld aus ihnen gewählt oder getippt. ([obf-1287](https://github.com/paxel/oldbrainfix/issues/615))
+- Eine Seite Personen auf der Startseite: Personen suchen, alle zeigen, anlegen oder importieren und ihre kompakten Karten wie Notizen auswählen. ([obf-1280](https://github.com/paxel/oldbrainfix/issues/608))
+- Eine Seite Finanzen auf der Startseite: Rein, Raus und Übrig dieses Monats, deine Konten, Kontoauszug importieren, und Kategorien und Zahlungspartnerregeln aus den Einstellungen. ([obf-1283](https://github.com/paxel/oldbrainfix/issues/611))
+- Zwei Personen vereinen auf der Seite Personen: wo sie abweichen, Links, Rechts oder Beide wählen; Nummern und Anschriften kommen zusammen, die andere in den Papierkorb. ([obf-1281](https://github.com/paxel/oldbrainfix/issues/609))
+- „Dieselbe Person“ in Aufräumen findet Personen eines Namens mit gemeinsamer Telefonnummer oder E-Mail-Adresse, wie ein Import sie zuordnet; „Erledigen“ vereint sie. ([obf-1282](https://github.com/paxel/oldbrainfix/issues/610))
+- Fragen auf dem Handy darf deine Notizen ändern, wenn du es unter seinem ⚙ erlaubst; jede Änderung wartet auf der Fragen-Seite auf deine Prüfung. ([obf-1288](https://github.com/paxel/oldbrainfix/issues/616))
+- Jedes gekoppelte Gerät in Synchronisieren zeigt, ob es erreichbar oder nicht gefunden ist und wann es zuletzt synchronisiert wurde, und hat ein eigenes Jetzt synchronisieren. ([obf-1298](https://github.com/paxel/oldbrainfix/issues/628))
+- Die Suche filtert nach Art: „art:zugang bank“ findet die Zugänge mit „bank“; Zugänge, Strichlisten, Einkaufslisten und Checklisten auf der Startseite öffnen sie gefiltert. ([obf-1299](https://github.com/paxel/oldbrainfix/issues/629))
+
+### Geändert
+
+- Das Erfassen zog vom „+“ der Agenda in den Abschnitt „Schnell“ der Startseite: ein Tippen für Text, Sprache, Foto, Galerie, Einfügen, Datei, Editor oder Erinnerung. ([obf-1277](https://github.com/paxel/oldbrainfix/issues/605))
+- Die Favoriten zogen auf die Startseite, unter „Schnell“; die Bereichsliste und die Seitenleiste haben keine Zeilen mehr für Favoriten und Aufräumen. ([obf-1278](https://github.com/paxel/oldbrainfix/issues/606))
+- Auf dem Handy zählen die Favoriten der Startseite die in geschlossenen gesperrten Bereichen in einer Zeile, deren Entsperren nach Fingerabdruck oder PIN alle zeigt. ([obf-1295](https://github.com/paxel/oldbrainfix/issues/624))
+- Die Gruppen im Notiz-Editor sind Reiter: Einer zeigt seine Knöpfe, ein Tippen auf ihn klappt ihn ein, und jedes Gerät behält den letzten. ([obf-1286](https://github.com/paxel/oldbrainfix/issues/614))
+- Am Desktop stehen die Gruppen der Notiz als Reiter unten; Speichern steht an ihrem Ende, solange Getipptes nicht gespeichert ist, und Strg+S speichert. ([obf-1300](https://github.com/paxel/oldbrainfix/issues/630))
+- Die Einstellungen öffnen auf einer kurzen Seite: die Suche und eine Zeile je Gruppe mit eigener Seite; ein Suchtreffer öffnet die Seite seiner Gruppe dort. ([obf-1284](https://github.com/paxel/oldbrainfix/issues/612))
+- Die Agenda beginnt mit Schaltflächen: Neue Erinnerung, Neue Routine, Neue Einheit, Heute ruhig; ihre Leiste behält nur Alle Routinen, Monatskalender und Im Hintergrund. ([obf-1279](https://github.com/paxel/oldbrainfix/issues/607))
+- Einstellungen einzelner Funktionen zogen zu ihnen: der Anbieter von Fragen hinter dessen ⚙, Codesprachen unter Sprache im Textformat, die Seite Kalender in den Monatskalender. ([obf-1285](https://github.com/paxel/oldbrainfix/issues/613))
+- Verknüpfte Einträge einer AXT-Datei, etwa Gewichte und Tierarztbesuche einer Katze, werden Teile der Notiz der Katze, darunter als ein Dokument. ([obf-1289](https://github.com/paxel/oldbrainfix/issues/617))
+- AXT-Einträge anderer Typen werden Notizen, beschrieben mit Symbolen und Texten ihrer App; die Gewichte eines Tiers werden eine Strichliste unter seiner Notiz. ([obf-1290](https://github.com/paxel/oldbrainfix/issues/618))
+- Der Einmalcode eines Zugangs hat keinen Knopf Kopieren mehr: Ein Tippen oder Klick auf den Code kopiert ihn, auch in seiner Detailansicht. ([obf-1296](https://github.com/paxel/oldbrainfix/issues/625))
+- Die Website nutzt die Breite des Fensters; Text behält eine lesbare Zeilenlänge, und eine breite Tabelle rollt seitwärts, statt ihre Zeilen zu stauchen. ([obf-1293](https://github.com/paxel/oldbrainfix/issues/622))
+
+### Behoben
+
+- Die Detailansicht eines Zugangs zeigt seinen Einmalcode mit den verbleibenden Sekunden, nicht nur der geöffnete Zugang. ([obf-1294](https://github.com/paxel/oldbrainfix/issues/623))
+- Zwei gekoppelte Desktops halten sich jetzt von selbst auf dem neuesten Stand, nicht nur nach einem Abgleich mit eingetipptem Code. ([obf-1297](https://github.com/paxel/oldbrainfix/issues/627))
+
+## [1.1.1] - 2026-12-11
 
 ### Geändert
 

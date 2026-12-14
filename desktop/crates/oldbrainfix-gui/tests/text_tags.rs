@@ -8,6 +8,7 @@
 // them with these lints allowed (obf-1252).
 #![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -201,6 +202,7 @@ fn the_merges_picker_links_no_tag() -> TestResult {
     let g = garden()?;
     let mut harness = window(&g.store, Selection::All, Some(&g.word));
     let before = links(&harness, "Search for #Garten");
+    rail::reveal(&mut harness, "Merge into…");
     harness.get_by_label("Merge into…").click_accesskit();
     harness.run();
     // The picker lists the tagged Note; only the card behind links.

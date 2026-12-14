@@ -164,7 +164,7 @@ void main() {
   group('Send to an app nearby…', () {
     /// The All Notes list with its one card's ⋮ ▸ Share open.
     Future<void> shareGroup(WidgetTester tester) async {
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tap(tester, find.byTooltip('All Notes'));
       await tap(tester, key('note-menu'));
       await tap(tester, key('note-group-share'));
@@ -202,7 +202,7 @@ void main() {
       final home = Places(store).addArea('Home');
       Notes(store).capture('Boiler service', place: home.id);
       await start(tester);
-      await tap(tester, find.byTooltip('Search and browse'));
+      await swipeToAreas(tester);
       await tap(tester, key('area-menu-${home.id}'));
       await tap(tester, key('area-export-${home.id}'));
       final axt = tester.getTopLeft(key('area-axt-${home.id}')).dy;

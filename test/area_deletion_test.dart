@@ -13,6 +13,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_alarms.dart';
 import 'fake_import.dart';
+import 'open_settings.dart';
 
 /// Runs a long job inline once [gate] opens, telling how far it is
 /// through [told] meanwhile, as the isolate's port does; or throws when
@@ -148,7 +149,7 @@ void main() {
 
     /// Opens the Areas list and moves Home to the trash with its Notes.
     Future<void> trashHome(WidgetTester tester) async {
-      await tester.tap(find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey('area-menu-${home.id}')));
       await tester.pumpAndSettle();

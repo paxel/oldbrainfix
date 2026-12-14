@@ -57,6 +57,8 @@ pub struct Screen {
     pub tips: &'static [Tip],
 }
 
+/// The Dashboard (obf-1276), in the window with nothing over it.
+pub const DASHBOARD: &str = "dashboard";
 /// The Agenda, in the window with nothing over it.
 pub const AGENDA: &str = "agenda";
 /// The quick note's dialog.
@@ -79,10 +81,21 @@ pub const ASK: &str = "ask";
 /// The place Grooming (obf-1209), in the window with nothing over it, as
 /// the phone's page.
 pub const GROOMING: &str = "grooming";
+/// The People page (obf-1280), in the window with nothing over it, as
+/// the phone's page.
+pub const PEOPLE: &str = "people";
+/// The Finances page (obf-1283), in the window with nothing over it,
+/// and its Categories, as the phone's pages.
+pub const FINANCES: &str = "finances";
+/// The Code languages page (obf-1285), out of the Settings, as the
+/// phone's page.
+pub const CODE_LANGUAGES: &str = "code-languages";
 /// File ▸ Import…'s dialog, as the phone's Imports page.
 pub const IMPORTS: &str = "imports";
 /// The dialog of an AXT file opened (obf-1146), as the phone's page.
 pub const AXT: &str = "axt";
+/// The Sync dialog (obf-1298), as the phone's Sync page.
+pub const SYNC: &str = "sync";
 
 /// Every screen's tips, in the order each tour shows them. A ticket that
 /// adds something to a screen adds its tip to that screen's list here
@@ -93,30 +106,44 @@ pub const AXT: &str = "axt";
 /// `tool/feature_help_check.py` looks for (obf-1248, ADR 0070).
 pub const MANIFEST: &[Screen] = &[
     Screen {
-        id: AGENDA,
+        id: DASHBOARD,
         tips: &[
+            // tip for obf-1276: every place of the app is a button on the Dashboard, with counts.
             Tip {
-                id: "agenda-add",
-                anchor: "add",
-                text: L10n::spot_desk_agenda_add,
+                id: "dashboard-buttons",
+                anchor: "dashboard-buttons",
+                text: L10n::spot_dashboard_buttons,
             },
+            // tip for obf-1299: on the Logins button, Logins, Tallies and lists each open the search filtered to their Kind.
+            Tip {
+                id: "dashboard-kinds",
+                anchor: "dashboard-kinds",
+                text: L10n::spot_dashboard_kinds,
+            },
+            // tip for obf-1277: each Quick button captures at once; Reminder sets one up.
+            Tip {
+                id: "dashboard-quick",
+                anchor: "dashboard-quick",
+                text: L10n::spot_dashboard_quick,
+            },
+            // tip for obf-1278: the starred Areas, Topics and Notes are listed on the Dashboard.
+            Tip {
+                id: "dashboard-favourites",
+                anchor: "dashboard-favourites",
+                text: L10n::spot_dashboard_favourites,
+            },
+        ],
+    },
+    Screen {
+        id: AGENDA,
+        // The capture "+" left the Agenda for the Dashboard's Quick
+        // section (obf-1277); Favourites and Grooming left the sidebar
+        // for the Dashboard (obf-1278), and their tips with them.
+        tips: &[
             Tip {
                 id: "agenda-places",
                 anchor: "sidebar",
                 text: L10n::spot_desk_agenda_places,
-            },
-            // obf-1208, obf-1214: on Favourites in the sidebar.
-            Tip {
-                id: "agenda-favourites",
-                anchor: "favourites",
-                text: L10n::spot_desk_agenda_favourites,
-            },
-            // obf-1209, obf-1214: on Grooming in the sidebar, as the
-            // phone says it.
-            Tip {
-                id: "agenda-grooming",
-                anchor: "grooming",
-                text: L10n::spot_areas_grooming,
             },
             Tip {
                 id: "agenda-back",
@@ -262,6 +289,12 @@ pub const MANIFEST: &[Screen] = &[
                 id: "note-relate",
                 anchor: "note-relate",
                 text: L10n::spot_desk_note_relate,
+            },
+            // tip for obf-1287: on Make a Login… under This Note, a Login of the Note's lines.
+            Tip {
+                id: "note-make-login",
+                anchor: "note-make-login",
+                text: L10n::spot_desk_note_make_login,
             },
             // tip for obf-1238: on the first part below the Note, where its parts have their handles.
             Tip {
@@ -428,12 +461,6 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "settings-show-tips",
                 text: L10n::spot_desk_settings_show_tips,
             },
-            // obf-1037.
-            Tip {
-                id: "settings-grammar",
-                anchor: "settings-grammar",
-                text: L10n::spot_desk_settings_grammar,
-            },
             Tip {
                 id: "settings-features",
                 anchor: "settings-features",
@@ -444,12 +471,6 @@ pub const MANIFEST: &[Screen] = &[
                 id: "settings-tips-switch",
                 anchor: "settings-tips-switch",
                 text: L10n::spot_settings_tips_switch,
-            },
-            // tip for obf-1246: on "Add category", that the categories of transactions are renamed, added or removed here and payee rules fill them in.
-            Tip {
-                id: "settings-categories",
-                anchor: "settings-categories",
-                text: L10n::spot_settings_categories,
             },
         ],
     },
@@ -479,6 +500,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "ask-new-chat",
                 text: L10n::spot_ask_new_chat,
             },
+            // tip for obf-1288: on Review beside "AI Task waits for review", what Ask changed, kept only once accepted.
+            Tip {
+                id: "ask-review",
+                anchor: "ask-review",
+                text: L10n::spot_ask_review,
+            },
         ],
     },
     Screen {
@@ -489,6 +516,61 @@ pub const MANIFEST: &[Screen] = &[
                 id: "grooming-empty-places",
                 anchor: "grooming-empty-places",
                 text: L10n::spot_grooming_empty_places,
+            },
+            // tip for obf-1282: on a group of Persons that are one, Do it joins them; waits while there is none.
+            Tip {
+                id: "grooming-same-person",
+                anchor: "grooming-same-person",
+                text: L10n::spot_grooming_same_person,
+            },
+        ],
+    },
+    Screen {
+        id: PEOPLE,
+        tips: &[
+            // tip for obf-1280: the People page makes and imports Persons; selected cards act together.
+            Tip {
+                id: "people-actions",
+                anchor: "people-actions",
+                text: L10n::spot_people_actions,
+            },
+            // tip for obf-1281: Join two Persons makes one of two selected.
+            Tip {
+                id: "people-join",
+                anchor: "people-join",
+                text: L10n::spot_people_join,
+            },
+        ],
+    },
+    // The Code languages page, which left the Settings (obf-1285), its
+    // tip with it.
+    Screen {
+        id: CODE_LANGUAGES,
+        tips: &[
+            // obf-1037.
+            Tip {
+                id: "settings-grammar",
+                anchor: "settings-grammar",
+                text: L10n::spot_desk_settings_grammar,
+            },
+        ],
+    },
+    // The Finances page (obf-1283) and its Categories, which left the
+    // Settings, their tip with them.
+    Screen {
+        id: FINANCES,
+        tips: &[
+            // tip for obf-1283: the Finances page imports statements, keeps Categories and Payee rules, and makes Accounts.
+            Tip {
+                id: "finances-actions",
+                anchor: "finances-actions",
+                text: L10n::spot_finances_actions,
+            },
+            // tip for obf-1246: on "Add category", that the categories of transactions are renamed, added or removed here and payee rules fill them in.
+            Tip {
+                id: "settings-categories",
+                anchor: "settings-categories",
+                text: L10n::spot_settings_categories,
             },
         ],
     },
@@ -511,6 +593,17 @@ pub const MANIFEST: &[Screen] = &[
                 id: "axt-remember",
                 anchor: "axt-remember",
                 text: L10n::spot_axt_remember,
+            },
+        ],
+    },
+    Screen {
+        id: SYNC,
+        tips: &[
+            // tip for obf-1298: on the first paired Device's Sync now, whether each is reachable and Sync now with one at once.
+            Tip {
+                id: "sync-now",
+                anchor: "sync-now",
+                text: L10n::spot_sync_now,
             },
         ],
     },

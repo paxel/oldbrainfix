@@ -85,7 +85,6 @@ void main() {
         value(tester, 'badge-captured'),
         DateFormat.yMd('en_US').add_Hm().format(now.toLocal()),
       );
-      expect(key('badge-add'), findsOneWidget);
       // Every Note has a kind (#188), the first badge, in words (#310).
       expect(value(tester, 'badge-kind'), 'Plain Note');
       expect(
@@ -112,6 +111,9 @@ void main() {
       expect(tester.getTopLeft(key('note-badges')).dy, greaterThan(text.dy));
       // The bar has no ⋮ of its own any more.
       expect(key('editor-menu'), findsNothing);
+      // "+" under Add, its own tab (obf-1286).
+      await revealInEditor(tester, key('badge-add'));
+      expect(key('badge-add'), findsOneWidget);
     });
 
     testWidgets('a screen reader reads each badge as "setting: value"', (
@@ -238,6 +240,7 @@ void main() {
 
       final routine = Routines(store).ofNote(id).single;
       final badge = 'badge-routine-${routine.id}';
+      await revealInEditor(tester, key(badge));
       expect(value(tester, badge), startsWith('Every day · '));
       await tapEditorAction(tester, key(badge));
       expect(find.byType(RoutineEditorScreen), findsOneWidget);

@@ -10,6 +10,8 @@
     clippy::indexing_slicing
 )]
 
+mod rail;
+
 use oldbrainfix_gui::app::open_note_groups;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -364,6 +366,7 @@ fn a_routine_spawned_from_a_note_takes_several_times_its_renag_and_escalation() 
     harness.run();
     edit(&harness, "Another thought").click();
     harness.run();
+    rail::choose(&mut harness, "Add");
     let behind = all_day(&harness);
     // The "+" badge of the Note dialog (#160).
     harness
@@ -456,6 +459,7 @@ fn a_routine_spawned_from_a_note_takes_several_times_its_renag_and_escalation() 
             .all(|n| n.text != "Another thought")
     );
     // Its badge in the Note dialog (#160).
+    rail::reveal(&mut harness, "Routine: Every day · 12:00, 20:00");
     assert!(shows(&harness, "Routine: Every day · 12:00, 20:00"));
     Ok(())
 }
@@ -468,6 +472,7 @@ fn a_new_reminder_starts_at_the_next_full_hour_and_its_field_holds_the_current_t
     harness.run();
     edit(&harness, "Another thought").click();
     harness.run();
+    rail::choose(&mut harness, "Add");
     let behind = all_day(&harness);
     harness
         .get_by_label("Routine, Reminder, Frog or Session")
@@ -501,7 +506,7 @@ fn a_new_reminder_starts_at_the_next_full_hour_and_its_field_holds_the_current_t
 #[test]
 fn the_unit_of_every_n_is_a_row_of_choice_chips_below_the_stepper() -> TestResult {
     let mut harness = harness("2026-10-25T11:00:00.000Z", "en")?;
-    harness.get_by_label("New Routine or Reminder").click();
+    harness.get_by_label("New Routine").click();
     harness.run();
     type_into(&mut harness, "What is to be done?", "Clean the bike chain");
     harness.get_by_label("More").click();
@@ -559,7 +564,7 @@ fn plus<'a>(harness: &'a Harness<'_, App>, n: usize) -> egui_kittest::Node<'a> {
 fn the_simple_editor_repeats_on_the_last_weekday_of_a_month_a_number_of_times() -> TestResult {
     // Sunday, 25 October 2026: the fourth Sunday of its month.
     let mut harness = harness("2026-10-25T11:00:00.000Z", "en")?;
-    harness.get_by_label("New Routine or Reminder").click();
+    harness.get_by_label("New Routine").click();
     harness.run();
     type_into(&mut harness, "What is to be done?", "Descale the kettle");
     // The kinds are a row of choice chips, the first beside the next.
@@ -610,7 +615,7 @@ fn the_simple_editor_repeats_on_the_last_weekday_of_a_month_a_number_of_times() 
 #[test]
 fn the_simple_editor_repeats_on_a_day_of_the_month_until_a_day() -> TestResult {
     let mut harness = harness("2026-10-25T11:00:00.000Z", "en")?;
-    harness.get_by_label("New Routine or Reminder").click();
+    harness.get_by_label("New Routine").click();
     harness.run();
     type_into(&mut harness, "What is to be done?", "Clean the gutters");
     radio(&harness, "Monthly on a day").click();
@@ -642,7 +647,7 @@ fn the_simple_editor_repeats_on_a_day_of_the_month_until_a_day() -> TestResult {
 #[test]
 fn the_advanced_editor_refuses_what_it_cannot_read() -> TestResult {
     let mut harness = harness("2026-10-25T11:00:00.000Z", "en")?;
-    harness.get_by_label("New Routine or Reminder").click();
+    harness.get_by_label("New Routine").click();
     harness.run();
     type_into(&mut harness, "What is to be done?", "Change the filter");
     harness.get_by_label("Advanced").click();
@@ -675,6 +680,7 @@ fn deleting_a_note_takes_its_routines_along_and_a_routine_goes_to_the_trash() ->
     harness.run();
     edit(&harness, "Walk the dog").click();
     harness.run();
+    rail::choose(&mut harness, "Tidy");
     harness.get_by_label("Move to trash").click();
     harness.run();
     let walk = find_note(harness.state(), "Walk the dog")?;
@@ -751,6 +757,7 @@ fn deleting_a_note_with_routines_asks_nothing_and_its_undo_brings_them_back() ->
 
     // Delete takes its Routine along into the trash at once (#262,
     // #268), with no way to delete the Note alone.
+    rail::choose(&mut harness, "Tidy");
     harness.get_by_label("Move to trash").click();
     harness.run();
     assert!(!shows(
@@ -814,6 +821,12 @@ fn the_settings_keep_this_devices_alerts_and_login_start() -> TestResult {
         &harness,
         "Simple or Advanced and the Trash setting sync to your own Devices; the other settings belong to this computer."
     ));
+    // On the Settings' page Look (obf-1284).
+    match harness.get_all_by_label("Look").last() {
+        Some(row) => row.click(),
+        None => panic!("no Look"),
+    }
+    harness.run();
     harness
         .get_by_label("Notifications on this computer")
         .click();
@@ -827,6 +840,14 @@ fn the_settings_keep_this_devices_alerts_and_login_start() -> TestResult {
     harness.get_by_label("Start at login").click();
     harness.run();
     assert!(start.is_set());
+    harness.get_by_label("Back to Settings").click();
+    harness.run();
+    // On the Settings' page Agenda and alarms (obf-1284).
+    match harness.get_all_by_label("Agenda and alarms").last() {
+        Some(row) => row.click(),
+        None => panic!("no Agenda and alarms"),
+    }
+    harness.run();
     // Quiet Hours from 21:30.
     type_over(&mut harness, "22:00", "21:30");
     let quiet = DeviceSettings::new(harness.state().store()).quiet_hours()?;
@@ -855,7 +876,11 @@ fn the_settings_keep_this_devices_alerts_and_login_start() -> TestResult {
     assert_eq!(repeat, chrono::Duration::minutes(60));
     let renag = DeviceSettings::new(harness.state().store()).renag_interval()?;
     assert_eq!(renag, chrono::Duration::minutes(15));
-    // Back closes it, the Agenda under it.
+    // Back to the first page, and back again closes it, the Agenda
+    // under it.
+    harness.key_press_modifiers(egui::Modifiers::ALT, egui::Key::ArrowLeft);
+    harness.run();
+    assert_eq!(harness.state().page(), Some(Page::Settings));
     harness.key_press_modifiers(egui::Modifiers::ALT, egui::Key::ArrowLeft);
     harness.run();
     assert_eq!(harness.state().page(), None);
@@ -871,7 +896,13 @@ fn with_done_reminders_trashed_done_moves_the_note_to_the_trash() -> TestResult 
     harness.run();
     harness.get_by_label("Settings… Ctrl+,").click();
     harness.run();
-    // Below the AI cards, out of the dialog's view.
+    // On the Settings' page Agenda and alarms (obf-1284).
+    match harness.get_all_by_label("Agenda and alarms").last() {
+        Some(row) => row.click(),
+        None => panic!("no Agenda and alarms"),
+    }
+    harness.run();
+    // Below the other cards, out of the dialog's view.
     harness
         .get_by_label("Move a Note to the Trash when its one-time Reminder is done")
         .click_accesskit();
@@ -879,6 +910,8 @@ fn with_done_reminders_trashed_done_moves_the_note_to_the_trash() -> TestResult 
     let store = harness.state().store();
     assert!(PersonSettings::new(store).trashes_done_reminder()?);
     assert!(!DeviceSettings::new(store).agenda_hides_checked()?);
+    harness.key_press_modifiers(egui::Modifiers::ALT, egui::Key::ArrowLeft);
+    harness.run();
     harness.key_press_modifiers(egui::Modifiers::ALT, egui::Key::ArrowLeft);
     harness.run();
     harness.get_by_label("Done: 09:00 Dentist").click();
@@ -890,10 +923,10 @@ fn with_done_reminders_trashed_done_moves_the_note_to_the_trash() -> TestResult 
 }
 
 #[test]
-fn new_session_on_the_agendas_bar_opens_the_new_session_page_in_advanced() -> TestResult {
+fn new_session_under_the_agendas_bar_opens_the_new_session_page_in_advanced() -> TestResult {
     let mut harness = harness("2026-10-25T11:00:00.000Z", "en")?;
-    // After New Routine, inside the window (#246).
-    let routine = harness.get_by_label("New Routine or Reminder").rect();
+    // After New Routine, inside the window (#246, obf-1279).
+    let routine = harness.get_by_label("New Routine").rect();
     let session = harness.get_by_label("New Session").rect();
     assert!(routine.right() <= session.left(), "{routine:?} {session:?}");
     assert!((routine.center().y - session.center().y).abs() < 1.0);
@@ -906,11 +939,11 @@ fn new_session_on_the_agendas_bar_opens_the_new_session_page_in_advanced() -> Te
 }
 
 #[test]
-fn the_agendas_bar_has_no_new_session_in_simple() -> TestResult {
+fn the_agendas_buttons_have_no_new_session_in_simple() -> TestResult {
     let store = store("2026-10-25T11:00:00.000Z")?;
     PersonSettings::new(&store).set_advanced(false)?;
     let harness = window(store, "en");
-    assert!(shows(&harness, "New Routine or Reminder"));
+    assert!(shows(&harness, "New Routine"));
     assert!(!shows(&harness, "New Session"));
     Ok(())
 }
@@ -921,6 +954,12 @@ fn settings_switch_simple_or_advanced_for_the_person() -> TestResult {
     harness.get_by_label("Edit").click();
     harness.run();
     harness.get_by_label("Settings… Ctrl+,").click();
+    harness.run();
+    // On the Settings' page Help (obf-1284).
+    match harness.get_all_by_label("Help").last() {
+        Some(row) => row.click(),
+        None => panic!("no Help"),
+    }
     harness.run();
     // Never chosen: Advanced, so nothing is hidden (#197).
     assert!(radio(&harness, "Advanced").accesskit_node().toggled() == Some(Toggled::True));
@@ -949,13 +988,21 @@ fn with_checked_items_hidden_a_done_occurrence_leaves_the_agenda() -> TestResult
     harness.run();
     harness.get_by_label("Settings… Ctrl+,").click();
     harness.run();
+    // On the Settings' page Agenda and alarms (obf-1284).
+    match harness.get_all_by_label("Agenda and alarms").last() {
+        Some(row) => row.click(),
+        None => panic!("no Agenda and alarms"),
+    }
+    harness.run();
     assert!(shows(&harness, "Agenda"));
-    // Below the AI cards, out of the dialog's view.
+    // Below the other cards, out of the dialog's view.
     harness
         .get_by_label("Hide what's checked on the Agenda")
         .click_accesskit();
     harness.run();
     assert!(DeviceSettings::new(harness.state().store()).agenda_hides_checked()?);
+    harness.key_press_modifiers(egui::Modifiers::ALT, egui::Key::ArrowLeft);
+    harness.run();
     harness.key_press_modifiers(egui::Modifiers::ALT, egui::Key::ArrowLeft);
     harness.run();
     assert_eq!(harness.state().page(), None);

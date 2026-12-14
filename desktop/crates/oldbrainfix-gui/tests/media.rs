@@ -13,6 +13,7 @@
     clippy::string_slice
 )]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -30,8 +31,9 @@ use oldbrainfix_core::{
 };
 use oldbrainfix_gui::enrich::{Engine, Enricher, Kind};
 use oldbrainfix_gui::media::{self, Clipboard, Player, Recorder};
+use oldbrainfix_gui::settings_search::SettingsGroup;
 use oldbrainfix_gui::speech::{Download, SpeechModel, Status};
-use oldbrainfix_gui::{App, Page, Selection};
+use oldbrainfix_gui::{App, Selection};
 use oldbrainfix_whisper::model::{ModelDir, Outcome as ModelOutcome, WhisperModel, copy_hashing};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -257,6 +259,7 @@ fn recording_in_the_note_dialog_starts_at_once_and_the_big_stop_button_adds_it()
     devices.borrow_mut().mic = true;
     let mut harness = window(store.clone(), &devices);
     let garage = open_garage(&mut harness);
+    rail::reveal(&mut harness, "Voice");
     harness.get_by_label("Voice").click();
     harness.run();
     assert!(harness.state().recording());
@@ -292,6 +295,7 @@ fn leaving_the_note_dialog_while_recording_keeps_the_recording_on_its_note() -> 
     devices.borrow_mut().mic = true;
     let mut harness = window(store.clone(), &devices);
     let garage = open_garage(&mut harness);
+    rail::reveal(&mut harness, "Voice");
     harness.get_by_label("Voice").click();
     harness.run();
     harness.key_press(Key::Escape);
@@ -318,6 +322,7 @@ fn closing_the_window_while_recording_keeps_the_recording() -> TestResult {
     devices.borrow_mut().mic = true;
     let mut harness = window(store.clone(), &devices);
     let garage = open_garage(&mut harness);
+    rail::reveal(&mut harness, "Voice");
     harness.get_by_label("Voice").click();
     harness.run();
     harness.state_mut().flush();
@@ -334,6 +339,7 @@ fn without_a_microphone_the_top_says_so_and_nothing_is_kept() -> TestResult {
     let devices: Shared = Rc::default();
     let mut harness = window(store.clone(), &devices);
     let garage = open_garage(&mut harness);
+    rail::reveal(&mut harness, "Voice");
     harness.get_by_label("Voice").click();
     harness.run();
     assert_eq!(devices.borrow().starts, 1);
@@ -555,7 +561,7 @@ fn transcripts_wait_for_the_speech_model_and_the_settings_fetch_it() -> TestResu
         assert_eq!(title, "Use a file of my own");
         Some(picked.clone())
     }));
-    app.open(Page::Settings);
+    app.open_settings(SettingsGroup::Capture);
     let mut harness = settings(app);
     harness.run();
     std::thread::sleep(StdDuration::from_millis(100));
@@ -643,7 +649,7 @@ fn choosing_a_model_downloads_it_and_keeps_only_that_one() -> TestResult {
     );
     let mut app = App::new(store.clone(), "en");
     app.set_enrichers(Some(transcripts), None, Some(speech.clone()));
-    app.open(Page::Settings);
+    app.open_settings(SettingsGroup::Capture);
     let mut harness = settings(app);
     harness.run();
     harness.get_by_label("Base, 148 MB").click_accesskit();
@@ -726,7 +732,7 @@ fn the_speech_model_in_use_is_kept_as_the_choice_with_how_it_came() -> TestResul
     // No model, none kept.
     let (mut harness, speech) = start(&store);
     assert_eq!(kept(&store)?, None);
-    harness.state_mut().open(Page::Settings);
+    harness.state_mut().open_settings(SettingsGroup::Capture);
     harness.run();
     harness.get_by_label("Small, 488 MB").click_accesskit();
     harness.run_steps(4);
@@ -778,6 +784,7 @@ fn the_merge_dialog_finds_notes_by_the_text_read_out_of_their_files() -> TestRes
         .state_mut()
         .select_note("note:00000000000000000000000000000001");
     harness.run();
+    rail::reveal(&mut harness, "Merge into…");
     harness.get_by_label("Merge into…").click_accesskit();
     harness.run();
     // A Note's row and card are named by its text from the first line on.
@@ -1030,6 +1037,7 @@ fn disk_store(dir: &std::path::Path) -> Result<Arc<Store>, Box<dyn std::error::E
 fn record_note(harness: &mut Harness<'_, App>, devices: &Shared) {
     devices.borrow_mut().mic = true;
     open_garage(harness);
+    rail::reveal(harness, "Voice");
     harness.get_by_label("Voice").click();
     harness.run();
     harness.get_by_label("Stop").click();
@@ -1105,6 +1113,7 @@ fn the_bar_on_top_keeps_stop_beside_a_long_name() -> TestResult {
     let id = Notes::new(&store).capture(long.trim(), None, None)?.id;
     harness.state_mut().select_note(&id);
     harness.run();
+    rail::reveal(&mut harness, "Voice");
     harness.get_by_label("Voice").click();
     harness.run();
     harness.get_by_label("Stop").click();
@@ -1227,6 +1236,7 @@ fn the_playback_speed_is_written_the_german_way_in_german() -> TestResult {
     devices.borrow_mut().mic = true;
     // Recorded in the Note dialog, as the quick note has no recorder (#352).
     open_garage(&mut harness);
+    rail::reveal(&mut harness, "Sprache");
     harness.get_by_label("Sprache").click();
     harness.run();
     harness.get_by_label("Beenden").click();
@@ -1377,6 +1387,7 @@ fn recording_garage(
     devices.borrow_mut().mic = true;
     let mut harness = window(store.clone(), devices);
     let garage = open_garage(&mut harness);
+    rail::reveal(&mut harness, "Voice");
     harness.get_by_label("Voice").click();
     // With a pause set, the window looks five times a second.
     harness.run_steps(1);
@@ -1506,7 +1517,7 @@ fn settings_capture_sets_the_pause_on_this_computer_only() -> TestResult {
     let devices: Shared = Rc::default();
     let mut app = App::new(store.clone(), "en");
     app.set_recorder(Box::new(FakeMic(devices.clone())));
-    app.open(Page::Settings);
+    app.open_settings(SettingsGroup::Capture);
     let mut harness = settings(app);
     harness.run();
     assert!(shows(&harness, "Capture"));
@@ -1528,10 +1539,13 @@ fn settings_capture_sets_the_pause_on_this_computer_only() -> TestResult {
     harness.run();
     assert_eq!(settings.recording_pause_seconds()?, None);
     assert_eq!(store.local_setting("recordingPauseSeconds")?, None);
-    // Found by its detail line, under the card's heading.
+    // Found on the first page by its detail line, where it is.
+    harness.get_by_label("Back to Settings").click();
+    harness.run();
     type_into(&mut harness, "Search Settings", "pauses ignored");
     assert!(shows(&harness, "End a recording after a pause"));
     assert!(shows(&harness, "Capture"));
+    assert!(!shows(&harness, "Capture ▸"));
     assert!(!shows(&harness, "This computer"));
     Ok(())
 }
@@ -1540,7 +1554,7 @@ fn settings_capture_sets_the_pause_on_this_computer_only() -> TestResult {
 fn without_a_microphone_the_settings_offer_no_pause() -> TestResult {
     let store = empty_store()?;
     let mut app = App::new(store, "en");
-    app.open(Page::Settings);
+    app.open_settings(SettingsGroup::Capture);
     let mut harness = settings(app);
     harness.run();
     assert!(!shows(&harness, "End a recording after a pause"));

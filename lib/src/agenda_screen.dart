@@ -20,12 +20,10 @@ import 'app_lock.dart';
 import 'appointments.dart';
 import 'area_offer_screen.dart';
 import 'areas_screen.dart';
-import 'ask_screen.dart';
 import 'big_screen.dart';
 import 'browser.dart';
 import 'all_routines_screen.dart';
 import 'card_glance.dart';
-import 'browser_add.dart';
 import 'capture_fan.dart';
 import 'capture_requests.dart';
 import 'capture_screen.dart';
@@ -46,8 +44,6 @@ import 'people_cards.dart';
 import 'place_names.dart';
 import 'nudge_screen.dart';
 import 'photo_platform.dart';
-import 'profile.dart';
-import 'profile_screen.dart';
 import 'routine_editor_screen.dart';
 import 'routine_history_screen.dart';
 import 'run_over.dart';
@@ -65,18 +61,18 @@ import 'unit_system.dart';
 /// What the menu of an Occurrence's row does.
 enum _RowChoice { schedule, history }
 
-/// The home screen (CONTEXT.md): today's Occurrences, all-day first and
+/// The Agenda (CONTEXT.md), one swipe right of the Dashboard: today's Occurrences, all-day first and
 /// then by time, a visible gap, and tomorrow's in dimmer colours, then
 /// the five days after the same way, each under its weekday and date.
 /// Each is checked off as Done on its own, the coming days' already
-/// today. "+"
-/// fans out Text, Voice, Photo, Gallery, Paste and File to capture a Note, whose card
-/// then shows on top with its enrich options
-/// until the browser opens or the app comes back. The app bar's folder,
-/// its first action, opens the notes browser; the bar also opens the list
-/// of all Routines and Reminders and the Calendar page, makes a Routine
-/// without a Note, and has the Profile picture in its corner, the only
-/// way to Settings. Each
+/// today. A Note captured from the Dashboard's Quick section (obf-1277)
+/// shows its card on top with its enrich options until the browser opens
+/// or the app comes back; the Agenda has no "+" of its own. Over its rows
+/// a row of buttons makes a new Reminder, Routine or Session and today
+/// quiet (obf-1279); the bar opens the list of all Routines and
+/// Reminders, the month calendar and Running. The Areas list is a swipe
+/// away and the Dashboard's; the Profile, Settings and Ask are on the
+/// Dashboard (obf-1276). Each
 /// row's ⋮, or a long press on it, answers it, opens its schedule, and a
 /// Routine's leads to its history. A red
 /// banner on top shows while alarms lack a permission, and leads to the
@@ -150,13 +146,8 @@ class AgendaScreen extends StatefulWidget {
   /// The quick entry points asking for a capture screen.
   final CaptureRequests requests;
 
-  /// The user's own Profile, whose picture opens the Profile page.
-  final OwnProfileModel profile;
-
-  /// Called after the theme was changed in Settings.
-  final VoidCallback? onThemeChanged;
-
-  /// The way to the Areas list beside the Agenda (#258).
+  /// The way to the Areas list and the Dashboard beside the Agenda
+  /// (#258, obf-1276).
   final HomePager pager;
 
   /// The Occurrence a notification tap asks to show marked (obf-1039).
@@ -168,10 +159,8 @@ class AgendaScreen extends StatefulWidget {
     required this.places,
     required this.trail,
     required this.alarms,
-    required this.profile,
     required this.pager,
     this.requests = const NoCaptureRequests(),
-    this.onThemeChanged,
     this.focus,
   });
 
@@ -191,8 +180,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
   late final _frogs = Frogs(widget.notes.store);
   late final _sessions = Sessions(widget.notes.store);
 
-  /// Whether Ask is switched on (#333, obf-1192), read with the rows.
-  var _mayAsk = false;
   late final _checklists = Checklists(widget.notes.store);
   late final _shopping = ShoppingLists(widget.notes.store);
 
@@ -253,9 +240,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
   /// stack.
   var _opening = false;
 
-  /// Where "+" sits, so the fan opens from it.
-  final _plus = GlobalKey();
-
   /// The Occurrence a notification tap asked for (obf-1039), until its
   /// rows are read; then the one marked and where, until the app goes
   /// out of sight or another tap asks for another.
@@ -302,6 +286,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     widget.notes.store.addListener(_logChanged);
     _requests = widget.requests.arrived.listen((_) => _openWaiting());
     widget.pager.shown.addListener(_pageShown);
+    widget.pager.captured.addListener(_capturedOnDashboard);
     widget.focus?.addListener(_focusAsked);
     // Asked before the Agenda came up, as on a start by the tap.
     _seeking = widget.focus?.take();
@@ -327,22 +312,42 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     widget.alarms.removeListener(_alarmsChanged);
     widget.notes.store.removeListener(_logChanged);
     widget.pager.shown.removeListener(_pageShown);
+    widget.pager.captured.removeListener(_capturedOnDashboard);
     widget.focus?.removeListener(_focusAsked);
     _lifecycle.dispose();
     super.dispose();
   }
 
-  /// The Areas list came to rest in view, or the Agenda again. Back on
-  /// the Agenda once the swipe is over, never during it, the Areas
-  /// opened meanwhile close and it reads its rows again.
+  /// The Areas list came to rest in view, the Dashboard, or the Agenda
+  /// again. Back on the Agenda once the swipe is over, never during it,
+  /// the Areas opened meanwhile close and it reads its rows again; from
+  /// the Dashboard, whose Settings choose the calendars, its
+  /// appointments too (obf-1276).
   void _pageShown() {
-    if (widget.pager.shown.value == HomePager.areas) {
+    final shown = widget.pager.shown.value;
+    final from = _lastPage;
+    _lastPage = shown;
+    if (shown != HomePager.agenda) {
       _capturedId = null;
       return;
     }
     _closeAreas();
     _reload();
+    if (from == HomePager.dashboard) unawaited(_readCalendar());
   }
+
+  /// A Note captured on the Dashboard (obf-1277) shows on top, as one
+  /// captured here does.
+  void _capturedOnDashboard() {
+    final id = widget.pager.captured.value;
+    if (id == null) return;
+    widget.pager.captured.value = null;
+    _capturedId = id;
+    _reloadIfMounted();
+  }
+
+  /// The page shown before, for [_pageShown].
+  late int _lastPage = widget.pager.shown.value;
 
   /// Reloads just after the next local midnight, or when the next
   /// Occurrence becomes Missed if that comes first, while the Agenda is
@@ -449,8 +454,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
   void _load() {
     AgendaScreen.loads++;
     final store = widget.notes.store;
-    // Settings, behind the Profile or an app link, switch Ask.
-    _mayAsk = store.askOn;
     final FutureOr<AgendaLoad> loading;
     // Writes today's picks when they are new, before the rows read their
     // Done; the log's change they make is no reason to read again.
@@ -762,57 +765,14 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     if (mounted) setState(() {});
   }
 
-  /// Fans out the ways to capture from "+", the ones this Device has,
-  /// and opens the capture screen of the way picked; Editor opens an
-  /// empty Note in the Note editor (obf-1141).
-  Future<void> _capture() async {
-    final fan = captureFanFor(context, _plus, editor: true);
-    if (fan == null) return;
-    final way = await Navigator.of(context).push(fan);
-    if (way == null || !mounted) return;
-    if (way == CaptureWay.editor) {
-      final made = await editNew(
-        context,
-        widget.notes,
-        widget.places,
-        null,
-        onChanged: _reloadIfMounted,
-      );
-      if (made == null) return;
-      // Shown on top, as a Note captured here is.
-      _capturedId = made;
-      _reloadIfMounted();
-      return;
-    }
-    await captureNote(
-      context,
-      widget.notes,
-      voice: way == CaptureWay.voice,
-      photo: way == CaptureWay.photo,
-      gallery: way == CaptureWay.gallery,
-      paste: way == CaptureWay.paste,
-      file: way == CaptureWay.file,
-      onCaptured: (id) => _capturedId = id,
-      onChanged: _reloadIfMounted,
-    );
-  }
-
-  /// Opens text Capture at once, as a long press on "+" asks (#282).
-  Future<void> _captureText() => captureNote(
-    context,
-    widget.notes,
-    onCaptured: (id) => _capturedId = id,
-    onChanged: _reloadIfMounted,
-  );
-
-  /// Closes the fan of "+", here or on the lock screen, when it is open,
-  /// before a share or a quick entry point opens Capture over it.
+  /// Closes the fan of the lock screen's "+" when it is open, before a
+  /// share or a quick entry point opens Capture over it.
   void _closeFan() =>
       Navigator.of(context).popUntil((route) => route is! CaptureFanRoute);
 
   /// Opens Capture for each share waiting, one after the other, then
-  /// the capture screen an entry point asked for, the same as "+" with
-  /// voice or the camera started. A shared Note starts Unsorted.
+  /// the capture screen an entry point asked for, the same as the
+  /// Dashboard's Voice or Photo. A shared Note starts Unsorted.
   Future<void> _openWaiting() async {
     final photos = _photos;
     if (photos == null || _opening) return;
@@ -863,8 +823,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
       _opening = false;
     }
   }
-
-  void _browse() => widget.pager.showAreas();
 
   void _searchTag(BuildContext _, String query) =>
       unawaited(Navigator.of(context).push(_areasRoute(query)));
@@ -933,23 +891,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     _reload();
   }
 
-  Future<void> _openProfile() async {
-    await openProfile(
-      context,
-      widget.notes.store,
-      widget.alarms,
-      widget.profile,
-      onThemeChanged: widget.onThemeChanged,
-      trail: widget.trail,
-    );
-    if (!mounted) return;
-    _reload();
-    // Settings lead to the Calendar page too.
-    unawaited(_readCalendar());
-  }
-
-  Future<void> _openAsk() => openAsk(context, widget.notes.store);
-
   /// "Quiet today" (obf-1044): nothing notifies until midnight; the line
   /// on top shows it at once, so nothing is announced. The log's change
   /// reads the rows again, which stay as they are.
@@ -966,6 +907,27 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
 
   Future<void> _openAllRoutines() async {
     await openAllRoutines(context, widget.notes, widget.places);
+    if (!mounted) return;
+    _routineEdited();
+  }
+
+  /// The buttons over the rows (obf-1279): the editor of a new
+  /// Reminder, Routine or Session, and back from it the alarms armed
+  /// again, as back from All Routines.
+  Future<void> _newReminder() async {
+    await newReminder(context, widget.notes, widget.places);
+    if (!mounted) return;
+    _routineEdited();
+  }
+
+  Future<void> _newRoutine() async {
+    await newRoutine(context, widget.notes, widget.places);
+    if (!mounted) return;
+    _routineEdited();
+  }
+
+  Future<void> _newSession() async {
+    await newSession(context, widget.notes, widget.places);
     if (!mounted) return;
     _routineEdited();
   }
@@ -1596,9 +1558,10 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
         else if (entry.checklist case final checklist?)
           _checklistRow(t, checklist),
     ];
-    // Swipe left opens the notes browser, as the folder does: the pages'
-    // own swipe (HomePages). The tips wait for the first rows, which say
-    // whether today is quiet and Quiet today stays in the bar (obf-1214).
+    // Swipe left opens the notes browser, as the Dashboard's Areas does:
+    // the pages' own swipe (HomePages). The tips wait for the first rows,
+    // which say whether today is quiet and Quiet today stays among the
+    // buttons (obf-1214, obf-1279).
     return _TipsWait(
       held: _days == null,
       child: TagSearchScope(
@@ -1616,31 +1579,11 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
               excludeFromSemantics: true,
             ),
             actions: [
-              // The Areas list, first in the bar (#221); on the big screen
-              // the sidebar leads there (obf-1148).
-              if (!BigScreen.of(context))
-                Spotlight(
-                  id: 'agenda-browse',
-                  child: IconButton(
-                    key: const ValueKey('browse'),
-                    tooltip: t.browseTooltip,
-                    onPressed: _browse,
-                    icon: const Icon(Icons.folder_outlined),
-                  ),
-                ),
               // What does not fit goes into ⋮, All Routines and Running
-              // first, then from the end; the folder and the Profile
-              // picture never (UI laws, "The bar", obf-1185). New Routine
-              // and New Session are on All Routines.
-              // Asking this phone's provider, once Ask is switched on
-              // (#333, obf-1192).
-              if (_mayAsk)
-                BarAction(
-                  key: const ValueKey('ask'),
-                  label: t.phoneAskTitle,
-                  onPressed: _openAsk,
-                  icon: Icons.question_answer_outlined,
-                ),
+              // first (UI laws, "The bar", obf-1185). The folder, Ask, the
+              // Profile and Quiet today left the bar (obf-1276, obf-1279):
+              // the Areas list is the Dashboard's button and the swipe,
+              // Quiet today one of the buttons over the rows.
               BarAction(
                 key: const ValueKey('allRoutines'),
                 label: t.allRoutinesTitle,
@@ -1655,16 +1598,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                 onPressed: _openMonth,
                 icon: Icons.calendar_month_outlined,
               ),
-              // Offered while today is not quiet; End on the line ends it
-              // (obf-1044).
-              if (_quietUntil == null)
-                BarAction(
-                  key: const ValueKey('quietToday'),
-                  spotlight: 'agenda-quiet',
-                  label: t.quietToday,
-                  onPressed: _quietToday,
-                  icon: Icons.notifications_off_outlined,
-                ),
               // What runs in the background, an icon of its own also when
               // nothing runs, so a finished or failed job can be read
               // afterwards; no ⋮ on the Agenda (obf-1172) unless the bar
@@ -1677,17 +1610,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                   icon: Icons.timelapse,
                   foldsFirst: true,
                 ),
-              // The Profile picture, where the settings gear was: Settings,
-              // Sync and Backups are reached through the Profile page.
-              Spotlight(
-                id: 'agenda-profile',
-                child: IconButton(
-                  key: const ValueKey('profile'),
-                  tooltip: t.profileTitle,
-                  onPressed: _openProfile,
-                  icon: OwnProfileAvatar(model: widget.profile),
-                ),
-              ),
             ],
           ),
           // Where the list is, for a notification tap to scroll it.
@@ -1697,11 +1619,19 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
               return false;
             },
             child: ListView(
-              padding: clearOfFloatingButtons(
+              padding: clearOfSystemBars(
                 context,
                 const EdgeInsets.only(top: 8),
               ),
               children: [
+                // Over everything the Agenda lists (obf-1279).
+                _AgendaButtons(
+                  advanced: widget.notes.store.advanced,
+                  onReminder: _newReminder,
+                  onRoutine: _newRoutine,
+                  onSession: _newSession,
+                  onQuiet: _quietUntil == null ? _quietToday : null,
+                ),
                 // First in the Agenda's order (obf-1044).
                 if (_quietUntil != null) _QuietDayLine(onEnd: _endQuietDay),
                 if (widget.alarms.missing.isNotEmpty)
@@ -1788,6 +1718,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                     session: widget.notes,
                     person: widget.notes,
                     account: widget.notes,
+                    login: widget.notes,
                     kind: () =>
                         NoteKinds(widget.notes.store).of(captured.note.id),
                     glance: () => glances.of(captured.note.id),
@@ -1872,15 +1803,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
               ],
             ),
           ),
-          floatingActionButton: Spotlight(
-            id: 'agenda-plus',
-            child: CapturePlus(
-              plusKey: _plus,
-              heroTag: 'capture',
-              onPressed: _capture,
-              onLongPress: _captureText,
-            ),
-          ),
         ),
       ),
     );
@@ -1935,6 +1857,72 @@ class _AlarmsBanner extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The row of buttons over the Agenda's rows (obf-1279), the outlined
+/// kind with an icon before the words, wrapping onto a second line where
+/// the page is too narrow: New Reminder, New Routine, New Session (only
+/// in Advanced, #197) and Quiet today, offered while today is not quiet
+/// ([onQuiet] null while it is; End on the quiet day's line ends it).
+class _AgendaButtons extends StatelessWidget {
+  final bool advanced;
+  final VoidCallback onReminder;
+  final VoidCallback onRoutine;
+  final VoidCallback onSession;
+  final VoidCallback? onQuiet;
+
+  const _AgendaButtons({
+    required this.advanced,
+    required this.onReminder,
+    required this.onRoutine,
+    required this.onSession,
+    required this.onQuiet,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final quiet = onQuiet;
+    return Padding(
+      key: const ValueKey('agendaButtons'),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          OutlinedButton.icon(
+            key: const ValueKey('agenda-new-reminder'),
+            onPressed: onReminder,
+            icon: const Icon(Icons.add_alarm),
+            label: Text(t.newReminder),
+          ),
+          OutlinedButton.icon(
+            key: const ValueKey('agenda-new-routine'),
+            onPressed: onRoutine,
+            icon: const Icon(Icons.repeat),
+            label: Text(t.newRoutine),
+          ),
+          if (advanced)
+            OutlinedButton.icon(
+              key: const ValueKey('agenda-new-session'),
+              onPressed: onSession,
+              icon: const Icon(Icons.event_repeat),
+              label: Text(t.newSession),
+            ),
+          if (quiet != null)
+            Spotlight(
+              id: 'agenda-quiet',
+              child: OutlinedButton.icon(
+                key: const ValueKey('quietToday'),
+                onPressed: quiet,
+                icon: const Icon(Icons.notifications_off_outlined),
+                label: Text(t.quietToday),
+              ),
+            ),
+        ],
       ),
     );
   }

@@ -223,6 +223,95 @@ fn plain_button(ui: &mut Ui, icon: Option<char>, words: &str) -> Response {
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
+/// How strongly the ground under a chosen tab is tinted with the accent,
+/// as the phone's tabs are.
+const TAB_TINT: f32 = 0.12;
+
+/// A tab of a row of tabs (obf-1286, obf-1300), `width` wide, as the
+/// phone's: `icon` over `words`, both in the accent's text colour, the
+/// words cut short with "…" where the tab is narrow; on the accent's tint
+/// while `chosen`, a tint under the pointer and the ring while it has
+/// the keyboard. A screen reader hears its whole words.
+pub fn tab_button(ui: &mut Ui, icon: char, words: &str, chosen: bool, width: f32) -> Response {
+    let colour = ui.visuals().hyperlink_color;
+    let (placed, resp) = stacked(ui, (icon, words), colour, width);
+    placed.tint(ui, &resp, chosen);
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// The filled button at the end of a row of [`tab_button`]s (obf-1300),
+/// `width` wide: `icon` over `words` on the accent, as a dialog's main
+/// action, so it does not read as a tab; lighter under the pointer, the
+/// ring while it has the keyboard.
+pub fn filled_tab_button(ui: &mut Ui, icon: char, words: &str, width: f32) -> Response {
+    let tones = theme::button_tones(ui.visuals().dark_mode, theme::ButtonKind::Primary);
+    let (placed, resp) = stacked(ui, (icon, words), tones.text, width);
+    let radius = CornerRadius::same(theme::BUTTON_RADIUS);
+    let fill = if resp.is_pointer_button_down_on() || resp.has_focus() {
+        tones.pressed
+    } else if resp.hovered() {
+        tones.hovered
+    } else {
+        tones.idle
+    };
+    let mut ground = vec![egui::Shape::rect_filled(placed.rect, radius, fill)];
+    if resp.has_focus() {
+        let ring = egui::Stroke::new(2.0, tones.ring);
+        ground.push(egui::Shape::rect_stroke(
+            placed.rect,
+            radius,
+            ring,
+            egui::StrokeKind::Inside,
+        ));
+    }
+    placed.painter.set(placed.ground, egui::Shape::Vec(ground));
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// How far a stacked button's icon and its words lie apart.
+const STACK_GAP: f32 = 2.0;
+
+/// Lays out and draws `icon` over `words` in `colour`, centred in a
+/// button `width` wide, the words cut short where they do not fit; room
+/// kept under them for the ground.
+fn stacked(
+    ui: &mut Ui,
+    (icon, words): (char, &str),
+    colour: Color32,
+    width: f32,
+) -> (UnderClick, Response) {
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let pad = ui.spacing().button_padding;
+    let glyph = font.size * 1.5;
+    let mut job = egui::text::LayoutJob::simple_singleline(words.to_string(), font, colour);
+    job.wrap = egui::text::TextWrapping::truncate_at_width((width - pad.x * 2.0).max(0.0));
+    let galley = ui.painter().layout_job(job);
+    let height = pad.y * 2.0 + glyph + STACK_GAP + galley.size().y;
+    let ground = ui.painter().add(egui::Shape::Noop);
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, height), Sense::click());
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), words));
+    if ui.is_rect_visible(rect) {
+        let painter = ui.painter();
+        let at = egui::Rect::from_center_size(
+            egui::pos2(rect.center().x, rect.top() + pad.y + glyph / 2.0),
+            egui::vec2(glyph, glyph),
+        );
+        icons::paint(painter, at, icon, colour);
+        let left = rect.center().x - galley.size().x / 2.0;
+        let top = at.bottom() + STACK_GAP;
+        painter.galley(egui::pos2(left, top), galley, colour);
+    }
+    let painter = ui.painter().clone();
+    (
+        UnderClick {
+            rect,
+            ground,
+            painter,
+        },
+        resp,
+    )
+}
+
 /// A [`text_button`] drawn under a click laid over it afterwards, as a
 /// card's fold whose click the card's own would cover (obf-1110): its
 /// icon and words now, without taking a click; its tint and ring once
@@ -245,8 +334,18 @@ impl UnderClick {
     /// Tints the ground under the pointer and rings it while `resp` has
     /// the keyboard.
     pub fn answer(&self, ui: &Ui, resp: &Response) {
+        self.tint(ui, resp, false);
+    }
+
+    /// As [`UnderClick::answer`], the ground on the accent's tint while
+    /// `chosen` too.
+    fn tint(&self, ui: &Ui, resp: &Response, chosen: bool) {
         let radius = CornerRadius::same(theme::BUTTON_RADIUS);
         let mut ground = Vec::new();
+        if chosen {
+            let tint = theme::tones(ui.visuals()).accent.gamma_multiply(TAB_TINT);
+            ground.push(egui::Shape::rect_filled(self.rect, radius, tint));
+        }
         if resp.hovered() {
             let tint = theme::tones(ui.visuals())
                 .accent

@@ -7,6 +7,7 @@
 // them with these lints allowed (obf-1252).
 #![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -73,6 +74,7 @@ fn shows(harness: &Harness<'_, App>, label: &str) -> bool {
 }
 
 fn click(harness: &mut Harness<'_, App>, label: &str) -> TestResult {
+    rail::reveal(harness, label);
     harness
         .query_all_by_label(label)
         .last()
@@ -184,10 +186,10 @@ fn its_field_is_unwrapped_sideways_and_has_no_format_bar() -> TestResult {
             .count()
     };
     assert_eq!(bars(&harness), 0);
-    // Its badges right under it, no room left between.
+    // Its badges under it, on the bar at the bottom (obf-1300).
     let badge = harness.get_by_label("Text format: Code").rect();
     let field = field_rect(&harness, SCRIPT).ok_or("the field")?;
-    assert!(badge.top() - field.bottom() < 120.0, "{field:?} {badge:?}");
+    assert!(badge.top() >= field.bottom(), "{field:?} {badge:?}");
     // Not unwrapped as plain text, with its format bar.
     let (store, note) = with_note(SCRIPT, PLAIN)?;
     let harness = window(&store, Selection::Unsorted, Some(&note));

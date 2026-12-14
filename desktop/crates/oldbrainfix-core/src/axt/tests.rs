@@ -669,3 +669,64 @@ fn a_member_takes_no_reminder_into_a_shared_area_and_one_that_left_takes_nothing
     assert_eq!(ben.all_entries()?.len(), after);
     Ok(())
 }
+
+#[test]
+fn a_pets_weight_takes_no_entry_where_this_device_may_no_longer_write_in_her_note() -> TestResult {
+    use super::types_tests::{App, floating_at, measured, measured_type};
+    let (_ann, ben, area) = household()?;
+    let mut app = App::new(150);
+    let pet = TypeDescription::from_json(&json!({
+        "name": "pet",
+        "doc": "A pet.",
+        "texts": {"label": "Pet"},
+        "kind": {"axt.ObjectField": {
+            "name": types::PET,
+            "version": 1,
+            "title": "name",
+            "fields": [{"name": "name", "doc": "A field.", "texts": {"label": "Name"},
+                        "kind": {"axt.StringField": {}}}],
+        }},
+    }))
+    .map_err(|e| e.to_string())?;
+    let measured_type = measured_type()?;
+    let mia_id = "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d";
+    let weight_id = "4c5d6e7f-8a9b-4c0d-9e1f-3a4b5c6d7e8f";
+    let mia = OutgoingRecord::new(mia_id, &pet, record(vec![("name", s("Mia"))]));
+    let first = read(&ben, &app.write(0, std::slice::from_ref(&mia))?)?;
+    let made = ben.axt_take(&first, &[mia_id.to_string()], None)?;
+    let [mia_note] = made.as_slice() else {
+        return Err("one Note".into());
+    };
+    Notes::new(&ben).file(mia_note, &area)?;
+    ben.leave_area(&area)?;
+    assert!(!ben.may_write_in(mia_note)?);
+    let later = read(
+        &ben,
+        &app.write(
+            1,
+            &[
+                mia,
+                OutgoingRecord::new(
+                    weight_id,
+                    &measured_type,
+                    measured(4200.0, "Weight", "g", floating_at(1, 11, 8)),
+                ),
+            ],
+        )?,
+    )?;
+    // Her Note is still the one taken from her record.
+    assert_eq!(later.records[0].note_id.as_deref(), Some(mia_note.as_str()));
+    let ids: Vec<String> = later.records.iter().map(|r| r.id.clone()).collect();
+    let made = ben.axt_take(&later, &ids, None)?;
+    let [weight_note] = made.as_slice() else {
+        return Err("one Note".into());
+    };
+    assert!(weight_note.starts_with("note:"));
+    let text = Notes::new(&ben).by_id(weight_note)?.ok_or("a Note")?.text;
+    assert!(text.starts_with("📈 Weight"), "{text}");
+    let tallies = Tallies::new(&ben);
+    assert!(tallies.all()?.is_empty());
+    let entry = format!("tallyEntry:{}", weight_id.replace('-', ""));
+    assert!(tallies.entry_by_id(&entry)?.is_none());
+    Ok(())
+}

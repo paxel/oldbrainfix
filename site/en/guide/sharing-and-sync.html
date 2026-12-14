@@ -15,7 +15,7 @@
 <h2>Let someone add you</h2>
 <p>Give another person your Profile card, so they have you among their People.</p>
 <box-tab device="phone" alt="Sam's Profile page: the picture, the name, the code, Send my Profile and Show my QR">
-<li>Tap your Profile picture on the Agenda.</li>
+<li>Tap <strong>Profile</strong> on the Dashboard.</li>
 <li>Tap <strong>Send my Profile</strong> and pick the messenger.</li>
 <li>Tap <strong>Show my QR</strong> instead, for someone next to you.</li>
 </box-tab>
@@ -27,7 +27,7 @@
 </box-tab>
 <box-more>
 <p>
-  The Profile picture in the Agenda's top corner opens the Profile page: your picture, your name and
+  <strong>Profile</strong> on the Dashboard opens the Profile page: your picture, your name and
   your code, then <strong>Backups and recovery</strong>, <strong>Your Devices</strong>,
   <strong>People</strong>, <strong>Settings of this Device</strong> and <strong>About Old Brain
   Fix</strong>. Your Profile is the same on
@@ -53,7 +53,7 @@
 <h2>Add a person</h2>
 <p>Take someone else's Profile card, so you can share with them.</p>
 <box-tab device="phone" alt="Add a person: Scan their QR, QR from a picture and the field Their Profile link with Add">
-<li>Tap your Profile picture on the Agenda.</li>
+<li>Tap <strong>Profile</strong> on the Dashboard.</li>
 <li>Tap <strong>Add a person</strong> under People.</li>
 <li>Tap <strong>Scan their QR</strong> and scan the QR on their phone.</li>
 <li>Tap <strong>Send yours back</strong> so they can add you too.</li>
@@ -125,7 +125,7 @@
 <h2>Share an Area with someone next to you</h2>
 <p>Let another person sync one Area with you, both Devices on the same Wi-Fi.</p>
 <box-tab device="phone" alt="Share Household: the roles Member and Manager, Scan the code, the Pair code field with Invite, and Show this Device's code">
-<li>Tap <strong>Search and browse</strong> on the Agenda.</li>
+<li>Tap <strong>Areas</strong> on the Dashboard.</li>
 <li>Tap ⋮ next to the Area, then <strong>Share with people…</strong>.</li>
 <li>Ask them to open Sync and show their Device's code.</li>
 <li>Tap <strong>Scan the code</strong> and scan it.</li>
@@ -215,7 +215,7 @@
 <h2>Change what a person may do</h2>
 <p>Make someone in a Shared Area a Manager or a Member, or remove them.</p>
 <box-tab device="phone" alt="People of Work: Sam as Manager, Lena as Member, her menu open with Make Manager and Remove">
-<li>Tap <strong>Search and browse</strong> on the Agenda.</li>
+<li>Tap <strong>Areas</strong> on the Dashboard.</li>
 <li>Tap ⋮ next to the Shared Area, then <strong>People</strong>.</li>
 <li>Tap ⋮ next to the person.</li>
 <li>Tap <strong>Make Manager</strong>, <strong>Make Member</strong> or <strong>Remove</strong>.</li>
@@ -256,7 +256,7 @@
 <li>Tap <strong>Share</strong> ▸ <strong>Share to an app</strong>.</li>
 <li>Pick the app.</li>
 </box-tab>
-<box-tab device="desktop" alt="The bike lock's Note open as a dialog, with Send to a person, Copy text, Save as Markdown…, Export as Pack…, Export as AXT file… and Send to an app nearby… under Share on the rail at the right">
+<box-tab device="desktop" alt="The bike lock's Note open as a dialog, with Send to a person, Copy text, Save as Markdown…, Export as Pack…, Export as AXT file… and Send to an app nearby… above the tabs at the bottom, Share chosen">
 <li>Double-click the Note's card.</li>
 <li>Click <strong>Share</strong> ▸ <strong>Copy text</strong> or <strong>Save as Markdown…</strong>.</li>
 <li>Paste the text, or open the file, in the other program.</li>
@@ -497,8 +497,12 @@
   compare with the sender. Every record becomes a Note: an appointment a Note with a Reminder at
   its start, a task one with its Reminder or Routine, a note a Note, a person a Person with names,
   birthday, phone numbers, email and postal addresses. A record of any other type becomes a Note
-  that shows its fields with their names, such as "Licence plate: B-AB 123", and lands in
-  Unsorted; Search finds it. Links between the records become Relations between their Notes.
+  that describes it with the icons, names and help text its app gives, such as "🚗 Licence
+  plate: B-AB 123", and lands in Unsorted; Search finds it. A record linked to another becomes a
+  part of that record's Note and reads below it as one document, such as a cat's vet visits below
+  the cat; a measurement whose subject names a pet or person of the file counts as linked to it.
+  A linked measurement with a number becomes an entry of a Tally below that Note instead, one
+  Tally per unit, such as the cat's weights in g, each entry on the day it was measured.
   <strong>Take them into</strong> is Unsorted at first; tap it, on the desktop click a place, to
   pick an Area or Topic.
 </p>
@@ -521,7 +525,7 @@
 <h2>Exchange records with an app nearby</h2>
 <p>Take records from, or send Notes to, an app on the same Wi-Fi by its code.</p>
 <box-tab device="phone" alt="Take from an app nearby: a QR code for the other app to scan, and the count of records taken">
-<li>Tap <strong>Search and browse</strong> on the Agenda.</li>
+<li>Tap <strong>Areas</strong> on the Dashboard.</li>
 <li>Tap <strong>⋮ ▸ Import…</strong> in the top bar.</li>
 <li>Tap <strong>Take from an app nearby</strong>.</li>
 <li>Scan the code with the other app.</li>
@@ -557,7 +561,7 @@
 <h2 id="pairing">Sync with another Device of yours</h2>
 <p>Pair your own Devices once; from then on they hold the same Notes.</p>
 <box-tab device="phone" alt="Sync: Scan the code, the Pair code field with Sync now, and Show this Device's code">
-<li>Tap your Profile picture on the Agenda.</li>
+<li>Tap <strong>Profile</strong> on the Dashboard.</li>
 <li>Tap <strong>Sync with another Device</strong>.</li>
 <li>Tap <strong>Scan the code</strong> and scan the other Device's code.</li>
 <li>Tap <strong>Let it join</strong> on the other Device.</li>
@@ -591,10 +595,11 @@
 </p>
 <p>
   "Paired Devices on the same Wi-Fi sync on their own, while the app is open and every quarter of an
-  hour in the background." Under Paired Devices, Sync lists each one with when it last synced,
-  <strong>Forget</strong>; a Device that can be found on the network also has the switch <strong>Sync
-  automatically</strong>, on by default. Another person's Device, met by sharing an Area in person,
-  shows as "Another person's Device" and gets only the Areas shared with them.
+  hour in the background." Under Paired Devices, Sync lists each one with whether it is on the
+  network now and when it last synced, <strong>Sync now</strong> and <strong>Forget</strong> (see
+  <a href="#sync-now">Sync one of your Devices now</a>); a Device that can be found on the network
+  also has the switch <strong>Sync automatically</strong>, on by default. Another person's Device,
+  met by sharing an Area in person, shows as "Another person's Device" and gets only the Areas shared with them.
 </p>
 <p>
   While this Device syncs, through the network or the shared folder, a thin line moves back and
@@ -625,11 +630,46 @@
 </box-more>
 </guide-box>
 
+<guide-box name="paired-now" data-tickets="obf-1298">
+<h2 id="sync-now">Sync one of your Devices now</h2>
+<p>See which paired Device is on the network, and sync with it at once.</p>
+<box-tab device="phone" alt="Sync at Paired Devices: Desk Reachable, synced 1 min ago, with Sync now; Tablet Not found, synced yesterday, its Sync now greyed">
+<li>Tap <strong>Profile</strong> on the Dashboard.</li>
+<li>Tap <strong>Sync with another Device</strong>.</li>
+<li>Tap <strong>Sync now</strong> on the Device under Paired Devices.</li>
+</box-tab>
+<box-tab device="desktop" alt="The Sync dialog at Paired Devices: the Laptop Reachable with Sync now, the other Devices Not found, their Sync now greyed">
+<li>Click <strong>Sync ▸ Sync now</strong>.</li>
+<li>Scroll down to Paired Devices.</li>
+<li>Click <strong>Sync now</strong> on the Device's row.</li>
+</box-tab>
+<box-more>
+<p>
+  Each paired Device's row says whether it is on the network now and when it last synced with this
+  Device: "Reachable · synced 5 min ago" or "Not found · synced yesterday". Reachable means the
+  local network finds it now, or it synced with this Device in the last two minutes, as one reached
+  at its address by hand does every minute. A Device the app is closed on, out of the Wi-Fi or
+  switched off is Not found.
+</p>
+<p>
+  <strong>Sync now</strong> syncs with that one Device at once, also when its switch Sync
+  automatically is off, and says "Syncing…" meanwhile; a sync under way ends first. It is greyed
+  while the Device is Not found, and on a Device that only ever joined this one and cannot be
+  reached itself. A pause begun with Abort on the page Running ends with it. A sync that went
+  through says "synced just now". On the phone, a Device a sync reached nowhere turns Not found
+  until the network finds it again.
+</p>
+<p>
+  When a Device last synced is kept on this Device only and never synced; each Device keeps its own.
+</p>
+</box-more>
+</guide-box>
+
 <guide-box name="shared-folder">
 <h2>Sync through a shared folder</h2>
 <p>Sync your Devices wherever they are, through a folder Syncthing or Nextcloud carries.</p>
 <box-tab device="phone" alt="Sync scrolled to Shared folder with Choose folder, and Sync bundle below">
-<li>Tap your Profile picture on the Agenda.</li>
+<li>Tap <strong>Profile</strong> on the Dashboard.</li>
 <li>Tap <strong>Sync with another Device</strong>.</li>
 <li>Tap <strong>Choose folder</strong> and pick the shared folder.</li>
 </box-tab>
@@ -750,13 +790,14 @@
 </box-more>
 </guide-box>
 
-<guide-box name="ai-task">
+<guide-box name="ai-task" data-tickets="obf-1288">
 <h2 id="the-ai-task">Let an AI work on your Notes</h2>
 <p>Have an AI model of your choice do one task on your Notes, such as fixing typos.</p>
-<box-tab device="phone" alt="The phone's Sync with the Laptop among its paired Devices, the shared folder and the bundles">
-<li>Pair the phone with the computer.</li>
-<li>Run the AI Task in the desktop app.</li>
-<li>Sync the phone once the review is done.</li>
+<box-tab device="phone" alt="Review the changes on the phone: the bedroom paint filed into Service, the hoover bags made important and the spare key added to Favourites, each with what it was before, then Accept and Reject">
+<li>Tap <strong>Ask</strong> on the Dashboard, then ⚙.</li>
+<li>Switch on <strong>Let Ask change your Notes</strong>.</li>
+<li>Ask for a change, such as “File what is new”.</li>
+<li>Tap <strong>Review</strong>, then <strong>Accept</strong> or <strong>Reject</strong>.</li>
 </box-tab>
 <box-tab device="desktop" alt="Review the AI Task: two Notes filed into Household and a typo fixed, each with before and after, Accept all and Reject all">
 <li>Click <strong>AI ▸ AI settings…</strong>, then <strong>Open the AI port</strong>.</li>
@@ -767,8 +808,19 @@
 </box-tab>
 <box-more>
 <p>
-  The AI Task runs only in the desktop app; the phone gets its accepted changes by sync. On the
-  desktop, Settings, <strong>Open the AI port</strong> opens a port reachable only with its token,
+  On the phone, Ask does it (see <a href="desktop-app.html#ask-about-your-notes">Ask about your
+  Notes</a>) once <strong>Let Ask change your Notes</strong> is on under ⚙ on the Ask page, for this
+  phone only and off at first. The model may then change Notes and Sections, where Notes are filed,
+  Merges, the trash, Importance, captured details, Areas, Topics, Routines and Reminders, Logins and
+  their values, and Favourites; it sets up no Tally, Session, list or Frog there. Its changes wait as
+  one AI Task on the phone and show nowhere else on it, not in the lists, the alarms or Autofill, nor
+  in what it syncs or sends, until you accept them. <strong>Changes by Ask wait for your
+  review</strong> on the Ask page says so, and <strong>Review</strong> lists them, a password and a
+  one-time code covered; it stays while they wait, also after the switch is off again. Switched off,
+  Ask only reads.
+</p>
+<p>
+  On the desktop, Settings, <strong>Open the AI port</strong> opens a port reachable only with its token,
   and shows its address with ways to copy what a client needs: <strong>Copy client config</strong>
   for MCP clients that connect over HTTP, <strong>Copy the command for Claude Code</strong> and
   <strong>Copy the config for Claude Desktop</strong>. While the port is open and until the review,

@@ -15,6 +15,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'editor_actions.dart';
 import 'reveal.dart';
+import 'open_settings.dart';
 
 /// A Person on the phone (obf-1241, ADR 0075): the kind badge makes one
 /// of a Plain Note and back, its text kept; the first Person offers the
@@ -78,6 +79,7 @@ void main() {
 
   /// Picks [kind] in the kind badge.
   Future<void> pickKind(WidgetTester tester, NoteKind kind) async {
+    await revealInEditor(tester, key('badge-kind'));
     await tap(tester, key('badge-kind'));
     await tap(tester, key('kind-${kind.name}'));
   }
@@ -200,8 +202,8 @@ void main() {
     await pickKind(tester, NoteKind.person);
     await tap(tester, key('people-area-not-now'));
     expect(persons.isPerson(id), isTrue);
-    await reveal(tester, key('editor-relate'));
-    expect(key('editor-merge'), findsNothing);
+    await revealInEditor(tester, key('editor-relate'));
+    await expectInNoEditorGroup(tester, key('editor-merge'));
   });
 
   testWidgets('a detailed card shows the company and job title, the '
@@ -221,7 +223,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(OldBrainFixApp(store: store));
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
     expect(find.text('Acme · Buyer'), findsOneWidget);
     expect(find.text('3 May 1980'), findsOneWidget);

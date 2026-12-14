@@ -136,7 +136,7 @@ void main() {
       ),
     );
     await start(tester);
-    await openDeviceSettings(tester);
+    await openSettingsPage(tester, SettingsPage.look);
     final settings = find.byType(SettingsScreen);
     expect(tester.widget<Switch>(fatFingers).value, isFalse);
     final small = tester.getRect(fatFingers).size;
@@ -163,11 +163,14 @@ void main() {
 
     await tap(tester, back);
     await tap(tester, find.byType(BackButton));
+    await tap(tester, find.byType(BackButton));
+    await showAgenda(tester);
+    await revealOnAgenda(tester, find.byType(AgendaBox));
     final box = tester.getSize(find.byType(AgendaBox).first);
     expect(box.width, closeTo(40 * 1.3, 0.001));
     expect(box.height, closeTo(40 * 1.3, 0.001));
 
-    await openDeviceSettings(tester);
+    await openSettingsPage(tester, SettingsPage.look);
     await tap(tester, fatFingers);
     expect(store.fatFingers, isFalse);
     expect(textOf(tester, settings), 15);
@@ -180,7 +183,7 @@ void main() {
     final alarms = FakeAlarms();
     await tester.pumpWidget(OldBrainFixApp(store: store, alarms: alarms));
     await tester.pumpAndSettle();
-    await openDeviceSettings(tester);
+    await openSettingsPage(tester, SettingsPage.look);
     await tap(tester, fatFingers);
     expect(alarms.agendas.last.fatFingers, isTrue);
     await tap(tester, fatFingers);
@@ -195,18 +198,21 @@ void main() {
     expect(iconOf(tester, agenda), closeTo(24 * 1.3, 0.001));
   });
 
-  testWidgets("a phone in German fits the Agenda's bar, all of it and no ⋮ "
-      '(#246, obf-1185)', (tester) async {
+  testWidgets("a phone in German fits the Agenda's bar, all of it and no ⋮, "
+      'and the buttons over the rows (#246, obf-1185, obf-1279)', (
+    tester,
+  ) async {
     germanPhone(tester);
     await start(tester, context: FakeContext());
     expectBarClear(tester);
     for (final key in [
-      'browse',
       'allRoutines',
       'monthCalendar',
-      'quietToday',
       'running',
-      'profile',
+      // The buttons over the rows (obf-1279), wrapping where they must.
+      'agenda-new-reminder',
+      'agenda-new-routine',
+      'quietToday',
     ]) {
       expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
     }
@@ -217,20 +223,25 @@ void main() {
   group('with Fat fingers on, a phone in German fits', () {
     setUp(() => store.fatFingers = true);
 
-    testWidgets("the Agenda's bar, All Routines and Running in ⋮ "
-        '(#246, obf-1185)', (tester) async {
+    testWidgets("the Agenda's bar, all of it and no ⋮, since Ask, the "
+        'Profile, the folder and Quiet today left it (#246, obf-1185, '
+        'obf-1276, obf-1279), and the buttons over the rows', (tester) async {
       germanPhone(tester);
       await start(tester, context: FakeContext());
       expectBarClear(tester);
-      for (final key in ['browse', 'monthCalendar', 'quietToday', 'profile']) {
+      for (final key in [
+        'allRoutines',
+        'monthCalendar',
+        'running',
+        // The buttons over the rows (obf-1279), wrapping where they must.
+        'agenda-new-reminder',
+        'agenda-new-routine',
+        'quietToday',
+      ]) {
         expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
       }
-      expect(find.byKey(const ValueKey('allRoutines')), findsNothing);
-      expect(find.byKey(const ValueKey('running')), findsNothing);
+      expect(find.byKey(const ValueKey('bar-more')), findsNothing);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.byKey(const ValueKey('bar-more')));
-      await tester.pumpAndSettle();
-      expect(find.text('Alle Routinen und Erinnerungen'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('allRoutines')));
       await tester.pumpAndSettle();
       expect(find.byType(AllRoutinesScreen), findsOneWidget);
@@ -271,7 +282,7 @@ void main() {
       final note = notes.capture('Soße kaufen');
       notes.amend(note.id, 'Gekauft');
       await start(tester);
-      await tester.tap(find.byTooltip('Suchen und stöbern'));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Alle Notizen'));
       await tester.pumpAndSettle();
@@ -310,7 +321,7 @@ void main() {
     testWidgets('the Settings, all the way down', (tester) async {
       germanPhone(tester);
       await start(tester);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.look);
       expect(tester.widget<Switch>(fatFingers).value, isTrue);
       expectBarClear(tester);
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -6000));

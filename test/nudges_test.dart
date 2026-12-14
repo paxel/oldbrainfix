@@ -13,6 +13,7 @@ import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/notes_screen.dart';
 import 'package:oldbrainfix/src/nudge_screen.dart';
 import 'package:oldbrainfix/src/routine_editor_screen.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'card_menu.dart';
@@ -519,7 +520,7 @@ void main() {
         QuietHours(ClockTime(22, 0), ClockTime(8, 0)),
       );
 
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.agenda);
       expect(find.text('22:00'), findsOneWidget);
       expect(find.text('08:00'), findsOneWidget);
       await tap(

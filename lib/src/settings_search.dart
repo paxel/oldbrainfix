@@ -53,12 +53,24 @@ class SettingsSearch extends InheritedWidget {
 
 /// One setting of Settings: [child] with the [words] the search finds
 /// it by, its label and its detail line, and the words of its options
-/// where it has no label of its own.
+/// where it has no label of its own; [label] names it as a search hit
+/// on the first page (obf-1284), where it has no label of its own.
 class SettingsRow extends StatelessWidget {
   final List<String> words;
   final Widget child;
+  final String? label;
 
-  const SettingsRow({super.key, required this.words, required this.child});
+  const SettingsRow({
+    super.key,
+    required this.words,
+    required this.child,
+    this.label,
+  });
+
+  /// Its name as a search hit: [label], or the first of its [words]
+  /// that is not the [heading] of its section.
+  String hitLabel(String? heading) =>
+      label ?? words.firstWhere((w) => w != heading, orElse: () => words.first);
 
   /// Whether the row shows for [query].
   bool matches(String query) => SettingsSearch.matches(words, query);
@@ -77,6 +89,29 @@ class _ShownRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => child;
+}
+
+/// A section of Settings on the first page while it searches (obf-1284):
+/// its matching rows show as hits, each its label and where it is,
+/// [page] and the section's heading, whose tap [onOpen]s the section on
+/// its group's page.
+class SettingsHits extends InheritedWidget {
+  final String page;
+  final VoidCallback onOpen;
+
+  const SettingsHits({
+    super.key,
+    required this.page,
+    required this.onOpen,
+    required super.child,
+  });
+
+  static SettingsHits? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SettingsHits>();
+
+  @override
+  bool updateShouldNotify(SettingsHits oldWidget) =>
+      page != oldWidget.page || onOpen != oldWidget.onOpen;
 }
 
 /// A section of Settings: its [heading] and its [children], the rows
@@ -103,6 +138,16 @@ class SettingsGroup extends StatelessWidget {
     _ => false,
   };
 
+  /// The rows among [children], those on a [SettingsSection] too.
+  Iterable<SettingsRow> get _rows sync* {
+    for (final child in children) {
+      if (child is SettingsRow) yield child;
+      if (child is SettingsSection) {
+        yield* child.children.whereType<SettingsRow>();
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final query = SettingsSearch.of(context);
@@ -110,6 +155,10 @@ class SettingsGroup extends StatelessWidget {
     final whole =
         query.isEmpty ||
         (heading != null && SettingsSearch.matches([heading], query));
+    final hits = SettingsHits.of(context);
+    if (hits != null && query.isNotEmpty) {
+      return _hits(context, hits, whole, query);
+    }
     final shown = whole
         ? children
         : [
@@ -128,6 +177,39 @@ class SettingsGroup extends StatelessWidget {
     return whole && query.isNotEmpty
         ? SettingsSearch(query: '', child: group)
         : group;
+  }
+
+  /// The rows found as hits (obf-1284), on one card: each its label and
+  /// where it is, a tap opening it there; all of them under a matching
+  /// heading.
+  Widget _hits(
+    BuildContext context,
+    SettingsHits hits,
+    bool whole,
+    String query,
+  ) {
+    final found = [
+      for (final row in _rows)
+        if (whole || row.matches(query)) row,
+    ];
+    if (found.isEmpty) return const SizedBox.shrink();
+    final heading = this.heading;
+    final where = heading == null || heading == hits.page
+        ? hits.page
+        : '${hits.page} ▸ $heading';
+    return SettingsSection(
+      children: [
+        for (final row in found)
+          _ShownRow(
+            child: ListTile(
+              title: Text(row.hitLabel(heading)),
+              subtitle: Text(where),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: hits.onOpen,
+            ),
+          ),
+      ],
+    );
   }
 }
 

@@ -31,3 +31,7 @@ Amends #183, #268, #273 and ADR 0030. A merged Note's buttons acted on its first
 ## The Person (obf-1241)
 
 Amended by obf-1241 (ADR 0075): a Person never merges, as a Tally and a Session never do: two Persons of one name are often two people, and one's numbers would be folded into the other's.
+
+## Persons join (obf-1281)
+
+Amended by ADR 0087: two Persons, which never merge, are joined instead, field by field, the other moving to the trash.

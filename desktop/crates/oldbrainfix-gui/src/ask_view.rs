@@ -359,7 +359,16 @@ pub fn page(
     let weak = ui.visuals().weak_text_color();
     let provider = shown.provider;
     let unready = provider.unready();
-    ui.heading(RichText::new(t.ask_title()).color(text));
+    // The provider, its model and key behind the ⚙ (obf-1285), out of
+    // the Settings.
+    ui.horizontal(|ui| {
+        ui.heading(RichText::new(t.ask_title()).color(text));
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            if app::icon_button(ui, icons::SETTINGS, t.ask_settings_button(), text).clicked() {
+                asked.push(AskAsked::Settings);
+            }
+        });
+    });
     if unready.is_none() {
         ui.label(
             RichText::new(t.ask_sends(&provider.name(), provider.model.trim()))
@@ -371,7 +380,9 @@ pub fn page(
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(t.ask_task_waits()).color(text));
             let review = egui::Button::new(RichText::new(t.ai_review_open()).color(text));
-            if ui.add_enabled(shown.reviews, review).clicked() {
+            let review = ui.add_enabled(shown.reviews, review);
+            crate::spotlight::anchor(ui, "ask-review", review.rect);
+            if review.clicked() {
                 asked.push(AskAsked::Review);
             }
         });

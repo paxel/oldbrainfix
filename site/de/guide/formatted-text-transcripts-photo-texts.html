@@ -288,7 +288,7 @@
   <li>Die Plakette <strong>Textformat</strong> im Notiz-Editor zeigt das Format des Texts und wechselt es zwischen <strong>Unformatierter Text</strong>, <strong>Formatierter Text</strong> und <strong>Code</strong>. Ein formatierter Text kann Code werden, sein Markdown bleibt, wie es geschrieben ist, aber nicht direkt wieder unformatiert; ein Code-Text kann unformatiert oder formatiert werden. Die Plakette erscheint bei einer einfachen Notiz.</li>
   <li>Sieht ein Text, der in den Text der Notiz eingefügt wird, wie ein Skript oder Code aus, sagt der Editor unter dem Text „Das sieht nach Code aus.“ mit <strong>Als Code behalten</strong>; das Kreuz lässt das Einfügen, wie es ist. Ein solches Einfügen formatiert den Text nicht. Ein Text sieht wie Code aus, wenn er mit <code>#!/</code> beginnt oder wenn mindestens die Hälfte seiner drei oder mehr Zeilen auf <code>;</code>, <code>{</code> oder <code>}</code> endet, mit <code>}</code> beginnt oder mit einem Tab oder vier Leerzeichen eingerückt ist, ohne einen Listenpunkt zu beginnen. Das Erfassen fragt nie.</li>
   <li>Ein Code-Text mit einer Sprache wird nach deren Syntax eingefärbt: Schlüsselwörter, Zeichenketten, Kommentare, Zahlen und Ähnliches je in einer eigenen Farbe, im hellen wie im dunklen Aussehen. Die Sprachen sind Shell, Python, JavaScript/TypeScript, Rust, Dart, Kotlin, Java, C/C++, Go, SQL, JSON, YAML, XML/HTML, CSS und Markdown. Die Sprache bleibt bei der Notiz und wird synchronisiert; <strong>Keine Sprache</strong> zeigt ihn einfarbig, ebenso ein Gerät, das die Sprache nicht kennt. Nach <strong>Als Code behalten</strong> ist die Sprache, die seine erste Zeile nennt, etwa <code>#!/bin/bash</code>, schon gewählt. Die Farben kommen aus Grammatikdateien, die die App als Daten liest; nichts darin wird ausgeführt.</li>
-  <li>Weitere Sprachen kommen aus eigenen Grammatikdateien, Sublime-Syntaxdefinitionen (<code>.sublime-syntax</code>): Unter Einstellungen ▸ <strong>Codesprachen</strong> wählt <strong>Grammatik hinzufügen …</strong> die Datei, und ihre Sprache steht unter <strong>Sprache</strong> zur Wahl und färbt Codeblöcke, die sie nennen, auf all deinen Geräten. Nur du siehst Code danach eingefärbt; andere in einem geteilten Bereich sehen ihn nach ihren eigenen Grammatiken. Eine Grammatik für eine Sprache, die die App kennt, ersetzt die mitgelieferte; <strong>Entfernen</strong> bringt diese zurück. Eine Datei über 256 KiB, mehr als 32 Grammatiken oder eine Grammatik mit etwas, das die App nicht liest, wird mit dem Grund abgelehnt, und nichts wird hinzugefügt.</li>
+  <li>Weitere Sprachen kommen aus eigenen Grammatikdateien, Sublime-Syntaxdefinitionen (<code>.sublime-syntax</code>): <strong>Codesprachen …</strong> unter <strong>Sprache</strong> im Dialog Textformat öffnet ihre Seite, wo <strong>Grammatik hinzufügen …</strong> die Datei wählt, und ihre Sprache steht unter <strong>Sprache</strong> zur Wahl und färbt Codeblöcke, die sie nennen, auf all deinen Geräten. Nur du siehst Code danach eingefärbt; andere in einem geteilten Bereich sehen ihn nach ihren eigenen Grammatiken. Eine Grammatik für eine Sprache, die die App kennt, ersetzt die mitgelieferte; <strong>Entfernen</strong> bringt diese zurück. Eine Datei über 256 KiB, mehr als 32 Grammatiken oder eine Grammatik mit etwas, das die App nicht liest, wird mit dem Grund abgelehnt, und nichts wird hinzugefügt.</li>
   <li>Ein Code-Text hat keine Formatleiste und kein ☐. Sein ☐ bleibt ein Zeichen; ein Statuskästchen eines Texts, der Code wird, behält den Zustand, den es zeigt, als sein Zeichen.</li>
   <li>Die Suche findet die Wörter eines Code-Texts, wie sie geschrieben sind. Teilen und Text kopieren geben ihn, wie er geschrieben ist, ohne Farben.</li>
   <li>Eine Notiz mit Code-Text ist keine Checkliste, Einkaufsliste, Strichliste oder Einheit; ihre Plakette <strong>Art</strong> zeigt die Art nur, bis das Textformat zurückgestellt ist.</li>
@@ -497,7 +497,7 @@
 <h2>Deine #Wörter durchstöbern</h2>
 <p>Sieh alle #Wörter deiner Notizen nach ihren Ebenen, etwa #leben/gesundheit unter #leben.</p>
 <box-tab device="phone" alt="Die Liste der #Wörter: #garten und #leben, unter #leben gesundheit und rücken aufgeklappt, jedes mit der Anzahl seiner Notizen">
-<li>Tippe <strong>Suchen und stöbern</strong>.</li>
+<li>Tippe auf der Startseite <strong>Bereiche</strong>.</li>
 <li>Tippe <strong>Alle #Wörter …</strong> am Ende der #Wörter unter der Suche.</li>
 <li>Tippe den Pfeil neben einem #Wort für die #Wörter darunter.</li>
 <li>Tippe ein #Wort, um danach zu suchen.</li>
@@ -546,13 +546,13 @@
 <h2>Die Worte einer Sprachaufnahme bekommen</h2>
 <p>Lass die App aufschreiben, was eine Sprachaufnahme sagt, als ihr Transkript.</p>
 <box-tab device="phone" alt="Die Seite Sprachmodell mit dem Basismodell in Gebrauch und der Wahl zwischen Basis, 148 MB und Klein, 488 MB">
-<li>Tippe dein Profilbild, dann <strong>Einstellungen</strong>.</li>
+<li>Tippe auf der Startseite auf <strong>Einstellungen</strong> ▸ <strong>Erfassen</strong>.</li>
 <li>Tippe <strong>Sprachmodell</strong>.</li>
 <li>Tippe <strong>Basis, 148 MB</strong>.</li>
 <li>Nimm eine Sprachnotiz auf.</li>
 </box-tab>
 <box-tab device="desktop" alt="Der Dialog Einstellungen an der Karte des Sprachmodells: noch kein Sprachmodell, die Wahl zwischen Basis, 148 MB und Klein, 488 MB, und Eigene Datei verwenden">
-<li>Klicke <strong>Bearbeiten ▸ Einstellungen …</strong>.</li>
+<li>Klicke <strong>Bearbeiten ▸ Einstellungen …</strong>, dann <strong>Erfassen</strong>.</li>
 <li>Klicke <strong>Basis, 148 MB</strong> unter „Sprachmodell“.</li>
 <li>Nimm eine Sprachnotiz auf.</li>
 </box-tab>
@@ -633,7 +633,7 @@
 <h2>Den Text eines Fotos bekommen</h2>
 <p>Lass die App den Text auf einem Foto lesen, etwa einem Kassenbon, als seinen Fototext.</p>
 <box-tab device="phone" alt="Die Karte eines Belegs vom Bäcker mit seinem Foto und dem Fototext im Text der Notiz, Zeile für Zeile">
-<li>Tippe <strong>+</strong> auf der Agenda.</li>
+<li>Öffne die Startseite.</li>
 <li>Tippe <strong>Foto</strong> oder <strong>Galerie</strong>.</li>
 <li>Mach oder wähle das Foto.</li>
 <li>Tippe <strong>10 Min.</strong>, <strong>30 Min.</strong> oder <strong>1 Std.</strong></li>
@@ -674,7 +674,7 @@
 <h2>Eine Datei an eine Notiz hängen</h2>
 <p>Bewahre einen Brief, einen Vertrag oder jede andere Datei bei der Notiz auf, zu der sie gehört.</p>
 <box-tab device="phone" alt="Die Karte des Mietvertrags, sein Anhang Mietvertrag 2026.pdf mit Größe und Seiten und sein Anhangtext im Text der Notiz">
-<li>Tippe <strong>+</strong> auf der Agenda.</li>
+<li>Öffne die Startseite.</li>
 <li>Tippe <strong>Datei</strong>.</li>
 <li>Wähle eine oder mehrere Dateien.</li>
 <li>Tippe <strong>10 Min.</strong>, <strong>30 Min.</strong> oder <strong>1 Std.</strong></li>
@@ -689,8 +689,8 @@
 <p>
   Jede Datei lässt sich anhängen: ein PDF, ein Word-Dokument, eine Tabelle, ein <code>.zip</code>. Sie
   bleibt, wie sie ist, mit Name, Art und Größe, auf all deinen Geräten und bei allen, mit denen du den
-  Bereich der Notiz teilst. Außer über <strong>Datei</strong> beim Erfassen und im Fächer von
-  <strong>+</strong> kommt ein Anhang herein, wenn du eine Datei aus einer anderen App mit Old Brain
+  Bereich der Notiz teilst. Außer über <strong>Datei</strong> beim Erfassen und im Abschnitt
+  „Schnell“ der Startseite kommt ein Anhang herein, wenn du eine Datei aus einer anderen App mit Old Brain
   Fix teilst, und über <strong>Datei anhängen …</strong> unter Hinzufügen auf der Leiste des Notiz-Editors. Eine Datei,
   die größer als 256 MB ist, wird nicht angehängt, und die App sagt es oben. Eine Notiz, die nur aus
   einer Datei gemacht wurde, zeigt die Datei als ihre Karte und heißt nach ihr, solange sie keinen
@@ -754,8 +754,8 @@
 <guide-box name="print-in">
 <h2>Eine Seite in eine Notiz drucken</h2>
 <p>Bewahre eine Seite aus einer App auf, die Teilen und Kopieren nicht erlaubt.</p>
-<box-tab device="phone" alt="Die Einstellungen des Handys, gesucht nach An Old Brain Fix drucken: Die Zeile sagt, dass es an ist, darunter Druckeinstellungen öffnen">
-<li>Tippe dein Profilbild, dann <strong>Einstellungen</strong>.</li>
+<box-tab device="phone" alt="Die Einstellungen des Handys bei Erfassen: Die Zeile An Old Brain Fix drucken sagt, dass es an ist, darunter Druckeinstellungen öffnen">
+<li>Tippe auf der Startseite auf <strong>Einstellungen</strong> ▸ <strong>Erfassen</strong>.</li>
 <li>Tippe <strong>Druckeinstellungen öffnen</strong> und schalte Old Brain Fix ein.</li>
 <li>Tippe <strong>Drucken</strong> in der anderen App.</li>
 <li>Wähle <strong>Old Brain Fix</strong> als Drucker und tippe den Druckknopf.</li>
@@ -836,17 +836,19 @@
 </box-more>
 </guide-box>
 
-<guide-box name="search">
+<guide-box name="search" data-tickets="obf-1299">
 <h2>Deine Notizen durchsuchen</h2>
 <p>Finde Notizen an einem Wort in ihrem Text, ihren Transkripten, Fototexten und Listen.</p>
 <box-tab device="phone" alt="Die Suche in allen Notizen nach Therme: eine Sprachnotiz an ihrem Transkript gefunden und die Wartung der Therme an ihrem Text">
-<li>Tippe <strong>Suchen und stöbern</strong>.</li>
+<li>Tippe auf der Startseite <strong>Bereiche</strong>.</li>
 <li>Tippe ein Wort in <strong>Alle Notizen durchsuchen</strong>.</li>
+<li>Tippe <code>art:zugang</code> davor, um nur Zugänge zu finden.</li>
 <li>Tippe eine gefundene Stelle unter einer Karte.</li>
 </box-tab>
 <box-tab device="desktop" alt="Alle Notizen nach Therme durchsucht: eine Sprachnotiz an ihrem Transkript gefunden und die Wartung der Therme an ihrem Text">
 <li>Drücke Strg+F.</li>
 <li>Tippe ein Wort.</li>
+<li>Tippe <code>art:zugang</code> davor, um nur Zugänge zu finden.</li>
 <li>Klicke eine gefundene Stelle am Ende einer Karte.</li>
 </box-tab>
 <box-more>
@@ -862,6 +864,22 @@
   den Textzeilen der Einträge ihrer Strichliste
   und in den Zeilen ihrer Checkliste oder Einkaufsliste. Ein formatierter Text wird so durchsucht,
   wie er sich liest: „fett“ findet „**fett**“, und die Markdown-Zeichen werden nirgends gefunden.
+</p>
+<p>
+  Ein Art-Filter zeigt nur die Notizen einer Art: <code>art:</code> und der Name der Art in einem
+  Wort, kleingeschrieben. <code>art:einfachenotiz</code>, <code>art:checkliste</code>,
+  <code>art:einkaufsliste</code>, <code>art:strichliste</code>, <code>art:einheit</code>,
+  <code>art:person</code>, <code>art:konto</code> und <code>art:zugang</code>. Allein zeigt er jede
+  Notiz dieser Art; mit Wörtern die, die sie enthalten: <code>art:zugang bank</code> findet die
+  Zugänge mit „bank“, wo der Filter auch steht. Die englischen Wörter gelten auch:
+  <code>kind:plainnote</code>, <code>kind:checklist</code>, <code>kind:shoppinglist</code>,
+  <code>kind:tally</code>, <code>kind:session</code>, <code>kind:person</code>,
+  <code>kind:account</code> und <code>kind:login</code>. Der erste Filter zählt; eine unbekannte Art,
+  etwa <code>art:frosch</code>, wird als Text gesucht. <strong>Zugänge</strong>,
+  <strong>Strichlisten</strong>, <strong>Einkaufslisten</strong> und <strong>Checklisten</strong> auf
+  der Startseite öffnen diese Suche mit ihrem Filter. Auf dem Handy zeigen sich die Notizen eines
+  gesperrten Bereichs nur, solange er offen ist, wie bei jeder Suche; diese Knöpfe der Startseite
+  fragen zuerst nach Fingerabdruck oder PIN, um ihn zu öffnen.
 </p>
 <p>
   Auf dem Handy listet jede Karte einer Suche die ersten drei Stellen, die in ihrer Notiz gefunden

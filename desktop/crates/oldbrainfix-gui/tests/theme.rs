@@ -163,6 +163,12 @@ fn open_settings(harness: &mut Harness<'_, App>) {
     harness.run();
     harness.get_by_label("Settings… Ctrl+,").click();
     harness.run();
+    // On the Settings' page Look (obf-1284).
+    match harness.get_all_by_label("Look").last() {
+        Some(row) => row.click(),
+        None => panic!("no Look"),
+    }
+    harness.run();
 }
 
 #[test]

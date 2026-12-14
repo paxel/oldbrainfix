@@ -28,6 +28,8 @@ use oldbrainfix_core::lan::{
     decode_pair_code, encode_pair_code, sync_request,
 };
 use oldbrainfix_core::{Error, Notes, SigningKey, Store};
+use oldbrainfix_gui::auto_sync::Syncing;
+use oldbrainfix_gui::sync_view::{reachable, synced_ago};
 use oldbrainfix_gui::{App, Page, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -654,6 +656,115 @@ fn a_paired_device_can_be_kept_from_syncing_on_its_own() -> TestResult {
     harness.get_by_label("Sync automatically").click_accesskit();
     harness.step();
     assert!(harness.state().store().auto_sync_on("phone")?);
+    Ok(())
+}
+
+#[test]
+fn each_paired_devices_row_says_whether_it_is_found_when_it_synced_and_syncs_now() -> TestResult {
+    let desk = store(1)?;
+    let synced = desk.now() - chrono::Duration::days(3);
+    for (id, name, fingerprint) in [
+        ("desk-2", "Desk 2", "ab".repeat(32)),
+        ("phone", "Pixel", String::new()),
+    ] {
+        desk.remember_device(&oldbrainfix_core::PairedDevice {
+            id: id.into(),
+            name: name.into(),
+            fingerprint,
+            host: None,
+            port: None,
+            last_sync: synced,
+            shared: false,
+        })?;
+    }
+    let syncing = Syncing::default();
+    let mut app = App::new(desk, "en");
+    app.set_syncing(syncing.clone());
+    app.open(Page::Sync);
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1280.0, 1400.0))
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show(ui);
+            },
+            app,
+        );
+    harness.step();
+    assert_eq!(
+        harness
+            .query_all_by_label("Not found · synced 3 days ago")
+            .count(),
+        2
+    );
+    // Greyed while not found.
+    let sync_now = |harness: &Harness<'_, App>| -> Vec<bool> {
+        harness
+            .query_all_by_label("Sync now")
+            .map(|node| node.accesskit_node().is_disabled())
+            .collect()
+    };
+    assert_eq!(sync_now(&harness), [true, true]);
+    // mDNS finds the desk: its row says so and its Sync now asks the
+    // joining thread; the phone, which never hosted, cannot be joined.
+    syncing.set_found(["desk-2".to_string()].into());
+    harness.step();
+    assert!(shows(&harness, "Reachable · synced 3 days ago"));
+    assert_eq!(sync_now(&harness), [false, true]);
+    harness
+        .query_all_by_label("Sync now")
+        .next()
+        .ok_or("Sync now")?
+        .click_accesskit();
+    harness.step();
+    harness.step();
+    assert!(syncing.asked("desk-2"));
+    assert!(!syncing.asked("phone"));
+    assert!(shows(&harness, "Syncing…"));
+    Ok(())
+}
+
+#[test]
+fn a_paired_device_counts_as_reachable_two_minutes_after_it_synced() {
+    let now = chrono::Utc::now();
+    let ago = |minutes| now - chrono::Duration::minutes(minutes);
+    assert!(reachable(false, ago(1), now));
+    assert!(!reachable(false, ago(2), now));
+    assert!(reachable(true, ago(600), now));
+}
+
+#[test]
+fn the_last_sync_reads_in_minutes_hours_then_days_of_the_calendar() -> TestResult {
+    use chrono::TimeZone;
+    let t = oldbrainfix_gui::l10n::L10n::new("en");
+    let wall: oldbrainfix_gui::Wall =
+        Arc::new(|utc: chrono::DateTime<chrono::Utc>| utc.naive_utc());
+    let at = |d, h, m| {
+        chrono::Utc
+            .with_ymd_and_hms(2026, 12, d, h, m, 0)
+            .single()
+            .ok_or("a time")
+    };
+    let now = at(13, 9, 30)?;
+    let said = |last| synced_ago(&t, last, now, &wall);
+    assert_eq!(said(at(13, 9, 30)?), "synced just now");
+    assert_eq!(said(at(13, 9, 29)?), "synced 1 min ago");
+    assert_eq!(said(at(13, 9, 25)?), "synced 5 min ago");
+    assert_eq!(said(at(13, 8, 30)?), "synced 1 hour ago");
+    assert_eq!(said(at(13, 0, 10)?), "synced 9 hours ago");
+    // Before midnight is yesterday, however few hours ago.
+    assert_eq!(said(at(12, 23, 0)?), "synced yesterday");
+    assert_eq!(said(at(10, 12, 0)?), "synced 3 days ago");
+    let de = oldbrainfix_gui::l10n::L10n::new("de");
+    assert_eq!(
+        synced_ago(&de, at(12, 23, 0)?, now, &wall),
+        "gestern synchronisiert"
+    );
+    assert_eq!(
+        synced_ago(&de, at(13, 9, 25)?, now, &wall),
+        "vor 5 Min. synchronisiert"
+    );
     Ok(())
 }
 

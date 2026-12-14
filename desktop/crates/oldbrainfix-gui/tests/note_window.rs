@@ -6,8 +6,9 @@
 //! as it closes, also with the main window, and its size kept for the
 //! next; a Note going to the trash closes its window, the one Ctrl+Z bringing it back; Keep on
 //! top puts it over the other windows, greyed with the reason on
-//! Wayland. It shows the Note dialog's four groups (obf-1073) on its
-//! rail (obf-1239).
+//! Wayland. It shows the Note dialog's four groups (obf-1073) as tabs
+//! on a bar at its bottom, with Save at their end while something typed
+//! is not saved (obf-1300).
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -19,6 +20,7 @@
     clippy::string_slice
 )]
 
+mod rail;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -211,6 +213,7 @@ fn a_note_going_to_the_trash_closes_its_window_and_ctrl_z_brings_it_back() -> Te
     // From its own window: the one Undo slot is the main window's too.
     harness.state_mut().open_in_window(&stamps);
     harness.run();
+    rail::reveal(&mut harness, "Move to trash");
     harness
         .get_by_role_and_label(Role::Button, "Move to trash")
         .click_accesskit();
@@ -308,20 +311,35 @@ fn a_note_window_shows_the_dialogs_four_groups() -> TestResult {
     right_pick(&mut harness, "Milk", OPEN);
     assert_eq!(harness.state().note_windows(), [milk.as_str()]);
     let headings: Vec<String> = harness
-        .query_all_by(|n| n.data().is_expanded() == Some(true))
+        .query_all_by(|n| n.data().is_expanded().is_some())
         .filter_map(|n| n.accesskit_node().label())
         .collect();
     for name in ["This Note", "Add", "Share", "Tidy"] {
         assert!(headings.iter().any(|h| h == name), "{headings:?}");
     }
     // Voice only in the window's Note dialog, which has the microphone.
+    rail::choose(&mut harness, "Add");
     assert!(harness.query_all_by_label("Voice").next().is_none());
+    rail::choose(&mut harness, "Tidy");
     assert_eq!(harness.query_all_by_label("Move to trash").count(), 1);
     // Beside the Note dialog, each lays its groups out on its own: the
     // window's Amend box open, the dialog's not, both settle.
     harness.state_mut().select_note(&stamps);
     harness.run();
     assert!(harness.state().note_open());
+    // Add chosen on both rails, each choosing on its own (obf-1286).
+    for _ in 0..2 {
+        let clicked = harness
+            .query_all_by(|n| {
+                n.label().as_deref() == Some("Add") && n.data().is_expanded() == Some(false)
+            })
+            .next()
+            .map(|tab| tab.click_accesskit())
+            .is_some();
+        if clicked {
+            harness.run();
+        }
+    }
     assert_eq!(harness.query_all_by_label("Add a part").count(), 2);
     harness
         .query_all_by_label("Add a part")
@@ -405,5 +423,97 @@ fn a_note_window_has_a_sections_format_button_and_split_to_own_note() -> TestRes
         notes.section_by_id(&section.id)?.ok_or("the Section")?.text,
         "echo hi"
     );
+    Ok(())
+}
+
+/// `note` in a window of its own, at the window's root, as its viewport
+/// draws it.
+fn alone(store: &Arc<Store>, note: &str) -> Harness<'static, App> {
+    let app = App::for_note_window(store.clone(), "en", note, true);
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(800.0, 700.0))
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show_note_window(ui);
+            },
+            app,
+        );
+    harness.run();
+    harness
+}
+
+/// The tabs of the window's groups (obf-1300), by name, with their rects.
+fn tabs(harness: &Harness<'_, App>) -> Vec<(String, egui::Rect)> {
+    harness
+        .query_all_by(|n| n.data().is_expanded().is_some())
+        .filter_map(|n| Some((n.accesskit_node().label()?, n.rect())))
+        .collect()
+}
+
+fn save_button<'a>(harness: &'a Harness<'_, App>) -> Option<Node<'a>> {
+    harness
+        .query_all_by_role_and_label(Role::Button, "Save")
+        .next()
+}
+
+#[test]
+fn a_note_windows_groups_are_tabs_at_its_bottom_with_save_while_unsaved() -> TestResult {
+    let (store, milk, _) = store()?;
+    store.remove_local_setting("editorGroupOpen")?;
+    let mut harness = alone(&store, &milk);
+    // Folded the first time, in one row under the text.
+    let text = harness.get_by_label("Note text").rect();
+    let row = tabs(&harness);
+    let names: Vec<&str> = row.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(names, ["This Note", "Add", "Share", "Tidy"]);
+    for (name, at) in &row {
+        assert!(at.top() > text.bottom(), "{name}");
+        assert_eq!(at.top(), row[0].1.top(), "{name}");
+    }
+    assert!(harness.query_all_by_label("Copy text").next().is_none());
+    // A click chooses one, its buttons above the row, kept on this
+    // Device; another folds it.
+    harness.get_by_label("Share").click();
+    harness.run();
+    let copy = harness.get_by_label("Copy text").rect();
+    assert!(copy.bottom() <= harness.get_by_label("Share").rect().top());
+    assert_eq!(
+        store.local_setting("editorGroupOpen")?.as_deref(),
+        Some("share")
+    );
+    let mut again = alone(&store, &milk);
+    assert!(again.query_all_by_label("Copy text").next().is_some());
+    again.get_by_label("Share").click();
+    again.run();
+    assert!(again.query_all_by_label("Copy text").next().is_none());
+    assert_eq!(store.local_setting("editorGroupOpen")?, None);
+    // Save only while typed and not saved: its click saves, Ctrl+S too.
+    assert!(save_button(&again).is_none());
+    again.get_by_label("Note text").focus();
+    again.run();
+    again.key_press_modifiers(Modifiers::COMMAND, Key::End);
+    again.run();
+    again.get_by(|n| n.is_focused()).type_text(" and eggs");
+    again.run();
+    let save = save_button(&again).ok_or("no Save")?;
+    assert_eq!(save.accesskit_node().data().is_expanded(), None);
+    save.click_accesskit();
+    again.run();
+    assert!(again.get_by_label("Note text").is_focused());
+    assert_eq!(text_of(&store, &milk)?, "Milk and eggs");
+    assert!(save_button(&again).is_none());
+    again.get_by_label("Note text").focus();
+    again.run();
+    again.key_press_modifiers(Modifiers::COMMAND, Key::End);
+    again.run();
+    again.get_by(|n| n.is_focused()).type_text(" and bread");
+    again.run();
+    assert!(save_button(&again).is_some());
+    again.key_press_modifiers(Modifiers::COMMAND, Key::S);
+    again.run();
+    assert_eq!(text_of(&store, &milk)?, "Milk and eggs and bread");
+    assert!(save_button(&again).is_none());
     Ok(())
 }

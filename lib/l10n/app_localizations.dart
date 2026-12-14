@@ -176,13 +176,13 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get captureFanClose;
 
-  /// Screen reader hint of the long press on the Agenda's and the lock screen's + (#282): it opens text capture at once, without the fan. Lowercase, as Android reads it after "Double-tap and hold to".
+  /// Screen reader hint of the long press on the lock screen's + (#282, obf-1277): it opens text capture at once, without the fan. Lowercase, as Android reads it after "Double-tap and hold to".
   ///
   /// In en, this message translates to:
   /// **'write a Note at once'**
   String get captureLongPressHint;
 
-  /// Screen reader action of the Agenda's and the lock screen's + on the iPhone (#282), the long press's: opens text capture at once, without the fan.
+  /// Screen reader action of the lock screen's + on the iPhone (#282, obf-1277), the long press's: opens text capture at once, without the fan.
   ///
   /// In en, this message translates to:
   /// **'Write a Note at once'**
@@ -211,12 +211,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dismiss'**
   String get dismissAnnouncement;
-
-  /// No description provided for @browseTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Search and browse'**
-  String get browseTooltip;
 
   /// No description provided for @areasTitle.
   ///
@@ -1061,7 +1055,7 @@ abstract class AppLocalizations {
   /// No description provided for @nothingToday.
   ///
   /// In en, this message translates to:
-  /// **'Nothing due today. Tap + to capture a thought.'**
+  /// **'Nothing due today. Capture a thought from the Dashboard.'**
   String get nothingToday;
 
   /// Heading of a day on the Agenda after tomorrow: its weekday and date, as in "Thursday, 29 Oct".
@@ -1838,7 +1832,7 @@ abstract class AppLocalizations {
   /// **'Routines and Reminders in the Quiet Hours'**
   String get quietChannel;
 
-  /// The Agenda's bar action (the phone) or button (the desktop) that makes today a quiet day: everything shows, nothing notifies (obf-1044).
+  /// The button over the Agenda's rows (obf-1279) that makes today a quiet day: everything shows, nothing notifies (obf-1044).
   ///
   /// In en, this message translates to:
   /// **'Quiet today'**
@@ -2936,12 +2930,6 @@ abstract class AppLocalizations {
   /// **'Write to your calendar'**
   String get calendarWriteHeading;
 
-  /// No description provided for @settingsCalendarDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'What is read from your calendar and what is written to it.'**
-  String get settingsCalendarDetail;
-
   /// No description provided for @calendarMirrorSwitch.
   ///
   /// In en, this message translates to:
@@ -3103,6 +3091,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No setting matches “{query}”.'**
   String settingsSearchNothing(String query);
+
+  /// A group of Settings (obf-1284), its row on the first page and its page's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Agenda and alarms'**
+  String get settingsPageAgenda;
+
+  /// A group of Settings (obf-1284), its row on the first page and its page's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Other features'**
+  String get settingsPageOther;
+
+  /// A group of Settings (obf-1284), its row on the first page and its page's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get settingsPageHelp;
 
   /// No description provided for @settingsLook.
   ///
@@ -3355,12 +3361,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn off'**
   String get passwordsTurnOff;
-
-  /// No description provided for @settingsCalendar.
-  ///
-  /// In en, this message translates to:
-  /// **'Calendar'**
-  String get settingsCalendar;
 
   /// No description provided for @settingsHistory.
   ///
@@ -3956,11 +3956,41 @@ abstract class AppLocalizations {
   /// **'No paired Devices yet.'**
   String get pairedNone;
 
-  /// No description provided for @pairedLastSync.
+  /// A paired Device's row in the paired Devices (obf-1298): it is on the network now, before when it last synced, such as 'Reachable · synced 5 min ago'.
   ///
   /// In en, this message translates to:
-  /// **'Last synced {when}'**
-  String pairedLastSync(String when);
+  /// **'Reachable'**
+  String get pairedReachable;
+
+  /// A paired Device's row in the paired Devices (obf-1298): it is not on the network now, before when it last synced, such as 'Not found · synced yesterday'.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found'**
+  String get pairedNotFound;
+
+  /// When a paired Device last synced with this one, less than an hour ago (obf-1298), after 'Reachable · ' or 'Not found · '.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =0{synced just now} =1{synced 1 min ago} other{synced {minutes} min ago}}'**
+  String pairedSyncedMinutes(int minutes);
+
+  /// When a paired Device last synced with this one, earlier today (obf-1298), after 'Reachable · ' or 'Not found · '.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{synced 1 hour ago} other{synced {hours} hours ago}}'**
+  String pairedSyncedHours(int hours);
+
+  /// When a paired Device last synced with this one, as how many days before today (obf-1298), after 'Reachable · ' or 'Not found · '.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{synced yesterday} other{synced {days} days ago}}'**
+  String pairedSyncedDays(int days);
+
+  /// The button on each paired Device's row (obf-1298): syncs with that Device at once; greyed while it is not found.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get pairedSyncNow;
 
   /// No description provided for @forgetDevice.
   ///
@@ -10523,7 +10553,7 @@ abstract class AppLocalizations {
   /// A Line of the Quick start Checklist (#180, #260): where and how on the phone, the exact place and gesture, up to about 20 words, nothing of Advanced (no Tallies, Sessions, Frogs or Topics).
   ///
   /// In en, this message translates to:
-  /// **'Tap the round + at the bottom right of the Agenda, then Text, type a thought and tap 1 h.'**
+  /// **'Tap Text on the Dashboard, type a thought and tap 1 h.'**
   String get helpQuickStart1;
 
   /// No description provided for @helpQuickStart2.
@@ -10535,13 +10565,13 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickStart3.
   ///
   /// In en, this message translates to:
-  /// **'Type a task in +, tap Open in the editor, then + and Remind me…; set its time and tap Save.'**
+  /// **'Tap Reminder on the Dashboard, type a task, set its time and tap Save.'**
   String get helpQuickStart3;
 
   /// No description provided for @helpQuickStart4.
   ///
   /// In en, this message translates to:
-  /// **'Type a habit in +, tap Open in the editor, then + and Remind me…; pick Every …, set when, and Save.'**
+  /// **'Tap Reminder on the Dashboard, type a habit, pick Every …, set when, and Save.'**
   String get helpQuickStart4;
 
   /// No description provided for @helpQuickStart5.
@@ -10553,19 +10583,19 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickStart6.
   ///
   /// In en, this message translates to:
-  /// **'Tap the folder at the top of the Agenda, or swipe left, to search all Notes and open your Areas.'**
+  /// **'Tap Areas on the Dashboard, or swipe left on the Agenda, to search all Notes and open your Areas.'**
   String get helpQuickStart6;
 
   /// No description provided for @helpQuickStart7.
   ///
   /// In en, this message translates to:
-  /// **'Tap your Profile picture at the top right of the Agenda, then \"Back up this Device\" and \"Set up Backups\".'**
+  /// **'Tap Profile on the Dashboard, then \"Back up this Device\" and \"Set up Backups\".'**
   String get helpQuickStart7;
 
   /// No description provided for @helpQuickStart8.
   ///
   /// In en, this message translates to:
-  /// **'Tap your Profile picture, then \"Sync with another Device\", and scan the code your other Device shows.'**
+  /// **'Tap Profile on the Dashboard, then \"Sync with another Device\", and scan the code your other Device shows.'**
   String get helpQuickStart8;
 
   /// The first line of the Quick start's Description (#260), folded under its name: the desktop's way for each step follows, one line each.
@@ -10589,7 +10619,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpQuickStartDesktop3.
   ///
   /// In en, this message translates to:
-  /// **'Reminder: in the quick note, type, click Open in the editor, then + and Remind me…; set its time and click Save.'**
+  /// **'Reminder: click Reminder on the Dashboard, type, set its time and click Save.'**
   String get helpQuickStartDesktop3;
 
   /// No description provided for @helpQuickStartDesktop4.
@@ -10760,18 +10790,6 @@ abstract class AppLocalizations {
   /// **'gives the Note a Routine or Reminder, in Advanced also a Frog or Session.'**
   String get helpIconAddMeans;
 
-  /// No description provided for @helpIconBrowse.
-  ///
-  /// In en, this message translates to:
-  /// **'Search and browse'**
-  String get helpIconBrowse;
-
-  /// No description provided for @helpIconBrowseMeans.
-  ///
-  /// In en, this message translates to:
-  /// **'opens your Areas and searches every Note.'**
-  String get helpIconBrowseMeans;
-
   /// No description provided for @helpIconAllRoutines.
   ///
   /// In en, this message translates to:
@@ -10784,19 +10802,31 @@ abstract class AppLocalizations {
   /// **'lists every Routine and Reminder.'**
   String get helpIconAllRoutinesMeans;
 
+  /// The Agenda's New Reminder button (obf-1279) in the help Note on icons (#180); its meaning follows in helpIconNewReminderMeans.
+  ///
+  /// In en, this message translates to:
+  /// **'New Reminder'**
+  String get helpIconNewReminder;
+
+  /// No description provided for @helpIconNewReminderMeans.
+  ///
+  /// In en, this message translates to:
+  /// **'makes a Reminder with a new Note.'**
+  String get helpIconNewReminderMeans;
+
   /// No description provided for @helpIconNewRoutine.
   ///
   /// In en, this message translates to:
-  /// **'New Routine or Reminder'**
+  /// **'New Routine'**
   String get helpIconNewRoutine;
 
   /// No description provided for @helpIconNewRoutineMeans.
   ///
   /// In en, this message translates to:
-  /// **'makes one with a new Note.'**
+  /// **'makes a Routine with a new Note.'**
   String get helpIconNewRoutineMeans;
 
-  /// The Agenda bar's New Session in the help Note on icons (#180, #246); its meaning follows in helpIconNewSessionMeans.
+  /// The Agenda's New Session button (#246, obf-1279) in the help Note on icons (#180); its meaning follows in helpIconNewSessionMeans.
   ///
   /// In en, this message translates to:
   /// **'New Session'**
@@ -11966,7 +11996,7 @@ abstract class AppLocalizations {
   /// **'It stays where it was; take the mark off, then file it.'**
   String get captureNotFiledHiddenFix;
 
-  /// Title of the phone's Ask page and its button in the Agenda's bar (#267, obf-1192): asks the provider entered on this phone about the Notes.
+  /// Title of the phone's Ask page and its button on the Dashboard (#267, obf-1192, obf-1276): asks the provider entered on this phone about the Notes.
   ///
   /// In en, this message translates to:
   /// **'Ask'**
@@ -12173,26 +12203,14 @@ abstract class AppLocalizations {
   /// Under the switch phoneAskSwitch in the phone's Settings.
   ///
   /// In en, this message translates to:
-  /// **'Ask in the Agenda\'s bar, which asks the provider you enter here about your Notes, and Address by hand on the Sync page. An address typed before stays, and sync still tries it.'**
+  /// **'Ask on the Dashboard, which asks the provider you enter here about your Notes, and Address by hand on the Sync page. An address typed before stays, and sync still tries it.'**
   String get phoneAskSwitchDetail;
 
-  /// Row under the switch phoneAskSwitch in the phone's Settings and title of its page (obf-1192): the AI provider this phone's Ask asks, its address, model and API key.
+  /// The ⚙ on the Ask page (obf-1285) and the title of the page it opens (obf-1192): the AI provider this phone's Ask asks, its address, model and API key.
   ///
   /// In en, this message translates to:
   /// **'Provider'**
   String get phoneAskProvider;
-
-  /// Under the row phoneAskProvider: the provider set up.
-  ///
-  /// In en, this message translates to:
-  /// **'{provider}, model {model}'**
-  String phoneAskProviderShown(String provider, String model);
-
-  /// Under the row phoneAskProvider while the provider cannot be asked yet.
-  ///
-  /// In en, this message translates to:
-  /// **'Not set up yet'**
-  String get phoneAskProviderNone;
 
   /// Button beside Ask on the Ask page while the phone's provider cannot be asked (obf-1192): opens the page phoneAskProvider.
   ///
@@ -12289,6 +12307,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off asks the model to answer without thinking first. A model that always thinks, such as qwen3:4b, thinks anyway.'**
   String get phoneAskBotThinksDetail;
+
+  /// Switch on the provider's page of the Ask page (obf-1288): lets the model file, edit, merge, move to the trash and set up Notes, Areas, Topics, Routines, Reminders, Logins and Favourites, each change waiting for review.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Ask change your Notes'**
+  String get phoneAskBotChanges;
+
+  /// Under the switch phoneAskBotChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Off, Ask only reads. On, the model may change Notes, Areas and Topics, Routines and Reminders, Logins and Favourites when you ask it to; nothing is kept until you accept it on the Ask page. It never sends, shares or changes settings, nor checks anything off.'**
+  String get phoneAskBotChangesDetail;
+
+  /// Under the switch phoneAskBotChanges while it is on and the provider speaks the OpenAI protocol (obf-1288). OLLAMA_CONTEXT_LENGTH=8192 stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes need a context of 8192 tokens or more. For Ollama, start it with OLLAMA_CONTEXT_LENGTH=8192: its default of 4096 cuts the request, and the model then gets nothing done.'**
+  String get phoneAskBotChangesContext;
+
+  /// Line at the top of the Ask page while the AI Task of the phone's Ask waits for Accept or Reject (obf-1288).
+  ///
+  /// In en, this message translates to:
+  /// **'Changes by Ask wait for your review'**
+  String get phoneAskChangesWaiting;
+
+  /// Button beside phoneAskChangesWaiting: opens the review of the changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get phoneAskReview;
+
+  /// Title of the page that reviews what the phone's Ask changed (obf-1288).
+  ///
+  /// In en, this message translates to:
+  /// **'Review the changes'**
+  String get phoneAskReviewTitle;
+
+  /// At the top of the review page.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing of this is kept until you accept it. Where you changed something yourself after Ask did, your edit stays.'**
+  String get phoneAskReviewIntro;
+
+  /// On the review page when the AI Task changes nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No changes.'**
+  String get phoneAskReviewNone;
+
+  /// Main button of the review page: keeps every change.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get phoneAskReviewAccept;
+
+  /// Button of the review page: keeps none of the changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get phoneAskReviewReject;
+
+  /// Announced after Accept on the review page.
+  ///
+  /// In en, this message translates to:
+  /// **'The changes by Ask were kept.'**
+  String get phoneAskAccepted;
+
+  /// Announced after Reject on the review page.
+  ///
+  /// In en, this message translates to:
+  /// **'The changes by Ask were rejected; nothing was kept.'**
+  String get phoneAskRejected;
+
+  /// On the review page of Ask's changes (obf-1288): the field where a Note is filed, or a Topic's Area.
+  ///
+  /// In en, this message translates to:
+  /// **'Area or Topic'**
+  String get phoneAskFieldPlace;
+
+  /// On the review page of Ask's changes: the Note a Note is merged into.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged into'**
+  String get phoneAskFieldMerged;
+
+  /// On the review page instead of a change in a locked Area while it is closed.
+  ///
+  /// In en, this message translates to:
+  /// **'In a locked Area'**
+  String get phoneAskReviewLocked;
+
+  /// A changed value on the review page of Ask's changes (obf-1288): what it becomes, then what it was.
+  ///
+  /// In en, this message translates to:
+  /// **'{after} (was {before})'**
+  String phoneAskReviewWas(String after, String before);
+
+  /// Instead of the value after, for a value the change takes away, on the review page.
+  ///
+  /// In en, this message translates to:
+  /// **'removed'**
+  String get phoneAskReviewRemoved;
+
+  /// Group heading on the review page.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes added'**
+  String get phoneAskKindNoteAdded;
+
+  /// Group heading on the review page.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes filed'**
+  String get phoneAskKindNoteFiled;
+
+  /// Group heading on the review page.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes merged'**
+  String get phoneAskKindNoteMerged;
+
+  /// Group heading on the review page.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes moved to the trash'**
+  String get phoneAskKindNoteTrashed;
+
+  /// Group heading on the review page.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes restored'**
+  String get phoneAskKindNoteRestored;
+
+  /// Group heading on the review page.
+  ///
+  /// In en, this message translates to:
+  /// **'Texts changed'**
+  String get phoneAskKindNoteText;
+
+  /// Group heading on the review page.
+  ///
+  /// In en, this message translates to:
+  /// **'Importance changed'**
+  String get phoneAskKindNoteImportance;
+
+  /// Group heading on the review page.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklists and Shopping Lists changed'**
+  String get phoneAskKindList;
+
+  /// Group heading on the review page.
+  ///
+  /// In en, this message translates to:
+  /// **'Logins changed'**
+  String get phoneAskKindLogin;
+
+  /// Group heading on the review page.
+  ///
+  /// In en, this message translates to:
+  /// **'Frogs changed'**
+  String get phoneAskKindFrog;
+
+  /// Group heading on the review page.
+  ///
+  /// In en, this message translates to:
+  /// **'Routines and Reminders changed'**
+  String get phoneAskKindRoutine;
+
+  /// Group heading on the review page.
+  ///
+  /// In en, this message translates to:
+  /// **'Areas and Topics changed'**
+  String get phoneAskKindPlace;
+
+  /// Group heading on the review page.
+  ///
+  /// In en, this message translates to:
+  /// **'Other changes'**
+  String get phoneAskKindOther;
 
   /// Announced at the top when the phone's secure storage did not keep the provider entered; it is used until the app closes.
   ///
@@ -12494,11 +12692,17 @@ abstract class AppLocalizations {
   /// **'Open in another app'**
   String get openInOtherApp;
 
-  /// The heading of the Settings section of the person's own grammars (obf-1037): files that colour code in more languages.
+  /// The title of the Code languages page of the person's own grammars (obf-1037, out of the Settings since obf-1285): files that colour code in more languages.
   ///
   /// In en, this message translates to:
   /// **'Code languages'**
   String get grammarsTitle;
+
+  /// The button under Language in the text format badge's dialog of a Code text (obf-1285) that opens the Code languages page, where grammars of one's own are added.
+  ///
+  /// In en, this message translates to:
+  /// **'Code languages…'**
+  String get grammarsOpen;
 
   /// The line under the heading of the Settings section of the person's own grammars (obf-1037).
   ///
@@ -12506,7 +12710,7 @@ abstract class AppLocalizations {
   /// **'Add a Sublime syntax file (.sublime-syntax) to colour code in another language. It colours code on all your Devices, only for you.'**
   String get grammarsHint;
 
-  /// The button in Settings ▸ Code languages (obf-1037) that picks a grammar file with the system's picker and adds it.
+  /// The button on the Code languages page (obf-1037, obf-1285) that picks a grammar file with the system's picker and adds it.
   ///
   /// In en, this message translates to:
   /// **'Add grammar…'**
@@ -12584,12 +12788,6 @@ abstract class AppLocalizations {
   /// **'Each screen explains its buttons once.'**
   String get settingsTipsSwitchDetail;
 
-  /// A Spotlight (obf-1043) on the Agenda's +: one sentence of what it does.
-  ///
-  /// In en, this message translates to:
-  /// **'+ captures a Note; hold it to start typing at once.'**
-  String get spotAgendaPlus;
-
   /// A Spotlight (obf-1043) on the Agenda's Today heading: one sentence of what it does.
   ///
   /// In en, this message translates to:
@@ -12602,13 +12800,7 @@ abstract class AppLocalizations {
   /// **'Notes not filed yet wait here as Unsorted, to be sorted later.'**
   String get spotAgendaUnsorted;
 
-  /// A Spotlight (obf-1043) on the Agenda's folder: one sentence of what it does.
-  ///
-  /// In en, this message translates to:
-  /// **'The folder opens your Areas and Topics, where filed Notes are.'**
-  String get spotAgendaBrowse;
-
-  /// A Spotlight (obf-1043) on Quiet today in the Agenda's bar or its ⋮ menu (new in 0.7.0): one sentence of what it does.
+  /// A Spotlight (obf-1043) on Quiet today among the buttons over the Agenda's rows (new in 0.7.0, there since obf-1279): one sentence of what it does.
   ///
   /// In en, this message translates to:
   /// **'Quiet today: nothing rings until midnight, and everything still shows.'**
@@ -12752,7 +12944,7 @@ abstract class AppLocalizations {
   /// **'Simple or Advanced: Advanced also makes Tallies, Sessions, Frogs and Topics.'**
   String get spotSettingsFeatures;
 
-  /// A Spotlight (obf-1043) on Add grammar… in the Settings (new in 0.7.0): one sentence of what it does.
+  /// A Spotlight (obf-1043) on Add grammar… on the Code languages page (new in 0.7.0, out of the Settings since obf-1285): one sentence of what it does.
   ///
   /// In en, this message translates to:
   /// **'Add grammar… colours code in one more language, on all your Devices.'**
@@ -12767,7 +12959,7 @@ abstract class AppLocalizations {
   /// A Spotlight (obf-1043) on the Note editor's Favourite badge (new in 1.0.0, obf-1208, obf-1214): one sentence of what it does.
   ///
   /// In en, this message translates to:
-  /// **'With Favourite on, this Note shows in Favourites at the top of the Areas.'**
+  /// **'With Favourite on, this Note shows in Favourites on the Dashboard.'**
   String get spotEditorFavourite;
 
   /// A Spotlight (obf-1043) on the Note editor's text in Advanced, whose Format bar shows only while typing (new in 1.0.0: colours, highlights, sizes, images, rings and arrows, covered text and the line kind picker, obf-1181 to obf-1184, obf-1189, obf-1190, obf-1214): one sentence of what it does.
@@ -12781,18 +12973,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scan the site\'s QR code here; the current one-time code then shows, ready to copy.'**
   String get spotEditorLoginCode;
-
-  /// A Spotlight (obf-1043) on Favourites at the top of the Areas list (new in 1.0.0, obf-1208, obf-1214): one sentence of what it does and where a star is set; 'Add to Favourites' as the ⋮ menus name it.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.'**
-  String get spotAreasFavourites;
-
-  /// A Spotlight (obf-1043) on Grooming on the Areas list (new in 1.0.0, obf-1209, obf-1210, obf-1214): one sentence of what it does; 'Do it' as its page names the button.
-  ///
-  /// In en, this message translates to:
-  /// **'Grooming finds duplicates, empty Notes and older versions; Do it tidies each group up.'**
-  String get spotAreasGrooming;
 
   /// A Spotlight (obf-1043) on Select all in the bar of a list of cards while it selects (new in 1.0.0, obf-1206, obf-1214): one sentence of what it does.
   ///
@@ -13196,7 +13376,7 @@ abstract class AppLocalizations {
   /// **'Empty'**
   String get loginEmpty;
 
-  /// Button under a Login's username, password or one-time code (obf-1195, obf-1196): puts it on the clipboard; a password or a code is taken off again after 30 seconds.
+  /// Button under a Login's username or password (obf-1195): puts it on the clipboard; a password is taken off again after 30 seconds. Also what a tap on its one-time code does, said to a screen reader, the code taken off as the password is (obf-1196, obf-1296).
   ///
   /// In en, this message translates to:
   /// **'Copy'**
@@ -13208,7 +13388,7 @@ abstract class AppLocalizations {
   /// **'Change'**
   String get loginChange;
 
-  /// Under a Login's password or one-time code after Copy, until the clipboard is cleared (obf-1195, obf-1196).
+  /// Under a Login's password after Copy, or under its one-time code on its page or detailed card after a tap on the code, until the clipboard is cleared (obf-1195, obf-1196, obf-1296).
   ///
   /// In en, this message translates to:
   /// **'Copied. The clipboard is cleared in {seconds} seconds.'**
@@ -13273,6 +13453,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use this password'**
   String get loginGenerateUse;
+
+  /// Button under the editor's This Note tab of a plain Note, on the phone and the desktop (obf-1287): opens 'makeLoginTitle', which makes a Login of the Note's lines.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a Login…'**
+  String get makeLogin;
+
+  /// Title of the dialog that makes a plain Note a Login (obf-1287): its web address, username and password, each picked from the Note's lines or typed, with 'cancel' and 'create'.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a Login'**
+  String get makeLoginTitle;
+
+  /// Line under 'makeLoginTitle' (obf-1287).
+  ///
+  /// In en, this message translates to:
+  /// **'Each field offers the lines of this Note. Pick one or type.'**
+  String get makeLoginText;
+
+  /// Label of the first field of 'makeLoginTitle' (obf-1287): the Login's web address, picked from the Note's lines or typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Web address'**
+  String get makeLoginAddress;
+
+  /// Name of the button beside each field of 'makeLoginTitle' on the desktop, and of its list (obf-1287): the Note's lines to pick from.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines of the Note'**
+  String get makeLoginLines;
 
   /// The name of the Area for passwords the app offers when the first Login is made (obf-1195).
   ///
@@ -13898,12 +14108,6 @@ abstract class AppLocalizations {
   /// **'Star Areas, Topics and Notes to find them here.'**
   String get favouritesEmpty;
 
-  /// Under Favourites at the top of the Areas list: how many Areas, Topics and Notes it lists (obf-1208).
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{Nothing starred yet} =1{1 starred} other{{count} starred}}'**
-  String favouritesCount(int count);
-
   /// The heading of the starred Areas on the page Favourites (obf-1208).
   ///
   /// In en, this message translates to:
@@ -13921,6 +14125,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notes'**
   String get favouritesNotes;
+
+  /// The one row of the Dashboard's Favourites while starred Topics and Notes are left out as their locked Areas are closed (obf-1295): how many, naming none; 'Unlock' stands beside it.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Favourite in locked Areas} other{{count} Favourites in locked Areas}}'**
+  String favouritesLocked(int count);
+
+  /// Title of the fingerprint, face or PIN request behind the row 'favouritesLocked' (obf-1295): given, every locked Area holding a starred Topic or Note opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the Favourites in locked Areas'**
+  String get favouritesUnlock;
 
   /// The entry of an Area's menu in the Areas list that opens Export as Pack… and Export as AXT file… in a second menu, so the menu keeps to seven entries (obf-1208).
   ///
@@ -13940,10 +14156,10 @@ abstract class AppLocalizations {
   /// **'Search the locked Areas too'**
   String get groomingUnlock;
 
-  /// A filter chip at the top of the page Grooming (obf-1271): only the ticked sections are searched and shown, remembered on this Device; only Same content is ticked at first.
+  /// A filter chip at the top of the page Grooming (obf-1271): only the ticked sections are searched and shown, remembered on this Device; only Same content is ticked at first; Same Person (obf-1282) finds Persons that are one.
   ///
   /// In en, this message translates to:
-  /// **'{section, select, duplicates{Same content} junk{Junk} importAreas{Import Areas} versions{Versions} subjects{One subject} sameNames{Same name} other{Empty places}}'**
+  /// **'{section, select, duplicates{Same content} junk{Junk} importAreas{Import Areas} versions{Versions} subjects{One subject} samePerson{Same Person} sameNames{Same name} other{Empty places}}'**
   String groomingSection(String section);
 
   /// On the page Grooming while its search runs (obf-1209).
@@ -14041,6 +14257,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{why, select, title{They have the same title.} tags{They have the same tags.} words{They have many rare words in common.} other{They are about one subject.}} {others, plural, =1{Do it merges the other one into the first, where it becomes a Section.} other{Do it merges the other {others} into the first, where they become Sections.}} Their Routines and Reminders show under the one kept, and links go to it.'**
   String groomingSubjectProposal(String why, int others);
+
+  /// The title of a group of Persons that are one on the page Grooming (obf-1282): the same name and a phone number or email address in common, or none at all, as an import matches a contact.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Persons that are one'**
+  String groomingSamePerson(int count);
+
+  /// Under 'groomingSamePerson' on the page Grooming (obf-1282): why the Persons were found, then what Do it does: it opens Join (obf-1281) for the first two. others is the number of Persons after the first.
+  ///
+  /// In en, this message translates to:
+  /// **'Same name, and a phone number or email address in common or none at all. {others, plural, =1{Do it joins the second into the first, asking where they differ.} other{Do it joins the second into the first, asking where they differ; the others follow one at a time.}}'**
+  String groomingSamePersonProposal(int others);
+
+  /// What Do it does for a group of Persons that are one in Grooming on the desktop (obf-1282): it opens Join (obf-1281) for the first two. others is the number of Persons after the first.
+  ///
+  /// In en, this message translates to:
+  /// **'{others, plural, =1{Join the second Person into the first: same name, and a phone number or email address in common or none at all} other{Join the second Person into the first, then the others one at a time: same name, and a phone number or email address in common or none at all}}'**
+  String deskGroomingSamePerson(int others);
 
   /// Announced at the top after Do it on older versions or one subject on the page Grooming merged Notes (obf-1210); name is the first line of the Note kept.
   ///
@@ -14263,6 +14497,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Relate this Note to another, such as a day to its trip.'**
   String get spotEditorRelate;
+
+  /// A Spotlight (obf-1043) on Make a Login… under This Note in the Note editor (obf-1287). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a Login of this Note\'s lines, each field picked or typed.'**
+  String get spotEditorMakeLogin;
 
   /// The tooltip of the button beside a part of a Note in the Note editor (obf-1238): it removes the part's Relation "Part of", with Undo; the part stays a Note.
   ///
@@ -14684,7 +14924,7 @@ abstract class AppLocalizations {
   /// **'Payee rule removed'**
   String get payeeRuleRemoved;
 
-  /// A Spotlight (obf-1043) on Add category in Settings ▸ Categories (obf-1246). At most 15 words.
+  /// A Spotlight (obf-1043) on Add category on the Finances page's Categories (obf-1246, obf-1283). At most 15 words.
   ///
   /// In en, this message translates to:
   /// **'Rename, add or remove the categories of your transactions; payee rules fill them in.'**
@@ -14827,6 +15067,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New chat keeps this chat under Chats, where you open it again later.'**
   String get spotAskNewChat;
+
+  /// A Spotlight (obf-1043) on Review beside the line that Ask's changes wait for review, on the Ask page and the desktop's Ask panel (obf-1288). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Review shows what Ask changed; nothing is kept until you accept it.'**
+  String get spotAskReview;
+
+  /// A Spotlight (obf-1043) on the first paired Device's Sync now, on the phone's Sync page and the desktop's Sync dialog (obf-1298). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Each Device shows if it is reachable; Sync now syncs with that one at once.'**
+  String get spotSyncNow;
 
   /// The title of the group of empty Areas and Topics on the page Grooming (obf-1250): those in which no Note outside the trash is filed; each is a row with a tick box.
   ///
@@ -15085,6 +15337,342 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ticked, this app\'s later files come in without asking.'**
   String get spotAxtRemember;
+
+  /// The start page (obf-1276), one swipe left of the Agenda, with a button for every place of the app; its title and the sidebar's row.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard'**
+  String get dashboardTitle;
+
+  /// The heading over the Dashboard's navigation buttons (obf-1276).
+  ///
+  /// In en, this message translates to:
+  /// **'Go to'**
+  String get dashboardNavigation;
+
+  /// The Dashboard's button to the Persons (obf-1276): the Area for people until People have a page of their own.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get dashboardPeople;
+
+  /// The Dashboard's button to money (obf-1276): the Categories and payee rules until Finances have a page of their own.
+  ///
+  /// In en, this message translates to:
+  /// **'Finances'**
+  String get dashboardFinances;
+
+  /// The Dashboard's button to the page of the Imports (obf-1276).
+  ///
+  /// In en, this message translates to:
+  /// **'Imports'**
+  String get dashboardImports;
+
+  /// The count on the Dashboard's Agenda button (obf-1276): today's Occurrences of Routines and Reminders neither Done nor skipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 due today} other{{count} due today}}'**
+  String dashboardDueToday(int count);
+
+  /// The count on the Dashboard's Areas button (obf-1276): how many Notes are Unsorted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Unsorted'**
+  String dashboardUnsorted(int count);
+
+  /// The count on the Dashboard's People button (obf-1276): how many Persons there are.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Person} other{{count} People}}'**
+  String dashboardPersons(int count);
+
+  /// The count on the Dashboard's Finances button (obf-1276): how many Accounts there are.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Account} other{{count} Accounts}}'**
+  String dashboardAccounts(int count);
+
+  /// A Spotlight (obf-1043) on the Dashboard's buttons (obf-1276). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Every place of the app starts here; the numbers say what waits.'**
+  String get spotDashboardButtons;
+
+  /// The heading over the Dashboard's Quick section (obf-1277), on its top (obf-1299): a button for each way to capture a Note, then Reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick'**
+  String get dashboardQuick;
+
+  /// A Spotlight (obf-1043) on the Dashboard's Quick section (obf-1277): Text, Voice, Photo, Gallery, Paste, File, Editor and Reminder. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Each button captures a Note at once; Reminder sets one up.'**
+  String get spotDashboardQuick;
+
+  /// A Spotlight (obf-1043) on the Dashboard's Favourites (obf-1278), under the Quick section: one sentence of where a star is set; 'Add to Favourites' as the ⋮ menus name it. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.'**
+  String get spotDashboardFavourites;
+
+  /// The Dashboard's button that opens the search over every Note filtered to the Logins (obf-1299).
+  ///
+  /// In en, this message translates to:
+  /// **'Logins'**
+  String get dashboardLogins;
+
+  /// The Dashboard's button that opens the search over every Note filtered to the Tallies (obf-1299).
+  ///
+  /// In en, this message translates to:
+  /// **'Tallies'**
+  String get dashboardTallies;
+
+  /// The Dashboard's button that opens the search over every Note filtered to the Shopping Lists (obf-1299).
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping Lists'**
+  String get dashboardShoppingLists;
+
+  /// The Dashboard's button that opens the search over every Note filtered to the Checklists (obf-1299).
+  ///
+  /// In en, this message translates to:
+  /// **'Checklists'**
+  String get dashboardChecklists;
+
+  /// The count on the Dashboard's Logins button (obf-1299): how many Logins there are.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Login} other{{count} Logins}}'**
+  String dashboardLoginCount(int count);
+
+  /// The count on the Dashboard's Tallies button (obf-1299): how many Tallies there are.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Tally} other{{count} Tallies}}'**
+  String dashboardTallyCount(int count);
+
+  /// The count on the Dashboard's Shopping Lists button (obf-1299): how many Shopping Lists there are.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Shopping List} other{{count} Shopping Lists}}'**
+  String dashboardShoppingListCount(int count);
+
+  /// The count on the Dashboard's Checklists button (obf-1299): how many Checklists there are.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Checklist} other{{count} Checklists}}'**
+  String dashboardChecklistCount(int count);
+
+  /// Title of the fingerprint, face or PIN request behind a Kind button of the Dashboard (Logins, Tallies, Shopping Lists, Checklists, obf-1299) while a locked Area holding such Notes is closed: given, those Areas open and the search lists their Notes too.
+  ///
+  /// In en, this message translates to:
+  /// **'Show those in locked Areas too'**
+  String get dashboardKindUnlock;
+
+  /// A Spotlight (obf-1043) on the Dashboard's Logins button (obf-1299): it and Tallies, Shopping Lists and Checklists open the search with a Kind filter typed in. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Logins, Tallies and lists each open the search, showing only that Kind.'**
+  String get spotDashboardKinds;
+
+  /// The hint in the search field of the People page (obf-1280), which finds Persons only, by their names, company, emails and phone numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Search People'**
+  String get peopleSearchHint;
+
+  /// The button beside the People page's search (obf-1280) that empties the search and lists every Person again.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get peopleAll;
+
+  /// An action of the People page (obf-1280): asks a name and makes a Person of it in the Area for people. Also the title of the dialog that asks the name.
+  ///
+  /// In en, this message translates to:
+  /// **'New Person'**
+  String get peopleNew;
+
+  /// The People page (obf-1280) while there is no Person; 'New Person' as its button says.
+  ///
+  /// In en, this message translates to:
+  /// **'No People yet. Import them or make a New Person.'**
+  String get peopleNoneYet;
+
+  /// The People page (obf-1280) while its search finds no Person.
+  ///
+  /// In en, this message translates to:
+  /// **'No Person matches.'**
+  String get peopleNothingFound;
+
+  /// An action of the People page (obf-1281) and the title of its page: joins two Persons that are one person into one, field by field. Join is not Merge.
+  ///
+  /// In en, this message translates to:
+  /// **'Join two Persons'**
+  String get peopleJoin;
+
+  /// Phone announcement (obf-1281) when Join two Persons is tapped while not exactly two Persons are ticked; it starts Select.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick the two Persons to join, then tap Join two Persons.'**
+  String get peopleJoinSelect;
+
+  /// Desktop notice (obf-1281) when Join two Persons is clicked while not exactly two Persons are selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the two Persons to join with Ctrl+click, then click Join two Persons.'**
+  String get deskPeopleJoinSelect;
+
+  /// The line under the title of the Join page (obf-1281): the Person kept and the one moved to the trash.
+  ///
+  /// In en, this message translates to:
+  /// **'{keep} stays and takes what you pick; {other} goes to the trash. The phone numbers, email and postal addresses of both stay, each once.'**
+  String peopleJoinKeeps(String keep, String other);
+
+  /// A choice on the Join page (obf-1281): take the left Person's value, the one kept.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get peopleJoinLeft;
+
+  /// A choice on the Join page (obf-1281): take the right Person's value.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get peopleJoinRight;
+
+  /// A choice on the Join page (obf-1281) for the Name and the Description: keep both, the other name as the first line of the Description.
+  ///
+  /// In en, this message translates to:
+  /// **'Both'**
+  String get peopleJoinBoth;
+
+  /// The main action of the Join page (obf-1281).
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get peopleJoinDo;
+
+  /// Announcement after a Join of two Persons (obf-1281), with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Persons joined'**
+  String get peopleJoined;
+
+  /// Announcement on the phone and notice on the desktop (obf-1281) when the two Persons selected for Join two Persons may not be joined: the same Person twice.
+  ///
+  /// In en, this message translates to:
+  /// **'These two cannot be joined: it is the same Person twice.'**
+  String get peopleJoinRefusedSame;
+
+  /// Announcement on the phone and notice on the desktop (obf-1281) when the two Persons selected for Join two Persons may not be joined: one of them is no Person this Device may change.
+  ///
+  /// In en, this message translates to:
+  /// **'These two cannot be joined: you may not change one of them here.'**
+  String get peopleJoinRefusedMayNotChange;
+
+  /// Announcement on the phone and notice on the desktop (obf-1281) when the two Persons selected for Join two Persons may not be joined: the two are in different Areas and one is a Shared Area.
+  ///
+  /// In en, this message translates to:
+  /// **'These two cannot be joined: they are in different Areas, one of them a Shared Area. File them in the same Area first.'**
+  String get peopleJoinRefusedSharedArea;
+
+  /// Announcement on the phone and notice on the desktop (obf-1281) when the two Persons selected for Join two Persons may not be joined: one is Hidden from AI and the other shared.
+  ///
+  /// In en, this message translates to:
+  /// **'These two cannot be joined: one is Hidden from AI and the other is shared. Show it to the AI first.'**
+  String get peopleJoinRefusedHiddenFromAi;
+
+  /// A Spotlight (obf-1043) on the People page's actions (obf-1280): New Person and the imports, and Select in its bar. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a Person or import them here; Select acts on several cards at once.'**
+  String get spotPeopleActions;
+
+  /// A Spotlight (obf-1043) on a group of Persons that are one on the page Grooming (obf-1282): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Persons that are one show here; Do it joins them.'**
+  String get spotGroomingSamePerson;
+
+  /// A Spotlight (obf-1043) on the People page's Join two Persons (obf-1281). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Select two Persons that are one; Join two Persons makes one of them.'**
+  String get spotPeopleJoin;
+
+  /// The Finances page's search (obf-1283), which finds Accounts only.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Accounts'**
+  String get financesSearchHint;
+
+  /// The Finances page's action (obf-1283) that asks a name and a currency and makes an Account; also the name dialog's title.
+  ///
+  /// In en, this message translates to:
+  /// **'New Account'**
+  String get financesNewAccount;
+
+  /// Title of the list of Accounts the Finances page's Import statement (obf-1283) asks from while there are more than one.
+  ///
+  /// In en, this message translates to:
+  /// **'Import into which Account?'**
+  String get financesImportInto;
+
+  /// Heading of the Finances page's card (obf-1283) of the current month across all Accounts.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get financesThisMonth;
+
+  /// On the Finances page's This month card (obf-1283): the money that came in this month, transfers left out.
+  ///
+  /// In en, this message translates to:
+  /// **'In'**
+  String get financesIn;
+
+  /// On the Finances page's This month card (obf-1283): the money that went out this month, transfers left out.
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get financesOut;
+
+  /// On the Finances page's This month card (obf-1283): In and Out added, what is left of the month.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get financesLeft;
+
+  /// On the Finances page's This month card (obf-1283): heads the 3 categories most spent on this month.
+  ///
+  /// In en, this message translates to:
+  /// **'Most spent on'**
+  String get financesMostSpent;
+
+  /// On the Finances page's This month card (obf-1283): heads the sums of the Accounts without a currency.
+  ///
+  /// In en, this message translates to:
+  /// **'No currency'**
+  String get financesNoCurrency;
+
+  /// The Finances page (obf-1283) while there is no Account.
+  ///
+  /// In en, this message translates to:
+  /// **'No Accounts yet. Make a New Account.'**
+  String get financesNoneYet;
+
+  /// The Finances page (obf-1283) while its search finds no Account.
+  ///
+  /// In en, this message translates to:
+  /// **'No Account matches.'**
+  String get financesNothingFound;
+
+  /// A Spotlight (obf-1043) on the Finances page's actions (obf-1283): Import statement, Categories, Payee rules and New Account. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a statement, sort by categories or make a New Account here.'**
+  String get spotFinancesActions;
 }
 
 class _AppLocalizationsDelegate

@@ -6,7 +6,8 @@
 //! for a frame or its window is in the background, as covered text
 //! (obf-1190), copied for [`CLIPBOARD_SECONDS`], and made by the
 //! generator beside it; its one-time code (obf-1196), the code of now
-//! with the seconds it still holds, copied as the password is, set from
+//! with the seconds it still holds, copied as the password is by a click
+//! on it (obf-1296), set from
 //! a link pasted or a secret typed, replaced and removed; whether it
 //! holds a passkey.
 //! What is typed into a field is written once the field is left or the
@@ -60,22 +61,29 @@ pub fn read(store: &Store, note_id: &str) -> Result<Option<LoginShown>> {
 }
 
 /// What a Login's card shows under its name (obf-1195): its username and
-/// its first address, never a secret.
+/// its first address, never a secret; its detailed view its one-time code
+/// where its link gives one (obf-1294), computed when it is drawn.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LoginCard {
     pub username: Option<String>,
     pub address: Option<String>,
+    pub code: Option<OneTimeCode>,
 }
 
 /// What the card of the Note `note_id` shows of it while it is a Login.
 pub fn card_of(store: &Store, note_id: &str) -> Result<Option<LoginCard>> {
-    Ok(Logins::new(store).by_note(note_id)?.map(|login| LoginCard {
+    let logins = Logins::new(store);
+    let Some(login) = logins.by_note(note_id)? else {
+        return Ok(None);
+    };
+    Ok(Some(LoginCard {
         username: login.username,
         address: login
             .addresses
             .first()
             .map(String::as_str)
             .map(shown_address),
+        code: logins.one_time_code_of(note_id)?,
     }))
 }
 
@@ -447,8 +455,9 @@ fn password(
 }
 
 /// The one-time code row (obf-1196): the code of `now` in two groups,
-/// shown as a password manager shows it, the seconds it still holds and
-/// Copy, the window woken at the next second to count them down; where
+/// shown as a password manager shows it, a click on it copying it
+/// (obf-1296), and the seconds it still holds, the window woken at the
+/// next second to count them down; where
 /// this Device may change it, Replace code and Remove code, or, while
 /// there is none or Replace was clicked, a field for a link or a secret
 /// with Save code and under it why what was saved is none. A link stored that
@@ -467,18 +476,11 @@ fn one_time_code(
     let row = ui.vertical(|ui| {
         if let Some(code) = &shown.code {
             ui.horizontal(|ui| {
-                let digits = grouped(&code.code(now));
-                ui.label(
-                    RichText::new(digits)
-                        .size(theme::content(ui, 18.0))
-                        .color(text),
-                );
-                let left = i64::from(code.seconds_left(now));
-                ui.label(RichText::new(t.desk_login_code_left(left)).color(weak));
-                let copy = icon_button(ui, icons::COPY, t.desk_login_copy_code(), text);
-                if copy.clicked() {
+                if code_copied(ui, t, &code.code(now)).clicked() {
                     asks.push(LoginAsk::CopyCode);
                 }
+                let left = i64::from(code.seconds_left(now));
+                ui.label(RichText::new(t.desk_login_code_left(left)).color(weak));
             });
             // The seconds count down and the code rolls over: drawn
             // again at the next second, a frame's time added, as the
@@ -544,6 +546,19 @@ fn one_time_code(
     crate::spotlight::anchor(ui, "note-login-code", row.response.rect);
 }
 
+/// The one-time code `code` in two groups ([`grouped`]), which a click
+/// copies (obf-1296): no frame, the hand over it and "Copy one-time code"
+/// in its tip, its digits its name, as a screen reader reads them.
+fn code_copied(ui: &mut Ui, t: &L10n, code: &str) -> egui::Response {
+    let text = ui.visuals().text_color();
+    let digits = RichText::new(grouped(code))
+        .size(theme::content(ui, 18.0))
+        .color(text);
+    ui.add(egui::Button::new(digits).frame(false))
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text(t.desk_login_copy_code())
+}
+
 /// A one-time code as it shows (obf-1196): 6 digits in two groups of 3,
 /// 8 in two of 4, "123 456".
 pub fn grouped(code: &str) -> String {
@@ -603,8 +618,17 @@ fn generator(ui: &mut Ui, t: &L10n, typed: &mut Typed, asks: &mut Vec<LoginAsk>)
 }
 
 /// A Login's lines on its card under its name (obf-1195): its username
-/// and its first address, small; never its password.
-pub fn card_rows(ui: &mut Ui, card: &LoginCard) {
+/// and its first address, small; never its password. The `detailed`
+/// view shows its one-time code at `now` under them with the seconds it
+/// still holds (obf-1294), as its page does, a click on the code copying
+/// it (obf-1296): the code's response, which the card's own click leaves
+/// out; none without it.
+pub fn card_rows(
+    ui: &mut Ui,
+    (t, now): (&L10n, DateTime<Utc>),
+    card: &LoginCard,
+    detailed: bool,
+) -> Option<egui::Response> {
     let weak = ui.visuals().weak_text_color();
     for words in [&card.username, &card.address].into_iter().flatten() {
         ui.add(
@@ -616,6 +640,27 @@ pub fn card_rows(ui: &mut Ui, card: &LoginCard) {
             .truncate(),
         );
     }
+    let code = card.code.as_ref().filter(|_| detailed)?;
+    ui.label(
+        RichText::new(t.desk_login_one_time_code())
+            .size(theme::content(ui, 13.0))
+            .color(weak),
+    );
+    let copy = ui
+        .horizontal(|ui| {
+            let copy = code_copied(ui, t, &code.code(now));
+            let left = i64::from(code.seconds_left(now));
+            ui.label(RichText::new(t.desk_login_code_left(left)).color(weak));
+            copy
+        })
+        .inner;
+    // Drawn again at the next second, as its page is.
+    let into = now.timestamp_subsec_millis().min(999);
+    let frame = Duration::try_from_secs_f32(ui.input(|i| i.predicted_dt)).unwrap_or_default();
+    let next =
+        Duration::from_millis(u64::from(1000_u32.saturating_sub(into))).saturating_add(frame);
+    ui.ctx().request_repaint_after(next);
+    Some(copy)
 }
 
 /// A secret value of a change in a Note's History (obf-1195), the

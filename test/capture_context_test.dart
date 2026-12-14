@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/src/announcements.dart';
 import 'package:oldbrainfix/src/app.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'add_a_part.dart';
@@ -188,7 +189,7 @@ void main() {
       final note = notes.capture('nees mor sauce');
       notes.locate(note.id, home);
       await start(tester);
-      await tap(tester, find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await tap(tester, find.byTooltip('All Notes'));
       await tester.longPress(find.text('nees mor sauce'));
       await tester.pumpAndSettle();
@@ -218,7 +219,7 @@ void main() {
   group('Named Places', () {
     Future<void> openPage(WidgetTester tester) async {
       await start(tester);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.capture);
       await tester.ensureVisible(find.text('Named Places'));
       await tap(tester, find.text('Named Places'));
     }
@@ -270,12 +271,14 @@ void main() {
       expect(named.all(), isEmpty);
       expect(notes.byId(note.id)?.context.location, home);
 
-      // Back on the Agenda, through Settings and the Profile page, and
-      // into the browser.
+      // Back on the Dashboard, through the page of Capture, Settings and
+      // the Profile page, then the Agenda, and into the browser.
       await tap(tester, find.byType(BackButton));
       await tap(tester, find.byType(BackButton));
       await tap(tester, find.byType(BackButton));
-      await tap(tester, find.byKey(const ValueKey('browse')));
+      await tap(tester, find.byType(BackButton));
+      await showAgenda(tester);
+      await swipeToAreas(tester);
       await tap(tester, find.byTooltip('All Notes'));
       // In the full card's one line under the text (#170).
       expect(find.textContaining(' · 48.1372, 11.5761'), findsOneWidget);

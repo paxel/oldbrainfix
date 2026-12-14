@@ -30,9 +30,15 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
+import 'package:oldbrainfix/src/dashboard_screen.dart';
+import 'package:oldbrainfix/src/join_persons_screen.dart';
+import 'package:oldbrainfix/src/persons_screen.dart';
+import 'package:oldbrainfix/src/finances_screen.dart';
+import 'package:oldbrainfix/src/category_settings.dart';
 import 'package:oldbrainfix/src/account_note_view.dart' show categoryWords;
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
+import 'package:oldbrainfix/src/ask_review_screen.dart';
 import 'package:oldbrainfix/src/ask_screen.dart';
 import 'package:oldbrainfix/src/all_routines_screen.dart';
 import 'package:oldbrainfix/src/appointments.dart';
@@ -48,7 +54,6 @@ import 'package:oldbrainfix/src/calendar_screen.dart';
 import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/conflicts_screen.dart';
 import 'package:oldbrainfix/src/backup_screen.dart';
-import 'package:oldbrainfix/src/favourites_screen.dart';
 import 'package:oldbrainfix/src/feedback_screen.dart';
 import 'package:oldbrainfix/src/file_platform.dart';
 import 'package:oldbrainfix/src/first_start_screen.dart';
@@ -97,6 +102,7 @@ import '../fake_speech.dart';
 import '../fake_voice.dart';
 import '../legacy_seed.dart';
 import '../open_capture.dart';
+import '../open_settings.dart';
 import '../reveal.dart';
 
 /// The phone's screen in logical pixels and the density of a common
@@ -1149,9 +1155,56 @@ Future<AppLocalizations> _start(
   return AppLocalizations.of(context);
 }
 
+/// The Persons of the People page's frame (obf-1280).
+const _guidePeople = [
+  'Anna Schmidt',
+  'Ben Okafor',
+  'Carla Díaz',
+  'David Novak',
+];
+
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
   await tester.pumpAndSettle();
+}
+
+/// Shows the Dashboard (obf-1276): the sidebar's row on the big screen,
+/// else a swipe right from the Agenda the frames start on.
+/// The Dashboard with its Quick section in view (obf-1277), the
+/// Agenda's "+" fan once: on its top (obf-1299).
+Future<void> _showQuick(WidgetTester tester) async {
+  await _showDashboard(tester);
+  expect(quickButton('reminder').hitTestable(), findsOneWidget);
+}
+
+Future<void> _showDashboard(WidgetTester tester) async {
+  final row = find.byKey(const ValueKey('sidebar-dashboard'));
+  if (row.evaluate().isNotEmpty) return _tap(tester, row);
+  await tester.fling(
+    find.byKey(const ValueKey('homePages')),
+    const Offset(600, 0),
+    2000,
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Opens Grooming as the user does, from the Dashboard (obf-1278).
+Future<void> _openGrooming(WidgetTester tester) async {
+  await _showDashboard(tester);
+  final grooming = find.byKey(const ValueKey('dashboard-grooming'));
+  await tester.ensureVisible(grooming);
+  await tester.pumpAndSettle();
+  await _tap(tester, grooming);
+}
+
+/// Opens the Profile page as the user does, from the Dashboard
+/// (obf-1276).
+Future<void> _openProfile(WidgetTester tester) async {
+  await _showDashboard(tester);
+  final profile = find.byKey(const ValueKey('profile'));
+  await tester.ensureVisible(profile);
+  await tester.pumpAndSettle();
+  await _tap(tester, profile);
 }
 
 /// What [boundary] shows now at [dpr]: as PNG and as raw RGBA.
@@ -1444,7 +1497,7 @@ void _storeScreenshots({required bool iphone}) {
                 ),
               );
             } else {
-              await tap(tester, find.byTooltip(t.browseTooltip));
+              await swipeToAreas(tester);
               await tap(tester, find.text(t.starterHousehold));
             }
             expect(find.byType(AreaScreen), findsOneWidget);
@@ -1508,11 +1561,12 @@ void _storeScreenshots({required bool iphone}) {
             backArrow();
           });
 
+          // The Dashboard's Quick section (obf-1277), the fan of "+" once.
           frame('5-fan.png', (tester) async {
             await start(tester, _Seeded(texts));
-            await tap(tester, find.byIcon(Icons.add));
+            await _showQuick(tester);
             for (final way in ['text', 'voice', 'photo', 'gallery']) {
-              expect(fanEntry(way), findsOneWidget);
+              expect(quickButton(way), findsOneWidget);
             }
           });
 
@@ -1653,7 +1707,7 @@ void main() {
           Future<void> importRows(WidgetTester tester) async {
             final dir = Directory('build/guide-import')
               ..createSync(recursive: true);
-            final t = await _start(
+            await _start(
               tester,
               boundary,
               language,
@@ -1661,7 +1715,7 @@ void main() {
               _guideDpr,
               folders: DirFolders(dir.path),
             );
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.byKey(const ValueKey('areas-more')));
             await _tap(tester, find.byKey(const ValueKey('areas-import')));
             expect(find.byKey(const ValueKey('importKeep')), findsOneWidget);
@@ -1685,14 +1739,73 @@ void main() {
             expect(find.byType(SetupScreen), findsOneWidget);
           });
 
-          // Capture and sort: the fan of "+", a thought typed as a quick
-          // entry opens it, the quick note filed into the Household, the
-          // Unsorted Notes, the Note editor and its History.
+          // The Dashboard (obf-1276), the start page, with its counts.
+          boxFrame('getting-started', 'dashboard', (tester) async {
+            await start(tester, seed());
+            await _showDashboard(tester);
+            expect(find.byType(DashboardScreen), findsOneWidget);
+          });
+
+          // The People page (obf-1280), from the Dashboard's People, with
+          // a few Persons in the Area for people.
+          boxFrame('getting-started', 'find-people', (tester) async {
+            final seeded = seed();
+            final t = await start(tester, seeded);
+            final persons = PersonNotes(seeded.store);
+            final area = persons.makePeopleArea(t.peopleAreaName);
+            for (final name in _guidePeople) {
+              persons.add(name, place: area.id);
+            }
+            await tester.pumpAndSettle();
+            await _showDashboard(tester);
+            final people = find.byKey(const ValueKey('dashboard-people'));
+            await tester.ensureVisible(people);
+            await tester.pumpAndSettle();
+            await _tap(tester, people);
+            expect(find.byType(PersonsScreen), findsOneWidget);
+          });
+
+          // Join two Persons (obf-1281): two Persons that are one, ticked
+          // on the People page, on the Join page.
+          boxFrame('getting-started', 'join-people', (tester) async {
+            final seeded = seed();
+            final t = await start(tester, seeded);
+            final persons = PersonNotes(seeded.store);
+            final area = persons.makePeopleArea(t.peopleAreaName);
+            final anna = persons.add('Anna Schmidt', place: area.id);
+            final anni = persons.add('Anni', place: area.id);
+            persons
+              ..setText(anna, PersonKeys.company, 'Rosengarten')
+              ..setText(anni, PersonKeys.company, 'Gartenbau')
+              ..setPhones(anni, const [
+                PersonPhone(label: 'mobile', number: '0171 5550123'),
+              ])
+              ..setBirthday(anni, const Birthday(month: 5, day: 3));
+            await tester.pumpAndSettle();
+            await _showDashboard(tester);
+            final people = find.byKey(const ValueKey('dashboard-people'));
+            await tester.ensureVisible(people);
+            await tester.pumpAndSettle();
+            await _tap(tester, people);
+            await _tap(tester, find.byKey(const ValueKey('selectNotes')));
+            await _tap(tester, find.byKey(ValueKey('select-$anna')));
+            await _tap(tester, find.byKey(ValueKey('select-$anni')));
+            final join = find.byKey(const ValueKey('people-join'));
+            await tester.ensureVisible(join);
+            await tester.pumpAndSettle();
+            await _tap(tester, join);
+            expect(find.byType(JoinPersonsScreen), findsOneWidget);
+          });
+
+          // Capture and sort: the Dashboard's Quick section (obf-1277), a
+          // thought typed as a quick entry opens it, the quick note filed
+          // into the Household, the Unsorted Notes, the Note editor and
+          // its History.
           boxFrame('capture-and-sort', 'capture', (tester) async {
             await start(tester, seed());
-            await _tap(tester, find.byIcon(Icons.add));
+            await _showQuick(tester);
             for (final way in ['text', 'voice', 'photo', 'gallery', 'paste']) {
-              expect(fanEntry(way), findsOneWidget);
+              expect(quickButton(way), findsOneWidget);
             }
           });
 
@@ -1739,7 +1852,7 @@ void main() {
           });
 
           // Favourites (obf-1208): the Household and the boiler's Note
-          // starred, the page opened from the top of the Areas list.
+          // starred, listed on the Dashboard under Quick (obf-1278).
           boxFrame('capture-and-sort', 'favourites', (tester) async {
             final seeded = seed();
             final household = Places(seeded.store)
@@ -1750,10 +1863,24 @@ void main() {
                 .inside(household.id)
                 .firstWhere((n) => n.text == texts.boiler);
             seeded.store.setStarred(boiler.id, true);
-            final t = await start(tester, seeded);
-            await _tap(tester, find.byTooltip(t.browseTooltip));
-            await _tap(tester, find.byKey(const ValueKey('favourites-row')));
-            expect(find.byType(FavouritesScreen), findsOneWidget);
+            await start(tester, seeded);
+            await _showDashboard(tester);
+            // Scrolled to the Favourites' heading at the top.
+            final heading = find.byKey(const ValueKey('dashboard-favourites'));
+            await tester.scrollUntilVisible(
+              heading,
+              300,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(DashboardScreen),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+            await Scrollable.ensureVisible(tester.element(heading));
+            await tester.pumpAndSettle();
+            final area = find.byKey(ValueKey('favourite-area-${household.id}'));
+            expect(area, findsOneWidget);
           });
 
           // Grooming (obf-1209): the bedroom paint noted again Unsorted,
@@ -1762,8 +1889,7 @@ void main() {
             final seeded = seed();
             Notes(seeded.store).capture(texts.paint);
             final t = await start(tester, seeded);
-            await _tap(tester, find.byTooltip(t.browseTooltip));
-            await _tap(tester, find.byKey(const ValueKey('grooming-row')));
+            await _openGrooming(tester);
             expect(find.byType(GroomingScreen), findsOneWidget);
             expect(find.text(t.groomingDuplicates(2)), findsWidgets);
           });
@@ -1776,8 +1902,7 @@ void main() {
             Places(seeded.store)
                 .plantStarterSet({'household', 'garden', 'health', 'doctor'});
             final t = await start(tester, seeded);
-            await _tap(tester, find.byTooltip(t.browseTooltip));
-            await _tap(tester, find.byKey(const ValueKey('grooming-row')));
+            await _openGrooming(tester);
             expect(find.byType(GroomingScreen), findsOneWidget);
             // Empty places ticked at the top (obf-1271), Same content off.
             await _tap(
@@ -1804,10 +1929,42 @@ void main() {
             expect(find.text(t.groomingEmptyPlaces(2)), findsOneWidget);
           });
 
+          // Persons that are one (obf-1282): Anna Schmidt twice in the
+          // Area for people, of one phone number written two ways, shown
+          // once Same Person is ticked at the top.
+          boxFrame('capture-and-sort', 'same-person', (tester) async {
+            final seeded = seed();
+            final t = await start(tester, seeded);
+            final persons = PersonNotes(seeded.store);
+            final area = persons.makePeopleArea(t.peopleAreaName);
+            for (final (number, company) in [
+              ('0171 5550123', 'Rosengarten'),
+              ('+49 171 5550123', 'Gartenbau'),
+            ]) {
+              final id = persons.add('Anna Schmidt', place: area.id);
+              persons
+                ..setText(id, PersonKeys.company, company)
+                ..setPhones(id, [PersonPhone(label: 'mobile', number: number)]);
+            }
+            await tester.pumpAndSettle();
+            await _openGrooming(tester);
+            expect(find.byType(GroomingScreen), findsOneWidget);
+            // Same Person ticked at the top, Same content off.
+            await _tap(
+              tester,
+              find.byKey(const ValueKey('grooming-section-samePerson')),
+            );
+            await _tap(
+              tester,
+              find.byKey(const ValueKey('grooming-section-duplicates')),
+            );
+            expect(find.text(t.groomingSamePerson(2)), findsOneWidget);
+          });
+
           /// The boiler's Note, with its two Amends, in the Note editor.
           Future<void> boilerEditor(WidgetTester tester) async {
             final t = await start(tester, seed());
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.text(t.starterHousehold));
             await tester.longPress(find.text(texts.boiler));
             await tester.pumpAndSettle();
@@ -1838,15 +1995,17 @@ void main() {
           });
 
           // Routines and the Agenda (#173): a new Reminder typed from the
-          // bar of All Routines and Reminders (obf-1185) with its chips, the snack's schedule on weekdays,
+          // Agenda's New Reminder (obf-1279) with its chips, the snack's schedule on weekdays,
           // its Re-nag and Escalation, a Reminder due now in its Note's
           // editor, the Missed Summary, the snack's History, the Agenda
           // with its groups, All Routines and Reminders and the Calendar
           // page.
           boxFrame('routines-and-agenda', 'set-up', (tester) async {
             final t = await start(tester, seed());
-            await _tap(tester, find.byKey(const ValueKey('allRoutines')));
-            await _tap(tester, find.byTooltip(t.newRoutineTooltip));
+            await _tap(
+              tester,
+              find.byKey(const ValueKey('agenda-new-reminder')),
+            );
             await tester.enterText(
               find.byType(TextField).first,
               texts.captureText,
@@ -2023,7 +2182,7 @@ void main() {
               tester,
               _Seeded(texts, lists: true)..store.themeChoice = choice,
             );
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.text(t.starterHousehold));
           }
 
@@ -2183,7 +2342,7 @@ void main() {
 
           boxFrame('lists-tallies-sessions-frogs', 'frog', (tester) async {
             final t = await start(tester, seed());
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.byTooltip(t.frogsTitle));
             expect(find.byType(FrogsScreen), findsOneWidget);
           });
@@ -2211,7 +2370,7 @@ void main() {
               _guideDpr,
               speech: speech,
             );
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.text(t.starterHousehold));
             return t;
           }
@@ -2334,7 +2493,7 @@ void main() {
               )..store.themeChoice = choice).store,
               _guideDpr,
             );
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             final field = find.widgetWithText(TextField, t.searchAllHint);
             await tester.enterText(field, query);
             await tester.pump(BrowserSearchField.pause);
@@ -2361,14 +2520,8 @@ void main() {
               ..capture('#$life/$health/$back')
               ..capture('#$life/$health')
               ..capture(language == 'de' ? '#garten' : '#garden');
-            final t = await _start(
-              tester,
-              boundary,
-              language,
-              seeded.store,
-              _guideDpr,
-            );
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await _start(tester, boundary, language, seeded.store, _guideDpr);
+            await swipeToAreas(tester);
             // "All tags…" ends the row of tags (obf-1074).
             await tester.drag(
               find.byKey(const ValueKey('tag-chips')),
@@ -2394,10 +2547,15 @@ void main() {
               _guideDpr,
               speech: FakeSpeech(installed: WhisperModel.base.sha256),
             );
-            await _tap(tester, find.byTooltip(t.profileTitle));
+            await _openProfile(tester);
             final settings = find.byKey(const ValueKey('deviceSettings'));
             await tester.ensureVisible(settings);
             await _tap(tester, settings);
+            // On the page of Capture (obf-1284).
+            await _tap(
+              tester,
+              find.byKey(const ValueKey('settings-page-capture')),
+            );
             final model = find.text(t.speechModelTitle);
             await tester.scrollUntilVisible(
               model,
@@ -2407,7 +2565,8 @@ void main() {
                     of: find.byType(SettingsScreen),
                     matching: find.byType(Scrollable),
                   )
-                  .first,
+                  // The group's page, over the first.
+                  .last,
             );
             await tester.pumpAndSettle();
             await _tap(tester, model);
@@ -2469,12 +2628,12 @@ void main() {
               seeded.store,
               _guideDpr,
             );
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.text(t.starterHousehold));
           });
 
-          // Print to Old Brain Fix (#293): the phone's Settings searched
-          // for its row, the print service on.
+          // Print to Old Brain Fix (#293): the phone's Settings at its row
+          // on the page of Capture (obf-1284), the print service on.
           boxFrame(texts175, 'print-in', (tester) async {
             final t = await _start(
               tester,
@@ -2483,21 +2642,18 @@ void main() {
               seed().store,
               _guideDpr,
             );
-            await _tap(tester, find.byTooltip(t.profileTitle));
+            await _openProfile(tester);
             final settings = find.byKey(const ValueKey('deviceSettings'));
             await tester.ensureVisible(settings);
             await _tap(tester, settings);
-            await tester.enterText(
-              find.descendant(
-                of: find.byKey(const ValueKey('settingsSearch')),
-                matching: find.byType(TextField),
-              ),
-              t.printService,
+            await _tap(
+              tester,
+              find.byKey(const ValueKey('settings-page-capture')),
             );
-            // The row found, without the cursor blinking in the field.
-            FocusManager.instance.primaryFocus?.unfocus();
+            final row = find.text(t.printServiceOn);
+            await Scrollable.ensureVisible(tester.element(row), alignment: 0.5);
             await tester.pumpAndSettle();
-            expect(find.text(t.printServiceOn), findsOneWidget);
+            expect(row.hitTestable(), findsOneWidget);
           });
 
           boxFrame(texts175, 'generated', (tester) async {
@@ -2561,7 +2717,7 @@ void main() {
             Finder finder, {
             bool open = true,
           }) async {
-            await _tap(tester, find.byTooltip(t.profileTitle));
+            await _openProfile(tester);
             await tester.scrollUntilVisible(
               finder,
               300,
@@ -2620,7 +2776,7 @@ void main() {
             final household = Places(seeded.store)
                 .areas()
                 .firstWhere((a) => a.starter == 'household');
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(
               tester,
               find.byKey(ValueKey('area-menu-${household.id}')),
@@ -2632,7 +2788,7 @@ void main() {
           /// The boiler's card in the Household with its ⋮ open.
           Future<AppLocalizations> boilerMenu(WidgetTester tester) async {
             final t = await sharingApp(tester, _Seeded(texts, people: true));
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.text(t.starterHousehold));
             final card = find.ancestor(
               of: find.text(texts.boiler),
@@ -2651,8 +2807,8 @@ void main() {
           }
 
           boxFrame(sharing176, 'send-profile', (tester) async {
-            final t = await sharingApp(tester, _Seeded(texts, people: true));
-            await _tap(tester, find.byTooltip(t.profileTitle));
+            await sharingApp(tester, _Seeded(texts, people: true));
+            await _openProfile(tester);
             expect(find.byKey(const ValueKey('sendProfile')), findsOneWidget);
           });
 
@@ -2700,7 +2856,7 @@ void main() {
             final work = Places(seeded.store)
                 .areas()
                 .firstWhere((a) => a.starter == 'work');
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.byKey(ValueKey('area-menu-${work.id}')));
             await _tap(tester, find.text(t.peopleTitle).last);
             expect(find.byType(PeopleScreen), findsOneWidget);
@@ -2737,7 +2893,7 @@ void main() {
             final household = Places(seeded.store)
                 .areas()
                 .firstWhere((a) => a.starter == 'household');
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(
               tester,
               find.byKey(ValueKey('area-menu-${household.id}')),
@@ -2805,6 +2961,36 @@ void main() {
             expect(find.byKey(const ValueKey('show-code')), findsOneWidget);
           });
 
+          // A computer that synced a minute ago is reachable, its Sync
+          // now ready; a tablet not seen since yesterday is not found
+          // (obf-1298).
+          boxFrame(sharing176, 'paired-now', (tester) async {
+            final seeded = _Seeded(texts);
+            for (final (id, name, print, ago) in [
+              ('device:guide-desk', 'Desk', 'ab', const Duration(minutes: 1)),
+              ('device:guide-tablet', 'Tablet', 'cd', const Duration(days: 1)),
+            ]) {
+              seeded.store.rememberDevice(
+                PairedDevice(
+                  id: id,
+                  name: name,
+                  fingerprint: print * 32,
+                  host: null,
+                  port: null,
+                  lastSync: _now.subtract(ago),
+                ),
+              );
+            }
+            final t = await sharingApp(tester, seeded);
+            await openSync(
+              tester,
+              t,
+              find.byKey(const ValueKey('auto-device:guide-tablet')),
+              find.text(t.pairedDevicesTitle),
+            );
+            expect(find.text(t.pairedSyncNow), findsNWidgets(2));
+          });
+
           boxFrame(sharing176, 'shared-folder', (tester) async {
             final t = await sharingApp(tester, _Seeded(texts));
             await openSync(
@@ -2841,10 +3027,40 @@ void main() {
           });
 
           boxFrame(sharing176, 'ai-task', (tester) async {
-            // The phone's Sync with the Laptop paired: an AI Task's
-            // changes come from there once accepted.
-            final t = await sharingApp(tester, _Seeded(texts, conflict: true));
-            await openSync(tester, t, find.text('Laptop'));
+            // The review of what the phone's Ask changed (obf-1288): the
+            // hoover bags made important, the paint filed with the car's
+            // service, the spare key starred.
+            final seeded = seed();
+            final store = seeded.store;
+            Note note(String text) =>
+                Notes(store).all().firstWhere((n) => n.text == text);
+            final hoover = note(texts.hooverBags);
+            final paint = note(texts.paint);
+            final car = note(texts.carService).place;
+            store.forAi(() {
+              store.askChange('set_importance', {
+                'id': hoover.id,
+                'importance': 'important',
+              });
+              store.askChange('file_note', {'id': paint.id, 'place': car});
+              store.askChange('set_favourite', {
+                'id': note(texts.spareKey).id,
+                'favourite': true,
+              });
+            });
+            final task = store.aiTask;
+            expect(task, isNotNull);
+            await start(tester, seeded);
+            unawaited(
+              Navigator.of(tester.element(find.byType(AgendaScreen))).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      AskReviewScreen(store: store, task: task ?? ''),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byKey(const ValueKey('ask-review-accept')), findsOne);
           });
 
           // Backups, locks and privacy (#177): Backups before and after
@@ -2857,7 +3073,7 @@ void main() {
             WidgetTester tester,
             AppLocalizations t,
           ) async {
-            await _tap(tester, find.byTooltip(t.profileTitle));
+            await _openProfile(tester);
             await _tap(tester, find.byKey(const ValueKey('backups')));
             expect(find.byType(BackupScreen), findsOneWidget);
           }
@@ -2867,27 +3083,25 @@ void main() {
             WidgetTester tester,
             AppLocalizations t,
           ) async {
-            await _tap(tester, find.byTooltip(t.profileTitle));
+            await _openProfile(tester);
             final settings = find.byKey(const ValueKey('deviceSettings'));
             await tester.ensureVisible(settings);
             await _tap(tester, settings);
             expect(find.byType(SettingsScreen), findsOneWidget);
           }
 
-          /// Settings scrolled to Privacy, its heading on top.
-          Future<void> toPrivacy(
+          /// The Settings' page of the group [page] (obf-1284), opened
+          /// by its row.
+          Future<void> openSettingsPage(
             WidgetTester tester,
             AppLocalizations t,
+            SettingsPage page,
           ) async {
-            final heading = find.text(t.settingsPrivacy);
-            await tester.scrollUntilVisible(
-              heading,
-              300,
-              scrollable: notesList.last,
-            );
+            await openSettings(tester, t);
+            final row = find.byKey(ValueKey('settings-page-${page.name}'));
+            await tester.ensureVisible(row);
             await tester.pumpAndSettle();
-            await Scrollable.ensureVisible(tester.element(heading));
-            await tester.pumpAndSettle();
+            await _tap(tester, row);
           }
 
           // A Login (obf-1195): its fields, the password covered.
@@ -2903,12 +3117,45 @@ void main() {
             );
             Logins(seeded.store).make(bank.id);
             final t = await start(tester, seeded);
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.text(t.starterHousehold));
             await tester.longPress(find.text('Bank'));
             await tester.pumpAndSettle();
             expect(find.byType(NoteEditorScreen), findsOneWidget);
             expect(find.byKey(const ValueKey('login-section')), findsOneWidget);
+          });
+
+          // Make a Login of a plain Note's lines (obf-1287): the username's
+          // list open on every line of the Note.
+          boxFrame(privacy177, 'make-login', (tester) async {
+            final seeded = seed();
+            final household = Places(seeded.store)
+                .areas()
+                .firstWhere((a) => a.starter == 'household');
+            Notes(seeded.store).capture(
+              'Bank\n4711-0815\nada@example.org\npass: Tiger-Lily-58\n'
+              'https://bank.example',
+              place: household.id,
+            );
+            final t = await start(tester, seeded);
+            await swipeToAreas(tester);
+            await _tap(tester, find.text(t.starterHousehold));
+            // A plain Note's card shows its lines as one text.
+            await tester.longPress(
+              find.textContaining('4711-0815', findRichText: true).first,
+            );
+            await tester.pumpAndSettle();
+            final make = find.byKey(const ValueKey('editor-make-login'));
+            await revealInEditor(tester, make);
+            await _tap(tester, make);
+            await _tap(
+              tester,
+              find.descendant(
+                of: find.byKey(const ValueKey('make-login-username')),
+                matching: find.byType(TextField),
+              ),
+            );
+            expect(find.text('ada@example.org'), findsWidgets);
           });
 
           boxFrame(privacy177, 'set-up', (tester) async {
@@ -3071,8 +3318,7 @@ void main() {
             seeded.store
               ..setPin('2468', iterations: 1)
               ..appLockOn = true;
-            await openSettings(tester, t);
-            await toPrivacy(tester, t);
+            await openSettingsPage(tester, t, SettingsPage.privacy);
             expect(find.byKey(const ValueKey('changePin')), findsOneWidget);
           });
 
@@ -3087,8 +3333,7 @@ void main() {
               ..setAreaLocked(area('work'), true)
               ..setAreaMasked(area('work'), false);
             final t = await start(tester, seeded);
-            await openSettings(tester, t);
-            await toPrivacy(tester, t);
+            await openSettingsPage(tester, t, SettingsPage.privacy);
             await _tap(tester, find.byKey(const ValueKey('areaLocks')));
             expect(find.byType(AreaLocksScreen), findsOneWidget);
           });
@@ -3101,8 +3346,8 @@ void main() {
                 .areas()
                 .firstWhere((a) => a.starter == 'household')
                 .id;
-            final t = await start(tester, seeded);
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await start(tester, seeded);
+            await swipeToAreas(tester);
             await _tap(tester, find.byKey(ValueKey('area-menu-$household')));
             expect(
               find.byKey(ValueKey('area-hidden-from-ai-$household')),
@@ -3123,9 +3368,54 @@ void main() {
             expect(find.text(t.settingsIntro), findsOneWidget);
           });
 
-          // Settings ▸ Categories (obf-1246): the starter set with one
-          // renamed, some removed and one added, "Transfer" built in, and
-          // a payee rule, all on one screen.
+          // The Finances page (obf-1283), from the Dashboard's Finances:
+          // This month of a current account and the cash, the actions and
+          // the two Accounts with their balance.
+          boxFrame('lists-tallies-sessions-frogs', 'finances', (tester) async {
+            final seeded = seed();
+            final german = language == 'de';
+            final notes = Notes(seeded.store);
+            final accounts = AccountNotes(seeded.store);
+            final household = Places(seeded.store)
+                .areas()
+                .firstWhere((a) => a.starter == 'household')
+                .id;
+            String account(String name) {
+              final id = notes.capture(name, place: household).id;
+              accounts.make(id, 'EUR');
+              return id;
+            }
+
+            final giro = account(german ? 'Girokonto' : 'Current account');
+            final cash = account(german ? 'Bargeld' : 'Cash');
+            void add(String id, int day, int amount, String category) =>
+                accounts.add(
+                  id,
+                  date: Day(2026, 10, day),
+                  amount: amount,
+                  category: category,
+                );
+            add(giro, 1, 245000, AccountCategoryKeys.income);
+            add(giro, 2, -82000, AccountCategoryKeys.rent);
+            add(giro, 9, -18640, AccountCategoryKeys.food);
+            add(giro, 12, -4900, AccountCategoryKeys.transport);
+            add(giro, 15, -10000, AccountKeys.transferCategory);
+            add(cash, 15, 10000, AccountKeys.transferCategory);
+            add(cash, 20, -2350, AccountCategoryKeys.food);
+            add(cash, 24, -1200, AccountCategoryKeys.leisure);
+            await start(tester, seeded);
+            await _showDashboard(tester);
+            final finances = find.byKey(const ValueKey('dashboard-finances'));
+            await tester.ensureVisible(finances);
+            await tester.pumpAndSettle();
+            await _tap(tester, finances);
+            expect(find.byType(FinancesScreen), findsOneWidget);
+            expect(find.byKey(const ValueKey('finances-this-month')), findsOne);
+          });
+
+          // The Finances page's Categories (obf-1246, obf-1283): the
+          // starter set with one renamed, some removed and one added, and
+          // "Transfer" built in.
           boxFrame('lists-tallies-sessions-frogs', 'categories', (
             tester,
           ) async {
@@ -3150,17 +3440,17 @@ void main() {
                 category: german ? 'Haustiere' : 'Pets',
                 shown: words,
               );
-            final t = await start(tester, seeded);
-            await openSettings(tester, t);
-            // The rule at the bottom, the list above it.
-            final rule = find.byKey(
-              ValueKey(
-                german ? 'payee-rule-tierarzt müller' : 'payee-rule-vet miller',
-              ),
-            );
-            await Scrollable.ensureVisible(tester.element(rule), alignment: 1);
+            await start(tester, seeded);
+            await _showDashboard(tester);
+            final finances = find.byKey(const ValueKey('dashboard-finances'));
+            await tester.ensureVisible(finances);
             await tester.pumpAndSettle();
-            expect(rule.hitTestable(), findsOneWidget);
+            await _tap(tester, finances);
+            await _tap(
+              tester,
+              find.byKey(const ValueKey('finances-categories')),
+            );
+            expect(find.byType(CategoriesScreen), findsOneWidget);
             expect(
               find
                   .byKey(ValueKey('category-${AccountCategoryKeys.food}'))
@@ -3228,7 +3518,7 @@ void main() {
               _guideDpr,
               files: files,
             );
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             await _tap(tester, find.text(t.starterHousehold));
             final name = find.text(german ? 'Girokonto' : 'Current account');
             await tester.scrollUntilVisible(
@@ -3355,8 +3645,8 @@ void main() {
           boxFrame(desktop178, 'menu-bar', (tester) async {
             // A Profile of fixed keys: its short code is the same on
             // every run.
-            final t = await sharingApp(tester, _Seeded(texts, people: true));
-            await _tap(tester, find.byTooltip(t.profileTitle));
+            await sharingApp(tester, _Seeded(texts, people: true));
+            await _openProfile(tester);
             expect(
               find.byKey(const ValueKey('deviceSettings')),
               findsOneWidget,
@@ -3377,7 +3667,7 @@ void main() {
 
           boxFrame(desktop178, 'keys', (tester) async {
             final t = await start(tester, seed());
-            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await swipeToAreas(tester);
             expect(find.text(t.starterHousehold), findsOneWidget);
           });
 
@@ -3395,8 +3685,8 @@ void main() {
 
           boxFrame(desktop178, 'drop', (tester) async {
             await start(tester, seed());
-            await _tap(tester, find.byIcon(Icons.add));
-            expect(fanEntry('gallery'), findsOneWidget);
+            await _showQuick(tester);
+            expect(quickButton('gallery'), findsOneWidget);
           });
 
           boxFrame(desktop178, 'notifications', (tester) async {
@@ -3578,7 +3868,7 @@ void main() {
 
           boxFrame(desktop178, 'look', (tester) async {
             final t = await start(tester, seed());
-            await openSettings(tester, t);
+            await openSettingsPage(tester, t, SettingsPage.look);
             expect(find.byKey(const ValueKey('fatFingers')), findsOneWidget);
           });
 

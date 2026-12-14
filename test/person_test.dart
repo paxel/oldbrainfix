@@ -150,7 +150,7 @@ void main() {
       OldBrainFixApp(store: ann, alarms: FakeAlarms(), profile: platform),
     );
     await tester.pumpAndSettle();
-    await tap(tester, find.byKey(const ValueKey('browse')));
+    await swipeToAreas(tester);
     await tap(tester, find.text('Household'));
     await tap(tester, find.byKey(const ValueKey('author-open')));
     expect(find.byType(PersonScreen), findsOneWidget);
@@ -491,7 +491,7 @@ void main() {
         OldBrainFixApp(store: ann, alarms: FakeAlarms(), profile: platform),
       );
       await tester.pumpAndSettle();
-      await tap(tester, find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await tap(tester, find.text('Household'));
       expect(find.byType(NoteCard), findsNWidgets(3));
       await pick(tester, 'me');
@@ -528,7 +528,7 @@ void main() {
         OldBrainFixApp(store: ann, alarms: FakeAlarms(), profile: platform),
       );
       await tester.pumpAndSettle();
-      await tap(tester, find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       expect(find.byKey(const ValueKey('personFilter')), findsNothing);
       await tester.enterText(find.byType(TextField), 'bread');
       await tester.pump(BrowserSearchField.pause);
@@ -579,7 +579,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tap(tester, find.byKey(const ValueKey('browse')));
+        await swipeToAreas(tester);
         if (place == 'All Notes') {
           await tap(tester, find.byTooltip('All Notes'));
         } else {

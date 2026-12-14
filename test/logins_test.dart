@@ -12,6 +12,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'editor_actions.dart';
 import 'reveal.dart';
+import 'open_settings.dart';
 
 /// A Login on the phone (obf-1195, ADR 0064): the kind badge makes one of
 /// a Plain Note and back; its page shows its addresses, its username and
@@ -166,6 +167,95 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  /// The text the combo box [name] of "Make a Login" holds (obf-1287).
+  String boxText(WidgetTester tester, String name) => tester
+      .widget<TextField>(
+        find.descendant(
+          of: key('make-login-$name'),
+          matching: find.byType(TextField),
+        ),
+      )
+      .controller!
+      .text;
+
+  testWidgets('Make a Login offers every line of the Note in each box, '
+      'starts on what the Kind badge fills, and makes the Login of what is '
+      'picked and typed (obf-1287)', (tester) async {
+    final id = notes.capture(text).id;
+    await edit(tester, id);
+    await tap(tester, key('editor-make-login'));
+    expect(find.text('Make a Login'), findsOneWidget);
+    expect(boxText(tester, 'address'), 'https://mail.example.com');
+    expect(boxText(tester, 'username'), 'emil');
+    expect(boxText(tester, 'password'), 'geheim1');
+
+    // Its list offers every line, the name and the description's too,
+    // though the box holds a value already.
+    // Typed in place of a line.
+    await tester.enterText(
+      find.descendant(
+        of: key('make-login-username'),
+        matching: find.byType(TextField),
+      ),
+      'typed 2',
+    );
+    await tester.pumpAndSettle();
+    // A tap beside the boxes closes the list typing opened.
+    await tap(tester, find.text('Make a Login'));
+    await tap(
+      tester,
+      find.descendant(
+        of: key('make-login-password'),
+        matching: find.byType(TextField),
+      ),
+    );
+    for (final line in [
+      'Mail',
+      'user: emil',
+      'pass: geheim1',
+      'https://mail.example.com',
+      'The old account',
+    ]) {
+      expect(
+        find.widgetWithText(MenuItemButton, line),
+        findsWidgets,
+        reason: line,
+      );
+    }
+    await tap(
+      tester,
+      find.widgetWithText(MenuItemButton, 'The old account').last,
+    );
+    expect(boxText(tester, 'password'), 'The old account');
+    await tap(tester, key('make-login-create'));
+    // The first Login offers the Area, as the Kind badge's does.
+    expect(key('passwords-area-offer'), findsOneWidget);
+    await tap(tester, key('passwords-area-not-now'));
+    final made = logins.byNote(id)!;
+    expect(made.username, 'typed 2');
+    expect(made.password, 'The old account');
+    expect(made.addresses, ['https://mail.example.com']);
+    // The password's line left the text (ADR 0064).
+    expect(notes.byId(id)!.text, 'Mail');
+    expect(key('login-section'), findsOneWidget);
+    // A Login is offered no Make a Login.
+    expect(key('editor-make-login'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Make a Login left by Cancel leaves the Note plain '
+      '(obf-1287)', (tester) async {
+    final id = notes.capture('Shop').id;
+    await edit(tester, id);
+    await tap(tester, key('editor-make-login'));
+    expect(boxText(tester, 'address'), '');
+    expect(boxText(tester, 'username'), '');
+    expect(boxText(tester, 'password'), '');
+    await tap(tester, find.text('Cancel'));
+    expect(logins.isLogin(id), isFalse);
+    expect(key('editor-make-login'), findsOneWidget);
+  });
+
   testWidgets('Copy puts the password on the clipboard and takes it off '
       'after 30 seconds, unless something else was copied since', (
     tester,
@@ -270,7 +360,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(OldBrainFixApp(store: store));
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
     expect(find.text('emil'), findsOneWidget);
     expect(find.text('https://mail.example.com'), findsOneWidget);

@@ -34,6 +34,7 @@ use oldbrainfix_core::relations::{Relations, kinds};
 use oldbrainfix_core::{
     DeviceSettings, Notes, PersonSettings, Places, SigningKey, Store, parse_time,
 };
+use oldbrainfix_gui::settings_search::SettingsGroup;
 use oldbrainfix_gui::spotlight::{self, BEFORE_070, MANIFEST};
 use oldbrainfix_gui::{App, Page, Selection};
 
@@ -142,14 +143,14 @@ fn click_at(harness: &mut Harness<'_, App>, at: Pos2) {
 fn due_tips_are_those_not_shown_in_the_manifests_order() {
     let tips = spotlight::tips(spotlight::AGENDA);
     let all: Vec<&str> = spotlight::due("", tips).iter().map(|t| t.id).collect();
-    assert_eq!(all.first(), Some(&"agenda-add"));
+    assert_eq!(all.first(), Some(&"agenda-places"));
     assert_eq!(all.len(), tips.len());
-    let rest: Vec<&str> = spotlight::due("agenda-add, agenda-back", tips)
+    let rest: Vec<&str> = spotlight::due("agenda-places, agenda-back", tips)
         .iter()
         .map(|t| t.id)
         .collect();
-    assert!(!rest.contains(&"agenda-add") && !rest.contains(&"agenda-back"));
-    assert_eq!(rest.first(), Some(&"agenda-places"));
+    assert!(!rest.contains(&"agenda-places") && !rest.contains(&"agenda-back"));
+    assert_eq!(rest.first(), Some(&"agenda-all-routines"));
     assert!(spotlight::tips("no such screen").is_empty());
 }
 
@@ -161,9 +162,12 @@ fn every_tip_id_is_unique_and_every_frozen_one_is_in_its_manifest() {
         ids.dedup();
         assert_eq!(ids.len(), screen.tips.len(), "{}", screen.id);
     }
+    // The capture "+" left the Agenda for the Dashboard (obf-1277), and
+    // its tip with it.
+    let gone = ["agenda-add"];
     for (screen, frozen) in BEFORE_070 {
         let tips = spotlight::tips(screen);
-        for id in *frozen {
+        for id in frozen.iter().filter(|id| !gone.contains(id)) {
             assert!(tips.iter().any(|t| t.id == *id), "{screen}: {id}");
         }
     }
@@ -174,10 +178,7 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
     let store = store()?;
     assert!(spotlight::seed(&store, false)?);
     // 1.0.0's tips stay due too (obf-1214).
-    assert_eq!(
-        due(&store, spotlight::AGENDA)?,
-        ["agenda-favourites", "agenda-grooming", "agenda-quiet"]
-    );
+    assert_eq!(due(&store, spotlight::AGENDA)?, ["agenda-quiet"]);
     assert_eq!(due(&store, spotlight::QUICK_NOTE)?, ["quick-more"]);
     assert_eq!(
         due(&store, spotlight::NOTE_DIALOG)?,
@@ -195,6 +196,7 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
             "note-rich-paste",
             "note-split",
             "note-relate",
+            "note-make-login",
             "note-parts",
             "note-read-pages",
             "note-person",
@@ -210,12 +212,19 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
     );
     assert_eq!(
         due(&store, spotlight::SETTINGS)?,
-        [
-            "settings-show-tips",
-            "settings-grammar",
-            "settings-tips-switch",
-            "settings-categories"
-        ]
+        ["settings-show-tips", "settings-tips-switch"]
+    );
+    // Code languages left the Settings for their own page (obf-1285),
+    // their tip with them.
+    assert_eq!(
+        due(&store, spotlight::CODE_LANGUAGES)?,
+        ["settings-grammar"]
+    );
+    // 1.2.0's Finances page (obf-1283), and its Categories, whose tip
+    // left the Settings with them.
+    assert_eq!(
+        due(&store, spotlight::FINANCES)?,
+        ["finances-actions", "settings-categories"]
     );
     // obf-1065's ⋮ of an Area or a Topic came after.
     assert_eq!(
@@ -229,13 +238,34 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
         ["all-routines-export"]
     );
     // 1.1.0's tips of the Ask panel's model box (obf-1249) and New chat
-    // (obf-1232).
-    assert_eq!(due(&store, spotlight::ASK)?, ["ask-model", "ask-new-chat"]);
-    // 1.1.0's tip of Grooming's empty Areas and Topics (obf-1250).
-    assert_eq!(due(&store, spotlight::GROOMING)?, ["grooming-empty-places"]);
+    // (obf-1232), and 1.2.0's of Review of what Ask changed (obf-1288).
+    assert_eq!(
+        due(&store, spotlight::ASK)?,
+        ["ask-model", "ask-new-chat", "ask-review"]
+    );
+    // 1.1.0's tip of Grooming's empty Areas and Topics (obf-1250), and
+    // 1.2.0's of its Persons that are one (obf-1282).
+    assert_eq!(
+        due(&store, spotlight::GROOMING)?,
+        ["grooming-empty-places", "grooming-same-person"]
+    );
     // 1.1.0's tips of apps nearby and an app's first AXT file (obf-1033).
     assert_eq!(due(&store, spotlight::IMPORTS)?, ["imports-nearby"]);
     assert_eq!(due(&store, spotlight::AXT)?, ["axt-remember"]);
+    // 1.2.0's tip of the paired Devices' Sync now (obf-1298).
+    assert_eq!(due(&store, spotlight::SYNC)?, ["sync-now"]);
+    // 1.2.0's tips of the Dashboard (obf-1276), its Kind buttons
+    // (obf-1299), its Quick section (obf-1277) and its Favourites
+    // (obf-1278).
+    assert_eq!(
+        due(&store, spotlight::DASHBOARD)?,
+        [
+            "dashboard-buttons",
+            "dashboard-kinds",
+            "dashboard-quick",
+            "dashboard-favourites"
+        ]
+    );
     // Once only.
     spotlight::show_again(&store)?;
     assert!(!spotlight::seed(&store, false)?);
@@ -332,17 +362,17 @@ fn the_window_shows_no_tip_unless_they_are_switched_on() -> TestResult {
 fn the_agendas_tour_marks_each_tip_before_it_shows_and_next_chains() -> TestResult {
     let store = store()?;
     let mut harness = window(&store, Selection::Agenda)?;
-    assert_eq!(harness.state().spotlight_showing(), Some("agenda-add"));
+    assert_eq!(harness.state().spotlight_showing(), Some("agenda-places"));
     assert!(says(
         &harness,
-        "Writes a thought down at once; you sort it in later."
+        "Unsorted, All Notes and your Areas with their Topics are here."
     ));
-    assert!(!due(&store, spotlight::AGENDA)?.contains(&"agenda-add"));
-    assert!(due(&store, spotlight::AGENDA)?.contains(&"agenda-places"));
+    assert!(!due(&store, spotlight::AGENDA)?.contains(&"agenda-places"));
+    assert!(due(&store, spotlight::AGENDA)?.contains(&"agenda-back"));
 
     click(&mut harness, "Next")?;
-    assert_eq!(harness.state().spotlight_showing(), Some("agenda-places"));
-    assert!(!due(&store, spotlight::AGENDA)?.contains(&"agenda-places"));
+    assert_eq!(harness.state().spotlight_showing(), Some("agenda-back"));
+    assert!(!due(&store, spotlight::AGENDA)?.contains(&"agenda-back"));
 
     // To the last, whose button says Got it and ends the tour.
     for _ in 0..10 {
@@ -379,7 +409,7 @@ fn skip_ends_the_tour_and_counts_the_rest_as_shown() -> TestResult {
 fn a_click_beside_the_card_ends_the_tour_and_nothing_beneath_takes_it() -> TestResult {
     let store = store()?;
     let mut harness = window(&store, Selection::Agenda)?;
-    assert_eq!(harness.state().spotlight_showing(), Some("agenda-add"));
+    assert_eq!(harness.state().spotlight_showing(), Some("agenda-places"));
     click_at(&mut harness, Pos2::new(1270.0, 790.0));
     assert_eq!(harness.state().spotlight_showing(), None);
     assert!(due(&store, spotlight::AGENDA)?.is_empty());
@@ -566,6 +596,14 @@ fn show_tips_again_in_the_settings_brings_them_back_on_the_next_visit() -> TestR
     harness.run();
     assert_eq!(harness.state().spotlight_showing(), Some("settings-search"));
     click(&mut harness, "Skip")?;
+    // On the page of Help (obf-1284), its own tips skipped too.
+    press(&mut harness, "Help")?;
+    for _ in 0..4 {
+        if harness.state().spotlight_showing().is_none() {
+            break;
+        }
+        click(&mut harness, "Skip")?;
+    }
     press(&mut harness, "Show tips again")?;
     assert_eq!(
         harness.state().notice(),
@@ -582,7 +620,7 @@ fn show_tips_again_in_the_settings_brings_them_back_on_the_next_visit() -> TestR
     // Back on the Agenda, its tour starts again.
     harness.state_mut().close_page();
     harness.run();
-    assert_eq!(harness.state().spotlight_showing(), Some("agenda-add"));
+    assert_eq!(harness.state().spotlight_showing(), Some("agenda-places"));
     Ok(())
 }
 
@@ -601,10 +639,7 @@ fn switched_on_a_first_start_gets_every_tip_and_an_updated_device_the_new_ones()
     let updated = store()?;
     let mut app = App::new(updated.clone(), "en");
     app.set_spotlights(true)?;
-    assert_eq!(
-        due(&updated, spotlight::AGENDA)?,
-        ["agenda-favourites", "agenda-grooming", "agenda-quiet"]
-    );
+    assert_eq!(due(&updated, spotlight::AGENDA)?, ["agenda-quiet"]);
     Ok(())
 }
 
@@ -627,7 +662,7 @@ fn show_tips_off_shows_no_tip_and_counts_none_as_shown() -> TestResult {
         assert_eq!(due(&store, screen.id)?.len(), screen.tips.len());
     }
     // Nor in the Settings, where the switch shows off.
-    harness.state_mut().open(Page::Settings);
+    harness.state_mut().open_settings(SettingsGroup::Help);
     harness.run();
     assert_eq!(harness.state().spotlight_showing(), None);
     assert!(!switch_on(&harness)?);
@@ -644,7 +679,7 @@ fn show_tips_off_shows_no_tip_and_counts_none_as_shown() -> TestResult {
     assert_eq!(harness.state().spotlight_showing(), None);
     harness.state_mut().close_page();
     harness.run();
-    assert_eq!(harness.state().spotlight_showing(), Some("agenda-add"));
+    assert_eq!(harness.state().spotlight_showing(), Some("agenda-places"));
     Ok(())
 }
 
@@ -652,14 +687,14 @@ fn show_tips_off_shows_no_tip_and_counts_none_as_shown() -> TestResult {
 fn no_more_tips_switches_them_off_at_once_and_show_tips_again_on() -> TestResult {
     let store = store()?;
     let mut harness = window(&store, Selection::Agenda)?;
-    assert_eq!(harness.state().spotlight_showing(), Some("agenda-add"));
+    assert_eq!(harness.state().spotlight_showing(), Some("agenda-places"));
     click(&mut harness, "No more tips")?;
     assert_eq!(harness.state().spotlight_showing(), None);
     assert_eq!(store.local_setting("tipsOff")?.as_deref(), Some("true"));
     assert!(!DeviceSettings::new(&store).tips_on()?);
     // The rest stays due for when they are on again.
-    assert!(due(&store, spotlight::AGENDA)?.contains(&"agenda-places"));
-    harness.state_mut().open(Page::Settings);
+    assert!(due(&store, spotlight::AGENDA)?.contains(&"agenda-back"));
+    harness.state_mut().open_settings(SettingsGroup::Help);
     harness.run();
     harness.run_steps(4);
     assert_eq!(harness.state().spotlight_showing(), None);
@@ -669,7 +704,7 @@ fn no_more_tips_switches_them_off_at_once_and_show_tips_again_on() -> TestResult
     assert!(DeviceSettings::new(&store).tips_on()?);
     harness.state_mut().close_page();
     harness.run();
-    assert_eq!(harness.state().spotlight_showing(), Some("agenda-add"));
+    assert_eq!(harness.state().spotlight_showing(), Some("agenda-places"));
     Ok(())
 }
 
@@ -678,7 +713,7 @@ fn the_settings_tour_points_at_the_switch_once() -> TestResult {
     let store = store()?;
     let mut harness = window(&store, Selection::Agenda)?;
     click(&mut harness, "Skip")?;
-    harness.state_mut().open(Page::Settings);
+    harness.state_mut().open_settings(SettingsGroup::Help);
     harness.run();
     for _ in 0..10 {
         if harness.state().spotlight_showing() == Some("settings-tips-switch") {
@@ -746,7 +781,7 @@ fn the_cards_three_buttons_sit_side_by_side_under_its_sentence_in_german() -> Te
     app.set_spotlights(true)?;
     spotlight::show_again(&store)?;
     let mut harness = shown(app);
-    assert_eq!(harness.state().spotlight_showing(), Some("agenda-add"));
+    assert_eq!(harness.state().spotlight_showing(), Some("agenda-places"));
     the_row_fits(&harness, "Weiter")?;
     // The last tip's Verstanden, wider than Weiter.
     for _ in 0..10 {
@@ -841,6 +876,9 @@ fn the_agendas_tour_waits_for_its_first_read_and_takes_quiet_today_along() -> Te
         }
         own.clone()
     });
+    // It opens on the Dashboard (obf-1276); the Agenda clicked before
+    // the first frame.
+    app.select(Selection::Agenda);
     app.set_spotlights(true)?;
     spotlight::show_again(&shown)?;
     let mut harness = Harness::builder()
@@ -873,7 +911,7 @@ fn the_agendas_tour_waits_for_its_first_read_and_takes_quiet_today_along() -> Te
     }
     assert!(harness.state().agenda_read().0, "the read never came");
     harness.run();
-    assert_eq!(harness.state().spotlight_showing(), Some("agenda-add"));
+    assert_eq!(harness.state().spotlight_showing(), Some("agenda-places"));
     // One tour, Quiet today in it.
     next_to(&mut harness, "agenda-quiet")?;
     click(&mut harness, "Got it")?;
@@ -886,7 +924,7 @@ fn on_a_quiet_day_the_tip_of_quiet_today_stays_due() -> TestResult {
     let store = store()?;
     PersonSettings::new(&store).quiet_today(&utc)?;
     let mut harness = window(&store, Selection::Agenda)?;
-    assert_eq!(harness.state().spotlight_showing(), Some("agenda-add"));
+    assert_eq!(harness.state().spotlight_showing(), Some("agenda-places"));
     for _ in 0..12 {
         if harness
             .query_all_by_role_and_label(Role::Button, "Got it")
@@ -966,7 +1004,10 @@ fn groomings_tip_points_at_the_empty_places_and_waits_without_them() -> TestResu
     let mut harness = window(&store, Selection::Grooming)?;
     harness.run_steps(4);
     assert_eq!(harness.state().spotlight_showing(), None);
-    assert_eq!(due(&store, spotlight::GROOMING)?, ["grooming-empty-places"]);
+    assert_eq!(
+        due(&store, spotlight::GROOMING)?,
+        ["grooming-empty-places", "grooming-same-person"]
+    );
     drop(harness);
     Places::new(&store).add_area("Health")?;
     let mut harness = window(&store, Selection::Grooming)?;
@@ -1149,5 +1190,33 @@ fn the_note_dialogs_tour_points_at_a_parts_handle() -> TestResult {
     let shown = walk(&mut harness)?;
     assert!(shown.contains(&"note-parts"), "{shown:?}");
     assert!(!due(&store, spotlight::NOTE_DIALOG)?.contains(&"note-parts"));
+    Ok(())
+}
+
+/// Grooming's tip of Persons that are one (obf-1282) points at their
+/// group, and waits while there is none.
+#[test]
+fn groomings_tip_points_at_persons_that_are_one() -> TestResult {
+    use oldbrainfix_core::person_notes::{PersonNotes, keys};
+    let store = store()?;
+    oldbrainfix_core::DeviceSettings::new(&store).set_grooming_sections(
+        &[oldbrainfix_core::GroomingSection::SamePerson]
+            .into_iter()
+            .collect(),
+    )?;
+    let persons = PersonNotes::new(&store);
+    persons.add("Carla", None)?;
+    let other = persons.add("Carla", None)?;
+    persons.set_text(&other, keys::COMPANY, Some("Acme"))?;
+    let mut harness = window(&store, Selection::Grooming)?;
+    harness.run_steps(4);
+    assert_eq!(
+        harness.state().spotlight_showing(),
+        Some("grooming-same-person")
+    );
+    assert!(says(
+        &harness,
+        "Persons that are one show here; Do it joins them."
+    ));
     Ok(())
 }

@@ -189,6 +189,49 @@ impl Store {
         Ok(true)
     }
 
+    /// Where to try the paired `device`, in turn, as the Dart core's
+    /// `pairedAddresses`: where mDNS `found` it (at each of its
+    /// addresses), its address by hand
+    /// (with the port it was last found at when none was typed), and
+    /// where it was last; each once.
+    pub fn paired_addresses(
+        &self,
+        device: &PairedDevice,
+        found: &[(String, u16)],
+    ) -> Result<Vec<(String, u16)>> {
+        let hand = self.hand_address(&device.id)?;
+        let mut addresses: Vec<(String, u16)> = Vec::new();
+        let mut add = |host: Option<String>, port: Option<u16>| {
+            if let (Some(host), Some(port)) = (host, port) {
+                let address = (host, port);
+                if !addresses.contains(&address) {
+                    addresses.push(address);
+                }
+            }
+        };
+        for (host, port) in found {
+            add(Some(host.clone()), Some(*port));
+        }
+        let hand_port = hand.as_ref().and_then(|h| h.port).or(device.port);
+        add(hand.map(|h| h.host), hand_port);
+        add(device.host.clone(), device.port);
+        Ok(addresses)
+    }
+
+    /// Whether this Device may reach the paired `device` at `host`, as
+    /// the Dart core's `mayReachPaired`: on the local network, or at the
+    /// address typed for it by hand, which may be a VPN's anywhere.
+    pub fn may_reach_paired(&self, device: &PairedDevice, host: &str) -> Result<bool> {
+        Ok(crate::lan::is_private_host(host) || self.is_hand_address(device, host)?)
+    }
+
+    /// Whether `host` is the address typed by hand for `device`.
+    pub fn is_hand_address(&self, device: &PairedDevice, host: &str) -> Result<bool> {
+        Ok(self
+            .hand_address(&device.id)?
+            .is_some_and(|hand| hand.host == host.to_ascii_lowercase()))
+    }
+
     /// Every paired Device, by name.
     pub fn paired_devices(&self) -> Result<Vec<PairedDevice>> {
         let mut devices: Vec<PairedDevice> = self

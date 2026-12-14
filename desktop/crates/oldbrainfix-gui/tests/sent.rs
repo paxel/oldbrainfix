@@ -18,6 +18,7 @@
 // them with these lints allowed (obf-1252).
 #![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -165,6 +166,7 @@ fn a_person_without_a_name_shows_as_no_name() -> TestResult {
     app.select(Selection::All);
     app.select_note(&note.id);
     let mut harness = window(app);
+    rail::reveal(&mut harness, "Send to a person");
     harness.get_by_label("Send to a person").click_accesskit();
     harness.run();
     assert!(shows(&harness, "No name, encrypted"));
@@ -192,6 +194,7 @@ fn a_note_is_saved_to_send_encrypted_to_a_person_met_or_signed_only() -> TestRes
     }
     let mut harness = window(app);
 
+    rail::reveal(&mut harness, "Send to a person");
     harness.get_by_label("Send to a person").click_accesskit();
     harness.run();
     assert!(shows(&harness, "Ben, encrypted"));
@@ -246,6 +249,7 @@ fn a_new_send_picks_nobody_and_an_update_starts_at_the_person_before() -> TestRe
     let mut harness = window(app);
 
     // New: nobody picked, not even the first person, and Send waits.
+    rail::reveal(&mut harness, "Send to a person");
     harness.get_by_label("Send to a person").click_accesskit();
     harness.run();
     assert!(shows(&harness, "Send this Note"));
@@ -432,6 +436,7 @@ fn a_note_sent_before_goes_as_an_update_or_a_cancellation() -> TestResult {
     }
     let mut harness = window(app);
 
+    rail::reveal(&mut harness, "Send to a person");
     harness.get_by_label("Send to a person").click_accesskit();
     harness.run();
     assert!(shows(&harness, "Send an update"));

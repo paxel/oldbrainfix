@@ -235,6 +235,20 @@ pub(crate) struct Scopes {
     drafting: HashMap<ThreadId, String>,
     log_only: HashMap<ThreadId, usize>,
     pub(crate) for_ai: HashMap<ThreadId, crate::hidden::AiView>,
+    /// The Join of two Persons `join_persons` drafts on the thread
+    /// (obf-1281, ADR 0087): the Person going and the one kept, whose
+    /// Routines alone may be moved from the one to the other.
+    joining: HashMap<ThreadId, (String, String)>,
+}
+
+/// Ends [`Store::joining_persons`] for the thread, also on a panic.
+struct JoinEnd<'a>(&'a Store);
+
+impl Drop for JoinEnd<'_> {
+    fn drop(&mut self) {
+        let thread = std::thread::current().id();
+        self.0.scopes.lock().joining.remove(&thread);
+    }
 }
 
 /// Ends a scope of [`Scopes`] for the thread, also when its body panics.
@@ -439,6 +453,37 @@ impl Store {
         out
     }
 
+    /// Runs `body`, the Join of the Person `gone` into the Person `keep`
+    /// that `join_persons` drafts (obf-1281, ADR 0087), letting it move
+    /// a Routine of `gone` to `keep`: the one rewrite of a Routine's Note
+    /// an AI Task makes, which it may nowhere else.
+    pub(crate) fn joining_persons<T>(
+        &self,
+        gone: &str,
+        keep: &str,
+        body: impl FnOnce() -> Result<T>,
+    ) -> Result<T> {
+        let thread = std::thread::current().id();
+        self.scopes
+            .lock()
+            .joining
+            .insert(thread, (gone.to_string(), keep.to_string()));
+        let _end = JoinEnd(self);
+        body()
+    }
+
+    /// Whether the thread drafts the Join of `gone` into `keep`, which may
+    /// move `routine`, now of `gone`, to `keep` ([`Store::joining_persons`]).
+    fn joins_routine(&self, routine: &str, keep: Option<&str>) -> Result<bool> {
+        let thread = std::thread::current().id();
+        let joining = self.scopes.lock().joining.get(&thread).cloned();
+        let Some((gone, kept)) = joining else {
+            return Ok(false);
+        };
+        Ok(keep == Some(kept.as_str())
+            && self.current(routine, routine_keys::NOTE)?.as_deref() == Some(gone.as_str()))
+    }
+
     /// The set this thread drafts into, inside [`Store::drafting`].
     pub(crate) fn drafting_into(&self) -> Option<String> {
         let thread = std::thread::current().id();
@@ -588,7 +633,14 @@ impl Store {
         let made = self.logged_history(entity)?.is_empty();
         // Deleting an Area or Topic writes its type to null.
         let deletes = field == note_keys::TYPE && value.is_none() && matches!(ty, "area" | "topic");
-        if MADE_ONCE.contains(&field) && !made && !deletes {
+        // A Join of two Persons moves the other's Routines and Reminders
+        // to the kept one (obf-1281, ADR 0087): only inside
+        // `join_persons`, from the Person going to the one kept, may a
+        // Routine's Note be written again, to a Note whose Area it may
+        // manage, as below.
+        let moves_routine =
+            ty == "routine" && field == routine_keys::NOTE && self.joins_routine(entity, value)?;
+        if MADE_ONCE.contains(&field) && !made && !deletes && !moves_routine {
             return refuse("written when it was made");
         }
         if field == note_keys::TYPE && value != Some(ty) && !deletes {

@@ -43,6 +43,7 @@ use crate::note_kinds;
 use crate::notes::{Attachment, CapturedDetail, Importance, Note, Notes};
 use crate::one_time_codes::OneTimeCode;
 use crate::people::PersonFilter;
+use crate::person_join::{self, JoinPick, PersonJoin};
 use crate::person_notes::{self, PersonNote, PersonNotes, keys as person_keys};
 use crate::person_settings::PersonSettings;
 use crate::places::{NotesGo, Places};
@@ -787,6 +788,55 @@ const PERSON_LINES: [(&str, &str); 8] = [
     ("website", person_keys::WEBSITE),
 ];
 const PERSON_LISTS: [&str; 4] = ["birthday", "phones", "emails", "addresses"];
+/// The fields `join_persons` takes picks for, by their names there
+/// (obf-1281).
+const JOIN_PICKS: [(&str, &str); 11] = [
+    ("name", person_join::fields::NAME),
+    ("description", person_join::fields::DESCRIPTION),
+    ("prefix", person_keys::PREFIX),
+    ("givenName", person_keys::GIVEN_NAME),
+    ("middleName", person_keys::MIDDLE_NAME),
+    ("familyName", person_keys::FAMILY_NAME),
+    ("suffix", person_keys::SUFFIX),
+    ("birthday", person_keys::BIRTHDAY),
+    ("company", person_keys::COMPANY),
+    ("role", person_keys::ROLE),
+    ("website", person_keys::WEBSITE),
+];
+
+/// The picks `join_persons` was given, by the field of each; none for
+/// none (obf-1281).
+fn join_picks(picks: Option<&Value>) -> Result<BTreeMap<String, JoinPick>> {
+    let mut out = BTreeMap::new();
+    let Some(picks) = picks.filter(|p| !p.is_null()) else {
+        return Ok(out);
+    };
+    let picks = picks
+        .as_object()
+        .ok_or_else(|| Error::Invalid("picks needs an object".into()))?;
+    for (name, pick) in picks {
+        let Some((_, field)) = JOIN_PICKS.iter().find(|(n, _)| n == name) else {
+            return Err(Error::Invalid(format!("no field to pick: {name}")));
+        };
+        let pick = match pick.as_str() {
+            Some("left") => JoinPick::Left,
+            Some("right") => JoinPick::Right,
+            Some("both") if person_join::offers_both(field) => JoinPick::Both,
+            _ => {
+                return Err(Error::Invalid(format!(
+                    "{name}: left or right{}",
+                    if person_join::offers_both(field) {
+                        ", or both"
+                    } else {
+                        ""
+                    }
+                )));
+            }
+        };
+        out.insert((*field).to_string(), pick);
+    }
+    Ok(out)
+}
 
 /// A Person's values as `make_person` and `set_person` take them.
 fn person_properties() -> Value {
@@ -848,6 +898,31 @@ fn person_tools() -> Vec<Value> {
             false,
             person_properties(),
             &["id"],
+        ),
+        tool(
+            "join_persons",
+            "Joins two Persons that are one person into one (obf-1281): the Person kept (id) takes the other's values where it has none, and the phone numbers, email and postal addresses of both, each once. Where both hold a field differently, picks says which to take: left, the kept Person's and the default, right, the other's, or both, for name and description only (the other's name becomes the first line of the description; both descriptions are kept). The other Person's Routines and Reminders, its Relations and the app links to it move to the kept Person, and it goes to the trash. Read both with read_note first.",
+            false,
+            json!({
+                "id": string("The id of the Person to keep"),
+                "other": string("The id of the Person joined into it, then moved to the trash"),
+                "picks": {
+                    "description": "Which value to take of each field both hold differently; one left out takes left",
+                    "properties": JOIN_PICKS
+                        .iter()
+                        .map(|(name, _)| {
+                            let choices: &[&str] = if matches!(*name, "name" | "description") {
+                                &["left", "right", "both"]
+                            } else {
+                                &["left", "right"]
+                            };
+                            ((*name).to_string(), json!({"enum": choices, "type": "string"}))
+                        })
+                        .collect::<serde_json::Map<String, Value>>(),
+                    "type": ["object", "null"],
+                },
+            }),
+            &["id", "other"],
         ),
     ]
 }
@@ -3466,6 +3541,21 @@ impl Store {
                 persons.make(note)?;
                 self.ai_set_person(note, args)?;
                 done(note)
+            }
+            "join_persons" => {
+                let keep = id()?;
+                let other = text_arg(args, "other")?;
+                let join = PersonJoin::new(self);
+                if !join.may_join(keep, other)? {
+                    return Err(Error::Invalid(format!(
+                        "{other} may not be joined into {keep}: two Persons in the lists \
+                         that may be changed here, in one Area or neither in a Shared Area"
+                    )));
+                }
+                let picks = join_picks(args.get("picks"))?;
+                // Only this Join moves the other's Routines (ADR 0087).
+                self.joining_persons(other, keep, || join.join(keep, other, &picks))?;
+                done(keep)
             }
             "set_person" => {
                 let note = id()?;

@@ -14,6 +14,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'editor_actions.dart';
 import 'reveal.dart';
+import 'open_settings.dart';
 
 /// An Account on the phone (obf-1245, ADR 0078): the kind badge makes one
 /// of a Plain Note in the currency asked for and offers no way back; its
@@ -347,7 +348,7 @@ void main() {
     accounts.add(id, date: Day(2026, 12, 1), amount: 123450, payee: 'Work');
     await tester.pumpWidget(OldBrainFixApp(store: store));
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
     expect(find.text('Balance 1234.50 EUR'), findsOneWidget);
     expect(find.text('Balance 0.00 CHF'), findsOneWidget);

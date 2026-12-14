@@ -10,6 +10,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'card_menu.dart';
 import 'reveal.dart';
+import 'open_settings.dart';
 
 Map<String, Object?> wire(Map<String, Object?> json) =>
     jsonDecode(jsonEncode(json)) as Map<String, Object?>;
@@ -49,7 +50,7 @@ void main() {
   Future<void> startAtNotes(WidgetTester tester, [Store? on]) async {
     await tester.pumpWidget(OldBrainFixApp(store: on ?? store));
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
   }
 

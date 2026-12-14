@@ -16,6 +16,7 @@ import 'package:oldbrainfix/src/ask_screen.dart';
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/look.dart';
 import 'package:oldbrainfix/src/bundle_platform.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'bundle_test.dart' show FakeBundles;
@@ -1526,31 +1527,31 @@ void main() {
   }
 
   group('Ask (experimental)', () {
-    testWidgets('is off at first: no Ask in the Agenda\'s bar', (tester) async {
+    testWidgets('is off at first: no Ask on the Dashboard', (tester) async {
       await startApp(tester);
+      await showDashboard(tester);
       expect(store.askOn, isFalse);
       expect(key('ask'), findsNothing);
       expect(find.byTooltip('Ask'), findsNothing);
     });
 
     testWidgets('is switched on in Settings in Advanced only, found by the '
-        'search, and shows Ask in the Agenda\'s bar at once, with no '
+        'search, and shows Ask on the Dashboard at once, with no '
         'computer paired', (tester) async {
       // Never chosen is Advanced.
       await startApp(tester);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.other);
       final askSwitch = find.byKey(
         const ValueKey('askOn'),
         skipOffstage: false,
       );
       expect(askSwitch, findsOneWidget);
       expect(find.text('Ask (experimental)', skipOffstage: false), findsOne);
-      expect(
-        find.byKey(const ValueKey('ask-provider'), skipOffstage: false),
-        findsNothing,
-        reason: 'no provider while Ask is off',
-      );
 
+      // The search on the first page finds it, its hit opens it here
+      // (obf-1284).
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.descendant(
           of: key('settingsSearch'),
@@ -1559,8 +1560,11 @@ void main() {
         'experimental',
       );
       await tester.pumpAndSettle();
-      expect(askSwitch, findsOneWidget, reason: 'the search finds it');
+      final hit = find.widgetWithText(ListTile, 'Ask (experimental)');
+      expect(hit, findsOneWidget, reason: 'the search finds it');
       expect(key('settingsSearchNothing'), findsNothing);
+      await tester.tap(hit);
+      await tester.pumpAndSettle();
       await tapInSettings(tester, askSwitch);
       expect(store.askOn, isTrue);
       expect(store.allEntries(), isEmpty, reason: 'a setting of this Device');
@@ -1569,17 +1573,20 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       expect(store.pairedDevices(), isEmpty);
       expect(key('ask'), findsOneWidget);
 
-      // Switched on, it stays on in Simple, with its provider; switched
-      // off there, the group goes.
+      // Switched on, it stays on in Simple, its provider on the Ask
+      // page's ⚙, not here (obf-1285); switched off there, the group
+      // goes.
       store.advanced = false;
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.other);
       expect(askSwitch, findsOneWidget);
       expect(
         find.byKey(const ValueKey('ask-provider'), skipOffstage: false),
-        findsOneWidget,
+        findsNothing,
       );
       await tapInSettings(tester, askSwitch);
       expect(store.askOn, isFalse);
@@ -1614,6 +1621,8 @@ void main() {
     await startApp(tester, secrets: secrets);
     tester.view.physicalSize = const Size(411, 860);
     await tester.pumpAndSettle();
+    await showDashboard(tester);
+    await revealOnDashboard(tester, key('ask'));
     await tester.tap(key('ask'));
     await tester.pumpAndSettle();
     expect(key('ask-answer-0'), findsOneWidget);
@@ -1643,34 +1652,23 @@ void main() {
   });
 
   group('the provider (obf-1192)', () {
+    /// The provider's page from the ⚙ on the Ask page (obf-1285).
     Future<void> openProvider(WidgetTester tester) async {
-      await openDeviceSettings(tester);
-      await tapInSettings(
-        tester,
-        find.byKey(const ValueKey('ask-provider'), skipOffstage: false),
-      );
+      await showDashboard(tester);
+      await tester.tap(key('ask'));
+      await tester.pumpAndSettle();
+      await tester.tap(key('ask-settings'));
+      await tester.pumpAndSettle();
       expect(key('ask-bot'), findsOneWidget);
     }
 
-    testWidgets('sits under Ask (experimental) in Settings; its key is hidden '
-        'as typed until shown, and the entry goes to the secure storage, '
+    testWidgets('opens from the ⚙ on the Ask page; its key is hidden as '
+        'typed until shown, and the entry goes to the secure storage, '
         'never into the log', (tester) async {
       store.askOn = true;
       final secrets = FakeSecrets();
       await startApp(tester, secrets: secrets);
-      await openDeviceSettings(tester);
-      final row = find.byKey(
-        const ValueKey('ask-provider'),
-        skipOffstage: false,
-      );
-      await tester.ensureVisible(row);
-      await tester.pumpAndSettle();
-      expect(
-        find.descendant(of: row, matching: find.text('Not set up yet')),
-        findsOneWidget,
-      );
-      await tester.tap(row);
-      await tester.pumpAndSettle();
+      await openProvider(tester);
 
       expect(find.text('Anthropic (Claude)'), findsOneWidget);
       expect(key('ask-bot-url'), findsNothing, reason: 'Anthropic\'s own');
@@ -1730,13 +1728,7 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('ask-provider')),
-          matching: find.text('192.168.1.20:11434, model qwen3'),
-        ),
-        findsOneWidget,
-      );
+      expect(key('ask-settings'), findsOneWidget, reason: 'the Ask page');
       final kept = jsonDecode(secrets.kept['ask-bot']!) as Map;
       expect(kept['protocol'], 'openai');
       expect(kept['openai'], {
@@ -1754,10 +1746,8 @@ void main() {
       expect(store.allEntries(), isEmpty, reason: 'never in the log');
 
       // Opened again, the fields show what was kept, Anthropic's too.
-      await tapInSettings(
-        tester,
-        find.byKey(const ValueKey('ask-provider'), skipOffstage: false),
-      );
+      await tester.tap(key('ask-settings'));
+      await tester.pumpAndSettle();
       expect(
         tester.widget<TextField>(key('ask-bot-model')).controller?.text,
         'qwen3',
@@ -1783,6 +1773,130 @@ void main() {
         announcements.visible,
         'The provider could not be kept on this phone.',
       );
+    });
+  });
+
+  group('changes by Ask (obf-1288)', () {
+    testWidgets('are off at first; the switch on the provider\'s page '
+        'keeps them on in the secure storage', (tester) async {
+      store.askOn = true;
+      final secrets = FakeSecrets();
+      await startApp(tester, secrets: secrets);
+      await showDashboard(tester);
+      await tester.tap(key('ask'));
+      await tester.pumpAndSettle();
+      await tester.tap(key('ask-settings'));
+      await tester.pumpAndSettle();
+      Switch toggle() => tester.widget<Switch>(key('ask-bot-changes'));
+      expect(find.text('Let Ask change your Notes'), findsOneWidget);
+      expect(toggle().value, isFalse);
+      await tester.tap(key('ask-bot-changes'));
+      await tester.pumpAndSettle();
+      expect(toggle().value, isTrue);
+      expect(key('ask-bot-changes-context'), findsNothing);
+      await tester.tap(key('ask-bot-openai'));
+      await tester.pumpAndSettle();
+      expect(toggle().value, isTrue);
+      expect(find.textContaining('OLLAMA_CONTEXT_LENGTH=8192'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      final kept = jsonDecode(secrets.kept['ask-bot']!) as Map;
+      expect(kept['mayChange'], isTrue);
+    });
+
+    testWidgets('off, the model is offered no change tool, and one it '
+        'calls changes nothing', (tester) async {
+      store.allowAsking(fakeClaude);
+      final milk = Notes(store).capture('Milk');
+      final claude = FakeProvider()
+        ..tool('edit_note', {'id': milk.id, 'text': 'Oat milk'});
+      await pumpAsk(tester, claude);
+      await ask(tester, 'Make it oat milk');
+      final tools = [
+        for (final t
+            in (jsonDecode(claude.sent.first.body) as Map)['tools'] as List)
+          (t as Map)['name'],
+      ];
+      expect(tools, isNot(contains('edit_note')));
+      expect(store.aiTask, isNull);
+      expect(key('ask-changes-waiting'), findsNothing);
+      expect(Notes(store).byId(milk.id)?.text, 'Milk');
+    });
+
+    testWidgets('on, a change waits for review on the Ask page, and Accept '
+        'keeps it', (tester) async {
+      store.allowAsking(fakeClaude);
+      final milk = Notes(store).capture('Milk');
+      final secrets = FakeSecrets();
+      final bots = AskBotStore(secrets)
+        ..keep(AskBot(anthropic: fakeClaude).allowChanges(true));
+      final claude = FakeProvider()
+        ..tool('edit_note', {'id': milk.id, 'text': 'Oat milk'});
+      await pumpAsk(tester, claude, bots: bots);
+      await ask(tester, 'Make it oat milk');
+      final body = jsonDecode(claude.sent.first.body) as Map;
+      expect([
+        for (final t in body['tools'] as List) (t as Map)['name'],
+      ], containsAll(['edit_note', 'make_login', 'set_favourite']));
+      expect(((body['system'] as List).first as Map)['text'], askChangeSystem);
+      expect(Notes(store).byId(milk.id)?.text, 'Milk', reason: 'waits');
+      expect(find.text('Changes by Ask wait for your review'), findsOneWidget);
+      await tester.tap(key('ask-review'));
+      await tester.pumpAndSettle();
+      expect(find.text('Review the changes'), findsOneWidget);
+      expect(find.text('Texts changed'), findsOneWidget);
+      expect(find.text('Text: Oat milk (was Milk)'), findsOneWidget);
+      await tester.tap(key('ask-review-accept'));
+      await tester.pumpAndSettle();
+      expect(announcements.visible, 'The changes by Ask were kept.');
+      expect(Notes(store).byId(milk.id)?.text, 'Oat milk');
+      expect(key('ask-changes-waiting'), findsNothing);
+    });
+
+    testWidgets('on, a change that changes nothing leaves no review '
+        'waiting', (tester) async {
+      store.allowAsking(fakeClaude);
+      final milk = Notes(store).capture('Milk');
+      Notes(store).setImportance(milk.id, Importance.important);
+      final bots = AskBotStore(FakeSecrets())
+        ..keep(AskBot(anthropic: fakeClaude).allowChanges(true));
+      final claude = FakeProvider()
+        ..tool('set_importance', {'id': milk.id, 'importance': 'important'});
+      await pumpAsk(tester, claude, bots: bots);
+      await ask(tester, 'Make the milk important');
+      expect(claude.sent.length, greaterThan(1), reason: 'the tool ran');
+      expect(store.aiTask, isNull);
+      expect(key('ask-changes-waiting'), findsNothing);
+      expect(key('ask-review'), findsNothing);
+    });
+
+    testWidgets('Reject keeps nothing, also once Ask may no longer change '
+        'anything; a password shows covered', (tester) async {
+      store.allowAsking(fakeClaude);
+      final bank = Notes(store).capture('Bank\nuser: ada');
+      store.forAi(
+        () => store.askChange('make_login', {
+          'id': bank.id,
+          'password': 'kiwi-42',
+        }),
+      );
+      final claude = FakeProvider();
+      await pumpAsk(tester, claude);
+      expect(key('ask-changes-waiting'), findsOneWidget);
+      await tester.tap(key('ask-review'));
+      await tester.pumpAndSettle();
+      expect(find.text('Logins changed'), findsOneWidget);
+      expect(find.text('Password: ••••••'), findsOneWidget);
+      expect(find.textContaining('kiwi-42'), findsNothing);
+      await tester.tap(key('ask-review-reject'));
+      await tester.pumpAndSettle();
+      expect(
+        announcements.visible,
+        'The changes by Ask were rejected; nothing was kept.',
+      );
+      expect(store.aiTask, isNull);
+      expect(Logins(store).isLogin(bank.id), isFalse);
+      expect(key('ask-changes-waiting'), findsNothing);
     });
   });
 
@@ -2094,15 +2208,14 @@ void main() {
       expect(keptBot(secrets)['anthropic'], containsPair('model', 'qwen3:4b'));
     });
 
-    testWidgets('Settings shows the model picked on the Ask page', (
-      tester,
-    ) async {
+    testWidgets('its ⚙ shows the model picked on the Ask page', (tester) async {
       store.askOn = true;
       final secrets = FakeSecrets();
       // An OpenAI-compatible provider with no model yet: the page is
       // open at once, and lists nothing before it is allowed.
       botsIn(secrets, AskProvider.entered(AskProtocol.openai));
       await startApp(tester, secrets: secrets);
+      await showDashboard(tester);
       await tester.tap(key('ask'));
       await tester.pumpAndSettle();
       expect(find.textContaining('No model is named'), findsOneWidget);
@@ -2110,23 +2223,7 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       expect(find.textContaining('No model is named'), findsNothing);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      await openDeviceSettings(tester);
-      final row = find.byKey(
-        const ValueKey('ask-provider'),
-        skipOffstage: false,
-      );
-      await tester.ensureVisible(row);
-      await tester.pumpAndSettle();
-      expect(
-        find.descendant(
-          of: row,
-          matching: find.text('localhost:11434, model qwen3:4b'),
-        ),
-        findsOneWidget,
-      );
-      await tester.tap(row);
+      await tester.tap(key('ask-settings'));
       await tester.pumpAndSettle();
       expect(
         tester.widget<TextField>(key('ask-bot-model')).controller?.text,

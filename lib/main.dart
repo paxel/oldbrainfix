@@ -227,6 +227,8 @@ Future<void> _openAndRun(Directory dir) async {
       tapMarks: true,
       // And a tablet's sidebar from 700 dp wide (obf-1148).
       bigScreen: true,
+      // The Dashboard is the start page (obf-1276).
+      startOnDashboard: true,
     ),
   );
 }

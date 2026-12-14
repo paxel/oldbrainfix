@@ -19,6 +19,7 @@ import 'editor_actions.dart';
 import 'fake_alarms.dart';
 import 'fake_profile.dart' show halvesPng;
 import 'fake_voice.dart';
+import 'open_settings.dart';
 
 void main() {
   final now = DateTime.utc(2026, 10, 24, 9);
@@ -110,13 +111,9 @@ void main() {
   /// Opens the editor of [note] from the browser.
   Future<void> edit(WidgetTester tester, Note note) async {
     await app(tester);
-    for (final step in [
-      find.byTooltip('Search and browse'),
-      find.byTooltip('All Notes'),
-    ]) {
-      await tester.tap(step);
-      await tester.pumpAndSettle();
-    }
+    await swipeToAreas(tester);
+    await tester.tap(find.byTooltip('All Notes'));
+    await tester.pumpAndSettle();
     await tester.longPress(find.text(note.text));
     await tester.pumpAndSettle();
     expect(find.byType(NoteEditorScreen), findsOneWidget);
@@ -391,10 +388,9 @@ void main() {
       final annId = ann.ownProfile!.id;
       expect(phone.keptPeople.map((p) => p.id), [annId]);
       expect(phone.personVerified(annId), isFalse);
-      for (final step in ['Search and browse', 'All Notes']) {
-        await tester.tap(find.byTooltip(step));
-        await tester.pumpAndSettle();
-      }
+      await swipeToAreas(tester);
+      await tester.tap(find.byTooltip('All Notes'));
+      await tester.pumpAndSettle();
       final author = find.byKey(const ValueKey('author'));
       expect(author, findsOneWidget);
       expect(

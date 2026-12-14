@@ -4,6 +4,7 @@
 //! no longer (#352): its Open in the editor opens the Note dialog, whose Merge into…
 //! adds the capture to another Note.
 
+mod rail;
 use chrono::{DateTime, Utc};
 use egui::Key;
 use egui::accesskit::Role;
@@ -71,6 +72,7 @@ fn type_here<S>(harness: &mut Harness<'_, S>, text: &str) {
 
 /// Clicks the last button named `label`, the one over the rest.
 fn press<S>(harness: &mut Harness<'_, S>, label: &str) -> TestResult {
+    rail::reveal(harness, label);
     harness
         .query_all_by_role_and_label(Role::Button, label)
         .next_back()

@@ -8,6 +8,7 @@ import 'package:oldbrainfix/src/note_history_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'editor_actions.dart';
+import 'open_settings.dart';
 
 /// A Note's History on the phone (#193): opened from the Note editor's
 /// bar, every change newest first with who, when and what, and "Use
@@ -46,7 +47,7 @@ void main() {
   Future<void> openEditor(WidgetTester tester, String text) async {
     await tester.pumpWidget(OldBrainFixApp(store: store));
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
     await tester.longPress(find.text(text));
     await tester.pumpAndSettle();

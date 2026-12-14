@@ -3,6 +3,9 @@
 # in the weekly Security run). Each lockfile has its own file beside it:
 # desktop/osv-scanner.toml, android/ocr/osv-scanner.toml and
 # packages/oldbrainfix_core/osv-scanner.toml when the core needs one.
+# The [[IgnoredVulns]] here also cover the submodule third_party/whisper.cpp,
+# found by its commit through .git, where the scanner reads no file:
+# tool/osv_gate.py applies them to it.
 # Each entry says why the app is not exposed and why no update removes
 # it, and carries a date; when the date passes, the gate fails again:
 # that is the review.
@@ -85,3 +88,8 @@ ecosystem = "Pub"
 license.override = ["Apache-2.0", "MIT"]
 effectiveUntil = 2027-06-07
 reason = "pub.dev names no licence for the locked 0.3.1, which it no longer analyses since 0.4.0 came out; its LICENSE offers Apache-2.0 or MIT, with both files, and pub.dev tags its newest version license:apache-2.0 and license:mit."
+
+[[IgnoredVulns]]
+id = "CVE-2026-150756"
+ignoreUntil = 2027-03-14
+reason = "Out-of-bounds read through a negative offset in whisper.cpp v1.9.6 (third_party/whisper.cpp), reached from whisper-server's offset_t, whisper_full_parallel and whisper_encode. The apps build no whisper-server and call only whisper_full with offset_ms at its default 0 and whisper_lang_auto_detect with a literal 0 (desktop/crates/oldbrainfix-whisper/native/obf_whisper.cpp, android/app/src/main/cpp/whisper_jni.cpp). No release fixes it yet: v1.9.6 is upstream's latest, ggml-org/whisper.cpp#4213 is open."

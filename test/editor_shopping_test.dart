@@ -40,7 +40,7 @@ void main() {
           )
           ..starterSetOffered = true
           ..alarmSetupDone = true;
-    openEditorGroups(store);
+    openEditorGroups(store, 'tidy');
     notes = Notes(store);
     lists = ShoppingLists(store);
     speech = FakeSpeech(installed: WhisperModel.base.sha256);

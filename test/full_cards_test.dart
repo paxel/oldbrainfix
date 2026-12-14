@@ -16,6 +16,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_photos.dart';
 import 'open_capture.dart';
+import 'open_settings.dart';
 
 /// The Note lists show every Note in its detailed view, with a switch to
 /// the compact view per list (#114, #189); the editor opens by a long
@@ -54,7 +55,7 @@ void main() {
   }
 
   Future<void> openAllNotes(WidgetTester tester) async {
-    await tap(tester, find.byKey(const ValueKey('browse')));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
   }
 
@@ -385,8 +386,7 @@ void main() {
       await tester.pumpAndSettle();
 
       photos.clipboard = SharedItem(text: copied.single ?? '');
-      await tap(tester, find.byIcon(Icons.add));
-      await tap(tester, fanEntry('paste'));
+      await openCaptureBy(tester, 'paste');
       await saveCapture(tester);
       final pasted = notes.all().firstWhere((n) => n.id != list.id);
       expect(pasted.textFormat, TextFormats.markdown);
@@ -505,7 +505,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
 
-      await tap(tester, find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await tester.enterText(find.byType(TextField), 'plumber');
       await tester.pump(BrowserSearchField.pause);
       await tester.pumpAndSettle();

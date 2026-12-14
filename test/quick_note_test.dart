@@ -2,10 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/src/app.dart';
+import 'package:oldbrainfix/src/agenda_screen.dart';
 import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/file_into_screen.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/spotlight.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'editor_actions.dart';
@@ -242,7 +244,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(NoteEditorScreen), findsNothing);
       expect(find.byType(CaptureScreen), findsNothing);
-      expect(find.byIcon(Icons.add), findsOneWidget);
+      expect(find.byType(AgendaScreen), findsOneWidget);
       expect(notes.all(), hasLength(1));
     });
 
@@ -271,7 +273,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.byType(NoteEditorScreen), findsNothing);
-      expect(find.byIcon(Icons.add), findsOneWidget);
+      expect(find.byType(AgendaScreen), findsOneWidget);
     });
 
     testWidgets('is not offered behind the App Lock', (tester) async {
@@ -292,8 +294,7 @@ void main() {
       'a photo shows above the text, and Open in the editor takes it on',
       (tester) async {
         await start(tester);
-        await tap(tester, find.byIcon(Icons.add));
-        await tap(tester, fanEntry('photo'));
+        await openCaptureBy(tester, 'photo');
 
         expect(find.byType(CaptureScreen), findsOneWidget);
         final note = notes.all().single;
@@ -307,8 +308,7 @@ void main() {
 
     testWidgets('pictures picked show above the text', (tester) async {
       await start(tester);
-      await tap(tester, find.byIcon(Icons.add));
-      await tap(tester, fanEntry('gallery'));
+      await openCaptureBy(tester, 'gallery');
 
       expect(find.byType(CaptureScreen), findsOneWidget);
       expect(notes.all().single.photos, hasLength(1));
@@ -320,8 +320,7 @@ void main() {
     testWidgets('voice records at once with the big stop button; Stop comes '
         'back to the text with the recording, and Back saves', (tester) async {
       await start(tester);
-      await tap(tester, find.byIcon(Icons.add));
-      await tap(tester, fanEntry('voice'));
+      await openCaptureBy(tester, 'voice');
 
       expect(find.byKey(const ValueKey('stopRecording')), findsOneWidget);
       await tap(tester, find.byKey(const ValueKey('stopRecording')));
@@ -341,7 +340,7 @@ void main() {
         'hidden with their stored values untouched', (tester) async {
       store.setQuickNoteShows(QuickNoteControl.fileInto, true);
       await start(tester);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.capture);
 
       for (final control in QuickNoteControl.values) {
         expect(

@@ -17,6 +17,7 @@ import 'package:oldbrainfix/src/tag_tree_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_alarms.dart';
+import 'open_settings.dart';
 
 /// The Areas in the person's own order (#280): the Areas list moves
 /// them by their handles while rearranging (obf-1089), and every list of
@@ -49,7 +50,7 @@ void main() {
   Future<void> openAreas(WidgetTester tester) async {
     tall(tester);
     await tester.pumpWidget(OldBrainFixApp(store: store));
-    await tester.tap(find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
   }
 
@@ -165,7 +166,7 @@ void main() {
     String id(String slug) => Places.starterId(PlaceKeys.typeArea, slug);
     tall(tester);
     await tester.pumpWidget(OldBrainFixApp(store: store));
-    await tester.tap(find.byTooltip('Suchen und stöbern'));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
     const german = ['Haushalt', 'Arbeit', 'Auto'];
     expect(shown(tester, AreasScreen, german), ['Arbeit', 'Auto', 'Haushalt']);
@@ -319,7 +320,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(AgendaScreen), findsOneWidget);
-    await tester.tap(find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
     expect(key('area-move-${car.id}'), findsNothing);
     expect(key('areas-more'), findsOneWidget);
@@ -333,7 +334,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(OldBrainFixApp(store: store));
-    await tester.tap(find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
     // Fat fingers grew the bar's buttons.
     expect(tester.getSize(find.byTooltip('All Notes')).width, greaterThan(48));

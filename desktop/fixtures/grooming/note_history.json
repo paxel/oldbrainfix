@@ -29,7 +29,7 @@
       "id": "note:00000000000000000000000000000006",
       "history": [
         {
-          "at": "2026-01-02T10:06:07.000Z",
+          "at": "2026-01-02T10:06:56.000Z",
           "entity": "note:00000000000000000000000000000006",
           "kind": "trashed",
           "before": null,
@@ -89,7 +89,7 @@
       "id": "note:00000000000000000000000000000008",
       "history": [
         {
-          "at": "2026-01-02T10:06:09.000Z",
+          "at": "2026-01-02T10:06:58.000Z",
           "entity": "note:00000000000000000000000000000008",
           "kind": "trashed",
           "before": null,
@@ -114,7 +114,7 @@
       "id": "note:0000000000000000000000000000000a",
       "history": [
         {
-          "at": "2026-01-02T10:06:05.000Z",
+          "at": "2026-01-02T10:06:54.000Z",
           "entity": "section:0000000000000000000000000000000b",
           "kind": "amendEdited",
           "before": "[Again](oldbrainfix://note/note:00000000000000000000000000000006)",
@@ -124,7 +124,7 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-02T10:06:04.000Z",
+          "at": "2026-01-02T10:06:53.000Z",
           "entity": "note:0000000000000000000000000000000a",
           "kind": "text",
           "before": "See [the license](oldbrainfix://note/note:00000000000000000000000000000006)",
@@ -204,7 +204,7 @@
       "id": "note:00000000000000000000000000000010",
       "history": [
         {
-          "at": "2026-01-02T10:06:11.000Z",
+          "at": "2026-01-02T10:07:00.000Z",
           "entity": "note:00000000000000000000000000000010",
           "kind": "trashed",
           "before": null,
@@ -359,7 +359,7 @@
       "id": "note:0000000000000000000000000000001a",
       "history": [
         {
-          "at": "2026-01-02T10:06:13.000Z",
+          "at": "2026-01-02T10:07:02.000Z",
           "entity": "note:0000000000000000000000000000001a",
           "kind": "trashed",
           "before": null,
@@ -634,7 +634,7 @@
       "id": "note:00000000000000000000000000000024",
       "history": [
         {
-          "at": "2026-01-02T10:06:17.000Z",
+          "at": "2026-01-02T10:07:06.000Z",
           "entity": "note:00000000000000000000000000000024",
           "kind": "trashed",
           "before": null,
@@ -659,7 +659,7 @@
       "id": "note:00000000000000000000000000000025",
       "history": [
         {
-          "at": "2026-01-02T10:06:19.000Z",
+          "at": "2026-01-02T10:07:08.000Z",
           "entity": "note:00000000000000000000000000000025",
           "kind": "trashed",
           "before": null,
@@ -694,7 +694,7 @@
       "id": "note:00000000000000000000000000000027",
       "history": [
         {
-          "at": "2026-01-02T10:06:21.000Z",
+          "at": "2026-01-02T10:07:10.000Z",
           "entity": "note:00000000000000000000000000000027",
           "kind": "trashed",
           "before": null,
@@ -809,7 +809,7 @@
       "id": "note:0000000000000000000000000000002e",
       "history": [
         {
-          "at": "2026-01-02T10:06:23.000Z",
+          "at": "2026-01-02T10:07:12.000Z",
           "entity": "note:0000000000000000000000000000002d",
           "kind": "mergedIn",
           "before": null,
@@ -834,7 +834,7 @@
       "id": "note:00000000000000000000000000000030",
       "history": [
         {
-          "at": "2026-01-02T10:06:22.000Z",
+          "at": "2026-01-02T10:07:11.000Z",
           "entity": "note:00000000000000000000000000000030",
           "kind": "text",
           "before": "See [the plan](oldbrainfix://note/note:0000000000000000000000000000002d)",
@@ -859,7 +859,7 @@
       "id": "note:00000000000000000000000000000031",
       "history": [
         {
-          "at": "2026-01-02T10:06:24.000Z",
+          "at": "2026-01-02T10:07:13.000Z",
           "entity": "note:00000000000000000000000000000032",
           "kind": "mergedIn",
           "before": null,
@@ -924,7 +924,7 @@
       "id": "note:00000000000000000000000000000034",
       "history": [
         {
-          "at": "2026-01-02T10:06:25.000Z",
+          "at": "2026-01-02T10:07:14.000Z",
           "entity": "note:00000000000000000000000000000033",
           "kind": "mergedIn",
           "before": null,
@@ -1259,7 +1259,7 @@
       "id": "note:0000000000000000000000000000004b",
       "history": [
         {
-          "at": "2026-01-02T10:06:15.000Z",
+          "at": "2026-01-02T10:07:04.000Z",
           "entity": "note:0000000000000000000000000000004b",
           "kind": "trashed",
           "before": null,
@@ -1309,6 +1309,156 @@
           "kind": "captured",
           "before": null,
           "after": "Anna Schmidt",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:0000000000000000000000000000004f",
+      "history": [
+        {
+          "at": "2026-01-02T10:05:56.000Z",
+          "entity": "note:0000000000000000000000000000004f",
+          "kind": "kind",
+          "before": null,
+          "after": "person",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:05:52.000Z",
+          "entity": "note:0000000000000000000000000000004f",
+          "kind": "captured",
+          "before": null,
+          "after": "Ben Weber",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000051",
+      "history": [
+        {
+          "at": "2026-01-02T10:06:04.000Z",
+          "entity": "note:00000000000000000000000000000051",
+          "kind": "kind",
+          "before": null,
+          "after": "person",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:06:00.000Z",
+          "entity": "note:00000000000000000000000000000051",
+          "kind": "captured",
+          "before": null,
+          "after": "ben  weber",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000053",
+      "history": [
+        {
+          "at": "2026-01-02T10:06:13.000Z",
+          "entity": "note:00000000000000000000000000000053",
+          "kind": "kind",
+          "before": null,
+          "after": "person",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:06:09.000Z",
+          "entity": "note:00000000000000000000000000000053",
+          "kind": "captured",
+          "before": null,
+          "after": "Ben Weber",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000055",
+      "history": [
+        {
+          "at": "2026-01-02T10:06:21.000Z",
+          "entity": "note:00000000000000000000000000000055",
+          "kind": "kind",
+          "before": null,
+          "after": "person",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:06:17.000Z",
+          "entity": "note:00000000000000000000000000000055",
+          "kind": "captured",
+          "before": null,
+          "after": "Ben Weber",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000057",
+      "history": [
+        {
+          "at": "2026-01-02T10:06:29.000Z",
+          "entity": "note:00000000000000000000000000000057",
+          "kind": "kind",
+          "before": null,
+          "after": "person",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:06:25.000Z",
+          "entity": "note:00000000000000000000000000000057",
+          "kind": "captured",
+          "before": null,
+          "after": "Carla",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000059",
+      "history": [
+        {
+          "at": "2026-01-02T10:06:36.000Z",
+          "entity": "note:00000000000000000000000000000059",
+          "kind": "kind",
+          "before": null,
+          "after": "person",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:06:32.000Z",
+          "entity": "note:00000000000000000000000000000059",
+          "kind": "captured",
+          "before": null,
+          "after": "Carla",
           "format": "plain",
           "by": null,
           "mayUse": false

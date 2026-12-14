@@ -9,6 +9,7 @@ import 'package:oldbrainfix/src/trash_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'editor_actions.dart';
+import 'open_settings.dart';
 
 /// Move to trash, under Tidy at the end of the Note editor (obf-1073).
 final editorTrash = find.byKey(const ValueKey('editor-trash'));
@@ -75,7 +76,7 @@ void main() {
 
   /// From the Agenda, opens the editor of the Note showing [text].
   Future<void> openNote(WidgetTester tester, String text) async {
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
     await tester.longPress(find.text(text));
     await tester.pumpAndSettle();
@@ -84,14 +85,14 @@ void main() {
   /// From the notes browser, back to the Agenda.
   Future<void> backToAgenda(WidgetTester tester) async {
     while (find.byType(Checkbox).evaluate().isEmpty &&
-        find.byTooltip('Search and browse').evaluate().isEmpty) {
+        find.byKey(const ValueKey('agendaButtons')).evaluate().isEmpty) {
       await tester.pageBack();
       await tester.pumpAndSettle();
     }
   }
 
   Future<void> openTrash(WidgetTester tester) async {
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('Trash'));
   }
 
@@ -392,7 +393,7 @@ void main() {
     routines.spawn(pills.id, Schedule(start: Day(2026, 10, 27)));
     routines.trash(routines.create('Blumen gießen', daily([at(18)])).id);
     await start(tester);
-    await tap(tester, find.byTooltip('Suchen und stöbern'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('Alle Notizen'));
     await tester.longPress(find.text('Tabletten'));
     await tester.pumpAndSettle();

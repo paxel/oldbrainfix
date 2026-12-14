@@ -23,7 +23,8 @@ use oldbrainfix_core::{
     parse_time,
 };
 use oldbrainfix_gui::popup::{CapturePopup, Outcome};
-use oldbrainfix_gui::{App, Page, Selection};
+use oldbrainfix_gui::settings_search::SettingsGroup;
+use oldbrainfix_gui::{App, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -247,7 +248,7 @@ fn the_old_switches_bring_nothing_back() -> TestResult {
 fn the_settings_card_offers_only_the_nudge_buttons() -> TestResult {
     let (store, _) = store()?;
     let mut harness = window(&store, Selection::Agenda);
-    harness.state_mut().open(Page::Settings);
+    harness.state_mut().open_settings(SettingsGroup::Capture);
     harness.run();
     assert!(shows(&harness, "Quick note"));
     for label in [

@@ -10,6 +10,7 @@ import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/bundle_platform.dart';
 import 'package:oldbrainfix/src/crash_guard.dart';
 import 'package:oldbrainfix/src/feedback_screen.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix/src/pack_screen.dart'
     show packTicksWorkedOut, packWork, packWorkRuns;
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
@@ -569,7 +570,7 @@ void main() {
     addTearDown(store.close);
     await tester.pumpWidget(OldBrainFixApp(store: store, alarms: FakeAlarms()));
     await tester.pumpAndSettle();
-    await openDeviceSettings(tester);
+    await openSettingsPage(tester, SettingsPage.help);
     final entry = find.byKey(const ValueKey('sendFeedback'));
     await tester.scrollUntilVisible(
       entry,

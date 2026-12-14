@@ -13,8 +13,10 @@
 //! never away from a help Area, and two that may not be merged offer
 //! only Rename. The empty Areas and Topics (obf-1250) show a row each
 //! with its box, all ticked; Do it deletes the ticked ones, keeps an
-//! unticked one and is greyed with none ticked. Driven headless by
-//! egui_kittest.
+//! unticked one and is greyed with none ticked. Persons that are one
+//! (obf-1282) show as a group whose Do it joins the second into the
+//! first, two at a time, Cancel in Join keeping the group. Driven
+//! headless by egui_kittest.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -238,6 +240,9 @@ fn leaving_it_stops_the_search_and_coming_back_searches_anew() -> TestResult {
     assert!(!shows(&harness, KEEP_HOUSEHOLD));
     // Back, it searches again.
     go.send(())?;
+    // Its button on the Dashboard (obf-1278).
+    button(&harness, "Dashboard").click();
+    harness.run();
     button(&harness, "Grooming").click();
     step_until(&mut harness, |h| shows(h, KEEP_HOUSEHOLD));
     assert_eq!(asked.load(Ordering::SeqCst), 2);
@@ -287,7 +292,7 @@ fn later_hides_the_group_until_grooming_shows_again() -> TestResult {
     // Put off, it is not "nothing to tidy up".
     assert!(!shows(&harness, NOTHING));
     assert!(shows(&harness, PUT_OFF));
-    button(&harness, "All Notes").click();
+    button(&harness, "Dashboard").click();
     harness.run();
     button(&harness, "Grooming").click();
     harness.run();
@@ -918,5 +923,79 @@ fn cancel_keeps_the_empty_places_and_their_ticks() -> TestResult {
         tick_box(&harness, "Health").accesskit_node().toggled(),
         Some(egui::accesskit::Toggled::True)
     );
+    Ok(())
+}
+
+/// Three Persons "Ben Weber" of one phone number (obf-1282): of Acme, of
+/// Beta, and of Acme with an email address; their ids.
+fn three_bens(store: &Store) -> Result<[String; 3], Box<dyn std::error::Error>> {
+    use oldbrainfix_core::person_notes::{PersonEmail, PersonNotes, PersonPhone, keys as person};
+    let persons = PersonNotes::new(store);
+    let mut ids = Vec::new();
+    for (company, email) in [
+        ("Acme", None),
+        ("Beta", None),
+        ("Acme", Some("ben@example.org")),
+    ] {
+        let id = persons.add("Ben Weber", None)?;
+        persons.set_phones(
+            &id,
+            &[PersonPhone {
+                label: String::new(),
+                number: "0171 5550199".to_string(),
+            }],
+        )?;
+        let emails: Vec<PersonEmail> = email
+            .map(|address| PersonEmail {
+                label: String::new(),
+                address: address.to_string(),
+            })
+            .into_iter()
+            .collect();
+        persons.set_emails(&id, &emails)?;
+        persons.set_text(&id, person::COMPANY, Some(company))?;
+        ids.push(id);
+    }
+    Ok([ids[0].clone(), ids[1].clone(), ids[2].clone()])
+}
+
+#[test]
+fn persons_that_are_one_are_joined_two_at_a_time_by_do_it() -> TestResult {
+    const THREE: &str = "Join the second Person into the first, then the others one at a \
+         time: same name, and a phone number or email address in common or none at all";
+    const TWO: &str = "Join the second Person into the first: same name, and a phone \
+         number or email address in common or none at all";
+    let store = store()?;
+    let [kept, second, third] = three_bens(&store)?;
+    let mut harness = shown(store);
+    assert!(shows(&harness, THREE));
+    assert_eq!(
+        harness
+            .query_all_by_role_and_label(Role::Button, "Ben Weber")
+            .count(),
+        3
+    );
+    // Cancel in the Join dialog joins nothing and keeps the group.
+    button(&harness, "Do it").click();
+    harness.run();
+    button(&harness, "Cancel").click();
+    harness.run();
+    assert!(!trashed(&harness, &second));
+    assert!(shows(&harness, THREE));
+    // Join: the second goes, the group keeps the other two.
+    button(&harness, "Do it").click();
+    harness.run();
+    button(&harness, "Join").click();
+    harness.run();
+    assert!(trashed(&harness, &second));
+    assert_eq!(harness.state().notice(), Some("Persons joined"));
+    assert!(shows(&harness, TWO));
+    // The last two differ in no field now: joined at once, and the
+    // group goes.
+    button(&harness, "Do it").click();
+    harness.run();
+    assert!(trashed(&harness, &third));
+    assert!(!trashed(&harness, &kept));
+    assert!(shows(&harness, NOTHING));
     Ok(())
 }

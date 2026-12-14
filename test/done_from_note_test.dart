@@ -4,6 +4,8 @@ import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'open_settings.dart';
+
 /// Done from the Note and from its cards (#215).
 void main() {
   late Store store;
@@ -41,7 +43,7 @@ void main() {
 
   /// From the Agenda, shows All Notes as cards.
   Future<void> allNotes(WidgetTester tester) async {
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
   }
 

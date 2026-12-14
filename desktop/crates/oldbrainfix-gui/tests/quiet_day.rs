@@ -1,6 +1,6 @@
 //! A quiet day on the desktop's Agenda (obf-1044), driven headless by
-//! egui_kittest: "Quiet today" a button in the Agenda's bar, no ⋮
-//! (obf-1066), the line "Quiet day until midnight" first on the Agenda
+//! egui_kittest: "Quiet today" the last of the buttons under the
+//! Agenda's bar, no ⋮ (obf-1066, obf-1279), the line "Quiet day until midnight" first on the Agenda
 //! with End, today's Occurrences still there, the button reading "End
 //! quiet day" in its place, and either End bringing "Quiet today" back.
 
@@ -140,21 +140,12 @@ fn quiet_today_is_a_button_that_reads_end_quiet_day_in_its_place() -> TestResult
     assert!(!offers(&harness, END_QUIET));
     let button = rect_of(&harness, QUIET);
     let all = rect_of(&harness, "All Routines and Reminders");
-    // One row: the button centred with the icon buttons and the heading.
-    let centre = |r: egui::Rect| r.center().y;
-    assert!(
-        (centre(all) - centre(button)).abs() < 0.5,
-        "{all:?} {button:?}"
-    );
-    let heading = harness
-        .query_all_by_value("Agenda")
-        .next()
-        .ok_or("the heading")?
-        .rect();
-    assert!(
-        (centre(heading) - centre(button)).abs() < 0.5,
-        "{heading:?}"
-    );
+    // Under the bar, last in the row of buttons with New Reminder and
+    // New Routine (obf-1279).
+    assert!(button.top() >= all.bottom(), "{all:?} {button:?}");
+    let routine = rect_of(&harness, "New Routine");
+    assert!((routine.center().y - button.center().y).abs() < 0.5);
+    assert!(routine.right() <= button.left(), "{routine:?} {button:?}");
 
     click(&mut harness, QUIET)?;
     assert!(PersonSettings::new(&store).quiet_until(&wall)?.is_some());
@@ -171,7 +162,7 @@ fn quiet_today_is_a_button_that_reads_end_quiet_day_in_its_place() -> TestResult
     assert!(!offers(&harness, QUIET));
     assert!(offers(&harness, END_QUIET));
     let end = rect_of(&harness, END_QUIET);
-    assert_eq!(end.right_top(), button.right_top(), "it keeps its place");
+    assert_eq!(end.left_top(), button.left_top(), "it keeps its place");
     assert_eq!(rect_of(&harness, "All Routines and Reminders"), all);
 
     // End quiet day: the line goes, Quiet today is back.

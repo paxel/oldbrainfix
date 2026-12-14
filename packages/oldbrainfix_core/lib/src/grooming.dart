@@ -8,6 +8,7 @@ import 'findings.dart';
 import 'frogs.dart';
 import 'imports.dart';
 import 'logins.dart';
+import 'note_kinds.dart';
 import 'notes.dart';
 import 'person_notes.dart';
 import 'places.dart';
@@ -152,6 +153,21 @@ final class OneSubject extends MergeGroup {
   });
 }
 
+/// Persons that are one by the rule an import matches a card with a
+/// Person by ([PersonCards.samePerson], obf-1282): Do it opens Join for
+/// [keep] and the next of [notes], two at a time.
+final class SamePerson extends GroomingGroup {
+  /// The Person kept, Join's left: one in a locked Area first, then the
+  /// oldest.
+  final String keep;
+
+  /// The Persons' Notes, the one kept first, the others oldest capture
+  /// first.
+  final List<Note> notes;
+
+  const SamePerson({required this.keep, required this.notes});
+}
+
 /// Two Areas, or two Topics of one Area, of one name ([Places.nameKey],
 /// obf-1221), as sync, a Shared Area, a Pack or an Import can bring
 /// them: Do it merges [other] into [keep] ([Places.mergePlace]) where
@@ -213,6 +229,9 @@ enum GroomingSection {
   /// Notes of one subject ([OneSubject]).
   subjects,
 
+  /// Persons that are one ([SamePerson], obf-1282).
+  samePerson,
+
   /// Areas and Topics of one name ([SameName]).
   sameNames,
 
@@ -227,7 +246,8 @@ typedef _Edge = (int, int, int);
 /// Grooming (obf-1209, ADR 0067): finds exact duplicates, junk and the
 /// Notes left in an import Area, and since obf-1210 older versions and
 /// Notes of one subject, since obf-1221 Areas and Topics of one name
-/// and since obf-1250 empty Areas and Topics, only when asked, and does
+/// and since obf-1250 empty Areas and Topics, since obf-1282 Persons that
+/// are one, only when asked, and does
 /// what a group proposes. It reads the
 /// user's own Notes: those filed nowhere and those of an Area neither
 /// shared nor closed; a Shared Area is everyone's in it and is left
@@ -241,7 +261,8 @@ class Grooming {
   /// the Note kept, oldest first; the junk, empty Notes before Checklists
   /// with every Line checked; the import Areas by when they were made;
   /// the older versions, then the Notes of one subject, each by the
-  /// capture of the Note kept, oldest first; the places of one name
+  /// capture of the Note kept, oldest first; the Persons that are one
+  /// ([SamePerson]), by the capture of the Person kept; the places of one name
   /// ([SameName]); last the empty places ([EmptyPlaces]), one group or
   /// none. The Notes of an Area of [closed], the locked Areas not open
   /// now, are left out, and so are its Topics; a Note in an Area of
@@ -332,6 +353,10 @@ class Grooming {
         ? _merging(notes, contents, left, read, locked, wallClock, stopped)
         : (versions: <OlderVersions>[], subjects: <OneSubject>[]);
     if (merging == null || stopped()) return null;
+    final samePersons = shown.contains(GroomingSection.samePerson)
+        ? _samePersons(notes, left, read, locked, stopped)
+        : const <SamePerson>[];
+    if (samePersons == null) return null;
     return [
       ...duplicates,
       ...junkGroups,
@@ -339,11 +364,67 @@ class Grooming {
         ..._importAreas(notes, read),
       if (shown.contains(GroomingSection.versions)) ...merging.versions,
       if (shown.contains(GroomingSection.subjects)) ...merging.subjects,
+      ...samePersons,
       if (shown.contains(GroomingSection.sameNames))
         ..._sameNames(closed, locked),
       if (shown.contains(GroomingSection.emptyPlaces))
         ?_emptyPlaces(closed, locked),
     ];
+  }
+
+  /// The Persons among [notes] that are one (obf-1282), those of [left]
+  /// aside, as exact copies are offered as duplicates; null once
+  /// [stopped] says so. Persons of one Name are joined two by two where
+  /// [PersonCards.samePerson] says they are one, each group a set of
+  /// Persons joined so, of at most [_mostNotes]; the one kept is one in
+  /// an Area of [locked] first, then the oldest.
+  List<SamePerson>? _samePersons(
+    List<Note> notes,
+    Set<String> left,
+    _Read read,
+    Set<String> locked,
+    bool Function() stopped,
+  ) {
+    final persons = PersonNotes(store);
+    final byName = <String, List<(Note, String, PersonNote)>>{};
+    for (final note in notes) {
+      if (stopped()) return null;
+      if (left.contains(note.id) || read.kindOf(note) != PersonKeys.person) {
+        continue;
+      }
+      final person = persons.byNote(note.id);
+      if (person == null) continue;
+      final name = NoteKinds.name(note.text);
+      final key = PersonCards.matchedName(name);
+      if (key.isEmpty) continue;
+      (byName[key] ??= []).add((note, name, person));
+    }
+    final found = <SamePerson>[];
+    for (final bucket in byName.values) {
+      if (bucket.length < 2) continue;
+      if (stopped()) return null;
+      bucket.sort((a, b) => _byCapture(a.$1, b.$1));
+      final edges = <_Edge>[
+        for (var i = 0; i < bucket.length; i++)
+          for (var j = i + 1; j < bucket.length; j++)
+            if (PersonCards.samePerson(
+              bucket[i].$2,
+              bucket[i].$3,
+              bucket[j].$2,
+              bucket[j].$3,
+            ))
+              (i, j, 0),
+      ];
+      for (final (:members, why: _) in _components(bucket.length, edges)) {
+        final group = _duplicates(
+          [for (final i in members) bucket[i].$1],
+          read,
+          locked,
+        );
+        found.add(SamePerson(keep: group.keep, notes: group.notes));
+      }
+    }
+    return found..sort((a, b) => _byCapture(a.notes.first, b.notes.first));
   }
 
   /// The empty places (obf-1250, ADR 0083), none when there are none: of
@@ -687,10 +768,10 @@ class Grooming {
     final linkingSections = notes.sectionsOf(linking);
     store.batch(() {
       for (final id in linking) {
-        if (store.mayChange(id)) _relink(id, gone, kept.id);
+        if (store.mayChange(id)) relink(id, gone, kept.id);
         for (final section in linkingSections[id] ?? const <Section>[]) {
           if (notes.mayEditSection(section.id)) {
-            _relink(section.id, gone, kept.id);
+            relink(section.id, gone, kept.id);
           }
         }
       }
@@ -758,10 +839,10 @@ class Grooming {
         );
       }
       for (final id in linking) {
-        if (store.mayChange(id)) _relink(id, gone, kept.id);
+        if (store.mayChange(id)) relink(id, gone, kept.id);
         for (final section in linkingSections[id] ?? const <Section>[]) {
           if (notes.mayEditSection(section.id)) {
-            _relink(section.id, gone, kept.id);
+            relink(section.id, gone, kept.id);
           }
         }
       }
@@ -807,8 +888,8 @@ class Grooming {
   /// Points every app link to a Note of [from] in the text of the Note or
   /// Section [id] at [to]: only in a formatted text this version may
   /// change, as only there a link is one; nothing is written when none
-  /// is found.
-  void _relink(String id, Set<String> from, String to) {
+  /// is found. A Join of two Persons points them so too (obf-1281).
+  void relink(String id, Set<String> from, String to) {
     final stored = StoredText.read(store.current(id, NoteKeys.text));
     if (!stored.editable || stored.format != TextFormats.markdown) return;
     final text = relinked(stored.text, from, to);

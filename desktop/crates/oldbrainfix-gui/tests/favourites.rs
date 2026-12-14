@@ -1,6 +1,7 @@
-//! Favourites on the desktop (obf-1208): the first row of the sidebar
-//! shows what the user starred, the Areas, the Topics and the Notes each
-//! under its heading; a card's menu, an Area's or a Topic's right-click
+//! Favourites on the desktop (obf-1208): the Dashboard lists what the
+//! user starred under its Quick section (obf-1278), the Areas, the
+//! Topics and the Notes each under its heading, the Notes as compact
+//! cards; the sidebar has no row of Favourites or Grooming any more; a card's menu, an Area's or a Topic's right-click
 //! and the ⋮ of its band, and the Note dialog's badge add to Favourites
 //! or take out of them; a Note in the trash is not listed, and with
 //! nothing starred the page says how to star. Driven headless by
@@ -107,27 +108,42 @@ fn right_pick(harness: &mut Harness<'_, App>, label: &str, entry: &str) {
     harness.run();
 }
 
-/// Shows Favourites by the sidebar's first row.
+/// Shows the Dashboard, and its Favourites, by the sidebar's first row.
 fn favourites(harness: &mut Harness<'_, App>) {
     harness
-        .query_all_by_role_and_label(Role::Button, "Favourites")
+        .query_all_by_role_and_label(Role::Button, "Dashboard")
         .next()
-        .expect("the sidebar's Favourites")
+        .expect("the sidebar's Dashboard")
         .click();
     harness.run();
-    assert_eq!(harness.state().selection(), &Selection::Favourites);
+    assert_eq!(harness.state().selection(), &Selection::Dashboard);
 }
 
 #[test]
-fn with_nothing_starred_favourites_says_how_to_star() -> TestResult {
+fn with_nothing_starred_the_dashboard_says_how_to_star() -> TestResult {
     let (store, _) = store()?;
     let mut harness = window(store, Selection::All);
     assert!(!shows(&harness, EMPTY));
     favourites(&mut harness);
+    assert!(shows(&harness, "Favourites"));
     assert!(shows(&harness, EMPTY));
     assert!(harness.state().shown_notes().is_empty());
-    // The path names the place.
-    assert!(harness.query_all_by_label("Favourites").count() >= 2);
+    Ok(())
+}
+
+#[test]
+fn the_sidebar_has_no_row_of_favourites_or_grooming() -> TestResult {
+    let (store, _) = store()?;
+    let harness = window(store, Selection::All);
+    for label in ["Favourites", "Grooming"] {
+        assert!(
+            harness
+                .query_all_by_role_and_label(Role::Button, label)
+                .next()
+                .is_none(),
+            "{label}"
+        );
+    }
     Ok(())
 }
 
@@ -153,6 +169,8 @@ fn a_note_starred_from_its_cards_menu_shows_under_notes_with_its_star() -> TestR
         harness.state().shown_notes(),
         std::slice::from_ref(&ids.tap)
     );
+    // Compact, with no switch of the view.
+    assert!(harness.state().compact());
     assert!(shows(&harness, "Notes"));
     assert!(!shows(&harness, "Topics"));
     assert!(!shows(&harness, EMPTY));
@@ -191,7 +209,7 @@ fn an_area_and_a_topic_starred_from_the_sidebar_are_listed_and_open() -> TestRes
         harness.state().selection(),
         &Selection::Place(ids.repairs.clone())
     );
-    harness.state_mut().select(Selection::Favourites);
+    harness.state_mut().select(Selection::Dashboard);
     harness.run();
     // Favourites' row of the Area, after the sidebar's.
     button(&harness, "Household").click();
@@ -208,8 +226,8 @@ fn the_right_click_and_the_bands_menu_take_a_place_out() -> TestResult {
     let (store, ids) = store()?;
     store.set_starred(&ids.household, true)?;
     store.set_starred(&ids.repairs, true)?;
-    let mut harness = window(store, Selection::Favourites);
-    // Its right-click in Favourites.
+    let mut harness = window(store, Selection::Dashboard);
+    // Its right-click on the Dashboard.
     right_pick(
         &mut harness,
         "Household / Repairs",
@@ -253,13 +271,13 @@ fn the_note_dialogs_badge_stars_the_note() -> TestResult {
 fn a_starred_note_in_the_trash_is_not_listed() -> TestResult {
     let (store, ids) = store()?;
     store.set_starred(&ids.tap, true)?;
-    let mut harness = window(store, Selection::Favourites);
+    let mut harness = window(store, Selection::Dashboard);
     assert_eq!(
         harness.state().shown_notes(),
         std::slice::from_ref(&ids.tap)
     );
     Notes::new(harness.state().store()).trash(&ids.tap)?;
-    harness.state_mut().select(Selection::Favourites);
+    harness.state_mut().select(Selection::Dashboard);
     harness.run();
     assert!(harness.state().shown_notes().is_empty());
     assert!(shows(&harness, EMPTY));

@@ -16,9 +16,10 @@ import 'reveal.dart';
 /// The person's categories and payee rules on the phone (obf-1246, ADR
 /// 0079): a Transaction's form offers the list and "Transfer", fills the
 /// category from the payee's rule while it is empty and remembers it on
-/// Save; the months show a category by its name shown; Settings ▸
-/// Categories adds, renames and removes categories, says why a name is
-/// refused, and removes payee rules with Undo at the top.
+/// Save; the months show a category by its name shown; the Finances
+/// page's Categories (obf-1283) adds, renames and removes categories,
+/// says why a name is refused, and its Payee rules removes them with
+/// Undo at the top.
 void main() {
   late Store store;
   late Notes notes;
@@ -83,15 +84,21 @@ void main() {
     return id;
   }
 
-  /// Settings opened from the Agenda, scrolled to Categories.
-  Future<void> settings(WidgetTester tester) async {
+  /// The Finances page's [action] page opened from the Dashboard
+  /// (obf-1283): its Categories, or its Payee rules.
+  Future<void> finances(
+    WidgetTester tester, {
+    String action = 'finances-categories',
+  }) async {
     phoneTall(tester);
     await tester.pumpWidget(OldBrainFixApp(store: store));
     await tester.pumpAndSettle();
-    await openDeviceSettings(tester);
-    await tester.ensureVisible(key('category-add'));
-    await tester.pumpAndSettle();
+    await showDashboard(tester);
+    await tap(tester, key('dashboard-finances'));
+    await tap(tester, key(action));
   }
+
+  Future<void> settings(WidgetTester tester) => finances(tester);
 
   group("a Transaction's form", () {
     testWidgets('fills the category from the payee\'s rule while it is '
@@ -222,7 +229,7 @@ void main() {
     });
   });
 
-  group('Settings ▸ Categories', () {
+  group("the Finances page's Categories and Payee rules", () {
     testWidgets('lists the starter set and "Transfer" built in, adds one, '
         'and says why a name is refused', (tester) async {
       await settings(tester);
@@ -243,8 +250,6 @@ void main() {
         ),
         findsNothing,
       );
-      expect(key('payee-rules-none'), findsOneWidget);
-
       await tap(tester, key('category-add'));
       Finder save() => key('category-name-save');
       bool saves() => tester.widget<FilledButton>(save()).enabled;
@@ -291,7 +296,7 @@ void main() {
         'once, and a payee rule at once with Undo', (tester) async {
       categories.setPayeeRule('Rewe', AccountCategoryKeys.food);
       categories.setPayeeRule('Landlord', AccountCategoryKeys.rent);
-      await settings(tester);
+      await finances(tester, action: 'finances-payee-rules');
       expect(key('payee-rule-rewe'), findsOneWidget);
       expect(
         find.descendant(
@@ -300,6 +305,9 @@ void main() {
         ),
         findsOneWidget,
       );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tap(tester, key('finances-categories'));
 
       // Cancel keeps it.
       await tap(tester, key('category-remove-${AccountCategoryKeys.food}'));
@@ -315,6 +323,9 @@ void main() {
         isNot(contains(AccountCategoryKeys.food)),
       );
       expect(categories.categoryForPayee('rewe'), isNull);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tap(tester, key('finances-payee-rules'));
       expect(key('payee-rule-rewe'), findsNothing);
 
       await tap(tester, key('payee-rule-remove-landlord'));
@@ -371,7 +382,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Settings show the app\'s words and refuse them as names', (
+    testWidgets('Categories show the app\'s words and refuse them as names', (
       tester,
     ) async {
       german(tester);

@@ -879,6 +879,9 @@ class Routines {
     }
     final letGo = store.batch(() {
       store.append(id, RoutineKeys.sound, sound);
+      // A draft of an AI Task lets nothing go (obf-1288): the user's own
+      // sound stays until the change is accepted.
+      if (store.drafter != null) return false;
       return _letGoOwnSounds(id);
     });
     if (letGo) store.dropRemovedBlobs();

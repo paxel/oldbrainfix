@@ -709,6 +709,9 @@ fn the_first_frame_comes_before_the_agenda_is_read_on_5000_notes() -> TestResult
         let start = Instant::now();
         let aside = own.clone();
         let mut app = App::opening(store.clone(), "en", move || aside.clone());
+        // It opens on the Dashboard (obf-1276); the Agenda clicked before
+        // the first frame.
+        app.select(Selection::Agenda);
         app.offer_restore();
         app.set_spotlights(true)?;
         app.set_help(env!("CARGO_PKG_VERSION"))?;

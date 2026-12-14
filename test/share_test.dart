@@ -18,6 +18,7 @@ import 'announced.dart';
 import 'editor_actions.dart';
 import 'fake_photos.dart';
 import 'reveal.dart';
+import 'open_settings.dart';
 
 /// Reads no QR; this Device goes by Pixel.
 class FakePairing implements PairingPlatform {
@@ -131,7 +132,7 @@ void main() {
     invite(AreaRole.member);
     await tester.pumpWidget(OldBrainFixApp(store: ben));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('browse')));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
     expect(find.text('Household'), findsOneWidget);
     expect(find.text('Ben, Ann'), findsOneWidget);
@@ -157,7 +158,7 @@ void main() {
     invite(AreaRole.member);
     await tester.pumpWidget(OldBrainFixApp(store: ben));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('browse')));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Household'));
     await tester.pumpAndSettle();
@@ -173,14 +174,13 @@ void main() {
       tester,
       find.byKey(const ValueKey('editor-group-share')),
     );
-    expect(find.byKey(const ValueKey('editor-group-tidy')), findsNothing);
-    expect(find.byKey(const ValueKey('editor-trash')), findsNothing);
-    expect(find.byKey(const ValueKey('editor-merge')), findsNothing);
-    expect(find.byKey(const ValueKey('badge-add')), findsNothing);
-    await tester.scrollUntilVisible(
+    expect(find.byKey(const ValueKey('editor-fold-tidy')), findsNothing);
+    for (final action in ['editor-trash', 'editor-merge', 'badge-add']) {
+      await expectInNoEditorGroup(tester, find.byKey(ValueKey(action)));
+    }
+    await revealInEditor(
+      tester,
       find.byKey(const ValueKey('badge-importance')),
-      -100,
-      scrollable: find.byType(Scrollable).first,
     );
     for (final badge in ['badge-importance', 'badge-place']) {
       expect(
@@ -213,7 +213,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(Frogs(ben).byId(frog.id)?.isDone, isTrue);
 
-    await tester.tap(find.byKey(const ValueKey('browse')));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Household'));
     await tester.pumpAndSettle();
@@ -236,7 +236,7 @@ void main() {
     invite(AreaRole.member);
     await tester.pumpWidget(OldBrainFixApp(store: ben));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('browse')));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Household'));
     await tester.pumpAndSettle();
@@ -278,7 +278,7 @@ void main() {
     invite(AreaRole.manager);
     await tester.pumpWidget(OldBrainFixApp(store: ben));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('browse')));
+    await swipeToAreas(tester);
     await tester.pumpAndSettle();
     await rowMenu(tester, 'Household');
     for (final item in ['Rename', 'Share with people…', 'People', 'Delete']) {
@@ -365,7 +365,7 @@ void main() {
     ]) {
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Household'));
       await tester.pumpAndSettle();

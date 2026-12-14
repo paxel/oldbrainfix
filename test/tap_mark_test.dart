@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/look.dart';
 import 'package:oldbrainfix/src/tap_mark.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'open_capture.dart';
 import 'open_settings.dart';
 
 void main() {
@@ -453,21 +455,23 @@ void main() {
     setUp(() => store = Store.inMemory()..starterSetOffered = true);
     tearDown(() => store.close());
 
-    testWidgets('marks the Agenda\'s "+" from the start; Settings ▸ Look '
-        'switches it off for this Device', (tester) async {
+    testWidgets('marks the Dashboard\'s Text from the start; Settings ▸ '
+        'Look switches it off for this Device', (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(OldBrainFixApp(store: store, tapMarks: true));
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.add));
+      await showDashboard(tester);
+      await revealOnDashboard(tester, quickButton('text'));
+      await tester.tap(quickButton('text'));
       await tester.pump();
       expect(mark, findsOneWidget);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('captureFanClose')));
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.look);
       final toggle = find.byKey(const ValueKey('tapMarks'));
       await tester.ensureVisible(toggle);
       await tester.pumpAndSettle();
@@ -482,7 +486,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.add));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await showDashboard(tester);
+      await revealOnDashboard(tester, quickButton('text'));
+      await tester.tap(quickButton('text'));
       await tester.pump();
       expect(mark, findsNothing);
       await tester.pumpAndSettle();
@@ -492,7 +500,9 @@ void main() {
         'and screenshots', (tester) async {
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.add));
+      await showDashboard(tester);
+      await revealOnDashboard(tester, quickButton('text'));
+      await tester.tap(quickButton('text'));
       await tester.pump();
       expect(mark, findsNothing);
       await tester.pumpAndSettle();

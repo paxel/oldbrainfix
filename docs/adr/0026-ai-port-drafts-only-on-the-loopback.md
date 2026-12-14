@@ -169,3 +169,11 @@ Amended by obf-1241 (ADR 0075): `read_note` hands out a Person's fields under `p
 ## A sound of one's own (obf-1258)
 
 Amended by obf-1258 (ADR 0086): a Routine that rings with the person's own sound lists `"sound": "own"`, never its hash, name or bytes. `set_sound` takes the six shipped names or null as before and is refused on a Routine with a sound of one's own, as is an AI Task's draft of `sound` there; no AI Task writes a `sound:` carrier. The person's own sound stays read-only to the AI.
+
+## Joining two Persons (obf-1281)
+
+Amended by ADR 0087: `join_persons` joins two Persons, field by field, as the People page does, a Pending Change. The rule that a Routine's `note` is written only when it was made stays for every AI Task; only the Join that `join_persons` drafts may move a Routine of the Person going to the Person kept, to a Note whose Area this Device manages, as it moves the other Person's Routines and Reminders.
+
+## The phone's Ask drafts an AI Task (obf-1288)
+
+Amended by obf-1288 (ADR 0063): the phone has an AI Task too, though no port. Once the user lets the phone's Ask change the Notes, its model calls the Dart twins of 30 of the port's change tools (`ask_changes.dart`), each change drafted into a pending set of kind `ai-task` and checked by the Dart twin of `check_ai_draft` (`ai_task.dart`), the trust rules above unchanged. The phone opens that set not shown, as this ADR has the phone open none that is shown: its alarm plan, lists, Autofill and sync read none of it before Accept, and only the AI's reads see the drafts. The fixture `ask-changes` holds the Dart core's drafts and the desktop core replays them.

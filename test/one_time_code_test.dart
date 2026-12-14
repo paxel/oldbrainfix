@@ -11,6 +11,7 @@ import 'package:oldbrainfix/src/pairing_platform.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_photos.dart';
+import 'open_settings.dart';
 import 'reveal.dart';
 
 /// Reads the QR code the test says, of any photo.
@@ -32,8 +33,8 @@ class FakePairing implements PairingPlatform {
 /// a pasted link, a secret alone or a scanned QR code, it shows the
 /// current code openly with the seconds left and the next code when the
 /// period is over; what is wrong with a link shows under the field;
-/// Copy takes the code off the clipboard after 30 seconds; Remove asks
-/// first.
+/// a tap on the code copies it, with no Copy button, and takes it off
+/// the clipboard after 30 seconds (obf-1296); Remove asks first.
 void main() {
   late Store store;
   late Notes notes;
@@ -206,8 +207,8 @@ void main() {
     expect(key('login-code-remove'), findsOneWidget);
   });
 
-  testWidgets('Copy puts the code without its space on the clipboard and '
-      'takes it off after 30 seconds', (tester) async {
+  /// The texts put on the faked clipboard, the last at the end.
+  List<String?> fakeClipboard(WidgetTester tester) {
     final held = <String?>[null];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
@@ -227,10 +228,24 @@ void main() {
         null,
       ),
     );
+    return held;
+  }
+
+  testWidgets('a tap on the code puts it without its space on the '
+      'clipboard and takes it off after 30 seconds; no Copy button '
+      '(obf-1296)', (tester) async {
+    final held = fakeClipboard(tester);
     final id = login();
     logins.setOneTimeCode(id, link);
     await edit(tester, id);
-    await tap(tester, key('login-code-copy'));
+    expect(
+      find.descendant(
+        of: key('login-one-time-code'),
+        matching: find.text('Copy'),
+      ),
+      findsNothing,
+    );
+    await tap(tester, key('login-code'));
     expect(held.last, codeAt(now));
     expect(key('login-code-copied'), findsOneWidget);
     // The password's line says nothing of it.
@@ -324,5 +339,90 @@ void main() {
     expect(photos.picks, 1);
     expect(logins.byNote(id)!.oneTimeCode, other);
     expect(shown(tester), matches(RegExp(r'^\d{4} \d{4}$')));
+  });
+
+  testWidgets('a Login opened on its detailed card, not edited, shows its '
+      'one-time code with the seconds left, and the next code once the '
+      'period is over; the compact card shows none (obf-1294)', (tester) async {
+    final id = login();
+    logins.setPassword(id, 'geheim1');
+    // As a scanned QR code sets it.
+    logins.setOneTimeCode(id, link);
+    tester.view
+      ..physicalSize = const Size(1080, 2340)
+      ..devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(OldBrainFixApp(store: store));
+    await tester.pumpAndSettle();
+    await swipeToAreas(tester);
+    await tap(tester, find.byTooltip('All Notes'));
+    expect(find.byType(NoteEditorScreen), findsNothing);
+
+    final row = key('card-login-code');
+    expect(row, findsOneWidget);
+    expect(
+      find.descendant(of: row, matching: find.text('One-time code')),
+      findsOneWidget,
+    );
+    final first = codeAt(now);
+    expect(
+      find.descendant(of: row, matching: find.text(oneTimeCodeShown(first))),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: row, matching: find.text('20 s left')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('geheim1', findRichText: true), findsNothing);
+
+    now = now.add(const Duration(seconds: 20));
+    await tester.pump(const Duration(seconds: 1));
+    final next = codeAt(now);
+    expect(next, isNot(first));
+    expect(
+      find.descendant(of: row, matching: find.text(oneTimeCodeShown(next))),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: row, matching: find.text('30 s left')),
+      findsOneWidget,
+    );
+
+    // A tap switches the card to its compact view: its glance alone.
+    await tap(tester, find.text('Mail'));
+    expect(row, findsNothing);
+    expect(find.text('emil'), findsOneWidget);
+  });
+
+  testWidgets('a tap on the code of the detailed card copies it and says '
+      'so, the card staying detailed; a tap beside it still switches the '
+      'view (obf-1296)', (tester) async {
+    final held = fakeClipboard(tester);
+    final id = login();
+    logins.setOneTimeCode(id, link);
+    tester.view
+      ..physicalSize = const Size(1080, 2340)
+      ..devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(OldBrainFixApp(store: store));
+    await tester.pumpAndSettle();
+    await swipeToAreas(tester);
+    await tap(tester, find.byTooltip('All Notes'));
+
+    final row = key('card-login-code');
+    expect(find.descendant(of: row, matching: find.text('Copy')), findsNothing);
+    await tap(tester, find.descendant(of: row, matching: key('login-code')));
+    expect(held.last, codeAt(now));
+    expect(key('card-login-code-copied'), findsOneWidget);
+    expect(row, findsOneWidget);
+    expect(find.byType(NoteEditorScreen), findsNothing);
+
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pump();
+    expect(held.last, '');
+    expect(key('card-login-code-copied'), findsNothing);
+
+    await tap(tester, find.text('Mail'));
+    expect(row, findsNothing);
   });
 }

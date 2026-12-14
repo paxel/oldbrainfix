@@ -18,6 +18,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Duration;
 
+use chrono::{DateTime, Utc};
 use egui::{Color32, Rect, RichText, Ui, Vec2};
 use oldbrainfix_core::bundle::{BundleResult, import_bundle};
 use oldbrainfix_core::checklists::keys as checklist_keys;
@@ -37,6 +38,7 @@ use oldbrainfix_core::{
 };
 
 use crate::app::{Wall, embossed};
+use crate::auto_sync::Syncing;
 use crate::l10n::L10n;
 use crate::names::area_name;
 use crate::profile_view::{Pictures, display_name, person_picture};
@@ -52,6 +54,8 @@ pub enum SyncAction {
     Forget(String),
     /// Let the paired Device with this id sync on its own, or not.
     AutoSync(String, bool),
+    /// Sync with the paired Device with this id now (obf-1298).
+    SyncNow(String),
     /// Keep the version at `index` of the Conflict on `unit` of `entity`.
     Keep {
         entity: String,
@@ -446,13 +450,14 @@ impl SyncHost {
     /// code while it hosts, and what
     /// the last session brought; Pair a Device with the field for the
     /// other Device's code, Sync with the Conflicts, the shared folder,
-    /// the bundles and the paired Devices.
+    /// the bundles and the paired Devices, each with whether `syncing`'s
+    /// joining thread finds it now (obf-1298).
     pub fn show(
         &mut self,
         ui: &mut Ui,
         t: &L10n,
         tones: Tones,
-        (store, wall): (&Store, &Wall),
+        (store, wall, syncing): (&Store, &Wall, Option<&Syncing>),
         pair: bool,
     ) -> Option<SyncAction> {
         let mut action = None;
@@ -583,8 +588,12 @@ impl SyncHost {
                     } else {
                         ui.label(RichText::new(t.sync_auto_intro()).small().color(weak));
                     }
+                    // "5 min ago" moves on while the dialog stays open.
+                    ui.ctx().request_repaint_after(Duration::from_secs(30));
+                    let now = store.now();
+                    let first = devices.first().map(|device| device.id.clone());
                     for device in devices {
-                        ui.horizontal(|ui| {
+                        ui.horizontal_wrapped(|ui| {
                             let name = if device.name.is_empty() {
                                 t.unnamed_device().to_string()
                             } else {
@@ -594,8 +603,41 @@ impl SyncHost {
                             if device.shared {
                                 ui.label(RichText::new(t.paired_person()).small().color(weak));
                             }
-                            let when = wall(device.last_sync).format("%Y-%m-%d %H:%M").to_string();
-                            ui.label(RichText::new(t.paired_last_sync(&when)).small().color(weak));
+                            let found = syncing.is_some_and(|s| s.found(&device.id));
+                            let reachable = reachable(found, device.last_sync, now);
+                            let reach = if reachable {
+                                t.paired_reachable()
+                            } else {
+                                t.paired_not_found()
+                            };
+                            let ago = synced_ago(t, device.last_sync, now, wall);
+                            ui.label(
+                                RichText::new(format!("{reach} · {ago}"))
+                                    .small()
+                                    .color(weak),
+                            );
+                            // Only a Device that hosts can be joined, and
+                            // only while it is found.
+                            let asked = syncing.is_some_and(|s| s.asked(&device.id));
+                            let joinable = syncing.is_some()
+                                && reachable
+                                && !asked
+                                && device.fingerprint.len() == 64;
+                            let words = if asked {
+                                t.sync_syncing()
+                            } else {
+                                t.paired_sync_now()
+                            };
+                            let button = ui.add_enabled(
+                                joinable,
+                                egui::Button::new(RichText::new(words).color(text)),
+                            );
+                            if first.as_ref() == Some(&device.id) {
+                                crate::spotlight::anchor(ui, "sync-now", button.rect);
+                            }
+                            if button.clicked() {
+                                action = Some(SyncAction::SyncNow(device.id.clone()));
+                            }
                             let mut on = store.auto_sync_on(&device.id).unwrap_or(true);
                             if theme::checkbox(
                                 ui,
@@ -1279,4 +1321,37 @@ pub fn device_name() -> String {
         .or_else(|| std::env::var("COMPUTERNAME").ok())
         .or_else(|| std::env::var("HOSTNAME").ok())
         .unwrap_or_else(|| oldbrainfix_core::APP_NAME.to_string())
+}
+
+/// How long after its last sync, either way round, a paired Device
+/// counts as reachable although mDNS does not find it (obf-1298): one
+/// reached only at its address by hand syncs each minute.
+pub const REACH_WINDOW: chrono::Duration = chrono::Duration::minutes(2);
+
+/// Whether a paired Device's row says "Reachable" (obf-1298): mDNS
+/// `found` it now, or it last synced with this Device within
+/// [`REACH_WINDOW`] before `now`.
+pub fn reachable(found: bool, last_sync: DateTime<Utc>, now: DateTime<Utc>) -> bool {
+    found || now.signed_duration_since(last_sync) < REACH_WINDOW
+}
+
+/// When a paired Device last synced with this one, at `last`, as its row
+/// says it at `now` (obf-1298): "synced just now" within the minute, in
+/// minutes within the hour, in hours the same day, then "yesterday" and
+/// in days, the days counted on this Device's `wall` calendar.
+pub fn synced_ago(t: &L10n, last: DateTime<Utc>, now: DateTime<Utc>, wall: &Wall) -> String {
+    let since = now.signed_duration_since(last);
+    let minutes = since.num_minutes().max(0);
+    if minutes < 60 {
+        return t.paired_synced_minutes(minutes);
+    }
+    let days = wall(now)
+        .date()
+        .signed_duration_since(wall(last).date())
+        .num_days();
+    if days < 1 {
+        t.paired_synced_hours(since.num_hours())
+    } else {
+        t.paired_synced_days(days)
+    }
 }

@@ -1,15 +1,19 @@
-People: a Note can be a Person with names, birthday, phone numbers, emails and addresses, and Search finds it. A birthday reminds you every year by an all-day Routine on the Person. People come in from a shared contact or a vCard file and go out as vCard; a card that matches a Person adds its new numbers, addresses and details to it instead of making it again, and People go into the Area People. Met with someone… picks a Person or makes one, and the Person shows when you last met and how often.
+The app opens on a Dashboard. Its Quick section comes first and captures with one tap, in place of the Agenda's "+": Text, Voice, Photo, Gallery, Paste, File, Editor or a new Reminder. Your Favourites follow, then Go to: a button for every place, with counts of what waits, and Ask and Profile, which left the Agenda's bar. The Areas list and the sidebar no longer have rows for Favourites and Grooming. Favourites in closed locked Areas count in one row, whose Unlock shows them all after one Face ID, Touch ID or PIN.
 
-Accounts: a Note can be an Account in one currency that keeps transactions and shows its balance and sums per category and month. Your own categories can be renamed, a payee's category fills in its next transactions, and bank statements come in from CAMT or CSV files, skipping transactions already there.
+People, on the Dashboard, searches your Persons, lists All, makes or imports them, and selects their compact cards as Notes. There you can join two Persons: where they differ you pick Left, Right or Both, phone numbers and addresses combine, and the other goes to the trash. Grooming's Same Person finds Persons of one name sharing a phone number or email address, as an import matches them, and Do it joins them.
 
-Relate to… links a Note to another as related, part of, about, met or follows, with a note, and both Notes show it. The parts of a Note show below it as one document, in an order you drag. Split to own Note makes marked text a Note of its own. A long Note reads in pages of about 25 lines, or whole with one switch.
+Finances, on the Dashboard, shows This month's In, Out and Left, your Accounts and Import statement, with Categories and Payee rules from Settings.
 
-Text pasted from Word, Teams or a web page, and text read out of Word, OpenDocument and PDF files, keeps its headings, bold, italic, lists, tables and links. The editor's buttons sit folded on a bar at the bottom, each group opening in place.
+The search filters by kind: "kind:login bank" finds the Logins holding "bank", and the Dashboard's Logins, Tallies, Shopping Lists and Checklists open it filtered.
 
-Ask picks the model for each question from those your provider offers, and keeps several chats: New chat starts an empty one, and Chats opens an earlier one.
+Make a Login… under This Note makes a Login of a Note's lines, each field picked from them or typed. A Login's one-time code has no Copy button any more: a tap on the code copies it, also on its detailed card.
 
-Every record of an AXT file becomes a Note. An app you accept with Always take from this sender is not asked about again, and Take from an app nearby and Send to an app nearby… exchange records with another app on your local network through a QR code. AXT files from all your Devices carry one key, so other apps see you as one sender.
+Ask may change your Notes once you allow it under its ⚙; each change waits on the Ask page for your review. Ask's provider is set behind the same ⚙.
 
-Grooming looks only for the kinds you tick at its top, Same content alone at first, each Device keeping its own ticks. It offers to delete empty Areas and Topics, offers Persons with every field the same, holds at most 10 Notes in a group about one subject, and after Do it or Later shows the next group at the top. File into… shows the Areas folded, the Note's own Area open. In Advanced, a Routine's Ring also holds its Re-nag and Escalation, and Packs and sent Notes carry each Routine's Ring.
+Each paired Device in Sync says whether it is Reachable or Not found and when it last synced, and has its own Sync now.
 
-Text read out of a PDF, photo or recording goes straight into the Note, also an empty one, and stays when the file is removed. Notifications on this phone, in Settings, lets the iPhone stay silent while your other Devices ring. Each Section has its own format button, and Merge into… joins only Notes that fit together. When a locked Area locks again while its page or one of its Notes is open, the page is covered by Unlock, and the text you typed stays.
+The Agenda starts with buttons: New Reminder, New Routine, New Session and Quiet today; its bar keeps only All Routines, Month calendar and Running. The Note editor's groups are tabs: one shows its buttons, a tap on it folds it, and each Device keeps the last one. Settings open on a short page with the search and one row per group, each with its own page; a search hit opens that page. Code languages are under Text format's Language, and the Calendar page under Month calendar.
+
+Linked records of an AXT file, such as a cat's weights and vet visits, become parts of the cat's Note, below it as one document. Records of other types become Notes described with their app's icons and texts, and a pet's weights become a Tally below its Note.
+
+A Login's detailed card shows its one-time code with the seconds left, not only the opened Login.

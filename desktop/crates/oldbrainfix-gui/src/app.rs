@@ -4,8 +4,8 @@
 //! the list in the middle, under the back and forward buttons and the
 //! path to the place. A Note opens as a dialog over the window, one at a
 //! time (#146), its settings as badges under its text (#160); closing it
-//! saves. File ▸ New Note, Ctrl+N and "+" open the quick note as a dialog
-//! too; "+" at the top of All Notes, an Area or a Topic also makes a
+//! saves. File ▸ New Note, Ctrl+N and the Dashboard's Text (obf-1277)
+//! open the quick note as a dialog too; "+" at the top of All Notes, an Area or a Topic also makes a
 //! Checklist, a Shopping List, a Tally, a Session or a Frog there (#161).
 //! The Routine editor, the New Tally page and a Tally's pages open as
 //! dialogs over what they were opened from. The Settings and everything
@@ -73,7 +73,7 @@ use egui::{
     RichText, Role, Sense, TextEdit, Ui, WidgetInfo,
 };
 use oldbrainfix_core::account_categories::AccountCategories;
-use oldbrainfix_core::account_notes::{AccountNotes, account_currencies};
+use oldbrainfix_core::account_notes::{AccountMonthTotal, AccountNotes, account_currencies};
 use oldbrainfix_core::account_statements::{
     AccountStatements, StatementImport, StatementReading, StatementRows, keys as statement_keys,
 };
@@ -92,11 +92,13 @@ use oldbrainfix_core::findings::{self, Finding, FindingPart};
 use oldbrainfix_core::highlight::Grammars;
 use oldbrainfix_core::ics::routines_ics;
 use oldbrainfix_core::imports::{EarlierImport, ImportSummary};
+use oldbrainfix_core::kind_filter;
 use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::note_kinds::{self, NoteKind};
 use oldbrainfix_core::offers::{self, HeldAreaOffer, OfferError, Transport};
 use oldbrainfix_core::one_time_codes::OneTimeCode;
 use oldbrainfix_core::packs::{self, OpenedPack, Pack, PackError, PackFrom, PackTicks};
+use oldbrainfix_core::person_join::{JoinPick, PersonJoin};
 use oldbrainfix_core::person_notes::{PersonNote, PersonNotes};
 use oldbrainfix_core::profile::ProfileChoice;
 use oldbrainfix_core::relations::Relations;
@@ -151,6 +153,7 @@ use crate::checklist_view::{
 use crate::click_trace::ClickTrace;
 use crate::covered;
 use crate::crash_copies::{CrashCopies, CrashCopy, Offer};
+use crate::dashboard_view::{self, DashboardAsked, DashboardCounts};
 use crate::design;
 use crate::doodles;
 use crate::enrich::{self, Enricher};
@@ -170,6 +173,7 @@ use crate::help_notes;
 use crate::history_view::{self, HistoryShown};
 use crate::hotkey::{self, Chord};
 use crate::icons;
+use crate::join_persons;
 use crate::keep_import::KeepSource;
 use crate::l10n::{self, L10n};
 use crate::leave_saves::{self, Leaving};
@@ -178,6 +182,7 @@ use crate::legacy_view;
 use crate::line_editing::{Listed, TypedLines};
 use crate::login;
 use crate::login_view::{self, LoginAsk, LoginCard, LoginShown};
+use crate::make_login;
 use crate::md_view;
 use crate::media::{
     Clipboard, FromFile, PauseWatch, Player, Recorder, SOUND_EXTENSIONS, from_file,
@@ -215,7 +220,7 @@ use crate::session_view::{self, PicksShown, SessionAction, SessionCardShown, Ses
 use crate::setting_badges::{
     BadgeValue, badge, badge_dialog, badge_row, badge_switch, menu_entry, switch_icon,
 };
-use crate::settings_search;
+use crate::settings_search::{self, SettingsGroup};
 use crate::share_note;
 use crate::shopping_view::{self, ShopStep, ShoppingAction, ShoppingShown};
 use crate::speech::{self, SpeechModel, Status as SpeechStatus};
@@ -283,8 +288,12 @@ struct SplitOffer {
 /// What the middle pane shows.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Selection {
+    /// The start page (obf-1276): a button for every place of the app,
+    /// with their counts; first in the sidebar, and where the window
+    /// opens.
+    Dashboard,
     /// What the user starred (obf-1208): the Areas, the Topics and the
-    /// Notes, first in the sidebar.
+    /// Notes, under the Dashboard in the sidebar.
     Favourites,
     /// The Occurrences of today and the six days after, the Missed
     /// Summary and the Unsorted count.
@@ -316,6 +325,18 @@ pub enum Selection {
     /// Every Note neither in the trash nor merged.
     All,
     Unsorted,
+    /// The People page (obf-1280), reached from the Dashboard: its
+    /// search finds Persons only, All lists them all again, its actions
+    /// make and import them, and every Person in the lists shows as a
+    /// compact card, by name.
+    People,
+    /// The Finances page (obf-1283), reached from the Dashboard: its
+    /// search finds Accounts only, All lists them all again, its This
+    /// month card adds up every Account's month, its actions import a
+    /// statement, open Categories and Payee rules and make an Account,
+    /// and every Account in the lists shows as a compact card with its
+    /// balance, by name.
+    Finances,
     /// The Area or Topic with this id; an Area lists its Notes without a
     /// Topic, and its search also finds its Topics' Notes.
     Place(String),
@@ -338,8 +359,12 @@ pub enum Selection {
 /// them, while the list stays where it was below.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
-    /// This Device's settings: Edit ▸ Settings… (Ctrl+,).
+    /// This Device's settings: Edit ▸ Settings… (Ctrl+,), the search and
+    /// one row per group (obf-1284).
     Settings,
+    /// A group of the Settings on its own page (obf-1284), from its row
+    /// or a search hit on the Settings.
+    SettingsGroup(SettingsGroup),
     /// Every AI setting on one page (#335): the main switch, the Ask
     /// panel's provider and the AI port; AI ▸ AI settings…, and "AI…" in
     /// the Settings.
@@ -372,6 +397,16 @@ pub enum Page {
     /// Every job running beside the window, with Abort (obf-1078); View ▸
     /// Running, and a click on the line under the menu bar.
     Running,
+    /// The person's categories of Transactions (obf-1246), from the
+    /// Finances page (obf-1283).
+    Categories,
+    /// The person's payee rules (obf-1246), from the Finances page
+    /// (obf-1283).
+    PayeeRules,
+    /// The person's own grammars (obf-1037), from the text format
+    /// dialog's Language of a Code text, out of the Settings since
+    /// obf-1285.
+    CodeLanguages,
 }
 
 /// An action a click starts that runs on beside the window, or holds
@@ -695,6 +730,27 @@ struct TagRow {
     running: Option<std::sync::mpsc::Receiver<TagsRead>>,
 }
 
+/// The name of the thread that reads the Dashboard's counts (obf-1276).
+pub const DASHBOARD_THREAD: &str = "dashboard counts";
+
+/// The Dashboard's counts read, at the log's mark the read began at.
+type DashboardRead = (i64, oldbrainfix_core::Result<DashboardCounts>);
+
+/// The Dashboard's counts (obf-1276), read apart from the View while it
+/// shows, as [`TagRow`]'s tags are: on a thread of their own where the
+/// window has the Agenda's opener, once for each mark of the log, and on
+/// the window's thread without one.
+#[derive(Default)]
+struct DashboardRow {
+    /// The counts read last, shown until the next read is in; none
+    /// before the first.
+    counts: Option<DashboardCounts>,
+    /// The log's mark they were read at.
+    seq: Option<i64>,
+    /// The read running.
+    running: Option<std::sync::mpsc::Receiver<DashboardRead>>,
+}
+
 /// A Pack's work running off the window's thread (#165): its answer to
 /// come, what it does, since when, and whether Abort on the page Running
 /// dropped it (obf-1078), its answer then taken in but not shown.
@@ -834,6 +890,7 @@ struct CardsRead {
     card_logins: HashMap<String, LoginCard>,
     card_persons: HashMap<String, PersonNote>,
     card_accounts: HashMap<String, AccountShown>,
+    month_totals: Vec<AccountMonthTotal>,
 }
 
 impl CardsRead {
@@ -864,6 +921,7 @@ impl CardsRead {
             card_logins: view.card_logins.clone(),
             card_persons: view.card_persons.clone(),
             card_accounts: view.card_accounts.clone(),
+            month_totals: view.month_totals.clone(),
         }
     }
 }
@@ -1067,6 +1125,10 @@ struct View {
     /// The Notes listed that are an Account, with their balance,
     /// Transactions and months (obf-1245).
     card_accounts: HashMap<String, AccountShown>,
+    /// The Finances page's This month (obf-1283): the month of every
+    /// Account in the lists added up per currency, whatever the search;
+    /// empty elsewhere.
+    month_totals: Vec<AccountMonthTotal>,
     /// The Notes listed whose text this Device may change from their
     /// cards, a table full screen (#128): its to change, not in the
     /// trash, in a format known here.
@@ -1237,8 +1299,8 @@ struct View {
     /// The starred Areas and Topics, while Favourites shows (obf-1208);
     /// its Notes are the list's cards.
     favourite_places: (Vec<Area>, Vec<Topic>),
-    /// The person's categories and payee rules, while the Settings show
-    /// (obf-1246).
+    /// The person's categories and payee rules, while their pages show
+    /// (obf-1246, obf-1283).
     categories: Option<CategoriesShown>,
 }
 
@@ -1337,16 +1399,26 @@ enum Dialog {
     /// The offer after the first Login, the Note with this id, was made
     /// (obf-1195): an Area of their own for passwords, Hidden from AI.
     PasswordsArea(String),
+    /// "Make a Login" of a plain Note's lines (obf-1287).
+    MakeLogin(make_login::MakeLoginForm),
+    /// Join two Persons (obf-1281): the fields they hold differently.
+    JoinPersons(join_persons::JoinForm),
     /// The offer after the first Person, the Note with this id, was made
     /// (obf-1241): an Area of their own for people.
     PeopleArea(String),
     /// The currency of the plain Note `note`, to be made an Account
-    /// (obf-1245), as typed; `wrong` once Create found no code in it.
+    /// (obf-1245), as typed; `wrong` once Create found no code in it. The
+    /// Finances page's New Account (obf-1283) asks it of an Account not
+    /// made yet: `name` holds the name asked, and `note` is empty.
     AccountCurrency {
         note: String,
+        name: Option<String>,
         code: String,
         wrong: bool,
     },
+    /// The Finances page's Import statement (obf-1283) while there are
+    /// more than one Account: which one, each by its Note's id and name.
+    ImportInto(Vec<(String, String)>),
     /// The offer after an Import of passwords made the Area with this id
     /// (obf-1199): that Area Hidden from AI, as the Area for passwords is.
     PasswordsImport(String),
@@ -1791,8 +1863,8 @@ enum Announcer {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NewKind {
     Note,
-    /// "Editor" of the Agenda's and Unsorted's "+" (obf-1141): an empty
-    /// Note in the Note dialog.
+    /// "Editor" of Unsorted's "+" (obf-1141) and of the Dashboard
+    /// (obf-1277): an empty Note in the Note dialog.
     Editor,
     Checklist,
     Shopping,
@@ -1800,6 +1872,12 @@ pub enum NewKind {
     Session,
     Frog,
     Topic,
+    /// The People page's New Person (obf-1280): a Person of the name
+    /// asked, in the Area for people.
+    Person,
+    /// The Finances page's New Account (obf-1283): an Account of the
+    /// name asked, then of the currency asked, Unsorted.
+    Account,
 }
 
 /// What came of saving the changes for one person (#109).
@@ -1891,8 +1969,8 @@ enum Action {
     ClosePage,
     /// Abort or Go on on the page Running (obf-1078).
     Running(running::Act),
-    /// The Agenda's and Unsorted's "+" and the files dropped: the quick
-    /// note's dialog (#146), the cursor in its field.
+    /// Unsorted's "+", the Dashboard's Text (obf-1277) and the files
+    /// dropped: the quick note's dialog (#146), the cursor in its field.
     NewNote,
     /// File ▸ New Note (Ctrl+N) and "+ New Note ▸ Note": in an Area or a
     /// Topic the Note dialog on a new Note filed there, the cursor in its
@@ -2044,6 +2122,9 @@ enum Action {
     /// "AI settings…" at the provider, the AI port's announcement at the
     /// port.
     OpenAiSettings(Option<&'static str>),
+    /// The page of the Settings' group holding the section, by its link's
+    /// name, at the section (obf-1284): a search hit's click.
+    SettingsAt(&'static str),
     /// Shows the Ask panel in the list, the cursor in its question field:
     /// AI ▸ Ask… and Ctrl+J (#267, obf-1188).
     OpenAsk,
@@ -2114,8 +2195,8 @@ enum Action {
     /// Plays recordings at this speed from now on, the one playing
     /// included, and keeps it on this Device.
     Speed(f64),
-    /// "Attach a file…" (#267): asks the system's dialog for files and
-    /// does with them what a drop does.
+    /// "Attach a file…" (#267) and the Dashboard's File (obf-1277): asks
+    /// the system's dialog for files and does with them what a drop does.
     AttachFiles,
     /// "Attach a file…" in a card's Add ▸ (obf-1014): asks for files and
     /// attaches them to that Note, as a drop on its dialog does.
@@ -2337,11 +2418,26 @@ enum Action {
     UnmakeSession(String),
     /// Makes the plain Note with this id a Login of its lines (obf-1195).
     MakeLogin(String),
+    /// Opens "Make a Login" for the plain Note with this id (obf-1287).
+    AskMakeLogin(String),
+    /// Join two Persons on the People page (obf-1281): the two cards
+    /// selected, joined at once when no field differs, else through the
+    /// Join dialog; with not exactly two selected, says to select two.
+    JoinPersons,
+    /// Joins the two Persons of the Join dialog with what it picks
+    /// (obf-1281).
+    JoinPersonsOfForm,
+    /// Makes the Note of "Make a Login" a Login with what its fields
+    /// hold (obf-1287).
+    MakeLoginOfForm,
     /// Makes the Login with this id a plain Note again, its fields lines
     /// of its text (obf-1195).
     UnmakeLogin(String),
     /// What the page of the Login open asked (obf-1195).
     Login(LoginAsk),
+    /// Copies the one-time code of now of the Login with this id, its
+    /// detailed card's code clicked, as its page does (obf-1296).
+    CopyCardCode(String),
     /// Makes the plain Note with this id a Person, its text kept
     /// (obf-1241).
     MakePerson(String),
@@ -2457,7 +2553,8 @@ enum Action {
     AddGrammar,
     /// Remove beside the person's grammar of this scope (obf-1037).
     RemoveGrammar(String),
-    /// What was asked on Settings ▸ Categories (obf-1246).
+    /// What was asked on the Categories or the Payee rules (obf-1246,
+    /// obf-1283).
     Category(CategoryAsk),
     /// Takes the name typed into the dialog that adds or renames a
     /// category (obf-1246).
@@ -2488,6 +2585,14 @@ enum Action {
     /// Export as AXT file… (obf-1145): the Notes, or those of the Area or
     /// Topic, saved as one AXT file where the user says.
     ExportAxt(AxtOf),
+    /// The People page's selection as one vCard file (obf-1280).
+    ExportVcardsOf(Vec<String>),
+    /// The Finances page's Import statement (obf-1283): into the one
+    /// Account, or asks which while there are more.
+    FinancesImport,
+    /// The Account of this Note picked for the Finances page's Import
+    /// statement (obf-1283).
+    ImportInto(String),
     /// Save…, Add, "Add … to People" or Cancel in a Pack's dialog.
     Pack(PackAsk),
     /// Mail, a save or the Notes tick on the Send feedback page (#214).
@@ -2532,8 +2637,8 @@ enum Action {
     CancelBlock,
     /// Keeps whether the "Blocked" section of People is open.
     BlockedOpen(bool),
-    /// Opens the group of the Note's rail named, or folds it, and keeps
-    /// that on this Device (obf-1239).
+    /// Chooses the tab of the Note's groups named, or folds it, and keeps
+    /// that on this Device (obf-1239, obf-1286).
     GroupOpen(&'static str, bool),
     /// Asks to compare the sender's short code in person, and what that
     /// came to: whether the codes match.
@@ -2997,9 +3102,10 @@ pub struct App {
     /// Whether the Note dialog's last Paste found nothing, said in grey
     /// under its button until the Note dialog closes (#352).
     note_paste_empty: bool,
-    /// The groups open on the rail of the Note dialog and a Note's own
-    /// window (obf-1239), as this Device keeps them.
-    groups_open: Vec<&'static str>,
+    /// The group chosen among the tabs of the groups of the Note dialog
+    /// and a Note's own window (obf-1239, obf-1286), as this Device keeps
+    /// it; none, all folded.
+    group_chosen: Option<&'static str>,
     /// The pictures pasted, chosen or dropped, held on the capture field
     /// until its Note is saved.
     held_photos: Vec<Vec<u8>>,
@@ -3061,6 +3167,8 @@ pub struct App {
     agenda_reads: Option<AgendaReads>,
     /// The most used tags under All Notes' search (obf-1074).
     tag_row: TagRow,
+    /// The Dashboard's counts (obf-1276).
+    dashboard: DashboardRow,
     /// The Pack work running on threads of their own, on connections
     /// the Agenda's opener hands them, with what each does.
     pack_work: Vec<PackRunning>,
@@ -3649,7 +3757,7 @@ impl App {
     }
 
     /// The App over `store`, speaking `locale`, as the window opens it
-    /// (obf-1090): the Agenda read on its thread from the start, on the
+    /// (obf-1090), on the Dashboard (obf-1276): the Agenda read on its thread from the start, on the
     /// store `open` hands it each time ([`App::set_agenda_store`]), so
     /// that the window's first frame waits for no read of it. Its first
     /// read starts with that frame, once what the window is set up with
@@ -3664,6 +3772,8 @@ impl App {
         if let Some(reads) = &mut app.agenda_reads {
             reads.held = true;
         }
+        // The window opens on the Dashboard, the start page (obf-1276).
+        app.selection = Selection::Dashboard;
         app.first_read();
         app
     }
@@ -3683,7 +3793,7 @@ impl App {
         let read_at = store.now();
         // Normal speed when it cannot be read.
         let speed = DeviceSettings::new(&store).playback_speed().unwrap_or(1.0);
-        let groups_open = groups_open(&store);
+        let group_chosen = group_chosen(&store);
         // The system's when it cannot be read.
         let theme = DeviceSettings::new(&store).theme().unwrap_or_default();
         // Normal when it cannot be read.
@@ -3817,7 +3927,7 @@ impl App {
             recording_into: None,
             pause_watch: None,
             note_paste_empty: false,
-            groups_open,
+            group_chosen,
             held_photos: Vec::new(),
             held_files: Vec::new(),
             held_problems: Vec::new(),
@@ -3846,6 +3956,7 @@ impl App {
             syncing: None,
             agenda_reads: None,
             tag_row: TagRow::default(),
+            dashboard: DashboardRow::default(),
             pack_work: Vec::new(),
             unsorted_wanted: None,
             changes_wanted: None,
@@ -4922,18 +5033,33 @@ impl App {
             Some(TopDialog::Editor) if self.editor.is_some() => spotlight::ROUTINE_EDITOR,
             Some(TopDialog::QuickNote) => spotlight::QUICK_NOTE,
             Some(TopDialog::Page) if self.page() == Some(Page::Settings) => spotlight::SETTINGS,
+            // The paired Devices' Sync now (obf-1298).
+            Some(TopDialog::Page) if self.page() == Some(Page::Sync) => spotlight::SYNC,
+            // The Finances page's Categories (obf-1283).
+            Some(TopDialog::Page) if self.page() == Some(Page::Categories) => spotlight::FINANCES,
+            // Out of the Settings (obf-1285).
+            Some(TopDialog::Page) if self.page() == Some(Page::CodeLanguages) => {
+                spotlight::CODE_LANGUAGES
+            }
+            // Each group's page is a visit of its own (obf-1284).
+            Some(TopDialog::Page) if matches!(self.page(), Some(Page::SettingsGroup(_))) => {
+                return Some((spotlight::SETTINGS, format!("{:?}", self.page())));
+            }
             Some(TopDialog::Note) => {
                 let note = self.view.detail.as_ref().map(|(p, _)| p.note.id.clone());
                 return Some((spotlight::NOTE_DIALOG, note.unwrap_or_default()));
             }
             Some(_) => return None,
             None => match &self.selection {
+                Selection::Dashboard => spotlight::DASHBOARD,
                 Selection::Agenda if self.agenda_waiting() => return None,
                 Selection::Agenda => spotlight::AGENDA,
                 Selection::Unsorted => spotlight::UNSORTED,
                 Selection::AllRoutines => spotlight::ALL_ROUTINES,
                 Selection::Ask => spotlight::ASK,
                 Selection::Grooming => spotlight::GROOMING,
+                Selection::People => spotlight::PEOPLE,
+                Selection::Finances => spotlight::FINANCES,
                 Selection::Place(id) => return Some((spotlight::LIST, id.clone())),
                 _ => return None,
             },
@@ -6234,14 +6360,19 @@ impl App {
         ));
     }
 
-    /// Export people as vCard… (obf-1242): every Person in one vCard 3.0
-    /// file, saved where the system's dialog says; with none, it says so
-    /// and asks nothing.
-    fn export_vcards(&mut self) -> oldbrainfix_core::Result<()> {
+    /// Export people as vCard… (obf-1242): the Persons `ids`, or every
+    /// Person for none, in one vCard 3.0 file, saved where the system's
+    /// dialog says; with none, it says so and asks nothing. The People
+    /// page's selection names them (obf-1280).
+    fn export_vcards(&mut self, ids: Option<Vec<String>>) -> oldbrainfix_core::Result<()> {
         let t = self.t;
         let cards = PersonCards::new(&self.store);
+        let ids = match ids {
+            Some(ids) => ids,
+            None => cards.persons()?,
+        };
         let mut going = Vec::new();
-        for id in cards.persons()? {
+        for id in ids {
             going.extend(cards.card_of(&id)?);
         }
         if going.is_empty() {
@@ -6328,9 +6459,14 @@ impl App {
             Ok(made) => {
                 self.dialog = None;
                 let wrote = before.is_none_or(|b| self.store.current_seq().ok() != Some(b));
+                // A numeric Measurement becomes an entry of a Tally, no
+                // Note (obf-1290): the records are counted then.
+                let entries = made
+                    .iter()
+                    .any(|id| id.starts_with(oldbrainfix_core::tallies::keys::ENTRY_PREFIX));
                 self.notice = Some(if made.is_empty() && !wrote {
                     t.axt_nothing_changed().to_string()
-                } else if changes {
+                } else if changes || entries {
                     t.axt_records_taken(made.len().saturating_add(changed) as i64)
                 } else {
                     t.axt_taken(made.len() as i64)
@@ -7968,6 +8104,81 @@ impl App {
         }
     }
 
+    /// Reads the Dashboard's counts (obf-1276) while it shows, where the
+    /// log changed since they were read: on a thread with the Agenda's
+    /// opener, else here.
+    fn read_dashboard(&mut self) {
+        if self.selection != Selection::Dashboard || self.alone.is_some() {
+            return;
+        }
+        // Not before the window's first frame, which waits for no read
+        // (obf-1090), nor while one runs.
+        let held = self.agenda_reads.as_ref().is_some_and(|reads| reads.held);
+        if held || self.dashboard.running.is_some() {
+            return;
+        }
+        let Ok(seq) = self.store.current_seq() else {
+            return;
+        };
+        if self.dashboard.seq == Some(seq) {
+            return;
+        }
+        fn read(store: &Store, wall: &oldbrainfix_core::WallClock) -> DashboardRead {
+            let seq = store.current_seq().unwrap_or_default();
+            (seq, dashboard_view::read_counts(store, wall))
+        }
+        match self.agenda_reads.as_ref().map(|reads| reads.open.clone()) {
+            Some(open) => {
+                let (sent, arrives) = std::sync::mpsc::channel();
+                let wall = self.wall.clone();
+                let spawned = std::thread::Builder::new()
+                    .name(DASHBOARD_THREAD.to_string())
+                    .spawn(move || drop(sent.send(read(&open(), &*wall))));
+                match spawned {
+                    Ok(_) => self.dashboard.running = Some(arrives),
+                    // No thread to be had: read here.
+                    Err(_) => self.dashboard_read(read(&self.store, &*self.wall)),
+                }
+            }
+            None => self.dashboard_read(read(&self.store, &*self.wall)),
+        }
+    }
+
+    /// Keeps the Dashboard's counts `read`; one that failed says so and
+    /// is read again at the log's next mark.
+    fn dashboard_read(&mut self, (seq, counts): DashboardRead) {
+        self.dashboard.seq = Some(seq);
+        match counts {
+            Ok(counts) => self.dashboard.counts = Some(counts),
+            Err(e) => self.error = Some(e.to_string()),
+        }
+    }
+
+    /// Shows the Dashboard's counts from their thread once they are in,
+    /// and reads them again where the log changed meanwhile. The window
+    /// looks again shortly while the read runs.
+    fn dashboard_arrived(&mut self, ctx: &egui::Context) {
+        // The first read, held until the window's first frame.
+        if self.dashboard.seq.is_none() && self.dashboard.running.is_none() {
+            self.read_dashboard();
+        }
+        let Some(running) = &self.dashboard.running else {
+            return;
+        };
+        match running.try_recv() {
+            Ok(read) => {
+                self.dashboard.running = None;
+                self.dashboard_read(read);
+                self.read_dashboard();
+                ctx.request_repaint();
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {
+                ctx.request_repaint_after(std::time::Duration::from_millis(30));
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => self.dashboard.running = None,
+        }
+    }
+
     /// Shows the most used tags from their thread once they are in, and
     /// reads them again where the log changed meanwhile. The window looks
     /// again shortly while the read runs.
@@ -9413,6 +9624,13 @@ impl App {
         self.apply(Action::OpenPage(page));
     }
 
+    /// Opens the Settings at the page of `group` (obf-1284), the arrow
+    /// back leading to their first page, as a click on its row does.
+    pub fn open_settings(&mut self, group: SettingsGroup) {
+        self.apply(Action::OpenPage(Page::Settings));
+        self.apply(Action::PageInto(Page::SettingsGroup(group)));
+    }
+
     /// Closes the dialogs opened with [`App::open`], as their close
     /// button does.
     pub fn close_page(&mut self) {
@@ -9655,6 +9873,8 @@ impl App {
         self.keep_cards = false;
         // All Notes' most used tags, where the log changed (obf-1074).
         self.read_tags();
+        // The Dashboard's counts, where the log changed (obf-1276).
+        self.read_dashboard();
         // What emptying the trash deletes, while it shows (obf-1095).
         self.count_trash();
         if let Some(e) = left {
@@ -9918,7 +10138,10 @@ impl App {
 
     /// The cards' view as kept now, none where it cannot be read.
     fn card_view_now(&self) -> Option<(bool, HashSet<String>)> {
-        card_view(&self.store, self.cards_key()).ok()
+        let (compact, switched) = card_view(&self.store, self.cards_key()).ok()?;
+        // The Dashboard's Favourites (obf-1278) and the People page
+        // (obf-1280) are always compact.
+        Some((compact || always_compact(&self.selection), switched))
     }
 
     /// Shows the cards' view as kept now without reading the cards again
@@ -10039,6 +10262,7 @@ impl App {
             card_logins,
             card_persons,
             card_accounts,
+            month_totals,
         } = cards;
         // A card in the trash shows none, also kept from the Note shown
         // last.
@@ -10487,6 +10711,7 @@ impl App {
             card_logins,
             card_persons,
             card_accounts,
+            month_totals,
             card_changes,
             card_may,
             hidden_notes,
@@ -10569,7 +10794,10 @@ impl App {
             },
             ai_on: self.store.ai_on()?,
             starred: self.store.starred_ids()?.into_iter().collect(),
-            favourite_places: if self.selection == Selection::Favourites {
+            favourite_places: if matches!(
+                self.selection,
+                Selection::Favourites | Selection::Dashboard
+            ) {
                 // The desktop has no Area Locks: nothing is closed. The
                 // Areas in the sidebar's order.
                 let shown = store.favourites_by(&HashSet::new(), |a| area_name(&t, a))?;
@@ -10577,7 +10805,9 @@ impl App {
             } else {
                 (Vec::new(), Vec::new())
             },
-            categories: match self.pages.contains(&Page::Settings) {
+            categories: match self.pages.contains(&Page::Categories)
+                || self.pages.contains(&Page::PayeeRules)
+            {
                 true => Some(category_view::read(store, &t)?),
                 false => None,
             },
@@ -10990,6 +11220,10 @@ impl App {
                     {
                         self.notice = None;
                     }
+                    // "Persons joined" is no longer so (obf-1281).
+                    if matches!(undo, Undo::Join(_)) {
+                        self.notice = None;
+                    }
                     if matches!(undo, Undo::Split { .. }) {
                         self.undo_split(undo)?;
                         return Ok(());
@@ -11091,7 +11325,7 @@ impl App {
             }
             Action::OpenFinding(id, finding) => {
                 self.act(Action::SelectNote(id.clone()))?;
-                let query = self.searching.searched().trim().to_string();
+                let query = self.searched_words();
                 let bar = FindBar::new(&query, false);
                 let bar = match finding {
                     Some(finding) => bar.starting_at(*finding),
@@ -11337,6 +11571,12 @@ impl App {
                     self.store.set_local_setting(&setting, "true")?;
                 } else {
                     self.store.remove_local_setting(&setting)?;
+                }
+            }
+            Action::SettingsAt(section) => {
+                if let Some(group) = SettingsGroup::of_section(section) {
+                    self.settings_section = Some((section.to_string(), 2));
+                    self.act(Action::PageInto(Page::SettingsGroup(group)))?;
                 }
             }
             Action::OpenAiSettings(section) => {
@@ -12076,19 +12316,26 @@ impl App {
                     Sessions::new(&self.store).unmake(&id)?;
                 }
             }
-            Action::MakeLogin(id) => {
-                // A sync while the dialog was open may have changed it.
-                if Logins::new(&self.store).may_make(&id)? {
-                    self.save_text()?;
-                    Logins::new(&self.store).make(&id)?;
-                    self.show_kind_written(&id)?;
-                    // The first one offers an Area for passwords, unless
-                    // another dialog shows.
-                    if self.dialog.is_none()
-                        && Logins::new(&self.store).offers_passwords_area(&id)?
-                    {
-                        self.dialog = Some(Dialog::PasswordsArea(id));
-                    }
+            Action::MakeLogin(id) => self.make_login(&id, None)?,
+            Action::JoinPersons => self.join_persons()?,
+            Action::JoinPersonsOfForm => {
+                if let Some(Dialog::JoinPersons(form)) = self.dialog.take() {
+                    self.join_two(&form.keep, &form.other, &form.picks)?;
+                }
+            }
+            Action::AskMakeLogin(id) => {
+                // Its lines as typed.
+                self.save_text()?;
+                if Logins::new(&self.store).may_make(&id)?
+                    && let Some(form) = make_login::MakeLoginForm::of(&self.store, &id)?
+                {
+                    self.dialog = Some(Dialog::MakeLogin(form));
+                    self.focus = true;
+                }
+            }
+            Action::MakeLoginOfForm => {
+                if let Some(Dialog::MakeLogin(form)) = self.dialog.take() {
+                    self.make_login(&form.note, Some(&form))?;
                 }
             }
             Action::UnmakeLogin(id) => {
@@ -12100,6 +12347,11 @@ impl App {
                 }
             }
             Action::Login(asked) => self.login_action(asked)?,
+            Action::CopyCardCode(note) => {
+                if let Some(code) = Logins::new(&self.store).one_time_code_of(&note)? {
+                    self.copy_secret(code.code(self.store.now()));
+                }
+            }
             Action::MakePerson(id) => {
                 // A sync while the dialog was open may have changed it.
                 if PersonNotes::new(&self.store).may_make(&id)? {
@@ -12135,6 +12387,7 @@ impl App {
                         .unwrap_or_default();
                     self.dialog = Some(Dialog::AccountCurrency {
                         note: id,
+                        name: None,
                         code: code.to_string(),
                         wrong: false,
                     });
@@ -12142,12 +12395,24 @@ impl App {
                 }
             }
             Action::MakeAccount => {
-                if let Some(Dialog::AccountCurrency { note, code, wrong }) = &mut self.dialog {
+                if let Some(Dialog::AccountCurrency {
+                    note,
+                    name,
+                    code,
+                    wrong,
+                }) = &mut self.dialog
+                {
                     match account_currencies::code_of(code) {
                         // Said under the field; the dialog stays.
                         None => {
                             *wrong = true;
                             self.focus = true;
+                        }
+                        // The Finances page's New Account (obf-1283).
+                        Some(code) if name.is_some() => {
+                            let name = name.take().unwrap_or_default();
+                            self.dialog = None;
+                            self.create_account(&name, &code)?;
                         }
                         Some(code) => {
                             let note = note.clone();
@@ -12524,7 +12789,13 @@ impl App {
             }
             Action::Sync(SyncAction::ExportVcards) => {
                 self.dialog = None;
-                self.export_vcards()?;
+                self.export_vcards(None)?;
+            }
+            Action::ExportVcardsOf(ids) => self.export_vcards(Some(ids))?,
+            Action::FinancesImport => self.finances_import()?,
+            Action::ImportInto(note) => {
+                self.dialog = None;
+                self.account_action(AccountAction::ImportStatement(note))?;
             }
             Action::Sync(SyncAction::ImportPasswords) => {
                 // One Import at a time; its button is greyed meanwhile.
@@ -12748,13 +13019,16 @@ impl App {
                 _ => {}
             },
             Action::GroupOpen(name, open) => {
-                let setting = group_open_setting(name);
-                self.groups_open.retain(|n| *n != name);
                 if open {
-                    self.store.set_local_setting(&setting, "true")?;
-                    self.groups_open.push(name);
+                    self.store.set_local_setting(GROUP_CHOSEN, name)?;
+                    self.group_chosen = Some(name);
                 } else {
-                    self.store.remove_local_setting(&setting)?;
+                    self.store.remove_local_setting(GROUP_CHOSEN)?;
+                    self.group_chosen = None;
+                }
+                // The settings each group kept before go (obf-1286).
+                for old in NOTE_GROUPS {
+                    self.store.remove_local_setting(&group_open_setting(old))?;
                 }
             }
             Action::BlockedOpen(open) => {
@@ -13020,6 +13294,13 @@ impl App {
                 });
             }
             Action::Sync(SyncAction::AutoSync(id, on)) => self.store.set_auto_sync(&id, on)?,
+            // The joining thread joins it at its next look (obf-1298).
+            Action::Sync(SyncAction::SyncNow(id)) => {
+                self.sync_goes_on();
+                if let Some(syncing) = &self.syncing {
+                    syncing.ask(&id);
+                }
+            }
             Action::Sync(SyncAction::Keep {
                 entity,
                 unit,
@@ -13099,6 +13380,29 @@ impl App {
                 }
                 return Ok(());
             }
+            // Persons that are one (obf-1282): Join for the first two, as
+            // the People page joins them; the group stays until they are
+            // joined, so Cancel in the Join dialog keeps it.
+            GroomingAsked::DoIt(key)
+                if matches!(
+                    self.grooming.group(&key),
+                    Some(oldbrainfix_core::GroomingGroup::SamePerson(_))
+                ) =>
+            {
+                let pair = match self.grooming.group(&key) {
+                    Some(oldbrainfix_core::GroomingGroup::SamePerson(p)) => match &p.notes[..] {
+                        [keep, other, ..] => Some((keep.id.clone(), other.id.clone())),
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                if let Some((keep, other)) = pair
+                    && self.dialog.is_none()
+                {
+                    return self.join_pair(&keep, &other);
+                }
+                return Ok(());
+            }
             GroomingAsked::DoIt(key) => key,
             GroomingAsked::Delete(key) => {
                 if !matches!(self.dialog, Some(Dialog::DeleteEmpty { .. })) {
@@ -13163,6 +13467,7 @@ impl App {
                 oldbrainfix_core::GroomingGroup::ImportArea(_)
                 | oldbrainfix_core::GroomingGroup::OlderVersions(_)
                 | oldbrainfix_core::GroomingGroup::OneSubject(_)
+                | oldbrainfix_core::GroomingGroup::SamePerson(_)
                 | oldbrainfix_core::GroomingGroup::SameName(_)
                 | oldbrainfix_core::GroomingGroup::EmptyPlaces { .. } => Vec::new(),
             }
@@ -14515,7 +14820,8 @@ impl App {
         Ok(())
     }
 
-    /// Does what was asked on Settings ▸ Categories (obf-1246): Add and
+    /// Does what was asked on the Categories or the Payee rules (obf-1246,
+    /// obf-1283): Add and
     /// Rename ask for the name, Remove on a category asks once, Remove
     /// on a payee rule goes at once and Ctrl+Z brings it back.
     fn category_asked(&mut self, asked: CategoryAsk) -> oldbrainfix_core::Result<()> {
@@ -14878,7 +15184,7 @@ impl App {
     /// Opens the Note dialog on a new, empty Note filed into `place`, the
     /// Area or Topic shown (obf-1140): someone who sorted wants the full
     /// editor there, not the quick note. No Nudge, as for any sorted Note;
-    /// without a place, by the Agenda's and Unsorted's "Editor"
+    /// without a place, by Unsorted's and the Dashboard's "Editor"
     /// (obf-1141), Unsorted and nudged in 1 h, as the quick note's Open in
     /// the editor does. Left as it was made, it goes again.
     fn new_note_in(&mut self, place: Option<&str>) -> oldbrainfix_core::Result<()> {
@@ -15080,7 +15386,7 @@ impl App {
     /// (obf-1047), while it is among the cards found and its card did
     /// not show it found nowhere in it.
     fn found_on_card(&self, id: &str) -> Option<String> {
-        let query = self.searching.searched().trim();
+        let query = self.searched_words();
         if query.is_empty() || !self.searches() || self.alone.is_some() {
             return None;
         }
@@ -15088,9 +15394,18 @@ impl App {
             return None;
         }
         match self.card_findings.get(id) {
-            Some((searched, _, found)) if searched == query && found.is_empty() => None,
-            _ => Some(query.to_string()),
+            Some((searched, _, found)) if *searched == query && found.is_empty() => None,
+            _ => Some(query),
         }
+    }
+
+    /// The words the list shown was searched for, trimmed, without a Kind
+    /// filter (obf-1299): what its cards and a Note opened from them mark.
+    fn searched_words(&self) -> String {
+        kind_filter::parse(self.searching.searched())
+            .words
+            .trim()
+            .to_string()
     }
 
     /// Where what "+" makes goes: the Area or Topic the list shows, none
@@ -15131,9 +15446,19 @@ impl App {
             AppLink::Unsorted => self.act(Action::Select(Selection::Unsorted))?,
             AppLink::Routines => self.act(Action::Select(Selection::AllRoutines))?,
             AppLink::Frogs => self.act(Action::Select(Selection::Frogs))?,
+            // Categories left the Settings for the Finances page
+            // (obf-1283); a link made before still leads there.
+            AppLink::Settings(Some(section)) if section == category_view::SECTION => {
+                self.act(Action::OpenPage(Page::Categories))?;
+            }
             AppLink::Settings(section) => {
-                self.settings_section = section.map(|s| (s, 2));
                 self.act(Action::OpenPage(Page::Settings))?;
+                // A section opens its group's page there (obf-1284).
+                let group = section.as_deref().and_then(SettingsGroup::of_section);
+                self.settings_section = section.map(|s| (s, 2));
+                if let Some(group) = group {
+                    self.act(Action::PageInto(Page::SettingsGroup(group)))?;
+                }
             }
             AppLink::Backups => self.act(Action::OpenPage(Page::Backups))?,
             AppLink::Sync => self.act(Action::OpenPage(Page::Sync))?,
@@ -15169,7 +15494,11 @@ impl App {
         match kind {
             NewKind::Note => self.act(Action::NewNoteHere)?,
             NewKind::Editor => self.new_note_in(place.as_deref())?,
-            NewKind::Checklist | NewKind::Shopping | NewKind::Frog => {
+            NewKind::Checklist
+            | NewKind::Shopping
+            | NewKind::Frog
+            | NewKind::Person
+            | NewKind::Account => {
                 self.dialog = Some(Dialog::NewKind {
                     kind,
                     name: String::new(),
@@ -15242,6 +15571,26 @@ impl App {
             self.dialog = Some(Dialog::NewKind { kind, name });
             return Ok(());
         }
+        if kind == NewKind::Person {
+            return self.create_person(&name);
+        }
+        // Its currency next, the one of this Device's region first
+        // (obf-1283); nothing is made until it is given.
+        if kind == NewKind::Account {
+            let code = self
+                .region
+                .as_deref()
+                .and_then(account_currencies::for_region)
+                .unwrap_or_default();
+            self.dialog = Some(Dialog::AccountCurrency {
+                note: String::new(),
+                name: Some(name),
+                code: code.to_string(),
+                wrong: false,
+            });
+            self.focus = true;
+            return Ok(());
+        }
         let place = self.list_place();
         let store = &*self.store;
         let made = store.batch(|| {
@@ -15262,6 +15611,20 @@ impl App {
             self.start_lines = true;
         }
         Ok(())
+    }
+
+    /// The People page's New Person (obf-1280): a Person named `name` in
+    /// the Area for people, or in none while there is none; the first
+    /// offers that Area, as the first Person does everywhere, else it
+    /// opens in the Note dialog.
+    fn create_person(&mut self, name: &str) -> oldbrainfix_core::Result<()> {
+        let area = PersonCards::new(&self.store).people_area()?.map(|a| a.id);
+        let id = PersonNotes::new(&self.store).add(name, area.as_deref())?;
+        if PersonNotes::new(&self.store).offers_people_area(&id)? {
+            self.dialog = Some(Dialog::PeopleArea(id));
+            return Ok(());
+        }
+        self.act(Action::SelectNote(id))
     }
 
     /// Does what was asked of the New Tally page: Save makes the Tally
@@ -16347,33 +16710,58 @@ impl App {
     /// [`App::save_note_text`] and [`App::save_sections`] would: the
     /// Note's text, and each Section's that differs from what is stored.
     fn crash_open(&self) -> Option<(CrashCopy, bool)> {
-        let (placed, sections) = self.view.detail.as_ref()?;
-        let note = &placed.note;
-        if self.text_of.as_deref() != Some(note.id.as_str()) || note.is_trashed() {
-            return None;
-        }
+        let (placed, _) = self.view.detail.as_ref()?;
         let typed = self.typed_text();
-        let text = typed.trim();
-        let text_unsaved = note.text_editable
-            && !self.kinded_unchanged(&note.text)
-            && !text.is_empty()
-            && text != note.text;
+        let text_unsaved = self.text_unsaved(&typed)?;
         let changed: BTreeMap<String, String> = self
-            .section_texts
-            .iter()
-            .filter(|(id, field)| {
-                let text = field.text.trim();
-                !text.is_empty() && sections.iter().any(|s| &s.id == *id && s.text != text)
-            })
+            .unsaved_sections()
             .map(|(id, field)| (id.clone(), field.text.clone()))
             .collect();
         let unsaved = text_unsaved || !changed.is_empty();
         let copy = CrashCopy {
-            note: note.id.clone(),
+            note: placed.note.id.clone(),
             text: typed,
             sections: changed,
         };
         Some((copy, unsaved))
+    }
+
+    /// Whether a save would write anything typed into the Note open now
+    /// (obf-1300), as [`App::crash_open`] tells it: what shows Save at
+    /// the end of its row of tabs.
+    fn note_unsaved(&self) -> bool {
+        self.text_unsaved(&self.typed_text())
+            .is_some_and(|text| text || self.unsaved_sections().next().is_some())
+    }
+
+    /// Whether a save would write the Note open's text `typed`; `None`
+    /// while no Note is open to type into, or one in the trash.
+    fn text_unsaved(&self, typed: &str) -> Option<bool> {
+        let (placed, _) = self.view.detail.as_ref()?;
+        let note = &placed.note;
+        if self.text_of.as_deref() != Some(note.id.as_str()) || note.is_trashed() {
+            return None;
+        }
+        let text = typed.trim();
+        Some(
+            note.text_editable
+                && !self.kinded_unchanged(&note.text)
+                && !text.is_empty()
+                && text != note.text,
+        )
+    }
+
+    /// The Sections of the Note open whose typed text a save would write.
+    fn unsaved_sections(&self) -> impl Iterator<Item = (&String, &SectionField)> {
+        let sections = self
+            .view
+            .detail
+            .as_ref()
+            .map_or(&[][..], |(_, sections)| sections.as_slice());
+        self.section_texts.iter().filter(move |(id, field)| {
+            let text = field.text.trim();
+            !text.is_empty() && sections.iter().any(|s| &s.id == *id && s.text != text)
+        })
     }
 
     /// Looks at what is typed into the Note open for its crash copy
@@ -16688,11 +17076,14 @@ impl App {
         let agenda = || (t.agenda_title().to_string(), Some(Selection::Agenda));
         let here = |name: &str| (name.to_string(), None);
         match &self.selection {
+            Selection::Dashboard => vec![here(t.dashboard_title())],
             Selection::Favourites => vec![here(t.favourites_title())],
             Selection::Agenda => vec![here(t.agenda_title())],
             Selection::Month => vec![here(t.month_calendar_title())],
             Selection::All => vec![here(t.all_notes_title())],
             Selection::Unsorted => vec![here(t.unsorted())],
+            Selection::People => vec![here(t.dashboard_people())],
+            Selection::Finances => vec![here(t.dashboard_finances())],
             Selection::Frogs => vec![here(t.frogs_title())],
             Selection::Tags => vec![here(t.tags_title())],
             Selection::Grooming => vec![here(t.desk_grooming_title())],
@@ -16875,6 +17266,7 @@ impl App {
         self.place_notified();
         self.search_arrived(ui.ctx());
         self.tags_arrived(ui.ctx());
+        self.dashboard_arrived(ui.ctx());
         self.trash_counts_arrived(ui.ctx());
         self.grooming_arrived(ui.ctx());
         self.pack_arrived(ui.ctx());
@@ -17314,10 +17706,11 @@ impl App {
                 i.pointer.button_pressed(PointerButton::Extra1)
                     || (!typing && i.consume_key(Modifiers::ALT, Key::ArrowLeft))
             });
-            // Over the Settings, Ctrl+Z outside a text field takes back a
-            // payee rule removed there (obf-1246), and nothing else.
+            // Over the Payee rules, Ctrl+Z outside a text field takes back
+            // a payee rule removed there (obf-1246, obf-1283), and nothing
+            // else.
             let rule_back = !typing
-                && self.pages.last() == Some(&Page::Settings)
+                && self.pages.last() == Some(&Page::PayeeRules)
                 && matches!(self.undo, Some(Undo::PayeeRule { .. }));
             if let Some(top) = self.top_dialog().filter(|_| back) {
                 actions.push(top.back());
@@ -18734,8 +19127,9 @@ impl App {
                     count => t.sidebar_unsorted(count as i64),
                 };
                 let rows = [
-                    // What the user starred, first (obf-1208).
-                    (Selection::Favourites, icons::STAR, t.favourites_title()),
+                    // The start page first (obf-1276), which lists what
+                    // the user starred (obf-1278).
+                    (Selection::Dashboard, icons::DASHBOARD, t.dashboard_title()),
                     (Selection::Agenda, icons::AGENDA, t.agenda_title()),
                     (Selection::Month, icons::MONTH, t.month_calendar_title()),
                     (Selection::Unsorted, icons::UNSORTED, unsorted.as_str()),
@@ -18746,9 +19140,6 @@ impl App {
                     let on = self.selection == selection;
                     let shown = (0.0, RowName::Plain);
                     let resp = row(ui, tones, on, shown, Some((icon, text)), label, false);
-                    if selection == Selection::Favourites {
-                        spotlight::anchor(ui, "favourites", resp.rect);
-                    }
                     if resp.clicked() {
                         actions.push(Action::Select(selection));
                     }
@@ -18971,20 +19362,7 @@ impl App {
                 // The tag tree opens from All Notes' row of tags
                 // (obf-1074).
                 ui.add_space(12.0);
-                // Grooming above the Trash (obf-1209), without a count:
-                // it searches only once it shows. Not in a Legacy space,
-                // whose Notes are another person's to take over.
-                if self.legacy_space.is_none() {
-                    let on = self.selection == Selection::Grooming;
-                    let grooming = Some((icons::GROOMING, text));
-                    let shown = (0.0, RowName::Plain);
-                    let label = t.desk_grooming_title();
-                    let resp = row(ui, tones, on, shown, grooming, label, false);
-                    spotlight::anchor(ui, "grooming", resp.rect);
-                    if resp.clicked() {
-                        actions.push(Action::Select(Selection::Grooming));
-                    }
-                }
+                // Grooming left for the Dashboard (obf-1278).
                 let on = self.selection == Selection::Trash;
                 let trash = Some((icons::OPEN_TRASH, text));
                 if row(
@@ -19447,7 +19825,12 @@ impl App {
     fn searches(&self) -> bool {
         matches!(
             self.selection,
-            Selection::All | Selection::Unsorted | Selection::Place(_) | Selection::Trash
+            Selection::All
+                | Selection::Unsorted
+                | Selection::Place(_)
+                | Selection::Trash
+                | Selection::People
+                | Selection::Finances
         )
     }
 
@@ -19471,6 +19854,89 @@ impl App {
             .then_some(Action::AskMergeNotes(chosen))
     }
 
+    /// Join two Persons (obf-1281): the two Persons selected on the People
+    /// page, the first as the page lists them kept; joined at once when
+    /// no field differs, else the Join dialog opens. With not exactly two
+    /// selected it says to select two.
+    fn join_persons(&mut self) -> oldbrainfix_core::Result<()> {
+        let chosen = self.cards.in_order(&self.shown_cards());
+        let [keep, other] = &chosen[..] else {
+            self.notice = Some(self.t.desk_people_join_select().to_string());
+            return Ok(());
+        };
+        self.join_pair(keep, other)
+    }
+
+    /// Joins the Person `other` into the Person `keep` (obf-1281): at once
+    /// when no field differs, else in the Join dialog; refused, it says
+    /// why. The People page's Join two Persons and Grooming's Do it on
+    /// Persons that are one (obf-1282) both start here.
+    fn join_pair(&mut self, keep: &str, other: &str) -> oldbrainfix_core::Result<()> {
+        if let Some(why) = PersonJoin::new(&self.store).refusal(keep, other)? {
+            self.notice = Some(join_persons::refusal_text(&self.t, why));
+            return Ok(());
+        }
+        let form = join_persons::JoinForm::of(&self.store, keep, other)?;
+        if form.differences.is_empty() {
+            return self.join_two(keep, other, &BTreeMap::new());
+        }
+        self.dialog = Some(Dialog::JoinPersons(form));
+        Ok(())
+    }
+
+    /// Joins the Person `other` into the Person `keep` with `picks`
+    /// (obf-1281), as far as a sync left them joinable; Ctrl+Z undoes it.
+    fn join_two(
+        &mut self,
+        keep: &str,
+        other: &str,
+        picks: &BTreeMap<String, JoinPick>,
+    ) -> oldbrainfix_core::Result<()> {
+        if let Some(why) = PersonJoin::new(&self.store).refusal(keep, other)? {
+            self.notice = Some(join_persons::refusal_text(&self.t, why));
+            return Ok(());
+        }
+        self.save_text()?;
+        let done = PersonJoin::new(&self.store).join(keep, other, picks)?;
+        // Grooming's Persons that are one lose the one gone (obf-1282).
+        self.grooming.joined(&self.store, keep, other)?;
+        self.cards.clear();
+        self.undo = Some(Undo::Join(done));
+        self.notice = Some(self.t.people_joined().to_string());
+        Ok(())
+    }
+
+    /// Makes the plain Note `id` a Login (obf-1195): as the Kind badge
+    /// does, or with what the fields of "Make a Login" `form` hold
+    /// (obf-1287); the first one offers the Area for passwords.
+    fn make_login(
+        &mut self,
+        id: &str,
+        form: Option<&make_login::MakeLoginForm>,
+    ) -> oldbrainfix_core::Result<()> {
+        // A sync while the dialog was open may have changed it.
+        if !Logins::new(&self.store).may_make(id)? {
+            return Ok(());
+        }
+        self.save_text()?;
+        match form {
+            None => Logins::new(&self.store).make(id)?,
+            Some(form) => Logins::new(&self.store).make_with(
+                id,
+                &form.username,
+                &form.password,
+                &form.address,
+            )?,
+        }
+        self.show_kind_written(id)?;
+        // The first one offers an Area for passwords, unless another
+        // dialog shows.
+        if self.dialog.is_none() && Logins::new(&self.store).offers_passwords_area(id)? {
+            self.dialog = Some(Dialog::PasswordsArea(id.to_string()));
+        }
+        Ok(())
+    }
+
     /// Whether the Note open is of a Kind that ever merges (obf-1236):
     /// not a Tally, a Session, a Person (obf-1241) or an Account
     /// (obf-1245), which have no Merge into….
@@ -19492,7 +19958,12 @@ impl App {
     fn list_keys(&self, ctx: &egui::Context, actions: &mut Vec<Action>) {
         let list = matches!(
             self.selection,
-            Selection::All | Selection::Unsorted | Selection::Place(_) | Selection::Trash
+            Selection::All
+                | Selection::Unsorted
+                | Selection::Place(_)
+                | Selection::Trash
+                | Selection::People
+                | Selection::Finances
         );
         if !list
             || self.view.notes.is_empty()
@@ -20124,6 +20595,7 @@ impl App {
                 // (obf-1014).
                 ui.menu_button(RichText::new(t.desk_menu_go_to()).color(text), |ui| {
                     let places = [
+                        (t.dashboard_title(), Selection::Dashboard),
                         (t.favourites_title(), Selection::Favourites),
                         (t.agenda_title(), Selection::Agenda),
                         (t.unsorted(), Selection::Unsorted),
@@ -20397,8 +20869,12 @@ impl App {
                     });
                 });
                 match page {
-                    Page::Settings => self.settings_pane(ui, tones, actions),
+                    Page::Settings => self.settings_pane(ui, tones, actions, None),
+                    Page::SettingsGroup(group) => {
+                        self.settings_pane(ui, tones, actions, Some(group));
+                    }
                     Page::AiSettings => self.ai_settings_pane(ui, tones, actions),
+                    Page::CodeLanguages => self.code_languages_pane(ui, tones, actions),
                     Page::About => {
                         if about_view::about(ui, &t, tones) {
                             actions.push(Action::PageInto(Page::Licences));
@@ -20430,10 +20906,20 @@ impl App {
                         let asked = running::page(ui, &t, tones, (&jobs, &ended), &since);
                         actions.extend(asked.map(Action::Running));
                     }
+                    Page::Categories | Page::PayeeRules => {
+                        let shown = self.view.categories.clone().unwrap_or_default();
+                        let rules = page == Page::PayeeRules;
+                        if let Some(asked) = category_view::page(ui, &t, &shown, rules) {
+                            actions.push(Action::Category(asked));
+                        }
+                    }
                     Page::Sync | Page::Pair => {
                         let wall = self.wall.clone();
                         let pair = page == Page::Pair;
-                        let shown = self.sync.show(ui, &t, tones, (&self.store, &wall), pair);
+                        let syncing = self.syncing.as_ref();
+                        let shown =
+                            self.sync
+                                .show(ui, &t, tones, (&self.store, &wall, syncing), pair);
                         if let Some(asked) = shown {
                             actions.push(Action::Sync(asked));
                         }
@@ -21371,6 +21857,16 @@ impl App {
 
     fn notes_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         match self.selection {
+            // Without starred Notes its Quick section, the starred Areas
+            // and Topics and its buttons alone, else the cards go between
+            // (obf-1278, obf-1299).
+            Selection::Dashboard if self.view.notes.is_empty() => {
+                list_scroll(ui, ("notes", Selection::Dashboard), |ui| {
+                    self.dashboard_top(ui, tones, actions);
+                    self.dashboard_go_to(ui, actions);
+                });
+                return;
+            }
             Selection::Agenda => return self.agenda_pane(ui, tones, actions),
             Selection::Month => return self.month_pane(ui, tones, actions),
             Selection::SentItemsWaiting => return self.held_pane(ui, tones, actions),
@@ -21452,6 +21948,14 @@ impl App {
         if let Some(hint) = hint {
             self.list_band(ui, tones, hint, actions);
         }
+        let people = self.selection == Selection::People;
+        if people {
+            self.people_actions(ui, actions);
+        }
+        let finances = self.selection == Selection::Finances;
+        if finances {
+            self.finances_top(ui, tones, actions);
+        }
         let trash = self.selection == Selection::Trash;
         // Room under the band before what does not scroll under it.
         let still = trash
@@ -21469,7 +21973,16 @@ impl App {
             self.trashed_frogs(ui, tones, actions);
         }
         if self.view.notes.is_empty() {
-            let empty = if !self.searching.searched().trim().is_empty() {
+            let searched = !self.searching.searched().trim().is_empty();
+            let empty = if people && searched {
+                self.t.people_nothing_found()
+            } else if people {
+                self.t.people_none_yet()
+            } else if finances && searched {
+                self.t.finances_nothing_found()
+            } else if finances {
+                self.t.finances_none_yet()
+            } else if searched {
                 // A search that finds nothing, not an empty list.
                 self.t.nothing_found()
             } else if trash {
@@ -21488,7 +22001,7 @@ impl App {
         let place = self.selection.clone();
         // A search's cards show where it found their Notes (obf-1047,
         // C7b): its places marked in them, and listed under each.
-        let searched = self.searching.searched().trim().to_string();
+        let searched = self.searched_words();
         // Those of other words are of no use any more.
         if self
             .card_findings
@@ -21510,11 +22023,16 @@ impl App {
             false => find_marks::text_key(&searched),
         };
         let favourites = place == Selection::Favourites;
+        let dashboard = place == Selection::Dashboard;
         let output = list_scroll(ui, ("notes", place), |ui| {
             // Favourites' starred Areas and Topics over its Notes
-            // (obf-1208).
+            // (obf-1208), on the Dashboard under its Quick section
+            // (obf-1278).
             if favourites {
                 self.favourite_places(ui, tones, actions);
+            }
+            if dashboard {
+                self.dashboard_top(ui, tones, actions);
             }
             // Room for the emboss around every card.
             ui.spacing_mut().item_spacing.y = 16.0;
@@ -21647,6 +22165,7 @@ impl App {
                     session: self.view.sessions.contains(id),
                     session_shown: self.view.card_sessions.get(id),
                     login: self.view.card_logins.get(id),
+                    now: self.store.now(),
                     person: self.view.card_persons.get(id),
                     account: self.view.card_accounts.get(id),
                     menu: self.card_menu.as_ref(),
@@ -21724,6 +22243,9 @@ impl App {
                 );
                 actions.extend(clicks.session.into_iter().map(Action::Session));
                 actions.extend(clicks.account.into_iter().map(Action::Account));
+                if clicks.login_code {
+                    actions.push(Action::CopyCardCode(id.clone()));
+                }
                 if let Some(picked) = clicks.picked {
                     // The right-click's File into…, Merge into…,
                     // Importance, Move to trash and Restore act on the
@@ -21792,6 +22314,10 @@ impl App {
                     };
                     actions.push(Action::PickCard(id.clone(), pick));
                 }
+            }
+            // The Dashboard's buttons under its Favourites (obf-1299).
+            if dashboard {
+                self.dashboard_go_to(ui, actions);
             }
             if grown.abs() > 0.5 && scroll_to.is_none() {
                 ui.scroll_with_delta_animation(
@@ -21877,6 +22403,114 @@ impl App {
         });
     }
 
+    /// The People page's actions under its band (obf-1280), in the band's
+    /// framed look, wrapping where the window is narrow: New Person, Join
+    /// two Persons (obf-1281), then Import a vCard file, greyed while an
+    /// Import runs.
+    fn people_actions(&self, ui: &mut Ui, actions: &mut Vec<Action>) {
+        let t = self.t;
+        let sizes = BandSizes::of(ui);
+        ui.add_space(8.0);
+        let row = ui.horizontal_wrapped(|ui| {
+            let new = t.people_new();
+            if band_button(ui, (icons::PERSON_ADD, new, new), sizes, None).clicked() {
+                actions.push(Action::Add(NewKind::Person));
+            }
+            let join = t.people_join();
+            let joined = band_button(ui, (icons::JOIN, join, join), sizes, None);
+            spotlight::anchor(ui, "people-join", joined.rect);
+            if joined.clicked() {
+                actions.push(Action::JoinPersons);
+            }
+            let import = t.import_vcards();
+            let idle = !self.import.running();
+            let imported = ui.add_enabled_ui(idle, |ui| {
+                band_button(ui, (icons::CONTACT_PAGE, import, import), sizes, None)
+            });
+            if imported.inner.clicked() {
+                actions.push(Action::Sync(SyncAction::ImportVcards));
+            }
+        });
+        spotlight::anchor(ui, "people-actions", row.response.rect);
+    }
+
+    /// The Finances page's top under its band (obf-1283): the This month
+    /// card while there is an Account, then its actions in the band's
+    /// framed look, wrapping where the window is narrow: Import statement
+    /// while there is an Account, greyed while an Import runs;
+    /// Categories; Payee rules; New Account.
+    fn finances_top(&self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        let t = self.t;
+        if !self.view.month_totals.is_empty() {
+            ui.add_space(8.0);
+            let words = account_view::category_words(&t);
+            let names = AccountCategories::new(&self.store);
+            let name = |value: &str| -> String {
+                names
+                    .name_of(value, &words)
+                    .unwrap_or_else(|_| value.to_string())
+            };
+            embossed(ui, tones, false, None, |ui| {
+                account_view::this_month(ui, &t, &self.view.month_totals, &name);
+            });
+        }
+        let sizes = BandSizes::of(ui);
+        ui.add_space(8.0);
+        let row = ui.horizontal_wrapped(|ui| {
+            if !self.view.month_totals.is_empty() {
+                let import = t.account_import_statement();
+                let idle = !self.import.running();
+                let imported = ui.add_enabled_ui(idle, |ui| {
+                    band_button(ui, (icons::UPLOAD_FILE, import, import), sizes, None)
+                });
+                if imported.inner.clicked() {
+                    actions.push(Action::FinancesImport);
+                }
+            }
+            let categories = t.settings_categories();
+            let open = (icons::CATEGORY, categories, categories);
+            if band_button(ui, open, sizes, None).clicked() {
+                actions.push(Action::OpenPage(Page::Categories));
+            }
+            let rules = t.payee_rules_heading();
+            if band_button(ui, (icons::RULE, rules, rules), sizes, None).clicked() {
+                actions.push(Action::OpenPage(Page::PayeeRules));
+            }
+            let new = t.finances_new_account();
+            if band_button(ui, (icons::WALLET, new, new), sizes, None).clicked() {
+                actions.push(Action::Add(NewKind::Account));
+            }
+        });
+        spotlight::anchor(ui, "finances-actions", row.response.rect);
+    }
+
+    /// The Finances page's Import statement (obf-1283): the file picked
+    /// goes into the one Account; with more, which one is asked first.
+    fn finances_import(&mut self) -> oldbrainfix_core::Result<()> {
+        let accounts = finances_accounts(&self.store)?;
+        match &accounts[..] {
+            [] => {}
+            [one] => self.account_action(AccountAction::ImportStatement(one.id.clone()))?,
+            _ => {
+                let named = accounts
+                    .iter()
+                    .map(|n| (n.id.clone(), axt_view::note_title(n)))
+                    .collect();
+                self.dialog = Some(Dialog::ImportInto(named));
+            }
+        }
+        Ok(())
+    }
+
+    /// The Finances page's New Account (obf-1283): a Note named `name`,
+    /// Unsorted, made an Account in `code`, then open in the Note dialog.
+    fn create_account(&mut self, name: &str, code: &str) -> oldbrainfix_core::Result<()> {
+        let store = &*self.store;
+        let made = Notes::new(store).capture(name, None, None)?;
+        AccountNotes::new(store).make(&made.id, code)?;
+        self.act(Action::SelectNote(made.id))
+    }
+
     fn list_hint(&self) -> Option<&'static str> {
         let t = self.t;
         match &self.selection {
@@ -21885,6 +22519,8 @@ impl App {
             Selection::Place(id) if self.view.area(id).is_some() => Some(t.search_area_hint()),
             Selection::Place(_) => Some(t.search_topic_hint()),
             Selection::Trash => Some(t.search_trash_hint()),
+            Selection::People => Some(t.people_search_hint()),
+            Selection::Finances => Some(t.finances_search_hint()),
             _ => None,
         }
     }
@@ -21950,7 +22586,8 @@ impl App {
     /// also while a field has the keyboard, Stop selecting, as Esc, then
     /// what a selected card's right-click does to all of them, each only
     /// where this Device may do it to one of them: File into…, Merge
-    /// into…, Importance, Export as AXT file… and Move to trash,
+    /// into…, Importance, Export as AXT file…, on the People page
+    /// Export people as vCard (obf-1280), and Move to trash,
     /// which asks nothing; in the trash Restore alone. Greyed while a
     /// dialog lies over the list, the Note dialog included.
     fn selection_bar(&self, ui: &mut Ui, actions: &mut Vec<Action>) {
@@ -22027,6 +22664,11 @@ impl App {
                 if button(ui, t.nearby_send()) {
                     actions.push(Action::SendNearby(AxtOf::Notes(chosen.clone())));
                 }
+                // The People page's Persons as one vCard file (obf-1280),
+                // the desktop's way to a phone.
+                if self.selection == Selection::People && button(ui, t.export_vcards()) {
+                    actions.push(Action::ExportVcardsOf(chosen.clone()));
+                }
                 if changes && theme::destructive(ui, true, t.move_to_trash()).clicked() {
                     actions.push(Action::TrashNotes(chosen.clone()));
                 }
@@ -22051,6 +22693,10 @@ impl App {
         let t = self.t;
         let text = ui.visuals().text_color();
         let trash = self.selection == Selection::Trash;
+        // The People page has All beside its search and no person filter:
+        // a Person is no one's Note to filter by (obf-1280); so has the
+        // Finances page, of Accounts (obf-1283).
+        let people = matches!(self.selection, Selection::People | Selection::Finances);
         let switch = self.cards_key().is_some();
         let kinds = self.new_kinds();
         let gap = ui.spacing().item_spacing.x;
@@ -22062,14 +22708,17 @@ impl App {
         if trash {
             beside += band_button_width(ui, t.desk_trash_empty_now(), sizes) + gap;
         }
-        if !trash {
+        if people {
+            beside += band_button_width(ui, t.people_all(), sizes) + gap;
+        }
+        if !trash && !people {
             let font = FontId::proportional(sizes.words);
             let words = ui
                 .painter()
                 .layout_no_wrap(t.person_filter().to_string(), font, text);
             beside += words.size().x + 2.0 * ui.spacing().button_padding.x + gap;
         }
-        let kept = if trash {
+        let kept = if trash || people {
             Vec::new()
         } else {
             self.filter_kept()
@@ -22126,7 +22775,16 @@ impl App {
                     actions.push(Action::AskEmptyTrash);
                 }
             }
-            if !trash {
+            // All empties the search: every Person, or Account, again
+            // (obf-1280, obf-1283).
+            if people {
+                let all = t.people_all();
+                if band_button(ui, (icons::PEOPLE, all, all), sizes, None).clicked() {
+                    self.query.clear();
+                    actions.push(Action::Search);
+                }
+            }
+            if !trash && !people {
                 self.person_filter_menu(ui, sizes, actions);
                 self.person_filter_chips(ui, sizes, kept, actions);
             }
@@ -22135,7 +22793,7 @@ impl App {
             // (obf-1070); last, so the buttons before it keep their place
             // where it is not.
             if let Some(kinds) = kinds
-                && let Some(kind) = add_button(ui, &t, &kinds, Some(sizes))
+                && let Some(kind) = add_button(ui, &t, &kinds, sizes)
             {
                 actions.push(Action::Add(kind));
             }
@@ -22440,7 +23098,13 @@ impl App {
         let before = find_marks::set(ui.ctx(), marks);
         // The menus of its fields and texts offer Search (obf-1055).
         let searched = text_menu::searches(ui.ctx(), true);
+        // Save shows by what was typed before the bar was drawn: typed
+        // to or from what is stored, the bar is drawn again (obf-1300).
+        let unsaved = self.note_unsaved();
         self.note_content(ui, tones, actions);
+        if self.note_unsaved() != unsaved {
+            ui.ctx().request_repaint();
+        }
         text_menu::searches(ui.ctx(), searched);
         find_marks::set(ui.ctx(), before);
     }
@@ -22524,6 +23188,15 @@ impl App {
         // And those of the Person open (obf-1241).
         self.person_typed
             .follow(self.view.person_note.as_ref().map(|shown| &shown.person));
+        // Save at the end of the row of tabs while a save would write
+        // what is typed (obf-1300); Ctrl+S (Cmd on macOS) saves too, while
+        // no dialog lies over the Note.
+        let unsaved = self.note_unsaved();
+        if theme::on_top(ui) && ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::S)) {
+            actions.push(Action::SaveText);
+        }
+        // The groups' buttons take at most a third of it (obf-1300).
+        let room = ui.available_height();
         let Some((placed, sections)) = &self.view.detail else {
             return;
         };
@@ -22688,6 +23361,10 @@ impl App {
         let note_id = &note.id;
         let adds_part = may.amends && !asked && !just_made;
         let changes = may.changes && !trashed;
+        // Where the Kind badge offers a Login (obf-1287).
+        let makes_login = self.view.makes_login
+            && kind.kind == NoteKind::Plain
+            && note.text_format != text_format::CODE;
         let mut groups = Vec::new();
         {
             let shown = &shown;
@@ -22695,6 +23372,14 @@ impl App {
                 note_badges(ui, (&t, tones), shown, actions);
                 if tallies && group_button(ui, None, t.make_tally()).clicked() {
                     actions.push(Action::Tally(TallyAction::Make(note_id.clone())));
+                }
+                // A Login of the Note's lines (obf-1287).
+                if makes_login {
+                    let make = group_button(ui, None, t.make_login());
+                    crate::spotlight::anchor(ui, "note-make-login", make.rect);
+                    if make.clicked() {
+                        actions.push(Action::AskMakeLogin(note_id.clone()));
+                    }
                 }
             };
             // Folded, the tips of its badges point at its fold.
@@ -22708,6 +23393,9 @@ impl App {
             }
             if shown.starred.is_some() {
                 spots.push("note-favourite");
+            }
+            if makes_login {
+                spots.push("note-make-login");
             }
             let heading = t.editor_group_this_note();
             groups.push(ActionGroup::new(
@@ -22828,36 +23516,54 @@ impl App {
             let (heading, icon) = (t.editor_group_tidy(), icons::TIDY);
             groups.push(ActionGroup::new("tidy", heading, icon, Vec::new(), draw));
         }
-        // The groups on the window, not in the Note (obf-1239): a rail
-        // along the right edge, the text taking the rest and moving on
-        // its own.
-        let rail = (ui.available_width() * 0.3).clamp(RAIL_MIN, RAIL_MAX);
-        egui::Panel::right(ui.scope_id().with("note rail"))
-            .exact_size(rail)
-            .resizable(false)
+        // The groups on the window, not in the Note (obf-1239): a bar
+        // along the bottom (obf-1300), the text taking the rest and moving
+        // on its own.
+        // As high as it was drawn: drawn higher or lower, the pass is
+        // drawn again at once, so it never shows cut or a frame late.
+        let bar_key = ui.scope_id().with("note groups");
+        let bar_high = ui.data(|d| d.get_temp::<f32>(bar_key)).unwrap_or(BAR_GUESS);
+        egui::Panel::bottom(bar_key)
+            .exact_size(bar_high)
             .frame(Frame::NONE.inner_margin(Margin {
-                left: 12,
+                top: BAR_TOP,
                 ..Margin::ZERO
             }))
             .show(ui, |ui| {
-                egui::ScrollArea::vertical()
-                    .id_salt("note rail")
-                    .auto_shrink([false, false])
-                    .show(ui, |ui| {
-                        ui.spacing_mut().item_spacing.y = GROUP_SPACING.y;
-                        // A recording running ends by one big stop button,
-                        // over the groups (#352).
-                        if has_recorder
-                            && let Some(elapsed) = recording
-                            && media_view::recording_stop(ui, &t, elapsed)
-                        {
-                            actions.push(Action::StopRecording);
-                        }
-                        rail_groups(ui, &self.groups_open, groups, actions);
-                        if paste_empty {
-                            paste::empty_line(ui, &t);
-                        }
-                    });
+                // Laid out in all the room the Note has, so what it needs
+                // does not hang on how high it was drawn.
+                let free = egui::Rect::from_min_size(
+                    ui.cursor().min,
+                    egui::vec2(ui.available_width(), room.max(bar_high)),
+                );
+                let builder = egui::UiBuilder::new().max_rect(free);
+                let drawn = ui.scope_builder(builder, |ui| {
+                    ui.spacing_mut().item_spacing.y = GROUP_SPACING.y;
+                    // A recording running ends by one big stop button,
+                    // over the groups (#352).
+                    if has_recorder
+                        && let Some(elapsed) = recording
+                        && media_view::recording_stop(ui, &t, elapsed)
+                    {
+                        actions.push(Action::StopRecording);
+                    }
+                    if paste_empty {
+                        paste::empty_line(ui, &t);
+                    }
+                    let save = unsaved.then(|| t.save());
+                    groups_bar(ui, (self.group_chosen, room / 3.0), groups, save, actions);
+                    ui.min_rect().height()
+                });
+                let drawn = drawn.inner + f32::from(BAR_TOP);
+                if (drawn - bar_high).abs() > 0.5 && !ui.is_sizing_pass() {
+                    ui.data_mut(|d| d.insert_temp(bar_key, drawn));
+                    ui.ctx()
+                        .request_discard("the Note's bar of groups resized (obf-1300)");
+                    // Past the passes a frame may have, in the next.
+                    if !ui.ctx().will_discard() {
+                        ui.ctx().request_repaint();
+                    }
+                }
             });
         egui::ScrollArea::vertical()
             .id_salt("note")
@@ -22902,7 +23608,6 @@ impl App {
                                         id: Id::unique(("section text", &section.id)),
                                         of: &section.id,
                                         section: true,
-                                        stored: &section.text,
                                         formatted: section.text_format == text_format::MARKDOWN,
                                         // A Code text coloured by its own
                                         // language (obf-1236).
@@ -23217,7 +23922,6 @@ impl App {
                             id: Id::unique(("note text", &note.id)),
                             of: &note.id,
                             section: false,
-                            stored: &note.text,
                             formatted,
                             code,
                             language: note.code_language.as_deref(),
@@ -23504,7 +24208,7 @@ impl App {
                             .show(ui);
                         covered::follow_cursor(ui, id, amend, laid);
                         let field = output.response.response.clone();
-                        // Opened from the rail, it comes into view on a long
+                        // Opened from the tabs, it comes into view on a long
                         // Note (obf-1239).
                         if focused_now {
                             field.scroll_to_me(Some(egui::Align::Center));
@@ -23768,6 +24472,8 @@ impl App {
                         let title = match kind {
                             NewKind::Checklist => t.new_checklist(),
                             NewKind::Shopping => t.new_shopping_list(),
+                            NewKind::Person => t.people_new(),
+                            NewKind::Account => t.finances_new_account(),
                             _ => t.new_frog(),
                         };
                         let form = (title, t.create(), Action::CreateNamed);
@@ -24357,6 +25063,28 @@ impl App {
                             }
                         });
                     }
+                    // Cancel, Esc and a click beside it leave the Note
+                    // plain (obf-1287).
+                    // Cancel, Esc and a click beside it join nothing
+                    // (obf-1281).
+                    Dialog::JoinPersons(form) => match join_persons::dialog(ui, &t, form) {
+                        Some(join_persons::JoinAsk::Cancel) => {
+                            actions.push(Action::CloseDialog);
+                        }
+                        Some(join_persons::JoinAsk::Join) => {
+                            actions.push(Action::JoinPersonsOfForm);
+                        }
+                        None => {}
+                    },
+                    Dialog::MakeLogin(form) => match make_login::dialog(ui, &t, form, focus) {
+                        Some(make_login::MakeLoginAsk::Cancel) => {
+                            actions.push(Action::CloseDialog);
+                        }
+                        Some(make_login::MakeLoginAsk::Create) => {
+                            actions.push(Action::MakeLoginOfForm);
+                        }
+                        None => {}
+                    },
                     // Asked once, after the first Login (obf-1195); Not
                     // now, Esc and a click beside it leave it as it is.
                     Dialog::PasswordsArea(note) => {
@@ -24378,6 +25106,20 @@ impl App {
                     // Esc and a click beside it leave the Note plain.
                     Dialog::AccountCurrency { code, wrong, .. } => {
                         currency_form(ui, &t, (code, focus), wrong, actions);
+                    }
+                    // Which Account the Finances page's Import statement
+                    // goes into (obf-1283); Cancel, Esc and a click beside
+                    // it import nothing.
+                    Dialog::ImportInto(accounts) => {
+                        title(ui, t.finances_import_into());
+                        for (id, name) in accounts.iter() {
+                            if design::row_button(ui, name).clicked() {
+                                actions.push(Action::ImportInto(id.clone()));
+                            }
+                        }
+                        if design::row_button(ui, t.cancel()).clicked() {
+                            actions.push(Action::CloseDialog);
+                        }
                     }
                     Dialog::PeopleArea(note) => {
                         title(ui, t.desk_people_area_question());
@@ -24653,7 +25395,7 @@ impl App {
         }
     }
 
-    /// The Agenda (UI laws, "Agenda"): "+" for the quick note, the Missed
+    /// The Agenda (UI laws, "Agenda"): the Missed
     /// Summary until "Seen", the "x Unsorted" banner, the "x Sent Items
     /// waiting" line opening their list, the "x shared Areas waiting" line
     /// opening theirs, today's Occurrences with the Shopping Lists' and
@@ -24770,76 +25512,41 @@ impl App {
     fn agenda_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         let t = self.t;
         let text = ui.visuals().text_color();
-        // One row as tall as Quiet today's framed button, all of it
-        // centred in it (obf-1066).
         let sizes = BandSizes::of(ui);
         let row = egui::vec2(ui.available_width(), sizes.row);
         let centred = egui::Layout::left_to_right(egui::Align::Center);
-        let quiet = self.view.agenda.as_ref().map(|a| a.quiet);
-        let quiet_width = quiet.map_or(0.0, |_| {
-            let words = [t.quiet_today(), t.end_quiet_day()];
-            let widest = words
-                .iter()
-                .map(|w| band_button_width(ui, w, sizes))
-                .fold(0.0, f32::max);
-            widest + ui.spacing().item_spacing.x
-        });
-        // Quiet today, the phone's bar action, in the band's framed look;
-        // End quiet day in its place while today is quiet.
-        let quiet_button = |ui: &mut Ui, quiet: bool, actions: &mut Vec<Action>| {
-            let word = if quiet {
-                t.end_quiet_day()
-            } else {
-                t.quiet_today()
-            };
-            let width = quiet_width - ui.spacing().item_spacing.x;
-            let resp = ui
-                .allocate_ui_with_layout(
-                    egui::vec2(width, sizes.row),
-                    egui::Layout::right_to_left(egui::Align::Center),
-                    |ui| band_button(ui, (icons::NOTIFICATIONS_OFF, word, word), sizes, None),
-                )
-                .inner;
-            if !quiet {
-                spotlight::anchor(ui, "quiet-today", resp.rect);
-            }
-            if resp.clicked() {
-                actions.push(if quiet {
-                    Action::EndQuietDay
-                } else {
-                    Action::QuietToday
-                });
-            }
-        };
-        let mut below = None;
         ui.allocate_ui_with_layout(row, centred, |ui| {
             ui.heading(RichText::new(t.agenda_title()).color(text));
-            // As the phone's bar, without its Calendar (UI laws, "The
-            // Agenda's bar").
-            // "+" captures, as the phone's Agenda's does (#146): in the
-            // quick note or the Note dialog (obf-1141).
-            if let Some(kind) = add_button(ui, &t, &[NewKind::Note, NewKind::Editor], None) {
-                actions.push(Action::Add(kind));
-            }
-            // Room for the buttons at the end: 24 wide and 8 apart, and
-            // New Session only in Advanced (#197, #246); then Quiet today,
-            // once the Agenda is read (obf-1044, obf-1066), room for the
-            // wider of its two words so that its right edge keeps its
-            // place. Too narrow for it, as with Bigger text and icons in
-            // the smallest window, it goes to the line under the bar, at
-            // the right, and the bar stays in the window.
-            let advanced = self.view.advanced;
-            let buttons = usize::from(advanced).saturating_add(2);
-            let icons_room = buttons as f32 * 32.0 - 4.0;
-            let beside = ui.available_width() >= icons_room + quiet_width;
-            let room = icons_room + if beside { quiet_width } else { 0.0 };
-            ui.add_space((ui.available_width() - room).max(0.0));
+            // The bar keeps All Routines (UI laws, "The Agenda's bar",
+            // obf-1279): Month calendar is in the sidebar, Running in the
+            // menu bar, capture the Dashboard's (obf-1277), and making
+            // and Quiet today are the buttons under it.
+            ui.add_space((ui.available_width() - 28.0).max(0.0));
             let all = icon_button(ui, icons::ALL_ROUTINES, t.all_routines_title(), text);
             spotlight::anchor(ui, "all-routines", all.rect);
             if all.clicked() {
                 actions.push(Action::Select(Selection::AllRoutines));
             }
-            let new = icon_button(ui, icons::ADD_ALARM, t.new_routine_tooltip(), text);
+        });
+        // A row of buttons over the rows (obf-1279), in the band's framed
+        // look, wrapping where the window is narrow: New Reminder, New
+        // Routine, New Session only in Advanced (#197, #246), then Quiet
+        // today once the Agenda is read (obf-1044, obf-1066), which reads
+        // End quiet day in its place while today is quiet, last so that
+        // nothing moves when it does.
+        let advanced = self.view.advanced;
+        let quiet = self.view.agenda.as_ref().map(|a| a.quiet);
+        ui.add_space(4.0);
+        ui.horizontal_wrapped(|ui| {
+            let reminder = t.new_reminder();
+            if band_button(ui, (icons::ADD_ALARM, reminder, reminder), sizes, None).clicked() {
+                actions.push(Action::NewRoutine {
+                    note: None,
+                    reminder: true,
+                });
+            }
+            let routine = t.new_routine();
+            let new = band_button(ui, (icons::REPEAT, routine, routine), sizes, None);
             spotlight::anchor(ui, "new-routine", new.rect);
             if new.clicked() {
                 actions.push(Action::NewRoutine {
@@ -24848,18 +25555,31 @@ impl App {
                 });
             }
             // Filed into no Area, so this Device may always set one up.
-            if advanced && icon_button(ui, icons::SESSION, t.new_session(), text).clicked() {
+            let session = t.new_session();
+            if advanced
+                && band_button(ui, (icons::SESSION, session, session), sizes, None).clicked()
+            {
                 actions.push(Action::NewSession(None));
             }
-            match quiet {
-                Some(quiet) if beside => quiet_button(ui, quiet, actions),
-                _ => below = quiet,
+            if let Some(quiet) = quiet {
+                let word = if quiet {
+                    t.end_quiet_day()
+                } else {
+                    t.quiet_today()
+                };
+                let resp = band_button(ui, (icons::NOTIFICATIONS_OFF, word, word), sizes, None);
+                if !quiet {
+                    spotlight::anchor(ui, "quiet-today", resp.rect);
+                }
+                if resp.clicked() {
+                    actions.push(if quiet {
+                        Action::EndQuietDay
+                    } else {
+                        Action::QuietToday
+                    });
+                }
             }
         });
-        if let Some(quiet) = below {
-            let right = egui::Layout::right_to_left(egui::Align::Center);
-            ui.allocate_ui_with_layout(row, right, |ui| quiet_button(ui, quiet, actions));
-        }
         ui.add_space(8.0);
         ui.spacing_mut().item_spacing.y = 16.0;
         let Some(agenda) = self.view.agenda.clone() else {
@@ -25554,6 +26274,82 @@ impl App {
     /// beside the window, then its groups, each on a card with what Do it
     /// does, its Notes, Later and Do it; "Nothing to tidy up." without
     /// any.
+    /// The Dashboard's top (obf-1276): its Quick section (obf-1277), then
+    /// the Favourites (obf-1278): their heading, the starred Areas and
+    /// Topics and the heading of the starred Notes, whose cards follow;
+    /// with nothing starred, how to star. [`Self::dashboard_go_to`] goes
+    /// under them (obf-1299).
+    fn dashboard_top(&self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        let mut asked = Vec::new();
+        ui.scope(|ui| {
+            // The window's spacing, also over the cards'.
+            ui.spacing_mut().item_spacing.y = ui.ctx().global_style().spacing.item_spacing.y;
+            dashboard_view::page(ui, &self.t, &mut asked);
+            ui.add_space(24.0);
+            let text = ui.visuals().text_color();
+            let heading = ui.label(
+                RichText::new(self.t.favourites_title())
+                    .strong()
+                    .color(text),
+            );
+            spotlight::anchor(ui, "dashboard-favourites", heading.rect);
+            let (areas, topics) = &self.view.favourite_places;
+            if areas.is_empty() && topics.is_empty() && self.view.notes.is_empty() {
+                ui.add_space(4.0);
+                let weak = ui.visuals().weak_text_color();
+                ui.label(RichText::new(self.t.favourites_empty()).color(weak));
+            }
+        });
+        self.favourite_places(ui, tones, actions);
+        self.dashboard_asked(asked, actions);
+    }
+
+    /// The Dashboard's navigation buttons under "Go to" (obf-1276), under
+    /// the Favourites and their cards (obf-1299), with the counts read
+    /// last, each leading to its place. People is the Area for people and
+    /// Finances the Categories and payee rules, until each has a page of
+    /// its own; Areas is All Notes, the desktop's Areas being its
+    /// sidebar.
+    fn dashboard_go_to(&self, ui: &mut Ui, actions: &mut Vec<Action>) {
+        let mut asked = Vec::new();
+        let counts = self.dashboard.counts.as_ref();
+        ui.scope(|ui| {
+            // The window's spacing, also under the cards'.
+            ui.spacing_mut().item_spacing.y = ui.ctx().global_style().spacing.item_spacing.y;
+            ui.add_space(24.0);
+            dashboard_view::go_to(ui, &self.t, counts, self.view.ai_on, &mut asked);
+        });
+        self.dashboard_asked(asked, actions);
+    }
+
+    /// What a click on the Dashboard asked for, as the window's actions.
+    fn dashboard_asked(&self, asked: Vec<DashboardAsked>, actions: &mut Vec<Action>) {
+        actions.extend(asked.into_iter().map(|asked| match asked {
+            DashboardAsked::Agenda => Action::Select(Selection::Agenda),
+            DashboardAsked::Areas => Action::Select(Selection::All),
+            DashboardAsked::People => Action::Select(Selection::People),
+            DashboardAsked::Finances => Action::Select(Selection::Finances),
+            // The search of All Notes with the Kind filter in the app's
+            // language (obf-1299).
+            DashboardAsked::Kind(kind) => {
+                Action::SearchFor(kind_filter::typed(kind, self.t.locale()))
+            }
+            DashboardAsked::Grooming => Action::Select(Selection::Grooming),
+            DashboardAsked::Imports => Action::AskImport,
+            DashboardAsked::Settings => Action::OpenPage(Page::Settings),
+            DashboardAsked::Ask => Action::OpenAsk,
+            DashboardAsked::Profile => Action::OpenPage(Page::Profile),
+            // The Agenda's "+" was their place until obf-1277.
+            DashboardAsked::Text => Action::NewNote,
+            DashboardAsked::File => Action::AttachFiles,
+            DashboardAsked::Editor => Action::Add(NewKind::Editor),
+            DashboardAsked::Reminder => Action::NewRoutine {
+                note: None,
+                reminder: true,
+            },
+        }));
+    }
+
     fn grooming_pane(&self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         let shown = if self.grooming.searching() {
             GroomingShown::Searching
@@ -25670,6 +26466,16 @@ impl App {
                             ..GroupShown::doable()
                         }
                     }
+                    GroomingGroup::SamePerson(p) => {
+                        let others = p.notes.len().saturating_sub(1) as i64;
+                        GroupShown {
+                            key,
+                            proposal: t.desk_grooming_same_person(others),
+                            spot: Some("grooming-same-person"),
+                            notes: notes(p.notes.as_slice(), Some(p.keep.as_str())),
+                            ..GroupShown::doable()
+                        }
+                    }
                     GroomingGroup::SameName(s) => self.grooming_same(key, s),
                     GroomingGroup::EmptyPlaces { places } => {
                         self.grooming_empty(key, places, (dark, weak))
@@ -25677,7 +26483,7 @@ impl App {
                 }
             })
             // Empty places none of which the sidebar knows show nothing.
-            .filter(|shown| shown.spot.is_none() || !shown.places.is_empty())
+            .filter(|shown| shown.spot != Some("grooming-empty-places") || !shown.places.is_empty())
             .collect()
     }
 
@@ -25911,6 +26717,55 @@ impl App {
     /// Ask panel's provider under it only while it is on (#334), then the
     /// AI port, which works either way. Scrolled to the card the section
     /// asked for names, as the Settings are.
+    /// The page of the person's own grammars (obf-1037, out of the
+    /// Settings since obf-1285), on all of their own Devices: what a
+    /// grammar is, each added by name with what it replaces, or its
+    /// scope, and Remove; then "Add grammar…" and, under it, why the file
+    /// picked last was not added.
+    fn code_languages_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        let t = self.t;
+        let text = ui.visuals().text_color();
+        let weak = ui.visuals().weak_text_color();
+        let grammars = text_marks_view::grammars(ui.ctx());
+        ui.heading(RichText::new(t.grammars_title()).color(text));
+        ui.add_space(8.0);
+        egui::ScrollArea::vertical()
+            .id_salt("code languages")
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                embossed(ui, tones, false, None, |ui| {
+                    ui.label(RichText::new(t.grammars_hint()).small().color(weak));
+                    for grammar in &grammars.added {
+                        let under = match Grammars::built_in().by_scope(Some(&grammar.scope)) {
+                            Some(built_in) => t.grammar_in_place_of(&built_in.name),
+                            None => grammar.scope.clone(),
+                        };
+                        ui.horizontal(|ui| {
+                            ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = 2.0;
+                                ui.label(RichText::new(&grammar.name).color(text));
+                                ui.label(RichText::new(under).small().color(weak));
+                            });
+                            if ui
+                                .button(RichText::new(t.grammar_remove()).color(text))
+                                .clicked()
+                            {
+                                actions.push(Action::RemoveGrammar(grammar.scope.clone()));
+                            }
+                        });
+                    }
+                    let add = ui.button(RichText::new(t.grammar_add()).color(text));
+                    spotlight::anchor(ui, "settings-grammar", add.rect);
+                    if add.clicked() {
+                        actions.push(Action::AddGrammar);
+                    }
+                    if let Some(refused) = &self.grammar_refused {
+                        ui.label(RichText::new(refused).color(ui.visuals().error_fg_color));
+                    }
+                });
+            });
+    }
+
     fn ai_settings_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         let t = self.t;
         let text = ui.visuals().text_color();
@@ -25977,8 +26832,16 @@ impl App {
 
     /// This Device's settings (ADR 0008): its notifications and login
     /// start, its Re-nag interval and alarm sound, and the Nudges' repeat
-    /// and Quiet Hours.
-    fn settings_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+    /// and Quiet Hours. The first page, `group` none, is the search and
+    /// one row per group, a search showing the settings found as hits;
+    /// a group's page shows its sections (obf-1284).
+    fn settings_pane(
+        &mut self,
+        ui: &mut Ui,
+        tones: Tones,
+        actions: &mut Vec<Action>,
+        group: Option<SettingsGroup>,
+    ) {
         let t = self.t;
         let text = ui.visuals().text_color();
         let weak = ui.visuals().weak_text_color();
@@ -26016,29 +26879,38 @@ impl App {
                 self.sound_rung.as_ref().map(|(_, rung)| *rung)
             }
         };
-        ui.heading(RichText::new(t.settings_title()).color(text));
+        let title = group.map_or(t.settings_title(), |g| g.title(&t));
+        ui.heading(RichText::new(title).color(text));
         // The search above the page it filters (#282), staying while the
         // page scrolls; Ctrl+F puts the cursor into it, nothing on opening.
-        let finds = ui.ctx().memory(|m| m.top_modal_layer()) == Some(ui.layer_id())
+        // Only on the first page (obf-1284).
+        let finds = group.is_none()
+            && ui.ctx().memory(|m| m.top_modal_layer()) == Some(ui.layer_id())
             && ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::F));
         self.settings_find |= finds;
         let searched = self.settings_query.clone();
         // On its band, so the cards scroll under its line (obf-1088).
         // The list band's field (obf-1127), across the band.
-        theme::search_band(ui, |ui| {
-            let sizes = BandSizes::of(ui);
-            let search = (Id::unique("settings search"), t.settings_search_hint());
-            let width = ui.available_width();
-            let query = &mut self.settings_query;
-            let (field, cleared) = band_search(ui, &t, query, search, width, sizes);
-            spotlight::anchor(ui, "settings-search", field.rect);
-            name_field(ui, &field, t.settings_search_hint());
-            if std::mem::take(&mut self.settings_find) || cleared {
-                field.request_focus();
-            }
-        });
+        if group.is_none() {
+            theme::search_band(ui, |ui| {
+                let sizes = BandSizes::of(ui);
+                let search = (Id::unique("settings search"), t.settings_search_hint());
+                let width = ui.available_width();
+                let query = &mut self.settings_query;
+                let (field, cleared) = band_search(ui, &t, query, search, width, sizes);
+                spotlight::anchor(ui, "settings-search", field.rect);
+                name_field(ui, &field, t.settings_search_hint());
+                if std::mem::take(&mut self.settings_find) || cleared {
+                    field.request_focus();
+                }
+            });
+        }
         let typed = self.settings_query.trim().to_string();
-        let query = settings_search::query_of(&typed);
+        // A group's page has no search: it shows its sections whole.
+        let query = match group {
+            Some(_) => String::new(),
+            None => settings_search::query_of(&typed),
+        };
         let quiet_text = &mut self.quiet_text;
         let all_day_text = &mut self.all_day_text;
         let all_day_from = settings
@@ -26058,9 +26930,6 @@ impl App {
         let trashes_done = PersonSettings::new(&self.store)
             .trashes_done_reminder()
             .unwrap_or(false);
-        let grammars = text_marks_view::grammars(ui.ctx());
-        let grammar_refused = self.grammar_refused.clone();
-        let categories = self.view.categories.clone().unwrap_or_default();
         let quick = self.view.capture_quick;
         let advanced = self.view.advanced;
         // The section an app link opened the Settings at (#261).
@@ -26078,12 +26947,26 @@ impl App {
                 );
             }
         };
+        // A card drawn as one piece scrolled to when the search hit or the
+        // app link names it (obf-1284).
+        let land = |ui: &Ui, rect: egui::Rect, slug: &str| {
+            if section.as_deref() == Some(slug) {
+                ui.scroll_to_rect_animation(
+                    rect,
+                    Some(egui::Align::TOP),
+                    egui::style::ScrollAnimation::none(),
+                );
+            }
+        };
         let q = query.as_str();
+        // What each section draws: on a group's page its own, on the
+        // first page none, a search keeping what it finds as hits.
+        let mut finder = SettingsFinder::new(q, group);
         // Whether a search shows any setting, for the line that says
         // when none does.
         let mut found = false;
         let mut scroll = egui::ScrollArea::vertical()
-            .id_salt("settings")
+            .id_salt(("settings", group))
             .auto_shrink([false, false]);
         // A new search starts at the top.
         if self.settings_query != searched {
@@ -26093,11 +26976,11 @@ impl App {
             ui.spacing_mut().item_spacing.y = 16.0;
             ui.add_space(4.0);
             // In the list, so nothing stands between it and the band.
-            if q.is_empty() {
+            if q.is_empty() && group.is_none() {
                 ui.label(RichText::new(t.settings_intro()).color(weak));
             }
-            let shows = settings_search::rows(
-                q,
+            let shows = finder.rows(
+                (SettingsGroup::Look, "computer", t.settings_computer()),
                 Some(t.settings_computer()),
                 [
                     &[t.alerts_switch(), t.alerts_detail()],
@@ -26189,8 +27072,8 @@ impl App {
             }
             // Whether the screens show their tips (obf-1060), and the
             // tips of every screen back on this computer (obf-1043).
-            let shows = settings_search::rows(
-                q,
+            let shows = finder.rows(
+                (SettingsGroup::Help, "tips", t.settings_tips()),
                 Some(t.settings_tips()),
                 [
                     &[t.settings_tips_switch(), t.settings_tips_switch_detail()],
@@ -26229,10 +27112,14 @@ impl App {
             }
             // Every AI setting is on a page of its own (#335): one row
             // here, found by the words of each of them.
-            let [ai] = settings_search::rows(q, None, [&ai_settings_words(&t)[..]]);
+            let [ai] = finder.rows(
+                (SettingsGroup::Other, "ai", t.ai_settings_title()),
+                None,
+                [&ai_settings_words(&t)[..]],
+            );
             if ai {
                 found = true;
-                embossed(ui, tones, false, None, |ui| {
+                let card = embossed(ui, tones, false, None, |ui| {
                     if ui
                         .button(RichText::new(t.ai_settings_open()).color(text))
                         .clicked()
@@ -26241,15 +27128,16 @@ impl App {
                     }
                     ui.label(RichText::new(t.ai_settings_detail()).small().color(weak));
                 });
+                land(ui, card.rect, "ai");
             }
-            let [feedback] = settings_search::rows(
-                q,
+            let [feedback] = finder.rows(
+                (SettingsGroup::Help, "feedback", t.feedback_title()),
                 None,
                 [&[t.feedback_title(), t.feedback_settings_detail()]],
             );
             if feedback {
                 found = true;
-                embossed(ui, tones, false, None, |ui| {
+                let card = embossed(ui, tones, false, None, |ui| {
                     if ui
                         .button(RichText::new(t.feedback_title()).color(text))
                         .clicked()
@@ -26262,17 +27150,22 @@ impl App {
                             .color(weak),
                     );
                 });
+                land(ui, card.rect, "feedback");
             }
             // About is under Help only (#325).
             // The hotkey is one setting, with the command beside it.
-            let [capture] = settings_search::rows(
-                q,
+            let [capture] = finder.piece(
+                (
+                    SettingsGroup::Capture,
+                    "quick-capture",
+                    t.quick_capture_heading(),
+                ),
                 Some(t.quick_capture_heading()),
                 [&[t.hotkey_label(), t.hotkey_record(), t.capture_command()]],
             );
             if capture {
                 found = true;
-                embossed(ui, tones, false, None, |ui| {
+                let card = embossed(ui, tones, false, None, |ui| {
                     quick_capture_card(
                         ui,
                         &t,
@@ -26281,22 +27174,39 @@ impl App {
                         actions,
                     );
                 });
+                land(ui, card.rect, "quick-capture");
             }
-            let shows = quick_note_shows(q, &t);
+            let shows = finder.keep(
+                (
+                    SettingsGroup::Capture,
+                    "quick-note",
+                    t.settings_quick_note(),
+                ),
+                Some(t.settings_quick_note()),
+                quick_note_shows(q, &t),
+                [
+                    t.settings_quick_note_detail_device(),
+                    t.quick_note_nudge_buttons(),
+                ],
+            );
             if shows.contains(&true) {
                 found = true;
-                embossed(ui, tones, false, None, |ui| {
+                let card = embossed(ui, tones, false, None, |ui| {
                     quick_note_card(ui, &t, (&quick, &shows), actions);
                 });
+                land(ui, card.rect, "quick-note");
             }
             // A pause that ends a recording (obf-1053), where this
             // computer records.
-            let [paused] = settings_search::rows(
-                q,
-                Some(t.settings_capture()),
-                [&[t.recording_pause(), t.recording_pause_detail()]],
-            );
-            if records && paused {
+            let [paused] = match records {
+                true => finder.rows(
+                    (SettingsGroup::Capture, "capture", t.settings_capture()),
+                    Some(t.settings_capture()),
+                    [&[t.recording_pause(), t.recording_pause_detail()]],
+                ),
+                false => [false],
+            };
+            if paused {
                 found = true;
                 embossed(ui, tones, false, None, |ui| {
                     heading(ui, t.settings_capture(), "capture");
@@ -26321,8 +27231,8 @@ impl App {
             }
             if let Some(speech) = speech {
                 // The speech model is one setting: the model chosen.
-                let [model] = settings_search::rows(
-                    q,
+                let [model] = finder.piece(
+                    (SettingsGroup::Capture, "speech", t.speech_model_title()),
                     Some(t.speech_model_title()),
                     [&[
                         t.speech_model_intro(),
@@ -26332,15 +27242,16 @@ impl App {
                 );
                 if model {
                     found = true;
-                    embossed(ui, tones, false, None, |ui| {
+                    let card = embossed(ui, tones, false, None, |ui| {
                         if let Some(asked) = media_view::speech_card(ui, &t, speech) {
                             actions.push(Action::Speech(asked));
                         }
                     });
+                    land(ui, card.rect, "speech");
                 }
             }
-            let shows = settings_search::rows(
-                q,
+            let shows = finder.rows(
+                (SettingsGroup::Agenda, "alarms", t.settings_alarms()),
                 Some(t.settings_alarms()),
                 [
                     &[t.renag_device(), t.settings_renag_detail()],
@@ -26394,8 +27305,8 @@ impl App {
                 });
             }
             // The Quiet Hours are one setting with their From and Until.
-            let shows = settings_search::rows(
-                q,
+            let shows = finder.rows(
+                (SettingsGroup::Agenda, "nudges", t.settings_nudges()),
                 Some(t.settings_nudges()),
                 [
                     &[t.nudge_settings_explain()],
@@ -26436,8 +27347,8 @@ impl App {
             let region = t.unit_system_region(region);
             // The units have no label of their own: found by their detail
             // line and their options.
-            let [unit] = settings_search::rows(
-                q,
+            let [unit] = finder.piece(
+                (SettingsGroup::Look, "units", t.settings_units()),
                 Some(t.settings_units()),
                 [&[
                     t.settings_units_detail(),
@@ -26465,8 +27376,8 @@ impl App {
                     }
                 });
             }
-            let shows = settings_search::rows(
-                q,
+            let shows = finder.rows(
+                (SettingsGroup::Agenda, "agenda", t.settings_agenda()),
                 Some(t.settings_agenda()),
                 [
                     &[
@@ -26516,8 +27427,8 @@ impl App {
                     }
                 });
             }
-            let [streak] = settings_search::rows(
-                q,
+            let [streak] = finder.rows(
+                (SettingsGroup::Privacy, "history", t.settings_history()),
                 Some(t.settings_history()),
                 [&[t.show_streaks_device(), t.show_streaks_detail()]],
             );
@@ -26538,64 +27449,10 @@ impl App {
                     ui.label(RichText::new(t.show_streaks_detail()).small().color(weak));
                 });
             }
-            // The person's own grammars (obf-1037), on all of their own
-            // Devices: each with what it replaces, or its scope, and
-            // Remove; then "Add grammar…" and, under it, why the file
-            // picked last was not added.
-            let [own_grammars] = settings_search::rows(
-                q,
-                Some(t.grammars_title()),
-                [&[t.grammars_hint(), t.grammar_add()]],
-            );
-            if own_grammars {
-                found = true;
-                embossed(ui, tones, false, None, |ui| {
-                    ui.label(RichText::new(t.grammars_title()).strong());
-                    ui.label(RichText::new(t.grammars_hint()).small().color(weak));
-                    for grammar in &grammars.added {
-                        let under = match Grammars::built_in().by_scope(Some(&grammar.scope)) {
-                            Some(built_in) => t.grammar_in_place_of(&built_in.name),
-                            None => grammar.scope.clone(),
-                        };
-                        ui.horizontal(|ui| {
-                            ui.vertical(|ui| {
-                                ui.spacing_mut().item_spacing.y = 2.0;
-                                ui.label(RichText::new(&grammar.name).color(text));
-                                ui.label(RichText::new(under).small().color(weak));
-                            });
-                            if ui
-                                .button(RichText::new(t.grammar_remove()).color(text))
-                                .clicked()
-                            {
-                                actions.push(Action::RemoveGrammar(grammar.scope.clone()));
-                            }
-                        });
-                    }
-                    let add = ui.button(RichText::new(t.grammar_add()).color(text));
-                    spotlight::anchor(ui, "settings-grammar", add.rect);
-                    if add.clicked() {
-                        actions.push(Action::AddGrammar);
-                    }
-                    if let Some(refused) = &grammar_refused {
-                        ui.label(RichText::new(refused).color(ui.visuals().error_fg_color));
-                    }
-                });
-            }
-            // The person's categories and payee rules (obf-1246), on all
-            // of their own Devices.
-            if category_view::shows(&t, &categories, q) {
-                found = true;
-                embossed(ui, tones, false, None, |ui| {
-                    heading(ui, t.settings_categories(), category_view::SECTION);
-                    if let Some(asked) = category_view::section(ui, &t, &categories, q) {
-                        actions.push(Action::Category(asked));
-                    }
-                });
-            }
             // Simple or Advanced, the person's (#197), last, so the
             // settings of this computer come first; found by its options.
-            let [features] = settings_search::rows(
-                q,
+            let [features] = finder.piece(
+                (SettingsGroup::Help, "features", t.features()),
                 Some(t.features()),
                 [&[
                     t.features_detail(),
@@ -26615,6 +27472,10 @@ impl App {
                     }
                 });
                 spotlight::anchor(ui, "settings-features", card.rect);
+            }
+            // The first page: one row per group, or what a search found.
+            if group.is_none() {
+                found = settings_first_page(ui, (&t, tones), &finder, actions);
             }
             if !found {
                 ui.label(RichText::new(t.settings_search_nothing(&typed)).color(text));
@@ -27017,24 +27878,165 @@ fn crumb(ui: &mut Ui, name: &str, (size, colour): (f32, Color32), up: Option<&st
         .clicked()
 }
 
-/// The words the Settings' row "AI…" is found by (#335): those of every
-/// setting on the AI settings page, so a search for any of them shows it.
-fn ai_settings_words(t: &L10n) -> [&'static str; 20] {
+/// A section of the Settings as the finder of their pane knows it
+/// (obf-1284): its group, its link's name and its name.
+type SettingsAt = (SettingsGroup, &'static str, &'static str);
+
+/// A setting a search on the Settings' first page found (obf-1284): its
+/// label and the section it is in.
+struct SettingsHit {
+    label: String,
+    at: SettingsAt,
+    heading: Option<&'static str>,
+}
+
+/// What each section of the Settings' pane draws (obf-1284): on a
+/// group's page its own sections whole, those of the others not; on the
+/// first page none, the sections only counted for the groups' rows, and
+/// while a search runs the settings it finds kept as hits.
+struct SettingsFinder<'q> {
+    query: &'q str,
+    group: Option<SettingsGroup>,
+    sections: Vec<SettingsAt>,
+    hits: Vec<SettingsHit>,
+}
+
+impl<'q> SettingsFinder<'q> {
+    fn new(query: &'q str, group: Option<SettingsGroup>) -> Self {
+        Self {
+            query,
+            group,
+            sections: Vec::new(),
+            hits: Vec::new(),
+        }
+    }
+
+    /// Which of the section's `rows`, each by its words, draw; a hit is
+    /// named by the first of its words that is not the `heading`.
+    fn rows<const N: usize>(
+        &mut self,
+        at: SettingsAt,
+        heading: Option<&'static str>,
+        rows: [&[&str]; N],
+    ) -> [bool; N] {
+        let shows = settings_search::rows(self.query, heading, rows);
+        let labels = rows.map(|words| {
+            words
+                .iter()
+                .copied()
+                .find(|w| Some(*w) != heading)
+                .or(words.first().copied())
+                .unwrap_or_default()
+        });
+        self.keep(at, heading, shows, labels)
+    }
+
+    /// As [`Self::rows`] for a card drawn as one piece, its hit named by
+    /// its heading.
+    fn piece(
+        &mut self,
+        at: SettingsAt,
+        heading: Option<&'static str>,
+        rows: [&[&str]; 1],
+    ) -> [bool; 1] {
+        let shows = settings_search::rows(self.query, heading, rows);
+        self.keep(at, heading, shows, [at.2])
+    }
+
+    /// Which of the section's rows draw, of those `shows` finds, each a
+    /// hit by its `labels` on the first page.
+    fn keep<const N: usize>(
+        &mut self,
+        at: SettingsAt,
+        heading: Option<&'static str>,
+        shows: [bool; N],
+        labels: [&str; N],
+    ) -> [bool; N] {
+        let Some(group) = self.group else {
+            self.sections.push(at);
+            if !self.query.is_empty() {
+                for (shown, label) in shows.iter().zip(labels) {
+                    if *shown {
+                        self.hits.push(SettingsHit {
+                            label: label.to_string(),
+                            at,
+                            heading,
+                        });
+                    }
+                }
+            }
+            return [false; N];
+        };
+        let own = at.0 == group;
+        shows.map(|shown| own && shown)
+    }
+}
+
+/// The Settings' first page under its intro (obf-1284): while nothing is
+/// searched one row per group, its name and those of its sections, a
+/// click opening its page; while a search runs the settings it found,
+/// each its label and where it is, a click opening its group's page at
+/// its section. Whether anything shows.
+fn settings_first_page(
+    ui: &mut Ui,
+    (t, tones): (&L10n, Tones),
+    finder: &SettingsFinder,
+    actions: &mut Vec<Action>,
+) -> bool {
+    let text = ui.visuals().text_color();
+    let weak = ui.visuals().weak_text_color();
+    if finder.query.is_empty() {
+        embossed(ui, tones, false, None, |ui| {
+            for group in SettingsGroup::ALL {
+                let names: Vec<&str> = finder
+                    .sections
+                    .iter()
+                    .filter(|at| at.0 == group)
+                    .map(|at| at.2)
+                    .collect();
+                if names.is_empty() {
+                    continue;
+                }
+                let row = ui.button(RichText::new(group.title(t)).color(text));
+                if row.clicked() {
+                    actions.push(Action::PageInto(Page::SettingsGroup(group)));
+                }
+                ui.label(RichText::new(names.join(", ")).small().color(weak));
+            }
+        });
+        return true;
+    }
+    if finder.hits.is_empty() {
+        return false;
+    }
+    embossed(ui, tones, false, None, |ui| {
+        for hit in &finder.hits {
+            let (group, slug, _) = hit.at;
+            let place = match hit.heading {
+                Some(heading) if heading != group.title(t) => {
+                    format!("{} ▸ {heading}", group.title(t))
+                }
+                _ => group.title(t).to_string(),
+            };
+            if ui.button(RichText::new(&hit.label).color(text)).clicked() {
+                actions.push(Action::SettingsAt(slug));
+            }
+            ui.label(RichText::new(place).small().color(weak));
+        }
+    });
+    true
+}
+
+/// The words the Settings' row "AI…" is found by (#335): those of the
+/// switch and the AI port on the AI settings page, so a search for any of
+/// them shows it; not the Ask panel's provider, which is reached by the
+/// panel's ⚙ (obf-1285).
+fn ai_settings_words(t: &L10n) -> [&'static str; 10] {
     [
         t.ai_settings_open(),
         t.ai_settings_detail(),
         t.ai_switch(),
         t.ai_switch_detail(),
-        t.ask_settings_title(),
-        t.ask_settings_intro(),
-        t.ask_anthropic(),
-        t.ask_openai(),
-        t.ask_url(),
-        t.ask_model(),
-        t.ask_key(),
-        t.ask_thinks(),
-        t.ask_thinks_detail(),
-        t.ask_models_title(),
         t.ai_port_title(),
         t.ai_port_intro(),
         t.ai_reach_heading(),
@@ -27048,6 +28050,7 @@ fn ai_settings_words(t: &L10n) -> [&'static str; 20] {
 fn page_title(t: &L10n, page: Page) -> &'static str {
     match page {
         Page::Settings => t.settings_title(),
+        Page::SettingsGroup(group) => group.title(t),
         Page::AiSettings => t.ai_settings_title(),
         Page::About => t.about_title(),
         Page::Licences => t.open_source_licenses(),
@@ -27059,6 +28062,9 @@ fn page_title(t: &L10n, page: Page) -> &'static str {
         Page::Sync => t.sync_title(),
         Page::Pair => t.menu_pair(),
         Page::Running => t.running_title(),
+        Page::Categories => t.settings_categories(),
+        Page::CodeLanguages => t.grammars_title(),
+        Page::PayeeRules => t.payee_rules_heading(),
     }
 }
 
@@ -27424,42 +28430,48 @@ fn cancel(ui: &mut Ui, t: &L10n, actions: &mut Vec<Action>) {
 /// open (#90), the phone's.
 const BLOCKED_OPEN: &str = "peopleBlockedOpen";
 
-/// The groups of the rail of the Note dialog and a Note's own window
+/// The groups of the tabs of the Note dialog and a Note's own window
 /// (obf-1073, obf-1239), by name, in their order, as the phone's Note
 /// editor names them.
 const NOTE_GROUPS: [&str; 4] = ["this-note", "add", "share", "tidy"];
 
-/// The local setting that keeps the group `name` of [`NOTE_GROUPS`] open
-/// on the rail (obf-1239), "true" then; nothing kept is folded. This
-/// Device's alone, never synced.
+/// The local setting that keeps which group of [`NOTE_GROUPS`] is chosen
+/// among the Note's tabs (obf-1239, obf-1286), its name; nothing kept is
+/// all folded. This Device's alone, never synced, as the phone names it.
+const GROUP_CHOSEN: &str = "editorGroupOpen";
+
+/// The local setting that kept the group `name` of [`NOTE_GROUPS`] open
+/// before only one stood open (obf-1239), "true" then.
 fn group_open_setting(name: &str) -> String {
-    format!("editorGroupOpen:{name}")
+    format!("{GROUP_CHOSEN}:{name}")
 }
 
-/// Keeps every group of the Note's rail open on `store`'s Device
-/// (obf-1239), as the person may leave them: for a kittest or a frame
-/// of what they hold.
+/// Keeps the group This Note chosen among the tabs of `store`'s Device
+/// (obf-1239, obf-1286), as the person may leave it: for a kittest or a
+/// frame of what it holds; the others are a click on their tab away.
 pub fn open_note_groups(store: &Store) -> oldbrainfix_core::Result<()> {
-    for name in NOTE_GROUPS {
-        store.set_local_setting(&group_open_setting(name), "true")?;
-    }
-    Ok(())
+    choose_note_group(store, "this-note")
 }
 
-/// The groups of [`NOTE_GROUPS`] `store`'s Device keeps open; none
-/// where it cannot tell.
-fn groups_open(store: &Store) -> Vec<&'static str> {
-    NOTE_GROUPS
-        .into_iter()
-        .filter(|name| {
-            store
-                .local_setting(&group_open_setting(name))
-                .ok()
-                .flatten()
-                .as_deref()
-                == Some("true")
-        })
-        .collect()
+/// Keeps the group `name` of [`NOTE_GROUPS`] chosen among the tabs of
+/// `store`'s Device (obf-1286): for a kittest or a frame of what it
+/// holds.
+pub fn choose_note_group(store: &Store, name: &str) -> oldbrainfix_core::Result<()> {
+    store.set_local_setting(GROUP_CHOSEN, name)
+}
+
+/// The group of [`NOTE_GROUPS`] `store`'s Device keeps chosen
+/// (obf-1286): where only the settings of the groups each open are kept
+/// (obf-1239), the first of them; none, all folded, where it cannot tell
+/// or names a group this version does not have.
+fn group_chosen(store: &Store) -> Option<&'static str> {
+    let kept = |key: &str| store.local_setting(key).ok().flatten();
+    match kept(GROUP_CHOSEN) {
+        Some(name) => NOTE_GROUPS.into_iter().find(|group| *group == name),
+        None => NOTE_GROUPS
+            .into_iter()
+            .find(|name| kept(&group_open_setting(name)).as_deref() == Some("true")),
+    }
 }
 
 /// Where the AI port's announcement opens the AI settings (#279, #335):
@@ -27650,8 +28662,9 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         | Selection::History(_) => Vec::new(),
         Selection::All => store.notes_by(search.notes(&ask.query, None)?, &ask.people)?,
         // Only what is starred is read (obf-1208), newest capture first;
-        // the desktop has no Area Locks, so nothing is closed.
-        Selection::Favourites => store.favourites(&HashSet::new())?.notes,
+        // the desktop has no Area Locks, so nothing is closed. The
+        // Dashboard lists them under its Quick section (obf-1278).
+        Selection::Favourites | Selection::Dashboard => store.favourites(&HashSet::new())?.notes,
         Selection::Unsorted => {
             // Its search (#274) keeps the list's order, oldest first.
             let mut unsorted = notes.unsorted()?;
@@ -27682,6 +28695,19 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         }
         // Its search (#274) keeps the trash's order.
         Selection::Trash => search.among(&ask.query, notes.trashed()?)?,
+        // Every Person in the lists, by name; its search finds Persons
+        // only (obf-1280). The desktop has no Area Locks, so nothing is
+        // left out.
+        Selection::People => {
+            let mut persons = Vec::new();
+            for id in PersonCards::new(store).persons()? {
+                persons.extend(notes.by_id(&id)?);
+            }
+            search.among(&ask.query, persons)?
+        }
+        // Every Account in the lists, by name; its search finds Accounts
+        // only (obf-1283).
+        Selection::Finances => search.among(&ask.query, finances_accounts(store)?)?,
     };
     // Whose each card is and whether this Device may change it, read
     // for all of them at once (obf-1069).
@@ -27759,6 +28785,9 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
     }
     let is_area = matches!(&ask.selection, Selection::Place(id) if ask.areas.iter().any(|(a, _)| a.id == *id));
     let (compact, switched) = card_view(store, cards_key(&ask.selection, &ask.people, is_area))?;
+    // The Dashboard's Favourites (obf-1278) and the People page
+    // (obf-1280) are always compact.
+    let compact = compact || always_compact(&ask.selection);
     let glances = card_glance::read(store, &ask.t, &*ask.wall, units, &listed)?;
     // The Tallies on a detailed card, with their chart and entries
     // (#190).
@@ -27827,6 +28856,19 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
             card_accounts.insert(id.clone(), card);
         }
     }
+    // The Finances page's This month (obf-1283), of every Account
+    // whatever the search; the desktop has no Area Locks.
+    let month_totals = match ask.selection {
+        Selection::Finances => {
+            let ids: Vec<String> = finances_accounts(store)?
+                .into_iter()
+                .map(|n| n.id)
+                .collect();
+            let today = Day::today(store.now(), &*ask.wall);
+            AccountNotes::new(store).month_totals(ids.iter().map(String::as_str), today)?
+        }
+        _ => Vec::new(),
+    };
     Ok(CardsRead {
         notes: placed,
         sections,
@@ -27846,7 +28888,30 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         card_logins,
         card_persons,
         card_accounts,
+        month_totals,
     })
+}
+
+/// Whether the cards of `selection` are always compact, without a view
+/// switch: the Dashboard's Favourites (obf-1278), the People page
+/// (obf-1280) and the Finances page (obf-1283).
+fn always_compact(selection: &Selection) -> bool {
+    matches!(
+        selection,
+        Selection::Dashboard | Selection::People | Selection::Finances
+    )
+}
+
+/// The Accounts in the lists, by name, a tie by id: the Finances page's
+/// (obf-1283).
+fn finances_accounts(store: &Store) -> oldbrainfix_core::Result<Vec<Note>> {
+    let notes = Notes::new(store);
+    let mut accounts = Vec::new();
+    for id in AccountNotes::new(store).accounts()? {
+        accounts.extend(notes.by_id(&id)?);
+    }
+    accounts.sort_by_cached_key(|n| (axt_view::note_title(n).to_lowercase(), n.id.clone()));
+    Ok(accounts)
 }
 
 /// Which Note list `selection` shows, by the phone's names, each keeping
@@ -31231,6 +32296,14 @@ fn format_dialog(
                 }
                 actions.push(Action::Badge(None));
             }
+            // The person's own grammars (obf-1285), out of the Settings.
+            if ui
+                .button(RichText::new(t.grammars_open()).color(ui.visuals().text_color()))
+                .clicked()
+            {
+                actions.push(Action::Badge(None));
+                actions.push(Action::OpenPage(Page::CodeLanguages));
+            }
         }
     })
 }
@@ -31255,11 +32328,6 @@ const GROUP_SPACING: egui::Vec2 = egui::vec2(8.0, 8.0);
 /// How tall a group's buttons are at least, as one with its icon is, so
 /// a row of them lines up (obf-1073).
 const GROUP_BUTTON_HEIGHT: f32 = 26.0;
-
-/// How wide the rail of groups is at least and at most (obf-1239), a
-/// third of the Note dialog or the window between.
-const RAIL_MIN: f32 = 150.0;
-const RAIL_MAX: f32 = 240.0;
 
 /// What draws a group's compact buttons (obf-1073), adding what they ask.
 type GroupDraw<'a> = Box<dyn FnOnce(&mut Ui, &mut Vec<Action>) + 'a>;
@@ -31294,43 +32362,79 @@ impl<'a> ActionGroup<'a> {
     }
 }
 
-/// The groups of the Note open on the rail along the editor's right
-/// edge (obf-1239), one under another: each folded to its icon and name
-/// until a click opens it in place, its buttons under its fold, wrapping;
-/// `open` the groups this Device keeps open. Folded, the tips of what a
-/// group holds point at its fold.
-fn rail_groups(
+/// The room over the Note's bar of groups (obf-1300), and how high the
+/// bar is guessed before it was drawn once.
+const BAR_TOP: i8 = 8;
+const BAR_GUESS: f32 = 64.0;
+
+/// How many places the row of tabs has (obf-1300): the four groups and
+/// Save, each as wide, so a tab stays where it is as Save comes and goes
+/// and where a Note shows fewer groups.
+const TAB_PLACES: f32 = 5.0;
+
+/// The groups of the Note on the bar along the bottom of the Note dialog
+/// or a Note's own window (obf-1239, obf-1300) as tabs (obf-1286): one
+/// row of them, each its icon over its name, side by side across the
+/// width, a click choosing one and showing only its buttons above the
+/// row, wrapping and moving on their own at most `high` high, another
+/// click on it folding it; `chosen` the group this Device keeps chosen.
+/// Not chosen, the tips of what a group holds point at its tab. `save`,
+/// while a save would write what is typed, is the filled Save at the
+/// row's right end.
+fn groups_bar(
     ui: &mut Ui,
-    open: &[&'static str],
+    (chosen, high): (Option<&'static str>, f32),
     groups: Vec<ActionGroup<'_>>,
+    save: Option<&str>,
     actions: &mut Vec<Action>,
 ) {
-    for group in groups {
-        let shown = open.contains(&group.key);
-        let fold = group_fold(ui, (group.icon, group.heading), shown);
-        if fold.clicked() {
-            actions.push(Action::GroupOpen(group.key, !shown));
-        }
-        if shown {
-            ui.scope(|ui| {
+    let place = (ui.available_width() - GROUP_SPACING.x * (TAB_PLACES - 1.0)) / TAB_PLACES;
+    let tabs: Vec<_> = groups
+        .iter()
+        .map(|group| (group.key, group.icon, group.heading, group.spots.clone()))
+        .collect();
+    // One that this Note does not show leaves the row folded.
+    if let Some(group) = groups.into_iter().find(|group| chosen == Some(group.key)) {
+        egui::ScrollArea::vertical()
+            .id_salt("note groups")
+            .max_height(high)
+            .auto_shrink([false, true])
+            .show(ui, |ui| {
                 ui.spacing_mut().item_spacing = GROUP_SPACING;
                 ui.spacing_mut().interact_size.y = GROUP_BUTTON_HEIGHT;
                 ui.horizontal_wrapped(|ui| (group.draw)(ui, actions));
             });
-            ui.add_space(GROUP_SPACING.y);
-        } else {
-            for spot in group.spots {
-                spotlight::anchor(ui, spot, fold.rect);
+    }
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = GROUP_SPACING.x;
+        for (key, icon, heading, spots) in &tabs {
+            let on = chosen == Some(*key);
+            let tab = group_fold(ui, (*icon, heading), on, place);
+            if tab.clicked() {
+                actions.push(Action::GroupOpen(key, !on));
+            }
+            if !on {
+                for spot in spots {
+                    spotlight::anchor(ui, spot, tab.rect);
+                }
             }
         }
-    }
+        if let Some(save) = save {
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if design::filled_tab_button(ui, icons::SAVE, save, place).clicked() {
+                    actions.push(Action::SaveText);
+                }
+            });
+        }
+    });
 }
 
-/// The fold of a group on the rail (obf-1239): its icon and its name,
-/// a text button of the design system (obf-1081); a screen reader hears
-/// its name and whether it is open.
-fn group_fold(ui: &mut Ui, (icon, name): (char, &str), open: bool) -> egui::Response {
-    let fold = design::text_button(ui, icon, name);
+/// The tab of a group on the bar (obf-1239, obf-1286, obf-1300), `width`
+/// wide: its icon over its name, a tab button of the design system on
+/// the accent's tint while chosen; a screen reader hears its name, a
+/// button and whether it is open.
+fn group_fold(ui: &mut Ui, (icon, name): (char, &str), open: bool, width: f32) -> egui::Response {
+    let fold = design::tab_button(ui, icon, name, open, width);
     ui.ctx().accesskit_node_builder(fold.id, |node| {
         node.set_expanded(open);
     });
@@ -31802,8 +32906,12 @@ struct CardLook<'a> {
     session: bool,
     session_shown: Option<&'a SessionCardShown>,
     /// What a Login shows under its name and description, its username
-    /// and first address (obf-1195); `None` for a Note that is no Login.
+    /// and first address (obf-1195), on a full card its one-time code
+    /// (obf-1294); `None` for a Note that is no Login.
     login: Option<&'a LoginCard>,
+    /// The store's time, which a Login's one-time code is computed at
+    /// (obf-1294).
+    now: DateTime<Utc>,
     /// What a Person shows under its name and description (obf-1241);
     /// `None` for a Note that is no Person.
     person: Option<&'a PersonNote>,
@@ -31937,6 +33045,9 @@ struct CardClicks {
     session: Vec<SessionAction>,
     /// What was asked of an Account on its full card (obf-1245).
     account: Vec<AccountAction>,
+    /// Whether the one-time code on a Login's full card was clicked
+    /// (obf-1296).
+    login_code: bool,
     /// The Note opened at a place a search found in it (obf-1114).
     found: Option<Action>,
 }
@@ -32213,30 +33324,21 @@ fn band_search(
 }
 
 /// "+" at the top of a list (#146, #161): its menu offers `kinds`, Note
-/// first, each with its icon and words; on the Agenda and in Unsorted
-/// "Quick note" and "Editor" (obf-1141). The kind picked. In a list's band, of `band`'s sizes, it
-/// reads "+ New Note" in a button's frame (obf-1067); the Agenda's is
-/// the icon alone.
-fn add_button(
-    ui: &mut Ui,
-    t: &L10n,
-    kinds: &[NewKind],
-    band: Option<BandSizes>,
-) -> Option<NewKind> {
+/// first, each with its icon and words; in Unsorted "Quick note" and
+/// "Editor" (obf-1141). The kind picked. In the list's band, of `sizes`,
+/// it reads "+ New Note" in a button's frame (obf-1067).
+fn add_button(ui: &mut Ui, t: &L10n, kinds: &[NewKind], sizes: BandSizes) -> Option<NewKind> {
     let text = ui.visuals().text_color();
-    let button = |ui: &mut Ui, label: &str| match band {
-        Some(sizes) => {
-            let resp = band_button(ui, (icons::ADD, t.menu_new_note(), label), sizes, None);
-            if label == t.menu_new_note() {
-                resp
-            } else {
-                resp.on_hover_text(label)
-            }
+    let button = |ui: &mut Ui, label: &str| {
+        let resp = band_button(ui, (icons::ADD, t.menu_new_note(), label), sizes, None);
+        if label == t.menu_new_note() {
+            resp
+        } else {
+            resp.on_hover_text(label)
         }
-        None => sized_icon_button(ui, (icons::ADD, label, text), (24.0, 20.0)),
     };
-    // The Agenda's and Unsorted's "+" capture (obf-1141): "New Note",
-    // its menu "Quick note" and "Editor".
+    // Unsorted's "+" captures (obf-1141): "New Note", its menu "Quick
+    // note" and "Editor".
     let captures = kinds.contains(&NewKind::Editor);
     let add = button(
         ui,
@@ -32260,6 +33362,8 @@ fn add_button(
                 NewKind::Session => (icons::SESSION, t.session()),
                 NewKind::Frog => (icons::FROG, t.frog()),
                 NewKind::Topic => (icons::NO_AREA_ICON, t.new_topic()),
+                NewKind::Person => (icons::PERSON_ADD, t.people_new()),
+                NewKind::Account => (icons::WALLET, t.finances_new_account()),
             };
             if menu_entry(ui, (icon, text), label).clicked() {
                 picked = Some(*kind);
@@ -32359,8 +33463,7 @@ struct EditedText<'a> {
     /// The Note or Section whose text it is, and whether a Section's.
     of: &'a str,
     section: bool,
-    /// Its text as stored, and whether it is a formatted one.
-    stored: &'a str,
+    /// Whether its text is a formatted one.
     formatted: bool,
     /// Whether it is a Code text (#213), the scope of the grammar it is
     /// coloured by (obf-1036), and whether a paste that looks like code
@@ -33435,9 +34538,9 @@ fn edited_text(
         if let Some(asked) = text_marks_view::box_clicks(ui, &t, marked, &spots, edit.ticks) {
             actions.push(box_action(of.to_string(), asked));
         }
-        // The line typed on never hides under the bar or Save (obf-1177).
-        let saves = !edited.trim().is_empty() && edited.trim() != edit.stored;
-        pins.keep_cursor(ui, &output, before, saves);
+        // The line typed on never hides under the bar (obf-1177); Save
+        // is on the row of tabs (obf-1300).
+        pins.keep_cursor(ui, &output, before, false);
         // A heading picked in the Outline (obf-1180) shows at the top
         // once the cursor is at it, in a pass after the pick.
         let jump = ui.data(|d| d.get_temp::<u64>(jump_id(id)));
@@ -33587,15 +34690,6 @@ fn edited_text(
         None => {}
     }
     text_marks_view::remember_text(ui, id, edited);
-    let changed = edited.trim();
-    let saves = !changed.is_empty() && changed != edit.stored;
-    let saved = pins.buttons(ui, saves, |ui| {
-        ui.horizontal(|ui| saves && theme::primary(ui, true, t.save()).clicked())
-            .inner
-    });
-    if saved {
-        actions.push(Action::SaveText);
-    }
     pins.keep(ui);
 }
 
@@ -33739,7 +34833,6 @@ fn kinded_text(
             id,
             of: &note.id,
             section: false,
-            stored: note_kinds::description(&note.text),
             formatted,
             code: false,
             language: None,
@@ -34720,6 +35813,7 @@ fn note_card(
     let mut tally_asked = Vec::new();
     let mut session_asked = Vec::new();
     let mut account_asked = Vec::new();
+    let mut login_code = false;
     // Where the boxes of today's Occurrences lie (#215).
     let mut today_rects = Vec::new();
     // The places a search found in it, inside it (obf-1114).
@@ -34882,9 +35976,15 @@ fn note_card(
                                     });
                                     tally_rect = Some(drawn.response.rect);
                                 }
-                                // Never its password (obf-1195).
-                                if let Some(login) = look.login {
-                                    login_view::card_rows(ui, login);
+                                // Never its password (obf-1195); its
+                                // one-time code (obf-1294), which takes
+                                // its own click (obf-1296).
+                                if let Some(login) = look.login
+                                    && let Some(code) =
+                                        login_view::card_rows(ui, (t, look.now), login, true)
+                                {
+                                    tally_rect = Some(code.rect);
+                                    login_code = code.clicked();
                                 }
                                 if let Some(person) = look.person {
                                     person_note_view::card_rows(ui, t, person, true);
@@ -34989,7 +36089,7 @@ fn note_card(
                         } else if let Some((list, _)) = look.shopping {
                             shopping_view::card_count(ui, t, list);
                         } else if let Some(login) = look.login {
-                            login_view::card_rows(ui, login);
+                            login_view::card_rows(ui, (t, look.now), login, false);
                         } else if let Some(person) = look.person {
                             person_note_view::card_rows(ui, t, person, false);
                         } else if let Some(account) = look.account {
@@ -35640,6 +36740,7 @@ fn note_card(
         tally: tally_asked,
         session: session_asked,
         account: account_asked,
+        login_code,
         found,
     }
 }

@@ -11,6 +11,7 @@ import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/file_platform.dart';
 import 'package:oldbrainfix/src/photo_platform.dart';
 import 'package:oldbrainfix/src/print_platform.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_alarms.dart';
@@ -87,7 +88,7 @@ void main() {
 
   /// Settings, at the print service's row.
   Future<void> openRow(WidgetTester tester) async {
-    await openDeviceSettings(tester);
+    await openSettingsPage(tester, SettingsPage.capture);
     await tester.scrollUntilVisible(
       key('printService'),
       200,
@@ -109,9 +110,10 @@ void main() {
       expect(stateLine(tester), startsWith('Off.'));
 
       printing.state = PrintServiceState.unknown;
+      // Back to the first page of Settings, and Capture again.
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
-      await tester.tap(key('deviceSettings'));
+      await tester.tap(settingsPageRow(SettingsPage.capture));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         key('printService'),
@@ -157,7 +159,9 @@ void main() {
     });
 
     testWidgets('the Settings search finds it by its lines, such as '
-        '"printer"', (tester) async {
+        '"printer", and its hit opens it on the page of Capture', (
+      tester,
+    ) async {
       await start(tester, printing: FakePrinting());
       await openDeviceSettings(tester);
       await tester.enterText(
@@ -167,6 +171,11 @@ void main() {
         ),
         'printer pdf',
       );
+      await tester.pumpAndSettle();
+      final hit = find.text('Print to Old Brain Fix');
+      expect(hit, findsOneWidget);
+      expect(find.text('Capture'), findsOneWidget);
+      await tester.tap(hit);
       await tester.pumpAndSettle();
       expect(key('printService'), findsOneWidget);
       expect(key('fatFingers'), findsNothing);
@@ -183,7 +192,7 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.capture);
       expect(key('printService'), findsNothing);
       expect(
         find.text('Print to Old Brain Fix', skipOffstage: false),

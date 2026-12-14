@@ -201,6 +201,20 @@ final _scenarios = <Scenario>[
     build: _persons,
   ),
   (
+    name: 'person-join',
+    about:
+        'Joining two Persons (obf-1281): "Anna Schmidt" and "Anni" with '
+        'names, Descriptions with a tag each, companies that differ, phones '
+        'the same by their digits, an email, a postal address and a '
+        'birthday only Anni has, a Reminder on Anni, a "met" Relation of a '
+        'Tally to Anni, a Relation Anni holds and one Anna holds to Anni, '
+        'and an app link to Anni in a formatted Note; Anni joined into Anna '
+        'with the Name kept both, the Description left and the company '
+        'right; then undone; then an exact copy of Anna joined with no '
+        'pick. `person_join.json` holds what was read at each point.',
+    build: _personJoin,
+  ),
+  (
     name: 'accounts',
     about:
         'The Account kind (obf-1245): "Giro" made an Account in EUR, '
@@ -215,7 +229,7 @@ final _scenarios = <Scenario>[
         'amounts with a dot, leading zeros, minus zero and beyond 10^15, a '
         'day there is not, none at all and a Transaction of a Plain Note. '
         '`accounts.json` holds what was read after each step, the months of '
-        'a range, the totals, amounts shown and read for each currency, the '
+        'a range, the totals, the months of all of them added up for five days (obf-1283), amounts shown and read for each currency, the '
         'sums held at the 64-bit limits, the decimals of every currency and '
         'the currency of every region.',
     build: _accounts,
@@ -1236,7 +1250,11 @@ final _scenarios = <Scenario>[
         'receipts holding only a Note in the trash, an Area Bikes holding '
         'only a Note merged into one filed nowhere, an empty help Area and '
         'an empty Area for people; then (obf-1274) two Persons "Anna Schmidt" '
-        'with every field the same and one with another phone number. '
+        'with every field the same and one with another phone number; then '
+        '(obf-1282) Persons "Ben Weber" with +49 171 5550199, "ben  weber" '
+        'with 0171 5550199 and ben@example.org, "Ben Weber" with '
+        'BEN@example.org only and "Ben Weber" with another phone number, '
+        'and two "Carla" with neither phone nor email, one working at Acme. '
         '`grooming.json` holds the Area taken as '
         'locked, the groups Grooming finds before and after Do it on each '
         'group of duplicates, junk, older versions, one subject and empty '
@@ -1370,6 +1388,24 @@ final _scenarios = <Scenario>[
           ..make(id)
           ..setPhones(id, [PersonPhone(number: phone)]);
       }
+      // Persons that are one (obf-1282): by a phone number, then an email
+      // address, one Ben of another number, and two without either.
+      for (final (i, (name, phone, email)) in [
+        ('Ben Weber', '+49 171 5550199', null),
+        ('ben  weber', '0171 5550199', 'ben@example.org'),
+        ('Ben Weber', null, 'BEN@example.org'),
+        ('Ben Weber', '0172 5550111', null),
+        ('Carla', null, null),
+        ('Carla', null, null),
+      ].indexed) {
+        final id = notes.capture(name).id;
+        persons
+          ..make(id)
+          ..setPhones(id, [if (phone != null) PersonPhone(number: phone)])
+          ..setEmails(id, [if (email != null) PersonEmail(address: email)])
+          // The last Carla works somewhere, so the two are no copies.
+          ..setText(id, PersonKeys.company, i == 5 ? 'Acme' : null);
+      }
       void read() => _groomingReads.add({
         'entries': store.allEntries().length,
         'groups': _groomingOf(store),
@@ -1393,7 +1429,7 @@ final _scenarios = <Scenario>[
             );
           case Junk():
             _groomingDone.add(grooming.trashJunk(group, wallClock: _europe));
-          case ImportArea() || SameName():
+          case ImportArea() || SameName() || SamePerson():
             break;
           case MergeGroup():
             _groomingDone.add(grooming.mergeGroup(group));
@@ -8529,6 +8565,29 @@ void _accounts(Store store) {
           month(m),
       ],
   };
+  // The Finances page's "This month" of every Note (obf-1283).
+  _accountsReads['monthTotals'] = {
+    for (final day in [
+      Day(2025, 12, 1),
+      Day(2026, 1, 15),
+      Day(2026, 2, 28),
+      Day(2026, 3, 1),
+      Day(2027, 1, 1),
+    ])
+      '$day': [
+        for (final t in accounts.monthTotals(all, day))
+          {
+            'currency': t.currency,
+            'income': t.income,
+            'spending': t.spending,
+            'left': t.left,
+            'mostSpent': [
+              for (final (category, sum) in t.mostSpent)
+                {'category': category, 'sum': sum},
+            ],
+          },
+      ],
+  };
   _accountsReads['totals'] = {
     'giro and dinar': totals([giro, dinar]),
     'twice': totals([giro, giro, plain]),
@@ -8886,6 +8945,133 @@ void _persons(Store store) {
   };
 }
 
+/// What the `person-join` scenario read at each of its points
+/// (obf-1281).
+final _personJoinReads = <String, Object?>{};
+
+/// The `person-join` scenario (obf-1281).
+void _personJoin(Store store) {
+  final notes = Notes(store);
+  final persons = PersonNotes(store);
+  final join = PersonJoin(store);
+  final relations = Relations(store);
+  String person(String text) {
+    final id = notes.capture(text).id;
+    persons.make(id);
+    return id;
+  }
+
+  final anna = person('Anna Schmidt\nYoga #friends');
+  final anni = person('Anni\nNeighbour #Street');
+  persons
+    ..setText(anna, PersonKeys.givenName, 'Anna')
+    ..setText(anni, PersonKeys.givenName, 'Anna')
+    ..setText(anni, PersonKeys.familyName, 'Schmidt')
+    ..setText(anna, PersonKeys.company, 'Rosengarten')
+    ..setText(anni, PersonKeys.company, 'Gartenbau')
+    ..setPhones(anna, const [PersonPhone(label: 'mobile', number: '0171 1')])
+    ..setPhones(anni, const [
+      PersonPhone(number: '01711'),
+      PersonPhone(label: 'work', number: '030 2'),
+    ])
+    ..setEmails(anni, const [PersonEmail(address: 'Anni@Example.org')])
+    ..setAddresses(anni, const [
+      PersonAddress(label: 'home', street: 'Rosenweg 1', locality: 'Berlin'),
+    ])
+    ..setBirthday(anni, const Birthday(month: 5, day: 3));
+  final call = Routines(store).spawn(anni, Schedule(start: Day(2026, 3, 1)));
+  final tally = notes.capture('Coffee').id;
+  relations.relate(tally, anni, RelationKinds.met);
+  final book = notes.capture('Book').id;
+  relations.relate(anni, book, RelationKinds.related);
+  relations.relate(anna, anni, RelationKinds.related);
+  final linking = notes.capture('See').id;
+  notes.setFormat(linking, TextFormats.markdown);
+  notes.edit(linking, 'See [her](oldbrainfix://note/$anni)');
+  final plain = notes.capture('Anna').id;
+
+  Object? state(List<String> ids) => {
+    for (final id in ids)
+      id: {
+        'text': notes.byId(id)?.text,
+        'trashed': notes.byId(id)?.isTrashed,
+        'person': switch (persons.byNote(id)) {
+          null => null,
+          final p => {
+            'givenName': p.givenName,
+            'familyName': p.familyName,
+            'company': p.company,
+            'birthday': p.birthday?.value,
+            'phones': [for (final x in p.phones) x.toJson()],
+            'emails': [for (final x in p.emails) x.toJson()],
+            'addresses': [for (final x in p.addresses) x.toJson()],
+          },
+        },
+        'relations': [
+          for (final r in relations.heldBy(id))
+            {'id': r.id, 'kind': r.kind, 'target': r.target},
+        ],
+        'birthdayRoutines': [
+          for (final r in persons.birthdayRoutines(id)) r.id,
+        ],
+      },
+    'call': store.current(call.id, RoutineKeys.note),
+    'tally': [for (final r in relations.heldBy(tally)) r.target],
+    'linking': notes.byId(linking)?.text,
+  };
+
+  _personJoinReads['mayJoin'] = {
+    'pair': join.mayJoin(anna, anni),
+    'self': join.mayJoin(anna, anna),
+    'plain': join.mayJoin(anna, plain),
+  };
+  _personJoinReads['differences'] = [
+    for (final d in join.differences(anna, anni))
+      {
+        'field': d.field,
+        'left': d.left,
+        'right': d.right,
+        'offersBoth': d.offersBoth,
+      },
+  ];
+  final done = join.join(
+    anna,
+    anni,
+    picks: {
+      JoinFields.name: JoinPick.both,
+      JoinFields.description: JoinPick.left,
+      PersonKeys.company: JoinPick.right,
+    },
+  );
+  _personJoinReads['done'] = {
+    'keep': done.keep,
+    'gone': done.gone,
+    'writes': [
+      for (final w in done.writes)
+        {
+          'entity': w.entity,
+          'field': w.field,
+          'before': w.before,
+          'after': w.after,
+        },
+    ],
+    'birthdayChanged': done.birthdayChanged,
+    'birthdayBefore': done.birthdayBefore,
+  };
+  _personJoinReads['joined'] = state([anna, anni]);
+  _personJoinReads['mayUndo'] = join.mayUndo(done);
+  join.undo(done);
+  _personJoinReads['undone'] = state([anna, anni]);
+  _personJoinReads['mayUndoAgain'] = join.mayUndo(done);
+  final copy = person('Anna Schmidt\nYoga #friends');
+  persons
+    ..setText(copy, PersonKeys.givenName, 'Anna')
+    ..setText(copy, PersonKeys.company, 'Rosengarten');
+  _personJoinReads['copyDifferences'] = join.differences(anna, copy).length;
+  join.join(anna, copy);
+  _personJoinReads['copied'] = state([anna, copy]);
+}
+
 /// What the `merge-kinds` scenario read after each of its steps
 /// (obf-1236).
 final _mergeKindsReads = <String, Object?>{};
@@ -9163,6 +9349,11 @@ List<Object> _groomingOf(
         'kind': 'sameName',
         'keep': keep,
         'other': other,
+      },
+      SamePerson(:final keep, :final notes) => {
+        'kind': 'samePerson',
+        'keep': keep,
+        'notes': [for (final note in notes) note.id],
       },
       EmptyPlaces(:final places) => {'kind': 'emptyPlaces', 'places': places},
     },
@@ -10009,6 +10200,178 @@ Store _store() {
   );
   store.setLocalSetting('author', 'Ada');
   return store;
+}
+
+/// The change tools of the phone's Ask (obf-1288,
+/// `ask-changes/ask_changes.json`): each called on Ada's log at a held
+/// clock, ids counted from 0xa01, as the desktop core's AI port answers
+/// them into its AI Task; the outputs and the drafts the desktop core
+/// must hand out the same.
+void _askChangesFixture(Directory root) {
+  final out = Directory('${root.path}/ask-changes')
+    ..createSync(recursive: true);
+  final store = _store();
+  try {
+    final places = Places(store);
+    final notes = Notes(store);
+    final routines = Routines(store);
+    final home = places.addArea('Home');
+    final garden = places.addTopic(home.id, 'Garden');
+    final health = places.addArea('Health');
+    final twin = _arrivedArea(store, 'Home ');
+    final diary = places.addArea('Diary');
+    store.setHiddenFromAi(diary.id, true);
+    final milk = notes.capture('Milk\nTwo litres', place: home.id);
+    final dentist = notes.capture('Dentist');
+    final amend = notes.amend(dentist.id, 'Friday maybe');
+    store.append(dentist.id, NoteKeys.location, '52.52,13.40');
+    final roses = notes.capture('Roses', place: garden.id);
+    final old = notes.capture('Old roses');
+    final pills = notes.capture('Pills');
+    final routine = routines.spawn(
+      pills.id,
+      Schedule(
+        start: Day(2026, 1, 1),
+        times: [ClockTime(8, 0)],
+        rule: Recurrence.parse('FREQ=DAILY'),
+      ),
+    );
+    final gone = routines.spawn(
+      pills.id,
+      Schedule(start: Day(2026, 1, 5), times: [ClockTime(20, 0)]),
+    );
+    routines.trash(gone.id);
+    final bank = notes.capture('Bank\nuser: ada');
+    final trashed = notes.capture('Old plan');
+    notes.trash(trashed.id);
+    final secret = notes.capture('Blood results', place: health.id);
+    store.setHiddenFromAi(secret.id, true);
+    final starred = notes.capture('Recipes');
+    store.setStarred(starred.id, true);
+    final log = StringBuffer();
+    for (final entry in store.allEntries()) {
+      log.writeln(jsonEncode(entry.toJson()));
+    }
+    _write(File('${out.path}/notes.jsonl'), log.toString());
+    _held = _tick;
+    var ids = 0xa00;
+    Store.idMaker = () => (++ids).toRadixString(16).padLeft(32, '0');
+    final calls = <(String, Map<String, Object?>)>[
+      ('capture_note', {'text': 'Call the bank\nabout the card'}),
+      (
+        'capture_note',
+        {'text': 'Seeds', 'place': garden.id, 'textFormat': 'plain'},
+      ),
+      ('edit_note', {'id': milk.id, 'text': 'Milk\nOat milk, two litres'}),
+      ('amend_note', {'id': milk.id, 'text': 'Or soy'}),
+      ('edit_section', {'id': amend.id, 'text': 'Friday at 9:00'}),
+      ('file_note', {'id': dentist.id, 'place': health.id}),
+      ('merge_notes', {'id': old.id, 'into': roses.id}),
+      ('set_importance', {'id': dentist.id, 'importance': 'important'}),
+      ('set_text_format', {'id': milk.id, 'format': 'markdown'}),
+      ('remove_captured', {'id': dentist.id, 'detail': 'place'}),
+      ('restore_note', {'id': trashed.id}),
+      ('add_area', {'name': 'Car'}),
+      ('add_topic', {'area': health.id, 'name': 'Teeth'}),
+      ('rename_place', {'id': garden.id, 'name': 'Backyard'}),
+      ('set_area_colour', {'id': health.id, 'colour': 'green'}),
+      ('set_area_icon', {'id': health.id, 'icon': 'health'}),
+      ('set_topic_icon', {'id': garden.id, 'icon': 'garden'}),
+      ('merge_places', {'id': twin, 'into': home.id}),
+      (
+        'add_routine',
+        {
+          'note': dentist.id,
+          'start': '2026-01-09',
+          'times': ['09:00'],
+        },
+      ),
+      (
+        'add_routine',
+        {
+          'text': 'Water the plants',
+          'start': '2026-01-02',
+          'times': <String>[],
+          'rule': 'FREQ=WEEKLY;BYDAY=SA',
+        },
+      ),
+      (
+        'reschedule_routine',
+        {
+          'id': routine.id,
+          'start': '2026-01-01',
+          'times': ['07:30'],
+          'rule': 'FREQ=DAILY',
+        },
+      ),
+      ('set_renag', {'id': routine.id, 'minutes': 10}),
+      ('set_escalation', {'id': routine.id, 'after': 3}),
+      ('set_sound', {'id': routine.id, 'sound': 'bell'}),
+      (
+        'set_heads_ups',
+        {
+          'id': routine.id,
+          'minutes': [10, 60],
+        },
+      ),
+      ('restore_routine', {'id': gone.id}),
+      (
+        'make_login',
+        {
+          'id': bank.id,
+          'password': 'kiwi-42',
+          'addresses': ['bank.example'],
+          'oneTimeCode': 'JBSW Y3DP EHPK 3PXP',
+        },
+      ),
+      ('set_login', {'id': bank.id, 'username': 'ada.l'}),
+      ('set_favourite', {'id': health.id, 'favourite': true}),
+      ('set_favourite', {'id': starred.id, 'favourite': false}),
+      ('trash_routine', {'id': routine.id}),
+      ('trash_note', {'id': roses.id}),
+      ('delete_place', {'id': garden.id, 'notesGo': 'area'}),
+      // Refused, and nothing drafted.
+      ('edit_note', {'id': secret.id, 'text': 'Fine'}),
+      ('file_note', {'id': pills.id, 'place': diary.id}),
+      ('delete_place', {'id': diary.id, 'notesGo': 'trash'}),
+      ('set_favourite', {'id': secret.id, 'favourite': true}),
+      ('merge_notes', {'id': bank.id, 'into': milk.id}),
+      ('set_sound', {'id': gone.id, 'sound': 'gong'}),
+      ('set_renag', {'id': routine.id}),
+      ('set_login', {'id': bank.id}),
+      ('make_login', {'id': bank.id}),
+      ('add_routine', {'start': '2026-01-02', 'times': <String>[]}),
+      ('send_note', {'id': milk.id}),
+    ];
+    final answered = [
+      for (final (name, args) in calls)
+        () {
+          final output = store.askTool(name, args, _europe, mayChange: true);
+          return {
+            'name': name,
+            'args': args,
+            'text': output.text,
+            'isError': output.isError,
+          };
+        }(),
+    ];
+    final task = store.aiTask;
+    final set = task == null ? null : store.pendingSet(task);
+    _write(
+      File('${out.path}/ask_changes.json'),
+      '${_json.convert({
+        'now': _iso(_held!),
+        'system': askChangeSystem,
+        'tools': askChangeTools(),
+        'calls': answered,
+        'task': task,
+        'changes': [for (final c in set?.changes ?? const <PendingChange>[]) c.toJson()],
+      })}\n',
+    );
+  } finally {
+    store.close();
+    _held = null;
+  }
 }
 
 /// Writes the Area [name] as [Places.addArea] does, past its check
@@ -15381,6 +15744,63 @@ Map<String, Object?> _oneTimeCodes() {
   };
 }
 
+/// The Kind filter of a search (obf-1299): each language's prefix and
+/// word of each Kind, and queries read into their Kind and their words.
+Map<String, Object?> _kindFilters() {
+  const queries = [
+    '',
+    'kind:login',
+    '  kind:tally  ',
+    'kind:login bank',
+    'bank kind:login',
+    'my  bank kind:login card',
+    'art:zugang',
+    'Kind:Login',
+    'ART:Einkaufsliste milch',
+    'art:login',
+    'kind:zugang',
+    'kind:plainnote',
+    'art:einfachenotiz',
+    'kind:session art:einheit',
+    'kind:frog',
+    'kind:frog kind:tally',
+    'kind:',
+    'kind: login',
+    'kind login',
+    'kindof:login',
+    'xkind:login',
+    'kind:login,',
+    '#kind:login',
+    '#bank kind:account',
+    'kind:login\tbank\u00a0card\u3000x',
+    '\u0085kind:login\u2028bank',
+    '\ufeffkind:login',
+    'kind:l\u00f6gin',
+    'KIND:SHOPPINGLIST',
+  ];
+  return {
+    'languages': {
+      for (final MapEntry(key: language, value: (prefix, words))
+          in KindFilter.languages.entries)
+        language: {
+          'prefix': prefix,
+          'words': {
+            for (final MapEntry(:key, :value) in words.entries) key.name: value,
+          },
+          'typed': {
+            for (final kind in NoteKind.values)
+              kind.name: KindFilter.typed(kind, language),
+          },
+        },
+    },
+    'cases': [
+      for (final query in queries)
+        if (KindFilter.parse(query) case final filter)
+          {'kind': filter.kind?.name, 'query': query, 'words': filter.words},
+    ],
+  };
+}
+
 Map<String, Object?> _textTags() {
   const texts = [
     '',
@@ -19178,6 +19598,281 @@ Future<Uint8List> _typesAxt() async {
   ]);
 }
 
+/// The catalog's file of a cat (obf-1289), a day after its file of other
+/// types, as cat(a)log sends one: AXT's `Pet` Mia and her kitten Leo,
+/// who links to her as his mother; her weights as `Measurement`s, one
+/// linked to her and naming her as its `subject`, one naming her alone
+/// with notes of two lines, one naming no Pet of the file; her
+/// temperature in `Cel`; and a vet visit for both as an `Appointment`
+/// linked to each. The descriptions carry emoji and help texts as
+/// AXT's example types do, the microchip none (obf-1290). No real
+/// cat(a)log export was at hand: the records follow AXT's example types
+/// and cat(a)log's code.
+Future<Uint8List> _petsAxt() async {
+  Map<String, Object?> field(
+    String name,
+    String label,
+    Object kind, {
+    bool required = false,
+    String emoji = '',
+    String help = '',
+  }) => {
+    'name': name,
+    'doc': 'A field.',
+    'texts': {'label': label, 'emoji': emoji, 'help': help},
+    'required': required,
+    'kind': kind,
+  };
+  const none = <String, Object?>{};
+  final pet = TypeDescription.fromJson({
+    'name': 'pet',
+    'doc': 'A pet: an animal the user keeps, such as a cat or a dog.',
+    'texts': {
+      'label': 'Pet',
+      'emoji': '🐾',
+      'help': 'An animal that is kept, such as a cat or a dog.',
+    },
+    'kind': {
+      'axt.ObjectField': {
+        'name': 'axt.example.v1.Pet',
+        'version': 1,
+        'title': 'name',
+        'fields': [
+          field('name', 'Name', {'axt.StringField': none}, emoji: '🏷️'),
+          field('species', 'Species', {'axt.StringField': none}, emoji: '🐈'),
+          field('breed', 'Breed', {'axt.StringField': none}, emoji: '🧬'),
+          field('sex', 'Sex', emoji: '⚧️', {
+            'axt.EnumField': {
+              'name': 'PetSex',
+              'symbols': [
+                {
+                  'symbol': 'UNKNOWN',
+                  'texts': {'label': 'Unknown'},
+                },
+                {
+                  'symbol': 'FEMALE',
+                  'texts': {'label': 'Female', 'emoji': '♀️'},
+                },
+                {
+                  'symbol': 'MALE',
+                  'texts': {'label': 'Male', 'emoji': '♂️'},
+                },
+              ],
+              'fallback': 'UNKNOWN',
+            },
+          }),
+          field('neutered', 'Neutered', {
+            'axt.BooleanField': none,
+          }, emoji: '✂️'),
+          field('birthday', 'Birthday', {'axt.DateField': none}, emoji: '🎂'),
+          field('microchip', 'Microchip', {'axt.StringField': none}),
+          field('notes', 'Notes', {
+            'axt.StringField': {'multiline': true},
+          }),
+          field('relations', 'Relations', {'axt.RelationField': none}),
+          field('extensions', 'Extensions', {'axt.ExtensionField': none}),
+        ],
+      },
+    },
+  });
+  final measurement = TypeDescription.fromJson({
+    'name': 'measurement',
+    'doc': 'One measured value or count at a point in time.',
+    'texts': {
+      'label': 'Measurement',
+      'emoji': '📈',
+      'help':
+          'A measured value or a count at a point in time, such as a weight.',
+    },
+    'kind': {
+      'axt.ObjectField': {
+        'name': 'axt.example.v1.Measurement',
+        'version': 1,
+        'title': 'quantity',
+        'fields': [
+          field('quantity', 'Quantity', {'axt.StringField': none}, emoji: '📋'),
+          field(
+            'value',
+            'Value',
+            {'axt.DoubleField': none},
+            required: true,
+            emoji: '🔢',
+          ),
+          field('unit', 'Unit', {
+            'axt.UcumField': {'default': '1'},
+          }, emoji: '📐'),
+          field(
+            'measured_at',
+            'Measured at',
+            {
+              'axt.DateTimeField': {'anchor': 'INSTANT'},
+            },
+            required: true,
+            emoji: '🕒',
+          ),
+          field('subject', 'Subject', {'axt.StringField': none}, emoji: '🎯'),
+          field('notes', 'Notes', {
+            'axt.StringField': {'multiline': true},
+          }),
+          field('relations', 'Relations', {'axt.RelationField': none}),
+          field('extensions', 'Extensions', {'axt.ExtensionField': none}),
+        ],
+      },
+    },
+  });
+  const miaId = 'e1a2b3c4-d5e6-4f70-8192-a3b4c5d6e7f8';
+  const leoId = 'f2b3c4d5-e6f7-4081-92a3-b4c5d6e7f809';
+  Map<String, Object?> toPet(
+    String id,
+    String target,
+    String name, [
+    String kind = 'axt.related',
+    Map<String, Object?> attributes = const {},
+  ]) => {
+    'id': id,
+    'kind': kind,
+    'target': {
+      'id': target,
+      'sender': null,
+      'type': 'axt.example.v1.Pet',
+      'text': name,
+    },
+    'note': '',
+    'start': null,
+    'end': null,
+    'attributes': attributes,
+  };
+  Map<String, Object?> floating(int d, int h, int m) => {
+    'year': 2026,
+    'month': 11,
+    'day': d,
+    'hour': h,
+    'minute': m,
+    'second': 0,
+    'millisecond': 0,
+    'zone': null,
+    'offset_seconds': null,
+    'instant_ms': null,
+  };
+  Map<String, Object?> weight(
+    double grams,
+    int day,
+    String subject,
+    List<Map<String, Object?>> links, {
+    String quantity = 'Weight',
+    String unit = 'g',
+    String notes = '',
+  }) => {
+    'quantity': quantity,
+    'value': grams,
+    'unit': unit,
+    'measured_at': floating(day, 8, 30),
+    'subject': subject,
+    'notes': notes,
+    'relations': links,
+    'extensions': <Object?>[],
+  };
+  Map<String, Object?> petValue(
+    String name,
+    String sex,
+    Map<String, Object?>? birthday,
+    List<Map<String, Object?>> links,
+  ) => {
+    'name': name,
+    'species': 'Cat',
+    'breed': 'European Shorthair',
+    'sex': sex,
+    'neutered': name == 'Mia' ? true : null,
+    'birthday': birthday,
+    'microchip': name == 'Mia' ? '276098106543210' : '',
+    'notes': '',
+    'relations': links,
+    'extensions': <Object?>[],
+  };
+  final node = await AxtNode.open(
+    store: _AxtMemory(),
+    signingSeed: Uint8List.fromList(List.generate(32, (i) => 200 - i)),
+    manifest: {
+      'app_name': 'cat-a-log',
+      'app_url': null,
+      'formats': [1],
+      'takes': <Object?>[],
+      'any_type': null,
+      'sends': null,
+      'encryption_key': null,
+      'relay': null,
+    },
+    clock: () => DateTime.utc(2026, 11, 23),
+  );
+  return node.writeFile([
+    OutgoingRecord(
+      miaId,
+      pet,
+      petValue('Mia', 'FEMALE', {'year': 2021, 'month': 4, 'day': 2}, []),
+    ),
+    OutgoingRecord(
+      leoId,
+      pet,
+      petValue(
+        'Leo',
+        'MALE',
+        {'year': 2025, 'month': 6, 'day': null},
+        [
+          toPet(
+            '0c1d2e3f-4a5b-8c6d-9e7f-8091a2b3c4d5',
+            miaId,
+            'Mia',
+            'axt.parent',
+            {'role': 'mother'},
+          ),
+        ],
+      ),
+    ),
+    OutgoingRecord(
+      '1d2e3f4a-5b6c-8d7e-8f90-91a2b3c4d5e6',
+      measurement,
+      weight(4200, 1, 'Mia', [
+        toPet('2e3f4a5b-6c7d-8e8f-9091-a2b3c4d5e6f7', miaId, 'Mia'),
+      ]),
+    ),
+    OutgoingRecord(
+      '3f4a5b6c-7d8e-8f90-a1b2-c3d4e5f60718',
+      measurement,
+      weight(4350, 15, 'Mia', [], notes: 'After the vet\nshe ate well'),
+    ),
+    OutgoingRecord(
+      '8e9fa0b1-c2d3-8e45-b607-18293a4b5c6d',
+      measurement,
+      weight(38.6, 15, 'Mia', [], quantity: 'Temperature', unit: 'Cel'),
+    ),
+    OutgoingRecord(
+      '4a5b6c7d-8e9f-8a01-b2c3-d4e5f6071829',
+      measurement,
+      weight(5100, 15, 'Tom', []),
+    ),
+    OutgoingRecord(
+      '5b6c7d8e-9fa0-8b12-83d4-e5f60718293a',
+      TypeDescription.fromJson(jsonDecode(axtAppointmentDescription)),
+      {
+        'title': 'Vet: vaccination',
+        'start': floating(28, 9, 15),
+        'end': null,
+        'all_day': false,
+        'location': '',
+        'notes': 'Bring both carriers',
+        'reminders': [
+          {'months': 0, 'days': -1, 'millis': 0},
+        ],
+        'relations': [
+          toPet('6c7d8e9f-a0b1-8c23-94e5-f60718293a4b', miaId, 'Mia'),
+          toPet('7d8e9fa0-b1c2-8d34-a5f6-0718293a4b5c', leoId, 'Leo'),
+        ],
+        'extensions': <Object?>[],
+      },
+    ),
+  ]);
+}
+
 /// The library's state for one file, in memory.
 final class _AxtMemory implements AxtStore {
   final _values = <String, Uint8List>{};
@@ -19257,6 +19952,14 @@ Map<String, Object?> _axtFileJson(AxtFile file) => {
                   'note': x.note,
                 },
             ],
+            if (d.measure case final m?)
+              'measure': {
+                'quantity': m.quantity,
+                'unit': m.unit,
+                'value': m.value,
+                'at': m.at.toUtc().toIso8601String(),
+                'line': m.line,
+              },
           },
         },
       },
@@ -19560,6 +20263,20 @@ Future<void> _axtFixture(Directory root) async {
     final takenTypes = AxtFiles(ben)
         .take(types, [for (final r in types.records) r.id], place: vet.id);
     _writeAfter(ben, typesMark, File('${out.path}/types.jsonl'));
+    // The catalog's file of a cat (obf-1289), written when it is missing
+    // or with `UPDATE_AXT=1`: Ben reads it and takes every record into
+    // Vet, each linked record a part of the Pet's Note.
+    final petsFile = File('${dir.path}/pets.axt');
+    if (update || !petsFile.existsSync()) {
+      _writeBytes(petsFile, await _petsAxt());
+    }
+    _held = DateTime.utc(2026, 11, 25, 17);
+    final pets = await AxtFiles(ben)
+        .read(petsFile.readAsBytesSync(), wallClock: (utc) => utc);
+    final petsMark = ben.currentSeq();
+    final takenPets = AxtFiles(ben)
+        .take(pets, [for (final r in pets.records) r.id], place: vet.id);
+    _writeAfter(ben, petsMark, File('${out.path}/pets.jsonl'));
     _write(
       File('${out.path}/expected.json'),
       '${_json.convert({
@@ -19593,6 +20310,19 @@ Future<void> _axtFixture(Directory root) async {
             for (final id in takenTypes) id: [
                 for (final r in Relations(ben).heldBy(id)) [r.id, r.kind, r.target, r.note],
               ],
+          },
+        },
+        'pets': {
+          'at': '2026-11-25T17:00:00.000Z',
+          'read': _axtFileJson(pets),
+          'taken': takenPets,
+          'relations': {
+            for (final id in takenPets) id: [
+                for (final r in Relations(ben).heldBy(id)) [r.id, r.kind, r.target, r.note],
+              ],
+          },
+          'parts': {
+            for (final id in takenPets) id: [for (final p in Relations(ben).partsOf(id)) p.other.id],
           },
         },
       })}\n',
@@ -19845,6 +20575,15 @@ Future<void> main(List<String> args) async {
     'spaces read to the models or to a refused key, an error or an '
     'unreadable reply, and the models offered once some are removed '
     '(`ask_tools.json`).\n'
+    '- `ask-changes/`: the change tools of the phone\'s Ask once the user '
+    'allowed them (obf-1288): Ada\'s log (`notes.jsonl`) with Areas and a '
+    'Topic, two Areas of one name, Notes, an Amend, a Note with its place '
+    'of capture, a Routine and one in the trash, a Note for a Login, a '
+    'star, and a Note and an Area Hidden from AI; at a held clock, ids '
+    'counted from 0xa01, each change tool called with sample arguments, '
+    'those refused among them, its output as text and whether it is an '
+    'error, then the AI Task\'s drafts as its file holds them, with the '
+    'system prompt and the change tools\' schemas (`ask_changes.json`).\n'
     '- `later_formats.json`: what files and values of a later version '
     '(ADR 0034) come to: Sent Items, Backup header lines, the opened keys '
     'and Profiles files of the shared folder and local settings, with '
@@ -19896,6 +20635,13 @@ Future<void> main(List<String> args) async {
     'shape and alone, in inline code, a link, a table and a web address, '
     'task list items saved formatted and plain (#263), and astral '
     'characters and line breaks of every kind.\n'
+    '- `kind_filters.json`: the Kind filter of a search (obf-1299): the '
+    'filter word and the word of each Kind in English and German, what the '
+    'Dashboard types for each Kind, and queries read into their Kind and the '
+    'words searched: a filter alone, beside words, folded, of either '
+    'language, the first of two, and those that are text: an unknown Kind, '
+    'a colon alone or apart, punctuation after it, a word before it, and '
+    'blanks of several kinds.\n'
     '- `text_tags.json`: tags in texts: for each text the tags found, each '
     'as written, as searched and where it lies, counted in code points; in '
     'many scripts, after spaces of any kind, punctuation, emoji and status '
@@ -20276,7 +21022,20 @@ Future<void> main(List<String> args) async {
     'Visits in Unsorted, the Person a Person in Vet, the Relations to the '
     'Person and back and to the catalog\'s Appointment taken before, '
     'those to another sender, to itself, of a kind and target held and '
-    'to a thing outside AXT left out).\n'
+    'to a thing outside AXT left out; each Relation it keeps makes the '
+    'holder a part of the Note it links to, but the Person\'s back to the '
+    'Visit, which is a part of her already). Then the catalog\'s file of '
+    'a cat (obf-1289, `tests/axt/pets.axt`): two Pets, the kitten linked '
+    'to its mother, Measurements linked to her and naming her as their '
+    'subject, naming her alone and naming no Pet of the file, her '
+    'temperature, and a vet visit linked to both, the descriptions with '
+    'emoji and help texts; Ben reads it (`pets.read`, each Note '
+    'described by the emoji and help texts, the subject that names one '
+    'Pet a relation to it, the numeric Measurements their entries) and '
+    'takes every record into Vet (`pets.jsonl`, each linked record a '
+    'part of the Pet\'s Note, `pets.parts`, the Measurements linked to '
+    'her entries of a Tally of each unit that is a part of her, '
+    'obf-1290).\n'
     '- `block/`: Ann shares her Household with Carol as a Member and '
     'joins the School Carol manages; Carol writes a Note with a photo and '
     'its Photo Text, Amends Ann\'s Note and checks off Ann\'s Routine, and '
@@ -20356,6 +21115,10 @@ Future<void> main(List<String> args) async {
   _write(
     File('${root.path}/text_tags.json'),
     '${_json.convert(_textTags())}\n',
+  );
+  _write(
+    File('${root.path}/kind_filters.json'),
+    '${_json.convert(_kindFilters())}\n',
   );
   _write(File('${root.path}/logins.json'), '${_json.convert(_logins())}\n');
   _write(
@@ -20636,6 +21399,12 @@ Future<void> main(List<String> args) async {
           '${_json.convert(_personsReads)}\n',
         );
       }
+      if (scenario.name == 'person-join') {
+        _write(
+          File('${out.path}/person_join.json'),
+          '${_json.convert(_personJoinReads)}\n',
+        );
+      }
       if (scenario.name == 'person-cards') {
         _write(
           File('${out.path}/person_cards.json'),
@@ -20729,6 +21498,7 @@ Future<void> main(List<String> args) async {
   }
   // Last: it reads no counted bytes the others take after it.
   _askToolsFixture(root);
+  _askChangesFixture(root);
   _write(File('${root.path}/README.md'), index.toString());
   stdout.writeln('Wrote ${_scenarios.length} scenarios to ${root.path}');
 }

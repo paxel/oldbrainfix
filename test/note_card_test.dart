@@ -16,6 +16,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'bundle_test.dart' show FakeBundles;
 import 'card_menu.dart';
 import 'fake_calendar.dart';
+import 'open_settings.dart';
 
 void main() {
   final now = DateTime.utc(2026, 10, 24, 9);
@@ -425,8 +426,8 @@ void main() {
         OldBrainFixApp(store: store, bundles: files, calendar: calendar),
       );
       await tester.pumpAndSettle();
+      await swipeToAreas(tester);
       for (final step in [
-        find.byTooltip('Search and browse'),
         find.byTooltip('All Notes'),
         find.descendant(
           of: find.ancestor(

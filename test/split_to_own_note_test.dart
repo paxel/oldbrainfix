@@ -9,6 +9,7 @@ import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'reveal.dart';
+import 'open_settings.dart';
 
 /// obf-1236 on the phone: Merge into… offers only what may merge by Kind,
 /// a Section's own Text format button, and Split to own Note.
@@ -35,7 +36,7 @@ void main() {
   Future<void> startAtNotes(WidgetTester tester) async {
     await tester.pumpWidget(OldBrainFixApp(store: store));
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
   }
 
@@ -309,7 +310,7 @@ void main() {
       notes.capture('Groceries\nmilk\neggs');
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
-      await tap(tester, find.byKey(const ValueKey('browse')));
+      await swipeToAreas(tester);
       await tap(
         tester,
         find.byTooltip(lookupAppLocalizations(locale).allNotesTitle),

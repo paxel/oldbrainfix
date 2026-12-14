@@ -1,8 +1,8 @@
 //! Grooming (obf-1209, ADR 0067), as the Dart core's `grooming.dart`:
 //! finds exact duplicates, junk and the Notes left in an import Area,
 //! since obf-1210 older versions and Notes of one subject, since
-//! obf-1221 Areas and Topics of one name and since obf-1250 empty Areas
-//! and Topics, only when asked, and does what a group proposes. It reads
+//! obf-1221 Areas and Topics of one name, since obf-1250 empty Areas
+//! and Topics and since obf-1282 Persons that are one, only when asked, and does what a group proposes. It reads
 //! the user's own Notes: those filed nowhere and those of an Area neither
 //! shared nor closed; a Shared Area is everyone's in it and is left alone.
 
@@ -20,6 +20,7 @@ use crate::findings::fold;
 use crate::frogs::Frogs;
 use crate::imports::keys as import_keys;
 use crate::logins::{Login, Logins, keys as login_keys};
+use crate::note_kinds;
 use crate::notes::{Note, Notes, keys as note_keys};
 use crate::person_notes::{PersonNote, PersonNotes, keys as person_keys};
 use crate::places::{Places, Stopping, Topic, is_help_area, keys as place_keys, name_key};
@@ -31,7 +32,7 @@ use crate::store::{Store, utf16_cmp};
 use crate::tag_tree::tags_in;
 use crate::tallies::Tallies;
 use crate::text_format::{self, StoredText};
-use crate::vcards::PersonCards;
+use crate::vcards::{self, PersonCards};
 
 /// Why a Note is offered to the Trash as junk.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -71,6 +72,8 @@ pub enum GroomingSection {
     Versions,
     /// Notes of one subject ([`OneSubject`]).
     Subjects,
+    /// Persons that are one ([`SamePerson`], obf-1282).
+    SamePerson,
     /// Areas and Topics of one name ([`SameName`]).
     SameNames,
     /// Empty Areas and Topics.
@@ -79,12 +82,13 @@ pub enum GroomingSection {
 
 impl GroomingSection {
     /// Every section, in the order the groups come.
-    pub const ALL: [GroomingSection; 7] = [
+    pub const ALL: [GroomingSection; 8] = [
         GroomingSection::Duplicates,
         GroomingSection::Junk,
         GroomingSection::ImportAreas,
         GroomingSection::Versions,
         GroomingSection::Subjects,
+        GroomingSection::SamePerson,
         GroomingSection::SameNames,
         GroomingSection::EmptyPlaces,
     ];
@@ -97,6 +101,7 @@ impl GroomingSection {
             GroomingSection::ImportAreas => "importAreas",
             GroomingSection::Versions => "versions",
             GroomingSection::Subjects => "subjects",
+            GroomingSection::SamePerson => "samePerson",
             GroomingSection::SameNames => "sameNames",
             GroomingSection::EmptyPlaces => "emptyPlaces",
         }
@@ -209,6 +214,20 @@ pub struct OneSubject {
     pub why: SubjectWhy,
 }
 
+/// Persons that are one by the rule an import matches a card with a
+/// Person by ([`vcards::same_person`], obf-1282): Do it opens Join for
+/// `keep` and the next of `notes`, two at a time. As the Dart core's
+/// `SamePerson`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SamePerson {
+    /// The Person kept, Join's left: one in a locked Area first, then the
+    /// oldest.
+    pub keep: String,
+    /// The Persons' Notes, the one kept first, the others oldest capture
+    /// first.
+    pub notes: Vec<Note>,
+}
+
 /// Two Areas, or two Topics of one Area, of one name
 /// ([`crate::places::name_key`], obf-1221), as sync, a Shared Area, a
 /// Pack or an Import can bring them: Do it merges `other` into `keep`
@@ -242,6 +261,7 @@ pub enum GroomingGroup {
     ImportArea(ImportArea),
     OlderVersions(OlderVersions),
     OneSubject(OneSubject),
+    SamePerson(SamePerson),
     SameName(SameName),
     /// The Areas and Topics that hold no Note (obf-1250, ADR 0083): Do
     /// it deletes those the person leaves ticked
@@ -298,8 +318,9 @@ impl<'a> Grooming<'a> {
     /// the Note kept, oldest first; the junk, empty Notes before
     /// Checklists with every Line checked; the import Areas by when they
     /// were made; the older versions, then the Notes of one subject, each
-    /// by the capture of the Note kept, oldest first; the places of one
-    /// name ([`SameName`]); last the empty places
+    /// by the capture of the Note kept, oldest first; the Persons that are
+    /// one ([`SamePerson`]), by the capture of the Person kept; the places
+    /// of one name ([`SameName`]); last the empty places
     /// ([`GroomingGroup::EmptyPlaces`]), one group or none. The Notes of
     /// an Area of `closed`, the locked Areas not open now, are left out,
     /// and so are its Topics; a Note in an Area of `locked`, the Areas
@@ -442,6 +463,12 @@ impl<'a> Grooming<'a> {
         if shown.contains(&GroomingSection::Subjects) {
             groups.extend(subjects.into_iter().map(GroomingGroup::OneSubject));
         }
+        if shown.contains(&GroomingSection::SamePerson) {
+            let Some(same) = self.same_persons(&notes, &left, &mut read, locked, stop)? else {
+                return Ok(None);
+            };
+            groups.extend(same.into_iter().map(GroomingGroup::SamePerson));
+        }
         if shown.contains(&GroomingSection::SameNames) {
             groups.extend(
                 self.same_names(closed, locked)?
@@ -453,6 +480,76 @@ impl<'a> Grooming<'a> {
             groups.extend(self.empty_places(closed, locked)?);
         }
         Ok(Some(groups))
+    }
+
+    /// The Persons among `notes` that are one (obf-1282), those of `left`
+    /// aside, as exact copies are offered as duplicates; `None` once `stop`
+    /// says so. Persons of one Name are joined two by two where
+    /// [`vcards::same_person`] says they are one, each group a set of
+    /// Persons joined so, of at most [`MOST_NOTES`]; the one kept is one in
+    /// an Area of `locked` first, then the oldest. As the Dart core's
+    /// `_samePersons`.
+    fn same_persons(
+        &self,
+        notes: &[Note],
+        left: &HashSet<&str>,
+        read: &mut Read<'_, '_>,
+        locked: &HashSet<String>,
+        stop: Stopping,
+    ) -> Result<Option<Vec<SamePerson>>> {
+        let persons = PersonNotes::new(self.store);
+        let mut by_name: HashMap<String, Vec<(&Note, &str, PersonNote)>> = HashMap::new();
+        for note in notes {
+            if stop() {
+                return Ok(None);
+            }
+            if left.contains(note.id.as_str()) || read.kind_of(note)? != Some(person_keys::PERSON) {
+                continue;
+            }
+            let Some(person) = persons.by_note(&note.id)? else {
+                continue;
+            };
+            let name = note_kinds::name(&note.text);
+            let key = vcards::matched_name(name);
+            if key.is_empty() {
+                continue;
+            }
+            by_name.entry(key).or_default().push((note, name, person));
+        }
+        let mut found = Vec::new();
+        for bucket in by_name.values_mut() {
+            if bucket.len() < 2 {
+                continue;
+            }
+            if stop() {
+                return Ok(None);
+            }
+            bucket.sort_by(|a, b| by_capture(a.0, b.0));
+            let mut edges: Vec<Edge> = Vec::new();
+            for (i, (_, a_name, a)) in bucket.iter().enumerate() {
+                for (j, (_, b_name, b)) in bucket.iter().enumerate().skip(i.saturating_add(1)) {
+                    if vcards::same_person(a_name, a, b_name, b) {
+                        edges.push((i, j, 0));
+                    }
+                }
+            }
+            for (members, _) in components(bucket.len(), &edges) {
+                let listed: Vec<&Note> = members
+                    .iter()
+                    .filter_map(|&i| bucket.get(i).map(|(note, _, _)| *note))
+                    .collect();
+                let group = group_of(&listed, read, locked)?;
+                found.push(SamePerson {
+                    keep: group.keep,
+                    notes: group.notes,
+                });
+            }
+        }
+        found.sort_by(|a, b| match (a.notes.first(), b.notes.first()) {
+            (Some(a), Some(b)) => by_capture(a, b),
+            _ => std::cmp::Ordering::Equal,
+        });
+        Ok(Some(found))
     }
 
     /// The empty places (obf-1250, ADR 0083), none when there are none:
@@ -1112,8 +1209,8 @@ impl<'a> Grooming<'a> {
     /// Points every app link to a Note of `from` in the text of the Note
     /// or Section `id` at `to`: only in a formatted text this version may
     /// change, as only there a link is one; nothing is written when none
-    /// is found.
-    fn relink(&self, id: &str, from: &HashSet<String>, to: &str) -> Result<()> {
+    /// is found. A Join of two Persons points them so too (obf-1281).
+    pub(crate) fn relink(&self, id: &str, from: &HashSet<String>, to: &str) -> Result<()> {
         let s = self.store;
         let stored = StoredText::read(s.current(id, note_keys::TEXT)?.as_deref());
         if !stored.editable || stored.format != text_format::MARKDOWN {

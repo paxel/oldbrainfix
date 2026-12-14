@@ -182,6 +182,7 @@ void main() {
       // More waits for the text: built anew with it first.
       await tester.pump();
       await tap(tester, find.byKey(const ValueKey('captureToEditor')));
+      await revealInEditor(tester, find.byKey(const ValueKey('badge-add')));
       await tap(tester, find.byKey(const ValueKey('badge-add')));
       await tap(tester, find.byKey(const ValueKey('spawn-remind')));
       await tap(tester, chip('tonight'));

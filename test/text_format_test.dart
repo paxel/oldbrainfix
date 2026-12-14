@@ -9,6 +9,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'add_a_part.dart';
 import 'editor_actions.dart';
 import 'reveal.dart';
+import 'open_settings.dart';
 
 /// A text in a format this version does not know, as a later version
 /// would store it.
@@ -40,7 +41,7 @@ void main() {
   Future<void> openEditor(WidgetTester tester, String cardText) async {
     await tester.pumpWidget(OldBrainFixApp(store: store));
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
     await tester.longPress(find.text(cardText));
     await tester.pumpAndSettle();

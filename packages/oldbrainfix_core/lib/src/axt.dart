@@ -4,10 +4,13 @@
 /// `axt_protocol`. A Note goes as an AXT `Note`, a Note with a Reminder
 /// or Routine as a `Task`; a `Note`, a `Task` and an `Appointment` that
 /// come in become Notes, a `Person` a Person, and every other type a
-/// Plain Note of its fields by their names (obf-1033, ADR 0085), each
-/// with the Relations of its record. The desktop core reads and writes
-/// the same records (`axt.rs`); the file's bytes differ, as the library
-/// draws its sync marker and the low bits of each version at random.
+/// Plain Note of its fields by their names and icons (obf-1033,
+/// obf-1290, ADR 0085), each with the Relations of its record: a record
+/// linked to another record of its sender becomes a part of that
+/// record's Note (obf-1289, ADR 0073), and a numeric `Measurement` so
+/// linked an entry of a Tally that is (obf-1290). The desktop core reads and writes the same records
+/// (`axt.rs`); the file's bytes differ, as the library draws its sync
+/// marker and the low bits of each version at random.
 /// Apps nearby exchange the same records over a live connection
 /// (`axt_nearby.dart`).
 library;
@@ -38,6 +41,8 @@ import 'schedule.dart';
 import 'shared_areas.dart';
 import 'signing.dart';
 import 'store.dart';
+import 'tallies.dart';
+import 'tally_units.dart';
 import 'text_format.dart';
 import 'text_tags.dart';
 
@@ -49,6 +54,8 @@ abstract final class AxtTypes {
   static const task = 'axt.example.v1.Task';
   static const appointment = 'axt.example.v1.Appointment';
   static const person = 'axt.example.v1.Person';
+  static const pet = 'axt.example.v1.Pet';
+  static const measurement = 'axt.example.v1.Measurement';
 
   /// The types a record of becomes a Note of their own kind; a record of
   /// any other type becomes a Plain Note of its fields (ADR 0085).
@@ -153,6 +160,11 @@ class AxtNoteDraft {
   /// The record's relations to other records, in its order.
   final List<AxtRelationDraft> relations;
 
+  /// The entry of a numeric `Measurement`, which it becomes in place of
+  /// the Note where it links to a Note (obf-1290); null for every other
+  /// record.
+  final AxtMeasureDraft? measure;
+
   const AxtNoteDraft({
     required this.text,
     required this.format,
@@ -162,6 +174,29 @@ class AxtNoteDraft {
     this.headsUps = const [],
     this.person,
     this.relations = const [],
+    this.measure,
+  });
+}
+
+/// A numeric `Measurement` as it becomes an entry of a Tally (obf-1290,
+/// ADR 0085): the [quantity] that names the Tally and its field, the
+/// field's [unit] (a known unit's code, or the UCUM code as typed, empty
+/// for a count), the [value] in that unit's base unit as the log keeps
+/// it ([encodeTallyNumber]), when it was measured, [at], and its notes
+/// on one line, [line].
+class AxtMeasureDraft {
+  final String quantity;
+  final String unit;
+  final String value;
+  final DateTime at;
+  final String line;
+
+  const AxtMeasureDraft({
+    required this.quantity,
+    required this.unit,
+    required this.value,
+    required this.at,
+    this.line = '',
   });
 }
 
@@ -769,6 +804,8 @@ class AxtFiles {
     // same id that the library applied replaces what came before, and
     // moves to where it lies.
     final read = <String, AxtRecord>{};
+    final subjects = <String, String>{};
+    final names = <String, String>{};
     var next = 0;
     for (final r in result.records) {
       final changed = _changing.contains(r.result);
@@ -777,6 +814,15 @@ class AxtFiles {
       final value = change?.id == r.id ? change?.value : null;
       final type = value == null ? null : change?.type;
       read.remove(r.id);
+      subjects.remove(r.id);
+      names.remove(r.id);
+      if (value?['subject'] case final String s
+          when type == AxtTypes.measurement) {
+        if (_line(s) case final subject?) subjects[r.id] = subject;
+      }
+      if (value?['name'] case final String n when type == AxtTypes.pet) {
+        if (_line(n) case final name?) names[r.id] = name;
+      }
       read[r.id] = AxtRecord(
         id: r.id,
         version: r.version,
@@ -793,7 +839,10 @@ class AxtFiles {
       shortFingerprint: preview.shortFingerprint,
       appName: preview.appName,
       fromOwnDevice: own,
-      records: _classified(preview.sender, read.values.toList()),
+      records: _classified(
+        preview.sender,
+        _subjectsLinked(read.values.toList(), subjects, names),
+      ),
       asks: own || await _firstContact(bytes),
       bytes: Uint8List.fromList(bytes),
     );
@@ -877,6 +926,17 @@ class AxtFiles {
     bool live = false,
   }) {
     if (taken.isEmpty) {
+      // A Measurement taken as an entry of a Tally before is that entry
+      // (obf-1290): it stays as it was taken, in the Tally it is in.
+      if (r.draft?.measure != null) {
+        if (_entryOf(r.id) case final entry?
+            when store.current(entry, TallyKeys.type) != null) {
+          return r._as(
+            AxtRecordKind.stale,
+            noteId: store.current(entry, TallyKeys.note),
+          );
+        }
+      }
       return r._as(
         r.draft == null ? AxtRecordKind.none : AxtRecordKind.newRecord,
       );
@@ -964,8 +1024,9 @@ class AxtFiles {
   ///
   /// The record's relations to records of the same sender that Notes
   /// were taken from become Relations of its Note, new or updated
-  /// (ADR 0072), written after every Note; where each came from
-  /// ([AxtFrom]), with the record's version, is written last.
+  /// (ADR 0072), it a part of theirs (obf-1289), written after every
+  /// Note; where each came from ([AxtFrom]), with the record's version,
+  /// is written last.
   ///
   /// The file is applied through the library on its state here
   /// ([AxtState]), in the same transaction as the Notes, with [remember]
@@ -976,12 +1037,13 @@ class AxtFiles {
   /// a file of a sender not remembered is taken as [take] takes it. A
   /// file of the user's own never goes through the library.
   ///
-  /// Returns the new Notes' ids. Throws an [ArgumentError] for a place
-  /// that is no Area or Topic and a [StateError] where this Device may
-  /// not write there, may not make Reminders and Routines there, or may
-  /// not change a Note to update or delete, before anything is written,
-  /// the library's state included; [NotAnAxtFile] for bytes the library
-  /// no longer takes as a whole.
+  /// Returns the new Notes' ids, then the ids of the Tally entries
+  /// written (obf-1290), one for each record taken. Throws an
+  /// [ArgumentError] for a place that is no Area or Topic and a
+  /// [StateError] where this Device may not write there, may not make
+  /// Reminders and Routines there, or may not change a Note to update or
+  /// delete, before anything is written, the library's state included;
+  /// [NotAnAxtFile] for bytes the library no longer takes as a whole.
   Future<List<String>> takeWith(
     AxtFile file,
     Iterable<String> ids, {
@@ -1080,56 +1142,196 @@ class AxtFiles {
   }
 
   /// Writes [plan] of a file of [sender], new Notes in [place]: the
-  /// Notes first, then their Relations, then where each came from, so
-  /// all a record brought lies before what says so and is no change of
-  /// the user's. Returns the new Notes' ids.
-  List<String> _write(String sender, _Plan plan, String? place) =>
-      store.batch(() {
-        final made = <String>[];
-        final targets = {...plan.targets};
-        final holders = <(String, AxtNoteDraft)>[];
-        final froms = <(String, AxtFrom)>[];
-        for (final record in plan.records) {
-          final draft = record.draft;
-          final type = record.type;
-          final noteId = record.noteId;
-          switch (record.kind) {
-            case AxtRecordKind.newRecord when draft != null && type != null:
-              final id = _make(type, draft, place);
-              made.add(id);
-              targets[record.id.toLowerCase()] = id;
-              holders.add((id, draft));
-              froms.add((
-                id,
-                AxtFrom(
-                  sender: sender,
-                  id: record.id,
-                  type: type,
-                  version: record.version,
-                ),
-              ));
-            case AxtRecordKind.update
-                when !record.kept && draft != null && noteId != null:
-              if (_update(noteId, draft) case final from?) {
-                holders.add((noteId, draft));
-                froms.add((noteId, from._at(record.version)));
+  /// Notes first, then their Relations, then the entries of the
+  /// Measurements that link to a Note (obf-1290), then where each Note
+  /// came from, so all a record brought lies before what says so and is
+  /// no change of the user's. Returns the new Notes' ids, then the ids
+  /// of the Tally entries written, one for each record taken; a Tally
+  /// made for them is none of them.
+  List<String> _write(String sender, _Plan plan, String? place) => store.batch(
+    () {
+      final made = <String>[];
+      final targets = {...plan.targets};
+      final holders = <(String, AxtNoteDraft)>[];
+      final froms = <(String, AxtFrom)>[];
+      // The records that become Notes, which a Measurement may link to.
+      final notes = {
+        ...targets.keys,
+        for (final r in plan.records)
+          if (r.kind == AxtRecordKind.newRecord &&
+              r.type != null &&
+              r.draft != null &&
+              r.draft?.measure == null)
+            r.id.toLowerCase(),
+      };
+      final measured = <(String, AxtMeasureDraft, String)>[];
+      for (final record in plan.records) {
+        final draft = record.draft;
+        final type = record.type;
+        final noteId = record.noteId;
+        switch (record.kind) {
+          case AxtRecordKind.newRecord when draft != null && type != null:
+            if (draft.measure case final measure?) {
+              final subject = _subjectOf(record.id, draft, sender, notes);
+              // A Note taken before that this Device may not write in
+              // takes no entry (obf-1290): the record stays a Note.
+              final held = subject == null ? null : plan.targets[subject];
+              if (subject != null && (held == null || store.mayWriteIn(held))) {
+                measured.add((record.id, measure, subject));
+                continue;
               }
-            case AxtRecordKind.deletion when !record.kept && noteId != null:
-              if (_delete(noteId) case final from?) {
-                froms.add((noteId, from._at(record.version)));
-              }
-            default:
-              break;
-          }
+            }
+            final id = _make(type, draft, place);
+            made.add(id);
+            targets[record.id.toLowerCase()] = id;
+            holders.add((id, draft));
+            froms.add((
+              id,
+              AxtFrom(
+                sender: sender,
+                id: record.id,
+                type: type,
+                version: record.version,
+              ),
+            ));
+          case AxtRecordKind.update
+              when !record.kept && draft != null && noteId != null:
+            if (_update(noteId, draft) case final from?) {
+              holders.add((noteId, draft));
+              froms.add((noteId, from._at(record.version)));
+            }
+          case AxtRecordKind.deletion when !record.kept && noteId != null:
+            if (_delete(noteId) case final from?) {
+              froms.add((noteId, from._at(record.version)));
+            }
+          default:
+            break;
         }
-        for (final (holder, draft) in holders) {
-          _relate(holder, draft.relations, sender, targets);
+      }
+      for (final (holder, draft) in holders) {
+        _relate(holder, draft.relations, sender, targets);
+      }
+      final tallies = <(String, String), String>{};
+      for (final (id, measure, subject) in measured) {
+        if (targets[subject] case final note?) {
+          _enter(id, measure, note, tallies, made);
         }
-        for (final (noteId, from) in froms) {
-          store.append(noteId, AxtKeys.from, from.encode());
-        }
-        return made;
-      });
+      }
+      for (final (noteId, from) in froms) {
+        store.append(noteId, AxtKeys.from, from.encode());
+      }
+      return made;
+    },
+  );
+
+  /// The record id, in lower case, of the Note the `Measurement` [id]
+  /// is an entry for (obf-1290): the target of its first relation to a
+  /// record of [sender] among [notes], the records that are or become
+  /// Notes, other than itself; null where it links to none, or where its
+  /// id makes no entry id, so that it becomes a Note.
+  String? _subjectOf(
+    String id,
+    AxtNoteDraft draft,
+    String sender,
+    Set<String> notes,
+  ) {
+    if (_entryOf(id) == null) return null;
+    for (final r in draft.relations) {
+      if (r.sender != null && r.sender != sender) continue;
+      final target = r.target.toLowerCase();
+      if (target != id.toLowerCase() && notes.contains(target)) return target;
+    }
+    return null;
+  }
+
+  /// Writes the `Measurement` [id] as [measure] an entry of the Tally of
+  /// its unit that is a part of the Note [subject] (obf-1290): the one
+  /// [tallies] holds by the Note and the unit, made in this take, else
+  /// the first part of [subject] that is a Tally with a field of that
+  /// unit this Device may write in, else a new Tally named by the
+  /// quantity, a part of [subject], filed where [subject] is, in
+  /// Unsorted with it. The entry counts for the field of the quantity
+  /// and the unit, one added where the Tally has none, a Tally in
+  /// Unsorted staying there; its id is added to [made]. Its id is the
+  /// record's ([_entryOf]), so one written already is left as it is.
+  void _enter(
+    String id,
+    AxtMeasureDraft measure,
+    String subject,
+    Map<(String, String), String> tallies,
+    List<String> made,
+  ) {
+    final entry = _entryOf(id);
+    if (entry == null || store.current(entry, TallyKeys.type) != null) return;
+    final all = Tallies(store);
+    final key = (subject, measure.unit);
+    var tally = tallies[key] ?? _tallyOf(subject, measure.unit);
+    if (tally == null) {
+      final whole = Notes(store).byId(subject)?.place;
+      final note = Notes(store).capture(measure.quantity, place: whole).id;
+      store.append(
+        note,
+        RelationKeys.of(Store.newId()),
+        Relation.value(RelationKinds.partOf, subject, ''),
+      );
+      tally = note;
+    }
+    tallies[key] = tally;
+    var field = all
+        .byNote(tally)
+        ?.fields
+        .where(
+          (f) =>
+              f.noteId == tally &&
+              !f.check &&
+              f.unit == measure.unit &&
+              f.name == measure.quantity,
+        )
+        .firstOrNull
+        ?.id;
+    if (field == null) {
+      final unsorted = Notes(store).byId(tally)?.isUnsorted ?? false;
+      field = all.addField(tally, name: measure.quantity, unit: measure.unit);
+      // A field takes a Tally out of Unsorted; this one stays with the
+      // Note it is a part of.
+      if (unsorted) store.append(tally, NoteKeys.spawned, null);
+    }
+    store
+      ..append(entry, TallyKeys.type, TallyKeys.typeEntry)
+      ..append(entry, TallyKeys.note, tally)
+      ..append(entry, TallyKeys.at, measure.at.toUtc().toIso8601String())
+      ..append(entry, TallyKeys.value(field), measure.value);
+    if (measure.line.isNotEmpty) {
+      store.append(entry, TallyKeys.line, measure.line);
+    }
+    made.add(entry);
+  }
+
+  /// The first part of the Note [subject] (ADR 0073) that is a Tally
+  /// with a number field of [unit] on its own Note and this Device may
+  /// write in; null for none.
+  String? _tallyOf(String subject, String unit) {
+    final all = Tallies(store);
+    for (final part in Relations(store).partsOf(subject)) {
+      final id = part.other.id;
+      final fits =
+          all
+              .byNote(id)
+              ?.fields
+              .any((f) => f.noteId == id && !f.check && f.unit == unit) ??
+          false;
+      if (fits && store.mayWriteIn(id)) return id;
+    }
+    return null;
+  }
+
+  /// The id of the Tally entry the `Measurement` [recordId] becomes
+  /// (obf-1290): its UUID as 32 lower-case hexadecimal digits, so it is
+  /// one however often it is taken; null for an id that is none.
+  static String? _entryOf(String recordId) {
+    final hex = recordId.replaceAll('-', '').toLowerCase();
+    return _hex32.hasMatch(hex) ? '${TallyKeys.entryPrefix}$hex' : null;
+  }
 
   /// A new Note of a record of [type] as [draft] makes it, in [place];
   /// one of a type none of [AxtTypes.taken] in Unsorted.
@@ -1174,10 +1376,14 @@ class AxtFiles {
   /// Gives the Note [holder] the [relations] of its record of [sender]
   /// it does not hold yet (ADR 0085): each to the Note taken from a
   /// record of the same sender ([targets], by the record id in lower
-  /// case), under the relation's own id. One to a record of another
-  /// sender, to a record no Note was taken from or to its own Note is
-  /// left out, as is one under an id it holds, one of a kind and target
-  /// it holds already, and one past the [RelationKeys.maxPerNote]th.
+  /// case), under the relation's own id, as [RelationKinds.partOf]
+  /// whatever its kind, so the Note shows below the one it links to
+  /// (obf-1289, ADR 0073); of its own kind where that Note is a part of
+  /// [holder] already, so two never hold each other. One to a record of
+  /// another sender, to a record no Note was taken from or to its own
+  /// Note is left out, as is one under an id it holds, one of a kind and
+  /// target it holds already, and one past the
+  /// [RelationKeys.maxPerNote]th.
   void _relate(
     String holder,
     List<AxtRelationDraft> relations,
@@ -1193,18 +1399,26 @@ class AxtFiles {
       if (r.sender != null && r.sender != sender) continue;
       final target = targets[r.target.toLowerCase()];
       if (target == null || target == holder) continue;
-      if (ids.contains(r.id) || pairs.contains((r.kind, target))) continue;
+      final kind = _isPartOf(target, holder) ? r.kind : RelationKinds.partOf;
+      if (ids.contains(r.id) || pairs.contains((kind, target))) continue;
       if (count >= RelationKeys.maxPerNote) return;
       store.append(
         holder,
         RelationKeys.of(r.id),
-        Relation.value(r.kind, target, r.note),
+        Relation.value(kind, target, r.note),
       );
       ids.add(r.id);
-      pairs.add((r.kind, target));
+      pairs.add((kind, target));
       count++;
     }
   }
+
+  /// Whether the Note [part] holds [RelationKinds.partOf] to the Note
+  /// [whole].
+  bool _isPartOf(String part, String whole) =>
+      Relations(store)
+          .heldBy(part)
+          .any((r) => r.kind == RelationKinds.partOf && r.target == whole);
 
   /// The Reminders and Routines of the Note [noteId] not in the trash,
   /// by id, found by what ever named the Note rather than by reading
@@ -1574,7 +1788,118 @@ AxtNoteDraft _draft(
           if (field['name'] case final String name)
             ..._relationsOf(value[name]),
     ],
+    measure: type == AxtTypes.measurement
+        ? _measureOf(value, wallClock, _labelOf(description))
+        : null,
   );
+}
+
+/// The entry a `Measurement` [value] makes (obf-1290): its `quantity`
+/// on one line, else [label], the type's, else "Measurement"; its
+/// `unit` as a Tally field's ([_tallyUnit]); its `value` in that unit's
+/// base unit; its `measured_at`, a zoned one at its instant, a floating
+/// one at that time on this Device's wall clock ([_fromWall]); and its
+/// `notes` on one line. Null where its value is no number a field
+/// holds, or it names no time of a day there is.
+AxtMeasureDraft? _measureOf(
+  Map<String, Object?> value,
+  WallClock wallClock,
+  String label,
+) {
+  final amount = value['value'];
+  final measured = value['measured_at'];
+  if (amount is! double || measured is! Map<String, Object?>) return null;
+  final unit = _tallyUnit(switch (value['unit']) {
+    final String u => _line(u) ?? '',
+    _ => '',
+  });
+  final base = TallyUnits.toBase(amount, unit, UnitSystem.metric);
+  if (tallyMicro(base) == null) return null;
+  final DateTime at;
+  if (measured['instant_ms'] case final int ms) {
+    // Beyond what a time holds, and beyond the year 9999, is no time.
+    if (ms.abs() > 8640000000000000) return null;
+    at = DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+  } else if (_wallTime(measured) case final wall?) {
+    at = _fromWall(wall, wallClock);
+  } else {
+    return null;
+  }
+  if (at.year < 1 || at.year > 9999) return null;
+  final named = _line(switch (value['quantity']) {
+    final String q => q,
+    _ => '',
+  });
+  return AxtMeasureDraft(
+    quantity: named ?? _line(label) ?? 'Measurement',
+    unit: unit,
+    value: encodeTallyNumber(base),
+    at: at,
+    line:
+        _line(switch (value['notes']) {
+          final String n => n,
+          _ => '',
+        }) ??
+        '',
+  );
+}
+
+/// A Tally field's unit for the UCUM code [ucum] (obf-1290): `°C` for
+/// `Cel`, `°` for `deg`, none for a count (`1` or none), else the code
+/// as it is, a known unit's code where it is one (`g`, `kg`, `cm`, `h`).
+String _tallyUnit(String ucum) => switch (ucum) {
+  '' || '1' => '',
+  'Cel' => '°C',
+  'deg' => '°',
+  _ => ucum,
+};
+
+/// The time a floating AXT date and time [value] reads, as a UTC time
+/// of the same fields; null where it names no time of a day from the
+/// year 1 to 9999 there is.
+DateTime? _wallTime(Map<String, Object?> value) {
+  final day = [
+    for (final name in ['year', 'month', 'day'])
+      if (value[name] case final int n) n,
+  ];
+  final time = [
+    for (final name in ['hour', 'minute', 'second', 'millisecond'])
+      switch (value[name]) {
+        final int n => n,
+        _ => 0,
+      },
+  ];
+  if (day.length < 3) return null;
+  final [y, mo, d] = day;
+  final [h, mi, s, ms] = time;
+  if (y < 1 || y > 9999 || h > 23 || mi > 59 || s > 59 || ms > 999) {
+    return null;
+  }
+  if (time.any((n) => n < 0)) return null;
+  final at = DateTime.utc(y, mo, d, h, mi, s, ms);
+  return at.year == y && at.month == mo && at.day == d ? at : null;
+}
+
+/// The instant whose time on [wallClock] is [wall], given as a UTC
+/// time of the same fields: [wall] less the wall clock's offset there,
+/// taken twice so a change of the offset in between counts. The
+/// desktop core takes the same.
+DateTime _fromWall(DateTime wall, WallClock wallClock) {
+  var at = wall;
+  for (var i = 0; i < 2; i++) {
+    final shown = wallClock(at);
+    final read = DateTime.utc(
+      shown.year,
+      shown.month,
+      shown.day,
+      shown.hour,
+      shown.minute,
+      shown.second,
+      shown.millisecond,
+    );
+    at = wall.subtract(read.difference(at));
+  }
+  return at;
 }
 
 /// [text] with its line breaks as LF.
@@ -1690,6 +2015,67 @@ List<AxtRelationDraft> _relationsOf(Object? value) {
   return out;
 }
 
+/// [records] of a file, each `Measurement` whose `subject` ([subjects],
+/// on one line by its record id) is the name of exactly one `Pet`
+/// ([names], its `name` on one line by its record id) or the first line
+/// of the Note of exactly one `Person` among them given a relation to
+/// that record after its own (obf-1289): `axt.related`, under the
+/// Measurement's own id, so it is one however often it is taken, and
+/// one with the Measurement's own relation to that record.
+List<AxtRecord> _subjectsLinked(
+  List<AxtRecord> records,
+  Map<String, String> subjects,
+  Map<String, String> names,
+) {
+  if (subjects.isEmpty) return records;
+  final named = <String, List<String>>{};
+  for (final r in records) {
+    final name = switch (r.type) {
+      AxtTypes.pet when r.draft != null => names[r.id],
+      AxtTypes.person => switch (r.draft?.text.split('\n').first) {
+        final first? => _line(first),
+        null => null,
+      },
+      _ => null,
+    };
+    if (name != null) (named[name] ??= []).add(r.id);
+  }
+  return [
+    for (final r in records)
+      if ((subjects[r.id], r.draft) case (final subject?, final draft?)
+          when _hex32.hasMatch(r.id.replaceAll('-', '').toLowerCase()))
+        if (named[subject] case [final target])
+          AxtRecord(
+            id: r.id,
+            version: r.version,
+            type: r.type,
+            result: r.result,
+            draft: AxtNoteDraft(
+              text: draft.text,
+              format: draft.format,
+              schedule: draft.schedule,
+              done: draft.done,
+              doneAt: draft.doneAt,
+              headsUps: draft.headsUps,
+              person: draft.person,
+              measure: draft.measure,
+              relations: [
+                ...draft.relations,
+                AxtRelationDraft(
+                  id: r.id.replaceAll('-', '').toLowerCase(),
+                  kind: RelationKinds.related,
+                  target: target,
+                ),
+              ],
+            ),
+          )
+        else
+          r
+      else
+        r,
+  ];
+}
+
 /// The members of the brick [kind] holds when it is [brick], as a
 /// description's JSON form holds them: `{"axt.ObjectField": {…}}`.
 Map<String, Object?>? _members(Object? kind, String brick) => switch (kind) {
@@ -1720,11 +2106,29 @@ String _labelOf(Map<String, Object?>? of) => switch (of?['texts']) {
   _ => '',
 };
 
+/// The emoji of the texts of [of] on one line and a space after it;
+/// empty for none (obf-1290).
+String _emojiOf(Map<String, Object?>? of) => switch (of?['texts']) {
+  {'emoji': final String emoji} => switch (_line(emoji)) {
+    final shown? => '$shown ',
+    null => '',
+  },
+  _ => '',
+};
+
+/// The help text of the texts of [of] on one line; null for none
+/// (obf-1290).
+String? _helpOf(Map<String, Object?>? of) => switch (of?['texts']) {
+  {'help': final String help} => _line(help),
+  _ => null,
+};
+
 /// The text of a record [value] of [type] none of [AxtTypes.taken], by
-/// its [description] (ADR 0085): first the shown value of the field its
-/// object names as its title, the type's label or the last part of its
-/// name; then each other field whose shown value is not empty, as
-/// `<label>: <value>`, a line each.
+/// its [description] (ADR 0085, obf-1290): first the type's emoji and
+/// the shown value of the field its object names as its title, the
+/// type's label or the last part of its name; then the type's help text;
+/// then each other field whose shown value is not empty, as
+/// `<emoji> <label>: <value>`, a line each.
 String _anyText(
   String type,
   Map<String, Object?>? description,
@@ -1748,12 +2152,16 @@ String _anyText(
       head = shown;
     } else if (shown.isNotEmpty) {
       final label = _labelOf(field);
-      lines.add('${label.isEmpty ? name : label}: $shown');
+      lines.add('${_emojiOf(field)}${label.isEmpty ? name : label}: $shown');
     }
   }
   if (head.isEmpty) head = _labelOf(description);
   if (head.isEmpty) head = type.split('.').last;
-  return [head, ...lines].join('\n');
+  return [
+    '${_emojiOf(description)}$head',
+    ?_helpOf(description),
+    ...lines,
+  ].join('\n');
 }
 
 /// The shown value of [value] of the field [field] describes (ADR 0085);
@@ -1778,7 +2186,7 @@ String _shown(Map<String, Object?> field, Object? value) {
             if (s is Map<String, Object?> && s['symbol'] == value) s,
       ]) {
         final label = _labelOf(symbol);
-        if (label.isNotEmpty) return label;
+        return '${_emojiOf(symbol)}${label.isEmpty ? value : label}';
       }
       return value;
     case 'axt.DateField':

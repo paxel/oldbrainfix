@@ -26,6 +26,7 @@
     clippy::string_slice
 )]
 
+mod rail;
 use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -293,6 +294,7 @@ fn a_new_reminder_saves_its_heads_ups_once_made() -> TestResult {
     let mut harness = window(&store);
     harness.state_mut().select_note(&note.id);
     harness.run();
+    rail::reveal(&mut harness, CLOCK);
     harness.get_by_label(CLOCK).click();
     harness.run();
     click(&mut harness, "Remind me…")?;

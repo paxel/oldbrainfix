@@ -8,7 +8,7 @@ use crate::Result;
 use crate::account_notes::keys as account_keys;
 use crate::checklists::{keys as checklist_keys, parse_list_kind};
 use crate::logins::keys as login_keys;
-use crate::notes::keys as note_keys;
+use crate::notes::{Note, keys as note_keys};
 use crate::person_notes::keys as person_keys;
 use crate::sessions::Sessions;
 use crate::shopping_lists::keys as shopping_keys;
@@ -61,6 +61,26 @@ impl NoteKind {
             Some((login_keys::LOGIN, _)) => NoteKind::Login,
             Some((person_keys::PERSON, _)) => NoteKind::Person,
             Some((account_keys::ACCOUNT, _)) => NoteKind::Account,
+            _ => NoteKind::Plain,
+        })
+    }
+
+    /// The kind of `note`, read as [`NoteKind::of`] reads it, from the
+    /// Note's own list kind rather than its fields read again: what search
+    /// filters by (obf-1299).
+    pub fn of_note(store: &Store, note: &Note) -> Result<NoteKind> {
+        if Tallies::new(store).is_tally(&note.id)? {
+            return Ok(NoteKind::Tally);
+        }
+        if Sessions::new(store).is_session_note(&note.id)? {
+            return Ok(NoteKind::Session);
+        }
+        Ok(match note.list_kind.as_deref() {
+            Some(checklist_keys::CHECKLIST) => NoteKind::Checklist,
+            Some(shopping_keys::SHOPPING) => NoteKind::ShoppingList,
+            Some(login_keys::LOGIN) => NoteKind::Login,
+            Some(person_keys::PERSON) => NoteKind::Person,
+            Some(account_keys::ACCOUNT) => NoteKind::Account,
             _ => NoteKind::Plain,
         })
     }

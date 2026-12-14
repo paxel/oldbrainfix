@@ -5,6 +5,7 @@ import 'package:oldbrainfix/src/announcements.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/context_platform.dart';
 import 'package:oldbrainfix/src/photo_platform.dart';
+import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'add_a_part.dart';
@@ -71,7 +72,7 @@ void main() {
   }
 
   Future<void> openEditor(WidgetTester tester, String text) async {
-    await tap(tester, find.byKey(const ValueKey('browse')));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
     await tester.longPress(find.text(text));
     await tester.pumpAndSettle();
@@ -250,7 +251,7 @@ void main() {
 
     /// The Capture Context page, from Settings: the Bluetooth device.
     Future<void> openPage(WidgetTester tester) async {
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.capture);
       await tester.ensureVisible(find.text('Capture Context'));
       await tap(tester, find.text('Capture Context'));
     }
@@ -382,16 +383,10 @@ void main() {
 
     testWidgets('the Agenda bar keeps its order', (tester) async {
       await start(tester);
-      // New Routine and New Session are on All Routines (obf-1185).
+      // New Routine and New Session are on All Routines (obf-1185); the
+      // folder and Quiet today left the bar (obf-1279).
       final xs = [
-        for (final key in [
-          'browse',
-          'allRoutines',
-          'monthCalendar',
-          'quietToday',
-          'running',
-          'profile',
-        ])
+        for (final key in ['allRoutines', 'monthCalendar', 'running'])
           tester.getTopLeft(find.byKey(ValueKey(key))).dx,
       ];
       expect(xs, [...xs]..sort());
@@ -404,8 +399,13 @@ void main() {
       await tap(tester, find.byKey(const ValueKey('monthCalendar')));
       expect(find.byKey(const ValueKey('calendarPage')), findsNothing);
       await tap(tester, find.byTooltip('Back'));
-      await openDeviceSettings(tester);
+      await openSettingsPage(tester, SettingsPage.capture);
       expect(find.text('Capture Context'), findsNothing);
+      // Nor a Calendar row on the page of Agenda and alarms, which has
+      // none at all since obf-1285.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tap(tester, settingsPageRow(SettingsPage.agenda));
       expect(find.byKey(const ValueKey('calendarPage')), findsNothing);
     });
   });

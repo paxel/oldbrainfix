@@ -183,6 +183,12 @@ fn the_settings_pick_a_step_beside_bigger_text_and_icons() -> TestResult {
     harness.run();
     harness.get_by_label("Settings… Ctrl+,").click();
     harness.run();
+    // On the Settings' page Look (obf-1284).
+    match harness.get_all_by_label("Look").last() {
+        Some(row) => row.click(),
+        None => panic!("no Look"),
+    }
+    harness.run();
     assert!(harness.query_by_label("Bigger text and icons").is_some());
     harness
         .get_by_role_and_label(Role::RadioButton, "Larger")
@@ -318,7 +324,7 @@ fn ctrl_plus_grows_the_text_shown_at_once_and_rests_over_the_settings() -> TestR
 }
 
 #[test]
-fn quiet_today_goes_under_the_agendas_bar_where_the_bar_has_no_room_for_it() -> TestResult {
+fn the_agendas_buttons_wrap_inside_the_smallest_window_under_its_bar() -> TestResult {
     let store = store()?;
     DeviceSettings::new(&store).set_fat_fingers(true)?;
     let pills = "Take the evening pills with water";
@@ -328,6 +334,7 @@ fn quiet_today_goes_under_the_agendas_bar_where_the_bar_has_no_room_for_it() -> 
     let scale = harness.ctx.pixels_per_point();
     let edge = harness.ctx.content_rect().right() * scale;
     let quiet = harness.get_by_label("Quiet today").rect();
+    let reminder = harness.get_by_label("New Reminder").rect();
     let all = harness.get_by_label("All Routines and Reminders").rect();
     let more = harness
         .query_all_by_label(&format!("More for {pills}"))
@@ -340,7 +347,8 @@ fn quiet_today_goes_under_the_agendas_bar_where_the_bar_has_no_room_for_it() -> 
         quiet.right()
     );
     assert!(more <= edge, "a row's menu ends at {more}");
-    // On the line under the bar, at its right.
-    assert!(quiet.top() >= all.bottom());
+    // The buttons under the bar (obf-1279), Quiet today the last of them.
+    assert!(reminder.top() >= all.bottom());
+    assert!(quiet.top() >= reminder.top());
     Ok(())
 }

@@ -26,8 +26,8 @@ Future<void> openCalendarPage(BuildContext context, Store store) =>
 
 /// Whether this Device has anything for the Calendar page: a calendar
 /// to read the running appointment or the Agenda's appointments from,
-/// or one to write into. The Agenda's button and the row in Settings
-/// only show where it has.
+/// or one to write into. The month calendar's Calendar button only
+/// shows where it has; Settings have no row for it (obf-1285).
 bool hasCalendarPage(BuildContext context) =>
     ContextScope.of(context).available ||
     AppointmentScope.of(context).available ||
@@ -37,7 +37,7 @@ bool hasCalendarPage(BuildContext context) =>
 /// sections: what is read from it, the appointment running when a Note
 /// is captured and the appointments the Agenda shows, and what is
 /// written into it, the mirror of the Routines and Reminders. Opens from
-/// the Agenda's bar and from Settings.
+/// the month calendar's bar.
 class CalendarScreen extends StatelessWidget {
   final Store store;
 

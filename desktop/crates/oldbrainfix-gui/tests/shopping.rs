@@ -39,6 +39,7 @@ use oldbrainfix_core::{
     SigningKey, Store,
 };
 use oldbrainfix_gui::l10n::L10n;
+use oldbrainfix_gui::settings_search::SettingsGroup;
 use oldbrainfix_gui::{App, Page, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -1626,7 +1627,7 @@ fn a_plain_note_has_no_shopping_choice() -> TestResult {
 fn the_settings_have_no_shopping_lists_on_the_agenda_any_more() -> TestResult {
     let (store, _, _) = with_note()?;
     let mut harness = window(&store, None);
-    harness.state_mut().open(Page::Settings);
+    harness.state_mut().open_settings(SettingsGroup::Agenda);
     harness.run();
     assert!(!shows(&harness, "Shopping Lists on the Agenda"));
     assert!(!shows_part(&harness, "One row per Shopping List"));

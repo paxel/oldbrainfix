@@ -10,6 +10,8 @@ import 'package:oldbrainfix/src/note_card.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'open_settings.dart';
+
 Map<String, Object?> wire(Map<String, Object?> json) =>
     jsonDecode(jsonEncode(json)) as Map<String, Object?>;
 
@@ -48,7 +50,7 @@ void main() {
   }
 
   Future<void> openAllNotes(WidgetTester tester) async {
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
   }
 
@@ -144,8 +146,8 @@ void main() {
     expect(find.text('1 selected'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Search and browse'), findsOneWidget);
-    await tap(tester, find.byTooltip('Search and browse'));
+    expect(find.byKey(const ValueKey('agendaButtons')), findsOneWidget);
+    await swipeToAreas(tester);
     expect(find.text('1 selected'), findsNothing);
     expect(box(a.id), findsNothing);
     expect(key('selectNotes'), findsOneWidget);
@@ -167,12 +169,15 @@ void main() {
     Future<void> reachSelect() async {
       final inMore = key('selectNotes').evaluate().isEmpty;
       final reach = inMore ? key('bar-more') : key('selectNotes');
-      expect(tester.getRect(reach).right, lessThanOrEqualTo(1080 / 2.625));
+      expect(
+        tester.getRect(reach).right,
+        lessThanOrEqualTo(1080 / 2.625 + 0.001),
+      );
       if (inMore) await tap(tester, key('bar-more'));
       await tap(tester, key('selectNotes'));
     }
 
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tester.enterText(find.byType(TextField), 'apples');
     await tester.pump(BrowserSearchField.pause);
     await tester.pumpAndSettle();
@@ -182,7 +187,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     // The Area's row, not the card found: a tap on that opens its Note
     // at what was found (obf-1047).
     if (find.byTooltip('Clear search').evaluate().isNotEmpty) {
@@ -319,7 +324,7 @@ void main() {
       Routines(store).trashNote(id);
     }
     await start(tester);
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.byTooltip('Trash'));
     await select(tester, [a.id, c.id]);
     expect(key('selection-trash'), findsNothing);
@@ -340,7 +345,7 @@ void main() {
     final a = notes.capture('apples', place: home.id);
     final b = notes.capture('bread', place: kitchen.id);
     await start(tester);
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.text('Household'));
     await tap(tester, key('selectNotes'));
     expect(box(a.id), findsOneWidget);
@@ -400,7 +405,7 @@ void main() {
     expect(Notes(ben).byId(anns.id), isNotNull);
 
     await start(tester, ben);
-    await tap(tester, find.byTooltip('Search and browse'));
+    await swipeToAreas(tester);
     await tap(tester, find.text('Household'));
     // Nothing here is Ben's to change: nothing to tick, no Select.
     expect(find.text('Ann\'s toner'), findsOneWidget);

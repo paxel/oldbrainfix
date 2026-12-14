@@ -259,7 +259,7 @@ void main() {
     notes.trash(day);
     await edit(tester, day);
     await revealInEditor(tester, key('editor-group-share'));
-    expect(key('editor-relate'), findsNothing);
+    await expectInNoEditorGroup(tester, key('editor-relate'));
   });
 
   testWidgets('a Person shows the last tick and counts of the Tally that '

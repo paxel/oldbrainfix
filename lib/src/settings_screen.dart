@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
@@ -9,18 +8,13 @@ import 'alarm_sync.dart';
 import 'announcements.dart';
 import 'app_lock.dart';
 import 'areas_screen.dart';
-import 'ask_bot.dart';
-import 'ask_bot_screen.dart';
 import 'autofill_platform.dart';
 import 'big_screen.dart';
 import 'browser.dart';
-import 'calendar_screen.dart';
 import 'capture_context_screen.dart';
-import 'category_settings.dart';
 import 'context_platform.dart';
 import 'features_choice.dart';
 import 'feedback_screen.dart';
-import 'file_platform.dart';
 import 'imports_screen.dart';
 import 'l10n.dart';
 import 'lock_settings.dart';
@@ -44,20 +38,59 @@ import 'voice_platform.dart';
 
 export 'settings_search.dart' show SettingsHeading, SettingsSection;
 
+/// The groups Settings are sorted into (obf-1284), each a row on the
+/// first page that opens a page of its own, in the order of the rows.
+enum SettingsPage {
+  look(Icons.palette_outlined),
+  agenda(Icons.alarm),
+  capture(Icons.edit_note),
+  privacy(Icons.lock_outline),
+  other(Icons.extension_outlined),
+  help(Icons.help_outline);
+
+  final IconData icon;
+
+  const SettingsPage(this.icon);
+}
+
+/// The name of the group [page], its row's and its page's title.
+String settingsPageName(AppLocalizations t, SettingsPage page) =>
+    switch (page) {
+      SettingsPage.look => t.settingsLook,
+      SettingsPage.agenda => t.settingsPageAgenda,
+      SettingsPage.capture => t.settingsCapture,
+      SettingsPage.privacy => t.settingsPrivacy,
+      SettingsPage.other => t.settingsPageOther,
+      SettingsPage.help => t.settingsPageHelp,
+    };
+
+/// The group of the section an app link names (#261), by its link's
+/// name; null for a name the phone has no section of.
+SettingsPage? settingsPageOf(String section) => switch (section) {
+  'look' || 'units' => SettingsPage.look,
+  'agenda' || 'alarms' || 'nudges' => SettingsPage.agenda,
+  'capture' || 'quick-note' || 'typing' => SettingsPage.capture,
+  'privacy' || 'history' => SettingsPage.privacy,
+  'ask' => SettingsPage.other,
+  'tips' || 'features' || 'feedback' => SettingsPage.help,
+  _ => null,
+};
+
 /// How this Device shows the known units of Tallies: as its region
 /// does, or a system chosen.
 enum _UnitChoice { region, metric, imperial }
 
 /// This Device's settings (ADR 0008), reached only through the Profile
-/// page: the theme, the text size (#326, obf-1019) and "Fat fingers"; the units of Tallies; "Notifications on this phone" (obf-1261), the alarm setup, the default Re-nag interval and the
+/// page. Its first page is the search and one row per group
+/// ([SettingsPage], obf-1284), each opening the group's page, this
+/// screen again with [page]; together they hold: the theme, the text size (#326, obf-1019) and "Fat fingers"; the units of Tallies; "Notifications on this phone" (obf-1261), the alarm setup, the default Re-nag interval and the
 /// alarm sound; the
 /// Nudges' repeat and Quiet Hours; the Named Places, the Capture Context
-/// switches, the speech model, End a recording after a pause (obf-1053) and Print to Old Brain Fix (#293); what the quick note shows; the way to the Calendar page; the App Lock and
+/// switches, the speech model, End a recording after a pause (obf-1053) and Print to Old Brain Fix (#293); what the quick note shows; the App Lock and
 /// the Area Locks; whether Streaks show; while searching for the Imports,
 /// a line that leads to the Areas list, whose ⋮ holds them (obf-1096); in
-/// Advanced, Ask (#333); Show tips (obf-1060)
-/// and Show tips again (obf-1043); the person's own Categories of
-/// Transactions and payee rules (obf-1246) and Code languages (obf-1037); and Send
+/// Advanced, Ask (#333), its provider on the Ask page's ⚙ (obf-1285); Show
+/// tips (obf-1060) and Show tips again (obf-1043); and Send
 /// feedback (#214). About is on the Profile page (#325). Each is a local setting, never synced,
 /// and applies at once; the alarms are armed again after each change.
 class SettingsScreen extends StatefulWidget {
@@ -72,10 +105,15 @@ class SettingsScreen extends StatefulWidget {
   /// the Imports opens (obf-1096).
   final BrowserTrail? trail;
 
-  /// The section an app link opens the page at (#261), by its link's
-  /// name ([AppLink.settingsSections]); the top when null or when this
-  /// Device has no such section.
+  /// The section an app link or a search hit opens at (#261), by its
+  /// link's name ([AppLink.settingsSections]): on the first page its
+  /// group's page opens over it at the section (obf-1284); the top when
+  /// null or when this Device has no such section.
   final String? section;
+
+  /// The group this page shows (obf-1284); the first page, the search
+  /// and the groups' rows, when null.
+  final SettingsPage? page;
 
   const SettingsScreen({
     super.key,
@@ -84,6 +122,7 @@ class SettingsScreen extends StatefulWidget {
     this.onThemeChanged,
     this.trail,
     this.section,
+    this.page,
   });
 
   @override
@@ -142,6 +181,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final section = widget.section;
     if (section == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // From the first page the section's group opens over it.
+      if (widget.page == null) {
+        if (settingsPageOf(section) case final group?) {
+          unawaited(_openPage(group, section));
+        }
+        return;
+      }
       final heading = _headings[section]?.currentContext;
       if (heading != null && heading.mounted) {
         unawaited(Scrollable.ensureVisible(heading));
@@ -277,36 +324,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _askOn = on);
   }
 
-  /// Where the provider Ask asks is kept (obf-1192), and the provider,
-  /// once read, for its row.
-  AskBotStore? _askBots;
-  AskProvider? _askProvider;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_askBots != null) return;
-    _askBots = AskBotScope.of(context);
-    unawaited(_readAskProvider());
-  }
-
-  Future<void> _readAskProvider() async {
-    final bots = _askBots;
-    if (bots == null) return;
-    final bot = await bots.read();
-    if (!mounted) return;
-    setState(() => _askProvider = bot.provider);
-  }
-
-  /// The provider's page, its row read again on the way back.
-  Future<void> _openAskProvider() async {
-    final bots = _askBots;
-    if (bots == null) return;
-    await _push(AskBotScreen(bot: bots));
-    if (!mounted) return;
-    await _readAskProvider();
-  }
-
   /// End a recording after a pause (obf-1053): its seconds, 0 for Off;
   /// the next recording follows it.
   void _setPause(int seconds) {
@@ -336,6 +353,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  /// The page of the group [group] over this one (obf-1284), at its
+  /// [section] if one is named; what it changed that the first page
+  /// shows is read again on the way back.
+  Future<void> _openPage(SettingsPage group, [String? section]) async {
+    await _push(
+      SettingsScreen(
+        store: widget.store,
+        alarms: widget.alarms,
+        onThemeChanged: widget.onThemeChanged,
+        trail: widget.trail,
+        section: section,
+        page: group,
+      ),
+    );
+    if (!mounted) return;
+    setState(() {
+      _advanced = widget.store.advanced;
+      _askOn = widget.store.askOn;
+    });
+  }
+
   Future<void> _push(Widget screen) =>
       Navigator.of(context)
           .push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -354,6 +392,636 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
     final soundDetail = _sound == null ? t.alarmSoundOwn : t.alarmSoundChosen;
     final typed = _search.text.trim();
+    // Every section, in the order its group's page shows it, with the
+    // group, its link's name (#261) and its heading (obf-1284).
+    final sections = <(SettingsPage, String, String, Widget)>[
+      (
+        SettingsPage.look,
+        'look',
+        t.settingsLook,
+        SettingsGroup(
+          heading: t.settingsLook,
+          headingKey: _heading('look'),
+          children: [
+            SettingsSection(
+              children: [
+                SettingsRow(
+                  words: [t.themeSystem, t.themeLight, t.themeDark],
+                  // Its options, as it has no label of its own.
+                  label: [t.themeSystem, t.themeLight, t.themeDark].join(' · '),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    // At the card's start, not its middle.
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: ChoiceChips<ThemeChoice>(
+                        key: const ValueKey('theme'),
+                        value: _theme,
+                        options: [
+                          RadioOption(
+                            value: ThemeChoice.system,
+                            title: Text(t.themeSystem),
+                            secondary: const Icon(
+                              Icons.brightness_auto_outlined,
+                            ),
+                          ),
+                          RadioOption(
+                            value: ThemeChoice.light,
+                            title: Text(t.themeLight),
+                            secondary: const Icon(Icons.light_mode_outlined),
+                          ),
+                          RadioOption(
+                            value: ThemeChoice.dark,
+                            title: Text(t.themeDark),
+                            secondary: const Icon(Icons.dark_mode_outlined),
+                          ),
+                        ],
+                        onChanged: _setTheme,
+                      ),
+                    ),
+                  ),
+                ),
+                SettingsRow(
+                  words: [
+                    t.textSize,
+                    t.textSizeDetail,
+                    t.textSizeNormal,
+                    t.textSizeLarger,
+                    t.textSizeLargest,
+                  ],
+                  child: ControlBelow(
+                    leading: const Icon(Icons.format_size),
+                    title: Text(t.textSize),
+                    subtitle: Text(t.textSizeDetail),
+                    control: ChoiceChips<TextSize>(
+                      key: const ValueKey('textSize'),
+                      value: _textSize,
+                      options: [
+                        RadioOption(
+                          key: const ValueKey('textSize-normal'),
+                          value: TextSize.normal,
+                          title: Text(t.textSizeNormal),
+                        ),
+                        RadioOption(
+                          key: const ValueKey('textSize-larger'),
+                          value: TextSize.larger,
+                          title: Text(t.textSizeLarger),
+                        ),
+                        RadioOption(
+                          key: const ValueKey('textSize-largest'),
+                          value: TextSize.largest,
+                          title: Text(t.textSizeLargest),
+                        ),
+                      ],
+                      onChanged: _setTextSize,
+                    ),
+                  ),
+                ),
+                SettingsRow(
+                  words: [t.fatFingers, t.fatFingersDetail],
+                  child: SwitchBelow(
+                    switchKey: const ValueKey('fatFingers'),
+                    leading: const Icon(Icons.touch_app_outlined),
+                    value: _fatFingers,
+                    onChanged: _setFatFingers,
+                    title: Text(t.fatFingers),
+                    subtitle: Text(t.fatFingersDetail),
+                  ),
+                ),
+                SettingsRow(
+                  words: [t.tapMarks, t.tapMarksDetail],
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: _tapMarks,
+                    builder: (context, on, _) => SwitchBelow(
+                      switchKey: const ValueKey('tapMarks'),
+                      leading: const Icon(Icons.priority_high),
+                      value: on,
+                      onChanged: _tapMarks.set,
+                      title: Text(t.tapMarks),
+                      subtitle: Text(t.tapMarksDetail),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      (
+        SettingsPage.look,
+        'units',
+        t.settingsUnits,
+        SettingsGroup(
+          heading: t.settingsUnits,
+          headingKey: _heading('units'),
+          children: [
+            SettingsSection(
+              children: [
+                SettingsRow(
+                  // Drawn as one piece, named by its heading.
+                  label: t.settingsUnits,
+                  words: [
+                    t.settingsUnitsDetail,
+                    regionUnits,
+                    t.unitSystemMetric,
+                    t.unitSystemImperial,
+                  ],
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        child: Text(t.settingsUnitsDetail),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: RadioColumn<_UnitChoice>(
+                          key: const ValueKey('unitSystem'),
+                          value: _units,
+                          options: [
+                            RadioOption(
+                              key: const ValueKey('unitSystem-region'),
+                              value: _UnitChoice.region,
+                              title: Text(regionUnits),
+                            ),
+                            RadioOption(
+                              key: const ValueKey('unitSystem-metric'),
+                              value: _UnitChoice.metric,
+                              title: Text(t.unitSystemMetric),
+                            ),
+                            RadioOption(
+                              key: const ValueKey('unitSystem-imperial'),
+                              value: _UnitChoice.imperial,
+                              title: Text(t.unitSystemImperial),
+                            ),
+                          ],
+                          onChanged: _setUnits,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      (
+        SettingsPage.agenda,
+        'agenda',
+        t.settingsAgenda,
+        SettingsGroup(
+          heading: t.settingsAgenda,
+          headingKey: _heading('agenda'),
+          children: [
+            SettingsSection(
+              children: [
+                SettingsRow(
+                  words: [t.hideCheckedOnAgenda, t.hideCheckedOnAgendaDetail],
+                  child: SwitchBelow(
+                    switchKey: const ValueKey('agendaHideChecked'),
+                    leading: const Icon(Icons.playlist_remove),
+                    value: _hidesChecked,
+                    onChanged: _setHidesChecked,
+                    title: Text(t.hideCheckedOnAgenda),
+                    subtitle: Text(t.hideCheckedOnAgendaDetail),
+                  ),
+                ),
+                SettingsRow(
+                  words: [t.trashDoneReminder, t.trashDoneReminderDetail],
+                  child: SwitchBelow(
+                    switchKey: const ValueKey('trashDoneReminder'),
+                    leading: const Icon(Icons.auto_delete_outlined),
+                    value: _trashesDone,
+                    onChanged: _setTrashesDone,
+                    title: Text(t.trashDoneReminder),
+                    subtitle: Text(t.trashDoneReminderDetail),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      (
+        SettingsPage.agenda,
+        'alarms',
+        t.settingsAlarms,
+        SettingsGroup(
+          heading: t.settingsAlarms,
+          headingKey: _heading('alarms'),
+          children: [
+            SettingsSection(
+              children: [
+                if (widget.alarms.platform.available)
+                  SettingsRow(
+                    words: [t.notificationsHere, t.notificationsHereDetail],
+                    child: SwitchBelow(
+                      switchKey: const ValueKey('notificationsHere'),
+                      leading: const Icon(Icons.notifications_active_outlined),
+                      value: _alertsOn,
+                      onChanged: _setAlerts,
+                      title: Text(t.notificationsHere),
+                      subtitle: Text(t.notificationsHereDetail),
+                    ),
+                  ),
+                if (widget.alarms.platform.available)
+                  SettingsRow(
+                    words: [t.setupTitle, t.settingsAlarmSetupDetail],
+                    child: ListTile(
+                      key: const ValueKey('alarmSetup'),
+                      leading: const Icon(Icons.alarm_on),
+                      title: Text(t.setupTitle),
+                      subtitle: Text(t.settingsAlarmSetupDetail),
+                      onTap: () => _push(
+                        Builder(
+                          builder: (context) => SetupScreen(
+                            alarms: widget.alarms,
+                            onDone: () => Navigator.of(context).pop(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                SettingsRow(
+                  words: [t.renagDevice, t.settingsRenagDetail],
+                  child: ControlBelow(
+                    leading: const Icon(Icons.repeat),
+                    title: Text(t.renagDevice),
+                    subtitle: Text(t.settingsRenagDetail),
+                    control: ChoiceChips<int>(
+                      key: const ValueKey('renagDevice'),
+                      value: renag,
+                      onChanged: (minutes) =>
+                          _setRenag(Duration(minutes: minutes)),
+                      options: [
+                        for (final m in renagChoices)
+                          RadioOption(value: m, title: Text(t.renagMinutes(m))),
+                      ],
+                    ),
+                  ),
+                ),
+                SettingsRow(
+                  words: [t.allDayFrom, t.allDayFromDetail],
+                  child: ListTile(
+                    key: const ValueKey('allDayFrom'),
+                    leading: const Icon(Icons.wb_sunny_outlined),
+                    title: Text(t.allDayFrom),
+                    subtitle: Text(t.allDayFromDetail),
+                    trailing: Text(
+                      clockText(
+                        Localizations.localeOf(context).toString(),
+                        _allDayFrom,
+                      ),
+                    ),
+                    onTap: _pickAllDayFrom,
+                  ),
+                ),
+                if (widget.alarms.platform.available &&
+                    widget.alarms.platform.choosesSound)
+                  SettingsRow(
+                    words: [t.alarmSound, soundDetail],
+                    child: ListTile(
+                      key: const ValueKey('alarmSound'),
+                      leading: const Icon(Icons.music_note_outlined),
+                      title: Text(t.alarmSound),
+                      subtitle: Text(soundDetail),
+                      onTap: _pickSound,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      (
+        SettingsPage.agenda,
+        'nudges',
+        t.settingsNudges,
+        _NudgeSettings(
+          store: widget.store,
+          alarms: widget.alarms,
+          headingKey: _heading('nudges'),
+        ),
+      ),
+      (
+        SettingsPage.capture,
+        'capture',
+        t.settingsCapture,
+        SettingsGroup(
+          heading: t.settingsCapture,
+          headingKey: _heading('capture'),
+          children: [
+            SettingsSection(
+              children: [
+                SettingsRow(
+                  words: [t.namedPlacesTitle, t.settingsNamedPlacesDetail],
+                  child: ListTile(
+                    leading: const Icon(Icons.place_outlined),
+                    title: Text(t.namedPlacesTitle),
+                    subtitle: Text(t.settingsNamedPlacesDetail),
+                    onTap: () => _push(
+                      NamedPlacesScreen(namedPlaces: NamedPlaces(widget.store)),
+                    ),
+                  ),
+                ),
+                if (ContextScope.of(context).available)
+                  SettingsRow(
+                    words: [
+                      t.captureContextTitle,
+                      t.settingsCaptureContextDetail,
+                    ],
+                    child: ListTile(
+                      leading: const Icon(Icons.manage_history),
+                      title: Text(t.captureContextTitle),
+                      subtitle: Text(t.settingsCaptureContextDetail),
+                      onTap: () =>
+                          _push(CaptureContextScreen(store: widget.store)),
+                    ),
+                  ),
+                if (speech != null && speech.model.platform.available)
+                  SettingsRow(
+                    words: [t.speechModelTitle, t.settingsSpeechModelDetail],
+                    child: ListTile(
+                      leading: const Icon(Icons.record_voice_over_outlined),
+                      title: Text(t.speechModelTitle),
+                      subtitle: Text(t.settingsSpeechModelDetail),
+                      onTap: () =>
+                          _push(SpeechModelScreen(model: speech.model)),
+                    ),
+                  ),
+                if (VoiceScope.of(context).available)
+                  SettingsRow(
+                    words: [t.recordingPause, t.recordingPauseDetail],
+                    child: ControlBelow(
+                      leading: const Icon(Icons.mic_off_outlined),
+                      title: Text(t.recordingPause),
+                      subtitle: Text(t.recordingPauseDetail),
+                      control: ChoiceChips<int>(
+                        key: const ValueKey('recordingPause'),
+                        value: _pauseSeconds,
+                        onChanged: _setPause,
+                        options: [
+                          RadioOption(
+                            value: 0,
+                            title: Text(t.recordingPauseOff),
+                          ),
+                          for (final s in recordingPauseChoices)
+                            RadioOption(
+                              value: s,
+                              title: Text(t.recordingPauseSeconds(s)),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                if (PrintScope.of(context) case final printing
+                    when printing.available)
+                  SettingsRow(
+                    words: [
+                      t.printService,
+                      t.printServiceOn,
+                      t.printServiceOff,
+                      t.printServiceUnknown,
+                      t.printServiceOpen,
+                    ],
+                    child: _PrintServiceRow(printing: printing),
+                  ),
+                if (AutofillScope.of(context).available ||
+                    PasskeyScope.of(context).available)
+                  SettingsRow(
+                    words: [
+                      t.passwordsAndPasskeys,
+                      t.passwordsAndPasskeysDetail,
+                      t.passwordsChangeInAndroid,
+                      t.autofillServiceTurnOn,
+                      t.passwordsTurnOff,
+                    ],
+                    child: _PasswordsRow(
+                      autofill: AutofillScope.of(context),
+                      passkeys: PasskeyScope.of(context),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      (
+        SettingsPage.capture,
+        'quick-note',
+        t.settingsQuickNote,
+        _QuickNoteSettings(
+          store: widget.store,
+          headingKey: _heading('quick-note'),
+        ),
+      ),
+      if (LockScope.of(context) case final lock?)
+        (
+          SettingsPage.privacy,
+          'privacy',
+          t.settingsPrivacy,
+          LockSettingsSection(
+            lock: lock,
+            alarms: widget.alarms,
+            places: Places(widget.store),
+            headingKey: _heading('privacy'),
+          ),
+        ),
+      (
+        SettingsPage.capture,
+        'typing',
+        t.settingsTyping,
+        SettingsGroup(
+          heading: t.settingsTyping,
+          headingKey: _heading('typing'),
+          children: [
+            SettingsSection(
+              children: [
+                SettingsRow(
+                  words: [t.twoRowEditor, t.twoRowEditorDetail],
+                  child: SwitchBelow(
+                    switchKey: const ValueKey('twoRowEditor'),
+                    leading: const Icon(Icons.keyboard_outlined),
+                    value: _twoRows,
+                    onChanged: _setTwoRows,
+                    title: Text(t.twoRowEditor),
+                    subtitle: Text(t.twoRowEditorDetail),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      (
+        SettingsPage.privacy,
+        'history',
+        t.settingsHistory,
+        SettingsGroup(
+          heading: t.settingsHistory,
+          headingKey: _heading('history'),
+          children: [
+            SettingsSection(
+              children: [
+                SettingsRow(
+                  words: [t.showStreaks, t.showStreaksDetail],
+                  child: SwitchBelow(
+                    switchKey: const ValueKey('streaks'),
+                    leading: const Icon(Icons.local_fire_department_outlined),
+                    value: _streaksOn,
+                    onChanged: _setStreaks,
+                    title: Text(t.showStreaks),
+                    subtitle: Text(t.showStreaksDetail),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      // Ask is experimental and offered in Advanced only
+      // (#333); switched on, it stays on in Simple, where
+      // what exists still works, its provider with it
+      // (obf-1192).
+      if (_advanced || _askOn)
+        (
+          SettingsPage.other,
+          'ask',
+          t.phoneAskTitle,
+          SettingsGroup(
+            heading: t.phoneAskTitle,
+            headingKey: _heading('ask'),
+            children: [
+              SettingsSection(
+                children: [
+                  SettingsRow(
+                    words: [t.phoneAskSwitch, t.phoneAskSwitchDetail],
+                    child: SwitchBelow(
+                      switchKey: const ValueKey('askOn'),
+                      leading: const Icon(Icons.question_answer_outlined),
+                      value: _askOn,
+                      onChanged: _setAsk,
+                      title: Text(t.phoneAskSwitch),
+                      subtitle: Text(t.phoneAskSwitchDetail),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      // The last of this phone's own: whether tips show
+      // (obf-1060), and every screen explaining itself
+      // again (obf-1043).
+      (
+        SettingsPage.help,
+        'tips',
+        t.settingsTips,
+        SettingsGroup(
+          heading: t.settingsTips,
+          headingKey: _heading('tips'),
+          children: [
+            SettingsSection(
+              children: [
+                SettingsRow(
+                  words: [t.settingsTipsSwitch, t.settingsTipsSwitchDetail],
+                  child: Spotlight(
+                    id: 'settings-tips-switch',
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: _tips,
+                      builder: (context, on, _) => SwitchBelow(
+                        switchKey: const ValueKey('tipsOn'),
+                        leading: const Icon(Icons.lightbulb_outline),
+                        value: on,
+                        onChanged: _tips.set,
+                        title: Text(t.settingsTipsSwitch),
+                        subtitle: Text(t.settingsTipsSwitchDetail),
+                      ),
+                    ),
+                  ),
+                ),
+                SettingsRow(
+                  words: [t.settingsShowTips],
+                  child: Spotlight(
+                    id: 'settings-show-tips',
+                    child: ListTile(
+                      key: const ValueKey('showTips'),
+                      leading: const Icon(Icons.tips_and_updates_outlined),
+                      title: Text(t.settingsShowTips),
+                      onTap: _showTips,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      // The person's own, on all of their own Devices
+      // (#197): after the settings of this phone, before
+      // Send feedback.
+      (
+        SettingsPage.help,
+        'features',
+        t.features,
+        SettingsGroup(
+          heading: t.features,
+          headingKey: _heading('features'),
+          children: [
+            SettingsSection(
+              children: [
+                SettingsRow(
+                  // Drawn as one piece, named by its heading.
+                  label: t.features,
+                  words: [
+                    t.featuresDetail,
+                    t.featuresSimple,
+                    t.featuresSimpleDetail,
+                    t.featuresAdvanced,
+                    t.featuresAdvancedDetail,
+                  ],
+                  child: Spotlight(
+                    id: 'settings-features',
+                    child: FeaturesChoice(
+                      advanced: _advanced,
+                      onChanged: _setAdvanced,
+                      detailPadding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      (
+        SettingsPage.help,
+        'feedback',
+        t.feedbackTitle,
+        SettingsGroup(
+          children: [
+            const SizedBox(height: 16),
+            SettingsSection(
+              children: [
+                SettingsRow(
+                  words: [t.feedbackTitle, t.feedbackSettingsDetail],
+                  child: ListTile(
+                    key: const ValueKey('sendFeedback'),
+                    leading: const Icon(Icons.feedback_outlined),
+                    title: Text(t.feedbackTitle),
+                    subtitle: Text(t.feedbackSettingsDetail),
+                    onTap: () => _push(FeedbackScreen(store: widget.store)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ];
+    final page = widget.page;
+    if (page != null) return _groupPage(context, page, sections);
     return Scaffold(
       appBar: pageBar(
         context,
@@ -388,11 +1056,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (_query.isEmpty)
+                    if (_query.isEmpty) ...[
                       Padding(
                         padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
                         child: Text(t.settingsIntro),
                       ),
+                      _groupRows(context, sections),
+                    ],
                     if (_query.isNotEmpty && _nothingFor == _query)
                       Padding(
                         padding: const EdgeInsets.all(24),
@@ -401,529 +1071,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           key: const ValueKey('settingsSearchNothing'),
                         ),
                       ),
-                    SettingsGroup(
-                      heading: t.settingsLook,
-                      headingKey: _heading('look'),
-                      children: [
-                        SettingsSection(
-                          children: [
-                            SettingsRow(
-                              words: [t.themeSystem, t.themeLight, t.themeDark],
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  16,
-                                  8,
-                                  16,
-                                  0,
-                                ),
-                                // At the card's start, not its middle.
-                                child: Align(
-                                  alignment: AlignmentDirectional.centerStart,
-                                  child: ChoiceChips<ThemeChoice>(
-                                    key: const ValueKey('theme'),
-                                    value: _theme,
-                                    options: [
-                                      RadioOption(
-                                        value: ThemeChoice.system,
-                                        title: Text(t.themeSystem),
-                                        secondary: const Icon(
-                                          Icons.brightness_auto_outlined,
-                                        ),
-                                      ),
-                                      RadioOption(
-                                        value: ThemeChoice.light,
-                                        title: Text(t.themeLight),
-                                        secondary: const Icon(
-                                          Icons.light_mode_outlined,
-                                        ),
-                                      ),
-                                      RadioOption(
-                                        value: ThemeChoice.dark,
-                                        title: Text(t.themeDark),
-                                        secondary: const Icon(
-                                          Icons.dark_mode_outlined,
-                                        ),
-                                      ),
-                                    ],
-                                    onChanged: _setTheme,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SettingsRow(
-                              words: [
-                                t.textSize,
-                                t.textSizeDetail,
-                                t.textSizeNormal,
-                                t.textSizeLarger,
-                                t.textSizeLargest,
-                              ],
-                              child: ControlBelow(
-                                leading: const Icon(Icons.format_size),
-                                title: Text(t.textSize),
-                                subtitle: Text(t.textSizeDetail),
-                                control: ChoiceChips<TextSize>(
-                                  key: const ValueKey('textSize'),
-                                  value: _textSize,
-                                  options: [
-                                    RadioOption(
-                                      key: const ValueKey('textSize-normal'),
-                                      value: TextSize.normal,
-                                      title: Text(t.textSizeNormal),
-                                    ),
-                                    RadioOption(
-                                      key: const ValueKey('textSize-larger'),
-                                      value: TextSize.larger,
-                                      title: Text(t.textSizeLarger),
-                                    ),
-                                    RadioOption(
-                                      key: const ValueKey('textSize-largest'),
-                                      value: TextSize.largest,
-                                      title: Text(t.textSizeLargest),
-                                    ),
-                                  ],
-                                  onChanged: _setTextSize,
-                                ),
-                              ),
-                            ),
-                            SettingsRow(
-                              words: [t.fatFingers, t.fatFingersDetail],
-                              child: SwitchBelow(
-                                switchKey: const ValueKey('fatFingers'),
-                                leading: const Icon(Icons.touch_app_outlined),
-                                value: _fatFingers,
-                                onChanged: _setFatFingers,
-                                title: Text(t.fatFingers),
-                                subtitle: Text(t.fatFingersDetail),
-                              ),
-                            ),
-                            SettingsRow(
-                              words: [t.tapMarks, t.tapMarksDetail],
-                              child: ValueListenableBuilder<bool>(
-                                valueListenable: _tapMarks,
-                                builder: (context, on, _) => SwitchBelow(
-                                  switchKey: const ValueKey('tapMarks'),
-                                  leading: const Icon(Icons.priority_high),
-                                  value: on,
-                                  onChanged: _tapMarks.set,
-                                  title: Text(t.tapMarks),
-                                  subtitle: Text(t.tapMarksDetail),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    SettingsGroup(
-                      heading: t.settingsUnits,
-                      headingKey: _heading('units'),
-                      children: [
-                        SettingsSection(
-                          children: [
-                            SettingsRow(
-                              words: [
-                                t.settingsUnitsDetail,
-                                regionUnits,
-                                t.unitSystemMetric,
-                                t.unitSystemImperial,
-                              ],
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      16,
-                                      12,
-                                      16,
-                                      0,
-                                    ),
-                                    child: Text(t.settingsUnitsDetail),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                    ),
-                                    child: RadioColumn<_UnitChoice>(
-                                      key: const ValueKey('unitSystem'),
-                                      value: _units,
-                                      options: [
-                                        RadioOption(
-                                          key: const ValueKey(
-                                            'unitSystem-region',
-                                          ),
-                                          value: _UnitChoice.region,
-                                          title: Text(regionUnits),
-                                        ),
-                                        RadioOption(
-                                          key: const ValueKey(
-                                            'unitSystem-metric',
-                                          ),
-                                          value: _UnitChoice.metric,
-                                          title: Text(t.unitSystemMetric),
-                                        ),
-                                        RadioOption(
-                                          key: const ValueKey(
-                                            'unitSystem-imperial',
-                                          ),
-                                          value: _UnitChoice.imperial,
-                                          title: Text(t.unitSystemImperial),
-                                        ),
-                                      ],
-                                      onChanged: _setUnits,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    SettingsGroup(
-                      heading: t.settingsAgenda,
-                      headingKey: _heading('agenda'),
-                      children: [
-                        SettingsSection(
-                          children: [
-                            SettingsRow(
-                              words: [
-                                t.hideCheckedOnAgenda,
-                                t.hideCheckedOnAgendaDetail,
-                              ],
-                              child: SwitchBelow(
-                                switchKey: const ValueKey('agendaHideChecked'),
-                                leading: const Icon(Icons.playlist_remove),
-                                value: _hidesChecked,
-                                onChanged: _setHidesChecked,
-                                title: Text(t.hideCheckedOnAgenda),
-                                subtitle: Text(t.hideCheckedOnAgendaDetail),
-                              ),
-                            ),
-                            SettingsRow(
-                              words: [
-                                t.trashDoneReminder,
-                                t.trashDoneReminderDetail,
-                              ],
-                              child: SwitchBelow(
-                                switchKey: const ValueKey('trashDoneReminder'),
-                                leading: const Icon(Icons.auto_delete_outlined),
-                                value: _trashesDone,
-                                onChanged: _setTrashesDone,
-                                title: Text(t.trashDoneReminder),
-                                subtitle: Text(t.trashDoneReminderDetail),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    SettingsGroup(
-                      heading: t.settingsAlarms,
-                      headingKey: _heading('alarms'),
-                      children: [
-                        SettingsSection(
-                          children: [
-                            if (widget.alarms.platform.available)
-                              SettingsRow(
-                                words: [
-                                  t.notificationsHere,
-                                  t.notificationsHereDetail,
-                                ],
-                                child: SwitchBelow(
-                                  switchKey: const ValueKey(
-                                    'notificationsHere',
-                                  ),
-                                  leading: const Icon(
-                                    Icons.notifications_active_outlined,
-                                  ),
-                                  value: _alertsOn,
-                                  onChanged: _setAlerts,
-                                  title: Text(t.notificationsHere),
-                                  subtitle: Text(t.notificationsHereDetail),
-                                ),
-                              ),
-                            if (widget.alarms.platform.available)
-                              SettingsRow(
-                                words: [
-                                  t.setupTitle,
-                                  t.settingsAlarmSetupDetail,
-                                ],
-                                child: ListTile(
-                                  key: const ValueKey('alarmSetup'),
-                                  leading: const Icon(Icons.alarm_on),
-                                  title: Text(t.setupTitle),
-                                  subtitle: Text(t.settingsAlarmSetupDetail),
-                                  onTap: () => _push(
-                                    Builder(
-                                      builder: (context) => SetupScreen(
-                                        alarms: widget.alarms,
-                                        onDone: () =>
-                                            Navigator.of(context).pop(),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            SettingsRow(
-                              words: [t.renagDevice, t.settingsRenagDetail],
-                              child: ControlBelow(
-                                leading: const Icon(Icons.repeat),
-                                title: Text(t.renagDevice),
-                                subtitle: Text(t.settingsRenagDetail),
-                                control: ChoiceChips<int>(
-                                  key: const ValueKey('renagDevice'),
-                                  value: renag,
-                                  onChanged: (minutes) =>
-                                      _setRenag(Duration(minutes: minutes)),
-                                  options: [
-                                    for (final m in renagChoices)
-                                      RadioOption(
-                                        value: m,
-                                        title: Text(t.renagMinutes(m)),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            SettingsRow(
-                              words: [t.allDayFrom, t.allDayFromDetail],
-                              child: ListTile(
-                                key: const ValueKey('allDayFrom'),
-                                leading: const Icon(Icons.wb_sunny_outlined),
-                                title: Text(t.allDayFrom),
-                                subtitle: Text(t.allDayFromDetail),
-                                trailing: Text(
-                                  clockText(
-                                    Localizations.localeOf(context).toString(),
-                                    _allDayFrom,
-                                  ),
-                                ),
-                                onTap: _pickAllDayFrom,
-                              ),
-                            ),
-                            if (widget.alarms.platform.available &&
-                                widget.alarms.platform.choosesSound)
-                              SettingsRow(
-                                words: [t.alarmSound, soundDetail],
-                                child: ListTile(
-                                  key: const ValueKey('alarmSound'),
-                                  leading: const Icon(
-                                    Icons.music_note_outlined,
-                                  ),
-                                  title: Text(t.alarmSound),
-                                  subtitle: Text(soundDetail),
-                                  onTap: _pickSound,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    _NudgeSettings(
-                      store: widget.store,
-                      alarms: widget.alarms,
-                      headingKey: _heading('nudges'),
-                    ),
-                    SettingsGroup(
-                      heading: t.settingsCapture,
-                      headingKey: _heading('capture'),
-                      children: [
-                        SettingsSection(
-                          children: [
-                            SettingsRow(
-                              words: [
-                                t.namedPlacesTitle,
-                                t.settingsNamedPlacesDetail,
-                              ],
-                              child: ListTile(
-                                leading: const Icon(Icons.place_outlined),
-                                title: Text(t.namedPlacesTitle),
-                                subtitle: Text(t.settingsNamedPlacesDetail),
-                                onTap: () => _push(
-                                  NamedPlacesScreen(
-                                    namedPlaces: NamedPlaces(widget.store),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            if (ContextScope.of(context).available)
-                              SettingsRow(
-                                words: [
-                                  t.captureContextTitle,
-                                  t.settingsCaptureContextDetail,
-                                ],
-                                child: ListTile(
-                                  leading: const Icon(Icons.manage_history),
-                                  title: Text(t.captureContextTitle),
-                                  subtitle: Text(
-                                    t.settingsCaptureContextDetail,
-                                  ),
-                                  onTap: () => _push(
-                                    CaptureContextScreen(store: widget.store),
-                                  ),
-                                ),
-                              ),
-                            if (speech != null &&
-                                speech.model.platform.available)
-                              SettingsRow(
-                                words: [
-                                  t.speechModelTitle,
-                                  t.settingsSpeechModelDetail,
-                                ],
-                                child: ListTile(
-                                  leading: const Icon(
-                                    Icons.record_voice_over_outlined,
-                                  ),
-                                  title: Text(t.speechModelTitle),
-                                  subtitle: Text(t.settingsSpeechModelDetail),
-                                  onTap: () => _push(
-                                    SpeechModelScreen(model: speech.model),
-                                  ),
-                                ),
-                              ),
-                            if (VoiceScope.of(context).available)
-                              SettingsRow(
-                                words: [
-                                  t.recordingPause,
-                                  t.recordingPauseDetail,
-                                ],
-                                child: ControlBelow(
-                                  leading: const Icon(Icons.mic_off_outlined),
-                                  title: Text(t.recordingPause),
-                                  subtitle: Text(t.recordingPauseDetail),
-                                  control: ChoiceChips<int>(
-                                    key: const ValueKey('recordingPause'),
-                                    value: _pauseSeconds,
-                                    onChanged: _setPause,
-                                    options: [
-                                      RadioOption(
-                                        value: 0,
-                                        title: Text(t.recordingPauseOff),
-                                      ),
-                                      for (final s in recordingPauseChoices)
-                                        RadioOption(
-                                          value: s,
-                                          title: Text(
-                                            t.recordingPauseSeconds(s),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            if (PrintScope.of(context) case final printing
-                                when printing.available)
-                              SettingsRow(
-                                words: [
-                                  t.printService,
-                                  t.printServiceOn,
-                                  t.printServiceOff,
-                                  t.printServiceUnknown,
-                                  t.printServiceOpen,
-                                ],
-                                child: _PrintServiceRow(printing: printing),
-                              ),
-                            if (AutofillScope.of(context).available ||
-                                PasskeyScope.of(context).available)
-                              SettingsRow(
-                                words: [
-                                  t.passwordsAndPasskeys,
-                                  t.passwordsAndPasskeysDetail,
-                                  t.passwordsChangeInAndroid,
-                                  t.autofillServiceTurnOn,
-                                  t.passwordsTurnOff,
-                                ],
-                                child: _PasswordsRow(
-                                  autofill: AutofillScope.of(context),
-                                  passkeys: PasskeyScope.of(context),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    _QuickNoteSettings(
-                      store: widget.store,
-                      headingKey: _heading('quick-note'),
-                    ),
-                    if (hasCalendarPage(context))
-                      SettingsGroup(
-                        heading: t.settingsCalendar,
-                        headingKey: _heading('calendar'),
-                        children: [
-                          SettingsSection(
-                            children: [
-                              SettingsRow(
-                                words: [
-                                  t.calendarPageTitle,
-                                  t.settingsCalendarDetail,
-                                ],
-                                child: ListTile(
-                                  key: const ValueKey('calendarPage'),
-                                  leading: const Icon(Icons.event_outlined),
-                                  title: Text(t.calendarPageTitle),
-                                  subtitle: Text(t.settingsCalendarDetail),
-                                  onTap: () => _push(
-                                    CalendarScreen(store: widget.store),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    if (LockScope.of(context) case final lock?)
-                      LockSettingsSection(
-                        lock: lock,
-                        alarms: widget.alarms,
-                        places: Places(widget.store),
-                        headingKey: _heading('privacy'),
-                      ),
-                    SettingsGroup(
-                      heading: t.settingsTyping,
-                      headingKey: _heading('typing'),
-                      children: [
-                        SettingsSection(
-                          children: [
-                            SettingsRow(
-                              words: [t.twoRowEditor, t.twoRowEditorDetail],
-                              child: SwitchBelow(
-                                switchKey: const ValueKey('twoRowEditor'),
-                                leading: const Icon(Icons.keyboard_outlined),
-                                value: _twoRows,
-                                onChanged: _setTwoRows,
-                                title: Text(t.twoRowEditor),
-                                subtitle: Text(t.twoRowEditorDetail),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    SettingsGroup(
-                      heading: t.settingsHistory,
-                      headingKey: _heading('history'),
-                      children: [
-                        SettingsSection(
-                          children: [
-                            SettingsRow(
-                              words: [t.showStreaks, t.showStreaksDetail],
-                              child: SwitchBelow(
-                                switchKey: const ValueKey('streaks'),
-                                leading: const Icon(
-                                  Icons.local_fire_department_outlined,
-                                ),
-                                value: _streaksOn,
-                                onChanged: _setStreaks,
-                                title: Text(t.showStreaks),
-                                subtitle: Text(t.showStreaksDetail),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
                     // The Imports are in the Areas list's ⋮ (obf-1096);
                     // a search for them says so, and its tap leads there.
                     if (_query.isNotEmpty && ImportsScreen.offered(context))
@@ -952,186 +1099,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ],
                       ),
-                    // Ask is experimental and offered in Advanced only
-                    // (#333); switched on, it stays on in Simple, where
-                    // what exists still works, its provider with it
-                    // (obf-1192).
-                    if (_advanced || _askOn)
-                      SettingsGroup(
-                        heading: t.phoneAskTitle,
-                        children: [
-                          SettingsSection(
-                            children: [
-                              SettingsRow(
-                                words: [
-                                  t.phoneAskSwitch,
-                                  t.phoneAskSwitchDetail,
-                                ],
-                                child: SwitchBelow(
-                                  switchKey: const ValueKey('askOn'),
-                                  leading: const Icon(
-                                    Icons.question_answer_outlined,
-                                  ),
-                                  value: _askOn,
-                                  onChanged: _setAsk,
-                                  title: Text(t.phoneAskSwitch),
-                                  subtitle: Text(t.phoneAskSwitchDetail),
-                                ),
-                              ),
-                              // The provider the phone asks, its address,
-                              // model and key (obf-1192), as the
-                              // desktop's AI settings have them.
-                              if (_askOn)
-                                SettingsRow(
-                                  words: [
-                                    t.phoneAskProvider,
-                                    t.phoneAskBotAnthropic,
-                                    t.phoneAskBotOpenai,
-                                    t.phoneAskBotUrl,
-                                    t.phoneAskBotModel,
-                                    t.phoneAskBotKey,
-                                    t.phoneAskBotThinks,
-                                  ],
-                                  child: ListTile(
-                                    key: const ValueKey('ask-provider'),
-                                    leading: const Icon(
-                                      Icons.smart_toy_outlined,
-                                    ),
-                                    title: Text(t.phoneAskProvider),
-                                    subtitle: switch (_askProvider) {
-                                      null => null,
-                                      AskProvider(unready: _?) => Text(
-                                        t.phoneAskProviderNone,
-                                      ),
-                                      final AskProvider provider => Text(
-                                        t.phoneAskProviderShown(
-                                          provider.name,
-                                          provider.model,
-                                        ),
-                                      ),
-                                    },
-                                    onTap: () => unawaited(_openAskProvider()),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    // The last of this phone's own: whether tips show
-                    // (obf-1060), and every screen explaining itself
-                    // again (obf-1043).
-                    SettingsGroup(
-                      heading: t.settingsTips,
-                      children: [
-                        SettingsSection(
-                          children: [
-                            SettingsRow(
-                              words: [
-                                t.settingsTipsSwitch,
-                                t.settingsTipsSwitchDetail,
-                              ],
-                              child: Spotlight(
-                                id: 'settings-tips-switch',
-                                child: ValueListenableBuilder<bool>(
-                                  valueListenable: _tips,
-                                  builder: (context, on, _) => SwitchBelow(
-                                    switchKey: const ValueKey('tipsOn'),
-                                    leading: const Icon(
-                                      Icons.lightbulb_outline,
-                                    ),
-                                    value: on,
-                                    onChanged: _tips.set,
-                                    title: Text(t.settingsTipsSwitch),
-                                    subtitle: Text(t.settingsTipsSwitchDetail),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SettingsRow(
-                              words: [t.settingsShowTips],
-                              child: Spotlight(
-                                id: 'settings-show-tips',
-                                child: ListTile(
-                                  key: const ValueKey('showTips'),
-                                  leading: const Icon(
-                                    Icons.tips_and_updates_outlined,
-                                  ),
-                                  title: Text(t.settingsShowTips),
-                                  onTap: _showTips,
-                                ),
-                              ),
-                            ),
-                          ],
+                    // Each setting found, a tap opening its group's page
+                    // at its section (obf-1284).
+                    if (_query.isNotEmpty)
+                      for (final (group, slug, _, section) in sections)
+                        SettingsHits(
+                          page: settingsPageName(t, group),
+                          onOpen: () => unawaited(_openPage(group, slug)),
+                          child: section,
                         ),
-                      ],
-                    ),
-                    // The person's own, on all of their own Devices
-                    // (#197): after the settings of this phone, before
-                    // Send feedback.
-                    SettingsGroup(
-                      heading: t.features,
-                      headingKey: _heading('features'),
-                      children: [
-                        SettingsSection(
-                          children: [
-                            SettingsRow(
-                              words: [
-                                t.featuresDetail,
-                                t.featuresSimple,
-                                t.featuresSimpleDetail,
-                                t.featuresAdvanced,
-                                t.featuresAdvancedDetail,
-                              ],
-                              child: Spotlight(
-                                id: 'settings-features',
-                                child: FeaturesChoice(
-                                  advanced: _advanced,
-                                  onChanged: _setAdvanced,
-                                  detailPadding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    12,
-                                    16,
-                                    0,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    // The person's own too (obf-1246), Simple and
-                    // Advanced alike.
-                    CategorySettings(
-                      store: widget.store,
-                      headingKey: _heading('categories'),
-                    ),
-                    // The person's own too (obf-1037), Simple and
-                    // Advanced alike.
-                    _GrammarSettings(store: widget.store),
-                    SettingsGroup(
-                      children: [
-                        const SizedBox(height: 16),
-                        SettingsSection(
-                          children: [
-                            SettingsRow(
-                              words: [
-                                t.feedbackTitle,
-                                t.feedbackSettingsDetail,
-                              ],
-                              child: ListTile(
-                                key: const ValueKey('sendFeedback'),
-                                leading: const Icon(Icons.feedback_outlined),
-                                title: Text(t.feedbackTitle),
-                                subtitle: Text(t.feedbackSettingsDetail),
-                                onTap: () =>
-                                    _push(FeedbackScreen(store: widget.store)),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
                   ],
                 ),
               ),
@@ -1141,6 +1117,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
   }
+
+  /// One row per group (obf-1284), each its name and the headings of its
+  /// sections, a tap opening its page.
+  Widget _groupRows(
+    BuildContext context,
+    List<(SettingsPage, String, String, Widget)> sections,
+  ) {
+    final t = context.t;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: SettingsSection(
+        children: [
+          for (final group in SettingsPage.values)
+            if (sections.any((s) => s.$1 == group))
+              ListTile(
+                key: ValueKey('settings-page-${group.name}'),
+                leading: Icon(group.icon),
+                title: Text(settingsPageName(t, group)),
+                subtitle: Text(
+                  [
+                    for (final (of, _, heading, _) in sections)
+                      if (of == group) heading,
+                  ].join(', '),
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => unawaited(_openPage(group)),
+              ),
+        ],
+      ),
+    );
+  }
+
+  /// The page of the group [group] (obf-1284): its sections, each a card
+  /// under its heading, with no search of its own.
+  Widget _groupPage(
+    BuildContext context,
+    SettingsPage group,
+    List<(SettingsPage, String, String, Widget)> sections,
+  ) => Scaffold(
+    appBar: pageBar(context, title: settingsPageName(context.t, group)),
+    body: SingleChildScrollView(
+      padding: clearOfSystemBars(context, const EdgeInsets.only(bottom: 24)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (of, _, _, section) in sections)
+            if (of == group) section,
+        ],
+      ),
+    ),
+  );
 }
 
 /// Print to Old Brain Fix (#293): whether Android has the app's print
@@ -1420,6 +1447,7 @@ class _NudgeSettingsState extends State<_NudgeSettings> {
             if (_quietOn) ...[
               SettingsRow(
                 words: [t.quietHours, t.quietFrom],
+                label: t.quietFrom,
                 child: ListTile(
                   key: const ValueKey('quietFrom'),
                   leading: const SizedBox.shrink(),
@@ -1430,6 +1458,7 @@ class _NudgeSettingsState extends State<_NudgeSettings> {
               ),
               SettingsRow(
                 words: [t.quietHours, t.quietUntil],
+                label: t.quietUntil,
                 child: ListTile(
                   key: const ValueKey('quietUntil'),
                   leading: const SizedBox.shrink(),
@@ -1501,163 +1530,5 @@ class _QuickNoteSettingsState extends State<_QuickNoteSettings> {
         ),
       ],
     );
-  }
-}
-
-/// Code languages (obf-1037): the person's own grammars, a setting of the
-/// person synced to all of their own Devices, each with Remove, and "Add
-/// grammar…", which picks a file of any kind with the system's picker,
-/// as a Sublime syntax definition has no media type. A file the cores
-/// refuse is said in red under the button, with what is wrong, and
-/// nothing is added.
-class _GrammarSettings extends StatefulWidget {
-  final Store store;
-
-  const _GrammarSettings({required this.store});
-
-  @override
-  State<_GrammarSettings> createState() => _GrammarSettingsState();
-}
-
-class _GrammarSettingsState extends State<_GrammarSettings> {
-  late List<Grammar> _added = widget.store.grammars.added;
-
-  /// The file the last pick refused and why; null once one was added.
-  ({String file, String reason})? _refused;
-
-  var _picking = false;
-
-  Future<void> _add() async {
-    if (_picking) return;
-    final files = FileScope.of(context);
-    setState(() => _picking = true);
-    var picked = const <DeviceFile>[];
-    try {
-      picked = await files.pickFiles();
-    } finally {
-      if (mounted) setState(() => _picking = false);
-    }
-    ({String file, String reason})? refused;
-    var added = false;
-    try {
-      for (final file in picked) {
-        try {
-          widget.store.addGrammar(_grammarBytes(file.path));
-          added = true;
-        } on GrammarRefused catch (e) {
-          refused ??= (file: _fileName(file), reason: e.reason);
-        } on FileSystemException catch (e) {
-          refused ??= (file: _fileName(file), reason: e.message);
-        }
-      }
-    } finally {
-      dropDeviceFiles(picked);
-    }
-    if (!mounted) return;
-    setState(() {
-      _added = widget.store.grammars.added;
-      if (refused != null) {
-        _refused = refused;
-      } else if (added) {
-        _refused = null;
-      }
-    });
-  }
-
-  void _remove(String scope) {
-    widget.store.removeGrammar(scope);
-    setState(() => _added = widget.store.grammars.added);
-  }
-
-  /// An added grammar: its name, the built-in one it replaces or else its
-  /// scope, and Remove, which removes it at once.
-  SettingsRow _grammarRow(AppLocalizations t, Grammar grammar) {
-    final detail = switch (Grammars.builtIn.byScope(grammar.scope)) {
-      final builtIn? => t.grammarInPlaceOf(builtIn.name),
-      null => grammar.scope,
-    };
-    return SettingsRow(
-      words: [t.grammarsTitle, grammar.name, detail],
-      child: ListTile(
-        key: ValueKey('grammar-${grammar.scope}'),
-        leading: const Icon(Icons.code),
-        title: Text(grammar.name),
-        subtitle: Text(detail),
-        trailing: TextButton(
-          key: ValueKey('grammar-remove-${grammar.scope}'),
-          onPressed: () => _remove(grammar.scope),
-          child: Text(t.grammarRemove),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.t;
-    final refused = _refused;
-    return SettingsGroup(
-      heading: t.grammarsTitle,
-      children: [
-        SettingsSection(
-          children: [
-            SettingsRow(
-              words: [t.grammarsTitle, t.grammarsHint],
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Text(t.grammarsHint),
-              ),
-            ),
-            for (final grammar in _added) _grammarRow(t, grammar),
-            if (FileScope.of(context).pickable)
-              SettingsRow(
-                words: [t.grammarsTitle, t.grammarAdd],
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Spotlight(
-                      id: 'settings-grammar',
-                      child: ListTile(
-                        key: const ValueKey('grammarAdd'),
-                        leading: const Icon(Icons.add),
-                        title: Text(t.grammarAdd),
-                        enabled: !_picking,
-                        onTap: _add,
-                      ),
-                    ),
-                    if (refused != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                        child: Text(
-                          t.grammarRefused(refused.file, refused.reason),
-                          key: const ValueKey('grammarRefused'),
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// A picked file's name as the picker gave it, else its copy's.
-String _fileName(DeviceFile file) => file.name.isNotEmpty
-    ? file.name
-    : file.path.substring(file.path.lastIndexOf(Platform.pathSeparator) + 1);
-
-/// The first [maxGrammarBytes] and one more of the file at [path]: enough
-/// for the core to refuse a larger one, without reading a large one whole.
-List<int> _grammarBytes(String path) {
-  final file = File(path).openSync();
-  try {
-    return file.readSync(maxGrammarBytes + 1);
-  } finally {
-    file.closeSync();
   }
 }
