@@ -9,10 +9,19 @@ import 'package:oldbrainfix/src/settings_screen.dart';
 /// picture of the Agenda's top corner was.
 final profileButton = find.byKey(const ValueKey('profile'));
 
-/// Shows the Dashboard as the user does from the Agenda: a swipe right
+/// Shows the Dashboard as the user does from the Agenda: a swipe right,
+/// on the big screen its entry in the sidebar
 /// (obf-1276). Shown already, it stays.
 Future<void> showDashboard(WidgetTester tester) async {
   if (find.byType(DashboardScreen).hitTestable().evaluate().isNotEmpty) {
+    return;
+  }
+  // On the big screen the pages do not swipe: the sidebar moves between
+  // them (obf-1148).
+  final side = find.byKey(const ValueKey('sidebar-dashboard'));
+  if (side.hitTestable().evaluate().isNotEmpty) {
+    await tester.tap(side);
+    await tester.pumpAndSettle();
     return;
   }
   await tester.fling(
