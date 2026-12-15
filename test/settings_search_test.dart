@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations_de.dart';
 import 'package:oldbrainfix/l10n/app_localizations_en.dart';
 import 'package:oldbrainfix/src/app.dart';
-import 'package:oldbrainfix/src/areas_screen.dart';
+import 'package:oldbrainfix/src/imports_screen.dart';
 import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -324,8 +324,8 @@ void main() {
     );
   });
 
-  testWidgets('a search for the Imports shows a line that leads to the Areas '
-      'list, whose ⋮ holds them (obf-1096)', (tester) async {
+  testWidgets('a search for the Imports shows a line that says they are the '
+      'Dashboard\'s and opens them (obf-1096, obf-1314)', (tester) async {
     await tester.pumpWidget(
       OldBrainFixApp(
         store: store,
@@ -344,7 +344,7 @@ void main() {
     for (final query in ['import', 'Google Keep']) {
       await search(tester, query);
       expect(line, findsOneWidget);
-      expect(shown("Import… is in the Areas list's ⋮"), findsOneWidget);
+      expect(shown('The button Imports is on the Dashboard'), findsOneWidget);
       expect(nothing, findsNothing);
     }
     for (final query in ['dark', 'areas list']) {
@@ -355,10 +355,7 @@ void main() {
     await search(tester, 'import');
     await tester.tap(line);
     await tester.pumpAndSettle();
-    expect(find.byType(AreasScreen), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('areas-more')).last);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('areas-import')), findsOneWidget);
+    expect(find.byType(ImportsScreen), findsOneWidget);
   });
 
   testWidgets('says nothing of the Imports where none can be made', (

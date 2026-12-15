@@ -486,10 +486,7 @@ impl SyncHost {
                     };
                     embossed(ui, tones, true, None, |ui| {
                         ui.label(RichText::new(t.inviting_banner(&area, role)).strong());
-                        if ui
-                            .button(RichText::new(t.stop_inviting()).color(text))
-                            .clicked()
-                        {
+                        if crate::alt_keys::button(ui, t.stop_inviting(), text).clicked() {
                             action = Some(SyncAction::StopInviting);
                         }
                     });
@@ -557,11 +554,9 @@ impl SyncHost {
                                 .format("%Y-%m-%d %H:%M")
                                 .to_string();
                             let origin = conflict_origin(t, store, &version.entry, &when);
-                            let button = egui::Button::new(
-                                RichText::new(format!("{value}\n{origin}")).color(text),
-                            );
-                            if ui
-                                .add_enabled(picks, button)
+                            let words = format!("{value}\n{origin}");
+                            let button = egui::Button::new(RichText::new(&words).color(text));
+                            if crate::alt_keys::add_enabled(ui, picks, button, &words, text)
                                 .on_hover_text(t.conflict_keep())
                                 .clicked()
                             {
@@ -628,9 +623,12 @@ impl SyncHost {
                             } else {
                                 t.paired_sync_now()
                             };
-                            let button = ui.add_enabled(
+                            let button = crate::alt_keys::add_enabled(
+                                ui,
                                 joinable,
                                 egui::Button::new(RichText::new(words).color(text)),
+                                words,
+                                text,
                             );
                             if first.as_ref() == Some(&device.id) {
                                 crate::spotlight::anchor(ui, "sync-now", button.rect);
@@ -648,10 +646,7 @@ impl SyncHost {
                             {
                                 action = Some(SyncAction::AutoSync(device.id.clone(), on));
                             }
-                            if ui
-                                .button(RichText::new(t.forget_device()).color(text))
-                                .clicked()
-                            {
+                            if crate::alt_keys::button(ui, t.forget_device(), text).clicked() {
                                 action = Some(SyncAction::Forget(device.id.clone()));
                             }
                         });
@@ -702,8 +697,8 @@ impl SyncHost {
             .inner_margin(egui::Margin::same(20));
         let pictures = &mut self.pictures;
         let mut action = None;
-        let modal = egui::Modal::new(id).frame(frame).show(ctx, |ui| {
-            ui.set_width(400.0);
+        let key = confirming.is_some();
+        let modal = crate::dialog_box::show(ctx, (id, key), frame, |ui| {
             ui.spacing_mut().item_spacing.y = 10.0;
             let text = ui.visuals().text_color();
             let weak = ui.visuals().weak_text_color();
@@ -738,7 +733,7 @@ impl SyncHost {
                 crate::design::dialog_title(ui, &t.sync_trust_question(&who));
                 t.sync_trust()
             };
-            ui.horizontal_wrapped(|ui| {
+            crate::dialog_box::buttons(ui, |ui| {
                 if crate::design::row_button(ui, t.sync_refuse()).clicked() {
                     action = Some(SyncAction::Trust(false));
                 }
@@ -781,10 +776,7 @@ impl SyncHost {
                         .small()
                         .color(weak),
                 );
-                if ui
-                    .button(RichText::new(t.sync_copy_code()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.sync_copy_code(), text).clicked() {
                     ui.ctx().copy_text(typed);
                 }
             });
@@ -826,9 +818,7 @@ impl SyncHost {
                 });
             } else {
                 let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                let clicked = ui
-                    .button(RichText::new(t.sync_join_button()).color(text))
-                    .clicked();
+                let clicked = crate::alt_keys::button(ui, t.sync_join_button(), text).clicked();
                 asked = entered || clicked;
             }
         });
@@ -928,10 +918,7 @@ fn folder_section(
         ui.label(RichText::new(t.folder_intro()).small().color(weak));
         match store.sync_folder().ok().flatten() {
             None => {
-                if ui
-                    .button(RichText::new(t.folder_pick()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.folder_pick(), text).clicked() {
                     action = Some(SyncAction::PickFolder);
                 }
             }
@@ -941,22 +928,13 @@ fn folder_section(
                     ui.label(RichText::new(line).color(if failed { error } else { weak }));
                 }
                 ui.horizontal(|ui| {
-                    if ui
-                        .button(RichText::new(t.folder_sync_now()).color(text))
-                        .clicked()
-                    {
+                    if crate::alt_keys::button(ui, t.folder_sync_now(), text).clicked() {
                         action = Some(SyncAction::FolderNow);
                     }
-                    if ui
-                        .button(RichText::new(t.folder_pick()).color(text))
-                        .clicked()
-                    {
+                    if crate::alt_keys::button(ui, t.folder_pick(), text).clicked() {
                         action = Some(SyncAction::PickFolder);
                     }
-                    if ui
-                        .button(RichText::new(t.folder_forget()).color(text))
-                        .clicked()
-                    {
+                    if crate::alt_keys::button(ui, t.folder_forget(), text).clicked() {
                         action = Some(SyncAction::ForgetFolder);
                     }
                 });
@@ -1001,33 +979,18 @@ fn bundle_section(
         ui.label(RichText::new(t.bundle_for()).color(text));
         for device in &devices {
             let on = bundle_for.as_ref() == Some(&device.id);
-            if ui
-                .radio(on, RichText::new(named(device)).color(text))
-                .clicked()
-            {
+            if crate::alt_keys::radio(ui, on, named(device), text).clicked() {
                 *bundle_for = Some(device.id.clone());
             }
         }
-        if ui
-            .radio(
-                bundle_for.is_none(),
-                RichText::new(t.bundle_everything()).color(text),
-            )
-            .clicked()
-        {
+        if crate::alt_keys::radio(ui, bundle_for.is_none(), t.bundle_everything(), text).clicked() {
             *bundle_for = None;
         }
         ui.horizontal(|ui| {
-            if ui
-                .button(RichText::new(t.bundle_save()).color(text))
-                .clicked()
-            {
+            if crate::alt_keys::button(ui, t.bundle_save(), text).clicked() {
                 action = Some(SyncAction::SaveBundle(bundle_for.clone()));
             }
-            if ui
-                .button(RichText::new(t.bundle_open()).color(text))
-                .clicked()
-            {
+            if crate::alt_keys::button(ui, t.bundle_open(), text).clicked() {
                 action = Some(SyncAction::OpenBundle);
             }
         });

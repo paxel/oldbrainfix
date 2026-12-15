@@ -2881,7 +2881,10 @@ pub fn table_clicks(
                 .max_rect(rect)
                 .layout(egui::Layout::left_to_right(egui::Align::Center));
             let said = t.table_show_all(count as i64);
-            let shown = ui.scope_builder(builder, |ui| ui.button(said).clicked());
+            let shown = ui.scope_builder(builder, |ui| {
+                let text = ui.visuals().text_color();
+                crate::alt_keys::button(ui, said, text).clicked()
+            });
             if shown.inner {
                 ui.data_mut(|d| {
                     let state: &mut TableState = d.get_temp_mut_or_default(spot.key);
@@ -2936,7 +2939,7 @@ pub(crate) fn table_menu(
                 text
             };
             let entry = egui::Button::new(RichText::new(words).color(colour));
-            if ui.add_enabled(enabled, entry).clicked() {
+            if crate::alt_keys::add_enabled(ui, enabled, entry, words, colour).clicked() {
                 picked = Some(act);
                 ui.close();
             }
@@ -3838,20 +3841,14 @@ pub fn box_clicks(
             if ticks {
                 for to in BoxState::ALL {
                     if to != spot.state
-                        && ui
-                            .button(RichText::new(menu_entry(t, to)).color(text))
-                            .clicked()
+                        && crate::alt_keys::button(ui, menu_entry(t, to), text).clicked()
                     {
                         picked = Some(BoxAsk::Tick(spot.id.clone(), to));
                         ui.close();
                     }
                 }
             }
-            if history
-                && ui
-                    .button(RichText::new(t.history_title()).color(text))
-                    .clicked()
-            {
+            if history && crate::alt_keys::button(ui, t.history_title(), text).clicked() {
                 picked = Some(BoxAsk::History(spot.id.clone()));
                 ui.close();
             }

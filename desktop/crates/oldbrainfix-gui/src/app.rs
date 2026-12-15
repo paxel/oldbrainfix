@@ -155,6 +155,7 @@ use crate::covered;
 use crate::crash_copies::{CrashCopies, CrashCopy, Offer};
 use crate::dashboard_view::{self, DashboardAsked, DashboardCounts};
 use crate::design;
+use crate::dialog_box;
 use crate::doodles;
 use crate::enrich::{self, Enricher};
 use crate::feedback_view::{self, FeedbackAsk, FeedbackFacts, FeedbackForm};
@@ -587,8 +588,11 @@ fn shown_done(row: &Row) -> bool {
 }
 
 /// What the Agenda shows.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 struct AgendaView {
+    /// Today's day, as the rows were read: tomorrow is the next, and the
+    /// days after start folded (obf-1305).
+    day: Day,
     today: Vec<Row>,
     /// Today's rows of the Shopping Lists, as Settings of this Device
     /// choose (#123).
@@ -2135,6 +2139,9 @@ enum Action {
     /// Folds the Topics of this Area in the sidebar, or unfolds them, and
     /// keeps that on this Device (#279).
     FoldArea(String, bool),
+    /// Folds this day of the Agenda, or unfolds it, until the app is
+    /// closed (obf-1305).
+    FoldAgendaDay(Day, bool),
     /// Puts this Area at that index of the person's own order of the
     /// Areas, counted after it was taken out, on all of their Devices
     /// (#280).
@@ -2867,6 +2874,10 @@ pub struct App {
     /// The tags of the tag tree whose levels below show (#267), by
     /// [`tag_tree_view::key`]: a view only, kept while the app runs.
     tags_unfolded: HashSet<String>,
+    /// The Agenda's days a click on their heading folded (true) or
+    /// unfolded (false) (obf-1305), kept while the app runs; any other
+    /// day after tomorrow starts folded.
+    agenda_folds: HashMap<Day, bool>,
     /// The card Up or Down selected (#274), until the list scrolled it
     /// into view.
     scroll_card: Option<String>,
@@ -3836,6 +3847,7 @@ impl App {
             find: None,
             card_findings: HashMap::new(),
             tags_unfolded: HashSet::new(),
+            agenda_folds: HashMap::new(),
             scroll_card: None,
             quit_wanted: false,
             quick_note_wanted: false,
@@ -8424,6 +8436,17 @@ impl App {
         if let Some(place) = agenda_place(agenda, &notified.routine, &notified.occurrence) {
             notified.place = Some(place);
             notified.scroll = true;
+            // The day that lists it unfolds, or its row is not there to
+            // scroll to (obf-1305).
+            let day = match place {
+                AgendaPlace::Today => Some(agenda.day),
+                AgendaPlace::Tomorrow => Some(agenda.day.add_days(1)),
+                AgendaPlace::Later(day) => Some(day),
+                AgendaPlace::Missed => None,
+            };
+            if let Some(day) = day {
+                self.agenda_folds.insert(day, false);
+            }
             self.click_trace.went(&key, &place.traced());
             return;
         }
@@ -11618,6 +11641,9 @@ impl App {
                 AskSetting::Key(key) => self.store.set_ask_key(&key)?,
                 AskSetting::Thinks(thinks) => self.store.set_ask_thinks(thinks)?,
             },
+            Action::FoldAgendaDay(day, folded) => {
+                self.agenda_folds.insert(day, folded);
+            }
             Action::FoldArea(area, folded) => {
                 // Nothing kept means unfolded, the default.
                 let setting = format!("{AREA_FOLDED}{area}");
@@ -17257,6 +17283,8 @@ impl App {
         // action it starts (obf-1204).
         self.frame_time = (ui.ctx().input(|i| i.time), std::time::Instant::now());
         self.frame_click = design::click_now(ui.ctx());
+        // The buttons' Alt letters, and the one pressed (obf-1303).
+        crate::alt_keys::begin(ui.ctx(), &self.t);
         hang_watch::step("show: save ticks");
         self.save_ticks(ui.ctx());
         hang_watch::step("show: answers from threads");
@@ -18726,10 +18754,10 @@ impl App {
                 // The reading view and back (#322), at the bar's end in
                 // both.
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let label = RichText::new(t.note_window_reading_view()).color(text);
-                    let button = ui
-                        .add(egui::Button::new(label).selected(reading))
-                        .on_hover_text("F9");
+                    let words = t.note_window_reading_view();
+                    let label = RichText::new(words).color(text);
+                    let button = egui::Button::new(label).selected(reading);
+                    let button = crate::alt_keys::add(ui, button, words, text).on_hover_text("F9");
                     if button.clicked() {
                         actions.push(Action::ReadingView(!reading));
                     }
@@ -19256,7 +19284,7 @@ impl App {
                         items.push(star_item(&t, &self.view, &area.id));
                         let mut picked = None;
                         for (label, action) in items {
-                            if ui.button(RichText::new(label).color(text)).clicked() {
+                            if crate::alt_keys::button(ui, label, text).clicked() {
                                 picked = Some(action);
                             }
                         }
@@ -19276,21 +19304,18 @@ impl App {
                         let more = RichText::new(t.menu_more()).color(text);
                         ui.menu_button(more, |ui| {
                             for (label, action) in moves {
-                                if ui.button(RichText::new(label).color(text)).clicked() {
+                                if crate::alt_keys::button(ui, label, text).clicked() {
                                     picked = Some(action);
                                 }
                             }
-                            let pack = RichText::new(t.export_as_pack()).color(text);
-                            if ui.button(pack).clicked() {
+                            if crate::alt_keys::button(ui, t.export_as_pack(), text).clicked() {
                                 picked = Some(Action::ExportPack(area.id.clone()));
                             }
-                            let axt = RichText::new(t.export_as_axt()).color(text);
-                            if ui.button(axt).clicked() {
+                            if crate::alt_keys::button(ui, t.export_as_axt(), text).clicked() {
                                 picked = Some(Action::ExportAxt(AxtOf::Place(area.id.clone())));
                             }
                             // To an app nearby (obf-1033).
-                            let nearby = RichText::new(t.nearby_send()).color(text);
-                            if ui.button(nearby).clicked() {
+                            if crate::alt_keys::button(ui, t.nearby_send(), text).clicked() {
                                 picked = Some(Action::SendNearby(AxtOf::Place(area.id.clone())));
                             }
                         });
@@ -19298,7 +19323,7 @@ impl App {
                         if let Some(asked) = hidden_entry(ui, &t, &self.view, &area.id) {
                             picked = Some(asked);
                         }
-                        if manages && ui.button(RichText::new(t.delete()).color(text)).clicked() {
+                        if manages && crate::alt_keys::button(ui, t.delete(), text).clicked() {
                             picked = Some(Action::Delete(area.id.clone()));
                         }
                         if let Some(action) = picked {
@@ -19345,7 +19370,7 @@ impl App {
                                 items.push((t.delete(), Action::Delete(topic.id.clone())));
                             }
                             for (label, action) in items {
-                                if ui.button(RichText::new(label).color(text)).clicked() {
+                                if crate::alt_keys::button(ui, label, text).clicked() {
                                     actions.push(action);
                                     ui.close();
                                 }
@@ -19459,8 +19484,8 @@ impl App {
                     ui.horizontal(|ui| {
                         let text = RichText::new(t.split_done()).color(colour);
                         let said = ui.add(egui::Label::new(text).sense(egui::Sense::click()));
-                        let open = ui.button(RichText::new(t.split_open()).strong().color(colour));
-                        let undo = ui.button(RichText::new(t.undo()).strong().color(colour));
+                        let open = crate::alt_keys::strong_button(ui, t.split_open(), colour);
+                        let undo = crate::alt_keys::strong_button(ui, t.undo(), colour);
                         if open.clicked() {
                             actions.push(Action::SplitOpen);
                         } else if said.clicked() || undo.clicked() {
@@ -19479,7 +19504,7 @@ impl App {
                     ui.horizontal(|ui| {
                         let text = RichText::new(t.made_hidden_by_filter()).color(colour);
                         let said = ui.add(egui::Label::new(text).sense(egui::Sense::click()));
-                        let show = ui.button(RichText::new(t.show_hidden()).strong().color(colour));
+                        let show = crate::alt_keys::strong_button(ui, t.show_hidden(), colour);
                         if said.clicked() || show.clicked() {
                             actions.push(Action::FilterPeople(PersonFilter::default()));
                         }
@@ -19586,7 +19611,7 @@ impl App {
                         let label = egui::Label::new(RichText::new(text).strong().color(colour))
                             .sense(egui::Sense::click());
                         let words = ui.add(label);
-                        let button = ui.button(RichText::new(review).strong().color(colour));
+                        let button = crate::alt_keys::strong_button(ui, review, colour);
                         if words.clicked() || button.clicked() {
                             actions.push(Action::OpenPage(Page::Sync));
                         }
@@ -19611,14 +19636,11 @@ impl App {
                     ui.horizontal_wrapped(|ui| {
                         let text = RichText::new(said).color(colour);
                         let words = ui.add(egui::Label::new(text).sense(egui::Sense::click()));
-                        let take = ui.button(RichText::new(offered).strong().color(colour));
+                        let take = crate::alt_keys::strong_button(ui, offered, colour);
                         if words.clicked() || take.clicked() {
                             actions.push(Action::SpeechOffer(true));
                         }
-                        if ui
-                            .button(RichText::new(t.not_now()).color(colour))
-                            .clicked()
-                        {
+                        if crate::alt_keys::button(ui, t.not_now(), colour).clicked() {
                             actions.push(Action::SpeechOffer(false));
                         }
                     });
@@ -19674,15 +19696,14 @@ impl App {
                             }
                             actions.push(asked);
                         }
-                        if let Some((offered, action)) = offer {
-                            let button = RichText::new(offered).strong().color(colour);
-                            if ui.button(button).clicked() {
-                                let action = Action::Ai(action);
-                                if reviews(&action) {
-                                    actions.extend(leave.iter().cloned());
-                                }
-                                actions.push(action);
+                        if let Some((offered, action)) = offer
+                            && crate::alt_keys::strong_button(ui, offered, colour).clicked()
+                        {
+                            let action = Action::Ai(action);
+                            if reviews(&action) {
+                                actions.extend(leave.iter().cloned());
                             }
+                            actions.push(action);
                         }
                     });
                 });
@@ -20606,7 +20627,7 @@ impl App {
                     for (label, place) in places {
                         let on = self.selection == place;
                         let button = egui::Button::selectable(on, RichText::new(label).color(text));
-                        if ui.add(button).clicked() {
+                        if crate::alt_keys::add(ui, button, label, text).clicked() {
                             actions.push(Action::Select(place));
                             ui.close();
                         }
@@ -20623,7 +20644,7 @@ impl App {
                 ] {
                     let on = cards && compact == wanted;
                     let button = egui::Button::selectable(on, RichText::new(label).color(text));
-                    if ui.add_enabled(cards, button).clicked() {
+                    if crate::alt_keys::add_enabled(ui, cards, button, label, text).clicked() {
                         actions.push(Action::Compact(wanted));
                         ui.close();
                     }
@@ -20638,7 +20659,7 @@ impl App {
                     ] {
                         let on = self.theme == choice;
                         let button = egui::Button::selectable(on, RichText::new(label).color(text));
-                        if ui.add(button).clicked() {
+                        if crate::alt_keys::add(ui, button, label, text).clicked() {
                             actions.push(Action::Theme(choice));
                             ui.close();
                         }
@@ -20654,7 +20675,7 @@ impl App {
                     ] {
                         let on = self.text_size == size;
                         let button = egui::Button::selectable(on, RichText::new(label).color(text));
-                        if ui.add(button).clicked() {
+                        if crate::alt_keys::add(ui, button, label, text).clicked() {
                             actions.push(Action::TextSize(size));
                             ui.close();
                         }
@@ -20839,10 +20860,12 @@ impl App {
             .and_then(|i| self.pages.get(i))
             .copied();
         let screen = ctx.content_rect().size();
+        // Never past 90 % of the window (obf-1302).
         let size = egui::vec2(
             (screen.x - 120.0).clamp(320.0, 760.0),
             (screen.y - 100.0).max(240.0),
-        );
+        )
+        .min(dialog_box::most(ctx) - egui::vec2(32.0, 32.0));
         let frame = Frame::NONE
             .fill(tones.background)
             .corner_radius(theme::CARD_RADIUS)
@@ -21148,17 +21171,16 @@ impl App {
         let (undoes, redoes, changed) = self.note_steps();
         let more = icon_button(ui, icons::MORE_VERT, t.desk_note_more(), text);
         egui::Popup::menu(&more).show(|ui| {
-            let revert = egui::Button::new(RichText::new(t.desk_note_revert_all()).color(text));
+            let words = t.desk_note_revert_all();
+            let revert = egui::Button::new(RichText::new(words).color(text));
             // Closed by keyboard and screen reader too (UI laws, "Menu bar
             // and keys").
-            if ui.add_enabled(changed, revert).clicked() {
+            if crate::alt_keys::add_enabled(ui, changed, revert, words, text).clicked() {
                 actions.push(Action::AskRevert);
                 ui.close();
             }
             if let Some(note) = history
-                && ui
-                    .button(RichText::new(t.history_title()).color(text))
-                    .clicked()
+                && crate::alt_keys::button(ui, t.history_title(), text).clicked()
             {
                 actions.push(Action::NoteHistory(note.to_string()));
                 ui.close();
@@ -21225,8 +21247,7 @@ impl App {
                                     if heading.level > 1 {
                                         ui.add_space(16.0);
                                     }
-                                    ui.button(RichText::new(&heading.title).color(text))
-                                        .clicked()
+                                    crate::alt_keys::button(ui, &heading.title, text).clicked()
                                 })
                                 .inner;
                             if picked {
@@ -21541,7 +21562,9 @@ impl App {
         }
         let t = self.t;
         let screen = ctx.content_rect().size();
-        let width = (screen.x - 120.0).clamp(320.0, 600.0);
+        let width = (screen.x - 120.0)
+            .clamp(320.0, 600.0)
+            .min(dialog_box::most(ctx).x - 32.0);
         let frame = Frame::NONE
             .fill(tones.background)
             .corner_radius(theme::CARD_RADIUS)
@@ -21602,7 +21625,8 @@ impl App {
         let size = egui::vec2(
             (screen.x - 120.0).clamp(320.0, 720.0),
             (screen.y - 100.0).max(240.0),
-        );
+        )
+        .min(dialog_box::most(ctx) - egui::vec2(32.0, 32.0));
         let frame = Frame::NONE
             .fill(tones.background)
             .corner_radius(theme::CARD_RADIUS)
@@ -21649,7 +21673,8 @@ impl App {
         let size = egui::vec2(
             (screen.x - 140.0).clamp(320.0, 680.0),
             (screen.y - 120.0).max(240.0),
-        );
+        )
+        .min(dialog_box::most(ctx) - egui::vec2(32.0, 32.0));
         let frame = Frame::NONE
             .fill(tones.background)
             .corner_radius(theme::CARD_RADIUS)
@@ -21834,7 +21859,7 @@ impl App {
                     let labels = [t.snooze10(), t.snooze30(), t.snooze60()];
                     for (label, nudge_in) in labels.into_iter().zip(capture_choices::nudge_times())
                     {
-                        if ui.button(RichText::new(label).color(text)).clicked() {
+                        if crate::alt_keys::button(ui, label, text).clicked() {
                             actions.push(Action::Capture(nudge_in));
                         }
                     }
@@ -21990,6 +22015,14 @@ impl App {
             } else {
                 self.t.no_notes_yet()
             };
+            // An Area without Notes still lists its Topics (obf-1317).
+            if self.shown_area_topics().is_some() {
+                let place = self.selection.clone();
+                list_scroll(ui, ("notes", place), |ui| {
+                    self.area_topics(ui, tones, actions);
+                });
+                return;
+            }
             let others =
                 !self.view.trashed_routines.is_empty() || !self.view.trashed_frogs.is_empty();
             if !(trash && others) {
@@ -22034,6 +22067,8 @@ impl App {
             if dashboard {
                 self.dashboard_top(ui, tones, actions);
             }
+            // An Area's Topics over its Notes (obf-1317).
+            self.area_topics(ui, tones, actions);
             // Room for the emboss around every card.
             ui.spacing_mut().item_spacing.y = 16.0;
             ui.add_space(4.0);
@@ -22390,8 +22425,7 @@ impl App {
                     actions.push(Action::Select(Selection::Place(id.clone())));
                 }
                 resp.context_menu(|ui| {
-                    let label = RichText::new(t.remove_from_favourites()).color(text);
-                    if ui.button(label).clicked() {
+                    if crate::alt_keys::button(ui, t.remove_from_favourites(), text).clicked() {
                         actions.push(Action::Star(id.clone(), false));
                         ui.close();
                     }
@@ -22399,6 +22433,58 @@ impl App {
             }
             if !self.view.notes.is_empty() {
                 heading(ui, t.favourites_notes());
+            }
+        });
+    }
+
+    /// The Area shown and its Topics, in the sidebar's order, while it has
+    /// any and no search runs (obf-1317); none on a Topic.
+    fn shown_area_topics(&self) -> Option<(&Area, &[Topic])> {
+        let Selection::Place(id) = &self.selection else {
+            return None;
+        };
+        if !self.searching.searched().trim().is_empty() {
+            return None;
+        }
+        self.view
+            .areas
+            .iter()
+            .find(|(area, topics)| area.id == *id && !topics.is_empty())
+            .map(|(area, topics)| (area, topics.as_slice()))
+    }
+
+    /// The Topics of the Area shown over its Notes (obf-1317): their own
+    /// group under "Topics", each drawn as in the sidebar, in its order,
+    /// a click showing the Topic; then "Notes" over the cards while it
+    /// has any. Nothing where [`Self::shown_area_topics`] has none.
+    fn area_topics(&self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        let Some((area, topics)) = self.shown_area_topics() else {
+            return;
+        };
+        let t = self.t;
+        ui.scope(|ui| {
+            // The sidebar's tight rows, also under the cards' spacing.
+            ui.spacing_mut().item_spacing.y = 4.0;
+            let text = ui.visuals().text_color();
+            let colour =
+                area_colour(area.colour.as_deref(), ui.visuals().dark_mode).unwrap_or(text);
+            let heading = |ui: &mut Ui, words: &str| {
+                ui.add_space(8.0);
+                ui.label(RichText::new(words).strong());
+                ui.add_space(4.0);
+            };
+            heading(ui, t.area_topics_heading());
+            for topic in topics {
+                // Its icon in the Area's colour, where it has one.
+                let icon = icons::area_icon(topic.icon.as_deref()).map(|i| (i, colour));
+                let shown = (0.0, RowName::Plain);
+                let name = topic_name(&t, topic);
+                if row(ui, tones, false, shown, icon, &name, false).clicked() {
+                    actions.push(Action::Select(Selection::Place(topic.id.clone())));
+                }
+            }
+            if !self.view.notes.is_empty() {
+                heading(ui, t.area_notes_heading());
             }
         });
     }
@@ -22616,9 +22702,8 @@ impl App {
         ui.add_enabled_ui(self.top_dialog().is_none(), |ui| {
             let bar = ui.horizontal_wrapped(|ui| {
                 let text = ui.visuals().text_color();
-                let button = |ui: &mut Ui, words: &str| {
-                    ui.button(RichText::new(words).color(text)).clicked()
-                };
+                let button =
+                    |ui: &mut Ui, words: &str| crate::alt_keys::button(ui, words, text).clicked();
                 let count = t.notes_selected(chosen.len() as i64);
                 ui.label(RichText::new(count).strong());
                 if button(ui, t.desk_select_all_cards()) {
@@ -22639,7 +22724,10 @@ impl App {
                 // Greyed while one of them is of a Kind that never merges
                 // (obf-1236).
                 let merge = egui::Button::new(RichText::new(t.merge_into()).color(text));
-                if changes && ui.add_enabled(merges, merge).clicked() {
+                if changes
+                    && crate::alt_keys::add_enabled(ui, merges, merge, t.merge_into(), text)
+                        .clicked()
+                {
                     actions.push(if unsorted {
                         Action::AskAddToNote(chosen.clone())
                     } else {
@@ -22996,7 +23084,7 @@ impl App {
             label.strong()
         };
         let button = egui::Button::new(label).min_size(egui::vec2(0.0, sizes.row));
-        MenuButton::from_button(button)
+        let menu = MenuButton::from_button(button)
             .config(MenuConfig::new().close_behavior(PopupCloseBehavior::CloseOnClickOutside))
             .ui(ui, |ui| {
                 let mut me = filter.me;
@@ -23017,14 +23105,20 @@ impl App {
                     }
                 }
                 if !filter.is_everyone()
-                    && ui
-                        .button(RichText::new(t.person_filter_everyone()).color(text))
-                        .clicked()
+                    && crate::alt_keys::button(ui, t.person_filter_everyone(), text).clicked()
                 {
                     actions.push(Action::FilterPeople(PersonFilter::default()));
                     ui.close();
                 }
             });
+        // Its Alt letter (obf-1303).
+        let font = FontId::proportional(sizes.words);
+        let colour = if filter.is_everyone() {
+            text
+        } else {
+            ui.visuals().strong_text_color()
+        };
+        crate::alt_keys::mark_in(ui, &menu.0, t.person_filter(), (font, colour));
     }
 
     /// Who the person filter keeps, by id (none for Me) and the name
@@ -24095,7 +24189,7 @@ impl App {
                         icons::show(ui, icons::TRASH, 18.0, weak);
                         ui.label(RichText::new(t.trash_title()).color(text));
                     });
-                    if may.changes && ui.button(RichText::new(t.restore()).color(text)).clicked() {
+                    if may.changes && crate::alt_keys::button(ui, t.restore(), text).clicked() {
                         actions.push(Action::Restore);
                     }
                     return;
@@ -24292,7 +24386,8 @@ impl App {
                         let added = pins.buttons(ui, true, |ui| {
                             ui.horizontal_wrapped(|ui| {
                                 let add = egui::Button::new(RichText::new(t.add()).color(text));
-                                ui.add_enabled(ready, add).clicked()
+                                crate::alt_keys::add_enabled(ui, ready, add, t.add(), text)
+                                    .clicked()
                             })
                             .inner
                         });
@@ -24330,1040 +24425,1022 @@ impl App {
             .fill(tones.card)
             .corner_radius(theme::CARD_RADIUS)
             .inner_margin(Margin::same(20));
-        let modal = egui::Modal::new(Id::unique("dialog"))
-            .frame(frame)
-            .show(ctx, |ui| {
-                sizing = ui.is_sizing_pass();
-                ui.set_width(400.0);
-                ui.spacing_mut().item_spacing.y = 10.0;
-                match dialog {
-                    Dialog::BoxHistory { lines } => {
-                        title(ui, t.history_title());
-                        let text = ui.visuals().text_color();
-                        let weak = ui.visuals().weak_text_color();
-                        ui.label(RichText::new(t.box_history_hint()).color(text));
-                        egui::ScrollArea::vertical()
-                            .max_height(360.0)
-                            .show(ui, |ui| {
-                                for (state, said) in lines.iter() {
-                                    ui.horizontal(|ui| {
-                                        ui.label(
-                                            RichText::new(state.glyph().to_string())
-                                                .size(20.0)
-                                                .color(text),
-                                        );
-                                        ui.vertical(|ui| {
-                                            let label = text_marks_view::box_label(&t, *state);
-                                            ui.label(RichText::new(label).color(text));
-                                            ui.label(RichText::new(said).small().color(weak));
-                                        });
-                                    });
-                                }
-                            });
-                        if design::row_button(ui, t.close()).clicked() {
-                            actions.push(Action::CloseDialog);
-                        }
-                    }
-                    Dialog::NoteHistory { rows, .. } => {
-                        title(ui, t.history_title());
-                        let text = ui.visuals().text_color();
-                        let weak = ui.visuals().weak_text_color();
-                        ui.label(RichText::new(t.note_history_hint()).color(text));
-                        // As high as the window allows, the title, the
-                        // hint and Close around it.
-                        let high = (ui.ctx().content_rect().height() - 220.0).max(240.0);
-                        egui::ScrollArea::vertical()
-                            .max_height(high)
-                            .show(ui, |ui| {
-                                for (i, row) in rows.iter().enumerate() {
-                                    note_change(ui, &t, (i, row), (text, weak), actions);
-                                }
-                            });
-                        if design::row_button(ui, t.close()).clicked() {
-                            actions.push(Action::CloseDialog);
-                        }
-                    }
-                    Dialog::Link {
-                        picker: Some(picker),
-                        ..
-                    } => match app_links::picker(ui, &t, picker, focus) {
-                        Some(app_links::Picked::Target(target)) => {
-                            actions.push(Action::PickLink(target));
-                        }
-                        Some(app_links::Picked::Cancel) => actions.push(Action::CloseDialog),
-                        None => {}
-                    },
-                    Dialog::Link {
-                        address, linked, ..
-                    } => link_form(ui, &t, (address, focus), *linked, actions),
-                    Dialog::FileLink { file, path, app } => {
-                        title(ui, t.file_link_title());
-                        let shown = if app.is_empty() {
-                            t.file_link_some_app()
-                        } else {
-                            app.as_str()
-                        };
-                        let text = ui.visuals().text_color();
-                        ui.label(RichText::new(t.file_link_question(path, shown)).color(text));
+        // Sized by what it asks and the window (obf-1302).
+        let asks = std::mem::discriminant(&*dialog);
+        let modal = crate::dialog_box::show(ctx, (Id::unique("dialog"), asks), frame, |ui| {
+            sizing = ui.is_sizing_pass();
+            ui.spacing_mut().item_spacing.y = 10.0;
+            match dialog {
+                Dialog::BoxHistory { lines } => {
+                    title(ui, t.history_title());
+                    let text = ui.visuals().text_color();
+                    let weak = ui.visuals().weak_text_color();
+                    ui.label(RichText::new(t.box_history_hint()).color(text));
+                    // The dialog scrolls them (obf-1302).
+                    for (state, said) in lines.iter() {
                         ui.horizontal(|ui| {
-                            cancel(ui, &t, actions);
-                            if theme::main_action(ui, true, t.file_link_open()) {
-                                actions.push(Action::OpenLinkedFile(file.clone()));
-                            }
-                        });
-                    }
-                    Dialog::RiskyFile {
-                        note,
-                        hash,
-                        name,
-                        by,
-                    } => {
-                        title(ui, t.file_risk_title());
-                        let text = ui.visuals().text_color();
-                        let shown = if name.is_empty() {
-                            t.attachment()
-                        } else {
-                            name.as_str()
-                        };
-                        ui.label(RichText::new(t.file_risk_question(shown)).color(text));
-                        if !by.is_empty() {
-                            ui.label(RichText::new(t.file_risk_added_by(by)).color(text));
-                        }
-                        ui.horizontal(|ui| {
-                            cancel(ui, &t, actions);
-                            // A click only: Ctrl+Enter, as for a question
-                            // that deletes, never starts a program.
-                            if theme::primary(ui, true, t.file_risk_open()).clicked() {
-                                actions
-                                    .push(Action::OpenAttachmentAnyway(note.clone(), hash.clone()));
-                            }
-                        });
-                    }
-                    Dialog::CustomHeadsUp {
-                        count,
-                        unit,
-                        all_day,
-                    } => custom_heads_up_form(ui, &t, (count, focus), (unit, *all_day), actions),
-                    Dialog::NewPlace { area, name, taken } => {
-                        let title = if area.is_some() {
-                            t.new_topic()
-                        } else {
-                            t.new_area()
-                        };
-                        let form = (title, t.create(), Action::AddPlace);
-                        name_form(ui, &t, form, (name, focus, Some(taken)), actions);
-                    }
-                    Dialog::Rename {
-                        name,
-                        look: None,
-                        taken,
-                        ..
-                    } => {
-                        let form = (t.rename(), t.save(), Action::SaveName);
-                        name_form(ui, &t, form, (name, focus, Some(taken)), actions);
-                    }
-                    Dialog::Rename {
-                        name,
-                        look: Some(look),
-                        taken,
-                        ..
-                    } => area_look_form(ui, &t, (name, focus, taken), look, actions),
-                    Dialog::NewKind { kind, name } => {
-                        let title = match kind {
-                            NewKind::Checklist => t.new_checklist(),
-                            NewKind::Shopping => t.new_shopping_list(),
-                            NewKind::Person => t.people_new(),
-                            NewKind::Account => t.finances_new_account(),
-                            _ => t.new_frog(),
-                        };
-                        let form = (title, t.create(), Action::CreateNamed);
-                        name_form(ui, &t, form, (name, focus, None), actions);
-                    }
-                    Dialog::Delete(deleting) => delete_form(ui, &t, deleting, actions),
-                    Dialog::Merge { query, others, .. } => {
-                        let asks = (
-                            t.merge_into(),
-                            Action::MergeQuery,
-                            Action::Merge as NotePick,
-                        );
-                        merge_form(
-                            ui,
-                            &t,
-                            tones,
-                            (query, focus),
-                            (others.as_slice(), asks),
-                            actions,
-                        );
-                    }
-                    // As Merge into… picks (obf-1237).
-                    Dialog::Relate { query, others, .. } => {
-                        let asks = (
-                            t.desk_relate_to(),
-                            Action::RelateQuery,
-                            Action::RelatePick as NotePick,
-                        );
-                        merge_form(
-                            ui,
-                            &t,
-                            tones,
-                            (query, focus),
-                            (others.as_slice(), asks),
-                            actions,
-                        );
-                    }
-                    Dialog::RelateKind {
-                        name,
-                        kind,
-                        held,
-                        text,
-                        ..
-                    } => {
-                        let asked = relations_view::kind_form(
-                            ui,
-                            &t,
-                            (name.as_str(), focus),
-                            (kind, held.as_slice()),
-                            text,
-                        );
-                        match asked {
-                            Some(KindAsk::Relate) => actions.push(Action::Relate),
-                            Some(KindAsk::Cancel) => actions.push(Action::CloseDialog),
-                            None => {}
-                        }
-                    }
-                    Dialog::Share { area, role, afar } => {
-                        let shown = view
-                            .area(area)
-                            .map(|a| area_name(&t, a))
-                            .unwrap_or_default();
-                        let access = view.access.get(area);
-                        let manages =
-                            matches!(access, None | Some(AreaAccess::Owner | AreaAccess::Manager));
-                        if manages {
-                            title(ui, &t.share_title(&shown));
-                        } else {
-                            title(ui, t.people_title());
-                        }
-                        // Its people first (obf-1014), where it is shared.
-                        if let Some(people) = view.people.get(area) {
-                            let mine = view.mine.get(area).map(String::as_str);
-                            let names = &view.names;
-                            let shown = (&view.shown, &mut *pictures);
-                            let roles = access == Some(&AreaAccess::Manager);
-                            people_form(
-                                ui,
-                                &t,
-                                area,
-                                (people, names, mine),
-                                shown,
-                                (roles, view.advanced),
-                                actions,
+                            ui.label(
+                                RichText::new(state.glyph().to_string())
+                                    .size(20.0)
+                                    .color(text),
                             );
-                            ui.separator();
-                        }
-                        if manages {
-                            share_form(ui, &t, (role, !afar.is_empty(), view.advanced), actions);
-                        } else {
-                            if design::row_button(ui, t.close()).clicked() {
-                                actions.push(Action::CloseDialog);
-                            }
-                        }
-                    }
-                    Dialog::ShareAfar {
-                        area,
-                        people,
-                        person: None,
-                        ..
-                    } => {
-                        let shown = view
-                            .area(area)
-                            .map(|a| area_name(&t, a))
-                            .unwrap_or_default();
-                        share_person_form(ui, &t, tones, (&shown, people), pictures, actions);
-                    }
-                    Dialog::ShareAfar {
-                        people,
-                        person: Some(person),
-                        transport,
-                        ..
-                    } => {
-                        let name = people
-                            .iter()
-                            .find(|p| p.id == *person)
-                            .map(|p| profile_view::display_name(&t, &p.shown.name))
-                            .unwrap_or_default();
-                        transport_form(ui, &t, name, transport, actions);
-                    }
-                    Dialog::AreaOffer {
-                        held,
-                        blocking: Some(areas),
-                        ..
-                    } => {
-                        let name = profile_view::display_name(&t, &held.sender.name);
-                        block_form(ui, &t, name, &area_names(&t, view, areas), actions);
-                    }
-                    Dialog::AreaOffer {
-                        held,
-                        compared,
-                        blocking: None,
-                    } => area_offer_form(ui, &t, (held, *compared), pictures, actions),
-                    Dialog::OfferFolder { area } => {
-                        title(ui, t.area_offer_folder_question());
-                        let text = ui.visuals().text_color();
-                        ui.label(RichText::new(t.area_offer_folder_detail(area)).color(text));
-                        ui.horizontal(|ui| {
-                            if ui
-                                .button(RichText::new(t.area_offer_folder_later()).color(text))
-                                .clicked()
-                            {
-                                actions.push(Action::CloseDialog);
-                            }
-                            if theme::main_action(ui, true, t.folder_pick()) {
-                                actions.push(Action::OfferFolder);
-                            }
-                        });
-                    }
-                    Dialog::Send {
-                        recipients,
-                        picked,
-                        update,
-                        cancel,
-                        ..
-                    } => send_form(ui, &t, recipients, (picked, *update, cancel), actions),
-                    Dialog::PackExport {
-                        pack,
-                        ticks,
-                        profile,
-                        worked,
-                    } => {
-                        let mut asked = None;
-                        let form = (ticks, profile, worked);
-                        pack_view::export_form(ui, &t, pack, form, saving, &mut asked);
-                        actions.extend(asked.map(Action::Pack));
-                    }
-                    Dialog::AxtOpened(opened) => {
-                        let mut asked = None;
-                        axt_view::opened_form(ui, &t, opened, &mut asked);
-                        actions.extend(asked.map(Action::Axt));
-                    }
-                    Dialog::NearbyTake(shown) => {
-                        let mut asked = None;
-                        axt_nearby::take_form(ui, (&t, tones), shown, &mut asked);
-                        actions.extend(asked.map(Action::NearbyTaking));
-                    }
-                    // Why the last try failed stands over the code, Close
-                    // back to it (UI laws, "Announcements").
-                    Dialog::NearbySend(shown) => match &shown.failed {
-                        Some(failed) => {
-                            let cause = (failed.cause.as_str(), failed.fix.as_str());
-                            let heading = t.nearby_not_sent_title();
-                            if failure_form(ui, &t, heading, cause, &failed.details) {
-                                actions.push(Action::NearbySending(SendAsk::Back));
-                            }
-                        }
-                        None => {
-                            let mut asked = None;
-                            axt_nearby::send_form(ui, &t, (shown, focus), &mut asked);
-                            actions.extend(asked.map(Action::NearbySending));
-                        }
-                    },
-                    Dialog::PackOpened {
-                        opened,
-                        ticks,
-                        claim,
-                        worked,
-                    } => {
-                        let mut asked = None;
-                        let shown = (opened.as_ref(), &mut *pictures);
-                        let form = (ticks, claim, worked);
-                        pack_view::import_form(ui, &t, shown, form, &mut asked);
-                        actions.extend(asked.map(Action::Pack));
-                    }
-                    Dialog::SentItem {
-                        opened,
-                        blocking: Some(areas),
-                        ..
-                    } => {
-                        let name = profile_view::display_name(&t, &opened.sender.name);
-                        block_form(ui, &t, name, &area_names(&t, view, areas), actions);
-                    }
-                    Dialog::SentItem {
-                        opened,
-                        compared,
-                        may_block,
-                        blocking: None,
-                        ..
-                    } => {
-                        let shown = (opened.as_ref(), *compared, *may_block);
-                        sent_item_form(ui, &t, tones, (shown, pictures), actions);
-                    }
-                    Dialog::HeldSentItem {
-                        held,
-                        blocking: Some(areas),
-                    } => {
-                        let name = profile_view::display_name(&t, &held.sender.name);
-                        block_form(ui, &t, name, &area_names(&t, view, areas), actions);
-                    }
-                    Dialog::HeldSentItem {
-                        held,
-                        blocking: None,
-                    } => held_sent_item_form(ui, &t, held, actions),
-                    Dialog::RemovePerson { question, .. } => {
-                        title(ui, question);
-                        let text = ui.visuals().text_color();
-                        ui.label(RichText::new(t.remove_person_detail()).color(text));
-                        ui.horizontal(|ui| {
-                            cancel(ui, &t, actions);
-                            if destructive(ui, t.remove_person()) {
-                                actions.push(Action::RemovePerson);
-                            }
-                        });
-                    }
-                    Dialog::HiddenFromAi {
-                        names, area_first, ..
-                    } => {
-                        let text = ui.visuals().text_color();
-                        ui.horizontal(|ui| {
-                            icons::show(ui, icons::HIDDEN_FROM_AI, 22.0, text);
-                            title(ui, t.hidden_from_ai_refused_title());
-                        });
-                        if *area_first {
-                            let said = t.hidden_from_ai_area_first_desktop(names);
-                            ui.label(RichText::new(said).color(text));
-                            if design::row_button(ui, t.close()).clicked() {
-                                actions.push(Action::CloseDialog);
-                            }
-                        } else {
-                            let said = t.hidden_from_ai_refused_body(names);
-                            ui.label(RichText::new(said).color(text));
-                            ui.horizontal(|ui| {
-                                cancel(ui, &t, actions);
-                                if theme::main_action(ui, true, t.hidden_from_ai_show()) {
-                                    actions.push(Action::ShowToAi);
-                                }
-                            });
-                        }
-                    }
-                    // Asked once before an export that holds Logins
-                    // (obf-1200): No, the main action, has the keyboard,
-                    // so Enter leaves the secrets out; Esc and a click
-                    // beside it export nothing.
-                    Dialog::LoginSecrets { count, .. } => {
-                        title(ui, &t.login_secrets_title(*count as i64));
-                        let text = ui.visuals().text_color();
-                        ui.label(RichText::new(t.login_secrets_text()).color(text));
-                        ui.horizontal_wrapped(|ui| {
-                            if design::row_button(ui, t.login_secrets_include()).clicked() {
-                                actions.push(Action::LoginSecrets(true));
-                            }
-                            let no = theme::primary(ui, true, t.login_secrets_no());
-                            if focus {
-                                no.request_focus();
-                            }
-                            if no.clicked() || theme::ctrl_enter(ui) {
-                                actions.push(Action::LoginSecrets(false));
-                            }
-                        });
-                    }
-                    Dialog::RemoveMedia { made, .. } => {
-                        title(
-                            ui,
-                            match made {
-                                Made::Photo => t.remove_photo_question(),
-                                Made::Recording => t.remove_recording_question(),
-                                Made::File => t.remove_file_question(),
-                            },
-                        );
-                        let text = ui.visuals().text_color();
-                        // The text read out of it stays (obf-1234), as the
-                        // phone says.
-                        let detail = match made {
-                            Made::File | Made::Photo => t.remove_attachment_detail(),
-                            Made::Recording => t.remove_recording_detail(),
-                        };
-                        ui.label(RichText::new(detail).color(text));
-                        ui.horizontal(|ui| {
-                            cancel(ui, &t, actions);
-                            if destructive(ui, t.remove()) {
-                                actions.push(Action::RemoveMedia);
-                            }
-                        });
-                    }
-                    Dialog::RemoveCaptured { id, detail } => {
-                        let of_note = view.detail.as_ref().is_some_and(|(p, _)| p.note.id == *id);
-                        title(
-                            ui,
-                            &if of_note {
-                                t.remove_captured_question(detail.name())
-                            } else {
-                                t.remove_captured_section_question(detail.name())
-                            },
-                        );
-                        let text = ui.visuals().text_color();
-                        ui.label(RichText::new(t.remove_captured_detail()).color(text));
-                        ui.horizontal(|ui| {
-                            cancel(ui, &t, actions);
-                            if destructive(ui, t.remove()) {
-                                actions.push(Action::RemoveCaptured);
-                            }
-                        });
-                    }
-                    Dialog::Person {
-                        comparing,
-                        name,
-                        asking,
-                        back,
-                        ..
-                    } => {
-                        let mut asked = Vec::new();
-                        if let (Some(asking), Some(person)) = (asking.as_ref(), &view.person) {
-                            let name = profile_view::display_name(&t, &person.shown.name);
-                            match asking {
-                                Asking::Block(areas) => {
-                                    let areas = area_names(&t, view, areas);
-                                    block_form(ui, &t, name, &areas, actions);
-                                }
-                                Asking::Unblock => unblock_form(ui, &t, name, actions),
-                            }
-                        } else if let Some(square) = person_square.as_mut() {
-                            let mut picked = Vec::new();
-                            profile_view::square_page(ui, &t, square, &mut picked);
-                            asked.extend(picked.into_iter().filter_map(|a| match a {
-                                ProfileAction::UseSquare => Some(PersonAction::UseSquare),
-                                ProfileAction::CancelSquare => Some(PersonAction::CancelSquare),
-                                _ => None,
-                            }));
-                        } else if let Some(person) = &view.person {
-                            person_view::form(
-                                ui,
-                                &t,
-                                pictures,
-                                person,
-                                (*comparing, name, *back),
-                                focus,
-                                &mut asked,
-                            );
-                            if design::row_button(ui, t.close()).clicked() {
-                                actions.push(Action::CloseDialog);
-                            }
-                        }
-                        actions.extend(asked.into_iter().map(Action::Person));
-                    }
-                    Dialog::Failure {
-                        title: heading,
-                        cause,
-                        fix,
-                        details,
-                    } => {
-                        if failure_form(ui, &t, heading, (cause, fix), details) {
-                            actions.push(Action::CloseDialog);
-                        }
-                    }
-                    Dialog::Done {
-                        title: heading,
-                        details,
-                    } => {
-                        if done_form(ui, &t, heading, details) {
-                            actions.push(Action::CloseDialog);
-                        }
-                    }
-                    Dialog::Imported { details, area } => {
-                        let (close, open) = imported_form(ui, &t, details);
-                        if close || open {
-                            actions.push(Action::CloseDialog);
-                        }
-                        if open {
-                            actions.push(Action::Select(Selection::Place(area.clone())));
-                        }
-                    }
-                    Dialog::ImportKeep => {
-                        title(ui, t.import_keep());
-                        let text = ui.visuals().text_color();
-                        ui.label(RichText::new(t.import_keep_ask()).color(text));
-                        // The two answers stacked full width, Cancel below
-                        // (UI laws), as on the phone.
-                        let wide = |ui: &mut Ui, label: &str| {
-                            ui.add_sized(
-                                [ui.available_width(), 32.0],
-                                egui::Button::new(RichText::new(label).color(text)),
-                            )
-                            .clicked()
-                        };
-                        if wide(ui, t.import_keep_zip()) {
-                            actions.push(Action::ImportKeep(true));
-                        }
-                        if wide(ui, t.import_keep_folder()) {
-                            actions.push(Action::ImportKeep(false));
-                        }
-                        cancel(ui, &t, actions);
-                    }
-                    Dialog::FillIn(question) => {
-                        title(ui, question);
-                        let text = ui.visuals().text_color();
-                        ui.label(RichText::new(t.desk_import_fill_in_detail()).color(text));
-                        ui.horizontal_wrapped(|ui| {
-                            if design::row_button(ui, t.cancel()).clicked() {
-                                actions.push(Action::FillIn(FillIn::Cancel));
-                            }
-                            if ui
-                                .button(RichText::new(t.desk_import_as_new()).color(text))
-                                .clicked()
-                            {
-                                actions.push(Action::FillIn(FillIn::New));
-                            }
-                            if theme::main_action(ui, true, t.desk_import_fill_in()) {
-                                actions.push(Action::FillIn(FillIn::Fill));
-                            }
-                        });
-                    }
-                    Dialog::Import => {
-                        title(ui, t.settings_import());
-                        let text = ui.visuals().text_color();
-                        let weak = ui.visuals().weak_text_color();
-                        // Each with what it does, or while it runs that it
-                        // reads, then how many of its Notes are in
-                        // (obf-1061); both greyed while either runs.
-                        let imports = [
-                            (
-                                matches!(importing, Some(Importing::Folder(_))),
-                                (t.import_folder_detail(), t.import_reading()),
-                                t.import_folder_open(),
-                                Action::Sync(SyncAction::ImportFolder),
-                            ),
-                            (
-                                importing == Some(&Importing::Keep),
-                                (t.import_keep_detail(), t.import_keep_reading()),
-                                t.import_keep_open(),
-                                Action::Sync(SyncAction::ImportKeep),
-                            ),
-                            (
-                                matches!(importing, Some(Importing::Passwords(_))),
-                                (t.import_passwords_detail(), t.import_passwords_reading()),
-                                t.import_passwords_open(),
-                                Action::Sync(SyncAction::ImportPasswords),
-                            ),
-                            // People in and out (obf-1242).
-                            (
-                                matches!(importing, Some(Importing::People { .. })),
-                                (t.import_vcards_detail(), t.import_people_reading()),
-                                t.desk_import_vcards_open(),
-                                Action::Sync(SyncAction::ImportVcards),
-                            ),
-                            (
-                                false,
-                                (t.export_vcards_detail(), t.export_vcards_detail()),
-                                t.desk_export_vcards_open(),
-                                Action::Sync(SyncAction::ExportVcards),
-                            ),
-                        ];
-                        for (running, (detail, reading), label, asked) in imports {
-                            let button = egui::Button::new(RichText::new(label).color(text));
-                            if ui
-                                .add_enabled_ui(importing.is_none(), |ui| {
-                                    ui.add_sized([ui.available_width(), 32.0], button)
-                                })
-                                .inner
-                                .clicked()
-                            {
-                                actions.push(asked);
-                            }
-                            let said = match (running, import_progress) {
-                                (true, Some((written, of))) => {
-                                    t.import_written(written as i64, of as i64)
-                                }
-                                (true, None) => reading.to_string(),
-                                (false, _) => detail.to_string(),
-                            };
-                            ui.label(RichText::new(said).small().color(weak));
-                        }
-                        // Records of another app on the same network
-                        // (obf-1033), as the phone's last section.
-                        ui.add_space(8.0);
-                        ui.label(RichText::new(t.nearby_heading()).strong());
-                        let nearby = ui.add_sized(
-                            [ui.available_width(), 32.0],
-                            egui::Button::new(RichText::new(t.nearby_take()).color(text)),
-                        );
-                        // Its tip (obf-1033) stands on the button.
-                        spotlight::anchor(ui, "imports-nearby", nearby.rect);
-                        if nearby.clicked() {
-                            actions.push(Action::NearbyTake);
-                        }
-                        let detail = RichText::new(t.nearby_take_detail()).small().color(weak);
-                        ui.label(detail);
-                        // It may be left: the Import goes on (obf-1061).
-                        if importing.is_some() {
-                            ui.label(RichText::new(t.import_goes_on_desktop()).color(text));
-                        }
-                        if design::row_button(ui, t.close()).clicked() {
-                            actions.push(Action::CloseDialog);
-                        }
-                    }
-                    Dialog::Vault => {
-                        title(ui, t.vault_export_title());
-                        let text = ui.visuals().text_color();
-                        let weak = ui.visuals().weak_text_color();
-                        ui.label(RichText::new(t.vault_export_detail()).color(text));
-                        if let Some((done, total)) = vault {
-                            ui.horizontal(|ui| {
-                                ui.add(egui::Spinner::new());
-                                let said = t.vault_writing(done as i64, total as i64);
+                            ui.vertical(|ui| {
+                                let label = text_marks_view::box_label(&t, *state);
+                                ui.label(RichText::new(label).color(text));
                                 ui.label(RichText::new(said).small().color(weak));
                             });
-                        }
-                        if design::row_button(ui, t.close()).clicked() {
-                            actions.push(Action::CloseDialog);
-                        }
+                        });
                     }
-                    Dialog::FileInto { into, picker } => {
-                        // Several selected: how many go (#148).
-                        match into {
-                            Filing::Notes(notes) if notes.len() != 1 => {
-                                title(ui, &t.file_notes_into(notes.len() as i64));
-                            }
-                            _ => title(ui, t.file_into()),
-                        }
-                        if let Some(picked) = picker.show(ui, &t) {
-                            actions.push(Action::FileIntoPicked(picked));
-                        }
+                    if dialog_box::buttons(ui, |ui| design::row_button(ui, t.close()).clicked()) {
+                        actions.push(Action::CloseDialog);
                     }
-                    Dialog::AddToNote { picker, adding } => {
-                        // Notes merged go by Merge into… (obf-1014, C2);
-                        // an answer of Ask is added to a Note.
-                        let heading = match adding {
-                            Filing::Notes(_) => t.merge_into(),
-                            Filing::Answer(_) => t.add_to_note(),
-                        };
-                        title(ui, heading);
-                        if let Some(asked) = picker.show(ui, (&t, tones)) {
-                            actions.push(Action::AddToNotePicked(asked));
-                        }
+                }
+                Dialog::NoteHistory { rows, .. } => {
+                    title(ui, t.history_title());
+                    let text = ui.visuals().text_color();
+                    let weak = ui.visuals().weak_text_color();
+                    ui.label(RichText::new(t.note_history_hint()).color(text));
+                    // The dialog scrolls them, Close under them
+                    // (obf-1302).
+                    for (i, row) in rows.iter().enumerate() {
+                        note_change(ui, &t, (i, row), (text, weak), actions);
                     }
-                    Dialog::ProfileQr { link } => {
-                        ui.set_width(500.0);
-                        profile_view::qr_page(ui, &t, link);
-                        if design::row_button(ui, t.close()).clicked() {
-                            actions.push(Action::CloseDialog);
-                        }
+                    if dialog_box::buttons(ui, |ui| design::row_button(ui, t.close()).clicked()) {
+                        actions.push(Action::CloseDialog);
                     }
-                    Dialog::Discard(from) => match leave_saves::question(ui, &t) {
-                        Some(true) => actions.push(Action::Discard(*from)),
-                        Some(false) => actions.push(Action::KeepEditing(*from)),
+                }
+                Dialog::Link {
+                    picker: Some(picker),
+                    ..
+                } => match app_links::picker(ui, &t, picker, focus) {
+                    Some(app_links::Picked::Target(target)) => {
+                        actions.push(Action::PickLink(target));
+                    }
+                    Some(app_links::Picked::Cancel) => actions.push(Action::CloseDialog),
+                    None => {}
+                },
+                Dialog::Link {
+                    address, linked, ..
+                } => link_form(ui, &t, (address, focus), *linked, actions),
+                Dialog::FileLink { file, path, app } => {
+                    title(ui, t.file_link_title());
+                    let shown = if app.is_empty() {
+                        t.file_link_some_app()
+                    } else {
+                        app.as_str()
+                    };
+                    let text = ui.visuals().text_color();
+                    ui.label(RichText::new(t.file_link_question(path, shown)).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if theme::main_action(ui, true, t.file_link_open()) {
+                            actions.push(Action::OpenLinkedFile(file.clone()));
+                        }
+                    });
+                }
+                Dialog::RiskyFile {
+                    note,
+                    hash,
+                    name,
+                    by,
+                } => {
+                    title(ui, t.file_risk_title());
+                    let text = ui.visuals().text_color();
+                    let shown = if name.is_empty() {
+                        t.attachment()
+                    } else {
+                        name.as_str()
+                    };
+                    ui.label(RichText::new(t.file_risk_question(shown)).color(text));
+                    if !by.is_empty() {
+                        ui.label(RichText::new(t.file_risk_added_by(by)).color(text));
+                    }
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        // A click only: Ctrl+Enter, as for a question
+                        // that deletes, never starts a program.
+                        if theme::primary(ui, true, t.file_risk_open()).clicked() {
+                            actions.push(Action::OpenAttachmentAnyway(note.clone(), hash.clone()));
+                        }
+                    });
+                }
+                Dialog::CustomHeadsUp {
+                    count,
+                    unit,
+                    all_day,
+                } => custom_heads_up_form(ui, &t, (count, focus), (unit, *all_day), actions),
+                Dialog::NewPlace { area, name, taken } => {
+                    let title = if area.is_some() {
+                        t.new_topic()
+                    } else {
+                        t.new_area()
+                    };
+                    let form = (title, t.create(), Action::AddPlace);
+                    name_form(ui, &t, form, (name, focus, Some(taken)), actions);
+                }
+                Dialog::Rename {
+                    name,
+                    look: None,
+                    taken,
+                    ..
+                } => {
+                    let form = (t.rename(), t.save(), Action::SaveName);
+                    name_form(ui, &t, form, (name, focus, Some(taken)), actions);
+                }
+                Dialog::Rename {
+                    name,
+                    look: Some(look),
+                    taken,
+                    ..
+                } => area_look_form(ui, &t, (name, focus, taken), look, actions),
+                Dialog::NewKind { kind, name } => {
+                    let title = match kind {
+                        NewKind::Checklist => t.new_checklist(),
+                        NewKind::Shopping => t.new_shopping_list(),
+                        NewKind::Person => t.people_new(),
+                        NewKind::Account => t.finances_new_account(),
+                        _ => t.new_frog(),
+                    };
+                    let form = (title, t.create(), Action::CreateNamed);
+                    name_form(ui, &t, form, (name, focus, None), actions);
+                }
+                Dialog::Delete(deleting) => delete_form(ui, &t, deleting, actions),
+                Dialog::Merge { query, others, .. } => {
+                    let asks = (
+                        t.merge_into(),
+                        Action::MergeQuery,
+                        Action::Merge as NotePick,
+                    );
+                    merge_form(
+                        ui,
+                        &t,
+                        tones,
+                        (query, focus),
+                        (others.as_slice(), asks),
+                        actions,
+                    );
+                }
+                // As Merge into… picks (obf-1237).
+                Dialog::Relate { query, others, .. } => {
+                    let asks = (
+                        t.desk_relate_to(),
+                        Action::RelateQuery,
+                        Action::RelatePick as NotePick,
+                    );
+                    merge_form(
+                        ui,
+                        &t,
+                        tones,
+                        (query, focus),
+                        (others.as_slice(), asks),
+                        actions,
+                    );
+                }
+                Dialog::RelateKind {
+                    name,
+                    kind,
+                    held,
+                    text,
+                    ..
+                } => {
+                    let asked = relations_view::kind_form(
+                        ui,
+                        &t,
+                        (name.as_str(), focus),
+                        (kind, held.as_slice()),
+                        text,
+                    );
+                    match asked {
+                        Some(KindAsk::Relate) => actions.push(Action::Relate),
+                        Some(KindAsk::Cancel) => actions.push(Action::CloseDialog),
                         None => {}
-                    },
-                    // Asked once; Redo brings the changes back (obf-1051).
-                    Dialog::Revert => {
-                        title(ui, t.desk_note_revert_question());
-                        let text = ui.visuals().text_color();
-                        ui.label(RichText::new(t.desk_note_revert_detail()).color(text));
-                        ui.horizontal_wrapped(|ui| {
-                            cancel(ui, &t, actions);
-                            if theme::primary(ui, true, t.desk_note_revert()).clicked() {
-                                actions.push(Action::Revert);
-                            }
-                        });
                     }
-                    // Cancel, Esc and a click beside it leave the Note
-                    // plain (obf-1287).
-                    // Cancel, Esc and a click beside it join nothing
-                    // (obf-1281).
-                    Dialog::JoinPersons(form) => match join_persons::dialog(ui, &t, form) {
-                        Some(join_persons::JoinAsk::Cancel) => {
-                            actions.push(Action::CloseDialog);
-                        }
-                        Some(join_persons::JoinAsk::Join) => {
-                            actions.push(Action::JoinPersonsOfForm);
-                        }
-                        None => {}
-                    },
-                    Dialog::MakeLogin(form) => match make_login::dialog(ui, &t, form, focus) {
-                        Some(make_login::MakeLoginAsk::Cancel) => {
-                            actions.push(Action::CloseDialog);
-                        }
-                        Some(make_login::MakeLoginAsk::Create) => {
-                            actions.push(Action::MakeLoginOfForm);
-                        }
-                        None => {}
-                    },
-                    // Asked once, after the first Login (obf-1195); Not
-                    // now, Esc and a click beside it leave it as it is.
-                    Dialog::PasswordsArea(note) => {
-                        title(ui, t.desk_passwords_area_question());
-                        let text = ui.visuals().text_color();
-                        ui.label(RichText::new(t.desk_passwords_area_detail()).color(text));
-                        ui.horizontal_wrapped(|ui| {
-                            if design::row_button(ui, t.not_now()).clicked() {
-                                actions.push(Action::CloseDialog);
-                            }
-                            if theme::main_action(ui, true, t.desk_passwords_area_make()) {
-                                actions.push(Action::MakePasswordsArea(note.clone()));
-                            }
-                        });
+                }
+                Dialog::Share { area, role, afar } => {
+                    let shown = view
+                        .area(area)
+                        .map(|a| area_name(&t, a))
+                        .unwrap_or_default();
+                    let access = view.access.get(area);
+                    let manages =
+                        matches!(access, None | Some(AreaAccess::Owner | AreaAccess::Manager));
+                    if manages {
+                        title(ui, &t.share_title(&shown));
+                    } else {
+                        title(ui, t.people_title());
                     }
-                    // Asked once, after the first Person (obf-1241); Not
-                    // now, Esc and a click beside it leave it as it is.
-                    // The currency of a new Account (obf-1245): Cancel,
-                    // Esc and a click beside it leave the Note plain.
-                    Dialog::AccountCurrency { code, wrong, .. } => {
-                        currency_form(ui, &t, (code, focus), wrong, actions);
-                    }
-                    // Which Account the Finances page's Import statement
-                    // goes into (obf-1283); Cancel, Esc and a click beside
-                    // it import nothing.
-                    Dialog::ImportInto(accounts) => {
-                        title(ui, t.finances_import_into());
-                        for (id, name) in accounts.iter() {
-                            if design::row_button(ui, name).clicked() {
-                                actions.push(Action::ImportInto(id.clone()));
-                            }
-                        }
-                        if design::row_button(ui, t.cancel()).clicked() {
-                            actions.push(Action::CloseDialog);
-                        }
-                    }
-                    Dialog::PeopleArea(note) => {
-                        title(ui, t.desk_people_area_question());
-                        let text = ui.visuals().text_color();
-                        ui.label(RichText::new(t.desk_people_area_detail()).color(text));
-                        ui.horizontal_wrapped(|ui| {
-                            if design::row_button(ui, t.not_now()).clicked() {
-                                actions.push(Action::CloseDialog);
-                            }
-                            if theme::main_action(ui, true, t.desk_people_area_make()) {
-                                actions.push(Action::MakePeopleArea(note.clone()));
-                            }
-                        });
-                    }
-                    // Asked once an Import of passwords made its Area
-                    // (obf-1199); Not now, Esc and a click beside it leave
-                    // it as it is.
-                    Dialog::PasswordsImport(area) => {
-                        title(ui, t.desk_passwords_import_question());
-                        let text = ui.visuals().text_color();
-                        ui.label(RichText::new(t.desk_passwords_import_detail()).color(text));
-                        ui.horizontal_wrapped(|ui| {
-                            if design::row_button(ui, t.not_now()).clicked() {
-                                actions.push(Action::CloseDialog);
-                            }
-                            if theme::main_action(ui, true, t.desk_passwords_import_make()) {
-                                actions.push(Action::MakePasswordsAreaOf(area.clone()));
-                            }
-                        });
-                    }
-                    // Asked once (obf-1196): the History keeps the link
-                    // covered, but nothing here brings it back.
-                    Dialog::RemoveOneTimeCode(note) => {
-                        title(ui, t.desk_login_remove_code_question());
-                        let text = ui.visuals().text_color();
-                        ui.label(RichText::new(t.desk_login_remove_code_detail()).color(text));
-                        ui.horizontal_wrapped(|ui| {
-                            cancel(ui, &t, actions);
-                            if destructive(ui, t.remove()) {
-                                actions.push(Action::RemoveOneTimeCode(note.clone()));
-                            }
-                        });
-                    }
-                    // A list of people's Devices: a column of radio
-                    // buttons, the first picked (obf-1201, #226); with none,
-                    // why none, and Close.
-                    Dialog::NameLegacy { candidates, picked } => {
-                        title(ui, t.desk_legacy_name_title());
-                        let text = ui.visuals().text_color();
-                        if candidates.is_empty() {
-                            ui.label(RichText::new(t.desk_legacy_none()).color(text));
-                            if design::row_button(ui, t.close()).clicked() {
-                                actions.push(Action::CloseDialog);
-                            }
-                        } else {
-                            ui.label(RichText::new(t.desk_legacy_name_detail()).color(text));
-                            let options = candidates
-                                .iter()
-                                .enumerate()
-                                .map(|(n, (_, who))| (n, who.clone()));
-                            radio_column(ui, picked, options);
-                            ui.horizontal_wrapped(|ui| {
-                                cancel(ui, &t, actions);
-                                if theme::main_action(ui, true, t.desk_legacy_name_confirm())
-                                    && let Some((device, _)) = candidates.get(*picked)
-                                {
-                                    actions.push(Action::NameLegacyContact(device.clone()));
-                                }
-                            });
-                        }
-                    }
-                    // Cancel imports nothing (obf-1247).
-                    Dialog::ImportColumns(form) => {
-                        form.show(ui, &t);
-                        ui.horizontal(|ui| {
-                            cancel(ui, &t, actions);
-                            if theme::main_action(ui, form.ready(), t.statement_import()) {
-                                actions.push(Action::ImportStatementRows);
-                            }
-                        });
-                    }
-                    Dialog::CategoryName { value, name } => {
-                        category_name_form(
+                    // Its people first (obf-1014), where it is shared.
+                    if let Some(people) = view.people.get(area) {
+                        let mine = view.mine.get(area).map(String::as_str);
+                        let names = &view.names;
+                        let shown = (&view.shown, &mut *pictures);
+                        let roles = access == Some(&AreaAccess::Manager);
+                        people_form(
                             ui,
                             &t,
-                            &store,
-                            (value.as_deref(), name, focus),
+                            area,
+                            (people, names, mine),
+                            shown,
+                            (roles, view.advanced),
                             actions,
                         );
+                        ui.separator();
                     }
-                    // Asked once (obf-1246): its payee rules go with it,
-                    // and nothing brings it back.
-                    Dialog::RemoveCategory { value, name } => {
-                        title(ui, &t.category_remove_title(name));
-                        let text = ui.visuals().text_color();
-                        ui.label(RichText::new(t.category_remove_text()).color(text));
-                        ui.horizontal_wrapped(|ui| {
-                            cancel(ui, &t, actions);
-                            if destructive(ui, t.remove()) {
-                                actions.push(Action::RemoveCategory(value.clone()));
-                            }
-                        });
-                    }
-                    // Asked once (obf-1201): a contact named again gets a
-                    // new Legacy Sheet.
-                    Dialog::RemoveLegacy { id, who } => {
-                        title(ui, &t.desk_legacy_remove_question(who));
-                        let text = ui.visuals().text_color();
-                        ui.label(RichText::new(t.desk_legacy_remove_detail()).color(text));
-                        ui.horizontal_wrapped(|ui| {
-                            cancel(ui, &t, actions);
-                            if destructive(ui, t.remove()) {
-                                actions.push(Action::RemoveLegacyContact(id.clone()));
-                            }
-                        });
-                    }
-                    // The Legacy key typed (obf-1202), Enter opening as
-                    // Open does; a key that opens nothing says so under
-                    // it, what was typed kept. It opens beside the window.
-                    Dialog::OpenLegacy {
-                        who, code, wrong, ..
-                    } => {
-                        title(ui, &t.desk_legacy_open_title(who));
-                        let text = ui.visuals().text_color();
-                        let weak = ui.visuals().weak_text_color();
-                        ui.label(RichText::new(t.desk_legacy_open_detail()).color(text));
-                        let field = focused_field(
-                            ui,
-                            &t,
-                            (&mut *code, focus),
-                            "legacy key",
-                            t.desk_legacy_sheet_key(),
-                        );
-                        if field.changed() {
-                            *wrong = false;
-                        }
-                        if *wrong {
-                            let error = ui.visuals().error_fg_color;
-                            ui.label(RichText::new(t.desk_legacy_wrong_key()).color(error));
-                        }
-                        let ready = !legacy_opening && !code.trim().is_empty();
-                        if ready && field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
-                            actions.push(Action::OpenLegacy);
-                        }
-                        ui.horizontal_wrapped(|ui| {
-                            cancel(ui, &t, actions);
-                            if theme::main_action(ui, ready, t.desk_legacy_open_confirm()) {
-                                actions.push(Action::OpenLegacy);
-                            }
-                            if legacy_opening {
-                                ui.spinner();
-                                ui.label(RichText::new(t.desk_legacy_opening()).color(weak));
-                            }
-                        });
-                    }
-                    // Asked once (obf-1202): what was changed in the space
-                    // goes with it; the copy held opens again.
-                    Dialog::CloseSpace { id, name } => {
-                        title(ui, &t.desk_legacy_close_question(name));
-                        let text = ui.visuals().text_color();
-                        ui.label(RichText::new(t.desk_legacy_close_detail()).color(text));
-                        ui.horizontal_wrapped(|ui| {
-                            cancel(ui, &t, actions);
-                            if destructive(ui, t.close()) {
-                                actions.push(Action::CloseSpace(id.clone()));
-                            }
-                        });
-                    }
-                    // What a crash left typed (obf-1178), named by its
-                    // Note: Restore the main action, Ctrl+Enter too.
-                    Dialog::CrashCopy(offer) => {
-                        title(ui, t.desk_crash_copy_title());
-                        let text = ui.visuals().text_color();
-                        let detail = t.desk_crash_copy_detail(&offer.name);
-                        ui.label(RichText::new(detail).color(text));
-                        ui.horizontal_wrapped(|ui| {
-                            if ui
-                                .button(RichText::new(t.leave_discard()).color(text))
-                                .clicked()
-                            {
-                                actions.push(Action::CrashCopy(false));
-                            }
-                            if theme::main_action(ui, true, t.restore()) {
-                                actions.push(Action::CrashCopy(true));
-                            }
-                        });
-                    }
-                    Dialog::RejectAi => {
-                        title(ui, t.ai_reject_question());
-                        let text = ui.visuals().text_color();
-                        ui.label(RichText::new(t.ai_reject_detail()).color(text));
-                        ui.horizontal_wrapped(|ui| {
-                            cancel(ui, &t, actions);
-                            if destructive(ui, t.ai_reject_all()) {
-                                actions.push(Action::Ai(AiAction::Reject));
-                            }
-                        });
-                    }
-                    // Asked once, as it cannot be undone (UI laws, #268).
-                    Dialog::EmptyTrash { notes, routines } => {
-                        title(
-                            ui,
-                            &t.desk_trash_empty_question(&trash_counts(&t, *notes, *routines)),
-                        );
-                        let text = ui.visuals().text_color();
-                        let detail =
-                            t.desk_trash_empty_detail((*notes).saturating_add(*routines) as i64);
-                        ui.label(RichText::new(detail).color(text));
-                        ui.horizontal_wrapped(|ui| {
-                            cancel(ui, &t, actions);
-                            if destructive(ui, t.desk_trash_delete_for_good()) {
-                                actions.push(Action::EmptyTrash);
-                            }
-                        });
-                    }
-                    // Asked once, as it cannot be undone (UI laws, #268).
-                    Dialog::DeleteEmpty { key, count } => {
-                        title(ui, &t.grooming_empty_delete_question(*count as i64));
-                        let text = ui.visuals().text_color();
-                        ui.label(RichText::new(t.grooming_empty_delete_body()).color(text));
-                        ui.horizontal_wrapped(|ui| {
-                            cancel(ui, &t, actions);
-                            if destructive(ui, t.delete()) {
-                                let asked = GroomingAsked::Delete(key.clone());
-                                actions.push(Action::Grooming(asked));
-                            }
-                        });
-                    }
-                    Dialog::WhichProfile => {
-                        if let Some(other) = &view.profile_question {
-                            let mut asked = Vec::new();
-                            profile_view::question_form(
-                                ui,
-                                &t,
-                                (own_view, question_view),
-                                (view.profile.as_ref(), view.profile_code.as_deref()),
-                                other,
-                                &mut asked,
-                            );
-                            actions.extend(asked.into_iter().map(Action::Profile));
+                    if manages {
+                        share_form(ui, &t, (role, !afar.is_empty(), view.advanced), actions);
+                    } else {
+                        if dialog_box::buttons(ui, |ui| design::row_button(ui, t.close()).clicked())
+                        {
+                            actions.push(Action::CloseDialog);
                         }
                     }
                 }
-            });
+                Dialog::ShareAfar {
+                    area,
+                    people,
+                    person: None,
+                    ..
+                } => {
+                    let shown = view
+                        .area(area)
+                        .map(|a| area_name(&t, a))
+                        .unwrap_or_default();
+                    share_person_form(ui, &t, tones, (&shown, people), pictures, actions);
+                }
+                Dialog::ShareAfar {
+                    people,
+                    person: Some(person),
+                    transport,
+                    ..
+                } => {
+                    let name = people
+                        .iter()
+                        .find(|p| p.id == *person)
+                        .map(|p| profile_view::display_name(&t, &p.shown.name))
+                        .unwrap_or_default();
+                    transport_form(ui, &t, name, transport, actions);
+                }
+                Dialog::AreaOffer {
+                    held,
+                    blocking: Some(areas),
+                    ..
+                } => {
+                    let name = profile_view::display_name(&t, &held.sender.name);
+                    block_form(ui, &t, name, &area_names(&t, view, areas), actions);
+                }
+                Dialog::AreaOffer {
+                    held,
+                    compared,
+                    blocking: None,
+                } => area_offer_form(ui, &t, (held, *compared), pictures, actions),
+                Dialog::OfferFolder { area } => {
+                    title(ui, t.area_offer_folder_question());
+                    let text = ui.visuals().text_color();
+                    ui.label(RichText::new(t.area_offer_folder_detail(area)).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        if crate::alt_keys::button(ui, t.area_offer_folder_later(), text).clicked()
+                        {
+                            actions.push(Action::CloseDialog);
+                        }
+                        if theme::main_action(ui, true, t.folder_pick()) {
+                            actions.push(Action::OfferFolder);
+                        }
+                    });
+                }
+                Dialog::Send {
+                    recipients,
+                    picked,
+                    update,
+                    cancel,
+                    ..
+                } => send_form(ui, &t, recipients, (picked, *update, cancel), actions),
+                Dialog::PackExport {
+                    pack,
+                    ticks,
+                    profile,
+                    worked,
+                } => {
+                    let mut asked = None;
+                    let form = (ticks, profile, worked);
+                    pack_view::export_form(ui, &t, pack, form, saving, &mut asked);
+                    actions.extend(asked.map(Action::Pack));
+                }
+                Dialog::AxtOpened(opened) => {
+                    let mut asked = None;
+                    axt_view::opened_form(ui, &t, opened, &mut asked);
+                    actions.extend(asked.map(Action::Axt));
+                }
+                Dialog::NearbyTake(shown) => {
+                    let mut asked = None;
+                    axt_nearby::take_form(ui, (&t, tones), shown, &mut asked);
+                    actions.extend(asked.map(Action::NearbyTaking));
+                }
+                // Why the last try failed stands over the code, Close
+                // back to it (UI laws, "Announcements").
+                Dialog::NearbySend(shown) => match &shown.failed {
+                    Some(failed) => {
+                        let cause = (failed.cause.as_str(), failed.fix.as_str());
+                        let heading = t.nearby_not_sent_title();
+                        if failure_form(ui, &t, heading, cause, &failed.details) {
+                            actions.push(Action::NearbySending(SendAsk::Back));
+                        }
+                    }
+                    None => {
+                        let mut asked = None;
+                        axt_nearby::send_form(ui, &t, (shown, focus), &mut asked);
+                        actions.extend(asked.map(Action::NearbySending));
+                    }
+                },
+                Dialog::PackOpened {
+                    opened,
+                    ticks,
+                    claim,
+                    worked,
+                } => {
+                    let mut asked = None;
+                    let shown = (opened.as_ref(), &mut *pictures);
+                    let form = (ticks, claim, worked);
+                    pack_view::import_form(ui, &t, shown, form, &mut asked);
+                    actions.extend(asked.map(Action::Pack));
+                }
+                Dialog::SentItem {
+                    opened,
+                    blocking: Some(areas),
+                    ..
+                } => {
+                    let name = profile_view::display_name(&t, &opened.sender.name);
+                    block_form(ui, &t, name, &area_names(&t, view, areas), actions);
+                }
+                Dialog::SentItem {
+                    opened,
+                    compared,
+                    may_block,
+                    blocking: None,
+                    ..
+                } => {
+                    let shown = (opened.as_ref(), *compared, *may_block);
+                    sent_item_form(ui, &t, tones, (shown, pictures), actions);
+                }
+                Dialog::HeldSentItem {
+                    held,
+                    blocking: Some(areas),
+                } => {
+                    let name = profile_view::display_name(&t, &held.sender.name);
+                    block_form(ui, &t, name, &area_names(&t, view, areas), actions);
+                }
+                Dialog::HeldSentItem {
+                    held,
+                    blocking: None,
+                } => held_sent_item_form(ui, &t, held, actions),
+                Dialog::RemovePerson { question, .. } => {
+                    title(ui, question);
+                    let text = ui.visuals().text_color();
+                    ui.label(RichText::new(t.remove_person_detail()).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if destructive(ui, t.remove_person()) {
+                            actions.push(Action::RemovePerson);
+                        }
+                    });
+                }
+                Dialog::HiddenFromAi {
+                    names, area_first, ..
+                } => {
+                    let text = ui.visuals().text_color();
+                    ui.horizontal(|ui| {
+                        icons::show(ui, icons::HIDDEN_FROM_AI, 22.0, text);
+                        title(ui, t.hidden_from_ai_refused_title());
+                    });
+                    if *area_first {
+                        let said = t.hidden_from_ai_area_first_desktop(names);
+                        ui.label(RichText::new(said).color(text));
+                        if dialog_box::buttons(ui, |ui| design::row_button(ui, t.close()).clicked())
+                        {
+                            actions.push(Action::CloseDialog);
+                        }
+                    } else {
+                        let said = t.hidden_from_ai_refused_body(names);
+                        ui.label(RichText::new(said).color(text));
+                        dialog_box::buttons(ui, |ui| {
+                            cancel(ui, &t, actions);
+                            if theme::main_action(ui, true, t.hidden_from_ai_show()) {
+                                actions.push(Action::ShowToAi);
+                            }
+                        });
+                    }
+                }
+                // Asked once before an export that holds Logins
+                // (obf-1200): No, the main action, has the keyboard,
+                // so Enter leaves the secrets out; Esc and a click
+                // beside it export nothing.
+                Dialog::LoginSecrets { count, .. } => {
+                    title(ui, &t.login_secrets_title(*count as i64));
+                    let text = ui.visuals().text_color();
+                    ui.label(RichText::new(t.login_secrets_text()).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        if design::row_button(ui, t.login_secrets_include()).clicked() {
+                            actions.push(Action::LoginSecrets(true));
+                        }
+                        let no = theme::primary(ui, true, t.login_secrets_no());
+                        if focus {
+                            no.request_focus();
+                        }
+                        if no.clicked() || theme::ctrl_enter(ui) {
+                            actions.push(Action::LoginSecrets(false));
+                        }
+                    });
+                }
+                Dialog::RemoveMedia { made, .. } => {
+                    title(
+                        ui,
+                        match made {
+                            Made::Photo => t.remove_photo_question(),
+                            Made::Recording => t.remove_recording_question(),
+                            Made::File => t.remove_file_question(),
+                        },
+                    );
+                    let text = ui.visuals().text_color();
+                    // The text read out of it stays (obf-1234), as the
+                    // phone says.
+                    let detail = match made {
+                        Made::File | Made::Photo => t.remove_attachment_detail(),
+                        Made::Recording => t.remove_recording_detail(),
+                    };
+                    ui.label(RichText::new(detail).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if destructive(ui, t.remove()) {
+                            actions.push(Action::RemoveMedia);
+                        }
+                    });
+                }
+                Dialog::RemoveCaptured { id, detail } => {
+                    let of_note = view.detail.as_ref().is_some_and(|(p, _)| p.note.id == *id);
+                    title(
+                        ui,
+                        &if of_note {
+                            t.remove_captured_question(detail.name())
+                        } else {
+                            t.remove_captured_section_question(detail.name())
+                        },
+                    );
+                    let text = ui.visuals().text_color();
+                    ui.label(RichText::new(t.remove_captured_detail()).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if destructive(ui, t.remove()) {
+                            actions.push(Action::RemoveCaptured);
+                        }
+                    });
+                }
+                Dialog::Person {
+                    comparing,
+                    name,
+                    asking,
+                    back,
+                    ..
+                } => {
+                    let mut asked = Vec::new();
+                    if let (Some(asking), Some(person)) = (asking.as_ref(), &view.person) {
+                        let name = profile_view::display_name(&t, &person.shown.name);
+                        match asking {
+                            Asking::Block(areas) => {
+                                let areas = area_names(&t, view, areas);
+                                block_form(ui, &t, name, &areas, actions);
+                            }
+                            Asking::Unblock => unblock_form(ui, &t, name, actions),
+                        }
+                    } else if let Some(square) = person_square.as_mut() {
+                        let mut picked = Vec::new();
+                        profile_view::square_page(ui, &t, square, &mut picked);
+                        asked.extend(picked.into_iter().filter_map(|a| match a {
+                            ProfileAction::UseSquare => Some(PersonAction::UseSquare),
+                            ProfileAction::CancelSquare => Some(PersonAction::CancelSquare),
+                            _ => None,
+                        }));
+                    } else if let Some(person) = &view.person {
+                        person_view::form(
+                            ui,
+                            &t,
+                            pictures,
+                            person,
+                            (*comparing, name, *back),
+                            focus,
+                            &mut asked,
+                        );
+                        if dialog_box::buttons(ui, |ui| design::row_button(ui, t.close()).clicked())
+                        {
+                            actions.push(Action::CloseDialog);
+                        }
+                    }
+                    actions.extend(asked.into_iter().map(Action::Person));
+                }
+                Dialog::Failure {
+                    title: heading,
+                    cause,
+                    fix,
+                    details,
+                } => {
+                    if failure_form(ui, &t, heading, (cause, fix), details) {
+                        actions.push(Action::CloseDialog);
+                    }
+                }
+                Dialog::Done {
+                    title: heading,
+                    details,
+                } => {
+                    if done_form(ui, &t, heading, details) {
+                        actions.push(Action::CloseDialog);
+                    }
+                }
+                Dialog::Imported { details, area } => {
+                    let (close, open) = imported_form(ui, &t, details);
+                    if close || open {
+                        actions.push(Action::CloseDialog);
+                    }
+                    if open {
+                        actions.push(Action::Select(Selection::Place(area.clone())));
+                    }
+                }
+                Dialog::ImportKeep => {
+                    title(ui, t.import_keep());
+                    let text = ui.visuals().text_color();
+                    ui.label(RichText::new(t.import_keep_ask()).color(text));
+                    // The two answers stacked full width, Cancel below
+                    // (UI laws), as on the phone.
+                    let wide = |ui: &mut Ui, label: &str| {
+                        let resp = ui.add_sized(
+                            [ui.available_width(), 32.0],
+                            egui::Button::new(RichText::new(label).color(text)),
+                        );
+                        crate::alt_keys::mark_centred(ui, &resp, label, text);
+                        resp.clicked()
+                    };
+                    if wide(ui, t.import_keep_zip()) {
+                        actions.push(Action::ImportKeep(true));
+                    }
+                    if wide(ui, t.import_keep_folder()) {
+                        actions.push(Action::ImportKeep(false));
+                    }
+                    dialog_box::buttons(ui, |ui| cancel(ui, &t, actions));
+                }
+                Dialog::FillIn(question) => {
+                    title(ui, question);
+                    let text = ui.visuals().text_color();
+                    ui.label(RichText::new(t.desk_import_fill_in_detail()).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        if design::row_button(ui, t.cancel()).clicked() {
+                            actions.push(Action::FillIn(FillIn::Cancel));
+                        }
+                        if crate::alt_keys::button(ui, t.desk_import_as_new(), text).clicked() {
+                            actions.push(Action::FillIn(FillIn::New));
+                        }
+                        if theme::main_action(ui, true, t.desk_import_fill_in()) {
+                            actions.push(Action::FillIn(FillIn::Fill));
+                        }
+                    });
+                }
+                Dialog::Import => {
+                    title(ui, t.settings_import());
+                    let text = ui.visuals().text_color();
+                    let weak = ui.visuals().weak_text_color();
+                    // Each with what it does, or while it runs that it
+                    // reads, then how many of its Notes are in
+                    // (obf-1061); both greyed while either runs.
+                    let imports = [
+                        (
+                            matches!(importing, Some(Importing::Folder(_))),
+                            (t.import_folder_detail(), t.import_reading()),
+                            t.import_folder_open(),
+                            Action::Sync(SyncAction::ImportFolder),
+                        ),
+                        (
+                            importing == Some(&Importing::Keep),
+                            (t.import_keep_detail(), t.import_keep_reading()),
+                            t.import_keep_open(),
+                            Action::Sync(SyncAction::ImportKeep),
+                        ),
+                        (
+                            matches!(importing, Some(Importing::Passwords(_))),
+                            (t.import_passwords_detail(), t.import_passwords_reading()),
+                            t.import_passwords_open(),
+                            Action::Sync(SyncAction::ImportPasswords),
+                        ),
+                        // People in and out (obf-1242).
+                        (
+                            matches!(importing, Some(Importing::People { .. })),
+                            (t.import_vcards_detail(), t.import_people_reading()),
+                            t.desk_import_vcards_open(),
+                            Action::Sync(SyncAction::ImportVcards),
+                        ),
+                        (
+                            false,
+                            (t.export_vcards_detail(), t.export_vcards_detail()),
+                            t.desk_export_vcards_open(),
+                            Action::Sync(SyncAction::ExportVcards),
+                        ),
+                    ];
+                    for (running, (detail, reading), label, asked) in imports {
+                        let button = egui::Button::new(RichText::new(label).color(text));
+                        let resp = ui
+                            .add_enabled_ui(importing.is_none(), |ui| {
+                                ui.add_sized([ui.available_width(), 32.0], button)
+                            })
+                            .inner;
+                        crate::alt_keys::mark_centred(ui, &resp, label, text);
+                        if resp.clicked() {
+                            actions.push(asked);
+                        }
+                        let said = match (running, import_progress) {
+                            (true, Some((written, of))) => {
+                                t.import_written(written as i64, of as i64)
+                            }
+                            (true, None) => reading.to_string(),
+                            (false, _) => detail.to_string(),
+                        };
+                        ui.label(RichText::new(said).small().color(weak));
+                    }
+                    // Records of another app on the same network
+                    // (obf-1033), as the phone's last section.
+                    ui.add_space(8.0);
+                    ui.label(RichText::new(t.nearby_heading()).strong());
+                    let nearby = ui.add_sized(
+                        [ui.available_width(), 32.0],
+                        egui::Button::new(RichText::new(t.nearby_take()).color(text)),
+                    );
+                    crate::alt_keys::mark_centred(ui, &nearby, t.nearby_take(), text);
+                    // Its tip (obf-1033) stands on the button.
+                    spotlight::anchor(ui, "imports-nearby", nearby.rect);
+                    if nearby.clicked() {
+                        actions.push(Action::NearbyTake);
+                    }
+                    let detail = RichText::new(t.nearby_take_detail()).small().color(weak);
+                    ui.label(detail);
+                    // It may be left: the Import goes on (obf-1061).
+                    if importing.is_some() {
+                        ui.label(RichText::new(t.import_goes_on_desktop()).color(text));
+                    }
+                    if dialog_box::buttons(ui, |ui| design::row_button(ui, t.close()).clicked()) {
+                        actions.push(Action::CloseDialog);
+                    }
+                }
+                Dialog::Vault => {
+                    title(ui, t.vault_export_title());
+                    let text = ui.visuals().text_color();
+                    let weak = ui.visuals().weak_text_color();
+                    ui.label(RichText::new(t.vault_export_detail()).color(text));
+                    if let Some((done, total)) = vault {
+                        ui.horizontal(|ui| {
+                            ui.add(egui::Spinner::new());
+                            let said = t.vault_writing(done as i64, total as i64);
+                            ui.label(RichText::new(said).small().color(weak));
+                        });
+                    }
+                    if dialog_box::buttons(ui, |ui| design::row_button(ui, t.close()).clicked()) {
+                        actions.push(Action::CloseDialog);
+                    }
+                }
+                Dialog::FileInto { into, picker } => {
+                    // Several selected: how many go (#148).
+                    match into {
+                        Filing::Notes(notes) if notes.len() != 1 => {
+                            title(ui, &t.file_notes_into(notes.len() as i64));
+                        }
+                        _ => title(ui, t.file_into()),
+                    }
+                    if let Some(picked) = picker.show(ui, &t) {
+                        actions.push(Action::FileIntoPicked(picked));
+                    }
+                }
+                Dialog::AddToNote { picker, adding } => {
+                    // Notes merged go by Merge into… (obf-1014, C2);
+                    // an answer of Ask is added to a Note.
+                    let heading = match adding {
+                        Filing::Notes(_) => t.merge_into(),
+                        Filing::Answer(_) => t.add_to_note(),
+                    };
+                    title(ui, heading);
+                    if let Some(asked) = picker.show(ui, (&t, tones)) {
+                        actions.push(Action::AddToNotePicked(asked));
+                    }
+                }
+                Dialog::ProfileQr { link } => {
+                    ui.set_width(500.0);
+                    profile_view::qr_page(ui, &t, link);
+                    if dialog_box::buttons(ui, |ui| design::row_button(ui, t.close()).clicked()) {
+                        actions.push(Action::CloseDialog);
+                    }
+                }
+                Dialog::Discard(from) => match leave_saves::question(ui, &t) {
+                    Some(true) => actions.push(Action::Discard(*from)),
+                    Some(false) => actions.push(Action::KeepEditing(*from)),
+                    None => {}
+                },
+                // Asked once; Redo brings the changes back (obf-1051).
+                Dialog::Revert => {
+                    title(ui, t.desk_note_revert_question());
+                    let text = ui.visuals().text_color();
+                    ui.label(RichText::new(t.desk_note_revert_detail()).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if theme::primary(ui, true, t.desk_note_revert()).clicked() {
+                            actions.push(Action::Revert);
+                        }
+                    });
+                }
+                // Cancel, Esc and a click beside it leave the Note
+                // plain (obf-1287).
+                // Cancel, Esc and a click beside it join nothing
+                // (obf-1281).
+                Dialog::JoinPersons(form) => match join_persons::dialog(ui, &t, form) {
+                    Some(join_persons::JoinAsk::Cancel) => {
+                        actions.push(Action::CloseDialog);
+                    }
+                    Some(join_persons::JoinAsk::Join) => {
+                        actions.push(Action::JoinPersonsOfForm);
+                    }
+                    None => {}
+                },
+                Dialog::MakeLogin(form) => match make_login::dialog(ui, &t, form, focus) {
+                    Some(make_login::MakeLoginAsk::Cancel) => {
+                        actions.push(Action::CloseDialog);
+                    }
+                    Some(make_login::MakeLoginAsk::Create) => {
+                        actions.push(Action::MakeLoginOfForm);
+                    }
+                    None => {}
+                },
+                // Asked once, after the first Login (obf-1195); Not
+                // now, Esc and a click beside it leave it as it is.
+                Dialog::PasswordsArea(note) => {
+                    title(ui, t.desk_passwords_area_question());
+                    let text = ui.visuals().text_color();
+                    ui.label(RichText::new(t.desk_passwords_area_detail()).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        if design::row_button(ui, t.not_now()).clicked() {
+                            actions.push(Action::CloseDialog);
+                        }
+                        if theme::main_action(ui, true, t.desk_passwords_area_make()) {
+                            actions.push(Action::MakePasswordsArea(note.clone()));
+                        }
+                    });
+                }
+                // Asked once, after the first Person (obf-1241); Not
+                // now, Esc and a click beside it leave it as it is.
+                // The currency of a new Account (obf-1245): Cancel,
+                // Esc and a click beside it leave the Note plain.
+                Dialog::AccountCurrency { code, wrong, .. } => {
+                    currency_form(ui, &t, (code, focus), wrong, actions);
+                }
+                // Which Account the Finances page's Import statement
+                // goes into (obf-1283); Cancel, Esc and a click beside
+                // it import nothing.
+                Dialog::ImportInto(accounts) => {
+                    title(ui, t.finances_import_into());
+                    for (id, name) in accounts.iter() {
+                        if design::row_button(ui, name).clicked() {
+                            actions.push(Action::ImportInto(id.clone()));
+                        }
+                    }
+                    if dialog_box::buttons(ui, |ui| design::row_button(ui, t.cancel()).clicked()) {
+                        actions.push(Action::CloseDialog);
+                    }
+                }
+                Dialog::PeopleArea(note) => {
+                    title(ui, t.desk_people_area_question());
+                    let text = ui.visuals().text_color();
+                    ui.label(RichText::new(t.desk_people_area_detail()).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        if design::row_button(ui, t.not_now()).clicked() {
+                            actions.push(Action::CloseDialog);
+                        }
+                        if theme::main_action(ui, true, t.desk_people_area_make()) {
+                            actions.push(Action::MakePeopleArea(note.clone()));
+                        }
+                    });
+                }
+                // Asked once an Import of passwords made its Area
+                // (obf-1199); Not now, Esc and a click beside it leave
+                // it as it is.
+                Dialog::PasswordsImport(area) => {
+                    title(ui, t.desk_passwords_import_question());
+                    let text = ui.visuals().text_color();
+                    ui.label(RichText::new(t.desk_passwords_import_detail()).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        if design::row_button(ui, t.not_now()).clicked() {
+                            actions.push(Action::CloseDialog);
+                        }
+                        if theme::main_action(ui, true, t.desk_passwords_import_make()) {
+                            actions.push(Action::MakePasswordsAreaOf(area.clone()));
+                        }
+                    });
+                }
+                // Asked once (obf-1196): the History keeps the link
+                // covered, but nothing here brings it back.
+                Dialog::RemoveOneTimeCode(note) => {
+                    title(ui, t.desk_login_remove_code_question());
+                    let text = ui.visuals().text_color();
+                    ui.label(RichText::new(t.desk_login_remove_code_detail()).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if destructive(ui, t.remove()) {
+                            actions.push(Action::RemoveOneTimeCode(note.clone()));
+                        }
+                    });
+                }
+                // A list of people's Devices: a column of radio
+                // buttons, the first picked (obf-1201, #226); with none,
+                // why none, and Close.
+                Dialog::NameLegacy { candidates, picked } => {
+                    title(ui, t.desk_legacy_name_title());
+                    let text = ui.visuals().text_color();
+                    if candidates.is_empty() {
+                        ui.label(RichText::new(t.desk_legacy_none()).color(text));
+                        if dialog_box::buttons(ui, |ui| design::row_button(ui, t.close()).clicked())
+                        {
+                            actions.push(Action::CloseDialog);
+                        }
+                    } else {
+                        ui.label(RichText::new(t.desk_legacy_name_detail()).color(text));
+                        let options = candidates
+                            .iter()
+                            .enumerate()
+                            .map(|(n, (_, who))| (n, who.clone()));
+                        radio_column(ui, picked, options);
+                        dialog_box::buttons(ui, |ui| {
+                            cancel(ui, &t, actions);
+                            if theme::main_action(ui, true, t.desk_legacy_name_confirm())
+                                && let Some((device, _)) = candidates.get(*picked)
+                            {
+                                actions.push(Action::NameLegacyContact(device.clone()));
+                            }
+                        });
+                    }
+                }
+                // Cancel imports nothing (obf-1247).
+                Dialog::ImportColumns(form) => {
+                    form.show(ui, &t);
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if theme::main_action(ui, form.ready(), t.statement_import()) {
+                            actions.push(Action::ImportStatementRows);
+                        }
+                    });
+                }
+                Dialog::CategoryName { value, name } => {
+                    category_name_form(ui, &t, &store, (value.as_deref(), name, focus), actions);
+                }
+                // Asked once (obf-1246): its payee rules go with it,
+                // and nothing brings it back.
+                Dialog::RemoveCategory { value, name } => {
+                    title(ui, &t.category_remove_title(name));
+                    let text = ui.visuals().text_color();
+                    ui.label(RichText::new(t.category_remove_text()).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if destructive(ui, t.remove()) {
+                            actions.push(Action::RemoveCategory(value.clone()));
+                        }
+                    });
+                }
+                // Asked once (obf-1201): a contact named again gets a
+                // new Legacy Sheet.
+                Dialog::RemoveLegacy { id, who } => {
+                    title(ui, &t.desk_legacy_remove_question(who));
+                    let text = ui.visuals().text_color();
+                    ui.label(RichText::new(t.desk_legacy_remove_detail()).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if destructive(ui, t.remove()) {
+                            actions.push(Action::RemoveLegacyContact(id.clone()));
+                        }
+                    });
+                }
+                // The Legacy key typed (obf-1202), Enter opening as
+                // Open does; a key that opens nothing says so under
+                // it, what was typed kept. It opens beside the window.
+                Dialog::OpenLegacy {
+                    who, code, wrong, ..
+                } => {
+                    title(ui, &t.desk_legacy_open_title(who));
+                    let text = ui.visuals().text_color();
+                    let weak = ui.visuals().weak_text_color();
+                    ui.label(RichText::new(t.desk_legacy_open_detail()).color(text));
+                    let field = focused_field(
+                        ui,
+                        &t,
+                        (&mut *code, focus),
+                        "legacy key",
+                        t.desk_legacy_sheet_key(),
+                    );
+                    if field.changed() {
+                        *wrong = false;
+                    }
+                    if *wrong {
+                        let error = ui.visuals().error_fg_color;
+                        ui.label(RichText::new(t.desk_legacy_wrong_key()).color(error));
+                    }
+                    let ready = !legacy_opening && !code.trim().is_empty();
+                    if ready && field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+                        actions.push(Action::OpenLegacy);
+                    }
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if theme::main_action(ui, ready, t.desk_legacy_open_confirm()) {
+                            actions.push(Action::OpenLegacy);
+                        }
+                        if legacy_opening {
+                            ui.spinner();
+                            ui.label(RichText::new(t.desk_legacy_opening()).color(weak));
+                        }
+                    });
+                }
+                // Asked once (obf-1202): what was changed in the space
+                // goes with it; the copy held opens again.
+                Dialog::CloseSpace { id, name } => {
+                    title(ui, &t.desk_legacy_close_question(name));
+                    let text = ui.visuals().text_color();
+                    ui.label(RichText::new(t.desk_legacy_close_detail()).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if destructive(ui, t.close()) {
+                            actions.push(Action::CloseSpace(id.clone()));
+                        }
+                    });
+                }
+                // What a crash left typed (obf-1178), named by its
+                // Note: Restore the main action, Ctrl+Enter too.
+                Dialog::CrashCopy(offer) => {
+                    title(ui, t.desk_crash_copy_title());
+                    let text = ui.visuals().text_color();
+                    let detail = t.desk_crash_copy_detail(&offer.name);
+                    ui.label(RichText::new(detail).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        if crate::alt_keys::button(ui, t.leave_discard(), text).clicked() {
+                            actions.push(Action::CrashCopy(false));
+                        }
+                        if theme::main_action(ui, true, t.restore()) {
+                            actions.push(Action::CrashCopy(true));
+                        }
+                    });
+                }
+                Dialog::RejectAi => {
+                    title(ui, t.ai_reject_question());
+                    let text = ui.visuals().text_color();
+                    ui.label(RichText::new(t.ai_reject_detail()).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if destructive(ui, t.ai_reject_all()) {
+                            actions.push(Action::Ai(AiAction::Reject));
+                        }
+                    });
+                }
+                // Asked once, as it cannot be undone (UI laws, #268).
+                Dialog::EmptyTrash { notes, routines } => {
+                    title(
+                        ui,
+                        &t.desk_trash_empty_question(&trash_counts(&t, *notes, *routines)),
+                    );
+                    let text = ui.visuals().text_color();
+                    let detail =
+                        t.desk_trash_empty_detail((*notes).saturating_add(*routines) as i64);
+                    ui.label(RichText::new(detail).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if destructive(ui, t.desk_trash_delete_for_good()) {
+                            actions.push(Action::EmptyTrash);
+                        }
+                    });
+                }
+                // Asked once, as it cannot be undone (UI laws, #268).
+                Dialog::DeleteEmpty { key, count } => {
+                    title(ui, &t.grooming_empty_delete_question(*count as i64));
+                    let text = ui.visuals().text_color();
+                    ui.label(RichText::new(t.grooming_empty_delete_body()).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if destructive(ui, t.delete()) {
+                            let asked = GroomingAsked::Delete(key.clone());
+                            actions.push(Action::Grooming(asked));
+                        }
+                    });
+                }
+                Dialog::WhichProfile => {
+                    if let Some(other) = &view.profile_question {
+                        let mut asked = Vec::new();
+                        profile_view::question_form(
+                            ui,
+                            &t,
+                            (own_view, question_view),
+                            (view.profile.as_ref(), view.profile_code.as_deref()),
+                            other,
+                            &mut asked,
+                        );
+                        actions.extend(asked.into_iter().map(Action::Profile));
+                    }
+                }
+            }
+        });
         if !sizing {
             self.focus = false;
         }
@@ -25611,6 +25688,21 @@ impl App {
             .as_ref()
             .filter(|(_, _, place)| *place == AgendaPlace::Missed)
             .map(|(r, o, _)| (r.as_str(), *o));
+        // Whether a day shows folded (obf-1305): as a click left it while
+        // the app runs, else every day after tomorrow.
+        let folds = &self.agenda_folds;
+        let tomorrow = agenda.day.add_days(1);
+        let folded = |day: Day| folds.get(&day).copied().unwrap_or(day > tomorrow);
+        // A day's heading, which a click folds or unfolds.
+        let heading =
+            |ui: &mut Ui, day: Day, text: &str, count: usize, actions: &mut Vec<Action>| {
+                let folded = folded(day);
+                let resp = day_heading(ui, &t, text, count, folded);
+                if resp.clicked() {
+                    actions.push(Action::FoldAgendaDay(day, !folded));
+                }
+                resp
+            };
         let output = list_scroll(ui, "agenda", |ui| {
             // Tighter than 0.3.1's 12 (#208).
             ui.spacing_mut().item_spacing.y = 6.0;
@@ -25648,30 +25740,37 @@ impl App {
                     actions.push(Action::Select(Selection::AreaOffersWaiting));
                 }
             }
-            ui.label(RichText::new(t.agenda_today()).strong().size(16.0));
-            if agenda.today.is_empty() && agenda.shopping.is_empty() && agenda.checklists.is_empty()
-            {
-                ui.label(RichText::new(t.nothing_today()).color(ui.visuals().weak_text_color()));
-            }
-            // The Shopping Lists' rows after the all-day Occurrences,
-            // then the Checklists', before the timed ones (#123, #143).
-            let timed = agenda
+            let today = agenda
                 .today
-                .iter()
-                .position(|r| !r.row.occurrence.all_day())
-                .unwrap_or(agenda.today.len());
-            let (all_day, timed) = agenda.today.split_at(timed);
-            for row in all_day {
-                row_at(ui, row, actions);
-            }
-            for row in &agenda.shopping {
-                shopping_row(ui, tones, row, actions);
-            }
-            for row in &agenda.checklists {
-                checklist_row(ui, tones, row, actions);
-            }
-            for row in timed {
-                row_at(ui, row, actions);
+                .len()
+                .saturating_add(agenda.shopping.len())
+                .saturating_add(agenda.checklists.len());
+            heading(ui, agenda.day, t.agenda_today(), today, actions);
+            if folded(agenda.day) {
+                // Its heading alone, with its count (obf-1305).
+            } else if today == 0 {
+                ui.label(RichText::new(t.nothing_today()).color(ui.visuals().weak_text_color()));
+            } else {
+                // The Shopping Lists' rows after the all-day Occurrences,
+                // then the Checklists', before the timed ones (#123, #143).
+                let timed = agenda
+                    .today
+                    .iter()
+                    .position(|r| !r.row.occurrence.all_day())
+                    .unwrap_or(agenda.today.len());
+                let (all_day, timed) = agenda.today.split_at(timed);
+                for row in all_day {
+                    row_at(ui, row, actions);
+                }
+                for row in &agenda.shopping {
+                    shopping_row(ui, tones, row, actions);
+                }
+                for row in &agenda.checklists {
+                    checklist_row(ui, tones, row, actions);
+                }
+                for row in timed {
+                    row_at(ui, row, actions);
+                }
             }
             // Under what is due, never above it (#101); gone once today's
             // Frog is eaten where this Device hides what is checked (#217).
@@ -25693,7 +25792,16 @@ impl App {
             ui.add_space(24.0);
             ui.scope(|ui| {
                 ui.multiply_opacity(TOMORROW_OPACITY);
-                ui.label(RichText::new(t.agenda_tomorrow()).strong().size(16.0));
+                heading(
+                    ui,
+                    tomorrow,
+                    t.agenda_tomorrow(),
+                    agenda.tomorrow.len(),
+                    actions,
+                );
+                if folded(tomorrow) {
+                    return;
+                }
                 // Only today's empty day tells how to capture.
                 if agenda.tomorrow.is_empty() {
                     ui.label(
@@ -25706,11 +25814,20 @@ impl App {
             });
             // The days after, each under its weekday and date; one
             // with nothing due still shows.
-            for (day, rows) in &agenda.later {
+            for (i, (day, rows)) in agenda.later.iter().enumerate() {
                 ui.add_space(4.0);
                 ui.scope(|ui| {
                     ui.multiply_opacity(TOMORROW_OPACITY);
-                    ui.label(RichText::new(agenda_day_text(&t, *day)).strong().size(16.0));
+                    let text = agenda_day_text(&t, *day);
+                    let resp = heading(ui, *day, &text, rows.len(), actions);
+                    // The folds' tip on the first day after tomorrow,
+                    // folded at first (obf-1305).
+                    if i == 0 {
+                        spotlight::anchor(ui, "agenda-fold", resp.rect);
+                    }
+                    if folded(*day) {
+                        return;
+                    }
                     if rows.is_empty() {
                         ui.label(
                             RichText::new(t.nothing_planned())
@@ -25791,8 +25908,7 @@ impl App {
                         if question {
                             embossed(ui, tones, false, None, |ui| {
                                 ui.label(RichText::new(t.profile_which_waiting()).color(text));
-                                if ui
-                                    .button(RichText::new(t.profile_which_title()).color(text))
+                                if crate::alt_keys::button(ui, t.profile_which_title(), text)
                                     .clicked()
                                 {
                                     asked.push(ProfileAction::Ask);
@@ -26746,15 +26862,12 @@ impl App {
                                 ui.label(RichText::new(&grammar.name).color(text));
                                 ui.label(RichText::new(under).small().color(weak));
                             });
-                            if ui
-                                .button(RichText::new(t.grammar_remove()).color(text))
-                                .clicked()
-                            {
+                            if crate::alt_keys::button(ui, t.grammar_remove(), text).clicked() {
                                 actions.push(Action::RemoveGrammar(grammar.scope.clone()));
                             }
                         });
                     }
-                    let add = ui.button(RichText::new(t.grammar_add()).color(text));
+                    let add = crate::alt_keys::button(ui, t.grammar_add(), text);
                     spotlight::anchor(ui, "settings-grammar", add.rect);
                     if add.clicked() {
                         actions.push(Action::AddGrammar);
@@ -27102,7 +27215,7 @@ impl App {
                         );
                     }
                     if shows[1] {
-                        let again = ui.button(RichText::new(t.settings_show_tips()).color(text));
+                        let again = crate::alt_keys::button(ui, t.settings_show_tips(), text);
                         spotlight::anchor(ui, "settings-show-tips", again.rect);
                         if again.clicked() {
                             actions.push(Action::ShowTipsAgain);
@@ -27120,10 +27233,7 @@ impl App {
             if ai {
                 found = true;
                 let card = embossed(ui, tones, false, None, |ui| {
-                    if ui
-                        .button(RichText::new(t.ai_settings_open()).color(text))
-                        .clicked()
-                    {
+                    if crate::alt_keys::button(ui, t.ai_settings_open(), text).clicked() {
                         actions.push(Action::PageInto(Page::AiSettings));
                     }
                     ui.label(RichText::new(t.ai_settings_detail()).small().color(weak));
@@ -27138,10 +27248,7 @@ impl App {
             if feedback {
                 found = true;
                 let card = embossed(ui, tones, false, None, |ui| {
-                    if ui
-                        .button(RichText::new(t.feedback_title()).color(text))
-                        .clicked()
-                    {
+                    if crate::alt_keys::button(ui, t.feedback_title(), text).clicked() {
                         actions.push(Action::PageInto(Page::Feedback));
                     }
                     ui.label(
@@ -27500,7 +27607,7 @@ impl App {
                             .small()
                             .color(weak),
                     );
-                    if ui.button(RichText::new(t.restore()).color(text)).clicked() {
+                    if crate::alt_keys::button(ui, t.restore(), text).clicked() {
                         actions.push(Action::RestoreRoutine(routine.id.clone()));
                     }
                 });
@@ -27525,7 +27632,7 @@ impl App {
                     let what = row_title(&t, note.as_ref());
                     ui.label(RichText::new(what).color(text));
                     ui.label(RichText::new(t.frog()).small().color(weak));
-                    if *manages && ui.button(RichText::new(t.restore()).color(text)).clicked() {
+                    if *manages && crate::alt_keys::button(ui, t.restore(), text).clicked() {
                         actions.push(Action::RestoreFrog(frog.id.clone()));
                     }
                 });
@@ -27600,6 +27707,56 @@ impl App {
                     });
             });
     }
+}
+
+/// The heading of a day of the Agenda (obf-1305): its `text`, while
+/// `folded` with the `count` of its entries after it, then a chevron; a
+/// click folds or unfolds the day. A screen reader hears a button named
+/// as it reads and whether it is unfolded.
+fn day_heading(ui: &mut Ui, t: &L10n, text: &str, count: usize, folded: bool) -> egui::Response {
+    let shown = if folded {
+        t.agenda_day_folded(text, count as i64)
+    } else {
+        text.to_owned()
+    };
+    let colour = ui.visuals().strong_text_color();
+    let galley =
+        ui.painter()
+            .layout_no_wrap(shown.clone(), egui::FontId::proportional(16.0), colour);
+    let icon = 20.0;
+    let size = egui::vec2(galley.size().x + 4.0 + icon, galley.size().y.max(icon));
+    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, &shown));
+    ui.ctx().accesskit_node_builder(resp.id, |node| {
+        node.set_expanded(!folded);
+    });
+    if ui.is_rect_visible(rect) {
+        let top = rect.center().y - galley.size().y / 2.0;
+        ui.painter()
+            .galley(egui::pos2(rect.left(), top), galley.clone(), colour);
+        let chevron = egui::Rect::from_min_size(
+            egui::pos2(
+                rect.left() + galley.size().x + 4.0,
+                rect.center().y - icon / 2.0,
+            ),
+            egui::vec2(icon, icon),
+        );
+        let mark = if folded {
+            icons::EXPAND_MORE
+        } else {
+            icons::EXPAND_LESS
+        };
+        icons::paint(ui.painter(), chevron, mark, ui.visuals().weak_text_color());
+        if resp.has_focus() {
+            ui.painter().rect_stroke(
+                rect.expand(2.0),
+                4.0,
+                ui.visuals().selection.stroke,
+                egui::StrokeKind::Outside,
+            );
+        }
+    }
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 /// Selects the Area or Topic `place` when its row is clicked, and files
@@ -27817,7 +27974,15 @@ fn importance_entries(ui: &mut Ui, t: &L10n, keys: bool) -> Option<Importance> {
         if keys {
             button = button.shortcut_text(RichText::new(key).color(weak));
         }
-        if ui.add(button).clicked() {
+        let resp = ui.add(button);
+        crate::alt_keys::mark_after(
+            ui,
+            &resp,
+            label,
+            text,
+            resp.rect.left() + ui.spacing().button_padding.x,
+        );
+        if resp.clicked() {
             picked = Some(importance);
             ui.close();
         }
@@ -27840,7 +28005,15 @@ fn menu_entries<const N: usize>(
         if let Some(keys) = keys {
             button = button.shortcut_text(RichText::new(keys).color(weak));
         }
-        if ui.add_enabled(enabled, button).clicked() {
+        let resp = ui.add_enabled(enabled, button);
+        crate::alt_keys::mark_after(
+            ui,
+            &resp,
+            label,
+            text,
+            resp.rect.left() + ui.spacing().button_padding.x,
+        );
+        if resp.clicked() {
             actions.push(action);
             ui.close();
         }
@@ -27997,7 +28170,7 @@ fn settings_first_page(
                 if names.is_empty() {
                     continue;
                 }
-                let row = ui.button(RichText::new(group.title(t)).color(text));
+                let row = crate::alt_keys::button(ui, group.title(t), text);
                 if row.clicked() {
                     actions.push(Action::PageInto(Page::SettingsGroup(group)));
                 }
@@ -28018,7 +28191,7 @@ fn settings_first_page(
                 }
                 _ => group.title(t).to_string(),
             };
-            if ui.button(RichText::new(&hit.label).color(text)).clicked() {
+            if crate::alt_keys::button(ui, &hit.label, text).clicked() {
                 actions.push(Action::SettingsAt(slug));
             }
             ui.label(RichText::new(place).small().color(weak));
@@ -28093,6 +28266,10 @@ fn sized_icon_button(
     theme::icon_button_back(ui, &resp, rect);
     let at = egui::Rect::from_center_size(rect.center(), egui::vec2(glyph, glyph));
     icons::paint(ui.painter(), at, icon, colour);
+    // Its Alt letter as a badge on the icon (obf-1303).
+    if let Some(letter) = crate::alt_keys::name(ui, &resp, label) {
+        crate::alt_keys::badge(ui, rect, letter);
+    }
     resp.on_hover_text(label)
 }
 
@@ -28117,6 +28294,8 @@ pub(crate) fn step_button(
     let sense = if on { Sense::click() } else { Sense::hover() };
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(24.0, 24.0), sense);
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, on, label));
+    // Its Alt letter as a badge on the icon (obf-1303).
+    crate::alt_keys::badged(ui, &resp, label);
     let colour = if on {
         theme::icon_button_back(ui, &resp, rect);
         colour
@@ -28186,11 +28365,7 @@ fn note_change(
                 login_view::history_secret(ui, t, (i, at, side), value.as_deref());
             }
         }
-        if row.may_use
-            && ui
-                .button(RichText::new(t.use_this_version()).color(text))
-                .clicked()
-        {
+        if row.may_use && crate::alt_keys::button(ui, t.use_this_version(), text).clicked() {
             actions.push(Action::UseVersion(i));
         }
     });
@@ -28313,11 +28488,11 @@ pub(crate) fn failure_form(
                 egui::Label::new(RichText::new(details).monospace().color(text)).selectable(true),
             );
         });
-    ui.horizontal(|ui| {
+    dialog_box::buttons(ui, |ui| {
         if design::row_button(ui, t.close()).clicked() {
             closed = true;
         }
-        if ui.button(RichText::new(t.report()).color(text)).clicked() {
+        if crate::alt_keys::button(ui, t.report(), text).clicked() {
             ui.ctx()
                 .open_url(egui::OpenUrl::new_tab(report_url(details)));
             closed = true;
@@ -28332,7 +28507,7 @@ pub(crate) fn done_form(ui: &mut Ui, t: &L10n, heading: &str, details: &str) -> 
     title(ui, heading);
     let text = ui.visuals().text_color();
     ui.label(RichText::new(details).color(text));
-    design::row_button(ui, t.close()).clicked()
+    dialog_box::buttons(ui, |ui| design::row_button(ui, t.close()).clicked())
 }
 
 /// The first line of what an Import made, `summary`, in the Area shown
@@ -28359,14 +28534,11 @@ fn imported_form(ui: &mut Ui, t: &L10n, details: &str) -> (bool, bool) {
     title(ui, t.import_finished());
     let text = ui.visuals().text_color();
     ui.label(RichText::new(details).color(text));
-    ui.horizontal(|ui| {
+    dialog_box::buttons(ui, |ui| {
         let close = design::row_button(ui, t.close()).clicked();
-        let open = ui
-            .button(RichText::new(t.import_open_area()).color(text))
-            .clicked();
+        let open = crate::alt_keys::button(ui, t.import_open_area(), text).clicked();
         (close, open)
     })
-    .inner
 }
 
 /// A `mailto:` link to [`REPORT_MAIL`] carrying `details` and this
@@ -28946,7 +29118,8 @@ fn people_row(
     ui.horizontal(|ui| {
         let open = t.person_open(&name);
         let picture = profile_view::person_button(ui, pictures, person, 32.0, &open);
-        let line = ui.add(egui::Button::new(RichText::new(&name).color(text)).frame(false));
+        let line = egui::Button::new(RichText::new(&name).color(text)).frame(false);
+        let line = crate::alt_keys::add(ui, line, &name, text);
         if picture.clicked() || line.clicked() {
             asked.push(person.id.clone());
         }
@@ -28981,7 +29154,7 @@ fn block_form(ui: &mut Ui, t: &L10n, name: &str, areas: &str, actions: &mut Vec<
         )
     };
     ui.label(RichText::new(detail).color(text));
-    ui.horizontal(|ui| {
+    dialog_box::buttons(ui, |ui| {
         if design::row_button(ui, t.cancel()).clicked() {
             actions.push(Action::CancelBlock);
         }
@@ -28996,14 +29169,11 @@ fn unblock_form(ui: &mut Ui, t: &L10n, name: &str, actions: &mut Vec<Action>) {
     let text = ui.visuals().text_color();
     title(ui, &t.person_unblock_question(name));
     ui.label(RichText::new(t.person_unblock_detail()).color(text));
-    ui.horizontal(|ui| {
+    dialog_box::buttons(ui, |ui| {
         if design::row_button(ui, t.cancel()).clicked() {
             actions.push(Action::CancelBlock);
         }
-        if ui
-            .button(RichText::new(t.person_unblock()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.person_unblock(), text).clicked() {
             actions.push(Action::Unblock);
         }
     });
@@ -29044,7 +29214,7 @@ fn name_form(
     if ready && field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
         actions.push(done.clone());
     }
-    ui.horizontal(|ui| {
+    dialog_box::buttons(ui, |ui| {
         cancel(ui, t, actions);
         if theme::main_action(ui, ready, verb) {
             actions.push(done);
@@ -29089,7 +29259,7 @@ fn category_name_form(
             false => field.request_focus(),
         }
     }
-    ui.horizontal(|ui| {
+    dialog_box::buttons(ui, |ui| {
         cancel(ui, t, actions);
         if theme::main_action(ui, ready, verb) {
             actions.push(Action::SaveCategoryName);
@@ -29126,7 +29296,7 @@ fn currency_form(
     if field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
         actions.push(Action::MakeAccount);
     }
-    ui.horizontal(|ui| {
+    dialog_box::buttons(ui, |ui| {
         cancel(ui, t, actions);
         if theme::main_action(ui, true, t.create()) {
             actions.push(Action::MakeAccount);
@@ -29153,7 +29323,7 @@ fn link_form(
     if ready && field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
         actions.push(Action::SetLink);
     }
-    ui.horizontal(|ui| {
+    dialog_box::buttons(ui, |ui| {
         cancel(ui, t, actions);
         if theme::main_action(ui, ready, t.link_set()) {
             actions.push(Action::SetLink);
@@ -29218,7 +29388,7 @@ fn custom_heads_up_form(
     if ready && field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
         actions.push(Action::AddCustomHeadsUp);
     }
-    ui.horizontal(|ui| {
+    dialog_box::buttons(ui, |ui| {
         cancel(ui, t, actions);
         if theme::main_action(ui, ready, t.add()) {
             actions.push(Action::AddCustomHeadsUp);
@@ -29248,7 +29418,7 @@ fn share_form(
             (AreaRole::Member, t.role_member(), t.role_member_detail()),
             (AreaRole::Manager, t.role_manager(), t.role_manager_detail()),
         ] {
-            ui.radio_value(role, choice, RichText::new(label).color(text));
+            crate::alt_keys::radio_value(ui, role, choice, label, text);
             ui.label(RichText::new(detail).small().color(weak));
         }
     } else {
@@ -29268,11 +29438,7 @@ fn share_form(
         t.share_afar_nobody()
     };
     ui.label(RichText::new(intro).color(weak));
-    if afar
-        && ui
-            .button(RichText::new(t.share_afar_pick()).color(text))
-            .clicked()
-    {
+    if afar && crate::alt_keys::button(ui, t.share_afar_pick(), text).clicked() {
         actions.push(Action::ShareAfar);
     }
 }
@@ -29316,7 +29482,7 @@ fn share_person_form(
                 }
             }
         });
-    cancel(ui, t, actions);
+    dialog_box::buttons(ui, |ui| cancel(ui, t, actions));
 }
 
 /// "How do changes travel with Ann?" (#108), asked once per person: a
@@ -29343,10 +29509,10 @@ fn transport_form(
             t.transport_bundle_detail(),
         ),
     ] {
-        ui.radio_value(transport, choice, RichText::new(label).color(text));
+        crate::alt_keys::radio_value(ui, transport, choice, label, text);
         ui.label(RichText::new(detail).small().color(weak));
     }
-    ui.horizontal(|ui| {
+    dialog_box::buttons(ui, |ui| {
         cancel(ui, t, actions);
         if theme::main_action(ui, true, t.invite_confirm_share()) {
             actions.push(Action::ShareAfarNow);
@@ -29442,16 +29608,10 @@ fn area_offer_form(
         Compared::Asking => {
             ui.label(RichText::new(t.sent_item_compare_hint(&name, code)).color(text));
             ui.horizontal(|ui| {
-                if ui
-                    .button(RichText::new(t.sent_item_codes_match()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.sent_item_codes_match(), text).clicked() {
                     actions.push(Action::CodesCompared(true));
                 }
-                if ui
-                    .button(RichText::new(t.sent_item_codes_differ()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.sent_item_codes_differ(), text).clicked() {
                     actions.push(Action::CodesCompared(false));
                 }
             });
@@ -29460,9 +29620,7 @@ fn area_offer_form(
     }
     if trust != SenderTrust::Verified
         && compared != Compared::Asking
-        && ui
-            .button(RichText::new(t.sent_item_compare()).color(text))
-            .clicked()
+        && crate::alt_keys::button(ui, t.sent_item_compare(), text).clicked()
     {
         actions.push(Action::CompareCodes);
     }
@@ -29480,17 +29638,11 @@ fn area_offer_form(
         if theme::main_action(ui, true, t.sent_item_accept()) {
             actions.push(Action::AcceptOffer);
         }
-        if ui
-            .button(RichText::new(t.sent_item_decline()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.sent_item_decline(), text).clicked() {
             actions.push(Action::DeclineOffer);
         }
     });
-    if ui
-        .button(RichText::new(t.sent_item_block()).color(text))
-        .clicked()
-    {
+    if crate::alt_keys::button(ui, t.sent_item_block(), text).clicked() {
         actions.push(Action::AskBlockSender);
     }
 }
@@ -29517,17 +29669,15 @@ fn send_form(
     );
     ui.label(RichText::new(t.send_who()).color(text));
     for (i, r) in recipients.iter().enumerate() {
-        ui.radio_value(
+        crate::alt_keys::radio_value(
+            ui,
             picked,
             SendTo::Person(i),
-            RichText::new(t.send_encrypted(profile_view::display_name(t, &r.name))).color(text),
+            t.send_encrypted(profile_view::display_name(t, &r.name)),
+            text,
         );
     }
-    ui.radio_value(
-        picked,
-        SendTo::Anyone,
-        RichText::new(t.send_anyone()).color(text),
-    );
+    crate::alt_keys::radio_value(ui, picked, SendTo::Anyone, t.send_anyone(), text);
     if *picked == SendTo::Anyone {
         ui.label(RichText::new(t.send_plain_hint()).color(text));
     }
@@ -29536,7 +29686,7 @@ fn send_form(
         ui.label(RichText::new(t.send_cancel_hint()).small().color(weak));
     }
     ui.label(RichText::new(t.send_what()).small().color(weak));
-    ui.horizontal(|ui| {
+    dialog_box::buttons(ui, |ui| {
         cancel(ui, t, actions);
         if theme::main_action(ui, *picked != SendTo::Nobody, t.send_action()) {
             actions.push(Action::SendNote);
@@ -29635,16 +29785,10 @@ fn sent_item_form(
         Compared::Asking => {
             ui.label(RichText::new(t.sent_item_compare_hint(&name, code)).color(text));
             ui.horizontal(|ui| {
-                if ui
-                    .button(RichText::new(t.sent_item_codes_match()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.sent_item_codes_match(), text).clicked() {
                     actions.push(Action::CodesCompared(true));
                 }
-                if ui
-                    .button(RichText::new(t.sent_item_codes_differ()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.sent_item_codes_differ(), text).clicked() {
                     actions.push(Action::CodesCompared(false));
                 }
             });
@@ -29654,9 +29798,7 @@ fn sent_item_form(
     if acceptable
         && trust != SenderTrust::Verified
         && compared != Compared::Asking
-        && ui
-            .button(RichText::new(t.sent_item_compare()).color(text))
-            .clicked()
+        && crate::alt_keys::button(ui, t.sent_item_compare(), text).clicked()
     {
         actions.push(Action::CompareCodes);
     }
@@ -29712,15 +29854,11 @@ fn sent_item_form(
         } else {
             t.close()
         };
-        if ui.button(RichText::new(decline).color(text)).clicked() {
+        if crate::alt_keys::button(ui, decline, text).clicked() {
             actions.push(Action::DeclineSent);
         }
     });
-    if may_block
-        && ui
-            .button(RichText::new(t.sent_item_block()).color(text))
-            .clicked()
-    {
+    if may_block && crate::alt_keys::button(ui, t.sent_item_block(), text).clicked() {
         actions.push(Action::AskBlockSender);
     }
     let full = matches!(opened.state, SentItemState::Fresh | SentItemState::Update);
@@ -29886,10 +30024,7 @@ fn quiet_day_line(ui: &mut Ui, t: &L10n, tones: Tones, actions: &mut Vec<Action>
             icons::show(ui, icons::NOTIFICATIONS_OFF, 20.0, tones.accent);
             ui.label(RichText::new(t.quiet_day_line()).color(text));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui
-                    .button(RichText::new(t.quiet_day_end()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.quiet_day_end(), text).clicked() {
                     actions.push(Action::EndQuietDay);
                 }
             });
@@ -29936,31 +30071,27 @@ fn held_sent_item_form(ui: &mut Ui, t: &L10n, held: &HeldSentItem, actions: &mut
     title(ui, &t.sent_item_from(name));
     ui.label(RichText::new(t.sent_item_stranger()).color(ui.visuals().hyperlink_color));
     ui.label(RichText::new(t.sent_item_hidden()).color(text));
-    let wide = |ui: &mut Ui, label: RichText| {
-        ui.add_sized([ui.available_width(), 32.0], egui::Button::new(label))
-            .clicked()
+    let wide = |ui: &mut Ui, words: &str, label: RichText| {
+        let resp = ui.add_sized([ui.available_width(), 32.0], egui::Button::new(label));
+        crate::alt_keys::mark_centred(ui, &resp, words, text);
+        resp.clicked()
     };
-    if wide(ui, RichText::new(t.sent_item_show()).strong()) {
+    if wide(
+        ui,
+        t.sent_item_show(),
+        RichText::new(t.sent_item_show()).strong(),
+    ) {
         actions.push(Action::ShowSent);
     }
     ui.horizontal(|ui| {
-        if ui
-            .button(RichText::new(t.sent_item_accept()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.sent_item_accept(), text).clicked() {
             actions.push(Action::AcceptSent);
         }
-        if ui
-            .button(RichText::new(t.sent_item_decline()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.sent_item_decline(), text).clicked() {
             actions.push(Action::DeclineSent);
         }
     });
-    if ui
-        .button(RichText::new(t.sent_item_block()).color(text))
-        .clicked()
-    {
+    if crate::alt_keys::button(ui, t.sent_item_block(), text).clicked() {
         actions.push(Action::AskBlockSender);
     }
 }
@@ -30025,7 +30156,7 @@ fn people_form(
                 None => return,
             };
             // Roles are changed only in Advanced (#197).
-            if advanced && ui.button(RichText::new(label).color(text)).clicked() {
+            if advanced && crate::alt_keys::button(ui, label, text).clicked() {
                 actions.push(Action::SetRole {
                     area: area.to_string(),
                     person: person.id.clone(),
@@ -30065,10 +30196,7 @@ fn area_look_form(
         actions.push(Action::SaveName);
     }
     ui.add_space(8.0);
-    // The colours and the icons scroll, as high as the window allows,
-    // the title, the name and the buttons around them (obf-1156).
-    let high = (ui.ctx().content_rect().height() - 240.0).max(160.0);
-    let choices = |ui: &mut Ui| {
+    let mut choices = |ui: &mut Ui| {
         let (icon, painted) = match look {
             PlaceLook::Area(look) => {
                 area_colours(ui, t, &mut look.colour);
@@ -30088,12 +30216,16 @@ fn area_look_form(
             }
             ui.horizontal_wrapped(|ui| {
                 if i == 0
-                    && ui
-                        .add(egui::Button::selectable(
+                    && crate::alt_keys::add(
+                        ui,
+                        egui::Button::selectable(
                             icon.is_none(),
                             RichText::new(t.no_icon()).color(text),
-                        ))
-                        .clicked()
+                        ),
+                        t.no_icon(),
+                        text,
+                    )
+                    .clicked()
                 {
                     *icon = None;
                 }
@@ -30113,15 +30245,11 @@ fn area_look_form(
             });
         }
     };
-    // As high as its choices up to `high` at once, not grown frame by
-    // frame from the size the dialog had before.
-    egui::ScrollArea::vertical()
-        .id_salt("place look")
-        .min_scrolled_height(high)
-        .max_height(high)
-        .show(ui, choices);
+    // The colours and the icons scroll with the dialog when the window
+    // is too small, the buttons staying under them (obf-1156, obf-1302).
+    choices(ui);
     ui.add_space(8.0);
-    ui.horizontal(|ui| {
+    dialog_box::buttons(ui, |ui| {
         cancel(ui, t, actions);
         if theme::main_action(ui, ready, t.save()) {
             actions.push(Action::SaveName);
@@ -30136,12 +30264,13 @@ fn area_colours(ui: &mut Ui, t: &L10n, colour: &mut Option<String>) {
     let dark = ui.visuals().dark_mode;
     ui.label(RichText::new(t.colour_heading()).strong());
     ui.horizontal_wrapped(|ui| {
-        if ui
-            .add(egui::Button::selectable(
-                colour.is_none(),
-                RichText::new(t.no_colour()).color(text),
-            ))
-            .clicked()
+        if crate::alt_keys::add(
+            ui,
+            egui::Button::selectable(colour.is_none(), RichText::new(t.no_colour()).color(text)),
+            t.no_colour(),
+            text,
+        )
+        .clicked()
         {
             *colour = None;
         }
@@ -30192,7 +30321,7 @@ fn delete_form(ui: &mut Ui, t: &L10n, deleting: &Deleting, actions: &mut Vec<Act
     for line in &deleting.lines {
         ui.label(RichText::new(line).color(text));
     }
-    ui.horizontal_wrapped(|ui| {
+    dialog_box::buttons(ui, |ui| {
         cancel(ui, t, actions);
         if !deleting.has_notes {
             if destructive(ui, t.delete()) {
@@ -30281,7 +30410,7 @@ fn merge_form(
                 }
             }
         });
-    cancel(ui, t, actions);
+    dialog_box::buttons(ui, |ui| cancel(ui, t, actions));
 }
 /// How much tomorrow and the days after are faded on the Agenda (the
 /// phone's `tomorrowOpacity`).
@@ -30354,7 +30483,7 @@ fn quick_capture_card(
             let ring = ui.visuals().selection.stroke.color;
             button = button.stroke(egui::Stroke::new(2.0, ring));
         }
-        let record = ui.add(button);
+        let record = crate::alt_keys::add(ui, button, label, text);
         if record.clicked() {
             actions.push(Action::RecordHotkey(!recording.on));
         } else if recording.on && ui.input(|i| i.pointer.any_pressed()) && !record.hovered() {
@@ -30540,17 +30669,10 @@ fn alarm_sound_choice(
         }
     }
     ui.horizontal_wrapped(|ui| {
-        if ui
-            .button(RichText::new(t.alarm_sound_pick()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.alarm_sound_pick(), text).clicked() {
             actions.push(Action::PickAlarmSound);
         }
-        if sound.is_some()
-            && ui
-                .button(RichText::new(t.alarm_sound_use_own()).color(text))
-                .clicked()
-        {
+        if sound.is_some() && crate::alt_keys::button(ui, t.alarm_sound_use_own(), text).clicked() {
             actions.push(Action::Setting(Setting::AlarmSound(None)));
         }
     });
@@ -30590,9 +30712,7 @@ pub(crate) fn radio_column<T: PartialEq + Copy>(
     let text = ui.visuals().text_color();
     let mut changed = false;
     for (value, label) in options {
-        changed |= ui
-            .radio_value(current, value, RichText::new(label).color(text))
-            .clicked();
+        changed |= crate::alt_keys::radio_value(ui, current, value, label, text).clicked();
     }
     changed
 }
@@ -30838,6 +30958,7 @@ fn read_agenda(
     }
     Ok((
         AgendaView {
+            day: agenda.today,
             later,
             shopping: shopping_rows,
             checklists: checklist_rows,
@@ -31347,7 +31468,7 @@ fn session_picks(
             let another = ui.horizontal(|ui| {
                 ui.add_space(ENTRY_INDENT + ui.spacing().item_spacing.x);
                 icons::show(ui, icons::SWAP, 18.0, text);
-                ui.button(RichText::new(t.session_another()).color(text))
+                crate::alt_keys::button(ui, t.session_another(), text)
             });
             if another.inner.clicked() {
                 actions.push(Action::Session(SessionAction::Another {
@@ -31510,11 +31631,7 @@ fn occurrence_menu(
 ) -> Option<OccurrencePick> {
     let text = ui.visuals().text_color();
     let mut picked = None;
-    if done
-        && ui
-            .button(RichText::new(t.mark_done()).color(text))
-            .clicked()
-    {
+    if done && crate::alt_keys::button(ui, t.mark_done(), text).clicked() {
         picked = Some(OccurrencePick::Done);
     }
     if done && answers.any() {
@@ -31524,17 +31641,10 @@ fn occurrence_menu(
     if done || answers.any() {
         ui.separator();
     }
-    if ui
-        .button(RichText::new(t.edit_schedule()).color(text))
-        .clicked()
-    {
+    if crate::alt_keys::button(ui, t.edit_schedule(), text).clicked() {
         picked = Some(OccurrencePick::Schedule);
     }
-    if history
-        && ui
-            .button(RichText::new(t.history_title()).color(text))
-            .clicked()
-    {
+    if history && crate::alt_keys::button(ui, t.history_title(), text).clicked() {
         picked = Some(OccurrencePick::History);
     }
     // A pick closes the menu, also one by keyboard or screen reader,
@@ -31570,10 +31680,7 @@ fn missed_card(
             icons::show(ui, icons::HISTORY, 20.0, error);
             ui.label(RichText::new(t.missed_title()).strong().size(16.0));
             ui.add_space((ui.available_width() - 64.0).max(0.0));
-            if ui
-                .button(RichText::new(t.missed_seen()).color(text))
-                .clicked()
-            {
+            if crate::alt_keys::button(ui, t.missed_seen(), text).clicked() {
                 actions.push(Action::Seen);
             }
         });
@@ -32180,10 +32287,7 @@ fn code_offer(ui: &mut Ui, t: &L10n, actions: &mut Vec<Action>) {
     ui.horizontal(|ui| {
         icons::show(ui, icons::CODE, 18.0, text);
         ui.label(RichText::new(t.code_pasted()).color(text));
-        if ui
-            .button(RichText::new(t.keep_as_code()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.keep_as_code(), text).clicked() {
             actions.push(Action::KeepAsCode);
         }
         if icon_button(ui, icons::CLOSE, t.close(), text).clicked() {
@@ -32297,10 +32401,8 @@ fn format_dialog(
                 actions.push(Action::Badge(None));
             }
             // The person's own grammars (obf-1285), out of the Settings.
-            if ui
-                .button(RichText::new(t.grammars_open()).color(ui.visuals().text_color()))
-                .clicked()
-            {
+            let text = ui.visuals().text_color();
+            if crate::alt_keys::button(ui, t.grammars_open(), text).clicked() {
                 actions.push(Action::Badge(None));
                 actions.push(Action::OpenPage(Page::CodeLanguages));
             }
@@ -32445,15 +32547,17 @@ fn group_fold(ui: &mut Ui, (icon, name): (char, &str), open: bool, width: f32) -
 /// before its words.
 fn group_button(ui: &mut Ui, icon: Option<char>, label: &str) -> egui::Response {
     let text = ui.visuals().text_color();
-    let words = RichText::new(label).color(text);
     let Some(icon) = icon else {
-        return ui.button(words);
+        return crate::alt_keys::button(ui, label, text);
     };
+    let words = RichText::new(label).color(text);
     let at = egui::IdSalt::new(("group button icon", label));
     let shown =
         egui::Button::new((egui::Atom::custom(at, egui::Vec2::splat(18.0)), words)).atom_ui(ui);
     if let Some(rect) = shown.rect(at) {
         icons::paint(ui.painter(), rect, icon, text);
+        let left = rect.right() + ui.spacing().icon_spacing;
+        crate::alt_keys::mark_after(ui, &shown.response, label, text, left);
     }
     shown.response
 }
@@ -33313,6 +33417,8 @@ fn band_search(
         let label = t.clear_search();
         let clear = ui.interact(target, id.with("clear"), Sense::click());
         clear.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
+        // Its Alt letter as a badge on the icon (obf-1303).
+        crate::alt_keys::badged(ui, &clear, label);
         theme::icon_button_back(ui, &clear, target);
         icons::paint(ui.painter(), at, icons::CLOSE, text);
         if clear.on_hover_text(label).clicked() {
@@ -33445,6 +33551,11 @@ fn band_button(
         let words = ui.painter().layout_no_wrap(word.to_string(), font, text);
         let left = at.right() + ui.spacing().icon_spacing;
         let top = rect.center().y - words.size().y / 2.0;
+        // Its Alt letter (obf-1303).
+        if let Some(letter) = crate::alt_keys::name(ui, &resp, word) {
+            let place = (egui::pos2(left, top), &*words);
+            crate::alt_keys::underline(ui, place, letter, text);
+        }
         ui.painter().galley(egui::pos2(left, top), words, text);
     }
     if let Some(cursor) = ui.visuals().interact_cursor
@@ -34862,7 +34973,11 @@ fn kinded_text(
         let asked = RichText::new(t.desk_add_description())
             .size(theme::content(ui, DESCRIPTION_SIZE))
             .color(weak);
-        if ui.add(egui::Button::new(asked).frame(false)).clicked() {
+        let button = ui.add(egui::Button::new(asked).frame(false));
+        let font = FontId::proportional(theme::content(ui, DESCRIPTION_SIZE));
+        let words = t.desk_add_description();
+        crate::alt_keys::mark_in(ui, &button, words, (font, weak));
+        if button.clicked() {
             *editing = true;
             *focus = true;
         }
@@ -36346,8 +36461,7 @@ fn note_card(
     let has_boxes = !note.boxes.is_empty() || look.sections.iter().any(|s| !s.boxes.is_empty());
     let mut entries = |ui: &mut Ui| {
         let text = ui.visuals().text_color();
-        let entry =
-            |ui: &mut Ui, label: &str| ui.button(RichText::new(label).color(text)).clicked();
+        let entry = |ui: &mut Ui, label: &str| crate::alt_keys::button(ui, label, text).clicked();
         // Edit, then the Note dialog's groups (obf-1014): This Note ▸,
         // Add ▸, Share ▸ and Tidy ▸, each only with something in it.
         if entry(ui, t.edit()) {
@@ -36470,7 +36584,7 @@ fn note_card(
                     if let Some(from) = pack_from {
                         let name = profile_view::display_name(t, &from.name);
                         let label = t.remove_pack_from(name);
-                        if ui.button(RichText::new(label).color(text)).clicked() {
+                        if crate::alt_keys::button(ui, label, text).clicked() {
                             picked = Some(Action::RemovePackFrom(note.id.clone()));
                         }
                     }
@@ -36573,7 +36687,8 @@ fn note_card(
                     };
                     let merges = along.is_none_or(|a| a.merges);
                     let button = egui::Button::new(RichText::new(&merge_into).color(text));
-                    if ui.add_enabled(merges, button).clicked() {
+                    if crate::alt_keys::add_enabled(ui, merges, button, &merge_into, text).clicked()
+                    {
                         picked = Some(merge);
                     }
                 }
@@ -36582,7 +36697,7 @@ fn note_card(
                 }
                 if look.may {
                     let error = ui.visuals().error_fg_color;
-                    if ui.button(RichText::new(&to_trash).color(error)).clicked() {
+                    if crate::alt_keys::button(ui, &to_trash, error).clicked() {
                         picked = Some(Action::TrashNotes(one()));
                     }
                 }
@@ -36620,7 +36735,7 @@ fn note_card(
         );
         resp.context_menu(|ui| {
             let text = ui.visuals().text_color();
-            if ui.button(RichText::new(&restore).color(text)).clicked() {
+            if crate::alt_keys::button(ui, &restore, text).clicked() {
                 picked = Some(Action::RestoreNotes(vec![note.id.clone()]));
                 ui.close();
             }

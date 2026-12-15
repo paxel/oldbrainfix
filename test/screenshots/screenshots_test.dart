@@ -1702,8 +1702,8 @@ void main() {
             expect(find.byKey(const ValueKey('restore-offer')), findsOneWidget);
           });
 
-          /// The phone's Import rows, opened by Import… in the Areas
-          /// list's ⋮ (obf-1096), a folder pickable.
+          /// The phone's Import rows, opened by the Dashboard's Imports
+          /// (obf-1096, obf-1314), a folder pickable.
           Future<void> importRows(WidgetTester tester) async {
             final dir = Directory('build/guide-import')
               ..createSync(recursive: true);
@@ -1715,9 +1715,11 @@ void main() {
               _guideDpr,
               folders: DirFolders(dir.path),
             );
-            await swipeToAreas(tester);
-            await _tap(tester, find.byKey(const ValueKey('areas-more')));
-            await _tap(tester, find.byKey(const ValueKey('areas-import')));
+            await _showDashboard(tester);
+            final imports = find.byKey(const ValueKey('dashboard-imports'));
+            await tester.ensureVisible(imports);
+            await tester.pumpAndSettle();
+            await _tap(tester, imports);
             expect(find.byKey(const ValueKey('importKeep')), findsOneWidget);
           }
 
@@ -1995,13 +1997,14 @@ void main() {
           });
 
           // Routines and the Agenda (#173): a new Reminder typed from the
-          // Agenda's New Reminder (obf-1279) with its chips, the snack's schedule on weekdays,
+          // Agenda's "+" ▸ New Reminder (obf-1304) with its chips, the snack's schedule on weekdays,
           // its Re-nag and Escalation, a Reminder due now in its Note's
           // editor, the Missed Summary, the snack's History, the Agenda
           // with its groups, All Routines and Reminders and the Calendar
           // page.
           boxFrame('routines-and-agenda', 'set-up', (tester) async {
             final t = await start(tester, seed());
+            await _tap(tester, find.byKey(const ValueKey('agenda-plus')));
             await _tap(
               tester,
               find.byKey(const ValueKey('agenda-new-reminder')),
@@ -2143,6 +2146,25 @@ void main() {
               _Seeded(texts, lists: true)..store.themeChoice = choice,
             );
             expect(find.byType(AgendaScreen), findsOneWidget);
+          });
+
+          // The days fold (obf-1305): tomorrow at the top, the day after
+          // it unfolded by a tap, the days after that folded with their
+          // counts.
+          boxFrame('routines-and-agenda', 'fold-days', (tester) async {
+            final t = await start(tester, seed());
+            await Scrollable.ensureVisible(
+              tester.element(find.text(t.agendaTomorrow)),
+            );
+            await tester.pumpAndSettle();
+            await _tap(
+              tester,
+              find.byKey(const ValueKey('agenda-day-2026-10-29')),
+            );
+            expect(
+              find.byKey(const ValueKey('agenda-day-2026-10-30')),
+              findsOneWidget,
+            );
           });
 
           boxFrame('routines-and-agenda', 'all-routines', (tester) async {
@@ -2522,12 +2544,7 @@ void main() {
               ..capture(language == 'de' ? '#garten' : '#garden');
             await _start(tester, boundary, language, seeded.store, _guideDpr);
             await swipeToAreas(tester);
-            // "All tags…" ends the row of tags (obf-1074).
-            await tester.drag(
-              find.byKey(const ValueKey('tag-chips')),
-              const Offset(-2000, 0),
-            );
-            await tester.pumpAndSettle();
+            // "All tags…" starts the row of tags (obf-1316).
             await _tap(tester, find.byKey(const ValueKey('tag-chips-all')));
             expect(find.byType(TagTreeScreen), findsOneWidget);
             await _tap(tester, find.byKey(ValueKey('tree-open-#$life')));
@@ -2755,13 +2772,18 @@ void main() {
             await Scrollable.ensureVisible(tester.element(top));
             await tester.pumpAndSettle();
             // At the list's end it may stand lower, by at most the room
-            // above a section.
+            // above a section; scrolled to the end, as low as it is, now
+            // that the bar's title is beside its buttons (obf-1310).
             final under =
                 tester.getTopLeft(top).dy -
                 tester.getTopLeft(notesList.last).dy;
+            final list = tester.state<ScrollableState>(notesList.last).position;
             expect(
               under,
-              inInclusiveRange(0, 16),
+              inInclusiveRange(
+                0,
+                list.pixels >= list.maxScrollExtent ? double.infinity : 16,
+              ),
               reason: 'the row starts at the top, not under the bar',
             );
             expect(finder.hitTestable(), findsOneWidget);

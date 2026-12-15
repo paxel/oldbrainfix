@@ -16,6 +16,7 @@ import 'browser_add.dart';
 import 'capture_fan.dart';
 import 'capture_screen.dart';
 import 'finances_screen.dart';
+import 'frogs_screen.dart';
 import 'grooming_screen.dart';
 import 'home_pages.dart';
 import 'imports_screen.dart';
@@ -32,6 +33,7 @@ import 'profile_screen.dart';
 import 'routine_editor_screen.dart'
     show deviceWallClock, newReminder, spawnFromNote;
 import 'run_over.dart';
+import 'running.dart';
 import 'settings_screen.dart';
 import 'spotlight.dart';
 import 'sync_runner.dart';
@@ -633,6 +635,16 @@ class _DashboardScreenState extends State<DashboardScreen>
               onPressed: () => unawaited(_openKind(kind)),
             ),
           ),
+      // The Frogs, as the Areas list's frog opens them (obf-1313): after
+      // the Kinds' lists, a list of things to do too.
+      DashboardButton(
+        key: const ValueKey('dashboard-frogs'),
+        icon: const FrogIcon(),
+        label: t.frogsTitle,
+        onPressed: () => unawaited(
+          _over(() => openFrogs(context, widget.notes, widget.places)),
+        ),
+      ),
       DashboardButton(
         key: const ValueKey('dashboard-grooming'),
         icon: const Icon(Icons.cleaning_services_outlined),
@@ -656,6 +668,14 @@ class _DashboardScreenState extends State<DashboardScreen>
           label: t.dashboardImports,
           onPressed: () => unawaited(_openImports()),
         ),
+      // What runs in the background, also when nothing runs, so a
+      // finished or failed job can be read afterwards (obf-1306).
+      DashboardButton(
+        key: const ValueKey('dashboard-running'),
+        icon: const Icon(Icons.timelapse),
+        label: t.jobsTitle,
+        onPressed: () => openRunning(context),
+      ),
       DashboardButton(
         key: const ValueKey('dashboard-settings'),
         icon: const Icon(Icons.settings_outlined),
@@ -670,23 +690,41 @@ class _DashboardScreenState extends State<DashboardScreen>
           label: t.phoneAskTitle,
           onPressed: () => unawaited(_over(() => openAsk(context, _store))),
         ),
-      DashboardButton(
-        key: const ValueKey('profile'),
-        icon: OwnProfileAvatar(model: widget.profile, size: 24),
-        label: t.profileTitle,
-        onPressed: () => unawaited(_openProfile()),
-      ),
     ];
     // The buttons 16 in from the edges, the Favourites' rows and cards
     // as wide as on every list.
     const sides = EdgeInsets.symmetric(horizontal: 16);
     return Scaffold(
-      appBar: pageBar(context, title: t.dashboardTitle),
+      appBar: pageBar(
+        context,
+        // The band-aid brain of the feature graphic, title-high and
+        // silent: the title is still read as the app's name (obf-1308).
+        title: t.appTitle,
+        titleIcon: Image.asset(
+          'assets/brain.png',
+          key: const ValueKey('brain'),
+          height: 28,
+          excludeFromSemantics: true,
+        ),
+        // The Profile with its picture, at the bar's right end, no
+        // longer among the buttons (obf-1307).
+        actions: [
+          IconButton(
+            key: const ValueKey('profile'),
+            tooltip: t.profileTitle,
+            onPressed: () => unawaited(_openProfile()),
+            icon: OwnProfileAvatar(model: widget.profile, size: 24),
+          ),
+        ],
+      ),
       body: ListView(
+        // The bar took the status bar's height: read here, above the
+        // Scaffold, it would come again under the bar as an empty row
+        // over "Quick" (obf-1309).
         padding: clearOfSystemBars(
           context,
           const EdgeInsets.fromLTRB(0, 8, 0, 16),
-        ),
+        ).copyWith(top: 8),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),

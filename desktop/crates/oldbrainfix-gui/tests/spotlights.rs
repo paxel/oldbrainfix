@@ -177,8 +177,12 @@ fn every_tip_id_is_unique_and_every_frozen_one_is_in_its_manifest() {
 fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> TestResult {
     let store = store()?;
     assert!(spotlight::seed(&store, false)?);
-    // 1.0.0's tips stay due too (obf-1214).
-    assert_eq!(due(&store, spotlight::AGENDA)?, ["agenda-quiet"]);
+    // 1.0.0's tips stay due too (obf-1214), and 1.2.1's folds of the
+    // Agenda's days (obf-1305).
+    assert_eq!(
+        due(&store, spotlight::AGENDA)?,
+        ["agenda-quiet", "agenda-fold"]
+    );
     assert_eq!(due(&store, spotlight::QUICK_NOTE)?, ["quick-more"]);
     assert_eq!(
         due(&store, spotlight::NOTE_DIALOG)?,
@@ -639,7 +643,10 @@ fn switched_on_a_first_start_gets_every_tip_and_an_updated_device_the_new_ones()
     let updated = store()?;
     let mut app = App::new(updated.clone(), "en");
     app.set_spotlights(true)?;
-    assert_eq!(due(&updated, spotlight::AGENDA)?, ["agenda-quiet"]);
+    assert_eq!(
+        due(&updated, spotlight::AGENDA)?,
+        ["agenda-quiet", "agenda-fold"]
+    );
     Ok(())
 }
 
@@ -912,8 +919,9 @@ fn the_agendas_tour_waits_for_its_first_read_and_takes_quiet_today_along() -> Te
     assert!(harness.state().agenda_read().0, "the read never came");
     harness.run();
     assert_eq!(harness.state().spotlight_showing(), Some("agenda-places"));
-    // One tour, Quiet today in it.
+    // One tour, Quiet today in it, then the folds' (obf-1305).
     next_to(&mut harness, "agenda-quiet")?;
+    next_to(&mut harness, "agenda-fold")?;
     click(&mut harness, "Got it")?;
     assert!(due(&shown, spotlight::AGENDA)?.is_empty());
     Ok(())

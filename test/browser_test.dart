@@ -285,9 +285,47 @@ void main() {
       expect(find.text('Kitchen'), findsOneWidget);
       expect(find.text('Garden'), findsOneWidget);
       expect(cardTexts(tester), ['newer, in the Area', 'older, in the Area']);
+      // The Topics their own group over the Notes, each under its heading,
+      // in their order by name (obf-1317).
+      double top(Finder finder) => tester.getTopLeft(finder).dy;
+      final tops = [
+        top(find.text('Topics')),
+        top(find.text('Garden')),
+        top(find.text('Kitchen')),
+        top(find.text('Notes')),
+        top(find.text('newer, in the Area')),
+      ];
+      expect(tops, [...tops]..sort());
+      expect(
+        tester.getSemantics(find.text('Topics')),
+        isSemantics(label: 'Topics', isHeader: true),
+      );
 
       await open(tester, 'Kitchen');
       expect(cardTexts(tester), ['in the kitchen']);
+    });
+
+    testWidgets('an Area of Topics alone heads them and no Notes (obf-1317)', (
+      tester,
+    ) async {
+      capture('in the kitchen', kitchen.id);
+      await openBrowser(tester);
+      await open(tester, 'Household');
+
+      expect(find.text('Topics'), findsOneWidget);
+      expect(find.text('Notes'), findsNothing);
+    });
+
+    testWidgets('an Area without Topics heads nothing (obf-1317)', (
+      tester,
+    ) async {
+      capture('elsewhere', work.id);
+      await openBrowser(tester);
+      await open(tester, 'Work');
+
+      expect(cardTexts(tester), ['elsewhere']);
+      expect(find.text('Topics'), findsNothing);
+      expect(find.text('Notes'), findsNothing);
     });
 
     testWidgets('an empty Topic says so', (tester) async {
@@ -752,8 +790,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AgendaScreen), findsOneWidget);
       expect(find.byType(AreasScreen), findsNothing);
-      // The Agenda has no way back in its bar.
-      expect(find.byType(BackButton), findsNothing);
+      // The Agenda's way back in its bar leads to the Dashboard
+      // (obf-1311).
+      expect(find.byType(BackButton), findsOneWidget);
 
       // The system's back, from an Area to the Areas list to the Agenda.
       await swipeToAreas(tester);
@@ -766,6 +805,34 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AgendaScreen), findsOneWidget);
       expect(find.byType(AreasScreen), findsNothing);
+    });
+
+    testWidgets('the Areas list\'s bar is the Agenda\'s: back, title and '
+        'buttons on one row (obf-1312)', (tester) async {
+      tester.view
+        ..physicalSize = const Size(1233, 2700)
+        ..devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await openBrowser(tester);
+      final bar = find.descendant(
+        of: find.byType(AreasScreen),
+        matching: find.byType(AppBar),
+      );
+      final back = find.descendant(of: bar, matching: find.byType(BackButton));
+      final title = find.descendant(of: bar, matching: find.text('Areas'));
+      final trash = find.descendant(of: bar, matching: find.byTooltip('Trash'));
+      expect(
+        tester.getRect(title).center.dy,
+        closeTo(tester.getRect(back).center.dy, 1),
+      );
+      expect(
+        tester.getRect(title).center.dy,
+        closeTo(tester.getRect(trash).center.dy, 1),
+      );
+      expect(
+        tester.getRect(title).left,
+        greaterThan(tester.getRect(back).right),
+      );
     });
 
     testWidgets('only a swipe, a button and back change the page', (

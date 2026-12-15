@@ -3,39 +3,33 @@
 All notable changes to Old Brain Fix are documented in this file.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org/).
 
-## [1.2.0]
+## [1.2.1]
 
 ### Added
 
-- The app opens on a Dashboard: a button for every place, with counts of what waits; Ask and Profile moved there from the Agenda's bar. ([obf-1276](https://github.com/paxel/oldbrainfix/issues/604))
-- Make a Login… under This Note makes a Login of a Note's lines, each field picked from them or typed. ([obf-1287](https://github.com/paxel/oldbrainfix/issues/615))
-- A People page from the Dashboard: search Persons, list All, make or import them, and select their compact cards as Notes. ([obf-1280](https://github.com/paxel/oldbrainfix/issues/608))
-- A Finances page from the Dashboard: This month's In, Out and Left, your Accounts, Import statement, and Categories and Payee rules from Settings. ([obf-1283](https://github.com/paxel/oldbrainfix/issues/611))
-- Join two Persons on the People page: pick Left, Right or Both where they differ; phones and addresses combine, the other goes to the trash. ([obf-1281](https://github.com/paxel/oldbrainfix/issues/609))
-- Grooming's Same Person finds Persons of one name sharing a phone number or email address, as an import matches them; Do it joins them. ([obf-1282](https://github.com/paxel/oldbrainfix/issues/610))
-- The phone's Ask may change your Notes once allowed under its ⚙; each change waits on the Ask page for your review. ([obf-1288](https://github.com/paxel/oldbrainfix/issues/616))
-- Each paired Device in Sync says whether it is Reachable or Not found and when it last synced, and has its own Sync now. ([obf-1298](https://github.com/paxel/oldbrainfix/issues/628))
-- The search filters by Kind: "kind:login bank" finds the Logins holding "bank"; the Dashboard's Logins, Tallies, Shopping Lists and Checklists open it filtered. ([obf-1299](https://github.com/paxel/oldbrainfix/issues/629))
+- The Agenda's days fold with a tap or click on their heading, showing how many entries they hold; days after tomorrow start folded. ([obf-1305](https://github.com/paxel/oldbrainfix/issues/635))
 
 ### Changed
 
-- Capture moved from the Agenda's "+" to the Dashboard's Quick section: one tap for Text, Voice, Photo, Gallery, Paste, File, Editor or a new Reminder. ([obf-1277](https://github.com/paxel/oldbrainfix/issues/605))
-- Favourites moved to the Dashboard, listed under Quick; the Areas list and the sidebar no longer have rows for Favourites and Grooming. ([obf-1278](https://github.com/paxel/oldbrainfix/issues/606))
-- On the phone, the Dashboard's Favourites count those in closed locked Areas in one row, whose Unlock shows them all after one fingerprint or PIN. ([obf-1295](https://github.com/paxel/oldbrainfix/issues/624))
-- The Note editor's groups are tabs: one shows its buttons, a tap on it folds it, and each Device keeps the last one. ([obf-1286](https://github.com/paxel/oldbrainfix/issues/614))
-- On the desktop the Note's groups are tabs along the bottom; Save sits at their end while something typed is unsaved, and Ctrl+S saves. ([obf-1300](https://github.com/paxel/oldbrainfix/issues/630))
-- Settings open on a short page: the search and one row per group, each with its own page; a search hit opens that page. ([obf-1284](https://github.com/paxel/oldbrainfix/issues/612))
-- The Agenda starts with buttons: New Reminder, New Routine, New Session, Quiet today; its bar keeps only All Routines, Month calendar and Running. ([obf-1279](https://github.com/paxel/oldbrainfix/issues/607))
-- Feature settings moved to their features: Ask's provider behind Ask's ⚙, Code languages under Text format's Language, the Calendar page under Month calendar. ([obf-1285](https://github.com/paxel/oldbrainfix/issues/613))
-- Linked records of an AXT file, such as a cat's weights and vet visits, become parts of the cat's Note, below it as one document. ([obf-1289](https://github.com/paxel/oldbrainfix/issues/617))
-- AXT records of other types become Notes described with their app's icons and texts; a pet's weights become a Tally below its Note. ([obf-1290](https://github.com/paxel/oldbrainfix/issues/618))
-- A Login's one-time code has no Copy button any more: a tap or click on the code copies it, also on its detailed card. ([obf-1296](https://github.com/paxel/oldbrainfix/issues/625))
-- The website uses the window's width; text keeps a readable line length, and a wide table scrolls sideways instead of squeezing its rows. ([obf-1293](https://github.com/paxel/oldbrainfix/issues/622))
+- On the phone a page's title stands in the top row beside back and buttons, and below them only when it does not fit. ([obf-1310](https://github.com/paxel/oldbrainfix/issues/640))
+- On the phone the brain picture and "Old Brain Fix" moved from the Agenda's top bar to the Dashboard's; the Agenda's bar says "Agenda". ([obf-1308](https://github.com/paxel/oldbrainfix/issues/638))
+- On the phone Profile, with your picture, moved from the Dashboard's buttons to the right end of its top bar. ([obf-1307](https://github.com/paxel/oldbrainfix/issues/637))
+- On the phone the Agenda has a back arrow left of its title, which leads to the Dashboard. ([obf-1311](https://github.com/paxel/oldbrainfix/issues/641))
+- On the phone the Areas list's top bar has back arrow, title and buttons in one row, like the Agenda's; Running left its ⋮. ([obf-1312](https://github.com/paxel/oldbrainfix/issues/642))
+- On the phone Import… left the Areas list's ⋮; the Imports open from the Dashboard's Imports, and a search for them in Settings opens them. ([obf-1314](https://github.com/paxel/oldbrainfix/issues/644))
+- On the phone Rearrange is a button in the Areas list's top bar, shown with two Areas or more; the list's ⋮ is gone. ([obf-1315](https://github.com/paxel/oldbrainfix/issues/645))
+- On the phone Running, which lists what runs in the background, moved from the Agenda's top bar to a button of the Dashboard. ([obf-1306](https://github.com/paxel/oldbrainfix/issues/636))
+- On the phone the Agenda's "+" is back for a new Reminder, Routine or Session, replacing its buttons; Quiet today moved into its bar. ([obf-1304](https://github.com/paxel/oldbrainfix/issues/634))
+- On the phone the Dashboard has a Frogs button, which opens the Frogs as the frog in the Areas list's top bar does. ([obf-1313](https://github.com/paxel/oldbrainfix/issues/643))
+- On the phone "All tags…" is the first chip in the row of tags under the Areas list's search, visible without scrolling the row. ([obf-1316](https://github.com/paxel/oldbrainfix/issues/646))
+- An Area's page lists its Topics first under "Topics", then its Notes under "Notes"; on the desktop the page now shows Topics too. ([obf-1317](https://github.com/paxel/oldbrainfix/issues/647))
+- On the desktop every button works from the keyboard: Tab and Enter or Space, Enter and Esc in dialogs, and Alt with the underlined letter. ([obf-1303](https://github.com/paxel/oldbrainfix/issues/633))
 
 ### Fixed
 
-- A Login's detailed card shows its one-time code with the seconds left, not only the opened Login. ([obf-1294](https://github.com/paxel/oldbrainfix/issues/623))
-- Two paired desktops now keep each other up to date on their own, not only after a sync with a typed code. ([obf-1297](https://github.com/paxel/oldbrainfix/issues/627))
+- On the phone the empty room between the Dashboard's top bar and its "Quick" heading is gone. ([obf-1309](https://github.com/paxel/oldbrainfix/issues/639))
+- On the phone the empty band under the top bar of the Agenda, Settings and Settings' pages is gone. ([obf-1318](https://github.com/paxel/oldbrainfix/issues/649))
+- On the desktop dialogs size to their content, up to nine tenths of the window, so the statement import's Cancel and Import stay on screen. ([obf-1302](https://github.com/paxel/oldbrainfix/issues/632))
 
 ---
 

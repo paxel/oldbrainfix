@@ -236,7 +236,7 @@ abstract class AppLocalizations {
   /// **'New Area'**
   String get newArea;
 
-  /// In ⋮ of the Areas list's top bar (obf-1089): shows a move handle on each Area row until Done.
+  /// A button of the Areas list's top bar, with two Areas or more (obf-1089, obf-1315): shows a move handle on each Area row until Done.
   ///
   /// In en, this message translates to:
   /// **'Rearrange'**
@@ -1064,6 +1064,12 @@ abstract class AppLocalizations {
   /// **'{day}'**
   String agendaDay(DateTime day);
 
+  /// Heading of a folded day on the Agenda (obf-1305): the day's heading (Today, Tomorrow or its weekday and date) and how many entries it holds, as in "Thursday, 18 Dec · 3".
+  ///
+  /// In en, this message translates to:
+  /// **'{day} · {count}'**
+  String agendaDayFolded(String day, int count);
+
   /// Under the heading of a day after tomorrow on the Agenda when nothing is due that day.
   ///
   /// In en, this message translates to:
@@ -1832,7 +1838,7 @@ abstract class AppLocalizations {
   /// **'Routines and Reminders in the Quiet Hours'**
   String get quietChannel;
 
-  /// The button over the Agenda's rows (obf-1279) that makes today a quiet day: everything shows, nothing notifies (obf-1044).
+  /// The button in the Agenda's top bar (obf-1304) that makes today a quiet day: everything shows, nothing notifies (obf-1044).
   ///
   /// In en, this message translates to:
   /// **'Quiet today'**
@@ -1843,6 +1849,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Quiet day until midnight'**
   String get quietDayLine;
+
+  /// The button in the Agenda's top bar in the place of Quiet today while today is quiet (obf-1304): ends the quiet day now, as End on its line does. The desktop's Agenda button has the same words.
+  ///
+  /// In en, this message translates to:
+  /// **'End quiet day'**
+  String get endQuietDay;
+
+  /// Tooltip and screen reader label of the Agenda's + (obf-1304), which fans out New Reminder, New Routine and, in Advanced, New Session.
+  ///
+  /// In en, this message translates to:
+  /// **'New Reminder, Routine or Session'**
+  String get agendaPlus;
 
   /// The button on the quiet day's line that ends it now (obf-1044).
   ///
@@ -9482,22 +9500,16 @@ abstract class AppLocalizations {
   /// **'The photo\'s file could not be written on this phone.'**
   String get photoNotWrittenCause;
 
-  /// Title of the phone's page of the Imports, opened by 'areasImport' (obf-1096; CONTEXT.md: Import).
+  /// Title of the phone's page of the Imports, opened by 'dashboardImports' (obf-1096, obf-1314; CONTEXT.md: Import).
   ///
   /// In en, this message translates to:
   /// **'Import'**
   String get settingsImport;
 
-  /// In ⋮ of the Areas list's top bar, between Rearrange and Running (obf-1096): opens the page with the Import of a folder and of Google Keep.
+  /// A line Settings shows only while its search finds the Imports (obf-1096, obf-1314); its tap opens the page of the Imports, which the Dashboard's button 'dashboardImports' opens.
   ///
   /// In en, this message translates to:
-  /// **'Import…'**
-  String get areasImport;
-
-  /// A line Settings shows only while its search finds the Imports (obf-1096); its tap opens the Areas list, whose top bar's ⋮ holds Import….
-  ///
-  /// In en, this message translates to:
-  /// **'Import… is in the Areas list\'s ⋮'**
+  /// **'The button Imports is on the Dashboard'**
   String get settingsImportMoved;
 
   /// Row of the Imports page (obf-1096) that opens the system's folder picker for an Import.
@@ -12800,11 +12812,23 @@ abstract class AppLocalizations {
   /// **'Notes not filed yet wait here as Unsorted, to be sorted later.'**
   String get spotAgendaUnsorted;
 
-  /// A Spotlight (obf-1043) on Quiet today among the buttons over the Agenda's rows (new in 0.7.0, there since obf-1279): one sentence of what it does.
+  /// A Spotlight (obf-1043) on the Agenda's + (obf-1304): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'+ makes a new Reminder or Routine, in Advanced a Session too.'**
+  String get spotAgendaAdd;
+
+  /// A Spotlight (obf-1043) on Quiet today in the Agenda's top bar (new in 0.7.0, there since obf-1304): one sentence of what it does.
   ///
   /// In en, this message translates to:
   /// **'Quiet today: nothing rings until midnight, and everything still shows.'**
   String get spotAgendaQuiet;
+
+  /// A Spotlight (obf-1043) on the first folded day's heading on the Agenda (obf-1305): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a day\'s heading to fold or unfold it; later days start folded.'**
+  String get spotAgendaFold;
 
   /// A Spotlight (obf-1043) on the Agenda's Profile picture: one sentence of what it does.
   ///
@@ -13070,7 +13094,7 @@ abstract class AppLocalizations {
   /// **'{seconds} s'**
   String recordingPauseSeconds(int seconds);
 
-  /// Title of the phone's page listing every job running in the background, and its entry in the top bar's ⋮ of the Agenda and the Areas list (obf-1078).
+  /// Title of the phone's page listing every job running in the background (obf-1078), and its button on the Dashboard (obf-1306).
   ///
   /// In en, this message translates to:
   /// **'Running'**
@@ -14125,6 +14149,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notes'**
   String get favouritesNotes;
+
+  /// The heading of an Area's Topics, over its Notes on the Area's page (obf-1317).
+  ///
+  /// In en, this message translates to:
+  /// **'Topics'**
+  String get areaTopicsHeading;
+
+  /// The heading of an Area's Notes, under its Topics on the Area's page (obf-1317).
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get areaNotesHeading;
 
   /// The one row of the Dashboard's Favourites while starred Topics and Notes are left out as their locked Areas are closed (obf-1295): how many, naming none; 'Unlock' stands beside it.
   ///

@@ -11,7 +11,7 @@
 //! it would be imported, or that none reads. Import waits for a date, an
 //! amount and a row that reads.
 
-use egui::{RichText, ScrollArea, Ui};
+use egui::{RichText, Ui};
 use oldbrainfix_core::account_statements::{
     ImportColumns, StatementImport, StatementRow, StatementRows, StatementTable,
 };
@@ -148,18 +148,12 @@ impl ColumnsForm {
         let weak = ui.visuals().weak_text_color();
         design::dialog_title(ui, t.statement_columns_title());
         ui.label(RichText::new(t.statement_columns_hint()).color(text));
-        // As high as the window allows, the title, the first row and the
-        // buttons around it.
-        let high = (ui.ctx().content_rect().height() - 280.0).max(200.0);
+        // The dialog scrolls them when the window is too small, its
+        // buttons staying under them (obf-1302).
         let mut changed = false;
-        ScrollArea::vertical()
-            .id_salt("statement columns")
-            .max_height(high)
-            .show(ui, |ui| {
-                for column in [DATE, AMOUNT, PAYEE, TEXT] {
-                    changed |= self.column_row(ui, t, column);
-                }
-            });
+        for column in [DATE, AMOUNT, PAYEE, TEXT] {
+            changed |= self.column_row(ui, t, column);
+        }
         if changed {
             self.read();
         }

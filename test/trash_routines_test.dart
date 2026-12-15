@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:oldbrainfix/src/agenda_screen.dart';
 import 'package:oldbrainfix/src/all_routines_screen.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
@@ -13,6 +12,10 @@ import 'open_settings.dart';
 
 /// Move to trash, under Tidy at the end of the Note editor (obf-1073).
 final editorTrash = find.byKey(const ValueKey('editor-trash'));
+
+/// The Agenda's days that show their rows at first, today and tomorrow:
+/// the days after start folded (obf-1305).
+const _unfolded = 2;
 
 void main() {
   late Store store;
@@ -85,7 +88,7 @@ void main() {
   /// From the notes browser, back to the Agenda.
   Future<void> backToAgenda(WidgetTester tester) async {
     while (find.byType(Checkbox).evaluate().isEmpty &&
-        find.byKey(const ValueKey('agendaButtons')).evaluate().isEmpty) {
+        find.byKey(const ValueKey('agenda-plus')).evaluate().isEmpty) {
       await tester.pageBack();
       await tester.pumpAndSettle();
     }
@@ -143,7 +146,7 @@ void main() {
         final pills = notes.capture('pills');
         routines.spawn(pills.id, daily([at(20)]));
         await startWeek(tester);
-        expect(find.byType(Checkbox), findsNWidgets(AgendaScreen.days));
+        expect(find.byType(Checkbox), findsNWidgets(_unfolded));
         await openNote(tester, 'pills');
         await tapEditorAction(tester, editorTrash);
         expect(find.byType(NoteEditorScreen), findsNothing);
@@ -159,7 +162,7 @@ void main() {
         await tap(tester, find.text('Restore'));
         expect(find.text('The trash is empty.'), findsOneWidget);
         await backToAgenda(tester);
-        expect(find.byType(Checkbox), findsNWidgets(AgendaScreen.days));
+        expect(find.byType(Checkbox), findsNWidgets(_unfolded));
       },
     );
 
@@ -173,7 +176,7 @@ void main() {
         // As "Delete only the Note" left it.
         notes.trash(pills.id);
         await startWeek(tester);
-        expect(find.byType(Checkbox), findsNWidgets(2 * AgendaScreen.days));
+        expect(find.byType(Checkbox), findsNWidgets(2 * _unfolded));
 
         await tap(tester, find.byKey(const ValueKey('allRoutines')));
         expect(find.text('The Note is in the trash'), findsOneWidget);
@@ -275,7 +278,7 @@ void main() {
       expect(find.byType(Checkbox), findsNothing);
       await tap(tester, find.text('Routine moved to the trash'));
       expect(routines.byId(routine.id)?.isTrashed, isFalse);
-      expect(find.byType(Checkbox), findsNWidgets(AgendaScreen.days));
+      expect(find.byType(Checkbox), findsNWidgets(_unfolded));
 
       await editSchedule(tester, find.text('pills').first);
       await tap(tester, find.byTooltip('Delete'));
@@ -291,7 +294,7 @@ void main() {
       expect(find.text('The trash is empty.'), findsOneWidget);
       expect(routines.byId(routine.id)?.isTrashed, isFalse);
       await backToAgenda(tester);
-      expect(find.byType(Checkbox), findsNWidgets(AgendaScreen.days));
+      expect(find.byType(Checkbox), findsNWidgets(_unfolded));
     });
 
     testWidgets('the undo brings its badge back in the Note editor it was '

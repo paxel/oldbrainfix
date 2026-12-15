@@ -99,10 +99,7 @@ pub fn about(ui: &mut Ui, t: &L10n, tones: Tones) -> bool {
             ui.label(RichText::new("Apache-2.0 / MIT").color(weak));
         });
         ui.add_space(8.0);
-        if ui
-            .button(RichText::new(t.open_source_licenses()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.open_source_licenses(), text).clicked() {
             asked = true;
         }
     });

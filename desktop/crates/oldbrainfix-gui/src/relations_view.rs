@@ -218,9 +218,11 @@ pub fn kind_form(
     ui.label(RichText::new(first.unwrap_or(name)).color(weak));
     for choice in kinds::ALL {
         let taken = held.iter().any(|h| h == choice);
-        let label = RichText::new(wording(t, choice, true)).color(text);
-        let radio = egui::RadioButton::new(*kind == choice, label);
-        if ui.add_enabled(!taken, radio).clicked() {
+        let words = wording(t, choice, true);
+        let radio = egui::RadioButton::new(*kind == choice, RichText::new(&words).color(text));
+        let radio = ui.add_enabled(!taken, radio);
+        crate::alt_keys::mark_radio(ui, &radio, &words, text);
+        if radio.clicked() {
             *kind = choice;
         }
     }
@@ -247,7 +249,7 @@ pub fn kind_form(
         note.truncate(end);
     }
     let mut asked = None;
-    ui.horizontal(|ui| {
+    crate::dialog_box::buttons(ui, |ui| {
         if design::row_button(ui, t.cancel()).clicked() {
             asked = Some(KindAsk::Cancel);
         }

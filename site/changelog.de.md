@@ -2,7 +2,35 @@
 
 Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `CHANGELOG.md` und `OLDER_CHANGES.md` im Wurzelverzeichnis, in einer Datei: die aktuelle Version oben ohne Datum, die veröffentlichten darunter mit dem Datum ihres Tags. Die Seite "Was ist neu" der Dokumentation wird daraus gebaut; eine englische Version ohne deutschen Abschnitt lässt den Bau fehlschlagen.
 
-## [1.2.0]
+## [1.2.1]
+
+### Neu
+
+- Die Tage der Agenda klappen mit einem Tippen oder Klick auf ihre Überschrift ein und zeigen dann ihre Anzahl Einträge; Tage nach morgen beginnen eingeklappt. ([obf-1305](https://github.com/paxel/oldbrainfix/issues/635))
+
+### Geändert
+
+- Auf dem Handy steht der Titel einer Seite oben neben Zurück und den Knöpfen, und nur wenn er nicht passt darunter. ([obf-1310](https://github.com/paxel/oldbrainfix/issues/640))
+- Auf dem Handy zogen Gehirn-Bild und „Old Brain Fix“ aus der Leiste der Agenda in die der Startseite; die Agenda-Leiste sagt „Agenda“. ([obf-1308](https://github.com/paxel/oldbrainfix/issues/638))
+- Auf dem Handy zog Profil, mit deinem Bild, aus den Knöpfen der Startseite an das rechte Ende ihrer oberen Leiste. ([obf-1307](https://github.com/paxel/oldbrainfix/issues/637))
+- Auf dem Handy hat die Agenda links von ihrem Titel einen Pfeil zurück, der zur Startseite führt. ([obf-1311](https://github.com/paxel/oldbrainfix/issues/641))
+- Auf dem Handy hat die Leiste der Bereichsliste Pfeil zurück, Titel und Knöpfe in einer Reihe wie die Agenda; Im Hintergrund verließ ihr ⋮. ([obf-1312](https://github.com/paxel/oldbrainfix/issues/642))
+- Auf dem Handy verließ Importieren … das ⋮ der Bereichsliste; die Importe öffnen sich über Importe auf der Startseite oder die Einstellungssuche. ([obf-1314](https://github.com/paxel/oldbrainfix/issues/644))
+- Auf dem Handy ist Neu anordnen ein Knopf in der Leiste der Bereichsliste, ab zwei Bereichen; ihr ⋮ ist weg. ([obf-1315](https://github.com/paxel/oldbrainfix/issues/645))
+- Auf dem Handy zog Im Hintergrund, das zeigt, was im Hintergrund läuft, aus der oberen Leiste der Agenda auf einen Knopf der Startseite. ([obf-1306](https://github.com/paxel/oldbrainfix/issues/636))
+- Auf dem Handy hat die Agenda wieder ihr „+“ für Erinnerung, Routine oder Einheit statt der Reihe Schaltflächen; Heute ruhig steht in ihrer Leiste. ([obf-1304](https://github.com/paxel/oldbrainfix/issues/634))
+- Auf dem Handy hat die Startseite einen Knopf Frösche, der die Frösche öffnet wie der Frosch in der oberen Leiste der Bereichsliste. ([obf-1313](https://github.com/paxel/oldbrainfix/issues/643))
+- Auf dem Handy ist „Alle #Wörter …“ der erste Knopf der Zeile der #Wörter unter der Suche der Bereichsliste, sichtbar ohne die Zeile zu verschieben. ([obf-1316](https://github.com/paxel/oldbrainfix/issues/646))
+- Die Seite eines Bereichs zeigt zuerst seine Themen unter „Themen“, dann seine Notizen unter „Notizen“; am Desktop zeigt die Seite jetzt auch Themen. ([obf-1317](https://github.com/paxel/oldbrainfix/issues/647))
+- Am Desktop geht jeder Knopf mit der Tastatur: Tab und Eingabe oder Leertaste, Eingabe und Esc in Dialogen, und Alt mit dem unterstrichenen Buchstaben. ([obf-1303](https://github.com/paxel/oldbrainfix/issues/633))
+
+### Behoben
+
+- Auf dem Handy ist der leere Raum zwischen der oberen Leiste der Startseite und ihrer Überschrift „Schnell“ weg. ([obf-1309](https://github.com/paxel/oldbrainfix/issues/639))
+- Auf dem Handy ist der leere Streifen unter der oberen Leiste der Agenda, der Einstellungen und ihrer Seiten weg. ([obf-1318](https://github.com/paxel/oldbrainfix/issues/649))
+- Am Desktop richten sich Dialoge nach ihrem Inhalt, bis neun Zehntel des Fensters, sodass Abbrechen und Importieren beim Kontoauszug im Bild bleiben. ([obf-1302](https://github.com/paxel/oldbrainfix/issues/632))
+
+## [1.2.0] - 2026-12-14
 
 ### Neu
 

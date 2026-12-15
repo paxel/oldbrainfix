@@ -191,10 +191,7 @@ pub fn frog_row(
             }
             if shown.manages {
                 open.context_menu(|ui| {
-                    if ui
-                        .button(RichText::new(t.move_to_trash()).color(text))
-                        .clicked()
-                    {
+                    if crate::alt_keys::button(ui, t.move_to_trash(), text).clicked() {
                         actions.push(FrogAction::Delete(frog.id.clone()));
                         // Also a pick by keyboard or screen reader.
                         ui.close();
@@ -211,11 +208,7 @@ pub fn frog_row(
                 }
             });
         });
-        if another
-            && ui
-                .button(RichText::new(t.another_frog()).color(text))
-                .clicked()
-        {
+        if another && crate::alt_keys::button(ui, t.another_frog(), text).clicked() {
             actions.push(FrogAction::Another(frog.id.clone()));
         }
     });

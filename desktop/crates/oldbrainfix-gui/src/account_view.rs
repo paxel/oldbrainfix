@@ -244,12 +244,10 @@ fn fold(ui: &mut Ui, said: &str, open: bool) -> bool {
     };
     ui.horizontal(|ui| {
         icons::show(ui, icon, 20.0, weak);
-        ui.add(
-            egui::Button::new(RichText::new(said).color(weak))
-                .frame(false)
-                .selected(open),
-        )
-        .clicked()
+        let button = egui::Button::new(RichText::new(said).color(weak))
+            .frame(false)
+            .selected(open);
+        crate::alt_keys::add(ui, button, said, weak).clicked()
     })
     .inner
 }
@@ -440,11 +438,11 @@ fn transaction_row(
     open.context_menu(|ui| {
         // A pick closes the menu, also one by keyboard or screen reader,
         // which no pointer click closes.
-        if ui.button(RichText::new(t.edit()).color(text)).clicked() {
+        if crate::alt_keys::button(ui, t.edit(), text).clicked() {
             actions.push(edit());
             ui.close();
         }
-        if ui.button(RichText::new(t.delete()).color(text)).clicked() {
+        if crate::alt_keys::button(ui, t.delete(), text).clicked() {
             actions.push(AccountAction::Delete(transaction.id.clone()));
             ui.close();
         }

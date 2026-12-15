@@ -368,8 +368,8 @@ void main() {
       await start(tester);
       await tester.enterText(find.byKey(const ValueKey('lockPin')), pin);
       await tap(tester, find.byKey(const ValueKey('unlockPin')));
-      // Running is an icon of its own on the Agenda's bar (obf-1172).
-      await tap(tester, find.byKey(const ValueKey('running')));
+      // Running is a button of the Dashboard (obf-1306).
+      await openRunningPage(tester);
       expect(find.byType(RunningScreen), findsOneWidget);
 
       await away(tester, const Duration(minutes: 5));
@@ -617,10 +617,8 @@ void main() {
       await startWeek(tester);
 
       expect(find.text('Pills'), findsNothing);
-      expect(
-        find.text(en.maskedRoutineAt('10:00')),
-        findsNWidgets(AgendaScreen.days),
-      );
+      // Today's and tomorrow's: the days after are folded (obf-1305).
+      expect(find.text(en.maskedRoutineAt('10:00')), findsNWidgets(2));
 
       await tap(tester, find.byType(Checkbox).first);
       expect(find.byKey(const ValueKey('pinField')), findsNothing);
@@ -722,7 +720,8 @@ void main() {
       lockedDoctor(masked: false);
       await startWeek(tester);
 
-      expect(find.text('Pills'), findsNWidgets(AgendaScreen.days));
+      // Today's and tomorrow's: the days after are folded (obf-1305).
+      expect(find.text('Pills'), findsNWidgets(2));
       expect(alarms.armed.map((a) => a.title), everyElement('Pills'));
     });
 

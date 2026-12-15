@@ -97,8 +97,19 @@ Future<void> revealOnDashboard(WidgetTester tester, Finder finder) async {
 /// already, it stays.
 Future<void> showAgenda(WidgetTester tester) async {
   if (find.byType(DashboardScreen).hitTestable().evaluate().isEmpty) return;
-  // The Dashboard may be scrolled down, as to the Profile button.
+  // The Dashboard may be scrolled down, or not yet down to its buttons
+  // with big text: the Profile is in its bar (obf-1307).
   final agenda = find.byKey(const ValueKey('dashboard-agenda'));
+  final list = find
+      .descendant(
+        of: find.byType(DashboardScreen),
+        matching: find.byType(Scrollable),
+      )
+      .first;
+  for (var i = 0; i < 20 && agenda.evaluate().isEmpty; i++) {
+    await tester.drag(list, const Offset(0, -200));
+    await tester.pump();
+  }
   await tester.ensureVisible(agenda);
   await tester.pump();
   await tester.tap(agenda);
@@ -140,12 +151,57 @@ Future<void> openSettingsPage(WidgetTester tester, SettingsPage page) async {
   await tester.pumpAndSettle();
 }
 
-/// Opens the page of the Imports as the user does (obf-1096): the Areas
-/// list from the Agenda, then ⋮ ▸ Import… in its top bar.
+/// Opens the page of the Imports as the user does (obf-1096, obf-1314):
+/// the Dashboard's Imports.
 Future<void> openImports(WidgetTester tester) async {
-  await swipeToAreas(tester);
-  await tester.tap(find.byKey(const ValueKey('areas-more')));
+  await showDashboard(tester);
+  final imports = find.byKey(const ValueKey('dashboard-imports'));
+  await tester.ensureVisible(imports);
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const ValueKey('areas-import')));
+  await tester.tap(imports);
   await tester.pumpAndSettle();
+}
+
+/// Opens the page Running as the user does (obf-1306): the Dashboard's
+/// Running. Pumped, never settled, as a line moving under a bar never
+/// settles while a job runs.
+Future<void> openRunningPage(WidgetTester tester) async {
+  Future<void> frames() async {
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+  }
+
+  // From the Areas list two swipes, from the Agenda one.
+  for (var swipes = 0; swipes < 2; swipes++) {
+    if (find.byType(DashboardScreen).hitTestable().evaluate().isNotEmpty) {
+      break;
+    }
+    final side = find.byKey(const ValueKey('sidebar-dashboard'));
+    if (side.hitTestable().evaluate().isNotEmpty) {
+      await tester.tap(side);
+    } else {
+      await tester.fling(
+        find.byKey(const ValueKey('homePages')),
+        const Offset(600, 0),
+        2000,
+      );
+    }
+    await frames();
+  }
+  final running = find.byKey(const ValueKey('dashboard-running'));
+  final list = find
+      .descendant(
+        of: find.byType(DashboardScreen),
+        matching: find.byType(Scrollable),
+      )
+      .first;
+  for (var i = 0; i < 20 && running.evaluate().isEmpty; i++) {
+    await tester.drag(list, const Offset(0, -200));
+    await tester.pump();
+  }
+  await tester.ensureVisible(running);
+  await tester.pump();
+  await tester.tap(running);
+  await frames();
 }

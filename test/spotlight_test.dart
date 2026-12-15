@@ -74,6 +74,14 @@ const _new120 = {
   'sync': ['sync-now'],
 };
 
+/// The tips of 1.2.1's changed things: never in [before070] either. The
+/// Agenda's "+" came back making Reminders, Routines and Sessions
+/// (obf-1304), its tip under an id of its own; its days fold
+/// (obf-1305).
+const _new121 = {
+  'agenda': ['agenda-add', 'agenda-fold'],
+};
+
 /// The tips [before070] names whose element left its screen since, so
 /// its screen has them no more: the Profile picture left the Agenda's
 /// bar for the Dashboard (obf-1276), and the capture "+" left the Agenda
@@ -161,7 +169,7 @@ void main() {
       }
       // Each map on its own: a screen with tips in several releases is a
       // key of each.
-      for (final added in [_new070, _new100, _new110, _new120]) {
+      for (final added in [_new070, _new100, _new110, _new120, _new121]) {
         for (final MapEntry(key: screen, value: ids) in added.entries) {
           for (final id in ids) {
             expect(spotlightScreenOf(id), screen, reason: id);
@@ -175,7 +183,7 @@ void main() {
       final items = spotlightManifest['agenda']!;
       expect(
         [for (final item in dueSpotlights('agenda-today', items)) item.id],
-        ['agenda-unsorted', 'agenda-quiet'],
+        ['agenda-add', 'agenda-unsorted', 'agenda-quiet', 'agenda-fold'],
       );
       expect(dueSpotlights('', items), hasLength(items.length));
     });
@@ -706,11 +714,19 @@ void main() {
       expect(store.localSetting(spotlightsStartedKey), isNull);
     });
 
-    testWidgets('an upgraded Device sees on the Agenda only the tip of '
+    testWidgets('an upgraded Device sees on the Agenda only the tips of '
         'what is new', (tester) async {
       store.starterSetOffered = true;
       await start(tester);
+      // The "+" came back (obf-1304), its tip under an id of its own.
+      expect(find.text(en.spotAgendaAdd), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
       expect(find.text(en.spotAgendaQuiet), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
+      // The days fold (obf-1305), on the first one folded.
+      expect(find.text(en.spotAgendaFold), findsOneWidget);
       expect(find.text(en.spotDone), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('spotNext')));
       await tester.pumpAndSettle();
@@ -907,6 +923,15 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('quietDayLine')), findsOneWidget);
+      // The "+"'s tip (obf-1304) shows, then the folds' (obf-1305), then
+      // none.
+      expect(find.text(en.spotAgendaAdd), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotAgendaFold), findsOneWidget);
+      expect(find.text(en.spotDone), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
       expect(find.byType(SpotlightTip), findsNothing);
       expect(_seen(store, 'agenda'), isNot(contains('agenda-quiet')));
     });
@@ -918,6 +943,10 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('first-new')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Start'));
+      await tester.pumpAndSettle();
+      // The "+" first (obf-1304), then Today.
+      expect(find.text(en.spotAgendaAdd), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
       await tester.pumpAndSettle();
       expect(find.text(en.spotAgendaToday), findsOneWidget);
       expect(store.localSetting(spotlightsStartedKey), '1');

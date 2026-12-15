@@ -179,7 +179,7 @@ impl NotePicker {
                     }
                 }
             });
-        if design::row_button(ui, t.cancel()).clicked() {
+        if crate::dialog_box::buttons(ui, |ui| design::row_button(ui, t.cancel()).clicked()) {
             return Some(NoteAsk::Close);
         }
         match picked {

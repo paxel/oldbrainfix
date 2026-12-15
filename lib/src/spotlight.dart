@@ -34,11 +34,16 @@ class SpotlightItem {
 /// which `tool/feature_help_check.py` looks for (obf-1248, ADR 0070).
 final Map<String, List<SpotlightItem>> spotlightManifest = {
   // The capture "+" left the Agenda for the Dashboard's Quick section
-  // (obf-1277), and the folder left its bar (obf-1279).
+  // (obf-1277), and the folder left its bar (obf-1279). Its "+" came back
+  // making Reminders, Routines and Sessions (obf-1304), its tip anew, so
+  // a Device that saw the capture "+"'s tip sees it too.
   'agenda': [
+    SpotlightItem('agenda-add', (t) => t.spotAgendaAdd),
     SpotlightItem('agenda-today', (t) => t.spotAgendaToday),
     SpotlightItem('agenda-unsorted', (t) => t.spotAgendaUnsorted),
     SpotlightItem('agenda-quiet', (t) => t.spotAgendaQuiet),
+    // tip for obf-1305: a tap on a day's heading folds or unfolds it; the days after tomorrow start folded.
+    SpotlightItem('agenda-fold', (t) => t.spotAgendaFold),
   ],
   // The Profile left the Agenda's bar for the Dashboard (obf-1276).
   'dashboard': [

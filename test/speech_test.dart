@@ -704,13 +704,6 @@ void main() {
   });
 
   group('Abort on the page Running (obf-1078)', () {
-    Future<void> openRunningPage(WidgetTester tester) async {
-      // Running is an icon of its own on the Agenda's bar (obf-1172).
-      await tester.tap(find.byKey(const ValueKey('running')));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-    }
-
     testWidgets('lets the recording under way end; the others wait, one '
         'waited for is still transcribed', (tester) async {
       final one = notes.capture('', recordings: [first]);

@@ -313,8 +313,7 @@ pub fn removed_lines(
                 ui.label(RichText::new(&line.text).color(weak));
                 // The control goes below its text.
                 if removed.restorable.contains(&line.id)
-                    && ui
-                        .button(RichText::new(t.restore()).color(text))
+                    && crate::alt_keys::button(ui, t.restore(), text)
                         .on_hover_text(&line.text)
                         .clicked()
                 {
@@ -660,12 +659,16 @@ fn line_menu(ui: &mut Ui, t: &L10n, steps: &[LineStep]) -> Option<LineStep> {
 pub fn step_button(ui: &mut Ui, t: &L10n, step: LineStep) -> bool {
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
-    let mut button = egui::Button::new(RichText::new(step_label(t, step)).color(text));
+    let words = step_label(t, step);
+    let mut button = egui::Button::new(RichText::new(words).color(text));
     if let Some(keys) = step_keys(step) {
         let keys = ui.ctx().format_shortcut(&keys);
         button = button.shortcut_text(RichText::new(keys).color(weak));
     }
-    ui.add(button).clicked()
+    let resp = ui.add(button);
+    let left = resp.rect.left() + ui.spacing().button_padding.x;
+    crate::alt_keys::mark_after(ui, &resp, words, text, left);
+    resp.clicked()
 }
 
 /// The handle a Line is dragged by (#283), beside its ⋮: the pointer a
@@ -1206,9 +1209,7 @@ pub fn section(
         // dialog's badges (#160).
         if shown.checks
             && list.checked_count() > 0
-            && ui
-                .button(RichText::new(t.checklist_uncheck_all()).color(text))
-                .clicked()
+            && crate::alt_keys::button(ui, t.checklist_uncheck_all(), text).clicked()
         {
             actions.push(ChecklistAction::UncheckAll(note.clone()));
         }
@@ -1262,7 +1263,7 @@ fn card_entry(
     action: ChecklistAction,
 ) -> Option<ChecklistAction> {
     let text = ui.visuals().text_color();
-    (shown && ui.button(RichText::new(label).color(text)).clicked()).then_some(action)
+    (shown && crate::alt_keys::button(ui, label, text).clicked()).then_some(action)
 }
 
 /// "Make it a Checklist" in a card's This Note ▸ Kind ▸ (obf-1014), as

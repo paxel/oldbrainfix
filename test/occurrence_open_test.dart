@@ -431,7 +431,7 @@ void main() {
     });
 
     testWidgets("one of a coming day is scrolled into view where the "
-        'Agenda lists it, marked', (tester) async {
+        'Agenda lists it, marked, its day unfolded (obf-1305)', (tester) async {
       tester.view.physicalSize = const Size(400, 700);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);

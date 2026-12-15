@@ -95,7 +95,7 @@ pub fn dialog(
         lines,
     );
     let mut asked = None;
-    ui.horizontal(|ui| {
+    crate::dialog_box::buttons(ui, |ui| {
         if design::row_button(ui, t.cancel()).clicked() {
             asked = Some(MakeLoginAsk::Cancel);
         }
@@ -150,7 +150,8 @@ fn combo_box(
                                 RichText::new(line.as_str()).color(text),
                             )
                             .min_size(egui::vec2(ui.available_width(), 0.0));
-                            if ui.add(row).clicked() {
+                            let words = line.as_str();
+                            if crate::alt_keys::add(ui, row, words, text).clicked() {
                                 *value = logins::login_line_value(line, field);
                                 ui.close();
                             }

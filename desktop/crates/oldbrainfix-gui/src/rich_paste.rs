@@ -146,23 +146,20 @@ pub fn question(ui: &Ui, (t, tones): (&L10n, Tones), id: Id) -> Option<Answer> {
         .corner_radius(theme::CARD_RADIUS)
         .inner_margin(Margin::same(20));
     let mut answer = None;
-    let modal = egui::Modal::new(id.with("rich paste question"))
-        .frame(frame)
-        .show(&ctx, |ui| {
-            ui.set_width(380.0);
-            ui.spacing_mut().item_spacing.y = 10.0;
-            let text = ui.visuals().text_color();
-            design::dialog_title(ui, t.rich_paste_question());
-            ui.label(RichText::new(t.rich_paste_body()).color(text));
-            ui.horizontal_wrapped(|ui| {
-                if design::row_button(ui, t.no()).clicked() {
-                    answer = Some(false);
-                }
-                if theme::primary(ui, true, t.yes()).clicked() {
-                    answer = Some(true);
-                }
-            });
+    let modal = crate::dialog_box::show(&ctx, (id.with("rich paste question"), ()), frame, |ui| {
+        ui.spacing_mut().item_spacing.y = 10.0;
+        let text = ui.visuals().text_color();
+        design::dialog_title(ui, t.rich_paste_question());
+        ui.label(RichText::new(t.rich_paste_body()).color(text));
+        crate::dialog_box::buttons(ui, |ui| {
+            if design::row_button(ui, t.no()).clicked() {
+                answer = Some(false);
+            }
+            if theme::primary(ui, true, t.yes()).clicked() {
+                answer = Some(true);
+            }
         });
+    });
     if answer.is_none() && !modal.should_close() {
         return None;
     }

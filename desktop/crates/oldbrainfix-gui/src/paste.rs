@@ -118,7 +118,7 @@ pub fn button(ui: &mut Ui, t: &L10n) -> bool {
     let text = ui.visuals().text_color();
     ui.horizontal(|ui| {
         icons::show(ui, icons::PASTE, 20.0, text);
-        ui.button(RichText::new(t.paste()).color(text)).clicked()
+        crate::alt_keys::button(ui, t.paste(), text).clicked()
     })
     .inner
 }

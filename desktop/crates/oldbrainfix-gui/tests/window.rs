@@ -947,7 +947,12 @@ fn back_and_forward_walk_the_places_shown_and_the_path_leads_up() -> TestResult 
         .ok_or("Household")?
         .click();
     harness.run();
-    harness.get_by_label("Kitchen").click();
+    // The sidebar's row, ahead of the Area page's Topics (obf-1317).
+    harness
+        .get_all_by_label("Kitchen")
+        .next()
+        .ok_or("Kitchen")?
+        .click();
     harness.run();
     let mut press = |modifiers, key| {
         harness.key_press_modifiers(modifiers, key);
@@ -1077,8 +1082,13 @@ fn an_areas_level_adds_topics() -> TestResult {
     harness.get_by_label("Create").click();
     harness.run();
     assert!(place(harness.state(), "Homework").is_ok());
-    // Not on a Topic's level: there is no third.
-    harness.get_by_label("Homework").click();
+    // Not on a Topic's level: there is no third. The sidebar's row,
+    // ahead of the Area page's Topics (obf-1317).
+    harness
+        .get_all_by_label("Homework")
+        .next()
+        .ok_or("Homework")?
+        .click();
     harness.run();
     harness.get_by_label("Add here").click();
     harness.run();

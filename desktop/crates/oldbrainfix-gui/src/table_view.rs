@@ -443,7 +443,7 @@ impl TableView {
                             let menu = (Id::unique("table view menu"), at);
                             let (_, act) =
                                 text_marks_view::table_menu(ui, t, menu, (false, false, false));
-                            let copy = ui.button(RichText::new(t.table_copy()).color(text));
+                            let copy = crate::alt_keys::button(ui, t.table_copy(), text);
                             if copy.clicked() || act == Some(TableAct::Copy) {
                                 if let Some(text) = self.commit() {
                                     asked.push(Asked::Write(text));
@@ -1013,30 +1013,28 @@ pub(crate) fn question(
         .corner_radius(theme::CARD_RADIUS)
         .inner_margin(Margin::same(20));
     let mut answer = None;
-    let modal = egui::Modal::new(Id::unique("table delete"))
-        .frame(frame)
-        .show(ctx, |ui| {
-            ui.set_width(360.0);
-            ui.spacing_mut().item_spacing.y = 10.0;
-            let text = ui.visuals().text_color();
-            let question = if deleting.gone {
-                t.table_delete_table_question()
-            } else if deleting.column {
-                t.table_delete_column_question()
-            } else {
-                t.table_delete_row_question()
-            };
-            crate::design::dialog_title(ui, question);
-            ui.label(RichText::new(t.table_delete_body()).color(text));
-            ui.horizontal_wrapped(|ui| {
-                if design::row_button(ui, t.cancel()).clicked() {
-                    answer = Some(false);
-                }
-                if theme::destructive(ui, true, t.delete()).clicked() {
-                    answer = Some(true);
-                }
-            });
+    let id = Id::unique("table delete");
+    let modal = crate::dialog_box::show(ctx, (id, ()), frame, |ui| {
+        ui.spacing_mut().item_spacing.y = 10.0;
+        let text = ui.visuals().text_color();
+        let question = if deleting.gone {
+            t.table_delete_table_question()
+        } else if deleting.column {
+            t.table_delete_column_question()
+        } else {
+            t.table_delete_row_question()
+        };
+        crate::design::dialog_title(ui, question);
+        ui.label(RichText::new(t.table_delete_body()).color(text));
+        crate::dialog_box::buttons(ui, |ui| {
+            if design::row_button(ui, t.cancel()).clicked() {
+                answer = Some(false);
+            }
+            if theme::destructive(ui, true, t.delete()).clicked() {
+                answer = Some(true);
+            }
         });
+    });
     if modal.should_close() && answer.is_none() {
         answer = Some(false);
     }
@@ -1142,12 +1140,14 @@ fn op_entries<const N: usize>(
         } else {
             text
         };
-        if ui
-            .add_enabled(
-                enabled,
-                egui::Button::new(RichText::new(words).color(colour)),
-            )
-            .clicked()
+        if crate::alt_keys::add_enabled(
+            ui,
+            enabled,
+            egui::Button::new(RichText::new(words).color(colour)),
+            words,
+            colour,
+        )
+        .clicked()
         {
             *picked = Some(op);
             ui.close();
@@ -1195,7 +1195,7 @@ fn column_entries(
                 // A column lined up by default reads as left.
                 let on = now == to || (now == Align::None && to == Align::Left);
                 let entry = egui::Button::selectable(on, RichText::new(words).color(text));
-                if ui.add(entry).clicked() {
+                if crate::alt_keys::add(ui, entry, words, text).clicked() {
                     *picked = Some(Op::Align(to));
                     ui.close();
                 }
@@ -1238,7 +1238,7 @@ fn column_entries(
     if !sorting.is_empty() {
         ui.menu_button(RichText::new(label).color(text), |ui| {
             for (op, words) in sorting {
-                if ui.button(RichText::new(words).color(text)).clicked() {
+                if crate::alt_keys::button(ui, words, text).clicked() {
                     *picked = Some(op);
                     ui.close();
                 }

@@ -167,6 +167,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "quiet-today",
                 text: L10n::spot_desk_agenda_quiet,
             },
+            // tip for obf-1305: a click on a day's heading folds or unfolds it; the days after tomorrow start folded.
+            Tip {
+                id: "agenda-fold",
+                anchor: "agenda-fold",
+                text: L10n::spot_desk_agenda_fold,
+            },
         ],
     },
     Screen {
@@ -1170,14 +1176,10 @@ impl Spotlights {
                                         answer =
                                             Some(if last { Answer::End } else { Answer::Next });
                                     }
-                                    if ui
-                                        .button(RichText::new(t.spot_skip()).color(text))
-                                        .clicked()
-                                    {
+                                    if crate::alt_keys::button(ui, t.spot_skip(), text).clicked() {
                                         answer = Some(Answer::End);
                                     }
-                                    if ui
-                                        .button(RichText::new(t.spot_no_more_tips()).color(text))
+                                    if crate::alt_keys::button(ui, t.spot_no_more_tips(), text)
                                         .clicked()
                                     {
                                         answer = Some(Answer::Off);

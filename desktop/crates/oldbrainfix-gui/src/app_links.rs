@@ -173,16 +173,16 @@ pub fn picker(ui: &mut Ui, t: &L10n, picker: &mut Picker, focus: bool) -> Option
                 };
                 ui.label(RichText::new(heading).strong());
                 for target in std::iter::once(first).chain(shown) {
-                    let row = ui
-                        .selectable_label(false, RichText::new(&target.label).color(text))
-                        .on_hover_text(target.link.url());
+                    let row = ui.selectable_label(false, RichText::new(&target.label).color(text));
+                    crate::alt_keys::mark(ui, &row, &target.label, text);
+                    let row = row.on_hover_text(target.link.url());
                     if row.clicked() {
                         picked = Some(Picked::Target((*target).clone()));
                     }
                 }
             }
         });
-    if design::row_button(ui, t.cancel()).clicked() {
+    if crate::dialog_box::buttons(ui, |ui| design::row_button(ui, t.cancel()).clicked()) {
         picked = Some(Picked::Cancel);
     }
     picked

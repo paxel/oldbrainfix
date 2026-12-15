@@ -329,16 +329,11 @@ pub fn header(
         avatar(ui, view, profile, 96.0, t.profile_picture_change());
         ui.add_space(16.0);
         ui.vertical(|ui| {
-            if ui
-                .button(RichText::new(t.profile_picture_choose()).color(text))
-                .clicked()
-            {
+            if crate::alt_keys::button(ui, t.profile_picture_choose(), text).clicked() {
                 actions.push(ProfileAction::PickPicture);
             }
             if profile.is_some_and(|p| p.picture.is_some())
-                && ui
-                    .button(RichText::new(t.profile_picture_initials()).color(text))
-                    .clicked()
+                && crate::alt_keys::button(ui, t.profile_picture_initials(), text).clicked()
             {
                 actions.push(ProfileAction::Initials);
             }
@@ -376,10 +371,7 @@ pub fn card_section(ui: &mut Ui, t: &L10n, saved: bool, actions: &mut Vec<Profil
             .small()
             .color(weak),
     );
-    if ui
-        .button(RichText::new(t.profile_card_send()).color(text))
-        .clicked()
-    {
+    if crate::alt_keys::button(ui, t.profile_card_send(), text).clicked() {
         actions.push(ProfileAction::SendCard);
     }
     if saved {
@@ -390,10 +382,7 @@ pub fn card_section(ui: &mut Ui, t: &L10n, saved: bool, actions: &mut Vec<Profil
             .small()
             .color(weak),
     );
-    if ui
-        .button(RichText::new(t.profile_card_show_qr()).color(text))
-        .clicked()
-    {
+    if crate::alt_keys::button(ui, t.profile_card_show_qr(), text).clicked() {
         actions.push(ProfileAction::ShowQr);
     }
 }
@@ -425,8 +414,9 @@ pub fn add_person(ui: &mut Ui, t: &L10n, form: &mut CardForm, actions: &mut Vec<
         };
         ui.label(RichText::new(answer).color(colour));
     }
-    let open = egui::Button::new(RichText::new(t.person_add_from_link()).color(text));
-    if ui.add_enabled(typed, open).clicked() {
+    let words = t.person_add_from_link();
+    let open = egui::Button::new(RichText::new(words).color(text));
+    if crate::alt_keys::add_enabled(ui, typed, open, words, text).clicked() {
         actions.push(ProfileAction::OpenCard);
     }
     let weak = ui.visuals().weak_text_color();
@@ -518,20 +508,14 @@ pub fn question_form(
                             .small()
                             .color(ui.visuals().weak_text_color()),
                     );
-                    if ui
-                        .button(RichText::new(t.profile_which_pick()).color(text))
-                        .clicked()
-                    {
+                    if crate::alt_keys::button(ui, t.profile_which_pick(), text).clicked() {
                         actions.push(ProfileAction::Answer(keep_mine));
                     }
                 });
             });
         });
     }
-    if ui
-        .button(RichText::new(t.profile_which_later()).color(text))
-        .clicked()
-    {
+    if crate::alt_keys::button(ui, t.profile_which_later(), text).clicked() {
         actions.push(ProfileAction::Later);
     }
 }
@@ -610,7 +594,7 @@ pub fn square_page(ui: &mut Ui, t: &L10n, square: &mut Square, actions: &mut Vec
         square.place(square.left + grow, square.top + grow, edge);
     }
     ui.add_space(8.0);
-    ui.horizontal(|ui| {
+    crate::dialog_box::buttons(ui, |ui| {
         if theme::main_action(ui, true, t.profile_crop_use()) {
             actions.push(ProfileAction::UseSquare);
         }

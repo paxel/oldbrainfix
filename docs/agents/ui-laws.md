@@ -149,8 +149,9 @@ There are three kinds, and an action takes the first that fits.
     filter's kept people, whose ✕ takes them out, obf-1064). Phone:
     `FilterChip` / `InputChip`. Desktop: `design::chip`, a kept
     person's with `Chip::closing`.
-  - **Tag chips** start a search for a tag, and the row ends in
-    "All tags…" (obf-1074), as do the tags a typed "#…" suggests.
+  - **Tag chips** start a search for a tag, as do the tags a typed "#…"
+    suggests; the row ends in "All tags…" (obf-1074), and on the
+    phone's Areas list starts with it (obf-1316).
     Phone: `TagChipRow` (`ActionChip`) in `tag_tree_screen.dart`.
     Desktop: `tag_tree_view::most_used_row` and
     `tag_tree_view::suggestions`, of `design::Chip`.
@@ -410,17 +411,23 @@ There are three kinds, and an action takes the first that fits.
 
 ### Agenda
 
-- **The Agenda holds what time triggers, with a row of buttons on top**
-  (obf-1279): over everything it lists, a row of buttons of the
-  outlined kind, an icon before the words (see Design system, Buttons),
-  wrapping onto a second line where the page is too narrow: **New
-  Reminder**, **New Routine**, **New Session** (only in Advanced, #197),
-  each opening the editor of a new one whose Note is the text typed
-  there, and **Quiet today** last (see "A quiet day"). The row scrolls
-  with the rows. Phone: `_AgendaButtons` in `agenda_screen.dart`.
-  Desktop: the row under the bar in `agenda_pane` in `app.rs`, the
-  band's framed buttons (`band_button`).
-- Order: the row of buttons (obf-1279), then the quiet day's line while today is quiet (obf-1044), then
+- **The Agenda holds what time triggers, and makes Reminders, Routines
+  and Sessions**: **New Reminder**, **New Routine** and **New Session**
+  (only in Advanced, #197) each open the editor of a new one whose Note
+  is the text typed there. On the phone they are what the Agenda's
+  floating **"+"** fans out (obf-1304), in this order from the button
+  upward, as the "+" in an Area does (see Phone ▸ Navigation), and
+  nothing else: no Note and no other capture, which is the Dashboard's
+  Quick section (obf-1277); **Quiet today** is a button of its bar (see
+  "A quiet day" and Phone ▸ Agenda). The phone has no row of buttons
+  over the rows any more (obf-1304). On the desktop they stand over
+  everything it lists (obf-1279), a row of buttons of the outlined kind,
+  an icon before the words (see Design system, Buttons), wrapping onto
+  a second line where the page is too narrow, with **Quiet today** last
+  (see "A quiet day"); the row scrolls with the rows. Phone: `_plus` in
+  `agenda_screen.dart`. Desktop: the row under the bar in `agenda_pane`
+  in `app.rs`, the band's framed buttons (`band_button`).
+- Order: on the desktop the row of buttons (obf-1279), then the quiet day's line while today is quiet (obf-1044), then
   the Missed Summary card, then the "x Unsorted" banner, then
   the "x Sent Items waiting" line while a stranger's Sent Item waits for
   "Show", then the "x shared Areas waiting" line while an offered Area
@@ -435,10 +442,25 @@ There are three kinds, and an action takes the first that fits.
   day orders its rows the same way.
 - After a visible gap comes tomorrow, in dimmer colours, then the five
   days after it, each under its weekday and date, dimmed alike. Every
-  day shows, an empty one with "Nothing planned"; only an empty today
+  day shows, an unfolded empty one with "Nothing planned"; only an empty today
   says how to capture instead ("Nothing due today. Capture a thought
   from the Dashboard.", obf-1277). The later days'
   Occurrences can be checked off today.
+- **Every day of the Agenda folds** (obf-1305): its heading (Today,
+  Tomorrow, a weekday and date) is a button, a chevron after it, whose
+  tap or click folds the day's rows away, or unfolds them. A folded
+  day shows its heading alone with the count of its entries after it,
+  "Thursday, 18 Dec · 3" (each top-level row or group one, today's
+  Shopping Lists and Checklists among them; "· 0" on an empty day).
+  Today and tomorrow start unfolded, every day after tomorrow folded.
+  What a tap or click chose holds for that date until the app is
+  closed, kept in memory only; the next start folds by the rule again.
+  The "Eat a frog" section is not part of today's fold. A screen
+  reader hears a button named as the heading reads and whether it is
+  expanded. A notification tap or click that marks a row unfolds its
+  day first. The tip of the folds sits on the first day after
+  tomorrow. Phone: `_DayHeading` and `_folds` in `agenda_screen.dart`.
+  Desktop: `day_heading` and `agenda_folds` in `app.rs`.
 - **Every group on the Agenda is a heading with its entries under it**
   (#208): a Shopping List, a Checklist, a Checklist Routine's Occurrence
   and a Session's Occurrence alike. The heading leads with its box, or
@@ -489,13 +511,14 @@ There are three kinds, and an action takes the first that fits.
 - The Missed Summary stays until the user taps "seen"; opening the app
   never clears it.
 - **A quiet day shows everything and rings nothing** (obf-1044, ADR
-  0053): **Quiet today**, last in the Agenda's row of buttons
-  (obf-1279) with a bell, offered while today is not quiet (on the
-  desktop it stays and reads "End quiet day" while the day is quiet,
-  obf-1066), makes today quiet on all of the person's own Devices,
-  without an announcement. While it holds, the Agenda's first line reads
-  "Quiet day until midnight" with **End**; End ends it at once and
-  Quiet today is offered again; at midnight the line goes by itself.
+  0053): **Quiet today**, with a bell, on the phone a button of the
+  Agenda's bar (obf-1304), on the desktop the last of the Agenda's row
+  of buttons (obf-1279), makes today quiet on all of the person's own
+  Devices, without an announcement. While the day is quiet it stays and
+  reads **End quiet day** (obf-1066, obf-1304), which ends it as End
+  does. While it holds, the Agenda's first line reads "Quiet day until
+  midnight" with **End**; End ends it at once and Quiet today is offered
+  again; at midnight the line goes by itself.
   Today's rows stay as they are, each checked off on its own; nothing
   notifies, no ring, Re-nag, Heads-up, Escalation, Nudge or Changes
   Nudge, and what is left undone counts as skipped from midnight, never
@@ -1425,6 +1448,15 @@ There are three kinds, and an action takes the first that fits.
   Area goes to the end. Every list passes the core the name it shows,
   so a move counts its place in the order on screen. Topics stay by
   name.
+- **An Area's page lists its Topics first, as their own group, its
+  Notes under them** (obf-1317): under the heading "Topics" the Topics
+  in their order by name, each a row as in the Areas list (phone) or
+  the sidebar (desktop), a tap or click opening it; then, under the
+  heading "Notes", the Area's own Notes, those of its Topics staying
+  inside them. An Area without Topics has neither heading, one without
+  own Notes no "Notes"; a search lists its hits alone. Phone:
+  `_browsing` in `areas_screen.dart`. Desktop: `area_topics` in
+  `app.rs`, over the cards of `Selection::Place`.
 
 ### Wording
 
@@ -1484,8 +1516,8 @@ There are three kinds, and an action takes the first that fits.
   as when a bar loses a button, and the tip closes as soon as the
   element leaves the page, the rest of the tour still due. The Agenda,
   on the phone and the desktop, starts its tour only once its first
-  rows are read, so a tip does not point at a button that goes with
-  them, as Quiet today on a quiet day.
+  rows are read, so a tip does not point at a button that changes with
+  them, as Quiet today, which reads End quiet day on a quiet day.
 - The marks are this Device's (local settings), and "Show tips again"
   in the Settings brings every tip back on it. Tests, kittests and the
   screenshot generators show none; no guide frame shows a tip.
@@ -1658,17 +1690,19 @@ There are three kinds, and an action takes the first that fits.
   it, and controls anchored at the bottom sit above it. **The end of a
   page also clears its floating buttons** (#158): the last row scrolls
   fully above them, their margin and a gap included.
-- **The Agenda has no floating button** (obf-1277): capture is the
-  Dashboard's Quick section (see Capture); only the lock screen keeps a
-  floating "+", and nothing else floats there but the ways it fans out
-  while it is open. **The Agenda's bar has no folder** (obf-1279): the
+- **The Agenda's one floating button is its "+"** (obf-1304), which fans
+  out New Reminder, New Routine and New Session (see Both apps ▸
+  Agenda) and captures nothing: capture is the Dashboard's Quick
+  section (obf-1277, see Capture). Nothing else floats there but what
+  it fans out while it is open. **The Agenda's bar has no folder** (obf-1279): the
   Areas list is the Dashboard's Areas button and a swipe left on the
   Agenda (#221); search by text and by #tag stays inside the browser.
 - **Tags under the Areas list's search** (obf-1074): while its search
   field is empty, one row of chips right under it shows the most used
   tags, at most twelve, of every level, those more Notes carry first and
-  of as many the one first in the tag tree, and ends in "All tags…",
-  there also without a tag; a tap on a tag searches for it, as a tap on
+  of as many the one first in the tag tree, after "All tags…", which
+  starts the row so it shows without a move sideways (obf-1316), there
+  also without a tag; a tap on a tag searches for it, as a tap on
   a tag in a text does. Wider than the page the row moves sideways under
   the finger. It leaves out the Notes of a locked Area while it is
   closed, and is read only while the Areas list shows.
@@ -1723,8 +1757,8 @@ There are three kinds, and an action takes the first that fits.
   differs, and after each Join the group shows the rest, gone once one
   is left; back from the Join page leaves it as it was.
   With nothing found it says "Nothing to tidy up."
-- **The tag tree** (#267, Q623, Q639): "All tags…" at the end of the row
-  of tags opens every tag of the Notes by its levels, the top
+- **The tag tree** (#267, Q623, Q639): "All tags…" in the row of tags,
+  on the phone first (obf-1316), on the desktop last, opens every tag of the Notes by its levels, the top
   level as written (`#life`), a level below by its own part (`health`),
   indented, each with how many Notes carry it or a tag below it; the
   levels below a tag unfold by its arrow, the top level alone at first.
@@ -1846,7 +1880,9 @@ There are three kinds, and an action takes the first that fits.
   while Ask is off is still tried by sync.
 - **The Dashboard is the start page** (obf-1276, Q1): the app opens on
   it once the first start's pages are done, the lock shows it again,
-  and it is the first of the three first pages. On top, under its
+  and it is the first of the three first pages. Its bar's title is the
+  app's brain picture and "Old Brain Fix" (obf-1308), not "Dashboard";
+  the picture is silent, the title read as the app's name. On top, under its
   heading "Quick", the **Quick section** (obf-1277, see Capture) has a
   button for each way to capture, so capture needs no scroll on a small
   phone (obf-1299); under it the Favourites (obf-1278, see "The
@@ -1871,13 +1907,18 @@ There are three kinds, and an action takes the first that fits.
   open and the list shows what the count counts, and they stay open
   while the user works from the Dashboard and close as the Favourites'
   do; refused, the search lists the open Areas' Notes only. Without such
-  a Note it opens at once; **Grooming**, which asks for the fingerprint or PIN
+  a Note it opens at once; on the phone **Frogs**, which opens the Frog
+  view as the Areas list's frog does (obf-1313), the frog staying on
+  that bar too; **Grooming**, which asks for the fingerprint or PIN
   first while a locked Area is closed (see "Grooming"); **Imports**, where a folder
-  can be picked, which opens the page of the Imports; **Settings**, their
-  first page; **Ask**, while it is on; and **Profile**, with the Profile
-  picture as its icon, which opens the Profile page. A count of 0 shows
-  nothing, and so do Grooming, Imports, Settings, Ask and Profile, which
-  have no count that says what waits. The counts are read while the
+  can be picked, which opens the page of the Imports; on the phone
+  **Running**, also when nothing runs, which opens the page Running
+  (obf-1306); **Settings**, their first page; and **Ask**, while it is
+  on. A count of 0 shows nothing, and so do Frogs, Grooming, Imports, Running,
+  Settings and Ask, which have no count that says what waits. **Profile** is no button among
+  them but the right end of the Dashboard's bar (obf-1307): the Profile
+  picture, named "Profile" by its tooltip, which opens the Profile page
+  and never goes into ⋮. The counts are read while the
   Dashboard shows, in an isolate of their own beside the app, never
   holding a frame up, again as the log changes and back from a page
   opened over it; until they are in, no count shows. Every Area counts,
@@ -1943,8 +1984,8 @@ There are three kinds, and an action takes the first that fits.
   Categories. Phone: `FinancesScreen` in `finances_screen.dart`,
   `CategoriesScreen` and `PayeeRulesScreen` in `category_settings.dart`.
 - Settings, Backups, Sync and About are reached only through the
-  Dashboard: **Settings** has its button there, and **Profile** opens
-  the Profile page: picture, name and short code; Backups and recovery;
+  Dashboard: **Settings** has its button there, and **Profile**, the
+  picture at the right end of its bar (obf-1307), opens the Profile page: picture, name and short code; Backups and recovery;
   Your Devices; People; Settings of this Device, a second way to the
   Settings; then About Old Brain Fix, an entry of its own beside them,
   never inside the Settings (#325, Q728). No hamburger menu, no ⋮ menu
@@ -1964,9 +2005,11 @@ There are three kinds, and an action takes the first that fits.
   touch-down so a quick short flick switches both ways; letting go past
   the middle or with a fling switches, otherwise they spring back. All
   three are built with the first and kept, so a swipe builds none. Back,
-  by the system or the Areas list's bar's arrow, goes one page back, the
-  Areas list to the Agenda and the Agenda to the Dashboard, where it
-  leaves the app; the Dashboard's buttons move between them too;
+  by the system or the arrow in the bar of the Areas list and of the
+  Agenda (obf-1311), goes one page back, the Areas list to the Agenda
+  and the Agenda to the Dashboard, where it leaves the app; the
+  Dashboard's bar has no arrow. On the big screen both arrows stay,
+  beside the sidebar's Dashboard and Agenda; the Dashboard's buttons move between them too;
   nothing else does, and the lock goes back to the Dashboard.
   An app link to the Agenda and a tap on the Catch-up Notification show
   the Agenda. An Area, a Topic and their Notes are pages pushed on top,
@@ -1974,6 +2017,8 @@ There are three kinds, and an action takes the first that fits.
   the left edge moves no page (Q570). With the system's animations off
   the pages still follow the finger, and letting go lands at once.
 - **In an Area, a Topic and All Notes "+" fans out** its kinds (#161),
+  and on the Agenda New Reminder, New Routine and New Session
+  (obf-1304),
   each an icon with its words, upward from the button as the lock
   screen's fan does. Its Note opens, in an Area or a Topic, the Note editor on a
   new Note filed there, the cursor in its text and the keyboard up, with
@@ -2017,8 +2062,8 @@ There are three kinds, and an action takes the first that fits.
   long-press on the lock screen's "+" opens text capture (#282; see
   Capture). A long-press never changes data by itself.
 - **An Area moves while rearranging** (#280, obf-1089): the phone's
-  Areas list's ⋮ in the top bar offers Rearrange with two Areas or more.
-  Until Done, which takes ⋮'s place, leaving the page or a search, each
+  Areas list's top bar has Rearrange, a button, with two Areas or more
+  (obf-1315). Until Done, which takes its place, leaving the page or a search, each
   row shows a drag handle in place of its ⋮; a drag that starts anywhere
   on the row, either way, moves the Area, a tap on a row opens nothing,
   a swipe on it does not change the page, and the swipe left does
@@ -2099,7 +2144,9 @@ There are three kinds, and an action takes the first that fits.
   Editor and Reminder; one tap each, no fan and no "+" on the
   Dashboard. A Note captured there shows on top of the Agenda, which
   the app then shows, as a Note captured on the Agenda did; Reminder
-  stays on the Dashboard. The Agenda has no "+" any more. **The lock
+  stays on the Dashboard. The Agenda's "+" (obf-1304) captures nothing:
+  it makes Reminders, Routines and Sessions (see Both apps ▸ Agenda).
+  **The lock
   screen's "+" fans out** the same ways but Editor and Reminder, each
   an icon with its words, upward from the button; it is not a bottom
   sheet. While the fan is open, "+" reads as close; a second tap on
@@ -2299,17 +2346,20 @@ There are three kinds, and an action takes the first that fits.
 
 ### Agenda
 
-- **The Agenda's bar on the phone holds 3** (obf-1185, obf-1276,
-  obf-1279), in this order: All Routines and Reminders, Month calendar
-  (obf-1167) and Running. Ask and the Profile picture left it for the
-  Dashboard (obf-1276); the folder, Quiet today, New Routine and New
-  Session are not on it (obf-1279): the Areas list is the Dashboard's
-  and a swipe away, the others are the Agenda's row of buttons (see
-  Both apps ▸ Agenda), and New Routine and New Session stay on All
-  Routines and Reminders too. The desktop's holds All Routines and
+- **The Agenda's bar on the phone says "Agenda"** (obf-1308), the
+  brain picture and "Old Brain Fix" being the Dashboard's, with the
+  arrow back to the Dashboard left of it (obf-1311), and **holds
+  3** (obf-1185, obf-1276, obf-1304), in this order: All Routines and Reminders, Month calendar
+  (obf-1167) and Quiet today, which reads End quiet day while today is
+  quiet (obf-1304, see "A quiet day"). Running left it for the Dashboard (obf-1306), as Ask and
+  the Profile picture did (obf-1276); the folder, New Reminder, New
+  Routine and New Session are not on it (obf-1279, obf-1304): the Areas
+  list is the Dashboard's and a swipe away, the others are what the
+  Agenda's "+" fans out (see Both apps ▸ Agenda), and New Routine and
+  New Session stay on All Routines and Reminders too. The desktop's holds All Routines and
   Reminders alone, Month calendar being in its sidebar and Running in
   its menu bar (see Desktop). When the phone's bar is too narrow for all
-  of them, All Routines and Running go into ⋮ first, in this order
+  of them, All Routines goes into ⋮ first
   (see The bar). All Routines and Reminders lists every one
   alphabetically by name, also those beyond the week, and a tap opens its
   editor; its bar's **New Routine or Reminder** (obf-1185) opens the
@@ -2348,8 +2398,9 @@ There are three kinds, and an action takes the first that fits.
   the Missed Summary alike with corners of 8, scrolled a fifth down
   from the top or a little lower, so the heading or row above it starts
   whole under the bar and a first row of today keeps the Today heading
-  (obf-1137); one mark at a time, gone once the app goes out of
-  sight. See Alarms and notifications.
+  (obf-1137); its day unfolds first where it was folded (obf-1305); one
+  mark at a time, gone once the app goes out of sight. See Alarms and
+  notifications.
 - **A calendar appointment's row is read only**: no checkbox, the
   calendar's colour down its side, the calendar icon and the calendar's
   name. A tap unfolds its place and description and folds them again;
@@ -2599,7 +2650,8 @@ There are three kinds, and an action takes the first that fits.
   colour; the copy held then opens again. The space's store is opened by
   its page alone and closed with it: no alarm, widget, sync or calendar
   of the phone ever reads it.
-- **Running, last in the bar of the Agenda and the ⋮ of the Areas list, and a
+- **Running, a button of the Dashboard (obf-1306; not on the Agenda's
+  bar or the Areas list, obf-1312), and a
   tap on a moving line open the page Running** (obf-1078, C21): the
   line under a bar takes the tap a little above itself, never on the
   bar's buttons, and the quick note's line under "Transcribing…" a
@@ -2885,22 +2937,27 @@ There are three kinds, and an action takes the first that fits.
 
 ### The bar
 
-- **One bar on every phone page.** On a phone the buttons sit on their
-  own row and the title on the line under them; on a wide screen the
-  title sits beside them.
+- **One bar on every phone page, on one row where the title fits**
+  (obf-1310). The back button, the title (with its picture, where it has
+  one) and the buttons sit on one row while the title fits there on one
+  line beside the buttons the bar shows, measured at the bar's width; a
+  button counts as wide as it is (see below), one with words as wide as
+  its words. Only where it does not fit, on a phone, the buttons keep
+  their own row and the title goes on the line under them, on two lines
+  rather than cut. The title never makes a button go into ⋮. On a wide
+  screen the title always sits beside them, and so it does on a page
+  with no button at all.
 - **An action goes into ⋮ only when the bar is full.** A page lists its
   actions in a fixed order; the bar shows as many as fit at the width it
   has, the rest overflow into ⋮, from the end unless the page names
   those that go first (the Agenda, obf-1185), and ⋮ exists only when it
-  holds something. ⋮ is last. The one exception is the Areas list's ⋮
-  (obf-1089, obf-1096), which stands whenever nothing is searched, also
-  with fewer than two Areas, and gives way to Done while rearranging:
-  Rearrange with two Areas or more, Import… where a folder can be
-  picked, Running last. The Agenda has no ⋮ of its own (obf-1172):
-  Running is an icon in its bar, also when nothing runs, and last; its
-  3 fit a phone 360 wide (obf-1185, obf-1276, obf-1279), with Fat
-  fingers too. Only a bar too narrow for all of them folds into ⋮, All
-  Routines and Running first.
+  holds something. ⋮ is last. The Areas list has no ⋮ of its own
+  (obf-1315): Rearrange is a button of its bar with two Areas or more
+  while nothing is searched, Done in its place while rearranging;
+  Running (obf-1306) and the Imports (obf-1314) are the Dashboard's.
+  The Agenda has no ⋮ of its own (obf-1172): its 3 fit a phone 360 wide
+  (obf-1185, obf-1276, obf-1304), with Fat fingers too. Only a bar too
+  narrow for all of them folds into ⋮, All Routines first.
   Nothing adapts to use. Settings, Backups and
   Sync never go into ⋮; they stay on the Dashboard (obf-1276). A page
   gives such an action as a `BarAction`; the bar counts a button 48
@@ -2944,8 +3001,8 @@ There are three kinds, and an action takes the first that fits.
   Areas move between them.
 - **A tap in the sidebar shows its place anew**: the pages over the
   Dashboard, the Agenda or the Areas list close, as the desktop's sidebar shows a
-  place. Areas shows the Areas list, with its search, row of tags, ⋮
-  and "+"; an Area and a Topic open over the Areas list, a Topic over
+  place. Areas shows the Areas list, with its search, row of tags,
+  Rearrange (obf-1315) and "+"; an Area and a Topic open over the Areas list, a Topic over
   its Area, so back leads up the levels as on the phone; Tags opens the
   tag tree, and a tag tapped there the Areas list searching for it. The
   sidebar stays put while the list's pages come and go beside it. Pages
@@ -2996,10 +3053,10 @@ There are three kinds, and an action takes the first that fits.
   once. "Show tips again" brings every tip back and turns the switch on.
 - **The phone's Imports are actions, not settings** (obf-1096): a
   folder, Google Keep and, where a file can be picked, passwords
-  (obf-1199) sit on the page Import… in the Areas list's ⋮ opens, each
+  (obf-1199) sit on the page the Dashboard's Imports opens (obf-1314), each
   a row that shows its running Import and opens its page again. Settings has no Import section; a search there for the Imports
-  shows the line "Import… is in the Areas list's ⋮", which opens the
-  Areas list. The desktop keeps File ▸ Import….
+  shows the line "The button Imports is on the Dashboard", which opens
+  the page of the Imports. The desktop keeps File ▸ Import….
 - **An Import of a source imported before asks once** (obf-1078):
   after the folder or the Keep export is picked and listed, and before
   any of its files is read, when an earlier Import of the same picked
@@ -3243,7 +3300,8 @@ There are three kinds, and an action takes the first that fits.
   opening its own Page dialog, then every Account as a compact card
   with its balance, by name (`Selection::Finances`, `finances_top` in
   `app.rs`); Grooming shows Grooming; Imports opens File ▸
-  Import…'s dialog; Settings and Profile open their dialogs; Ask, while
+  Import…'s dialog; Settings and Profile open their dialogs (Profile
+  a button here, the phone's at the right end of its bar, obf-1307); Ask, while
   the AI is on, opens the Ask panel. Over them, on top under the
   heading, under "Quick", the Quick section (obf-1277) in the same
   columns: **Text** opens the quick
@@ -3712,6 +3770,30 @@ There are three kinds, and an action takes the first that fits.
 - **The keyboard stays in the dialog on top** (draft, #196): while the
   Note dialog is open, Tab never walks onto the list or the sidebar
   beneath it, as the pointer does not.
+- **Every button works from the keyboard** (obf-1303): Tab and
+  Shift+Tab walk the buttons of the screen on top, the one holding the
+  focus wearing the 2 px ring, and Enter or Space press it. In a modal
+  dialog Enter, while nothing has the keyboard, runs its main action
+  (`theme::main_action`, never a destructive button), and Esc is Cancel.
+  Every button also has Alt and a letter: while Alt alone is held, the
+  letter is underlined in its words, and a button that shows only an
+  icon shows it as a small badge on the icon; Alt and the letter press
+  it, as Enter on it does. The letters come from a desktop-only table
+  per language (`alt_keys::EN` and `alt_keys::DE`, keyed by the
+  string's key) first; a button the table does not name takes the first
+  letter of its words still free, else any. No two buttons of one screen
+  (the dialog on top, else the window) share a letter; past 26 the rest
+  have none. The shared helpers give the letters (`design::row_button`,
+  `design::text_button`, the tab buttons, the chips, `theme::primary`,
+  `theme::main_action`, `theme::destructive`, `app::sized_icon_button`,
+  `design::framed_icon_button`, the band's buttons and the Dashboard's);
+  egui's own buttons, radio buttons, links and menu entries take theirs
+  through `alt_keys::button`, `add`, `add_enabled`, `radio`,
+  `radio_value` and the `mark*` functions, and a button of a picture or
+  of covered text through `alt_keys::badged`. The cards, the rows of a
+  list and the per-card buttons are content, not buttons, and have none.
+  Only Alt alone counts: AltGr, Ctrl+Alt on a German keyboard, types its
+  character, and while a text field has the keyboard the letters rest.
 
 ### Mouse
 
@@ -3739,6 +3821,19 @@ There are three kinds, and an action takes the first that fits.
   them. A dialog opened from another has a way back to it; the cross,
   Esc and a click beside it close it. While a dialog is open,
   announcements show at its top.
+- **A dialog is as big as its content needs** (obf-1302), never a
+  fixed width: its content fills it, and it takes the window's
+  proportions, a wide window making it wider and lower, so a question
+  of two sentences stays small and a long list of choices grows wide
+  before it grows tall. Its width is found in a measuring pass (egui's
+  sizing pass) as it opens, as what it asks changes and as the window
+  is resized; its height follows its content. It takes at most 90 % of
+  the window either way; beyond that its content scrolls inside it and
+  its row of buttons stays visible at its bottom. The small dialogs
+  take it from `dialog_box::show` and draw their row of buttons with
+  `dialog_box::buttons`; the page dialogs (Settings, the editors, the
+  New Tally page, the quick note) keep their own sizes within the same
+  90 %, and the photo viewer and a table's view fill the window.
 - **The phone's pages are dialogs on the desktop** (draft, #196): an
   editor with several fields, the Settings and Sync's pages open as
   dialogs over the window, with no top bar and no Save in one, in place

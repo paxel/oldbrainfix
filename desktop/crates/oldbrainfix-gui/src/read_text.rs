@@ -747,7 +747,7 @@ pub fn menu(ctx: &Context, t: &L10n) {
                 let colour = ui.visuals().text_color();
                 let entry = |ui: &mut Ui, label: &str, enabled: bool| {
                     let button = egui::Button::new(RichText::new(label).color(colour));
-                    let picked = ui.add_enabled(enabled, button);
+                    let picked = crate::alt_keys::add_enabled(ui, enabled, button, label, colour);
                     let at = |p: Pos2| picked.rect.contains(p);
                     picked.clicked() || (enabled && open.clicked.is_some_and(at))
                 };

@@ -71,17 +71,26 @@ fn shows(harness: &Harness<'_, App>, label: &str) -> bool {
 }
 
 fn offers(harness: &Harness<'_, App>, label: &str) -> bool {
-    harness
-        .query_all_by_role_and_label(Role::Button, label)
-        .next()
-        .is_some()
+    answers(harness, label).next().is_some()
 }
 
-/// Clicks the last button labelled `label`: a menu's over the window's,
-/// "Tomorrow" the menu's and not the Agenda's day.
+/// The buttons labelled `label` but the Agenda's day headings, which
+/// fold (obf-1305): "Tomorrow" the menu's and not the Agenda's day.
+fn answers<'a>(
+    harness: &'a Harness<'_, App>,
+    label: &'a str,
+) -> impl Iterator<Item = egui_kittest::Node<'a>> {
+    harness.query_all_by(move |n| {
+        n.role() == Role::Button
+            && n.label().as_deref() == Some(label)
+            && n.data().is_expanded().is_none()
+    })
+}
+
+/// Clicks the last button labelled `label`, a menu's over the window's,
+/// none of the Agenda's day headings.
 fn click(harness: &mut Harness<'_, App>, label: &str) -> TestResult {
-    harness
-        .get_all_by_role_and_label(Role::Button, label)
+    answers(harness, label)
         .last()
         .ok_or(format!("no {label}"))?
         .click();

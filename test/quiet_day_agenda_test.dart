@@ -32,14 +32,14 @@ void main() {
   final line = find.byKey(const ValueKey('quietDayLine'));
   final more = find.byKey(const ValueKey('bar-more'));
 
-  /// Whether "Quiet today" is offered, on the bar or in ⋮; leaves ⋮
-  /// closed.
+  /// Whether "Quiet today" is offered, on the bar or in ⋮, not "End
+  /// quiet day" in its place (obf-1304); leaves ⋮ closed.
   Future<bool> offered(WidgetTester tester) async {
-    if (entry.evaluate().isNotEmpty) return true;
+    if (find.byTooltip('Quiet today').evaluate().isNotEmpty) return true;
     if (more.evaluate().isEmpty) return false;
     await tester.tap(more);
     await tester.pumpAndSettle();
-    final found = entry.evaluate().isNotEmpty;
+    final found = find.text('Quiet today').evaluate().isNotEmpty;
     await tester.tapAt(Offset.zero);
     await tester.pumpAndSettle();
     return found;
@@ -70,6 +70,8 @@ void main() {
     expect(line, findsOneWidget);
     expect(find.text('Quiet day until midnight'), findsOneWidget);
     expect(await offered(tester), isFalse);
+    // The bar's button reads End quiet day while it holds (obf-1304).
+    expect(find.byTooltip('End quiet day'), findsOneWidget);
     // Today's Occurrence stays on the Agenda, to be checked off.
     final todays = find.byKey(ValueKey('row-${pills.id}@2026-10-24T18:00'));
     expect(todays, findsOneWidget);

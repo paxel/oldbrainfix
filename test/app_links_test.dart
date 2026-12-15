@@ -166,7 +166,7 @@ void main() {
     await pumpAllNotes(tester);
     await tapLink(tester, 'to the agenda');
     expect(find.byTooltip('All Notes'), findsNothing);
-    expect(find.byKey(const ValueKey('agendaButtons')), findsOneWidget);
+    expect(find.byKey(const ValueKey('agenda-plus')), findsOneWidget);
   });
 
   testWidgets('a file link opens a file of the shared folder after one '

@@ -40,11 +40,8 @@ pub fn question(ui: &mut Ui, t: &L10n) -> Option<bool> {
     crate::design::dialog_title(ui, t.leave_discard_title());
     ui.label(RichText::new(t.leave_discard_body()).color(text));
     let mut answer = None;
-    ui.horizontal_wrapped(|ui| {
-        if ui
-            .button(RichText::new(t.leave_keep_editing()).color(text))
-            .clicked()
-        {
+    crate::dialog_box::buttons(ui, |ui| {
+        if crate::alt_keys::button(ui, t.leave_keep_editing(), text).clicked() {
             answer = Some(false);
         }
         if theme::destructive(ui, true, t.leave_discard()).clicked() {

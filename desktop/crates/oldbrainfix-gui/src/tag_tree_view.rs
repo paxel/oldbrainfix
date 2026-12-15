@@ -109,9 +109,8 @@ fn rows(
                 asked.push(TagAsked::Fold(key(node), !open));
             }
         }
-        let tag = egui::Button::new(RichText::new(name).color(tones.accent)).frame(false);
-        if ui
-            .add(tag)
+        let tag = egui::Button::new(RichText::new(name.as_str()).color(tones.accent)).frame(false);
+        if crate::alt_keys::add(ui, tag, name, tones.accent)
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .clicked()
         {

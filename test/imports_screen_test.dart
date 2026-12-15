@@ -54,8 +54,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  group("the Areas list's ⋮ (obf-1096)", () {
-    Future<void> openMenu(WidgetTester tester) async {
+  group('the Imports (obf-1096, obf-1314)', () {
+    Future<void> startWithFolders(WidgetTester tester) async {
       await tester.pumpWidget(
         OldBrainFixApp(
           store: store,
@@ -64,52 +64,33 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await swipeToAreas(tester);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('areas-more')));
-      await tester.pumpAndSettle();
     }
 
-    List<String> entries(WidgetTester tester) => [
-      for (final item in tester.widgetList<PopupMenuItem<VoidCallback>>(
-        find.byType(PopupMenuItem<VoidCallback>),
-      ))
-        (item.child! as Text).data!,
-    ];
-
-    testWidgets('stands with no Area and with one, without Rearrange', (
-      tester,
-    ) async {
-      expect(Places(store).areas(), isEmpty);
-      await openMenu(tester);
-      expect(entries(tester), ['Import…', 'Running']);
-      await tester.tapAt(Offset.zero);
-      await tester.pumpAndSettle();
-
-      Places(store).addArea('Home');
-      await tester.pumpAndSettle();
-      expect(find.text('Home'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('areas-more')));
-      await tester.pumpAndSettle();
-      expect(entries(tester), ['Import…', 'Running']);
-    });
-
-    testWidgets('holds Import… between Rearrange and Running, which opens '
-        'the two Imports', (tester) async {
+    testWidgets('are not on the Areas list, which has no ⋮ of its own, '
+        'Rearrange being on its bar (obf-1315)', (tester) async {
       Places(store)
         ..addArea('Home')
         ..addArea('Work');
-      await openMenu(tester);
-      expect(entries(tester), ['Rearrange', 'Import…', 'Running']);
-      await tester.tap(find.byKey(const ValueKey('areas-import')));
+      await startWithFolders(tester);
+      await swipeToAreas(tester);
       await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('areas-more')), findsNothing);
+      expect(find.byKey(const ValueKey('areas-rearrange')), findsOneWidget);
+      expect(find.byKey(const ValueKey('areas-import')), findsNothing);
+    });
+
+    testWidgets('open from the Dashboard\'s Imports, with the two Imports', (
+      tester,
+    ) async {
+      await startWithFolders(tester);
+      await openImports(tester);
       expect(find.byType(ImportsScreen), findsOneWidget);
       expect(find.text('Import a folder'), findsOneWidget);
       expect(find.text('Import from Google Keep'), findsOneWidget);
     });
   });
 
-  group('Areas ▸ ⋮ ▸ Import… ▸ Import a folder', () {
+  group('Dashboard ▸ Imports ▸ Import a folder', () {
     late FakeImportFolders folders;
     late Announcements announcements;
     final march = DateTime.utc(2025, 3, 1, 8);
@@ -136,12 +117,12 @@ void main() {
 
     testWidgets('is offered only where a folder can be picked', (tester) async {
       await start(tester);
-      await swipeToAreas(tester);
+      await showDashboard(tester);
+      // Settings, which comes right after Imports, is built.
+      final settings = find.byKey(const ValueKey('dashboard-settings'));
+      await tester.ensureVisible(settings);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('areas-more')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('areas-import')), findsNothing);
-      expect(find.text('Running'), findsOneWidget);
+      expect(find.byKey(const ValueKey('dashboard-imports')), findsNothing);
     });
 
     testWidgets('a Markdown file\'s task list items come in as boxes (#263)', (

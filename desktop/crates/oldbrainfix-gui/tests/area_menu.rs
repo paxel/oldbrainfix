@@ -345,7 +345,8 @@ fn an_area_folds_its_topics_and_this_device_keeps_the_fold() -> TestResult {
     assert!(marked, "the Topic shown is marked");
     harness.state_mut().select(Selection::Place(household));
     harness.run();
-    assert!(!shows(&harness, "Repairs"));
+    // Not in the sidebar: only over the Area's Notes (obf-1317).
+    assert_eq!(harness.query_all_by_label("Repairs").count(), 1);
 
     harness.get_by_label("Show the Topics of Household").click();
     harness.run();
@@ -353,6 +354,75 @@ fn an_area_folds_its_topics_and_this_device_keeps_the_fold() -> TestResult {
     drop(harness);
     let harness = window(App::new(store, "en"));
     assert!(shows(&harness, "Repairs"));
+    Ok(())
+}
+
+/// The top of the first widget that says `text`, as its label or value.
+fn top_of(harness: &Harness<'_, App>, text: &str) -> Option<f32> {
+    harness
+        .query_all_by(|n| n.label().as_deref() == Some(text) || n.value().as_deref() == Some(text))
+        .next()
+        .map(|n| n.rect().top())
+}
+
+#[test]
+fn an_area_lists_its_topics_as_their_own_group_over_its_notes() -> TestResult {
+    let (store, household, repairs) = store()?;
+    let notes = Notes::new(&store);
+    let bank = notes
+        .all()?
+        .into_iter()
+        .find(|n| n.text == "Call the bank")
+        .ok_or("the bank")?;
+    notes.file(&bank.id, &household)?;
+    let mut harness = window(App::new(store.clone(), "en"));
+    harness
+        .state_mut()
+        .select(Selection::Place(household.clone()));
+    harness.run();
+    // Topics, the Topic, then Notes over the Area's own Notes (obf-1317).
+    let topics = top_of(&harness, "Topics").ok_or("Topics")?;
+    // The page's row, right of the sidebar's.
+    let row = harness
+        .get_all_by_label("Repairs")
+        .map(|n| n.rect())
+        .max_by(|a, b| a.left().total_cmp(&b.left()))
+        .ok_or("the Topic's row")?
+        .top();
+    let heading = top_of(&harness, "Notes").ok_or("Notes")?;
+    let card = harness
+        .query_all_by(|n| {
+            n.label().is_some_and(|l| l.contains("Call the bank"))
+                || n.value().is_some_and(|v| v.contains("Call the bank"))
+        })
+        .map(|n| n.rect().top())
+        .fold(f32::MAX, f32::min);
+    assert!(
+        topics < row && row < heading && heading < card,
+        "{topics} {row} {heading} {card}"
+    );
+    // The Topic's Notes stay inside it, and a click on it shows it.
+    assert!(!shows(&harness, "Fix the tap"));
+    harness
+        .get_all_by_label("Repairs")
+        .max_by(|a, b| a.rect().left().total_cmp(&b.rect().left()))
+        .ok_or("the Topic's row")?
+        .click();
+    harness.run();
+    assert_eq!(
+        harness.state().selection(),
+        &Selection::Place(repairs.clone())
+    );
+    // A Topic lists no Topics.
+    assert!(top_of(&harness, "Topics").is_none());
+
+    // An Area of Topics alone lists them, and no Notes heading.
+    notes.file(&bank.id, &repairs)?;
+    harness.state_mut().select(Selection::Place(household));
+    harness.run();
+    assert!(top_of(&harness, "Topics").is_some());
+    assert!(top_of(&harness, "Notes").is_none());
+    assert_eq!(harness.query_all_by_label("Repairs").count(), 2);
     Ok(())
 }
 

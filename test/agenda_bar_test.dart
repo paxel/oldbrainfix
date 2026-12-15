@@ -10,12 +10,12 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'fake_alarms.dart';
 import 'open_settings.dart';
 
-/// The Agenda's bar on a phone 360 points wide (obf-1185, obf-1279):
-/// All Routines, the month calendar and Running, without ⋮, also with
-/// Fat fingers; the folder, Ask, the Profile and Quiet today left it.
-/// Over the rows a row of buttons: New Reminder, New Routine, New
-/// Session (only in Advanced) and Quiet today. New Routine and New
-/// Session are on All Routines and Reminders too.
+/// The Agenda's bar on a phone 360 points wide (obf-1185, obf-1304):
+/// All Routines, the month calendar and Quiet today, without ⋮, also
+/// with Fat fingers; the folder, Ask, the Profile and Running left it.
+/// Its "+" fans out New Reminder, New Routine and New Session (only in
+/// Advanced), and the row of buttons over the rows is gone (obf-1304).
+/// New Routine and New Session are on All Routines and Reminders too.
 void main() {
   late Store store;
 
@@ -60,7 +60,7 @@ void main() {
     return shown..sort((a, b) => x[a]!.compareTo(x[b]!));
   }
 
-  const bar = ['allRoutines', 'monthCalendar', 'running'];
+  const bar = ['allRoutines', 'monthCalendar', 'quietToday'];
 
   /// What shows inside the Agenda's top bar, of [names].
   List<String> onBar(List<String> names) => [
@@ -72,22 +72,25 @@ void main() {
         name,
   ];
 
-  const row = [
+  /// What "+" fans out, nearest the button first.
+  const fan = [
     'agenda-new-reminder',
     'agenda-new-routine',
     'agenda-new-session',
-    'quietToday',
   ];
 
-  testWidgets('the bar holds All Routines, the month calendar and Running, '
-      'no ⋮; the folder, Ask, the Profile and Quiet today left it', (
+  /// Opens the fan of the Agenda's "+".
+  Future<void> openFan(WidgetTester tester) => tap(tester, key('agenda-plus'));
+
+  testWidgets('the bar holds All Routines, the month calendar and Quiet '
+      'today, no ⋮; the folder, Ask, the Profile and Running left it', (
     tester,
   ) async {
     phone(tester);
     ask();
     await start(tester);
     expect(inOrder(tester, bar), bar);
-    expect(onBar([...bar, ...row, 'browse', 'ask', 'profile']), bar);
+    expect(onBar([...bar, ...fan, 'browse', 'ask', 'profile', 'running']), bar);
     expect(
       find.descendant(
         of: find.byType(AppBar),
@@ -120,34 +123,36 @@ void main() {
     expect(find.byType(AreasScreen).hitTestable(), findsOneWidget);
   });
 
-  group('the buttons over the rows (obf-1279)', () {
-    testWidgets('New Reminder, New Routine, New Session and Quiet today, in '
-        'this order, over the rows, outlined', (tester) async {
+  group('"+" and Quiet today (obf-1304)', () {
+    testWidgets('no row of buttons over the rows; "+" floats and fans out '
+        'New Reminder, New Routine and New Session, nearest first, and '
+        'nothing that captures', (tester) async {
       phone(tester);
       store.advanced = true;
       await start(tester);
-      // In reading order: a line after another, or further right on it.
-      final at = [for (final name in row) tester.getTopLeft(key(name))];
-      for (var i = 1; i < at.length; i++) {
-        expect(
-          at[i].dy > at[i - 1].dy ||
-              (at[i].dy == at[i - 1].dy && at[i].dx > at[i - 1].dx),
-          isTrue,
-          reason: row[i],
-        );
+      expect(key('agendaButtons'), findsNothing);
+      for (final name in fan) {
+        expect(key(name), findsNothing, reason: name);
       }
-      for (final name in row) {
-        expect(
-          find.ancestor(of: key(name), matching: key('agendaButtons')),
-          findsOneWidget,
-          reason: name,
-        );
-        expect(tester.widget(key(name)), isA<OutlinedButton>(), reason: name);
+      final plus = tester.getRect(key('agenda-plus'));
+      await openFan(tester);
+      // Upward from the button, the first nearest it.
+      var below = plus.top;
+      for (final name in fan) {
+        final at = tester.getRect(key(name));
+        expect(at.bottom, lessThanOrEqualTo(below), reason: name);
+        expect(at.right, closeTo(plus.right, 0.5), reason: name);
+        below = at.top;
       }
-      expect(
-        tester.getTopLeft(key('agendaButtons')).dy,
-        lessThan(tester.getTopLeft(find.text('Today')).dy),
-      );
+      expect(key('agendaFanClose'), findsOneWidget);
+      for (final capture in ['addFan-note', 'captureFan-text']) {
+        expect(key(capture), findsNothing, reason: capture);
+      }
+      // A second tap on the button closes it.
+      await tap(tester, key('agendaFanClose'));
+      for (final name in fan) {
+        expect(key(name), findsNothing, reason: name);
+      }
       expect(tester.takeException(), isNull);
     });
 
@@ -155,6 +160,7 @@ void main() {
       phone(tester);
       store.advanced = false;
       await start(tester);
+      await openFan(tester);
       expect(key('agenda-new-reminder'), findsOneWidget);
       expect(key('agenda-new-routine'), findsOneWidget);
       expect(key('agenda-new-session'), findsNothing);
@@ -163,6 +169,7 @@ void main() {
     testWidgets('New Reminder makes a Reminder', (tester) async {
       phone(tester);
       await start(tester);
+      await openFan(tester);
       await tap(tester, key('agenda-new-reminder'));
       expect(find.byType(RoutineEditorScreen), findsOneWidget);
       await tester.enterText(find.byType(TextField).first, 'call mum');
@@ -177,6 +184,7 @@ void main() {
     testWidgets('New Routine makes a Routine', (tester) async {
       phone(tester);
       await start(tester);
+      await openFan(tester);
       await tap(tester, key('agenda-new-routine'));
       expect(find.byType(RoutineEditorScreen), findsOneWidget);
       expect(find.text('New Session'), findsNothing);
@@ -192,24 +200,42 @@ void main() {
       phone(tester);
       store.advanced = true;
       await start(tester);
+      await openFan(tester);
       await tap(tester, key('agenda-new-session'));
       expect(find.byType(RoutineEditorScreen), findsOneWidget);
       expect(find.text('New Session'), findsOneWidget);
     });
 
-    testWidgets('Quiet today makes today quiet and leaves the row while it '
-        'is', (tester) async {
+    testWidgets('Quiet today in the bar makes today quiet and reads End '
+        'quiet day while it is, which ends it', (tester) async {
       phone(tester);
       await start(tester);
+      expect(find.byTooltip('Quiet today'), findsOneWidget);
       await tap(tester, key('quietToday'));
       expect(store.quietUntil(deviceWallClock), isNotNull);
       expect(key('quietDayLine'), findsOneWidget);
-      expect(key('quietToday'), findsNothing);
-      expect(key('agenda-new-reminder'), findsOneWidget);
+      expect(onBar(bar), bar);
+      expect(find.byTooltip('Quiet today'), findsNothing);
+      expect(find.byTooltip('End quiet day'), findsOneWidget);
+
+      await tap(tester, key('quietToday'));
+      expect(store.quietUntil(deviceWallClock), isNull);
+      expect(key('quietDayLine'), findsNothing);
+      expect(find.byTooltip('Quiet today'), findsOneWidget);
+    });
+
+    testWidgets("End on the quiet day's line still ends it, and the bar "
+        'offers Quiet today again', (tester) async {
+      phone(tester);
+      await start(tester);
+      await tap(tester, key('quietToday'));
+      await tap(tester, key('quietDayEnd'));
+      expect(store.quietUntil(deviceWallClock), isNull);
+      expect(find.byTooltip('Quiet today'), findsOneWidget);
     });
 
     for (final fat in [false, true]) {
-      testWidgets('wrap without overflow in German'
+      testWidgets('the bar and the fan fit in German'
           '${fat ? ', with Fat fingers' : ''}', (tester) async {
         tester.platformDispatcher.localesTestValue = const [Locale('de')];
         addTearDown(tester.platformDispatcher.clearLocalesTestValue);
@@ -218,7 +244,10 @@ void main() {
           ..fatFingers = fat;
         phone(tester);
         await start(tester);
-        for (final name in row) {
+        expect(onBar(bar), bar);
+        expect(more, findsNothing);
+        await openFan(tester);
+        for (final name in fan) {
           expect(key(name), findsOneWidget, reason: name);
         }
         expect(tester.takeException(), isNull);

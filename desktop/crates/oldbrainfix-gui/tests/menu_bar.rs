@@ -607,7 +607,9 @@ fn the_sidebar_marks_the_place_shown() -> TestResult {
         "Repairs",
         "Trash",
     ] {
-        harness.get_by_label(place).click();
+        // The sidebar's, first: a Topic also stands over its Area's
+        // Notes (obf-1317).
+        harness.get_all_by_label(place).next().ok_or(place)?.click();
         harness.run();
         assert!(marked(&harness, place), "{place}");
         assert!(!marked(&harness, "Agenda"), "{place}");

@@ -386,7 +386,7 @@ void main() {
       // New Routine and New Session are on All Routines (obf-1185); the
       // folder and Quiet today left the bar (obf-1279).
       final xs = [
-        for (final key in ['allRoutines', 'monthCalendar', 'running'])
+        for (final key in ['allRoutines', 'monthCalendar'])
           tester.getTopLeft(find.byKey(ValueKey(key))).dx,
       ];
       expect(xs, [...xs]..sort());

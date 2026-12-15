@@ -881,7 +881,11 @@ void main() {
       sessions.setCountOn(made.noteId, DateTime.sunday, 1);
       await start(tester);
 
-      // Tomorrow is a Sunday.
+      // Tomorrow is a Sunday; the day after starts folded (obf-1305).
+      final after = find.byKey(const ValueKey('agenda-day-2026-10-26'));
+      await revealOnAgenda(tester, after);
+      await tester.ensureVisible(after);
+      await tap(tester, after);
       await revealOnAgenda(tester, find.text('Picks 2 Tallies'));
       expect(find.text('Picks 1 Tally'), findsOneWidget);
       expect(find.text('Picks 2 Tallies'), findsWidgets);

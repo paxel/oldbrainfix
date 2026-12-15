@@ -406,9 +406,8 @@ impl SessionDraft {
         ];
         let mut clicked = false;
         for (rule, title, detail) in rules {
-            clicked |= ui
-                .radio_value(&mut self.rule, rule, RichText::new(title).color(text))
-                .clicked();
+            clicked |=
+                crate::alt_keys::radio_value(ui, &mut self.rule, rule, title, text).clicked();
             ui.indent(("session rule", rule.name()), |ui| {
                 ui.label(RichText::new(detail).small().color(weak));
             });

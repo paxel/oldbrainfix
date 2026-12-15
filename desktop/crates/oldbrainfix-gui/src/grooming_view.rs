@@ -674,7 +674,7 @@ fn group_card(ui: &mut Ui, t: &L10n, group: &GroupShown, asked: &mut Vec<Groomin
             let renamed = if group.do_it {
                 design::text_button(ui, icons::EDIT, words)
             } else {
-                ui.button(RichText::new(words).color(text))
+                crate::alt_keys::button(ui, words, text)
             };
             if renamed.clicked() {
                 asked.push(GroomingAsked::Rename(id.clone()));
@@ -688,8 +688,9 @@ fn group_card(ui: &mut Ui, t: &L10n, group: &GroupShown, asked: &mut Vec<Groomin
         }
         if group.do_it {
             ui.add_space(8.0);
-            let doit = egui::Button::new(RichText::new(t.desk_grooming_do_it()).color(text));
-            if ui.add_enabled(group.may_do, doit).clicked() {
+            let words = t.desk_grooming_do_it();
+            let doit = egui::Button::new(RichText::new(words).color(text));
+            if crate::alt_keys::add_enabled(ui, group.may_do, doit, words, text).clicked() {
                 asked.push(GroomingAsked::DoIt(group.key.clone()));
             }
         }

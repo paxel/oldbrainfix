@@ -143,7 +143,7 @@ fn categories(ui: &mut Ui, t: &L10n, shown: &CategoriesShown, asked: &mut Option
     // removed.
     let built_in = Some(t.category_transfer_built_in());
     line(ui, t.account_transfer(), built_in, |_| {});
-    let add = ui.button(RichText::new(t.category_add()).color(text));
+    let add = crate::alt_keys::button(ui, t.category_add(), text);
     // Its tip says what the page does (obf-1246).
     crate::spotlight::anchor(ui, "settings-categories", add.rect);
     if add.clicked() {

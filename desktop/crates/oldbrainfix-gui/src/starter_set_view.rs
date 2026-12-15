@@ -115,7 +115,7 @@ pub fn features_choice(ui: &mut Ui, t: &L10n, advanced: &mut bool) -> bool {
         if value {
             gap(ui, 8.0);
         }
-        ui.radio_value(advanced, value, RichText::new(label).color(text));
+        crate::alt_keys::radio_value(ui, advanced, value, label, text);
         ui.horizontal(|ui| {
             ui.add_space(24.0);
             ui.label(RichText::new(detail).small().color(weak));

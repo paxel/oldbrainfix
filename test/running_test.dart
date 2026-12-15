@@ -148,37 +148,24 @@ void main() {
       await tester.pump();
     }
 
-    // On the Agenda, Running is an icon of its own in the bar
-    // (obf-1172); elsewhere it stands in ⋮.
-    Future<void> openFromMenu(WidgetTester tester) async {
-      if (find.byKey(const ValueKey('running')).evaluate().isEmpty) {
-        await tester.tap(find.byKey(const ValueKey('bar-more')));
-        await frames(tester);
-      }
-      await tester.tap(find.byKey(const ValueKey('running')));
-      await frames(tester);
-    }
-
-    testWidgets('the Agenda\'s bar has Running as an icon of its own, last, '
-        'and no ⋮ (obf-1172, obf-1276)', (tester) async {
+    testWidgets('the Dashboard has Running as a button, also when nothing '
+        'runs, and the Agenda\'s bar has it no more (obf-1306)', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         OldBrainFixApp(store: store, alarms: FakeAlarms()),
       );
       await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('running')), findsNothing);
+      expect(find.byTooltip('Running'), findsNothing);
       expect(find.byKey(const ValueKey('bar-more')), findsNothing);
-      final running = tester.getCenter(find.byKey(const ValueKey('running')));
-      final month = tester.getCenter(
-        find.byKey(const ValueKey('monthCalendar')),
-      );
-      expect(month.dx, lessThan(running.dx));
-      expect(find.byKey(const ValueKey('profile')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('running')));
-      await frames(tester);
+      await openRunningPage(tester);
       expect(find.byType(RunningScreen), findsOneWidget);
+      expect(find.text('Nothing runs in the background.'), findsOneWidget);
     });
 
-    testWidgets('opens from the Agenda\'s ⋮ and the Areas list\'s, and says '
-        'when nothing runs', (tester) async {
+    testWidgets('opens from the Dashboard, not from the Areas list '
+        '(obf-1306, obf-1312), and says when nothing runs', (tester) async {
       Places(store)
         ..addArea('Home')
         ..addArea('Work');
@@ -186,7 +173,7 @@ void main() {
         OldBrainFixApp(store: store, alarms: FakeAlarms()),
       );
       await tester.pumpAndSettle();
-      await openFromMenu(tester);
+      await openRunningPage(tester);
       expect(find.byType(RunningScreen), findsOneWidget);
       expect(find.text('Running'), findsWidgets);
       expect(find.text('Nothing runs in the background.'), findsOneWidget);
@@ -195,11 +182,9 @@ void main() {
       await tester.pumpAndSettle();
       await swipeToAreas(tester);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('areas-more')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('areas-running')));
-      await tester.pumpAndSettle();
-      expect(find.byType(RunningScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('areas-rearrange')), findsOneWidget);
+      expect(find.byKey(const ValueKey('areas-more')), findsNothing);
+      expect(find.byTooltip('Running'), findsNothing);
     });
 
     testWidgets('a tap on the line opens it; Abort stops the Import before '
@@ -268,7 +253,7 @@ void main() {
         OldBrainFixApp(store: store, alarms: FakeAlarms(), ocr: ocr),
       );
       await tester.pumpAndSettle();
-      await openFromMenu(tester);
+      await openRunningPage(tester);
       expect(find.text('Reading the text in photos'), findsOneWidget);
       expect(find.text('0 of 2'), findsOneWidget);
 

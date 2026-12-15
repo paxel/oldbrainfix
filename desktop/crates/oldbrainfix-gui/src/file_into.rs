@@ -243,7 +243,7 @@ impl FileIntoPicker {
             let place = |ui: &mut Ui, id: &str, name: String, indent: f32| {
                 ui.horizontal(|ui| {
                     ui.add_space(indent);
-                    ui.button(RichText::new(name).color(text)).clicked()
+                    crate::alt_keys::button(ui, name, text).clicked()
                 })
                 .inner
                 .then(|| Row::Place(id.to_string()))
@@ -251,8 +251,7 @@ impl FileIntoPicker {
             let new_topic = |ui: &mut Ui, area: &str| {
                 ui.horizontal(|ui| {
                     ui.add_space(24.0);
-                    let label = RichText::new(t.file_into_new_topic()).color(accent);
-                    ui.button(label).clicked()
+                    crate::alt_keys::button(ui, t.file_into_new_topic(), accent).clicked()
                 })
                 .inner
                 .then(|| Row::NewTopic(area.to_string()))
@@ -282,7 +281,7 @@ impl FileIntoPicker {
                         None => area_name(t, area),
                     };
                     ui.horizontal(|ui| {
-                        if ui.button(RichText::new(shown).color(text)).clicked() {
+                        if crate::alt_keys::button(ui, shown, text).clicked() {
                             row = Some(Row::Place(id_of(area, topic.as_ref())));
                         }
                         // A Topic shows the Area it is in.
@@ -307,13 +306,12 @@ impl FileIntoPicker {
                     }
                 }
             }
-            let label = RichText::new(t.file_into_new_area()).color(accent);
-            if ui.button(label).clicked() {
+            if crate::alt_keys::button(ui, t.file_into_new_area(), accent).clicked() {
                 row = Some(Row::NewArea);
             }
         });
         self.tall = self.tall.max(list.content_size.y.min(LIST_HEIGHT));
-        if design::row_button(ui, t.cancel()).clicked() {
+        if crate::dialog_box::buttons(ui, |ui| design::row_button(ui, t.cancel()).clicked()) {
             return Some(Picked::Close);
         }
         match row? {
@@ -370,7 +368,7 @@ impl FileIntoPicker {
         let ready = name_ready(ui, &field, &naming.name, Some(&naming.taken));
         let mut made = ready && field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
         let mut back = false;
-        ui.horizontal(|ui| {
+        crate::dialog_box::buttons(ui, |ui| {
             back = design::row_button(ui, t.cancel()).clicked();
             made |= theme::main_action(ui, ready, t.create());
         });

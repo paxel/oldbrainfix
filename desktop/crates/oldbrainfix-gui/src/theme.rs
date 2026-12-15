@@ -305,11 +305,22 @@ pub fn primary(ui: &mut Ui, enabled: bool, label: &str) -> Response {
 }
 
 /// A dialog's main action as [`primary`] draws it, which Ctrl+Enter (Cmd
-/// on macOS) also runs while its dialog is the one on top (#277);
+/// on macOS) also runs while its dialog is the one on top (#277), and in
+/// a modal dialog Enter while nothing has the keyboard (obf-1303);
 /// whether it was asked for.
 pub fn main_action(ui: &mut Ui, enabled: bool, label: &str) -> bool {
     let clicked = primary(ui, enabled, label).clicked();
-    clicked || (enabled && ctrl_enter(ui))
+    clicked || (enabled && (ctrl_enter(ui) || enter(ui)))
+}
+
+/// Enter pressed in the modal dialog on top while no widget had the
+/// keyboard as the frame began, taken (obf-1303): a focused button
+/// takes Enter itself, a field its own way.
+fn enter(ui: &Ui) -> bool {
+    let modal = ui.ctx().memory(|m| m.top_modal_layer()) == Some(ui.layer_id());
+    modal
+        && crate::alt_keys::nothing_focused(ui.ctx())
+        && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter))
 }
 
 /// Whether `ui` is in the dialog on top: no modal dialog lies over it.
@@ -331,11 +342,15 @@ pub fn destructive(ui: &mut Ui, enabled: bool, label: &str) -> Response {
 
 fn emphasised(ui: &mut Ui, kind: ButtonKind, enabled: bool, label: &str) -> Response {
     let tones = button_tones(ui.visuals().dark_mode, kind);
-    ui.scope(|ui| {
-        paint_buttons(ui.visuals_mut(), tones);
-        ui.add_enabled(enabled, Button::new(label))
-    })
-    .inner
+    let resp = ui
+        .scope(|ui| {
+            paint_buttons(ui.visuals_mut(), tones);
+            ui.add_enabled(enabled, Button::new(label))
+        })
+        .inner;
+    // Its Alt letter (obf-1303).
+    crate::alt_keys::mark(ui, &resp, label, tones.text);
+    resp
 }
 
 /// How round a checkbox's box is: a button's radius would make the

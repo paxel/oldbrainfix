@@ -218,8 +218,8 @@ fn the_agenda_lists_todays_picks_with_targets_and_later_days_how_many() -> TestR
         .top();
     assert!(title < first);
     assert_eq!(harness.query_all_by_label(t.session_another()).count(), 2);
-    // Tomorrow and the five days after say how many.
-    assert_eq!(harness.query_all_by_label("Picks 2 Tallies").count(), 6);
+    // Tomorrow says how many; the five days after are folded (obf-1305).
+    assert_eq!(harness.query_all_by_label("Picks 2 Tallies").count(), 1);
     // Showing wrote the pick for the user's other Devices.
     let marks = oldbrainfix_core::SessionMarks::of(&device.store, &id)?;
     assert_eq!(
@@ -1226,7 +1226,8 @@ fn with_checked_items_hidden_a_pick_with_its_entry_leaves_and_then_the_heading()
             .query_all_by_role_and_label(Role::CheckBox, "Done: All day Sport")
             .count()
     };
-    assert_eq!(headings(&harness), 7);
+    // Today's and tomorrow's: the days after are folded (obf-1305).
+    assert_eq!(headings(&harness), 2);
     sessions.record(
         &id,
         &occurrence(),
@@ -1236,8 +1237,8 @@ fn with_checked_items_hidden_a_pick_with_its_entry_leaves_and_then_the_heading()
     )?;
     harness.state_mut().select(Selection::Agenda);
     harness.run();
-    // Done, today's heading goes with its picks; the coming days stay.
-    assert_eq!(headings(&harness), 6);
+    // Done, today's heading goes with its picks; tomorrow's stays.
+    assert_eq!(headings(&harness), 1);
     assert!(!shows(&harness, "Wall sit 30 times"));
     Ok(())
 }

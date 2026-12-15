@@ -585,6 +585,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String agendaDayFolded(String day, int count) {
+    return '$day · $count';
+  }
+
+  @override
   String get nothingPlanned => 'Nothing planned';
 
   @override
@@ -1153,6 +1158,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quietDayLine => 'Quiet day until midnight';
+
+  @override
+  String get endQuietDay => 'End quiet day';
+
+  @override
+  String get agendaPlus => 'New Reminder, Routine or Session';
 
   @override
   String get quietDayEnd => 'End';
@@ -5914,10 +5925,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsImport => 'Import';
 
   @override
-  String get areasImport => 'Import…';
-
-  @override
-  String get settingsImportMoved => 'Import… is in the Areas list\'s ⋮';
+  String get settingsImportMoved => 'The button Imports is on the Dashboard';
 
   @override
   String get importFolder => 'Import a folder';
@@ -7937,8 +7945,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Notes not filed yet wait here as Unsorted, to be sorted later.';
 
   @override
+  String get spotAgendaAdd =>
+      '+ makes a new Reminder or Routine, in Advanced a Session too.';
+
+  @override
   String get spotAgendaQuiet =>
       'Quiet today: nothing rings until midnight, and everything still shows.';
+
+  @override
+  String get spotAgendaFold =>
+      'Tap a day\'s heading to fold or unfold it; later days start folded.';
 
   @override
   String get spotAgendaProfile =>
@@ -8783,6 +8799,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get favouritesNotes => 'Notes';
+
+  @override
+  String get areaTopicsHeading => 'Topics';
+
+  @override
+  String get areaNotesHeading => 'Notes';
 
   @override
   String favouritesLocked(int count) {

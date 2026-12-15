@@ -32,9 +32,17 @@ void main() {
   String shown(WidgetTester tester) =>
       tester.widget<TextField>(line).controller!.text;
 
-  Future<void> open(WidgetTester tester, String name) async {
+  Future<void> open(WidgetTester tester, String name, {String? unfold}) async {
     await tester.pumpWidget(OldBrainFixApp(store: store, alarms: FakeAlarms()));
     await tester.pumpAndSettle();
+    if (unfold != null) {
+      // The days after tomorrow start folded (obf-1305).
+      final heading = find.byKey(ValueKey('agenda-day-$unfold'));
+      await tester.ensureVisible(heading);
+      await tester.pumpAndSettle();
+      await tester.tap(heading);
+      await tester.pumpAndSettle();
+    }
     // Through the row's Edit schedule, as a tap opens its Note (#270).
     await tester.longPress(find.text(name).first);
     await tester.pumpAndSettle();
@@ -217,7 +225,8 @@ void main() {
         rule: Recurrence.parse('FREQ=WEEKLY;BYDAY=MO,TH'),
       ),
     );
-    await open(tester, 'pills');
+    // Its next row is on Monday, 26 October.
+    await open(tester, 'pills', unfold: '2026-10-26');
     expect(
       shown(tester),
       'Wochentags ${weekdayText('de', 1)}, ${weekdayText('de', 4)} um 08:00',

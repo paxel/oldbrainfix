@@ -67,6 +67,58 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  group('under the bar (obf-1318)', () {
+    void statusBar(WidgetTester tester, double status) => tester.view
+      ..physicalSize = const Size(1080, 2340)
+      ..devicePixelRatio = 3
+      ..padding = FakeViewPadding(top: status * 3)
+      ..viewPadding = FakeViewPadding(top: status * 3);
+
+    testWidgets('the groups sit as close under the search with a status bar '
+        'as without one', (tester) async {
+      Future<double> gap(double status) async {
+        statusBar(tester, status);
+        await start(tester);
+        await openDeviceSettings(tester);
+        final gap =
+            tester.getTopLeft(find.byType(SettingsSearch)).dy -
+            tester
+                .getBottomLeft(find.byKey(const ValueKey('settingsSearch')))
+                .dy;
+        await tester.pumpWidget(const SizedBox());
+        return gap;
+      }
+
+      addTearDown(tester.view.reset);
+      final without = await gap(0);
+      expect(await gap(24), without);
+    });
+
+    testWidgets('a group\'s first card sits as close under the bar with a '
+        'status bar as without one', (tester) async {
+      Future<double> gap(double status) async {
+        statusBar(tester, status);
+        await start(tester);
+        await openPage(tester, SettingsPage.look);
+        final page = find.byType(SettingsScreen).last;
+        final bar = find.descendant(of: page, matching: find.byType(AppBar));
+        final body = find.descendant(
+          of: page,
+          matching: find.byType(SingleChildScrollView),
+        );
+        final first = find.descendant(of: body, matching: find.byType(Column));
+        final gap =
+            tester.getTopLeft(first.first).dy - tester.getBottomLeft(bar).dy;
+        await tester.pumpWidget(const SizedBox());
+        return gap;
+      }
+
+      addTearDown(tester.view.reset);
+      final without = await gap(0);
+      expect(await gap(24), without);
+    });
+  });
+
   group('Simple or Advanced', () {
     testWidgets('reads Advanced where nothing was chosen; Simple is kept for '
         'the person', (tester) async {
@@ -107,10 +159,9 @@ void main() {
         matching: find.byType(Scaffold),
       );
       expect(tester.widget<Scaffold>(agenda.first).drawer, isNull);
-      // No ⋮ on the Agenda: Running is an icon of its own (obf-1172),
-      // and Settings is never in the bar.
+      // No ⋮ on the Agenda (obf-1172), and Settings is never in the
+      // bar.
       expect(find.byKey(const ValueKey('bar-more')), findsNothing);
-      expect(find.byKey(const ValueKey('running')), findsOneWidget);
 
       await openDeviceSettings(tester);
       expect(find.byType(SettingsScreen), findsOneWidget);
@@ -124,7 +175,7 @@ void main() {
     });
 
     testWidgets('is the only way to Settings: the notes browser keeps just '
-        'All Notes, Frogs, the trash and ⋮ without Settings', (tester) async {
+        'All Notes, Frogs and the trash, no Settings', (tester) async {
       await start(tester);
       await swipeToAreas(tester);
       expect(find.byType(AreasScreen), findsOneWidget);
@@ -135,7 +186,7 @@ void main() {
       expect(
         [for (final b in tester.widgetList<IconButton>(actions)) b.tooltip]
             .whereType<String>(),
-        ['Back', 'All Notes', 'Frogs', 'Trash', 'More'],
+        ['Back', 'All Notes', 'Frogs', 'Trash'],
       );
       // The Trash opens with a bin and an arrow up, not the bin that
       // deletes (#166).
@@ -151,10 +202,10 @@ void main() {
         findsNothing,
       );
       expect(profileButton, findsNothing);
-      // ⋮ stands with one Area too (obf-1096), Settings never in it.
-      await tap(tester, find.byKey(const ValueKey('areas-more')));
+      // No ⋮ of its own: Running and Import… left it, and Rearrange is
+      // on the bar (obf-1312, obf-1314, obf-1315).
+      expect(find.byKey(const ValueKey('areas-more')), findsNothing);
       expect(find.text('Settings'), findsNothing);
-      expect(find.text('Running'), findsOneWidget);
     });
   });
 

@@ -21,7 +21,6 @@ import 'file_into_screen.dart';
 import 'frogs_screen.dart';
 import 'hidden_from_ai_view.dart';
 import 'home_pages.dart';
-import 'imports_screen.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'menu_groups.dart';
@@ -35,7 +34,6 @@ import 'place_names.dart';
 import 'profile.dart';
 import 'routine_editor_screen.dart';
 import 'run_over.dart';
-import 'running.dart';
 import 'share_area_screen.dart';
 import 'spotlight.dart';
 import 'system_bars.dart';
@@ -740,52 +738,15 @@ class _AreasScreenState extends State<AreasScreen>
     );
   }
 
-  /// ⋮ of the Areas list: Rearrange, with two Areas or more, shows the
-  /// Areas' handles (obf-1089), Import… opens the page of the Imports
-  /// (obf-1096), Running the page of what runs in the background
-  /// (obf-1078).
-  Widget _areasMenu(AppLocalizations t) => PopupMenuButton<VoidCallback>(
-    key: const ValueKey('areas-more'),
-    tooltip: t.more,
-    icon: const Icon(Icons.more_vert),
-    onSelected: (run) => run(),
-    itemBuilder: (_) => [
-      if (_areas.length > 1)
-        PopupMenuItem(
-          key: const ValueKey('areas-rearrange'),
-          value: () => setState(() => _rearranging = true),
-          child: Text(t.rearrangeAreas),
-        ),
-      if (ImportsScreen.offered(context))
-        PopupMenuItem(
-          key: const ValueKey('areas-import'),
-          value: _openImports,
-          child: Text(t.areasImport),
-        ),
-      if (RunningScope.of(context) != null)
-        PopupMenuItem(
-          key: const ValueKey('areas-running'),
-          value: () => openRunning(context),
-          child: Text(t.jobsTitle),
-        ),
-    ],
-  );
-
-  /// Whether ⋮ holds anything: it stands also with fewer than two Areas
-  /// (obf-1096).
-  bool get _hasMenu =>
-      _areas.length > 1 ||
-      ImportsScreen.offered(context) ||
-      RunningScope.of(context) != null;
-
-  /// The page of the Imports on top (obf-1096).
-  void _openImports() => unawaited(
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            ImportsScreen(store: widget.places.store, trail: widget.trail),
-      ),
-    ),
+  /// Rearrange in the bar, with two Areas or more: shows the Areas'
+  /// handles (obf-1089). The Areas list's own ⋮ is gone (obf-1315):
+  /// Running is the Agenda's (obf-1312), the Imports the Dashboard's
+  /// (obf-1314).
+  Widget _rearrangeAction(AppLocalizations t) => BarAction(
+    key: const ValueKey('areas-rearrange'),
+    label: t.rearrangeAreas,
+    icon: Icons.swap_vert,
+    onPressed: () => setState(() => _rearranging = true),
   );
 
   @override
@@ -865,8 +826,8 @@ class _AreasScreenState extends State<AreasScreen>
                           onPressed: _stopRearranging,
                           child: Text(t.rearrangeDone),
                         )
-                      else if (!searching && _hasMenu)
-                        _areasMenu(t),
+                      else if (!searching && _areas.length > 1)
+                        _rearrangeAction(t),
                     ],
             ),
             body: CustomScrollView(
@@ -1286,13 +1247,15 @@ class _AreaScreenState extends State<AreaScreen>
     _reload();
   }
 
-  /// The Topics, then the Area's cards.
+  /// The Topics, then the Area's cards; with Topics, each their own
+  /// group under its heading (obf-1317).
   List<Widget> _browsing(AppLocalizations t, Area area) {
     if (_topics.isEmpty && _diary.isEmpty) {
       return [BrowserEmpty(text: t.noTopicsYet)];
     }
     final last = widget.trail.topicIn(widget.places, area.id)?.id;
     return [
+      if (_topics.isNotEmpty) _GroupHeading(t.areaTopicsHeading),
       for (final topic in _topics)
         _PlaceRow(
           title: topicName(t, topic),
@@ -1351,6 +1314,8 @@ class _AreaScreenState extends State<AreaScreen>
             ],
           ),
         ),
+      if (_topics.isNotEmpty && _diary.isNotEmpty)
+        _GroupHeading(t.areaNotesHeading),
       ...diaryCards(
         context,
         _diary,
@@ -1987,6 +1952,23 @@ class _AreaMark extends StatelessWidget {
 }
 
 /// One Area or Topic as an embossed row with its menu.
+/// The heading of a group on an Area's page (obf-1317), its Topics or
+/// its Notes, as the Dashboard's Favourites head theirs.
+class _GroupHeading extends StatelessWidget {
+  final String text;
+
+  const _GroupHeading(this.text);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
+    child: Semantics(
+      header: true,
+      child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+    ),
+  );
+}
+
 class _PlaceRow extends StatelessWidget {
   final String title;
 

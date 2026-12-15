@@ -47,12 +47,12 @@ import 'photo_platform.dart';
 import 'routine_editor_screen.dart';
 import 'routine_history_screen.dart';
 import 'run_over.dart';
-import 'running.dart';
 import 'schedule_text.dart';
 import 'session_view.dart';
 import 'setup_screen.dart';
 import 'spotlight.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
 import 'tally_view.dart';
 import 'text_marks_view.dart';
 import 'tick_saves.dart';
@@ -61,18 +61,21 @@ import 'unit_system.dart';
 /// What the menu of an Occurrence's row does.
 enum _RowChoice { schedule, history }
 
+/// What the Agenda's "+" makes (obf-1304), in the order it fans out.
+enum _AgendaNew { reminder, routine, session }
+
 /// The Agenda (CONTEXT.md), one swipe right of the Dashboard: today's Occurrences, all-day first and
 /// then by time, a visible gap, and tomorrow's in dimmer colours, then
 /// the five days after the same way, each under its weekday and date.
 /// Each is checked off as Done on its own, the coming days' already
 /// today. A Note captured from the Dashboard's Quick section (obf-1277)
 /// shows its card on top with its enrich options until the browser opens
-/// or the app comes back; the Agenda has no "+" of its own. Over its rows
-/// a row of buttons makes a new Reminder, Routine or Session and today
-/// quiet (obf-1279); the bar opens the list of all Routines and
-/// Reminders, the month calendar and Running. The Areas list is a swipe
-/// away and the Dashboard's; the Profile, Settings and Ask are on the
-/// Dashboard (obf-1276). Each
+/// or the app comes back. Its "+" fans out New Reminder, New Routine and,
+/// in Advanced, New Session (obf-1304), and captures nothing; the bar
+/// opens the list of all Routines and Reminders and the month calendar
+/// and makes today quiet. The Areas list is a swipe away and
+/// the Dashboard's; the Profile, Settings and Ask are on the Dashboard
+/// (obf-1276), and Running too (obf-1306). Each
 /// row's ⋮, or a long press on it, answers it, opens its schedule, and a
 /// Routine's leads to its history. A red
 /// banner on top shows while alarms lack a permission, and leads to the
@@ -205,6 +208,11 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
 
   /// The appointment rows a tap unfolded, by [AppointmentPiece.key].
   final _unfoldedAppointments = <String>{};
+
+  /// The days a tap on their heading folded (true) or unfolded (false)
+  /// (obf-1305), kept until the app is closed; any other day follows
+  /// [_foldedAtFirst].
+  final _folds = <Day, bool>{};
   var _unsorted = 0;
 
   /// The units the targets of a Session's picks show in.
@@ -584,6 +592,11 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
       _ => false,
     };
     _marked = listed ? (occurrence: occurrence, where: where) : null;
+    // The day that lists it unfolds, or its row is not there to show
+    // (obf-1305).
+    if (where == AgendaFound.today || where == AgendaFound.comingDay) {
+      if (_dayListing(occurrence) case final day?) _folds[day] = false;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final t = context.t;
@@ -597,6 +610,36 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
       found(where);
     });
   }
+
+  /// The day whose rows list [occurrence], as read last.
+  Day? _dayListing(OpenedOccurrence occurrence) {
+    final days = _days;
+    if (days == null) return null;
+    bool lists(List<DayEntry> rows) => rows.any((entry) {
+      final row = entry.row?.row;
+      return row != null &&
+          row.routine.id == occurrence.routineId &&
+          row.occurrence.key == occurrence.occurrenceKey;
+    });
+    if (lists(_today)) return days.today;
+    if (lists(_tomorrow)) return days.tomorrow;
+    for (final (:day, :rows) in _later) {
+      if (lists(rows)) return day;
+    }
+    return null;
+  }
+
+  /// Whether [day] starts folded (obf-1305): every day after tomorrow.
+  bool _foldedAtFirst(Day day) => switch (_days) {
+    final days? => day > days.tomorrow,
+    null => false,
+  };
+
+  /// Whether [day] shows folded, its heading alone with its count.
+  bool _folded(Day day) => _folds[day] ?? _foldedAtFirst(day);
+
+  /// Folds [day], or unfolds it while folded (obf-1305).
+  void _toggleFold(Day day) => setState(() => _folds[day] = !_folded(day));
 
   /// Whether [row] is the one marked among the days' rows.
   bool _marks(AgendaRow row) => switch (_marked) {
@@ -765,10 +808,10 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     if (mounted) setState(() {});
   }
 
-  /// Closes the fan of the lock screen's "+" when it is open, before a
-  /// share or a quick entry point opens Capture over it.
+  /// Closes the fan of the lock screen's "+" or the Agenda's when it is
+  /// open, before a share or a quick entry point opens Capture over it.
   void _closeFan() =>
-      Navigator.of(context).popUntil((route) => route is! CaptureFanRoute);
+      Navigator.of(context).popUntil((route) => route is! FanRoute);
 
   /// Opens Capture for each share waiting, one after the other, then
   /// the capture screen an entry point asked for, the same as the
@@ -911,9 +954,59 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     _routineEdited();
   }
 
-  /// The buttons over the rows (obf-1279): the editor of a new
-  /// Reminder, Routine or Session, and back from it the alarms armed
-  /// again, as back from All Routines.
+  /// Fans out of "+" laid out under [button] what it makes (obf-1304),
+  /// New Session only in Advanced (#197), and opens the editor of the one
+  /// picked.
+  Future<void> _plus(BuildContext button) async {
+    final anchor = fanAnchor(context, button);
+    if (anchor == null) return;
+    final picked = await Navigator.of(context).push(
+      FanRoute<_AgendaNew>(
+        anchor: anchor,
+        values: [
+          _AgendaNew.reminder,
+          _AgendaNew.routine,
+          if (widget.notes.store.advanced) _AgendaNew.session,
+        ],
+        describe: _describeNew,
+        closeKey: const ValueKey('agendaFanClose'),
+        barrierLabel: MaterialLocalizations.of(context)
+            .modalBarrierDismissLabel,
+      ),
+    );
+    if (!mounted) return;
+    switch (picked) {
+      case _AgendaNew.reminder:
+        await _newReminder();
+      case _AgendaNew.routine:
+        await _newRoutine();
+      case _AgendaNew.session:
+        await _newSession();
+      case null:
+    }
+  }
+
+  static FanEntry _describeNew(BuildContext context, _AgendaNew made) {
+    final t = context.t;
+    final (key, icon, label) = switch (made) {
+      _AgendaNew.reminder => (
+        'agenda-new-reminder',
+        Icons.add_alarm,
+        t.newReminder,
+      ),
+      _AgendaNew.routine => ('agenda-new-routine', Icons.repeat, t.newRoutine),
+      _AgendaNew.session => (
+        'agenda-new-session',
+        Icons.event_repeat,
+        t.newSession,
+      ),
+    };
+    return (key: ValueKey(key), icon: Icon(icon), label: label);
+  }
+
+  /// What "+" makes (obf-1304): the editor of a new Reminder, Routine or
+  /// Session, and back from it the alarms armed again, as back from All
+  /// Routines.
   Future<void> _newReminder() async {
     await newReminder(context, widget.notes, widget.places);
     if (!mounted) return;
@@ -1558,10 +1651,27 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
         else if (entry.checklist case final checklist?)
           _checklistRow(t, checklist),
     ];
+    // A day's heading, a tap folding or unfolding its rows; folded, it
+    // says how many it holds (obf-1305).
+    Widget dayHeading(
+      Day day,
+      String text,
+      List<DayEntry> entries, {
+      Key? key,
+    }) {
+      final folded = _folded(day);
+      return _DayHeading(
+        key: key ?? ValueKey('agenda-day-$day'),
+        text: folded ? t.agendaDayFolded(text, entries.length) : text,
+        folded: folded,
+        onTap: () => _toggleFold(day),
+      );
+    }
+
     // Swipe left opens the notes browser, as the Dashboard's Areas does:
     // the pages' own swipe (HomePages). The tips wait for the first rows,
-    // which say whether today is quiet and Quiet today stays among the
-    // buttons (obf-1214, obf-1279).
+    // which say whether today is quiet and Quiet today or End quiet day
+    // shows in the bar (obf-1214, obf-1304).
     return _TipsWait(
       held: _days == null,
       child: TagSearchScope(
@@ -1569,21 +1679,19 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
         child: Scaffold(
           appBar: pageBar(
             context,
-            // The band-aid brain of the feature graphic, title-high and
-            // silent: the title is still read as the app's name.
-            title: t.appTitle,
-            titleIcon: Image.asset(
-              'assets/brain.png',
-              key: const ValueKey('brain'),
-              height: 28,
-              excludeFromSemantics: true,
-            ),
+            // The brain and the app's name went to the Dashboard's bar
+            // (obf-1308).
+            title: t.agenda,
+            // Back to the Dashboard, as the system's back and a swipe right
+            // go (obf-1311); on the big screen too, as the Areas list's back
+            // to the Agenda stays there beside the sidebar.
+            onBack: widget.pager.showDashboard,
             actions: [
-              // What does not fit goes into ⋮, All Routines and Running
-              // first (UI laws, "The bar", obf-1185). The folder, Ask, the
-              // Profile and Quiet today left the bar (obf-1276, obf-1279):
-              // the Areas list is the Dashboard's button and the swipe,
-              // Quiet today one of the buttons over the rows.
+              // What does not fit goes into ⋮, All Routines first (UI
+              // laws, "The bar", obf-1185). The folder, Ask and the
+              // Profile left the bar (obf-1276, obf-1279): the Areas list
+              // is the Dashboard's button and the swipe; Running is a
+              // Dashboard button (obf-1306).
               BarAction(
                 key: const ValueKey('allRoutines'),
                 label: t.allRoutinesTitle,
@@ -1598,17 +1706,23 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                 onPressed: _openMonth,
                 icon: Icons.calendar_month_outlined,
               ),
-              // What runs in the background, an icon of its own also when
-              // nothing runs, so a finished or failed job can be read
-              // afterwards; no ⋮ on the Agenda (obf-1172) unless the bar
-              // is full.
-              if (RunningScope.of(context) != null)
+              // Makes today quiet, and while it is ends it, as End on the
+              // quiet day's line does (obf-1044, obf-1304); its tip only
+              // where it makes today quiet.
+              if (_quietUntil == null)
                 BarAction(
-                  key: const ValueKey('running'),
-                  label: t.jobsTitle,
-                  onPressed: () => openRunning(context),
-                  icon: Icons.timelapse,
-                  foldsFirst: true,
+                  key: const ValueKey('quietToday'),
+                  label: t.quietToday,
+                  onPressed: _quietToday,
+                  icon: Icons.notifications_off_outlined,
+                  spotlight: 'agenda-quiet',
+                )
+              else
+                BarAction(
+                  key: const ValueKey('quietToday'),
+                  label: t.endQuietDay,
+                  onPressed: _endQuietDay,
+                  icon: Icons.notifications_active_outlined,
                 ),
             ],
           ),
@@ -1619,19 +1733,14 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
               return false;
             },
             child: ListView(
-              padding: clearOfSystemBars(
+              // The bar took the status bar's height: read here, above the
+              // Scaffold, it would come again under the bar as an empty
+              // band (obf-1318).
+              padding: clearOfFloatingButtons(
                 context,
                 const EdgeInsets.only(top: 8),
-              ),
+              ).copyWith(top: 8),
               children: [
-                // Over everything the Agenda lists (obf-1279).
-                _AgendaButtons(
-                  advanced: widget.notes.store.advanced,
-                  onReminder: _newReminder,
-                  onRoutine: _newRoutine,
-                  onSession: _newSession,
-                  onQuiet: _quietUntil == null ? _quietToday : null,
-                ),
                 // First in the Agenda's order (obf-1044).
                 if (_quietUntil != null) _QuietDayLine(onEnd: _endQuietDay),
                 if (widget.alarms.missing.isNotEmpty)
@@ -1734,12 +1843,19 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                 ],
                 // Nothing of the days before their first read is in (#207):
                 // no "Nothing planned" that is not so.
-                if (_days != null) ...[
+                if (_days case final days?) ...[
                   Spotlight(
                     id: 'agenda-today',
-                    child: _Heading(t.agendaToday, key: _todayKey),
+                    child: dayHeading(
+                      days.today,
+                      t.agendaToday,
+                      _today,
+                      key: _todayKey,
+                    ),
                   ),
-                  if (_today.isEmpty)
+                  if (_folded(days.today))
+                    ...const <Widget>[]
+                  else if (_today.isEmpty)
                     BrowserEmpty(text: t.nothingToday)
                   else
                     ...rows(_today),
@@ -1773,9 +1889,11 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                     opacity: AgendaScreen.tomorrowOpacity,
                     child: Column(
                       children: [
-                        _Heading(t.agendaTomorrow),
+                        dayHeading(days.tomorrow, t.agendaTomorrow, _tomorrow),
                         // Only today's empty day tells how to capture.
-                        if (_tomorrow.isEmpty)
+                        if (_folded(days.tomorrow))
+                          ...const <Widget>[]
+                        else if (_tomorrow.isEmpty)
                           _NothingPlanned(t.nothingPlanned)
                         else
                           ...rows(_tomorrow),
@@ -1784,14 +1902,28 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                   ),
                   // The days after, each under its weekday and date; one with
                   // nothing due still shows.
-                  for (final (:day, rows: later) in _later) ...[
+                  for (final (i, (:day, rows: later)) in _later.indexed) ...[
                     const SizedBox(height: 16),
                     Opacity(
                       opacity: AgendaScreen.tomorrowOpacity,
                       child: Column(
                         children: [
-                          _Heading(t.agendaDay(day.wall)),
-                          if (later.isEmpty)
+                          // The tip of the folds on the first day after
+                          // tomorrow, folded at first (obf-1305).
+                          if (i == 0)
+                            Spotlight(
+                              id: 'agenda-fold',
+                              child: dayHeading(
+                                day,
+                                t.agendaDay(day.wall),
+                                later,
+                              ),
+                            )
+                          else
+                            dayHeading(day, t.agendaDay(day.wall), later),
+                          if (_folded(day))
+                            ...const <Widget>[]
+                          else if (later.isEmpty)
                             _NothingPlanned(t.nothingPlanned)
                           else
                             ...rows(later),
@@ -1801,6 +1933,22 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                   ],
                 ],
               ],
+            ),
+          ),
+          // Makes a Reminder, a Routine or a Session, never a Note
+          // (obf-1304): capture is the Dashboard's (obf-1277).
+          floatingActionButton: Spotlight(
+            id: 'agenda-add',
+            child: Builder(
+              builder: (button) => TapMarked(
+                child: FloatingActionButton(
+                  key: const ValueKey('agenda-plus'),
+                  heroTag: 'agenda-plus',
+                  tooltip: t.agendaPlus,
+                  onPressed: () => unawaited(_plus(button)),
+                  child: const Icon(Icons.add),
+                ),
+              ),
             ),
           ),
         ),
@@ -1857,72 +2005,6 @@ class _AlarmsBanner extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// The row of buttons over the Agenda's rows (obf-1279), the outlined
-/// kind with an icon before the words, wrapping onto a second line where
-/// the page is too narrow: New Reminder, New Routine, New Session (only
-/// in Advanced, #197) and Quiet today, offered while today is not quiet
-/// ([onQuiet] null while it is; End on the quiet day's line ends it).
-class _AgendaButtons extends StatelessWidget {
-  final bool advanced;
-  final VoidCallback onReminder;
-  final VoidCallback onRoutine;
-  final VoidCallback onSession;
-  final VoidCallback? onQuiet;
-
-  const _AgendaButtons({
-    required this.advanced,
-    required this.onReminder,
-    required this.onRoutine,
-    required this.onSession,
-    required this.onQuiet,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.t;
-    final quiet = onQuiet;
-    return Padding(
-      key: const ValueKey('agendaButtons'),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          OutlinedButton.icon(
-            key: const ValueKey('agenda-new-reminder'),
-            onPressed: onReminder,
-            icon: const Icon(Icons.add_alarm),
-            label: Text(t.newReminder),
-          ),
-          OutlinedButton.icon(
-            key: const ValueKey('agenda-new-routine'),
-            onPressed: onRoutine,
-            icon: const Icon(Icons.repeat),
-            label: Text(t.newRoutine),
-          ),
-          if (advanced)
-            OutlinedButton.icon(
-              key: const ValueKey('agenda-new-session'),
-              onPressed: onSession,
-              icon: const Icon(Icons.event_repeat),
-              label: Text(t.newSession),
-            ),
-          if (quiet != null)
-            Spotlight(
-              id: 'agenda-quiet',
-              child: OutlinedButton.icon(
-                key: const ValueKey('quietToday'),
-                onPressed: quiet,
-                icon: const Icon(Icons.notifications_off_outlined),
-                label: Text(t.quietToday),
-              ),
-            ),
-        ],
       ),
     );
   }
@@ -2027,7 +2109,7 @@ class _CountBanner extends StatelessWidget {
 class _Heading extends StatelessWidget {
   final String text;
 
-  const _Heading(this.text, {super.key});
+  const _Heading(this.text);
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -2035,6 +2117,52 @@ class _Heading extends StatelessWidget {
     child: Align(
       alignment: Alignment.centerLeft,
       child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+    ),
+  );
+}
+
+/// The heading of a day on the Agenda (obf-1305): a button whose tap
+/// folds the day's rows or unfolds them, its chevron and a screen reader
+/// saying which it is.
+class _DayHeading extends StatelessWidget {
+  final String text;
+  final bool folded;
+  final VoidCallback onTap;
+
+  const _DayHeading({
+    required this.text,
+    required this.folded,
+    required this.onTap,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+    child: Semantics(
+      button: true,
+      expanded: !folded,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  text,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              Icon(
+                folded ? Icons.expand_more : Icons.expand_less,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
     ),
   );
 }

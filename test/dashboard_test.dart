@@ -8,9 +8,11 @@ import 'package:oldbrainfix/src/capture_fan.dart';
 import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/dashboard_screen.dart';
 import 'package:oldbrainfix/src/finances_screen.dart';
+import 'package:oldbrainfix/src/frogs_screen.dart';
 import 'package:oldbrainfix/src/grooming_screen.dart';
 import 'package:oldbrainfix/src/lock_platform.dart';
 import 'package:oldbrainfix/src/persons_screen.dart';
+import 'package:oldbrainfix/src/profile.dart';
 import 'package:oldbrainfix/src/profile_screen.dart';
 import 'package:oldbrainfix/src/routine_editor_screen.dart';
 import 'package:oldbrainfix/src/settings_screen.dart';
@@ -57,19 +59,61 @@ void main() {
   bool shows(Type page) =>
       find.byType(page).hitTestable().evaluate().isNotEmpty;
 
+  for (final choice in [ThemeChoice.light, ThemeChoice.dark]) {
+    testWidgets('shows the brain before "Old Brain Fix" in the top bar, '
+        'read only as the name, in the place of "Dashboard" (obf-1308, '
+        '${choice.name})', (tester) async {
+      store.themeChoice = choice;
+      final semantics = tester.ensureSemantics();
+      await start(tester);
+
+      final bar = find.byType(AppBar);
+      expect(
+        Theme.of(tester.element(bar)).brightness,
+        choice == ThemeChoice.dark ? Brightness.dark : Brightness.light,
+      );
+      final brain = find.descendant(
+        of: bar,
+        matching: find.byKey(const ValueKey('brain')),
+      );
+      final title = find.descendant(
+        of: bar,
+        matching: find.text('Old Brain Fix'),
+      );
+      expect(brain, findsOneWidget);
+      expect(title, findsOneWidget);
+      final image = tester.widget<Image>(brain);
+      expect(image.excludeFromSemantics, isTrue);
+      expect((image.image as AssetImage).assetName, 'assets/brain.png');
+      final brainBox = tester.getRect(brain);
+      final titleBox = tester.getRect(title);
+      expect(brainBox.right, lessThanOrEqualTo(titleBox.left));
+      expect(brainBox.height, 28);
+      expect(brainBox.center.dy, closeTo(titleBox.center.dy, 2));
+      expect(
+        tester.getSemantics(find.text('Old Brain Fix')),
+        isSemantics(label: 'Old Brain Fix', isHeader: true, namesRoute: true),
+      );
+      expect(find.bySemanticsLabel('Old Brain Fix'), findsOneWidget);
+      semantics.dispose();
+    });
+  }
+
   testWidgets('the app starts on it, the Agenda and the Areas list one and '
       'two swipes away, and back leads one page back each time', (
     tester,
   ) async {
     await start(tester);
     expect(shows(DashboardScreen), isTrue);
-    expect(find.text('Dashboard'), findsOneWidget);
+    expect(find.text('Old Brain Fix'), findsOneWidget);
     for (final name in [
       'agenda',
       'areas',
       'people',
       'finances',
+      'frogs',
       'grooming',
+      'running',
       'settings',
     ]) {
       expect(button(name), findsOneWidget, reason: name);
@@ -90,6 +134,54 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(shows(DashboardScreen), isTrue);
+  });
+
+  testWidgets('the Profile, with its picture, stands at the right end of '
+      'its bar, not among its buttons (obf-1307)', (tester) async {
+    await start(tester);
+    final bar = find.descendant(
+      of: find.byType(DashboardScreen),
+      matching: find.byType(AppBar),
+    );
+    final profile = find.byKey(const ValueKey('profile'));
+    expect(find.descendant(of: bar, matching: profile), findsOneWidget);
+    expect(
+      find.descendant(of: profile, matching: find.byType(OwnProfileAvatar)),
+      findsOneWidget,
+    );
+    expect(find.byType(DashboardButton).evaluate(), isNotEmpty);
+    expect(
+      find.ancestor(of: profile, matching: find.byType(DashboardButton)),
+      findsNothing,
+    );
+    expect(
+      tester.getRect(profile).right,
+      closeTo(tester.getRect(bar).right, 4),
+    );
+    await tap(tester, profile);
+    expect(find.byType(ProfileScreen), findsOneWidget);
+  });
+
+  testWidgets('the Agenda\'s back, left of its title, leads to the '
+      'Dashboard (obf-1311)', (tester) async {
+    await start(tester);
+    await tap(tester, button('agenda'));
+    expect(shows(AgendaScreen), isTrue);
+    final bar = find.descendant(
+      of: find.byType(AgendaScreen),
+      matching: find.byType(AppBar),
+    );
+    final back = find.descendant(of: bar, matching: find.byType(BackButton));
+    expect(back, findsOneWidget);
+    final title = find.descendant(of: bar, matching: find.text('Agenda'));
+    expect(tester.getRect(back).right, lessThan(tester.getRect(title).left));
+    expect(
+      tester.getRect(back).center.dy,
+      closeTo(tester.getRect(title).center.dy, 1),
+    );
+    await tap(tester, back);
+    expect(shows(DashboardScreen), isTrue);
+    expect(shows(AgendaScreen), isFalse);
   });
 
   testWidgets('the Agenda\'s bar has neither the Profile nor Ask', (
@@ -146,7 +238,7 @@ void main() {
   });
 
   testWidgets('its buttons open the Agenda, the Areas list, Grooming, the '
-      'Settings, the Categories and the Profile', (tester) async {
+      'Frogs, the Settings, the Categories and the Profile', (tester) async {
     await start(tester);
     await tap(tester, button('areas'));
     expect(shows(AreasScreen), isTrue);
@@ -160,6 +252,13 @@ void main() {
     expect(find.byType(GroomingScreen), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
+
+    // The Frogs (obf-1313), as the Areas list's frog opens them.
+    await tap(tester, button('frogs'));
+    expect(find.byType(FrogsScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(shows(DashboardScreen), isTrue);
 
     await tap(tester, button('settings'));
     expect(find.byType(SettingsScreen), findsOneWidget);
@@ -348,9 +447,8 @@ void main() {
     Finder quick(String way) => find.byKey(ValueKey('dashboard-quick-$way'));
 
     testWidgets('has Text, Editor and Reminder on top, the Favourites '
-        'and the navigation buttons under them, and the Agenda has no "+"', (
-      tester,
-    ) async {
+        'and the navigation buttons under them; the Agenda\'s "+" captures '
+        'nothing (obf-1304)', (tester) async {
       await start(tester);
       for (final way in ['text', 'editor', 'reminder']) {
         expect(quick(way), findsOneWidget, reason: way);
@@ -369,10 +467,36 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(AgendaScreen),
-          matching: find.byType(FloatingActionButton),
+          matching: find.byKey(const ValueKey('agenda-plus')),
         ),
-        findsNothing,
+        findsOneWidget,
       );
+    });
+
+    testWidgets('its heading sits as close under the bar with a status bar '
+        'as without one: the bar took its height (obf-1309)', (tester) async {
+      Future<double> gap(double status) async {
+        tester.view
+          ..physicalSize = const Size(1080, 2340)
+          ..devicePixelRatio = 3
+          ..padding = FakeViewPadding(top: status * 3)
+          ..viewPadding = FakeViewPadding(top: status * 3);
+        await start(tester);
+        final bar = find.descendant(
+          of: find.byType(DashboardScreen),
+          matching: find.byType(AppBar),
+        );
+        final gap =
+            tester.getTopLeft(find.text('Quick')).dy -
+            tester.getBottomLeft(bar).dy;
+        await tester.pumpWidget(const SizedBox());
+        return gap;
+      }
+
+      addTearDown(tester.view.reset);
+      final without = await gap(0);
+      expect(without, 16, reason: "the list's 8 and the heading's 8");
+      expect(await gap(24), without);
     });
 
     testWidgets('Text shows on the first screen of a small phone, '

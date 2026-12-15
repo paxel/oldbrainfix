@@ -291,6 +291,8 @@ fn menu(ui: &mut Ui, t: &L10n, id: Id, spot: &ImageSpot) -> Option<ImageAct> {
     let resp = ui.interact(rect, id, Sense::click());
     let label = t.desk_image_more();
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
+    // Its Alt letter as a badge on the icon (obf-1303).
+    crate::alt_keys::badged(ui, &resp, label);
     if ui.is_rect_visible(rect) {
         let visuals = ui.visuals();
         let ground = if resp.hovered() {
@@ -318,7 +320,7 @@ fn menu(ui: &mut Ui, t: &L10n, id: Id, spot: &ImageSpot) -> Option<ImageAct> {
         ];
         for (act, words, enabled) in entries {
             let entry = egui::Button::new(RichText::new(words).color(text));
-            if ui.add_enabled(enabled, entry).clicked() {
+            if crate::alt_keys::add_enabled(ui, enabled, entry, words, text).clicked() {
                 picked = Some(act);
                 ui.close();
             }
@@ -478,7 +480,7 @@ pub fn entries(
         .show(ui, |ui| {
             for (n, hash) in beside.iter().enumerate() {
                 let name = t.desk_image_photo((n as i64).saturating_add(1));
-                let words = RichText::new(name).color(text);
+                let words = RichText::new(&name).color(text);
                 let entry = match photos.cache.get(ui, photos.store, hash) {
                     Some(texture) => {
                         let size = texture.size_vec2();
@@ -490,7 +492,12 @@ pub fn entries(
                     }
                     None => egui::Button::new(words),
                 };
-                if ui.add(entry).clicked() {
+                let entry = ui.add(entry);
+                // Its Alt letter as a badge, the thumbnail before its words.
+                if let Some(letter) = crate::alt_keys::name(ui, &entry, &name) {
+                    crate::alt_keys::badge(ui, entry.rect, letter);
+                }
+                if entry.clicked() {
                     picked = Some(ImagePick::Photo(hash.clone()));
                 }
             }
@@ -499,8 +506,7 @@ pub fn entries(
         if !beside.is_empty() {
             ui.separator();
         }
-        let words = RichText::new(t.desk_image_add()).color(text);
-        if ui.button(words).clicked() {
+        if crate::alt_keys::button(ui, t.desk_image_add(), text).clicked() {
             picked = Some(ImagePick::Add);
         }
     }

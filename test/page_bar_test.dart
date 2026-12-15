@@ -8,6 +8,7 @@ import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/look.dart';
 import 'package:oldbrainfix/src/page_bar.dart';
+import 'package:oldbrainfix/src/spotlight.dart';
 
 /// The narrowest phone width Android supports.
 const _narrowest = 320.0;
@@ -106,6 +107,8 @@ Future<void> _open(
   required String title,
   List<Widget> actions = const [],
   Locale locale = const Locale('en'),
+  bool fatFingers = false,
+  Widget? titleIcon,
 }) async {
   tester.view
     ..physicalSize = Size(width * 2, 1600)
@@ -117,7 +120,7 @@ Future<void> _open(
   await tester.pumpWidget(
     MaterialApp(
       navigatorKey: navigator,
-      theme: lookTheme(Brightness.light),
+      theme: lookTheme(Brightness.light, fatFingers: fatFingers),
       locale: locale,
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -127,7 +130,12 @@ Future<void> _open(
   navigator.currentState!.push(
     MaterialPageRoute<void>(
       builder: (context) => Scaffold(
-        appBar: pageBar(context, title: title, actions: actions),
+        appBar: pageBar(
+          context,
+          title: title,
+          titleIcon: titleIcon,
+          actions: actions,
+        ),
       ),
     ),
   );
@@ -143,20 +151,51 @@ void main() {
     icon: const Icon(Icons.delete_outline),
   );
 
-  testWidgets('on a phone the title is on the line under the buttons', (
-    tester,
-  ) async {
+  testWidgets('on a phone a title that fits sits beside the buttons, on '
+      'their row (obf-1310)', (tester) async {
     await _open(tester, _phone, title: 'Note', actions: [trash]);
     final title = tester.getRect(find.text('Note'));
     final back = tester.getRect(find.byTooltip('Back'));
     final button = tester.getRect(find.byTooltip('Trash'));
+    expect(title.center.dy, closeTo(back.center.dy, 1));
+    expect(title.center.dy, closeTo(button.center.dy, 1));
+    expect(title.left, greaterThan(back.right));
+    expect(title.right, lessThan(button.left));
+    expect(tester.getSize(find.byType(AppBar)).height, kToolbarHeight);
+  });
+
+  testWidgets('on a phone a title too long for beside the buttons is on the '
+      'line under them', (tester) async {
+    const long = 'A title far too long to stand beside four buttons';
+    await _open(
+      tester,
+      _phone,
+      title: long,
+      actions: [trash, trash, trash, trash],
+    );
+    final title = tester.getRect(find.text(long));
+    final back = tester.getRect(find.byTooltip('Back'));
+    final button = tester.getRect(find.byTooltip('Trash').first);
     expect(title.top, greaterThanOrEqualTo(back.bottom));
     expect(title.top, greaterThanOrEqualTo(button.bottom));
     expect(title.left, lessThan(button.left), reason: 'start-aligned');
     expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('Note')),
+      find.descendant(of: find.byType(AppBar), matching: find.text(long)),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a button with words counts as wide as they are', (tester) async {
+    // "Rearrange" and the way back leave no room for this title beside it
+    // on the narrowest phone, though one button would.
+    final done = TextButton(
+      onPressed: () {},
+      child: const Text('Done with every Area'),
+    );
+    await _open(tester, _narrowest, title: 'All Notes', actions: [done]);
+    final title = tester.getRect(find.text('All Notes'));
+    final button = tester.getRect(find.byType(TextButton));
+    expect(title.top, greaterThanOrEqualTo(button.bottom));
   });
 
   testWidgets('on a wide screen the title is beside the buttons', (
@@ -214,6 +253,75 @@ void main() {
           reason: title,
         );
       }
+    });
+
+    testWidgets('a title beside the buttons is never cut, at any phone '
+        'width, with any buttons ($language, obf-1310)', (tester) async {
+      final locale = Locale(language);
+      final t = lookupAppLocalizations(locale);
+      // Save as the editors give it, also under its tip (obf-1043).
+      TextButton save() => TextButton(onPressed: () {}, child: Text(t.save));
+      final sets = <String, List<Widget> Function()>{
+        'none': () => [],
+        'one': () => [trash],
+        'three': () => [trash, trash, trash],
+        'four': () => [trash, trash, trash, trash],
+        'save': () => [save()],
+        'icon and tipped save': () => [
+          trash,
+          Spotlight(id: 'page-bar-test', child: save()),
+        ],
+      };
+      var beside = 0;
+      var under = 0;
+      for (final fat in [false, true]) {
+        for (final width in [320.0, 344.0, 360.0, 384.0, 392.0, 411.0, 432.0]) {
+          for (final MapEntry(key: name, value: actions) in sets.entries) {
+            for (final title in _titles(t)) {
+              for (final icon in [false, true]) {
+                if (icon && title != t.appTitle) continue;
+                await _open(
+                  tester,
+                  width,
+                  title: title,
+                  actions: actions(),
+                  locale: locale,
+                  fatFingers: fat,
+                  titleIcon: icon
+                      ? const SizedBox(width: 36, height: 28)
+                      : null,
+                );
+                final why = '$title, $width wide, $name, fat $fat';
+                final text = tester.renderObject<RenderParagraph>(
+                  find.text(title),
+                );
+                expect(text.didExceedMaxLines, isFalse, reason: why);
+                final rect = tester.getRect(find.text(title));
+                final back = tester.getRect(find.byType(BackButton));
+                if (rect.top >= back.bottom) {
+                  under++;
+                  continue;
+                }
+                beside++;
+                final buttons = find.descendant(
+                  of: find.byType(AppBar),
+                  matching: find.byWidgetPredicate(
+                    (w) => w is IconButton || w is TextButton,
+                  ),
+                );
+                for (final button in buttons.evaluate()) {
+                  final box = button.renderObject! as RenderBox;
+                  final left = box.localToGlobal(Offset.zero).dx;
+                  if (left <= back.left) continue;
+                  expect(rect.right, lessThanOrEqualTo(left), reason: why);
+                }
+              }
+            }
+          }
+        }
+      }
+      expect(beside, greaterThan(0));
+      expect(under, greaterThan(0));
     });
   }
 

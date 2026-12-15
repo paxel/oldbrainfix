@@ -113,6 +113,10 @@ pub fn badge(
             WidgetInfo::labeled(Role::Label, true, &label)
         }
     });
+    // Its Alt letter as a badge, where it opens its setting (obf-1303).
+    if active {
+        crate::alt_keys::badged(ui, &resp, &label);
+    }
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
         let radius = 8.0;
@@ -175,24 +179,22 @@ pub fn badge_dialog(
         .corner_radius(theme::CARD_RADIUS)
         .inner_margin(Margin::same(20));
     let mut closed = false;
-    let modal = egui::Modal::new(Id::unique("badge dialog"))
-        .frame(frame)
-        .show(ctx, |ui| {
-            ui.set_width(340.0);
-            ui.spacing_mut().item_spacing.y = 10.0;
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 12.0;
-                let (rect, _) = ui.allocate_exact_size(egui::vec2(24.0, 24.0), Sense::hover());
-                icons::paint(ui.painter(), rect, icon, colour.unwrap_or(tones.accent));
-                crate::design::dialog_title(ui, setting);
-            });
-            content(ui);
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-                if design::row_button(ui, t.close()).clicked() {
-                    closed = true;
-                }
-            });
+    let id = Id::unique("badge dialog");
+    let modal = crate::dialog_box::show(ctx, (id, setting), frame, |ui| {
+        ui.spacing_mut().item_spacing.y = 10.0;
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 12.0;
+            let (rect, _) = ui.allocate_exact_size(egui::vec2(24.0, 24.0), Sense::hover());
+            icons::paint(ui.painter(), rect, icon, colour.unwrap_or(tones.accent));
+            crate::design::dialog_title(ui, setting);
         });
+        content(ui);
+        crate::dialog_box::buttons(ui, |ui| {
+            if design::row_button(ui, t.close()).clicked() {
+                closed = true;
+            }
+        });
+    });
     closed || modal.should_close()
 }
 
@@ -230,6 +232,8 @@ pub fn menu_entry(ui: &mut Ui, (icon, colour): (char, Color32), label: &str) -> 
     );
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
+    // Its Alt letter as a badge (obf-1303).
+    crate::alt_keys::badged(ui, &resp, label);
     if ui.is_rect_visible(rect) {
         if resp.hovered() {
             ui.painter()

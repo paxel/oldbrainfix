@@ -868,6 +868,8 @@
   "@spotDeskAgendaNewRoutine": {"description": "A Spotlight's sentence (obf-1043) on the desktop, on the Agenda's New Routine button (obf-1279)."},
   "spotDeskAgendaQuiet": "Quiet today keeps today's alarms silent while everything still shows.",
   "@spotDeskAgendaQuiet": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside the Agenda's Quiet today button (obf-1044, obf-1066)."},
+  "spotDeskAgendaFold": "Click a day's heading to fold or unfold it; later days start folded.",
+  "@spotDeskAgendaFold": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside the first folded day's heading on the Agenda (obf-1305)."},
   "spotDeskAllRoutinesExport": "Saves all Routines and Reminders as one calendar file for your calendar app.",
   "@spotDeskAllRoutinesExport": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside Export on All Routines and Reminders (obf-1248)."},
   "endQuietDay": "End quiet day",

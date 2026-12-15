@@ -47,12 +47,10 @@ void main() {
     await swipeToAreas(tester);
   }
 
-  /// Opens the tag tree by All tags… at the end of the row of tags.
-  Future<void> openTree(WidgetTester tester) async {
-    await tester.drag(key('tag-chips'), const Offset(-2000, 0));
-    await tester.pumpAndSettle();
-    await tap(tester, key('tag-chips-all'));
-  }
+  /// Opens the tag tree by All tags…, first in the row of tags
+  /// (obf-1316).
+  Future<void> openTree(WidgetTester tester) =>
+      tap(tester, key('tag-chips-all'));
 
   /// What the search field of the Areas list on top holds.
   String searched(WidgetTester tester) => tester
@@ -227,10 +225,9 @@ void main() {
     expect(key('tree-row-#affair'), findsOneWidget);
   });
 
-  testWidgets('the row under the search shows the most used tags first and '
-      'a tap searches for one; it goes while a search is typed', (
-    tester,
-  ) async {
+  testWidgets('the row under the search starts with All tags… (obf-1316), '
+      'then the most used tags, and a tap searches for one; it goes while a '
+      'search is typed', (tester) async {
     Places(store).addArea('Home');
     notes
       ..capture('Plant the roses #garden')
@@ -240,15 +237,17 @@ void main() {
     await startAtAreas(tester);
 
     double left(String tag) => tester.getTopLeft(key('tag-chip-$tag')).dx;
+    // All tags… first, at the row's start.
+    expect(
+      tester.getTopLeft(find.byType(ActionChip).first),
+      tester.getTopLeft(key('tag-chips-all')),
+    );
+    expect(tester.getTopLeft(key('tag-chips-all')).dx, lessThan(left('#life')));
     // #life on three Notes, #life/health on two; of one each, the one
     // first in the tree.
     expect(left('#life'), lessThan(left('#life/health')));
     expect(left('#life/health'), lessThan(left('#garden')));
     expect(left('#garden'), lessThan(left('#life/sport')));
-    expect(
-      left('#life/sport'),
-      lessThan(tester.getTopLeft(key('tag-chips-all')).dx),
-    );
 
     await tap(tester, key('tag-chip-#life/health'));
     expect(searched(tester), '#life/health');

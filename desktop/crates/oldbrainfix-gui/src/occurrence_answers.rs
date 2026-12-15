@@ -102,8 +102,7 @@ pub fn entries(ui: &mut Ui, t: &L10n, answers: Answers) -> Option<Answer> {
     if answers.snooze {
         ui.label(RichText::new(t.snooze()).small().color(weak));
         for minutes in SNOOZES {
-            let label = RichText::new(snooze_label(t, minutes)).color(text);
-            if ui.button(label).clicked() {
+            if crate::alt_keys::button(ui, snooze_label(t, minutes), text).clicked() {
                 picked = Some(Answer::Snooze(minutes));
             }
         }
@@ -113,14 +112,10 @@ pub fn entries(ui: &mut Ui, t: &L10n, answers: Answers) -> Option<Answer> {
     }
     if answers.not_today {
         ui.label(RichText::new(t.not_today()).small().color(weak));
-        if ui.button(RichText::new(t.skip()).color(text)).clicked() {
+        if crate::alt_keys::button(ui, t.skip(), text).clicked() {
             picked = Some(Answer::Skip);
         }
-        if answers.tomorrow
-            && ui
-                .button(RichText::new(t.not_today_tomorrow()).color(text))
-                .clicked()
-        {
+        if answers.tomorrow && crate::alt_keys::button(ui, t.not_today_tomorrow(), text).clicked() {
             picked = Some(Answer::Tomorrow);
         }
     }

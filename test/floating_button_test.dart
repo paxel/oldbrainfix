@@ -92,8 +92,9 @@ void main() {
     expect(tester.getRect(rows.last).bottom, lessThanOrEqualTo(top));
   }
 
-  testWidgets('the Agenda has no "+" (obf-1277) and scrolls its last row '
-      'above the navigation bar', (tester) async {
+  testWidgets('the Agenda scrolls its last row above its "+" (obf-1304)', (
+    tester,
+  ) async {
     phoneWithNavigationBar(tester);
     final routines = Routines(store);
     for (var i = 0; i < 6; i++) {
@@ -109,13 +110,8 @@ void main() {
     await tester.pumpWidget(OldBrainFixApp(store: store));
     await tester.pumpAndSettle();
 
-    expect(find.byType(FloatingActionButton), findsNothing);
-    await scrollToEnd(tester);
-    final rows = find.descendant(of: list(), matching: find.byType(Embossed));
-    expect(rows, findsWidgets);
-    final screen =
-        tester.view.physicalSize.height / tester.view.devicePixelRatio;
-    expect(tester.getRect(rows.last).bottom, lessThanOrEqualTo(screen - bar));
+    expect(find.byKey(const ValueKey('agenda-plus')), findsOneWidget);
+    await expectLastRowAboveButtons(tester);
   });
 
   testWidgets('the Areas list scrolls its last Area above "+"', (tester) async {

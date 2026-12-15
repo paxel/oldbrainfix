@@ -464,9 +464,9 @@ pub fn shopping_picker(
         let on = current == Some(id.as_str());
         let words = t.add_to_named_shopping_list(title);
         let entry = if on {
-            ui.radio(true, RichText::new(words).color(text))
+            crate::alt_keys::radio(ui, true, words, text)
         } else {
-            ui.button(RichText::new(words).color(text))
+            crate::alt_keys::button(ui, words, text)
         };
         if entry.clicked() {
             ui.close();
@@ -478,7 +478,7 @@ pub fn shopping_picker(
     let mut picked = None;
     for (id, title) in lists {
         let on = current == Some(id.as_str());
-        if ui.radio(on, RichText::new(title).color(text)).clicked() {
+        if crate::alt_keys::radio(ui, on, title, text).clicked() {
             if !on {
                 picked = Some(id.clone());
             }
@@ -570,6 +570,9 @@ pub fn open_in_editor(ui: &mut Ui, t: &L10n, enabled: bool) -> Response {
             .atom_ui(ui);
         if let Some(rect) = shown.rect(pencil) {
             icons::paint(ui.painter(), rect, icons::EDIT, text);
+            let left = rect.right() + ui.spacing().icon_spacing;
+            let words = t.capture_open_in_editor();
+            crate::alt_keys::mark_after(ui, &shown.response, words, text, left);
         }
         shown.response
     })

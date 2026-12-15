@@ -11,7 +11,7 @@
 //! from a file, and there is no camera. The navigation buttons go under
 //! the Favourites, under the heading "Go to" (obf-1299).
 
-use egui::{FontId, Rect, RichText, Role, Sense, Ui, WidgetInfo};
+use egui::{Color32, FontId, Rect, RichText, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::account_notes::AccountNotes;
 use oldbrainfix_core::note_kinds::NoteKind;
 use oldbrainfix_core::notes::Notes;
@@ -278,6 +278,22 @@ pub fn go_to(
     crate::spotlight::anchor(ui, "dashboard-buttons", all.response.rect);
 }
 
+/// Names the button `resp` of `label`, painted in `words` at `size` in
+/// `colour`, and underlines its Alt letter while it shows (obf-1303).
+fn underline(
+    ui: &Ui,
+    resp: &egui::Response,
+    label: &str,
+    (words, size, colour): (Rect, f32, Color32),
+) {
+    if let Some(letter) = crate::alt_keys::name(ui, resp, label) {
+        let galley =
+            ui.painter()
+                .layout_no_wrap(label.to_string(), FontId::proportional(size), colour);
+        crate::alt_keys::underline(ui, (words.min, &galley), letter, colour);
+    }
+}
+
 /// A button of the Quick section (obf-1277): the outlined kind's frame
 /// (UI laws, Buttons), its icon before its words, both in the accent.
 fn quick_button(ui: &mut Ui, icon: char, label: &str, width: f32) -> egui::Response {
@@ -302,13 +318,14 @@ fn quick_button(ui: &mut Ui, icon: char, label: &str, width: f32) -> egui::Respo
         );
         icons::paint(ui.painter(), glyph, icon, accent);
         let painter = ui.painter().with_clip_rect(rect.shrink(4.0));
-        painter.text(
+        let words = painter.text(
             egui::pos2(left + 28.0, rect.center().y),
             egui::Align2::LEFT_CENTER,
             label,
             FontId::proportional(15.0),
             accent,
         );
+        underline(ui, &resp, label, (words, 15.0, accent));
     }
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
@@ -342,13 +359,14 @@ fn button(ui: &mut Ui, icon: char, label: &str, count: Option<&str>, width: f32)
             Rect::from_min_size(egui::pos2(left, rect.top() + 12.0), egui::vec2(24.0, 24.0));
         icons::paint(ui.painter(), glyph, icon, accent);
         let painter = ui.painter().with_clip_rect(rect.shrink(4.0));
-        painter.text(
+        let words = painter.text(
             egui::pos2(left, rect.top() + 44.0),
             egui::Align2::LEFT_TOP,
             label,
             FontId::proportional(16.0),
             accent,
         );
+        underline(ui, &resp, label, (words, 16.0, accent));
         if let Some(count) = count {
             painter.text(
                 egui::pos2(left, rect.top() + 64.0),

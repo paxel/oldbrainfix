@@ -1032,10 +1032,7 @@ pub fn port_card(ui: &mut Ui, t: &L10n, tones: Tones, shown: PortShown<'_>) -> O
         let Some(url) = shown.url else {
             if shown.waiting {
                 ui.label(RichText::new(t.ai_task_waiting()).color(text));
-                if ui
-                    .button(RichText::new(t.ai_review_open()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.ai_review_open(), text).clicked() {
                     asked = Some(AiAction::Review);
                 }
             }
@@ -1045,7 +1042,7 @@ pub fn port_card(ui: &mut Ui, t: &L10n, tones: Tones, shown: PortShown<'_>) -> O
                 (Reach::Docker, t.ai_reach_docker()),
             ] {
                 let on = shown.reach == reach;
-                if ui.radio(on, RichText::new(label).color(text)).clicked() && !on {
+                if crate::alt_keys::radio(ui, on, label, text).clicked() && !on {
                     asked = Some(AiAction::Reach(reach));
                 }
             }
@@ -1061,7 +1058,8 @@ pub fn port_card(ui: &mut Ui, t: &L10n, tones: Tones, shown: PortShown<'_>) -> O
                 ui.label(RichText::new(t.ai_reach_no_bridge()).color(error));
             }
             let open = egui::Button::new(RichText::new(t.ai_port_open()).color(text));
-            if ui.add_enabled(!shown.no_bridge, open).clicked() {
+            let words = t.ai_port_open();
+            if crate::alt_keys::add_enabled(ui, !shown.no_bridge, open, words, text).clicked() {
                 asked = Some(AiAction::Open);
             }
             return;
@@ -1080,7 +1078,7 @@ pub fn port_card(ui: &mut Ui, t: &L10n, tones: Tones, shown: PortShown<'_>) -> O
                 t.ai_port_bridged_detail(),
             ),
         ] {
-            if ui.button(RichText::new(label).color(text)).clicked() {
+            if crate::alt_keys::button(ui, label, text).clicked() {
                 asked = Some(AiAction::Copy(client));
             }
             if !detail.is_empty() {
@@ -1142,7 +1140,8 @@ pub fn review_page(
                 *asked = Some(AiAction::KeepOpen(keep));
             }
         }
-        if open && ui.button(t.ai_port_close()).clicked() {
+        let text = ui.visuals().text_color();
+        if open && crate::alt_keys::button(ui, t.ai_port_close(), text).clicked() {
             *asked = Some(AiAction::Done);
         }
     });

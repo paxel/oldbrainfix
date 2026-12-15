@@ -1418,6 +1418,34 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame("routines-and-agenda", "agenda"),
             )?);
+            // The days fold (obf-1305): the day after tomorrow unfolded
+            // by a click, the days after it folded with their counts.
+            let mut folds = window(texts, language, theme)?;
+            folds
+                .query_all_by(|n| {
+                    n.role() == Role::Button
+                        && n.data().is_expanded() == Some(false)
+                        && n.label().is_some_and(|l| l.contains(" · "))
+                })
+                .next()
+                .ok_or("a folded day")?
+                .click_accesskit();
+            folds.run();
+            // Scrolled to the next day, folded, the unfolded one over it.
+            folds
+                .query_all_by(|n| {
+                    n.role() == Role::Button
+                        && n.data().is_expanded() == Some(false)
+                        && n.label().is_some_and(|l| l.contains(" · "))
+                })
+                .next()
+                .ok_or("a folded day")?
+                .scroll_to_me();
+            folds.run();
+            problems.extend(match_frame(
+                &mut folds,
+                &box_frame("routines-and-agenda", "fold-days"),
+            )?);
             harness.state_mut().select(Selection::AllRoutines);
             harness.run();
             problems.extend(match_frame(

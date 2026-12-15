@@ -591,6 +591,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String agendaDayFolded(String day, int count) {
+    return '$day · $count';
+  }
+
+  @override
   String get nothingPlanned => 'Nichts geplant';
 
   @override
@@ -1160,6 +1165,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get quietDayLine => 'Ruhiger Tag bis Mitternacht';
+
+  @override
+  String get endQuietDay => 'Ruhigen Tag beenden';
+
+  @override
+  String get agendaPlus => 'Neue Erinnerung, Routine oder Einheit';
 
   @override
   String get quietDayEnd => 'Beenden';
@@ -5983,11 +5994,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsImport => 'Import';
 
   @override
-  String get areasImport => 'Importieren …';
-
-  @override
   String get settingsImportMoved =>
-      'Importieren … steht im ⋮ der Bereichsliste';
+      'Der Knopf Importe steht auf der Startseite';
 
   @override
   String get importFolder => 'Ordner importieren';
@@ -8024,8 +8032,16 @@ class AppLocalizationsDe extends AppLocalizations {
       'Noch nicht abgelegte Notizen warten hier unsortiert, bis du sie sortierst.';
 
   @override
+  String get spotAgendaAdd =>
+      '+ legt eine neue Erinnerung oder Routine an, in Erweitert auch eine Einheit.';
+
+  @override
   String get spotAgendaQuiet =>
       'Heute ruhig: Bis Mitternacht klingelt nichts, und alles bleibt zu sehen.';
+
+  @override
+  String get spotAgendaFold =>
+      'Ein Tipp auf einen Tag klappt ihn ein oder auf; spätere Tage beginnen eingeklappt.';
 
   @override
   String get spotAgendaProfile =>
@@ -8882,6 +8898,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get favouritesNotes => 'Notizen';
+
+  @override
+  String get areaTopicsHeading => 'Themen';
+
+  @override
+  String get areaNotesHeading => 'Notizen';
 
   @override
   String favouritesLocked(int count) {

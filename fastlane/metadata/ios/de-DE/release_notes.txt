@@ -1,19 +1,11 @@
-Die App öffnet auf einer Startseite. Ihr Abschnitt „Schnell“ steht zuerst und erfasst mit einem Tippen, statt des „+“ der Agenda: Text, Sprache, Foto, Galerie, Einfügen, Datei, Editor oder eine neue Erinnerung. Darunter folgen deine Favoriten, dann „Gehe zu“: ein Knopf je Ort, mit Zahlen dessen, was wartet, dazu Fragen und Profil, die aus der Leiste der Agenda dorthin zogen. Die Bereichsliste und die Seitenleiste haben keine Zeilen mehr für Favoriten und Aufräumen. Favoriten in geschlossenen gesperrten Bereichen zählen in einer Zeile, deren Entsperren sie nach einmal Face ID, Touch ID oder PIN alle zeigt.
+Das „+“ der Agenda ist zurück. Es legt eine neue Erinnerung, eine neue Routine oder, in Erweitert, eine neue Einheit an, statt der Reihe Schaltflächen über den Zeilen der Agenda. Heute ruhig zog in die Leiste der Agenda, und ein Pfeil zurück links von ihrem Titel führt zur Startseite.
 
-Personen, auf der Startseite, sucht deine Personen, zeigt Alle, legt sie an oder importiert sie und wählt ihre kompakten Karten wie Notizen aus. Dort lassen sich zwei Personen vereinen: Wo sie abweichen, wählst du Links, Rechts oder Beide, Nummern und Anschriften kommen zusammen, und die andere kommt in den Papierkorb. „Dieselbe Person“ in Aufräumen findet Personen eines Namens mit gemeinsamer Telefonnummer oder E-Mail-Adresse, wie ein Import sie zuordnet, und „Erledigen“ vereint sie.
+Die Tage der Agenda klappen ein: Ein Tippen auf die Überschrift eines Tages klappt ihn ein oder auf, und ein eingeklappter Tag zeigt, wie viele Einträge er hat. Die Tage nach morgen beginnen bei jedem Start der App eingeklappt.
 
-Finanzen, auf der Startseite, zeigt Rein, Raus und Übrig dieses Monats, deine Konten und Kontoauszug importieren, dazu Kategorien und Zahlungspartnerregeln aus den Einstellungen.
+Die Leiste der Startseite zeigt das Gehirn und Old Brain Fix, mit deinem Profil an ihrem rechten Ende; die Leiste der Agenda sagt Agenda. Im Hintergrund und Frösche sind Knöpfe der Startseite, und Im Hintergrund verließ die Leiste der Agenda.
 
-Die Suche filtert nach Art: „art:zugang bank“ findet die Zugänge mit „bank“, und Zugänge, Strichlisten, Einkaufslisten und Checklisten auf der Startseite öffnen sie gefiltert.
+Der Titel einer Seite steht in der oberen Reihe neben ihrem Pfeil zurück und ihren Knöpfen, wo er passt, und nur sonst in einer Zeile darunter. Die Liste der Bereiche hat dieselbe Leiste, mit Neu anordnen als Knopf darin; ihr ⋮ ist weg, und die Importe öffnen sich über Importe auf der Startseite. Alle #Wörter … ist der erste Knopf in der Zeile der #Wörter.
 
-Zugang anlegen… unter Diese Notiz macht aus den Zeilen einer Notiz einen Zugang, jedes Feld aus ihnen gewählt oder getippt. Der Einmalcode eines Zugangs hat keinen Knopf Kopieren mehr: Ein Tippen auf den Code kopiert ihn, auch in seiner Detailansicht.
+Die Seite eines Bereichs zeigt zuerst seine Themen, unter Themen, und darunter seine Notizen, unter Notizen.
 
-Fragen darf deine Notizen ändern, wenn du es unter seinem ⚙ erlaubst; jede Änderung wartet auf der Fragen-Seite auf deine Prüfung. Der Anbieter von Fragen steht hinter demselben ⚙.
-
-Jedes gekoppelte Gerät in Synchronisieren zeigt, ob es erreichbar oder nicht gefunden ist und wann es zuletzt synchronisiert wurde, und hat ein eigenes Jetzt synchronisieren.
-
-Die Agenda beginnt mit Schaltflächen: Neue Erinnerung, Neue Routine, Neue Einheit und Heute ruhig; ihre Leiste behält nur Alle Routinen, Monatskalender und Im Hintergrund. Die Gruppen im Notiz-Editor sind Reiter: Einer zeigt seine Knöpfe, ein Tippen auf ihn klappt ihn ein, und jedes Gerät behält den letzten. Die Einstellungen öffnen auf einer kurzen Seite mit der Suche und einer Zeile je Gruppe, jede mit eigener Seite; ein Suchtreffer öffnet diese Seite. Codesprachen stehen unter Sprache im Textformat, die Seite Kalender im Monatskalender.
-
-Verknüpfte Einträge einer AXT-Datei, etwa Gewichte und Tierarztbesuche einer Katze, werden Teile der Notiz der Katze, darunter als ein Dokument. Einträge anderer Typen werden Notizen, beschrieben mit Symbolen und Texten ihrer App, und die Gewichte eines Tiers werden eine Strichliste unter seiner Notiz.
-
-Die Detailansicht eines Zugangs zeigt seinen Einmalcode mit den verbleibenden Sekunden, nicht nur der geöffnete Zugang.
+Der leere Raum unter den Leisten der Startseite, der Agenda und der Einstellungen ist weg.
