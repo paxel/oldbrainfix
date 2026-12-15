@@ -226,6 +226,51 @@ void main() {
     expect(same.updated, isEmpty, reason: 'nothing changed');
   });
 
+  test('a card of an address in the same place gives it its fields, the '
+      'label kept', () {
+    // obf-1321: the house number had come before the street.
+    final store = ticking();
+    final cards = PersonCards(store);
+    final first = cards.add(const [
+      PersonCard(
+        name: 'Erika Muster',
+        addresses: [
+          PersonAddress(
+            label: 'Zuhause',
+            street: '23 Holbeinstr.',
+            postalCode: '04229',
+            locality: 'Leipzig',
+          ),
+          PersonAddress(street: 'Am Hang 1', locality: 'Dresden'),
+        ],
+      ),
+    ], 'People');
+    final erika = first.persons.single;
+    final again = cards.add(const [
+      PersonCard(
+        name: 'Erika Muster',
+        addresses: [
+          PersonAddress(
+            label: 'home',
+            street: 'Holbeinstr. 23',
+            postalCode: '04229',
+            locality: 'leipzig ',
+          ),
+        ],
+      ),
+    ], 'People');
+    expect(again.updated, [erika]);
+    expect(PersonNotes(store).byNote(erika)!.addresses, const [
+      PersonAddress(
+        label: 'Zuhause',
+        street: 'Holbeinstr. 23',
+        postalCode: '04229',
+        locality: 'leipzig ',
+      ),
+      PersonAddress(street: 'Am Hang 1', locality: 'Dresden'),
+    ]);
+  });
+
   test('one import holding a contact three times makes one Person', () {
     // obf-1268: 60 contacts came in as 180 Persons.
     const anna =

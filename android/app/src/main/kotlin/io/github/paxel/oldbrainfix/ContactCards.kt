@@ -7,17 +7,37 @@ package io.github.paxel.oldbrainfix
 data class StoredPhone(val number: String, val type: Int, val label: String?)
 
 /**
+ * A postal address of a contact as the phone's contacts hold it, field
+ * by field (obf-1321), Android's type and, for type 0, its own label;
+ * [formatted] for the address the contacts hold only as one text.
+ */
+data class StoredAddress(
+    val poBox: String? = null,
+    val neighborhood: String? = null,
+    val street: String? = null,
+    val city: String? = null,
+    val region: String? = null,
+    val postcode: String? = null,
+    val country: String? = null,
+    val formatted: String? = null,
+    val type: Int = 0,
+    val label: String? = null,
+)
+
+/**
  * The vCard of one contact as Android writes it, with what Android
- * changes on the way put back as the contacts hold it (obf-1320): the
- * export groups every number the American way, so its `TEL` lines are
- * replaced by the numbers as stored.
+ * changes on the way put back as the contacts hold it: the export groups
+ * every number the American way (obf-1320), so its `TEL` lines are
+ * replaced by the numbers as stored, and its `ADR` lines by the postal
+ * addresses field by field (obf-1321).
  */
 object ContactCards {
     /**
-     * [vcard] with its `TEL` lines replaced by [phones], written before
-     * its `END:VCARD`; [vcard] itself when it has no `END:VCARD`.
+     * [vcard] with its `TEL` lines replaced by [phones] and its `ADR`
+     * lines by [addresses], written before its `END:VCARD`; [vcard]
+     * itself when it has no `END:VCARD`.
      */
-    fun withPhones(vcard: String, phones: List<StoredPhone>): String {
+    fun asStored(vcard: String, phones: List<StoredPhone>, addresses: List<StoredAddress>): String {
         val lines = logicalLines(vcard)
         val end = lines.indexOfLast { it.joinToString("").trim().equals("END:VCARD", ignoreCase = true) }
         if (end < 0) return vcard
@@ -40,13 +60,47 @@ object ContactCards {
                         else -> out.append("TEL:").append(escape(number)).append("\r\n")
                     }
                 }
+                for (address in addresses.distinct()) {
+                    val parts = address.parts() ?: continue
+                    val value = parts.joinToString(";") { escape(it) }
+                    val label = address.label?.trim().orEmpty()
+                    val types = placeTypes[address.type]
+                    when {
+                        address.type == 0 && label.isNotEmpty() -> {
+                            group++
+                            out.append("obf$group.ADR:").append(value).append("\r\n")
+                            out.append("obf$group.X-ABLabel:").append(escape(label)).append("\r\n")
+                        }
+                        types != null -> out.append("ADR;TYPE=$types:").append(value).append("\r\n")
+                        else -> out.append("ADR:").append(value).append("\r\n")
+                    }
+                }
             }
-            if (name(pieces.first()) != "TEL") {
+            if (name(pieces.first()) !in replaced) {
                 for (piece in pieces) out.append(piece).append("\r\n")
             }
         }
         return out.toString()
     }
+
+    /** The properties written anew from the contacts' own rows. */
+    private val replaced = setOf("TEL", "ADR")
+
+    /**
+     * The address's seven `ADR` parts, post office box, extended address,
+     * street, city, region, postal code and country; its text alone as the
+     * street when it has no field; null when it holds nothing.
+     */
+    private fun StoredAddress.parts(): List<String>? {
+        fun t(s: String?) = s?.trim().orEmpty()
+        val fields = listOf(t(poBox), t(neighborhood), t(street), t(city), t(region), t(postcode), t(country))
+        if (fields.any { it.isNotEmpty() }) return fields
+        val whole = t(formatted)
+        return if (whole.isEmpty()) null else listOf("", "", whole, "", "", "", "")
+    }
+
+    /** Android's postal types as vCard types; the rest is written without one. */
+    private val placeTypes = mapOf(1 to "HOME", 2 to "WORK")
 
     /** Android's phone types as vCard types; the rest is written without one. */
     private val phoneTypes = mapOf(

@@ -45,3 +45,54 @@ fn a_card_of_a_number_of_the_same_digits_gives_it_its_form_the_label_kept() -> T
     assert!(same.updated.is_empty(), "nothing changed");
     Ok(())
 }
+
+fn address(label: &str, street: &str, postal_code: &str, locality: &str) -> PersonAddress {
+    PersonAddress {
+        label: label.to_string(),
+        street: street.to_string(),
+        postal_code: postal_code.to_string(),
+        locality: locality.to_string(),
+        ..PersonAddress::default()
+    }
+}
+
+#[test]
+fn a_card_of_an_address_in_the_same_place_gives_it_its_fields_the_label_kept() -> TestResult {
+    // obf-1321: the house number had come before the street.
+    let store = Store::in_memory(ticking(), || Ok(SigningKey::from_seed([1; 32])))?;
+    let cards = PersonCards::new(&store);
+    let with = |addresses| PersonCard {
+        name: "Erika Muster".to_string(),
+        addresses,
+        ..PersonCard::default()
+    };
+    let first = cards.add(
+        &[with(vec![
+            address("Zuhause", "23 Holbeinstr.", "04229", "Leipzig"),
+            address("", "Am Hang 1", "", "Dresden"),
+        ])],
+        "People",
+    )?;
+    let erika = first.persons.first().ok_or("a Person")?.clone();
+    let again = cards.add(
+        &[with(vec![address(
+            "home",
+            "Holbeinstr. 23",
+            "04229",
+            "leipzig ",
+        )])],
+        "People",
+    )?;
+    assert_eq!(again.updated, vec![erika.clone()]);
+    let person = PersonNotes::new(&store)
+        .by_note(&erika)?
+        .ok_or("its Person")?;
+    assert_eq!(
+        person.addresses,
+        vec![
+            address("Zuhause", "Holbeinstr. 23", "04229", "leipzig "),
+            address("", "Am Hang 1", "", "Dresden"),
+        ]
+    );
+    Ok(())
+}

@@ -6,6 +6,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Behoben
 
+- Aus den Kontakten des Handys geholte Personen behalten ihre Adressen wie gespeichert, Feld für Feld; ein neuer Import richtet die schon vorhandenen. ([obf-1321](https://github.com/paxel/oldbrainfix/issues/652))
 - Aus den Kontakten des Handys geholte Personen behalten ihre Nummern wie gespeichert, nicht amerikanisch gruppiert; ein neuer Import richtet die schon vorhandenen. ([obf-1320](https://github.com/paxel/oldbrainfix/issues/651))
 - Die kompakte Karte eines Zugangs, etwa unter den Favoriten der Startseite, zeigt seinen Einmalcode mit den verbleibenden Sekunden; ein Tippen kopiert ihn. ([obf-1322](https://github.com/paxel/oldbrainfix/issues/653))
 

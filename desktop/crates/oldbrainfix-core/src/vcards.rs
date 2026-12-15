@@ -1004,6 +1004,18 @@ fn same_address(a: &PersonAddress, b: &PersonAddress) -> bool {
         && m(&a.country) == m(&b.country)
 }
 
+/// Whether the postal addresses `a` and `b` are in one place: the same
+/// postal code and place, case and outer spaces ignored, not both empty
+/// (obf-1321).
+fn same_place(a: &PersonAddress, b: &PersonAddress) -> bool {
+    let m = |s: &str| s.trim().to_lowercase();
+    let (code, place) = (m(&a.postal_code), m(&a.locality));
+    if code.is_empty() && place.is_empty() {
+        return false;
+    }
+    code == m(&b.postal_code) && place == m(&b.locality)
+}
+
 /// Persons made from cards and cards of Persons (obf-1242, ADR 0077).
 pub struct PersonCards<'a> {
     store: &'a Store,
@@ -1189,8 +1201,9 @@ impl<'a> PersonCards<'a> {
     /// Gives the Person `id` what `card` holds and it lacks: phone
     /// numbers, email addresses and postal addresses it has none like,
     /// and the fields it has empty (obf-1270). A number of the same
-    /// digits takes the card's form, its label kept (obf-1320). Whether
-    /// anything changed.
+    /// digits takes the card's form (obf-1320), an address of the same
+    /// postal code and place the card's (obf-1321), each its label kept.
+    /// Whether anything changed.
     fn add_to(&self, id: &str, card: &PersonCard) -> Result<bool> {
         let persons = PersonNotes::new(self.store);
         let Some(person) = persons.by_note(id)? else {
@@ -1228,6 +1241,13 @@ impl<'a> PersonCards<'a> {
             if a.is_empty() || addresses.iter().any(|b| same_address(a, b)) {
                 continue;
             }
+            if let Some(b) = addresses.iter_mut().find(|b| same_place(a, b)) {
+                *b = PersonAddress {
+                    label: std::mem::take(&mut b.label),
+                    ..a.clone()
+                };
+                continue;
+            }
             addresses.push(a.clone());
         }
         let empty = |s: &Option<String>| s.as_deref().unwrap_or("").is_empty();
@@ -1252,7 +1272,7 @@ impl<'a> PersonCards<'a> {
         };
         let more_phones = phones != person.phones;
         let more_emails = emails.len() > person.emails.len();
-        let more_addresses = addresses.len() > person.addresses.len();
+        let more_addresses = addresses != person.addresses;
         if !more_phones && !more_emails && !more_addresses && texts.is_empty() && birthday.is_none()
         {
             return Ok(false);
