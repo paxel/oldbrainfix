@@ -90,7 +90,7 @@ fn a_card_of_an_address_in_the_same_place_gives_it_its_fields_the_label_kept() -
     assert_eq!(
         person.addresses,
         vec![
-            address("Zuhause", "Holbeinstr. 23", "04229", "leipzig "),
+            address("Zuhause", "Holbeinstr. 23", "04229", "leipzig"),
             address("", "Am Hang 1", "", "Dresden"),
         ]
     );

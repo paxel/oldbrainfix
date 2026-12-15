@@ -265,7 +265,7 @@ void main() {
         label: 'Zuhause',
         street: 'Holbeinstr. 23',
         postalCode: '04229',
-        locality: 'leipzig ',
+        locality: 'leipzig',
       ),
       PersonAddress(street: 'Am Hang 1', locality: 'Dresden'),
     ]);
