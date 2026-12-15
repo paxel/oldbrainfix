@@ -365,7 +365,7 @@ https://paxel.github.io/oldbrainfix/de/reference/privacy-policy.html
 
 ## Edits
 
-1.2.1 makes no listing line untrue and brings no capability the listings name: the changes are where things sit on the Agenda, the Dashboard and the Areas list, which no description goes into. No edit.
+1.2.1 makes no listing line untrue and brings no capability the listings name: the changes are where things sit on the Agenda, the Dashboard and the Areas list, which no description goes into. No edit; put to the user, who chose none.
 
 ## Screenshots: Play
 
