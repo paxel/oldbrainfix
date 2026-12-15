@@ -32,7 +32,7 @@ import 'spotlight.dart';
 import 'system_bars.dart';
 import 'tap_mark.dart';
 
-/// The page Import… in the Areas list's ⋮ opens (obf-1096): the Import
+/// The page the Dashboard's Imports opens (obf-1096, obf-1314): the Import
 /// of a folder, of a Google Keep export (ADR 0036) and, where a file can
 /// be picked, of the CSV export of passwords (obf-1199), each a row on
 /// one card, beside the app in [ImportJobsScope] (obf-1061), and below
