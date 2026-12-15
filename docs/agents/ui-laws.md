@@ -2960,8 +2960,8 @@ There are three kinds, and an action takes the first that fits.
   Areas move between them.
 - **A tap in the sidebar shows its place anew**: the pages over the
   Dashboard, the Agenda or the Areas list close, as the desktop's sidebar shows a
-  place. Areas shows the Areas list, with its search, row of tags, ⋮
-  and "+"; an Area and a Topic open over the Areas list, a Topic over
+  place. Areas shows the Areas list, with its search, row of tags,
+  Rearrange (obf-1315) and "+"; an Area and a Topic open over the Areas list, a Topic over
   its Area, so back leads up the levels as on the phone; Tags opens the
   tag tree, and a tag tapped there the Areas list searching for it. The
   sidebar stays put while the list's pages come and go beside it. Pages
