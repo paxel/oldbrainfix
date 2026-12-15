@@ -16,6 +16,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - On the phone Rearrange is a button in the Areas list's top bar, with two Areas or more, and the Areas list has no ⋮ of its own any more. ([obf-1315](https://github.com/paxel/oldbrainfix/issues/645))
 - On the phone Running, which lists what runs in the background, moved from the Agenda's top bar to a button of the Dashboard. ([obf-1306](https://github.com/paxel/oldbrainfix/issues/636))
 - On the phone the Agenda has its "+" back, which makes a new Reminder, Routine or, in Advanced, Session, in place of the row of buttons over its rows, and Quiet today is in its top bar, reading End quiet day while today is quiet. ([obf-1304](https://github.com/paxel/oldbrainfix/issues/634))
+- On the phone the Dashboard has a Frogs button, which opens the Frogs as the frog in the Areas list's top bar does. ([obf-1313](https://github.com/paxel/oldbrainfix/issues/643))
 
 ---
 

@@ -8,6 +8,7 @@ import 'package:oldbrainfix/src/capture_fan.dart';
 import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/dashboard_screen.dart';
 import 'package:oldbrainfix/src/finances_screen.dart';
+import 'package:oldbrainfix/src/frogs_screen.dart';
 import 'package:oldbrainfix/src/grooming_screen.dart';
 import 'package:oldbrainfix/src/lock_platform.dart';
 import 'package:oldbrainfix/src/persons_screen.dart';
@@ -110,6 +111,7 @@ void main() {
       'areas',
       'people',
       'finances',
+      'frogs',
       'grooming',
       'running',
       'settings',
@@ -236,7 +238,7 @@ void main() {
   });
 
   testWidgets('its buttons open the Agenda, the Areas list, Grooming, the '
-      'Settings, the Categories and the Profile', (tester) async {
+      'Frogs, the Settings, the Categories and the Profile', (tester) async {
     await start(tester);
     await tap(tester, button('areas'));
     expect(shows(AreasScreen), isTrue);
@@ -250,6 +252,13 @@ void main() {
     expect(find.byType(GroomingScreen), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
+
+    // The Frogs (obf-1313), as the Areas list's frog opens them.
+    await tap(tester, button('frogs'));
+    expect(find.byType(FrogsScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(shows(DashboardScreen), isTrue);
 
     await tap(tester, button('settings'));
     expect(find.byType(SettingsScreen), findsOneWidget);

@@ -1881,12 +1881,14 @@ There are three kinds, and an action takes the first that fits.
   open and the list shows what the count counts, and they stay open
   while the user works from the Dashboard and close as the Favourites'
   do; refused, the search lists the open Areas' Notes only. Without such
-  a Note it opens at once; **Grooming**, which asks for the fingerprint or PIN
+  a Note it opens at once; on the phone **Frogs**, which opens the Frog
+  view as the Areas list's frog does (obf-1313), the frog staying on
+  that bar too; **Grooming**, which asks for the fingerprint or PIN
   first while a locked Area is closed (see "Grooming"); **Imports**, where a folder
   can be picked, which opens the page of the Imports; on the phone
   **Running**, also when nothing runs, which opens the page Running
   (obf-1306); **Settings**, their first page; and **Ask**, while it is
-  on. A count of 0 shows nothing, and so do Grooming, Imports, Running,
+  on. A count of 0 shows nothing, and so do Frogs, Grooming, Imports, Running,
   Settings and Ask, which have no count that says what waits. **Profile** is no button among
   them but the right end of the Dashboard's bar (obf-1307): the Profile
   picture, named "Profile" by its tooltip, which opens the Profile page

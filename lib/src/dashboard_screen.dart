@@ -16,6 +16,7 @@ import 'browser_add.dart';
 import 'capture_fan.dart';
 import 'capture_screen.dart';
 import 'finances_screen.dart';
+import 'frogs_screen.dart';
 import 'grooming_screen.dart';
 import 'home_pages.dart';
 import 'imports_screen.dart';
@@ -634,6 +635,16 @@ class _DashboardScreenState extends State<DashboardScreen>
               onPressed: () => unawaited(_openKind(kind)),
             ),
           ),
+      // The Frogs, as the Areas list's frog opens them (obf-1313): after
+      // the Kinds' lists, a list of things to do too.
+      DashboardButton(
+        key: const ValueKey('dashboard-frogs'),
+        icon: const FrogIcon(),
+        label: t.frogsTitle,
+        onPressed: () => unawaited(
+          _over(() => openFrogs(context, widget.notes, widget.places)),
+        ),
+      ),
       DashboardButton(
         key: const ValueKey('dashboard-grooming'),
         icon: const Icon(Icons.cleaning_services_outlined),
