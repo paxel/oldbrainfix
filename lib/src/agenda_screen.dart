@@ -1733,10 +1733,13 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
               return false;
             },
             child: ListView(
+              // The bar took the status bar's height: read here, above the
+              // Scaffold, it would come again under the bar as an empty
+              // band (obf-1318).
               padding: clearOfFloatingButtons(
                 context,
                 const EdgeInsets.only(top: 8),
-              ),
+              ).copyWith(top: 8),
               children: [
                 // First in the Agenda's order (obf-1044).
                 if (_quietUntil != null) _QuietDayLine(onEnd: _endQuietDay),

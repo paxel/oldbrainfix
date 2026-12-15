@@ -27,6 +27,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 ### Behoben
 
 - Auf dem Handy ist der leere Raum zwischen der oberen Leiste der Startseite und ihrer Überschrift „Schnell“ weg. ([obf-1309](https://github.com/paxel/oldbrainfix/issues/639))
+- Auf dem Handy ist der leere Streifen unter der oberen Leiste der Agenda, der Einstellungen und ihrer Seiten weg. ([obf-1318](https://github.com/paxel/oldbrainfix/issues/649))
 - Am Desktop richten sich Dialoge nach ihrem Inhalt, bis neun Zehntel des Fensters, sodass Abbrechen und Importieren beim Kontoauszug im Bild bleiben. ([obf-1302](https://github.com/paxel/oldbrainfix/issues/632))
 
 ## [1.2.0] - 2026-12-14

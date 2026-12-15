@@ -128,6 +128,33 @@ void main() {
       expect(scaffold.bottomSheet, isNull);
     });
 
+    testWidgets('its first heading sits as close under the bar with a status '
+        'bar as without one: the bar took its height (obf-1318)', (
+      tester,
+    ) async {
+      Future<double> gap(double status) async {
+        tester.view
+          ..physicalSize = const Size(1080, 2340)
+          ..devicePixelRatio = 3
+          ..padding = FakeViewPadding(top: status * 3)
+          ..viewPadding = FakeViewPadding(top: status * 3);
+        await start(tester);
+        final bar = find.descendant(
+          of: find.byType(AgendaScreen),
+          matching: find.byType(AppBar),
+        );
+        final gap =
+            tester.getTopLeft(find.text('Today')).dy -
+            tester.getBottomLeft(bar).dy;
+        await tester.pumpWidget(const SizedBox());
+        return gap;
+      }
+
+      addTearDown(tester.view.reset);
+      final without = await gap(0);
+      expect(await gap(24), without);
+    });
+
     testWidgets('its bar says "Agenda", the brain and "Old Brain Fix" being '
         'the Dashboard\'s (obf-1308)', (tester) async {
       await start(tester);

@@ -28,6 +28,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ### Fixed
 
 - On the phone the empty room between the Dashboard's top bar and its "Quick" heading is gone. ([obf-1309](https://github.com/paxel/oldbrainfix/issues/639))
+- On the phone the empty band under the top bar of the Agenda, Settings and Settings' pages is gone. ([obf-1318](https://github.com/paxel/oldbrainfix/issues/649))
 - On the desktop dialogs size to their content, up to nine tenths of the window, so the statement import's Cancel and Import stay on screen. ([obf-1302](https://github.com/paxel/oldbrainfix/issues/632))
 
 ---

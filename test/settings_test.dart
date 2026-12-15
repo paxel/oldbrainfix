@@ -67,6 +67,58 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  group('under the bar (obf-1318)', () {
+    void statusBar(WidgetTester tester, double status) => tester.view
+      ..physicalSize = const Size(1080, 2340)
+      ..devicePixelRatio = 3
+      ..padding = FakeViewPadding(top: status * 3)
+      ..viewPadding = FakeViewPadding(top: status * 3);
+
+    testWidgets('the groups sit as close under the search with a status bar '
+        'as without one', (tester) async {
+      Future<double> gap(double status) async {
+        statusBar(tester, status);
+        await start(tester);
+        await openDeviceSettings(tester);
+        final gap =
+            tester.getTopLeft(find.byType(SettingsSearch)).dy -
+            tester
+                .getBottomLeft(find.byKey(const ValueKey('settingsSearch')))
+                .dy;
+        await tester.pumpWidget(const SizedBox());
+        return gap;
+      }
+
+      addTearDown(tester.view.reset);
+      final without = await gap(0);
+      expect(await gap(24), without);
+    });
+
+    testWidgets('a group\'s first card sits as close under the bar with a '
+        'status bar as without one', (tester) async {
+      Future<double> gap(double status) async {
+        statusBar(tester, status);
+        await start(tester);
+        await openPage(tester, SettingsPage.look);
+        final page = find.byType(SettingsScreen).last;
+        final bar = find.descendant(of: page, matching: find.byType(AppBar));
+        final body = find.descendant(
+          of: page,
+          matching: find.byType(SingleChildScrollView),
+        );
+        final first = find.descendant(of: body, matching: find.byType(Column));
+        final gap =
+            tester.getTopLeft(first.first).dy - tester.getBottomLeft(bar).dy;
+        await tester.pumpWidget(const SizedBox());
+        return gap;
+      }
+
+      addTearDown(tester.view.reset);
+      final without = await gap(0);
+      expect(await gap(24), without);
+    });
+  });
+
   group('Simple or Advanced', () {
     testWidgets('reads Advanced where nothing was chosen; Simple is kept for '
         'the person', (tester) async {

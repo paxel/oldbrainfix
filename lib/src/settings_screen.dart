@@ -1041,10 +1041,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Expanded(
             // A short page, built whole.
             child: SingleChildScrollView(
+              // The bar took the status bar's height (obf-1318).
               padding: clearOfSystemBars(
                 context,
                 const EdgeInsets.only(bottom: 24),
-              ),
+              ).copyWith(top: 0),
               child: SettingsSearch(
                 query: _query,
                 child: Column(
@@ -1151,7 +1152,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   ) => Scaffold(
     appBar: pageBar(context, title: settingsPageName(context.t, group)),
     body: SingleChildScrollView(
-      padding: clearOfSystemBars(context, const EdgeInsets.only(bottom: 24)),
+      // The bar took the status bar's height (obf-1318).
+      padding: clearOfSystemBars(
+        context,
+        const EdgeInsets.only(bottom: 24),
+      ).copyWith(top: 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
