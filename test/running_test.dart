@@ -177,8 +177,8 @@ void main() {
       expect(find.byType(RunningScreen), findsOneWidget);
     });
 
-    testWidgets('opens from the Agenda\'s ⋮ and the Areas list\'s, and says '
-        'when nothing runs', (tester) async {
+    testWidgets('opens from the Agenda\'s bar, not from the Areas list\'s ⋮ '
+        '(obf-1312), and says when nothing runs', (tester) async {
       Places(store)
         ..addArea('Home')
         ..addArea('Work');
@@ -197,9 +197,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('areas-more')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('areas-running')));
-      await tester.pumpAndSettle();
-      expect(find.byType(RunningScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('areas-rearrange')), findsOneWidget);
+      expect(find.byKey(const ValueKey('areas-running')), findsNothing);
+      expect(find.text('Running'), findsNothing);
     });
 
     testWidgets('a tap on the line opens it; Abort stops the Import before '

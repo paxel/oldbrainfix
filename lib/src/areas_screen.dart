@@ -35,7 +35,6 @@ import 'place_names.dart';
 import 'profile.dart';
 import 'routine_editor_screen.dart';
 import 'run_over.dart';
-import 'running.dart';
 import 'share_area_screen.dart';
 import 'spotlight.dart';
 import 'system_bars.dart';
@@ -742,8 +741,7 @@ class _AreasScreenState extends State<AreasScreen>
 
   /// ⋮ of the Areas list: Rearrange, with two Areas or more, shows the
   /// Areas' handles (obf-1089), Import… opens the page of the Imports
-  /// (obf-1096), Running the page of what runs in the background
-  /// (obf-1078).
+  /// (obf-1096). Running is the Agenda's (obf-1312).
   Widget _areasMenu(AppLocalizations t) => PopupMenuButton<VoidCallback>(
     key: const ValueKey('areas-more'),
     tooltip: t.more,
@@ -762,21 +760,12 @@ class _AreasScreenState extends State<AreasScreen>
           value: _openImports,
           child: Text(t.areasImport),
         ),
-      if (RunningScope.of(context) != null)
-        PopupMenuItem(
-          key: const ValueKey('areas-running'),
-          value: () => openRunning(context),
-          child: Text(t.jobsTitle),
-        ),
     ],
   );
 
-  /// Whether ⋮ holds anything: it stands also with fewer than two Areas
-  /// (obf-1096).
-  bool get _hasMenu =>
-      _areas.length > 1 ||
-      ImportsScreen.offered(context) ||
-      RunningScope.of(context) != null;
+  /// Whether ⋮ holds anything: Running left it for the Agenda's bar
+  /// (obf-1312).
+  bool get _hasMenu => _areas.length > 1 || ImportsScreen.offered(context);
 
   /// The page of the Imports on top (obf-1096).
   void _openImports() => unawaited(

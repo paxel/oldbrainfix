@@ -769,6 +769,34 @@ void main() {
       expect(find.byType(AreasScreen), findsNothing);
     });
 
+    testWidgets('the Areas list\'s bar is the Agenda\'s: back, title and '
+        'buttons on one row (obf-1312)', (tester) async {
+      tester.view
+        ..physicalSize = const Size(1233, 2700)
+        ..devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await openBrowser(tester);
+      final bar = find.descendant(
+        of: find.byType(AreasScreen),
+        matching: find.byType(AppBar),
+      );
+      final back = find.descendant(of: bar, matching: find.byType(BackButton));
+      final title = find.descendant(of: bar, matching: find.text('Areas'));
+      final trash = find.descendant(of: bar, matching: find.byTooltip('Trash'));
+      expect(
+        tester.getRect(title).center.dy,
+        closeTo(tester.getRect(back).center.dy, 1),
+      );
+      expect(
+        tester.getRect(title).center.dy,
+        closeTo(tester.getRect(trash).center.dy, 1),
+      );
+      expect(
+        tester.getRect(title).left,
+        greaterThan(tester.getRect(back).right),
+      );
+    });
+
     testWidgets('only a swipe, a button and back change the page', (
       tester,
     ) async {

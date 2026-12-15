@@ -82,7 +82,7 @@ void main() {
     ) async {
       expect(Places(store).areas(), isEmpty);
       await openMenu(tester);
-      expect(entries(tester), ['Import…', 'Running']);
+      expect(entries(tester), ['Import…']);
       await tester.tapAt(Offset.zero);
       await tester.pumpAndSettle();
 
@@ -91,16 +91,16 @@ void main() {
       expect(find.text('Home'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('areas-more')));
       await tester.pumpAndSettle();
-      expect(entries(tester), ['Import…', 'Running']);
+      expect(entries(tester), ['Import…']);
     });
 
-    testWidgets('holds Import… between Rearrange and Running, which opens '
-        'the two Imports', (tester) async {
+    testWidgets('holds Import… after Rearrange, Running being the '
+        'Agenda\'s (obf-1312), which opens the two Imports', (tester) async {
       Places(store)
         ..addArea('Home')
         ..addArea('Work');
       await openMenu(tester);
-      expect(entries(tester), ['Rearrange', 'Import…', 'Running']);
+      expect(entries(tester), ['Rearrange', 'Import…']);
       await tester.tap(find.byKey(const ValueKey('areas-import')));
       await tester.pumpAndSettle();
       expect(find.byType(ImportsScreen), findsOneWidget);
@@ -138,10 +138,9 @@ void main() {
       await start(tester);
       await swipeToAreas(tester);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('areas-more')));
-      await tester.pumpAndSettle();
+      // No Area to rearrange and no Import: no ⋮ at all (obf-1312).
+      expect(find.byKey(const ValueKey('areas-more')), findsNothing);
       expect(find.byKey(const ValueKey('areas-import')), findsNothing);
-      expect(find.text('Running'), findsOneWidget);
     });
 
     testWidgets('a Markdown file\'s task list items come in as boxes (#263)', (

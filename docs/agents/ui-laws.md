@@ -2607,7 +2607,8 @@ There are three kinds, and an action takes the first that fits.
   colour; the copy held then opens again. The space's store is opened by
   its page alone and closed with it: no alarm, widget, sync or calendar
   of the phone ever reads it.
-- **Running, last in the bar of the Agenda and the ⋮ of the Areas list, and a
+- **Running, last in the bar of the Agenda (not in the Areas list's ⋮,
+  obf-1312), and a
   tap on a moving line open the page Running** (obf-1078, C21): the
   line under a bar takes the tap a little above itself, never on the
   bar's buttons, and the quick note's line under "Transcribing…" a
@@ -2908,10 +2909,11 @@ There are three kinds, and an action takes the first that fits.
   has, the rest overflow into ⋮, from the end unless the page names
   those that go first (the Agenda, obf-1185), and ⋮ exists only when it
   holds something. ⋮ is last. The one exception is the Areas list's ⋮
-  (obf-1089, obf-1096), which stands whenever nothing is searched, also
-  with fewer than two Areas, and gives way to Done while rearranging:
-  Rearrange with two Areas or more, Import… where a folder can be
-  picked, Running last. The Agenda has no ⋮ of its own (obf-1172):
+  (obf-1089, obf-1096), which stands whenever nothing is searched and
+  it holds something, also with fewer than two Areas, and gives way to
+  Done while rearranging: Rearrange with two Areas or more, Import…
+  where a folder can be picked. Running left it (obf-1312) and stays
+  the Agenda's. The Agenda has no ⋮ of its own (obf-1172):
   Running is an icon in its bar, also when nothing runs, and last; its
   3 fit a phone 360 wide (obf-1185, obf-1276, obf-1279), with Fat
   fingers too. Only a bar too narrow for all of them folds into ⋮, All
