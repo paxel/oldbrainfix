@@ -1,19 +1,11 @@
-The app opens on a Dashboard. Its Quick section comes first and captures with one tap, in place of the Agenda's "+": Text, Voice, Photo, Gallery, Paste, File, Editor or a new Reminder. Your Favourites follow, then Go to: a button for every place, with counts of what waits, and Ask and Profile, which left the Agenda's bar. The Areas list and the sidebar no longer have rows for Favourites and Grooming. Favourites in closed locked Areas count in one row, whose Unlock shows them all after one Face ID, Touch ID or PIN.
+The Agenda's "+" is back. It makes a new Reminder, a new Routine or, in Advanced, a new Session, in place of the row of buttons over the Agenda's rows. Quiet today moved into the Agenda's bar, and a back arrow left of its title leads to the Dashboard.
 
-People, on the Dashboard, searches your Persons, lists All, makes or imports them, and selects their compact cards as Notes. There you can join two Persons: where they differ you pick Left, Right or Both, phone numbers and addresses combine, and the other goes to the trash. Grooming's Same Person finds Persons of one name sharing a phone number or email address, as an import matches them, and Do it joins them.
+The Agenda's days fold: a tap on a day's heading folds or unfolds it, and a folded day shows how many entries it holds. The days after tomorrow start folded each time the app starts.
 
-Finances, on the Dashboard, shows This month's In, Out and Left, your Accounts and Import statement, with Categories and Payee rules from Settings.
+The Dashboard's bar shows the brain and Old Brain Fix, with your Profile at its right end; the Agenda's bar says Agenda. Running and Frogs are buttons on the Dashboard, and Running left the Agenda's bar.
 
-The search filters by kind: "kind:login bank" finds the Logins holding "bank", and the Dashboard's Logins, Tallies, Shopping Lists and Checklists open it filtered.
+A page's title stands in the top row beside its back arrow and buttons where it fits, and on a line below only where it does not. The Areas list has the same bar, with Rearrange as a button in it; its ⋮ is gone, and the Imports open from the Dashboard's Imports. All tags… is the first chip in the row of tags.
 
-Make a Login… under This Note makes a Login of a Note's lines, each field picked from them or typed. A Login's one-time code has no Copy button any more: a tap on the code copies it, also on its detailed card.
+An Area's page lists its Topics first, under Topics, and its Notes below them, under Notes.
 
-Ask may change your Notes once you allow it under its ⚙; each change waits on the Ask page for your review. Ask's provider is set behind the same ⚙.
-
-Each paired Device in Sync says whether it is Reachable or Not found and when it last synced, and has its own Sync now.
-
-The Agenda starts with buttons: New Reminder, New Routine, New Session and Quiet today; its bar keeps only All Routines, Month calendar and Running. The Note editor's groups are tabs: one shows its buttons, a tap on it folds it, and each Device keeps the last one. Settings open on a short page with the search and one row per group, each with its own page; a search hit opens that page. Code languages are under Text format's Language, and the Calendar page under Month calendar.
-
-Linked records of an AXT file, such as a cat's weights and vet visits, become parts of the cat's Note, below it as one document. Records of other types become Notes described with their app's icons and texts, and a pet's weights become a Tally below its Note.
-
-A Login's detailed card shows its one-time code with the seconds left, not only the opened Login.
+The empty room under the bars of the Dashboard, the Agenda and Settings is gone.
