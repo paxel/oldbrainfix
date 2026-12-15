@@ -430,7 +430,8 @@ void main() {
     expect(held.last, '');
     expect(key('card-login-code-copied'), findsNothing);
 
+    // The compact card keeps the code (obf-1322).
     await tap(tester, find.text('Mail'));
-    expect(row, findsNothing);
+    expect(row, findsOneWidget);
   });
 }
