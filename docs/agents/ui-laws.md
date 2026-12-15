@@ -1448,6 +1448,15 @@ There are three kinds, and an action takes the first that fits.
   Area goes to the end. Every list passes the core the name it shows,
   so a move counts its place in the order on screen. Topics stay by
   name.
+- **An Area's page lists its Topics first, as their own group, its
+  Notes under them** (obf-1317): under the heading "Topics" the Topics
+  in their order by name, each a row as in the Areas list (phone) or
+  the sidebar (desktop), a tap or click opening it; then, under the
+  heading "Notes", the Area's own Notes, those of its Topics staying
+  inside them. An Area without Topics has neither heading, one without
+  own Notes no "Notes"; a search lists its hits alone. Phone:
+  `_browsing` in `areas_screen.dart`. Desktop: `area_topics` in
+  `app.rs`, over the cards of `Selection::Place`.
 
 ### Wording
 

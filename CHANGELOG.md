@@ -22,6 +22,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - On the phone the Agenda has its "+" back, which makes a new Reminder, Routine or, in Advanced, Session, in place of the row of buttons over its rows, and Quiet today is in its top bar, reading End quiet day while today is quiet. ([obf-1304](https://github.com/paxel/oldbrainfix/issues/634))
 - On the phone the Dashboard has a Frogs button, which opens the Frogs as the frog in the Areas list's top bar does. ([obf-1313](https://github.com/paxel/oldbrainfix/issues/643))
 - On the phone "All tags…" is the first chip of the row of tags under the Areas list's search, so it shows without moving the row. ([obf-1316](https://github.com/paxel/oldbrainfix/issues/646))
+- An Area's page lists its Topics first, as their own group under "Topics", and its Notes under them under "Notes"; on the desktop the Topics are now there too, not only in the sidebar. ([obf-1317](https://github.com/paxel/oldbrainfix/issues/647))
 
 ### Fixed
 

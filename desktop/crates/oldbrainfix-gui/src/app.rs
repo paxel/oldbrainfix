@@ -22015,6 +22015,14 @@ impl App {
             } else {
                 self.t.no_notes_yet()
             };
+            // An Area without Notes still lists its Topics (obf-1317).
+            if self.shown_area_topics().is_some() {
+                let place = self.selection.clone();
+                list_scroll(ui, ("notes", place), |ui| {
+                    self.area_topics(ui, tones, actions);
+                });
+                return;
+            }
             let others =
                 !self.view.trashed_routines.is_empty() || !self.view.trashed_frogs.is_empty();
             if !(trash && others) {
@@ -22059,6 +22067,8 @@ impl App {
             if dashboard {
                 self.dashboard_top(ui, tones, actions);
             }
+            // An Area's Topics over its Notes (obf-1317).
+            self.area_topics(ui, tones, actions);
             // Room for the emboss around every card.
             ui.spacing_mut().item_spacing.y = 16.0;
             ui.add_space(4.0);
@@ -22424,6 +22434,58 @@ impl App {
             }
             if !self.view.notes.is_empty() {
                 heading(ui, t.favourites_notes());
+            }
+        });
+    }
+
+    /// The Area shown and its Topics, in the sidebar's order, while it has
+    /// any and no search runs (obf-1317); none on a Topic.
+    fn shown_area_topics(&self) -> Option<(&Area, &[Topic])> {
+        let Selection::Place(id) = &self.selection else {
+            return None;
+        };
+        if !self.searching.searched().trim().is_empty() {
+            return None;
+        }
+        self.view
+            .areas
+            .iter()
+            .find(|(area, topics)| area.id == *id && !topics.is_empty())
+            .map(|(area, topics)| (area, topics.as_slice()))
+    }
+
+    /// The Topics of the Area shown over its Notes (obf-1317): their own
+    /// group under "Topics", each drawn as in the sidebar, in its order,
+    /// a click showing the Topic; then "Notes" over the cards while it
+    /// has any. Nothing where [`Self::shown_area_topics`] has none.
+    fn area_topics(&self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        let Some((area, topics)) = self.shown_area_topics() else {
+            return;
+        };
+        let t = self.t;
+        ui.scope(|ui| {
+            // The sidebar's tight rows, also under the cards' spacing.
+            ui.spacing_mut().item_spacing.y = 4.0;
+            let text = ui.visuals().text_color();
+            let colour =
+                area_colour(area.colour.as_deref(), ui.visuals().dark_mode).unwrap_or(text);
+            let heading = |ui: &mut Ui, words: &str| {
+                ui.add_space(8.0);
+                ui.label(RichText::new(words).strong());
+                ui.add_space(4.0);
+            };
+            heading(ui, t.area_topics_heading());
+            for topic in topics {
+                // Its icon in the Area's colour, where it has one.
+                let icon = icons::area_icon(topic.icon.as_deref()).map(|i| (i, colour));
+                let shown = (0.0, RowName::Plain);
+                let name = topic_name(&t, topic);
+                if row(ui, tones, false, shown, icon, &name, false).clicked() {
+                    actions.push(Action::Select(Selection::Place(topic.id.clone())));
+                }
+            }
+            if !self.view.notes.is_empty() {
+                heading(ui, t.area_notes_heading());
             }
         });
     }

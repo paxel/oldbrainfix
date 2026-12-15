@@ -2350,6 +2350,8 @@
   "favouritesAreas": "Bereiche",
   "favouritesTopics": "Themen",
   "favouritesNotes": "Notizen",
+  "areaTopicsHeading": "Themen",
+  "areaNotesHeading": "Notizen",
   "favouritesLocked": "{count, plural, =1{1 Favorit in gesperrten Bereichen} other{{count} Favoriten in gesperrten Bereichen}}",
   "favouritesUnlock": "Favoriten in gesperrten Bereichen zeigen",
   "areaExport": "Exportieren",

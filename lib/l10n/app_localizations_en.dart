@@ -8801,6 +8801,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get favouritesNotes => 'Notes';
 
   @override
+  String get areaTopicsHeading => 'Topics';
+
+  @override
+  String get areaNotesHeading => 'Notes';
+
+  @override
   String favouritesLocked(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

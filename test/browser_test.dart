@@ -285,9 +285,47 @@ void main() {
       expect(find.text('Kitchen'), findsOneWidget);
       expect(find.text('Garden'), findsOneWidget);
       expect(cardTexts(tester), ['newer, in the Area', 'older, in the Area']);
+      // The Topics their own group over the Notes, each under its heading,
+      // in their order by name (obf-1317).
+      double top(Finder finder) => tester.getTopLeft(finder).dy;
+      final tops = [
+        top(find.text('Topics')),
+        top(find.text('Garden')),
+        top(find.text('Kitchen')),
+        top(find.text('Notes')),
+        top(find.text('newer, in the Area')),
+      ];
+      expect(tops, [...tops]..sort());
+      expect(
+        tester.getSemantics(find.text('Topics')),
+        isSemantics(label: 'Topics', isHeader: true),
+      );
 
       await open(tester, 'Kitchen');
       expect(cardTexts(tester), ['in the kitchen']);
+    });
+
+    testWidgets('an Area of Topics alone heads them and no Notes (obf-1317)', (
+      tester,
+    ) async {
+      capture('in the kitchen', kitchen.id);
+      await openBrowser(tester);
+      await open(tester, 'Household');
+
+      expect(find.text('Topics'), findsOneWidget);
+      expect(find.text('Notes'), findsNothing);
+    });
+
+    testWidgets('an Area without Topics heads nothing (obf-1317)', (
+      tester,
+    ) async {
+      capture('elsewhere', work.id);
+      await openBrowser(tester);
+      await open(tester, 'Work');
+
+      expect(cardTexts(tester), ['elsewhere']);
+      expect(find.text('Topics'), findsNothing);
+      expect(find.text('Notes'), findsNothing);
     });
 
     testWidgets('an empty Topic says so', (tester) async {

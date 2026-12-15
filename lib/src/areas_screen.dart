@@ -1247,13 +1247,15 @@ class _AreaScreenState extends State<AreaScreen>
     _reload();
   }
 
-  /// The Topics, then the Area's cards.
+  /// The Topics, then the Area's cards; with Topics, each their own
+  /// group under its heading (obf-1317).
   List<Widget> _browsing(AppLocalizations t, Area area) {
     if (_topics.isEmpty && _diary.isEmpty) {
       return [BrowserEmpty(text: t.noTopicsYet)];
     }
     final last = widget.trail.topicIn(widget.places, area.id)?.id;
     return [
+      if (_topics.isNotEmpty) _GroupHeading(t.areaTopicsHeading),
       for (final topic in _topics)
         _PlaceRow(
           title: topicName(t, topic),
@@ -1312,6 +1314,8 @@ class _AreaScreenState extends State<AreaScreen>
             ],
           ),
         ),
+      if (_topics.isNotEmpty && _diary.isNotEmpty)
+        _GroupHeading(t.areaNotesHeading),
       ...diaryCards(
         context,
         _diary,
@@ -1948,6 +1952,23 @@ class _AreaMark extends StatelessWidget {
 }
 
 /// One Area or Topic as an embossed row with its menu.
+/// The heading of a group on an Area's page (obf-1317), its Topics or
+/// its Notes, as the Dashboard's Favourites head theirs.
+class _GroupHeading extends StatelessWidget {
+  final String text;
+
+  const _GroupHeading(this.text);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
+    child: Semantics(
+      header: true,
+      child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+    ),
+  );
+}
+
 class _PlaceRow extends StatelessWidget {
   final String title;
 

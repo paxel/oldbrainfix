@@ -14147,6 +14147,18 @@ abstract class AppLocalizations {
   /// **'Notes'**
   String get favouritesNotes;
 
+  /// The heading of an Area's Topics, over its Notes on the Area's page (obf-1317).
+  ///
+  /// In en, this message translates to:
+  /// **'Topics'**
+  String get areaTopicsHeading;
+
+  /// The heading of an Area's Notes, under its Topics on the Area's page (obf-1317).
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get areaNotesHeading;
+
   /// The one row of the Dashboard's Favourites while starred Topics and Notes are left out as their locked Areas are closed (obf-1295): how many, naming none; 'Unlock' stands beside it.
   ///
   /// In en, this message translates to:

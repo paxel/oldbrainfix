@@ -8900,6 +8900,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get favouritesNotes => 'Notizen';
 
   @override
+  String get areaTopicsHeading => 'Themen';
+
+  @override
+  String get areaNotesHeading => 'Notizen';
+
+  @override
   String favouritesLocked(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
