@@ -462,9 +462,9 @@ class NoteCard extends StatelessWidget {
   /// nothing when null.
   final Notes? account;
 
-  /// The Notes the Note's Login is read from, if it is one: on a [full]
-  /// card its one-time code with the seconds it still holds (obf-1294);
-  /// nothing when null.
+  /// The Notes the Note's Login is read from, if it is one: its one-time
+  /// code with the seconds it still holds, on a [full] card (obf-1294)
+  /// and on a compact one (obf-1322); nothing when null.
   final Notes? login;
 
   /// Reads the Note's kind (#188), never while building: a Note of a
@@ -637,7 +637,7 @@ class NoteCard extends StatelessWidget {
     final session = full ? this.session : null;
     final person = full ? this.person : null;
     final account = full ? this.account : null;
-    final login = full ? this.login : null;
+    final login = this.login;
     // A Note is at most one of them; the others draw nothing. A Tally's
     // and a Session's compact view is its glance.
     Widget? lists(bool full) =>

@@ -624,16 +624,15 @@ fn generator(ui: &mut Ui, t: &L10n, typed: &mut Typed, asks: &mut Vec<LoginAsk>)
 }
 
 /// A Login's lines on its card under its name (obf-1195): its username
-/// and its first address, small; never its password. The `detailed`
-/// view shows its one-time code at `now` under them with the seconds it
-/// still holds (obf-1294), as its page does, a click on the code copying
-/// it (obf-1296): the code's response, which the card's own click leaves
-/// out; none without it.
+/// and its first address, small; never its password. Under them its
+/// one-time code at `now` with the seconds it still holds (obf-1294), as
+/// its page does, on a detailed and a compact card alike (obf-1322), a
+/// click on the code copying it (obf-1296): the code's response, which
+/// the card's own click leaves out; none without it.
 pub fn card_rows(
     ui: &mut Ui,
     (t, now): (&L10n, DateTime<Utc>),
     card: &LoginCard,
-    detailed: bool,
 ) -> Option<egui::Response> {
     let weak = ui.visuals().weak_text_color();
     for words in [&card.username, &card.address].into_iter().flatten() {
@@ -646,7 +645,7 @@ pub fn card_rows(
             .truncate(),
         );
     }
-    let code = card.code.as_ref().filter(|_| detailed)?;
+    let code = card.code.as_ref()?;
     ui.label(
         RichText::new(t.desk_login_one_time_code())
             .size(theme::content(ui, 13.0))

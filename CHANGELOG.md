@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [1.2.2]
 
+### Fixed
+
+- A Login's compact card, as under the Dashboard's Favourites, shows its one-time code with the seconds left; a tap copies it. ([obf-1322](https://github.com/paxel/oldbrainfix/issues/653))
 
 ---
 

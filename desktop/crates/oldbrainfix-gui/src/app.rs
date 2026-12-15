@@ -33010,8 +33010,8 @@ struct CardLook<'a> {
     session: bool,
     session_shown: Option<&'a SessionCardShown>,
     /// What a Login shows under its name and description, its username
-    /// and first address (obf-1195), on a full card its one-time code
-    /// (obf-1294); `None` for a Note that is no Login.
+    /// and first address (obf-1195), and its one-time code (obf-1294), on
+    /// a compact card too (obf-1322); `None` for a Note that is no Login.
     login: Option<&'a LoginCard>,
     /// The store's time, which a Login's one-time code is computed at
     /// (obf-1294).
@@ -36096,7 +36096,7 @@ fn note_card(
                                 // its own click (obf-1296).
                                 if let Some(login) = look.login
                                     && let Some(code) =
-                                        login_view::card_rows(ui, (t, look.now), login, true)
+                                        login_view::card_rows(ui, (t, look.now), login)
                                 {
                                     tally_rect = Some(code.rect);
                                     login_code = code.clicked();
@@ -36203,8 +36203,13 @@ fn note_card(
                             checklist_view::card_count(ui, t, list);
                         } else if let Some((list, _)) = look.shopping {
                             shopping_view::card_count(ui, t, list);
-                        } else if let Some(login) = look.login {
-                            login_view::card_rows(ui, (t, look.now), login, false);
+                        } else if let Some(login) = look.login
+                            && let Some(code) = login_view::card_rows(ui, (t, look.now), login)
+                        {
+                            // Its one-time code on the compact card too
+                            // (obf-1322), taking its own click.
+                            tally_rect = Some(code.rect);
+                            login_code = code.clicked();
                         } else if let Some(person) = look.person {
                             person_note_view::card_rows(ui, t, person, false);
                         } else if let Some(account) = look.account {
