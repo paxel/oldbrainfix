@@ -140,12 +140,13 @@ Future<void> openSettingsPage(WidgetTester tester, SettingsPage page) async {
   await tester.pumpAndSettle();
 }
 
-/// Opens the page of the Imports as the user does (obf-1096): the Areas
-/// list from the Agenda, then ⋮ ▸ Import… in its top bar.
+/// Opens the page of the Imports as the user does (obf-1096, obf-1314):
+/// the Dashboard's Imports.
 Future<void> openImports(WidgetTester tester) async {
-  await swipeToAreas(tester);
-  await tester.tap(find.byKey(const ValueKey('areas-more')));
+  await showDashboard(tester);
+  final imports = find.byKey(const ValueKey('dashboard-imports'));
+  await tester.ensureVisible(imports);
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const ValueKey('areas-import')));
+  await tester.tap(imports);
   await tester.pumpAndSettle();
 }

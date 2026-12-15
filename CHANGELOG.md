@@ -12,6 +12,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - On the phone Profile, with your picture, moved from the Dashboard's buttons to the right end of its top bar. ([obf-1307](https://github.com/paxel/oldbrainfix/issues/637))
 - On the phone the Agenda has a back arrow left of its title, which leads to the Dashboard. ([obf-1311](https://github.com/paxel/oldbrainfix/issues/641))
 - On the phone the Areas list's top bar has its back arrow, title and buttons in one row, as the Agenda's, and Running left its ⋮, staying on the Agenda's bar. ([obf-1312](https://github.com/paxel/oldbrainfix/issues/642))
+- On the phone Import… left the Areas list's ⋮; the Imports open from the Dashboard's Imports, and a search for them in Settings opens them. ([obf-1314](https://github.com/paxel/oldbrainfix/issues/644))
 
 ---
 

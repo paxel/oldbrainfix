@@ -9,6 +9,7 @@ import 'package:oldbrainfix/src/agenda_screen.dart';
 import 'package:oldbrainfix/src/announcements.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/areas_screen.dart';
+import 'package:oldbrainfix/src/dashboard_screen.dart';
 import 'package:oldbrainfix/src/folder_import.dart';
 import 'package:oldbrainfix/src/folder_platform.dart';
 import 'package:oldbrainfix/src/import_run.dart';
@@ -208,11 +209,14 @@ void main() {
       await tester.pump();
       expect(find.text('120 of 340 Notes'), findsOneWidget);
 
-      // Back on the Agenda, the app goes on, the line under its bar.
-      for (var i = 0; i < 3; i++) {
+      // Back on the Dashboard, whose Imports opened it (obf-1314), and on
+      // the Agenda, the app goes on, the line under its bar.
+      for (var i = 0; i < 2; i++) {
         await tester.binding.handlePopRoute();
         await frames(tester);
       }
+      expect(find.byType(DashboardScreen).hitTestable(), findsOneWidget);
+      await showAgenda(tester);
       expect(find.byType(AgendaScreen), findsOneWidget);
       expect(find.byKey(const Key('syncLineMoving')), findsOneWidget);
       await swipeToAreas(tester);

@@ -11,6 +11,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Auf dem Handy zog Profil, mit deinem Bild, aus den Knöpfen der Startseite an das rechte Ende ihrer oberen Leiste. ([obf-1307](https://github.com/paxel/oldbrainfix/issues/637))
 - Auf dem Handy hat die Agenda links von ihrem Titel einen Pfeil zurück, der zur Startseite führt. ([obf-1311](https://github.com/paxel/oldbrainfix/issues/641))
 - Auf dem Handy hat die obere Leiste der Bereichsliste Pfeil zurück, Titel und Knöpfe in einer Reihe, wie die der Agenda, und Im Hintergrund verließ ihr ⋮ und bleibt in der Leiste der Agenda. ([obf-1312](https://github.com/paxel/oldbrainfix/issues/642))
+- Auf dem Handy verließ Importieren … das ⋮ der Bereichsliste; die Importe öffnen sich über Importe auf der Startseite, und eine Suche nach ihnen in den Einstellungen öffnet sie. ([obf-1314](https://github.com/paxel/oldbrainfix/issues/644))
 
 ## [1.2.0] - 2026-12-14
 

@@ -7,9 +7,7 @@ import '../l10n/app_localizations.dart';
 import 'alarm_sync.dart';
 import 'announcements.dart';
 import 'app_lock.dart';
-import 'areas_screen.dart';
 import 'autofill_platform.dart';
-import 'big_screen.dart';
 import 'browser.dart';
 import 'capture_context_screen.dart';
 import 'context_platform.dart';
@@ -336,22 +334,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _twoRows = on);
   }
 
-  /// The Areas list on top, whose ⋮ holds Import… (obf-1096).
-  void _openAreas() {
-    final store = widget.store;
-    unawaited(
-      Navigator.of(context).push(
-        BrowserRoute<void>(
-          place: const ShownPlace(PlaceKind.areas),
-          builder: (_) => AreasScreen(
-            notes: Notes(store),
-            places: Places(store),
-            trail: widget.trail ?? BrowserTrail(),
-          ),
+  /// The page of the Imports on top, as the Dashboard's Imports opens
+  /// it (obf-1314).
+  void _openImports() => unawaited(
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ImportsScreen(
+          store: widget.store,
+          trail: widget.trail ?? BrowserTrail(),
         ),
       ),
-    );
-  }
+    ),
+  );
 
   /// The page of the group [group] over this one (obf-1284), at its
   /// [section] if one is named; what it changed that the first page
@@ -1071,16 +1065,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           key: const ValueKey('settingsSearchNothing'),
                         ),
                       ),
-                    // The Imports are in the Areas list's ⋮ (obf-1096);
-                    // a search for them says so, and its tap leads there.
+                    // The Imports are the Dashboard's (obf-1096, obf-1314);
+                    // a search for them says so, and its tap opens them.
                     if (_query.isNotEmpty && ImportsScreen.offered(context))
                       SettingsGroup(
                         children: [
                           SettingsSection(
                             children: [
                               SettingsRow(
-                                // Found by the Imports' words, not
-                                // by the Areas list's.
+                                // Found by the Imports' words.
                                 words: [
                                   t.settingsImport,
                                   t.importFolder,
@@ -1092,7 +1085,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     Icons.drive_folder_upload_outlined,
                                   ),
                                   title: Text(t.settingsImportMoved),
-                                  onTap: _openAreas,
+                                  onTap: _openImports,
                                 ),
                               ),
                             ],

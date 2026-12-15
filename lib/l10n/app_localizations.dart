@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_de.dart';
@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -9482,22 +9479,16 @@ abstract class AppLocalizations {
   /// **'The photo\'s file could not be written on this phone.'**
   String get photoNotWrittenCause;
 
-  /// Title of the phone's page of the Imports, opened by 'areasImport' (obf-1096; CONTEXT.md: Import).
+  /// Title of the phone's page of the Imports, opened by 'dashboardImports' (obf-1096, obf-1314; CONTEXT.md: Import).
   ///
   /// In en, this message translates to:
   /// **'Import'**
   String get settingsImport;
 
-  /// In ⋮ of the Areas list's top bar, between Rearrange and Running (obf-1096): opens the page with the Import of a folder and of Google Keep.
+  /// A line Settings shows only while its search finds the Imports (obf-1096, obf-1314); its tap opens the page of the Imports, which the Dashboard's button 'dashboardImports' opens.
   ///
   /// In en, this message translates to:
-  /// **'Import…'**
-  String get areasImport;
-
-  /// A line Settings shows only while its search finds the Imports (obf-1096); its tap opens the Areas list, whose top bar's ⋮ holds Import….
-  ///
-  /// In en, this message translates to:
-  /// **'Import… is in the Areas list\'s ⋮'**
+  /// **'The button Imports is on the Dashboard'**
   String get settingsImportMoved;
 
   /// Row of the Imports page (obf-1096) that opens the system's folder picker for an Import.

@@ -1702,8 +1702,8 @@ void main() {
             expect(find.byKey(const ValueKey('restore-offer')), findsOneWidget);
           });
 
-          /// The phone's Import rows, opened by Import… in the Areas
-          /// list's ⋮ (obf-1096), a folder pickable.
+          /// The phone's Import rows, opened by the Dashboard's Imports
+          /// (obf-1096, obf-1314), a folder pickable.
           Future<void> importRows(WidgetTester tester) async {
             final dir = Directory('build/guide-import')
               ..createSync(recursive: true);
@@ -1715,9 +1715,11 @@ void main() {
               _guideDpr,
               folders: DirFolders(dir.path),
             );
-            await swipeToAreas(tester);
-            await _tap(tester, find.byKey(const ValueKey('areas-more')));
-            await _tap(tester, find.byKey(const ValueKey('areas-import')));
+            await _showDashboard(tester);
+            final imports = find.byKey(const ValueKey('dashboard-imports'));
+            await tester.ensureVisible(imports);
+            await tester.pumpAndSettle();
+            await _tap(tester, imports);
             expect(find.byKey(const ValueKey('importKeep')), findsOneWidget);
           }
 

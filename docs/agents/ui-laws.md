@@ -2909,11 +2909,10 @@ There are three kinds, and an action takes the first that fits.
   has, the rest overflow into ⋮, from the end unless the page names
   those that go first (the Agenda, obf-1185), and ⋮ exists only when it
   holds something. ⋮ is last. The one exception is the Areas list's ⋮
-  (obf-1089, obf-1096), which stands whenever nothing is searched and
-  it holds something, also with fewer than two Areas, and gives way to
-  Done while rearranging: Rearrange with two Areas or more, Import…
-  where a folder can be picked. Running left it (obf-1312) and stays
-  the Agenda's. The Agenda has no ⋮ of its own (obf-1172):
+  (obf-1089), which stands with two Areas or more while nothing is
+  searched, and gives way to Done while rearranging: Rearrange. Running
+  left it (obf-1312) and stays the Agenda's; Import… left it
+  (obf-1314), the Imports being the Dashboard's. The Agenda has no ⋮ of its own (obf-1172):
   Running is an icon in its bar, also when nothing runs, and last; its
   3 fit a phone 360 wide (obf-1185, obf-1276, obf-1279), with Fat
   fingers too. Only a bar too narrow for all of them folds into ⋮, All
@@ -3013,10 +3012,10 @@ There are three kinds, and an action takes the first that fits.
   once. "Show tips again" brings every tip back and turns the switch on.
 - **The phone's Imports are actions, not settings** (obf-1096): a
   folder, Google Keep and, where a file can be picked, passwords
-  (obf-1199) sit on the page Import… in the Areas list's ⋮ opens, each
+  (obf-1199) sit on the page the Dashboard's Imports opens (obf-1314), each
   a row that shows its running Import and opens its page again. Settings has no Import section; a search there for the Imports
-  shows the line "Import… is in the Areas list's ⋮", which opens the
-  Areas list. The desktop keeps File ▸ Import….
+  shows the line "The button Imports is on the Dashboard", which opens
+  the page of the Imports. The desktop keeps File ▸ Import….
 - **An Import of a source imported before asks once** (obf-1078):
   after the folder or the Keep export is picked and listed, and before
   any of its files is read, when an earlier Import of the same picked

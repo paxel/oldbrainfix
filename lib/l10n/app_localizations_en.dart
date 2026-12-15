@@ -5914,10 +5914,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsImport => 'Import';
 
   @override
-  String get areasImport => 'Import…';
-
-  @override
-  String get settingsImportMoved => 'Import… is in the Areas list\'s ⋮';
+  String get settingsImportMoved => 'The button Imports is on the Dashboard';
 
   @override
   String get importFolder => 'Import a folder';

@@ -124,7 +124,7 @@ void main() {
     });
 
     testWidgets('is the only way to Settings: the notes browser keeps just '
-        'All Notes, Frogs, the trash and ⋮ without Settings', (tester) async {
+        'All Notes, Frogs and the trash, no Settings', (tester) async {
       await start(tester);
       await swipeToAreas(tester);
       expect(find.byType(AreasScreen), findsOneWidget);
@@ -135,7 +135,7 @@ void main() {
       expect(
         [for (final b in tester.widgetList<IconButton>(actions)) b.tooltip]
             .whereType<String>(),
-        ['Back', 'All Notes', 'Frogs', 'Trash', 'More'],
+        ['Back', 'All Notes', 'Frogs', 'Trash'],
       );
       // The Trash opens with a bin and an arrow up, not the bin that
       // deletes (#166).
@@ -151,10 +151,10 @@ void main() {
         findsNothing,
       );
       expect(profileButton, findsNothing);
-      // ⋮ stands with one Area too (obf-1096), Settings never in it.
-      await tap(tester, find.byKey(const ValueKey('areas-more')));
+      // With fewer than two Areas no ⋮: Running and Import… left it
+      // (obf-1312, obf-1314).
+      expect(find.byKey(const ValueKey('areas-more')), findsNothing);
       expect(find.text('Settings'), findsNothing);
-      expect(find.text('Running'), findsOneWidget);
     });
   });
 
