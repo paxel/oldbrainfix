@@ -1188,7 +1188,9 @@ impl<'a> PersonCards<'a> {
 
     /// Gives the Person `id` what `card` holds and it lacks: phone
     /// numbers, email addresses and postal addresses it has none like,
-    /// and the fields it has empty (obf-1270). Whether anything changed.
+    /// and the fields it has empty (obf-1270). A number of the same
+    /// digits takes the card's form, its label kept (obf-1320). Whether
+    /// anything changed.
     fn add_to(&self, id: &str, card: &PersonCard) -> Result<bool> {
         let persons = PersonNotes::new(self.store);
         let Some(person) = persons.by_note(id)? else {
@@ -1197,6 +1199,13 @@ impl<'a> PersonCards<'a> {
         let mut phones = person.phones.clone();
         for p in &card.phones {
             let n = matched_phone(&p.number);
+            if let Some(same) = phones
+                .iter_mut()
+                .find(|q| !n.is_empty() && matched_phone(&q.number) == n)
+            {
+                same.number.clone_from(&p.number);
+                continue;
+            }
             if n.is_empty()
                 || phones
                     .iter()
@@ -1241,7 +1250,7 @@ impl<'a> PersonCards<'a> {
         } else {
             None
         };
-        let more_phones = phones.len() > person.phones.len();
+        let more_phones = phones != person.phones;
         let more_emails = emails.len() > person.emails.len();
         let more_addresses = addresses.len() > person.addresses.len();
         if !more_phones && !more_emails && !more_addresses && texts.is_empty() && birthday.is_none()
@@ -1319,3 +1328,6 @@ impl<'a> PersonCards<'a> {
         Ok(found.into_iter().map(|(_, id)| id).collect())
     }
 }
+
+#[cfg(test)]
+mod tests;

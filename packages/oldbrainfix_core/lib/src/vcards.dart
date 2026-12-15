@@ -980,7 +980,9 @@ class PersonCards {
 
   /// Gives the Person [id] what [card] holds and it lacks: phone
   /// numbers, email addresses and postal addresses it has none like, and
-  /// the fields it has empty (obf-1270). Whether anything changed.
+  /// the fields it has empty (obf-1270). A number of the same digits
+  /// takes the card's form, its label kept (obf-1320). Whether anything
+  /// changed.
   bool _addTo(String id, PersonCard card) {
     final persons = PersonNotes(store);
     final person = persons.byNote(id);
@@ -989,9 +991,15 @@ class PersonCards {
     for (final p in card.phones) {
       final n = matchedPhone(p.number);
       if (n.isEmpty) continue;
+      final same = phones.indexWhere((q) => matchedPhone(q.number) == n);
+      if (same >= 0) {
+        phones[same] = PersonPhone(label: phones[same].label, number: p.number);
+        continue;
+      }
       if (phones.any((q) => samePhone(n, matchedPhone(q.number)))) continue;
       phones.add(p);
     }
+    final newPhones = !_sameList(phones, person.phones);
     final emails = [...person.emails];
     for (final e in card.emails) {
       final a = matchedEmail(e.address);
@@ -1020,14 +1028,14 @@ class PersonCards {
     ];
     final birthday = person.birthday == null ? card.birthday : null;
     final more =
-        phones.length > person.phones.length ||
+        newPhones ||
         emails.length > person.emails.length ||
         addresses.length > person.addresses.length ||
         texts.isNotEmpty ||
         birthday != null;
     if (!more) return false;
     store.batch(() {
-      if (phones.length > person.phones.length) persons.setPhones(id, phones);
+      if (newPhones) persons.setPhones(id, phones);
       if (emails.length > person.emails.length) persons.setEmails(id, emails);
       if (addresses.length > person.addresses.length) {
         persons.setAddresses(id, addresses);
@@ -1042,6 +1050,15 @@ class PersonCards {
 
   /// Whether the postal addresses [a] and [b] are one, their labels
   /// aside, case and outer spaces ignored.
+  /// Whether [a] and [b] hold equal items in the same order.
+  static bool _sameList<T>(List<T> a, List<T> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
   static bool _sameAddress(PersonAddress a, PersonAddress b) {
     String m(String s) => s.trim().toLowerCase();
     return m(a.street) == m(b.street) &&

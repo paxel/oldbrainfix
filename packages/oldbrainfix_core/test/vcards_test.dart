@@ -191,6 +191,41 @@ void main() {
     expect(again.areaId, first.areaId);
   });
 
+  test('a card of a number of the same digits gives it its form, the '
+      'label kept', () {
+    // obf-1320: the export had grouped it the American way.
+    final store = ticking();
+    final cards = PersonCards(store);
+    final first = cards.add(const [
+      PersonCard(
+        name: 'Erika Muster',
+        phones: [
+          PersonPhone(label: 'Handy', number: '017 532 3235235'),
+          PersonPhone(number: '0341 1234567'),
+        ],
+      ),
+    ], 'People');
+    final erika = first.persons.single;
+    final again = cards.add(const [
+      PersonCard(
+        name: 'Erika Muster',
+        phones: [PersonPhone(label: 'mobile', number: '0175 3232 35235')],
+      ),
+    ], 'People');
+    expect(again.updated, [erika]);
+    expect(PersonNotes(store).byNote(erika)!.phones, const [
+      PersonPhone(label: 'Handy', number: '0175 3232 35235'),
+      PersonPhone(number: '0341 1234567'),
+    ]);
+    final same = cards.add(const [
+      PersonCard(
+        name: 'Erika Muster',
+        phones: [PersonPhone(number: '0175 3232 35235')],
+      ),
+    ], 'People');
+    expect(same.updated, isEmpty, reason: 'nothing changed');
+  });
+
   test('one import holding a contact three times makes one Person', () {
     // obf-1268: 60 contacts came in as 180 Persons.
     const anna =

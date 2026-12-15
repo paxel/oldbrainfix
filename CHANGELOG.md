@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Fixed
 
+- People imported from the phone's contacts keep their numbers as stored, not grouped the American way; importing again fixes those already in. ([obf-1320](https://github.com/paxel/oldbrainfix/issues/651))
 - A Login's compact card, as under the Dashboard's Favourites, shows its one-time code with the seconds left; a tap copies it. ([obf-1322](https://github.com/paxel/oldbrainfix/issues/653))
 
 ---
