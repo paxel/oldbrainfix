@@ -1162,6 +1162,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get quietDayLine => 'Ruhiger Tag bis Mitternacht';
 
   @override
+  String get endQuietDay => 'Ruhigen Tag beenden';
+
+  @override
+  String get agendaPlus => 'Neue Erinnerung, Routine oder Einheit';
+
+  @override
   String get quietDayEnd => 'Beenden';
 
   @override
@@ -8019,6 +8025,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotAgendaUnsorted =>
       'Noch nicht abgelegte Notizen warten hier unsortiert, bis du sie sortierst.';
+
+  @override
+  String get spotAgendaAdd =>
+      '+ legt eine neue Erinnerung oder Routine an, in Erweitert auch eine Einheit.';
 
   @override
   String get spotAgendaQuiet =>

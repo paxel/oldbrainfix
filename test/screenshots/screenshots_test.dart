@@ -1997,13 +1997,14 @@ void main() {
           });
 
           // Routines and the Agenda (#173): a new Reminder typed from the
-          // Agenda's New Reminder (obf-1279) with its chips, the snack's schedule on weekdays,
+          // Agenda's "+" ▸ New Reminder (obf-1304) with its chips, the snack's schedule on weekdays,
           // its Re-nag and Escalation, a Reminder due now in its Note's
           // editor, the Missed Summary, the snack's History, the Agenda
           // with its groups, All Routines and Reminders and the Calendar
           // page.
           boxFrame('routines-and-agenda', 'set-up', (tester) async {
             final t = await start(tester, seed());
+            await _tap(tester, find.byKey(const ValueKey('agenda-plus')));
             await _tap(
               tester,
               find.byKey(const ValueKey('agenda-new-reminder')),

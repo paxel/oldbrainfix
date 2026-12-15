@@ -1829,7 +1829,7 @@ abstract class AppLocalizations {
   /// **'Routines and Reminders in the Quiet Hours'**
   String get quietChannel;
 
-  /// The button over the Agenda's rows (obf-1279) that makes today a quiet day: everything shows, nothing notifies (obf-1044).
+  /// The button in the Agenda's top bar (obf-1304) that makes today a quiet day: everything shows, nothing notifies (obf-1044).
   ///
   /// In en, this message translates to:
   /// **'Quiet today'**
@@ -1840,6 +1840,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Quiet day until midnight'**
   String get quietDayLine;
+
+  /// The button in the Agenda's top bar in the place of Quiet today while today is quiet (obf-1304): ends the quiet day now, as End on its line does. The desktop's Agenda button has the same words.
+  ///
+  /// In en, this message translates to:
+  /// **'End quiet day'**
+  String get endQuietDay;
+
+  /// Tooltip and screen reader label of the Agenda's + (obf-1304), which fans out New Reminder, New Routine and, in Advanced, New Session.
+  ///
+  /// In en, this message translates to:
+  /// **'New Reminder, Routine or Session'**
+  String get agendaPlus;
 
   /// The button on the quiet day's line that ends it now (obf-1044).
   ///
@@ -12791,7 +12803,13 @@ abstract class AppLocalizations {
   /// **'Notes not filed yet wait here as Unsorted, to be sorted later.'**
   String get spotAgendaUnsorted;
 
-  /// A Spotlight (obf-1043) on Quiet today among the buttons over the Agenda's rows (new in 0.7.0, there since obf-1279): one sentence of what it does.
+  /// A Spotlight (obf-1043) on the Agenda's + (obf-1304): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'+ makes a new Reminder or Routine, in Advanced a Session too.'**
+  String get spotAgendaAdd;
+
+  /// A Spotlight (obf-1043) on Quiet today in the Agenda's top bar (new in 0.7.0, there since obf-1304): one sentence of what it does.
   ///
   /// In en, this message translates to:
   /// **'Quiet today: nothing rings until midnight, and everything still shows.'**

@@ -85,7 +85,7 @@ void main() {
   /// From the notes browser, back to the Agenda.
   Future<void> backToAgenda(WidgetTester tester) async {
     while (find.byType(Checkbox).evaluate().isEmpty &&
-        find.byKey(const ValueKey('agendaButtons')).evaluate().isEmpty) {
+        find.byKey(const ValueKey('agenda-plus')).evaluate().isEmpty) {
       await tester.pageBack();
       await tester.pumpAndSettle();
     }

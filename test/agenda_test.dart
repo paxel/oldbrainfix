@@ -96,12 +96,14 @@ void main() {
       .any((o) => o.opacity == AgendaScreen.tomorrowOpacity);
 
   group('the Agenda', () {
-    testWidgets('is the home screen, with nothing floating, capture being '
+    testWidgets('is the home screen, its one floating button the "+" that '
+        'makes Reminders, Routines and Sessions (obf-1304), capture being '
         'the Dashboard\'s (obf-1277), and no folder in the top bar '
         '(obf-1279)', (tester) async {
       await start(tester);
       expect(find.byType(AgendaScreen), findsOneWidget);
-      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.byType(FloatingActionButton), findsOneWidget);
+      expect(find.byKey(const ValueKey('agenda-plus')), findsOneWidget);
       expect(find.byTooltip('Capture a Note'), findsNothing);
       expect(
         find.descendant(

@@ -1155,6 +1155,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quietDayLine => 'Quiet day until midnight';
 
   @override
+  String get endQuietDay => 'End quiet day';
+
+  @override
+  String get agendaPlus => 'New Reminder, Routine or Session';
+
+  @override
   String get quietDayEnd => 'End';
 
   @override
@@ -7932,6 +7938,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotAgendaUnsorted =>
       'Notes not filed yet wait here as Unsorted, to be sorted later.';
+
+  @override
+  String get spotAgendaAdd =>
+      '+ makes a new Reminder or Routine, in Advanced a Session too.';
 
   @override
   String get spotAgendaQuiet =>

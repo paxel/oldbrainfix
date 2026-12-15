@@ -14,6 +14,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Auf dem Handy verließ Importieren … das ⋮ der Bereichsliste; die Importe öffnen sich über Importe auf der Startseite, und eine Suche nach ihnen in den Einstellungen öffnet sie. ([obf-1314](https://github.com/paxel/oldbrainfix/issues/644))
 - Auf dem Handy ist Neu anordnen ein Knopf in der oberen Leiste der Bereichsliste, bei zwei oder mehr Bereichen, und die Bereichsliste hat kein eigenes ⋮ mehr. ([obf-1315](https://github.com/paxel/oldbrainfix/issues/645))
 - Auf dem Handy zog Im Hintergrund, das zeigt, was im Hintergrund läuft, aus der oberen Leiste der Agenda auf einen Knopf der Startseite. ([obf-1306](https://github.com/paxel/oldbrainfix/issues/636))
+- Auf dem Handy hat die Agenda wieder ihr „+“, das eine neue Erinnerung, Routine oder, in Erweitert, Einheit anlegt, an Stelle der Reihe Schaltflächen über ihren Zeilen, und Heute ruhig steht in ihrer oberen Leiste und heißt Ruhigen Tag beenden, solange heute ruhig ist. ([obf-1304](https://github.com/paxel/oldbrainfix/issues/634))
 
 ## [1.2.0] - 2026-12-14
 

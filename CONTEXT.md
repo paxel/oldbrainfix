@@ -242,7 +242,7 @@ Marking an Occurrence as not to be done, a decision rather than a lapse: it is n
 _Avoid_: dismiss, cancel, Missed
 
 **Quiet day**:
-A day the user made quiet with "Quiet today" among the Agenda's buttons, such as a sick day: everything still shows on the Agenda and can be checked off one by one, but nothing notifies that day, no ring, Re-nag, Heads-up, Escalation, Nudge or Changes Nudge. What starts on it and is still not Done at its midnight counts as a Skip, so it never shows in the Missed Summary and the Adherence counts it beside the others. It is a setting of the person, the same on all of their own Devices, and ends at midnight on each by its own clock; End ends it earlier, and then what is still to come rings again, not what passed (obf-1044, ADR 0053). German: Ruhiger Tag.
+A day the user made quiet with "Quiet today" on the Agenda (on the phone in its bar, on the desktop among its buttons), such as a sick day: everything still shows on the Agenda and can be checked off one by one, but nothing notifies that day, no ring, Re-nag, Heads-up, Escalation, Nudge or Changes Nudge. What starts on it and is still not Done at its midnight counts as a Skip, so it never shows in the Missed Summary and the Adherence counts it beside the others. It is a setting of the person, the same on all of their own Devices, and ends at midnight on each by its own clock; End ends it earlier, and then what is still to come rings again, not what passed (obf-1044, ADR 0053). German: Ruhiger Tag.
 _Avoid_: Quiet Hours (that is a daily window of this Device), do not disturb, day off
 
 **Re-nag**:
@@ -281,7 +281,7 @@ The start page (obf-1276), on the phone and the desktop: a button for every plac
 _Avoid_: home screen, start screen, overview
 
 **Agenda**:
-What time triggers: today's Occurrences, then two Frogs to eat one of, then the rest of the week dimmed (tomorrow and the five days after), with the Missed Summary and the Unsorted count on top, and over all of it a row of buttons for a new Reminder, Routine or Session and Quiet today (obf-1279); one swipe right of the Dashboard.
+What time triggers: today's Occurrences, then two Frogs to eat one of, then the rest of the week dimmed (tomorrow and the five days after), with the Missed Summary and the Unsorted count on top, and a new Reminder, Routine or Session and Quiet today at hand: on the phone its "+" and its bar (obf-1304), on the desktop a row of buttons over all of it (obf-1279); one swipe right of the Dashboard.
 _Avoid_: today view, home
 
 **Calendar page**:

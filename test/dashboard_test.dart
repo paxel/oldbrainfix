@@ -438,9 +438,8 @@ void main() {
     Finder quick(String way) => find.byKey(ValueKey('dashboard-quick-$way'));
 
     testWidgets('has Text, Editor and Reminder on top, the Favourites '
-        'and the navigation buttons under them, and the Agenda has no "+"', (
-      tester,
-    ) async {
+        'and the navigation buttons under them; the Agenda\'s "+" captures '
+        'nothing (obf-1304)', (tester) async {
       await start(tester);
       for (final way in ['text', 'editor', 'reminder']) {
         expect(quick(way), findsOneWidget, reason: way);
@@ -459,9 +458,9 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(AgendaScreen),
-          matching: find.byType(FloatingActionButton),
+          matching: find.byKey(const ValueKey('agenda-plus')),
         ),
-        findsNothing,
+        findsOneWidget,
       );
     });
 

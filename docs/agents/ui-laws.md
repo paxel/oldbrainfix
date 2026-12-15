@@ -410,17 +410,23 @@ There are three kinds, and an action takes the first that fits.
 
 ### Agenda
 
-- **The Agenda holds what time triggers, with a row of buttons on top**
-  (obf-1279): over everything it lists, a row of buttons of the
-  outlined kind, an icon before the words (see Design system, Buttons),
-  wrapping onto a second line where the page is too narrow: **New
-  Reminder**, **New Routine**, **New Session** (only in Advanced, #197),
-  each opening the editor of a new one whose Note is the text typed
-  there, and **Quiet today** last (see "A quiet day"). The row scrolls
-  with the rows. Phone: `_AgendaButtons` in `agenda_screen.dart`.
-  Desktop: the row under the bar in `agenda_pane` in `app.rs`, the
-  band's framed buttons (`band_button`).
-- Order: the row of buttons (obf-1279), then the quiet day's line while today is quiet (obf-1044), then
+- **The Agenda holds what time triggers, and makes Reminders, Routines
+  and Sessions**: **New Reminder**, **New Routine** and **New Session**
+  (only in Advanced, #197) each open the editor of a new one whose Note
+  is the text typed there. On the phone they are what the Agenda's
+  floating **"+"** fans out (obf-1304), in this order from the button
+  upward, as the "+" in an Area does (see Phone ▸ Navigation), and
+  nothing else: no Note and no other capture, which is the Dashboard's
+  Quick section (obf-1277); **Quiet today** is a button of its bar (see
+  "A quiet day" and Phone ▸ Agenda). The phone has no row of buttons
+  over the rows any more (obf-1304). On the desktop they stand over
+  everything it lists (obf-1279), a row of buttons of the outlined kind,
+  an icon before the words (see Design system, Buttons), wrapping onto
+  a second line where the page is too narrow, with **Quiet today** last
+  (see "A quiet day"); the row scrolls with the rows. Phone: `_plus` in
+  `agenda_screen.dart`. Desktop: the row under the bar in `agenda_pane`
+  in `app.rs`, the band's framed buttons (`band_button`).
+- Order: on the desktop the row of buttons (obf-1279), then the quiet day's line while today is quiet (obf-1044), then
   the Missed Summary card, then the "x Unsorted" banner, then
   the "x Sent Items waiting" line while a stranger's Sent Item waits for
   "Show", then the "x shared Areas waiting" line while an offered Area
@@ -489,13 +495,14 @@ There are three kinds, and an action takes the first that fits.
 - The Missed Summary stays until the user taps "seen"; opening the app
   never clears it.
 - **A quiet day shows everything and rings nothing** (obf-1044, ADR
-  0053): **Quiet today**, last in the Agenda's row of buttons
-  (obf-1279) with a bell, offered while today is not quiet (on the
-  desktop it stays and reads "End quiet day" while the day is quiet,
-  obf-1066), makes today quiet on all of the person's own Devices,
-  without an announcement. While it holds, the Agenda's first line reads
-  "Quiet day until midnight" with **End**; End ends it at once and
-  Quiet today is offered again; at midnight the line goes by itself.
+  0053): **Quiet today**, with a bell, on the phone a button of the
+  Agenda's bar (obf-1304), on the desktop the last of the Agenda's row
+  of buttons (obf-1279), makes today quiet on all of the person's own
+  Devices, without an announcement. While the day is quiet it stays and
+  reads **End quiet day** (obf-1066, obf-1304), which ends it as End
+  does. While it holds, the Agenda's first line reads "Quiet day until
+  midnight" with **End**; End ends it at once and Quiet today is offered
+  again; at midnight the line goes by itself.
   Today's rows stay as they are, each checked off on its own; nothing
   notifies, no ring, Re-nag, Heads-up, Escalation, Nudge or Changes
   Nudge, and what is left undone counts as skipped from midnight, never
@@ -1484,8 +1491,8 @@ There are three kinds, and an action takes the first that fits.
   as when a bar loses a button, and the tip closes as soon as the
   element leaves the page, the rest of the tour still due. The Agenda,
   on the phone and the desktop, starts its tour only once its first
-  rows are read, so a tip does not point at a button that goes with
-  them, as Quiet today on a quiet day.
+  rows are read, so a tip does not point at a button that changes with
+  them, as Quiet today, which reads End quiet day on a quiet day.
 - The marks are this Device's (local settings), and "Show tips again"
   in the Settings brings every tip back on it. Tests, kittests and the
   screenshot generators show none; no guide frame shows a tip.
@@ -1658,10 +1665,11 @@ There are three kinds, and an action takes the first that fits.
   it, and controls anchored at the bottom sit above it. **The end of a
   page also clears its floating buttons** (#158): the last row scrolls
   fully above them, their margin and a gap included.
-- **The Agenda has no floating button** (obf-1277): capture is the
-  Dashboard's Quick section (see Capture); only the lock screen keeps a
-  floating "+", and nothing else floats there but the ways it fans out
-  while it is open. **The Agenda's bar has no folder** (obf-1279): the
+- **The Agenda's one floating button is its "+"** (obf-1304), which fans
+  out New Reminder, New Routine and New Session (see Both apps ▸
+  Agenda) and captures nothing: capture is the Dashboard's Quick
+  section (obf-1277, see Capture). Nothing else floats there but what
+  it fans out while it is open. **The Agenda's bar has no folder** (obf-1279): the
   Areas list is the Dashboard's Areas button and a swipe left on the
   Agenda (#221); search by text and by #tag stays inside the browser.
 - **Tags under the Areas list's search** (obf-1074): while its search
@@ -1981,6 +1989,8 @@ There are three kinds, and an action takes the first that fits.
   the left edge moves no page (Q570). With the system's animations off
   the pages still follow the finger, and letting go lands at once.
 - **In an Area, a Topic and All Notes "+" fans out** its kinds (#161),
+  and on the Agenda New Reminder, New Routine and New Session
+  (obf-1304),
   each an icon with its words, upward from the button as the lock
   screen's fan does. Its Note opens, in an Area or a Topic, the Note editor on a
   new Note filed there, the cursor in its text and the keyboard up, with
@@ -2106,7 +2116,9 @@ There are three kinds, and an action takes the first that fits.
   Editor and Reminder; one tap each, no fan and no "+" on the
   Dashboard. A Note captured there shows on top of the Agenda, which
   the app then shows, as a Note captured on the Agenda did; Reminder
-  stays on the Dashboard. The Agenda has no "+" any more. **The lock
+  stays on the Dashboard. The Agenda's "+" (obf-1304) captures nothing:
+  it makes Reminders, Routines and Sessions (see Both apps ▸ Agenda).
+  **The lock
   screen's "+" fans out** the same ways but Editor and Reminder, each
   an icon with its words, upward from the button; it is not a bottom
   sheet. While the fan is open, "+" reads as close; a second tap on
@@ -2309,13 +2321,14 @@ There are three kinds, and an action takes the first that fits.
 - **The Agenda's bar on the phone says "Agenda"** (obf-1308), the
   brain picture and "Old Brain Fix" being the Dashboard's, with the
   arrow back to the Dashboard left of it (obf-1311), and **holds
-  2** (obf-1185, obf-1276, obf-1279), in this order: All Routines and Reminders and Month calendar
-  (obf-1167). Running left it for the Dashboard (obf-1306), as Ask and
-  the Profile picture did (obf-1276); the folder, Quiet today, New Routine and New
-  Session are not on it (obf-1279): the Areas list is the Dashboard's
-  and a swipe away, the others are the Agenda's row of buttons (see
-  Both apps ▸ Agenda), and New Routine and New Session stay on All
-  Routines and Reminders too. The desktop's holds All Routines and
+  3** (obf-1185, obf-1276, obf-1304), in this order: All Routines and Reminders, Month calendar
+  (obf-1167) and Quiet today, which reads End quiet day while today is
+  quiet (obf-1304, see "A quiet day"). Running left it for the Dashboard (obf-1306), as Ask and
+  the Profile picture did (obf-1276); the folder, New Reminder, New
+  Routine and New Session are not on it (obf-1279, obf-1304): the Areas
+  list is the Dashboard's and a swipe away, the others are what the
+  Agenda's "+" fans out (see Both apps ▸ Agenda), and New Routine and
+  New Session stay on All Routines and Reminders too. The desktop's holds All Routines and
   Reminders alone, Month calendar being in its sidebar and Running in
   its menu bar (see Desktop). When the phone's bar is too narrow for all
   of them, All Routines goes into ⋮ first
@@ -2913,8 +2926,8 @@ There are three kinds, and an action takes the first that fits.
   (obf-1315): Rearrange is a button of its bar with two Areas or more
   while nothing is searched, Done in its place while rearranging;
   Running (obf-1306) and the Imports (obf-1314) are the Dashboard's.
-  The Agenda has no ⋮ of its own (obf-1172): its 2 fit a phone 360 wide
-  (obf-1185, obf-1276, obf-1279), with Fat fingers too. Only a bar too
+  The Agenda has no ⋮ of its own (obf-1172): its 3 fit a phone 360 wide
+  (obf-1185, obf-1276, obf-1304), with Fat fingers too. Only a bar too
   narrow for all of them folds into ⋮, All Routines first.
   Nothing adapts to use. Settings, Backups and
   Sync never go into ⋮; they stay on the Dashboard (obf-1276). A page

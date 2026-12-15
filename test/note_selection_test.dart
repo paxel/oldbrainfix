@@ -146,7 +146,7 @@ void main() {
     expect(find.text('1 selected'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('agendaButtons')), findsOneWidget);
+    expect(find.byKey(const ValueKey('agenda-plus')), findsOneWidget);
     await swipeToAreas(tester);
     expect(find.text('1 selected'), findsNothing);
     expect(box(a.id), findsNothing);

@@ -199,19 +199,16 @@ void main() {
   });
 
   testWidgets("a phone in German fits the Agenda's bar, all of it and no ⋮, "
-      'and the buttons over the rows (#246, obf-1185, obf-1279)', (
-    tester,
-  ) async {
+      'and its "+" (#246, obf-1185, obf-1304)', (tester) async {
     germanPhone(tester);
     await start(tester, context: FakeContext());
     expectBarClear(tester);
     for (final key in [
       'allRoutines',
       'monthCalendar',
-      // The buttons over the rows (obf-1279), wrapping where they must.
-      'agenda-new-reminder',
-      'agenda-new-routine',
       'quietToday',
+      // "+" in the place of the buttons over the rows (obf-1304).
+      'agenda-plus',
     ]) {
       expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
     }
@@ -223,18 +220,17 @@ void main() {
     setUp(() => store.fatFingers = true);
 
     testWidgets("the Agenda's bar, all of it and no ⋮, since Ask, the "
-        'Profile, the folder and Quiet today left it (#246, obf-1185, '
-        'obf-1276, obf-1279), and the buttons over the rows', (tester) async {
+        'Profile, the folder and Running left it (#246, obf-1185, '
+        'obf-1276, obf-1306), and its "+"', (tester) async {
       germanPhone(tester);
       await start(tester, context: FakeContext());
       expectBarClear(tester);
       for (final key in [
         'allRoutines',
         'monthCalendar',
-        // The buttons over the rows (obf-1279), wrapping where they must.
-        'agenda-new-reminder',
-        'agenda-new-routine',
         'quietToday',
+        // "+" in the place of the buttons over the rows (obf-1304).
+        'agenda-plus',
       ]) {
         expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
       }
