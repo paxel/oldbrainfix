@@ -453,7 +453,9 @@ void main() {
         at: DateTime(2026, 10, 22, 7),
       );
       await start(tester);
-      // Next Thursday's row on the Agenda.
+      // Next Thursday's row on the Agenda, its day folded at first
+      // (obf-1305).
+      await tap(tester, key('agenda-day-2026-10-29'));
       await tap(tester, rowMenu(routine));
       await tap(tester, find.text('History'));
       expect(find.byType(RoutineHistoryScreen), findsOneWidget);
