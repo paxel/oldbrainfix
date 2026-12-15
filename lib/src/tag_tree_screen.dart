@@ -187,8 +187,9 @@ List<TagNode> mostUsedTags(List<TagNode> tree, {int count = 12}) {
 }
 
 /// One row of [tags] as chips under the Areas list's search field
-/// (obf-1074), ending in "All tags…", which runs [onAll]; a tap on a tag
-/// runs [onPick] with it. Wider than its room it scrolls sideways.
+/// (obf-1074), starting with "All tags…" (obf-1316), which runs [onAll];
+/// a tap on a tag runs [onPick] with it. Wider than its room it scrolls
+/// sideways.
 class TagChipRow extends StatelessWidget {
   final List<TagNode> tags;
   final ValueChanged<String> onPick;
@@ -214,6 +215,13 @@ class TagChipRow extends StatelessWidget {
         child: Row(
           spacing: 8,
           children: [
+            // First, so it shows without a sideways move (obf-1316).
+            ActionChip(
+              key: const ValueKey('tag-chips-all'),
+              avatar: const Icon(Icons.tag),
+              label: Text(t.allTags),
+              onPressed: onAll,
+            ),
             for (final node in tags)
               ActionChip(
                 key: ValueKey('tag-chip-${node.tag}'),
@@ -221,12 +229,6 @@ class TagChipRow extends StatelessWidget {
                 tooltip: t.searchForTag(node.tag),
                 onPressed: () => onPick(node.tag),
               ),
-            ActionChip(
-              key: const ValueKey('tag-chips-all'),
-              avatar: const Icon(Icons.tag),
-              label: Text(t.allTags),
-              onPressed: onAll,
-            ),
           ],
         ),
       ),

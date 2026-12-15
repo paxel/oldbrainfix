@@ -2525,12 +2525,7 @@ void main() {
               ..capture(language == 'de' ? '#garten' : '#garden');
             await _start(tester, boundary, language, seeded.store, _guideDpr);
             await swipeToAreas(tester);
-            // "All tags…" ends the row of tags (obf-1074).
-            await tester.drag(
-              find.byKey(const ValueKey('tag-chips')),
-              const Offset(-2000, 0),
-            );
-            await tester.pumpAndSettle();
+            // "All tags…" starts the row of tags (obf-1316).
             await _tap(tester, find.byKey(const ValueKey('tag-chips-all')));
             expect(find.byType(TagTreeScreen), findsOneWidget);
             await _tap(tester, find.byKey(ValueKey('tree-open-#$life')));

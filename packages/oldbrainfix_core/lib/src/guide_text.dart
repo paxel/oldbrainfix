@@ -1351,7 +1351,7 @@ const guideJson = r'''
       "See every #tag of your Notes by its levels, such as #life/health below #life.",
       "Phone:",
       "1. Tap Areas on the Dashboard.",
-      "2. Tap All tags… at the end of the tags under the search.",
+      "2. Tap All tags…, first of the tags under the search.",
       "3. Tap the arrow beside a tag for the tags below it.",
       "4. Tap a tag to search for it.",
       "Desktop:",
@@ -1361,7 +1361,7 @@ const guideJson = r'''
       "4. Click a tag to search for it.",
       "More details:",
       "The tag tree lists the #tags of every Note and its Sections, the top level as written (\"#life\"), each level below by its own word (\"health\"), indented, with how many Notes carry the tag or a tag below it. At first only the top level shows; the arrow beside a tag unfolds the levels below. A tap on a tag goes back to the Areas list and searches for it there. A tag written in several ways (\"#Life\", \"#life\") shows as most of its Notes write it.",
-      "While the search of the Areas list is empty, one row under it shows the most used tags as buttons, at most twelve, those on the most Notes first, and ends in All tags…. A tap on a tag searches for it. A row wider than the screen moves sideways under the finger.",
+      "While the search of the Areas list is empty, one row under it shows the most used tags as buttons, at most twelve, those on the most Notes first, after All tags…, which starts it; on the desktop All tags… ends it. A tap on a tag searches for it. A row wider than the screen moves sideways under the finger.",
       "Typing \"#\" into the search of the Areas list shows the tags that start with what is typed as buttons under the field, at most twelve; a tap fills one in, so a tag is found without knowing its exact spelling. While a locked Area is closed, the tags of its Notes are left out of the row of tags, the tag tree and these buttons, as its Notes are left out of every list.",
       "On the desktop the row of the most used tags, as chips, sits under the search of All Notes, while it is empty; a click on a tag searches for it there, and All tags… shows the tag tree in the list. A row wider than the window leaves out the least used tags. A click on a tag in the tree shows All Notes searching for it. Typing \"#\" into the search of a list, but the Trash's, shows the tags that start with what is typed as chips under the field, at most twelve; a click fills one in. The desktop has no Area Locks, so it leaves no tag out."
      ]
@@ -4231,7 +4231,7 @@ const guideJson = r'''
       "Sieh alle #Wörter deiner Notizen nach ihren Ebenen, etwa #leben/gesundheit unter #leben.",
       "Handy:",
       "1. Tippe auf der Startseite Bereiche.",
-      "2. Tippe Alle #Wörter … am Ende der #Wörter unter der Suche.",
+      "2. Tippe Alle #Wörter …, das erste der #Wörter unter der Suche.",
       "3. Tippe den Pfeil neben einem #Wort für die #Wörter darunter.",
       "4. Tippe ein #Wort, um danach zu suchen.",
       "Desktop:",
@@ -4241,7 +4241,7 @@ const guideJson = r'''
       "4. Klicke ein #Wort, um danach zu suchen.",
       "Mehr Details:",
       "Die Liste der #Wörter zeigt die #Wörter aller Notizen und ihrer Abschnitte, die oberste Ebene so wie geschrieben („#leben“), jede Ebene darunter mit ihrem eigenen Wort („gesundheit“), eingerückt, mit der Anzahl der Notizen, die das #Wort oder eines darunter tragen. Zuerst zeigt nur die oberste Ebene; der Pfeil neben einem #Wort klappt die Ebenen darunter auf. Ein Tippen auf ein #Wort führt zurück in die Liste der Bereiche und sucht dort danach. Ein #Wort, das verschieden geschrieben ist („#Leben“, „#leben“), zeigt sich so, wie die meisten seiner Notizen es schreiben.",
-      "Solange die Suche der Liste der Bereiche leer ist, zeigt eine Zeile darunter die meistgenutzten #Wörter als Knöpfe, höchstens zwölf, die auf den meisten Notizen zuerst, und endet mit Alle #Wörter …. Ein Tippen auf ein #Wort sucht danach. Ist die Zeile breiter als der Bildschirm, verschiebt sie sich seitwärts unter dem Finger.",
+      "Solange die Suche der Liste der Bereiche leer ist, zeigt eine Zeile darunter die meistgenutzten #Wörter als Knöpfe, höchstens zwölf, die auf den meisten Notizen zuerst, nach Alle #Wörter …, mit dem sie beginnt; am Desktop endet sie mit Alle #Wörter …. Ein Tippen auf ein #Wort sucht danach. Ist die Zeile breiter als der Bildschirm, verschiebt sie sich seitwärts unter dem Finger.",
       "Wenn du „#“ in die Suche der Liste der Bereiche tippst, zeigen sich die #Wörter, die mit dem Getippten beginnen, als Knöpfe unter dem Feld, höchstens zwölf; ein Tippen setzt eines ein, sodass du ein #Wort findest, ohne seine genaue Schreibweise zu kennen. Solange ein gesperrter Bereich zu ist, fehlen die #Wörter seiner Notizen in der Zeile der #Wörter, in der Liste der #Wörter und in diesen Knöpfen, wie seine Notizen in jeder Liste fehlen.",
       "Auf dem Desktop steht die Zeile der meistgenutzten #Wörter, als Chips, unter der Suche von Alle Notizen, solange sie leer ist; ein Klick auf ein #Wort sucht dort danach, und Alle #Wörter … zeigt die Liste der #Wörter in der Liste. Ist die Zeile breiter als das Fenster, fehlen die am wenigsten genutzten #Wörter. Ein Klick auf ein #Wort in der Liste der #Wörter zeigt Alle Notizen mit der Suche danach. Wenn du „#“ in die Suche einer Liste tippst, außer der des Papierkorbs, zeigen sich die #Wörter, die mit dem Getippten beginnen, als Chips unter dem Feld, höchstens zwölf; ein Klick setzt eines ein. Der Desktop hat keine Bereichssperren und lässt daher kein #Wort weg."
      ]

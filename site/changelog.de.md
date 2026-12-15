@@ -16,6 +16,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Auf dem Handy zog Im Hintergrund, das zeigt, was im Hintergrund läuft, aus der oberen Leiste der Agenda auf einen Knopf der Startseite. ([obf-1306](https://github.com/paxel/oldbrainfix/issues/636))
 - Auf dem Handy hat die Agenda wieder ihr „+“, das eine neue Erinnerung, Routine oder, in Erweitert, Einheit anlegt, an Stelle der Reihe Schaltflächen über ihren Zeilen, und Heute ruhig steht in ihrer oberen Leiste und heißt Ruhigen Tag beenden, solange heute ruhig ist. ([obf-1304](https://github.com/paxel/oldbrainfix/issues/634))
 - Auf dem Handy hat die Startseite einen Knopf Frösche, der die Frösche öffnet wie der Frosch in der oberen Leiste der Bereichsliste. ([obf-1313](https://github.com/paxel/oldbrainfix/issues/643))
+- Auf dem Handy ist „Alle #Wörter …“ der erste Knopf der Zeile der #Wörter unter der Suche der Bereichsliste, sichtbar ohne die Zeile zu verschieben. ([obf-1316](https://github.com/paxel/oldbrainfix/issues/646))
 
 ### Behoben
 

@@ -149,8 +149,9 @@ There are three kinds, and an action takes the first that fits.
     filter's kept people, whose ✕ takes them out, obf-1064). Phone:
     `FilterChip` / `InputChip`. Desktop: `design::chip`, a kept
     person's with `Chip::closing`.
-  - **Tag chips** start a search for a tag, and the row ends in
-    "All tags…" (obf-1074), as do the tags a typed "#…" suggests.
+  - **Tag chips** start a search for a tag, as do the tags a typed "#…"
+    suggests; the row ends in "All tags…" (obf-1074), and on the
+    phone's Areas list starts with it (obf-1316).
     Phone: `TagChipRow` (`ActionChip`) in `tag_tree_screen.dart`.
     Desktop: `tag_tree_view::most_used_row` and
     `tag_tree_view::suggestions`, of `design::Chip`.
@@ -1675,8 +1676,9 @@ There are three kinds, and an action takes the first that fits.
 - **Tags under the Areas list's search** (obf-1074): while its search
   field is empty, one row of chips right under it shows the most used
   tags, at most twelve, of every level, those more Notes carry first and
-  of as many the one first in the tag tree, and ends in "All tags…",
-  there also without a tag; a tap on a tag searches for it, as a tap on
+  of as many the one first in the tag tree, after "All tags…", which
+  starts the row so it shows without a move sideways (obf-1316), there
+  also without a tag; a tap on a tag searches for it, as a tap on
   a tag in a text does. Wider than the page the row moves sideways under
   the finger. It leaves out the Notes of a locked Area while it is
   closed, and is read only while the Areas list shows.
@@ -1731,8 +1733,8 @@ There are three kinds, and an action takes the first that fits.
   differs, and after each Join the group shows the rest, gone once one
   is left; back from the Join page leaves it as it was.
   With nothing found it says "Nothing to tidy up."
-- **The tag tree** (#267, Q623, Q639): "All tags…" at the end of the row
-  of tags opens every tag of the Notes by its levels, the top
+- **The tag tree** (#267, Q623, Q639): "All tags…" in the row of tags,
+  on the phone first (obf-1316), on the desktop last, opens every tag of the Notes by its levels, the top
   level as written (`#life`), a level below by its own part (`health`),
   indented, each with how many Notes carry it or a tag below it; the
   levels below a tag unfold by its arrow, the top level alone at first.
