@@ -16,9 +16,9 @@ import 'text_tags.dart';
 enum JoinPick { left, right, both }
 
 /// The fields Join compares one by one (obf-1281), in the order its page
-/// shows them: the Name and the Description of the Note, then a Person's
-/// fields of one value. Phones, emails and postal addresses are combined
-/// and never asked about; the picture stays the kept Person's.
+/// shows them: the Name and the Description of the Note, the picture,
+/// then a Person's fields of one value. Phones, emails and postal
+/// addresses are combined and never asked about.
 abstract final class JoinFields {
   /// The Note's Name, its first line.
   static const name = 'name';
@@ -26,9 +26,13 @@ abstract final class JoinFields {
   /// The Note's Description, the rest of its text.
   static const description = 'description';
 
+  /// The Person's picture (obf-1319), by the hash of its photo.
+  static const picture = PersonKeys.photo;
+
   static const all = [
     name,
     description,
+    picture,
     PersonKeys.prefix,
     PersonKeys.givenName,
     PersonKeys.middleName,
@@ -251,6 +255,7 @@ class PersonJoin {
 
     final birthdayBefore = store.current(keep, PersonKeys.birthday);
     final birthday = pick(PersonKeys.birthday);
+    final picture = pick(JoinFields.picture);
     final routines = Routines(store);
     final relations = Relations(store);
     final moving = [
@@ -301,6 +306,15 @@ class PersonJoin {
       );
       if (birthday != birthdayBefore) {
         persons.setBirthday(keep, Birthday.parse(birthday));
+      }
+
+      // The other's picture goes along as a photo, the one picked the
+      // picture (obf-1319).
+      if (b.photo case final other? when !keptNote.photos.contains(other)) {
+        put(keep, NoteKeys.photo(other), NoteKeys.photoAdded);
+      }
+      if (picture != null && b.photo != null) {
+        track(keep, PersonKeys.photo, () => persons.setPhoto(keep, picture));
       }
 
       // The Routines and Reminders, but the birthday ones.
@@ -389,8 +403,8 @@ class PersonJoin {
   }
 
   /// The values of the Person [noteId] Join compares, by field, each
-  /// without the empty ones: its Name and Description, its fields of one
-  /// line and its birthday as stored.
+  /// without the empty ones: its Name and Description, the hash of its
+  /// picture, its fields of one line and its birthday as stored.
   Map<String, String> _values(String noteId) {
     final note = Notes(store).byId(noteId);
     final person = PersonNotes(store).byNote(noteId);
@@ -399,6 +413,7 @@ class PersonJoin {
     final values = <String, String?>{
       JoinFields.name: NoteKinds.name(text),
       JoinFields.description: NoteKinds.description(text),
+      JoinFields.picture: person.photo,
       PersonKeys.prefix: person.prefix,
       PersonKeys.givenName: person.givenName,
       PersonKeys.middleName: person.middleName,

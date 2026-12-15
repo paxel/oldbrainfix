@@ -982,8 +982,8 @@ class PersonCards {
   /// numbers, email addresses and postal addresses it has none like, and
   /// the fields it has empty (obf-1270). A number of the same digits
   /// takes the card's form (obf-1320), an address of the same postal code
-  /// and place the card's (obf-1321), each its label kept. Whether
-  /// anything changed.
+  /// and place the card's (obf-1321), each its label kept, and its picture
+  /// when it has none (obf-1319). Whether anything changed.
   bool _addTo(String id, PersonCard card) {
     final persons = PersonNotes(store);
     final person = persons.byNote(id);
@@ -1041,7 +1041,10 @@ class PersonCards {
         if ((had ?? '').isEmpty && (value ?? '').isNotEmpty) (field, value),
     ];
     final birthday = person.birthday == null ? card.birthday : null;
+    // The card's picture, only while the Person has none (obf-1319).
+    final picture = person.photo == null ? card.photo : null;
     final more =
+        picture != null ||
         newPhones ||
         emails.length > person.emails.length ||
         newAddresses ||
@@ -1049,6 +1052,7 @@ class PersonCards {
         birthday != null;
     if (!more) return false;
     store.batch(() {
+      if (picture != null) Notes(store).addPhoto(id, picture);
       if (newPhones) persons.setPhones(id, phones);
       if (emails.length > person.emails.length) persons.setEmails(id, emails);
       if (newAddresses) {

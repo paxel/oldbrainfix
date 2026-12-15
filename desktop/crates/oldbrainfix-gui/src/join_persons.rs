@@ -1,6 +1,7 @@
 //! "Join two Persons" on the desktop (obf-1281), as the phone's: the
 //! dialog of the fields two Persons hold differently, each with both
-//! values side by side, the kept Person's on the left, and Left, Right
+//! values side by side, the kept Person's on the left, a picture as
+//! itself (obf-1319), and Left, Right
 //! and, for the Name and the Description, Both; Left at first. Two
 //! Persons that differ in no field are joined without it.
 
@@ -15,7 +16,9 @@ use oldbrainfix_core::{Result, Store};
 
 use crate::app::chip_row;
 use crate::design;
+use crate::icons;
 use crate::l10n::L10n;
+use crate::media_view::PhotoCache;
 use crate::person_note_view;
 use crate::theme;
 
@@ -72,10 +75,15 @@ pub enum JoinAsk {
 }
 
 /// The dialog of `form` (obf-1281): its title and the line naming the
-/// Person kept, then for each field its label, both values side by side
-/// and its choice chips, then Cancel and Join, which Ctrl+Enter also
-/// runs.
-pub fn dialog(ui: &mut Ui, t: &L10n, form: &mut JoinForm) -> Option<JoinAsk> {
+/// Person kept, then for each field its label, both values side by side,
+/// a picture as itself (obf-1319), and its choice chips, then Cancel and
+/// Join, which Ctrl+Enter also runs.
+pub fn dialog(
+    ui: &mut Ui,
+    t: &L10n,
+    (cache, store): (&mut PhotoCache, &Store),
+    form: &mut JoinForm,
+) -> Option<JoinAsk> {
     design::dialog_title(ui, t.people_join());
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
@@ -89,8 +97,13 @@ pub fn dialog(ui: &mut Ui, t: &L10n, form: &mut JoinForm) -> Option<JoinAsk> {
                 ui.label(RichText::new(label(t, &d.field)).strong().color(text));
                 ui.columns(2, |columns| {
                     if let [left, right] = columns {
-                        left.label(RichText::new(shown(t, &d.field, &d.left)).color(text));
-                        right.label(RichText::new(shown(t, &d.field, &d.right)).color(weak));
+                        if d.field == fields::PICTURE {
+                            picture(left, t, (&mut *cache, store), &d.left);
+                            picture(right, t, (&mut *cache, store), &d.right);
+                        } else {
+                            left.label(RichText::new(shown(t, &d.field, &d.left)).color(text));
+                            right.label(RichText::new(shown(t, &d.field, &d.right)).color(weak));
+                        }
                     }
                 });
                 let mut pick = form.picks.get(&d.field).copied().unwrap_or(JoinPick::Left);
@@ -124,6 +137,27 @@ pub fn dialog(ui: &mut Ui, t: &L10n, form: &mut JoinForm) -> Option<JoinAsk> {
 /// How tall the fields grow before they scroll.
 const FIELDS_HEIGHT: f32 = 420.0;
 
+/// How tall a picture is drawn in the dialog (obf-1319).
+const PICTURE_HEIGHT: f32 = 96.0;
+
+/// The photo `hash` as a picture, or the photo icon while its bytes are
+/// not on this Device.
+fn picture(ui: &mut Ui, t: &L10n, (cache, store): (&mut PhotoCache, &Store), hash: &str) {
+    let Some(texture) = cache.get(ui, store, hash) else {
+        let weak = ui.visuals().weak_text_color();
+        icons::show(ui, icons::PHOTO, 32.0, weak);
+        return;
+    };
+    let size = texture.size_vec2();
+    let width = size.x * PICTURE_HEIGHT / size.y.max(1.0);
+    ui.add(
+        egui::Image::new(&texture)
+            .fit_to_exact_size(egui::vec2(width, PICTURE_HEIGHT))
+            .corner_radius(6.0)
+            .alt_text(t.photo()),
+    );
+}
+
 /// `value` of `field` as the Person's page shows it: a birthday in
 /// words, any other as it is.
 fn shown(t: &L10n, field: &str, value: &str) -> String {
@@ -138,6 +172,7 @@ fn label<'a>(t: &'a L10n, field: &str) -> &'a str {
     match field {
         fields::NAME => t.note_name(),
         fields::DESCRIPTION => t.note_description(),
+        fields::PICTURE => t.desk_person_picture(),
         keys::PREFIX => t.person_note_prefix(),
         keys::GIVEN_NAME => t.person_note_given_name(),
         keys::MIDDLE_NAME => t.person_note_middle_name(),

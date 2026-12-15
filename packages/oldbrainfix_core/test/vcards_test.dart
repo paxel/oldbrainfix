@@ -271,6 +271,30 @@ void main() {
     ]);
   });
 
+  test('a card gives its picture to a Person that has none, and never '
+      'replaces one', () {
+    // obf-1319: after the copies were joined no Person had a picture.
+    final store = ticking();
+    final cards = PersonCards(store);
+    final first = cards.add(const [PersonCard(name: 'Erika Muster')], 'People');
+    final erika = first.persons.single;
+    final picture = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 1]);
+    final again = cards.add([
+      PersonCard(name: 'Erika Muster', photo: picture),
+    ], 'People');
+    expect(again.updated, [erika]);
+    final hash = PersonNotes(store).byNote(erika)!.photo;
+    expect(hash, isNotNull);
+    final other = cards.add([
+      PersonCard(
+        name: 'Erika Muster',
+        photo: Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 2]),
+      ),
+    ], 'People');
+    expect(other.updated, isEmpty);
+    expect(Notes(store).byId(erika)!.photos, [hash]);
+  });
+
   test('one import holding a contact three times makes one Person', () {
     // obf-1268: 60 contacts came in as 180 Persons.
     const anna =

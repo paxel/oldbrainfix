@@ -24417,6 +24417,8 @@ impl App {
         let view = &self.view;
         let (own_view, question_view) = (&mut self.profile_view, &mut self.question_view);
         let pictures = &mut self.pictures;
+        // The pictures the Join dialog shows (obf-1319).
+        let photos = &mut self.photos;
         let person_square = &mut self.person_square;
         let importing = self.import.kind();
         let import_progress = self.import.progress();
@@ -25152,15 +25154,17 @@ impl App {
                 // plain (obf-1287).
                 // Cancel, Esc and a click beside it join nothing
                 // (obf-1281).
-                Dialog::JoinPersons(form) => match join_persons::dialog(ui, &t, form) {
-                    Some(join_persons::JoinAsk::Cancel) => {
-                        actions.push(Action::CloseDialog);
+                Dialog::JoinPersons(form) => {
+                    match join_persons::dialog(ui, &t, (photos, &store), form) {
+                        Some(join_persons::JoinAsk::Cancel) => {
+                            actions.push(Action::CloseDialog);
+                        }
+                        Some(join_persons::JoinAsk::Join) => {
+                            actions.push(Action::JoinPersonsOfForm);
+                        }
+                        None => {}
                     }
-                    Some(join_persons::JoinAsk::Join) => {
-                        actions.push(Action::JoinPersonsOfForm);
-                    }
-                    None => {}
-                },
+                }
                 Dialog::MakeLogin(form) => match make_login::dialog(ui, &t, form, focus) {
                     Some(make_login::MakeLoginAsk::Cancel) => {
                         actions.push(Action::CloseDialog);

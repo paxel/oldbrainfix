@@ -1202,8 +1202,9 @@ impl<'a> PersonCards<'a> {
     /// numbers, email addresses and postal addresses it has none like,
     /// and the fields it has empty (obf-1270). A number of the same
     /// digits takes the card's form (obf-1320), an address of the same
-    /// postal code and place the card's (obf-1321), each its label kept.
-    /// Whether anything changed.
+    /// postal code and place the card's (obf-1321), each its label kept,
+    /// and its picture when it has none (obf-1319). Whether anything
+    /// changed.
     fn add_to(&self, id: &str, card: &PersonCard) -> Result<bool> {
         let persons = PersonNotes::new(self.store);
         let Some(person) = persons.by_note(id)? else {
@@ -1270,14 +1271,24 @@ impl<'a> PersonCards<'a> {
         } else {
             None
         };
+        // The card's picture, only while the Person has none (obf-1319).
+        let picture = card.photo.as_ref().filter(|_| person.photo.is_none());
         let more_phones = phones != person.phones;
         let more_emails = emails.len() > person.emails.len();
         let more_addresses = addresses != person.addresses;
-        if !more_phones && !more_emails && !more_addresses && texts.is_empty() && birthday.is_none()
+        if picture.is_none()
+            && !more_phones
+            && !more_emails
+            && !more_addresses
+            && texts.is_empty()
+            && birthday.is_none()
         {
             return Ok(false);
         }
         self.store.batch(|| {
+            if let Some(picture) = picture {
+                Notes::new(self.store).add_photo(id, picture)?;
+            }
             if more_phones {
                 persons.set_phones(id, &phones)?;
             }
