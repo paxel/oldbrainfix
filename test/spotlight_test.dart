@@ -76,9 +76,10 @@ const _new120 = {
 
 /// The tips of 1.2.1's changed things: never in [before070] either. The
 /// Agenda's "+" came back making Reminders, Routines and Sessions
-/// (obf-1304), its tip under an id of its own.
+/// (obf-1304), its tip under an id of its own; its days fold
+/// (obf-1305).
 const _new121 = {
-  'agenda': ['agenda-add'],
+  'agenda': ['agenda-add', 'agenda-fold'],
 };
 
 /// The tips [before070] names whose element left its screen since, so
@@ -182,7 +183,7 @@ void main() {
       final items = spotlightManifest['agenda']!;
       expect(
         [for (final item in dueSpotlights('agenda-today', items)) item.id],
-        ['agenda-add', 'agenda-unsorted', 'agenda-quiet'],
+        ['agenda-add', 'agenda-unsorted', 'agenda-quiet', 'agenda-fold'],
       );
       expect(dueSpotlights('', items), hasLength(items.length));
     });
@@ -722,6 +723,10 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('spotNext')));
       await tester.pumpAndSettle();
       expect(find.text(en.spotAgendaQuiet), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
+      // The days fold (obf-1305), on the first one folded.
+      expect(find.text(en.spotAgendaFold), findsOneWidget);
       expect(find.text(en.spotDone), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('spotNext')));
       await tester.pumpAndSettle();
@@ -918,8 +923,12 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('quietDayLine')), findsOneWidget);
-      // The "+"'s tip (obf-1304) shows, then none.
+      // The "+"'s tip (obf-1304) shows, then the folds' (obf-1305), then
+      // none.
       expect(find.text(en.spotAgendaAdd), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotAgendaFold), findsOneWidget);
       expect(find.text(en.spotDone), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('spotNext')));
       await tester.pumpAndSettle();

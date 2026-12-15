@@ -140,6 +140,13 @@ fn radio<'a>(harness: &'a Harness<'_, App>, label: &'a str) -> egui_kittest::Nod
     harness.get_by_role_and_label(Role::RadioButton, label)
 }
 
+/// Unfolds the Agenda's day whose folded heading reads `heading`
+/// (obf-1305).
+fn unfold(harness: &mut Harness<'_, App>, heading: &str) {
+    harness.get_by_label(heading).click();
+    harness.run();
+}
+
 fn top(harness: &Harness<'_, App>, label: &str) -> f32 {
     harness.get_by_label(label).rect().top()
 }
@@ -219,19 +226,28 @@ fn the_rows_are_tighter_than_in_0_3_1() -> TestResult {
 fn the_agenda_shows_the_week_each_later_day_under_its_weekday_and_date() -> TestResult {
     // Wednesday noon in Europe; the week crosses the month end.
     let mut harness = window(dentist_store("2026-10-28T11:00:00.000Z")?, "en");
+    // The days after tomorrow start folded, each with its count
+    // (obf-1305).
     let days = [
         "Today",
         "Tomorrow",
-        "Friday, 30 Oct",
-        "Saturday, 31 Oct",
-        "Sunday, 1 Nov",
-        "Monday, 2 Nov",
-        "Tuesday, 3 Nov",
+        "Friday, 30 Oct · 0",
+        "Saturday, 31 Oct · 0",
+        "Sunday, 1 Nov · 0",
+        "Monday, 2 Nov · 1",
+        "Tuesday, 3 Nov · 0",
     ];
     for pair in days.windows(2) {
         assert!(top(&harness, pair[0]) < top(&harness, pair[1]), "{pair:?}");
     }
-    assert!(!shows(&harness, "Wednesday, 4 Nov"));
+    assert!(!shows(&harness, "Wednesday, 4 Nov · 0"));
+    assert!(!shows(&harness, "Done: 09:00 Dentist"));
+    assert_eq!(harness.query_all_by_label("Nothing planned").count(), 1);
+    // A click on each unfolds it.
+    for day in &days[2..] {
+        harness.get_by_label(day).click();
+        harness.run();
+    }
     // Every day shows; an empty one after today says so, tomorrow too.
     assert_eq!(harness.query_all_by_label("Nothing planned").count(), 5);
     let dentist = top(&harness, "Done: 09:00 Dentist");
@@ -254,13 +270,53 @@ fn the_agenda_shows_the_week_each_later_day_under_its_weekday_and_date() -> Test
 }
 
 #[test]
+fn a_click_on_a_days_heading_folds_or_unfolds_it_until_the_app_is_closed() -> TestResult {
+    // Sunday, 1 November: the Dentist is tomorrow.
+    let mut harness = window(dentist_store("2026-11-01T11:00:00.000Z")?, "en");
+    // Today and tomorrow unfolded, a button saying so; the day after
+    // folded.
+    assert!(shows(&harness, "Done: 09:00 Dentist"));
+    let tomorrow = harness.get_by_role_and_label(Role::Button, "Tomorrow");
+    assert_eq!(tomorrow.accesskit_node().data().is_expanded(), Some(true));
+    let after = harness.get_by_role_and_label(Role::Button, "Tuesday, 3 Nov · 0");
+    assert_eq!(after.accesskit_node().data().is_expanded(), Some(false));
+
+    harness.get_by_label("Tomorrow").click();
+    harness.run();
+    assert!(shows(&harness, "Tomorrow · 1"));
+    assert!(!shows(&harness, "Done: 09:00 Dentist"));
+    harness.get_by_label("Tuesday, 3 Nov · 0").click();
+    harness.run();
+    assert!(shows(&harness, "Tuesday, 3 Nov"));
+
+    // Back on the Agenda from elsewhere, the folds are kept.
+    harness.state_mut().select(Selection::Unsorted);
+    harness.run();
+    harness.state_mut().select(Selection::Agenda);
+    harness.run();
+    assert!(shows(&harness, "Tomorrow · 1"));
+    assert!(shows(&harness, "Tuesday, 3 Nov"));
+
+    // A new start folds as at first: nothing of the folds is kept.
+    let harness = window(dentist_store("2026-11-01T11:00:00.000Z")?, "en");
+    assert!(shows(&harness, "Tomorrow"));
+    assert!(shows(&harness, "Tuesday, 3 Nov · 0"));
+    Ok(())
+}
+
+#[test]
 fn the_weeks_days_read_in_german() -> TestResult {
     let harness = window(dentist_store("2026-10-28T11:00:00.000Z")?, "de");
-    for label in ["Freitag, 30. Okt.", "Sonntag, 1. Nov.", "Montag, 2. Nov."] {
+    // Folded at first, with their counts (obf-1305).
+    for label in [
+        "Freitag, 30. Okt. · 0",
+        "Sonntag, 1. Nov. · 0",
+        "Montag, 2. Nov. · 1",
+    ] {
         assert!(shows(&harness, label), "{label}");
     }
-    // Tomorrow and the four empty days after it.
-    assert_eq!(harness.query_all_by_label("Nichts geplant").count(), 5);
+    // Tomorrow; the days after it are folded.
+    assert_eq!(harness.query_all_by_label("Nichts geplant").count(), 1);
     Ok(())
 }
 
@@ -293,7 +349,8 @@ fn the_agenda_shows_missed_unsorted_today_and_tomorrow_in_that_order() -> TestRe
         .query_all_by_label("Done: 08:00 Take the pills")
         .map(|n| n.rect().top())
         .collect();
-    assert_eq!(pills.len(), 7, "every day of the week");
+    // Today's and tomorrow's: the days after are folded (obf-1305).
+    assert_eq!(pills.len(), 2, "today and tomorrow");
     assert!(weekend.top() < pills[0]);
     assert!(pills[0] < top(&harness, "Tomorrow"));
     assert!(top(&harness, "Tomorrow") < pills[1]);
@@ -979,6 +1036,8 @@ fn settings_switch_simple_or_advanced_for_the_person() -> TestResult {
 #[test]
 fn with_checked_items_hidden_a_done_occurrence_leaves_the_agenda() -> TestResult {
     let mut harness = window(dentist_store("2026-10-28T11:00:00.000Z")?, "en");
+    // Its day folded at first (obf-1305).
+    unfold(&mut harness, "Monday, 2 Nov · 1");
     // Off, as by default: checked off, it strikes through and stays.
     harness.get_by_label("Done: 09:00 Dentist").click();
     harness.run();
@@ -1007,8 +1066,8 @@ fn with_checked_items_hidden_a_done_occurrence_leaves_the_agenda() -> TestResult
     harness.run();
     assert_eq!(harness.state().page(), None);
     assert!(!shows(&harness, "Done: 09:00 Dentist"));
-    // Its day says nothing is planned, as every other one.
-    assert_eq!(harness.query_all_by_label("Nothing planned").count(), 6);
+    // Its day says nothing is planned, as tomorrow; the others are folded.
+    assert_eq!(harness.query_all_by_label("Nothing planned").count(), 2);
     Ok(())
 }
 
@@ -1022,6 +1081,8 @@ fn a_box_ticks_in_the_frame_of_its_click_and_is_saved_in_the_next() -> TestResul
     // A tick shows at once (#338): drawn ticked in the frame clicked, the
     // save at the start of the next one.
     let mut harness = window(dentist_store("2026-10-28T11:00:00.000Z")?, "en");
+    // Its day folded at first (obf-1305).
+    unfold(&mut harness, "Monday, 2 Nov · 1");
     let dentist = "Done: 09:00 Dentist";
     let done = |harness: &Harness<'_, App>| -> Result<bool, Box<dyn std::error::Error>> {
         let routines = Routines::new(harness.state().store());
@@ -1042,6 +1103,8 @@ fn a_box_ticks_in_the_frame_of_its_click_and_is_saved_in_the_next() -> TestResul
 #[test]
 fn a_tick_whose_save_fails_shows_as_stored_again_and_says_so() -> TestResult {
     let mut harness = window(dentist_store("2026-10-28T11:00:00.000Z")?, "en");
+    // Its day folded at first (obf-1305).
+    unfold(&mut harness, "Monday, 2 Nov · 1");
     let dentist = "Done: 09:00 Dentist";
     harness.get_by_label(dentist).click();
     harness.step();
@@ -1063,6 +1126,8 @@ fn a_tick_whose_save_fails_shows_as_stored_again_and_says_so() -> TestResult {
 #[test]
 fn two_quick_clicks_on_a_box_end_as_the_second_left_it() -> TestResult {
     let mut harness = window(dentist_store("2026-10-28T11:00:00.000Z")?, "en");
+    // Its day folded at first (obf-1305).
+    unfold(&mut harness, "Monday, 2 Nov · 1");
     let dentist = "Done: 09:00 Dentist";
     harness.get_by_label(dentist).click();
     harness.step();

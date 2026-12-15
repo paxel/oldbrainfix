@@ -617,10 +617,8 @@ void main() {
       await startWeek(tester);
 
       expect(find.text('Pills'), findsNothing);
-      expect(
-        find.text(en.maskedRoutineAt('10:00')),
-        findsNWidgets(AgendaScreen.days),
-      );
+      // Today's and tomorrow's: the days after are folded (obf-1305).
+      expect(find.text(en.maskedRoutineAt('10:00')), findsNWidgets(2));
 
       await tap(tester, find.byType(Checkbox).first);
       expect(find.byKey(const ValueKey('pinField')), findsNothing);
@@ -722,7 +720,8 @@ void main() {
       lockedDoctor(masked: false);
       await startWeek(tester);
 
-      expect(find.text('Pills'), findsNWidgets(AgendaScreen.days));
+      // Today's and tomorrow's: the days after are folded (obf-1305).
+      expect(find.text('Pills'), findsNWidgets(2));
       expect(alarms.armed.map((a) => a.title), everyElement('Pills'));
     });
 

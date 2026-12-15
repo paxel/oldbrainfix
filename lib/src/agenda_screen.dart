@@ -208,6 +208,11 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
 
   /// The appointment rows a tap unfolded, by [AppointmentPiece.key].
   final _unfoldedAppointments = <String>{};
+
+  /// The days a tap on their heading folded (true) or unfolded (false)
+  /// (obf-1305), kept until the app is closed; any other day follows
+  /// [_foldedAtFirst].
+  final _folds = <Day, bool>{};
   var _unsorted = 0;
 
   /// The units the targets of a Session's picks show in.
@@ -587,6 +592,11 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
       _ => false,
     };
     _marked = listed ? (occurrence: occurrence, where: where) : null;
+    // The day that lists it unfolds, or its row is not there to show
+    // (obf-1305).
+    if (where == AgendaFound.today || where == AgendaFound.comingDay) {
+      if (_dayListing(occurrence) case final day?) _folds[day] = false;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final t = context.t;
@@ -600,6 +610,36 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
       found(where);
     });
   }
+
+  /// The day whose rows list [occurrence], as read last.
+  Day? _dayListing(OpenedOccurrence occurrence) {
+    final days = _days;
+    if (days == null) return null;
+    bool lists(List<DayEntry> rows) => rows.any((entry) {
+      final row = entry.row?.row;
+      return row != null &&
+          row.routine.id == occurrence.routineId &&
+          row.occurrence.key == occurrence.occurrenceKey;
+    });
+    if (lists(_today)) return days.today;
+    if (lists(_tomorrow)) return days.tomorrow;
+    for (final (:day, :rows) in _later) {
+      if (lists(rows)) return day;
+    }
+    return null;
+  }
+
+  /// Whether [day] starts folded (obf-1305): every day after tomorrow.
+  bool _foldedAtFirst(Day day) => switch (_days) {
+    final days? => day > days.tomorrow,
+    null => false,
+  };
+
+  /// Whether [day] shows folded, its heading alone with its count.
+  bool _folded(Day day) => _folds[day] ?? _foldedAtFirst(day);
+
+  /// Folds [day], or unfolds it while folded (obf-1305).
+  void _toggleFold(Day day) => setState(() => _folds[day] = !_folded(day));
 
   /// Whether [row] is the one marked among the days' rows.
   bool _marks(AgendaRow row) => switch (_marked) {
@@ -1611,6 +1651,23 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
         else if (entry.checklist case final checklist?)
           _checklistRow(t, checklist),
     ];
+    // A day's heading, a tap folding or unfolding its rows; folded, it
+    // says how many it holds (obf-1305).
+    Widget dayHeading(
+      Day day,
+      String text,
+      List<DayEntry> entries, {
+      Key? key,
+    }) {
+      final folded = _folded(day);
+      return _DayHeading(
+        key: key ?? ValueKey('agenda-day-$day'),
+        text: folded ? t.agendaDayFolded(text, entries.length) : text,
+        folded: folded,
+        onTap: () => _toggleFold(day),
+      );
+    }
+
     // Swipe left opens the notes browser, as the Dashboard's Areas does:
     // the pages' own swipe (HomePages). The tips wait for the first rows,
     // which say whether today is quiet and Quiet today or End quiet day
@@ -1783,12 +1840,19 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                 ],
                 // Nothing of the days before their first read is in (#207):
                 // no "Nothing planned" that is not so.
-                if (_days != null) ...[
+                if (_days case final days?) ...[
                   Spotlight(
                     id: 'agenda-today',
-                    child: _Heading(t.agendaToday, key: _todayKey),
+                    child: dayHeading(
+                      days.today,
+                      t.agendaToday,
+                      _today,
+                      key: _todayKey,
+                    ),
                   ),
-                  if (_today.isEmpty)
+                  if (_folded(days.today))
+                    ...const <Widget>[]
+                  else if (_today.isEmpty)
                     BrowserEmpty(text: t.nothingToday)
                   else
                     ...rows(_today),
@@ -1822,9 +1886,11 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                     opacity: AgendaScreen.tomorrowOpacity,
                     child: Column(
                       children: [
-                        _Heading(t.agendaTomorrow),
+                        dayHeading(days.tomorrow, t.agendaTomorrow, _tomorrow),
                         // Only today's empty day tells how to capture.
-                        if (_tomorrow.isEmpty)
+                        if (_folded(days.tomorrow))
+                          ...const <Widget>[]
+                        else if (_tomorrow.isEmpty)
                           _NothingPlanned(t.nothingPlanned)
                         else
                           ...rows(_tomorrow),
@@ -1833,14 +1899,28 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                   ),
                   // The days after, each under its weekday and date; one with
                   // nothing due still shows.
-                  for (final (:day, rows: later) in _later) ...[
+                  for (final (i, (:day, rows: later)) in _later.indexed) ...[
                     const SizedBox(height: 16),
                     Opacity(
                       opacity: AgendaScreen.tomorrowOpacity,
                       child: Column(
                         children: [
-                          _Heading(t.agendaDay(day.wall)),
-                          if (later.isEmpty)
+                          // The tip of the folds on the first day after
+                          // tomorrow, folded at first (obf-1305).
+                          if (i == 0)
+                            Spotlight(
+                              id: 'agenda-fold',
+                              child: dayHeading(
+                                day,
+                                t.agendaDay(day.wall),
+                                later,
+                              ),
+                            )
+                          else
+                            dayHeading(day, t.agendaDay(day.wall), later),
+                          if (_folded(day))
+                            ...const <Widget>[]
+                          else if (later.isEmpty)
                             _NothingPlanned(t.nothingPlanned)
                           else
                             ...rows(later),
@@ -2026,7 +2106,7 @@ class _CountBanner extends StatelessWidget {
 class _Heading extends StatelessWidget {
   final String text;
 
-  const _Heading(this.text, {super.key});
+  const _Heading(this.text);
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -2034,6 +2114,52 @@ class _Heading extends StatelessWidget {
     child: Align(
       alignment: Alignment.centerLeft,
       child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+    ),
+  );
+}
+
+/// The heading of a day on the Agenda (obf-1305): a button whose tap
+/// folds the day's rows or unfolds them, its chevron and a screen reader
+/// saying which it is.
+class _DayHeading extends StatelessWidget {
+  final String text;
+  final bool folded;
+  final VoidCallback onTap;
+
+  const _DayHeading({
+    required this.text,
+    required this.folded,
+    required this.onTap,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+    child: Semantics(
+      button: true,
+      expanded: !folded,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  text,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              Icon(
+                folded ? Icons.expand_more : Icons.expand_less,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
     ),
   );
 }

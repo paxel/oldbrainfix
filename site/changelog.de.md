@@ -4,6 +4,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ## [1.2.1]
 
+### Neu
+
+- Die Tage der Agenda lassen sich einklappen: ein Tippen oder Klick auf die Überschrift eines Tages klappt ihn ein oder auf, ein eingeklappter Tag zeigt seine Überschrift und wie viele Einträge er hat, und die Tage nach morgen beginnen bei jedem Start der App eingeklappt. ([obf-1305](https://github.com/paxel/oldbrainfix/issues/635))
+
 ### Geändert
 
 - Auf dem Handy steht der Titel einer Seite in der oberen Reihe neben Zurück und den Knöpfen, wo er Platz hat, und nur sonst in einer Zeile darunter. ([obf-1310](https://github.com/paxel/oldbrainfix/issues/640))

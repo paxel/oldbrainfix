@@ -463,6 +463,7 @@
   "spotDeskAgendaAllRoutines": "Zeigt alle Routinen und Erinnerungen, die du eingerichtet hast.",
   "spotDeskAgendaNewRoutine": "Richtet eine Routine ein, die sich wiederholt; Neue Erinnerung daneben eine einmalige.",
   "spotDeskAgendaQuiet": "„Heute ruhig“ hält die heutigen Alarme still; alles bleibt sichtbar.",
+  "spotDeskAgendaFold": "Ein Klick auf einen Tag klappt ihn ein oder auf; spätere Tage beginnen eingeklappt.",
   "spotDeskAllRoutinesExport": "Speichert alle Routinen und Erinnerungen als eine Kalenderdatei für deine Kalender-App.",
   "endQuietDay": "Ruhigen Tag beenden",
   "spotDeskQuickText": "Tippe, was dir durch den Kopf geht; die Schnellnotiz fragt sonst nichts.",

@@ -1061,6 +1061,12 @@ abstract class AppLocalizations {
   /// **'{day}'**
   String agendaDay(DateTime day);
 
+  /// Heading of a folded day on the Agenda (obf-1305): the day's heading (Today, Tomorrow or its weekday and date) and how many entries it holds, as in "Thursday, 18 Dec · 3".
+  ///
+  /// In en, this message translates to:
+  /// **'{day} · {count}'**
+  String agendaDayFolded(String day, int count);
+
   /// Under the heading of a day after tomorrow on the Agenda when nothing is due that day.
   ///
   /// In en, this message translates to:
@@ -12814,6 +12820,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Quiet today: nothing rings until midnight, and everything still shows.'**
   String get spotAgendaQuiet;
+
+  /// A Spotlight (obf-1043) on the first folded day's heading on the Agenda (obf-1305): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a day\'s heading to fold or unfold it; later days start folded.'**
+  String get spotAgendaFold;
 
   /// A Spotlight (obf-1043) on the Agenda's Profile picture: one sentence of what it does.
   ///

@@ -136,8 +136,10 @@ fn edit_schedule_in_the_rows_menu_opens_the_routine_editor() -> TestResult {
     let mut harness = window(&store, &slot());
     click_last(&mut harness, &format!("More for {PLANTS}"))?;
     // After the answers, before History and Share.
+    // Not the Agenda's day headings, which fold (obf-1305).
     let labels: Vec<String> = harness
         .query_all_by_role(Role::Button)
+        .filter(|n| n.accesskit_node().data().is_expanded().is_none())
         .filter_map(|n| n.accesskit_node().label())
         .collect();
     let at = |label: &str| labels.iter().rposition(|l| l == label);
@@ -379,6 +381,31 @@ fn plants_missed() -> Result<(Arc<Store>, String), Box<dyn std::error::Error>> {
 }
 
 #[test]
+fn one_of_a_day_after_tomorrow_unfolds_its_day_marked() -> TestResult {
+    // Tuesday: Friday's plants lie on a day folded at first (obf-1305).
+    let (store, routine) = plants_missed()?;
+    let wanted = slot();
+    let mut harness = window(&store, &wanted);
+    assert!(
+        harness
+            .query_all_by_label("Friday, 30 Oct · 1")
+            .next()
+            .is_some()
+    );
+    let friday = Occurrence::new(Day::new(2026, 10, 30), ClockTime::new(8, 0));
+    click(&mut harness, &wanted, (&routine, friday))?;
+    assert_eq!(went(&harness).as_deref(), Some("Agenda 2026-10-30"));
+    assert!(marked(&harness, PLANTS));
+    assert!(
+        harness
+            .query_all_by_label("Friday, 30 Oct")
+            .next()
+            .is_some()
+    );
+    Ok(())
+}
+
+#[test]
 fn a_missed_occurrence_is_marked_in_the_missed_summary() -> TestResult {
     let (store, routine) = plants_missed()?;
     let wanted = slot();
@@ -433,8 +460,10 @@ fn done_in_the_rows_menu_checks_it_off() -> TestResult {
     let (store, _, routine) = plants()?;
     let mut harness = window(&store, &slot());
     click_last(&mut harness, &format!("More for {PLANTS}"))?;
+    // Not the Agenda's day headings, which fold (obf-1305).
     let labels: Vec<String> = harness
         .query_all_by_role(Role::Button)
+        .filter(|n| n.accesskit_node().data().is_expanded().is_none())
         .filter_map(|n| n.accesskit_node().label())
         .collect();
     let at = |label: &str| labels.iter().rposition(|l| l == label);
@@ -445,8 +474,10 @@ fn done_in_the_rows_menu_checks_it_off() -> TestResult {
     assert!(held.done_at(&monday()).is_some());
     // Done, the menu offers it no more.
     click_last(&mut harness, &format!("More for {PLANTS}"))?;
+    // Not the Agenda's day headings, which fold (obf-1305).
     let labels: Vec<String> = harness
         .query_all_by_role(Role::Button)
+        .filter(|n| n.accesskit_node().data().is_expanded().is_none())
         .filter_map(|n| n.accesskit_node().label())
         .collect();
     assert!(!labels.iter().any(|l| l == "Done"));

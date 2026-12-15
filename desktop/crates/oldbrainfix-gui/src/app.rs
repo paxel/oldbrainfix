@@ -587,8 +587,11 @@ fn shown_done(row: &Row) -> bool {
 }
 
 /// What the Agenda shows.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 struct AgendaView {
+    /// Today's day, as the rows were read: tomorrow is the next, and the
+    /// days after start folded (obf-1305).
+    day: Day,
     today: Vec<Row>,
     /// Today's rows of the Shopping Lists, as Settings of this Device
     /// choose (#123).
@@ -2135,6 +2138,9 @@ enum Action {
     /// Folds the Topics of this Area in the sidebar, or unfolds them, and
     /// keeps that on this Device (#279).
     FoldArea(String, bool),
+    /// Folds this day of the Agenda, or unfolds it, until the app is
+    /// closed (obf-1305).
+    FoldAgendaDay(Day, bool),
     /// Puts this Area at that index of the person's own order of the
     /// Areas, counted after it was taken out, on all of their Devices
     /// (#280).
@@ -2867,6 +2873,10 @@ pub struct App {
     /// The tags of the tag tree whose levels below show (#267), by
     /// [`tag_tree_view::key`]: a view only, kept while the app runs.
     tags_unfolded: HashSet<String>,
+    /// The Agenda's days a click on their heading folded (true) or
+    /// unfolded (false) (obf-1305), kept while the app runs; any other
+    /// day after tomorrow starts folded.
+    agenda_folds: HashMap<Day, bool>,
     /// The card Up or Down selected (#274), until the list scrolled it
     /// into view.
     scroll_card: Option<String>,
@@ -3836,6 +3846,7 @@ impl App {
             find: None,
             card_findings: HashMap::new(),
             tags_unfolded: HashSet::new(),
+            agenda_folds: HashMap::new(),
             scroll_card: None,
             quit_wanted: false,
             quick_note_wanted: false,
@@ -8424,6 +8435,17 @@ impl App {
         if let Some(place) = agenda_place(agenda, &notified.routine, &notified.occurrence) {
             notified.place = Some(place);
             notified.scroll = true;
+            // The day that lists it unfolds, or its row is not there to
+            // scroll to (obf-1305).
+            let day = match place {
+                AgendaPlace::Today => Some(agenda.day),
+                AgendaPlace::Tomorrow => Some(agenda.day.add_days(1)),
+                AgendaPlace::Later(day) => Some(day),
+                AgendaPlace::Missed => None,
+            };
+            if let Some(day) = day {
+                self.agenda_folds.insert(day, false);
+            }
             self.click_trace.went(&key, &place.traced());
             return;
         }
@@ -11618,6 +11640,9 @@ impl App {
                 AskSetting::Key(key) => self.store.set_ask_key(&key)?,
                 AskSetting::Thinks(thinks) => self.store.set_ask_thinks(thinks)?,
             },
+            Action::FoldAgendaDay(day, folded) => {
+                self.agenda_folds.insert(day, folded);
+            }
             Action::FoldArea(area, folded) => {
                 // Nothing kept means unfolded, the default.
                 let setting = format!("{AREA_FOLDED}{area}");
@@ -25611,6 +25636,21 @@ impl App {
             .as_ref()
             .filter(|(_, _, place)| *place == AgendaPlace::Missed)
             .map(|(r, o, _)| (r.as_str(), *o));
+        // Whether a day shows folded (obf-1305): as a click left it while
+        // the app runs, else every day after tomorrow.
+        let folds = &self.agenda_folds;
+        let tomorrow = agenda.day.add_days(1);
+        let folded = |day: Day| folds.get(&day).copied().unwrap_or(day > tomorrow);
+        // A day's heading, which a click folds or unfolds.
+        let heading =
+            |ui: &mut Ui, day: Day, text: &str, count: usize, actions: &mut Vec<Action>| {
+                let folded = folded(day);
+                let resp = day_heading(ui, &t, text, count, folded);
+                if resp.clicked() {
+                    actions.push(Action::FoldAgendaDay(day, !folded));
+                }
+                resp
+            };
         let output = list_scroll(ui, "agenda", |ui| {
             // Tighter than 0.3.1's 12 (#208).
             ui.spacing_mut().item_spacing.y = 6.0;
@@ -25648,30 +25688,37 @@ impl App {
                     actions.push(Action::Select(Selection::AreaOffersWaiting));
                 }
             }
-            ui.label(RichText::new(t.agenda_today()).strong().size(16.0));
-            if agenda.today.is_empty() && agenda.shopping.is_empty() && agenda.checklists.is_empty()
-            {
-                ui.label(RichText::new(t.nothing_today()).color(ui.visuals().weak_text_color()));
-            }
-            // The Shopping Lists' rows after the all-day Occurrences,
-            // then the Checklists', before the timed ones (#123, #143).
-            let timed = agenda
+            let today = agenda
                 .today
-                .iter()
-                .position(|r| !r.row.occurrence.all_day())
-                .unwrap_or(agenda.today.len());
-            let (all_day, timed) = agenda.today.split_at(timed);
-            for row in all_day {
-                row_at(ui, row, actions);
-            }
-            for row in &agenda.shopping {
-                shopping_row(ui, tones, row, actions);
-            }
-            for row in &agenda.checklists {
-                checklist_row(ui, tones, row, actions);
-            }
-            for row in timed {
-                row_at(ui, row, actions);
+                .len()
+                .saturating_add(agenda.shopping.len())
+                .saturating_add(agenda.checklists.len());
+            heading(ui, agenda.day, t.agenda_today(), today, actions);
+            if folded(agenda.day) {
+                // Its heading alone, with its count (obf-1305).
+            } else if today == 0 {
+                ui.label(RichText::new(t.nothing_today()).color(ui.visuals().weak_text_color()));
+            } else {
+                // The Shopping Lists' rows after the all-day Occurrences,
+                // then the Checklists', before the timed ones (#123, #143).
+                let timed = agenda
+                    .today
+                    .iter()
+                    .position(|r| !r.row.occurrence.all_day())
+                    .unwrap_or(agenda.today.len());
+                let (all_day, timed) = agenda.today.split_at(timed);
+                for row in all_day {
+                    row_at(ui, row, actions);
+                }
+                for row in &agenda.shopping {
+                    shopping_row(ui, tones, row, actions);
+                }
+                for row in &agenda.checklists {
+                    checklist_row(ui, tones, row, actions);
+                }
+                for row in timed {
+                    row_at(ui, row, actions);
+                }
             }
             // Under what is due, never above it (#101); gone once today's
             // Frog is eaten where this Device hides what is checked (#217).
@@ -25693,7 +25740,16 @@ impl App {
             ui.add_space(24.0);
             ui.scope(|ui| {
                 ui.multiply_opacity(TOMORROW_OPACITY);
-                ui.label(RichText::new(t.agenda_tomorrow()).strong().size(16.0));
+                heading(
+                    ui,
+                    tomorrow,
+                    t.agenda_tomorrow(),
+                    agenda.tomorrow.len(),
+                    actions,
+                );
+                if folded(tomorrow) {
+                    return;
+                }
                 // Only today's empty day tells how to capture.
                 if agenda.tomorrow.is_empty() {
                     ui.label(
@@ -25706,11 +25762,20 @@ impl App {
             });
             // The days after, each under its weekday and date; one
             // with nothing due still shows.
-            for (day, rows) in &agenda.later {
+            for (i, (day, rows)) in agenda.later.iter().enumerate() {
                 ui.add_space(4.0);
                 ui.scope(|ui| {
                     ui.multiply_opacity(TOMORROW_OPACITY);
-                    ui.label(RichText::new(agenda_day_text(&t, *day)).strong().size(16.0));
+                    let text = agenda_day_text(&t, *day);
+                    let resp = heading(ui, *day, &text, rows.len(), actions);
+                    // The folds' tip on the first day after tomorrow,
+                    // folded at first (obf-1305).
+                    if i == 0 {
+                        spotlight::anchor(ui, "agenda-fold", resp.rect);
+                    }
+                    if folded(*day) {
+                        return;
+                    }
                     if rows.is_empty() {
                         ui.label(
                             RichText::new(t.nothing_planned())
@@ -27600,6 +27665,56 @@ impl App {
                     });
             });
     }
+}
+
+/// The heading of a day of the Agenda (obf-1305): its `text`, while
+/// `folded` with the `count` of its entries after it, then a chevron; a
+/// click folds or unfolds the day. A screen reader hears a button named
+/// as it reads and whether it is unfolded.
+fn day_heading(ui: &mut Ui, t: &L10n, text: &str, count: usize, folded: bool) -> egui::Response {
+    let shown = if folded {
+        t.agenda_day_folded(text, count as i64)
+    } else {
+        text.to_owned()
+    };
+    let colour = ui.visuals().strong_text_color();
+    let galley =
+        ui.painter()
+            .layout_no_wrap(shown.clone(), egui::FontId::proportional(16.0), colour);
+    let icon = 20.0;
+    let size = egui::vec2(galley.size().x + 4.0 + icon, galley.size().y.max(icon));
+    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, &shown));
+    ui.ctx().accesskit_node_builder(resp.id, |node| {
+        node.set_expanded(!folded);
+    });
+    if ui.is_rect_visible(rect) {
+        let top = rect.center().y - galley.size().y / 2.0;
+        ui.painter()
+            .galley(egui::pos2(rect.left(), top), galley.clone(), colour);
+        let chevron = egui::Rect::from_min_size(
+            egui::pos2(
+                rect.left() + galley.size().x + 4.0,
+                rect.center().y - icon / 2.0,
+            ),
+            egui::vec2(icon, icon),
+        );
+        let mark = if folded {
+            icons::EXPAND_MORE
+        } else {
+            icons::EXPAND_LESS
+        };
+        icons::paint(ui.painter(), chevron, mark, ui.visuals().weak_text_color());
+        if resp.has_focus() {
+            ui.painter().rect_stroke(
+                rect.expand(2.0),
+                4.0,
+                ui.visuals().selection.stroke,
+                egui::StrokeKind::Outside,
+            );
+        }
+    }
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 /// Selects the Area or Topic `place` when its row is clicked, and files
@@ -30838,6 +30953,7 @@ fn read_agenda(
     }
     Ok((
         AgendaView {
+            day: agenda.today,
             later,
             shopping: shopping_rows,
             checklists: checklist_rows,

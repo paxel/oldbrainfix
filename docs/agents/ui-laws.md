@@ -442,10 +442,25 @@ There are three kinds, and an action takes the first that fits.
   day orders its rows the same way.
 - After a visible gap comes tomorrow, in dimmer colours, then the five
   days after it, each under its weekday and date, dimmed alike. Every
-  day shows, an empty one with "Nothing planned"; only an empty today
+  day shows, an unfolded empty one with "Nothing planned"; only an empty today
   says how to capture instead ("Nothing due today. Capture a thought
   from the Dashboard.", obf-1277). The later days'
   Occurrences can be checked off today.
+- **Every day of the Agenda folds** (obf-1305): its heading (Today,
+  Tomorrow, a weekday and date) is a button, a chevron after it, whose
+  tap or click folds the day's rows away, or unfolds them. A folded
+  day shows its heading alone with the count of its entries after it,
+  "Thursday, 18 Dec · 3" (each top-level row or group one, today's
+  Shopping Lists and Checklists among them; "· 0" on an empty day).
+  Today and tomorrow start unfolded, every day after tomorrow folded.
+  What a tap or click chose holds for that date until the app is
+  closed, kept in memory only; the next start folds by the rule again.
+  The "Eat a frog" section is not part of today's fold. A screen
+  reader hears a button named as the heading reads and whether it is
+  expanded. A notification tap or click that marks a row unfolds its
+  day first. The tip of the folds sits on the first day after
+  tomorrow. Phone: `_DayHeading` and `_folds` in `agenda_screen.dart`.
+  Desktop: `day_heading` and `agenda_folds` in `app.rs`.
 - **Every group on the Agenda is a heading with its entries under it**
   (#208): a Shopping List, a Checklist, a Checklist Routine's Occurrence
   and a Session's Occurrence alike. The heading leads with its box, or
@@ -2374,8 +2389,9 @@ There are three kinds, and an action takes the first that fits.
   the Missed Summary alike with corners of 8, scrolled a fifth down
   from the top or a little lower, so the heading or row above it starts
   whole under the bar and a first row of today keeps the Today heading
-  (obf-1137); one mark at a time, gone once the app goes out of
-  sight. See Alarms and notifications.
+  (obf-1137); its day unfolds first where it was folded (obf-1305); one
+  mark at a time, gone once the app goes out of sight. See Alarms and
+  notifications.
 - **A calendar appointment's row is read only**: no checkbox, the
   calendar's colour down its side, the calendar icon and the calendar's
   name. A tap unfolds its place and description and folds them again;

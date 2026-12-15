@@ -591,6 +591,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String agendaDayFolded(String day, int count) {
+    return '$day · $count';
+  }
+
+  @override
   String get nothingPlanned => 'Nichts geplant';
 
   @override
@@ -8033,6 +8038,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotAgendaQuiet =>
       'Heute ruhig: Bis Mitternacht klingelt nichts, und alles bleibt zu sehen.';
+
+  @override
+  String get spotAgendaFold =>
+      'Ein Tipp auf einen Tag klappt ihn ein oder auf; spätere Tage beginnen eingeklappt.';
 
   @override
   String get spotAgendaProfile =>

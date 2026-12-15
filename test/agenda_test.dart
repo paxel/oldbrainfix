@@ -219,7 +219,8 @@ void main() {
           )
           .bottom;
       final tomorrow = block('Tomorrow');
-      final after = block('Monday, 26 Oct');
+      // Folded at first, with its count (obf-1305).
+      final after = block('Monday, 26 Oct · 1');
       expect(after.top - tomorrow.bottom, 16);
       expect(tomorrow.top - todayEnd, after.top - tomorrow.bottom);
     });
@@ -234,6 +235,26 @@ void main() {
         Schedule(start: Day(2026, 10, 30), times: [at(7)]),
       );
       await startTall(tester);
+
+      // The days after tomorrow start folded, each with its count
+      // (obf-1305); a tap on its heading unfolds it.
+      const folded = [
+        'Friday, 30 Oct · 1',
+        'Saturday, 31 Oct · 0',
+        'Sunday, 1 Nov · 0',
+        'Monday, 2 Nov · 1',
+        'Tuesday, 3 Nov · 0',
+      ];
+      expect(headings(tester, ['Today', 'Tomorrow', ...folded]), [
+        'Today',
+        'Tomorrow',
+        ...folded,
+      ]);
+      expect(find.text('bins'), findsNothing);
+      expect(find.text('Nothing planned'), findsOneWidget);
+      for (final day in folded) {
+        await tap(tester, find.text(day));
+      }
 
       const week = [
         'Today',
@@ -291,7 +312,9 @@ void main() {
         Schedule(start: Day(2026, 10, 27)),
       );
       await startTall(tester);
-      expect(find.text('Tuesday, 27 Oct'), findsOneWidget);
+      // Folded at first (obf-1305): its row shows once it is unfolded.
+      expect(find.byType(Checkbox), findsNothing);
+      await tap(tester, find.text('Tuesday, 27 Oct · 1'));
       await tap(tester, find.byType(Checkbox));
       expect(agendaRows(tester), ['[x] All day dentist']);
       expect(
@@ -300,22 +323,74 @@ void main() {
       );
     });
 
+    testWidgets('a tap on a day\'s heading folds or unfolds it, kept until '
+        'the app is closed (obf-1305)', (tester) async {
+      routines.create('pills', daily([at(20)]));
+      await startTall(tester);
+      // Today and tomorrow unfolded; the day after folded, with its count.
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('Tomorrow'), findsOneWidget);
+      expect(find.text('Monday, 26 Oct · 1'), findsOneWidget);
+      expect(find.text('20:00'), findsNWidgets(2));
+      // A button that says whether it is unfolded.
+      expect(
+        tester.getSemantics(find.text('Today')),
+        isSemantics(
+          label: 'Today',
+          isButton: true,
+          hasExpandedState: true,
+          isExpanded: true,
+          hasTapAction: true,
+        ),
+      );
+      expect(
+        tester.getSemantics(find.text('Monday, 26 Oct · 1')),
+        isSemantics(
+          label: 'Monday, 26 Oct · 1',
+          isButton: true,
+          hasExpandedState: true,
+          isExpanded: false,
+          hasTapAction: true,
+        ),
+      );
+
+      await tap(tester, find.text('Today'));
+      expect(find.text('Today · 1'), findsOneWidget);
+      expect(find.text('20:00'), findsOneWidget);
+      await tap(tester, find.text('Monday, 26 Oct · 1'));
+      expect(find.text('Monday, 26 Oct'), findsOneWidget);
+      expect(find.text('20:00'), findsNWidgets(2));
+
+      // A change read again keeps the folds.
+      routines.create('call Mum', daily([at(12)]));
+      await tester.pumpAndSettle();
+      expect(find.text('Today · 2'), findsOneWidget);
+      expect(find.text('Monday, 26 Oct'), findsOneWidget);
+
+      // A new start folds as at first.
+      await tester.pumpWidget(const SizedBox());
+      await start(tester);
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('Monday, 26 Oct · 2'), findsOneWidget);
+    });
+
     testWidgets('the week in German', (tester) async {
       tester.platformDispatcher.localesTestValue = const [Locale('de')];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
       now = DateTime(2026, 10, 28, 12);
       await startTall(tester);
+      // The days after tomorrow folded, with their counts (obf-1305).
       const week = [
         'Heute',
         'Morgen',
-        'Freitag, 30. Okt.',
-        'Samstag, 31. Okt.',
-        'Sonntag, 1. Nov.',
-        'Montag, 2. Nov.',
-        'Dienstag, 3. Nov.',
+        'Freitag, 30. Okt. · 0',
+        'Samstag, 31. Okt. · 0',
+        'Sonntag, 1. Nov. · 0',
+        'Montag, 2. Nov. · 0',
+        'Dienstag, 3. Nov. · 0',
       ];
       expect(headings(tester, week), week);
-      expect(find.text('Nichts geplant'), findsNWidgets(6));
+      expect(find.text('Nichts geplant'), findsOneWidget);
     });
 
     testWidgets('each time of day is checked off on its own', (tester) async {

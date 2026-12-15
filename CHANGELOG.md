@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [1.2.1]
 
+### Added
+
+- The Agenda's days fold: a tap or click on a day's heading folds or unfolds it, a folded day shows its heading and how many entries it holds, and the days after tomorrow start folded each time the app starts. ([obf-1305](https://github.com/paxel/oldbrainfix/issues/635))
+
 ### Changed
 
 - On the phone a page's title stands in the top row beside its back button and buttons where it fits, and on a line under them only where it does not. ([obf-1310](https://github.com/paxel/oldbrainfix/issues/640))

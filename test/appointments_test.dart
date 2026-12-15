@@ -320,6 +320,22 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await shows('t@2026-10-25');
+      // The days after tomorrow start folded (obf-1305): unfolded here.
+      for (final day in [
+        '2026-10-26',
+        '2026-10-27',
+        '2026-10-28',
+        '2026-10-29',
+      ]) {
+        final heading = find.byKey(ValueKey('agenda-day-$day'));
+        await tester.scrollUntilVisible(
+          heading,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(heading);
+        await tester.pumpAndSettle();
+      }
       await shows('v@2026-10-27');
       await shows('v@2026-10-28');
       await tester.scrollUntilVisible(

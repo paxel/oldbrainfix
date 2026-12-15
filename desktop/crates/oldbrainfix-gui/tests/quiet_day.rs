@@ -77,10 +77,11 @@ fn says(harness: &Harness<'_, App>, text: &str) -> bool {
         .is_some()
 }
 
-/// The top of the Label that says `text`.
+/// The top of the Label that says `text`, or of the Agenda's day heading
+/// named so, a button that folds (obf-1305).
 fn top_of(harness: &Harness<'_, App>, text: &str) -> Option<f32> {
     harness
-        .query_all_by_value(text)
+        .query_all_by(|n| n.value().as_deref() == Some(text) || n.label().as_deref() == Some(text))
         .next()
         .map(|n| n.rect().top())
 }

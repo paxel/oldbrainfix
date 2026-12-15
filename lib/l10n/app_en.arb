@@ -300,6 +300,14 @@
       }
     }
   },
+  "agendaDayFolded": "{day} · {count}",
+  "@agendaDayFolded": {
+    "description": "Heading of a folded day on the Agenda (obf-1305): the day's heading (Today, Tomorrow or its weekday and date) and how many entries it holds, as in \"Thursday, 18 Dec · 3\".",
+    "placeholders": {
+      "day": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
   "nothingPlanned": "Nothing planned",
   "@nothingPlanned": {"description": "Under the heading of a day after tomorrow on the Agenda when nothing is due that day."},
   "justCaptured": "Just captured",
@@ -4360,6 +4368,8 @@
   "@spotAgendaAdd": {"description": "A Spotlight (obf-1043) on the Agenda's + (obf-1304): one sentence of what it does. At most 15 words."},
   "spotAgendaQuiet": "Quiet today: nothing rings until midnight, and everything still shows.",
   "@spotAgendaQuiet": {"description": "A Spotlight (obf-1043) on Quiet today in the Agenda's top bar (new in 0.7.0, there since obf-1304): one sentence of what it does."},
+  "spotAgendaFold": "Tap a day's heading to fold or unfold it; later days start folded.",
+  "@spotAgendaFold": {"description": "A Spotlight (obf-1043) on the first folded day's heading on the Agenda (obf-1305): one sentence of what it does. At most 15 words."},
   "spotAgendaProfile": "Your picture opens your Profile, with Settings, Sync and Backups.",
   "@spotAgendaProfile": {"description": "A Spotlight (obf-1043) on the Agenda's Profile picture: one sentence of what it does."},
   "spotCaptureNudge": "Each button saves the Note, and a Nudge reminds you to sort it then.",

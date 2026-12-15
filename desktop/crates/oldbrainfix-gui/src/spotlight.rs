@@ -167,6 +167,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "quiet-today",
                 text: L10n::spot_desk_agenda_quiet,
             },
+            // tip for obf-1305: a click on a day's heading folds or unfolds it; the days after tomorrow start folded.
+            Tip {
+                id: "agenda-fold",
+                anchor: "agenda-fold",
+                text: L10n::spot_desk_agenda_fold,
+            },
         ],
     },
     Screen {

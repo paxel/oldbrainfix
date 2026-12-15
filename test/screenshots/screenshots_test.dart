@@ -2148,6 +2148,25 @@ void main() {
             expect(find.byType(AgendaScreen), findsOneWidget);
           });
 
+          // The days fold (obf-1305): tomorrow at the top, the day after
+          // it unfolded by a tap, the days after that folded with their
+          // counts.
+          boxFrame('routines-and-agenda', 'fold-days', (tester) async {
+            final t = await start(tester, seed());
+            await Scrollable.ensureVisible(
+              tester.element(find.text(t.agendaTomorrow)),
+            );
+            await tester.pumpAndSettle();
+            await _tap(
+              tester,
+              find.byKey(const ValueKey('agenda-day-2026-10-29')),
+            );
+            expect(
+              find.byKey(const ValueKey('agenda-day-2026-10-30')),
+              findsOneWidget,
+            );
+          });
+
           boxFrame('routines-and-agenda', 'all-routines', (tester) async {
             await start(tester, seed());
             await _tap(tester, find.byKey(const ValueKey('allRoutines')));

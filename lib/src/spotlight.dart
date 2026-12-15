@@ -42,6 +42,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('agenda-today', (t) => t.spotAgendaToday),
     SpotlightItem('agenda-unsorted', (t) => t.spotAgendaUnsorted),
     SpotlightItem('agenda-quiet', (t) => t.spotAgendaQuiet),
+    // tip for obf-1305: a tap on a day's heading folds or unfolds it; the days after tomorrow start folded.
+    SpotlightItem('agenda-fold', (t) => t.spotAgendaFold),
   ],
   // The Profile left the Agenda's bar for the Dashboard (obf-1276).
   'dashboard': [

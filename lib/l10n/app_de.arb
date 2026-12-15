@@ -170,6 +170,7 @@
       }
     }
   },
+  "agendaDayFolded": "{day} · {count}",
   "nothingPlanned": "Nichts geplant",
   "justCaptured": "Gerade erfasst",
   "allNotesTitle": "Alle Notizen",
@@ -2128,6 +2129,7 @@
   "spotAgendaUnsorted": "Noch nicht abgelegte Notizen warten hier unsortiert, bis du sie sortierst.",
   "spotAgendaAdd": "+ legt eine neue Erinnerung oder Routine an, in Erweitert auch eine Einheit.",
   "spotAgendaQuiet": "Heute ruhig: Bis Mitternacht klingelt nichts, und alles bleibt zu sehen.",
+  "spotAgendaFold": "Ein Tipp auf einen Tag klappt ihn ein oder auf; spätere Tage beginnen eingeklappt.",
   "spotAgendaProfile": "Dein Bild öffnet dein Profil, mit Einstellungen, Synchronisieren und Sicherungen.",
   "spotCaptureNudge": "Jeder Knopf speichert die Notiz, und dann erinnert dich ein Stupser ans Sortieren.",
   "spotCaptureMore": "„Im Editor öffnen“ speichert die Notiz und öffnet sie im vollen Editor.",
