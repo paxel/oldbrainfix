@@ -329,16 +329,10 @@ pub fn opened_form(ui: &mut Ui, t: &L10n, opened: &mut AxtOpened, asked: &mut Op
         .map(|r| r.id.clone())
         .collect();
     ui.horizontal(|ui| {
-        if ui
-            .button(RichText::new(t.pack_tick_all()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.pack_tick_all(), text).clicked() {
             opened.ticks = all.iter().cloned().collect();
         }
-        if ui
-            .button(RichText::new(t.pack_untick_all()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.pack_untick_all(), text).clicked() {
             opened.ticks.clear();
         }
     });

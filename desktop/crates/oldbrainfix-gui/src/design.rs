@@ -299,6 +299,10 @@ fn stacked(
         icons::paint(painter, at, icon, colour);
         let left = rect.center().x - galley.size().x / 2.0;
         let top = at.bottom() + STACK_GAP;
+        // Its Alt letter (obf-1303).
+        if let Some(letter) = crate::alt_keys::name(ui, &resp, words) {
+            crate::alt_keys::underline(ui, (egui::pos2(left, top), &galley), letter, colour);
+        }
         painter.galley(egui::pos2(left, top), galley, colour);
     }
     let painter = ui.painter().clone();
@@ -410,6 +414,10 @@ pub fn framed_icon_button(ui: &mut Ui, icon: char, label: &str) -> Response {
         };
         icons::paint(painter, at, icon, colour);
     }
+    // Its Alt letter as a badge on the icon (obf-1303).
+    if let Some(letter) = crate::alt_keys::name(ui, &resp, label) {
+        crate::alt_keys::badge(ui, rect, letter);
+    }
     resp.on_hover_text(label)
         .on_hover_cursor(egui::CursorIcon::PointingHand)
 }
@@ -492,6 +500,12 @@ fn lay(ui: &mut Ui, icon: Option<char>, words: &str, placing: Placing) -> (Under
         }
         let left = at.left() + before;
         let top = rect.center().y - galley.size().y / 2.0;
+        // Its Alt letter (obf-1303).
+        if resp.sense.senses_click()
+            && let Some(letter) = crate::alt_keys::name(ui, &resp, words)
+        {
+            crate::alt_keys::underline(ui, (egui::pos2(left, top), &galley), letter, colour);
+        }
         painter.galley(egui::pos2(left, top), galley, colour);
     }
     let painter = ui.painter().clone();

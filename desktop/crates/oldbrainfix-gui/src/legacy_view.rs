@@ -123,13 +123,10 @@ pub fn card(ui: &mut Ui, t: &L10n, store: &Store, wall: &Wall, actions: &mut Vec
         };
         ui.label(RichText::new(state).small().color(weak));
         ui.horizontal_wrapped(|ui| {
-            if ui
-                .button(RichText::new(t.desk_legacy_sheet_save()).color(text))
-                .clicked()
-            {
+            if crate::alt_keys::button(ui, t.desk_legacy_sheet_save(), text).clicked() {
                 actions.push(BackupAction::LegacySheet(contact.id.clone()));
             }
-            if ui.button(RichText::new(t.remove()).color(text)).clicked() {
+            if crate::alt_keys::button(ui, t.remove(), text).clicked() {
                 actions.push(BackupAction::RemoveLegacy(contact.id.clone()));
             }
         });
@@ -141,20 +138,14 @@ pub fn card(ui: &mut Ui, t: &L10n, store: &Store, wall: &Wall, actions: &mut Vec
     if store.legacy_copy_stale().unwrap_or(false) {
         if store.backup_folder().ok().flatten().is_some() {
             ui.label(RichText::new(t.desk_legacy_stale()).color(text));
-            if ui
-                .button(RichText::new(t.backup_now()).color(text))
-                .clicked()
-            {
+            if crate::alt_keys::button(ui, t.backup_now(), text).clicked() {
                 actions.push(BackupAction::Now);
             }
         } else {
             ui.label(RichText::new(t.desk_legacy_stale_no_folder()).color(text));
         }
     }
-    if ui
-        .button(RichText::new(t.desk_legacy_name()).color(text))
-        .clicked()
-    {
+    if crate::alt_keys::button(ui, t.desk_legacy_name(), text).clicked() {
         actions.push(BackupAction::NameLegacy);
     }
 }

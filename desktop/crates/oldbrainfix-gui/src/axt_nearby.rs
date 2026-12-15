@@ -141,10 +141,7 @@ pub fn take_form(
     });
     ui.add_space(8.0);
     ui.add(egui::Label::new(RichText::new(&shown.code).monospace().color(text)).selectable(true));
-    if ui
-        .button(RichText::new(t.sync_copy_code()).color(text))
-        .clicked()
-    {
+    if crate::alt_keys::button(ui, t.sync_copy_code(), text).clicked() {
         ui.ctx().copy_text(shown.code.clone());
     }
     ui.add_space(8.0);

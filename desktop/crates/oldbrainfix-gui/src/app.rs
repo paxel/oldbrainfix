@@ -17283,6 +17283,8 @@ impl App {
         // action it starts (obf-1204).
         self.frame_time = (ui.ctx().input(|i| i.time), std::time::Instant::now());
         self.frame_click = design::click_now(ui.ctx());
+        // The buttons' Alt letters, and the one pressed (obf-1303).
+        crate::alt_keys::begin(ui.ctx(), &self.t);
         hang_watch::step("show: save ticks");
         self.save_ticks(ui.ctx());
         hang_watch::step("show: answers from threads");
@@ -19282,7 +19284,7 @@ impl App {
                         items.push(star_item(&t, &self.view, &area.id));
                         let mut picked = None;
                         for (label, action) in items {
-                            if ui.button(RichText::new(label).color(text)).clicked() {
+                            if crate::alt_keys::button(ui, label, text).clicked() {
                                 picked = Some(action);
                             }
                         }
@@ -19302,7 +19304,7 @@ impl App {
                         let more = RichText::new(t.menu_more()).color(text);
                         ui.menu_button(more, |ui| {
                             for (label, action) in moves {
-                                if ui.button(RichText::new(label).color(text)).clicked() {
+                                if crate::alt_keys::button(ui, label, text).clicked() {
                                     picked = Some(action);
                                 }
                             }
@@ -19324,7 +19326,7 @@ impl App {
                         if let Some(asked) = hidden_entry(ui, &t, &self.view, &area.id) {
                             picked = Some(asked);
                         }
-                        if manages && ui.button(RichText::new(t.delete()).color(text)).clicked() {
+                        if manages && crate::alt_keys::button(ui, t.delete(), text).clicked() {
                             picked = Some(Action::Delete(area.id.clone()));
                         }
                         if let Some(action) = picked {
@@ -19371,7 +19373,7 @@ impl App {
                                 items.push((t.delete(), Action::Delete(topic.id.clone())));
                             }
                             for (label, action) in items {
-                                if ui.button(RichText::new(label).color(text)).clicked() {
+                                if crate::alt_keys::button(ui, label, text).clicked() {
                                     actions.push(action);
                                     ui.close();
                                 }
@@ -19485,8 +19487,8 @@ impl App {
                     ui.horizontal(|ui| {
                         let text = RichText::new(t.split_done()).color(colour);
                         let said = ui.add(egui::Label::new(text).sense(egui::Sense::click()));
-                        let open = ui.button(RichText::new(t.split_open()).strong().color(colour));
-                        let undo = ui.button(RichText::new(t.undo()).strong().color(colour));
+                        let open = crate::alt_keys::strong_button(ui, t.split_open(), colour);
+                        let undo = crate::alt_keys::strong_button(ui, t.undo(), colour);
                         if open.clicked() {
                             actions.push(Action::SplitOpen);
                         } else if said.clicked() || undo.clicked() {
@@ -19505,7 +19507,7 @@ impl App {
                     ui.horizontal(|ui| {
                         let text = RichText::new(t.made_hidden_by_filter()).color(colour);
                         let said = ui.add(egui::Label::new(text).sense(egui::Sense::click()));
-                        let show = ui.button(RichText::new(t.show_hidden()).strong().color(colour));
+                        let show = crate::alt_keys::strong_button(ui, t.show_hidden(), colour);
                         if said.clicked() || show.clicked() {
                             actions.push(Action::FilterPeople(PersonFilter::default()));
                         }
@@ -19612,7 +19614,7 @@ impl App {
                         let label = egui::Label::new(RichText::new(text).strong().color(colour))
                             .sense(egui::Sense::click());
                         let words = ui.add(label);
-                        let button = ui.button(RichText::new(review).strong().color(colour));
+                        let button = crate::alt_keys::strong_button(ui, review, colour);
                         if words.clicked() || button.clicked() {
                             actions.push(Action::OpenPage(Page::Sync));
                         }
@@ -19637,14 +19639,11 @@ impl App {
                     ui.horizontal_wrapped(|ui| {
                         let text = RichText::new(said).color(colour);
                         let words = ui.add(egui::Label::new(text).sense(egui::Sense::click()));
-                        let take = ui.button(RichText::new(offered).strong().color(colour));
+                        let take = crate::alt_keys::strong_button(ui, offered, colour);
                         if words.clicked() || take.clicked() {
                             actions.push(Action::SpeechOffer(true));
                         }
-                        if ui
-                            .button(RichText::new(t.not_now()).color(colour))
-                            .clicked()
-                        {
+                        if crate::alt_keys::button(ui, t.not_now(), colour).clicked() {
                             actions.push(Action::SpeechOffer(false));
                         }
                     });
@@ -21184,9 +21183,7 @@ impl App {
                 ui.close();
             }
             if let Some(note) = history
-                && ui
-                    .button(RichText::new(t.history_title()).color(text))
-                    .clicked()
+                && crate::alt_keys::button(ui, t.history_title(), text).clicked()
             {
                 actions.push(Action::NoteHistory(note.to_string()));
                 ui.close();
@@ -21253,8 +21250,7 @@ impl App {
                                     if heading.level > 1 {
                                         ui.add_space(16.0);
                                     }
-                                    ui.button(RichText::new(&heading.title).color(text))
-                                        .clicked()
+                                    crate::alt_keys::button(ui, &heading.title, text).clicked()
                                 })
                                 .inner;
                             if picked {
@@ -21866,7 +21862,7 @@ impl App {
                     let labels = [t.snooze10(), t.snooze30(), t.snooze60()];
                     for (label, nudge_in) in labels.into_iter().zip(capture_choices::nudge_times())
                     {
-                        if ui.button(RichText::new(label).color(text)).clicked() {
+                        if crate::alt_keys::button(ui, label, text).clicked() {
                             actions.push(Action::Capture(nudge_in));
                         }
                     }
@@ -22710,9 +22706,8 @@ impl App {
         ui.add_enabled_ui(self.top_dialog().is_none(), |ui| {
             let bar = ui.horizontal_wrapped(|ui| {
                 let text = ui.visuals().text_color();
-                let button = |ui: &mut Ui, words: &str| {
-                    ui.button(RichText::new(words).color(text)).clicked()
-                };
+                let button =
+                    |ui: &mut Ui, words: &str| crate::alt_keys::button(ui, words, text).clicked();
                 let count = t.notes_selected(chosen.len() as i64);
                 ui.label(RichText::new(count).strong());
                 if button(ui, t.desk_select_all_cards()) {
@@ -23111,9 +23106,7 @@ impl App {
                     }
                 }
                 if !filter.is_everyone()
-                    && ui
-                        .button(RichText::new(t.person_filter_everyone()).color(text))
-                        .clicked()
+                    && crate::alt_keys::button(ui, t.person_filter_everyone(), text).clicked()
                 {
                     actions.push(Action::FilterPeople(PersonFilter::default()));
                     ui.close();
@@ -24189,7 +24182,7 @@ impl App {
                         icons::show(ui, icons::TRASH, 18.0, weak);
                         ui.label(RichText::new(t.trash_title()).color(text));
                     });
-                    if may.changes && ui.button(RichText::new(t.restore()).color(text)).clicked() {
+                    if may.changes && crate::alt_keys::button(ui, t.restore(), text).clicked() {
                         actions.push(Action::Restore);
                     }
                     return;
@@ -24697,9 +24690,7 @@ impl App {
                     let text = ui.visuals().text_color();
                     ui.label(RichText::new(t.area_offer_folder_detail(area)).color(text));
                     dialog_box::buttons(ui, |ui| {
-                        if ui
-                            .button(RichText::new(t.area_offer_folder_later()).color(text))
-                            .clicked()
+                        if crate::alt_keys::button(ui, t.area_offer_folder_later(), text).clicked()
                         {
                             actions.push(Action::CloseDialog);
                         }
@@ -24970,11 +24961,12 @@ impl App {
                     // The two answers stacked full width, Cancel below
                     // (UI laws), as on the phone.
                     let wide = |ui: &mut Ui, label: &str| {
-                        ui.add_sized(
+                        let resp = ui.add_sized(
                             [ui.available_width(), 32.0],
                             egui::Button::new(RichText::new(label).color(text)),
-                        )
-                        .clicked()
+                        );
+                        crate::alt_keys::mark(ui, &resp, label, text);
+                        resp.clicked()
                     };
                     if wide(ui, t.import_keep_zip()) {
                         actions.push(Action::ImportKeep(true));
@@ -24992,10 +24984,7 @@ impl App {
                         if design::row_button(ui, t.cancel()).clicked() {
                             actions.push(Action::FillIn(FillIn::Cancel));
                         }
-                        if ui
-                            .button(RichText::new(t.desk_import_as_new()).color(text))
-                            .clicked()
-                        {
+                        if crate::alt_keys::button(ui, t.desk_import_as_new(), text).clicked() {
                             actions.push(Action::FillIn(FillIn::New));
                         }
                         if theme::main_action(ui, true, t.desk_import_fill_in()) {
@@ -25045,13 +25034,13 @@ impl App {
                     ];
                     for (running, (detail, reading), label, asked) in imports {
                         let button = egui::Button::new(RichText::new(label).color(text));
-                        if ui
+                        let resp = ui
                             .add_enabled_ui(importing.is_none(), |ui| {
                                 ui.add_sized([ui.available_width(), 32.0], button)
                             })
-                            .inner
-                            .clicked()
-                        {
+                            .inner;
+                        crate::alt_keys::mark(ui, &resp, label, text);
+                        if resp.clicked() {
                             actions.push(asked);
                         }
                         let said = match (running, import_progress) {
@@ -25071,6 +25060,7 @@ impl App {
                         [ui.available_width(), 32.0],
                         egui::Button::new(RichText::new(t.nearby_take()).color(text)),
                     );
+                    crate::alt_keys::mark(ui, &nearby, t.nearby_take(), text);
                     // Its tip (obf-1033) stands on the button.
                     spotlight::anchor(ui, "imports-nearby", nearby.rect);
                     if nearby.clicked() {
@@ -25378,10 +25368,7 @@ impl App {
                     let detail = t.desk_crash_copy_detail(&offer.name);
                     ui.label(RichText::new(detail).color(text));
                     dialog_box::buttons(ui, |ui| {
-                        if ui
-                            .button(RichText::new(t.leave_discard()).color(text))
-                            .clicked()
-                        {
+                        if crate::alt_keys::button(ui, t.leave_discard(), text).clicked() {
                             actions.push(Action::CrashCopy(false));
                         }
                         if theme::main_action(ui, true, t.restore()) {
@@ -25913,8 +25900,7 @@ impl App {
                         if question {
                             embossed(ui, tones, false, None, |ui| {
                                 ui.label(RichText::new(t.profile_which_waiting()).color(text));
-                                if ui
-                                    .button(RichText::new(t.profile_which_title()).color(text))
+                                if crate::alt_keys::button(ui, t.profile_which_title(), text)
                                     .clicked()
                                 {
                                     asked.push(ProfileAction::Ask);
@@ -26868,15 +26854,12 @@ impl App {
                                 ui.label(RichText::new(&grammar.name).color(text));
                                 ui.label(RichText::new(under).small().color(weak));
                             });
-                            if ui
-                                .button(RichText::new(t.grammar_remove()).color(text))
-                                .clicked()
-                            {
+                            if crate::alt_keys::button(ui, t.grammar_remove(), text).clicked() {
                                 actions.push(Action::RemoveGrammar(grammar.scope.clone()));
                             }
                         });
                     }
-                    let add = ui.button(RichText::new(t.grammar_add()).color(text));
+                    let add = crate::alt_keys::button(ui, t.grammar_add(), text);
                     spotlight::anchor(ui, "settings-grammar", add.rect);
                     if add.clicked() {
                         actions.push(Action::AddGrammar);
@@ -27224,7 +27207,7 @@ impl App {
                         );
                     }
                     if shows[1] {
-                        let again = ui.button(RichText::new(t.settings_show_tips()).color(text));
+                        let again = crate::alt_keys::button(ui, t.settings_show_tips(), text);
                         spotlight::anchor(ui, "settings-show-tips", again.rect);
                         if again.clicked() {
                             actions.push(Action::ShowTipsAgain);
@@ -27242,10 +27225,7 @@ impl App {
             if ai {
                 found = true;
                 let card = embossed(ui, tones, false, None, |ui| {
-                    if ui
-                        .button(RichText::new(t.ai_settings_open()).color(text))
-                        .clicked()
-                    {
+                    if crate::alt_keys::button(ui, t.ai_settings_open(), text).clicked() {
                         actions.push(Action::PageInto(Page::AiSettings));
                     }
                     ui.label(RichText::new(t.ai_settings_detail()).small().color(weak));
@@ -27260,10 +27240,7 @@ impl App {
             if feedback {
                 found = true;
                 let card = embossed(ui, tones, false, None, |ui| {
-                    if ui
-                        .button(RichText::new(t.feedback_title()).color(text))
-                        .clicked()
-                    {
+                    if crate::alt_keys::button(ui, t.feedback_title(), text).clicked() {
                         actions.push(Action::PageInto(Page::Feedback));
                     }
                     ui.label(
@@ -27622,7 +27599,7 @@ impl App {
                             .small()
                             .color(weak),
                     );
-                    if ui.button(RichText::new(t.restore()).color(text)).clicked() {
+                    if crate::alt_keys::button(ui, t.restore(), text).clicked() {
                         actions.push(Action::RestoreRoutine(routine.id.clone()));
                     }
                 });
@@ -27647,7 +27624,7 @@ impl App {
                     let what = row_title(&t, note.as_ref());
                     ui.label(RichText::new(what).color(text));
                     ui.label(RichText::new(t.frog()).small().color(weak));
-                    if *manages && ui.button(RichText::new(t.restore()).color(text)).clicked() {
+                    if *manages && crate::alt_keys::button(ui, t.restore(), text).clicked() {
                         actions.push(Action::RestoreFrog(frog.id.clone()));
                     }
                 });
@@ -28169,7 +28146,7 @@ fn settings_first_page(
                 if names.is_empty() {
                     continue;
                 }
-                let row = ui.button(RichText::new(group.title(t)).color(text));
+                let row = crate::alt_keys::button(ui, group.title(t), text);
                 if row.clicked() {
                     actions.push(Action::PageInto(Page::SettingsGroup(group)));
                 }
@@ -28190,7 +28167,7 @@ fn settings_first_page(
                 }
                 _ => group.title(t).to_string(),
             };
-            if ui.button(RichText::new(&hit.label).color(text)).clicked() {
+            if crate::alt_keys::button(ui, &hit.label, text).clicked() {
                 actions.push(Action::SettingsAt(slug));
             }
             ui.label(RichText::new(place).small().color(weak));
@@ -28265,6 +28242,10 @@ fn sized_icon_button(
     theme::icon_button_back(ui, &resp, rect);
     let at = egui::Rect::from_center_size(rect.center(), egui::vec2(glyph, glyph));
     icons::paint(ui.painter(), at, icon, colour);
+    // Its Alt letter as a badge on the icon (obf-1303).
+    if let Some(letter) = crate::alt_keys::name(ui, &resp, label) {
+        crate::alt_keys::badge(ui, rect, letter);
+    }
     resp.on_hover_text(label)
 }
 
@@ -28358,11 +28339,7 @@ fn note_change(
                 login_view::history_secret(ui, t, (i, at, side), value.as_deref());
             }
         }
-        if row.may_use
-            && ui
-                .button(RichText::new(t.use_this_version()).color(text))
-                .clicked()
-        {
+        if row.may_use && crate::alt_keys::button(ui, t.use_this_version(), text).clicked() {
             actions.push(Action::UseVersion(i));
         }
     });
@@ -28489,7 +28466,7 @@ pub(crate) fn failure_form(
         if design::row_button(ui, t.close()).clicked() {
             closed = true;
         }
-        if ui.button(RichText::new(t.report()).color(text)).clicked() {
+        if crate::alt_keys::button(ui, t.report(), text).clicked() {
             ui.ctx()
                 .open_url(egui::OpenUrl::new_tab(report_url(details)));
             closed = true;
@@ -28533,9 +28510,7 @@ fn imported_form(ui: &mut Ui, t: &L10n, details: &str) -> (bool, bool) {
     ui.label(RichText::new(details).color(text));
     dialog_box::buttons(ui, |ui| {
         let close = design::row_button(ui, t.close()).clicked();
-        let open = ui
-            .button(RichText::new(t.import_open_area()).color(text))
-            .clicked();
+        let open = crate::alt_keys::button(ui, t.import_open_area(), text).clicked();
         (close, open)
     })
 }
@@ -29171,10 +29146,7 @@ fn unblock_form(ui: &mut Ui, t: &L10n, name: &str, actions: &mut Vec<Action>) {
         if design::row_button(ui, t.cancel()).clicked() {
             actions.push(Action::CancelBlock);
         }
-        if ui
-            .button(RichText::new(t.person_unblock()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.person_unblock(), text).clicked() {
             actions.push(Action::Unblock);
         }
     });
@@ -29439,11 +29411,7 @@ fn share_form(
         t.share_afar_nobody()
     };
     ui.label(RichText::new(intro).color(weak));
-    if afar
-        && ui
-            .button(RichText::new(t.share_afar_pick()).color(text))
-            .clicked()
-    {
+    if afar && crate::alt_keys::button(ui, t.share_afar_pick(), text).clicked() {
         actions.push(Action::ShareAfar);
     }
 }
@@ -29613,16 +29581,10 @@ fn area_offer_form(
         Compared::Asking => {
             ui.label(RichText::new(t.sent_item_compare_hint(&name, code)).color(text));
             ui.horizontal(|ui| {
-                if ui
-                    .button(RichText::new(t.sent_item_codes_match()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.sent_item_codes_match(), text).clicked() {
                     actions.push(Action::CodesCompared(true));
                 }
-                if ui
-                    .button(RichText::new(t.sent_item_codes_differ()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.sent_item_codes_differ(), text).clicked() {
                     actions.push(Action::CodesCompared(false));
                 }
             });
@@ -29631,9 +29593,7 @@ fn area_offer_form(
     }
     if trust != SenderTrust::Verified
         && compared != Compared::Asking
-        && ui
-            .button(RichText::new(t.sent_item_compare()).color(text))
-            .clicked()
+        && crate::alt_keys::button(ui, t.sent_item_compare(), text).clicked()
     {
         actions.push(Action::CompareCodes);
     }
@@ -29651,17 +29611,11 @@ fn area_offer_form(
         if theme::main_action(ui, true, t.sent_item_accept()) {
             actions.push(Action::AcceptOffer);
         }
-        if ui
-            .button(RichText::new(t.sent_item_decline()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.sent_item_decline(), text).clicked() {
             actions.push(Action::DeclineOffer);
         }
     });
-    if ui
-        .button(RichText::new(t.sent_item_block()).color(text))
-        .clicked()
-    {
+    if crate::alt_keys::button(ui, t.sent_item_block(), text).clicked() {
         actions.push(Action::AskBlockSender);
     }
 }
@@ -29806,16 +29760,10 @@ fn sent_item_form(
         Compared::Asking => {
             ui.label(RichText::new(t.sent_item_compare_hint(&name, code)).color(text));
             ui.horizontal(|ui| {
-                if ui
-                    .button(RichText::new(t.sent_item_codes_match()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.sent_item_codes_match(), text).clicked() {
                     actions.push(Action::CodesCompared(true));
                 }
-                if ui
-                    .button(RichText::new(t.sent_item_codes_differ()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.sent_item_codes_differ(), text).clicked() {
                     actions.push(Action::CodesCompared(false));
                 }
             });
@@ -29825,9 +29773,7 @@ fn sent_item_form(
     if acceptable
         && trust != SenderTrust::Verified
         && compared != Compared::Asking
-        && ui
-            .button(RichText::new(t.sent_item_compare()).color(text))
-            .clicked()
+        && crate::alt_keys::button(ui, t.sent_item_compare(), text).clicked()
     {
         actions.push(Action::CompareCodes);
     }
@@ -29883,15 +29829,11 @@ fn sent_item_form(
         } else {
             t.close()
         };
-        if ui.button(RichText::new(decline).color(text)).clicked() {
+        if crate::alt_keys::button(ui, decline, text).clicked() {
             actions.push(Action::DeclineSent);
         }
     });
-    if may_block
-        && ui
-            .button(RichText::new(t.sent_item_block()).color(text))
-            .clicked()
-    {
+    if may_block && crate::alt_keys::button(ui, t.sent_item_block(), text).clicked() {
         actions.push(Action::AskBlockSender);
     }
     let full = matches!(opened.state, SentItemState::Fresh | SentItemState::Update);
@@ -30057,10 +29999,7 @@ fn quiet_day_line(ui: &mut Ui, t: &L10n, tones: Tones, actions: &mut Vec<Action>
             icons::show(ui, icons::NOTIFICATIONS_OFF, 20.0, tones.accent);
             ui.label(RichText::new(t.quiet_day_line()).color(text));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui
-                    .button(RichText::new(t.quiet_day_end()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.quiet_day_end(), text).clicked() {
                     actions.push(Action::EndQuietDay);
                 }
             });
@@ -30115,23 +30054,14 @@ fn held_sent_item_form(ui: &mut Ui, t: &L10n, held: &HeldSentItem, actions: &mut
         actions.push(Action::ShowSent);
     }
     ui.horizontal(|ui| {
-        if ui
-            .button(RichText::new(t.sent_item_accept()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.sent_item_accept(), text).clicked() {
             actions.push(Action::AcceptSent);
         }
-        if ui
-            .button(RichText::new(t.sent_item_decline()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.sent_item_decline(), text).clicked() {
             actions.push(Action::DeclineSent);
         }
     });
-    if ui
-        .button(RichText::new(t.sent_item_block()).color(text))
-        .clicked()
-    {
+    if crate::alt_keys::button(ui, t.sent_item_block(), text).clicked() {
         actions.push(Action::AskBlockSender);
     }
 }
@@ -30196,7 +30126,7 @@ fn people_form(
                 None => return,
             };
             // Roles are changed only in Advanced (#197).
-            if advanced && ui.button(RichText::new(label).color(text)).clicked() {
+            if advanced && crate::alt_keys::button(ui, label, text).clicked() {
                 actions.push(Action::SetRole {
                     area: area.to_string(),
                     person: person.id.clone(),
@@ -30704,17 +30634,10 @@ fn alarm_sound_choice(
         }
     }
     ui.horizontal_wrapped(|ui| {
-        if ui
-            .button(RichText::new(t.alarm_sound_pick()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.alarm_sound_pick(), text).clicked() {
             actions.push(Action::PickAlarmSound);
         }
-        if sound.is_some()
-            && ui
-                .button(RichText::new(t.alarm_sound_use_own()).color(text))
-                .clicked()
-        {
+        if sound.is_some() && crate::alt_keys::button(ui, t.alarm_sound_use_own(), text).clicked() {
             actions.push(Action::Setting(Setting::AlarmSound(None)));
         }
     });
@@ -31512,7 +31435,7 @@ fn session_picks(
             let another = ui.horizontal(|ui| {
                 ui.add_space(ENTRY_INDENT + ui.spacing().item_spacing.x);
                 icons::show(ui, icons::SWAP, 18.0, text);
-                ui.button(RichText::new(t.session_another()).color(text))
+                crate::alt_keys::button(ui, t.session_another(), text)
             });
             if another.inner.clicked() {
                 actions.push(Action::Session(SessionAction::Another {
@@ -31675,11 +31598,7 @@ fn occurrence_menu(
 ) -> Option<OccurrencePick> {
     let text = ui.visuals().text_color();
     let mut picked = None;
-    if done
-        && ui
-            .button(RichText::new(t.mark_done()).color(text))
-            .clicked()
-    {
+    if done && crate::alt_keys::button(ui, t.mark_done(), text).clicked() {
         picked = Some(OccurrencePick::Done);
     }
     if done && answers.any() {
@@ -31689,17 +31608,10 @@ fn occurrence_menu(
     if done || answers.any() {
         ui.separator();
     }
-    if ui
-        .button(RichText::new(t.edit_schedule()).color(text))
-        .clicked()
-    {
+    if crate::alt_keys::button(ui, t.edit_schedule(), text).clicked() {
         picked = Some(OccurrencePick::Schedule);
     }
-    if history
-        && ui
-            .button(RichText::new(t.history_title()).color(text))
-            .clicked()
-    {
+    if history && crate::alt_keys::button(ui, t.history_title(), text).clicked() {
         picked = Some(OccurrencePick::History);
     }
     // A pick closes the menu, also one by keyboard or screen reader,
@@ -31735,10 +31647,7 @@ fn missed_card(
             icons::show(ui, icons::HISTORY, 20.0, error);
             ui.label(RichText::new(t.missed_title()).strong().size(16.0));
             ui.add_space((ui.available_width() - 64.0).max(0.0));
-            if ui
-                .button(RichText::new(t.missed_seen()).color(text))
-                .clicked()
-            {
+            if crate::alt_keys::button(ui, t.missed_seen(), text).clicked() {
                 actions.push(Action::Seen);
             }
         });
@@ -32345,10 +32254,7 @@ fn code_offer(ui: &mut Ui, t: &L10n, actions: &mut Vec<Action>) {
     ui.horizontal(|ui| {
         icons::show(ui, icons::CODE, 18.0, text);
         ui.label(RichText::new(t.code_pasted()).color(text));
-        if ui
-            .button(RichText::new(t.keep_as_code()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.keep_as_code(), text).clicked() {
             actions.push(Action::KeepAsCode);
         }
         if icon_button(ui, icons::CLOSE, t.close(), text).clicked() {
@@ -33610,6 +33516,11 @@ fn band_button(
         let words = ui.painter().layout_no_wrap(word.to_string(), font, text);
         let left = at.right() + ui.spacing().icon_spacing;
         let top = rect.center().y - words.size().y / 2.0;
+        // Its Alt letter (obf-1303).
+        if let Some(letter) = crate::alt_keys::name(ui, &resp, word) {
+            let place = (egui::pos2(left, top), &*words);
+            crate::alt_keys::underline(ui, place, letter, text);
+        }
         ui.painter().galley(egui::pos2(left, top), words, text);
     }
     if let Some(cursor) = ui.visuals().interact_cursor
@@ -36511,8 +36422,7 @@ fn note_card(
     let has_boxes = !note.boxes.is_empty() || look.sections.iter().any(|s| !s.boxes.is_empty());
     let mut entries = |ui: &mut Ui| {
         let text = ui.visuals().text_color();
-        let entry =
-            |ui: &mut Ui, label: &str| ui.button(RichText::new(label).color(text)).clicked();
+        let entry = |ui: &mut Ui, label: &str| crate::alt_keys::button(ui, label, text).clicked();
         // Edit, then the Note dialog's groups (obf-1014): This Note ▸,
         // Add ▸, Share ▸ and Tidy ▸, each only with something in it.
         if entry(ui, t.edit()) {
@@ -36635,7 +36545,7 @@ fn note_card(
                     if let Some(from) = pack_from {
                         let name = profile_view::display_name(t, &from.name);
                         let label = t.remove_pack_from(name);
-                        if ui.button(RichText::new(label).color(text)).clicked() {
+                        if crate::alt_keys::button(ui, label, text).clicked() {
                             picked = Some(Action::RemovePackFrom(note.id.clone()));
                         }
                     }
@@ -36747,7 +36657,7 @@ fn note_card(
                 }
                 if look.may {
                     let error = ui.visuals().error_fg_color;
-                    if ui.button(RichText::new(&to_trash).color(error)).clicked() {
+                    if crate::alt_keys::button(ui, &to_trash, error).clicked() {
                         picked = Some(Action::TrashNotes(one()));
                     }
                 }
@@ -36785,7 +36695,7 @@ fn note_card(
         );
         resp.context_menu(|ui| {
             let text = ui.visuals().text_color();
-            if ui.button(RichText::new(&restore).color(text)).clicked() {
+            if crate::alt_keys::button(ui, &restore, text).clicked() {
                 picked = Some(Action::RestoreNotes(vec![note.id.clone()]));
                 ui.close();
             }

@@ -23,6 +23,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - On the phone the Dashboard has a Frogs button, which opens the Frogs as the frog in the Areas list's top bar does. ([obf-1313](https://github.com/paxel/oldbrainfix/issues/643))
 - On the phone "All tags…" is the first chip of the row of tags under the Areas list's search, so it shows without moving the row. ([obf-1316](https://github.com/paxel/oldbrainfix/issues/646))
 - An Area's page lists its Topics first, as their own group under "Topics", and its Notes under them under "Notes"; on the desktop the Topics are now there too, not only in the sidebar. ([obf-1317](https://github.com/paxel/oldbrainfix/issues/647))
+- On the desktop the buttons work from the keyboard: Tab reaches them and Enter or Space presses one, Enter runs a dialog's main action and Esc cancels it, and Alt with the letter underlined while Alt is held presses a button, one with only an icon showing its letter on the icon. ([obf-1303](https://github.com/paxel/oldbrainfix/issues/633))
 
 ### Fixed
 

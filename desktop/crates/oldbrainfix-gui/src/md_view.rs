@@ -764,7 +764,9 @@ impl Viewer {
                     picked = Some(true);
                 }
                 let alone = egui::Button::new(RichText::new(t.desk_markdown_alone()).color(text));
-                if ui.add(alone).clicked() {
+                let alone = ui.add(alone);
+                crate::alt_keys::mark(ui, &alone, t.desk_markdown_alone(), text);
+                if alone.clicked() {
                     picked = Some(false);
                 }
                 if design::row_button(ui, t.cancel()).clicked() {

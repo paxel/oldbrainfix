@@ -122,10 +122,7 @@ pub fn card(ui: &mut Ui, t: &L10n, wall: &Wall, held: &Held, actions: &mut Vec<B
         ui.label(RichText::new(who).color(text));
         let made = t.desk_legacy_held_copy(&when(copy.created));
         ui.label(RichText::new(made).small().color(weak));
-        if ui
-            .button(RichText::new(t.desk_legacy_open_held()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.desk_legacy_open_held(), text).clicked() {
             actions.push(BackupAction::OpenLegacy(copy.owner.clone()));
         }
     }
@@ -135,16 +132,10 @@ pub fn card(ui: &mut Ui, t: &L10n, wall: &Wall, held: &Held, actions: &mut Vec<B
         let opened = t.desk_legacy_space_opened(&when(space.opened));
         ui.label(RichText::new(opened).small().color(weak));
         ui.horizontal_wrapped(|ui| {
-            if ui
-                .button(RichText::new(t.desk_legacy_show_space()).color(text))
-                .clicked()
-            {
+            if crate::alt_keys::button(ui, t.desk_legacy_show_space(), text).clicked() {
                 actions.push(BackupAction::ShowSpace(space.id.clone()));
             }
-            if ui
-                .button(RichText::new(t.desk_legacy_close_space()).color(text))
-                .clicked()
-            {
+            if crate::alt_keys::button(ui, t.desk_legacy_close_space(), text).clicked() {
                 actions.push(BackupAction::CloseSpace(space.id.clone()));
             }
         });
@@ -235,10 +226,7 @@ pub fn band(ui: &mut Ui, t: &L10n, name: &str, area: Option<(&str, &str)>) -> Op
         ui.label(RichText::new(t.desk_legacy_banner(name)).strong());
         match area {
             Some((id, called)) => {
-                if ui
-                    .button(RichText::new(t.desk_legacy_take_over(called)).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.desk_legacy_take_over(called), text).clicked() {
                     asked = Some(id.to_string());
                 }
             }

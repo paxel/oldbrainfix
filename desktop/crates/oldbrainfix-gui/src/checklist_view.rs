@@ -313,8 +313,7 @@ pub fn removed_lines(
                 ui.label(RichText::new(&line.text).color(weak));
                 // The control goes below its text.
                 if removed.restorable.contains(&line.id)
-                    && ui
-                        .button(RichText::new(t.restore()).color(text))
+                    && crate::alt_keys::button(ui, t.restore(), text)
                         .on_hover_text(&line.text)
                         .clicked()
                 {
@@ -1206,9 +1205,7 @@ pub fn section(
         // dialog's badges (#160).
         if shown.checks
             && list.checked_count() > 0
-            && ui
-                .button(RichText::new(t.checklist_uncheck_all()).color(text))
-                .clicked()
+            && crate::alt_keys::button(ui, t.checklist_uncheck_all(), text).clicked()
         {
             actions.push(ChecklistAction::UncheckAll(note.clone()));
         }
@@ -1262,7 +1259,7 @@ fn card_entry(
     action: ChecklistAction,
 ) -> Option<ChecklistAction> {
     let text = ui.visuals().text_color();
-    (shown && ui.button(RichText::new(label).color(text)).clicked()).then_some(action)
+    (shown && crate::alt_keys::button(ui, label, text).clicked()).then_some(action)
 }
 
 /// "Make it a Checklist" in a card's This Note ▸ Kind ▸ (obf-1014), as

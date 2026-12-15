@@ -144,10 +144,7 @@ pub fn page(
                     }
                     match job.abort {
                         Abort::Offered => {
-                            if ui
-                                .button(RichText::new(t.running_abort()).color(text))
-                                .clicked()
-                            {
+                            if crate::alt_keys::button(ui, t.running_abort(), text).clicked() {
                                 asked = Some(Act::Abort(job.id.clone()));
                             }
                         }
@@ -167,10 +164,7 @@ pub fn page(
                 card(ui, tones, |ui| {
                     ui.label(RichText::new(&job.what).strong());
                     ui.label(RichText::new(&job.said).color(text));
-                    if job.goes_on
-                        && ui
-                            .button(RichText::new(t.running_go_on()).color(text))
-                            .clicked()
+                    if job.goes_on && crate::alt_keys::button(ui, t.running_go_on(), text).clicked()
                     {
                         asked = Some(Act::GoOn(job.id.clone()));
                     }

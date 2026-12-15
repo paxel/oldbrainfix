@@ -146,10 +146,7 @@ pub fn import_form(
             profile_view::person_picture(ui, pictures, from, 40.0, &t.author_picture(name));
             ui.label(RichText::new(&said).strong());
         });
-        if !opened.from_kept
-            && ui
-                .button(RichText::new(t.pack_add_person(name)).color(text))
-                .clicked()
+        if !opened.from_kept && crate::alt_keys::button(ui, t.pack_add_person(name), text).clicked()
         {
             *asked = Some(PackAsk::AddPerson);
         }
@@ -182,16 +179,10 @@ fn heading(ui: &mut Ui, title: &str) {
 pub(crate) fn tick_buttons(ui: &mut Ui, t: &L10n, pack: &Pack, ticks: &mut PackTicks) {
     let text = ui.visuals().text_color();
     ui.horizontal(|ui| {
-        if ui
-            .button(RichText::new(t.pack_tick_all()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.pack_tick_all(), text).clicked() {
             *ticks = pack.all_keys();
         }
-        if ui
-            .button(RichText::new(t.pack_untick_all()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.pack_untick_all(), text).clicked() {
             ticks.clear();
         }
     });

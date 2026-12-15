@@ -1032,10 +1032,7 @@ pub fn port_card(ui: &mut Ui, t: &L10n, tones: Tones, shown: PortShown<'_>) -> O
         let Some(url) = shown.url else {
             if shown.waiting {
                 ui.label(RichText::new(t.ai_task_waiting()).color(text));
-                if ui
-                    .button(RichText::new(t.ai_review_open()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.ai_review_open(), text).clicked() {
                     asked = Some(AiAction::Review);
                 }
             }
@@ -1080,7 +1077,7 @@ pub fn port_card(ui: &mut Ui, t: &L10n, tones: Tones, shown: PortShown<'_>) -> O
                 t.ai_port_bridged_detail(),
             ),
         ] {
-            if ui.button(RichText::new(label).color(text)).clicked() {
+            if crate::alt_keys::button(ui, label, text).clicked() {
                 asked = Some(AiAction::Copy(client));
             }
             if !detail.is_empty() {

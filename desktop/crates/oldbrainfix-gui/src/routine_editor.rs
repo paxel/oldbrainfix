@@ -1327,24 +1327,18 @@ impl RoutineEditor {
             self.heads_ups.retain(|m| *m != gone);
         }
         let offered = self.heads_up_choices();
-        let add = ui.button(RichText::new(t.add_heads_up()).color(text));
+        let add = crate::alt_keys::button(ui, t.add_heads_up(), text);
         let mut picked = None;
         egui::Popup::menu(&add).show(|ui| {
             let text = ui.visuals().text_color();
             for minutes in offered {
-                if ui
-                    .button(RichText::new(heads_up_before(t, minutes)).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, heads_up_before(t, minutes), text).clicked() {
                     picked = Some(minutes);
                     ui.close();
                 }
             }
             // Also with every one above set.
-            if ui
-                .button(RichText::new(t.heads_up_custom()).color(text))
-                .clicked()
-            {
+            if crate::alt_keys::button(ui, t.heads_up_custom(), text).clicked() {
                 self.custom_asked = true;
                 ui.close();
             }
@@ -1512,7 +1506,7 @@ impl RoutineEditor {
                 // Its own id, so a key meant for Tonight never lands on
                 // Tomorrow once Tonight is gone.
                 let button = ui.push_id(quick.chip, |ui| {
-                    ui.button(RichText::new(quick_label(t, quick)).color(text))
+                    crate::alt_keys::button(ui, quick_label(t, quick), text)
                 });
                 if button.inner.clicked() {
                     picked = Some(quick.chip);
@@ -1863,10 +1857,7 @@ impl RoutineEditor {
                 ui.label(RichText::new(t.desk_ring_own_shared()).small().color(weak));
             }
         }
-        if ui
-            .button(RichText::new(t.ring_listen()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.ring_listen(), text).clicked() {
             if self.own.chosen && self.own.shown.is_some() {
                 self.own.listen = true;
             } else {
@@ -1882,10 +1873,7 @@ impl RoutineEditor {
         let row = ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(t.desk_ring_own_sound()).color(text));
             if let Some(elapsed) = self.own.recording {
-                if ui
-                    .button(RichText::new(t.desk_ring_own_stop()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.desk_ring_own_stop(), text).clicked() {
                     self.own.asked = Some(OwnAsk::Stop);
                 }
                 let ms = i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX);

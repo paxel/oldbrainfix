@@ -326,7 +326,7 @@ fn out_menu(resp: &egui::Response, t: &L10n) -> Option<Out> {
             (Out::Copy, t.copy_photo()),
             (Out::Open, t.open_in_other_app()),
         ] {
-            if ui.button(RichText::new(label).color(text)).clicked() {
+            if crate::alt_keys::button(ui, label, text).clicked() {
                 asked = Some(out);
                 ui.close();
             }
@@ -680,7 +680,7 @@ pub fn speech_card(ui: &mut Ui, t: &L10n, model: &SpeechModel) -> Option<Speech>
                 );
             }
             ui.ctx().request_repaint_after(Duration::from_millis(250));
-            if ui.button(RichText::new(t.cancel()).color(text)).clicked() {
+            if crate::alt_keys::button(ui, t.cancel(), text).clicked() {
                 asked = Some(Speech::Cancel);
             }
         }

@@ -440,11 +440,11 @@ fn transaction_row(
     open.context_menu(|ui| {
         // A pick closes the menu, also one by keyboard or screen reader,
         // which no pointer click closes.
-        if ui.button(RichText::new(t.edit()).color(text)).clicked() {
+        if crate::alt_keys::button(ui, t.edit(), text).clicked() {
             actions.push(edit());
             ui.close();
         }
-        if ui.button(RichText::new(t.delete()).color(text)).clicked() {
+        if crate::alt_keys::button(ui, t.delete(), text).clicked() {
             actions.push(AccountAction::Delete(transaction.id.clone()));
             ui.close();
         }

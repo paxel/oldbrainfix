@@ -243,7 +243,7 @@ impl FileIntoPicker {
             let place = |ui: &mut Ui, id: &str, name: String, indent: f32| {
                 ui.horizontal(|ui| {
                     ui.add_space(indent);
-                    ui.button(RichText::new(name).color(text)).clicked()
+                    crate::alt_keys::button(ui, name, text).clicked()
                 })
                 .inner
                 .then(|| Row::Place(id.to_string()))
@@ -282,7 +282,7 @@ impl FileIntoPicker {
                         None => area_name(t, area),
                     };
                     ui.horizontal(|ui| {
-                        if ui.button(RichText::new(shown).color(text)).clicked() {
+                        if crate::alt_keys::button(ui, shown, text).clicked() {
                             row = Some(Row::Place(id_of(area, topic.as_ref())));
                         }
                         // A Topic shows the Area it is in.

@@ -139,8 +139,7 @@ pub fn notes_card(ui: &mut Ui, t: &L10n) -> bool {
     let weak = ui.visuals().weak_text_color();
     ui.label(RichText::new(t.backup_open_title()).strong());
     ui.label(RichText::new(t.backup_open_intro()).small().color(weak));
-    ui.button(RichText::new(t.backup_open()).color(text))
-        .clicked()
+    crate::alt_keys::button(ui, t.backup_open(), text).clicked()
 }
 
 /// The Backups: set up, the Recovery Sheet, the folder, the weekly
@@ -180,20 +179,14 @@ fn own_backups(
         if let Some(problem) = &form.problem {
             ui.label(RichText::new(problem).color(error));
         }
-        if ui
-            .button(RichText::new(t.backup_set_up()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.backup_set_up(), text).clicked() {
             actions.push(BackupAction::SetUp);
         }
         return;
     }
     ui.label(RichText::new(t.backup_sheet_title()).strong());
     ui.label(RichText::new(t.backup_sheet_intro()).small().color(weak));
-    if ui
-        .button(RichText::new(t.backup_sheet_save()).color(text))
-        .clicked()
-    {
+    if crate::alt_keys::button(ui, t.backup_sheet_save(), text).clicked() {
         actions.push(BackupAction::SaveSheet);
     }
     ui.label(RichText::new(t.backup_folder_title()).strong());
@@ -203,10 +196,7 @@ fn own_backups(
         None => t.backup_folder_none().to_string(),
     };
     ui.label(RichText::new(shown).color(text));
-    if ui
-        .button(RichText::new(t.backup_choose_folder()).color(text))
-        .clicked()
-    {
+    if crate::alt_keys::button(ui, t.backup_choose_folder(), text).clicked() {
         actions.push(BackupAction::PickFolder);
     }
     if folder.is_none() {
@@ -225,10 +215,7 @@ fn own_backups(
     ui.label(RichText::new(t.backup_weekly_detail()).small().color(weak));
     let (line, failed) = status(t, store, wall);
     ui.label(RichText::new(line).color(if failed { error } else { text }));
-    if ui
-        .button(RichText::new(t.backup_now()).color(text))
-        .clicked()
-    {
+    if crate::alt_keys::button(ui, t.backup_now(), text).clicked() {
         actions.push(BackupAction::Now);
     }
 }
@@ -373,10 +360,7 @@ pub fn welcome(
     ui.add_space(8.0);
     let made = wall(header.created).format("%Y-%m-%d %H:%M").to_string();
     ui.label(RichText::new(t.restore_file(&made)).strong());
-    if ui
-        .button(RichText::new(t.restore_pick()).color(text))
-        .clicked()
-    {
+    if crate::alt_keys::button(ui, t.restore_pick(), text).clicked() {
         actions.push(WelcomeAction::Pick);
     }
     secret(
@@ -598,18 +582,12 @@ pub fn notes_page(
     let pack = &opened.pack;
     ui.label(RichText::new(t.backup_notes_hint()).color(weak));
     ui.horizontal(|ui| {
-        if ui
-            .button(RichText::new(t.pack_tick_all()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.pack_tick_all(), text).clicked() {
             state.ticks = pack.all_keys();
         }
         // Nothing of a Note ticked, everything under each: a Note ticked
         // again comes back whole.
-        if ui
-            .button(RichText::new(t.pack_untick_all()).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.pack_untick_all(), text).clicked() {
             state.ticks = pack.backup_ticks();
         }
     });

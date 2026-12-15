@@ -20,6 +20,7 @@ pub mod add_to_note;
 pub mod ai_view;
 pub mod alerts;
 pub mod all_routines_view;
+pub mod alt_keys;
 pub mod app;
 pub mod app_links;
 pub mod area_deletion;

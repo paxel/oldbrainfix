@@ -3838,20 +3838,14 @@ pub fn box_clicks(
             if ticks {
                 for to in BoxState::ALL {
                     if to != spot.state
-                        && ui
-                            .button(RichText::new(menu_entry(t, to)).color(text))
-                            .clicked()
+                        && crate::alt_keys::button(ui, menu_entry(t, to), text).clicked()
                     {
                         picked = Some(BoxAsk::Tick(spot.id.clone(), to));
                         ui.close();
                     }
                 }
             }
-            if history
-                && ui
-                    .button(RichText::new(t.history_title()).color(text))
-                    .clicked()
-            {
+            if history && crate::alt_keys::button(ui, t.history_title(), text).clicked() {
                 picked = Some(BoxAsk::History(spot.id.clone()));
                 ui.close();
             }

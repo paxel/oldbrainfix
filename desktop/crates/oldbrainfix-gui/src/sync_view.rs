@@ -486,10 +486,7 @@ impl SyncHost {
                     };
                     embossed(ui, tones, true, None, |ui| {
                         ui.label(RichText::new(t.inviting_banner(&area, role)).strong());
-                        if ui
-                            .button(RichText::new(t.stop_inviting()).color(text))
-                            .clicked()
-                        {
+                        if crate::alt_keys::button(ui, t.stop_inviting(), text).clicked() {
                             action = Some(SyncAction::StopInviting);
                         }
                     });
@@ -648,10 +645,7 @@ impl SyncHost {
                             {
                                 action = Some(SyncAction::AutoSync(device.id.clone(), on));
                             }
-                            if ui
-                                .button(RichText::new(t.forget_device()).color(text))
-                                .clicked()
-                            {
+                            if crate::alt_keys::button(ui, t.forget_device(), text).clicked() {
                                 action = Some(SyncAction::Forget(device.id.clone()));
                             }
                         });
@@ -781,10 +775,7 @@ impl SyncHost {
                         .small()
                         .color(weak),
                 );
-                if ui
-                    .button(RichText::new(t.sync_copy_code()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.sync_copy_code(), text).clicked() {
                     ui.ctx().copy_text(typed);
                 }
             });
@@ -826,9 +817,7 @@ impl SyncHost {
                 });
             } else {
                 let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                let clicked = ui
-                    .button(RichText::new(t.sync_join_button()).color(text))
-                    .clicked();
+                let clicked = crate::alt_keys::button(ui, t.sync_join_button(), text).clicked();
                 asked = entered || clicked;
             }
         });
@@ -928,10 +917,7 @@ fn folder_section(
         ui.label(RichText::new(t.folder_intro()).small().color(weak));
         match store.sync_folder().ok().flatten() {
             None => {
-                if ui
-                    .button(RichText::new(t.folder_pick()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.folder_pick(), text).clicked() {
                     action = Some(SyncAction::PickFolder);
                 }
             }
@@ -941,22 +927,13 @@ fn folder_section(
                     ui.label(RichText::new(line).color(if failed { error } else { weak }));
                 }
                 ui.horizontal(|ui| {
-                    if ui
-                        .button(RichText::new(t.folder_sync_now()).color(text))
-                        .clicked()
-                    {
+                    if crate::alt_keys::button(ui, t.folder_sync_now(), text).clicked() {
                         action = Some(SyncAction::FolderNow);
                     }
-                    if ui
-                        .button(RichText::new(t.folder_pick()).color(text))
-                        .clicked()
-                    {
+                    if crate::alt_keys::button(ui, t.folder_pick(), text).clicked() {
                         action = Some(SyncAction::PickFolder);
                     }
-                    if ui
-                        .button(RichText::new(t.folder_forget()).color(text))
-                        .clicked()
-                    {
+                    if crate::alt_keys::button(ui, t.folder_forget(), text).clicked() {
                         action = Some(SyncAction::ForgetFolder);
                     }
                 });
@@ -1018,16 +995,10 @@ fn bundle_section(
             *bundle_for = None;
         }
         ui.horizontal(|ui| {
-            if ui
-                .button(RichText::new(t.bundle_save()).color(text))
-                .clicked()
-            {
+            if crate::alt_keys::button(ui, t.bundle_save(), text).clicked() {
                 action = Some(SyncAction::SaveBundle(bundle_for.clone()));
             }
-            if ui
-                .button(RichText::new(t.bundle_open()).color(text))
-                .clicked()
-            {
+            if crate::alt_keys::button(ui, t.bundle_open(), text).clicked() {
                 action = Some(SyncAction::OpenBundle);
             }
         });

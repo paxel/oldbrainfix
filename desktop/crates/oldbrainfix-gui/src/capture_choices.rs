@@ -466,7 +466,7 @@ pub fn shopping_picker(
         let entry = if on {
             ui.radio(true, RichText::new(words).color(text))
         } else {
-            ui.button(RichText::new(words).color(text))
+            crate::alt_keys::button(ui, words, text)
         };
         if entry.clicked() {
             ui.close();

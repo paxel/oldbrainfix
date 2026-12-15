@@ -530,9 +530,6 @@ pub fn agenda_menu(ui: &mut Ui, t: &L10n, current: ShoppingOnAgenda) -> Option<S
 /// the Note one: whether it was clicked.
 pub fn card_menu_entry(ui: &mut Ui, t: &L10n, menu: &CardMenu) -> Option<ShoppingAction> {
     let text = ui.visuals().text_color();
-    (menu.make_shopping
-        && ui
-            .button(RichText::new(t.make_shopping_list()).color(text))
-            .clicked())
-    .then(|| ShoppingAction::Make(menu.note.clone()))
+    (menu.make_shopping && crate::alt_keys::button(ui, t.make_shopping_list(), text).clicked())
+        .then(|| ShoppingAction::Make(menu.note.clone()))
 }

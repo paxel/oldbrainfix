@@ -443,7 +443,7 @@ impl TableView {
                             let menu = (Id::unique("table view menu"), at);
                             let (_, act) =
                                 text_marks_view::table_menu(ui, t, menu, (false, false, false));
-                            let copy = ui.button(RichText::new(t.table_copy()).color(text));
+                            let copy = crate::alt_keys::button(ui, t.table_copy(), text);
                             if copy.clicked() || act == Some(TableAct::Copy) {
                                 if let Some(text) = self.commit() {
                                     asked.push(Asked::Write(text));
@@ -1236,7 +1236,7 @@ fn column_entries(
     if !sorting.is_empty() {
         ui.menu_button(RichText::new(label).color(text), |ui| {
             for (op, words) in sorting {
-                if ui.button(RichText::new(words).color(text)).clicked() {
+                if crate::alt_keys::button(ui, words, text).clicked() {
                     *picked = Some(op);
                     ui.close();
                 }

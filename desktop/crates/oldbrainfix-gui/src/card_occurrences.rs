@@ -204,7 +204,7 @@ pub fn open_lines(
                 if !shown {
                     continue;
                 }
-                let button = ui.button(RichText::new(label).color(text));
+                let button = crate::alt_keys::button(ui, label, text);
                 egui::Popup::menu(&button).show(|ui| {
                     picked = picked.or(occurrence_answers::entries(ui, t, answers));
                 });

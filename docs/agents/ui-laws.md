@@ -3770,6 +3770,26 @@ There are three kinds, and an action takes the first that fits.
 - **The keyboard stays in the dialog on top** (draft, #196): while the
   Note dialog is open, Tab never walks onto the list or the sidebar
   beneath it, as the pointer does not.
+- **Every button works from the keyboard** (obf-1303): Tab and
+  Shift+Tab walk the buttons of the screen on top, the one holding the
+  focus wearing the 2 px ring, and Enter or Space press it. In a modal
+  dialog Enter, while nothing has the keyboard, runs its main action
+  (`theme::main_action`, never a destructive button), and Esc is Cancel.
+  Every button also has Alt and a letter: while Alt alone is held, the
+  letter is underlined in its words, and a button that shows only an
+  icon shows it as a small badge on the icon; Alt and the letter press
+  it, as Enter on it does. The letters come from a desktop-only table
+  per language (`alt_keys::EN` and `alt_keys::DE`, keyed by the
+  string's key) first; a button the table does not name takes the first
+  letter of its words still free, else any. No two buttons of one screen
+  (the dialog on top, else the window) share a letter; past 26 the rest
+  have none. The shared helpers give the letters (`design::row_button`,
+  `design::text_button`, the tab buttons, `theme::primary`,
+  `theme::main_action`, `theme::destructive`, `app::sized_icon_button`,
+  `design::framed_icon_button`, the band's buttons and
+  `alt_keys::button` for egui's own). Only Alt alone counts: AltGr,
+  Ctrl+Alt on a German keyboard, types its character, and while a text
+  field has the keyboard the letters rest.
 
 ### Mouse
 

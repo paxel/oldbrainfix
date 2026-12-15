@@ -22,6 +22,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Auf dem Handy hat die Startseite einen Knopf Frösche, der die Frösche öffnet wie der Frosch in der oberen Leiste der Bereichsliste. ([obf-1313](https://github.com/paxel/oldbrainfix/issues/643))
 - Auf dem Handy ist „Alle #Wörter …“ der erste Knopf der Zeile der #Wörter unter der Suche der Bereichsliste, sichtbar ohne die Zeile zu verschieben. ([obf-1316](https://github.com/paxel/oldbrainfix/issues/646))
 - Die Seite eines Bereichs zeigt zuerst seine Themen, als eigene Gruppe unter „Themen“, und darunter unter „Notizen“ seine Notizen; am Desktop stehen die Themen jetzt auch dort, nicht nur in der Seitenleiste. ([obf-1317](https://github.com/paxel/oldbrainfix/issues/647))
+- Am Desktop lassen sich die Knöpfe mit der Tastatur bedienen: Tab erreicht sie und Eingabe oder Leertaste drückt einen, Eingabe führt die Hauptaktion eines Dialogs aus und Esc bricht ihn ab, und Alt mit dem Buchstaben, der unterstrichen ist, solange Alt gedrückt ist, drückt einen Knopf; einer nur mit Symbol zeigt seinen Buchstaben auf dem Symbol. ([obf-1303](https://github.com/paxel/oldbrainfix/issues/633))
 
 ### Behoben
 

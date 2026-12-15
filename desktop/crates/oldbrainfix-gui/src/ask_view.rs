@@ -440,10 +440,7 @@ fn field_rows(
         ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(unready_line(t, why)).color(error));
-                if ui
-                    .button(RichText::new(t.ask_open_settings()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.ask_open_settings(), text).clicked() {
                     asked.push(AskAsked::Settings);
                 }
             });
@@ -500,7 +497,7 @@ fn field_rows(
         let entered = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
         model_box(ui, t, panel, provider, asked);
         if asking {
-            if ui.button(RichText::new(t.ask_stop()).color(text)).clicked() {
+            if crate::alt_keys::button(ui, t.ask_stop(), text).clicked() {
                 asked.push(AskAsked::Stop);
             }
         } else if theme::main_action(ui, may, t.ask_button()) || (entered && may) {
@@ -512,7 +509,7 @@ fn field_rows(
         // there are earlier chats; none while a question runs, so an
         // answer never lands in another chat (obf-1232).
         if !asking && !panel.exchanges.is_empty() {
-            let new_chat = ui.button(RichText::new(t.ask_new_chat()).color(text));
+            let new_chat = crate::alt_keys::button(ui, t.ask_new_chat(), text);
             crate::spotlight::anchor(ui, "ask-new-chat", new_chat.rect);
             if new_chat.clicked() {
                 asked.push(AskAsked::NewChat);
@@ -523,9 +520,7 @@ fn field_rows(
         }
         if !asking
             && !panel.exchanges.is_empty()
-            && ui
-                .button(RichText::new(t.ask_start_over()).color(text))
-                .clicked()
+            && crate::alt_keys::button(ui, t.ask_start_over(), text).clicked()
         {
             asked.push(AskAsked::StartOver);
         }
@@ -758,10 +753,7 @@ fn thread(
                     question_bubble(ui, &failed.question, None);
                     ui.label(RichText::new(&failed.cause).color(error));
                     ui.label(RichText::new(&failed.fix).color(text));
-                    if ui
-                        .button(RichText::new(t.ask_failure_details()).color(text))
-                        .clicked()
-                    {
+                    if crate::alt_keys::button(ui, t.ask_failure_details(), text).clicked() {
                         asked.push(AskAsked::Details);
                     }
                 });

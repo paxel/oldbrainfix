@@ -152,16 +152,10 @@ pub fn form(
             Comparing::Asking => {
                 ui.label(RichText::new(t.sent_item_compare_hint(&theirs, code)).color(text));
                 ui.horizontal(|ui| {
-                    if ui
-                        .button(RichText::new(t.sent_item_codes_match()).color(text))
-                        .clicked()
-                    {
+                    if crate::alt_keys::button(ui, t.sent_item_codes_match(), text).clicked() {
                         actions.push(PersonAction::CodesCompared(true));
                     }
-                    if ui
-                        .button(RichText::new(t.sent_item_codes_differ()).color(text))
-                        .clicked()
-                    {
+                    if crate::alt_keys::button(ui, t.sent_item_codes_differ(), text).clicked() {
                         actions.push(PersonAction::CodesCompared(false));
                     }
                 });
@@ -170,10 +164,7 @@ pub fn form(
                 if comparing == Comparing::Differ {
                     ui.label(RichText::new(t.person_codes_differed()).color(text));
                 }
-                if ui
-                    .button(RichText::new(t.sent_item_compare()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.sent_item_compare(), text).clicked() {
                     actions.push(PersonAction::CompareCodes);
                 }
             }
@@ -185,10 +176,7 @@ pub fn form(
             SendBack::No => {}
             SendBack::Offered => {
                 ui.label(RichText::new(t.person_send_back_detail(shown)).color(text));
-                if ui
-                    .button(RichText::new(t.person_send_back()).color(text))
-                    .clicked()
-                {
+                if crate::alt_keys::button(ui, t.person_send_back(), text).clicked() {
                     actions.push(PersonAction::SendBack);
                 }
             }
@@ -200,17 +188,11 @@ pub fn form(
     if person.sends_changes {
         let shown = display_name(t, &person.shown.name);
         ui.label(RichText::new(t.person_send_changes_detail()).color(weak));
-        if ui
-            .button(RichText::new(t.person_send_changes(shown)).color(text))
-            .clicked()
-        {
+        if crate::alt_keys::button(ui, t.person_send_changes(shown), text).clicked() {
             actions.push(PersonAction::SendChanges);
         }
     }
-    if ui
-        .button(RichText::new(t.person_their_notes()).color(text))
-        .clicked()
-    {
+    if crate::alt_keys::button(ui, t.person_their_notes(), text).clicked() {
         actions.push(PersonAction::TheirNotes);
     }
     ui.separator();
@@ -234,7 +216,7 @@ pub fn form(
     } else {
         (t.person_block(), PersonAction::Block)
     };
-    if ui.button(RichText::new(label).color(text)).clicked() {
+    if crate::alt_keys::button(ui, label, text).clicked() {
         actions.push(asked);
     }
 }
@@ -256,16 +238,11 @@ fn for_me(
         }
         ui.add_space(12.0);
         ui.vertical(|ui| {
-            if ui
-                .button(RichText::new(t.profile_picture_choose()).color(text))
-                .clicked()
-            {
+            if crate::alt_keys::button(ui, t.profile_picture_choose(), text).clicked() {
                 actions.push(PersonAction::PickPicture);
             }
             if person.own_picture
-                && ui
-                    .button(RichText::new(t.person_their_picture()).color(text))
-                    .clicked()
+                && crate::alt_keys::button(ui, t.person_their_picture(), text).clicked()
             {
                 actions.push(PersonAction::TheirPicture);
             }

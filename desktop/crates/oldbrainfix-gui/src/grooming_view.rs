@@ -674,7 +674,7 @@ fn group_card(ui: &mut Ui, t: &L10n, group: &GroupShown, asked: &mut Vec<Groomin
             let renamed = if group.do_it {
                 design::text_button(ui, icons::EDIT, words)
             } else {
-                ui.button(RichText::new(words).color(text))
+                crate::alt_keys::button(ui, words, text)
             };
             if renamed.clicked() {
                 asked.push(GroomingAsked::Rename(id.clone()));

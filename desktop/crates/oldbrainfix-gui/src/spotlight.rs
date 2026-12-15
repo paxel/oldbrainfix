@@ -1176,14 +1176,10 @@ impl Spotlights {
                                         answer =
                                             Some(if last { Answer::End } else { Answer::Next });
                                     }
-                                    if ui
-                                        .button(RichText::new(t.spot_skip()).color(text))
-                                        .clicked()
-                                    {
+                                    if crate::alt_keys::button(ui, t.spot_skip(), text).clicked() {
                                         answer = Some(Answer::End);
                                     }
-                                    if ui
-                                        .button(RichText::new(t.spot_no_more_tips()).color(text))
+                                    if crate::alt_keys::button(ui, t.spot_no_more_tips(), text)
                                         .clicked()
                                     {
                                         answer = Some(Answer::Off);

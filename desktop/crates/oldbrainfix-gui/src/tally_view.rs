@@ -703,8 +703,7 @@ fn entry_row(
         .join(" · ");
     if removed {
         if shown.changes
-            && ui
-                .button(RichText::new(t.restore()).color(text))
+            && crate::alt_keys::button(ui, t.restore(), text)
                 .on_hover_text(&label)
                 .clicked()
         {
@@ -731,11 +730,11 @@ fn entry_row(
     open.context_menu(|ui| {
         // A pick closes the menu, also one by keyboard or screen reader,
         // which no pointer click closes.
-        if ui.button(RichText::new(t.edit()).color(text)).clicked() {
+        if crate::alt_keys::button(ui, t.edit(), text).clicked() {
             actions.push(TallyAction::EditEntry(entry.id.clone()));
             ui.close();
         }
-        if ui.button(RichText::new(t.delete()).color(text)).clicked() {
+        if crate::alt_keys::button(ui, t.delete(), text).clicked() {
             actions.push(TallyAction::Delete(entry.id.clone()));
             ui.close();
         }
@@ -1350,7 +1349,7 @@ impl FieldForm {
                         } else {
                             t.tally_hide_field()
                         };
-                        if ui.button(RichText::new(label).color(text)).clicked() {
+                        if crate::alt_keys::button(ui, label, text).clicked() {
                             intent = Some(FormIntent::Hide(!field.hidden));
                         }
                         ui.label(
