@@ -31,13 +31,19 @@ use oldbrainfix_gui::{App, Page, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-/// A store with the Area Household and one Note in the trash.
+const MILK: &str = "Buy milk";
+const PLUMBER: &str = "Call the plumber";
+
+/// A store with the Area Household, two Notes and one Note in the trash.
 fn store() -> Result<Arc<Store>, Box<dyn std::error::Error>> {
     let store = Store::in_memory(Box::new(Utc::now), || Ok(SigningKey::from_seed([3; 32])))?;
     Places::new(&store).add_area("Household")?;
     let notes = Notes::new(&store);
     let gone = notes.capture("Old chore", None, None)?.id;
     notes.trash(&gone)?;
+    for text in [MILK, PLUMBER] {
+        notes.capture(text, None, None)?;
+    }
     Ok(Arc::new(store))
 }
 
@@ -265,7 +271,13 @@ fn no_two_buttons_of_a_screen_share_a_letter() -> TestResult {
         unique(&harness, &format!("{language} Trash"), false);
         ask_empty(&mut harness, empty);
         unique(&harness, &format!("{language} Empty the trash"), true);
-        for selection in [Selection::All, Selection::Unsorted, Selection::Agenda] {
+        let selections = [
+            Selection::Dashboard,
+            Selection::All,
+            Selection::Unsorted,
+            Selection::Agenda,
+        ];
+        for selection in selections {
             let harness = window(&store, language, selection.clone());
             unique(&harness, &format!("{language} {selection:?}"), false);
         }
@@ -276,6 +288,18 @@ fn no_two_buttons_of_a_screen_share_a_letter() -> TestResult {
         let mut harness = window(&store, language, Selection::All);
         new_area(&mut harness);
         unique(&harness, &format!("{language} New Area"), true);
+        // The selection bar, two cards selected.
+        let mut harness = window(&store, language, Selection::All);
+        for (text, modifiers) in [(MILK, Modifiers::NONE), (PLUMBER, Modifiers::COMMAND)] {
+            // egui's time for a double-click runs out first.
+            harness.run_steps(50);
+            harness
+                .get_by_role_and_label(Role::Button, text)
+                .click_modifiers(modifiers);
+            harness.run();
+        }
+        assert_eq!(harness.state().selected_cards().len(), 2);
+        unique(&harness, &format!("{language} selection bar"), false);
     }
     Ok(())
 }

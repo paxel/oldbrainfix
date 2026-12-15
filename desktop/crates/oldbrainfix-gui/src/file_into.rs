@@ -251,8 +251,7 @@ impl FileIntoPicker {
             let new_topic = |ui: &mut Ui, area: &str| {
                 ui.horizontal(|ui| {
                     ui.add_space(24.0);
-                    let label = RichText::new(t.file_into_new_topic()).color(accent);
-                    ui.button(label).clicked()
+                    crate::alt_keys::button(ui, t.file_into_new_topic(), accent).clicked()
                 })
                 .inner
                 .then(|| Row::NewTopic(area.to_string()))
@@ -307,8 +306,7 @@ impl FileIntoPicker {
                     }
                 }
             }
-            let label = RichText::new(t.file_into_new_area()).color(accent);
-            if ui.button(label).clicked() {
+            if crate::alt_keys::button(ui, t.file_into_new_area(), accent).clicked() {
                 row = Some(Row::NewArea);
             }
         });

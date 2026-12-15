@@ -163,6 +163,10 @@ impl<'a> Chip<'a> {
                 rect.left() + CHIP_PAD,
                 rect.center().y - galley.size().y / 2.0,
             );
+            // Its Alt letter (obf-1303).
+            if let Some(letter) = crate::alt_keys::name(ui, &resp, self.words) {
+                crate::alt_keys::underline(ui, (at, &galley), letter, text);
+            }
             painter.galley(at, galley, text);
             if self.closes {
                 let x = egui::Rect::from_center_size(

@@ -659,12 +659,16 @@ fn line_menu(ui: &mut Ui, t: &L10n, steps: &[LineStep]) -> Option<LineStep> {
 pub fn step_button(ui: &mut Ui, t: &L10n, step: LineStep) -> bool {
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
-    let mut button = egui::Button::new(RichText::new(step_label(t, step)).color(text));
+    let words = step_label(t, step);
+    let mut button = egui::Button::new(RichText::new(words).color(text));
     if let Some(keys) = step_keys(step) {
         let keys = ui.ctx().format_shortcut(&keys);
         button = button.shortcut_text(RichText::new(keys).color(weak));
     }
-    ui.add(button).clicked()
+    let resp = ui.add(button);
+    let left = resp.rect.left() + ui.spacing().button_padding.x;
+    crate::alt_keys::mark_after(ui, &resp, words, text, left);
+    resp.clicked()
 }
 
 /// The handle a Line is dragged by (#283), beside its ⋮: the pointer a

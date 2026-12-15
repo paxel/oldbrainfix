@@ -243,7 +243,8 @@ pub fn head(ui: &mut Ui, t: &L10n, (parts, at): (&Parts, usize), edits: bool) ->
                     for (step, label) in steps {
                         let moved = stepped(&order, &note.id, step);
                         let button = egui::Button::new(RichText::new(label).color(text));
-                        if ui.add_enabled(moved.is_some(), button).clicked() {
+                        let moves = moved.is_some();
+                        if crate::alt_keys::add_enabled(ui, moves, button, label, text).clicked() {
                             asked = moved.map(PartAsk::Order);
                             ui.close();
                         }

@@ -528,6 +528,8 @@ fn image_picker(
     };
     let resp = ui.interact(rect, picker_id(field, Format::Image), sense);
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
+    // Its Alt letter as a badge on the icon (obf-1303).
+    crate::alt_keys::badged(ui, &resp, label);
     if ui.is_rect_visible(rect) {
         let fg = if enabled {
             theme::icon_button_back(ui, &resp, rect);
@@ -739,6 +741,8 @@ fn line_picker(
         info.current_text_value = Some(said.to_string());
         info
     });
+    // Its Alt letter as a badge on the icon (obf-1303).
+    crate::alt_keys::badged(ui, &resp, label);
     if ui.is_rect_visible(rect) {
         let fg = if enabled {
             theme::icon_button_back(ui, &resp, rect);
@@ -817,6 +821,8 @@ fn picker(
         info.current_text_value = Some(said.to_string());
         info
     });
+    // Its Alt letter as a badge on the icon (obf-1303).
+    crate::alt_keys::badged(ui, &resp, label);
     if ui.is_rect_visible(rect) {
         let fg = if !enabled {
             ui.visuals().weak_text_color()
@@ -992,6 +998,8 @@ fn button(
             WidgetInfo::labeled(Role::Button, enabled, label)
         }
     });
+    // Its Alt letter as a badge on the icon (obf-1303).
+    crate::alt_keys::badged(ui, &resp, label);
     if ui.is_rect_visible(rect) {
         let fg = if !enabled {
             ui.visuals().weak_text_color()

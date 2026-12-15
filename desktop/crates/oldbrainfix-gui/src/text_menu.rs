@@ -152,7 +152,7 @@ fn entries(
         let colour = ui.visuals().text_color();
         let mut entry = |ui: &mut Ui, label: &str, enabled: bool, pick: Pick| {
             let button = egui::Button::new(RichText::new(label).color(colour));
-            if ui.add_enabled(enabled, button).clicked() {
+            if crate::alt_keys::add_enabled(ui, enabled, button, label, colour).clicked() {
                 picked = Some(pick);
                 ui.close();
             }

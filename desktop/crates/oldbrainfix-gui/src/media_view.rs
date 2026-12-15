@@ -433,8 +433,9 @@ pub fn again_button(ui: &mut Ui, t: &L10n, offers: Offers, photo: bool) -> bool 
     } else {
         t.transcribe_again()
     };
-    let again = egui::Button::new(RichText::new(label).color(ui.visuals().text_color()));
-    ui.add_enabled(!busy, again).clicked()
+    let text = ui.visuals().text_color();
+    let again = egui::Button::new(RichText::new(label).color(text));
+    crate::alt_keys::add_enabled(ui, !busy, again, label, text).clicked()
 }
 
 /// What was asked of a photo.
@@ -613,7 +614,10 @@ pub fn recording_stop(ui: &mut Ui, t: &L10n, elapsed: Duration) -> bool {
     });
     let big = egui::Button::new(RichText::new(t.stop_recording()).size(18.0).color(text))
         .min_size(egui::vec2(ui.available_width(), 44.0));
-    ui.add(big).clicked()
+    let resp = ui.add(big);
+    let font = egui::FontId::proportional(18.0);
+    crate::alt_keys::mark_in(ui, &resp, t.stop_recording(), (font, text));
+    resp.clicked()
 }
 
 /// What the speech model's card asked for.
@@ -704,8 +708,10 @@ pub fn speech_card(ui: &mut Ui, t: &L10n, model: &SpeechModel) -> Option<Speech>
         ),
     ] {
         let radio =
-            egui::RadioButton::new(chosen == Some(option), RichText::new(title).color(text));
-        if ui.add_enabled(idle, radio).clicked() && chosen != Some(option) {
+            egui::RadioButton::new(chosen == Some(option), RichText::new(&title).color(text));
+        let radio = ui.add_enabled(idle, radio);
+        crate::alt_keys::mark_radio(ui, &radio, &title, text);
+        if radio.clicked() && chosen != Some(option) {
             asked = Some(Speech::Download(option));
         }
         ui.label(RichText::new(detail).small().color(weak));
@@ -716,7 +722,7 @@ pub fn speech_card(ui: &mut Ui, t: &L10n, model: &SpeechModel) -> Option<Speech>
             .color(weak),
     );
     let pick = egui::Button::new(RichText::new(t.speech_model_pick()).color(text));
-    if ui.add_enabled(idle, pick).clicked() {
+    if crate::alt_keys::add_enabled(ui, idle, pick, t.speech_model_pick(), text).clicked() {
         asked = Some(Speech::PickFile);
     }
     ui.label(

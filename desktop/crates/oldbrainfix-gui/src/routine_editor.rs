@@ -1781,9 +1781,12 @@ impl RoutineEditor {
                 crate::text_menu::show(ui, t, &field, &self.time_text);
                 let typed = ClockTime::parse(self.time_text.trim());
                 let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                let add = ui.add_enabled(
+                let add = crate::alt_keys::add_enabled(
+                    ui,
                     typed.is_some(),
                     egui::Button::new(RichText::new(t.add_time()).color(text)),
+                    t.add_time(),
+                    text,
                 );
                 if let Some(time) = typed
                     && (add.clicked() || entered)
@@ -1884,21 +1887,25 @@ impl RoutineEditor {
                 return;
             }
             let idle = self.own.converting.is_none();
-            if ui
-                .add_enabled(
-                    idle,
-                    egui::Button::new(RichText::new(t.desk_ring_own_pick()).color(text)),
-                )
-                .clicked()
+            if crate::alt_keys::add_enabled(
+                ui,
+                idle,
+                egui::Button::new(RichText::new(t.desk_ring_own_pick()).color(text)),
+                t.desk_ring_own_pick(),
+                text,
+            )
+            .clicked()
             {
                 self.own.asked = Some(OwnAsk::Pick);
             }
-            if ui
-                .add_enabled(
-                    idle,
-                    egui::Button::new(RichText::new(t.desk_ring_own_record()).color(text)),
-                )
-                .clicked()
+            if crate::alt_keys::add_enabled(
+                ui,
+                idle,
+                egui::Button::new(RichText::new(t.desk_ring_own_record()).color(text)),
+                t.desk_ring_own_record(),
+                text,
+            )
+            .clicked()
             {
                 self.own.asked = Some(OwnAsk::Record);
             }

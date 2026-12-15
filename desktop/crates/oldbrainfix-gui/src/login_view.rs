@@ -350,8 +350,7 @@ fn addresses(
                 ui.label(RichText::new(t.desk_login_app(package)).color(text));
             } else if let Some(url) = web_address(address) {
                 let link = egui::Button::new(RichText::new(address).color(accent)).frame(false);
-                if ui
-                    .add(link)
+                if crate::alt_keys::add(ui, link, address, accent)
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .on_hover_text(&url)
                     .clicked()
@@ -531,8 +530,11 @@ fn one_time_code(
             let entered = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
             // Outlined: the Note's Save is the main action (UI laws,
             // "Buttons").
-            let save = egui::Button::new(RichText::new(t.desk_login_save_code()).color(text));
-            if (ui.add_enabled(some, save).clicked() || entered) && some {
+            let words = t.desk_login_save_code();
+            let save = egui::Button::new(RichText::new(words).color(text));
+            if (crate::alt_keys::add_enabled(ui, some, save, words, text).clicked() || entered)
+                && some
+            {
                 asks.push(LoginAsk::SetCode);
             }
             if typed.code_open && design::text_button(ui, icons::CLOSE, t.cancel()).clicked() {
@@ -554,8 +556,12 @@ fn code_copied(ui: &mut Ui, t: &L10n, code: &str) -> egui::Response {
     let digits = RichText::new(grouped(code))
         .size(theme::content(ui, 18.0))
         .color(text);
-    ui.add(egui::Button::new(digits).frame(false))
-        .on_hover_cursor(egui::CursorIcon::PointingHand)
+    let resp = ui.add(egui::Button::new(digits).frame(false));
+    // Its Alt letter, of its tip's words, as a badge on the digits.
+    if let Some(letter) = crate::alt_keys::name(ui, &resp, t.desk_login_copy_code()) {
+        crate::alt_keys::badge(ui, resp.rect, letter);
+    }
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
         .on_hover_text(t.desk_login_copy_code())
 }
 
@@ -689,6 +695,10 @@ pub fn history_secret(
         egui::Button::new(RichText::new(words).color(text).background_color(ground)).frame(false);
     let resp = ui.add(button);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::accesskit::Role::Button, true, said));
+    // Its Alt letter, of what it says, as a badge on the text.
+    if let Some(letter) = crate::alt_keys::name(ui, &resp, said) {
+        crate::alt_keys::badge(ui, resp.rect, letter);
+    }
     if resp
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .on_hover_text(said)

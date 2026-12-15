@@ -1140,12 +1140,14 @@ fn op_entries<const N: usize>(
         } else {
             text
         };
-        if ui
-            .add_enabled(
-                enabled,
-                egui::Button::new(RichText::new(words).color(colour)),
-            )
-            .clicked()
+        if crate::alt_keys::add_enabled(
+            ui,
+            enabled,
+            egui::Button::new(RichText::new(words).color(colour)),
+            words,
+            colour,
+        )
+        .clicked()
         {
             *picked = Some(op);
             ui.close();
@@ -1193,7 +1195,7 @@ fn column_entries(
                 // A column lined up by default reads as left.
                 let on = now == to || (now == Align::None && to == Align::Left);
                 let entry = egui::Button::selectable(on, RichText::new(words).color(text));
-                if ui.add(entry).clicked() {
+                if crate::alt_keys::add(ui, entry, words, text).clicked() {
                     *picked = Some(Op::Align(to));
                     ui.close();
                 }

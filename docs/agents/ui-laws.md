@@ -3784,12 +3784,16 @@ There are three kinds, and an action takes the first that fits.
   letter of its words still free, else any. No two buttons of one screen
   (the dialog on top, else the window) share a letter; past 26 the rest
   have none. The shared helpers give the letters (`design::row_button`,
-  `design::text_button`, the tab buttons, `theme::primary`,
+  `design::text_button`, the tab buttons, the chips, `theme::primary`,
   `theme::main_action`, `theme::destructive`, `app::sized_icon_button`,
-  `design::framed_icon_button`, the band's buttons and
-  `alt_keys::button` for egui's own). Only Alt alone counts: AltGr,
-  Ctrl+Alt on a German keyboard, types its character, and while a text
-  field has the keyboard the letters rest.
+  `design::framed_icon_button`, the band's buttons and the Dashboard's);
+  egui's own buttons, radio buttons, links and menu entries take theirs
+  through `alt_keys::button`, `add`, `add_enabled`, `radio`,
+  `radio_value` and the `mark*` functions, and a button of a picture or
+  of covered text through `alt_keys::badged`. The cards, the rows of a
+  list and the per-card buttons are content, not buttons, and have none.
+  Only Alt alone counts: AltGr, Ctrl+Alt on a German keyboard, types its
+  character, and while a text field has the keyboard the letters rest.
 
 ### Mouse
 

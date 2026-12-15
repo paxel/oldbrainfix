@@ -244,12 +244,10 @@ fn fold(ui: &mut Ui, said: &str, open: bool) -> bool {
     };
     ui.horizontal(|ui| {
         icons::show(ui, icon, 20.0, weak);
-        ui.add(
-            egui::Button::new(RichText::new(said).color(weak))
-                .frame(false)
-                .selected(open),
-        )
-        .clicked()
+        let button = egui::Button::new(RichText::new(said).color(weak))
+            .frame(false)
+            .selected(open);
+        crate::alt_keys::add(ui, button, said, weak).clicked()
     })
     .inner
 }

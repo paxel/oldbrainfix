@@ -414,8 +414,9 @@ pub fn add_person(ui: &mut Ui, t: &L10n, form: &mut CardForm, actions: &mut Vec<
         };
         ui.label(RichText::new(answer).color(colour));
     }
-    let open = egui::Button::new(RichText::new(t.person_add_from_link()).color(text));
-    if ui.add_enabled(typed, open).clicked() {
+    let words = t.person_add_from_link();
+    let open = egui::Button::new(RichText::new(words).color(text));
+    if crate::alt_keys::add_enabled(ui, typed, open, words, text).clicked() {
         actions.push(ProfileAction::OpenCard);
     }
     let weak = ui.visuals().weak_text_color();

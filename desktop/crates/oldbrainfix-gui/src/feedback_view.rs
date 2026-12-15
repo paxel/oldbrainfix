@@ -376,16 +376,15 @@ pub fn form(
                 if theme::main_action(ui, written && fits, t.feedback_mail()) {
                     asked = Some(FeedbackAsk::Mail);
                 }
-                let save = RichText::new(t.feedback_save_file()).color(text);
-                if ui.add_enabled(written, egui::Button::new(save)).clicked() {
+                let save = egui::Button::new(RichText::new(t.feedback_save_file()).color(text));
+                let words = t.feedback_save_file();
+                if crate::alt_keys::add_enabled(ui, written, save, words, text).clicked() {
                     asked = Some(FeedbackAsk::SaveFile);
                 }
                 if picked.is_some() {
-                    let save = RichText::new(t.feedback_save_pack()).color(text);
-                    if ui
-                        .add_enabled(!form.busy, egui::Button::new(save))
-                        .clicked()
-                    {
+                    let save = egui::Button::new(RichText::new(t.feedback_save_pack()).color(text));
+                    let words = t.feedback_save_pack();
+                    if crate::alt_keys::add_enabled(ui, !form.busy, save, words, text).clicked() {
                         asked = Some(FeedbackAsk::SavePack);
                     }
                     if form.busy {

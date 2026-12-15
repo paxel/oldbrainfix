@@ -490,8 +490,12 @@ pub fn setup(
             let name = RichText::new(&field.name).strong();
             if !changes {
                 ui.label(name);
-            } else if ui.add(egui::Button::new(name).frame(false)).clicked() {
-                actions.push(TallyAction::OpenField(Some(field.id.clone())));
+            } else {
+                let strong = ui.visuals().strong_text_color();
+                let button = egui::Button::new(name).frame(false);
+                if crate::alt_keys::add(ui, button, &field.name, strong).clicked() {
+                    actions.push(TallyAction::OpenField(Some(field.id.clone())));
+                }
             }
             let unit = tally_units::shown_unit(&field.unit, system);
             let rule = rule_value(t, field.rule);
@@ -593,7 +597,7 @@ pub fn card(ui: &mut Ui, t: &L10n, shown: &TallyShown, actions: &mut Vec<TallyAc
             }
             for (whose, label) in options {
                 let on = shown.whose == whose;
-                if ui.radio(on, RichText::new(label).color(text)).clicked() && !on {
+                if crate::alt_keys::radio(ui, on, label, text).clicked() && !on {
                     actions.push(TallyAction::Whose(whose));
                 }
             }
@@ -638,11 +642,10 @@ pub fn card(ui: &mut Ui, t: &L10n, shown: &TallyShown, actions: &mut Vec<TallyAc
             let said = t.tally_older_entries(older as i64);
             let fold = ui.horizontal(|ui| {
                 icons::show(ui, icon, 20.0, weak);
-                ui.add(
-                    egui::Button::new(RichText::new(&said).color(weak))
-                        .frame(false)
-                        .selected(shown.all_shown),
-                )
+                let button = egui::Button::new(RichText::new(&said).color(weak))
+                    .frame(false)
+                    .selected(shown.all_shown);
+                crate::alt_keys::add(ui, button, &said, weak)
             });
             if fold.inner.clicked() {
                 actions.push(TallyAction::AllShown(!shown.all_shown));

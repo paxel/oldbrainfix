@@ -113,6 +113,10 @@ pub fn badge(
             WidgetInfo::labeled(Role::Label, true, &label)
         }
     });
+    // Its Alt letter as a badge, where it opens its setting (obf-1303).
+    if active {
+        crate::alt_keys::badged(ui, &resp, &label);
+    }
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
         let radius = 8.0;
@@ -228,6 +232,8 @@ pub fn menu_entry(ui: &mut Ui, (icon, colour): (char, Color32), label: &str) -> 
     );
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
+    // Its Alt letter as a badge (obf-1303).
+    crate::alt_keys::badged(ui, &resp, label);
     if ui.is_rect_visible(rect) {
         if resp.hovered() {
             ui.painter()

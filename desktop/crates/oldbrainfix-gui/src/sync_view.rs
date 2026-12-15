@@ -554,11 +554,9 @@ impl SyncHost {
                                 .format("%Y-%m-%d %H:%M")
                                 .to_string();
                             let origin = conflict_origin(t, store, &version.entry, &when);
-                            let button = egui::Button::new(
-                                RichText::new(format!("{value}\n{origin}")).color(text),
-                            );
-                            if ui
-                                .add_enabled(picks, button)
+                            let words = format!("{value}\n{origin}");
+                            let button = egui::Button::new(RichText::new(&words).color(text));
+                            if crate::alt_keys::add_enabled(ui, picks, button, &words, text)
                                 .on_hover_text(t.conflict_keep())
                                 .clicked()
                             {
@@ -625,9 +623,12 @@ impl SyncHost {
                             } else {
                                 t.paired_sync_now()
                             };
-                            let button = ui.add_enabled(
+                            let button = crate::alt_keys::add_enabled(
+                                ui,
                                 joinable,
                                 egui::Button::new(RichText::new(words).color(text)),
+                                words,
+                                text,
                             );
                             if first.as_ref() == Some(&device.id) {
                                 crate::spotlight::anchor(ui, "sync-now", button.rect);
@@ -978,20 +979,11 @@ fn bundle_section(
         ui.label(RichText::new(t.bundle_for()).color(text));
         for device in &devices {
             let on = bundle_for.as_ref() == Some(&device.id);
-            if ui
-                .radio(on, RichText::new(named(device)).color(text))
-                .clicked()
-            {
+            if crate::alt_keys::radio(ui, on, named(device), text).clicked() {
                 *bundle_for = Some(device.id.clone());
             }
         }
-        if ui
-            .radio(
-                bundle_for.is_none(),
-                RichText::new(t.bundle_everything()).color(text),
-            )
-            .clicked()
-        {
+        if crate::alt_keys::radio(ui, bundle_for.is_none(), t.bundle_everything(), text).clicked() {
             *bundle_for = None;
         }
         ui.horizontal(|ui| {

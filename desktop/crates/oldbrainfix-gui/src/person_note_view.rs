@@ -486,8 +486,7 @@ fn line_row(
             .and_then(|w| login_view::web_address(w));
         if let (Some(url), Some(website)) = (url, stored) {
             let link = egui::Button::new(RichText::new(website).color(accent)).frame(false);
-            if ui
-                .add(link)
+            if crate::alt_keys::add(ui, link, website, accent)
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
                 .on_hover_text(&url)
                 .clicked()

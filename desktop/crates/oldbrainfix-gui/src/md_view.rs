@@ -531,7 +531,7 @@ impl Viewer {
                 egui::Popup::menu(&more).show(|ui| {
                     let entry = |ui: &mut Ui, label: &str, enabled: bool| {
                         let button = egui::Button::new(RichText::new(label).color(text));
-                        ui.add_enabled(enabled, button).clicked()
+                        crate::alt_keys::add_enabled(ui, enabled, button, label, text).clicked()
                     };
                     if entry(ui, t.menu_find(), readable) {
                         self.open_find(None);
@@ -546,9 +546,9 @@ impl Viewer {
                 if importing {
                     ui.label(RichText::new(t.desk_markdown_importing()).color(weak));
                 } else {
-                    let button =
-                        egui::Button::new(RichText::new(t.desk_markdown_import()).color(text));
-                    if ui.add_enabled(readable, button).clicked() {
+                    let words = t.desk_markdown_import();
+                    let button = egui::Button::new(RichText::new(words).color(text));
+                    if crate::alt_keys::add_enabled(ui, readable, button, words, text).clicked() {
                         import = true;
                     }
                 }

@@ -42,6 +42,17 @@ pub const EN: &[(&str, char)] = &[
     ("trashThem", 'T'),
     ("moveToUnsorted", 'U'),
     ("deskTrashDeleteForGood", 'D'),
+    ("edit", 'E'),
+    ("undo", 'O'),
+    ("historyTitle", 'Y'),
+    ("folderPick", 'F'),
+    ("packTickAll", 'T'),
+    ("packUntickAll", 'U'),
+    ("deskSelectAllCards", 'A'),
+    ("stopSelecting", 'S'),
+    ("fileInto", 'F'),
+    ("mergeInto", 'G'),
+    ("moveToTrash", 'V'),
 ];
 
 /// The letters fixed for the words of the German buttons, by their
@@ -68,6 +79,17 @@ pub const DE: &[(&str, char)] = &[
     ("trashThem", 'P'),
     ("moveToUnsorted", 'U'),
     ("deskTrashDeleteForGood", 'E'),
+    ("edit", 'B'),
+    ("undo", 'R'),
+    ("historyTitle", 'V'),
+    ("folderPick", 'O'),
+    ("packTickAll", 'W'),
+    ("packUntickAll", 'B'),
+    ("deskSelectAllCards", 'U'),
+    ("stopSelecting", 'B'),
+    ("fileInto", 'G'),
+    ("mergeInto", 'Z'),
+    ("moveToTrash", 'P'),
 ];
 
 /// A button drawn in this frame.
@@ -330,11 +352,159 @@ pub fn button(ui: &mut Ui, words: impl AsRef<str>, colour: Color32) -> Response 
 /// Names `resp`, a button of egui's showing `words` in `colour` centred
 /// as egui centres them, and underlines its letter while it shows.
 pub fn mark(ui: &Ui, resp: &Response, words: &str, colour: Color32) {
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    mark_in(ui, resp, words, (font, colour));
+}
+
+/// As [`mark`], for words in `font` other than the buttons' own.
+pub fn mark_in(ui: &Ui, resp: &Response, words: &str, (font, colour): (FontId, Color32)) {
+    let inner = resp.rect.shrink2(ui.spacing().button_padding);
+    // Its words stand where the layout of `ui` aligns them along a row,
+    // as egui places them in a button wider than they are.
+    let along = ui.layout().align2().x();
+    let align = Align2([along, egui::Align::Center]);
+    mark_within(ui, resp, words, (font, colour), (inner, align));
+}
+
+/// As [`mark`], for a button egui centres its words in: one added with
+/// `add_sized`.
+pub fn mark_centred(ui: &Ui, resp: &Response, words: &str, colour: Color32) {
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let inner = resp.rect.shrink2(ui.spacing().button_padding);
+    mark_within(
+        ui,
+        resp,
+        words,
+        (font, colour),
+        (inner, Align2::CENTER_CENTER),
+    );
+}
+
+/// Names `resp`, a link of egui's showing `words` in `colour`, and
+/// underlines its letter while it shows, under the link's own line.
+pub fn mark_link(ui: &Ui, resp: &Response, words: &str, colour: Color32) {
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let inner = resp.rect;
+    mark_within(
+        ui,
+        resp,
+        words,
+        (font, colour),
+        (inner, Align2::LEFT_CENTER),
+    );
+}
+
+/// As [`mark`], for a button whose words stand from `left` on, after an
+/// icon of its own.
+pub fn mark_after(ui: &Ui, resp: &Response, words: &str, colour: Color32, left: f32) {
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let mut inner = resp.rect.shrink2(ui.spacing().button_padding);
+    inner.min.x = left;
+    mark_within(
+        ui,
+        resp,
+        words,
+        (font, colour),
+        (inner, Align2::LEFT_CENTER),
+    );
+}
+
+/// As [`mark`], for a button as wide as its row whose words stand at its
+/// left, as in a list.
+pub fn mark_left(ui: &Ui, resp: &Response, words: &str, colour: Color32) {
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let inner = resp.rect.shrink2(ui.spacing().button_padding);
+    mark_within(
+        ui,
+        resp,
+        words,
+        (font, colour),
+        (inner, Align2::LEFT_CENTER),
+    );
+}
+
+/// Names `resp`, a radio button of egui's showing `words` in `colour`
+/// after its circle, and underlines its letter while it shows.
+pub fn mark_radio(ui: &Ui, resp: &Response, words: &str, colour: Color32) {
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let spacing = ui.spacing();
+    let mut inner = resp.rect;
+    inner.min.x += spacing.icon_width + spacing.icon_spacing;
+    mark_within(
+        ui,
+        resp,
+        words,
+        (font, colour),
+        (inner, Align2::LEFT_CENTER),
+    );
+}
+
+/// Underlines the letter of `resp` in `words` laid out in `inner` as
+/// `align` places them, where it shows.
+fn mark_within(
+    ui: &Ui,
+    resp: &Response,
+    words: &str,
+    (font, colour): (FontId, Color32),
+    (inner, align): (Rect, Align2),
+) {
     let Some(letter) = name(ui, resp, words) else {
         return;
     };
-    let font = egui::TextStyle::Button.resolve(ui.style());
     let galley = ui.painter().layout_no_wrap(words.to_string(), font, colour);
-    let at = resp.rect.center() - galley.size() / 2.0;
+    let at = align.align_size_within_rect(galley.size(), inner).min;
     underline(ui, (at, &galley), letter, colour);
+}
+
+/// `button`, a button of egui's showing `words` in `colour`, added to
+/// `ui` with its letter, as [`mark`].
+pub fn add(ui: &mut Ui, button: egui::Button<'_>, words: &str, colour: Color32) -> Response {
+    let resp = ui.add(button);
+    mark(ui, &resp, words, colour);
+    resp
+}
+
+/// As [`add`], the button pressable only while `enabled`.
+pub fn add_enabled(
+    ui: &mut Ui,
+    enabled: bool,
+    button: egui::Button<'_>,
+    words: &str,
+    colour: Color32,
+) -> Response {
+    let resp = ui.add_enabled(enabled, button);
+    mark(ui, &resp, words, colour);
+    resp
+}
+
+/// A radio button of egui's, `on` or not, of `words` in `colour`, with
+/// its letter, as [`mark_radio`].
+pub fn radio(ui: &mut Ui, on: bool, words: impl AsRef<str>, colour: Color32) -> Response {
+    let words = words.as_ref();
+    let resp = ui.radio(on, egui::RichText::new(words).color(colour));
+    mark_radio(ui, &resp, words, colour);
+    resp
+}
+
+/// A radio button of egui's setting `current` to `value`, of `words` in
+/// `colour`, with its letter, as [`mark_radio`].
+pub fn radio_value<V: PartialEq>(
+    ui: &mut Ui,
+    current: &mut V,
+    value: V,
+    words: impl AsRef<str>,
+    colour: Color32,
+) -> Response {
+    let words = words.as_ref();
+    let resp = ui.radio_value(current, value, egui::RichText::new(words).color(colour));
+    mark_radio(ui, &resp, words, colour);
+    resp
+}
+
+/// Names `resp`, a button of `words` that shows only an icon or a
+/// picture, and shows its letter as a [`badge`] on it while it shows.
+pub fn badged(ui: &Ui, resp: &Response, words: &str) {
+    if let Some(letter) = name(ui, resp, words) {
+        badge(ui, resp.rect, letter);
+    }
 }

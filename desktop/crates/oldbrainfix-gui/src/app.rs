@@ -18754,10 +18754,10 @@ impl App {
                 // The reading view and back (#322), at the bar's end in
                 // both.
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let label = RichText::new(t.note_window_reading_view()).color(text);
-                    let button = ui
-                        .add(egui::Button::new(label).selected(reading))
-                        .on_hover_text("F9");
+                    let words = t.note_window_reading_view();
+                    let label = RichText::new(words).color(text);
+                    let button = egui::Button::new(label).selected(reading);
+                    let button = crate::alt_keys::add(ui, button, words, text).on_hover_text("F9");
                     if button.clicked() {
                         actions.push(Action::ReadingView(!reading));
                     }
@@ -19308,17 +19308,14 @@ impl App {
                                     picked = Some(action);
                                 }
                             }
-                            let pack = RichText::new(t.export_as_pack()).color(text);
-                            if ui.button(pack).clicked() {
+                            if crate::alt_keys::button(ui, t.export_as_pack(), text).clicked() {
                                 picked = Some(Action::ExportPack(area.id.clone()));
                             }
-                            let axt = RichText::new(t.export_as_axt()).color(text);
-                            if ui.button(axt).clicked() {
+                            if crate::alt_keys::button(ui, t.export_as_axt(), text).clicked() {
                                 picked = Some(Action::ExportAxt(AxtOf::Place(area.id.clone())));
                             }
                             // To an app nearby (obf-1033).
-                            let nearby = RichText::new(t.nearby_send()).color(text);
-                            if ui.button(nearby).clicked() {
+                            if crate::alt_keys::button(ui, t.nearby_send(), text).clicked() {
                                 picked = Some(Action::SendNearby(AxtOf::Place(area.id.clone())));
                             }
                         });
@@ -19699,15 +19696,14 @@ impl App {
                             }
                             actions.push(asked);
                         }
-                        if let Some((offered, action)) = offer {
-                            let button = RichText::new(offered).strong().color(colour);
-                            if ui.button(button).clicked() {
-                                let action = Action::Ai(action);
-                                if reviews(&action) {
-                                    actions.extend(leave.iter().cloned());
-                                }
-                                actions.push(action);
+                        if let Some((offered, action)) = offer
+                            && crate::alt_keys::strong_button(ui, offered, colour).clicked()
+                        {
+                            let action = Action::Ai(action);
+                            if reviews(&action) {
+                                actions.extend(leave.iter().cloned());
                             }
+                            actions.push(action);
                         }
                     });
                 });
@@ -20631,7 +20627,7 @@ impl App {
                     for (label, place) in places {
                         let on = self.selection == place;
                         let button = egui::Button::selectable(on, RichText::new(label).color(text));
-                        if ui.add(button).clicked() {
+                        if crate::alt_keys::add(ui, button, label, text).clicked() {
                             actions.push(Action::Select(place));
                             ui.close();
                         }
@@ -20648,7 +20644,7 @@ impl App {
                 ] {
                     let on = cards && compact == wanted;
                     let button = egui::Button::selectable(on, RichText::new(label).color(text));
-                    if ui.add_enabled(cards, button).clicked() {
+                    if crate::alt_keys::add_enabled(ui, cards, button, label, text).clicked() {
                         actions.push(Action::Compact(wanted));
                         ui.close();
                     }
@@ -20663,7 +20659,7 @@ impl App {
                     ] {
                         let on = self.theme == choice;
                         let button = egui::Button::selectable(on, RichText::new(label).color(text));
-                        if ui.add(button).clicked() {
+                        if crate::alt_keys::add(ui, button, label, text).clicked() {
                             actions.push(Action::Theme(choice));
                             ui.close();
                         }
@@ -20679,7 +20675,7 @@ impl App {
                     ] {
                         let on = self.text_size == size;
                         let button = egui::Button::selectable(on, RichText::new(label).color(text));
-                        if ui.add(button).clicked() {
+                        if crate::alt_keys::add(ui, button, label, text).clicked() {
                             actions.push(Action::TextSize(size));
                             ui.close();
                         }
@@ -21175,10 +21171,11 @@ impl App {
         let (undoes, redoes, changed) = self.note_steps();
         let more = icon_button(ui, icons::MORE_VERT, t.desk_note_more(), text);
         egui::Popup::menu(&more).show(|ui| {
-            let revert = egui::Button::new(RichText::new(t.desk_note_revert_all()).color(text));
+            let words = t.desk_note_revert_all();
+            let revert = egui::Button::new(RichText::new(words).color(text));
             // Closed by keyboard and screen reader too (UI laws, "Menu bar
             // and keys").
-            if ui.add_enabled(changed, revert).clicked() {
+            if crate::alt_keys::add_enabled(ui, changed, revert, words, text).clicked() {
                 actions.push(Action::AskRevert);
                 ui.close();
             }
@@ -22428,8 +22425,7 @@ impl App {
                     actions.push(Action::Select(Selection::Place(id.clone())));
                 }
                 resp.context_menu(|ui| {
-                    let label = RichText::new(t.remove_from_favourites()).color(text);
-                    if ui.button(label).clicked() {
+                    if crate::alt_keys::button(ui, t.remove_from_favourites(), text).clicked() {
                         actions.push(Action::Star(id.clone(), false));
                         ui.close();
                     }
@@ -22728,7 +22724,10 @@ impl App {
                 // Greyed while one of them is of a Kind that never merges
                 // (obf-1236).
                 let merge = egui::Button::new(RichText::new(t.merge_into()).color(text));
-                if changes && ui.add_enabled(merges, merge).clicked() {
+                if changes
+                    && crate::alt_keys::add_enabled(ui, merges, merge, t.merge_into(), text)
+                        .clicked()
+                {
                     actions.push(if unsorted {
                         Action::AskAddToNote(chosen.clone())
                     } else {
@@ -23085,7 +23084,7 @@ impl App {
             label.strong()
         };
         let button = egui::Button::new(label).min_size(egui::vec2(0.0, sizes.row));
-        MenuButton::from_button(button)
+        let menu = MenuButton::from_button(button)
             .config(MenuConfig::new().close_behavior(PopupCloseBehavior::CloseOnClickOutside))
             .ui(ui, |ui| {
                 let mut me = filter.me;
@@ -23112,6 +23111,14 @@ impl App {
                     ui.close();
                 }
             });
+        // Its Alt letter (obf-1303).
+        let font = FontId::proportional(sizes.words);
+        let colour = if filter.is_everyone() {
+            text
+        } else {
+            ui.visuals().strong_text_color()
+        };
+        crate::alt_keys::mark_in(ui, &menu.0, t.person_filter(), (font, colour));
     }
 
     /// Who the person filter keeps, by id (none for Me) and the name
@@ -24379,7 +24386,8 @@ impl App {
                         let added = pins.buttons(ui, true, |ui| {
                             ui.horizontal_wrapped(|ui| {
                                 let add = egui::Button::new(RichText::new(t.add()).color(text));
-                                ui.add_enabled(ready, add).clicked()
+                                crate::alt_keys::add_enabled(ui, ready, add, t.add(), text)
+                                    .clicked()
                             })
                             .inner
                         });
@@ -24965,7 +24973,7 @@ impl App {
                             [ui.available_width(), 32.0],
                             egui::Button::new(RichText::new(label).color(text)),
                         );
-                        crate::alt_keys::mark(ui, &resp, label, text);
+                        crate::alt_keys::mark_centred(ui, &resp, label, text);
                         resp.clicked()
                     };
                     if wide(ui, t.import_keep_zip()) {
@@ -25039,7 +25047,7 @@ impl App {
                                 ui.add_sized([ui.available_width(), 32.0], button)
                             })
                             .inner;
-                        crate::alt_keys::mark(ui, &resp, label, text);
+                        crate::alt_keys::mark_centred(ui, &resp, label, text);
                         if resp.clicked() {
                             actions.push(asked);
                         }
@@ -25060,7 +25068,7 @@ impl App {
                         [ui.available_width(), 32.0],
                         egui::Button::new(RichText::new(t.nearby_take()).color(text)),
                     );
-                    crate::alt_keys::mark(ui, &nearby, t.nearby_take(), text);
+                    crate::alt_keys::mark_centred(ui, &nearby, t.nearby_take(), text);
                     // Its tip (obf-1033) stands on the button.
                     spotlight::anchor(ui, "imports-nearby", nearby.rect);
                     if nearby.clicked() {
@@ -27966,7 +27974,15 @@ fn importance_entries(ui: &mut Ui, t: &L10n, keys: bool) -> Option<Importance> {
         if keys {
             button = button.shortcut_text(RichText::new(key).color(weak));
         }
-        if ui.add(button).clicked() {
+        let resp = ui.add(button);
+        crate::alt_keys::mark_after(
+            ui,
+            &resp,
+            label,
+            text,
+            resp.rect.left() + ui.spacing().button_padding.x,
+        );
+        if resp.clicked() {
             picked = Some(importance);
             ui.close();
         }
@@ -27989,7 +28005,15 @@ fn menu_entries<const N: usize>(
         if let Some(keys) = keys {
             button = button.shortcut_text(RichText::new(keys).color(weak));
         }
-        if ui.add_enabled(enabled, button).clicked() {
+        let resp = ui.add_enabled(enabled, button);
+        crate::alt_keys::mark_after(
+            ui,
+            &resp,
+            label,
+            text,
+            resp.rect.left() + ui.spacing().button_padding.x,
+        );
+        if resp.clicked() {
             actions.push(action);
             ui.close();
         }
@@ -28270,6 +28294,8 @@ pub(crate) fn step_button(
     let sense = if on { Sense::click() } else { Sense::hover() };
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(24.0, 24.0), sense);
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, on, label));
+    // Its Alt letter as a badge on the icon (obf-1303).
+    crate::alt_keys::badged(ui, &resp, label);
     let colour = if on {
         theme::icon_button_back(ui, &resp, rect);
         colour
@@ -29092,7 +29118,8 @@ fn people_row(
     ui.horizontal(|ui| {
         let open = t.person_open(&name);
         let picture = profile_view::person_button(ui, pictures, person, 32.0, &open);
-        let line = ui.add(egui::Button::new(RichText::new(&name).color(text)).frame(false));
+        let line = egui::Button::new(RichText::new(&name).color(text)).frame(false);
+        let line = crate::alt_keys::add(ui, line, &name, text);
         if picture.clicked() || line.clicked() {
             asked.push(person.id.clone());
         }
@@ -29391,7 +29418,7 @@ fn share_form(
             (AreaRole::Member, t.role_member(), t.role_member_detail()),
             (AreaRole::Manager, t.role_manager(), t.role_manager_detail()),
         ] {
-            ui.radio_value(role, choice, RichText::new(label).color(text));
+            crate::alt_keys::radio_value(ui, role, choice, label, text);
             ui.label(RichText::new(detail).small().color(weak));
         }
     } else {
@@ -29482,7 +29509,7 @@ fn transport_form(
             t.transport_bundle_detail(),
         ),
     ] {
-        ui.radio_value(transport, choice, RichText::new(label).color(text));
+        crate::alt_keys::radio_value(ui, transport, choice, label, text);
         ui.label(RichText::new(detail).small().color(weak));
     }
     dialog_box::buttons(ui, |ui| {
@@ -29642,17 +29669,15 @@ fn send_form(
     );
     ui.label(RichText::new(t.send_who()).color(text));
     for (i, r) in recipients.iter().enumerate() {
-        ui.radio_value(
+        crate::alt_keys::radio_value(
+            ui,
             picked,
             SendTo::Person(i),
-            RichText::new(t.send_encrypted(profile_view::display_name(t, &r.name))).color(text),
+            t.send_encrypted(profile_view::display_name(t, &r.name)),
+            text,
         );
     }
-    ui.radio_value(
-        picked,
-        SendTo::Anyone,
-        RichText::new(t.send_anyone()).color(text),
-    );
+    crate::alt_keys::radio_value(ui, picked, SendTo::Anyone, t.send_anyone(), text);
     if *picked == SendTo::Anyone {
         ui.label(RichText::new(t.send_plain_hint()).color(text));
     }
@@ -30046,11 +30071,16 @@ fn held_sent_item_form(ui: &mut Ui, t: &L10n, held: &HeldSentItem, actions: &mut
     title(ui, &t.sent_item_from(name));
     ui.label(RichText::new(t.sent_item_stranger()).color(ui.visuals().hyperlink_color));
     ui.label(RichText::new(t.sent_item_hidden()).color(text));
-    let wide = |ui: &mut Ui, label: RichText| {
-        ui.add_sized([ui.available_width(), 32.0], egui::Button::new(label))
-            .clicked()
+    let wide = |ui: &mut Ui, words: &str, label: RichText| {
+        let resp = ui.add_sized([ui.available_width(), 32.0], egui::Button::new(label));
+        crate::alt_keys::mark_centred(ui, &resp, words, text);
+        resp.clicked()
     };
-    if wide(ui, RichText::new(t.sent_item_show()).strong()) {
+    if wide(
+        ui,
+        t.sent_item_show(),
+        RichText::new(t.sent_item_show()).strong(),
+    ) {
         actions.push(Action::ShowSent);
     }
     ui.horizontal(|ui| {
@@ -30186,12 +30216,16 @@ fn area_look_form(
             }
             ui.horizontal_wrapped(|ui| {
                 if i == 0
-                    && ui
-                        .add(egui::Button::selectable(
+                    && crate::alt_keys::add(
+                        ui,
+                        egui::Button::selectable(
                             icon.is_none(),
                             RichText::new(t.no_icon()).color(text),
-                        ))
-                        .clicked()
+                        ),
+                        t.no_icon(),
+                        text,
+                    )
+                    .clicked()
                 {
                     *icon = None;
                 }
@@ -30230,12 +30264,13 @@ fn area_colours(ui: &mut Ui, t: &L10n, colour: &mut Option<String>) {
     let dark = ui.visuals().dark_mode;
     ui.label(RichText::new(t.colour_heading()).strong());
     ui.horizontal_wrapped(|ui| {
-        if ui
-            .add(egui::Button::selectable(
-                colour.is_none(),
-                RichText::new(t.no_colour()).color(text),
-            ))
-            .clicked()
+        if crate::alt_keys::add(
+            ui,
+            egui::Button::selectable(colour.is_none(), RichText::new(t.no_colour()).color(text)),
+            t.no_colour(),
+            text,
+        )
+        .clicked()
         {
             *colour = None;
         }
@@ -30448,7 +30483,7 @@ fn quick_capture_card(
             let ring = ui.visuals().selection.stroke.color;
             button = button.stroke(egui::Stroke::new(2.0, ring));
         }
-        let record = ui.add(button);
+        let record = crate::alt_keys::add(ui, button, label, text);
         if record.clicked() {
             actions.push(Action::RecordHotkey(!recording.on));
         } else if recording.on && ui.input(|i| i.pointer.any_pressed()) && !record.hovered() {
@@ -30677,9 +30712,7 @@ pub(crate) fn radio_column<T: PartialEq + Copy>(
     let text = ui.visuals().text_color();
     let mut changed = false;
     for (value, label) in options {
-        changed |= ui
-            .radio_value(current, value, RichText::new(label).color(text))
-            .clicked();
+        changed |= crate::alt_keys::radio_value(ui, current, value, label, text).clicked();
     }
     changed
 }
@@ -32368,10 +32401,8 @@ fn format_dialog(
                 actions.push(Action::Badge(None));
             }
             // The person's own grammars (obf-1285), out of the Settings.
-            if ui
-                .button(RichText::new(t.grammars_open()).color(ui.visuals().text_color()))
-                .clicked()
-            {
+            let text = ui.visuals().text_color();
+            if crate::alt_keys::button(ui, t.grammars_open(), text).clicked() {
                 actions.push(Action::Badge(None));
                 actions.push(Action::OpenPage(Page::CodeLanguages));
             }
@@ -32516,15 +32547,17 @@ fn group_fold(ui: &mut Ui, (icon, name): (char, &str), open: bool, width: f32) -
 /// before its words.
 fn group_button(ui: &mut Ui, icon: Option<char>, label: &str) -> egui::Response {
     let text = ui.visuals().text_color();
-    let words = RichText::new(label).color(text);
     let Some(icon) = icon else {
-        return ui.button(words);
+        return crate::alt_keys::button(ui, label, text);
     };
+    let words = RichText::new(label).color(text);
     let at = egui::IdSalt::new(("group button icon", label));
     let shown =
         egui::Button::new((egui::Atom::custom(at, egui::Vec2::splat(18.0)), words)).atom_ui(ui);
     if let Some(rect) = shown.rect(at) {
         icons::paint(ui.painter(), rect, icon, text);
+        let left = rect.right() + ui.spacing().icon_spacing;
+        crate::alt_keys::mark_after(ui, &shown.response, label, text, left);
     }
     shown.response
 }
@@ -33384,6 +33417,8 @@ fn band_search(
         let label = t.clear_search();
         let clear = ui.interact(target, id.with("clear"), Sense::click());
         clear.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
+        // Its Alt letter as a badge on the icon (obf-1303).
+        crate::alt_keys::badged(ui, &clear, label);
         theme::icon_button_back(ui, &clear, target);
         icons::paint(ui.painter(), at, icons::CLOSE, text);
         if clear.on_hover_text(label).clicked() {
@@ -34938,7 +34973,11 @@ fn kinded_text(
         let asked = RichText::new(t.desk_add_description())
             .size(theme::content(ui, DESCRIPTION_SIZE))
             .color(weak);
-        if ui.add(egui::Button::new(asked).frame(false)).clicked() {
+        let button = ui.add(egui::Button::new(asked).frame(false));
+        let font = FontId::proportional(theme::content(ui, DESCRIPTION_SIZE));
+        let words = t.desk_add_description();
+        crate::alt_keys::mark_in(ui, &button, words, (font, weak));
+        if button.clicked() {
             *editing = true;
             *focus = true;
         }
@@ -36648,7 +36687,8 @@ fn note_card(
                     };
                     let merges = along.is_none_or(|a| a.merges);
                     let button = egui::Button::new(RichText::new(&merge_into).color(text));
-                    if ui.add_enabled(merges, button).clicked() {
+                    if crate::alt_keys::add_enabled(ui, merges, button, &merge_into, text).clicked()
+                    {
                         picked = Some(merge);
                     }
                 }

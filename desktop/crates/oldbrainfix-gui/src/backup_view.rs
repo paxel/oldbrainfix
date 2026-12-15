@@ -305,11 +305,13 @@ fn choice(ui: &mut Ui, detail: &str, label: &str) -> bool {
     let weak = ui.visuals().weak_text_color();
     ui.add_space(8.0);
     ui.label(RichText::new(detail).color(weak));
-    ui.add_sized(
+    let resp = ui.add_sized(
         [ui.available_width(), 32.0],
         egui::Button::new(RichText::new(label).strong()),
-    )
-    .clicked()
+    );
+    let strong = ui.visuals().strong_text_color();
+    crate::alt_keys::mark_centred(ui, &resp, label, strong);
+    resp.clicked()
 }
 
 /// The first start's view's content, but for the adding of a Device of

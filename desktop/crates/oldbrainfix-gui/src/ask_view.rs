@@ -380,7 +380,8 @@ pub fn page(
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(t.ask_task_waits()).color(text));
             let review = egui::Button::new(RichText::new(t.ai_review_open()).color(text));
-            let review = ui.add_enabled(shown.reviews, review);
+            let words = t.ai_review_open();
+            let review = crate::alt_keys::add_enabled(ui, shown.reviews, review, words, text);
             crate::spotlight::anchor(ui, "ask-review", review.rect);
             if review.clicked() {
                 asked.push(AskAsked::Review);
@@ -577,7 +578,7 @@ fn chats_menu(ui: &mut Ui, t: &L10n, panel: &AskPanel, asked: &mut Vec<AskAsked>
             .show(ui, |ui| {
                 for (at, question) in panel.chats.iter().enumerate() {
                     let row = egui::Button::new(RichText::new(question).color(text)).truncate();
-                    if ui.add(row).clicked() {
+                    if crate::alt_keys::add(ui, row, question, text).clicked() {
                         asked.push(AskAsked::OpenChat(at));
                         ui.close();
                     }
@@ -668,7 +669,7 @@ fn model_rows(
                 RichText::new(model.as_str()).color(text),
             )
             .min_size(egui::vec2(room, 0.0));
-            if ui.add(row).clicked() {
+            if crate::alt_keys::add(ui, row, model.as_str(), text).clicked() {
                 panel.model = model.clone();
                 panel.model_typed = false;
                 asked.push(AskAsked::Model(model.clone()));
@@ -778,6 +779,7 @@ const BUBBLE_PAD: egui::Margin = egui::Margin::symmetric(12, 8);
 fn question_bubble(ui: &mut Ui, question: &str, edit: Option<(&str, bool)>) -> bool {
     let (fill, ink) = theme::question_bubble(ui.visuals().dark_mode);
     let pad = BUBBLE_PAD.sum();
+    let words_of_edit = edit.map(|(words, _)| words);
     let edit = edit.map(|(words, enabled)| {
         let label = RichText::new(words).color(ui.visuals().text_color());
         (label, enabled)
@@ -818,7 +820,10 @@ fn question_bubble(ui: &mut Ui, question: &str, edit: Option<(&str, bool)>) -> b
                 .inner_margin(BUBBLE_PAD)
                 .show(ui, |ui| ui.add(egui::Label::new(words)));
             if let Some((label, enabled)) = edit {
-                clicked = ui.add_enabled(enabled, egui::Button::new(label)).clicked();
+                let text = ui.visuals().text_color();
+                let button = egui::Button::new(label);
+                let words = words_of_edit.unwrap_or_default();
+                clicked = crate::alt_keys::add_enabled(ui, enabled, button, words, text).clicked();
             }
         },
     );
@@ -867,9 +872,10 @@ fn answer_rows(
         }
         ui.label(RichText::new(heading).small().color(weak));
         for (id, title) in notes {
-            let link = ui
-                .link(RichText::new(title).color(ui.visuals().hyperlink_color))
-                .on_hover_cursor(egui::CursorIcon::PointingHand);
+            let colour = ui.visuals().hyperlink_color;
+            let link = ui.link(RichText::new(title).color(colour));
+            crate::alt_keys::mark_link(ui, &link, title, colour);
+            let link = link.on_hover_cursor(egui::CursorIcon::PointingHand);
             if link.clicked() {
                 asked.push(AskAsked::OpenNote(id.clone()));
             }
@@ -890,10 +896,10 @@ fn answer_rows(
                 }
             }
             Some(note) => {
-                if ui
-                    .link(RichText::new(t.ask_kept()).color(ui.visuals().hyperlink_color))
-                    .clicked()
-                {
+                let colour = ui.visuals().hyperlink_color;
+                let link = ui.link(RichText::new(t.ask_kept()).color(colour));
+                crate::alt_keys::mark_link(ui, &link, t.ask_kept(), colour);
+                if link.clicked() {
                     asked.push(AskAsked::OpenNote(note.clone()));
                 }
             }
@@ -908,12 +914,14 @@ fn answer_rows(
             asked.push(AskAsked::Report(at));
         }
     });
-    if let Some((note, title)) = &exchange.added
-        && ui
-            .link(RichText::new(t.ask_added_to(title)).color(ui.visuals().hyperlink_color))
-            .clicked()
-    {
-        asked.push(AskAsked::OpenNote(note.clone()));
+    if let Some((note, title)) = &exchange.added {
+        let colour = ui.visuals().hyperlink_color;
+        let words = t.ask_added_to(title);
+        let link = ui.link(RichText::new(&words).color(colour));
+        crate::alt_keys::mark_link(ui, &link, &words, colour);
+        if link.clicked() {
+            asked.push(AskAsked::OpenNote(note.clone()));
+        }
     }
 }
 
