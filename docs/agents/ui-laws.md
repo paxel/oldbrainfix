@@ -1968,9 +1968,11 @@ There are three kinds, and an action takes the first that fits.
   touch-down so a quick short flick switches both ways; letting go past
   the middle or with a fling switches, otherwise they spring back. All
   three are built with the first and kept, so a swipe builds none. Back,
-  by the system or the Areas list's bar's arrow, goes one page back, the
-  Areas list to the Agenda and the Agenda to the Dashboard, where it
-  leaves the app; the Dashboard's buttons move between them too;
+  by the system or the arrow in the bar of the Areas list and of the
+  Agenda (obf-1311), goes one page back, the Areas list to the Agenda
+  and the Agenda to the Dashboard, where it leaves the app; the
+  Dashboard's bar has no arrow. On the big screen both arrows stay,
+  beside the sidebar's Dashboard and Agenda; the Dashboard's buttons move between them too;
   nothing else does, and the lock goes back to the Dashboard.
   An app link to the Agenda and a tap on the Catch-up Notification show
   the Agenda. An Area, a Topic and their Notes are pages pushed on top,
@@ -2304,7 +2306,8 @@ There are three kinds, and an action takes the first that fits.
 ### Agenda
 
 - **The Agenda's bar on the phone says "Agenda"** (obf-1308), the
-  brain picture and "Old Brain Fix" being the Dashboard's, and **holds
+  brain picture and "Old Brain Fix" being the Dashboard's, with the
+  arrow back to the Dashboard left of it (obf-1311), and **holds
   3** (obf-1185, obf-1276, obf-1279), in this order: All Routines and Reminders, Month calendar
   (obf-1167) and Running. Ask and the Profile picture left it for the
   Dashboard (obf-1276); the folder, Quiet today, New Routine and New

@@ -159,6 +159,28 @@ void main() {
     expect(find.byType(ProfileScreen), findsOneWidget);
   });
 
+  testWidgets('the Agenda\'s back, left of its title, leads to the '
+      'Dashboard (obf-1311)', (tester) async {
+    await start(tester);
+    await tap(tester, button('agenda'));
+    expect(shows(AgendaScreen), isTrue);
+    final bar = find.descendant(
+      of: find.byType(AgendaScreen),
+      matching: find.byType(AppBar),
+    );
+    final back = find.descendant(of: bar, matching: find.byType(BackButton));
+    expect(back, findsOneWidget);
+    final title = find.descendant(of: bar, matching: find.text('Agenda'));
+    expect(tester.getRect(back).right, lessThan(tester.getRect(title).left));
+    expect(
+      tester.getRect(back).center.dy,
+      closeTo(tester.getRect(title).center.dy, 1),
+    );
+    await tap(tester, back);
+    expect(shows(DashboardScreen), isTrue);
+    expect(shows(AgendaScreen), isFalse);
+  });
+
   testWidgets('the Agenda\'s bar has neither the Profile nor Ask', (
     tester,
   ) async {

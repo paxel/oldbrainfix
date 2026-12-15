@@ -752,8 +752,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AgendaScreen), findsOneWidget);
       expect(find.byType(AreasScreen), findsNothing);
-      // The Agenda has no way back in its bar.
-      expect(find.byType(BackButton), findsNothing);
+      // The Agenda's way back in its bar leads to the Dashboard
+      // (obf-1311).
+      expect(find.byType(BackButton), findsOneWidget);
 
       // The system's back, from an Area to the Areas list to the Agenda.
       await swipeToAreas(tester);

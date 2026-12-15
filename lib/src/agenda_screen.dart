@@ -1572,6 +1572,10 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
             // The brain and the app's name went to the Dashboard's bar
             // (obf-1308).
             title: t.agenda,
+            // Back to the Dashboard, as the system's back and a swipe right
+            // go (obf-1311); on the big screen too, as the Areas list's back
+            // to the Agenda stays there beside the sidebar.
+            onBack: widget.pager.showDashboard,
             actions: [
               // What does not fit goes into ⋮, All Routines and Running
               // first (UI laws, "The bar", obf-1185). The folder, Ask, the

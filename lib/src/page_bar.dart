@@ -159,8 +159,8 @@ class _BarMore extends StatelessWidget {
 /// the one row: an empty row above it would hold nothing. [titleIcon], at
 /// most 36 wide, stands before the title. The [SyncLine] runs along its
 /// bottom while this Device syncs (#225). [onBack] is the way back of a
-/// page that is no route of its own, the Areas list beside the Agenda
-/// (#258). [background], where given, fills the bar instead of the
+/// page that is no route of its own, the Agenda beside the Dashboard and
+/// the Areas list beside the Agenda (#258, obf-1311). [background], where given, fills the bar instead of the
 /// theme's colour: the pages with a search bar set their header off from
 /// the page with it (#351, obf-1041).
 AppBar pageBar(
