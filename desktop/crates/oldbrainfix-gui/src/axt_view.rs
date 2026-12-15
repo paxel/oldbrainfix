@@ -428,7 +428,7 @@ pub fn opened_form(ui: &mut Ui, t: &L10n, opened: &mut AxtOpened, asked: &mut Op
     } else {
         (t.cancel(), t.axt_take())
     };
-    ui.horizontal(|ui| {
+    crate::dialog_box::buttons(ui, |ui| {
         if design::row_button(ui, cancel).clicked() {
             *asked = Some(AxtAsk::Cancel);
         }

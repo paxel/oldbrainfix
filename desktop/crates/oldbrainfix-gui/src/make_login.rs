@@ -95,7 +95,7 @@ pub fn dialog(
         lines,
     );
     let mut asked = None;
-    ui.horizontal(|ui| {
+    crate::dialog_box::buttons(ui, |ui| {
         if design::row_button(ui, t.cancel()).clicked() {
             asked = Some(MakeLoginAsk::Cancel);
         }

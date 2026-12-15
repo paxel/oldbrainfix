@@ -1013,30 +1013,28 @@ pub(crate) fn question(
         .corner_radius(theme::CARD_RADIUS)
         .inner_margin(Margin::same(20));
     let mut answer = None;
-    let modal = egui::Modal::new(Id::unique("table delete"))
-        .frame(frame)
-        .show(ctx, |ui| {
-            ui.set_width(360.0);
-            ui.spacing_mut().item_spacing.y = 10.0;
-            let text = ui.visuals().text_color();
-            let question = if deleting.gone {
-                t.table_delete_table_question()
-            } else if deleting.column {
-                t.table_delete_column_question()
-            } else {
-                t.table_delete_row_question()
-            };
-            crate::design::dialog_title(ui, question);
-            ui.label(RichText::new(t.table_delete_body()).color(text));
-            ui.horizontal_wrapped(|ui| {
-                if design::row_button(ui, t.cancel()).clicked() {
-                    answer = Some(false);
-                }
-                if theme::destructive(ui, true, t.delete()).clicked() {
-                    answer = Some(true);
-                }
-            });
+    let id = Id::unique("table delete");
+    let modal = crate::dialog_box::show(ctx, (id, ()), frame, |ui| {
+        ui.spacing_mut().item_spacing.y = 10.0;
+        let text = ui.visuals().text_color();
+        let question = if deleting.gone {
+            t.table_delete_table_question()
+        } else if deleting.column {
+            t.table_delete_column_question()
+        } else {
+            t.table_delete_row_question()
+        };
+        crate::design::dialog_title(ui, question);
+        ui.label(RichText::new(t.table_delete_body()).color(text));
+        crate::dialog_box::buttons(ui, |ui| {
+            if design::row_button(ui, t.cancel()).clicked() {
+                answer = Some(false);
+            }
+            if theme::destructive(ui, true, t.delete()).clicked() {
+                answer = Some(true);
+            }
         });
+    });
     if modal.should_close() && answer.is_none() {
         answer = Some(false);
     }

@@ -45,6 +45,7 @@ pub mod covered;
 pub mod crash_copies;
 pub mod dashboard_view;
 pub mod design;
+pub mod dialog_box;
 pub mod doodles;
 pub mod enrich;
 pub mod feedback_view;

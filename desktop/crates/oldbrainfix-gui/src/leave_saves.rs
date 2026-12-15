@@ -40,7 +40,7 @@ pub fn question(ui: &mut Ui, t: &L10n) -> Option<bool> {
     crate::design::dialog_title(ui, t.leave_discard_title());
     ui.label(RichText::new(t.leave_discard_body()).color(text));
     let mut answer = None;
-    ui.horizontal_wrapped(|ui| {
+    crate::dialog_box::buttons(ui, |ui| {
         if ui
             .button(RichText::new(t.leave_keep_editing()).color(text))
             .clicked()

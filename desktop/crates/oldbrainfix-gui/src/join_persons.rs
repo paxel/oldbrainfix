@@ -110,7 +110,7 @@ pub fn dialog(ui: &mut Ui, t: &L10n, form: &mut JoinForm) -> Option<JoinAsk> {
         });
     ui.add_space(12.0);
     let mut asked = None;
-    ui.horizontal(|ui| {
+    crate::dialog_box::buttons(ui, |ui| {
         if design::row_button(ui, t.cancel()).clicked() {
             asked = Some(JoinAsk::Cancel);
         }

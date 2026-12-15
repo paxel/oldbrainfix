@@ -744,36 +744,35 @@ impl Viewer {
             return;
         };
         let count = read.linked.len();
-        let modal =
-            egui::Modal::new(Id::unique(("markdown import", self.viewport))).show(ctx, |ui| {
-                ui.set_max_width(420.0);
-                let text = ui.visuals().text_color();
-                let weak = ui.visuals().weak_text_color();
-                crate::design::dialog_title(ui, t.desk_markdown_import_title());
-                ui.add_space(8.0);
-                ui.label(RichText::new(t.desk_markdown_ask_links(count as i64)).color(text));
-                ui.label(
-                    RichText::new(t.desk_markdown_ask_detail())
-                        .small()
-                        .color(weak),
-                );
-                ui.add_space(12.0);
-                let mut picked = None;
-                ui.horizontal(|ui| {
-                    if theme::primary(ui, true, t.desk_markdown_with_links()).clicked() {
-                        picked = Some(true);
-                    }
-                    let alone =
-                        egui::Button::new(RichText::new(t.desk_markdown_alone()).color(text));
-                    if ui.add(alone).clicked() {
-                        picked = Some(false);
-                    }
-                    if design::row_button(ui, t.cancel()).clicked() {
-                        self.asking = false;
-                    }
-                });
-                picked
+        let frame = egui::Frame::popup(&ctx.global_style());
+        let id = Id::unique(("markdown import", self.viewport));
+        let modal = crate::dialog_box::show(ctx, (id, ()), frame, |ui| {
+            let text = ui.visuals().text_color();
+            let weak = ui.visuals().weak_text_color();
+            crate::design::dialog_title(ui, t.desk_markdown_import_title());
+            ui.add_space(8.0);
+            ui.label(RichText::new(t.desk_markdown_ask_links(count as i64)).color(text));
+            ui.label(
+                RichText::new(t.desk_markdown_ask_detail())
+                    .small()
+                    .color(weak),
+            );
+            ui.add_space(12.0);
+            let mut picked = None;
+            crate::dialog_box::buttons(ui, |ui| {
+                if theme::primary(ui, true, t.desk_markdown_with_links()).clicked() {
+                    picked = Some(true);
+                }
+                let alone = egui::Button::new(RichText::new(t.desk_markdown_alone()).color(text));
+                if ui.add(alone).clicked() {
+                    picked = Some(false);
+                }
+                if design::row_button(ui, t.cancel()).clicked() {
+                    self.asking = false;
+                }
             });
+            picked
+        });
         if let Some(with_links) = modal.inner {
             self.asking = false;
             asked.push(Asked::Import {

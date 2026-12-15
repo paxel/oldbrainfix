@@ -610,7 +610,7 @@ pub fn square_page(ui: &mut Ui, t: &L10n, square: &mut Square, actions: &mut Vec
         square.place(square.left + grow, square.top + grow, edge);
     }
     ui.add_space(8.0);
-    ui.horizontal(|ui| {
+    crate::dialog_box::buttons(ui, |ui| {
         if theme::main_action(ui, true, t.profile_crop_use()) {
             actions.push(ProfileAction::UseSquare);
         }

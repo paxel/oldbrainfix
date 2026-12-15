@@ -313,7 +313,7 @@ impl FileIntoPicker {
             }
         });
         self.tall = self.tall.max(list.content_size.y.min(LIST_HEIGHT));
-        if design::row_button(ui, t.cancel()).clicked() {
+        if crate::dialog_box::buttons(ui, |ui| design::row_button(ui, t.cancel()).clicked()) {
             return Some(Picked::Close);
         }
         match row? {
@@ -370,7 +370,7 @@ impl FileIntoPicker {
         let ready = name_ready(ui, &field, &naming.name, Some(&naming.taken));
         let mut made = ready && field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
         let mut back = false;
-        ui.horizontal(|ui| {
+        crate::dialog_box::buttons(ui, |ui| {
             back = design::row_button(ui, t.cancel()).clicked();
             made |= theme::main_action(ui, ready, t.create());
         });

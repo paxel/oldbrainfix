@@ -702,8 +702,8 @@ impl SyncHost {
             .inner_margin(egui::Margin::same(20));
         let pictures = &mut self.pictures;
         let mut action = None;
-        let modal = egui::Modal::new(id).frame(frame).show(ctx, |ui| {
-            ui.set_width(400.0);
+        let key = confirming.is_some();
+        let modal = crate::dialog_box::show(ctx, (id, key), frame, |ui| {
             ui.spacing_mut().item_spacing.y = 10.0;
             let text = ui.visuals().text_color();
             let weak = ui.visuals().weak_text_color();
@@ -738,7 +738,7 @@ impl SyncHost {
                 crate::design::dialog_title(ui, &t.sync_trust_question(&who));
                 t.sync_trust()
             };
-            ui.horizontal_wrapped(|ui| {
+            crate::dialog_box::buttons(ui, |ui| {
                 if crate::design::row_button(ui, t.sync_refuse()).clicked() {
                     action = Some(SyncAction::Trust(false));
                 }

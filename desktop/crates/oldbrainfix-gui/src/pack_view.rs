@@ -112,7 +112,7 @@ pub fn export_form(
     ui.separator();
     tick_with_hint(ui, profile, t.pack_add_profile(), t.pack_add_profile_hint());
     let picked = worked.of(pack, ticks).0 > 0;
-    ui.horizontal(|ui| {
+    crate::dialog_box::buttons(ui, |ui| {
         if design::row_button(ui, t.cancel()).clicked() {
             *asked = Some(PackAsk::Cancel);
         }
@@ -163,7 +163,7 @@ pub fn import_form(
         tick_with_hint(ui, claim, t.pack_claim(), t.pack_claim_hint());
     }
     let picked = worked.of(pack, ticks).0 > 0;
-    ui.horizontal(|ui| {
+    crate::dialog_box::buttons(ui, |ui| {
         if design::row_button(ui, t.cancel()).clicked() {
             *asked = Some(PackAsk::Cancel);
         }

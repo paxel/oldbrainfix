@@ -27,6 +27,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ### Fixed
 
 - On the phone the empty room between the Dashboard's top bar and its "Quick" heading is gone. ([obf-1309](https://github.com/paxel/oldbrainfix/issues/639))
+- On the desktop every dialog is as big as its content needs, up to nine tenths of the window, its content scrolling above its buttons, so the bank statement's Import columns no longer push Cancel and Import off the screen and the import can be finished. ([obf-1302](https://github.com/paxel/oldbrainfix/issues/632))
 
 ---
 

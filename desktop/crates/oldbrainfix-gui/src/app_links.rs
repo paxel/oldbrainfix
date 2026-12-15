@@ -182,7 +182,7 @@ pub fn picker(ui: &mut Ui, t: &L10n, picker: &mut Picker, focus: bool) -> Option
                 }
             }
         });
-    if design::row_button(ui, t.cancel()).clicked() {
+    if crate::dialog_box::buttons(ui, |ui| design::row_button(ui, t.cancel()).clicked()) {
         picked = Some(Picked::Cancel);
     }
     picked

@@ -221,8 +221,9 @@ impl CapturePopup {
             return;
         }
         let mut closed = false;
-        let modal = egui::Modal::new(Id::unique("popup failure")).show(ctx, |ui| {
-            ui.set_width(360.0);
+        let frame = egui::Frame::popup(&ctx.global_style());
+        let id = Id::unique("popup failure");
+        let modal = crate::dialog_box::show(ctx, (id, ()), frame, |ui| {
             closed = match failure.cause {
                 Some(cause) => failure_form(
                     ui,

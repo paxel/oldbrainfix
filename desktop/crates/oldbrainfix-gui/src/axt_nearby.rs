@@ -149,7 +149,7 @@ pub fn take_form(
     }
     ui.add_space(8.0);
     ui.label(RichText::new(t.nearby_taken_count(shown.taken as i64)).strong());
-    if design::row_button(ui, t.close()).clicked() {
+    if crate::dialog_box::buttons(ui, |ui| design::row_button(ui, t.close()).clicked()) {
         *asked = Some(TakeAsk::Close);
     }
 }
@@ -247,7 +247,7 @@ pub fn send_form(
     }
     let ready = !sending && !shown.code.trim().is_empty();
     let entered = ready && field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-    ui.horizontal(|ui| {
+    crate::dialog_box::buttons(ui, |ui| {
         if design::row_button(ui, t.cancel()).clicked() {
             *asked = Some(SendAsk::Cancel);
         }

@@ -247,7 +247,7 @@ pub fn kind_form(
         note.truncate(end);
     }
     let mut asked = None;
-    ui.horizontal(|ui| {
+    crate::dialog_box::buttons(ui, |ui| {
         if design::row_button(ui, t.cancel()).clicked() {
             asked = Some(KindAsk::Cancel);
         }

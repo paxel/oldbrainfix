@@ -3797,6 +3797,19 @@ There are three kinds, and an action takes the first that fits.
   them. A dialog opened from another has a way back to it; the cross,
   Esc and a click beside it close it. While a dialog is open,
   announcements show at its top.
+- **A dialog is as big as its content needs** (obf-1302), never a
+  fixed width: its content fills it, and it takes the window's
+  proportions, a wide window making it wider and lower, so a question
+  of two sentences stays small and a long list of choices grows wide
+  before it grows tall. Its width is found in a measuring pass (egui's
+  sizing pass) as it opens, as what it asks changes and as the window
+  is resized; its height follows its content. It takes at most 90 % of
+  the window either way; beyond that its content scrolls inside it and
+  its row of buttons stays visible at its bottom. The small dialogs
+  take it from `dialog_box::show` and draw their row of buttons with
+  `dialog_box::buttons`; the page dialogs (Settings, the editors, the
+  New Tally page, the quick note) keep their own sizes within the same
+  90 %, and the photo viewer and a table's view fill the window.
 - **The phone's pages are dialogs on the desktop** (draft, #196): an
   editor with several fields, the Settings and Sync's pages open as
   dialogs over the window, with no top bar and no Save in one, in place
