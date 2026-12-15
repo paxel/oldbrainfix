@@ -681,7 +681,18 @@ class _DashboardScreenState extends State<DashboardScreen>
     // as wide as on every list.
     const sides = EdgeInsets.symmetric(horizontal: 16);
     return Scaffold(
-      appBar: pageBar(context, title: t.dashboardTitle),
+      appBar: pageBar(
+        context,
+        // The band-aid brain of the feature graphic, title-high and
+        // silent: the title is still read as the app's name (obf-1308).
+        title: t.appTitle,
+        titleIcon: Image.asset(
+          'assets/brain.png',
+          key: const ValueKey('brain'),
+          height: 28,
+          excludeFromSemantics: true,
+        ),
+      ),
       body: ListView(
         padding: clearOfSystemBars(
           context,

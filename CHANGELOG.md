@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ### Changed
 
 - On the phone a page's title stands in the top row beside its back button and buttons where it fits, and on a line under them only where it does not. ([obf-1310](https://github.com/paxel/oldbrainfix/issues/640))
+- On the phone the brain picture and "Old Brain Fix" moved from the Agenda's top bar to the Dashboard's, in the place of "Dashboard"; the Agenda's bar says "Agenda". ([obf-1308](https://github.com/paxel/oldbrainfix/issues/638))
 
 ---
 

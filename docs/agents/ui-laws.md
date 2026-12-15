@@ -1846,7 +1846,9 @@ There are three kinds, and an action takes the first that fits.
   while Ask is off is still tried by sync.
 - **The Dashboard is the start page** (obf-1276, Q1): the app opens on
   it once the first start's pages are done, the lock shows it again,
-  and it is the first of the three first pages. On top, under its
+  and it is the first of the three first pages. Its bar's title is the
+  app's brain picture and "Old Brain Fix" (obf-1308), not "Dashboard";
+  the picture is silent, the title read as the app's name. On top, under its
   heading "Quick", the **Quick section** (obf-1277, see Capture) has a
   button for each way to capture, so capture needs no scroll on a small
   phone (obf-1299); under it the Favourites (obf-1278, see "The
@@ -2299,8 +2301,9 @@ There are three kinds, and an action takes the first that fits.
 
 ### Agenda
 
-- **The Agenda's bar on the phone holds 3** (obf-1185, obf-1276,
-  obf-1279), in this order: All Routines and Reminders, Month calendar
+- **The Agenda's bar on the phone says "Agenda"** (obf-1308), the
+  brain picture and "Old Brain Fix" being the Dashboard's, and **holds
+  3** (obf-1185, obf-1276, obf-1279), in this order: All Routines and Reminders, Month calendar
   (obf-1167) and Running. Ask and the Profile picture left it for the
   Dashboard (obf-1276); the folder, Quiet today, New Routine and New
   Session are not on it (obf-1279): the Areas list is the Dashboard's

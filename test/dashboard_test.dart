@@ -57,13 +57,53 @@ void main() {
   bool shows(Type page) =>
       find.byType(page).hitTestable().evaluate().isNotEmpty;
 
+  for (final choice in [ThemeChoice.light, ThemeChoice.dark]) {
+    testWidgets('shows the brain before "Old Brain Fix" in the top bar, '
+        'read only as the name, in the place of "Dashboard" (obf-1308, '
+        '${choice.name})', (tester) async {
+      store.themeChoice = choice;
+      final semantics = tester.ensureSemantics();
+      await start(tester);
+
+      final bar = find.byType(AppBar);
+      expect(
+        Theme.of(tester.element(bar)).brightness,
+        choice == ThemeChoice.dark ? Brightness.dark : Brightness.light,
+      );
+      final brain = find.descendant(
+        of: bar,
+        matching: find.byKey(const ValueKey('brain')),
+      );
+      final title = find.descendant(
+        of: bar,
+        matching: find.text('Old Brain Fix'),
+      );
+      expect(brain, findsOneWidget);
+      expect(title, findsOneWidget);
+      final image = tester.widget<Image>(brain);
+      expect(image.excludeFromSemantics, isTrue);
+      expect((image.image as AssetImage).assetName, 'assets/brain.png');
+      final brainBox = tester.getRect(brain);
+      final titleBox = tester.getRect(title);
+      expect(brainBox.right, lessThanOrEqualTo(titleBox.left));
+      expect(brainBox.height, 28);
+      expect(brainBox.center.dy, closeTo(titleBox.center.dy, 2));
+      expect(
+        tester.getSemantics(find.text('Old Brain Fix')),
+        isSemantics(label: 'Old Brain Fix', isHeader: true, namesRoute: true),
+      );
+      expect(find.bySemanticsLabel('Old Brain Fix'), findsOneWidget);
+      semantics.dispose();
+    });
+  }
+
   testWidgets('the app starts on it, the Agenda and the Areas list one and '
       'two swipes away, and back leads one page back each time', (
     tester,
   ) async {
     await start(tester);
     expect(shows(DashboardScreen), isTrue);
-    expect(find.text('Dashboard'), findsOneWidget);
+    expect(find.text('Old Brain Fix'), findsOneWidget);
     for (final name in [
       'agenda',
       'areas',

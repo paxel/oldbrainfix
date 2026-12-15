@@ -1569,15 +1569,9 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
         child: Scaffold(
           appBar: pageBar(
             context,
-            // The band-aid brain of the feature graphic, title-high and
-            // silent: the title is still read as the app's name.
-            title: t.appTitle,
-            titleIcon: Image.asset(
-              'assets/brain.png',
-              key: const ValueKey('brain'),
-              height: 28,
-              excludeFromSemantics: true,
-            ),
+            // The brain and the app's name went to the Dashboard's bar
+            // (obf-1308).
+            title: t.agenda,
             actions: [
               // What does not fit goes into ⋮, All Routines and Running
               // first (UI laws, "The bar", obf-1185). The folder, Ask, the
