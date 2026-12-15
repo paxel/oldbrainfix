@@ -228,13 +228,7 @@ AppBar pageBar(
   )..layout();
   final beside =
       room -
-      _actionsWidth(
-        shown,
-        slot,
-        theme.textTheme.labelLarge,
-        direction,
-        scaler,
-      ) -
+      _actionsWidth(shown, slot, theme, direction, scaler) -
       2 * NavigationToolbar.kMiddleSpacing -
       (titleIcon == null ? 0 : _iconRoom);
   final fits = line.width <= beside;
@@ -307,16 +301,25 @@ AppBar pageBar(
 }
 
 /// How wide the bar's [shown] actions are: a button one [slot], a button
-/// with words (Save, Done) its words and their padding, measured.
+/// with words (Save, Done) its words and their padding, measured, also
+/// under a [Spotlight].
 double _actionsWidth(
   List<Widget> shown,
   double slot,
-  TextStyle? label,
+  ThemeData theme,
   TextDirection direction,
   TextScaler scaler,
 ) {
+  final label = theme.textTheme.labelLarge;
+  // "Fat fingers" grows a button's padding on either side (#224).
+  final grown = theme.visualDensity.baseSizeAdjustment.dx;
+  final padding = 24 + 2 * (grown > 0 ? grown : 0);
   var sum = 0.0;
-  for (final action in shown) {
+  for (final shownAction in shown) {
+    final action = switch (shownAction) {
+      Spotlight(:final child) => child,
+      _ => shownAction,
+    };
     if (action case ButtonStyleButton(
       child: Text(:final data?, :final style),
     )) {
@@ -326,8 +329,13 @@ double _actionsWidth(
         textScaler: scaler,
         maxLines: 1,
       )..layout();
-      // Its padding of 12 on either side, and no narrower than a button.
-      sum += words.width + 24 > slot ? words.width + 24 : slot;
+      // Its padding of 12 on either side, no narrower than Material's 64
+      // for a button with words, nor than a button.
+      sum += [
+        words.width + padding,
+        64.0 + padding - 24,
+        slot,
+      ].reduce((a, b) => a > b ? a : b);
       words.dispose();
     } else {
       sum += slot;

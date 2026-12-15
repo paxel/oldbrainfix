@@ -8,6 +8,7 @@ import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/look.dart';
 import 'package:oldbrainfix/src/page_bar.dart';
+import 'package:oldbrainfix/src/spotlight.dart';
 
 /// The narrowest phone width Android supports.
 const _narrowest = 320.0;
@@ -107,6 +108,7 @@ Future<void> _open(
   List<Widget> actions = const [],
   Locale locale = const Locale('en'),
   bool fatFingers = false,
+  Widget? titleIcon,
 }) async {
   tester.view
     ..physicalSize = Size(width * 2, 1600)
@@ -128,7 +130,12 @@ Future<void> _open(
   navigator.currentState!.push(
     MaterialPageRoute<void>(
       builder: (context) => Scaffold(
-        appBar: pageBar(context, title: title, actions: actions),
+        appBar: pageBar(
+          context,
+          title: title,
+          titleIcon: titleIcon,
+          actions: actions,
+        ),
       ),
     ),
   );
@@ -249,43 +256,64 @@ void main() {
     });
 
     testWidgets('a title beside the buttons is never cut, at any phone '
-        'width, with any number of buttons ($language, obf-1310)', (
-      tester,
-    ) async {
+        'width, with any buttons ($language, obf-1310)', (tester) async {
       final locale = Locale(language);
       final t = lookupAppLocalizations(locale);
+      // Save as the editors give it, also under its tip (obf-1043).
+      TextButton save() => TextButton(onPressed: () {}, child: Text(t.save));
+      final sets = <String, List<Widget> Function()>{
+        'none': () => [],
+        'one': () => [trash],
+        'three': () => [trash, trash, trash],
+        'four': () => [trash, trash, trash, trash],
+        'save': () => [save()],
+        'icon and tipped save': () => [
+          trash,
+          Spotlight(id: 'page-bar-test', child: save()),
+        ],
+      };
       var beside = 0;
       var under = 0;
       for (final fat in [false, true]) {
-        for (var width = _narrowest; width <= 440; width += 40) {
-          for (var count = 0; count <= 4; count++) {
-            for (final title in [t.agenda, t.areasTitle, t.trashTitle]) {
-              await _open(
-                tester,
-                width,
-                title: title,
-                actions: [for (var i = 0; i < count; i++) trash],
-                locale: locale,
-                fatFingers: fat,
-              );
-              final why = '$title, $width wide, $count buttons, fat $fat';
-              final text = tester.renderObject<RenderParagraph>(
-                find.text(title),
-              );
-              expect(text.didExceedMaxLines, isFalse, reason: why);
-              final rect = tester.getRect(find.text(title));
-              final back = tester.getRect(find.byType(BackButton));
-              if (rect.top >= back.bottom) {
-                under++;
-              } else {
+        for (final width in [320.0, 344.0, 360.0, 384.0, 392.0, 411.0, 432.0]) {
+          for (final MapEntry(key: name, value: actions) in sets.entries) {
+            for (final title in _titles(t)) {
+              for (final icon in [false, true]) {
+                if (icon && title != t.appTitle) continue;
+                await _open(
+                  tester,
+                  width,
+                  title: title,
+                  actions: actions(),
+                  locale: locale,
+                  fatFingers: fat,
+                  titleIcon: icon
+                      ? const SizedBox(width: 36, height: 28)
+                      : null,
+                );
+                final why = '$title, $width wide, $name, fat $fat';
+                final text = tester.renderObject<RenderParagraph>(
+                  find.text(title),
+                );
+                expect(text.didExceedMaxLines, isFalse, reason: why);
+                final rect = tester.getRect(find.text(title));
+                final back = tester.getRect(find.byType(BackButton));
+                if (rect.top >= back.bottom) {
+                  under++;
+                  continue;
+                }
                 beside++;
-                if (count > 0) {
-                  final first = tester.getRect(find.byTooltip('Trash').first);
-                  expect(
-                    rect.right,
-                    lessThanOrEqualTo(first.left),
-                    reason: why,
-                  );
+                final buttons = find.descendant(
+                  of: find.byType(AppBar),
+                  matching: find.byWidgetPredicate(
+                    (w) => w is IconButton || w is TextButton,
+                  ),
+                );
+                for (final button in buttons.evaluate()) {
+                  final box = button.renderObject! as RenderBox;
+                  final left = box.localToGlobal(Offset.zero).dx;
+                  if (left <= back.left) continue;
+                  expect(rect.right, lessThanOrEqualTo(left), reason: why);
                 }
               }
             }
