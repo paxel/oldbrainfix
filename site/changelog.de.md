@@ -10,9 +10,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Auf dem Handy zogen das Gehirn-Bild und „Old Brain Fix“ aus der oberen Leiste der Agenda in die der Startseite, an die Stelle von „Startseite“; die Leiste der Agenda sagt „Agenda“. ([obf-1308](https://github.com/paxel/oldbrainfix/issues/638))
 - Auf dem Handy zog Profil, mit deinem Bild, aus den Knöpfen der Startseite an das rechte Ende ihrer oberen Leiste. ([obf-1307](https://github.com/paxel/oldbrainfix/issues/637))
 - Auf dem Handy hat die Agenda links von ihrem Titel einen Pfeil zurück, der zur Startseite führt. ([obf-1311](https://github.com/paxel/oldbrainfix/issues/641))
-- Auf dem Handy hat die obere Leiste der Bereichsliste Pfeil zurück, Titel und Knöpfe in einer Reihe, wie die der Agenda, und Im Hintergrund verließ ihr ⋮ und bleibt in der Leiste der Agenda. ([obf-1312](https://github.com/paxel/oldbrainfix/issues/642))
+- Auf dem Handy hat die obere Leiste der Bereichsliste Pfeil zurück, Titel und Knöpfe in einer Reihe, wie die der Agenda, und Im Hintergrund verließ ihr ⋮. ([obf-1312](https://github.com/paxel/oldbrainfix/issues/642))
 - Auf dem Handy verließ Importieren … das ⋮ der Bereichsliste; die Importe öffnen sich über Importe auf der Startseite, und eine Suche nach ihnen in den Einstellungen öffnet sie. ([obf-1314](https://github.com/paxel/oldbrainfix/issues/644))
 - Auf dem Handy ist Neu anordnen ein Knopf in der oberen Leiste der Bereichsliste, bei zwei oder mehr Bereichen, und die Bereichsliste hat kein eigenes ⋮ mehr. ([obf-1315](https://github.com/paxel/oldbrainfix/issues/645))
+- Auf dem Handy zog Im Hintergrund, das zeigt, was im Hintergrund läuft, aus der oberen Leiste der Agenda auf einen Knopf der Startseite. ([obf-1306](https://github.com/paxel/oldbrainfix/issues/636))
 
 ## [1.2.0] - 2026-12-14
 

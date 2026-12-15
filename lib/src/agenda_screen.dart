@@ -47,7 +47,6 @@ import 'photo_platform.dart';
 import 'routine_editor_screen.dart';
 import 'routine_history_screen.dart';
 import 'run_over.dart';
-import 'running.dart';
 import 'schedule_text.dart';
 import 'session_view.dart';
 import 'setup_screen.dart';
@@ -70,9 +69,9 @@ enum _RowChoice { schedule, history }
 /// or the app comes back; the Agenda has no "+" of its own. Over its rows
 /// a row of buttons makes a new Reminder, Routine or Session and today
 /// quiet (obf-1279); the bar opens the list of all Routines and
-/// Reminders, the month calendar and Running. The Areas list is a swipe
-/// away and the Dashboard's; the Profile, Settings and Ask are on the
-/// Dashboard (obf-1276). Each
+/// Reminders and the month calendar. The Areas list is a swipe away and
+/// the Dashboard's; the Profile, Settings and Ask are on the Dashboard
+/// (obf-1276), and Running too (obf-1306). Each
 /// row's ⋮, or a long press on it, answers it, opens its schedule, and a
 /// Routine's leads to its history. A red
 /// banner on top shows while alarms lack a permission, and leads to the
@@ -1577,11 +1576,12 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
             // to the Agenda stays there beside the sidebar.
             onBack: widget.pager.showDashboard,
             actions: [
-              // What does not fit goes into ⋮, All Routines and Running
-              // first (UI laws, "The bar", obf-1185). The folder, Ask, the
-              // Profile and Quiet today left the bar (obf-1276, obf-1279):
-              // the Areas list is the Dashboard's button and the swipe,
-              // Quiet today one of the buttons over the rows.
+              // What does not fit goes into ⋮, All Routines first (UI
+              // laws, "The bar", obf-1185). The folder, Ask, the Profile
+              // and Quiet today left the bar (obf-1276, obf-1279): the
+              // Areas list is the Dashboard's button and the swipe, Quiet
+              // today one of the buttons over the rows; Running is a
+              // Dashboard button (obf-1306).
               BarAction(
                 key: const ValueKey('allRoutines'),
                 label: t.allRoutinesTitle,
@@ -1596,18 +1596,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                 onPressed: _openMonth,
                 icon: Icons.calendar_month_outlined,
               ),
-              // What runs in the background, an icon of its own also when
-              // nothing runs, so a finished or failed job can be read
-              // afterwards; no ⋮ on the Agenda (obf-1172) unless the bar
-              // is full.
-              if (RunningScope.of(context) != null)
-                BarAction(
-                  key: const ValueKey('running'),
-                  label: t.jobsTitle,
-                  onPressed: () => openRunning(context),
-                  icon: Icons.timelapse,
-                  foldsFirst: true,
-                ),
             ],
           ),
           // Where the list is, for a notification tap to scroll it.

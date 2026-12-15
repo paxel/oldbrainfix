@@ -161,3 +161,47 @@ Future<void> openImports(WidgetTester tester) async {
   await tester.tap(imports);
   await tester.pumpAndSettle();
 }
+
+/// Opens the page Running as the user does (obf-1306): the Dashboard's
+/// Running. Pumped, never settled, as a line moving under a bar never
+/// settles while a job runs.
+Future<void> openRunningPage(WidgetTester tester) async {
+  Future<void> frames() async {
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+  }
+
+  // From the Areas list two swipes, from the Agenda one.
+  for (var swipes = 0; swipes < 2; swipes++) {
+    if (find.byType(DashboardScreen).hitTestable().evaluate().isNotEmpty) {
+      break;
+    }
+    final side = find.byKey(const ValueKey('sidebar-dashboard'));
+    if (side.hitTestable().evaluate().isNotEmpty) {
+      await tester.tap(side);
+    } else {
+      await tester.fling(
+        find.byKey(const ValueKey('homePages')),
+        const Offset(600, 0),
+        2000,
+      );
+    }
+    await frames();
+  }
+  final running = find.byKey(const ValueKey('dashboard-running'));
+  final list = find
+      .descendant(
+        of: find.byType(DashboardScreen),
+        matching: find.byType(Scrollable),
+      )
+      .first;
+  for (var i = 0; i < 20 && running.evaluate().isEmpty; i++) {
+    await tester.drag(list, const Offset(0, -200));
+    await tester.pump();
+  }
+  await tester.ensureVisible(running);
+  await tester.pump();
+  await tester.tap(running);
+  await frames();
+}

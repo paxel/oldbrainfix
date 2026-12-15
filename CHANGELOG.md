@@ -11,9 +11,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - On the phone the brain picture and "Old Brain Fix" moved from the Agenda's top bar to the Dashboard's, in the place of "Dashboard"; the Agenda's bar says "Agenda". ([obf-1308](https://github.com/paxel/oldbrainfix/issues/638))
 - On the phone Profile, with your picture, moved from the Dashboard's buttons to the right end of its top bar. ([obf-1307](https://github.com/paxel/oldbrainfix/issues/637))
 - On the phone the Agenda has a back arrow left of its title, which leads to the Dashboard. ([obf-1311](https://github.com/paxel/oldbrainfix/issues/641))
-- On the phone the Areas list's top bar has its back arrow, title and buttons in one row, as the Agenda's, and Running left its ⋮, staying on the Agenda's bar. ([obf-1312](https://github.com/paxel/oldbrainfix/issues/642))
+- On the phone the Areas list's top bar has its back arrow, title and buttons in one row, as the Agenda's, and Running left its ⋮. ([obf-1312](https://github.com/paxel/oldbrainfix/issues/642))
 - On the phone Import… left the Areas list's ⋮; the Imports open from the Dashboard's Imports, and a search for them in Settings opens them. ([obf-1314](https://github.com/paxel/oldbrainfix/issues/644))
 - On the phone Rearrange is a button in the Areas list's top bar, with two Areas or more, and the Areas list has no ⋮ of its own any more. ([obf-1315](https://github.com/paxel/oldbrainfix/issues/645))
+- On the phone Running, which lists what runs in the background, moved from the Agenda's top bar to a button of the Dashboard. ([obf-1306](https://github.com/paxel/oldbrainfix/issues/636))
 
 ---
 

@@ -107,10 +107,9 @@ void main() {
         matching: find.byType(Scaffold),
       );
       expect(tester.widget<Scaffold>(agenda.first).drawer, isNull);
-      // No ⋮ on the Agenda: Running is an icon of its own (obf-1172),
-      // and Settings is never in the bar.
+      // No ⋮ on the Agenda (obf-1172), and Settings is never in the
+      // bar.
       expect(find.byKey(const ValueKey('bar-more')), findsNothing);
-      expect(find.byKey(const ValueKey('running')), findsOneWidget);
 
       await openDeviceSettings(tester);
       expect(find.byType(SettingsScreen), findsOneWidget);

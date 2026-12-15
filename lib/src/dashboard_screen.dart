@@ -32,6 +32,7 @@ import 'profile_screen.dart';
 import 'routine_editor_screen.dart'
     show deviceWallClock, newReminder, spawnFromNote;
 import 'run_over.dart';
+import 'running.dart';
 import 'settings_screen.dart';
 import 'spotlight.dart';
 import 'sync_runner.dart';
@@ -656,6 +657,14 @@ class _DashboardScreenState extends State<DashboardScreen>
           label: t.dashboardImports,
           onPressed: () => unawaited(_openImports()),
         ),
+      // What runs in the background, also when nothing runs, so a
+      // finished or failed job can be read afterwards (obf-1306).
+      DashboardButton(
+        key: const ValueKey('dashboard-running'),
+        icon: const Icon(Icons.timelapse),
+        label: t.jobsTitle,
+        onPressed: () => openRunning(context),
+      ),
       DashboardButton(
         key: const ValueKey('dashboard-settings'),
         icon: const Icon(Icons.settings_outlined),

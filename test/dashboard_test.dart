@@ -111,6 +111,7 @@ void main() {
       'people',
       'finances',
       'grooming',
+      'running',
       'settings',
     ]) {
       expect(button(name), findsOneWidget, reason: name);

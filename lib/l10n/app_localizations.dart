@@ -13061,7 +13061,7 @@ abstract class AppLocalizations {
   /// **'{seconds} s'**
   String recordingPauseSeconds(int seconds);
 
-  /// Title of the phone's page listing every job running in the background, and its entry in the top bar's ⋮ of the Agenda and the Areas list (obf-1078).
+  /// Title of the phone's page listing every job running in the background (obf-1078), and its button on the Dashboard (obf-1306).
   ///
   /// In en, this message translates to:
   /// **'Running'**

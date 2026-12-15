@@ -1875,10 +1875,11 @@ There are three kinds, and an action takes the first that fits.
   do; refused, the search lists the open Areas' Notes only. Without such
   a Note it opens at once; **Grooming**, which asks for the fingerprint or PIN
   first while a locked Area is closed (see "Grooming"); **Imports**, where a folder
-  can be picked, which opens the page of the Imports; **Settings**, their
-  first page; and **Ask**, while it is on. A count of 0 shows
-  nothing, and so do Grooming, Imports, Settings and Ask, which
-  have no count that says what waits. **Profile** is no button among
+  can be picked, which opens the page of the Imports; on the phone
+  **Running**, also when nothing runs, which opens the page Running
+  (obf-1306); **Settings**, their first page; and **Ask**, while it is
+  on. A count of 0 shows nothing, and so do Grooming, Imports, Running,
+  Settings and Ask, which have no count that says what waits. **Profile** is no button among
   them but the right end of the Dashboard's bar (obf-1307): the Profile
   picture, named "Profile" by its tooltip, which opens the Profile page
   and never goes into ⋮. The counts are read while the
@@ -2308,16 +2309,16 @@ There are three kinds, and an action takes the first that fits.
 - **The Agenda's bar on the phone says "Agenda"** (obf-1308), the
   brain picture and "Old Brain Fix" being the Dashboard's, with the
   arrow back to the Dashboard left of it (obf-1311), and **holds
-  3** (obf-1185, obf-1276, obf-1279), in this order: All Routines and Reminders, Month calendar
-  (obf-1167) and Running. Ask and the Profile picture left it for the
-  Dashboard (obf-1276); the folder, Quiet today, New Routine and New
+  2** (obf-1185, obf-1276, obf-1279), in this order: All Routines and Reminders and Month calendar
+  (obf-1167). Running left it for the Dashboard (obf-1306), as Ask and
+  the Profile picture did (obf-1276); the folder, Quiet today, New Routine and New
   Session are not on it (obf-1279): the Areas list is the Dashboard's
   and a swipe away, the others are the Agenda's row of buttons (see
   Both apps ▸ Agenda), and New Routine and New Session stay on All
   Routines and Reminders too. The desktop's holds All Routines and
   Reminders alone, Month calendar being in its sidebar and Running in
   its menu bar (see Desktop). When the phone's bar is too narrow for all
-  of them, All Routines and Running go into ⋮ first, in this order
+  of them, All Routines goes into ⋮ first
   (see The bar). All Routines and Reminders lists every one
   alphabetically by name, also those beyond the week, and a tap opens its
   editor; its bar's **New Routine or Reminder** (obf-1185) opens the
@@ -2607,8 +2608,8 @@ There are three kinds, and an action takes the first that fits.
   colour; the copy held then opens again. The space's store is opened by
   its page alone and closed with it: no alarm, widget, sync or calendar
   of the phone ever reads it.
-- **Running, last in the bar of the Agenda (not on the Areas list,
-  obf-1312), and a
+- **Running, a button of the Dashboard (obf-1306; not on the Agenda's
+  bar or the Areas list, obf-1312), and a
   tap on a moving line open the page Running** (obf-1078, C21): the
   line under a bar takes the tap a little above itself, never on the
   bar's buttons, and the quick note's line under "Transcribing…" a
@@ -2911,12 +2912,10 @@ There are three kinds, and an action takes the first that fits.
   holds something. ⋮ is last. The Areas list has no ⋮ of its own
   (obf-1315): Rearrange is a button of its bar with two Areas or more
   while nothing is searched, Done in its place while rearranging;
-  Running is the Agenda's (obf-1312) and the Imports the Dashboard's
-  (obf-1314). The Agenda has no ⋮ of its own (obf-1172):
-  Running is an icon in its bar, also when nothing runs, and last; its
-  3 fit a phone 360 wide (obf-1185, obf-1276, obf-1279), with Fat
-  fingers too. Only a bar too narrow for all of them folds into ⋮, All
-  Routines and Running first.
+  Running (obf-1306) and the Imports (obf-1314) are the Dashboard's.
+  The Agenda has no ⋮ of its own (obf-1172): its 2 fit a phone 360 wide
+  (obf-1185, obf-1276, obf-1279), with Fat fingers too. Only a bar too
+  narrow for all of them folds into ⋮, All Routines first.
   Nothing adapts to use. Settings, Backups and
   Sync never go into ⋮; they stay on the Dashboard (obf-1276). A page
   gives such an action as a `BarAction`; the bar counts a button 48

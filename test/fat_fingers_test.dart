@@ -208,7 +208,6 @@ void main() {
     for (final key in [
       'allRoutines',
       'monthCalendar',
-      'running',
       // The buttons over the rows (obf-1279), wrapping where they must.
       'agenda-new-reminder',
       'agenda-new-routine',
@@ -232,7 +231,6 @@ void main() {
       for (final key in [
         'allRoutines',
         'monthCalendar',
-        'running',
         // The buttons over the rows (obf-1279), wrapping where they must.
         'agenda-new-reminder',
         'agenda-new-routine',

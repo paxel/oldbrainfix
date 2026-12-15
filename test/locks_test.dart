@@ -368,8 +368,8 @@ void main() {
       await start(tester);
       await tester.enterText(find.byKey(const ValueKey('lockPin')), pin);
       await tap(tester, find.byKey(const ValueKey('unlockPin')));
-      // Running is an icon of its own on the Agenda's bar (obf-1172).
-      await tap(tester, find.byKey(const ValueKey('running')));
+      // Running is a button of the Dashboard (obf-1306).
+      await openRunningPage(tester);
       expect(find.byType(RunningScreen), findsOneWidget);
 
       await away(tester, const Duration(minutes: 5));

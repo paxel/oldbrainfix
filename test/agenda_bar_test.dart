@@ -60,7 +60,7 @@ void main() {
     return shown..sort((a, b) => x[a]!.compareTo(x[b]!));
   }
 
-  const bar = ['allRoutines', 'monthCalendar', 'running'];
+  const bar = ['allRoutines', 'monthCalendar'];
 
   /// What shows inside the Agenda's top bar, of [names].
   List<String> onBar(List<String> names) => [
@@ -79,15 +79,15 @@ void main() {
     'quietToday',
   ];
 
-  testWidgets('the bar holds All Routines, the month calendar and Running, '
-      'no ⋮; the folder, Ask, the Profile and Quiet today left it', (
+  testWidgets('the bar holds All Routines and the month calendar, no ⋮; '
+      'the folder, Ask, the Profile, Quiet today and Running left it', (
     tester,
   ) async {
     phone(tester);
     ask();
     await start(tester);
     expect(inOrder(tester, bar), bar);
-    expect(onBar([...bar, ...row, 'browse', 'ask', 'profile']), bar);
+    expect(onBar([...bar, ...row, 'browse', 'ask', 'profile', 'running']), bar);
     expect(
       find.descendant(
         of: find.byType(AppBar),
@@ -99,7 +99,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('with Fat fingers the three still fit, no ⋮', (tester) async {
+  testWidgets('with Fat fingers the two still fit, no ⋮', (tester) async {
     store.fatFingers = true;
     phone(tester);
     await start(tester);
