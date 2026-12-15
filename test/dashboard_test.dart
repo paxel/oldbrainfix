@@ -473,6 +473,32 @@ void main() {
       );
     });
 
+    testWidgets('its heading sits as close under the bar with a status bar '
+        'as without one: the bar took its height (obf-1309)', (tester) async {
+      Future<double> gap(double status) async {
+        tester.view
+          ..physicalSize = const Size(1080, 2340)
+          ..devicePixelRatio = 3
+          ..padding = FakeViewPadding(top: status * 3)
+          ..viewPadding = FakeViewPadding(top: status * 3);
+        await start(tester);
+        final bar = find.descendant(
+          of: find.byType(DashboardScreen),
+          matching: find.byType(AppBar),
+        );
+        final gap =
+            tester.getTopLeft(find.text('Quick')).dy -
+            tester.getBottomLeft(bar).dy;
+        await tester.pumpWidget(const SizedBox());
+        return gap;
+      }
+
+      addTearDown(tester.view.reset);
+      final without = await gap(0);
+      expect(without, 16, reason: "the list's 8 and the heading's 8");
+      expect(await gap(24), without);
+    });
+
     testWidgets('Text shows on the first screen of a small phone, '
         'without a scroll (obf-1299)', (tester) async {
       tester.view.physicalSize = const Size(360, 800);

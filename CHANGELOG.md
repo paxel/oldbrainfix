@@ -18,6 +18,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - On the phone the Agenda has its "+" back, which makes a new Reminder, Routine or, in Advanced, Session, in place of the row of buttons over its rows, and Quiet today is in its top bar, reading End quiet day while today is quiet. ([obf-1304](https://github.com/paxel/oldbrainfix/issues/634))
 - On the phone the Dashboard has a Frogs button, which opens the Frogs as the frog in the Areas list's top bar does. ([obf-1313](https://github.com/paxel/oldbrainfix/issues/643))
 
+### Fixed
+
+- On the phone the empty room between the Dashboard's top bar and its "Quick" heading is gone. ([obf-1309](https://github.com/paxel/oldbrainfix/issues/639))
+
 ---
 
 Historical changes have been moved to [OLDER_CHANGES.md](OLDER_CHANGES.md).

@@ -718,10 +718,13 @@ class _DashboardScreenState extends State<DashboardScreen>
         ],
       ),
       body: ListView(
+        // The bar took the status bar's height: read here, above the
+        // Scaffold, it would come again under the bar as an empty row
+        // over "Quick" (obf-1309).
         padding: clearOfSystemBars(
           context,
           const EdgeInsets.fromLTRB(0, 8, 0, 16),
-        ),
+        ).copyWith(top: 8),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),

@@ -17,6 +17,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Auf dem Handy hat die Agenda wieder ihr „+“, das eine neue Erinnerung, Routine oder, in Erweitert, Einheit anlegt, an Stelle der Reihe Schaltflächen über ihren Zeilen, und Heute ruhig steht in ihrer oberen Leiste und heißt Ruhigen Tag beenden, solange heute ruhig ist. ([obf-1304](https://github.com/paxel/oldbrainfix/issues/634))
 - Auf dem Handy hat die Startseite einen Knopf Frösche, der die Frösche öffnet wie der Frosch in der oberen Leiste der Bereichsliste. ([obf-1313](https://github.com/paxel/oldbrainfix/issues/643))
 
+### Behoben
+
+- Auf dem Handy ist der leere Raum zwischen der oberen Leiste der Startseite und ihrer Überschrift „Schnell“ weg. ([obf-1309](https://github.com/paxel/oldbrainfix/issues/639))
+
 ## [1.2.0] - 2026-12-14
 
 ### Neu
