@@ -97,8 +97,19 @@ Future<void> revealOnDashboard(WidgetTester tester, Finder finder) async {
 /// already, it stays.
 Future<void> showAgenda(WidgetTester tester) async {
   if (find.byType(DashboardScreen).hitTestable().evaluate().isEmpty) return;
-  // The Dashboard may be scrolled down, as to the Profile button.
+  // The Dashboard may be scrolled down, or not yet down to its buttons
+  // with big text: the Profile is in its bar (obf-1307).
   final agenda = find.byKey(const ValueKey('dashboard-agenda'));
+  final list = find
+      .descendant(
+        of: find.byType(DashboardScreen),
+        matching: find.byType(Scrollable),
+      )
+      .first;
+  for (var i = 0; i < 20 && agenda.evaluate().isEmpty; i++) {
+    await tester.drag(list, const Offset(0, -200));
+    await tester.pump();
+  }
   await tester.ensureVisible(agenda);
   await tester.pump();
   await tester.tap(agenda);

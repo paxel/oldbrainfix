@@ -3259,7 +3259,8 @@ There are three kinds, and an action takes the first that fits.
   opening its own Page dialog, then every Account as a compact card
   with its balance, by name (`Selection::Finances`, `finances_top` in
   `app.rs`); Grooming shows Grooming; Imports opens File ▸
-  Import…'s dialog; Settings and Profile open their dialogs; Ask, while
+  Import…'s dialog; Settings and Profile open their dialogs (Profile
+  a button here, the phone's at the right end of its bar, obf-1307); Ask, while
   the AI is on, opens the Ask panel. Over them, on top under the
   heading, under "Quick", the Quick section (obf-1277) in the same
   columns: **Text** opens the quick
