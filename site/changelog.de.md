@@ -6,28 +6,28 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Neu
 
-- Die Tage der Agenda lassen sich einklappen: ein Tippen oder Klick auf die Überschrift eines Tages klappt ihn ein oder auf, ein eingeklappter Tag zeigt seine Überschrift und wie viele Einträge er hat, und die Tage nach morgen beginnen bei jedem Start der App eingeklappt. ([obf-1305](https://github.com/paxel/oldbrainfix/issues/635))
+- Die Tage der Agenda klappen mit einem Tippen oder Klick auf ihre Überschrift ein und zeigen dann ihre Anzahl Einträge; Tage nach morgen beginnen eingeklappt. ([obf-1305](https://github.com/paxel/oldbrainfix/issues/635))
 
 ### Geändert
 
-- Auf dem Handy steht der Titel einer Seite in der oberen Reihe neben Zurück und den Knöpfen, wo er Platz hat, und nur sonst in einer Zeile darunter. ([obf-1310](https://github.com/paxel/oldbrainfix/issues/640))
-- Auf dem Handy zogen das Gehirn-Bild und „Old Brain Fix“ aus der oberen Leiste der Agenda in die der Startseite, an die Stelle von „Startseite“; die Leiste der Agenda sagt „Agenda“. ([obf-1308](https://github.com/paxel/oldbrainfix/issues/638))
+- Auf dem Handy steht der Titel einer Seite oben neben Zurück und den Knöpfen, und nur wenn er nicht passt darunter. ([obf-1310](https://github.com/paxel/oldbrainfix/issues/640))
+- Auf dem Handy zogen Gehirn-Bild und „Old Brain Fix“ aus der Leiste der Agenda in die der Startseite; die Agenda-Leiste sagt „Agenda“. ([obf-1308](https://github.com/paxel/oldbrainfix/issues/638))
 - Auf dem Handy zog Profil, mit deinem Bild, aus den Knöpfen der Startseite an das rechte Ende ihrer oberen Leiste. ([obf-1307](https://github.com/paxel/oldbrainfix/issues/637))
 - Auf dem Handy hat die Agenda links von ihrem Titel einen Pfeil zurück, der zur Startseite führt. ([obf-1311](https://github.com/paxel/oldbrainfix/issues/641))
-- Auf dem Handy hat die obere Leiste der Bereichsliste Pfeil zurück, Titel und Knöpfe in einer Reihe, wie die der Agenda, und Im Hintergrund verließ ihr ⋮. ([obf-1312](https://github.com/paxel/oldbrainfix/issues/642))
-- Auf dem Handy verließ Importieren … das ⋮ der Bereichsliste; die Importe öffnen sich über Importe auf der Startseite, und eine Suche nach ihnen in den Einstellungen öffnet sie. ([obf-1314](https://github.com/paxel/oldbrainfix/issues/644))
-- Auf dem Handy ist Neu anordnen ein Knopf in der oberen Leiste der Bereichsliste, bei zwei oder mehr Bereichen, und die Bereichsliste hat kein eigenes ⋮ mehr. ([obf-1315](https://github.com/paxel/oldbrainfix/issues/645))
+- Auf dem Handy hat die Leiste der Bereichsliste Pfeil zurück, Titel und Knöpfe in einer Reihe wie die Agenda; Im Hintergrund verließ ihr ⋮. ([obf-1312](https://github.com/paxel/oldbrainfix/issues/642))
+- Auf dem Handy verließ Importieren … das ⋮ der Bereichsliste; die Importe öffnen sich über Importe auf der Startseite oder die Einstellungssuche. ([obf-1314](https://github.com/paxel/oldbrainfix/issues/644))
+- Auf dem Handy ist Neu anordnen ein Knopf in der Leiste der Bereichsliste, ab zwei Bereichen; ihr ⋮ ist weg. ([obf-1315](https://github.com/paxel/oldbrainfix/issues/645))
 - Auf dem Handy zog Im Hintergrund, das zeigt, was im Hintergrund läuft, aus der oberen Leiste der Agenda auf einen Knopf der Startseite. ([obf-1306](https://github.com/paxel/oldbrainfix/issues/636))
-- Auf dem Handy hat die Agenda wieder ihr „+“, das eine neue Erinnerung, Routine oder, in Erweitert, Einheit anlegt, an Stelle der Reihe Schaltflächen über ihren Zeilen, und Heute ruhig steht in ihrer oberen Leiste und heißt Ruhigen Tag beenden, solange heute ruhig ist. ([obf-1304](https://github.com/paxel/oldbrainfix/issues/634))
+- Auf dem Handy hat die Agenda wieder ihr „+“ für Erinnerung, Routine oder Einheit statt der Reihe Schaltflächen; Heute ruhig steht in ihrer Leiste. ([obf-1304](https://github.com/paxel/oldbrainfix/issues/634))
 - Auf dem Handy hat die Startseite einen Knopf Frösche, der die Frösche öffnet wie der Frosch in der oberen Leiste der Bereichsliste. ([obf-1313](https://github.com/paxel/oldbrainfix/issues/643))
 - Auf dem Handy ist „Alle #Wörter …“ der erste Knopf der Zeile der #Wörter unter der Suche der Bereichsliste, sichtbar ohne die Zeile zu verschieben. ([obf-1316](https://github.com/paxel/oldbrainfix/issues/646))
-- Die Seite eines Bereichs zeigt zuerst seine Themen, als eigene Gruppe unter „Themen“, und darunter unter „Notizen“ seine Notizen; am Desktop stehen die Themen jetzt auch dort, nicht nur in der Seitenleiste. ([obf-1317](https://github.com/paxel/oldbrainfix/issues/647))
-- Am Desktop lassen sich die Knöpfe mit der Tastatur bedienen: Tab erreicht sie und Eingabe oder Leertaste drückt einen, Eingabe führt die Hauptaktion eines Dialogs aus und Esc bricht ihn ab, und Alt mit dem Buchstaben, der unterstrichen ist, solange Alt gedrückt ist, drückt einen Knopf; einer nur mit Symbol zeigt seinen Buchstaben auf dem Symbol. ([obf-1303](https://github.com/paxel/oldbrainfix/issues/633))
+- Die Seite eines Bereichs zeigt zuerst seine Themen unter „Themen“, dann seine Notizen unter „Notizen“; am Desktop zeigt die Seite jetzt auch Themen. ([obf-1317](https://github.com/paxel/oldbrainfix/issues/647))
+- Am Desktop geht jeder Knopf mit der Tastatur: Tab und Eingabe oder Leertaste, Eingabe und Esc in Dialogen, und Alt mit dem unterstrichenen Buchstaben. ([obf-1303](https://github.com/paxel/oldbrainfix/issues/633))
 
 ### Behoben
 
 - Auf dem Handy ist der leere Raum zwischen der oberen Leiste der Startseite und ihrer Überschrift „Schnell“ weg. ([obf-1309](https://github.com/paxel/oldbrainfix/issues/639))
-- Am Desktop ist jeder Dialog so groß, wie sein Inhalt es braucht, bis zu neun Zehnteln des Fensters, sein Inhalt rollt über seinen Knöpfen, sodass die Importspalten eines Kontoauszugs Abbrechen und Importieren nicht mehr aus dem Bild schieben und der Import sich abschließen lässt. ([obf-1302](https://github.com/paxel/oldbrainfix/issues/632))
+- Am Desktop richten sich Dialoge nach ihrem Inhalt, bis neun Zehntel des Fensters, sodass Abbrechen und Importieren beim Kontoauszug im Bild bleiben. ([obf-1302](https://github.com/paxel/oldbrainfix/issues/632))
 
 ## [1.2.0] - 2026-12-14
 
