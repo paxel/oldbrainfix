@@ -2885,9 +2885,16 @@ There are three kinds, and an action takes the first that fits.
 
 ### The bar
 
-- **One bar on every phone page.** On a phone the buttons sit on their
-  own row and the title on the line under them; on a wide screen the
-  title sits beside them.
+- **One bar on every phone page, on one row where the title fits**
+  (obf-1310). The back button, the title (with its picture, where it has
+  one) and the buttons sit on one row while the title fits there on one
+  line beside the buttons the bar shows, measured at the bar's width; a
+  button counts as wide as it is (see below), one with words as wide as
+  its words. Only where it does not fit, on a phone, the buttons keep
+  their own row and the title goes on the line under them, on two lines
+  rather than cut. The title never makes a button go into ⋮. On a wide
+  screen the title always sits beside them, and so it does on a page
+  with no button at all.
 - **An action goes into ⋮ only when the bar is full.** A page lists its
   actions in a fixed order; the bar shows as many as fit at the width it
   has, the rest overflow into ⋮, from the end unless the page names

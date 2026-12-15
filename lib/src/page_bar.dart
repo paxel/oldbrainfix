@@ -6,7 +6,8 @@ import 'spotlight.dart';
 import 'sync_line.dart';
 
 /// Width from which a screen counts as wide (UI laws, "The bar"): below
-/// it, a phone in either orientation, the title has a line of its own.
+/// it, a phone in either orientation, a title that does not fit beside
+/// the buttons has a line of its own.
 const wideScreenWidth = 840.0;
 
 /// Height of the title's line under the buttons, for a title on one line.
@@ -148,18 +149,20 @@ class _BarMore extends StatelessWidget {
 
 /// The one bar of every phone page with a title (UI laws, "The bar").
 ///
-/// On a phone the back button and [actions] sit on their own row and
-/// [title] on the line under them, wrapped onto a second line rather than
-/// cut, so it is read in full and the buttons have the whole width; on a
-/// wide screen it is the ordinary bar with the title beside them. A page
-/// with no button at all, neither a way back nor an action, keeps its
-/// title on the one row: an empty row above it would hold nothing.
-/// [titleIcon], at most 36 wide, stands before the title. The [SyncLine]
-/// runs along its bottom while this Device syncs (#225). [onBack] is the
-/// way back of a page that is no route of its own, the Areas list beside
-/// the Agenda (#258). [background], where given, fills the bar instead of
-/// the theme's colour: the pages with a search bar set their header off
-/// from the page with it (#351, obf-1041).
+/// The back button, [titleIcon] and [title] and [actions] sit on one row
+/// while the title fits there on one line beside the buttons the bar
+/// shows (obf-1310), as on a wide screen. Where it does not, on a phone,
+/// the back button and [actions] keep their own row and [title] moves to
+/// the line under them, wrapped onto a second line rather than cut, so it
+/// is read in full and the buttons have the whole width. A page with no
+/// button at all, neither a way back nor an action, keeps its title on
+/// the one row: an empty row above it would hold nothing. [titleIcon], at
+/// most 36 wide, stands before the title. The [SyncLine] runs along its
+/// bottom while this Device syncs (#225). [onBack] is the way back of a
+/// page that is no route of its own, the Areas list beside the Agenda
+/// (#258). [background], where given, fills the bar instead of the
+/// theme's colour: the pages with a search bar set their header off from
+/// the page with it (#351, obf-1041).
 AppBar pageBar(
   BuildContext context, {
   required String title,
@@ -173,24 +176,31 @@ AppBar pageBar(
   final back = onBack != null || (ModalRoute.canPopOf(context) ?? false);
   final leading = onBack == null ? null : BackButton(onPressed: onBack);
   final width = MediaQuery.sizeOf(context).width;
+  AppBar oneRow(List<Widget> shown) => AppBar(
+    leading: leading,
+    title: titleIcon == null
+        ? Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              titleIcon,
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+    actions: shown,
+    backgroundColor: background,
+    flexibleSpace: const SyncLine(),
+  );
   if (width >= wideScreenWidth || (actions.isEmpty && !back)) {
-    return AppBar(
-      leading: leading,
-      title: titleIcon == null
-          ? Text(title)
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                titleIcon,
-                const SizedBox(width: 8),
-                Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
-              ],
-            ),
-      // Room for all of them; only what stands in ⋮ always goes there.
-      actions: barActions(actions, actions.length + 1),
-      backgroundColor: background,
-      flexibleSpace: const SyncLine(),
-    );
+    // Room for all of them; only what stands in ⋮ always goes there.
+    return oneRow(barActions(actions, actions.length + 1));
   }
   final theme = Theme.of(context);
   // A button is 48 wide, grown with "Fat fingers" (#224); the way back
@@ -200,18 +210,43 @@ AppBar pageBar(
       width -
       MediaQuery.paddingOf(context).horizontal -
       (back ? theme.appBarTheme.leadingWidth ?? kToolbarHeight : 0);
+  final shown = barActions(actions, (room / slot).floor());
   final style =
       (theme.appBarTheme.titleTextStyle ??
               theme.textTheme.titleLarge ??
               const TextStyle())
           .copyWith(color: theme.colorScheme.onSurface);
+  final direction = Directionality.of(context);
+  final scaler = MediaQuery.textScalerOf(context);
+  // The title on one line beside the buttons shown, the bar's spacing of
+  // 16 on either side of it (obf-1310).
+  final line = TextPainter(
+    text: TextSpan(text: title, style: style),
+    textDirection: direction,
+    textScaler: scaler,
+    maxLines: 1,
+  )..layout();
+  final beside =
+      room -
+      _actionsWidth(
+        shown,
+        slot,
+        theme.textTheme.labelLarge,
+        direction,
+        scaler,
+      ) -
+      2 * NavigationToolbar.kMiddleSpacing -
+      (titleIcon == null ? 0 : _iconRoom);
+  final fits = line.width <= beside;
+  line.dispose();
+  if (fits) return oneRow(shown);
   // The line grows with a title that wraps, so the second line is not
   // cut off by the bar's edge. The bar keeps clear of a notch at the side.
   final measure =
       TextPainter(
         text: TextSpan(text: title, style: style),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
+        textDirection: direction,
+        textScaler: scaler,
         maxLines: titleLines,
       )..layout(
         maxWidth:
@@ -232,7 +267,7 @@ AppBar pageBar(
   );
   return AppBar(
     leading: leading,
-    actions: barActions(actions, (room / slot).floor()),
+    actions: shown,
     backgroundColor: background,
     flexibleSpace: const SyncLine(),
     bottom: PreferredSize(
@@ -269,4 +304,34 @@ AppBar pageBar(
       ),
     ),
   );
+}
+
+/// How wide the bar's [shown] actions are: a button one [slot], a button
+/// with words (Save, Done) its words and their padding, measured.
+double _actionsWidth(
+  List<Widget> shown,
+  double slot,
+  TextStyle? label,
+  TextDirection direction,
+  TextScaler scaler,
+) {
+  var sum = 0.0;
+  for (final action in shown) {
+    if (action case ButtonStyleButton(
+      child: Text(:final data?, :final style),
+    )) {
+      final words = TextPainter(
+        text: TextSpan(text: data, style: label?.merge(style) ?? style),
+        textDirection: direction,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      // Its padding of 12 on either side, and no narrower than a button.
+      sum += words.width + 24 > slot ? words.width + 24 : slot;
+      words.dispose();
+    } else {
+      sum += slot;
+    }
+  }
+  return sum;
 }

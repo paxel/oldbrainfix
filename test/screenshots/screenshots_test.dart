@@ -2755,13 +2755,18 @@ void main() {
             await Scrollable.ensureVisible(tester.element(top));
             await tester.pumpAndSettle();
             // At the list's end it may stand lower, by at most the room
-            // above a section.
+            // above a section; scrolled to the end, as low as it is, now
+            // that the bar's title is beside its buttons (obf-1310).
             final under =
                 tester.getTopLeft(top).dy -
                 tester.getTopLeft(notesList.last).dy;
+            final list = tester.state<ScrollableState>(notesList.last).position;
             expect(
               under,
-              inInclusiveRange(0, 16),
+              inInclusiveRange(
+                0,
+                list.pixels >= list.maxScrollExtent ? double.infinity : 16,
+              ),
               reason: 'the row starts at the top, not under the bar',
             );
             expect(finder.hitTestable(), findsOneWidget);

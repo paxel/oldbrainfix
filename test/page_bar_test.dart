@@ -106,6 +106,7 @@ Future<void> _open(
   required String title,
   List<Widget> actions = const [],
   Locale locale = const Locale('en'),
+  bool fatFingers = false,
 }) async {
   tester.view
     ..physicalSize = Size(width * 2, 1600)
@@ -117,7 +118,7 @@ Future<void> _open(
   await tester.pumpWidget(
     MaterialApp(
       navigatorKey: navigator,
-      theme: lookTheme(Brightness.light),
+      theme: lookTheme(Brightness.light, fatFingers: fatFingers),
       locale: locale,
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -143,20 +144,51 @@ void main() {
     icon: const Icon(Icons.delete_outline),
   );
 
-  testWidgets('on a phone the title is on the line under the buttons', (
-    tester,
-  ) async {
+  testWidgets('on a phone a title that fits sits beside the buttons, on '
+      'their row (obf-1310)', (tester) async {
     await _open(tester, _phone, title: 'Note', actions: [trash]);
     final title = tester.getRect(find.text('Note'));
     final back = tester.getRect(find.byTooltip('Back'));
     final button = tester.getRect(find.byTooltip('Trash'));
+    expect(title.center.dy, closeTo(back.center.dy, 1));
+    expect(title.center.dy, closeTo(button.center.dy, 1));
+    expect(title.left, greaterThan(back.right));
+    expect(title.right, lessThan(button.left));
+    expect(tester.getSize(find.byType(AppBar)).height, kToolbarHeight);
+  });
+
+  testWidgets('on a phone a title too long for beside the buttons is on the '
+      'line under them', (tester) async {
+    const long = 'A title far too long to stand beside four buttons';
+    await _open(
+      tester,
+      _phone,
+      title: long,
+      actions: [trash, trash, trash, trash],
+    );
+    final title = tester.getRect(find.text(long));
+    final back = tester.getRect(find.byTooltip('Back'));
+    final button = tester.getRect(find.byTooltip('Trash').first);
     expect(title.top, greaterThanOrEqualTo(back.bottom));
     expect(title.top, greaterThanOrEqualTo(button.bottom));
     expect(title.left, lessThan(button.left), reason: 'start-aligned');
     expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('Note')),
+      find.descendant(of: find.byType(AppBar), matching: find.text(long)),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a button with words counts as wide as they are', (tester) async {
+    // "Rearrange" and the way back leave no room for this title beside it
+    // on the narrowest phone, though one button would.
+    final done = TextButton(
+      onPressed: () {},
+      child: const Text('Done with every Area'),
+    );
+    await _open(tester, _narrowest, title: 'All Notes', actions: [done]);
+    final title = tester.getRect(find.text('All Notes'));
+    final button = tester.getRect(find.byType(TextButton));
+    expect(title.top, greaterThanOrEqualTo(button.bottom));
   });
 
   testWidgets('on a wide screen the title is beside the buttons', (
@@ -214,6 +246,54 @@ void main() {
           reason: title,
         );
       }
+    });
+
+    testWidgets('a title beside the buttons is never cut, at any phone '
+        'width, with any number of buttons ($language, obf-1310)', (
+      tester,
+    ) async {
+      final locale = Locale(language);
+      final t = lookupAppLocalizations(locale);
+      var beside = 0;
+      var under = 0;
+      for (final fat in [false, true]) {
+        for (var width = _narrowest; width <= 440; width += 40) {
+          for (var count = 0; count <= 4; count++) {
+            for (final title in [t.agenda, t.areasTitle, t.trashTitle]) {
+              await _open(
+                tester,
+                width,
+                title: title,
+                actions: [for (var i = 0; i < count; i++) trash],
+                locale: locale,
+                fatFingers: fat,
+              );
+              final why = '$title, $width wide, $count buttons, fat $fat';
+              final text = tester.renderObject<RenderParagraph>(
+                find.text(title),
+              );
+              expect(text.didExceedMaxLines, isFalse, reason: why);
+              final rect = tester.getRect(find.text(title));
+              final back = tester.getRect(find.byType(BackButton));
+              if (rect.top >= back.bottom) {
+                under++;
+              } else {
+                beside++;
+                if (count > 0) {
+                  final first = tester.getRect(find.byTooltip('Trash').first);
+                  expect(
+                    rect.right,
+                    lessThanOrEqualTo(first.left),
+                    reason: why,
+                  );
+                }
+              }
+            }
+          }
+        }
+      }
+      expect(beside, greaterThan(0));
+      expect(under, greaterThan(0));
     });
   }
 
