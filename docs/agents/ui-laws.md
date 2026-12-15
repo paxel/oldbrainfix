@@ -1876,10 +1876,12 @@ There are three kinds, and an action takes the first that fits.
   a Note it opens at once; **Grooming**, which asks for the fingerprint or PIN
   first while a locked Area is closed (see "Grooming"); **Imports**, where a folder
   can be picked, which opens the page of the Imports; **Settings**, their
-  first page; **Ask**, while it is on; and **Profile**, with the Profile
-  picture as its icon, which opens the Profile page. A count of 0 shows
-  nothing, and so do Grooming, Imports, Settings, Ask and Profile, which
-  have no count that says what waits. The counts are read while the
+  first page; and **Ask**, while it is on. A count of 0 shows
+  nothing, and so do Grooming, Imports, Settings and Ask, which
+  have no count that says what waits. **Profile** is no button among
+  them but the right end of the Dashboard's bar (obf-1307): the Profile
+  picture, named "Profile" by its tooltip, which opens the Profile page
+  and never goes into ⋮. The counts are read while the
   Dashboard shows, in an isolate of their own beside the app, never
   holding a frame up, again as the log changes and back from a page
   opened over it; until they are in, no count shows. Every Area counts,
@@ -1945,8 +1947,8 @@ There are three kinds, and an action takes the first that fits.
   Categories. Phone: `FinancesScreen` in `finances_screen.dart`,
   `CategoriesScreen` and `PayeeRulesScreen` in `category_settings.dart`.
 - Settings, Backups, Sync and About are reached only through the
-  Dashboard: **Settings** has its button there, and **Profile** opens
-  the Profile page: picture, name and short code; Backups and recovery;
+  Dashboard: **Settings** has its button there, and **Profile**, the
+  picture at the right end of its bar (obf-1307), opens the Profile page: picture, name and short code; Backups and recovery;
   Your Devices; People; Settings of this Device, a second way to the
   Settings; then About Old Brain Fix, an entry of its own beside them,
   never inside the Settings (#325, Q728). No hamburger menu, no ⋮ menu

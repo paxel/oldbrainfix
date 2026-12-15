@@ -8,6 +8,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 - Auf dem Handy steht der Titel einer Seite in der oberen Reihe neben Zurück und den Knöpfen, wo er Platz hat, und nur sonst in einer Zeile darunter. ([obf-1310](https://github.com/paxel/oldbrainfix/issues/640))
 - Auf dem Handy zogen das Gehirn-Bild und „Old Brain Fix“ aus der oberen Leiste der Agenda in die der Startseite, an die Stelle von „Startseite“; die Leiste der Agenda sagt „Agenda“. ([obf-1308](https://github.com/paxel/oldbrainfix/issues/638))
+- Auf dem Handy zog Profil, mit deinem Bild, aus den Knöpfen der Startseite an das rechte Ende ihrer oberen Leiste. ([obf-1307](https://github.com/paxel/oldbrainfix/issues/637))
 
 ## [1.2.0] - 2026-12-14
 

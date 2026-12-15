@@ -670,12 +670,6 @@ class _DashboardScreenState extends State<DashboardScreen>
           label: t.phoneAskTitle,
           onPressed: () => unawaited(_over(() => openAsk(context, _store))),
         ),
-      DashboardButton(
-        key: const ValueKey('profile'),
-        icon: OwnProfileAvatar(model: widget.profile, size: 24),
-        label: t.profileTitle,
-        onPressed: () => unawaited(_openProfile()),
-      ),
     ];
     // The buttons 16 in from the edges, the Favourites' rows and cards
     // as wide as on every list.
@@ -692,6 +686,16 @@ class _DashboardScreenState extends State<DashboardScreen>
           height: 28,
           excludeFromSemantics: true,
         ),
+        // The Profile with its picture, at the bar's right end, no
+        // longer among the buttons (obf-1307).
+        actions: [
+          IconButton(
+            key: const ValueKey('profile'),
+            tooltip: t.profileTitle,
+            onPressed: () => unawaited(_openProfile()),
+            icon: OwnProfileAvatar(model: widget.profile, size: 24),
+          ),
+        ],
       ),
       body: ListView(
         padding: clearOfSystemBars(

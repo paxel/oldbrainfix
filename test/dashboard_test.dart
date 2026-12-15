@@ -11,6 +11,7 @@ import 'package:oldbrainfix/src/finances_screen.dart';
 import 'package:oldbrainfix/src/grooming_screen.dart';
 import 'package:oldbrainfix/src/lock_platform.dart';
 import 'package:oldbrainfix/src/persons_screen.dart';
+import 'package:oldbrainfix/src/profile.dart';
 import 'package:oldbrainfix/src/profile_screen.dart';
 import 'package:oldbrainfix/src/routine_editor_screen.dart';
 import 'package:oldbrainfix/src/settings_screen.dart';
@@ -130,6 +131,32 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(shows(DashboardScreen), isTrue);
+  });
+
+  testWidgets('the Profile, with its picture, stands at the right end of '
+      'its bar, not among its buttons (obf-1307)', (tester) async {
+    await start(tester);
+    final bar = find.descendant(
+      of: find.byType(DashboardScreen),
+      matching: find.byType(AppBar),
+    );
+    final profile = find.byKey(const ValueKey('profile'));
+    expect(find.descendant(of: bar, matching: profile), findsOneWidget);
+    expect(
+      find.descendant(of: profile, matching: find.byType(OwnProfileAvatar)),
+      findsOneWidget,
+    );
+    expect(find.byType(DashboardButton).evaluate(), isNotEmpty);
+    expect(
+      find.ancestor(of: profile, matching: find.byType(DashboardButton)),
+      findsNothing,
+    );
+    expect(
+      tester.getRect(profile).right,
+      closeTo(tester.getRect(bar).right, 4),
+    );
+    await tap(tester, profile);
+    expect(find.byType(ProfileScreen), findsOneWidget);
   });
 
   testWidgets('the Agenda\'s bar has neither the Profile nor Ask', (

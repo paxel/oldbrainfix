@@ -214,7 +214,8 @@ void main() {
       tester.platformDispatcher.localesTestValue = const [Locale('de')];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
       await start(tester);
-      expect(find.text('Profil'), findsOneWidget);
+      // A picture in the Dashboard's bar, named by its tooltip (obf-1307).
+      expect(find.byTooltip('Profil'), findsOneWidget);
       await openProfilePage(tester);
       expect(find.text('Dein Code'), findsOneWidget);
       await tester.ensureVisible(find.text('Einstellungen dieses Geräts'));
