@@ -151,8 +151,8 @@ void main() {
         findsNothing,
       );
       expect(profileButton, findsNothing);
-      // With fewer than two Areas no ⋮: Running and Import… left it
-      // (obf-1312, obf-1314).
+      // No ⋮ of its own: Running and Import… left it, and Rearrange is
+      // on the bar (obf-1312, obf-1314, obf-1315).
       expect(find.byKey(const ValueKey('areas-more')), findsNothing);
       expect(find.text('Settings'), findsNothing);
     });

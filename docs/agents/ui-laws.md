@@ -2023,8 +2023,8 @@ There are three kinds, and an action takes the first that fits.
   long-press on the lock screen's "+" opens text capture (#282; see
   Capture). A long-press never changes data by itself.
 - **An Area moves while rearranging** (#280, obf-1089): the phone's
-  Areas list's ⋮ in the top bar offers Rearrange with two Areas or more.
-  Until Done, which takes ⋮'s place, leaving the page or a search, each
+  Areas list's top bar has Rearrange, a button, with two Areas or more
+  (obf-1315). Until Done, which takes its place, leaving the page or a search, each
   row shows a drag handle in place of its ⋮; a drag that starts anywhere
   on the row, either way, moves the Area, a tap on a row opens nothing,
   a swipe on it does not change the page, and the swipe left does
@@ -2607,7 +2607,7 @@ There are three kinds, and an action takes the first that fits.
   colour; the copy held then opens again. The space's store is opened by
   its page alone and closed with it: no alarm, widget, sync or calendar
   of the phone ever reads it.
-- **Running, last in the bar of the Agenda (not in the Areas list's ⋮,
+- **Running, last in the bar of the Agenda (not on the Areas list,
   obf-1312), and a
   tap on a moving line open the page Running** (obf-1078, C21): the
   line under a bar takes the tap a little above itself, never on the
@@ -2908,11 +2908,11 @@ There are three kinds, and an action takes the first that fits.
   actions in a fixed order; the bar shows as many as fit at the width it
   has, the rest overflow into ⋮, from the end unless the page names
   those that go first (the Agenda, obf-1185), and ⋮ exists only when it
-  holds something. ⋮ is last. The one exception is the Areas list's ⋮
-  (obf-1089), which stands with two Areas or more while nothing is
-  searched, and gives way to Done while rearranging: Rearrange. Running
-  left it (obf-1312) and stays the Agenda's; Import… left it
-  (obf-1314), the Imports being the Dashboard's. The Agenda has no ⋮ of its own (obf-1172):
+  holds something. ⋮ is last. The Areas list has no ⋮ of its own
+  (obf-1315): Rearrange is a button of its bar with two Areas or more
+  while nothing is searched, Done in its place while rearranging;
+  Running is the Agenda's (obf-1312) and the Imports the Dashboard's
+  (obf-1314). The Agenda has no ⋮ of its own (obf-1172):
   Running is an icon in its bar, also when nothing runs, and last; its
   3 fit a phone 360 wide (obf-1185, obf-1276, obf-1279), with Fat
   fingers too. Only a bar too narrow for all of them folds into ⋮, All

@@ -233,7 +233,7 @@ abstract class AppLocalizations {
   /// **'New Area'**
   String get newArea;
 
-  /// In ⋮ of the Areas list's top bar (obf-1089): shows a move handle on each Area row until Done.
+  /// A button of the Areas list's top bar, with two Areas or more (obf-1089, obf-1315): shows a move handle on each Area row until Done.
   ///
   /// In en, this message translates to:
   /// **'Rearrange'**

@@ -738,27 +738,16 @@ class _AreasScreenState extends State<AreasScreen>
     );
   }
 
-  /// ⋮ of the Areas list: Rearrange, with two Areas or more, shows the
-  /// Areas' handles (obf-1089). Running is the Agenda's (obf-1312), the
-  /// Imports the Dashboard's (obf-1314).
-  Widget _areasMenu(AppLocalizations t) => PopupMenuButton<VoidCallback>(
-    key: const ValueKey('areas-more'),
-    tooltip: t.more,
-    icon: const Icon(Icons.more_vert),
-    onSelected: (run) => run(),
-    itemBuilder: (_) => [
-      if (_areas.length > 1)
-        PopupMenuItem(
-          key: const ValueKey('areas-rearrange'),
-          value: () => setState(() => _rearranging = true),
-          child: Text(t.rearrangeAreas),
-        ),
-    ],
+  /// Rearrange in the bar, with two Areas or more: shows the Areas'
+  /// handles (obf-1089). The Areas list's own ⋮ is gone (obf-1315):
+  /// Running is the Agenda's (obf-1312), the Imports the Dashboard's
+  /// (obf-1314).
+  Widget _rearrangeAction(AppLocalizations t) => BarAction(
+    key: const ValueKey('areas-rearrange'),
+    label: t.rearrangeAreas,
+    icon: Icons.swap_vert,
+    onPressed: () => setState(() => _rearranging = true),
   );
-
-  /// Whether ⋮ holds anything: Running and Import… left it (obf-1312,
-  /// obf-1314).
-  bool get _hasMenu => _areas.length > 1;
 
   @override
   Widget build(BuildContext context) {
@@ -837,8 +826,8 @@ class _AreasScreenState extends State<AreasScreen>
                           onPressed: _stopRearranging,
                           child: Text(t.rearrangeDone),
                         )
-                      else if (!searching && _hasMenu)
-                        _areasMenu(t),
+                      else if (!searching && _areas.length > 1)
+                        _rearrangeAction(t),
                     ],
             ),
             body: CustomScrollView(

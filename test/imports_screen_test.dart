@@ -66,19 +66,17 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('are not in the Areas list\'s ⋮, which holds Rearrange '
-        'alone', (tester) async {
+    testWidgets('are not on the Areas list, which has no ⋮ of its own, '
+        'Rearrange being on its bar (obf-1315)', (tester) async {
       Places(store)
         ..addArea('Home')
         ..addArea('Work');
       await startWithFolders(tester);
       await swipeToAreas(tester);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('areas-more')));
-      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('areas-more')), findsNothing);
       expect(find.byKey(const ValueKey('areas-rearrange')), findsOneWidget);
       expect(find.byKey(const ValueKey('areas-import')), findsNothing);
-      expect(find.text('Import…'), findsNothing);
     });
 
     testWidgets('open from the Dashboard\'s Imports, with the two Imports', (

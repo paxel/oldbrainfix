@@ -81,10 +81,13 @@ void main() {
     return [...names]..sort((a, b) => top(a).compareTo(top(b)));
   }
 
-  /// ⋮ ▸ Rearrange on the Areas list.
+  /// Rearrange in the Areas list's bar (obf-1315), in the bar's ⋮ where
+  /// the bar is too narrow for it.
   Future<void> rearrange(WidgetTester tester) async {
-    await tester.tap(key('areas-more'));
-    await tester.pumpAndSettle();
+    if (key('areas-rearrange').evaluate().isEmpty) {
+      await tester.tap(key('bar-more'));
+      await tester.pumpAndSettle();
+    }
     await tester.tap(key('areas-rearrange'));
     await tester.pumpAndSettle();
   }
@@ -117,25 +120,34 @@ void main() {
     expect(shown(tester, AreasScreen, names), ['Work', 'Car', 'Household']);
   });
 
-  testWidgets('no handles until Rearrange, and Done in the place of ⋮', (
-    tester,
-  ) async {
+  testWidgets('no handles until Rearrange, a button of the bar (obf-1315), '
+      'and Done in its place', (tester) async {
     await openAreas(tester);
     expect(key('area-move-${car.id}'), findsNothing);
     expect(key('area-menu-${car.id}'), findsOneWidget);
     expect(key('areas-rearrange-done'), findsNothing);
+    // On the bar itself, named by its tooltip; no ⋮ left (obf-1315).
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byTooltip('Rearrange'),
+      ),
+      findsOneWidget,
+    );
+    expect(key('areas-more'), findsNothing);
+    expect(key('bar-more'), findsNothing);
 
     await rearrange(tester);
     expect(key('area-move-${car.id}'), findsOneWidget);
     expect(key('area-menu-${car.id}'), findsNothing);
-    expect(key('areas-more'), findsNothing);
+    expect(key('areas-rearrange'), findsNothing);
     expect(find.text('Done'), findsOneWidget);
 
     await tester.tap(key('areas-rearrange-done'));
     await tester.pumpAndSettle();
     expect(key('area-move-${car.id}'), findsNothing);
     expect(key('area-menu-${car.id}'), findsOneWidget);
-    expect(key('areas-more'), findsOneWidget);
+    expect(key('areas-rearrange'), findsOneWidget);
   });
 
   testWidgets('dragging a handle moves the Area, for every Device', (
@@ -323,7 +335,7 @@ void main() {
     await swipeToAreas(tester);
     await tester.pumpAndSettle();
     expect(key('area-move-${car.id}'), findsNothing);
-    expect(key('areas-more'), findsOneWidget);
+    expect(key('areas-rearrange'), findsOneWidget);
     expect(stored(), ['Household', 'Car', 'Work']);
     expect(shown(tester, AreasScreen, names), ['Household', 'Car', 'Work']);
   });
@@ -351,7 +363,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(key('area-move-${car.id}'), findsNothing);
-    expect(key('areas-more'), findsOneWidget);
+    expect(key('areas-rearrange'), findsOneWidget);
   });
 
   testWidgets('a screen reader moves an Area down and up', (tester) async {
@@ -410,11 +422,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(key('area-move-${car.id}'), findsNothing);
     expect(key('areas-rearrange-done'), findsNothing);
-    expect(key('areas-more'), findsNothing);
+    expect(key('areas-rearrange'), findsNothing);
     await tester.enterText(find.byType(TextField), '');
     await tester.pumpAndSettle();
     expect(key('area-move-${car.id}'), findsNothing);
-    expect(key('areas-more'), findsOneWidget);
+    expect(key('areas-rearrange'), findsOneWidget);
   });
 
   testWidgets('File into… lists the Areas in the person\'s order', (
