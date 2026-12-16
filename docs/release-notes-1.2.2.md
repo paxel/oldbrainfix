@@ -365,7 +365,7 @@ https://paxel.github.io/oldbrainfix/de/reference/privacy-policy.html
 
 ## Edits
 
-1.2.1 and 1.2.2 make no listing line untrue and bring no capability the listings name: 1.2.1 moves things on the Agenda, the Dashboard and the Areas list, which no description goes into, and 1.2.2 fixes the contacts import, Join and the Login cards, which the listings name only as "Logins keep passwords, one-time codes". No edit proposed; put to the user.
+1.2.1 and 1.2.2 make no listing line untrue and bring no capability the listings name: 1.2.1 moves things on the Agenda, the Dashboard and the Areas list, which no description goes into, and 1.2.2 fixes the contacts import, Join and the Login cards, which the listings name only as "Logins keep passwords, one-time codes". No edit; put to the user, who chose none.
 
 ## Screenshots: Play
 
