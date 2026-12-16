@@ -76,5 +76,9 @@
     "en": "Added\n• Agenda days fold; later days start folded.\nChanged\n• The Agenda's \"+\" is back for Reminders, Routines, Sessions.\n• Quiet today and a back arrow are in the Agenda's bar.\n• The Dashboard's bar shows Old Brain Fix and Profile.\n• Running and Frogs are Dashboard buttons.\n• Titles stand beside the back arrow where they fit.\n• Areas: Rearrange in the bar, no ⋮.\n• All tags… is the first tag chip.\n• An Area lists Topics above Notes.\nFixed\n• No empty room under the top bars.",
     "guide:de": "routines-and-agenda#fold-days Die Tage der Agenda einklappen",
     "guide:en": "routines-and-agenda#fold-days Fold the days of the Agenda"
+  },
+  "1.2.2": {
+    "de": "Neu\n• Agenda-Tage klappen ein, spätere zuerst.\nGeändert\n• Agenda: „+“ zurück, Heute ruhig in der Leiste.\n• Startseite: Old Brain Fix, Profil, Im Hintergrund, Frösche.\n• Titel neben dem Pfeil zurück, wo sie passen.\n• Bereiche: Neu anordnen in der Leiste; Themen vor Notizen.\n• Alle #Wörter … ist der erste #Wort-Knopf.\nBehoben\n• Kein leerer Raum unter den Leisten.\n• Kompakte Zugangskarten zeigen den Einmalcode.\n• Kontakte: Nummern und Adressen wie gespeichert.\n• Vereinen fragt, welches Bild bleibt.",
+    "en": "Added\n• Agenda days fold; later days start folded.\nChanged\n• The Agenda's \"+\" is back; Quiet today is in its bar.\n• Dashboard: Old Brain Fix, Profile, Running, Frogs.\n• Titles stand beside the back arrow where they fit.\n• Areas: Rearrange in the bar; Topics above Notes.\n• All tags… is the first tag chip.\nFixed\n• No empty room under the top bars.\n• Compact Login cards show the one-time code.\n• Contacts keep numbers and addresses as stored.\n• Join asks which picture to keep."
   }
 }
