@@ -167,6 +167,6 @@ if __name__ == "__main__" and sys.argv[1:2] == ["--bundle"]:
 elif __name__ == "__main__":
     try:
         with open(sys.argv[1], encoding="utf-8") as f:
-            print(whats_new(sys.argv[2], f.readlines()))
+            sys.stdout.write(whats_new(sys.argv[2], f.readlines()))
     except (OSError, ValueError) as e:
         sys.exit(f"{sys.argv[1]}: {e}")

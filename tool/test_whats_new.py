@@ -1,4 +1,6 @@
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -43,6 +45,16 @@ class WhatsNewTest(unittest.TestCase):
         long = ["<!-- block id=play_notes_en lang=en -->\n", "```\n", "x" * (LIMIT + 1) + "\n", "```\n"]
         with self.assertRaises(ValueError):
             whats_new("en", long)
+
+    def test_the_command_writes_a_block_of_the_limit_without_a_newline(self):
+        # Google Play counts a trailing newline and refuses 501 characters.
+        notes = ["<!-- block id=play_notes_de lang=de -->\n", "```\n", "x" * LIMIT + "\n", "```\n"]
+        with tempfile.NamedTemporaryFile("w", suffix=".md", encoding="utf-8", delete=False) as f:
+            f.writelines(notes)
+        self.addCleanup(os.unlink, f.name)
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "whats_new.py")
+        out = subprocess.run([sys.executable, script, f.name, "de"], capture_output=True, text=True, check=True)
+        self.assertEqual(out.stdout, "x" * LIMIT)
 
 
 if __name__ == "__main__":
