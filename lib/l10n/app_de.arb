@@ -2534,6 +2534,7 @@
   "spotAskNewChat": "„Neue Unterhaltung“ legt diese Unterhaltung unter „Unterhaltungen“ ab, wo du sie später wieder öffnest.",
   "spotAskReview": "Prüfen zeigt, was Fragen geändert hat; nichts bleibt, bevor du es annimmst.",
   "spotSyncNow": "Jedes Gerät zeigt, ob es erreichbar ist; Jetzt synchronisieren gleicht sofort mit ihm ab.",
+  "spotRunningPause": "Pausieren lässt eine Arbeit warten, wo sie steht; Fortsetzen macht dort weiter.",
   "groomingEmptyPlaces": "{count, plural, =1{1 leerer Bereich oder leeres Thema} other{{count} leere Bereiche und Themen}}",
   "groomingEmptyPlacesProposal": "Erledigen löscht die angehakten. Eine Notiz im Papierkorb bleibt dort.",
   "spotGroomingEmptyPlaces": "Bereiche und Themen ohne Notiz stehen hier; „Erledigen“ löscht die angehakten.",

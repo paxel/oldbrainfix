@@ -17,6 +17,7 @@ import 'place_names.dart';
 import 'profile.dart';
 import 'schedule_text.dart';
 import 'speech_platform.dart';
+import 'spotlight.dart';
 import 'system_bars.dart';
 import 'trash_emptying.dart';
 
@@ -560,6 +561,9 @@ class _RunningScreenState extends State<RunningScreen> {
         builder: (context, _) {
           final jobs = widget.running.jobs;
           final stopped = widget.running.stopped;
+          // The first row offering Pause or Resume carries its tip
+          // (obf-1325).
+          final pauseFirst = jobs.where(_offersPause).firstOrNull;
           return ListView(
             padding: clearOfSystemBars(
               context,
@@ -627,15 +631,21 @@ class _RunningScreenState extends State<RunningScreen> {
                         runSpacing: 8,
                         children: [
                           if (pausable(job.kind))
-                            OutlinedButton(
-                              key: ValueKey(
-                                job.paused ? 'running-resume' : 'running-pause',
-                              ),
-                              onPressed: () => job.paused
-                                  ? widget.running.resume(job)
-                                  : widget.running.pause(job),
-                              child: Text(
-                                job.paused ? t.jobsResume : t.jobsPause,
+                            Spotlight(
+                              id: 'running-pause',
+                              on: identical(job, pauseFirst),
+                              child: OutlinedButton(
+                                key: ValueKey(
+                                  job.paused
+                                      ? 'running-resume'
+                                      : 'running-pause',
+                                ),
+                                onPressed: () => job.paused
+                                    ? widget.running.resume(job)
+                                    : widget.running.pause(job),
+                                child: Text(
+                                  job.paused ? t.jobsResume : t.jobsPause,
+                                ),
                               ),
                             ),
                           OutlinedButton(
@@ -675,6 +685,10 @@ class _RunningScreenState extends State<RunningScreen> {
       ),
     );
   }
+
+  /// Whether [job]'s row shows Pause or Resume now.
+  static bool _offersPause(RunningJob job) =>
+      pausable(job.kind) && !job.stopping && !job.pausing;
 
   /// One row of the page, as a card.
   Widget _card({Key? key, required List<Widget> children}) => Padding(

@@ -9650,6 +9650,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Each Device shows if it is reachable; Sync now syncs with that one at once.';
 
   @override
+  String get spotRunningPause =>
+      'Pause holds a job where it is; Resume goes on from there.';
+
+  @override
   String groomingEmptyPlaces(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

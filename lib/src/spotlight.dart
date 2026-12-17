@@ -192,6 +192,11 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     // tip for obf-1298: each paired Device says whether it is reachable; Sync now syncs with it at once.
     SpotlightItem('sync-now', (t) => t.spotSyncNow),
   ],
+  // The page Running (obf-1078).
+  'running': [
+    // tip for obf-1325: Pause holds a job where it is; Resume goes on from there.
+    SpotlightItem('running-pause', (t) => t.spotRunningPause),
+  ],
 };
 
 /// The tips of what the screens held up to 0.6.1, by screen: a Device

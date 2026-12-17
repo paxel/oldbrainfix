@@ -15254,6 +15254,12 @@ abstract class AppLocalizations {
   /// **'Each Device shows if it is reachable; Sync now syncs with that one at once.'**
   String get spotSyncNow;
 
+  /// A Spotlight (obf-1043) on the first job's Pause or Resume on the page Running, on the phone and the desktop (obf-1325): one sentence of what they do. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause holds a job where it is; Resume goes on from there.'**
+  String get spotRunningPause;
+
   /// The title of the group of empty Areas and Topics on the page Grooming (obf-1250): those in which no Note outside the trash is filed; each is a row with a tick box.
   ///
   /// In en, this message translates to:

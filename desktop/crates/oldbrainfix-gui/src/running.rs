@@ -143,7 +143,12 @@ pub fn page(
             if jobs.is_empty() {
                 ui.label(RichText::new(t.running_none()).color(weak));
             }
-            for job in jobs {
+            // The first row offering Pause or Resume carries its tip
+            // (obf-1325).
+            let pause_first = jobs
+                .iter()
+                .position(|job| job.pausable && job.abort == Abort::Offered);
+            for (index, job) in jobs.iter().enumerate() {
                 card(ui, tones, |ui| {
                     ui.label(RichText::new(&job.what).strong());
                     if let Some(far) = &job.far {
@@ -169,7 +174,11 @@ pub fn page(
                                     } else {
                                         (t.jobs_pause(), Act::Pause(job.id.clone()))
                                     };
-                                    if crate::alt_keys::button(ui, label, text).clicked() {
+                                    let button = crate::alt_keys::button(ui, label, text);
+                                    if pause_first == Some(index) {
+                                        crate::spotlight::anchor(ui, "running-pause", button.rect);
+                                    }
+                                    if button.clicked() {
                                         asked = Some(act);
                                     }
                                 }

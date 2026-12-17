@@ -5060,6 +5060,8 @@ impl App {
             Some(TopDialog::Page) if self.page() == Some(Page::Settings) => spotlight::SETTINGS,
             // The paired Devices' Sync now (obf-1298).
             Some(TopDialog::Page) if self.page() == Some(Page::Sync) => spotlight::SYNC,
+            // The first job's Pause or Resume (obf-1325).
+            Some(TopDialog::Page) if self.page() == Some(Page::Running) => spotlight::RUNNING,
             // The Finances page's Categories (obf-1283).
             Some(TopDialog::Page) if self.page() == Some(Page::Categories) => spotlight::FINANCES,
             // Out of the Settings (obf-1285).

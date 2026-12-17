@@ -5176,6 +5176,8 @@
   "spotAskReview": "Review shows what Ask changed; nothing is kept until you accept it.",
   "spotSyncNow": "Each Device shows if it is reachable; Sync now syncs with that one at once.",
   "@spotSyncNow": {"description": "A Spotlight (obf-1043) on the first paired Device's Sync now, on the phone's Sync page and the desktop's Sync dialog (obf-1298). At most 15 words."},
+  "spotRunningPause": "Pause holds a job where it is; Resume goes on from there.",
+  "@spotRunningPause": {"description": "A Spotlight (obf-1043) on the first job's Pause or Resume on the page Running, on the phone and the desktop (obf-1325): one sentence of what they do. At most 15 words."},
   "@spotAskReview": {"description": "A Spotlight (obf-1043) on Review beside the line that Ask's changes wait for review, on the Ask page and the desktop's Ask panel (obf-1288). At most 15 words."},
   "groomingEmptyPlaces": "{count, plural, =1{1 empty Area or Topic} other{{count} empty Areas and Topics}}",
   "@groomingEmptyPlaces": {"description": "The title of the group of empty Areas and Topics on the page Grooming (obf-1250): those in which no Note outside the trash is filed; each is a row with a tick box.", "placeholders": {"count": {"type": "int", "example": "3"}}},

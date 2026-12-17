@@ -9758,6 +9758,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Jedes Gerät zeigt, ob es erreichbar ist; Jetzt synchronisieren gleicht sofort mit ihm ab.';
 
   @override
+  String get spotRunningPause =>
+      'Pausieren lässt eine Arbeit warten, wo sie steht; Fortsetzen macht dort weiter.';
+
+  @override
   String groomingEmptyPlaces(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
