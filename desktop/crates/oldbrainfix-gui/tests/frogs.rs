@@ -533,13 +533,15 @@ fn in_simple_the_frog_badge_shows_and_plus_offers_no_frog() -> TestResult {
     let harness = &mut harness;
     harness.state_mut().select_note(&frog.note_id);
     harness.run();
-    assert!(shows(harness, &frog_badge(&t, t.frog_eaten_today())));
-    assert!(!plus_offers_frog(harness, &t));
-    harness
-        .get_by_label(&frog_badge(&t, t.frog_eaten_today()))
-        .click();
+    let today = frog_badge(&t, t.frog_eaten_today());
+    assert!(shows(harness, &today));
+    rail::reveal(harness, &today);
+    harness.get_by_label(&today).click();
     harness.run();
     assert!(!shows(harness, t.new_frog()), "none made in Simple");
+    harness.key_press(Key::Escape);
+    harness.run();
+    assert!(!plus_offers_frog(harness, &t));
     Ok(())
 }
 

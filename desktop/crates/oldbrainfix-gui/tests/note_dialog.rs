@@ -526,6 +526,7 @@ fn plus_badge_offers_remind_me_and_session_and_the_frog_badge_a_frog() -> TestRe
     assert_eq!(Frogs::new(&store).of_note(&tap)?.len(), 1);
     // A Note has one open Frog at a time.
     assert!(!shows(&harness, "Frog: Off"));
+    rail::reveal(&mut harness, "Routine, Reminder, Frog or Session");
     harness
         .get_by_label("Routine, Reminder, Frog or Session")
         .click();
