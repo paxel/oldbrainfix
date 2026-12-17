@@ -1093,6 +1093,11 @@ class _HomeState extends State<_Home> {
   /// time the app comes into view, not with every sync while it shows;
   /// the line under the bar shows every one (#225).
   void _syncing() {
+    // A sync may bring the person's date style from another of their
+    // Devices (obf-1328): the screens built from then on write it.
+    if (!widget.autoSync.syncing.value) {
+      shownDateStyle = widget.store.dateStyle;
+    }
     if (!mounted || _syncingSaid || !widget.autoSync.syncing.value) return;
     if (!MediaQuery.accessibleNavigationOf(context)) return;
     _syncingSaid = true;
