@@ -20,16 +20,16 @@ path = "src/bin/oldbrainfix.rs"
 oldbrainfix-core = { path = "../oldbrainfix-core", version = "1.2.2" }
 oldbrainfix-l10n = { path = "../oldbrainfix-l10n", version = "1.2.2" }
 oldbrainfix-whisper = { path = "../oldbrainfix-whisper", version = "1.2.2" }
-eframe = "0.37"
+eframe = "0.38"
 # The emoji fonts egui bundled by default before 0.37.
-egui = { version = "0.37", features = ["monochrome_emoji_fonts"] }
+egui = { version = "0.38", features = ["monochrome_emoji_fonts"] }
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 directories = "6"
 sys-locale = "0.3"
 # Desktop notifications, as Catlog's desktop shows them.
 notify-rust = "4"
 # The capture hotkey on X11, Windows and macOS.
-global-hotkey = "0.10"
+global-hotkey = "0.11"
 parking_lot = "0.13"
 # Voice Notes: the microphone and the speakers, as Catlog plays its
 # sounds; WAV as the desktop records, AAC in .m4a as the phone does,
@@ -78,7 +78,7 @@ futures-lite = "2"
 # The tray in the notification area on Windows and in the menu bar on
 # macOS, without GTK.
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
-tray-icon = { version = "0.27", default-features = false }
+tray-icon = { version = "0.28", default-features = false }
 
 # The login's full name for the own Profile (`getpwuid_r`).
 [target.'cfg(unix)'.dependencies]
@@ -89,7 +89,7 @@ libc = "0.2"
 # the named pipe a second start hands its wish over, open to this user
 # alone (Q12).
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Security_Authentication_Identity", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Pipes", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.101", features = ["Win32_Security_Authentication_Identity", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Pipes", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 # Closing a notification once its Occurrence is Done.
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
@@ -116,7 +116,7 @@ oldbrainfix-l10n = { path = "../oldbrainfix-l10n", version = "1.2.2" }
 
 [dev-dependencies]
 # wgpu draws the desktop screenshots (tests/screenshots.rs).
-egui_kittest = { version = "0.37", features = ["wgpu"] }
+egui_kittest = { version = "0.38", features = ["wgpu"] }
 # A phone joining the Sync view in the tests.
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 chrono-tz = "0.10"
