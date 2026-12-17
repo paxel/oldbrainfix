@@ -308,6 +308,62 @@ fn two_persons_that_differ_join_with_what_the_dialog_picks() -> TestResult {
     Ok(())
 }
 
+/// A red 1×1 PNG, the picture of one of two Persons.
+const RED: [u8; 69] = [
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
+    0xde, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x38, 0xc1, 0xc0, 0x00,
+    0x00, 0x02, 0x5c, 0x00, 0xc9, 0x43, 0xc8, 0x12, 0x46, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e,
+    0x44, 0xae, 0x42, 0x60, 0x82,
+];
+
+#[test]
+fn two_persons_of_two_pictures_show_both_and_the_one_picked_is_the_picture() -> TestResult {
+    // obf-1319: the copies of a contact had different pictures. The
+    // second picture is no PNG: the dialog shows the photo icon for it.
+    let store = Arc::new(store()?);
+    let (notes, persons) = (Notes::new(&store), PersonNotes::new(&store));
+    let anna = persons.add("Anna", None)?;
+    let copy = persons.add("Anna B", None)?;
+    let mine = notes.add_photo(&anna, &RED)?;
+    let theirs = notes.add_photo(&copy, &[0x89, 0x50, 0x4e, 0x47, 2])?;
+    let mut harness = window(store.clone());
+    select(&mut harness, &["Anna", "Anna B"]);
+    harness
+        .get_by_role_and_label(Role::Button, "Join two Persons")
+        .click();
+    harness.run();
+    assert!(shows(&harness, "Picture"));
+    // Name first, then Picture, which offers no Both.
+    assert_eq!(
+        harness
+            .query_all_by_role_and_label(Role::RadioButton, "Both")
+            .count(),
+        1
+    );
+    harness
+        .query_all_by_role_and_label(Role::RadioButton, "Right")
+        .nth(1)
+        .unwrap()
+        .click();
+    harness.run();
+    harness.get_by_role_and_label(Role::Button, "Join").click();
+    harness.run();
+    let kept = if notes.by_id(&anna)?.unwrap().is_trashed() {
+        &copy
+    } else {
+        &anna
+    };
+    let mut photos = notes.by_id(kept)?.unwrap().photos;
+    photos.sort();
+    let mut both = vec![mine.clone(), theirs.clone()];
+    both.sort();
+    assert_eq!(photos, both);
+    let picked = if kept == &anna { theirs } else { mine };
+    assert_eq!(persons.by_note(kept)?.unwrap().photo, Some(picked));
+    Ok(())
+}
+
 #[test]
 fn two_persons_that_may_not_be_joined_stay_and_the_notice_says_why() -> TestResult {
     let store = Arc::new(store()?);

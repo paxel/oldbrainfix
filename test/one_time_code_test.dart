@@ -343,7 +343,9 @@ void main() {
 
   testWidgets('a Login opened on its detailed card, not edited, shows its '
       'one-time code with the seconds left, and the next code once the '
-      'period is over; the compact card shows none (obf-1294)', (tester) async {
+      'period is over; the compact card shows it too (obf-1294, obf-1322)', (
+    tester,
+  ) async {
     final id = login();
     logins.setPassword(id, 'geheim1');
     // As a scanned QR code sets it.
@@ -388,10 +390,16 @@ void main() {
       findsOneWidget,
     );
 
-    // A tap switches the card to its compact view: its glance alone.
+    // A tap switches the card to its compact view: its glance, and the
+    // code with the seconds left as on the detailed card (obf-1322).
     await tap(tester, find.text('Mail'));
-    expect(row, findsNothing);
     expect(find.text('emil'), findsOneWidget);
+    expect(row, findsOneWidget);
+    expect(
+      find.descendant(of: row, matching: find.text(oneTimeCodeShown(next))),
+      findsOneWidget,
+    );
+    expect(find.textContaining('geheim1', findRichText: true), findsNothing);
   });
 
   testWidgets('a tap on the code of the detailed card copies it and says '
@@ -422,7 +430,8 @@ void main() {
     expect(held.last, '');
     expect(key('card-login-code-copied'), findsNothing);
 
+    // The compact card keeps the code (obf-1322).
     await tap(tester, find.text('Mail'));
-    expect(row, findsNothing);
+    expect(row, findsOneWidget);
   });
 }

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -266,6 +267,40 @@ void main() {
     expect(announcements.visible, en.peopleJoined);
   });
 
+  testWidgets('two Persons of two pictures show both on the Join page; the '
+      'one picked is the picture, the other stays a photo (obf-1319)', (
+    tester,
+  ) async {
+    final anna = person('Anna');
+    final copy = person('Anna');
+    final notes = Notes(store);
+    final mine = notes.addPhoto(anna, _red);
+    final theirs = notes.addPhoto(copy, _blue);
+    await start(tester);
+    await tap(tester, find.byKey(const ValueKey('selectNotes')));
+    await tap(tester, find.byKey(ValueKey('select-$anna')));
+    await tap(tester, find.byKey(ValueKey('select-$copy')));
+    await tap(tester, find.byKey(const ValueKey('people-join')));
+    expect(find.text(en.personNotePicture), findsOneWidget);
+    expect(find.byKey(const ValueKey('join-picture-left')), findsOneWidget);
+    expect(find.byKey(const ValueKey('join-picture-right')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('join-${PersonKeys.photo}-both')),
+      findsNothing,
+    );
+    await tap(
+      tester,
+      find.byKey(const ValueKey('join-${PersonKeys.photo}-right')),
+    );
+    await tap(tester, find.byKey(const ValueKey('join-do')));
+    final kept = notes.byId(anna)!.isTrashed ? copy : anna;
+    expect(notes.byId(kept)!.photos, unorderedEquals([mine, theirs]));
+    expect(
+      PersonNotes(store).byNote(kept)!.photo,
+      kept == anna ? theirs : mine,
+    );
+  });
+
   testWidgets('two Persons that may not be joined stay, and the '
       'announcement says why', (tester) async {
     final area = store.share(Places(store).addArea('Household').id);
@@ -282,3 +317,147 @@ void main() {
     expect(Notes(store).byId(ben)!.isTrashed, isFalse);
   });
 }
+
+/// A red and a blue 1×1 PNG, two pictures of two Persons.
+final _red = Uint8List.fromList(const [
+  0x89,
+  0x50,
+  0x4e,
+  0x47,
+  0x0d,
+  0x0a,
+  0x1a,
+  0x0a,
+  0x00,
+  0x00,
+  0x00,
+  0x0d,
+  0x49,
+  0x48,
+  0x44,
+  0x52,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x08,
+  0x02,
+  0x00,
+  0x00,
+  0x00,
+  0x90,
+  0x77,
+  0x53,
+  0xde,
+  0x00,
+  0x00,
+  0x00,
+  0x0c,
+  0x49,
+  0x44,
+  0x41,
+  0x54,
+  0x78,
+  0x9c,
+  0x63,
+  0x38,
+  0xc1,
+  0xc0,
+  0x00,
+  0x00,
+  0x02,
+  0x5c,
+  0x00,
+  0xc9,
+  0x43,
+  0xc8,
+  0x12,
+  0x46,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x49,
+  0x45,
+  0x4e,
+  0x44,
+  0xae,
+  0x42,
+  0x60,
+  0x82,
+]);
+final _blue = Uint8List.fromList(const [
+  0x89,
+  0x50,
+  0x4e,
+  0x47,
+  0x0d,
+  0x0a,
+  0x1a,
+  0x0a,
+  0x00,
+  0x00,
+  0x00,
+  0x0d,
+  0x49,
+  0x48,
+  0x44,
+  0x52,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x08,
+  0x02,
+  0x00,
+  0x00,
+  0x00,
+  0x90,
+  0x77,
+  0x53,
+  0xde,
+  0x00,
+  0x00,
+  0x00,
+  0x0c,
+  0x49,
+  0x44,
+  0x41,
+  0x54,
+  0x78,
+  0x9c,
+  0x63,
+  0x60,
+  0x60,
+  0x38,
+  0x01,
+  0x00,
+  0x00,
+  0xcc,
+  0x00,
+  0xc9,
+  0x27,
+  0x72,
+  0xc1,
+  0x5a,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x49,
+  0x45,
+  0x4e,
+  0x44,
+  0xae,
+  0x42,
+  0x60,
+  0x82,
+]);

@@ -191,6 +191,110 @@ void main() {
     expect(again.areaId, first.areaId);
   });
 
+  test('a card of a number of the same digits gives it its form, the '
+      'label kept', () {
+    // obf-1320: the export had grouped it the American way.
+    final store = ticking();
+    final cards = PersonCards(store);
+    final first = cards.add(const [
+      PersonCard(
+        name: 'Erika Muster',
+        phones: [
+          PersonPhone(label: 'Handy', number: '017 532 3235235'),
+          PersonPhone(number: '0341 1234567'),
+        ],
+      ),
+    ], 'People');
+    final erika = first.persons.single;
+    final again = cards.add(const [
+      PersonCard(
+        name: 'Erika Muster',
+        phones: [PersonPhone(label: 'mobile', number: '0175 3232 35235')],
+      ),
+    ], 'People');
+    expect(again.updated, [erika]);
+    expect(PersonNotes(store).byNote(erika)!.phones, const [
+      PersonPhone(label: 'Handy', number: '0175 3232 35235'),
+      PersonPhone(number: '0341 1234567'),
+    ]);
+    final same = cards.add(const [
+      PersonCard(
+        name: 'Erika Muster',
+        phones: [PersonPhone(number: '0175 3232 35235')],
+      ),
+    ], 'People');
+    expect(same.updated, isEmpty, reason: 'nothing changed');
+  });
+
+  test('a card of an address in the same place gives it its fields, the '
+      'label kept', () {
+    // obf-1321: the house number had come before the street.
+    final store = ticking();
+    final cards = PersonCards(store);
+    final first = cards.add(const [
+      PersonCard(
+        name: 'Erika Muster',
+        addresses: [
+          PersonAddress(
+            label: 'Zuhause',
+            street: '23 Holbeinstr.',
+            postalCode: '04229',
+            locality: 'Leipzig',
+          ),
+          PersonAddress(street: 'Am Hang 1', locality: 'Dresden'),
+        ],
+      ),
+    ], 'People');
+    final erika = first.persons.single;
+    final again = cards.add(const [
+      PersonCard(
+        name: 'Erika Muster',
+        addresses: [
+          PersonAddress(
+            label: 'home',
+            street: 'Holbeinstr. 23',
+            postalCode: '04229',
+            locality: 'leipzig ',
+          ),
+        ],
+      ),
+    ], 'People');
+    expect(again.updated, [erika]);
+    expect(PersonNotes(store).byNote(erika)!.addresses, const [
+      PersonAddress(
+        label: 'Zuhause',
+        street: 'Holbeinstr. 23',
+        postalCode: '04229',
+        locality: 'leipzig',
+      ),
+      PersonAddress(street: 'Am Hang 1', locality: 'Dresden'),
+    ]);
+  });
+
+  test('a card gives its picture to a Person that has none, and never '
+      'replaces one', () {
+    // obf-1319: after the copies were joined no Person had a picture.
+    final store = ticking();
+    final cards = PersonCards(store);
+    final first = cards.add(const [PersonCard(name: 'Erika Muster')], 'People');
+    final erika = first.persons.single;
+    final picture = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 1]);
+    final again = cards.add([
+      PersonCard(name: 'Erika Muster', photo: picture),
+    ], 'People');
+    expect(again.updated, [erika]);
+    final hash = PersonNotes(store).byNote(erika)!.photo;
+    expect(hash, isNotNull);
+    final other = cards.add([
+      PersonCard(
+        name: 'Erika Muster',
+        photo: Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 2]),
+      ),
+    ], 'People');
+    expect(other.updated, isEmpty);
+    expect(Notes(store).byId(erika)!.photos, [hash]);
+  });
+
   test('one import holding a contact three times makes one Person', () {
     // obf-1268: 60 contacts came in as 180 Persons.
     const anna =

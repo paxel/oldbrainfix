@@ -8,4 +8,4 @@ Der Titel einer Seite steht in der oberen Reihe neben ihrem Pfeil zurück und ih
 
 Die Seite eines Bereichs zeigt zuerst seine Themen, unter Themen, und darunter seine Notizen, unter Notizen.
 
-Der leere Raum unter den Leisten der Startseite, der Agenda und der Einstellungen ist weg.
+Behoben: Der leere Raum unter den Leisten der Startseite, der Agenda und der Einstellungen ist weg. Die kompakte Karte eines Zugangs, etwa unter den Favoriten der Startseite, zeigt seinen Einmalcode mit den verbleibenden Sekunden, und ein Tippen kopiert ihn. Zwei Personen zu vereinen fragt, welches ihrer beiden Bilder bleibt; das andere bleibt ein Foto der Person.

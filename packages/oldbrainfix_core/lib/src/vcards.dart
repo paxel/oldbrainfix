@@ -980,7 +980,10 @@ class PersonCards {
 
   /// Gives the Person [id] what [card] holds and it lacks: phone
   /// numbers, email addresses and postal addresses it has none like, and
-  /// the fields it has empty (obf-1270). Whether anything changed.
+  /// the fields it has empty (obf-1270). A number of the same digits
+  /// takes the card's form (obf-1320), an address of the same postal code
+  /// and place the card's (obf-1321), each its label kept, and its picture
+  /// when it has none (obf-1319). Whether anything changed.
   bool _addTo(String id, PersonCard card) {
     final persons = PersonNotes(store);
     final person = persons.byNote(id);
@@ -989,9 +992,15 @@ class PersonCards {
     for (final p in card.phones) {
       final n = matchedPhone(p.number);
       if (n.isEmpty) continue;
+      final same = phones.indexWhere((q) => matchedPhone(q.number) == n);
+      if (same >= 0) {
+        phones[same] = PersonPhone(label: phones[same].label, number: p.number);
+        continue;
+      }
       if (phones.any((q) => samePhone(n, matchedPhone(q.number)))) continue;
       phones.add(p);
     }
+    final newPhones = !_sameList(phones, person.phones);
     final emails = [...person.emails];
     for (final e in card.emails) {
       final a = matchedEmail(e.address);
@@ -1003,8 +1012,21 @@ class PersonCards {
     for (final a in card.addresses) {
       if (a.isEmpty) continue;
       if (addresses.any((b) => _sameAddress(a, b))) continue;
+      final place = addresses.indexWhere((b) => _samePlace(a, b));
+      if (place >= 0) {
+        addresses[place] = PersonAddress(
+          label: addresses[place].label,
+          street: a.street,
+          postalCode: a.postalCode,
+          locality: a.locality,
+          region: a.region,
+          country: a.country,
+        );
+        continue;
+      }
       addresses.add(a);
     }
+    final newAddresses = !_sameList(addresses, person.addresses);
     final texts = [
       for (final (field, had, value) in [
         (PersonKeys.prefix, person.prefix, card.prefix),
@@ -1019,17 +1041,21 @@ class PersonCards {
         if ((had ?? '').isEmpty && (value ?? '').isNotEmpty) (field, value),
     ];
     final birthday = person.birthday == null ? card.birthday : null;
+    // The card's picture, only while the Person has none (obf-1319).
+    final picture = person.photo == null ? card.photo : null;
     final more =
-        phones.length > person.phones.length ||
+        picture != null ||
+        newPhones ||
         emails.length > person.emails.length ||
-        addresses.length > person.addresses.length ||
+        newAddresses ||
         texts.isNotEmpty ||
         birthday != null;
     if (!more) return false;
     store.batch(() {
-      if (phones.length > person.phones.length) persons.setPhones(id, phones);
+      if (picture != null) Notes(store).addPhoto(id, picture);
+      if (newPhones) persons.setPhones(id, phones);
       if (emails.length > person.emails.length) persons.setEmails(id, emails);
-      if (addresses.length > person.addresses.length) {
+      if (newAddresses) {
         persons.setAddresses(id, addresses);
       }
       for (final (field, value) in texts) {
@@ -1042,6 +1068,26 @@ class PersonCards {
 
   /// Whether the postal addresses [a] and [b] are one, their labels
   /// aside, case and outer spaces ignored.
+  /// Whether the postal addresses [a] and [b] are in one place: the same
+  /// postal code and place, case and outer spaces ignored, not both
+  /// empty (obf-1321).
+  static bool _samePlace(PersonAddress a, PersonAddress b) {
+    String m(String s) => s.trim().toLowerCase();
+    final code = m(a.postalCode);
+    final place = m(a.locality);
+    if (code.isEmpty && place.isEmpty) return false;
+    return code == m(b.postalCode) && place == m(b.locality);
+  }
+
+  /// Whether [a] and [b] hold equal items in the same order.
+  static bool _sameList<T>(List<T> a, List<T> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
   static bool _sameAddress(PersonAddress a, PersonAddress b) {
     String m(String s) => s.trim().toLowerCase();
     return m(a.street) == m(b.street) &&

@@ -24417,6 +24417,8 @@ impl App {
         let view = &self.view;
         let (own_view, question_view) = (&mut self.profile_view, &mut self.question_view);
         let pictures = &mut self.pictures;
+        // The pictures the Join dialog shows (obf-1319).
+        let photos = &mut self.photos;
         let person_square = &mut self.person_square;
         let importing = self.import.kind();
         let import_progress = self.import.progress();
@@ -25152,15 +25154,17 @@ impl App {
                 // plain (obf-1287).
                 // Cancel, Esc and a click beside it join nothing
                 // (obf-1281).
-                Dialog::JoinPersons(form) => match join_persons::dialog(ui, &t, form) {
-                    Some(join_persons::JoinAsk::Cancel) => {
-                        actions.push(Action::CloseDialog);
+                Dialog::JoinPersons(form) => {
+                    match join_persons::dialog(ui, &t, (photos, &store), form) {
+                        Some(join_persons::JoinAsk::Cancel) => {
+                            actions.push(Action::CloseDialog);
+                        }
+                        Some(join_persons::JoinAsk::Join) => {
+                            actions.push(Action::JoinPersonsOfForm);
+                        }
+                        None => {}
                     }
-                    Some(join_persons::JoinAsk::Join) => {
-                        actions.push(Action::JoinPersonsOfForm);
-                    }
-                    None => {}
-                },
+                }
                 Dialog::MakeLogin(form) => match make_login::dialog(ui, &t, form, focus) {
                     Some(make_login::MakeLoginAsk::Cancel) => {
                         actions.push(Action::CloseDialog);
@@ -33010,8 +33014,8 @@ struct CardLook<'a> {
     session: bool,
     session_shown: Option<&'a SessionCardShown>,
     /// What a Login shows under its name and description, its username
-    /// and first address (obf-1195), on a full card its one-time code
-    /// (obf-1294); `None` for a Note that is no Login.
+    /// and first address (obf-1195), and its one-time code (obf-1294), on
+    /// a compact card too (obf-1322); `None` for a Note that is no Login.
     login: Option<&'a LoginCard>,
     /// The store's time, which a Login's one-time code is computed at
     /// (obf-1294).
@@ -36096,7 +36100,7 @@ fn note_card(
                                 // its own click (obf-1296).
                                 if let Some(login) = look.login
                                     && let Some(code) =
-                                        login_view::card_rows(ui, (t, look.now), login, true)
+                                        login_view::card_rows(ui, (t, look.now), login)
                                 {
                                     tally_rect = Some(code.rect);
                                     login_code = code.clicked();
@@ -36203,8 +36207,13 @@ fn note_card(
                             checklist_view::card_count(ui, t, list);
                         } else if let Some((list, _)) = look.shopping {
                             shopping_view::card_count(ui, t, list);
-                        } else if let Some(login) = look.login {
-                            login_view::card_rows(ui, (t, look.now), login, false);
+                        } else if let Some(login) = look.login
+                            && let Some(code) = login_view::card_rows(ui, (t, look.now), login)
+                        {
+                            // Its one-time code on the compact card too
+                            // (obf-1322), taking its own click.
+                            tally_rect = Some(code.rect);
+                            login_code = code.clicked();
                         } else if let Some(person) = look.person {
                             person_note_view::card_rows(ui, t, person, false);
                         } else if let Some(account) = look.account {

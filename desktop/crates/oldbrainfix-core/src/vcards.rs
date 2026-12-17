@@ -1004,6 +1004,18 @@ fn same_address(a: &PersonAddress, b: &PersonAddress) -> bool {
         && m(&a.country) == m(&b.country)
 }
 
+/// Whether the postal addresses `a` and `b` are in one place: the same
+/// postal code and place, case and outer spaces ignored, not both empty
+/// (obf-1321).
+fn same_place(a: &PersonAddress, b: &PersonAddress) -> bool {
+    let m = |s: &str| s.trim().to_lowercase();
+    let (code, place) = (m(&a.postal_code), m(&a.locality));
+    if code.is_empty() && place.is_empty() {
+        return false;
+    }
+    code == m(&b.postal_code) && place == m(&b.locality)
+}
+
 /// Persons made from cards and cards of Persons (obf-1242, ADR 0077).
 pub struct PersonCards<'a> {
     store: &'a Store,
@@ -1188,7 +1200,11 @@ impl<'a> PersonCards<'a> {
 
     /// Gives the Person `id` what `card` holds and it lacks: phone
     /// numbers, email addresses and postal addresses it has none like,
-    /// and the fields it has empty (obf-1270). Whether anything changed.
+    /// and the fields it has empty (obf-1270). A number of the same
+    /// digits takes the card's form (obf-1320), an address of the same
+    /// postal code and place the card's (obf-1321), each its label kept,
+    /// and its picture when it has none (obf-1319). Whether anything
+    /// changed.
     fn add_to(&self, id: &str, card: &PersonCard) -> Result<bool> {
         let persons = PersonNotes::new(self.store);
         let Some(person) = persons.by_note(id)? else {
@@ -1197,6 +1213,13 @@ impl<'a> PersonCards<'a> {
         let mut phones = person.phones.clone();
         for p in &card.phones {
             let n = matched_phone(&p.number);
+            if let Some(same) = phones
+                .iter_mut()
+                .find(|q| !n.is_empty() && matched_phone(&q.number) == n)
+            {
+                same.number.clone_from(&p.number);
+                continue;
+            }
             if n.is_empty()
                 || phones
                     .iter()
@@ -1217,6 +1240,13 @@ impl<'a> PersonCards<'a> {
         let mut addresses = person.addresses.clone();
         for a in &card.addresses {
             if a.is_empty() || addresses.iter().any(|b| same_address(a, b)) {
+                continue;
+            }
+            if let Some(b) = addresses.iter_mut().find(|b| same_place(a, b)) {
+                *b = PersonAddress {
+                    label: std::mem::take(&mut b.label),
+                    ..a.clone()
+                };
                 continue;
             }
             addresses.push(a.clone());
@@ -1241,14 +1271,24 @@ impl<'a> PersonCards<'a> {
         } else {
             None
         };
-        let more_phones = phones.len() > person.phones.len();
+        // The card's picture, only while the Person has none (obf-1319).
+        let picture = card.photo.as_ref().filter(|_| person.photo.is_none());
+        let more_phones = phones != person.phones;
         let more_emails = emails.len() > person.emails.len();
-        let more_addresses = addresses.len() > person.addresses.len();
-        if !more_phones && !more_emails && !more_addresses && texts.is_empty() && birthday.is_none()
+        let more_addresses = addresses != person.addresses;
+        if picture.is_none()
+            && !more_phones
+            && !more_emails
+            && !more_addresses
+            && texts.is_empty()
+            && birthday.is_none()
         {
             return Ok(false);
         }
         self.store.batch(|| {
+            if let Some(picture) = picture {
+                Notes::new(self.store).add_photo(id, picture)?;
+            }
             if more_phones {
                 persons.set_phones(id, &phones)?;
             }
@@ -1319,3 +1359,6 @@ impl<'a> PersonCards<'a> {
         Ok(found.into_iter().map(|(_, id)| id).collect())
     }
 }
+
+#[cfg(test)]
+mod tests;
