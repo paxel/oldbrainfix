@@ -275,7 +275,7 @@ fn profiles_go_both_ways_in_one_connection_the_scanner_takes_the_shower_verified
     let ann = device(1, "Ann")?;
     let ben = device(2, "Ben")?;
     let mut shower = ann.profile_exchange(LOOPBACK)?.ok_or("Ann's card")?;
-    let mut scan = ben.profile_scan(shower.code())?;
+    let mut scan = ben.profile_scan(shower.code(), true)?;
     let deadline = Instant::now() + Wait::from_secs(30);
     let mut shown: Vec<ProfileExchanged> = Vec::new();
     let mut scanned = None;
@@ -333,12 +333,12 @@ fn a_key_of_the_users_own_is_neither_scanned_nor_taken_from() -> TestResult {
     let ann = device(1, "Ann")?;
     let ben = device(2, "Ben")?;
     let mut shower = ann.profile_exchange(LOOPBACK)?.ok_or("Ann's card")?;
-    let mut own = ann.profile_scan(shower.code())?;
+    let mut own = ann.profile_scan(shower.code(), true)?;
     assert_eq!(
         own.poll(&ann)?.map(|e| e.end),
         Some(ProfileExchangeEnd::OwnDevice)
     );
-    let mut none = ben.profile_scan("AXT:NOCODE")?;
+    let mut none = ben.profile_scan("AXT:NOCODE", true)?;
     assert_eq!(
         none.poll(&ben)?.map(|e| e.end),
         Some(ProfileExchangeEnd::NoCode)

@@ -6929,7 +6929,7 @@ impl App {
                 self.card_form.link.trim().to_string()
             }
         };
-        let scan = self.store.profile_scan(&code);
+        let scan = self.store.profile_scan(&code, false);
         if scan.is_err() {
             self.exchange_waits_no_more(side);
         }

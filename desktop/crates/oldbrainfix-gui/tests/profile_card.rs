@@ -69,8 +69,7 @@ fn axt_file(store: &Store) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
 fn code(harness: &Harness<'_, App>) -> Result<String, Box<dyn std::error::Error>> {
     Ok(harness
         .query_all_by(|n| {
-            n.role() != Role::TextInput
-                && n.value().is_some_and(|v| v.starts_with("AXT:"))
+            n.role() != Role::TextInput && n.value().is_some_and(|v| v.starts_with("AXT:"))
         })
         .next()
         .and_then(|n| n.value())
@@ -524,7 +523,7 @@ fn a_device_scanning_my_qr_exchanges_both_profiles() -> TestResult {
     let ben = device(2, "Ben")?;
     let ben_id = id_of(&ben)?;
     let mut harness = exchange_window(ann);
-    let mut scan = ben.profile_scan(&code(&harness)?)?;
+    let mut scan = ben.profile_scan(&code(&harness)?, true)?;
     let mut scanned: Option<ProfileExchanged> = None;
     until(
         &mut harness,
@@ -570,7 +569,7 @@ fn a_device_scanning_my_qr_exchanges_both_profiles() -> TestResult {
 }
 
 #[test]
-fn a_pasted_code_exchanges_both_profiles_verified() -> TestResult {
+fn a_pasted_code_exchanges_both_profiles_not_verified() -> TestResult {
     let ann = device(1, "Ann")?;
     let ann_id = id_of(&ann)?;
     let ben = device(2, "Ben")?;
@@ -587,9 +586,10 @@ fn a_pasted_code_exchanges_both_profiles_verified() -> TestResult {
         },
         |h| shows(h, "Name and picture for me"),
     )?;
-    // Scanned in person: Ben is verified at once, and Ann's went across.
-    assert!(harness.state().store().person_verified(&ben_id)?);
-    assert!(!shows(&harness, "Not verified"));
+    // A code's text may have come through a messenger: Ben stays not
+    // verified until the codes are compared, and Ann's went across.
+    assert!(!harness.state().store().person_verified(&ben_id)?);
+    assert!(shows(&harness, "Not verified"));
     assert!(shows(&harness, "Ben has your Profile now too."));
     assert!(!shows(&harness, "Send yours back"));
     shown.extend(shower.close(&ben)?);
@@ -603,7 +603,7 @@ fn a_pasted_code_exchanges_both_profiles_verified() -> TestResult {
 }
 
 #[test]
-fn a_code_typed_under_my_qr_exchanges_both_profiles_verified() -> TestResult {
+fn a_code_typed_under_my_qr_exchanges_both_profiles_not_verified() -> TestResult {
     let ann = device(1, "Ann")?;
     let ann_id = id_of(&ann)?;
     let ben = device(2, "Ben")?;
@@ -620,9 +620,10 @@ fn a_code_typed_under_my_qr_exchanges_both_profiles_verified() -> TestResult {
         },
         |h| shows(h, "Name and picture for me"),
     )?;
-    // Scanned in person: Ben is verified at once, and Ann's went across.
-    assert!(harness.state().store().person_verified(&ben_id)?);
-    assert!(!shows(&harness, "Not verified"));
+    // A code's text may have come through a messenger: Ben stays not
+    // verified until the codes are compared, and Ann's went across.
+    assert!(!harness.state().store().person_verified(&ben_id)?);
+    assert!(shows(&harness, "Not verified"));
     assert!(shows(&harness, "Ben has your Profile now too."));
     shown.extend(shower.close(&ben)?);
     assert_eq!(ben.person_theirs(&ann_id)?.name, "Ann");

@@ -283,12 +283,14 @@ impl Store {
     /// Scans `code`, the text of another Device's code for an exchange of
     /// Profiles, as the Dart core's `ProfileExchange.scan`: connects to it
     /// with the Profile's AXT key, made here when none counts, sends the
-    /// own card and takes theirs, verified, as a card scanned in person:
-    /// the library closes a connection whose other end does not prove the
-    /// key the code names. [`ProfileScan::poll`] goes on; a code that is
+    /// own card and takes theirs. Scanned `in_person`, with a camera, theirs
+    /// is verified, as a card scanned in person: the library closes a
+    /// connection whose other end does not prove the key the code names.
+    /// A code's text pasted may have come through a messenger, so it is
+    /// not, as a pasted card link is not (ADR 0017). [`ProfileScan::poll`] goes on; a code that is
     /// none, one of the user's own and a Device that makes no card end it
     /// at once.
-    pub fn profile_scan(&self, code: &str) -> Result<ProfileScan> {
+    pub fn profile_scan(&self, code: &str, in_person: bool) -> Result<ProfileScan> {
         let ended = |end: ProfileExchangeEnd| -> Result<ProfileScan> {
             Ok(ProfileScan {
                 swap: None,
@@ -325,7 +327,7 @@ impl Store {
         Ok(ProfileScan {
             swap: Some(Swap::new(
                 Arc::new(connection),
-                Some(hex::encode(payload.signing_key)),
+                in_person.then(|| hex::encode(payload.signing_key)),
             )),
             own: Some(own),
             queue,
