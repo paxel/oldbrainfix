@@ -15,6 +15,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Abbrechen auf der Seite „Im Hintergrund“ hält nur diese Synchronisierung an, bis „Jetzt synchronisieren“ oder zum nächsten Start; „Weiter“ entfällt. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))
 - Die Seite „Im Hintergrund“ zeigt jede laufende Synchronisierung in einer eigenen Zeile, benannt danach, mit wem sie läuft, etwa „Desk“ oder „Familie: Anna, Ben“. ([obf-1324](https://github.com/paxel/oldbrainfix/issues/655))
 
+### Behoben
+
+- Jedes Telefon liest den Profil-QR: Er startet nur den Austausch und bleibt klein, wie lang der Name oder wie viele Geräte auch sind. ([obf-1330](https://github.com/paxel/oldbrainfix/issues/661))
+
 ## [1.2.2] - 2026-12-16
 
 ### Behoben

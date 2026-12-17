@@ -16,6 +16,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Abort on the page Running stops only that sync, until Sync now or the next start; Go on is gone, Resume follows Pause. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))
 - The page Running shows each sync under way on its own row, named by whom it is with, such as "Desk" or "Family: Anna, Ben". ([obf-1324](https://github.com/paxel/oldbrainfix/issues/655))
 
+### Fixed
+
+- Any phone reads the Profile QR: it only starts the exchange and stays small, however long the name or many the Devices. ([obf-1330](https://github.com/paxel/oldbrainfix/issues/661))
+
 ---
 
 Historical changes have been moved to [OLDER_CHANGES.md](OLDER_CHANGES.md).

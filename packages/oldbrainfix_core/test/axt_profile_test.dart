@@ -11,7 +11,7 @@ import 'package:test/test.dart';
 import 'axt_types_test.dart' show Memory;
 import 'people_test.dart' show device;
 import 'profiles_test.dart' show halves;
-import 'shared_areas_test.dart' show ticking;
+import 'shared_areas_test.dart' show exchange, ticking;
 
 DateTime _utc(DateTime utc) => utc;
 
@@ -280,5 +280,51 @@ void main() {
       expect(Notes(ben).all(), isEmpty);
       expect(ben.personCode(idOf(ann)), isNull);
     });
+  });
+
+  // obf-1330: the code of an exchange holds the AXT key and where it
+  // listens, nothing of the Profile, so a long name and more Devices
+  // leave its length as it was.
+  test('obf-1330: the code of an exchange does not grow with the '
+      'Profile\'s name or its Devices', () async {
+    Future<(String, QrPayload)> code() async {
+      final shower = (await ProfileExchange.listen(ann, address: _loopback))!;
+      final text = shower.code;
+      await shower.close();
+      final payload = await QrPayload.parse(text);
+      expect(payload.signingKey, ann.axtPublicKey);
+      return (text, payload);
+    }
+
+    // Each code with the same port, as the system picks another each time.
+    Future<int> length(QrPayload p) async => (await QrPayload(
+      signingKey: p.signingKey,
+      local: QrLocal(p.local!.addresses, 40000),
+    ).text()).length;
+
+    final (short, shortPayload) = await code();
+    final shortCard = ann.profileCard()!;
+    final desk = device(clock, 'Ann at the desk');
+    final laptop = device(clock, 'Ann on the go');
+    exchange(desk, ann);
+    exchange(laptop, ann);
+    exchange(desk, ann);
+    // As long as a name may be.
+    final longName = '\u{1F600}' * 40;
+    ann.renameOwnProfile(longName);
+    exchange(desk, ann);
+    final (long, longPayload) = await code();
+    // What grew: the name kept, and the card as the QR of old held it.
+    expect(ann.ownProfile?.name, longName);
+    expect(ann.profileCard()!.length, greaterThan(shortCard.length + 150));
+    for (final p in [shortPayload, longPayload]) {
+      expect(p.encryptionKey, isNull);
+      expect(p.relay, isNull);
+      expect(p.join, isFalse);
+      expect(p.local!.addresses, [_loopback.rawAddress]);
+    }
+    expect(await length(longPayload), await length(shortPayload));
+    expect(long.length, short.length);
+    expect(long.length, lessThanOrEqualTo(696));
   });
 }
