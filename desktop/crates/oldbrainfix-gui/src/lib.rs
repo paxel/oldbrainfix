@@ -16,6 +16,7 @@
 pub mod aac;
 pub mod about_view;
 pub mod account_view;
+pub mod activity_icon;
 pub mod add_to_note;
 pub mod ai_view;
 pub mod alerts;
@@ -123,7 +124,6 @@ pub mod spotlight;
 pub mod starter_set_view;
 pub mod statement_view;
 pub mod store_needs_update;
-pub mod sync_line;
 pub mod sync_view;
 pub mod system_open;
 pub mod system_theme;

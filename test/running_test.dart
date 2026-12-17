@@ -177,7 +177,7 @@ void main() {
       store.close();
     });
 
-    /// A few frames: the line under the bar moves, so nothing settles.
+    /// A few frames: the activity icon turns, so nothing settles.
     Future<void> frames(WidgetTester tester) async {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
@@ -223,8 +223,8 @@ void main() {
       expect(find.byTooltip('Running'), findsNothing);
     });
 
-    testWidgets('a tap on the line opens it; Abort stops the Import before '
-        'its first Note, and the top says so', (tester) async {
+    testWidgets('a tap on the activity icon opens it; Abort stops the Import '
+        'before its first Note, and the top says so', (tester) async {
       final folders = threeFiles();
       final runner = _GatedRunner(folders);
       await tester.pumpWidget(
@@ -241,15 +241,15 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('importFolder')));
       await frames(tester);
 
-      // The line under the Import page's bar.
-      await tester.tap(find.byKey(const Key('syncLineTap')));
+      // The ring at the right end of the Import page's bar (obf-1326).
+      await tester.tap(find.byKey(const Key('activityIcon')));
       await frames(tester);
       expect(find.byType(RunningScreen), findsOneWidget);
       expect(find.text('Import of Notes'), findsOneWidget);
       expect(find.textContaining('Since '), findsOneWidget);
       expect(find.text('The Notes imported so far stay.'), findsOneWidget);
-      // Its own line opens no second page.
-      await tester.tap(find.byKey(const Key('syncLineTap')));
+      // Its own icon opens no second page.
+      await tester.tap(find.byKey(const Key('activityIcon')));
       await frames(tester);
       expect(find.byType(RunningScreen), findsOneWidget);
 

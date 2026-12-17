@@ -1,11 +1,11 @@
 //! Deleting an Area beside the window (obf-1093): once its dialog is
 //! answered, its Notes go on a thread of its own with a connection of its
-//! own, the line under the menu bar moving; the Area's row says how many
-//! of its Notes have gone and takes no click, and a second start of it is
-//! not made. At the end the Area is gone and its Notes are where the
-//! dialog said; a failure is announced at the top. The window draws and
-//! reads on meanwhile. Driven headless by egui_kittest over a store on
-//! disk, the deletion's connection held at an entry by its clock.
+//! own, the activity icon in the menu bar turning; the Area's row says
+//! how many of its Notes have gone and takes no click, and a second start
+//! of it is not made. At the end the Area is gone and its Notes are where
+//! the dialog said; a failure is announced at the top. The window draws
+//! and reads on meanwhile. Driven headless by egui_kittest over a store
+//! on disk, the deletion's connection held at an entry by its clock.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -210,13 +210,13 @@ fn an_area_is_deleted_beside_the_window_its_row_counting_the_notes_moved() -> Te
     assert!(shows(&harness, "3 Notes inside."), "counted for the dialog");
     to_trash(&mut harness);
     // The dialog closed; held before its connection opens, the row says
-    // it is being deleted, the line moves.
+    // it is being deleted, the activity icon turns.
     assert!(!shows(&harness, "Delete the Area"));
     assert!(harness.state().deleting_area());
     assert!(shows(&harness, "Being deleted…"));
     assert!(
         harness.query_by_label("Deleting an Area…").is_some(),
-        "the line moves"
+        "the icon turns"
     );
     // The deletion's thread may not have asked for its connection yet.
     let mut opened = Vec::new();

@@ -588,7 +588,7 @@ fn a_large_pack_is_read_and_opened_on_a_thread_the_line_showing_meanwhile() -> T
     let held = gated(&mut app, &ben);
     let mut harness = window(app);
     let guard = held.lock().map_err(|e| e.to_string())?;
-    // Stepped, not run: the line moves while the thread runs.
+    // Stepped, not run: the activity icon turns while the thread runs.
     harness.input_mut().dropped_files =
         vec![std::sync::Arc::new(Dropped(path.clone())) as egui::DroppedFileHandle];
     for _ in 0..3 {

@@ -1,10 +1,10 @@
 //! An Import beside the window (obf-1061): it runs on a thread of its
-//! own with a connection of its own, the line under the menu bar moving;
-//! the Import dialog counts its Notes as they come in, may be closed and
-//! opened again while it runs, and at the end says what went where, with
-//! the way into the new Area. The window draws and reads on meanwhile.
-//! Driven headless by egui_kittest over a store on disk, the Import's
-//! connection held at a Note by its clock.
+//! own with a connection of its own, the activity icon in the menu bar
+//! turning; the Import dialog counts its Notes as they come in, may be
+//! closed and opened again while it runs, and at the end says what went
+//! where, with the way into the new Area. The window draws and reads on
+//! meanwhile. Driven headless by egui_kittest over a store on disk, the
+//! Import's connection held at a Note by its clock.
 
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -168,7 +168,7 @@ fn an_import_runs_beside_the_window_counts_its_notes_and_opens_its_area() -> Tes
     assert!(shows(&harness, "You can close this dialog."));
     assert!(
         harness.query_by_label("Importing…").is_some(),
-        "the line moves"
+        "the icon turns"
     );
     // The import's thread may not have asked for its connection yet.
     let mut opened = Vec::new();

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
+import 'package:oldbrainfix/src/activity_icon.dart';
 import 'package:oldbrainfix/src/alarm_platform.dart';
 import 'package:oldbrainfix/src/alarm_sync.dart';
 import 'package:oldbrainfix/src/announcements.dart';
@@ -15,7 +16,6 @@ import 'package:oldbrainfix/src/folder_platform.dart';
 import 'package:oldbrainfix/src/photo_platform.dart';
 import 'package:oldbrainfix/src/routine_editor_screen.dart';
 import 'package:oldbrainfix/src/sync_platform.dart';
-import 'package:oldbrainfix/src/sync_line.dart';
 import 'package:oldbrainfix/src/sync_runner.dart';
 import 'package:oldbrainfix/src/sync_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
@@ -1006,8 +1006,9 @@ void main() {
       );
     });
 
-    testWidgets('while a sync runs, a line moves under the bar and goes when '
-        'it ends; a screen reader hears "Syncing" once (#225)', (tester) async {
+    testWidgets('while a sync runs, a ring turns at the right end of the bar '
+        'and goes when it ends; a screen reader hears "Syncing" once (#225, '
+        'obf-1326)', (tester) async {
       final spoken = <String>[];
       tester.binding.defaultBinaryMessenger
           .setMockDecodedMessageHandler<dynamic>(SystemChannels.accessibility, (
@@ -1044,25 +1045,34 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(joined, hasLength(1));
-      final moving = find.byKey(const Key('syncLineMoving'));
+      final moving = find.byKey(const Key('activityMoving'));
       expect(moving, findsOneWidget);
-      // Under the Agenda's bar, across its width.
-      final bar = tester.getRect(find.byType(AppBar));
-      final line = tester.getRect(
-        find.ancestor(of: moving, matching: find.byType(SizedBox)).first,
-      );
-      expect(line.bottom, bar.bottom);
-      expect(line.width, bar.width);
-      // It moves while the app keeps drawing.
-      final before = tester.getRect(moving).left;
-      await tester.pump(syncLineSweep ~/ 2);
-      expect(tester.getRect(moving).left, isNot(before));
+      // The last of the Agenda's bar, right of all its buttons.
+      final bar = find.byType(AppBar);
+      expect(tester.widget<AppBar>(bar).actions!.last, isA<ActivityIcon>());
+      final icon = tester.getRect(find.byKey(const Key('activityIcon')));
+      for (final button
+          in find
+              .descendant(of: bar, matching: find.byType(IconButton))
+              .evaluate()) {
+        expect(
+          tester.getRect(find.byWidget(button.widget)).right,
+          lessThanOrEqualTo(icon.left + 0.01),
+        );
+      }
+      // It turns while the app keeps drawing.
+      double turns() => tester.widget<RotationTransition>(moving).turns.value;
+      final before = turns();
+      await tester.pump(activityTurn ~/ 4);
+      expect(turns(), isNot(before));
       expect(spoken, ['Syncing…']);
       parked!.complete();
       parked = null;
       await tester.pumpAndSettle();
       expect(moving, findsNothing);
-      // The next sync shows the line again, but says nothing.
+      // Idle, the bar has no icon and no room for it.
+      expect(find.byKey(const Key('activityIcon')), findsNothing);
+      // The next sync shows the ring again, but says nothing.
       parked = Completer<void>();
       sync.want();
       await tester.pump();
@@ -1075,9 +1085,8 @@ void main() {
       expect(spoken, ['Syncing…']);
     });
 
-    testWidgets('with "remove animations" the line stands still (#225)', (
-      tester,
-    ) async {
+    testWidgets('with "remove animations" the ring stands still (#225, '
+        'obf-1326)', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
       addTearDown(
@@ -1095,13 +1104,10 @@ void main() {
       );
       await tester.pump();
       await tester.pump();
-      expect(find.byKey(const Key('syncLineMoving')), findsNothing);
-      final still = find.byKey(const Key('syncLineStill'));
+      expect(find.byKey(const Key('activityMoving')), findsNothing);
+      final still = find.byKey(const Key('activityStill'));
       expect(still, findsOneWidget);
-      expect(
-        tester.getRect(still).width,
-        tester.getRect(find.byType(AppBar)).width,
-      );
+      expect(tester.getRect(still).width, activityRingSize);
       parked!.complete();
       await tester.pumpAndSettle();
       expect(still, findsNothing);

@@ -1,12 +1,28 @@
+use std::f32::consts::{PI, TAU};
+
+use egui::pos2;
+
 use super::*;
 
 #[test]
-fn it_goes_back_and_forth() {
-    assert_eq!(place(0.0), 0.0);
-    assert_eq!(place(SWEEP), 1.0);
-    assert_eq!(place(2.0 * SWEEP), 0.0);
-    assert!((place(SWEEP / 2.0) - 0.5).abs() < 1e-6);
-    assert!(place(SWEEP * 1.25) < 1.0 && place(SWEEP * 1.25) > 0.5);
+fn it_turns_once_in_a_turn_and_on() {
+    assert_eq!(angle(0.0), 0.0);
+    assert!((angle(TURN / 2.0) - PI).abs() < 1e-5);
+    assert!(angle(TURN).abs() < 1e-5);
+    assert!((angle(TURN * 1.25) - TAU / 4.0).abs() < 1e-5);
+    assert!(angle(TURN * 0.99) < TAU);
+}
+
+#[test]
+fn its_ring_lies_inside_its_width_open_on_one_side() {
+    let center = pos2(50.0, 20.0);
+    let points = ring(center, 1.0);
+    for point in &points {
+        assert!((point.distance(center) - (RING - THICK) / 2.0).abs() < 1e-3);
+    }
+    let (first, last) = (points[0], points[PIECES]);
+    // A quarter left open between its ends.
+    assert!(first.distance(last) > RING / 4.0, "{first:?} {last:?}");
 }
 
 #[test]
@@ -14,8 +30,7 @@ fn it_asks_for_the_next_frame_at_its_pace_not_at_once() {
     let ctx = egui::Context::default();
     let frame = || {
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
-            let bar = Rect::from_min_max(pos2(0.0, 0.0), pos2(400.0, 30.0));
-            show(ui, bar, Color32::RED, "Syncing…");
+            show(ui, Color32::RED, "Syncing…");
         });
         // Nothing paints here: the font atlas is dropped on purpose.
         output.textures_delta.clear();
@@ -23,11 +38,11 @@ fn it_asks_for_the_next_frame_at_its_pace_not_at_once() {
     };
     // egui's first pass always asks for another, and since 0.37 its
     // second too: it hands the window its theme (`SetTheme`) once. The
-    // third is the line's own.
+    // third is the icon's own.
     frame();
     frame();
     let output = frame();
-    // egui waits the delay after drawing the frame, so the line takes the
+    // egui waits the delay after drawing the frame, so the icon takes the
     // frame's own predicted time off what it asks for (egui did so itself
     // before 0.37).
     let drawing = Duration::from_secs_f32(1.0 / 60.0);

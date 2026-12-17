@@ -140,7 +140,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    /// A few frames: the line under the bar moves, so nothing settles.
+    /// A few frames: the activity icon turns, so nothing settles.
     Future<void> frames(WidgetTester tester) async {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
@@ -177,7 +177,7 @@ void main() {
         find.descendant(of: row, matching: find.text('Being deleted…')),
         findsOneWidget,
       );
-      expect(find.byKey(const Key('syncLineMoving')), findsOneWidget);
+      expect(find.byKey(const Key('activityMoving')), findsOneWidget);
 
       runner.told?.call(0, 3);
       await tester.pump();
@@ -194,13 +194,13 @@ void main() {
       await frames(tester);
       expect(find.byType(AreaScreen), findsOneWidget);
       expect(find.textContaining('report'), findsWidgets);
-      expect(find.byKey(const Key('syncLineMoving')), findsOneWidget);
+      expect(find.byKey(const Key('activityMoving')), findsOneWidget);
       await tester.binding.handlePopRoute();
       await frames(tester);
 
       runner.gate.complete();
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('syncLineMoving')), findsNothing);
+      expect(find.byKey(const Key('activityMoving')), findsNothing);
       expect(find.byKey(ValueKey('area-row-${home.id}')), findsNothing);
       expect(find.byKey(ValueKey('area-row-${work.id}')), findsOneWidget);
       expect(Places(store).areaById(home.id), isNull);

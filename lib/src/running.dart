@@ -464,8 +464,8 @@ class _Reader {
   bool get stopped => _stopped();
 }
 
-/// Hands the app's [Running] down to the page bars' line and the menus
-/// that open the page Running.
+/// Hands the app's [Running] down to the bars' activity icon and the
+/// buttons that open the page Running.
 class RunningScope extends InheritedWidget {
   final Running running;
 
@@ -481,8 +481,8 @@ class RunningScope extends InheritedWidget {
       running != oldWidget.running;
 }
 
-/// The name of the page Running's route, so its own line does not open
-/// it again.
+/// The name of the page Running's route, so its own activity icon does
+/// not open it again.
 const runningRouteName = 'running';
 
 /// Whether the page Running can be opened from [context]: inside the app,
@@ -491,9 +491,9 @@ bool mayOpenRunning(BuildContext context) =>
     RunningScope.of(context) != null &&
     !(LockScope.of(context)?.locked ?? false);
 
-/// Opens the page Running (obf-1078) from the line under a bar or a
-/// menu; nothing on the page itself, without the app or while it is
-/// locked.
+/// Opens the page Running (obf-1078) from the bar's activity icon, a
+/// line or a button; nothing on the page itself, without the app or
+/// while it is locked.
 void openRunning(BuildContext context) {
   final running = RunningScope.of(context);
   if (running == null || !mayOpenRunning(context)) return;

@@ -1091,7 +1091,7 @@ class _HomeState extends State<_Home> {
 
   /// A sync of this Device started: a screen reader hears so once each
   /// time the app comes into view, not with every sync while it shows;
-  /// the line under the bar shows every one (#225).
+  /// the bar's activity icon shows every one (#225, obf-1326).
   void _syncing() {
     // A sync may bring the person's date style from another of their
     // Devices (obf-1328): the screens built from then on write it.

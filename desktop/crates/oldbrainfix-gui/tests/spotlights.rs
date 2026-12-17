@@ -898,7 +898,7 @@ fn the_agendas_tour_waits_for_its_first_read_and_takes_quiet_today_along() -> Te
             },
             app,
         );
-    // Steps only while it reads: the line under the menu bar moves.
+    // Steps only while it reads: the activity icon in the menu bar turns.
     for _ in 0..8 {
         harness.step();
     }

@@ -1,10 +1,10 @@
-//! The page Running (obf-1078): View ▸ Running and a click on the line
-//! under the menu bar open it; each job running beside the window shows
-//! there with what it does, how far it is, since when and Abort. Abort
-//! stops a sync, an Import, deleting an Area, the speech model's download
-//! and the reading of Photo Texts at their next safe point; what was done
-//! stays, and the page says how far it came. Driven headless by
-//! egui_kittest.
+//! The page Running (obf-1078): View ▸ Running and a click on the
+//! activity icon in the menu bar (obf-1326) open it; each job running
+//! beside the window shows there with what it does, how far it is, since
+//! when and Abort. Abort stops a sync, an Import, deleting an Area, the
+//! speech model's download and the reading of Photo Texts at their next
+//! safe point; what was done stays, and the page says how far it came.
+//! Driven headless by egui_kittest.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -141,7 +141,7 @@ fn view_running_opens_the_page_which_says_when_nothing_runs() -> TestResult {
     view_running(&mut harness);
     assert_eq!(harness.state().page(), Some(Page::Running));
     assert!(shows(&harness, "Nothing runs in the background."));
-    // Nothing runs: no line to click either.
+    // Nothing runs: no icon to click either.
     assert!(harness.query_by_label("Syncing…").is_none());
     Ok(())
 }
@@ -189,7 +189,7 @@ fn each_counterpart_syncing_now_has_a_row_of_its_own_by_its_name() -> TestResult
 }
 
 #[test]
-fn a_click_on_the_line_shows_the_sync_whose_pause_holds_it_until_resume() -> TestResult {
+fn a_click_on_the_icon_shows_the_sync_whose_pause_holds_it_until_resume() -> TestResult {
     let mut app = App::new(mem()?, "en");
     let syncing = Syncing::new(|| {});
     app.set_syncing(syncing.clone());
@@ -201,7 +201,7 @@ fn a_click_on_the_line_shows_the_sync_whose_pause_holds_it_until_resume() -> Tes
     assert!(eventually(|| syncing.running()));
     harness.step();
 
-    // The menus above the line still take their clicks.
+    // The menus beside the icon still take their clicks.
     view_running(&mut harness);
     assert!(shows(&harness, "Sync · Shared folder"));
     harness.state_mut().close_page();

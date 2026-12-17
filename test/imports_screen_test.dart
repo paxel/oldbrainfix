@@ -246,13 +246,13 @@ void main() {
       await openImports(tester);
       final row = find.byKey(const ValueKey('importFolder'));
       await tester.tap(row);
-      // The line under the bar moves and never settles meanwhile.
+      // The activity icon turns and never settles meanwhile.
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       await tester.pump();
       expect(find.byType(ImportScreen), findsOneWidget);
       expect(find.text('Reading the folder…'), findsOneWidget);
-      expect(find.byKey(const Key('syncLineMoving')), findsOneWidget);
+      expect(find.byKey(const Key('activityMoving')), findsOneWidget);
 
       // Left, the Import goes on; its row says so and opens the page again.
       await tester.pageBack();
@@ -278,7 +278,7 @@ void main() {
 
       folders.hold!.complete();
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('syncLineMoving')), findsNothing);
+      expect(find.byKey(const Key('activityMoving')), findsNothing);
       expect(
         find.text('1 Note went into the new Area From Notes.'),
         findsOneWidget,
@@ -684,7 +684,7 @@ void main() {
 
     Finder question() => find.byKey(const ValueKey('importFillIn'));
 
-    /// A few frames: the line under the bar moves while the question
+    /// A few frames: the activity icon turns while the question
     /// waits, so nothing settles.
     Future<void> frames(WidgetTester tester) async {
       await tester.pump();

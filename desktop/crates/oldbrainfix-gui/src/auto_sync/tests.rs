@@ -176,7 +176,7 @@ fn only_own_hosting_devices_switched_on_are_joined_and_none_while_paused() -> Te
     joining.step(&store, "Desk", &syncing, &stop);
     assert_eq!(joining.met().last("zz-desk"), None);
     // Nobody answers at its address: tried all the same, once, and the
-    // sync line does not move for it.
+    // activity icon does not turn for it.
     store.set_hand_address("zz-desk", "127.0.0.1:1")?;
     syncing.pause("zz-desk");
     assert!(joining.step(&store, "Desk", &syncing, &stop).is_empty());
@@ -189,7 +189,7 @@ fn only_own_hosting_devices_switched_on_are_joined_and_none_while_paused() -> Te
     let woken = wakes.load(Ordering::SeqCst);
     assert!(joining.step(&store, "Desk", &syncing, &stop).is_empty());
     let tried = joining.met().last("zz-desk").ok_or("tried")?;
-    assert_eq!(wakes.load(Ordering::SeqCst), woken, "no sync line");
+    assert_eq!(wakes.load(Ordering::SeqCst), woken, "no activity icon");
     joining.step(&store, "Desk", &syncing, &stop);
     assert_eq!(
         joining.met().last("zz-desk"),
@@ -200,9 +200,9 @@ fn only_own_hosting_devices_switched_on_are_joined_and_none_while_paused() -> Te
 }
 
 #[test]
-fn the_line_shows_while_a_sync_runs_and_goes_past_its_limit() {
+fn the_icon_shows_while_a_sync_runs_and_goes_past_its_limit() {
     let syncing = Syncing::default();
-    assert!(!syncing.shows_line(Duration::from_secs(3600)));
+    assert!(!syncing.shows_icon(Duration::from_secs(3600)));
     let (started, start) = channel();
     let (done, finish) = channel::<()>();
     std::thread::scope(|s| {
@@ -214,15 +214,15 @@ fn the_line_shows_while_a_sync_runs_and_goes_past_its_limit() {
         });
         start.recv().ok();
         assert!(syncing.running());
-        assert!(syncing.shows_line(Duration::from_secs(3600)));
-        // Past its limit the sync still runs, the line is gone.
+        assert!(syncing.shows_icon(Duration::from_secs(3600)));
+        // Past its limit the sync still runs, the icon is gone.
         std::thread::sleep(Duration::from_millis(5));
-        assert!(!syncing.shows_line(Duration::from_millis(1)));
+        assert!(!syncing.shows_icon(Duration::from_millis(1)));
         assert!(syncing.running());
         done.send(()).ok();
     });
     assert!(!syncing.running());
-    assert!(!syncing.shows_line(Duration::from_secs(3600)));
+    assert!(!syncing.shows_icon(Duration::from_secs(3600)));
 }
 
 #[test]

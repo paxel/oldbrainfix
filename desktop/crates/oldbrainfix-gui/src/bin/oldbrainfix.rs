@@ -381,8 +381,8 @@ struct Shell {
     files_reader: Enricher,
     speech: SpeechModel,
     folder_wanted: Arc<AtomicBool>,
-    /// Whether a sync of this Device runs, for the line under the menu
-    /// bar (#225).
+    /// Whether a sync of this Device runs, for the activity icon in the
+    /// menu bar (#225, obf-1326).
     syncing: Syncing,
     /// Raised by a click on the Nudge, for the window to show Unsorted.
     unsorted_wanted: Arc<AtomicBool>,
@@ -962,8 +962,8 @@ fn run() -> Result<i32, String> {
             None
         }
     };
-    // While a sync of this Device runs, the line under the menu bar
-    // moves (#225).
+    // While a sync of this Device runs, the activity icon in the menu
+    // bar turns (#225, obf-1326).
     let syncing = {
         let window = window.clone();
         Syncing::new(move || wake(&window))

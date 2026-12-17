@@ -263,26 +263,23 @@ fn the_window_draws_on_while_its_thread_reads_a_long_agenda() -> TestResult {
     Ok(())
 }
 
-/// Where the stretch of the line under the menu bar starts, as drawn
-/// last: the only rectangle as thin as the line.
-fn stretch(harness: &Harness<'_, App>) -> Result<f32, Box<dyn std::error::Error>> {
+/// Where the ring of the activity icon in the menu bar starts, as drawn
+/// last: the first point of the path inside the icon.
+fn ring_start(harness: &Harness<'_, App>) -> Result<egui::Pos2, Box<dyn std::error::Error>> {
+    let icon = harness.get_by_label("Reading the Agenda…").rect();
     harness
         .output()
         .shapes
         .iter()
         .find_map(|clipped| match &clipped.shape {
-            egui::Shape::Rect(r)
-                if (r.rect.height() - oldbrainfix_gui::sync_line::HEIGHT).abs() < 0.01 =>
-            {
-                Some(r.rect.left())
-            }
+            egui::Shape::Path(path) => path.points.first().copied().filter(|p| icon.contains(*p)),
             _ => None,
         })
-        .ok_or_else(|| "no line drawn".into())
+        .ok_or_else(|| "no ring drawn".into())
 }
 
 #[test]
-fn the_window_shows_before_its_first_agenda_read_is_in_the_line_moving_meanwhile() -> TestResult {
+fn the_window_shows_before_its_first_agenda_read_is_in_the_icon_turning_meanwhile() -> TestResult {
     let db = tempfile::tempdir()?;
     let path = db.path().join("oldbrainfix.db");
     let shown = Arc::new(open(&path)?);
@@ -296,23 +293,23 @@ fn the_window_shows_before_its_first_agenda_read_is_in_the_line_moving_meanwhile
     assert_eq!(app.agenda_read(), (false, true));
     let mut harness = window(app);
     // The first frame, its read held at the gate: the menu bar and the
-    // Agenda's heading, no row yet, the line moving under the bar.
+    // Agenda's heading, no row yet, the activity icon turning in the bar.
     assert!(shows(&harness, "File"));
     assert!(shows(&harness, "All Routines and Reminders"));
     assert!(!shows(&harness, "pills"));
-    let line = harness.get_by_label("Reading the Agenda…").rect();
-    assert!(line.top() >= harness.get_by_label("File").rect().bottom());
-    assert!((line.height() - oldbrainfix_gui::sync_line::HEIGHT).abs() < 0.01);
-    let mut places = vec![stretch(&harness)?];
+    let icon = harness.get_by_label("Reading the Agenda…").rect();
+    let file = harness.get_by_label("File").rect();
+    assert!(icon.top() < file.bottom() && icon.bottom() > file.top());
+    let mut places = vec![ring_start(&harness)?];
     for _ in 0..3 {
         harness.step();
         assert!(!shows(&harness, "pills"));
-        places.push(stretch(&harness)?);
+        places.push(ring_start(&harness)?);
     }
     places.dedup();
-    assert!(places.len() > 1, "the line moves: {places:?}");
+    assert!(places.len() > 1, "the ring turns: {places:?}");
     // One read for the start, whatever the window was set up with: once
-    // it is in, the rows show, the line goes and nothing reads again.
+    // it is in, the rows show, the icon goes and nothing reads again.
     gate.let_go()?;
     until_shown(&mut harness, "pills")?;
     harness.step();

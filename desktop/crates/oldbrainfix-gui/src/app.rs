@@ -124,6 +124,7 @@ use oldbrainfix_core::{
 
 use crate::about_view;
 use crate::account_view::{self, AccountAction, AccountShown, TransactionForm};
+use crate::activity_icon;
 use crate::add_to_note::{self, NoteAsk, NotePicker};
 use crate::ai_view::{self, AiAction, Client, ReviewShown};
 use crate::alerts::{AgendaWanted, CATCH_UP_KEY, CHANGES_KEY, Event, NUDGE_KEY, OccurrenceWanted};
@@ -228,7 +229,6 @@ use crate::speech::{self, SpeechModel, Status as SpeechStatus};
 use crate::spotlight::{self, Spotlights};
 use crate::starter_set_view;
 use crate::statement_view::{self, ColumnsForm};
-use crate::sync_line;
 use crate::sync_view::{
     JoinFailure, Joiner, SyncAction, SyncHost, bundle_import_why, bundle_result_text, device_name,
     import_bundle_result, offer_refusal, update_notice_text,
@@ -396,7 +396,7 @@ pub enum Page {
     /// Device. It hosts while it shows, as Sync does.
     Pair,
     /// Every job running beside the window, with Abort (obf-1078); View ▸
-    /// Running, and a click on the line under the menu bar.
+    /// Running, and a click on the activity icon in the menu bar.
     Running,
     /// The person's categories of Transactions (obf-1246), from the
     /// Finances page (obf-1283).
@@ -815,7 +815,7 @@ impl PackDid {
 }
 
 /// What a Pack's work off the window's thread is doing: opening a Pack,
-/// which the line under the menu bar says, saving one, which greys
+/// which the activity icon in the menu bar says, saving one, which greys
 /// Save…, or reading a Backup opened (#285), which its page shows; or
 /// saving an AXT file (obf-1145).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -3175,8 +3175,8 @@ pub struct App {
     /// Tells the folder thread to sync now; without one, the window
     /// syncs itself.
     folder_wanted: Option<Arc<AtomicBool>>,
-    /// Whether a sync of this Device runs, for the line under the menu
-    /// bar (#225).
+    /// Whether a sync of this Device runs, for the activity icon in the
+    /// menu bar (#225, obf-1326).
     syncing: Option<Syncing>,
     /// Where the Agenda is read off the window's thread (#207); without
     /// it, the window reads it itself.
@@ -3780,7 +3780,7 @@ impl App {
     /// store `open` hands it each time ([`App::set_agenda_store`]), so
     /// that the window's first frame waits for no read of it. Its first
     /// read starts with that frame, once what the window is set up with
-    /// is written; the line under the menu bar moves until it is in.
+    /// is written; the activity icon in the menu bar turns until it is in.
     pub fn opening(
         store: impl Into<Arc<Store>>,
         locale: &str,
@@ -8103,7 +8103,8 @@ impl App {
         self.folder_wanted = Some(wanted);
     }
 
-    /// Shows the line under the menu bar while `syncing` runs (#225).
+    /// Shows the activity icon in the menu bar while `syncing` runs
+    /// (#225, obf-1326).
     pub fn set_syncing(&mut self, syncing: Syncing) {
         self.syncing = Some(syncing);
     }
@@ -9652,7 +9653,7 @@ impl App {
     }
 
     /// Whether the Agenda shows and waits for the rows of its first read
-    /// on its thread (obf-1090): the line under the menu bar moves.
+    /// on its thread (obf-1090): the activity icon in the menu bar turns.
     fn agenda_waiting(&self) -> bool {
         self.selection == Selection::Agenda && self.view.agenda.is_none() && self.agenda_read().1
     }
@@ -17985,22 +17986,16 @@ impl App {
         hang_watch::step("show: draw");
         // The menu bar tops the window, over the announcements (#145).
         if self.welcome.is_none() {
-            let bar = egui::Panel::top("menu bar")
-                .frame(
-                    Frame::NONE
-                        .inner_margin(Margin::symmetric(8, 4))
-                        .fill(tones.card),
-                )
-                .show(ui, |ui| self.menu_bar(ui, &mut actions));
-            // Under it, while a sync of this Device runs (#225).
-            // Not while hidden: nobody sees it, and it would keep asking for frames.
+            // The activity icon at the bar's right end, while a sync of
+            // this Device runs (#225, obf-1326). Not while hidden: nobody
+            // sees it, and it would keep asking for frames.
             let drawn = self.drawn(ui.ctx());
             let named = if !drawn {
                 None
             } else if self
                 .syncing
                 .as_ref()
-                .is_some_and(|s| s.shows_line(sync_line::LIMIT))
+                .is_some_and(|s| s.shows_icon(activity_icon::LIMIT))
             {
                 Some(self.t.sync_syncing())
             } else if self.pack_opening() {
@@ -18025,13 +18020,14 @@ impl App {
             } else {
                 None
             };
-            if let Some(named) = named {
-                let line = sync_line::show(ui, bar.response.rect, tones.accent, named);
-                // A click on it shows what runs (obf-1078).
-                if line.on_hover_text(self.t.running_line_hint()).clicked() {
-                    actions.push(Action::OpenPage(Page::Running));
-                }
-            }
+            let activity = named.map(|named| (named, tones.accent));
+            egui::Panel::top("menu bar")
+                .frame(
+                    Frame::NONE
+                        .inner_margin(Margin::symmetric(8, 4))
+                        .fill(tones.card),
+                )
+                .show(ui, |ui| self.menu_bar(ui, activity, &mut actions));
         }
         // A Legacy space's window says what it is under its menu bar,
         // with the Area shown to take over (obf-1202).
@@ -20625,8 +20621,9 @@ impl App {
     /// The menu bar (#145): File, Edit, View, AI (#279), Sync and Help,
     /// each entry with its keys where it has some; an Area's and a Note's
     /// actions are theirs (obf-1065). A pick closes its menu, also one by
-    /// keyboard or screen reader.
-    fn menu_bar(&self, ui: &mut Ui, actions: &mut Vec<Action>) {
+    /// keyboard or screen reader. At its right end the activity icon
+    /// while a job runs, by the job's name in the accent (obf-1326).
+    fn menu_bar(&self, ui: &mut Ui, activity: Option<(&str, Color32)>, actions: &mut Vec<Action>) {
         let t = self.t;
         let text = ui.visuals().text_color();
         let ctx = ui.ctx().clone();
@@ -20866,6 +20863,17 @@ impl App {
                 ];
                 menu_entries(ui, items, actions);
             });
+            // Always the last at the right end: what else stands there
+            // moves one place left while it shows.
+            if let Some((named, accent)) = activity {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let icon = activity_icon::show(ui, accent, named);
+                    // A click on it shows what runs (obf-1078).
+                    if icon.on_hover_text(t.running_line_hint()).clicked() {
+                        actions.push(Action::OpenPage(Page::Running));
+                    }
+                });
+            }
         });
     }
 

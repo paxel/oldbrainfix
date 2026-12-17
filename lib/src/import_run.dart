@@ -311,8 +311,8 @@ class ImportJob extends ChangeNotifier {
 }
 
 /// The app's Imports, one at a time, run by [runner] on [store];
-/// [running] holds the one that runs, which the page bar's line shows
-/// (UI laws, "The sync line").
+/// [running] holds the one that runs, which the bar's activity icon
+/// shows (UI laws, "The activity icon").
 class ImportJobs {
   final Store store;
   final JobRunner runner;

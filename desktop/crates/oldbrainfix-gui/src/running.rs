@@ -8,7 +8,8 @@
 //! for, offers none. What Abort stopped stays listed under them while the
 //! app runs, with how far it came. Pause holds a job that can go on
 //! where it stopped, and Resume goes on with it (obf-1325).
-//! View ▸ Running and a click on the line under the menu bar open it.
+//! View ▸ Running and a click on the activity icon in the menu bar open
+//! it (obf-1326).
 
 use std::time::Instant;
 

@@ -39,8 +39,8 @@ pub const CHECK_EVERY: Duration = Duration::from_secs(5);
 pub const JOIN_EVERY: Duration = Duration::from_secs(60);
 
 /// Whether a sync of this Device runs now, on any of its threads (#225):
-/// what the line under the menu bar shows. Each start and end wakes the
-/// window, so the line comes and goes at once.
+/// what the activity icon in the menu bar shows (obf-1326). Each start
+/// and end wakes the window, so the icon comes and goes at once.
 #[derive(Clone, Default)]
 pub struct Syncing {
     running: Arc<AtomicUsize>,
@@ -103,11 +103,11 @@ impl Syncing {
         self.running.load(Ordering::SeqCst) > 0
     }
 
-    /// Whether the sync line shows: while a sync runs, but not past
-    /// `limit`. A sync that hangs, such as on a shared folder whose disk
-    /// stopped answering, cannot be stopped from here; the line goes so
-    /// that it does not move, and ask for frames, for good (#292).
-    pub fn shows_line(&self, limit: Duration) -> bool {
+    /// Whether the activity icon shows for the sync: while a sync runs,
+    /// but not past `limit`. A sync that hangs, such as on a shared folder
+    /// whose disk stopped answering, cannot be stopped from here; the icon
+    /// goes so that it does not turn, and ask for frames, for good (#292).
+    pub fn shows_icon(&self, limit: Duration) -> bool {
         self.running()
             && self
                 .since
