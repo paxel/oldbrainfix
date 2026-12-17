@@ -5005,6 +5005,63 @@ class AppLocalizationsDe extends AppLocalizations {
       'Versuch es mit einem Bild aus etwas größerer Nähe oder bitte die Person, dir ihr Profil zu schicken.';
 
   @override
+  String get profileExchangeHint =>
+      'Die andere Person scannt ihn in Old Brain Fix unter Profil, Person hinzufügen. Eure beiden Profile gehen in einem Schritt in beide Richtungen, mit Bild, und du bist für sie sofort bestätigt.';
+
+  @override
+  String get profileExchangeNetwork =>
+      'Beide Geräte brauchen dasselbe Netzwerk, etwa dasselbe WLAN.';
+
+  @override
+  String get profileExchangeNotListening =>
+      'Der Code deines Profils kann gerade nicht gezeigt werden.';
+
+  @override
+  String get profileExchanging => 'Profile werden ausgetauscht…';
+
+  @override
+  String get profileExchangeSent =>
+      'Die andere Person hat jetzt auch dein Profil.';
+
+  @override
+  String get profileExchangeNotSent =>
+      'Dein Profil ist bei der anderen Person nicht angekommen.';
+
+  @override
+  String get profileExchangeFailed => 'Die Profile wurden nicht ausgetauscht.';
+
+  @override
+  String get profileExchangeFailedTitle => 'Profile nicht ausgetauscht';
+
+  @override
+  String get profileExchangeNotConnected =>
+      'Das andere Gerät war nicht erreichbar.';
+
+  @override
+  String get profileExchangeNothingCame =>
+      'Das Profil des anderen Geräts ist nicht angekommen.';
+
+  @override
+  String get profileExchangeNetworkFix =>
+      'Bring beide Geräte ins selbe Netzwerk und scanne den Code noch einmal.';
+
+  @override
+  String get profileExchangeOwn =>
+      'Die andere Seite ist eines deiner eigenen Geräte.';
+
+  @override
+  String get profileExchangeOwnFix =>
+      'Tausche stattdessen mit dem Gerät der anderen Person.';
+
+  @override
+  String get profileExchangeNoCode =>
+      'Dieser QR-Code enthält kein Profil, oder er wurde unterwegs verändert.';
+
+  @override
+  String get profileExchangeNoCodeFix =>
+      'Scanne den QR-Code unter „Meinen QR-Code zeigen“ auf der Profilseite der anderen Person.';
+
+  @override
   String get blockedFix =>
       'Um anzunehmen, was die Person sendet, heb auf ihrem Profil unter „Menschen“ die Blockierung auf und lass es dir dann noch einmal senden.';
 

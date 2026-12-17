@@ -11,7 +11,7 @@
   also across a restart, until you accept or decline them; declining leaves nothing behind.
 </p>
 
-<guide-box name="send-profile">
+<guide-box name="send-profile" data-tickets="obf-1332">
 <h2>Let someone add you</h2>
 <p>Give another person your Profile card, so they have you among their People.</p>
 <box-tab device="phone" alt="Sam's Profile page: the picture, the name, the code, Send my Profile and Show my QR">
@@ -21,8 +21,8 @@
 </box-tab>
 <box-tab device="desktop" alt="Sam's Profile as a dialog: the picture, the name, the code, Send my Profile and Show my QR">
 <li>Click <strong>Sync ▸ Profile</strong>.</li>
-<li>Click <strong>Send my Profile</strong> and choose where to save the card.</li>
-<li>Send the card file through any messenger or mail.</li>
+<li>Click <strong>Send my Profile</strong> and choose where to save the file.</li>
+<li>Send the file through any messenger or mail.</li>
 <li>Click <strong>Show my QR</strong> instead, for someone next to you.</li>
 </box-tab>
 <box-more>
@@ -36,15 +36,23 @@
 </p>
 <p>
   A Profile card is your name and the id of your Profile. It adds you to another person's People; it
-  never shares an Area. <strong>Send my Profile</strong> sends it as a small file with your picture,
-  such as <code>Ann.obfcard</code>, through the app you pick, such as a messenger.
-  <strong>Show my QR</strong> shows it as a QR code, without the picture, for someone next to you to
-  scan.
+  never shares an Area. <strong>Send my Profile</strong> sends it as an AXT file with your picture,
+  such as <code>Ann.axt</code>, through the app you pick, such as a messenger.
+  <strong>Show my QR</strong> shows a small QR code for someone next to you. When they scan it under
+  <strong>Add a person</strong>, your two Profiles go both ways at once, pictures included, and their
+  Profile opens on your phone. Both phones need the same network, such as the same Wi-Fi.
 </p>
 <p>
   On the desktop, <strong>Profile</strong> and <strong>People</strong> in the menu bar's Sync menu
-  open the same parts as dialogs. <strong>Send my Profile</strong> saves your card file where you say,
-  to send through any messenger or mail; <strong>Show my QR</strong> shows your card to scan.
+  open the same parts as dialogs. <strong>Send my Profile</strong> saves your Profile as an AXT file
+  with your picture, such as <code>Ann.axt</code>, where you say, to send through any messenger or
+  mail. <strong>Show my QR</strong> shows a small code for someone next to you, with its text and
+  <strong>Copy the code</strong> for a computer. Once their Device scans it, or their computer takes
+  its text under <strong>Their Profile link</strong>, both Profiles go both ways in one step, pictures
+  included, and their Profile opens on yours. Both Devices need to be on the same network. They take
+  you as verified; you compare codes to verify them. Closing the QR stops it; until then another
+  person can scan it too. A Device of your own, one out of reach, or a card that adds nobody is said
+  in red under the QR.
 </p>
 </box-more>
 </guide-box>
@@ -54,30 +62,42 @@
 <p>Take someone else's Profile card, so you can share with them.</p>
 <box-tab device="phone" alt="Add a person: Scan their QR, QR from a picture and the field Their Profile link with Add">
 <li>Tap <strong>Profile</strong>, your picture at the top of the Dashboard.</li>
+<li>Put both phones on the same Wi-Fi.</li>
 <li>Tap <strong>Add a person</strong> under People.</li>
 <li>Tap <strong>Scan their QR</strong> and scan the QR on their phone.</li>
-<li>Tap <strong>Send yours back</strong> so they can add you too.</li>
 </box-tab>
 <box-tab device="desktop" alt="People as a dialog: Lena, the field Their Profile link and Add a person from a link">
-<li>Drop their Profile card file onto the window.</li>
-<li>Click <strong>Send yours back</strong> and choose where to save your card.</li>
-<li>Send your card file to them through a messenger or mail.</li>
+<li>Drop their Profile file onto the window.</li>
+<li>Click <strong>Send yours back</strong> and choose where to save your file.</li>
+<li>Send your file to them through a messenger or mail.</li>
+<li>Paste the code under their QR into <strong>Their Profile link</strong> instead.</li>
 </box-tab>
 <box-more>
 <p>
   Under People, <strong>Add a person</strong> takes someone else's card: <strong>Scan their
   QR</strong> with the camera, <strong>QR from a picture</strong> such as a screenshot, or a card
   link from an earlier version pasted into <strong>Their Profile link</strong> and
-  <strong>Add</strong>. A card file tapped in a messenger, the Files app or a download opens in Old
-  Brain Fix, as a Sent Item does. Their Profile then opens; a person new to you is offered
-  <strong>Send yours back</strong>, which sends your card file, so they can add you too. A file that
-  is no Profile card, or was changed on the way, adds nobody and says so.
+  <strong>Add</strong>. The QR under <strong>Show my QR</strong> on their phone exchanges your two
+  Profiles at once over the local network, pictures included, so there is nothing to send back; the
+  top says whether yours reached them. When the other phone cannot be reached, put both on the same
+  network and scan again. A Profile file tapped in a messenger, the Files app or a download opens in
+  Old Brain Fix, as a Sent Item does, and so does a card file of an earlier version, such as
+  <code>Ann.obfcard</code>. Their Profile then opens; a person new to you from a file or a link is
+  offered <strong>Send yours back</strong>, which sends your Profile as a file, so they can add you
+  too. A file that is no Profile card, or was changed on the way, adds nobody and says so.
 </p>
 <p>
-  On the desktop, a card file dropped onto the window, or picked under <strong>Import
-  bundle…</strong>, adds the person. <strong>Add a person from a link</strong> in Sync ▸ People takes
-  a pasted card link from an earlier version. <strong>Send yours back</strong>, on the Profile of a
-  person new to you, saves your card file where you say, to send through any messenger or mail.
+  On the desktop, a Profile's AXT file (<code>.axt</code>) dropped onto the window, picked under
+  <strong>File ▸ Open ▸ AXT file…</strong> or opened from the command line adds the person; it never
+  shows the dialog of an AXT file's records. A card file (<code>.obfcard</code>) from an earlier
+  version still adds them, also picked under <strong>Import bundle…</strong>. <strong>Add a person
+  from a link</strong> in Sync ▸ People takes a pasted card link from an earlier version, or the text
+  under another Device's Profile QR: then both Profiles go both ways over the local network, pictures
+  included, the person is verified at once, and their Profile says whether yours reached them. When
+  it did not, <strong>Send yours back</strong> sends it as a file. A text that is no such code, a code
+  of your own Device, or a Device out of reach is said in red under the field, the text kept.
+  <strong>Send yours back</strong>, on the Profile of a person new to you, saves your Profile as an AXT
+  file where you say, to send through any messenger or mail.
 </p>
 </box-more>
 </guide-box>

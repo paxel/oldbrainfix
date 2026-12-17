@@ -1548,13 +1548,13 @@ const guideJson = r'''
       "3. Tap Show my QR instead, for someone next to you.",
       "Desktop:",
       "1. Click Sync ▸ Profile.",
-      "2. Click Send my Profile and choose where to save the card.",
-      "3. Send the card file through any messenger or mail.",
+      "2. Click Send my Profile and choose where to save the file.",
+      "3. Send the file through any messenger or mail.",
       "4. Click Show my QR instead, for someone next to you.",
       "More details:",
       "Profile, your picture at the top of the Dashboard, opens the Profile page: your picture, your name and your code, then Backups and recovery, Your Devices, People, Settings of this Device and About Old Brain Fix. Your Profile is the same on all of your Devices. A tap on the picture changes it: Choose a picture, Take a photo, or Show initials instead while it has a picture.",
-      "A Profile card is your name and the id of your Profile. It adds you to another person's People; it never shares an Area. Send my Profile sends it as a small file with your picture, such as Ann.obfcard, through the app you pick, such as a messenger. Show my QR shows it as a QR code, without the picture, for someone next to you to scan.",
-      "On the desktop, Profile and People in the menu bar's Sync menu open the same parts as dialogs. Send my Profile saves your card file where you say, to send through any messenger or mail; Show my QR shows your card to scan."
+      "A Profile card is your name and the id of your Profile. It adds you to another person's People; it never shares an Area. Send my Profile sends it as an AXT file with your picture, such as Ann.axt, through the app you pick, such as a messenger. Show my QR shows a small QR code for someone next to you. When they scan it under Add a person, your two Profiles go both ways at once, pictures included, and their Profile opens on your phone. Both phones need the same network, such as the same Wi-Fi.",
+      "On the desktop, Profile and People in the menu bar's Sync menu open the same parts as dialogs. Send my Profile saves your Profile as an AXT file with your picture, such as Ann.axt, where you say, to send through any messenger or mail. Show my QR shows a small code for someone next to you, with its text and Copy the code for a computer. Once their Device scans it, or their computer takes its text under Their Profile link, both Profiles go both ways in one step, pictures included, and their Profile opens on yours. Both Devices need to be on the same network. They take you as verified; you compare codes to verify them. Closing the QR stops it; until then another person can scan it too. A Device of your own, one out of reach, or a card that adds nobody is said in red under the QR."
      ]
     },
     {
@@ -1564,16 +1564,17 @@ const guideJson = r'''
       "Take someone else's Profile card, so you can share with them.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
-      "2. Tap Add a person under People.",
-      "3. Tap Scan their QR and scan the QR on their phone.",
-      "4. Tap Send yours back so they can add you too.",
+      "2. Put both phones on the same Wi-Fi.",
+      "3. Tap Add a person under People.",
+      "4. Tap Scan their QR and scan the QR on their phone.",
       "Desktop:",
-      "1. Drop their Profile card file onto the window.",
-      "2. Click Send yours back and choose where to save your card.",
-      "3. Send your card file to them through a messenger or mail.",
+      "1. Drop their Profile file onto the window.",
+      "2. Click Send yours back and choose where to save your file.",
+      "3. Send your file to them through a messenger or mail.",
+      "4. Paste the code under their QR into Their Profile link instead.",
       "More details:",
-      "Under People, Add a person takes someone else's card: Scan their QR with the camera, QR from a picture such as a screenshot, or a card link from an earlier version pasted into Their Profile link and Add. A card file tapped in a messenger, the Files app or a download opens in Old Brain Fix, as a Sent Item does. Their Profile then opens; a person new to you is offered Send yours back, which sends your card file, so they can add you too. A file that is no Profile card, or was changed on the way, adds nobody and says so.",
-      "On the desktop, a card file dropped onto the window, or picked under Import bundle…, adds the person. Add a person from a link in Sync ▸ People takes a pasted card link from an earlier version. Send yours back, on the Profile of a person new to you, saves your card file where you say, to send through any messenger or mail."
+      "Under People, Add a person takes someone else's card: Scan their QR with the camera, QR from a picture such as a screenshot, or a card link from an earlier version pasted into Their Profile link and Add. The QR under Show my QR on their phone exchanges your two Profiles at once over the local network, pictures included, so there is nothing to send back; the top says whether yours reached them. When the other phone cannot be reached, put both on the same network and scan again. A Profile file tapped in a messenger, the Files app or a download opens in Old Brain Fix, as a Sent Item does, and so does a card file of an earlier version, such as Ann.obfcard. Their Profile then opens; a person new to you from a file or a link is offered Send yours back, which sends your Profile as a file, so they can add you too. A file that is no Profile card, or was changed on the way, adds nobody and says so.",
+      "On the desktop, a Profile's AXT file (.axt) dropped onto the window, picked under File ▸ Open ▸ AXT file… or opened from the command line adds the person; it never shows the dialog of an AXT file's records. A card file (.obfcard) from an earlier version still adds them, also picked under Import bundle…. Add a person from a link in Sync ▸ People takes a pasted card link from an earlier version, or the text under another Device's Profile QR: then both Profiles go both ways over the local network, pictures included, the person is verified at once, and their Profile says whether yours reached them. When it did not, Send yours back sends it as a file. A text that is no such code, a code of your own Device, or a Device out of reach is said in red under the field, the text kept. Send yours back, on the Profile of a person new to you, saves your Profile as an AXT file where you say, to send through any messenger or mail."
      ]
     },
     {
@@ -2546,7 +2547,7 @@ const guideJson = r'''
       "- Sync now opens Sync: this computer's code while it is open, the Conflicts, the shared folder, which it syncs at once when one is chosen, the bundles and the paired Devices, each with whether it is Reachable or Not found, when it last synced and its own Sync now (see Pair the computer with the phone and Sync one of your Devices now). It says that Simple or Advanced and the Trash setting sync to your own Devices and the other settings stay on each Device.",
       "- Pair a Device: the question about a Device asking to sync, this computer's code, and the field for the code another Device shows.",
       "- People: every Profile kept here, the blocked ones in a fold of their own, and Add a person from a link. A click on a person opens their Profile over it.",
-      "- Profile: your picture, name and short code, with Send my Profile and Show my QR.",
+      "- Profile: your picture, name and short code, with Send my Profile, which saves it as an AXT file, and Show my QR, which shows a small code to exchange both Profiles nearby.",
       "- Backups…: the Backups and the Recovery Sheet (see Backups, locks and privacy)."
      ]
     },
@@ -2646,7 +2647,7 @@ const guideJson = r'''
       "- oldbrainfix capture buy milk keeps \"buy milk\" as an Unsorted Note with a Nudge in 1 h, without a window. After -- every word is text, also one that starts with \"-\".",
       "- oldbrainfix capture - keeps what comes in on standard input.",
       "- oldbrainfix import FILE imports a sync bundle and prints what came in.",
-      "- oldbrainfix open FILE shows a Sent Item in the window, to accept or decline; a Profile card file adds the person and opens their Profile.",
+      "- oldbrainfix open FILE shows a Sent Item in the window, to accept or decline; a Profile's AXT file or a Profile card file adds the person and opens their Profile.",
       "- oldbrainfix notes.md more.md shows each Markdown file (.md, .markdown) in a viewer window of its own, in the running app when one runs. On Linux, Windows and macOS, \"Open with\" offers Old Brain Fix for Markdown files without making it their default program, and File ▸ Open ▸ Markdown file… picks one. oldbrainfix records.axt and \"Open with\" do the same for an AXT file, which opens in its dialog.",
       "- oldbrainfix --version or -V prints the version, such as \"Old Brain Fix 0.6.0\", without starting the app.",
       "- oldbrainfix --help prints the usage.",
@@ -2673,7 +2674,7 @@ const guideJson = r'''
       "- Files dropped onto the window open the quick note and wait in it, a picture as a \"Photo\" line, a sound file as a \"Voice recording\" line and any other file as a line with its name, and are saved with what is typed as one Note, the other files as its Attachments (see Attach a file to a Note). Pictures are JPEG, PNG and WebP; sound files are Ogg, Opus, M4A, MP3, WAV and AAC. A recording that cannot be transcribed is kept all the same, and a line at the top of the window says so once the Note is saved.",
       "- Files dropped onto the Note dialog, or onto a Note's own window, go onto that Note at once, a picture as its photo, a sound file as its voice recording, any other file as its Attachment. While another dialog lies over the Note dialog, they wait in the quick note for a new Note instead.",
       "- A file larger than 256 MB, or one that cannot be read, is not attached, and a line at the top says so; the other files are. Attach a file… under Add in the Note dialog, and in a card's ⋮ ▸ Add, does the same as a drop onto that Note with files picked in the system's dialog.",
-      "- A sync bundle (.obfsync) dropped onto the window is imported; a Sent Item (.oldbrain) is shown to accept or decline; a Profile card file (.obfcard) adds the person and opens their Profile; a Pack (.obfpack) shows what it holds to add; an AXT file (.axt, also renamed) shows its records to take, in a dialog with who sent it, every record it can take ticked, those it cannot greyed under Not taken, and Take them into with Unsorted first, then each Area and its Topics; Take it makes the ticked ones Notes there. A later file of the same app updates the Notes taken from it, or moves them to the trash, each listed with the Note it changes; a Note you changed since keeps your change, greyed with \"Kept your change\". While it is read, the ring at the right end of the menu bar turns, named \"Opening the AXT file…\".",
+      "- A sync bundle (.obfsync) dropped onto the window is imported; a Sent Item (.oldbrain) is shown to accept or decline; a Profile card file (.obfcard) adds the person and opens their Profile, as an AXT file of a Profile does; a Pack (.obfpack) shows what it holds to add; an AXT file (.axt, also renamed) shows its records to take, in a dialog with who sent it, every record it can take ticked, those it cannot greyed under Not taken, and Take them into with Unsorted first, then each Area and its Topics; Take it makes the ticked ones Notes there. A later file of the same app updates the Notes taken from it, or moves them to the trash, each listed with the Note it changes; a Note you changed since keeps your change, greyed with \"Kept your change\". While it is read, the ring at the right end of the menu bar turns, named \"Opening the AXT file…\".",
       "- A Note's card dragged onto an Area or Topic in the sidebar is filed there, with the other cards selected when it is one of them."
      ]
     },
@@ -4447,13 +4448,13 @@ const guideJson = r'''
       "3. Tippe stattdessen Meinen QR-Code zeigen für jemanden neben dir.",
       "Desktop:",
       "1. Klicke Synchronisieren ▸ Profil.",
-      "2. Klicke Mein Profil senden und wähle, wo die Karte gespeichert wird.",
-      "3. Schick die Kartendatei über einen beliebigen Messenger oder per Mail.",
+      "2. Klicke Mein Profil senden und wähle, wo die Datei gespeichert wird.",
+      "3. Schick die Datei über einen beliebigen Messenger oder per Mail.",
       "4. Klicke stattdessen Meinen QR-Code zeigen für jemanden neben dir.",
       "Mehr Details:",
       "Profil, dein Bild oben auf der Startseite, öffnet die Profilseite: dein Bild, dein Name und dein Code, dann Sicherungen und Wiederherstellung, Deine Geräte, Menschen, Einstellungen dieses Geräts und Über Old Brain Fix. Dein Profil ist auf all deinen Geräten dasselbe. Ein Tippen auf das Bild ändert es: Bild auswählen, Foto aufnehmen oder, solange es ein Bild hat, Stattdessen Initialen zeigen.",
-      "Eine Profilkarte ist dein Name und die Kennung deines Profils. Sie bringt dich unter die Menschen einer anderen Person; einen Bereich teilt sie nie. Mein Profil senden schickt sie als kleine Datei mit deinem Bild, etwa Ann.obfcard, über die App, die du wählst, etwa einen Messenger. Meinen QR-Code zeigen zeigt sie als QR-Code ohne Bild, den jemand neben dir scannt.",
-      "Auf dem Desktop öffnen Profil und Menschen im Menü „Synchronisieren“ der Menüleiste dieselben Teile als Dialoge. Mein Profil senden speichert deine Kartendatei, wo du sagst, zum Verschicken über einen beliebigen Messenger oder per Mail; Meinen QR-Code zeigen zeigt deine Karte zum Scannen."
+      "Eine Profilkarte ist dein Name und die Kennung deines Profils. Sie bringt dich unter die Menschen einer anderen Person; einen Bereich teilt sie nie. Mein Profil senden schickt sie als AXT-Datei mit deinem Bild, etwa Ann.axt, über die App, die du wählst, etwa einen Messenger. Meinen QR-Code zeigen zeigt einen kleinen QR-Code für jemanden neben dir. Scannt die Person ihn unter Person hinzufügen, gehen eure beiden Profile in einem Schritt in beide Richtungen, mit Bild, und ihr Profil öffnet sich auf deinem Handy. Beide Handys brauchen dasselbe Netzwerk, etwa dasselbe WLAN.",
+      "Auf dem Desktop öffnen Profil und Menschen im Menü „Synchronisieren“ der Menüleiste dieselben Teile als Dialoge. Mein Profil senden speichert dein Profil als AXT-Datei mit deinem Bild, etwa Ann.axt, wo du sagst, zum Verschicken über einen beliebigen Messenger oder per Mail. Meinen QR-Code zeigen zeigt einen kleinen Code für jemanden neben dir, mit seinem Text und Code kopieren für einen Computer. Sobald ihr Gerät ihn scannt oder ihr Computer seinen Text unter Profil-Link der Person nimmt, gehen beide Profile in einem Schritt in beide Richtungen, mit Bildern, und ihr Profil öffnet sich auf deinem. Beide Geräte müssen im selben Netzwerk sein. Sie nimmt dich als bestätigt; du vergleichst die Codes, um sie zu bestätigen. Das Schließen des QR-Codes beendet ihn; bis dahin kann ihn auch eine weitere Person scannen. Ein eigenes Gerät, ein nicht erreichbares oder eine Karte, die niemanden hinzufügt, steht rot unter dem QR-Code."
      ]
     },
     {
@@ -4463,16 +4464,17 @@ const guideJson = r'''
       "Nimm die Profilkarte eines anderen Menschen, damit du mit ihm teilen kannst.",
       "Handy:",
       "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
-      "2. Tippe unter „Menschen“ auf Person hinzufügen.",
-      "3. Tippe QR-Code der Person scannen und scanne den QR-Code auf ihrem Handy.",
-      "4. Tippe Deins zurückschicken, damit sie dich auch hinzufügt.",
+      "2. Bring beide Handys ins selbe WLAN.",
+      "3. Tippe unter „Menschen“ auf Person hinzufügen.",
+      "4. Tippe QR-Code der Person scannen und scanne den QR-Code auf ihrem Handy.",
       "Desktop:",
-      "1. Zieh ihre Profilkartendatei auf das Fenster.",
-      "2. Klicke Deins zurückschicken und wähle, wo deine Karte gespeichert wird.",
-      "3. Schick ihr deine Kartendatei über einen Messenger oder per Mail.",
+      "1. Zieh ihre Profildatei auf das Fenster.",
+      "2. Klicke Deins zurückschicken und wähle, wo deine Datei gespeichert wird.",
+      "3. Schick ihr deine Datei über einen Messenger oder per Mail.",
+      "4. Füge stattdessen den Code unter ihrem QR-Code in Profil-Link der Person ein.",
       "Mehr Details:",
-      "Unter „Menschen“ nimmt Person hinzufügen die Karte eines anderen Menschen: QR-Code der Person scannen mit der Kamera, QR-Code aus einem Bild wie einem Screenshot, oder ein Kartenlink aus einer früheren Version, eingefügt unter Profil-Link der Person und Hinzufügen. Eine Kartendatei, die in einem Messenger, in der App „Dateien“ oder bei den Downloads angetippt wird, öffnet sich in Old Brain Fix, wie eine gesendete Notiz. Danach öffnet sich das Profil der Person; einem Menschen, der neu für dich ist, wird Deins zurückschicken angeboten, das deine Kartendatei schickt, damit er dich auch hinzufügen kann. Eine Datei, die keine Profilkarte ist oder unterwegs verändert wurde, fügt niemanden hinzu und sagt das.",
-      "Auf dem Desktop fügt eine Kartendatei, auf das Fenster gezogen oder unter Bündel importieren … gewählt, die Person hinzu. Person über einen Link hinzufügen unter Synchronisieren ▸ Menschen nimmt einen eingefügten Kartenlink aus einer früheren Version. Deins zurückschicken, auf dem Profil eines Menschen, der neu für dich ist, speichert deine Kartendatei, wo du sagst, zum Verschicken über einen beliebigen Messenger oder per Mail."
+      "Unter „Menschen“ nimmt Person hinzufügen die Karte eines anderen Menschen: QR-Code der Person scannen mit der Kamera, QR-Code aus einem Bild wie einem Screenshot, oder ein Kartenlink aus einer früheren Version, eingefügt unter Profil-Link der Person und Hinzufügen. Der QR-Code unter Meinen QR-Code zeigen auf ihrem Handy tauscht eure beiden Profile in einem Schritt über das lokale Netzwerk aus, mit Bild, sodass nichts zurückzuschicken ist; oben steht, ob deins bei ihr angekommen ist. Ist das andere Handy nicht erreichbar, bring beide ins selbe Netzwerk und scanne noch einmal. Eine Profildatei, die in einem Messenger, in der App „Dateien“ oder bei den Downloads angetippt wird, öffnet sich in Old Brain Fix, wie eine gesendete Notiz, ebenso eine Kartendatei einer früheren Version, etwa Ann.obfcard. Danach öffnet sich das Profil der Person; einem Menschen, der neu für dich ist und aus einer Datei oder einem Link kommt, wird Deins zurückschicken angeboten, das dein Profil als Datei schickt, damit er dich auch hinzufügen kann. Eine Datei, die keine Profilkarte ist oder unterwegs verändert wurde, fügt niemanden hinzu und sagt das.",
+      "Auf dem Desktop fügt die AXT-Datei eines Profils (.axt), auf das Fenster gezogen, unter Datei ▸ Öffnen ▸ AXT-Datei … gewählt oder von der Befehlszeile geöffnet, die Person hinzu; den Dialog der Datensätze einer AXT-Datei zeigt sie nie. Eine Kartendatei (.obfcard) aus einer früheren Version fügt sie weiterhin hinzu, auch unter Bündel importieren … gewählt. Person über einen Link hinzufügen unter Synchronisieren ▸ Menschen nimmt einen eingefügten Kartenlink aus einer früheren Version oder den Text unter dem Profil-QR-Code eines anderen Geräts: Dann gehen beide Profile über das lokale Netzwerk in beide Richtungen, mit Bildern, die Person ist sofort bestätigt, und ihr Profil sagt, ob deins bei ihr angekommen ist. Wenn nicht, schickt Deins zurückschicken es als Datei. Ein Text, der kein solcher Code ist, der Code eines eigenen Geräts oder ein nicht erreichbares Gerät steht rot unter dem Feld, der Text bleibt. Deins zurückschicken, auf dem Profil eines Menschen, der neu für dich ist, speichert dein Profil als AXT-Datei, wo du sagst, zum Verschicken über einen beliebigen Messenger oder per Mail."
      ]
     },
     {
@@ -5445,7 +5447,7 @@ const guideJson = r'''
       "- Jetzt synchronisieren öffnet „Synchronisieren“: den Code dieses Computers, solange es offen ist, die Konflikte, den geteilten Ordner, den es sofort abgleicht, wenn einer gewählt ist, die Bündel und die gekoppelten Geräte, jedes damit, ob es erreichbar oder nicht gefunden ist, wann es zuletzt synchronisiert wurde, und mit eigenem Jetzt synchronisieren (siehe Den Computer mit dem Handy koppeln und Eines deiner Geräte jetzt synchronisieren). Es sagt, dass Einfach oder Erweitert und die Papierkorb-Einstellung mit deinen eigenen Geräten abgeglichen werden und die anderen Einstellungen auf jedem Gerät bleiben.",
       "- Gerät koppeln: die Frage nach einem Gerät, das abgleichen will, den Code dieses Computers und das Feld für den Code, den ein anderes Gerät zeigt.",
       "- Menschen: jedes Profil, das hier aufbewahrt ist, die blockierten in einem eigenen Abschnitt, und Person über einen Link hinzufügen. Ein Klick auf eine Person öffnet ihr Profil darüber.",
-      "- Profil: dein Bild, dein Name und dein kurzer Code, mit Mein Profil senden und Meinen QR-Code zeigen.",
+      "- Profil: dein Bild, dein Name und dein kurzer Code, mit Mein Profil senden, das es als AXT-Datei speichert, und Meinen QR-Code zeigen, das einen kleinen Code zeigt, um beide Profile in der Nähe zu tauschen.",
       "- Sicherungen …: die Sicherungen und das Wiederherstellungsblatt (siehe Sicherungen, Sperren und Privatsphäre)."
      ]
     },
@@ -5545,7 +5547,7 @@ const guideJson = r'''
       "- oldbrainfix capture Milch kaufen behält „Milch kaufen“ als unsortierte Notiz mit einem Stupser in 1 Std., ohne Fenster. Nach -- ist jedes Wort Text, auch eines, das mit „-“ beginnt.",
       "- oldbrainfix capture - behält, was über die Standardeingabe kommt.",
       "- oldbrainfix import DATEI importiert ein Bündel und gibt aus, was hereinkam.",
-      "- oldbrainfix open DATEI zeigt eine gesendete Notiz im Fenster, zum Annehmen oder Ablehnen; eine Profilkartendatei fügt die Person hinzu und öffnet ihr Profil.",
+      "- oldbrainfix open DATEI zeigt eine gesendete Notiz im Fenster, zum Annehmen oder Ablehnen; die AXT-Datei eines Profils oder eine Profilkartendatei fügt die Person hinzu und öffnet ihr Profil.",
       "- oldbrainfix notizen.md mehr.md zeigt jede Markdown-Datei (.md, .markdown) in einem eigenen Betrachter-Fenster, in der laufenden App, wenn eine läuft. Unter Linux, Windows und macOS bietet „Öffnen mit“ Old Brain Fix für Markdown-Dateien an, ohne es zu ihrem Standardprogramm zu machen, und Datei ▸ Öffnen ▸ Markdown-Datei … wählt eine. oldbrainfix datensaetze.axt und „Öffnen mit“ tun dasselbe für eine AXT-Datei, die in ihrem Dialog öffnet.",
       "- oldbrainfix --version oder -V gibt die Version aus, etwa „Old Brain Fix 0.6.0“, ohne die App zu starten.",
       "- oldbrainfix --help gibt die Bedienung aus.",
@@ -5572,7 +5574,7 @@ const guideJson = r'''
       "- Dateien, die auf das Fenster gezogen werden, öffnen die Schnellnotiz und warten darin, ein Bild als Zeile „Foto“, eine Tondatei als Zeile „Sprachaufnahme“ und jede andere Datei als Zeile mit ihrem Namen, und werden mit dem Getippten als eine Notiz gespeichert, die anderen Dateien als ihre Anhänge (siehe Eine Datei an eine Notiz hängen). Bilder sind JPEG, PNG und WebP; Tondateien sind Ogg, Opus, M4A, MP3, WAV und AAC. Eine Aufnahme, die sich nicht transkribieren lässt, bleibt trotzdem erhalten, und eine Zeile oben im Fenster sagt es, sobald die Notiz gespeichert ist.",
       "- Dateien, die auf den Notiz-Dialog oder das eigene Fenster einer Notiz gezogen werden, kommen sofort an diese Notiz, ein Bild als ihr Foto, eine Tondatei als ihre Sprachaufnahme, jede andere Datei als ihr Anhang. Solange ein anderer Dialog über dem Notiz-Dialog liegt, warten sie stattdessen in der Schnellnotiz auf eine neue Notiz.",
       "- Eine Datei über 256 MB, oder eine, die sich nicht lesen lässt, wird nicht angehängt, und eine Zeile oben sagt es; die anderen Dateien schon. Datei anhängen … unter Hinzufügen im Notiz-Dialog und im ⋮ einer Karte ▸ Hinzufügen tut dasselbe wie das Hineinziehen auf diese Notiz, mit Dateien, die im Dialog des Systems gewählt werden.",
-      "- Ein Bündel (.obfsync), das auf das Fenster gezogen wird, wird importiert; eine gesendete Notiz (.oldbrain) wird zum Annehmen oder Ablehnen gezeigt; eine Profilkartendatei (.obfcard) fügt die Person hinzu und öffnet ihr Profil; ein Paket (.obfpack) zeigt, was es zum Hinzufügen enthält; eine AXT-Datei (.axt, auch umbenannt) zeigt ihre Datensätze zum Übernehmen, in einem Dialog mit dem Absender, jeder Datensatz, den sie übernehmen kann, angehakt, die anderen ausgegraut unter Nicht übernommen, und Übernehmen nach mit Unsortiert zuerst, dann jedem Bereich und seinen Themen; Übernehmen macht die angehakten dort zu Notizen. Eine spätere Datei derselben App aktualisiert die daraus übernommenen Notizen oder legt sie in den Papierkorb, jede mit der Notiz aufgeführt, die sie ändert; eine Notiz, die du seitdem geändert hast, behält deine Änderung, ausgegraut mit „Deine Änderung bleibt“. Während sie gelesen wird, dreht sich der Ring am rechten Ende der Menüleiste, benannt „Die AXT-Datei wird geöffnet …“.",
+      "- Ein Bündel (.obfsync), das auf das Fenster gezogen wird, wird importiert; eine gesendete Notiz (.oldbrain) wird zum Annehmen oder Ablehnen gezeigt; eine Profilkartendatei (.obfcard) fügt die Person hinzu und öffnet ihr Profil, wie die AXT-Datei eines Profils; ein Paket (.obfpack) zeigt, was es zum Hinzufügen enthält; eine AXT-Datei (.axt, auch umbenannt) zeigt ihre Datensätze zum Übernehmen, in einem Dialog mit dem Absender, jeder Datensatz, den sie übernehmen kann, angehakt, die anderen ausgegraut unter Nicht übernommen, und Übernehmen nach mit Unsortiert zuerst, dann jedem Bereich und seinen Themen; Übernehmen macht die angehakten dort zu Notizen. Eine spätere Datei derselben App aktualisiert die daraus übernommenen Notizen oder legt sie in den Papierkorb, jede mit der Notiz aufgeführt, die sie ändert; eine Notiz, die du seitdem geändert hast, behält deine Änderung, ausgegraut mit „Deine Änderung bleibt“. Während sie gelesen wird, dreht sich der Ring am rechten Ende der Menüleiste, benannt „Die AXT-Datei wird geöffnet …“.",
       "- Die Karte einer Notiz, die auf einen Bereich oder ein Thema in der Seitenleiste gezogen wird, wird dort abgelegt, mit den anderen ausgewählten Karten, wenn sie eine von ihnen ist."
      ]
     },

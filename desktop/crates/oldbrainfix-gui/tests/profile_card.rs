@@ -1,27 +1,34 @@
 //! Profile cards in the window (#107, #144): "Send my Profile" saves the
-//! own card as a file, "Show my QR" shows it as a QR, and "Add a person
-//! from a link" in People opens a pasted card: a person added, updated
-//! or already kept opens their Profile, not verified, a new one offering
-//! "Send yours back"; every other card says why under the field. A card
-//! file dropped onto the window or handed over opens the same way, and
-//! one that adds nobody is announced at the top, why behind the click.
+//! own card as an AXT file (obf-1332, ADR 0088), "Show my QR" shows the
+//! small code of an exchange nearby, and "Add a person from a link" in
+//! People opens a pasted card: a person added, updated or already kept
+//! opens their Profile, not verified, a new one offering "Send yours
+//! back"; every other card says why under the field. A card file or an
+//! AXT file of a Profile dropped onto the window or handed over opens the
+//! same way, and one that adds nobody is announced at the top, why behind
+//! the click. A code of another Device's QR pasted, or a Device scanning
+//! the own QR, exchanges both Profiles; the other ends run in this
+//! process, on the loopback.
 
 // Tests may compute and slice freely; rust.yml of paxel/gates lints
 // them with these lints allowed (obf-1252).
 #![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
 
+use std::net::{IpAddr, Ipv4Addr};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD as BASE64_URL;
-use chrono::{DateTime, Duration, Utc};
+use chrono::{DateTime, Duration, NaiveDateTime, Utc};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use oldbrainfix_core::cards::{self, LINK, card_bytes};
+use oldbrainfix_core::axt::profile::ProfileExchanged;
+use oldbrainfix_core::cards::{self, CardOpened, LINK, card_bytes};
 use oldbrainfix_core::profile::{SignedProfile, record_bytes};
 use oldbrainfix_core::sent;
 use oldbrainfix_core::signing::KeyRecord;
@@ -30,6 +37,60 @@ use oldbrainfix_gui::{App, Page};
 use serde_json::json;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+const LOOPBACK: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
+
+fn utc(at: DateTime<Utc>) -> NaiveDateTime {
+    at.naive_utc()
+}
+
+/// Opens the one Profile card of the AXT file `bytes` in `store`, as a
+/// file opened there would.
+fn open_axt(store: &Store, bytes: &[u8]) -> Result<CardOpened, Box<dyn std::error::Error>> {
+    let file = store.axt_read(bytes, &utc)?.map_err(|_| "no AXT file")?;
+    assert_eq!(file.profile_cards.len(), 1);
+    assert!(file.records.is_empty());
+    Ok(store
+        .axt_open_profiles(&file)?
+        .into_iter()
+        .next()
+        .ok_or("a card")?)
+}
+
+/// The own Profile of `store` as an AXT file.
+fn axt_file(store: &Store) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    Ok(store.axt_write_profile(false)?.ok_or("an AXT file")?)
+}
+
+/// The code the own Profile's QR shows as text.
+fn code(harness: &Harness<'_, App>) -> Result<String, Box<dyn std::error::Error>> {
+    Ok(harness
+        .query_all_by(|n| n.value().is_some_and(|v| v.starts_with("AXT:")))
+        .next()
+        .and_then(|n| n.value())
+        .ok_or("no code")?)
+}
+
+/// Steps the window, and runs `other` for the other end, until `done`
+/// holds.
+fn until(
+    harness: &mut Harness<'_, App>,
+    mut other: impl FnMut() -> TestResult,
+    done: impl Fn(&Harness<'_, App>) -> bool,
+) -> TestResult {
+    let deadline = Instant::now() + std::time::Duration::from_secs(30);
+    loop {
+        other()?;
+        harness.step();
+        if done(harness) {
+            return Ok(());
+        }
+        if Instant::now() > deadline {
+            return Err("never came".into());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+}
 
 /// A Device with its own Profile named `name`, on a clock of its own.
 fn device(seed: u8, name: &str) -> Result<Store, Box<dyn std::error::Error>> {
@@ -118,7 +179,11 @@ fn add_from(harness: &mut Harness<'_, App>, link: &str) {
     harness.run();
     harness.key_press(egui::Key::Tab);
     harness.run();
-    click(harness, "Add a person from a link");
+    harness
+        .get_by_role_and_label(Role::Button, "Add a person from a link")
+        .click_accesskit();
+    // A code connects with a spinner turning, which never settles.
+    harness.run_steps(4);
 }
 
 /// Drops the file at `path` onto the window.
@@ -142,9 +207,19 @@ fn card_file(store: &Store, back: bool) -> Result<Vec<u8>, Box<dyn std::error::E
 /// Drops the file `bytes` onto the window and opens why it added
 /// nobody, announced at the top.
 fn drop_refused(harness: &mut Harness<'_, App>, dir: &Path, bytes: &[u8]) -> TestResult {
+    drop_refused_as(harness, dir, "card.obfcard", bytes)
+}
+
+/// [`drop_refused`] with the file named `name`.
+fn drop_refused_as(
+    harness: &mut Harness<'_, App>,
+    dir: &Path,
+    name: &str,
+    bytes: &[u8],
+) -> TestResult {
     // Onto the window itself, its announcement clickable.
     harness.state_mut().close_page();
-    drop_file(harness, &file(dir, "card.obfcard", bytes)?);
+    drop_file(harness, &file(dir, name, bytes)?);
     assert_eq!(
         harness.state().notice(),
         Some("Nobody was added from the card.")
@@ -160,7 +235,7 @@ fn drop_refused(harness: &mut Harness<'_, App>, dir: &Path, bytes: &[u8]) -> Tes
 }
 
 #[test]
-fn send_my_profile_saves_the_card_as_a_file() -> TestResult {
+fn send_my_profile_saves_the_card_as_an_axt_file() -> TestResult {
     let dir = tempfile::tempdir()?;
     let ann = device(1, "Ann")?;
     let ann_id = id_of(&ann)?;
@@ -173,7 +248,7 @@ fn send_my_profile_saves_the_card_as_a_file() -> TestResult {
         asked,
         [(
             "Save your Profile card to send".to_string(),
-            "Ann.obfcard".to_string()
+            "Ann.axt".to_string()
         )]
     );
     assert!(shows(
@@ -182,9 +257,9 @@ fn send_my_profile_saves_the_card_as_a_file() -> TestResult {
     ));
     // No announcement for a save the page shows.
     assert_eq!(harness.state().notice(), None);
-    let bytes = std::fs::read(dir.path().join("Ann.obfcard"))?;
-    assert!(cards::looks_like_profile_card(&bytes));
-    let opened = ben.open_profile_card_file(&bytes)?;
+    let bytes = std::fs::read(dir.path().join("Ann.axt"))?;
+    assert!(!cards::looks_like_profile_card(&bytes));
+    let opened = open_axt(&ben, &bytes)?;
     assert_eq!(opened.taken, CardTaken::Added);
     assert_eq!(opened.id, Some(ann_id));
     assert!(opened.offer_back);
@@ -199,8 +274,8 @@ fn a_profile_without_a_name_saves_its_card_as_no_name() -> TestResult {
     let (mut harness, asked) = window_saving(ann, dir.path(), None);
     click(&mut harness, "Send my Profile");
     let asked = asked.lock().map_err(|_| "the saves")?.clone();
-    assert_eq!(asked.first().map(|a| a.1.as_str()), Some("No name.obfcard"));
-    assert!(dir.path().join("No name.obfcard").exists());
+    assert_eq!(asked.first().map(|a| a.1.as_str()), Some("No name.axt"));
+    assert!(dir.path().join("No name.axt").exists());
     Ok(())
 }
 
@@ -257,9 +332,9 @@ fn a_card_file_dropped_adds_the_person_and_sends_yours_back_as_a_file() -> TestR
         &harness,
         "Saved. Send the file to Ben through any messenger"
     ));
-    // Saved under the name given, with the card's ending; it answers
-    // Ben's and asks nothing back.
-    let back = ben.open_profile_card_file(&std::fs::read(dir.path().join("back.obfcard"))?)?;
+    // Saved under the name given, as an AXT file; it answers Ben's and
+    // asks nothing back.
+    let back = open_axt(&ben, &std::fs::read(dir.path().join("back.axt"))?)?;
     assert_eq!(back.taken, CardTaken::Added);
     assert_eq!(back.id, Some(ann_id));
     assert!(!back.offer_back);
@@ -357,16 +432,209 @@ fn a_card_file_of_a_later_format_says_an_update_is_needed() -> TestResult {
 }
 
 #[test]
-fn show_my_qr_shows_the_card_as_a_large_qr() -> TestResult {
-    let ann = device(1, "Ann")?;
-    let mut harness = window(ann, "en");
+fn show_my_qr_shows_the_small_code_of_an_exchange_to_copy() -> TestResult {
+    let mut app = App::new(device(1, "Ann")?, "en");
+    app.set_nearby_address(LOOPBACK);
+    let mut harness = window_of(app);
     click(&mut harness, "Show my QR");
     let qr = harness.get_by_role_and_label(Role::Image, "My Profile QR");
-    assert!(qr.rect().width() >= 400.0);
-    assert!(shows(&harness, "The other person scans this"));
-    assert!(!shows(&harness, "too many Devices"));
+    assert!(qr.rect().width() >= 300.0);
+    assert!(shows(
+        &harness,
+        "Both Devices need to be on the same network."
+    ));
+    assert!(code(&harness)?.starts_with("AXT:"));
+    assert!(shows(&harness, "Copy the code"));
     click(&mut harness, "Close");
     assert!(harness.query_by_label("My Profile QR").is_none());
+    Ok(())
+}
+
+#[test]
+fn a_device_scanning_my_qr_exchanges_both_profiles() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let ann_id = id_of(&ann)?;
+    let ben = device(2, "Ben")?;
+    let ben_id = id_of(&ben)?;
+    let mut app = App::new(ann, "en");
+    app.set_nearby_address(LOOPBACK);
+    let mut harness = window_of(app);
+    click(&mut harness, "Show my QR");
+    let mut scan = ben.profile_scan(&code(&harness)?)?;
+    let mut scanned: Option<ProfileExchanged> = None;
+    until(
+        &mut harness,
+        || {
+            if scanned.is_none() {
+                scanned = scan.poll(&ben)?;
+            }
+            Ok(())
+        },
+        |h| shows(h, "Ben has your Profile now too."),
+    )?;
+    // Ben's Profile opened over the QR, not verified: the QR cannot tell
+    // who scanned it.
+    assert!(shows(&harness, "Name and picture for me"));
+    assert!(shows(&harness, "Not verified"));
+    assert!(!shows(&harness, "Send yours back"));
+    assert_eq!(harness.state().store().person_theirs(&ben_id)?.name, "Ben");
+    assert!(!harness.state().store().person_verified(&ben_id)?);
+    // Ben took Ann's, verified, as he scanned her code.
+    let deadline = Instant::now() + std::time::Duration::from_secs(30);
+    while scanned.is_none() {
+        scanned = scan.poll(&ben)?;
+        harness.step();
+        assert!(Instant::now() < deadline, "the scan never ended");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert!(scanned.is_some_and(|s| s.sent));
+    assert!(ben.person_verified(&ann_id)?);
+    // Closing Ben's Profile shows the QR again, still listening.
+    click(&mut harness, "Close");
+    assert!(
+        harness
+            .query_by_role_and_label(Role::Image, "My Profile QR")
+            .is_some()
+    );
+    click(&mut harness, "Close");
+    assert!(
+        harness
+            .query_by_role_and_label(Role::Image, "My Profile QR")
+            .is_none()
+    );
+    Ok(())
+}
+
+#[test]
+fn a_pasted_code_exchanges_both_profiles_verified() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let ann_id = id_of(&ann)?;
+    let ben = device(2, "Ben")?;
+    let ben_id = id_of(&ben)?;
+    let mut shower = ben.profile_exchange(Some(LOOPBACK))?.ok_or("Ben's card")?;
+    let mut harness = window(ann, "en");
+    add_from(&mut harness, shower.code());
+    let mut shown = Vec::new();
+    until(
+        &mut harness,
+        || {
+            shown.extend(shower.poll(&ben)?);
+            Ok(())
+        },
+        |h| shows(h, "Name and picture for me"),
+    )?;
+    // Scanned in person: Ben is verified at once, and Ann's went across.
+    assert!(harness.state().store().person_verified(&ben_id)?);
+    assert!(!shows(&harness, "Not verified"));
+    assert!(shows(&harness, "Ben has your Profile now too."));
+    assert!(!shows(&harness, "Send yours back"));
+    shown.extend(shower.close(&ben)?);
+    assert_eq!(ben.person_theirs(&ann_id)?.name, "Ann");
+    assert!(!ben.person_verified(&ann_id)?);
+    // The field was emptied for the next one.
+    click(&mut harness, "Close");
+    let field = harness.get_by_role_and_label(Role::TextInput, "Their Profile link");
+    assert_eq!(field.value().unwrap_or_default(), "");
+    Ok(())
+}
+
+#[test]
+fn a_pasted_code_that_exchanges_nothing_says_why_under_the_field() -> TestResult {
+    // A text of the scheme that is no code.
+    let mut harness = window(device(1, "Ann")?, "en");
+    add_from(&mut harness, "AXT:NOCODE");
+    harness.run();
+    assert!(shows(
+        &harness,
+        "This is neither a Profile link nor the code of a Device nearby."
+    ));
+    let field = harness.get_by_role_and_label(Role::TextInput, "Their Profile link");
+    assert_eq!(field.value().unwrap_or_default(), "AXT:NOCODE");
+
+    // A code of the user's own.
+    let ann = device(1, "Ann")?;
+    let own = ann.profile_exchange(Some(LOOPBACK))?.ok_or("Ann's card")?;
+    let mut harness = window(ann, "en");
+    add_from(&mut harness, own.code());
+    harness.run();
+    assert!(shows(&harness, "That is one of your own Devices."));
+    drop(own);
+
+    // A code nobody listens on any more.
+    let ben = device(2, "Ben")?;
+    let gone = ben
+        .profile_exchange(Some(LOOPBACK))?
+        .ok_or("Ben's card")?
+        .code()
+        .to_string();
+    let mut harness = window(device(1, "Ann")?, "en");
+    add_from(&mut harness, &gone);
+    until(
+        &mut harness,
+        || Ok(()),
+        |h| shows(h, "The other Device could not be reached."),
+    )?;
+    assert!(shows(&harness, "Keep the QR open and try again."));
+    assert!(harness.state().store().kept_people()?.is_empty());
+    assert_eq!(harness.state().notice(), None);
+    Ok(())
+}
+
+#[test]
+fn an_axt_file_of_a_profile_dropped_adds_the_person_and_sends_yours_back() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let ann = device(1, "Ann")?;
+    let ann_id = id_of(&ann)?;
+    let ben = device(2, "Ben")?;
+    let ben_id = id_of(&ben)?;
+    let (mut harness, _) = window_saving(ann, dir.path(), Some("back"));
+    drop_file(
+        &mut harness,
+        &file(dir.path(), "Ben.axt", &axt_file(&ben)?)?,
+    );
+    // Never the dialog of an AXT file's records.
+    assert!(!shows(&harness, "Take it"));
+    assert_eq!(harness.state().notice(), None);
+    assert_eq!(harness.state().store().person_theirs(&ben_id)?.name, "Ben");
+    assert!(shows(&harness, "Name and picture for me"));
+    assert!(shows(&harness, "Not verified"));
+    click(&mut harness, "Send yours back");
+    assert!(shows(
+        &harness,
+        "Saved. Send the file to Ben through any messenger"
+    ));
+    let back = open_axt(&ben, &std::fs::read(dir.path().join("back.axt"))?)?;
+    assert_eq!(back.taken, CardTaken::Added);
+    assert_eq!(back.id, Some(ann_id));
+    assert!(!back.offer_back);
+    Ok(())
+}
+
+#[test]
+fn an_axt_file_of_a_profile_handed_over_opens_the_person() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let ben = device(2, "Ben")?;
+    let path = file(dir.path(), "Ben.axt", &axt_file(&ben)?)?;
+    let mut app = App::new(device(1, "Ann")?, "en");
+    app.set_handed_files(Arc::new(Mutex::new(vec![path])));
+    let harness = window_of(app);
+    assert!(shows(&harness, "Name and picture for me"));
+    assert_eq!(
+        harness.state().store().person_theirs(&id_of(&ben)?)?.name,
+        "Ben"
+    );
+    Ok(())
+}
+
+#[test]
+fn ones_own_axt_file_of_a_profile_adds_nobody_and_says_why() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let ann = device(1, "Ann")?;
+    let bytes = axt_file(&ann)?;
+    let mut harness = window(ann, "en");
+    drop_refused_as(&mut harness, dir.path(), "Ann.axt", &bytes)?;
+    assert!(shows(&harness, "This is your own Profile card."));
+    assert!(harness.state().store().kept_people()?.is_empty());
     Ok(())
 }
 
@@ -387,7 +655,7 @@ fn a_pasted_link_adds_the_person_not_verified_and_sends_yours_back() -> TestResu
     assert!(!shows(&harness, "So Ben can add you too."));
     assert!(shows(&harness, "Saved. Send the file to Ben"));
     // Ann's card answers Ben's: it asks nothing back.
-    let back = ben.open_profile_card_file(&std::fs::read(dir.path().join("Ann.obfcard"))?)?;
+    let back = open_axt(&ben, &std::fs::read(dir.path().join("Ann.axt"))?)?;
     assert_eq!(back.taken, CardTaken::Added);
     assert_eq!(back.id, Some(ann_id));
     assert!(!back.offer_back);
@@ -535,6 +803,10 @@ fn the_profile_card_speaks_german() -> TestResult {
     assert!(shows(
         &harness,
         "Eine Profilkartendatei, auf dieses Fenster gezogen"
+    ));
+    assert!(shows(
+        &harness,
+        "Beide Geräte müssen im selben Netzwerk sein."
     ));
     Ok(())
 }

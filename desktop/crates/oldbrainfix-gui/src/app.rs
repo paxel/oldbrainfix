@@ -84,6 +84,9 @@ use oldbrainfix_core::app_link::AppLink;
 use oldbrainfix_core::ask::{self, Conversation, Provider, ToolCall};
 use oldbrainfix_core::ask_thread;
 use oldbrainfix_core::axt::nearby::{NearbyRefused, NearbySend, NearbySent, NearbyTake};
+use oldbrainfix_core::axt::profile::{
+    ProfileExchange, ProfileExchangeEnd, ProfileExchanged, ProfileScan,
+};
 use oldbrainfix_core::backup;
 use oldbrainfix_core::bundle::BundleResult;
 use oldbrainfix_core::cards::{self, CardOpened};
@@ -207,7 +210,9 @@ use crate::paste;
 use crate::person_note_view::{self, PersonAsk, PersonShown};
 use crate::person_view::{self, Comparing, PersonAction, PersonView, SendBack};
 use crate::photo_out;
-use crate::profile_view::{self, CardForm, ProfileAction, ProfileView, Square};
+use crate::profile_view::{
+    self, CardForm, ExchangeFailed, ExchangeShown, ProfileAction, ProfileView, Square,
+};
 use crate::read_pages;
 use crate::read_text;
 use crate::relations_view::{self, KindAsk};
@@ -1733,10 +1738,8 @@ enum Dialog {
         asking: Option<Asking>,
         back: SendBack,
     },
-    /// The own Profile card as a QR (#107).
-    ProfileQr {
-        link: String,
-    },
+    /// The own Profile's QR of an exchange nearby (#107, obf-1332).
+    ProfileQr(Box<ExchangeShown>),
     /// Whether every change of the AI Task is rejected (#112).
     RejectAi,
     /// "Delete 128 Notes and 4 Routines for good?" (obf-1095): whether
@@ -3244,7 +3247,7 @@ pub struct App {
     vault: VaultJob,
     /// Asks where to save a Sent Item.
     item_saver: FileSaver,
-    /// Asks where to save the own Profile card file (#144).
+    /// Asks where to save the own Profile's AXT file (#144, obf-1332).
     card_saver: FileSaver,
     /// Asks where to save a Pack and which one to open (#165).
     pack_saver: FileSaver,
@@ -3272,6 +3275,12 @@ pub struct App {
     nearby_send: Option<NearbySend>,
     /// Where to listen for apps nearby; the core's choice when `None`.
     nearby_address: Option<std::net::IpAddr>,
+    /// Listening for a Device that scans the own Profile's QR while it
+    /// shows (obf-1332).
+    profile_exchange: Option<ProfileExchange>,
+    /// The code of another Device's Profile QR pasted under People, while
+    /// it connects (obf-1332), and when it began.
+    profile_scan: Option<(ProfileScan, std::time::Instant)>,
     /// Asks where to save a calendar file, of one Routine or of all.
     calendar_saver: FileSaver,
     /// Asks where to save a Note as Markdown (#129).
@@ -3718,13 +3727,6 @@ fn item_dialog(title: &str) -> rfd::FileDialog {
         .add_filter(oldbrainfix_core::APP_NAME, &[sent::EXTENSION])
 }
 
-/// The save dialog's filter for a Profile card file (#144).
-fn card_dialog(title: &str) -> rfd::FileDialog {
-    rfd::FileDialog::new()
-        .set_title(title)
-        .add_filter(oldbrainfix_core::APP_NAME, &[cards::EXTENSION])
-}
-
 /// The save dialog for the photo to be saved as `name`, filtered by its
 /// ending (#149).
 fn photo_dialog(title: &str, name: &str) -> rfd::FileDialog {
@@ -4008,7 +4010,7 @@ impl App {
             vault_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).picked_folder()),
             vault: VaultJob::default(),
             item_saver: Box::new(|title, name| item_dialog(title).set_file_name(name).saved_file()),
-            card_saver: Box::new(|title, name| card_dialog(title).set_file_name(name).saved_file()),
+            card_saver: Box::new(|title, name| axt_dialog(title).set_file_name(name).saved_file()),
             pack_saver: Box::new(|title, name| pack_dialog(title).set_file_name(name).saved_file()),
             axt_saver: Box::new(|title, name| axt_dialog(title).set_file_name(name).saved_file()),
             vcard_picker: Box::new(|title| vcard_dialog(title).picked_file()),
@@ -4033,6 +4035,8 @@ impl App {
             nearby_take: None,
             nearby_send: None,
             nearby_address: None,
+            profile_exchange: None,
+            profile_scan: None,
             calendar_saver: Box::new(|title, name| {
                 calendar_dialog(title).set_file_name(name).saved_file()
             }),
@@ -6522,6 +6526,15 @@ impl App {
     /// the click.
     fn axt_read(&mut self, read: std::result::Result<oldbrainfix_core::axt::AxtFile, String>) {
         let t = self.t;
+        // A file of Profile cards (obf-1332, ADR 0088) opens each as a
+        // card file does, never its dialog.
+        let read = match read {
+            Ok(file) if !file.profile_cards.is_empty() => {
+                self.axt_profiles(&file);
+                return;
+            }
+            read => read,
+        };
         let shown = read.and_then(|file| {
             let places = axt_view::places_for(&t, &self.store, &self.view.areas, &file)
                 .map_err(|e| e.to_string())?;
@@ -6542,6 +6555,21 @@ impl App {
                 format!("axt: {e}"),
             ),
         }
+    }
+
+    /// Opens each Profile card of the AXT file `file` (obf-1332) as a
+    /// card file opens: the person's Profile, or that nobody was added,
+    /// why behind the click.
+    fn axt_profiles(&mut self, file: &oldbrainfix_core::axt::AxtFile) {
+        let shown = self.store.axt_open_profiles(file).and_then(|opened| {
+            opened
+                .into_iter()
+                .try_for_each(|opened| self.card_opened(opened))
+        });
+        if let Err(e) = shown {
+            self.announce_card_not_added(CardTaken::Unreadable, e.to_string());
+        }
+        self.refresh();
     }
 
     /// Take it (obf-1146): the records ticked become Notes where picked,
@@ -6814,6 +6842,198 @@ impl App {
                 fix: fix.to_string(),
                 details: format!("nearby: {details}"),
             });
+        }
+    }
+
+    /// "Show my QR" (#107, obf-1332): listens for a Device that scans the
+    /// own Profile's code and shows it; no card made yet, or no listening,
+    /// is announced, why behind the click.
+    fn show_exchange(&mut self) {
+        let t = self.t;
+        // One listening at a time: the one before ends with its QR.
+        self.end_exchange();
+        match self.store.profile_exchange(self.nearby_address) {
+            Ok(Some(exchange)) => {
+                let shown = ExchangeShown {
+                    code: exchange.code().to_string(),
+                    failed: None,
+                };
+                self.profile_exchange = Some(exchange);
+                self.dialog = Some(Dialog::ProfileQr(Box::new(shown)));
+            }
+            Ok(None) => self.announce_card_not_made(),
+            Err(e) => self.announce_failure(
+                t.desk_exchange_not_listening(),
+                t.desk_exchange_not_listening_title(),
+                (
+                    t.nearby_not_listening_cause(),
+                    t.desk_exchange_not_listening_fix(),
+                ),
+                format!("profile exchange: {e}"),
+            ),
+        }
+    }
+
+    /// Ends listening for the own Profile's QR, what came meanwhile taken
+    /// in; a failure to do so is kept for the details.
+    fn end_exchange(&mut self) {
+        let Some(exchange) = self.profile_exchange.take() else {
+            return;
+        };
+        match exchange.close(&self.store) {
+            Ok(ended) => {
+                if ended.iter().any(|e| e.taken.is_some()) {
+                    self.refresh();
+                }
+            }
+            Err(e) => self.error = Some(format!("profile exchange: {e}")),
+        }
+    }
+
+    /// "Add a person from a link" on the code of another Device's Profile
+    /// QR (obf-1332): connects to it to exchange both Profiles; a Device
+    /// that makes no card yet is announced, and one already connecting
+    /// waits.
+    fn scan_exchange(&mut self) -> oldbrainfix_core::Result<()> {
+        if self.profile_scan.is_some() {
+            return Ok(());
+        }
+        self.card_form.answer = None;
+        self.card_form.failed = None;
+        let scan = self.store.profile_scan(self.card_form.link.trim())?;
+        self.profile_scan = Some((scan, std::time::Instant::now()));
+        self.card_form.exchanging = true;
+        Ok(())
+    }
+
+    /// How an exchange of Profiles nearby ended (obf-1332), on the own
+    /// QR's side (`showing`) or the side that pasted the code: a person
+    /// added, updated or kept opens their Profile, saying whether the own
+    /// went across; anything else says why, in the QR's dialog or under
+    /// the field, and a Device without a card yet is announced.
+    fn exchanged(
+        &mut self,
+        ended: ProfileExchanged,
+        showing: bool,
+    ) -> oldbrainfix_core::Result<()> {
+        let failed = match (ended.end, ended.taken) {
+            (ProfileExchangeEnd::Exchanged, Some(opened)) => match (opened.taken, opened.id) {
+                (CardTaken::Added | CardTaken::Updated | CardTaken::Unchanged, Some(id)) => {
+                    self.refresh();
+                    if !showing {
+                        self.card_form.link.clear();
+                    }
+                    let back = if ended.sent {
+                        SendBack::Exchanged
+                    } else {
+                        SendBack::NotAcross
+                    };
+                    return self.open_person(id, back);
+                }
+                (taken, _) => ExchangeFailed::Card(taken),
+            },
+            (ProfileExchangeEnd::Exchanged, None) => ExchangeFailed::NothingCame,
+            (ProfileExchangeEnd::OwnDevice, _) => ExchangeFailed::OwnDevice,
+            (ProfileExchangeEnd::NotConnected, _) => ExchangeFailed::NotConnected,
+            (ProfileExchangeEnd::NoCode, _) => ExchangeFailed::NoCode,
+            (ProfileExchangeEnd::NoCard, _) => {
+                self.announce_card_not_made();
+                return Ok(());
+            }
+        };
+        if !showing {
+            self.card_form.failed = Some(failed);
+            return Ok(());
+        }
+        // Also behind a person's Profile an exchange before opened.
+        for dialog in [&mut self.dialog, &mut self.dialog_behind] {
+            if let Some(Dialog::ProfileQr(shown)) = dialog {
+                shown.failed = Some(failed);
+            }
+        }
+        Ok(())
+    }
+
+    /// Exchanges of Profiles nearby, each frame (obf-1332): the own QR's
+    /// listening polled while its dialog shows, also behind a person's
+    /// Profile it opened, and ended with it, however it closed; a code
+    /// pasted polled until it ends, closed after half a minute without
+    /// an end, as the phone's scan ends.
+    fn profiles_arrived(&mut self, ctx: &egui::Context) {
+        let pace = std::time::Duration::from_millis(300);
+        let showing = match (&self.dialog, &self.dialog_behind) {
+            (Some(Dialog::ProfileQr(_)), _) => true,
+            // A person's Profile it opened, the QR shown again on Close.
+            (Some(Dialog::Person { .. }), Some(Dialog::ProfileQr(_))) => true,
+            _ => false,
+        };
+        if !showing {
+            self.end_exchange();
+        }
+        if let Some(exchange) = self.profile_exchange.as_mut() {
+            match exchange.poll(&self.store) {
+                Ok(ended) => {
+                    for one in ended {
+                        if let Err(e) = self.exchanged(one, true) {
+                            self.error = Some(format!("profile exchange: {e}"));
+                        }
+                    }
+                    ctx.request_repaint_after(pace);
+                }
+                Err(e) => {
+                    let t = self.t;
+                    self.profile_exchange = None;
+                    if matches!(self.dialog, Some(Dialog::ProfileQr(_))) {
+                        self.dialog = None;
+                    }
+                    if matches!(self.dialog_behind, Some(Dialog::ProfileQr(_))) {
+                        self.dialog_behind = None;
+                    }
+                    self.announce_failure(
+                        t.desk_exchange_not_listening(),
+                        t.desk_exchange_not_listening_title(),
+                        (
+                            t.nearby_not_listening_cause(),
+                            t.desk_exchange_not_listening_fix(),
+                        ),
+                        format!("profile exchange: {e}"),
+                    );
+                }
+            }
+        }
+        if let Some((scan, began)) = self.profile_scan.as_mut() {
+            let waited = began.elapsed();
+            if waited > std::time::Duration::from_secs(30) {
+                scan.close();
+            }
+            let ended = match scan.poll(&self.store) {
+                Ok(Some(ended)) => Some(ended),
+                // Closed and still without an end: given up.
+                Ok(None) if waited > std::time::Duration::from_secs(35) => Some(ProfileExchanged {
+                    end: ProfileExchangeEnd::NotConnected,
+                    taken: None,
+                    sent: false,
+                }),
+                Ok(None) => None,
+                Err(e) => {
+                    self.error = Some(format!("profile scan: {e}"));
+                    Some(ProfileExchanged {
+                        end: ProfileExchangeEnd::NotConnected,
+                        taken: None,
+                        sent: false,
+                    })
+                }
+            };
+            match ended {
+                Some(ended) => {
+                    self.profile_scan = None;
+                    self.card_form.exchanging = false;
+                    if let Err(e) = self.exchanged(ended, false) {
+                        self.error = Some(format!("profile scan: {e}"));
+                    }
+                }
+                None => ctx.request_repaint_after(pace),
+            }
         }
     }
 
@@ -7287,11 +7507,12 @@ impl App {
         self.announce_failure(t.card_not_added(), t.card_not_added_title(), why, details);
     }
 
-    /// Saves the own Profile card as a file where the user says (#144),
-    /// answering a card the user opened when `back`; true once saved.
-    /// Nothing asked when no card can be made yet, which is announced.
+    /// Saves the own Profile as an AXT file where the user says (#144,
+    /// obf-1332, ADR 0088), answering a card the user opened when `back`;
+    /// true once saved. Nothing asked when no card can be made yet, which
+    /// is announced.
     fn save_card(&mut self, back: bool) -> oldbrainfix_core::Result<bool> {
-        let Some(bytes) = self.store.profile_card_file(back)? else {
+        let Some(bytes) = self.store.axt_write_profile(back)? else {
             self.announce_card_not_made();
             return Ok(false);
         };
@@ -7300,12 +7521,12 @@ impl App {
             .get()?
             .map(|p| p.name)
             .unwrap_or_default();
-        let file = cards::file_name(profile_view::display_name(&t, &name));
+        let file = cards::axt_file_name(profile_view::display_name(&t, &name));
         let Some(mut path) = (self.card_saver)(t.profile_card_save_title(), &file) else {
             return Ok(false);
         };
-        if path.extension().is_none_or(|e| e != cards::EXTENSION) {
-            path.set_extension(cards::EXTENSION);
+        if path.extension().is_none_or(|e| e != axt_view::EXTENSION) {
+            path.set_extension(axt_view::EXTENSION);
         }
         match std::fs::write(&path, bytes) {
             Ok(()) => Ok(true),
@@ -17409,6 +17630,8 @@ impl App {
         self.legacy_arrived(ui.ctx());
         // Apps nearby while their dialogs show (obf-1033).
         self.nearby_arrived(ui.ctx());
+        // Exchanges of Profiles nearby (obf-1332).
+        self.profiles_arrived(ui.ctx());
         // However its page went, what a Backup opened held goes with it.
         self.backup_notes_left();
         self.feedback.busy = self.pack_saving();
@@ -25238,9 +25461,9 @@ impl App {
                         actions.push(Action::AddToNotePicked(asked));
                     }
                 }
-                Dialog::ProfileQr { link } => {
+                Dialog::ProfileQr(shown) => {
                     ui.set_width(500.0);
-                    profile_view::qr_page(ui, &t, link);
+                    profile_view::exchange_page(ui, &t, shown);
                     if dialog_box::buttons(ui, |ui| design::row_button(ui, t.close()).clicked()) {
                         actions.push(Action::CloseDialog);
                     }
@@ -26441,12 +26664,14 @@ impl App {
                     self.card_form.saved = true;
                 }
             }
-            ProfileAction::ShowQr => match self.store.profile_card(false)? {
-                Some(link) => self.dialog = Some(Dialog::ProfileQr { link }),
-                None => self.announce_card_not_made(),
-            },
+            ProfileAction::ShowQr => self.show_exchange(),
+            // The code of another Device's Profile QR (obf-1332).
+            ProfileAction::OpenCard if profile_view::is_exchange_code(&self.card_form.link) => {
+                self.scan_exchange()?;
+            }
             ProfileAction::OpenCard => {
                 // Never in person here: the desktop scans nothing.
+                self.card_form.failed = None;
                 let opened = self.store.open_profile_card(&self.card_form.link, false)?;
                 match (opened.taken, opened.id) {
                     (CardTaken::Added | CardTaken::Updated | CardTaken::Unchanged, Some(id)) => {

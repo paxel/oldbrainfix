@@ -902,5 +902,20 @@
   "deskRingOwnNoMicrophone": "Kein Mikrofon zum Aufnehmen.",
   "deskRingOwnShared": "Alle in diesem geteilten Bereich hören diesen Ton, und er wird auf ihre Geräte synchronisiert.",
   "spotDeskRoutineOwnSound": "Eine Tondatei oder Aufnahme unter 30 Sekunden, mit der diese Routine klingelt.",
-  "deskRingOwnTooLong": "Dieser Ton dauert {length}. Ein eigener Ton muss kürzer als 30 Sekunden sein."
+  "deskRingOwnTooLong": "Dieser Ton dauert {length}. Ein eigener Ton muss kürzer als 30 Sekunden sein.",
+  "deskExchangeHint": "Die andere Person scannt diesen Code in Old Brain Fix unter „Person hinzufügen“ oder fügt seinen Text auf einem Computer ein. Dann gehen beide Profile in beide Richtungen, mit Bildern. Beide Geräte müssen im selben Netzwerk sein.",
+  "deskExchangeConnecting": "Profile werden mit dem anderen Gerät getauscht …",
+  "deskPersonAddCodeHint": "Der Text unter dem Profil-QR-Code eines anderen Geräts, hier eingefügt, tauscht beide Profile. Beide Geräte müssen im selben Netzwerk sein.",
+  "deskExchangeNoCode": "Das ist weder ein Profil-Link noch der Code eines Geräts in der Nähe.",
+  "deskExchangeNoCodeFix": "Kopiere den Text unter dem Profil-QR-Code der anderen Person und füge ihn hier ein.",
+  "deskExchangeOwn": "Das ist eines deiner eigenen Geräte.",
+  "deskExchangeOwnFix": "Tausche Profile stattdessen mit dem Gerät einer anderen Person.",
+  "deskExchangeNotConnected": "Das andere Gerät war nicht erreichbar.",
+  "deskExchangeNothingCame": "Das Profil der anderen Person ist nicht angekommen.",
+  "deskExchangeAgainFix": "Beide im selben Netzwerk? Lass den QR-Code offen und versuche es noch einmal.",
+  "deskExchangeNotListening": "Dein Profil-QR-Code kann gerade nicht gezeigt werden.",
+  "deskExchangeNotListeningTitle": "Kein Empfang",
+  "deskExchangeNotListeningFix": "Verbinde dich mit einem Netzwerk und klicke noch einmal auf „Meinen QR-Code zeigen“.",
+  "deskPersonExchanged": "{name} hat dein Profil jetzt auch.",
+  "deskPersonNotAcross": "Dein Profil ist nicht bei {name} angekommen. Schick es stattdessen als Datei."
 }

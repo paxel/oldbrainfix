@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -7,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/announcements.dart';
 import 'package:oldbrainfix/src/app.dart';
+import 'package:oldbrainfix/src/axt_export.dart' show axtMimeType;
+import 'package:oldbrainfix/src/axt_open_screen.dart';
 import 'package:oldbrainfix/src/first_start_screen.dart';
 import 'package:oldbrainfix/src/lock_platform.dart';
 import 'package:oldbrainfix/src/pairing_platform.dart';
@@ -36,6 +39,26 @@ class FakePairing implements PairingPlatform {
 
   @override
   Future<String> deviceName() async => 'Pixel';
+}
+
+/// Shows a code and tells the exchanges the test adds, as a phone
+/// listening for an exchange of Profiles does.
+class FakeShowing implements ProfileShowing {
+  @override
+  final String code;
+  final controller = StreamController<ProfileExchanged>();
+  var closed = false;
+
+  FakeShowing([this.code = 'AXT:SHOWN']);
+
+  @override
+  Stream<ProfileExchanged> get exchanged => controller.stream;
+
+  @override
+  Future<void> close() async {
+    closed = true;
+    await controller.close();
+  }
 }
 
 void main() {
@@ -109,6 +132,24 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Pushes [page] over the Agenda, as the app's own pushes do.
+  Future<void> push(WidgetTester tester, Widget page) async {
+    final context = tester.element(find.byType(Navigator).first);
+    unawaited(
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page)),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  /// The one AXT file shared, read on [reader]'s store.
+  Future<AxtFile> sharedAxt(WidgetTester tester, Store reader) async =>
+      (await tester.runAsync(
+        () => AxtFiles(reader)
+            .read(Uint8List.fromList(sharedBytes()), wallClock: (utc) => utc),
+      ))!;
+
+  String benId() => store.ownProfile!.id;
+
   Future<void> openAddPerson(WidgetTester tester) async {
     await openProfilePage(tester);
     await tap(tester, find.byKey(const ValueKey('addPerson')));
@@ -143,21 +184,24 @@ void main() {
       tester.widget<PersonScreen>(find.byType(PersonScreen));
 
   group('the own card', () {
-    testWidgets('"Send my Profile" shares a card file named after the '
-        'Profile, with the picture', (tester) async {
+    testWidgets('"Send my Profile" shares an AXT file of the Profile named '
+        'after it, with the picture (obf-1332)', (tester) async {
       store.setOwnProfilePicture(squareProfilePicture(halvesPng)!);
       await start(tester);
       await openProfilePage(tester);
       await tap(tester, find.byKey(const ValueKey('sendProfile')));
-      expect(bundles.shared.single, '${dir.path}/Ben.obfcard');
-      expect(bundles.types.single, profileCardMimeType);
-      final bytes = sharedBytes();
-      expect(bytes, store.profileCardFile());
-      expect(looksLikeProfileCard(bytes), isTrue);
-      final opened = ann.openProfileCardFile(bytes);
+      expect(bundles.shared.single, '${dir.path}/Ben.axt');
+      expect(bundles.types.single, axtMimeType);
+      expect(startsLikeAxt(sharedBytes()), isTrue);
+      final file = await sharedAxt(tester, ann);
+      expect(file.records, isEmpty);
+      expect(file.profileCards, [store.profileCardText()]);
+      final opened = AxtFiles(ann).openProfiles(file).single;
       expect(opened.taken, CardTaken.added);
-      expect(ann.personVerified(opened.id!), isFalse);
-      expect(ann.personShown(opened.id!).picture, isNotNull);
+      expect(opened.id, benId());
+      expect(opened.offerBack, isTrue);
+      expect(ann.personVerified(benId()), isFalse);
+      expect(ann.personShown(benId()).picture, isNotNull);
       expect(find.text('Your Profile card was not sent.'), findsNothing);
     });
 
@@ -190,34 +234,12 @@ void main() {
       expect(find.text('Your Profile card was not sent.'), findsNothing);
     });
 
-    testWidgets('"Show my QR" shows the link as a QR that holds it', (
-      tester,
-    ) async {
-      await start(tester);
-      await openProfilePage(tester);
-      await tap(tester, find.byKey(const ValueKey('showProfileQr')));
-      expect(find.byType(ProfileQrScreen), findsOneWidget);
-      final screen = tester.widget<ProfileQrScreen>(
-        find.byType(ProfileQrScreen),
-      );
-      expect(screen.link, store.profileCard());
-      expect(find.byKey(const ValueKey('profile-qr')), findsOneWidget);
+    test('a card link fits a QR; a text too long for any version none', () {
       // At error correction L, a one-Device card is far from the limit.
-      final modules = profileCardQr(screen.link)!;
+      final modules = profileCardQr(ann.profileCard()!)!;
       expect(modules.length, lessThan(40 * 4 + 17));
       expect(modules.length, greaterThan(21));
-    });
-
-    testWidgets('a QR too long for any version says so', (tester) async {
       expect(profileCardQr('x' * 3000), isNull);
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: ProfileQrScreen(link: 'x' * 3000),
-        ),
-      );
-      expect(find.byKey(const ValueKey('profile-qr-long')), findsOneWidget);
     });
 
     testWidgets('without a bound key there is no card yet: sync first', (
@@ -286,12 +308,13 @@ void main() {
       );
       expect(find.byKey(const ValueKey('compare-codes')), findsOneWidget);
       await tap(tester, find.byKey(const ValueKey('send-back')));
-      expect(bundles.shared.single, '${dir.path}/Ben.obfcard');
-      expect(bundles.types.single, profileCardMimeType);
-      expect(sharedBytes(), store.profileCardFile(back: true));
+      expect(bundles.shared.single, '${dir.path}/Ben.axt');
+      expect(bundles.types.single, axtMimeType);
       expect(find.byKey(const ValueKey('send-back')), findsNothing);
       // The answer adds Ben on Ann's side and asks nothing back.
-      final back = ann.openProfileCardFile(sharedBytes());
+      final file = await sharedAxt(tester, ann);
+      expect(file.profileCards, [store.profileCardText(back: true)]);
+      final back = AxtFiles(ann).openProfiles(file).single;
       expect(back.taken, CardTaken.added);
       expect(back.offerBack, isFalse);
     });
@@ -576,6 +599,482 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('lockPin')), '2468');
       await tap(tester, find.byKey(const ValueKey('unlockPin')));
       expect(shownPerson(tester).id, annId());
+    });
+  });
+
+  group('a Profile as an AXT file opened from another app (obf-1332)', () {
+    /// Ann's Profile as the AXT file "Send my Profile" writes.
+    Future<Uint8List> annsFile(WidgetTester tester) async =>
+        (await tester.runAsync(() => AxtFiles(ann).writeProfile()))!;
+
+    testWidgets('opens the person\'s Profile, not verified, with the '
+        'picture and "Send yours back", never the page of records', (
+      tester,
+    ) async {
+      ann.setOwnProfilePicture(squareProfilePicture(halvesPng)!);
+      final bytes = await annsFile(tester);
+      await start(tester);
+      final path = copyOf(bytes);
+      bundles.open(path);
+      await tester.pumpAndSettle();
+      expect(find.byType(AxtOpenScreen), findsNothing);
+      expect(shownPerson(tester).id, annId());
+      expect(shownPerson(tester).offerBack, isTrue);
+      expect(store.personVerified(annId()), isFalse);
+      expect(store.personShown(annId()).picture, isNotNull);
+      expect(File(path).existsSync(), isFalse);
+
+      // "Send yours back" answers with an AXT file too.
+      await tap(tester, find.byKey(const ValueKey('send-back')));
+      expect(bundles.shared.single, '${dir.path}/Ben.axt');
+      final back = AxtFiles(ann).openProfiles(await sharedAxt(tester, ann));
+      expect(
+        [for (final o in back) (o.taken, o.offerBack)],
+        [(CardTaken.added, false)],
+      );
+    });
+
+    testWidgets('the own one adds nothing and says so', (tester) async {
+      final bytes = (await tester.runAsync(
+        () => AxtFiles(store).writeProfile(),
+      ))!;
+      await start(tester);
+      bundles.open(copyOf(bytes));
+      await tester.pumpAndSettle();
+      expect(find.byType(AxtOpenScreen), findsNothing);
+      await expectFailure(
+        tester,
+        'Nobody was added from the card.',
+        title: 'Nobody added',
+        cause: 'This is your own Profile card.',
+        fix: 'To add someone, open their card, not yours.',
+      );
+      expect(store.peopleShown, isEmpty);
+    });
+
+    testWidgets('an old card file still opens as before', (tester) async {
+      await start(tester);
+      bundles.open(copyOf(ann.profileCardFile()!));
+      await tester.pumpAndSettle();
+      expect(shownPerson(tester).id, annId());
+      expect(store.personVerified(annId()), isFalse);
+    });
+  });
+
+  group('the own Profile\'s code for an exchange nearby (obf-1332)', () {
+    testWidgets('shows the small code and that both Devices need the same '
+        'network; the person who scanned it opens, not verified, and the '
+        'page stops listening', (tester) async {
+      final showing = FakeShowing();
+      await start(tester);
+      await push(
+        tester,
+        ProfileQrScreen(store: store, open: (_) async => showing),
+      );
+      expect(find.byKey(const ValueKey('profile-qr')), findsOneWidget);
+      expect(
+        find.text(
+          'Both Devices need the same network, such as the same Wi-Fi.',
+        ),
+        findsOneWidget,
+      );
+      expect(showing.closed, isFalse);
+
+      final taken = store.openProfileCardText(ann.profileCardText()!);
+      showing.controller.add(
+        ProfileExchanged(
+          ProfileExchangeEnd.exchanged,
+          taken: (taken: taken.taken, id: taken.id, offerBack: false),
+          sent: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ProfileQrScreen), findsNothing);
+      expect(shownPerson(tester).id, annId());
+      expect(shownPerson(tester).offerBack, isFalse);
+      expect(store.personVerified(annId()), isFalse);
+      expect(
+        find.text('The other person has your Profile now too.'),
+        findsOneWidget,
+      );
+      expect(showing.closed, isTrue);
+    });
+
+    testWidgets('a connection that brought nothing says so and the page '
+        'stays', (tester) async {
+      final showing = FakeShowing();
+      await start(tester);
+      await push(
+        tester,
+        ProfileQrScreen(store: store, open: (_) async => showing),
+      );
+      showing.controller.add(
+        const ProfileExchanged(ProfileExchangeEnd.exchanged),
+      );
+      await tester.pumpAndSettle();
+      await expectFailure(
+        tester,
+        'The Profiles were not exchanged.',
+        title: 'Profiles not exchanged',
+        cause: 'The other Device\'s Profile did not come.',
+        fix: 'Put both Devices on the same network, then scan the code again.',
+      );
+      expect(find.byType(ProfileQrScreen), findsOneWidget);
+    });
+
+    testWidgets('one of the user\'s own Devices says so', (tester) async {
+      final showing = FakeShowing();
+      await start(tester);
+      await push(
+        tester,
+        ProfileQrScreen(store: store, open: (_) async => showing),
+      );
+      showing.controller.add(
+        const ProfileExchanged(ProfileExchangeEnd.ownDevice),
+      );
+      await tester.pumpAndSettle();
+      await expectFailure(
+        tester,
+        'The Profiles were not exchanged.',
+        title: 'Profiles not exchanged',
+        cause: 'The other side is one of your own Devices.',
+        fix: 'Exchange with the other person\'s Device instead.',
+      );
+      expect(find.byType(ProfileQrScreen), findsOneWidget);
+    });
+
+    testWidgets('no card here closes the page and says why', (tester) async {
+      await start(tester);
+      await push(
+        tester,
+        ProfileQrScreen(store: store, open: (_) async => null),
+      );
+      expect(find.byType(ProfileQrScreen), findsNothing);
+      expect(find.text('Your Profile card could not be made.'), findsOneWidget);
+    });
+
+    testWidgets('no listening on the network closes the page and says why', (
+      tester,
+    ) async {
+      await start(tester);
+      await push(
+        tester,
+        ProfileQrScreen(
+          store: store,
+          open: (_) async => throw const SocketException('no network'),
+        ),
+      );
+      expect(find.byType(ProfileQrScreen), findsNothing);
+      await expectFailure(
+        tester,
+        'Your Profile\'s code cannot be shown now.',
+        title: 'Not listening',
+        cause: 'This phone could not listen on its local network.',
+        fix: 'Connect to a Wi-Fi network and open the page again.',
+      );
+    });
+
+    testWidgets('live on the loopback: a scan takes the shower verified, '
+        'the shower takes the scanner not verified', (tester) async {
+      // The exchange runs outside the widget test's fake time, both ends
+      // on the loopback; the page then shows the shower's outcome as it
+      // shows its own listening's.
+      final (code, scanned, listened) = (await tester.runAsync(() async {
+        final live = (await listenForProfiles(
+          store,
+          address: InternetAddress.loopbackIPv4,
+        ))!;
+        final listened = live.exchanged.first.timeout(
+          const Duration(seconds: 30),
+        );
+        final scanned = await ProfileExchange.scan(ann, live.code);
+        final outcome = await listened;
+        await live.close();
+        return (live.code, scanned, outcome);
+      }))!;
+      expect(code, isNotEmpty);
+      expect(scanned.end, ProfileExchangeEnd.exchanged);
+      expect(scanned.sent, isTrue);
+      expect(ann.personVerified(benId()), isTrue);
+      expect(listened.end, ProfileExchangeEnd.exchanged);
+      expect(listened.taken?.taken, CardTaken.added);
+
+      final showing = FakeShowing(code);
+      await start(tester);
+      await push(
+        tester,
+        ProfileQrScreen(store: store, open: (_) async => showing),
+      );
+      expect(find.byKey(const ValueKey('profile-qr')), findsOneWidget);
+      showing.controller.add(listened);
+      await tester.pumpAndSettle();
+      expect(shownPerson(tester).id, annId());
+      expect(store.personVerified(annId()), isFalse);
+      expect(
+        find.text('The other person has your Profile now too.'),
+        findsOneWidget,
+      );
+      expect(showing.closed, isTrue);
+    });
+  });
+
+  group('a scanned code for an exchange nearby (obf-1332)', () {
+    testWidgets('exchanges both Profiles: theirs opens verified, and the top '
+        'says that yours went too', (tester) async {
+      pairing.text = 'AXT:EXCHANGE';
+      final scans = <String>[];
+      await start(tester);
+      await push(
+        tester,
+        AddPersonScreen(
+          store: store,
+          scan: (s, code) async {
+            scans.add(code);
+            final taken = s.openProfileCardText(
+              ann.profileCardText()!,
+              inPerson: true,
+            );
+            return ProfileExchanged(
+              ProfileExchangeEnd.exchanged,
+              taken: (taken: taken.taken, id: taken.id, offerBack: false),
+              sent: true,
+            );
+          },
+        ),
+      );
+      await tap(tester, find.byKey(const ValueKey('add-person-scan')));
+      expect(scans, ['AXT:EXCHANGE']);
+      expect(find.byType(AddPersonScreen), findsNothing);
+      expect(shownPerson(tester).id, annId());
+      expect(shownPerson(tester).offerBack, isFalse);
+      expect(store.personVerified(annId()), isTrue);
+      expect(
+        find.text('The other person has your Profile now too.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('says while it runs, and when theirs came but yours did not', (
+      tester,
+    ) async {
+      pairing.text = 'AXT:EXCHANGE';
+      final gate = Completer<ProfileExchanged>();
+      await start(tester);
+      await push(
+        tester,
+        AddPersonScreen(store: store, scan: (_, _) => gate.future),
+      );
+      await tester.tap(find.byKey(const ValueKey('add-person-scan')));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Exchanging Profiles…'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const ValueKey('add-person-open')))
+            .onPressed,
+        isNull,
+      );
+      final taken = store.openProfileCardText(
+        ann.profileCardText()!,
+        inPerson: true,
+      );
+      gate.complete(
+        ProfileExchanged(
+          ProfileExchangeEnd.exchanged,
+          taken: (taken: taken.taken, id: taken.id, offerBack: false),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(shownPerson(tester).id, annId());
+      expect(
+        find.text('Your Profile did not reach the other person.'),
+        findsOneWidget,
+      );
+    });
+
+    for (final (end, cause, fix) in [
+      (
+        ProfileExchangeEnd.notConnected,
+        'The other Device could not be reached.',
+        'Put both Devices on the same network, then scan the code again.',
+      ),
+      (
+        ProfileExchangeEnd.ownDevice,
+        'The other side is one of your own Devices.',
+        'Exchange with the other person\'s Device instead.',
+      ),
+      (
+        ProfileExchangeEnd.noCode,
+        'This QR code holds no Profile, or it was changed on the way.',
+        'Scan the QR code under Show my QR on the other person\'s Profile '
+            'page.',
+      ),
+    ]) {
+      testWidgets('${end.name} says why and the page stays', (tester) async {
+        pairing.text = 'AXT:EXCHANGE';
+        await start(tester);
+        await push(
+          tester,
+          AddPersonScreen(
+            store: store,
+            scan: (_, _) async => ProfileExchanged(end),
+          ),
+        );
+        await tap(tester, find.byKey(const ValueKey('add-person-scan')));
+        await expectFailure(
+          tester,
+          'The Profiles were not exchanged.',
+          title: 'Profiles not exchanged',
+          cause: cause,
+          fix: fix,
+        );
+        expect(find.byType(AddPersonScreen), findsOneWidget);
+        expect(store.peopleShown, isEmpty);
+      });
+    }
+
+    testWidgets('a scan that breaks off says why and the page stays', (
+      tester,
+    ) async {
+      pairing.text = 'AXT:EXCHANGE';
+      await start(tester);
+      await push(
+        tester,
+        AddPersonScreen(
+          store: store,
+          scan: (_, _) async => throw StateError('broke off'),
+        ),
+      );
+      await tap(tester, find.byKey(const ValueKey('add-person-scan')));
+      expect(find.text('Exchanging Profiles…'), findsNothing);
+      await expectFailure(
+        tester,
+        'The Profiles were not exchanged.',
+        title: 'Profiles not exchanged',
+        cause: 'The other Device could not be reached.',
+        fix: 'Put both Devices on the same network, then scan the code again.',
+      );
+      expect(find.byType(AddPersonScreen), findsOneWidget);
+      expect(
+        tester
+            .widget<OutlinedButton>(
+              find.byKey(const ValueKey('add-person-scan')),
+            )
+            .onPressed,
+        isNotNull,
+      );
+    });
+
+    testWidgets('a code in a picture exchanges nothing: it would verify '
+        'without the person there', (tester) async {
+      pairing.text = 'AXT:EXCHANGE';
+      final scans = <String>[];
+      await start(tester);
+      await push(
+        tester,
+        AddPersonScreen(
+          store: store,
+          scan: (_, code) async {
+            scans.add(code);
+            return const ProfileExchanged(ProfileExchangeEnd.notConnected);
+          },
+        ),
+      );
+      await tap(tester, find.byKey(const ValueKey('add-person-picture')));
+      expect(scans, isEmpty);
+      await expectFailure(
+        tester,
+        'The Profiles were not exchanged.',
+        title: 'Profiles not exchanged',
+        cause: 'This QR code holds no Profile, or it was changed on the way.',
+        fix:
+            'Scan the QR code under Show my QR on the other person\'s Profile '
+            'page.',
+      );
+      expect(store.peopleShown, isEmpty);
+    });
+
+    testWidgets('no card here says why', (tester) async {
+      pairing.text = 'AXT:EXCHANGE';
+      await start(tester);
+      await push(
+        tester,
+        AddPersonScreen(
+          store: store,
+          scan: (_, _) async =>
+              const ProfileExchanged(ProfileExchangeEnd.noCard),
+        ),
+      );
+      await tap(tester, find.byKey(const ValueKey('add-person-scan')));
+      expect(find.text('Your Profile card could not be made.'), findsOneWidget);
+      expect(find.byType(AddPersonScreen), findsOneWidget);
+    });
+
+    testWidgets('an old card QR goes the old way, no exchange', (tester) async {
+      pairing.text = ann.profileCard();
+      final scans = <String>[];
+      await start(tester);
+      await push(
+        tester,
+        AddPersonScreen(
+          store: store,
+          scan: (_, code) async {
+            scans.add(code);
+            return const ProfileExchanged(ProfileExchangeEnd.noCode);
+          },
+        ),
+      );
+      await tap(tester, find.byKey(const ValueKey('add-person-scan')));
+      expect(scans, isEmpty);
+      expect(shownPerson(tester).id, annId());
+      expect(store.personVerified(annId()), isTrue);
+    });
+
+    testWidgets('live on the loopback: the scanned phone\'s code exchanges '
+        'both Profiles, pictures included', (tester) async {
+      ann.setOwnProfilePicture(squareProfilePicture(halvesPng)!);
+      store.setOwnProfilePicture(squareProfilePicture(halvesPng)!);
+      final shower = (await tester.runAsync(
+        () =>
+            ProfileExchange.listen(ann, address: InternetAddress.loopbackIPv4),
+      ))!;
+      pairing.text = shower.code;
+      final shown = <ProfileExchanged>[];
+      // The live scan runs outside the widget test's fake time; the page
+      // then shows its outcome as its own scan does.
+      final outcome = (await tester.runAsync(() async {
+        final listened = shower.exchanged.first;
+        final scanned = await scanProfileCode(store, shower.code);
+        shown.add(await listened.timeout(const Duration(seconds: 30)));
+        await shower.close();
+        return scanned;
+      }))!;
+      final scans = <String>[];
+      await start(tester);
+      await push(
+        tester,
+        AddPersonScreen(
+          store: store,
+          scan: (_, code) async {
+            scans.add(code);
+            return outcome;
+          },
+        ),
+      );
+      await tap(tester, find.byKey(const ValueKey('add-person-scan')));
+      expect(scans, [shower.code]);
+      expect(outcome.end, ProfileExchangeEnd.exchanged);
+      expect(outcome.sent, isTrue);
+      expect(shownPerson(tester).id, annId());
+      expect(store.personVerified(annId()), isTrue);
+      expect(store.personShown(annId()).picture, isNotNull);
+      expect(
+        find.text('The other person has your Profile now too.'),
+        findsOneWidget,
+      );
+      expect(shown.single.taken?.taken, CardTaken.added);
+      expect(ann.personVerified(benId()), isFalse);
+      expect(ann.personShown(benId()).picture, isNotNull);
     });
   });
 

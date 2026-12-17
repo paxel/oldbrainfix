@@ -4957,6 +4957,62 @@ class AppLocalizationsEn extends AppLocalizations {
       'Try a picture taken a little closer, or ask the person to send their Profile.';
 
   @override
+  String get profileExchangeHint =>
+      'The other person scans this in Old Brain Fix, under Profile, Add a person. Your two Profiles go both ways at once, pictures included, and you are verified for them.';
+
+  @override
+  String get profileExchangeNetwork =>
+      'Both Devices need the same network, such as the same Wi-Fi.';
+
+  @override
+  String get profileExchangeNotListening =>
+      'Your Profile\'s code cannot be shown now.';
+
+  @override
+  String get profileExchanging => 'Exchanging Profiles…';
+
+  @override
+  String get profileExchangeSent =>
+      'The other person has your Profile now too.';
+
+  @override
+  String get profileExchangeNotSent =>
+      'Your Profile did not reach the other person.';
+
+  @override
+  String get profileExchangeFailed => 'The Profiles were not exchanged.';
+
+  @override
+  String get profileExchangeFailedTitle => 'Profiles not exchanged';
+
+  @override
+  String get profileExchangeNotConnected =>
+      'The other Device could not be reached.';
+
+  @override
+  String get profileExchangeNothingCame =>
+      'The other Device\'s Profile did not come.';
+
+  @override
+  String get profileExchangeNetworkFix =>
+      'Put both Devices on the same network, then scan the code again.';
+
+  @override
+  String get profileExchangeOwn => 'The other side is one of your own Devices.';
+
+  @override
+  String get profileExchangeOwnFix =>
+      'Exchange with the other person\'s Device instead.';
+
+  @override
+  String get profileExchangeNoCode =>
+      'This QR code holds no Profile, or it was changed on the way.';
+
+  @override
+  String get profileExchangeNoCodeFix =>
+      'Scan the QR code under Show my QR on the other person\'s Profile page.';
+
+  @override
   String get blockedFix =>
       'To take what they send, unblock them on their Profile under People, then ask them to send it again.';
 

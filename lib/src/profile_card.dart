@@ -6,7 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'package:qr/qr.dart';
 
+import '../l10n/app_localizations.dart';
+
 import 'announcements.dart';
+import 'axt_export.dart' show axtMimeType;
 import 'bundle_platform.dart';
 import 'failure_dialog.dart';
 import 'host_screen.dart';
@@ -21,13 +24,17 @@ import 'system_bars.dart';
 /// Profile cards on the phone (ADR 0017, #107, #144): the own card sent
 /// as a small file through the app the user picks or shown as a QR, and
 /// another person's card opened from a file, a scan, a picture or a
-/// pasted link.
+/// pasted link. Since obf-1332 (ADR 0088) the file is an AXT file of one
+/// Profile record, and the QR a small code with which two phones on the
+/// same network exchange their Profiles in one step; card files, links
+/// and the QR's card of earlier versions still open.
 
-/// Shares the own Profile card as a file named after the own Profile
-/// through the app the user picks; [back] when it answers a card the
-/// user opened. Announces a failure when there is no card yet, no file
-/// could be written or no app takes it, why behind the tap; returns
-/// whether an app took it.
+/// Shares the own Profile as an AXT file of one Profile record (obf-1332,
+/// ADR 0088), named after the own Profile, `Ann.axt`, through the app
+/// the user picks; [back] when it answers a card the user opened.
+/// Announces a failure when there is no card yet, no file could be
+/// written or no app takes it, why behind the tap; returns whether an
+/// app took it.
 Future<bool> sendProfileCard(
   BuildContext context,
   Store store, {
@@ -46,13 +53,23 @@ Future<bool> sendProfileCard(
     fix: fix,
     details: details,
   );
-  final bytes = store.profileCardFile(back: back);
+  final Uint8List? bytes;
+  try {
+    bytes = await AxtFiles(store).writeProfile(back: back);
+  } on Exception catch (e) {
+    notSent(t.profileCardNotWrittenCause, t.nothingLostFix, '$e');
+    return false;
+  } on Error catch (e) {
+    // What the AXT library refuses as an Error is told as any failure.
+    notSent(t.profileCardNotWrittenCause, t.nothingLostFix, '$e');
+    return false;
+  }
   if (bytes == null) {
-    _announceNoCard(context);
+    _announceNoCardWith(t, announcements, navigator);
     return false;
   }
   final name = profileDisplayName(t, store.ownProfile?.name ?? '');
-  final path = await files.exportPath(profileCardFileName(name));
+  final path = await files.exportPath(profileAxtFileName(name));
   if (path == null) {
     notSent(
       t.profileCardNotWrittenCause,
@@ -67,7 +84,7 @@ Future<bool> sendProfileCard(
     notSent(t.profileCardNotWrittenCause, t.nothingLostFix, '$e');
     return false;
   }
-  final shared = await files.share(path, type: profileCardMimeType);
+  final shared = await files.share(path, type: axtMimeType);
   if (shared == ShareOutcome.noApp) {
     notSent(
       t.profileCardNoApp,
@@ -79,29 +96,147 @@ Future<bool> sendProfileCard(
 }
 
 /// Announces that no Profile card could be made yet, why behind the tap.
-void _announceNoCard(BuildContext context) {
-  final t = context.t;
-  announceFailure(
-    context,
-    t.profileCardNotMade,
-    title: t.profileCardNotMadeTitle,
-    cause: t.profileCardNotYetCause,
-    fix: t.profileCardNotYet,
-    details: 'profile card: this Device is not bound to the Profile yet',
-  );
-}
+void _announceNoCard(BuildContext context) => _announceNoCardWith(
+  context.t,
+  AnnouncementsScope.of(context),
+  Navigator.of(context, rootNavigator: true),
+);
 
-/// Shows the own Profile card as a QR, or announces that there is none
-/// yet.
+/// [_announceNoCard] with what it needs taken before an `await`.
+void _announceNoCardWith(
+  AppLocalizations t,
+  Announcements? announcements,
+  NavigatorState navigator,
+) => announceFailureWith(
+  announcements,
+  navigator,
+  t.profileCardNotMade,
+  title: t.profileCardNotMadeTitle,
+  cause: t.profileCardNotYetCause,
+  fix: t.profileCardNotYet,
+  details: 'profile card: this Device is not bound to the Profile yet',
+);
+
+/// Shows the own Profile's code for an exchange of Profiles nearby
+/// (obf-1332), or announces that there is no card yet.
 Future<void> showProfileQr(BuildContext context, Store store) async {
-  final link = store.profileCard();
-  if (link == null) {
+  if (store.profileCard() == null) {
     _announceNoCard(context);
     return;
   }
-  await Navigator.of(
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => ProfileQrScreen(store: store)),
+  );
+}
+
+/// What the QR page needs of [ProfileExchange], so a test or a guide
+/// frame can stand in for the network.
+abstract interface class ProfileShowing {
+  /// The text of the small QR code to show.
+  String get code;
+
+  /// How each connection of a phone that scanned [code] ended.
+  Stream<ProfileExchanged> get exchanged;
+
+  /// Ends listening and every connection.
+  Future<void> close();
+}
+
+/// Starts listening for a phone that scans the own Profile's code; null
+/// when this Device makes no card.
+typedef ProfileShow = Future<ProfileShowing?> Function(Store store);
+
+/// Listens with the core on [address], or on every IPv4 address of the
+/// phone.
+Future<ProfileShowing?> listenForProfiles(
+  Store store, {
+  InternetAddress? address,
+}) async {
+  final exchange = await ProfileExchange.listen(store, address: address);
+  return exchange == null ? null : _LiveShowing(exchange);
+}
+
+final class _LiveShowing implements ProfileShowing {
+  final ProfileExchange _exchange;
+
+  _LiveShowing(this._exchange);
+
+  @override
+  String get code => _exchange.code;
+
+  @override
+  Stream<ProfileExchanged> get exchanged => _exchange.exchanged;
+
+  @override
+  Future<void> close() => _exchange.close();
+}
+
+/// Connects to the phone showing [code] and exchanges the two Profiles.
+typedef ProfileScan = Future<ProfileExchanged> Function(
+  Store store,
+  String code,
+);
+
+/// Exchanges with the core.
+Future<ProfileExchanged> scanProfileCode(Store store, String code) =>
+    ProfileExchange.scan(store, code);
+
+/// Shows how an exchange of Profiles nearby ended (obf-1332): the other
+/// person's Profile as an opened card shows it ([showCardOpened]), with
+/// [replace] in the place of the page it ran on, and at the top whether
+/// the own Profile went to them too; else why nothing came, behind the
+/// tap.
+Future<void> showProfileExchanged(
+  BuildContext context,
+  ProfileExchanged outcome, {
+  required bool replace,
+}) async {
+  final t = context.t;
+  final taken = outcome.taken;
+  if (outcome.end == ProfileExchangeEnd.noCard) {
+    _announceNoCard(context);
+    return;
+  }
+  if (outcome.end == ProfileExchangeEnd.exchanged && taken != null) {
+    // When nobody was added, [showCardOpened] says why instead.
+    if (const {
+      CardTaken.added,
+      CardTaken.updated,
+      CardTaken.unchanged,
+    }.contains(taken.taken)) {
+      AnnouncementsScope.of(context)?.announce(
+        outcome.sent ? t.profileExchangeSent : t.profileExchangeNotSent,
+      );
+    }
+    await showCardOpened(context, taken, replace: replace);
+    return;
+  }
+  final (cause, fix) = switch (outcome.end) {
+    ProfileExchangeEnd.ownDevice => (
+      t.profileExchangeOwn,
+      t.profileExchangeOwnFix,
+    ),
+    ProfileExchangeEnd.noCode => (
+      t.profileExchangeNoCode,
+      t.profileExchangeNoCodeFix,
+    ),
+    ProfileExchangeEnd.exchanged => (
+      t.profileExchangeNothingCame,
+      t.profileExchangeNetworkFix,
+    ),
+    _ => (t.profileExchangeNotConnected, t.profileExchangeNetworkFix),
+  };
+  announceFailure(
     context,
-  ).push(MaterialPageRoute<void>(builder: (_) => ProfileQrScreen(link: link)));
+    t.profileExchangeFailed,
+    title: t.profileExchangeFailedTitle,
+    cause: cause,
+    fix: fix,
+    details:
+        'profile exchange: ${outcome.end.name}, '
+        '${taken == null ? 'no card came' : taken.taken.name}, '
+        'sent: ${outcome.sent}',
+  );
 }
 
 /// The modules of the QR of the card [link], dark as true; error
@@ -161,37 +296,98 @@ Future<void> showCardOpened(
   await (replace ? navigator.pushReplacement(route) : navigator.push(route));
 }
 
-/// The own Profile card as a large QR, dark on white, for someone next
-/// to the user to scan; scanned in person, it marks the user verified
-/// for them at once.
+/// The own Profile's code for an exchange of Profiles nearby (obf-1332,
+/// ADR 0088), a small QR dark on white, while the page is open: the
+/// other person scans it under Add a person, and both Profiles go both
+/// ways at once, pictures included; scanned, it marks the user verified
+/// for them. The page says that both phones need the same network. The
+/// person who scanned it is added, not verified, and their Profile takes
+/// this page's place; a failure is said at the top and the page stays.
+/// Leaving the page ends listening.
 class ProfileQrScreen extends StatefulWidget {
-  /// The card's link.
-  final String link;
+  final Store store;
+  final ProfileShow open;
 
-  const ProfileQrScreen({super.key, required this.link});
+  const ProfileQrScreen({
+    super.key,
+    required this.store,
+    this.open = listenForProfiles,
+  });
 
   @override
   State<ProfileQrScreen> createState() => _ProfileQrScreenState();
 }
 
 class _ProfileQrScreenState extends State<ProfileQrScreen> {
-  late List<List<bool>>? _modules;
+  ProfileShowing? _showing;
+  StreamSubscription<ProfileExchanged>? _outcomes;
+  List<List<bool>>? _modules;
+
+  /// Whether listening began; once, as the page first finds its scopes.
+  var _started = false;
 
   @override
-  void initState() {
-    super.initState();
-    _modules = profileCardQr(widget.link);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    unawaited(_open());
+  }
+
+  Future<void> _open() async {
+    final t = context.t;
+    final announcements = AnnouncementsScope.of(context);
+    final root = Navigator.of(context, rootNavigator: true);
+    final navigator = Navigator.of(context);
+    final ProfileShowing? showing;
+    try {
+      showing = await widget.open(widget.store);
+    } on Object catch (e) {
+      announceFailureWith(
+        announcements,
+        root,
+        t.profileExchangeNotListening,
+        title: t.nearbyNotListeningTitle,
+        cause: t.nearbyNotListeningCause,
+        fix: t.nearbyNotListeningFix,
+        details: 'profile exchange: $e',
+      );
+      if (mounted) navigator.pop();
+      return;
+    }
+    if (showing == null) {
+      _announceNoCardWith(t, announcements, root);
+      if (mounted) navigator.pop();
+      return;
+    }
+    if (!mounted) {
+      unawaited(showing.close());
+      return;
+    }
+    final shown = showing;
+    setState(() {
+      _showing = shown;
+      _modules = profileCardQr(shown.code);
+    });
+    _outcomes = shown.exchanged.listen(_exchanged);
+  }
+
+  void _exchanged(ProfileExchanged outcome) {
+    if (!mounted) return;
+    unawaited(showProfileExchanged(context, outcome, replace: true));
   }
 
   @override
-  void didUpdateWidget(ProfileQrScreen old) {
-    super.didUpdateWidget(old);
-    if (old.link != widget.link) _modules = profileCardQr(widget.link);
+  void dispose() {
+    unawaited(_outcomes?.cancel());
+    unawaited(_showing?.close());
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final t = context.t;
+    final showing = _showing;
     final modules = _modules;
     return Scaffold(
       appBar: pageBar(context, title: t.profileQrTitle),
@@ -200,23 +396,34 @@ class _ProfileQrScreenState extends State<ProfileQrScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (modules == null)
-              Text(t.profileQrTooLong, key: const ValueKey('profile-qr-long'))
+            if (showing == null)
+              const Center(child: CircularProgressIndicator())
             else ...[
               Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 560),
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: CustomPaint(
-                      key: const ValueKey('profile-qr'),
-                      painter: QrPainter(modules),
-                    ),
-                  ),
+                  child: modules == null
+                      ? SelectableText(
+                          showing.code,
+                          key: const ValueKey('profile-qr-text'),
+                        )
+                      : AspectRatio(
+                          aspectRatio: 1,
+                          child: CustomPaint(
+                            key: const ValueKey('profile-qr'),
+                            painter: QrPainter(modules),
+                          ),
+                        ),
                 ),
               ),
               const SizedBox(height: 16),
-              Text(t.profileQrHint),
+              Text(t.profileExchangeHint),
+              const SizedBox(height: 8),
+              Text(
+                t.profileExchangeNetwork,
+                key: const ValueKey('profile-qr-network'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ],
           ],
         ),
@@ -227,12 +434,19 @@ class _ProfileQrScreenState extends State<ProfileQrScreen> {
 
 /// Adds a person from their Profile card: their QR scanned with the
 /// camera, which marks them verified at once, a QR in a picture, or
-/// their link pasted. Once they are in People, their Profile takes this
-/// page's place.
+/// their link pasted. The code of a phone showing its Profile for an
+/// exchange (obf-1332) exchanges the two Profiles at once, theirs
+/// verified. Once they are in People, their Profile takes this page's
+/// place.
 class AddPersonScreen extends StatefulWidget {
   final Store store;
+  final ProfileScan scan;
 
-  const AddPersonScreen({super.key, required this.store});
+  const AddPersonScreen({
+    super.key,
+    required this.store,
+    this.scan = scanProfileCode,
+  });
 
   @override
   State<AddPersonScreen> createState() => _AddPersonScreenState();
@@ -242,6 +456,9 @@ class _AddPersonScreenState extends State<AddPersonScreen> {
   final _link = TextEditingController();
   String? _error;
   var _busy = false;
+
+  /// Whether an exchange of Profiles runs, which can take a while.
+  var _exchanging = false;
 
   @override
   void dispose() {
@@ -280,7 +497,57 @@ class _AddPersonScreenState extends State<AddPersonScreen> {
       );
       return;
     }
-    await _opened(widget.store.openProfileCard(text, inPerson: inPerson));
+    final opened = widget.store.openProfileCard(text, inPerson: inPerson);
+    if (opened.taken != CardTaken.unreadable) {
+      await _opened(opened);
+      return;
+    }
+    if (!inPerson) {
+      // An exchange takes the other person verified, which a picture
+      // from anywhere must not do: their phone's code goes by camera.
+      await showProfileExchanged(
+        context,
+        const ProfileExchanged(ProfileExchangeEnd.noCode),
+        replace: true,
+      );
+      return;
+    }
+    await _exchange(text);
+  }
+
+  /// Exchanges the Profiles with the phone whose code [text] is, when it
+  /// is one; says so when it is neither a card nor such a code.
+  Future<void> _exchange(String text) async {
+    setState(() {
+      _busy = true;
+      _exchanging = true;
+    });
+    final ProfileExchanged outcome;
+    try {
+      outcome = await widget.scan(widget.store, text);
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _exchanging = false;
+      });
+      final t = context.t;
+      announceFailure(
+        context,
+        t.profileExchangeFailed,
+        title: t.profileExchangeFailedTitle,
+        cause: t.profileExchangeNotConnected,
+        fix: t.profileExchangeNetworkFix,
+        details: 'profile exchange: $e',
+      );
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _exchanging = false;
+    });
+    await showProfileExchanged(context, outcome, replace: true);
   }
 
   /// Opens the pasted link; one that is no card is the field's error.
@@ -326,6 +593,24 @@ class _AddPersonScreenState extends State<AddPersonScreen> {
                 onPressed: _busy ? null : _picture,
                 icon: const Icon(Icons.image_outlined),
                 label: Text(t.personAddPicture),
+              ),
+              const SizedBox(height: 16),
+            ],
+            if (_exchanging) ...[
+              Row(
+                children: [
+                  const SizedBox.square(
+                    dimension: 24,
+                    child: CircularProgressIndicator(strokeWidth: 3),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Text(
+                      t.profileExchanging,
+                      key: const ValueKey('add-person-exchanging'),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
             ],

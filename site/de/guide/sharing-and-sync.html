@@ -12,7 +12,7 @@
   annimmst oder ablehnst; ablehnen lässt nichts zurück.
 </p>
 
-<guide-box name="send-profile">
+<guide-box name="send-profile" data-tickets="obf-1332">
 <h2>Dich hinzufügen lassen</h2>
 <p>Gib einem anderen Menschen deine Profilkarte, damit er dich unter seinen Menschen hat.</p>
 <box-tab device="phone" alt="Sams Profilseite: das Bild, der Name, der Code, Mein Profil senden und Meinen QR-Code zeigen">
@@ -22,8 +22,8 @@
 </box-tab>
 <box-tab device="desktop" alt="Sams Profil als Dialog: das Bild, der Name, der Code, Mein Profil senden und Meinen QR-Code zeigen">
 <li>Klicke <strong>Synchronisieren ▸ Profil</strong>.</li>
-<li>Klicke <strong>Mein Profil senden</strong> und wähle, wo die Karte gespeichert wird.</li>
-<li>Schick die Kartendatei über einen beliebigen Messenger oder per Mail.</li>
+<li>Klicke <strong>Mein Profil senden</strong> und wähle, wo die Datei gespeichert wird.</li>
+<li>Schick die Datei über einen beliebigen Messenger oder per Mail.</li>
 <li>Klicke stattdessen <strong>Meinen QR-Code zeigen</strong> für jemanden neben dir.</li>
 </box-tab>
 <box-more>
@@ -39,15 +39,25 @@
 <p>
   Eine Profilkarte ist dein Name und die Kennung deines Profils. Sie bringt dich unter die Menschen
   einer anderen Person; einen Bereich teilt sie nie. <strong>Mein Profil senden</strong> schickt sie
-  als kleine Datei mit deinem Bild, etwa <code>Ann.obfcard</code>, über die App, die du wählst, etwa
-  einen Messenger. <strong>Meinen QR-Code zeigen</strong> zeigt sie als QR-Code ohne Bild, den jemand
-  neben dir scannt.
+  als AXT-Datei mit deinem Bild, etwa <code>Ann.axt</code>, über die App, die du wählst, etwa einen
+  Messenger. <strong>Meinen QR-Code zeigen</strong> zeigt einen kleinen QR-Code für jemanden neben
+  dir. Scannt die Person ihn unter <strong>Person hinzufügen</strong>, gehen eure beiden Profile in
+  einem Schritt in beide Richtungen, mit Bild, und ihr Profil öffnet sich auf deinem Handy. Beide
+  Handys brauchen dasselbe Netzwerk, etwa dasselbe WLAN.
 </p>
 <p>
   Auf dem Desktop öffnen <strong>Profil</strong> und <strong>Menschen</strong> im Menü
   „Synchronisieren“ der Menüleiste dieselben Teile als Dialoge. <strong>Mein Profil senden</strong>
-  speichert deine Kartendatei, wo du sagst, zum Verschicken über einen beliebigen Messenger oder per
-  Mail; <strong>Meinen QR-Code zeigen</strong> zeigt deine Karte zum Scannen.
+  speichert dein Profil als AXT-Datei mit deinem Bild, etwa <code>Ann.axt</code>, wo du sagst, zum
+  Verschicken über einen beliebigen Messenger oder per Mail. <strong>Meinen QR-Code zeigen</strong>
+  zeigt einen kleinen Code für jemanden neben dir, mit seinem Text und <strong>Code kopieren</strong>
+  für einen Computer. Sobald ihr Gerät ihn scannt oder ihr Computer seinen Text unter
+  <strong>Profil-Link der Person</strong> nimmt, gehen beide Profile in einem Schritt in beide
+  Richtungen, mit Bildern, und ihr Profil öffnet sich auf deinem. Beide Geräte müssen im selben
+  Netzwerk sein. Sie nimmt dich als bestätigt; du vergleichst die Codes, um sie zu bestätigen. Das
+  Schließen des QR-Codes beendet ihn; bis dahin kann ihn auch eine weitere Person scannen. Ein eigenes
+  Gerät, ein nicht erreichbares oder eine Karte, die niemanden hinzufügt, steht rot unter dem
+  QR-Code.
 </p>
 </box-more>
 </guide-box>
@@ -57,34 +67,47 @@
 <p>Nimm die Profilkarte eines anderen Menschen, damit du mit ihm teilen kannst.</p>
 <box-tab device="phone" alt="Person hinzufügen: QR-Code der Person scannen, QR-Code aus einem Bild und das Feld Profil-Link der Person mit Hinzufügen">
 <li>Tippe oben auf der Startseite auf <strong>Profil</strong>, dein Bild.</li>
+<li>Bring beide Handys ins selbe WLAN.</li>
 <li>Tippe unter „Menschen“ auf <strong>Person hinzufügen</strong>.</li>
 <li>Tippe <strong>QR-Code der Person scannen</strong> und scanne den QR-Code auf ihrem Handy.</li>
-<li>Tippe <strong>Deins zurückschicken</strong>, damit sie dich auch hinzufügt.</li>
 </box-tab>
 <box-tab device="desktop" alt="Menschen als Dialog: Lena, das Feld Profil-Link der Person und Person über einen Link hinzufügen">
-<li>Zieh ihre Profilkartendatei auf das Fenster.</li>
-<li>Klicke <strong>Deins zurückschicken</strong> und wähle, wo deine Karte gespeichert wird.</li>
-<li>Schick ihr deine Kartendatei über einen Messenger oder per Mail.</li>
+<li>Zieh ihre Profildatei auf das Fenster.</li>
+<li>Klicke <strong>Deins zurückschicken</strong> und wähle, wo deine Datei gespeichert wird.</li>
+<li>Schick ihr deine Datei über einen Messenger oder per Mail.</li>
+<li>Füge stattdessen den Code unter ihrem QR-Code in <strong>Profil-Link der Person</strong> ein.</li>
 </box-tab>
 <box-more>
 <p>
   Unter „Menschen“ nimmt <strong>Person hinzufügen</strong> die Karte eines anderen Menschen:
   <strong>QR-Code der Person scannen</strong> mit der Kamera, <strong>QR-Code aus einem Bild</strong>
   wie einem Screenshot, oder ein Kartenlink aus einer früheren Version, eingefügt unter
-  <strong>Profil-Link der Person</strong> und <strong>Hinzufügen</strong>. Eine Kartendatei, die in
-  einem Messenger, in der App „Dateien“ oder bei den Downloads angetippt wird, öffnet sich in Old
-  Brain Fix, wie eine gesendete Notiz. Danach öffnet sich das Profil der Person; einem Menschen, der
-  neu für dich ist, wird <strong>Deins zurückschicken</strong> angeboten, das deine Kartendatei
-  schickt, damit er dich auch hinzufügen kann. Eine Datei, die keine Profilkarte ist oder unterwegs
-  verändert wurde, fügt niemanden hinzu und sagt das.
+  <strong>Profil-Link der Person</strong> und <strong>Hinzufügen</strong>. Der QR-Code unter
+  <strong>Meinen QR-Code zeigen</strong> auf ihrem Handy tauscht eure beiden Profile in einem Schritt
+  über das lokale Netzwerk aus, mit Bild, sodass nichts zurückzuschicken ist; oben steht, ob deins
+  bei ihr angekommen ist. Ist das andere Handy nicht erreichbar, bring beide ins selbe Netzwerk und
+  scanne noch einmal. Eine Profildatei, die in einem Messenger, in der App „Dateien“ oder bei den
+  Downloads angetippt wird, öffnet sich in Old Brain Fix, wie eine gesendete Notiz, ebenso eine
+  Kartendatei einer früheren Version, etwa <code>Ann.obfcard</code>. Danach öffnet sich das Profil
+  der Person; einem Menschen, der neu für dich ist und aus einer Datei oder einem Link kommt, wird
+  <strong>Deins zurückschicken</strong> angeboten, das dein Profil als Datei schickt, damit er dich
+  auch hinzufügen kann. Eine Datei, die keine Profilkarte ist oder unterwegs verändert wurde, fügt
+  niemanden hinzu und sagt das.
 </p>
 <p>
-  Auf dem Desktop fügt eine Kartendatei, auf das Fenster gezogen oder unter <strong>Bündel
-  importieren …</strong> gewählt, die Person hinzu. <strong>Person über einen Link
-  hinzufügen</strong> unter Synchronisieren ▸ Menschen nimmt einen eingefügten Kartenlink aus einer
-  früheren Version. <strong>Deins zurückschicken</strong>, auf dem Profil eines Menschen, der neu für
-  dich ist, speichert deine Kartendatei, wo du sagst, zum Verschicken über einen beliebigen Messenger
-  oder per Mail.
+  Auf dem Desktop fügt die AXT-Datei eines Profils (<code>.axt</code>), auf das Fenster gezogen,
+  unter <strong>Datei ▸ Öffnen ▸ AXT-Datei …</strong> gewählt oder von der Befehlszeile geöffnet, die
+  Person hinzu; den Dialog der Datensätze einer AXT-Datei zeigt sie nie. Eine Kartendatei
+  (<code>.obfcard</code>) aus einer früheren Version fügt sie weiterhin hinzu, auch unter
+  <strong>Bündel importieren …</strong> gewählt. <strong>Person über einen Link hinzufügen</strong>
+  unter Synchronisieren ▸ Menschen nimmt einen eingefügten Kartenlink aus einer früheren Version oder
+  den Text unter dem Profil-QR-Code eines anderen Geräts: Dann gehen beide Profile über das lokale
+  Netzwerk in beide Richtungen, mit Bildern, die Person ist sofort bestätigt, und ihr Profil sagt, ob
+  deins bei ihr angekommen ist. Wenn nicht, schickt <strong>Deins zurückschicken</strong> es als
+  Datei. Ein Text, der kein solcher Code ist, der Code eines eigenen Geräts oder ein nicht
+  erreichbares Gerät steht rot unter dem Feld, der Text bleibt. <strong>Deins zurückschicken</strong>,
+  auf dem Profil eines Menschen, der neu für dich ist, speichert dein Profil als AXT-Datei, wo du
+  sagst, zum Verschicken über einen beliebigen Messenger oder per Mail.
 </p>
 </box-more>
 </guide-box>

@@ -7778,6 +7778,96 @@ abstract class AppLocalizations {
   /// **'Try a picture taken a little closer, or ask the person to send their Profile.'**
   String get cardNoQrFix;
 
+  /// On the page of the own Profile's QR code for an exchange of Profiles nearby (obf-1332).
+  ///
+  /// In en, this message translates to:
+  /// **'The other person scans this in Old Brain Fix, under Profile, Add a person. Your two Profiles go both ways at once, pictures included, and you are verified for them.'**
+  String get profileExchangeHint;
+
+  /// Under the own Profile's QR code: an exchange of Profiles runs over the local network.
+  ///
+  /// In en, this message translates to:
+  /// **'Both Devices need the same network, such as the same Wi-Fi.'**
+  String get profileExchangeNetwork;
+
+  /// Announced when the page of the own Profile's QR code could not listen on the local network.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Profile\'s code cannot be shown now.'**
+  String get profileExchangeNotListening;
+
+  /// On Add a person while the Profiles are exchanged with the phone whose code was scanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchanging Profiles…'**
+  String get profileExchanging;
+
+  /// Announced when an exchange of Profiles nearby added the other person and the own Profile reached them.
+  ///
+  /// In en, this message translates to:
+  /// **'The other person has your Profile now too.'**
+  String get profileExchangeSent;
+
+  /// Announced when an exchange of Profiles nearby added the other person but the own Profile did not reach them.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Profile did not reach the other person.'**
+  String get profileExchangeNotSent;
+
+  /// Announced when an exchange of Profiles nearby added nobody.
+  ///
+  /// In en, this message translates to:
+  /// **'The Profiles were not exchanged.'**
+  String get profileExchangeFailed;
+
+  /// Title of the dialog behind 'profileExchangeFailed'.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles not exchanged'**
+  String get profileExchangeFailedTitle;
+
+  /// The cause in the dialog behind 'profileExchangeFailed': no address of the scanned code answered.
+  ///
+  /// In en, this message translates to:
+  /// **'The other Device could not be reached.'**
+  String get profileExchangeNotConnected;
+
+  /// The cause in the dialog behind 'profileExchangeFailed': the connection ended before the other Profile came.
+  ///
+  /// In en, this message translates to:
+  /// **'The other Device\'s Profile did not come.'**
+  String get profileExchangeNothingCame;
+
+  /// The fix in the dialog behind 'profileExchangeFailed' when the other Device was not reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Put both Devices on the same network, then scan the code again.'**
+  String get profileExchangeNetworkFix;
+
+  /// The cause in the dialog behind 'profileExchangeFailed': the code or the connection is one of the user's own Devices.
+  ///
+  /// In en, this message translates to:
+  /// **'The other side is one of your own Devices.'**
+  String get profileExchangeOwn;
+
+  /// The fix in the dialog behind 'profileExchangeFailed' for one of the user's own Devices.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange with the other person\'s Device instead.'**
+  String get profileExchangeOwnFix;
+
+  /// The cause in the dialog behind 'profileExchangeFailed': the scanned QR code is neither a Profile card nor a code to exchange Profiles.
+  ///
+  /// In en, this message translates to:
+  /// **'This QR code holds no Profile, or it was changed on the way.'**
+  String get profileExchangeNoCode;
+
+  /// The fix in the dialog behind 'profileExchangeFailed' for a QR code that holds no Profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the QR code under Show my QR on the other person\'s Profile page.'**
+  String get profileExchangeNoCodeFix;
+
   /// The fix in a failure dialog when something comes from a person the user blocked.
   ///
   /// In en, this message translates to:

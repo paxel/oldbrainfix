@@ -1996,6 +1996,25 @@ There are three kinds, and an action takes the first that fits.
   Settings; then About Old Brain Fix, an entry of its own beside them,
   never inside the Settings (#325, Q728). No hamburger menu, no ⋮ menu
   for them.
+- **A Profile goes as an AXT file or in one exchange nearby**
+  (obf-1332, ADR 0088). On the phone's Profile page **Send my Profile**
+  hands an AXT file of the Profile, `Ann.axt`, picture included, to the
+  app the user picks, and so does **Send yours back**; **Show my QR**
+  opens a page with a small QR code that only starts the connection,
+  and says that both Devices need the same network. The other person
+  scans it under **Add a person**, **Scan their QR**: both Profiles go
+  both ways over the local network in one step, pictures included, and
+  nothing is asked on either side; a code read from a picture exchanges
+  nothing, as it would verify without the person there. The scanner's page then gives way to
+  the person's Profile, verified, and the top says whether the own
+  Profile reached them; the showing page gives way to the scanner's
+  Profile, not verified. A failure (the other Device not reached, one of
+  the user's own Devices, a code that holds no Profile, no card yet) is
+  said at the top, why behind the tap, and the page stays for another
+  try. An AXT file holding a Profile opens the person's Profile as a
+  card file does, never the page of records with Accept and Decline.
+  Card files (`.obfcard`), card links and the QR codes of earlier
+  versions still open as before.
 - The levels run Dashboard, Agenda, Areas list, Area, Topic: **the
   Agenda is the level above the Areas list**, and the Dashboard the one
   above the Agenda. **Swipe left on the Dashboard opens the Agenda, and
@@ -2224,7 +2243,8 @@ There are three kinds, and an action takes the first that fits.
   attached, one Note with the text and pictures shared with it, written
   at once; a file of the app's own types (a bundle, Sent Item, Profile
   card or Pack) and an AXT file (`.axt` or `application/vnd.axt`,
-  obf-1146) shared to the app open as "Open with" opens them.
+  obf-1146), a Profile's among them (obf-1332), shared to the app open
+  as "Open with" opens them.
 - **A page printed to the app comes in as a shared PDF does** (#293):
   on Android, Old Brain Fix is a print service with one printer, "Old
   Brain Fix"; a print job opens Capture with its PDF attached, named
