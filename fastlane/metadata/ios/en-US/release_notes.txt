@@ -8,4 +8,4 @@ A page's title stands in the top row beside its back arrow and buttons where it 
 
 An Area's page lists its Topics first, under Topics, and its Notes below them, under Notes.
 
-The empty room under the bars of the Dashboard, the Agenda and Settings is gone.
+Fixed: the empty room under the bars of the Dashboard, the Agenda and Settings is gone. A Login's compact card, as under the Dashboard's Favourites, shows its one-time code with the seconds left, and a tap copies it. Joining two People asks which of their two pictures to keep; the other stays a photo of the Person.

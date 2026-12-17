@@ -7,6 +7,7 @@ import 'l10n.dart';
 import 'look.dart';
 import 'page_bar.dart';
 import 'person_note_view.dart' show personBirthdayText;
+import 'photo_views.dart';
 import 'system_bars.dart';
 
 /// Joins the Person [other] into the Person [keep] (obf-1281): at once
@@ -66,8 +67,8 @@ String joinRefusalText(AppLocalizations t, JoinRefusal why) => switch (why) {
 /// The Join page (obf-1281): under its bar the line naming the Person
 /// kept and the one going to the trash, then for each field both hold
 /// differently its label, both values side by side, the kept Person's on
-/// the left, and Left, Right and, for the Name and the Description, Both;
-/// Left at first. Join at the end gives the picks back.
+/// the left, a picture as itself (obf-1319), and Left, Right and, for the
+/// Name and the Description, Both; Left at first. Join at the end gives the picks back.
 class JoinPersonsScreen extends StatefulWidget {
   final Store store;
   final String keep;
@@ -112,19 +113,48 @@ class _JoinPersonsScreenState extends State<JoinPersonsScreen> {
             const SizedBox(height: 24),
             Text(_label(t, d.field), style: theme.textTheme.titleSmall),
             const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: Text(_shown(context, d.field, d.left))),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Text(
-                    _shown(context, d.field, d.right),
-                    style: TextStyle(color: weak),
+            // The pictures themselves, side by side (obf-1319).
+            if (d.field == JoinFields.picture)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: NotePhoto(
+                        key: const ValueKey('join-picture-left'),
+                        hash: d.left,
+                        size: 96,
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: NotePhoto(
+                        key: const ValueKey('join-picture-right'),
+                        hash: d.right,
+                        size: 96,
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: Text(_shown(context, d.field, d.left))),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Text(
+                      _shown(context, d.field, d.right),
+                      style: TextStyle(color: weak),
+                    ),
+                  ),
+                ],
+              ),
             const SizedBox(height: 8),
             ChoiceChips<JoinPick>(
               key: ValueKey('join-${d.field}'),
@@ -174,6 +204,7 @@ class _JoinPersonsScreenState extends State<JoinPersonsScreen> {
   static String _label(AppLocalizations t, String field) => switch (field) {
     JoinFields.name => t.noteName,
     JoinFields.description => t.noteDescription,
+    JoinFields.picture => t.personNotePicture,
     PersonKeys.prefix => t.personNotePrefix,
     PersonKeys.givenName => t.personNoteGivenName,
     PersonKeys.middleName => t.personNoteMiddleName,

@@ -765,14 +765,21 @@ fn a_detailed_card_shows_the_code_with_the_seconds_it_holds() -> TestResult {
     assert!(shows(&harness, "050 471"));
     assert!(shows(&harness, "29 s left"));
     assert!(!shows(&harness, "081 804"));
-    // The compact card: its username and address alone (obf-1195).
+    // The compact card: its username and address, and the code with the
+    // seconds it holds as on the detailed card (obf-1322).
     harness
         .get_by_role_and_label(Role::Button, "Show compact views")
         .click();
     harness.run();
     assert!(shows(&harness, "ada"));
-    assert!(!shows(&harness, "050 471"));
-    assert!(!shows(&harness, "One-time code"));
+    assert!(shows(&harness, "One-time code"));
+    assert!(shows(&harness, "050 471"));
+    assert!(!anywhere(&harness, "x"));
+    // A click on it copies it, as on the detailed card (obf-1296).
+    harness.get_by_label("050 471").click();
+    harness.run();
+    assert_eq!(kept.last().as_deref(), Some("050471"));
+    assert_eq!(harness.state().selected_note(), None);
     Ok(())
 }
 

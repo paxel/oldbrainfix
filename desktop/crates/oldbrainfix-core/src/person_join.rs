@@ -33,9 +33,9 @@ pub enum JoinPick {
 }
 
 /// The fields Join compares one by one, in the order its page shows
-/// them: the Note's Name and Description, then a Person's fields of one
-/// value. Phones, emails and postal addresses are combined and never
-/// asked about; the picture stays the kept Person's.
+/// them: the Note's Name and Description, the picture, then a Person's
+/// fields of one value. Phones, emails and postal addresses are combined
+/// and never asked about.
 pub mod fields {
     use crate::person_notes::keys as person_keys;
 
@@ -43,10 +43,13 @@ pub mod fields {
     pub const NAME: &str = "name";
     /// The Note's Description, the rest of its text.
     pub const DESCRIPTION: &str = "description";
+    /// The Person's picture (obf-1319), by the hash of its photo.
+    pub const PICTURE: &str = person_keys::PHOTO;
 
-    pub const ALL: [&str; 11] = [
+    pub const ALL: [&str; 12] = [
         NAME,
         DESCRIPTION,
+        PICTURE,
         person_keys::PREFIX,
         person_keys::GIVEN_NAME,
         person_keys::MIDDLE_NAME,
@@ -276,6 +279,7 @@ impl<'a> PersonJoin<'a> {
         };
         let birthday_before = s.current(keep, person_keys::BIRTHDAY)?;
         let birthday = pick(person_keys::BIRTHDAY);
+        let picture = pick(fields::PICTURE);
         let routines = Routines::new(s);
         let relations = Relations::new(s);
         let mut moving: Vec<String> = Vec::new();
@@ -362,6 +366,21 @@ impl<'a> PersonJoin<'a> {
             })?;
             if birthday != birthday_before {
                 persons.set_birthday(keep, Birthday::parse(birthday.as_deref()))?;
+            }
+
+            // The other's picture goes along as a photo, the one picked
+            // the picture (obf-1319).
+            if let Some(other) = &b.photo
+                && !kept_note.photos.contains(other)
+            {
+                let field = note_keys::photo(other);
+                let write = put(Some(note_keys::ADDED.to_string()));
+                track(keep, &field, &|| write(keep, &field))?;
+            }
+            if let (Some(picture), Some(_)) = (&picture, &b.photo) {
+                track(keep, person_keys::PHOTO, &|| {
+                    persons.set_photo(keep, Some(picture))
+                })?;
             }
 
             // The Routines and Reminders, but the birthday ones.
@@ -478,6 +497,7 @@ impl<'a> PersonJoin<'a> {
                 fields::DESCRIPTION,
                 Some(note_kinds::description(&text).to_string()),
             ),
+            (fields::PICTURE, person.photo),
             (person_keys::PREFIX, person.prefix),
             (person_keys::GIVEN_NAME, person.given_name),
             (person_keys::MIDDLE_NAME, person.middle_name),
@@ -548,3 +568,6 @@ fn digits(number: &str) -> String {
         kept
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -47,19 +47,89 @@ object Contacts {
         return out
     }
 
-    /** The vCards of the contacts [ids], one after the other, as the phone writes them. */
+    /**
+     * The vCards of the contacts [ids], one after the other, as the phone
+     * writes them, each with its phone numbers as the contacts hold them
+     * rather than as the export groups them (obf-1320), and its postal
+     * addresses field by field (obf-1321).
+     */
     fun read(context: Context, ids: List<String>): ByteArray {
         val out = ByteArrayOutputStream()
         for (id in ids) {
             val uri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_VCARD_URI, Uri.encode(id))
             runCatching {
-                context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { file ->
-                    file.createInputStream().use { out.write(it.readBytes()) }
-                }
+                val bytes = context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { file ->
+                    file.createInputStream().use { it.readBytes() }
+                } ?: return@runCatching
+                val card = ContactCards.asStored(
+                    String(bytes, Charsets.UTF_8),
+                    phones(context, id),
+                    addresses(context, id),
+                )
+                out.write(card.toByteArray(Charsets.UTF_8))
                 out.write("\r\n".toByteArray())
             }
         }
         return out.toByteArray()
+    }
+
+    /** The postal addresses of the contact [id] as its rows hold them, the primary first. */
+    private fun addresses(context: Context, id: String): List<StoredAddress> {
+        val out = mutableListOf<StoredAddress>()
+        context.contentResolver.query(
+            ContactsContract.Data.CONTENT_URI,
+            arrayOf(
+                StructuredPostal.POBOX,
+                StructuredPostal.NEIGHBORHOOD,
+                StructuredPostal.STREET,
+                StructuredPostal.CITY,
+                StructuredPostal.REGION,
+                StructuredPostal.POSTCODE,
+                StructuredPostal.COUNTRY,
+                StructuredPostal.FORMATTED_ADDRESS,
+                StructuredPostal.TYPE,
+                StructuredPostal.LABEL,
+            ),
+            "${ContactsContract.Data.LOOKUP_KEY} = ? AND ${ContactsContract.Data.MIMETYPE} = ?",
+            arrayOf(id, StructuredPostal.CONTENT_ITEM_TYPE),
+            "${ContactsContract.Data.IS_SUPER_PRIMARY} DESC, ${ContactsContract.Data._ID} ASC",
+        )?.use { rows ->
+            while (rows.moveToNext()) {
+                out.add(
+                    StoredAddress(
+                        poBox = rows.getString(0),
+                        neighborhood = rows.getString(1),
+                        street = rows.getString(2),
+                        city = rows.getString(3),
+                        region = rows.getString(4),
+                        postcode = rows.getString(5),
+                        country = rows.getString(6),
+                        formatted = rows.getString(7),
+                        type = rows.getInt(8),
+                        label = rows.getString(9),
+                    ),
+                )
+            }
+        }
+        return out
+    }
+
+    /** The phone numbers of the contact [id] as its rows hold them, the primary first. */
+    private fun phones(context: Context, id: String): List<StoredPhone> {
+        val out = mutableListOf<StoredPhone>()
+        context.contentResolver.query(
+            ContactsContract.Data.CONTENT_URI,
+            arrayOf(Phone.NUMBER, Phone.TYPE, Phone.LABEL),
+            "${ContactsContract.Data.LOOKUP_KEY} = ? AND ${ContactsContract.Data.MIMETYPE} = ?",
+            arrayOf(id, Phone.CONTENT_ITEM_TYPE),
+            "${ContactsContract.Data.IS_SUPER_PRIMARY} DESC, ${ContactsContract.Data._ID} ASC",
+        )?.use { rows ->
+            while (rows.moveToNext()) {
+                val number = rows.getString(0) ?: continue
+                out.add(StoredPhone(number, rows.getInt(1), rows.getString(2)))
+            }
+        }
+        return out
     }
 
     /**

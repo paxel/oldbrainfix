@@ -2,7 +2,16 @@
 
 Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `CHANGELOG.md` und `OLDER_CHANGES.md` im Wurzelverzeichnis, in einer Datei: die aktuelle Version oben ohne Datum, die veröffentlichten darunter mit dem Datum ihres Tags. Die Seite "Was ist neu" der Dokumentation wird daraus gebaut; eine englische Version ohne deutschen Abschnitt lässt den Bau fehlschlagen.
 
-## [1.2.1]
+## [1.2.2]
+
+### Behoben
+
+- Vereinen fragt, welches der beiden Bilder bleibt, das andere bleibt ein Foto; ein neuer Kontakte-Import gibt Personen ohne Bild das des Kontakts. ([obf-1319](https://github.com/paxel/oldbrainfix/issues/650))
+- Aus den Kontakten des Handys geholte Personen behalten ihre Adressen wie gespeichert, Feld für Feld; ein neuer Import richtet die schon vorhandenen. ([obf-1321](https://github.com/paxel/oldbrainfix/issues/652))
+- Aus den Kontakten des Handys geholte Personen behalten ihre Nummern wie gespeichert, nicht amerikanisch gruppiert; ein neuer Import richtet die schon vorhandenen. ([obf-1320](https://github.com/paxel/oldbrainfix/issues/651))
+- Die kompakte Karte eines Zugangs, etwa unter den Favoriten der Startseite, zeigt seinen Einmalcode mit den verbleibenden Sekunden; ein Tippen kopiert ihn. ([obf-1322](https://github.com/paxel/oldbrainfix/issues/653))
+
+## [1.2.1] - 2026-12-15
 
 ### Neu
 

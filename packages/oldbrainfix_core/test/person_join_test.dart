@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'package:test/test.dart';
 
@@ -124,6 +126,64 @@ void main() {
       [anna, book, tally]..sort(),
     );
     expect(join.mayUndo(done), isFalse);
+  });
+
+  test('two pictures are a difference; the one picked is the picture and '
+      'the other stays a photo of the kept Note; Undo takes it back', () {
+    // obf-1319: the copies of a contact had different pictures.
+    final anna = person('Anna Schmidt');
+    final copy = person('Anna Schmidt');
+    final mine = notes.addPhoto(
+      anna,
+      Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 1]),
+    );
+    final theirs = notes.addPhoto(
+      copy,
+      Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 2]),
+    );
+    final picture = join.differences(anna, copy).single;
+    expect(
+      (picture.field, picture.left, picture.right),
+      (JoinFields.picture, mine, theirs),
+    );
+    expect(picture.offersBoth, isFalse);
+    final done = join.join(
+      anna,
+      copy,
+      picks: const {JoinFields.picture: JoinPick.right},
+    );
+    expect(notes.byId(anna)!.photos, unorderedEquals([mine, theirs]));
+    expect(persons.byNote(anna)!.photo, theirs);
+    join.undo(done);
+    expect(notes.byId(anna)!.photos, [mine]);
+    expect(persons.byNote(anna)!.photo, mine);
+  });
+
+  test('Left keeps the kept picture, the other one a photo beside it; a '
+      'picture only the other holds becomes the picture', () {
+    final anna = person('Anna Schmidt');
+    final copy = person('Anna Schmidt');
+    final mine = notes.addPhoto(
+      anna,
+      Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 1]),
+    );
+    final theirs = notes.addPhoto(
+      copy,
+      Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 2]),
+    );
+    join.join(anna, copy);
+    expect(notes.byId(anna)!.photos, unorderedEquals([mine, theirs]));
+    expect(persons.byNote(anna)!.photo, mine);
+
+    final ben = person('Ben Berg');
+    final benCopy = person('Ben Berg');
+    final his = notes.addPhoto(
+      benCopy,
+      Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 3]),
+    );
+    expect(join.differences(ben, benCopy), isEmpty);
+    join.join(ben, benCopy);
+    expect(persons.byNote(ben)!.photo, his);
   });
 
   test('is refused for one Person and a Plain Note', () {
