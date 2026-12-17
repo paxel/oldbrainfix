@@ -1016,7 +1016,7 @@ fn a_folder_round_on_its_own_connection_shows_the_line_then_what_came() -> TestR
     assert!(!shows(&harness, "Through the folder"));
     // While a sync runs, the line lies along the menu bar's bottom edge,
     // across the window, and the window keeps drawing.
-    syncing.during(|| -> TestResult {
+    syncing.during(oldbrainfix_gui::auto_sync::FOLDER, || -> TestResult {
         harness.step();
         let line = harness.get_by_label("Syncing…").rect();
         let file = harness.get_by_label("File").rect();

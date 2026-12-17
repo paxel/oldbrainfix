@@ -4,6 +4,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ## [1.3.0]
 
+### Geändert
+
+- Die Seite „Im Hintergrund“ zeigt jede laufende Synchronisierung in einer eigenen Zeile, benannt danach, mit wem sie läuft, etwa „Desk“ oder „Familie: Anna, Ben“. ([obf-1324](https://github.com/paxel/oldbrainfix/issues/655))
+
 ## [1.2.2] - 2026-12-16
 
 ### Behoben

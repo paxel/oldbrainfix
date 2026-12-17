@@ -25,8 +25,9 @@ use std::time::{Duration, Instant};
 use chrono::Utc;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
+use oldbrainfix_core::pairing::PairedDevice;
 use oldbrainfix_core::{Notes, Places, SigningKey, Store};
-use oldbrainfix_gui::auto_sync::Syncing;
+use oldbrainfix_gui::auto_sync::{FOLDER, Syncing};
 use oldbrainfix_gui::enrich::{Engine, Enricher, Kind};
 use oldbrainfix_gui::speech::{Download, SpeechModel, Status};
 use oldbrainfix_gui::{App, Page, Selection};
@@ -146,6 +147,48 @@ fn view_running_opens_the_page_which_says_when_nothing_runs() -> TestResult {
 }
 
 #[test]
+fn each_counterpart_syncing_now_has_a_row_of_its_own_by_its_name() -> TestResult {
+    let store = mem()?;
+    store.remember_device(&PairedDevice {
+        id: "desk".into(),
+        name: "Desk".into(),
+        fingerprint: String::new(),
+        host: None,
+        port: None,
+        last_sync: store.now(),
+        shared: false,
+    })?;
+    let mut app = App::new(store, "en");
+    let syncing = Syncing::new(|| {});
+    app.set_syncing(syncing.clone());
+    let mut harness = window(app);
+    // The shared folder and the paired Desk at once, until let go.
+    let (go_folder, held_folder) = channel::<()>();
+    let (go_desk, held_desk) = channel::<()>();
+    let folder = syncing.clone();
+    let desk = syncing.clone();
+    let folder = std::thread::spawn(move || folder.during(FOLDER, || held_folder.recv()));
+    let desk = std::thread::spawn(move || desk.during("desk", || held_desk.recv()));
+    assert!(eventually(|| syncing.with().len() == 2));
+    view_running(&mut harness);
+    assert!(shows(&harness, "Sync · Shared folder"));
+    assert!(shows(&harness, "Sync · Desk"));
+
+    go_desk.send(())?;
+    let _ = desk.join();
+    harness.step();
+    harness.step();
+    assert!(
+        !shows(&harness, "Sync · Desk"),
+        "its row goes when its sync ends"
+    );
+    assert!(shows(&harness, "Sync · Shared folder"));
+    go_folder.send(())?;
+    let _ = folder.join();
+    Ok(())
+}
+
+#[test]
 fn a_click_on_the_line_shows_the_sync_whose_abort_pauses_it_until_go_on() -> TestResult {
     let mut app = App::new(mem()?, "en");
     let syncing = Syncing::new(|| {});
@@ -154,13 +197,13 @@ fn a_click_on_the_line_shows_the_sync_whose_abort_pauses_it_until_go_on() -> Tes
     // A sync of this Device running, until let go.
     let (go, held) = channel::<()>();
     let running = syncing.clone();
-    let sync = std::thread::spawn(move || running.during(|| held.recv()));
+    let sync = std::thread::spawn(move || running.during(FOLDER, || held.recv()));
     assert!(eventually(|| syncing.running()));
     harness.step();
 
     // The menus above the line still take their clicks.
     view_running(&mut harness);
-    assert!(shows(&harness, "Sync with a Device"));
+    assert!(shows(&harness, "Sync · Shared folder"));
     harness.state_mut().close_page();
     harness.step();
     harness.step();
@@ -170,7 +213,7 @@ fn a_click_on_the_line_shows_the_sync_whose_abort_pauses_it_until_go_on() -> Tes
     harness.step();
     harness.step();
     assert_eq!(harness.state().page(), Some(Page::Running));
-    assert!(shows(&harness, "Sync with a Device"));
+    assert!(shows(&harness, "Sync · Shared folder"));
     assert!(shows(&harness, "Since "), "since when");
     assert!(shows(&harness, "The sync under way ends first."));
 

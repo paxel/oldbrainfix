@@ -13,8 +13,15 @@ use std::time::Instant;
 
 use egui::{Frame, Margin, RichText, Ui};
 
+use oldbrainfix_core::Store;
+use oldbrainfix_core::offers::Transport;
+use oldbrainfix_core::places::Places;
+
+use crate::auto_sync::FOLDER;
 use crate::enrich::Kind;
 use crate::l10n::L10n;
+use crate::names::area_name;
+use crate::profile_view::display_name;
 use crate::theme::{self, Tones};
 
 /// The most jobs stopped the page keeps listing, the newest first.
@@ -24,7 +31,8 @@ pub const MAX_ENDED: usize = 10;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum JobId {
     /// The syncs of this Device: the shared folder's rounds and the
-    /// answers to its paired Devices.
+    /// joins of and answers to its paired Devices, a row for each
+    /// counterpart (obf-1324).
     Sync,
     Import,
     /// The Transcripts, Photo Texts or Attachment Texts being read.
@@ -172,6 +180,44 @@ pub fn page(
             }
         });
     asked
+}
+
+/// Who the sync with `id` is with, for its row on the page Running
+/// (obf-1324): a paired Device by its name; the shared folder by each
+/// Shared Area whose people changes travel with by the folder, and those
+/// people, "Family: Anna, Ben", or by its own name without any.
+pub fn sync_counterpart(t: &L10n, store: &Store, id: &str) -> oldbrainfix_core::Result<String> {
+    if id != FOLDER {
+        return Ok(store
+            .paired_device(id)?
+            .map_or_else(|| t.running_sync().to_string(), |device| device.name));
+    }
+    let me = store.device_id()?;
+    let mut rows = Vec::new();
+    for area in Places::new(store).areas()? {
+        let Some(grants) = store.grants_of(&area.id)? else {
+            continue;
+        };
+        let own = grants.person_of(&me).map(str::to_string);
+        let mut people = Vec::new();
+        for person in store.people(&area.id)? {
+            if own.as_deref() == Some(person.id.as_str())
+                || store.transport_with(&person.id)? != Some(Transport::Folder)
+            {
+                continue;
+            }
+            let shown = store.person_shown(&person.id)?;
+            people.push(display_name(t, &shown.name).to_string());
+        }
+        if !people.is_empty() {
+            rows.push(format!("{}: {}", area_name(t, &area), people.join(", ")));
+        }
+    }
+    Ok(if rows.is_empty() {
+        t.folder_title().to_string()
+    } else {
+        rows.join(" · ")
+    })
 }
 
 /// One row of the page, as a card.

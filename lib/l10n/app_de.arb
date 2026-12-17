@@ -2182,6 +2182,7 @@
   "jobsStopped": "Angehalten",
   "jobsGoOn": "Weiter",
   "jobsSync": "Synchronisierung mit einem Gerät",
+  "jobsSyncWith": "Synchronisierung · {who}",
   "jobsSyncAbort": "Die laufende Synchronisierung endet zuerst. Danach synchronisiert dieses Gerät nicht mehr von selbst, bis du „Jetzt synchronisieren“ oder „Weiter“ tippst oder die App neu startet.",
   "jobsSyncPaused": "Pausiert: Dieses Gerät synchronisiert nicht mehr von selbst, bis du „Jetzt synchronisieren“ oder „Weiter“ tippst oder die App neu startet.",
   "jobsImport": "Import von {name}",

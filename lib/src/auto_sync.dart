@@ -191,6 +191,15 @@ class AutoSync extends ChangeNotifier {
   final syncing = ValueNotifier<bool>(false);
   var _working = 0;
 
+  /// Who the syncs running now are with (obf-1324): the paired Devices'
+  /// ids and [folderId] for the shared folder, each with since when it
+  /// syncs, in the order they started. Tells its listeners when one
+  /// starts or ends.
+  final syncingWith = ValueNotifier<List<({String id, DateTime since})>>(
+    const [],
+  );
+  final _with = <String, ({int count, DateTime since})>{};
+
   /// Whether Abort on the page Running paused the automatic syncs
   /// (obf-1078), until [goOn] or the next start.
   bool get paused => _paused;
@@ -307,7 +316,7 @@ class AutoSync extends ChangeNotifier {
     final setting = store.syncFolder;
     if (setting == null || _disposed) return Future.value();
     final run = _folderQueue.then(
-      (_) => _work(() => runner.folder(store, setting)),
+      (_) => _work(folderId, () => runner.folder(store, setting)),
     );
     _folderQueue = run.then((_) {}, onError: (Object _) {});
     return run.then((result) {
@@ -663,6 +672,7 @@ class AutoSync extends ChangeNotifier {
     for (final at in addresses) {
       try {
         final result = await _work(
+          device.id,
           () => runner.join(
             store,
             device,
@@ -698,22 +708,43 @@ class AutoSync extends ChangeNotifier {
     paired.value++;
   }
 
-  /// Runs [job], [syncing] meanwhile.
-  Future<T> _work<T>(Future<T> Function() job) async {
+  /// Runs [job], a sync with [id], [syncing] and [syncingWith]
+  /// meanwhile.
+  Future<T> _work<T>(String id, Future<T> Function() job) async {
     _working++;
-    if (!_disposed) syncing.value = true;
+    final at = _with[id];
+    _with[id] = (count: (at?.count ?? 0) + 1, since: at?.since ?? clock());
+    if (!_disposed) {
+      syncing.value = true;
+      _tellWith();
+    }
     try {
       return await job();
     } finally {
       _working--;
-      if (!_disposed && _working == 0) syncing.value = false;
+      final at = _with[id];
+      if (at != null && at.count > 1) {
+        _with[id] = (count: at.count - 1, since: at.since);
+      } else {
+        _with.remove(id);
+      }
+      if (!_disposed) {
+        _tellWith();
+        if (_working == 0) syncing.value = false;
+      }
     }
   }
+
+  void _tellWith() => syncingWith.value = List.unmodifiable([
+    for (final MapEntry(:key, :value) in _with.entries)
+      (id: key, since: value.since),
+  ]);
 
   @override
   void dispose() {
     _disposed = true;
     syncing.dispose();
+    syncingWith.dispose();
     paired.dispose();
     _timer?.cancel();
     if (_hosting case final running?) {

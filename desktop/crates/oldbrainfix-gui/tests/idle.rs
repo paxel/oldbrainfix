@@ -59,7 +59,7 @@ fn while_syncing<T>(syncing: &Syncing, look: impl FnOnce() -> T) -> T {
     let (done, finish) = channel::<()>();
     std::thread::scope(|s| {
         s.spawn(move || {
-            syncing.during(|| {
+            syncing.during(oldbrainfix_gui::auto_sync::FOLDER, || {
                 started.send(()).ok();
                 finish.recv().ok();
             })

@@ -45,7 +45,7 @@ pub fn run(
         let due = last.is_none_or(|at| at.elapsed() >= EVERY) && !syncing.paused();
         if due || wanted.swap(false, Ordering::SeqCst) {
             last = Some(Instant::now());
-            match syncing.during(|| round(store)) {
+            match syncing.during(crate::auto_sync::FOLDER, || round(store)) {
                 Ok(Some(result)) => {
                     if !result.conflicts.is_empty()
                         && let Err(e) = store.set_conflicts_arrived(true)

@@ -207,7 +207,7 @@ fn the_line_shows_while_a_sync_runs_and_goes_past_its_limit() {
     let (done, finish) = channel::<()>();
     std::thread::scope(|s| {
         s.spawn(|| {
-            syncing.during(move || {
+            syncing.during(FOLDER, move || {
                 started.send(()).ok();
                 finish.recv().ok();
             })

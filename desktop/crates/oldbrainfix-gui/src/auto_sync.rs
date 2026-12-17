@@ -53,8 +53,20 @@ pub struct Syncing {
     /// What the paired Devices' rows show and ask of [`PairedJoining`]
     /// (obf-1298).
     nearby: Arc<Mutex<Nearby>>,
+    /// Who the syncs running now are with (obf-1324), in the order they
+    /// started: the counterpart's id, how many syncs with it run, since
+    /// when.
+    with: Arc<Mutex<Vec<(String, usize, Instant)>>>,
     wake: Option<Arc<dyn Fn() + Send + Sync>>,
 }
+
+/// The shared folder's place among the counterparts of
+/// [`Syncing::with`], as the phone's `AutoSync.folderId`.
+pub const FOLDER: &str = "\u{0}folder";
+
+/// A sync with a paired Device that has not said who it is: its row
+/// names no Device.
+pub const SOMEONE: &str = "";
 
 /// The paired Devices as the joining thread sees them for the Sync
 /// dialog (obf-1298): which mDNS finds on the network now, and which
@@ -73,6 +85,7 @@ impl Syncing {
             since: Arc::default(),
             paused: Arc::default(),
             nearby: Arc::default(),
+            with: Arc::default(),
             wake: Some(Arc::new(wake)),
         }
     }
@@ -177,10 +190,24 @@ impl Syncing {
         self.wake();
     }
 
-    /// Runs `work` as a sync: [`Syncing::running`] meanwhile.
-    pub fn during<T>(&self, work: impl FnOnce() -> T) -> T {
-        let _running = Running::start(self);
+    /// Runs `work` as a sync with `with`, a paired Device's id or
+    /// [`FOLDER`]: [`Syncing::running`] and [`Syncing::with`] meanwhile.
+    pub fn during<T>(&self, with: &str, work: impl FnOnce() -> T) -> T {
+        let _running = Running::start(self, with);
         work()
+    }
+
+    /// Who the syncs running now are with (obf-1324), each with since
+    /// when, in the order they started.
+    pub fn with(&self) -> Vec<(String, Instant)> {
+        self.with
+            .lock()
+            .map(|with| {
+                with.iter()
+                    .map(|(id, _, since)| (id.clone(), *since))
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     fn wake(&self) {
@@ -190,23 +217,36 @@ impl Syncing {
     }
 }
 
-/// One sync running, until dropped, also when it panics.
-struct Running<'a>(&'a Syncing);
+/// One sync running, with the counterpart of this id, until dropped,
+/// also when it panics.
+struct Running<'a>(&'a Syncing, String);
 
 impl<'a> Running<'a> {
-    fn start(syncing: &'a Syncing) -> Running<'a> {
+    fn start(syncing: &'a Syncing, with: &str) -> Running<'a> {
+        if let Ok(mut running) = syncing.with.lock() {
+            match running.iter_mut().find(|(id, _, _)| id == with) {
+                Some((_, count, _)) => *count = count.saturating_add(1),
+                None => running.push((with.to_string(), 1, Instant::now())),
+            }
+        }
         if syncing.running.fetch_add(1, Ordering::SeqCst) == 0
             && let Ok(mut since) = syncing.since.lock()
         {
             *since = Some(Instant::now());
         }
         syncing.wake();
-        Running(syncing)
+        Running(syncing, with.to_string())
     }
 }
 
 impl Drop for Running<'_> {
     fn drop(&mut self) {
+        if let Ok(mut running) = self.0.with.lock() {
+            if let Some((_, count, _)) = running.iter_mut().find(|(id, _, _)| *id == self.1) {
+                *count = count.saturating_sub(1);
+            }
+            running.retain(|(_, count, _)| *count > 0);
+        }
         if self.0.running.fetch_sub(1, Ordering::SeqCst) == 1
             && let Ok(mut since) = self.0.since.lock()
         {
@@ -350,7 +390,13 @@ impl PairedHosting {
                 continue;
             }
             let legacy = self.legacy.as_ref();
-            match syncing.during(|| store.serve_paired_with(&request, name, legacy)) {
+            // Who asks, as it says, only for its row (obf-1324); the serve
+            // proves it.
+            let who = request
+                .header(oldbrainfix_core::lan::DEVICE_HEADER)
+                .unwrap_or(SOMEONE)
+                .to_string();
+            match syncing.during(&who, || store.serve_paired_with(&request, name, legacy)) {
                 Ok((response, session)) => {
                     request.reply(response);
                     sessions.extend(session);
@@ -587,7 +633,9 @@ impl PairedJoining {
         let found = self.found(&device.id);
         // Tried now, whatever comes of it: the next try waits.
         self.met.note(&device.id);
-        match sync_paired_device(store, device, &found, name, |sync| syncing.during(sync)) {
+        match sync_paired_device(store, device, &found, name, |sync| {
+            syncing.during(&device.id, sync)
+        }) {
             Ok(joined) => {
                 self.met.note(&device.id);
                 Some(joined.session)

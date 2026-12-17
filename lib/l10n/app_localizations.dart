@@ -13142,6 +13142,12 @@ abstract class AppLocalizations {
   /// **'Sync with a Device'**
   String get jobsSync;
 
+  /// A sync on the page Running, one row per counterpart: a paired Device by its name, or the shared folder by its Shared Areas and their people, "Family: Anna, Ben" (obf-1324).
+  ///
+  /// In en, this message translates to:
+  /// **'Sync · {who}'**
+  String jobsSyncWith(String who);
+
   /// Under the sync's Abort on the page Running: what Abort does (obf-1078).
   ///
   /// In en, this message translates to:

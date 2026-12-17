@@ -4474,6 +4474,8 @@
   "@jobsGoOn": {"description": "Button of a paused job on the page Running: starts it again (obf-1078)."},
   "jobsSync": "Sync with a Device",
   "@jobsSync": {"description": "A job on the page Running: this Device syncs with the shared folder or a paired Device (obf-1078)."},
+  "jobsSyncWith": "Sync · {who}",
+  "@jobsSyncWith": {"description": "A sync on the page Running, one row per counterpart: a paired Device by its name, or the shared folder by its Shared Areas and their people, \"Family: Anna, Ben\" (obf-1324).", "placeholders": {"who": {"type": "String"}}},
   "jobsSyncAbort": "The sync under way ends first. Then this Device does not sync on its own until Sync now, Go on or the next start.",
   "@jobsSyncAbort": {"description": "Under the sync's Abort on the page Running: what Abort does (obf-1078)."},
   "jobsSyncPaused": "Paused: this Device does not sync on its own until Sync now, Go on or the next start.",

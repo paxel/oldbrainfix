@@ -8149,6 +8149,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get jobsSync => 'Sync with a Device';
 
   @override
+  String jobsSyncWith(String who) {
+    return 'Sync · $who';
+  }
+
+  @override
   String get jobsSyncAbort =>
       'The sync under way ends first. Then this Device does not sync on its own until Sync now, Go on or the next start.';
 

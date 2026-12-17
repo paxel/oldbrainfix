@@ -8238,6 +8238,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get jobsSync => 'Synchronisierung mit einem Gerät';
 
   @override
+  String jobsSyncWith(String who) {
+    return 'Synchronisierung · $who';
+  }
+
+  @override
   String get jobsSyncAbort =>
       'Die laufende Synchronisierung endet zuerst. Danach synchronisiert dieses Gerät nicht mehr von selbst, bis du „Jetzt synchronisieren“ oder „Weiter“ tippst oder die App neu startet.';
 

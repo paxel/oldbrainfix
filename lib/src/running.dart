@@ -14,6 +14,7 @@ import 'look.dart';
 import 'ocr_platform.dart';
 import 'page_bar.dart';
 import 'place_names.dart';
+import 'profile.dart';
 import 'schedule_text.dart';
 import 'speech_platform.dart';
 import 'system_bars.dart';
@@ -25,8 +26,8 @@ const maxStoppedJobs = 10;
 
 /// What a job of the page Running is (obf-1078).
 enum RunningKind {
-  /// The automatic syncs of this Device: the shared folder's rounds and
-  /// the joins of its paired Devices.
+  /// A sync of this Device, one per counterpart (obf-1324): a round of
+  /// the shared folder or a join of a paired Device.
   sync,
   import,
   transcripts,
@@ -61,6 +62,10 @@ class RunningJob {
   /// Whether the speech model is downloaded, not copied from a file.
   final bool downloading;
 
+  /// Who a [RunningKind.sync] is with (obf-1324): a paired Device's id,
+  /// or [AutoSync.folderId] for the shared folder.
+  final String? counterpart;
+
   const RunningJob(
     this.kind, {
     this.since,
@@ -71,6 +76,7 @@ class RunningJob {
     this.area,
     this.areaId,
     this.downloading = false,
+    this.counterpart,
   });
 }
 
@@ -126,7 +132,6 @@ class Running extends ChangeNotifier {
   var _jobs = const <RunningJob>[];
   final _stopped = <StoppedJob>[];
 
-  DateTime? _syncSince;
   ImportJob? _import;
   DateTime? _importSince;
   final _deleting = <String, ({DateTime since, Area? area})>{};
@@ -156,6 +161,7 @@ class Running extends ChangeNotifier {
   List<Listenable> get _sources => [
     ?sync,
     ?sync?.syncing,
+    ?sync?.syncingWith,
     ?imports?.running,
     ?deletions,
     ?emptying,
@@ -250,16 +256,17 @@ class Running extends ChangeNotifier {
     if (_disposed) return;
     final now = clock();
     final jobs = <RunningJob>[];
-    if (sync case final sync? when sync.syncing.value) {
-      jobs.add(
-        RunningJob(
-          RunningKind.sync,
-          since: _syncSince ??= now,
-          stopping: sync.paused,
-        ),
-      );
-    } else {
-      _syncSince = null;
+    if (sync case final sync?) {
+      for (final with_ in sync.syncingWith.value) {
+        jobs.add(
+          RunningJob(
+            RunningKind.sync,
+            since: with_.since,
+            stopping: sync.paused,
+            counterpart: with_.id,
+          ),
+        );
+      }
     }
     final import = imports?.running.value;
     if (!identical(import, _import)) {
@@ -499,9 +506,14 @@ class _RunningScreenState extends State<RunningScreen> {
                 ),
               for (final job in jobs)
                 _card(
-                  key: ValueKey('running-${job.kind.name}-${job.areaId}'),
+                  key: ValueKey(
+                    'running-${job.kind.name}-${job.areaId ?? job.counterpart}',
+                  ),
                   children: [
-                    Text(_what(t, job), style: theme.textTheme.titleMedium),
+                    Text(
+                      _what(t, job, widget.running.places.store),
+                      style: theme.textTheme.titleMedium,
+                    ),
                     if (_far(t, job) case final far?) Text(far),
                     if (job.since case final since?)
                       Text(
@@ -611,17 +623,21 @@ class _RunningScreenState extends State<RunningScreen> {
   static String _areaWhat(AppLocalizations t, Area? area) =>
       t.jobsAreaDeletion(area == null ? '' : areaName(t, area));
 
-  static String _what(AppLocalizations t, RunningJob job) => switch (job.kind) {
-    RunningKind.sync => t.jobsSync,
-    RunningKind.import => _importWhat(t, job.import),
-    RunningKind.transcripts => t.jobsTranscripts,
-    RunningKind.photoTexts => t.jobsPhotoTexts,
-    RunningKind.attachmentTexts => t.jobsAttachmentTexts,
-    RunningKind.speechModel =>
-      job.downloading ? t.jobsModelDownload : t.jobsModelCopy,
-    RunningKind.areaDeletion => _areaWhat(t, job.area),
-    RunningKind.trashEmptying => t.jobsTrashEmptying,
-  };
+  static String _what(AppLocalizations t, RunningJob job, Store store) =>
+      switch (job.kind) {
+        RunningKind.sync => switch (job.counterpart) {
+          final id? => t.jobsSyncWith(syncCounterpart(t, store, id)),
+          null => t.jobsSync,
+        },
+        RunningKind.import => _importWhat(t, job.import),
+        RunningKind.transcripts => t.jobsTranscripts,
+        RunningKind.photoTexts => t.jobsPhotoTexts,
+        RunningKind.attachmentTexts => t.jobsAttachmentTexts,
+        RunningKind.speechModel =>
+          job.downloading ? t.jobsModelDownload : t.jobsModelCopy,
+        RunningKind.areaDeletion => _areaWhat(t, job.area),
+        RunningKind.trashEmptying => t.jobsTrashEmptying,
+      };
 
   /// How far [job] is, in words, when that is known.
   static String? _far(AppLocalizations t, RunningJob job) {
@@ -681,4 +697,30 @@ class _RunningScreenState extends State<RunningScreen> {
     // Never stopped: Abort is not offered.
     RunningKind.trashEmptying => '',
   };
+}
+
+/// Who the sync with [id] is with, for its row on the page Running
+/// (obf-1324): a paired Device by its name; the shared folder by each
+/// Shared Area whose people changes travel with by the folder, and those
+/// people, "Family: Anna, Ben", or by its own name without any.
+String syncCounterpart(AppLocalizations t, Store store, String id) {
+  if (id != AutoSync.folderId) {
+    return store.pairedDevice(id)?.name ?? t.jobsSync;
+  }
+  final me = store.deviceId;
+  final rows = <String>[];
+  for (final area in Places(store).areas()) {
+    final grants = store.grantsOf(area.id);
+    if (grants == null) continue;
+    final own = grants.personOf(me);
+    final people = [
+      for (final p in store.people(area.id))
+        if (p.id != own && store.transportWith(p.id) == Transport.folder)
+          profileDisplayName(t, store.personShown(p.id).name),
+    ];
+    if (people.isNotEmpty) {
+      rows.add('${areaName(t, area)}: ${people.join(', ')}');
+    }
+  }
+  return rows.isEmpty ? t.folderTitle : rows.join(' · ');
 }

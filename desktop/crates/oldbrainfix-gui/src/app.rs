@@ -5787,19 +5787,24 @@ impl App {
     fn jobs(&self) -> Vec<Job> {
         let t = self.t;
         let mut jobs = Vec::new();
-        if let Some(syncing) = self.syncing.as_ref().filter(|s| s.running()) {
-            jobs.push(Job {
-                id: JobId::Sync,
-                what: t.running_sync().to_string(),
-                far: None,
-                since: syncing.since(),
-                abort: if syncing.paused() {
-                    Abort::Stopping
-                } else {
-                    Abort::Offered
-                },
-                abort_does: Some(t.running_sync_abort().to_string()),
-            });
+        // A row for each counterpart syncing now (obf-1324).
+        if let Some(syncing) = self.syncing.as_ref() {
+            for (with, since) in syncing.with() {
+                let who = running::sync_counterpart(&t, &self.store, &with)
+                    .unwrap_or_else(|_| t.running_sync().to_string());
+                jobs.push(Job {
+                    id: JobId::Sync,
+                    what: t.jobs_sync_with(&who),
+                    far: None,
+                    since: Some(since),
+                    abort: if syncing.paused() {
+                        Abort::Stopping
+                    } else {
+                        Abort::Offered
+                    },
+                    abort_does: Some(t.running_sync_abort().to_string()),
+                });
+            }
         }
         if let Some(kind) = self.import.kind() {
             jobs.push(Job {

@@ -593,6 +593,22 @@ void main() {
     });
   });
 
+  testWidgets('says whom each sync running now is with, and since when '
+      '(obf-1324)', (tester) async {
+    pairDesk();
+    parked = Completer<void>();
+    final auto = autoSync()..shown();
+    await tester.pump();
+    expect(joined, hasLength(1));
+    expect([for (final w in auto.syncingWith.value) w.id], [desk.deviceId]);
+    expect(auto.syncingWith.value.single.since, isNotNull);
+    parked!.complete();
+    parked = null;
+    await tester.pump();
+    expect(auto.syncingWith.value, isEmpty);
+    auto.dispose();
+  });
+
   group('paused on the page Running (obf-1078)', () {
     testWidgets('the round under way ends; then nothing syncs on its own '
         'until Go on', (tester) async {
