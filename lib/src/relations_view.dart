@@ -1,7 +1,8 @@
+import 'dates.dart';
+
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
@@ -175,7 +176,7 @@ class RelationsPart extends StatelessWidget {
     final t = context.t;
     final theme = Theme.of(context);
     final weak = theme.colorScheme.onSurfaceVariant;
-    final when = DateFormat.yMd(Localizations.localeOf(context).toString())
+    final when = numericDate(Localizations.localeOf(context).toString())
         .add_Hm();
     return Column(
       key: const ValueKey('relations'),
@@ -299,7 +300,7 @@ class _RelateToScreenState extends State<RelateToScreen>
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    final when = DateFormat.yMd(Localizations.localeOf(context).toString())
+    final when = numericDate(Localizations.localeOf(context).toString())
         .add_Hm();
     return Scaffold(
       appBar: pageBar(

@@ -30,10 +30,8 @@ pub fn weekday_text(t: &L10n, weekday: u32) -> &'static str {
 /// `Mo., 26.10.2026`.
 pub fn day_text(t: &L10n, day: Day) -> String {
     let weekday = weekday_text(t, day.weekday());
-    match t.locale() {
-        "de" => format!("{weekday}, {}.{}.{}", day.day, day.month, day.year),
-        _ => format!("{weekday}, {}/{}/{}", day.month, day.day, day.year),
-    }
+    let date = crate::dates::numeric(t, day.year, day.month, day.day);
+    format!("{weekday}, {date}")
 }
 
 /// The full name of `weekday`, 1 for Monday to 7 for Sunday.

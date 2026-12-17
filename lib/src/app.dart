@@ -1,3 +1,5 @@
+import 'dates.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -635,7 +637,14 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
       : child;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) {
+    // The person's date style (obf-1328), maybe synced from another of
+    // their Devices meanwhile.
+    shownDateStyle = widget.store.dateStyle;
+    return _app(context);
+  }
+
+  Widget _app(BuildContext context) => MaterialApp(
     navigatorKey: widget.navigatorKey,
     onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
     localizationsDelegates: appLocalizationsDelegates,
@@ -823,6 +832,7 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
   /// Shows the theme this Device chose in Settings at once, its "Fat
   /// fingers" (#224) and its text size (#326, obf-1019).
   void _themeChanged() => setState(() {
+    shownDateStyle = widget.store.dateStyle;
     _themeMode = themeModeOf(widget.store.themeChoice);
     _fatFingers = widget.store.fatFingers;
     _textSize = widget.store.textSize;

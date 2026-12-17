@@ -113,10 +113,10 @@ use oldbrainfix_core::vcards::{self, PersonCards};
 use oldbrainfix_core::{
     AREA_ICON_GROUPS, AgendaRow, Alarms, Area, AreaAccess, AreaRole, Attachment, Blob, BoxState,
     Boxes, CaptureContext, CapturedDetail, CardTaken, Checklist, ChecklistAgendaRow, Checklists,
-    ClockTime, Coordinates, Day, DeviceSettings, Frog, Frogs, FrogsToday, Importance, Invite, Line,
-    ListOnAgenda, MissedSummary, Note, NoteHistory, Notes, NotesGo, Occurrence, OpenOccurrence,
-    OwnProfile, Person, PersonFilter, PersonSettings, Places, Profile, QuietHours, Routine,
-    RoutineOccurrence, Routines, Search, Section, SessionSetup, Sessions, ShoppingLine,
+    ClockTime, Coordinates, DateStyle, Day, DeviceSettings, Frog, Frogs, FrogsToday, Importance,
+    Invite, Line, ListOnAgenda, MissedSummary, Note, NoteHistory, Notes, NotesGo, Occurrence,
+    OpenOccurrence, OwnProfile, Person, PersonFilter, PersonSettings, Places, Profile, QuietHours,
+    Routine, RoutineOccurrence, Routines, Search, Section, SessionSetup, Sessions, ShoppingLine,
     ShoppingList, ShoppingLists, ShoppingOnAgenda, ShownBox, SpeechModelChoice, SpeechModelSource,
     Store, Tallies, TextSize, ThemeChoice, Topic, UnitSystem, bundle, extracted_text, markdown,
     text_boxes, text_format,
@@ -1188,6 +1188,8 @@ struct View {
     /// Whether the person chose Advanced (#197): only then are Tallies,
     /// Sessions, Frogs and Topics made, the format bar and roles offered.
     advanced: bool,
+    /// How the person writes dates (obf-1328).
+    date_style: oldbrainfix_core::DateStyle,
     /// What this Device's quick note shows (#142).
     capture_quick: QuickNote,
     /// The Shopping Lists a Note open in the Note dialog can go into, by
@@ -2775,6 +2777,9 @@ enum Setting {
     /// Simple or Advanced: the person's, on all of their own Devices
     /// (#197).
     Advanced(bool),
+    /// How dates are written: the person's, on all of their own Devices
+    /// (obf-1328).
+    DateStyle(DateStyle),
     /// Whether the quick note shows the three Nudge buttons (#142).
     QuickNoteNudgeButtons(bool),
     /// The main switch "AI (experimental)" (#334).
@@ -10848,6 +10853,7 @@ impl App {
             detail,
             list_manages: capture_choices::may_spawn(&self.store, self.list_place().as_deref())?,
             advanced: PersonSettings::new(&self.store).advanced()?,
+            date_style: PersonSettings::new(&self.store).date_style()?,
             capture_lists: capture_choices::shopping_lists(&self.store, &self.t)?,
             capture_quick: QuickNote::read(&self.store)?,
             routines: note_routines,
@@ -16080,6 +16086,12 @@ impl App {
                 PersonSettings::new(&self.store).set_trashes_done_reminder(on)?;
             }
             Setting::Advanced(on) => PersonSettings::new(&self.store).set_advanced(on)?,
+            Setting::DateStyle(style) => {
+                PersonSettings::new(&self.store).set_date_style(style)?;
+                // Shown at once, before the view is read again.
+                self.view.date_style = style;
+                crate::dates::set_style(style);
+            }
             Setting::QuickNoteNudgeButtons(on) => settings.set_quick_note_nudge_buttons_on(on)?,
             Setting::AiOn(on) => {
                 self.store.set_ai_on(on)?;
@@ -17370,6 +17382,8 @@ impl App {
 
     /// Draws one frame into `ui` and does what was asked in it.
     pub fn show(&mut self, ui: &mut Ui) {
+        // The person's dates (obf-1328), as the view read them last.
+        crate::dates::set_style(self.view.date_style);
         // This frame's click and time, for the second "!" of a slow
         // action it starts (obf-1204).
         self.frame_time = (ui.ctx().input(|i| i.time), std::time::Instant::now());
@@ -27577,6 +27591,38 @@ impl App {
                     }
                 });
             }
+            // How dates are written, the person's on all of their Devices
+            // (obf-1328).
+            let [dates] = finder.piece(
+                (SettingsGroup::Look, "dates", t.date_style()),
+                Some(t.date_style()),
+                [&[
+                    t.date_style(),
+                    t.date_style_detail(),
+                    t.date_style_language(),
+                ]],
+            );
+            if dates {
+                found = true;
+                embossed(ui, tones, false, None, |ui| {
+                    heading(ui, t.date_style(), "dates");
+                    ui.label(RichText::new(t.date_style_detail()).small().color(weak));
+                    let now = self.view.date_style;
+                    let options = DateStyle::ALL.map(|style| {
+                        let name = match style {
+                            DateStyle::Language => t.date_style_language(),
+                            DateStyle::DayMonthYear => "15.12.2026",
+                            DateStyle::YearMonthDay => "2026-12-15",
+                            DateStyle::MonthDayYear => "12/15/2026",
+                        };
+                        (style, name.to_string())
+                    });
+                    let mut chosen = now;
+                    if radio_column(ui, &mut chosen, options) && chosen != now {
+                        actions.push(Action::Setting(Setting::DateStyle(chosen)));
+                    }
+                });
+            }
             let shows = finder.rows(
                 (SettingsGroup::Agenda, "agenda", t.settings_agenda()),
                 Some(t.settings_agenda()),
@@ -31847,11 +31893,7 @@ pub fn area_colour(hex: Option<&str>, dark: bool) -> Option<Color32> {
 /// When something was captured, in the app's language and local time:
 /// the phone's `yMd` and `Hm`.
 pub fn when(t: &L10n, at: DateTime<Utc>) -> String {
-    let local = at.with_timezone(&Local);
-    match t.locale() {
-        "de" => local.format("%-d.%-m.%Y %H:%M").to_string(),
-        _ => local.format("%-m/%-d/%Y %H:%M").to_string(),
-    }
+    crate::dates::when(t, at.with_timezone(&Local).naive_local())
 }
 
 /// A point as the phone shows it, `<latitude>, <longitude>` to four

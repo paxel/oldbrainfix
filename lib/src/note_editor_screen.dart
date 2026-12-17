@@ -1,3 +1,5 @@
+import 'dates.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show listEquals;
@@ -4877,7 +4879,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final editable = changes && note.textEditable;
     // "Make a Login…" where the Kind badge offers a Login (obf-1287).
     final makesLogin = _kinds.contains(NoteKind.login);
-    final when = DateFormat.yMd(Localizations.localeOf(context).toString())
+    final when = numericDate(Localizations.localeOf(context).toString())
         .add_Hm();
     final colour = areaColour(area?.colour, Theme.of(context).brightness);
     final place = area == null

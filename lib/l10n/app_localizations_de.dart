@@ -2011,6 +2011,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsLook => 'Aussehen';
 
   @override
+  String get dateStyle => 'Datumsformat';
+
+  @override
+  String get dateStyleDetail =>
+      'Wie Daten auf allen deinen Geräten erscheinen.';
+
+  @override
+  String get dateStyleLanguage => 'Wie die Sprache';
+
+  @override
   String get themeSystem => 'Wie das System';
 
   @override

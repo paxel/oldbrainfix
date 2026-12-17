@@ -45,6 +45,7 @@ pub mod click_trace;
 pub mod covered;
 pub mod crash_copies;
 pub mod dashboard_view;
+pub mod dates;
 pub mod design;
 pub mod dialog_box;
 pub mod doodles;

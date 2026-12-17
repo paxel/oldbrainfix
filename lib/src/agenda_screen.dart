@@ -1,9 +1,10 @@
+import 'dates.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart'
     show RenderAbstractViewport, RenderSliverMultiBoxAdaptor;
-import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
@@ -1791,7 +1792,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                   _Heading(t.justCaptured),
                   NoteCard(
                     note: captured.note,
-                    when: DateFormat.yMd(locale).add_Hm(),
+                    when: numericDate(locale).add_Hm(),
                     area: captured.area,
                     topic: captured.topic,
                     showPlace: true,

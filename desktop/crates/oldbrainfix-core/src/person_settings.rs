@@ -24,6 +24,62 @@ use crate::search::lower_case;
 use crate::store::{Store, utf16_cmp};
 use crate::{Error, Result};
 
+/// How the apps write a date in numbers (obf-1328): as the app's language
+/// does, or in one of three fixed orders, as `DateStyle` in
+/// person_settings.dart.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DateStyle {
+    /// As the app's language writes it, as before.
+    #[default]
+    Language,
+    /// 15.12.2026
+    DayMonthYear,
+    /// 2026-12-15
+    YearMonthDay,
+    /// 12/15/2026
+    MonthDayYear,
+}
+
+impl DateStyle {
+    /// Every style, in the order offered.
+    pub const ALL: [DateStyle; 4] = [
+        DateStyle::Language,
+        DateStyle::DayMonthYear,
+        DateStyle::YearMonthDay,
+        DateStyle::MonthDayYear,
+    ];
+
+    /// Its value in the log; [`DateStyle::Language`] is written as null.
+    pub fn wire(self) -> &'static str {
+        match self {
+            DateStyle::Language => "",
+            DateStyle::DayMonthYear => "dmy",
+            DateStyle::YearMonthDay => "ymd",
+            DateStyle::MonthDayYear => "mdy",
+        }
+    }
+
+    /// The style `value` names; anything else, none included, reads as
+    /// [`DateStyle::Language`].
+    pub fn of(value: Option<&str>) -> DateStyle {
+        DateStyle::ALL
+            .into_iter()
+            .find(|style| *style != DateStyle::Language && Some(style.wire()) == value)
+            .unwrap_or_default()
+    }
+
+    /// The chrono pattern of a fixed order; `None` for
+    /// [`DateStyle::Language`].
+    pub fn pattern(self) -> Option<&'static str> {
+        match self {
+            DateStyle::Language => None,
+            DateStyle::DayMonthYear => Some("%d.%m.%Y"),
+            DateStyle::YearMonthDay => Some("%Y-%m-%d"),
+            DateStyle::MonthDayYear => Some("%m/%d/%Y"),
+        }
+    }
+}
+
 /// Where the person's own settings lie in the log.
 pub mod keys {
     /// The entity holding them, outside every Area like an Override:
@@ -40,6 +96,10 @@ pub mod keys {
     pub const FEATURES: &str = "features";
     pub const SIMPLE: &str = "simple";
     pub const ADVANCED: &str = "advanced";
+    /// How dates are written in numbers (obf-1328): a
+    /// [`super::DateStyle`]'s [`super::DateStyle::wire`]; absent, null or
+    /// any other value reads as [`super::DateStyle::Language`].
+    pub const DATE_STYLE: &str = "dateStyle";
     /// The person's own order of the Areas (#280): a JSON list of Area
     /// ids, first to last. Ids that are no Area here, repeats and
     /// anything not a string are skipped; absent, null or anything not a
@@ -328,6 +388,28 @@ impl<'a> PersonSettings<'a> {
         }
         self.store
             .append(keys::ENTITY, keys::FEATURES, Some(value), None)
+            .map(drop)
+    }
+
+    /// How dates are written in numbers on all of the user's own Devices
+    /// (obf-1328); never chosen, or a value no app writes, reads as
+    /// [`DateStyle::Language`].
+    pub fn date_style(&self) -> Result<DateStyle> {
+        let value = self
+            .store
+            .own_current(keys::ENTITY, keys::DATE_STYLE, &mut HashMap::new())?;
+        Ok(DateStyle::of(value.as_deref()))
+    }
+
+    /// Chooses it for all of the user's own Devices; the same again
+    /// writes nothing.
+    pub fn set_date_style(&self, style: DateStyle) -> Result<()> {
+        if self.date_style()? == style {
+            return Ok(());
+        }
+        let value = (style != DateStyle::Language).then(|| style.wire());
+        self.store
+            .append(keys::ENTITY, keys::DATE_STYLE, value, None)
             .map(drop)
     }
 

@@ -110,7 +110,7 @@ impl Held {
 pub fn card(ui: &mut Ui, t: &L10n, wall: &Wall, held: &Held, actions: &mut Vec<BackupAction>) {
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
-    let when = |at: DateTime<Utc>| wall(at).format("%Y-%m-%d %H:%M").to_string();
+    let when = |at: DateTime<Utc>| crate::dates::stamp(wall(at));
     ui.label(RichText::new(t.desk_legacy_held_title()).strong());
     ui.label(
         RichText::new(t.desk_legacy_held_intro())

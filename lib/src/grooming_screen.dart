@@ -1,3 +1,5 @@
+import 'dates.dart';
+
 import 'dart:async';
 
 import 'package:intl/intl.dart';
@@ -682,7 +684,7 @@ class _GroomingScreenState extends State<GroomingScreen> {
   Widget build(BuildContext context) {
     final t = context.t;
     final locale = Localizations.localeOf(context).toString();
-    final when = DateFormat.yMd(locale).add_Hm();
+    final when = numericDate(locale).add_Hm();
     final day = DateFormat.yMMMd(locale);
     final groups = _groups;
     return BrowserSwipes(

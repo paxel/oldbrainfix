@@ -112,10 +112,7 @@ pub fn category_name(t: &L10n, names: &HashMap<String, String>, category: Option
 
 /// `day` as a short date without its weekday: `3/2/2026` or `2.3.2026`.
 pub(crate) fn date_text(t: &L10n, day: Day) -> String {
-    match t.locale() {
-        "de" => format!("{}.{}.{}", day.day, day.month, day.year),
-        _ => format!("{}/{}/{}", day.month, day.day, day.year),
-    }
+    crate::dates::numeric(t, day.year, day.month, day.day)
 }
 
 /// One Transaction and whether this Device may change it.

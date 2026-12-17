@@ -1,7 +1,8 @@
+import 'dates.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
@@ -517,7 +518,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
   ) {
     final context = navigator.context;
     final area = Places(store).areaById(earlier.areaId);
-    final date = DateFormat.yMd(Localizations.localeOf(context).toString())
+    final date = numericDate(Localizations.localeOf(context).toString())
         .format(earlier.at.toLocal());
     final ask = t.importFillInAsk(
       date,

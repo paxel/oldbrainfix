@@ -107,7 +107,7 @@ fn secret(ui: &mut Ui, t: &L10n, id: &str, hint: &str, value: &mut String) {
 
 /// How the last Backup went, in words, and whether that is a failure.
 pub fn status(t: &L10n, store: &Store, wall: &Wall) -> (String, bool) {
-    let when = |at| wall(at).format("%Y-%m-%d %H:%M").to_string();
+    let when = |at| crate::dates::stamp(wall(at));
     if let Some(failed) = store.backup_failed().ok().flatten() {
         return (t.backup_failed_at(&when(failed)), true);
     }
@@ -224,7 +224,7 @@ fn own_backups(
 /// own Profile; none before Backups are set up.
 pub fn sheet(t: &L10n, store: &Store, wall: &Wall) -> Option<Vec<u8>> {
     let code = store.recovery_code().ok().flatten()?;
-    let made = wall(store.now()).format("%Y-%m-%d %H:%M").to_string();
+    let made = crate::dates::stamp(wall(store.now()));
     let name = OwnProfile::new(store)
         .get()
         .ok()
@@ -360,7 +360,7 @@ pub fn welcome(
     crate::design::dialog_title(ui, t.restore_offer());
     ui.label(RichText::new(t.restore_intro()).small().color(weak));
     ui.add_space(8.0);
-    let made = wall(header.created).format("%Y-%m-%d %H:%M").to_string();
+    let made = crate::dates::stamp(wall(header.created));
     ui.label(RichText::new(t.restore_file(&made)).strong());
     if crate::alt_keys::button(ui, t.restore_pick(), text).clicked() {
         actions.push(WelcomeAction::Pick);
@@ -541,7 +541,7 @@ pub fn notes_page(
         Some(opened) => opened.created,
         None => state.header.created,
     };
-    let made = wall(created).format("%Y-%m-%d %H:%M").to_string();
+    let made = crate::dates::stamp(wall(created));
     ui.label(RichText::new(t.restore_file(&made)).strong());
     let Some(opened) = &state.opened else {
         ui.label(RichText::new(t.backup_open_unlock_intro()).color(weak));

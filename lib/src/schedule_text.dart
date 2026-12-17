@@ -1,3 +1,5 @@
+import 'dates.dart';
+
 import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -9,7 +11,7 @@ String clockText(String locale, ClockTime time) =>
 
 /// [day] as a short date with its weekday.
 String dayText(String locale, Day day) =>
-    DateFormat.yMEd(locale).format(day.wall);
+    numericDateWithDay(locale).format(day.wall);
 
 /// The short name of [weekday], `DateTime.monday` to `DateTime.sunday`.
 String weekdayText(String locale, int weekday) =>

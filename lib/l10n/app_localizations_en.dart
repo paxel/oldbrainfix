@@ -1999,6 +1999,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLook => 'Look';
 
   @override
+  String get dateStyle => 'Date format';
+
+  @override
+  String get dateStyleDetail => 'How dates show on all your Devices.';
+
+  @override
+  String get dateStyleLanguage => 'As the language';
+
+  @override
   String get themeSystem => 'System';
 
   @override

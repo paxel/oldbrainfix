@@ -1,3 +1,5 @@
+import 'dates.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -202,6 +204,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late bool _streaksOn = widget.store.streaksOn;
   late bool _hidesChecked = widget.store.agendaHidesChecked;
   late bool _trashesDone = widget.store.trashesDoneReminder;
+  late DateStyle _dateStyle = widget.store.dateStyle;
   late bool _advanced = widget.store.advanced;
   late bool _twoRows = widget.store.twoRowEditorOn;
   late bool _askOn = widget.store.askOn;
@@ -222,6 +225,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _setTheme(ThemeChoice choice) {
     widget.store.themeChoice = choice;
     setState(() => _theme = choice);
+    widget.onThemeChanged?.call();
+  }
+
+  /// Chooses how dates are written on all of the person's Devices
+  /// (obf-1328); the screens built from now on show it.
+  void _setDateStyle(DateStyle style) {
+    widget.store.dateStyle = style;
+    shownDateStyle = style;
+    setState(() => _dateStyle = style);
     widget.onThemeChanged?.call();
   }
 
@@ -468,6 +480,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ],
                       onChanged: _setTextSize,
+                    ),
+                  ),
+                ),
+                SettingsRow(
+                  words: [t.dateStyle, t.dateStyleDetail, t.dateStyleLanguage],
+                  child: ControlBelow(
+                    leading: const Icon(Icons.calendar_today_outlined),
+                    title: Text(t.dateStyle),
+                    subtitle: Text(t.dateStyleDetail),
+                    control: ChoiceChips<DateStyle>(
+                      key: const ValueKey('dateStyle'),
+                      value: _dateStyle,
+                      options: [
+                        for (final style in DateStyle.values)
+                          RadioOption(
+                            key: ValueKey('dateStyle-${style.name}'),
+                            value: style,
+                            title: Text(switch (style) {
+                              DateStyle.language => t.dateStyleLanguage,
+                              DateStyle.dayMonthYear => '15.12.2026',
+                              DateStyle.yearMonthDay => '2026-12-15',
+                              DateStyle.monthDayYear => '12/15/2026',
+                            }),
+                          ),
+                      ],
+                      onChanged: _setDateStyle,
                     ),
                   ),
                 ),

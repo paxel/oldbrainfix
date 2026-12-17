@@ -3134,6 +3134,24 @@ abstract class AppLocalizations {
   /// **'Look'**
   String get settingsLook;
 
+  /// Settings, under Look: how dates are written in numbers, on all of the person's Devices (obf-1328).
+  ///
+  /// In en, this message translates to:
+  /// **'Date format'**
+  String get dateStyle;
+
+  /// No description provided for @dateStyleDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'How dates show on all your Devices.'**
+  String get dateStyleDetail;
+
+  /// The date format choice that writes dates as the app's language does (obf-1328).
+  ///
+  /// In en, this message translates to:
+  /// **'As the language'**
+  String get dateStyleLanguage;
+
   /// No description provided for @themeSystem.
   ///
   /// In en, this message translates to:

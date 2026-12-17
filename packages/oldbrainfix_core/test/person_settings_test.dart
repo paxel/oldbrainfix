@@ -55,6 +55,39 @@ void main() {
     });
   });
 
+  group('how dates are written (obf-1328)', () {
+    test('as the language until chosen; the same again writes nothing', () {
+      expect(ann.dateStyle, DateStyle.language);
+      ann.dateStyle = DateStyle.yearMonthDay;
+      expect(ann.dateStyle, DateStyle.yearMonthDay);
+      expect(
+        ann.current(PersonSettingKeys.entity, PersonSettingKeys.dateStyle),
+        'ymd',
+      );
+      final written = ann.allEntries().length;
+      ann.dateStyle = DateStyle.yearMonthDay;
+      expect(ann.allEntries().length, written);
+      ann.dateStyle = DateStyle.language;
+      expect(
+        ann.current(PersonSettingKeys.entity, PersonSettingKeys.dateStyle),
+        isNull,
+      );
+    });
+
+    test('a value no app writes reads as the language', () {
+      ann.append(PersonSettingKeys.entity, PersonSettingKeys.dateStyle, 'dym');
+      expect(ann.dateStyle, DateStyle.language);
+    });
+
+    test("it travels between one's own Devices", () {
+      final desk = device(clock, 'Ann at the desk');
+      exchange(desk, ann);
+      ann.dateStyle = DateStyle.dayMonthYear;
+      exchange(desk, ann);
+      expect(desk.dateStyle, DateStyle.dayMonthYear);
+    });
+  });
+
   group('Simple or Advanced', () {
     test('Advanced until Simple is chosen; the same again writes nothing', () {
       expect(ann.advanced, isTrue);

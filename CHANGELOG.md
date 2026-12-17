@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Added
 
+- A Date format under Settings ▸ Look writes dates in numbers as the language does, or as 15.12.2026, 2026-12-15 or 12/15/2026, on all your Devices. ([obf-1328](https://github.com/paxel/oldbrainfix/issues/659))
 - Pause and Resume on the page Running hold a sync, an Import, the reading or the speech model's download and go on where it stopped. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))
 
 ### Changed
