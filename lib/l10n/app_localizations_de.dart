@@ -8233,6 +8233,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Nach einer Anmeldung in einer anderen App legt Speichern ihr Passwort in einen Zugang.';
 
   @override
+  String get spotSettingsDateStyle =>
+      'Schreibt jedes Datum in Zahlen nach deiner Wahl, auf allen deinen Geräten.';
+
+  @override
   String get spotCalendarAgenda =>
       'Zeigt die Termine deines Kalenders bei deinen Routinen in der Agenda.';
 

@@ -13124,6 +13124,12 @@ abstract class AppLocalizations {
   /// **'After a sign-in in another app, Save puts its password into a Login.'**
   String get spotSettingsPasswordsSave;
 
+  /// A Spotlight (obf-1043) on Date format in the Settings under Look (obf-1328): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Writes every date in numbers your way, on all your Devices.'**
+  String get spotSettingsDateStyle;
+
   /// A Spotlight (obf-1043) on the Calendar page's switch Show my calendar's appointments on the Agenda (obf-1248): one sentence of what it does.
   ///
   /// In en, this message translates to:

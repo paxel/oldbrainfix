@@ -27837,7 +27837,7 @@ impl App {
             );
             if dates {
                 found = true;
-                embossed(ui, tones, false, None, |ui| {
+                let card = embossed(ui, tones, false, None, |ui| {
                     heading(ui, t.date_style(), "dates");
                     ui.label(RichText::new(t.date_style_detail()).small().color(weak));
                     let now = self.view.date_style;
@@ -27855,6 +27855,7 @@ impl App {
                         actions.push(Action::Setting(Setting::DateStyle(chosen)));
                     }
                 });
+                spotlight::anchor(ui, "settings-date-style", card.rect);
             }
             let shows = finder.rows(
                 (SettingsGroup::Agenda, "agenda", t.settings_agenda()),

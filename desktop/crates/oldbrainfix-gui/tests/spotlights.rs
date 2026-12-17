@@ -216,7 +216,11 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
     );
     assert_eq!(
         due(&store, spotlight::SETTINGS)?,
-        ["settings-show-tips", "settings-tips-switch"]
+        [
+            "settings-show-tips",
+            "settings-tips-switch",
+            "settings-date-style"
+        ]
     );
     // Code languages left the Settings for their own page (obf-1285),
     // their tip with them.

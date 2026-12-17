@@ -132,6 +132,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
       'settings-passwords-save',
       (t) => t.spotSettingsPasswordsSave,
     ),
+    // tip for obf-1328: Date format writes every date in numbers as picked, on all the person's Devices.
+    SpotlightItem('settings-date-style', (t) => t.spotSettingsDateStyle),
   ],
   // The page Grooming (obf-1209), its tip waiting while nothing is empty.
   'grooming': [

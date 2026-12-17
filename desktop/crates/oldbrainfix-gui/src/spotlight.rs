@@ -478,6 +478,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "settings-tips-switch",
                 text: L10n::spot_settings_tips_switch,
             },
+            // tip for obf-1328: Date format writes every date in numbers as picked, on all the person's Devices.
+            Tip {
+                id: "settings-date-style",
+                anchor: "settings-date-style",
+                text: L10n::spot_settings_date_style,
+            },
         ],
     },
     Screen {

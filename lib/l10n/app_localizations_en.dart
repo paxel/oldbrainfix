@@ -8142,6 +8142,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'After a sign-in in another app, Save puts its password into a Login.';
 
   @override
+  String get spotSettingsDateStyle =>
+      'Writes every date in numbers your way, on all your Devices.';
+
+  @override
   String get spotCalendarAgenda =>
       'Shows your calendar\'s appointments among your Routines on the Agenda.';
 

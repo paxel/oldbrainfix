@@ -82,6 +82,12 @@ const _new121 = {
   'agenda': ['agenda-add', 'agenda-fold'],
 };
 
+/// The tips of 1.3.0's new things: never in [before070] either. The
+/// Date format under Look (obf-1328).
+const _new130 = {
+  'settings': ['settings-date-style'],
+};
+
 /// The tips [before070] names whose element left its screen since, so
 /// its screen has them no more: the Profile picture left the Agenda's
 /// bar for the Dashboard (obf-1276), and the capture "+" left the Agenda
@@ -169,7 +175,14 @@ void main() {
       }
       // Each map on its own: a screen with tips in several releases is a
       // key of each.
-      for (final added in [_new070, _new100, _new110, _new120, _new121]) {
+      for (final added in [
+        _new070,
+        _new100,
+        _new110,
+        _new120,
+        _new121,
+        _new130,
+      ]) {
         for (final MapEntry(key: screen, value: ids) in added.entries) {
           for (final id in ids) {
             expect(spotlightScreenOf(id), screen, reason: id);

@@ -485,27 +485,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 SettingsRow(
                   words: [t.dateStyle, t.dateStyleDetail, t.dateStyleLanguage],
-                  child: ControlBelow(
-                    leading: const Icon(Icons.calendar_today_outlined),
-                    title: Text(t.dateStyle),
-                    subtitle: Text(t.dateStyleDetail),
-                    control: ChoiceChips<DateStyle>(
-                      key: const ValueKey('dateStyle'),
-                      value: _dateStyle,
-                      options: [
-                        for (final style in DateStyle.values)
-                          RadioOption(
-                            key: ValueKey('dateStyle-${style.name}'),
-                            value: style,
-                            title: Text(switch (style) {
-                              DateStyle.language => t.dateStyleLanguage,
-                              DateStyle.dayMonthYear => '15.12.2026',
-                              DateStyle.yearMonthDay => '2026-12-15',
-                              DateStyle.monthDayYear => '12/15/2026',
-                            }),
-                          ),
-                      ],
-                      onChanged: _setDateStyle,
+                  child: Spotlight(
+                    id: 'settings-date-style',
+                    child: ControlBelow(
+                      leading: const Icon(Icons.calendar_today_outlined),
+                      title: Text(t.dateStyle),
+                      subtitle: Text(t.dateStyleDetail),
+                      control: ChoiceChips<DateStyle>(
+                        key: const ValueKey('dateStyle'),
+                        value: _dateStyle,
+                        options: [
+                          for (final style in DateStyle.values)
+                            RadioOption(
+                              key: ValueKey('dateStyle-${style.name}'),
+                              value: style,
+                              title: Text(switch (style) {
+                                DateStyle.language => t.dateStyleLanguage,
+                                DateStyle.dayMonthYear => '15.12.2026',
+                                DateStyle.yearMonthDay => '2026-12-15',
+                                DateStyle.monthDayYear => '12/15/2026',
+                              }),
+                            ),
+                        ],
+                        onChanged: _setDateStyle,
+                      ),
                     ),
                   ),
                 ),
