@@ -65,6 +65,14 @@ class Speech(private val context: Context) {
     @Volatile
     private var cancelled = false
 
+    /** Whether Pause on the page Running holds the download or copy (obf-1325). */
+    @Volatile
+    private var paused = false
+
+    /** How often Pause held it, so a connection a pause outlasted is told apart. */
+    @Volatile
+    private var pauses = 0
+
     /** The SHA-256 of the model on the side, until it is kept or dropped. */
     @Volatile
     private var incomingHash: String? = null
@@ -110,27 +118,61 @@ class Speech(private val context: Context) {
      */
     fun download(url: String, progress: (Long, Long) -> Unit): String? {
         cancelled = false
+        paused = false
         val file = incomingFile.apply { delete() }
-        val connection = URL(url).openConnection() as? HttpsURLConnection ?: return null
         return try {
-            connection.instanceFollowRedirects = true
-            connection.connectTimeout = TIMEOUT_MS
-            connection.readTimeout = TIMEOUT_MS
-            if (connection.responseCode != HttpsURLConnection.HTTP_OK) return null
-            val total = connection.contentLengthLong
-            connection.inputStream.use { input ->
-                file.outputStream().use { output ->
-                    copyHashing(input, output, { cancelled }) { progress(it, total) }
-                }
-            }
+            file.outputStream().use { fetch(url, it, progress) }
         } catch (e: Exception) {
             null
-        } finally {
-            connection.disconnect()
         }.also {
             incomingHash = it
             if (it == null) file.delete()
         }
+    }
+
+    /**
+     * Fetches [url] into [output]; its SHA-256, or null. A connection that
+     * broke while Pause held it is taken up again with a range request
+     * from the bytes in (obf-1325), at most [MAX_RESUMES] times.
+     */
+    private fun fetch(url: String, output: OutputStream, progress: (Long, Long) -> Unit): String? {
+        val digest = MessageDigest.getInstance("SHA-256")
+        var received = 0L
+        var total = -1L
+        var resumes = 0
+        while (true) {
+            val connection = URL(url).openConnection() as? HttpsURLConnection ?: return null
+            try {
+                connection.instanceFollowRedirects = true
+                connection.connectTimeout = TIMEOUT_MS
+                connection.readTimeout = TIMEOUT_MS
+                if (received > 0) connection.setRequestProperty("Range", "bytes=$received-")
+                val expected = if (received > 0) HttpsURLConnection.HTTP_PARTIAL else HttpsURLConnection.HTTP_OK
+                if (connection.responseCode != expected) return null
+                if (received == 0L) total = connection.contentLengthLong
+                val held = pauses
+                try {
+                    connection.inputStream.use { input ->
+                        received = copyOn(input, output, digest, received, { holdWhilePaused() }) {
+                            progress(it, total)
+                        } ?: return null
+                    }
+                } catch (e: java.io.IOException) {
+                    if (pauses == held || cancelled || resumes >= MAX_RESUMES) return null
+                    resumes++
+                    continue
+                }
+                return hex(digest.digest())
+            } finally {
+                connection.disconnect()
+            }
+        }
+    }
+
+    /** Waits while Pause holds the copy; whether it was cancelled. */
+    private fun holdWhilePaused(): Boolean {
+        while (paused && !cancelled) Thread.sleep(HOLD_MS)
+        return cancelled
     }
 
     /** Copies a model the user picked to the side; its SHA-256, or null. */
@@ -138,7 +180,7 @@ class Speech(private val context: Context) {
         cancelled = false
         val file = incomingFile.apply { delete() }
         return try {
-            input()?.use { stream -> file.outputStream().use { copyHashing(stream, it, { cancelled }) } }
+            input()?.use { stream -> file.outputStream().use { copyHashing(stream, it, { holdWhilePaused() }) } }
         } catch (e: Exception) {
             null
         }.also {
@@ -150,6 +192,18 @@ class Speech(private val context: Context) {
     /** Stops a download or copy running. */
     fun cancel() {
         cancelled = true
+        paused = false
+    }
+
+    /** Holds the download or copy running where it is, until [resume] (obf-1325). */
+    fun pause() {
+        pauses++
+        paused = true
+    }
+
+    /** Goes on with the download or copy [pause] held. */
+    fun resume() {
+        paused = false
     }
 
     /**
@@ -255,6 +309,12 @@ class Speech(private val context: Context) {
         /** The model in use, named after the first one there was, whichever it is now. */
         const val MODEL_NAME = "ggml-base.bin"
         private const val TIMEOUT_MS = 30_000
+
+        /** How often a held copy looks whether it may go on. */
+        private const val HOLD_MS = 200L
+
+        /** How often a download takes up a connection a pause outlasted. */
+        private const val MAX_RESUMES = 3
         private const val TIMEOUT_US = 10_000L
 
         /**
@@ -452,6 +512,38 @@ class Speech(private val context: Context) {
          * [copied] hears the bytes so far, about every megabyte and at
          * the end.
          */
+        /**
+         * Copies [input] on to [output], [digest] hearing every byte, from
+         * [from] bytes in; the bytes in at the end, or null once [stop]
+         * says so. [copied] hears the bytes so far about every megabyte.
+         */
+        fun copyOn(
+            input: InputStream,
+            output: OutputStream,
+            digest: MessageDigest,
+            from: Long,
+            stop: () -> Boolean,
+            copied: (Long) -> Unit = {},
+        ): Long? {
+            val buffer = ByteArray(64 * 1024)
+            var total = from
+            var told = from
+            while (true) {
+                if (stop()) return null
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+                output.write(buffer, 0, read)
+                total += read
+                if (total - told >= 1 shl 20) {
+                    told = total
+                    copied(total)
+                }
+            }
+            copied(total)
+            return total
+        }
+
         fun copyHashing(
             input: InputStream,
             output: OutputStream,

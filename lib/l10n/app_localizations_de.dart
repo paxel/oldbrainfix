@@ -8229,10 +8229,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get jobsStopping => 'Wird angehalten …';
 
   @override
-  String get jobsStopped => 'Angehalten';
+  String get jobsPause => 'Pausieren';
 
   @override
-  String get jobsGoOn => 'Weiter';
+  String get jobsResume => 'Fortsetzen';
+
+  @override
+  String get jobsPaused => 'Pausiert';
+
+  @override
+  String get jobsPausing => 'Wird pausiert …';
+
+  @override
+  String get jobsStopped => 'Angehalten';
 
   @override
   String get jobsSync => 'Synchronisierung mit einem Gerät';
@@ -8244,11 +8253,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get jobsSyncAbort =>
-      'Die laufende Synchronisierung endet zuerst. Danach synchronisiert dieses Gerät nicht mehr von selbst, bis du „Jetzt synchronisieren“ oder „Weiter“ tippst oder die App neu startet.';
+      'Die laufende Synchronisierung endet zuerst. Danach gibt es keine Synchronisierung damit, bis du „Jetzt synchronisieren“ tippst oder die App neu startet.';
 
   @override
-  String get jobsSyncPaused =>
-      'Pausiert: Dieses Gerät synchronisiert nicht mehr von selbst, bis du „Jetzt synchronisieren“ oder „Weiter“ tippst oder die App neu startet.';
+  String get jobsSyncStopped =>
+      'Angehalten: keine Synchronisierung damit bis „Jetzt synchronisieren“ oder zum nächsten Start.';
 
   @override
   String jobsImport(String name) {
@@ -8282,11 +8291,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get jobsReadAbort =>
-      'Was gerade gelesen wird, endet zuerst. Die übrigen warten bis „Weiter“ oder zum nächsten Start.';
+      'Was gerade gelesen wird, endet zuerst. Die übrigen warten bis zum nächsten Start.';
 
   @override
   String get jobsReadStopped =>
-      'Angehalten: Die übrigen warten bis „Weiter“ oder zum nächsten Start.';
+      'Angehalten: Die übrigen warten bis zum nächsten Start.';
 
   @override
   String get jobsModelDownload => 'Das Sprachmodell wird heruntergeladen';

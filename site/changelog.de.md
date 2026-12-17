@@ -4,8 +4,13 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ## [1.3.0]
 
+### Hinzugefügt
+
+- Pausieren und Fortsetzen auf der Seite „Im Hintergrund“ halten eine Synchronisierung, einen Import, das Lesen oder den Download des Sprachmodells an und machen dort weiter. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))
+
 ### Geändert
 
+- Abbrechen auf der Seite „Im Hintergrund“ hält nur diese Synchronisierung an, bis „Jetzt synchronisieren“ oder zum nächsten Start; „Weiter“ entfällt. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))
 - Die Seite „Im Hintergrund“ zeigt jede laufende Synchronisierung in einer eigenen Zeile, benannt danach, mit wem sie läuft, etwa „Desk“ oder „Familie: Anna, Ben“. ([obf-1324](https://github.com/paxel/oldbrainfix/issues/655))
 
 ## [1.2.2] - 2026-12-16

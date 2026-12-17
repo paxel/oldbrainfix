@@ -392,7 +392,7 @@ void main() {
       parked = Completer<void>();
       auto.syncNow(desk.deviceId);
       expect(auto.asked(desk.deviceId), isTrue);
-      auto.pause();
+      auto.pause(desk.deviceId);
       expect(auto.asked(desk.deviceId), isFalse);
       parked!.complete();
       parked = null;
@@ -609,17 +609,17 @@ void main() {
     auto.dispose();
   });
 
-  group('paused on the page Running (obf-1078)', () {
-    testWidgets('the round under way ends; then nothing syncs on its own '
-        'until Go on', (tester) async {
+  group('paused and aborted on the page Running (obf-1078, obf-1325)', () {
+    testWidgets('Pause lets the round under way end; then nothing syncs '
+        'with that Device on its own until Resume', (tester) async {
       pairDesk();
       parked = Completer<void>();
       final auto = autoSync()..shown();
       await tester.pump();
       expect(joined, hasLength(1));
       expect(auto.syncing.value, isTrue);
-      auto.pause();
-      expect(auto.paused, isTrue);
+      auto.pause(desk.deviceId);
+      expect(auto.held, {desk.deviceId});
       parked!.complete();
       parked = null;
       await tester.pump();
@@ -632,9 +632,35 @@ void main() {
       await tester.pump();
       expect(joined, hasLength(1));
 
-      auto.goOn();
+      auto.resume(desk.deviceId);
       await tester.pump();
-      expect(auto.paused, isFalse);
+      expect(auto.held, isEmpty);
+      expect(joined, hasLength(2));
+      auto.dispose();
+    });
+
+    testWidgets('Abort stops the syncs with that Device until Sync now, '
+        'without Resume', (tester) async {
+      pairDesk();
+      parked = Completer<void>();
+      final auto = autoSync()..shown();
+      await tester.pump();
+      auto.abort(desk.deviceId);
+      expect(auto.stopped, {desk.deviceId});
+      auto.resume(desk.deviceId);
+      expect(auto.stopped, {desk.deviceId}, reason: 'no Resume after Abort');
+      parked!.complete();
+      parked = null;
+      await tester.pump();
+
+      await wait(tester, const Duration(minutes: 3));
+      auto.shown();
+      await tester.pump();
+      expect(joined, hasLength(1));
+
+      auto.syncNow(desk.deviceId);
+      await tester.pump();
+      expect(auto.stopped, isEmpty);
       expect(joined, hasLength(2));
       auto.dispose();
     });
@@ -656,18 +682,28 @@ void main() {
       );
       auto.shown();
       await tester.pump();
-      auto.pause();
+      auto.pause(desk.deviceId);
       final request = HostRequest(
         method: 'POST',
         path: '/sync',
+        headers: {deviceHeader: desk.deviceId},
         body: Uint8List(0),
       );
+      final other = HostRequest(
+        method: 'POST',
+        path: '/sync',
+        headers: {deviceHeader: 'another'},
+        body: Uint8List(0),
+      );
+      final (served, _) = await hosts.running!.merging!(other);
+      expect(served.status, 204, reason: 'only the paused Device waits');
+      runner.hosted.clear();
       final (response, session) = await hosts.running!.merging!(request);
       expect(response.status, 503);
       expect(session, isNull);
       expect(runner.hosted, isEmpty);
 
-      auto.goOn();
+      auto.resume(desk.deviceId);
       final (again, _) = await hosts.running!.merging!(request);
       expect(again.status, 204);
       expect(runner.hosted, hasLength(1));

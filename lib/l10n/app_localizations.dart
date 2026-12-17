@@ -13124,17 +13124,35 @@ abstract class AppLocalizations {
   /// **'Stopping…'**
   String get jobsStopping;
 
+  /// Button on a job of the page Running: holds it where it is, until Resume or the end of the app (obf-1325).
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get jobsPause;
+
+  /// Button on a paused job of the page Running: it goes on where it stopped (obf-1325).
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get jobsResume;
+
+  /// On a job of the page Running that Pause holds (obf-1325).
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get jobsPaused;
+
+  /// On a job of the page Running after Pause, until its step under way ended (obf-1325).
+  ///
+  /// In en, this message translates to:
+  /// **'Pausing…'**
+  String get jobsPausing;
+
   /// Heading over the jobs Abort stopped or paused, on the page Running (obf-1078).
   ///
   /// In en, this message translates to:
   /// **'Stopped'**
   String get jobsStopped;
-
-  /// Button of a paused job on the page Running: starts it again (obf-1078).
-  ///
-  /// In en, this message translates to:
-  /// **'Go on'**
-  String get jobsGoOn;
 
   /// A job on the page Running: this Device syncs with the shared folder or a paired Device (obf-1078).
   ///
@@ -13151,14 +13169,14 @@ abstract class AppLocalizations {
   /// Under the sync's Abort on the page Running: what Abort does (obf-1078).
   ///
   /// In en, this message translates to:
-  /// **'The sync under way ends first. Then this Device does not sync on its own until Sync now, Go on or the next start.'**
+  /// **'The sync under way ends first. Then there is no sync with it until Sync now or the next start.'**
   String get jobsSyncAbort;
 
-  /// On the page Running for the sync Abort paused (obf-1078).
+  /// Under a sync Abort stopped, on the page Running (obf-1325).
   ///
   /// In en, this message translates to:
-  /// **'Paused: this Device does not sync on its own until Sync now, Go on or the next start.'**
-  String get jobsSyncPaused;
+  /// **'Stopped: no sync with it until Sync now or the next start.'**
+  String get jobsSyncStopped;
 
   /// A job on the page Running: the Import of a folder (obf-1078).
   ///
@@ -13211,13 +13229,13 @@ abstract class AppLocalizations {
   /// Under the Abort of reading recordings, photos or files on the page Running (obf-1078).
   ///
   /// In en, this message translates to:
-  /// **'The one being read ends first. The others wait until Go on or the next start.'**
+  /// **'The one being read ends first. The others wait until the next start.'**
   String get jobsReadAbort;
 
   /// On the page Running for reading Abort stopped (obf-1078).
   ///
   /// In en, this message translates to:
-  /// **'Stopped: the others wait until Go on or the next start.'**
+  /// **'Stopped: the others wait until the next start.'**
   String get jobsReadStopped;
 
   /// A job on the page Running (obf-1078).

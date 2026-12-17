@@ -210,28 +210,66 @@ impl ModelDir {
         stop: &AtomicBool,
         progress: impl FnMut(u64, Option<u64>),
     ) -> Outcome {
+        self.download_held(model, stop, &AtomicBool::new(false), progress)
+    }
+
+    /// As [`ModelDir::download`], waiting while `pause` is raised
+    /// (obf-1325); a connection that broke meanwhile is taken up again
+    /// where it stopped, with a range request.
+    pub fn download_held(
+        &self,
+        model: WhisperModel,
+        stop: &AtomicBool,
+        pause: &AtomicBool,
+        progress: impl FnMut(u64, Option<u64>),
+    ) -> Outcome {
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .https_only(true)
             .timeout_connect(Some(Duration::from_secs(30)))
             .timeout_recv_response(Some(Duration::from_secs(30)))
             .build()
             .into();
-        let response = match agent.get(&model.url()).call() {
+        let url = model.url();
+        let response = match agent.get(&url).call() {
             Ok(response) => response,
             Err(_) => return Outcome::Failed,
         };
         let body = response.into_body();
         let total = body.content_length();
-        self.take_in(body.into_reader(), total, Some(model), stop, progress)
+        let reopen = move |from: u64| -> io::Result<Box<dyn Read + Send>> {
+            let response = agent
+                .get(&url)
+                .header("Range", &format!("bytes={from}-"))
+                .call()
+                .map_err(io::Error::other)?;
+            if response.status().as_u16() != 206 {
+                return Err(io::Error::other("no range answered"));
+            }
+            Ok(Box::new(response.into_body().into_reader()))
+        };
+        let input = Held::new(
+            Box::new(body.into_reader()),
+            stop,
+            pause,
+            Some(Box::new(reopen)),
+        );
+        self.take_in(input, total, Some(model), stop, progress)
     }
 
     /// Takes the model from the file at `path` the user picked, and keeps
     /// it in place of the one in use when it is either pinned model.
     pub fn take_file(&self, path: &Path, stop: &AtomicBool) -> Outcome {
+        self.take_file_held(path, stop, &AtomicBool::new(false))
+    }
+
+    /// As [`ModelDir::take_file`], waiting while `pause` is raised
+    /// (obf-1325).
+    pub fn take_file_held(&self, path: &Path, stop: &AtomicBool, pause: &AtomicBool) -> Outcome {
         match File::open(path) {
             Ok(file) => {
                 let total = file.metadata().ok().map(|m| m.len());
-                self.take_in(file, total, None, stop, |_, _| {})
+                let input = Held::new(Box::new(file), stop, pause, None);
+                self.take_in(input, total, None, stop, |_, _| {})
             }
             Err(_) => Outcome::Failed,
         }
@@ -342,6 +380,74 @@ fn read_record(path: &Path) -> Option<Record> {
 /// Copies `input` to `output` and answers the SHA-256 of what was copied,
 /// as lowercase hex; `None` when `stop` was set on the way. `copied`
 /// hears the bytes so far, about every megabyte and at the end.
+/// Takes up a download where it stopped: the next bytes from this
+/// offset on.
+pub type Reopen<'a> = Box<dyn FnMut(u64) -> io::Result<Box<dyn Read + Send>> + 'a>;
+
+/// How often a download takes up a connection a pause outlasted.
+const MAX_RESUMES: u32 = 3;
+
+/// A reader Pause holds (obf-1325): it waits while `pause` is raised,
+/// until `stop` is; a read that fails after a pause is tried again from
+/// where it stopped, through `reopen`, at most [`MAX_RESUMES`] times.
+pub struct Held<'a> {
+    inner: Box<dyn Read + Send + 'a>,
+    stop: &'a AtomicBool,
+    pause: &'a AtomicBool,
+    reopen: Option<Reopen<'a>>,
+    read: u64,
+    paused_since_read: bool,
+    resumes: u32,
+}
+
+impl<'a> Held<'a> {
+    pub fn new(
+        inner: Box<dyn Read + Send + 'a>,
+        stop: &'a AtomicBool,
+        pause: &'a AtomicBool,
+        reopen: Option<Reopen<'a>>,
+    ) -> Held<'a> {
+        Held {
+            inner,
+            stop,
+            pause,
+            reopen,
+            read: 0,
+            paused_since_read: false,
+            resumes: 0,
+        }
+    }
+}
+
+impl Read for Held<'_> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        while self.pause.load(Ordering::Relaxed) && !self.stop.load(Ordering::Relaxed) {
+            self.paused_since_read = true;
+            std::thread::sleep(Duration::from_millis(200));
+        }
+        loop {
+            match self.inner.read(buffer) {
+                Ok(read) => {
+                    self.read = self.read.saturating_add(read as u64);
+                    self.paused_since_read = false;
+                    return Ok(read);
+                }
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => return Err(e),
+                Err(e) => {
+                    let Some(reopen) = self.reopen.as_mut() else {
+                        return Err(e);
+                    };
+                    if !self.paused_since_read || self.resumes >= MAX_RESUMES {
+                        return Err(e);
+                    }
+                    self.resumes = self.resumes.saturating_add(1);
+                    self.inner = reopen(self.read)?;
+                }
+            }
+        }
+    }
+}
+
 pub fn copy_hashing(
     mut input: impl Read,
     mut output: impl Write,

@@ -42,13 +42,19 @@ enum RunningKind {
 
 /// One job running beside the app, as its row on the page Running shows
 /// it: what it is, how far it is when that is known ([done] of [of]),
-/// since when, and whether Abort was pressed and it is [stopping].
+/// since when, whether Abort or Pause was pressed and it is [stopping]
+/// at its next safe point, and whether Pause holds it ([paused],
+/// obf-1325).
 class RunningJob {
   final RunningKind kind;
   final DateTime? since;
   final int? done;
   final int? of;
   final bool stopping;
+
+  /// Whether Pause was pressed and it is held at its next safe point.
+  final bool pausing;
+  final bool paused;
 
   /// The Import, for [RunningKind.import].
   final ImportJob? import;
@@ -72,6 +78,8 @@ class RunningJob {
     this.done,
     this.of,
     this.stopping = false,
+    this.pausing = false,
+    this.paused = false,
     this.import,
     this.area,
     this.areaId,
@@ -80,16 +88,16 @@ class RunningJob {
   });
 }
 
-/// One job Abort stopped or paused, as the page Running lists it under
-/// "Stopped": how far it came ([done] of [of]) where that counts, and
-/// whether it was only paused, so Go on starts it again ([goesOn]).
+/// One job Abort stopped, as the page Running lists it under "Stopped":
+/// how far it came ([done] of [of]) where that counts, and for a sync
+/// whom it was with ([counterpart]).
 class StoppedJob {
   final RunningKind kind;
   final int? done;
   final int? of;
   final ImportJob? import;
   final Area? area;
-  final bool goesOn;
+  final String? counterpart;
 
   const StoppedJob(
     this.kind, {
@@ -97,9 +105,15 @@ class StoppedJob {
     this.of,
     this.import,
     this.area,
-    this.goesOn = false,
+    this.counterpart,
   });
 }
+
+/// Whether a job of [kind] can go on where it stopped, so the page
+/// Running offers Pause and Resume for it (obf-1325): not an Area being
+/// deleted nor the trash being emptied.
+bool pausable(RunningKind kind) =>
+    kind != RunningKind.areaDeletion && kind != RunningKind.trashEmptying;
 
 /// Every job that runs beside the app, read from where each runs
 /// (obf-1078): a sync with a Device, an Import, the Transcripts, Photo
@@ -174,15 +188,24 @@ class Running extends ChangeNotifier {
   /// The jobs running now.
   List<RunningJob> get jobs => _jobs;
 
-  /// The jobs Abort paused, read from where they pause, then those it
-  /// stopped, the newest first.
+  /// The jobs Abort stopped until the next start, read from where they
+  /// stop: the syncs that no longer run and the readers; then the others
+  /// it stopped, the newest first.
   List<StoppedJob> get stopped => [
-    if (sync case final sync? when sync.paused && !sync.syncing.value)
-      const StoppedJob(RunningKind.sync, goesOn: true),
+    if (sync case final sync?)
+      for (final id in sync.stopped)
+        if (!_syncingWith(id)) StoppedJob(RunningKind.sync, counterpart: id),
     for (final (kind, reader) in _readers)
-      if (reader.stopped && reader.busy == null) StoppedJob(kind, goesOn: true),
+      if (_aborted.contains(kind) && reader.busy == null) StoppedJob(kind),
     ..._stopped,
   ];
+
+  bool _syncingWith(String id) =>
+      sync?.syncingWith.value.any((w) => w.id == id) ?? false;
+
+  /// The readers Abort stopped until the next start; the others stopped
+  /// are held by Pause.
+  final _aborted = <RunningKind>{};
 
   List<(RunningKind, _Reader)> get _readers => [
     if (transcriber case final t?)
@@ -202,18 +225,24 @@ class Running extends ChangeNotifier {
       ),
   ];
 
-  /// Stops [job] at its next safe point.
+  /// Stops [job] at its next safe point, for good: a sync until a sync
+  /// by hand or the next start, a reader until the next start
+  /// (obf-1325).
   void abort(RunningJob job) {
     switch (job.kind) {
       case RunningKind.sync:
-        sync?.pause();
+        if (job.counterpart case final id?) sync?.abort(id);
       case RunningKind.import:
         job.import?.abort();
       case RunningKind.transcripts ||
           RunningKind.photoTexts ||
           RunningKind.attachmentTexts:
         for (final (kind, reader) in _readers) {
-          if (kind == job.kind) reader.stop();
+          if (kind == job.kind) {
+            _aborted.add(kind);
+            reader.stop();
+            _update();
+          }
         }
       case RunningKind.speechModel:
         final model = this.model;
@@ -228,21 +257,43 @@ class Running extends ChangeNotifier {
     }
   }
 
-  /// Starts the paused [job] again.
-  void goOn(StoppedJob job) {
+  /// Holds [job] at its next safe point, until [resume] or the end of
+  /// the app (obf-1325).
+  void pause(RunningJob job) {
     switch (job.kind) {
       case RunningKind.sync:
-        sync?.goOn();
+        if (job.counterpart case final id?) sync?.pause(id);
+      case RunningKind.import:
+        job.import?.pause();
+      case RunningKind.transcripts ||
+          RunningKind.photoTexts ||
+          RunningKind.attachmentTexts:
+        for (final (kind, reader) in _readers) {
+          if (kind == job.kind) reader.stop();
+        }
+      case RunningKind.speechModel:
+        unawaited(model?.pause());
+      case RunningKind.areaDeletion || RunningKind.trashEmptying:
+        break;
+    }
+  }
+
+  /// Goes on with [job] where [pause] held it.
+  void resume(RunningJob job) {
+    switch (job.kind) {
+      case RunningKind.sync:
+        if (job.counterpart case final id?) sync?.resume(id);
+      case RunningKind.import:
+        job.import?.resume();
       case RunningKind.transcripts ||
           RunningKind.photoTexts ||
           RunningKind.attachmentTexts:
         for (final (kind, reader) in _readers) {
           if (kind == job.kind) reader.goOn();
         }
-      case RunningKind.import ||
-          RunningKind.speechModel ||
-          RunningKind.areaDeletion ||
-          RunningKind.trashEmptying:
+      case RunningKind.speechModel:
+        unawaited(model?.resume());
+      case RunningKind.areaDeletion || RunningKind.trashEmptying:
         break;
     }
   }
@@ -257,15 +308,23 @@ class Running extends ChangeNotifier {
     final now = clock();
     final jobs = <RunningJob>[];
     if (sync case final sync?) {
+      final running = <String>{};
       for (final with_ in sync.syncingWith.value) {
+        running.add(with_.id);
         jobs.add(
           RunningJob(
             RunningKind.sync,
             since: with_.since,
-            stopping: sync.paused,
+            stopping: sync.stopped.contains(with_.id),
+            pausing: sync.held.contains(with_.id),
             counterpart: with_.id,
           ),
         );
+      }
+      // Held by Pause and not syncing now (obf-1325).
+      for (final id in sync.held) {
+        if (running.contains(id)) continue;
+        jobs.add(RunningJob(RunningKind.sync, paused: true, counterpart: id));
       }
     }
     final import = imports?.running.value;
@@ -294,20 +353,28 @@ class Running extends ChangeNotifier {
           done: import.of == null ? null : import.written,
           of: import.of,
           stopping: import.aborting,
+          paused: import.paused,
           import: import,
         ),
       );
     }
     for (final (kind, reader) in _readers) {
       final busy = reader.busy;
-      if (busy == null) continue;
+      if (busy == null) {
+        // Held by Pause, nothing being read (obf-1325).
+        if (reader.stopped && !_aborted.contains(kind)) {
+          jobs.add(RunningJob(kind, paused: true));
+        }
+        continue;
+      }
       jobs.add(
         RunningJob(
           kind,
           since: busy.since,
           done: busy.done,
           of: busy.of,
-          stopping: reader.stopped,
+          stopping: reader.stopped && _aborted.contains(kind),
+          pausing: reader.stopped && !_aborted.contains(kind),
         ),
       );
     }
@@ -321,6 +388,7 @@ class Running extends ChangeNotifier {
           done: model.downloading ? progress.received : null,
           of: model.downloading ? progress.total : null,
           stopping: _modelAborted,
+          paused: model.paused,
           downloading: model.downloading,
         ),
       );
@@ -528,15 +596,25 @@ class _RunningScreenState extends State<RunningScreen> {
                     if (job.kind == RunningKind.trashEmptying)
                       // One batch: there is nothing for Abort to stop.
                       ...const <Widget>[]
-                    else if (job.stopping)
+                    else if (job.stopping || job.pausing)
                       Text(
-                        t.jobsStopping,
-                        key: const ValueKey('running-stopping'),
+                        job.stopping ? t.jobsStopping : t.jobsPausing,
+                        key: ValueKey(
+                          job.stopping ? 'running-stopping' : 'running-pausing',
+                        ),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: weak,
                         ),
                       )
                     else ...[
+                      if (job.paused)
+                        Text(
+                          t.jobsPaused,
+                          key: const ValueKey('running-paused'),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: weak,
+                          ),
+                        ),
                       if (_abortDoes(t, job) case final does?)
                         Text(
                           does,
@@ -544,13 +622,28 @@ class _RunningScreenState extends State<RunningScreen> {
                             color: weak,
                           ),
                         ),
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: OutlinedButton(
-                          key: const ValueKey('running-abort'),
-                          onPressed: () => widget.running.abort(job),
-                          child: Text(t.jobsAbort),
-                        ),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (pausable(job.kind))
+                            OutlinedButton(
+                              key: ValueKey(
+                                job.paused ? 'running-resume' : 'running-pause',
+                              ),
+                              onPressed: () => job.paused
+                                  ? widget.running.resume(job)
+                                  : widget.running.pause(job),
+                              child: Text(
+                                job.paused ? t.jobsResume : t.jobsPause,
+                              ),
+                            ),
+                          OutlinedButton(
+                            key: const ValueKey('running-abort'),
+                            onPressed: () => widget.running.abort(job),
+                            child: Text(t.jobsAbort),
+                          ),
+                        ],
                       ),
                     ],
                   ],
@@ -569,19 +662,10 @@ class _RunningScreenState extends State<RunningScreen> {
                   _card(
                     children: [
                       Text(
-                        _stoppedWhat(t, job),
+                        _stoppedWhat(t, job, widget.running.places.store),
                         style: theme.textTheme.titleMedium,
                       ),
                       Text(_said(t, job)),
-                      if (job.goesOn)
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: OutlinedButton(
-                            key: ValueKey('running-go-on-${job.kind.name}'),
-                            onPressed: () => widget.running.goOn(job),
-                            child: Text(t.jobsGoOn),
-                          ),
-                        ),
                     ],
                   ),
               ],
@@ -673,9 +757,12 @@ class _RunningScreenState extends State<RunningScreen> {
         RunningKind.areaDeletion => t.jobsAreaAbort,
       };
 
-  static String _stoppedWhat(AppLocalizations t, StoppedJob job) =>
+  static String _stoppedWhat(AppLocalizations t, StoppedJob job, Store store) =>
       switch (job.kind) {
-        RunningKind.sync => t.jobsSync,
+        RunningKind.sync => switch (job.counterpart) {
+          final id? => t.jobsSyncWith(syncCounterpart(t, store, id)),
+          null => t.jobsSync,
+        },
         RunningKind.import => _importWhat(t, job.import),
         RunningKind.transcripts => t.jobsTranscripts,
         RunningKind.photoTexts => t.jobsPhotoTexts,
@@ -687,7 +774,7 @@ class _RunningScreenState extends State<RunningScreen> {
 
   /// How [job] ended: "Stopped: 120 of 340 imported".
   static String _said(AppLocalizations t, StoppedJob job) => switch (job.kind) {
-    RunningKind.sync => t.jobsSyncPaused,
+    RunningKind.sync => t.jobsSyncStopped,
     RunningKind.import => t.jobsImportStopped(job.done ?? 0, job.of ?? 0),
     RunningKind.transcripts ||
     RunningKind.photoTexts ||

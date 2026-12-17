@@ -6,7 +6,8 @@
 //! when that is known, since when, and offers Abort, which stops it at
 //! its next safe point; the Agenda's first read, which the window waits
 //! for, offers none. What Abort stopped stays listed under them while the
-//! app runs, with how far it came, and what Abort paused offers Go on.
+//! app runs, with how far it came. Pause holds a job that can go on
+//! where it stopped, and Resume goes on with it (obf-1325).
 //! View ▸ Running and a click on the line under the menu bar open it.
 
 use std::time::Instant;
@@ -30,10 +31,10 @@ pub const MAX_ENDED: usize = 10;
 /// Which job a row is, for its Abort and Go on.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum JobId {
-    /// The syncs of this Device: the shared folder's rounds and the
-    /// joins of and answers to its paired Devices, a row for each
-    /// counterpart (obf-1324).
-    Sync,
+    /// The syncs of this Device with one counterpart (obf-1324): the
+    /// shared folder's rounds ([`FOLDER`]), or the joins of and answers to
+    /// the paired Device of this id.
+    Sync(String),
     Import,
     /// The Transcripts, Photo Texts or Attachment Texts being read.
     Reading(Kind),
@@ -55,6 +56,9 @@ pub enum Abort {
     Offered,
     /// It was pressed; the job stops at its next safe point.
     Stopping,
+    /// Pause was pressed; the job is held at its next safe point
+    /// (obf-1325).
+    Pausing,
     /// The job cannot be stopped: the window waits for it.
     No,
 }
@@ -72,6 +76,11 @@ pub struct Job {
     pub abort: Abort,
     /// What Abort does, where it does more or less than stop at once.
     pub abort_does: Option<String>,
+    /// Whether it can go on where it stopped, so Pause is offered
+    /// (obf-1325).
+    pub pausable: bool,
+    /// Whether Pause holds it; Resume is offered then.
+    pub paused: bool,
 }
 
 /// One job Abort stopped or paused, as the page lists it.
@@ -82,20 +91,17 @@ pub struct Ended {
     pub what: String,
     /// How it ended: "Stopped: 120 of 340 imported".
     pub said: String,
-    /// Whether it was only paused, Go on starting it again.
-    pub goes_on: bool,
 }
 
 /// What a click on the page asks for.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Act {
     Abort(JobId),
-    GoOn(JobId),
+    Pause(JobId),
+    Resume(JobId),
 }
 
-/// The jobs Abort ended for good, the newest first, while the app runs;
-/// the paused ones are read from where they pause, never dropped from
-/// here.
+/// The jobs Abort ended for good, the newest first, while the app runs.
 #[derive(Default)]
 pub struct Stopped {
     ended: Vec<Ended>,
@@ -145,6 +151,9 @@ pub fn page(
                     if let Some(at) = job.since {
                         ui.label(RichText::new(since(at)).color(weak));
                     }
+                    if job.paused && job.abort == Abort::Offered {
+                        ui.label(RichText::new(t.jobs_paused()).color(weak));
+                    }
                     if let Some(does) = &job.abort_does
                         && job.abort == Abort::Offered
                     {
@@ -152,12 +161,27 @@ pub fn page(
                     }
                     match job.abort {
                         Abort::Offered => {
-                            if crate::alt_keys::button(ui, t.running_abort(), text).clicked() {
-                                asked = Some(Act::Abort(job.id.clone()));
-                            }
+                            ui.horizontal(|ui| {
+                                if job.pausable {
+                                    let (label, act) = if job.paused {
+                                        (t.jobs_resume(), Act::Resume(job.id.clone()))
+                                    } else {
+                                        (t.jobs_pause(), Act::Pause(job.id.clone()))
+                                    };
+                                    if crate::alt_keys::button(ui, label, text).clicked() {
+                                        asked = Some(act);
+                                    }
+                                }
+                                if crate::alt_keys::button(ui, t.running_abort(), text).clicked() {
+                                    asked = Some(Act::Abort(job.id.clone()));
+                                }
+                            });
                         }
                         Abort::Stopping => {
                             ui.label(RichText::new(t.running_stopping()).color(weak));
+                        }
+                        Abort::Pausing => {
+                            ui.label(RichText::new(t.jobs_pausing()).color(weak));
                         }
                         Abort::No => {}
                     }
@@ -172,10 +196,6 @@ pub fn page(
                 card(ui, tones, |ui| {
                     ui.label(RichText::new(&job.what).strong());
                     ui.label(RichText::new(&job.said).color(text));
-                    if job.goes_on && crate::alt_keys::button(ui, t.running_go_on(), text).clicked()
-                    {
-                        asked = Some(Act::GoOn(job.id.clone()));
-                    }
                 });
             }
         });

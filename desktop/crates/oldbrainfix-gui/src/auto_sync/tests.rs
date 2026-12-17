@@ -178,14 +178,14 @@ fn only_own_hosting_devices_switched_on_are_joined_and_none_while_paused() -> Te
     // Nobody answers at its address: tried all the same, once, and the
     // sync line does not move for it.
     store.set_hand_address("zz-desk", "127.0.0.1:1")?;
-    syncing.pause();
+    syncing.pause("zz-desk");
     assert!(joining.step(&store, "Desk", &syncing, &stop).is_empty());
     assert_eq!(
         joining.met().last("zz-desk"),
         None,
         "not tried while paused"
     );
-    syncing.go_on();
+    syncing.resume("zz-desk");
     let woken = wakes.load(Ordering::SeqCst);
     assert!(joining.step(&store, "Desk", &syncing, &stop).is_empty());
     let tried = joining.met().last("zz-desk").ok_or("tried")?;
@@ -238,7 +238,7 @@ fn sync_now_joins_a_paired_device_at_once_with_its_switch_off_and_while_paused()
     let port = hosting.port().ok_or("hosting")?;
     b.set_hand_address(&id, &format!("127.0.0.1:{port}"))?;
     let syncing = Syncing::default();
-    syncing.pause();
+    syncing.pause(&id);
     let stop = AtomicBool::new(false);
     let mut joining = PairedJoining::new(Duration::from_secs(60), false);
     let (alone, asked) = std::thread::scope(|s| {

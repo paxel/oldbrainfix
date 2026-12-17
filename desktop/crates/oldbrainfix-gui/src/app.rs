@@ -3229,6 +3229,9 @@ pub struct App {
     /// The jobs Abort stopped on the page Running (obf-1078), while the
     /// app runs.
     stopped_jobs: running::Stopped,
+    /// The readers Abort stopped until the next start (obf-1325); the
+    /// others stopped are held by Pause.
+    aborted_readers: Vec<enrich::Kind>,
     /// Asks the system's dialog for the folder a vault goes into, or is
     /// rebuilt from (#267).
     vault_picker: FolderPicker,
@@ -3996,6 +3999,7 @@ impl App {
             trash_emptying: TrashEmptying::default(),
             grooming: GroomingPlace::default(),
             stopped_jobs: running::Stopped::default(),
+            aborted_readers: Vec::new(),
             vault_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).picked_folder()),
             vault: VaultJob::default(),
             item_saver: Box::new(|title, name| item_dialog(title).set_file_name(name).saved_file()),
@@ -5787,22 +5791,39 @@ impl App {
     fn jobs(&self) -> Vec<Job> {
         let t = self.t;
         let mut jobs = Vec::new();
-        // A row for each counterpart syncing now (obf-1324).
+        // A row for each counterpart syncing now (obf-1324), and for each
+        // Pause holds (obf-1325).
         if let Some(syncing) = self.syncing.as_ref() {
-            for (with, since) in syncing.with() {
-                let who = running::sync_counterpart(&t, &self.store, &with)
-                    .unwrap_or_else(|_| t.running_sync().to_string());
+            let with = syncing.with();
+            let (held, stopped) = (syncing.held(), syncing.stopped());
+            for (id, since) in &with {
                 jobs.push(Job {
-                    id: JobId::Sync,
-                    what: t.jobs_sync_with(&who),
+                    id: JobId::Sync(id.clone()),
+                    what: self.sync_what(id),
                     far: None,
-                    since: Some(since),
-                    abort: if syncing.paused() {
+                    since: Some(*since),
+                    abort: if stopped.contains(id) {
                         Abort::Stopping
+                    } else if held.contains(id) {
+                        Abort::Pausing
                     } else {
                         Abort::Offered
                     },
-                    abort_does: Some(t.running_sync_abort().to_string()),
+                    abort_does: Some(t.jobs_sync_abort().to_string()),
+                    pausable: true,
+                    paused: false,
+                });
+            }
+            for id in held.iter().filter(|id| !with.iter().any(|(w, _)| w == *id)) {
+                jobs.push(Job {
+                    id: JobId::Sync(id.clone()),
+                    what: self.sync_what(id),
+                    far: None,
+                    since: None,
+                    abort: Abort::Offered,
+                    abort_does: Some(t.jobs_sync_abort().to_string()),
+                    pausable: true,
+                    paused: true,
                 });
             }
         }
@@ -5821,10 +5842,26 @@ impl App {
                     Abort::Offered
                 },
                 abort_does: Some(t.running_import_abort().to_string()),
+                pausable: true,
+                paused: self.import.paused(),
             });
         }
         for (enricher, kind) in self.enrichers() {
+            let aborted = self.aborted_readers.contains(&kind);
             let Some((since, done, of)) = enricher.busy() else {
+                // Held by Pause, nothing being read (obf-1325).
+                if enricher.stopped() && !aborted {
+                    jobs.push(Job {
+                        id: JobId::Reading(kind),
+                        what: reading_what(&t, kind).to_string(),
+                        far: None,
+                        since: None,
+                        abort: Abort::Offered,
+                        abort_does: Some(t.jobs_read_abort().to_string()),
+                        pausable: true,
+                        paused: true,
+                    });
+                }
                 continue;
             };
             jobs.push(Job {
@@ -5832,12 +5869,14 @@ impl App {
                 what: reading_what(&t, kind).to_string(),
                 far: Some(t.running_read(done as i64, of as i64)),
                 since: Some(since),
-                abort: if enricher.stopped() {
-                    Abort::Stopping
-                } else {
-                    Abort::Offered
+                abort: match (enricher.stopped(), aborted) {
+                    (true, true) => Abort::Stopping,
+                    (true, false) => Abort::Pausing,
+                    (false, _) => Abort::Offered,
                 },
-                abort_does: Some(t.running_read_abort().to_string()),
+                abort_does: Some(t.jobs_read_abort().to_string()),
+                pausable: true,
+                paused: false,
             });
         }
         if let Some(model) = &self.speech
@@ -5869,6 +5908,8 @@ impl App {
                     Abort::Offered
                 },
                 abort_does: None,
+                pausable: true,
+                paused: model.paused(),
             });
         }
         for deleting in self.deletions.list() {
@@ -5884,6 +5925,8 @@ impl App {
                     Abort::Offered
                 },
                 abort_does: Some(t.running_area_abort().to_string()),
+                pausable: false,
+                paused: false,
                 id: JobId::AreaDeletion(deleting.area_id),
             });
         }
@@ -5896,6 +5939,8 @@ impl App {
                 since: Some(since),
                 abort: Abort::No,
                 abort_does: None,
+                pausable: false,
+                paused: false,
             });
         }
         for opening in self
@@ -5910,6 +5955,8 @@ impl App {
                 since: Some(opening.since),
                 abort: Abort::Offered,
                 abort_does: Some(t.running_pack_abort().to_string()),
+                pausable: false,
+                paused: false,
             });
         }
         for opening in self
@@ -5924,6 +5971,8 @@ impl App {
                 since: Some(opening.since),
                 abort: Abort::Offered,
                 abort_does: Some(t.desk_running_axt_abort().to_string()),
+                pausable: false,
+                paused: false,
             });
         }
         // The window waits for it: no Abort.
@@ -5935,40 +5984,50 @@ impl App {
                 since: None,
                 abort: Abort::No,
                 abort_does: None,
+                pausable: false,
+                paused: false,
             });
         }
         jobs
     }
 
-    /// The jobs Abort paused once what was under way ended (obf-1078),
-    /// read from where they pause, each with Go on: the automatic syncs,
-    /// and the reading of Transcripts, Photo Texts and Attachment Texts.
+    /// The jobs Abort stopped until the next start (obf-1325), read from
+    /// where they stop: the syncs that no longer run, and the reading of
+    /// Transcripts, Photo Texts and Attachment Texts.
     fn paused_jobs(&self) -> Vec<Ended> {
         let t = self.t;
-        let mut paused = Vec::new();
-        if self
-            .syncing
-            .as_ref()
-            .is_some_and(|s| s.paused() && !s.running())
-        {
-            paused.push(Ended {
-                id: JobId::Sync,
-                what: t.running_sync().to_string(),
-                said: t.running_sync_paused().to_string(),
-                goes_on: true,
-            });
-        }
-        for (enricher, kind) in self.enrichers() {
-            if enricher.stopped() && enricher.busy().is_none() {
-                paused.push(Ended {
-                    id: JobId::Reading(kind),
-                    what: reading_what(&t, kind).to_string(),
-                    said: t.running_read_stopped().to_string(),
-                    goes_on: true,
+        let mut stopped = Vec::new();
+        if let Some(syncing) = self.syncing.as_ref() {
+            let with = syncing.with();
+            for id in syncing.stopped() {
+                if with.iter().any(|(w, _)| *w == id) {
+                    continue;
+                }
+                stopped.push(Ended {
+                    what: self.sync_what(&id),
+                    said: t.jobs_sync_stopped().to_string(),
+                    id: JobId::Sync(id),
                 });
             }
         }
-        paused
+        for (enricher, kind) in self.enrichers() {
+            if self.aborted_readers.contains(&kind) && enricher.busy().is_none() {
+                stopped.push(Ended {
+                    id: JobId::Reading(kind),
+                    what: reading_what(&t, kind).to_string(),
+                    said: t.jobs_read_stopped().to_string(),
+                });
+            }
+        }
+        stopped
+    }
+
+    /// What the sync with `id` is, as its row names it (obf-1324).
+    fn sync_what(&self, id: &str) -> String {
+        let t = self.t;
+        let who = running::sync_counterpart(&t, &self.store, id)
+            .unwrap_or_else(|_| t.running_sync().to_string());
+        t.jobs_sync_with(&who)
     }
 
     /// The threads reading Transcripts, Photo Texts and Attachment Texts
@@ -6019,10 +6078,10 @@ impl App {
     fn running_act(&mut self, act: running::Act) {
         let t = self.t;
         match act {
-            // Listed as paused once the round under way ended.
-            running::Act::Abort(JobId::Sync) => {
+            // Listed as stopped once the round under way ended.
+            running::Act::Abort(JobId::Sync(id)) => {
                 if let Some(syncing) = &self.syncing {
-                    syncing.pause();
+                    syncing.abort(&id);
                 }
             }
             // Said once it has stopped, with how far it came.
@@ -6032,6 +6091,9 @@ impl App {
                 if let Some((enricher, _)) = self.enrichers().into_iter().find(|(_, k)| *k == kind)
                 {
                     enricher.stop();
+                }
+                if !self.aborted_readers.contains(&kind) {
+                    self.aborted_readers.push(kind);
                 }
             }
             running::Act::Abort(JobId::SpeechModel) => {
@@ -6053,7 +6115,6 @@ impl App {
                         }
                         .to_string(),
                         said: t.running_model_stopped().to_string(),
-                        goes_on: false,
                     });
                 }
             }
@@ -6069,7 +6130,6 @@ impl App {
                     id: JobId::PackOpening,
                     what: t.pack_opening().to_string(),
                     said: t.running_pack_stopped().to_string(),
-                    goes_on: false,
                 });
             }
             running::Act::Abort(JobId::AxtOpening) => {
@@ -6084,19 +6144,45 @@ impl App {
                     id: JobId::AxtOpening,
                     what: t.desk_axt_opening().to_string(),
                     said: t.desk_running_axt_stopped().to_string(),
-                    goes_on: false,
                 });
             }
             running::Act::Abort(JobId::AgendaRead | JobId::TrashEmptying) => {}
-            running::Act::GoOn(JobId::Sync) => self.sync_goes_on(),
-            running::Act::GoOn(JobId::Reading(kind)) => {
+            running::Act::Pause(JobId::Sync(id)) => {
+                if let Some(syncing) = &self.syncing {
+                    syncing.pause(&id);
+                }
+            }
+            running::Act::Resume(JobId::Sync(id)) => {
+                if let Some(syncing) = &self.syncing {
+                    syncing.resume(&id);
+                }
+            }
+            running::Act::Pause(JobId::Import) => self.import.pause(),
+            running::Act::Resume(JobId::Import) => self.import.resume(),
+            running::Act::Pause(JobId::Reading(kind)) => {
+                if let Some((enricher, _)) = self.enrichers().into_iter().find(|(_, k)| *k == kind)
+                {
+                    enricher.stop();
+                }
+            }
+            running::Act::Resume(JobId::Reading(kind)) => {
                 if let Some((enricher, _)) = self.enrichers().into_iter().find(|(_, k)| *k == kind)
                 {
                     enricher.go_on();
                 }
             }
-            // Only those two pause.
-            running::Act::GoOn(_) => {}
+            running::Act::Pause(JobId::SpeechModel) => {
+                if let Some(model) = &self.speech {
+                    model.pause();
+                }
+            }
+            running::Act::Resume(JobId::SpeechModel) => {
+                if let Some(model) = &self.speech {
+                    model.resume();
+                }
+            }
+            // The others do not pause (obf-1325).
+            running::Act::Pause(_) | running::Act::Resume(_) => {}
         }
     }
 
@@ -6110,7 +6196,6 @@ impl App {
             id: JobId::Import,
             what,
             said: said.clone(),
-            goes_on: false,
         });
         match &mut self.notice_dialog {
             Some((notice, Dialog::Imported { details, .. })) => {
@@ -8715,10 +8800,10 @@ impl App {
         }
     }
 
-    /// Ends a pause of the automatic syncs Abort began on the page
-    /// Running (obf-1078): syncing now by hand syncs on from then.
+    /// Ends every pause and stop of the syncs on the page Running
+    /// (obf-1325): syncing now by hand syncs on from then.
     fn sync_goes_on(&self) {
-        if let Some(syncing) = self.syncing.as_ref().filter(|s| s.paused()) {
+        if let Some(syncing) = self.syncing.as_ref().filter(|s| s.any_off()) {
             syncing.go_on();
         }
     }
@@ -13327,8 +13412,9 @@ impl App {
             Action::Sync(SyncAction::AutoSync(id, on)) => self.store.set_auto_sync(&id, on)?,
             // The joining thread joins it at its next look (obf-1298).
             Action::Sync(SyncAction::SyncNow(id)) => {
-                self.sync_goes_on();
                 if let Some(syncing) = &self.syncing {
+                    // Sync now ends its pause and its stop (obf-1325).
+                    syncing.let_go(&id);
                     syncing.ask(&id);
                 }
             }
@@ -17567,7 +17653,6 @@ impl App {
                                 what: t.running_area_deletion(&self.area_called(&area_id)),
                                 said: t.running_area_stopped(moved as i64, of as i64),
                                 id: JobId::AreaDeletion(area_id),
-                                goes_on: false,
                             });
                         }
                         Err(details) => self.announce_failure(

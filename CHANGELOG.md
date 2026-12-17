@@ -5,8 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [1.3.0]
 
+### Added
+
+- Pause and Resume on the page Running hold a sync, an Import, the reading or the speech model's download and go on where it stopped. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))
+
 ### Changed
 
+- Abort on the page Running stops only that sync, until Sync now or the next start; Go on is gone, Resume follows Pause. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))
 - The page Running shows each sync under way on its own row, named by whom it is with, such as "Desk" or "Family: Anna, Ben". ([obf-1324](https://github.com/paxel/oldbrainfix/issues/655))
 
 ---

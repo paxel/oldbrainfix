@@ -352,6 +352,14 @@ class MainActivity : FlutterActivity() {
                         speech.cancel()
                         result.success(null)
                     }
+                    "pause" -> {
+                        speech.pause()
+                        result.success(null)
+                    }
+                    "resume" -> {
+                        speech.resume()
+                        result.success(null)
+                    }
                     "install" -> inBackground(result) { speech.install() }
                     "discard" -> inBackground(result) {
                         speech.discard()

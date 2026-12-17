@@ -389,3 +389,71 @@ fn a_file_of_the_users_own_may_be_either_model() -> io::Result<()> {
     assert_eq!(dir.check(), Some(WhisperModel::Base));
     Ok(())
 }
+
+/// Answers `first`, raising `pause` as it does, then fails, as a
+/// connection a pause outlasted does.
+struct Breaks {
+    first: Option<Vec<u8>>,
+    pause: std::sync::Arc<AtomicBool>,
+}
+
+impl Read for Breaks {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        match self.first.take() {
+            Some(first) => {
+                let n = first.len().min(buffer.len());
+                buffer[..n].copy_from_slice(&first[..n]);
+                self.pause.store(true, Ordering::SeqCst);
+                Ok(n)
+            }
+            None => Err(io::Error::other("connection reset")),
+        }
+    }
+}
+
+#[test]
+fn a_held_download_whose_connection_broke_goes_on_where_it_stopped() -> io::Result<()> {
+    let pause = std::sync::Arc::new(AtomicBool::new(false));
+    let stop = AtomicBool::new(false);
+    let lower = pause.clone();
+    let resume = std::thread::spawn(move || {
+        while !lower.load(Ordering::SeqCst) {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        lower.store(false, Ordering::SeqCst);
+    });
+    let reopen = |from: u64| -> io::Result<Box<dyn Read + Send>> {
+        assert_eq!(from, 2, "where it stopped");
+        Ok(Box::new(io::Cursor::new(b"c".to_vec())))
+    };
+    let breaks = Breaks {
+        first: Some(b"ab".to_vec()),
+        pause: pause.clone(),
+    };
+    let held = Held::new(Box::new(breaks), &stop, &pause, Some(Box::new(reopen)));
+    let mut out = Vec::new();
+    let hash = copy_hashing(held, &mut out, &stop, |_| {})?;
+    let _ = resume.join();
+    assert_eq!(out, b"abc");
+    assert_eq!(
+        hash.as_deref(),
+        Some("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+    );
+    Ok(())
+}
+
+#[test]
+fn a_read_that_fails_without_a_pause_is_not_taken_up_again() {
+    let pause = AtomicBool::new(false);
+    let stop = AtomicBool::new(false);
+    let reopen =
+        |_: u64| -> io::Result<Box<dyn Read + Send>> { Ok(Box::new(io::Cursor::new(Vec::new()))) };
+    let broken = Breaks {
+        first: None,
+        pause: std::sync::Arc::new(AtomicBool::new(false)),
+    };
+    let mut held = Held::new(Box::new(broken), &stop, &pause, Some(Box::new(reopen)));
+    let mut buffer = [0u8; 4];
+    assert!(held.read(&mut buffer).is_err());
+}

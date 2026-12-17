@@ -8140,10 +8140,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get jobsStopping => 'Stopping…';
 
   @override
-  String get jobsStopped => 'Stopped';
+  String get jobsPause => 'Pause';
 
   @override
-  String get jobsGoOn => 'Go on';
+  String get jobsResume => 'Resume';
+
+  @override
+  String get jobsPaused => 'Paused';
+
+  @override
+  String get jobsPausing => 'Pausing…';
+
+  @override
+  String get jobsStopped => 'Stopped';
 
   @override
   String get jobsSync => 'Sync with a Device';
@@ -8155,11 +8164,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get jobsSyncAbort =>
-      'The sync under way ends first. Then this Device does not sync on its own until Sync now, Go on or the next start.';
+      'The sync under way ends first. Then there is no sync with it until Sync now or the next start.';
 
   @override
-  String get jobsSyncPaused =>
-      'Paused: this Device does not sync on its own until Sync now, Go on or the next start.';
+  String get jobsSyncStopped =>
+      'Stopped: no sync with it until Sync now or the next start.';
 
   @override
   String jobsImport(String name) {
@@ -8193,11 +8202,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get jobsReadAbort =>
-      'The one being read ends first. The others wait until Go on or the next start.';
+      'The one being read ends first. The others wait until the next start.';
 
   @override
   String get jobsReadStopped =>
-      'Stopped: the others wait until Go on or the next start.';
+      'Stopped: the others wait until the next start.';
 
   @override
   String get jobsModelDownload => 'Downloading the speech model';

@@ -200,10 +200,19 @@ class AutoSync extends ChangeNotifier {
   );
   final _with = <String, ({int count, DateTime since})>{};
 
-  /// Whether Abort on the page Running paused the automatic syncs
-  /// (obf-1078), until [goOn] or the next start.
-  bool get paused => _paused;
-  var _paused = false;
+  /// The counterparts Pause on the page Running holds (obf-1325): no
+  /// sync with them starts until [resume], a sync by hand or the next
+  /// start. A paired Device's id or [folderId].
+  Set<String> get held => Set.unmodifiable(_held);
+  final _held = <String>{};
+
+  /// The counterparts Abort on the page Running stopped (obf-1325): no
+  /// sync with them starts until a sync by hand or the next start.
+  Set<String> get stopped => Set.unmodifiable(_stopped);
+  final _stopped = <String>{};
+
+  /// Whether no sync with [id] may start on its own now.
+  bool _off(String id) => _held.contains(id) || _stopped.contains(id);
 
   final _schedule = AutoSyncSchedule();
 
@@ -296,15 +305,18 @@ class AutoSync extends ChangeNotifier {
   /// with every sync by hand.
   void syncNow(String id) {
     if (_disposed || _asked.contains(id)) return;
-    goOn();
+    _let(id);
     _asked.add(id);
     paired.value++;
     unawaited(_run());
   }
 
+  /// The counterparts synced on their own, without those held or
+  /// stopped on the page Running (obf-1325).
   List<String> get _devices => [
-    for (final device in store.autoSyncDevices()) device.id,
-    if (store.syncFolder != null) folderId,
+    for (final device in store.autoSyncDevices())
+      if (!_off(device.id)) device.id,
+    if (store.syncFolder != null && !_off(folderId)) folderId,
   ];
 
   /// Folder syncs one after the other, never two at once.
@@ -449,7 +461,7 @@ class AutoSync extends ChangeNotifier {
       onSession: _hostSession,
       // A joiner's entries merge where the joins do (#225); paused on
       // the page Running (obf-1078), it comes back later on its own.
-      merging: (request) => _paused
+      merging: (request) => _off(request.headers[deviceHeader] ?? '')
           ? Future.value((const HostResponse.status(503), null))
           : runner.host(store, request, name: name),
     );
@@ -575,26 +587,46 @@ class AutoSync extends ChangeNotifier {
     _arm();
   }
 
-  /// Pauses the automatic syncs (obf-1078): a folder round or a join
-  /// under way cannot be cut in the middle and ends; after it, none
-  /// starts on its own, and a paired Device asking to sync is told to
-  /// come back later, until [goOn] or the next start.
-  void pause() {
-    if (_paused || _disposed) return;
-    _paused = true;
-    _timer?.cancel();
+  /// Pause on the page Running (obf-1325): a folder round or a join
+  /// with [id] under way cannot be cut in the middle and ends; after
+  /// it, none starts on its own, and the paired Device [id] asking to
+  /// sync is told to come back later, until [resume], a sync by hand or
+  /// the next start.
+  void pause(String id) => _hold(_held, id);
+
+  /// Abort on the page Running (obf-1325): as [pause], but no [resume];
+  /// only a sync by hand or the next start syncs with [id] again.
+  void abort(String id) {
+    _held.remove(id);
+    _hold(_stopped, id);
+  }
+
+  void _hold(Set<String> into, String id) {
+    if (_disposed || !into.add(id)) return;
+    _arm();
     // A Sync now not begun yet is let go (obf-1298).
-    if (_asked.isNotEmpty) {
-      _asked.clear();
-      paired.value++;
-    }
+    if (_asked.remove(id)) paired.value++;
     notifyListeners();
   }
 
-  /// Ends the pause [pause] began, syncing every Device at once.
+  /// Ends the pause [pause] began for [id], syncing with it at once.
+  void resume(String id) {
+    if (_disposed || !_held.remove(id)) return;
+    notifyListeners();
+    _wantAll();
+  }
+
+  /// A sync by hand with [id] ends its pause and its stop.
+  void _let(String id) {
+    if (_held.remove(id) | _stopped.remove(id)) notifyListeners();
+  }
+
+  /// A sync by hand, such as Pairing, ends every pause and stop on the
+  /// page Running, syncing every counterpart at once.
   void goOn() {
-    if (!_paused || _disposed) return;
-    _paused = false;
+    if (_disposed || (_held.isEmpty && _stopped.isEmpty)) return;
+    _held.clear();
+    _stopped.clear();
     notifyListeners();
     _wantAll();
   }
@@ -602,7 +634,7 @@ class AutoSync extends ChangeNotifier {
   /// Sets the timer for the next Device due, while the app shows.
   void _arm() {
     _timer?.cancel();
-    if (!_open || _disposed || _running || _paused) return;
+    if (!_open || _disposed || _running) return;
     final next = _schedule.next(_devices);
     if (next == null) return;
     final wait = next.difference(clock());
@@ -612,10 +644,10 @@ class AutoSync extends ChangeNotifier {
   }
 
   Future<void> _run() async {
-    if (_running || _disposed || _paused) return;
+    if (_running || _disposed) return;
     _running = true;
     try {
-      while (!_disposed && !_paused) {
+      while (!_disposed) {
         // Sync now first (obf-1298): only a Device that hosts can be
         // joined; an ask for any other ends here.
         final asked = [
@@ -628,7 +660,7 @@ class AutoSync extends ChangeNotifier {
         }
         final due = _schedule.take(_devices, clock());
         if (due.isEmpty && asked.isEmpty) break;
-        if (due.contains(folderId)) {
+        if (due.contains(folderId) && !_off(folderId)) {
           try {
             await syncFolder();
           } on Object {
@@ -638,14 +670,14 @@ class AutoSync extends ChangeNotifier {
         final devices = [
           ...asked,
           for (final d in store.autoSyncDevices())
-            if (due.contains(d.id) && !_asked.contains(d.id)) d,
+            if (due.contains(d.id) && !_asked.contains(d.id) && !_off(d.id)) d,
         ];
         if (devices.isEmpty) continue;
         final name = await deviceName();
         for (final device in devices) {
           if (_disposed) return;
-          // Paused meanwhile: the Device after the one under way waits.
-          if (_paused) break;
+          // Held meanwhile (obf-1325): it waits.
+          if (_off(device.id)) continue;
           await _join(device, name);
           if (_disposed) return;
           if (_asked.remove(device.id)) paired.value++;

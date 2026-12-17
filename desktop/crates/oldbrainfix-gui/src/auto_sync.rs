@@ -46,10 +46,11 @@ pub struct Syncing {
     running: Arc<AtomicUsize>,
     /// Since when syncs run without a pause, while any does.
     since: Arc<Mutex<Option<Instant>>>,
-    /// Raised by Abort on the page Running (obf-1078): what runs ends,
-    /// and no automatic sync starts until Sync now or Go on lowers it,
-    /// or the app starts again.
-    paused: Arc<AtomicBool>,
+    /// The counterparts Pause and Abort on the page Running hold
+    /// (obf-1325): what runs with them ends, and no sync with them starts
+    /// on its own until Resume (only after Pause), a sync by hand or the
+    /// next start.
+    off: Arc<Mutex<Off>>,
     /// What the paired Devices' rows show and ask of [`PairedJoining`]
     /// (obf-1298).
     nearby: Arc<Mutex<Nearby>>,
@@ -68,6 +69,13 @@ pub const FOLDER: &str = "\u{0}folder";
 /// names no Device.
 pub const SOMEONE: &str = "";
 
+/// The counterparts Pause holds and those Abort stopped (obf-1325).
+#[derive(Default)]
+struct Off {
+    held: Vec<String>,
+    stopped: Vec<String>,
+}
+
 /// The paired Devices as the joining thread sees them for the Sync
 /// dialog (obf-1298): which mDNS finds on the network now, and which
 /// Sync now asked to join, in turn, each until its join ended.
@@ -83,7 +91,7 @@ impl Syncing {
         Syncing {
             running: Arc::default(),
             since: Arc::default(),
-            paused: Arc::default(),
+            off: Arc::default(),
             nearby: Arc::default(),
             with: Arc::default(),
             wake: Some(Arc::new(wake)),
@@ -114,24 +122,88 @@ impl Syncing {
         self.since.lock().ok().and_then(|since| *since)
     }
 
-    /// Pauses the automatic syncs (obf-1078): a round or answer under
-    /// way cannot be cut in the middle and ends; after it, the shared
-    /// folder is not synced on its own, and a paired Device asking to sync
-    /// is told to come back later, until [`Syncing::go_on`].
-    pub fn pause(&self) {
-        self.paused.store(true, Ordering::SeqCst);
+    /// Pause on the page Running (obf-1325): a round or answer with `id`
+    /// under way cannot be cut in the middle and ends; after it, none
+    /// starts on its own, and the paired Device `id` asking to sync is
+    /// told to come back later, until [`Syncing::resume`], a sync by hand
+    /// or the next start. `id` is a paired Device's or [`FOLDER`].
+    pub fn pause(&self, id: &str) {
+        if let Ok(mut off) = self.off.lock()
+            && !off.held.iter().any(|held| held == id)
+            && !off.stopped.iter().any(|stopped| stopped == id)
+        {
+            off.held.push(id.to_string());
+        }
         self.wake();
     }
 
-    /// Ends the pause [`Syncing::pause`] began.
+    /// Abort on the page Running (obf-1325): as [`Syncing::pause`], but
+    /// no Resume; only a sync by hand or the next start syncs with `id`
+    /// again.
+    pub fn abort(&self, id: &str) {
+        if let Ok(mut off) = self.off.lock() {
+            off.held.retain(|held| held != id);
+            if !off.stopped.iter().any(|stopped| stopped == id) {
+                off.stopped.push(id.to_string());
+            }
+        }
+        self.wake();
+    }
+
+    /// Ends the pause [`Syncing::pause`] began for `id`.
+    pub fn resume(&self, id: &str) {
+        if let Ok(mut off) = self.off.lock() {
+            off.held.retain(|held| held != id);
+        }
+        self.wake();
+    }
+
+    /// A sync by hand with `id` ends its pause and its stop.
+    pub fn let_go(&self, id: &str) {
+        if let Ok(mut off) = self.off.lock() {
+            off.held.retain(|held| held != id);
+            off.stopped.retain(|stopped| stopped != id);
+        }
+        self.wake();
+    }
+
+    /// A sync by hand ends every pause and stop on the page Running.
     pub fn go_on(&self) {
-        self.paused.store(false, Ordering::SeqCst);
+        if let Ok(mut off) = self.off.lock() {
+            off.held.clear();
+            off.stopped.clear();
+        }
         self.wake();
     }
 
-    /// Whether the automatic syncs are paused.
-    pub fn paused(&self) -> bool {
-        self.paused.load(Ordering::SeqCst)
+    /// The counterparts Pause holds, in the order paused.
+    pub fn held(&self) -> Vec<String> {
+        self.off
+            .lock()
+            .map(|off| off.held.clone())
+            .unwrap_or_default()
+    }
+
+    /// The counterparts Abort stopped, in the order stopped.
+    pub fn stopped(&self) -> Vec<String> {
+        self.off
+            .lock()
+            .map(|off| off.stopped.clone())
+            .unwrap_or_default()
+    }
+
+    /// Whether no sync with `id` may start on its own now.
+    pub fn off(&self, id: &str) -> bool {
+        self.off
+            .lock()
+            .is_ok_and(|off| off.held.iter().chain(&off.stopped).any(|o| o == id))
+    }
+
+    /// Whether any pause or stop of the page Running holds a sync.
+    pub fn any_off(&self) -> bool {
+        self.off
+            .lock()
+            .is_ok_and(|off| !off.held.is_empty() || !off.stopped.is_empty())
     }
 
     /// Whether mDNS finds the paired Device `id` on the network now
@@ -382,20 +454,20 @@ impl PairedHosting {
         let mut sessions = Vec::new();
         let mut next = host.wait_request(wait);
         while let Some(request) = next {
-            // Paused on the page Running (obf-1078): the Device tries
-            // again on its own later.
-            if syncing.paused() {
-                request.reply(oldbrainfix_core::lan::Response::status(503));
-                next = host.next_request();
-                continue;
-            }
-            let legacy = self.legacy.as_ref();
             // Who asks, as it says, only for its row (obf-1324); the serve
             // proves it.
             let who = request
                 .header(oldbrainfix_core::lan::DEVICE_HEADER)
                 .unwrap_or(SOMEONE)
                 .to_string();
+            // Paused on the page Running (obf-1325): the Device tries
+            // again on its own later.
+            if syncing.off(&who) {
+                request.reply(oldbrainfix_core::lan::Response::status(503));
+                next = host.next_request();
+                continue;
+            }
+            let legacy = self.legacy.as_ref();
             match syncing.during(&who, || store.serve_paired_with(&request, name, legacy)) {
                 Ok((response, session)) => {
                     request.reply(response);
@@ -568,9 +640,6 @@ impl PairedJoining {
             }
             syncing.answered(&id);
         }
-        if syncing.paused() {
-            return sessions;
-        }
         let devices = match PairedJoining::candidates(store) {
             Ok(devices) => devices,
             Err(e) => {
@@ -589,10 +658,13 @@ impl PairedJoining {
             }
         };
         for device in devices {
-            // Paused or ending meanwhile: the Device after the one under
-            // way waits.
-            if syncing.paused() || stop.load(Ordering::Relaxed) {
+            // Ending meanwhile: the Device after the one under way waits.
+            if stop.load(Ordering::Relaxed) {
                 break;
+            }
+            // Held or stopped on the page Running (obf-1325).
+            if syncing.off(&device.id) {
+                continue;
             }
             if !self.due(&own, &device.id, Instant::now()) {
                 continue;

@@ -67,8 +67,39 @@ class JobStop {
     }
   }
 
-  /// Takes the file away once the job ended, so none is left behind.
+  /// The file that holds the job before its next step while it is
+  /// there (obf-1325): Pause on the page Running.
+  String get holdPath => '$path.hold';
+
+  var _held = false;
+
+  /// Whether Pause holds the job.
+  bool get held => _held;
+
+  /// Holds the job before its next step, until [release]; where the
+  /// file cannot be written, it runs on and Pause stays offered.
+  void hold() {
+    try {
+      File(holdPath).writeAsBytesSync(const [], flush: true);
+      _held = true;
+    } on FileSystemException {
+      // It runs on.
+    }
+  }
+
+  /// Lets the job [hold] held go on where it stopped.
+  void release() {
+    _held = false;
+    try {
+      File(holdPath).deleteSync();
+    } on FileSystemException {
+      // Not there.
+    }
+  }
+
+  /// Takes the files away once the job ended, so none is left behind.
   void clear() {
+    release();
     try {
       File(path).deleteSync();
     } on FileSystemException {
@@ -79,6 +110,17 @@ class JobStop {
 
 /// Whether the [JobStop] at [path] was raised, asked where the job runs.
 bool _stopRaised(String path) => File(path).existsSync();
+
+/// Whether the stop at [path] was raised, waiting first while its hold
+/// is there (obf-1325): only where the job has an isolate of its own,
+/// as waiting blocks the isolate it runs in.
+bool _stopRaisedHeld(String path) {
+  final hold = File('$path.hold');
+  while (hold.existsSync() && !_stopRaised(path)) {
+    sleep(const Duration(milliseconds: 200));
+  }
+  return _stopRaised(path);
+}
 
 /// One Import as a job (obf-1061), telling how far the writing is.
 typedef ImportWork = LongWork<ImportSummary>;
@@ -181,7 +223,7 @@ Future<T> _isolated<T>(
     s,
     folders,
     (done, of) => told.send((done, of)),
-    () => _stopRaised(stop),
+    () => _stopRaisedHeld(stop),
   ),
   token: token,
 );
@@ -232,6 +274,26 @@ class ImportJob extends ChangeNotifier {
     final stop = _stop;
     if (stop == null || stop.raised) return;
     stop.raise();
+    notifyListeners();
+  }
+
+  /// Whether Pause holds it (obf-1325).
+  bool get paused => _stop?.held ?? false;
+
+  /// Holds it before its next Note, until [resume]; the app's end ends
+  /// it as Abort does, the Notes in staying.
+  void pause() {
+    final stop = _stop;
+    if (stop == null || stop.raised || stop.held) return;
+    stop.hold();
+    notifyListeners();
+  }
+
+  /// Goes on with the Notes [pause] held.
+  void resume() {
+    final stop = _stop;
+    if (stop == null || !stop.held) return;
+    stop.release();
     notifyListeners();
   }
 

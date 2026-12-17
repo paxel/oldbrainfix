@@ -725,7 +725,7 @@ void main() {
       expect(speech.transcribed, [first]);
       expect(notes.byId(one.id)?.text, block('buy more sauce'));
       expect(
-        find.text('Stopped: the others wait until Go on or the next start.'),
+        find.text('Stopped: the others wait until the next start.'),
         findsOneWidget,
       );
 
@@ -761,6 +761,29 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Nothing runs in the background.'), findsOneWidget);
+    });
+
+    testWidgets('Pause holds the speech model\'s download until Resume '
+        '(obf-1325)', (tester) async {
+      await start(tester);
+      await openModel(tester);
+      await choose(tester, base);
+      for (var i = 0; i < 4; i++) {
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await showAgenda(tester);
+      await openRunningPage(tester);
+      await tester.tap(find.byKey(const ValueKey('running-pause')));
+      await tester.pump();
+      expect(speech.pauses, 1);
+      expect(find.text('Paused'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('running-resume')));
+      await tester.pump();
+      expect(speech.resumes, 1);
+      expect(find.text('Paused'), findsNothing);
+      expect(find.text('Downloading the speech model'), findsOneWidget);
     });
   });
 

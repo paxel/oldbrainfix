@@ -5,7 +5,6 @@ fn ended(said: &str) -> Ended {
         id: JobId::Import,
         what: "job".into(),
         said: said.into(),
-        goes_on: false,
     }
 }
 
