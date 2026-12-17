@@ -3804,6 +3804,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileCardShowQrDetail => 'For someone next to you to scan.';
 
   @override
+  String get profileExchangeInPerson => 'Exchange in person';
+
+  @override
+  String get profileExchangeInPersonDetail =>
+      'Your QR and the camera, for someone next to you.';
+
+  @override
   String get profileCardNotYet =>
       'Sync with your other Device first, then try again.';
 
@@ -3825,11 +3832,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get personAdd => 'Add a person';
 
   @override
-  String get personAddDetail => 'From their Profile link or QR.';
+  String get personAddDetail => 'From a QR in a picture or their link.';
 
   @override
   String get personAddIntro =>
-      'Ask the person for their Profile: as a file through a messenger, which opens in Old Brain Fix, or as a QR on their phone next to you. A QR scanned in person marks them verified at once.';
+      'Ask the person to send their Profile through a messenger; the file opens in Old Brain Fix. A QR in a picture or a pasted link adds them here too. Next to you, use Exchange in person.';
 
   @override
   String get personAddScan => 'Scan their QR';
@@ -4924,7 +4931,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileCardNoAppFix =>
-      'Show your QR for them to scan instead, or install a messenger and send it again.';
+      'Use Exchange in person with someone next to you instead, or install a messenger and send it again.';
 
   @override
   String get cardNotAdded => 'Nobody was added from the card.';
@@ -4958,7 +4965,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileExchangeHint =>
-      'The other person scans this in Old Brain Fix, under Profile, Add a person. Your two Profiles go both ways at once, pictures included, and you are verified for them.';
+      'Whoever scans first starts it: the other person scans this QR under Exchange in person, or you scan theirs. Both Profiles go both ways at once, pictures included, and the one who scans takes the other as verified.';
 
   @override
   String get profileExchangeNetwork =>
@@ -5010,7 +5017,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileExchangeNoCodeFix =>
-      'Scan the QR code under Show my QR on the other person\'s Profile page.';
+      'Scan the QR code under Exchange in person on the other person\'s phone.';
 
   @override
   String get blockedFix =>

@@ -12,6 +12,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 ### Geändert
 
 - Ein Profil geht als AXT-Datei; persönlich tauschen zwei Geräte im selben Netz ihre Profile mit Bild, sobald eines den QR des anderen scannt. ([obf-1332](https://github.com/paxel/oldbrainfix/issues/663))
+- Eine Seite, „Persönlich austauschen“, zeigt deinen QR-Code über der Kamera, vom Profil und von „Menschen“ aus; wer zuerst scannt, startet den Austausch. ([obf-1331](https://github.com/paxel/oldbrainfix/issues/662))
 - Ein kleiner Kreis, der sich rechts in der Leiste dreht, ersetzt die laufende Linie, solange etwas läuft; ein Tippen öffnet „Im Hintergrund“. ([obf-1326](https://github.com/paxel/oldbrainfix/issues/657))
 - In Erweitert macht die Plakette Frosch unter Diese Notiz eine Notiz zum Frosch, mit Neuer Frosch bei einem gegessenen; „+“ bietet Erinnere mich und Einheit. ([obf-1327](https://github.com/paxel/oldbrainfix/issues/658))
 - Abbrechen auf der Seite „Im Hintergrund“ hält nur diese Synchronisierung an, bis „Jetzt synchronisieren“ oder zum nächsten Start; „Weiter“ entfällt. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))

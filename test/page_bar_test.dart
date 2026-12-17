@@ -80,7 +80,7 @@ List<String> _titles(AppLocalizations t) => [
   t.personAdd,
   t.photo,
   t.profileCropTitle,
-  t.profileQrTitle,
+  t.profileExchangeInPerson,
   t.profileTitle,
   t.reminder,
   t.restoreFoundTitle,

@@ -5972,6 +5972,18 @@ abstract class AppLocalizations {
   /// **'For someone next to you to scan.'**
   String get profileCardShowQrDetail;
 
+  /// On the Profile page, beside 'Send my Profile' and under People: opens the page to exchange Profiles with someone next to you, the own QR above the camera (obf-1331); also that page's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange in person'**
+  String get profileExchangeInPerson;
+
+  /// Under 'Exchange in person'.
+  ///
+  /// In en, this message translates to:
+  /// **'Your QR and the camera, for someone next to you.'**
+  String get profileExchangeInPersonDetail;
+
   /// The fix in the dialog behind 'profileCardNotMade': this Device's key is not bound to the Profile until it synced with another of the user's Devices.
   ///
   /// In en, this message translates to:
@@ -6011,16 +6023,16 @@ abstract class AppLocalizations {
   /// Under 'Add a person'.
   ///
   /// In en, this message translates to:
-  /// **'From their Profile link or QR.'**
+  /// **'From a QR in a picture or their link.'**
   String get personAddDetail;
 
   /// At the top of the 'Add a person' page.
   ///
   /// In en, this message translates to:
-  /// **'Ask the person for their Profile: as a file through a messenger, which opens in Old Brain Fix, or as a QR on their phone next to you. A QR scanned in person marks them verified at once.'**
+  /// **'Ask the person to send their Profile through a messenger; the file opens in Old Brain Fix. A QR in a picture or a pasted link adds them here too. Next to you, use Exchange in person.'**
   String get personAddIntro;
 
-  /// Takes a photo of the other person's Profile QR with the camera.
+  /// On Exchange in person, under the own QR: takes a photo of the other person's QR with the camera (obf-1331).
   ///
   /// In en, this message translates to:
   /// **'Scan their QR'**
@@ -7721,7 +7733,7 @@ abstract class AppLocalizations {
   /// The fix in the dialog behind 'profileCardNotSent'.
   ///
   /// In en, this message translates to:
-  /// **'Show your QR for them to scan instead, or install a messenger and send it again.'**
+  /// **'Use Exchange in person with someone next to you instead, or install a messenger and send it again.'**
   String get profileCardNoAppFix;
 
   /// Announced when an opened Profile card added nobody to People; the tap opens the dialog with the cause and the fix.
@@ -7778,10 +7790,10 @@ abstract class AppLocalizations {
   /// **'Try a picture taken a little closer, or ask the person to send their Profile.'**
   String get cardNoQrFix;
 
-  /// On the page of the own Profile's QR code for an exchange of Profiles nearby (obf-1332).
+  /// On Exchange in person, under the own Profile's QR code for an exchange of Profiles nearby (obf-1332, obf-1331).
   ///
   /// In en, this message translates to:
-  /// **'The other person scans this in Old Brain Fix, under Profile, Add a person. Your two Profiles go both ways at once, pictures included, and you are verified for them.'**
+  /// **'Whoever scans first starts it: the other person scans this QR under Exchange in person, or you scan theirs. Both Profiles go both ways at once, pictures included, and the one who scans takes the other as verified.'**
   String get profileExchangeHint;
 
   /// Under the own Profile's QR code: an exchange of Profiles runs over the local network.
@@ -7796,7 +7808,7 @@ abstract class AppLocalizations {
   /// **'Your Profile\'s code cannot be shown now.'**
   String get profileExchangeNotListening;
 
-  /// On Add a person while the Profiles are exchanged with the phone whose code was scanned.
+  /// On Exchange in person while the Profiles are exchanged with the phone whose code was scanned.
   ///
   /// In en, this message translates to:
   /// **'Exchanging Profiles…'**
@@ -7865,7 +7877,7 @@ abstract class AppLocalizations {
   /// The fix in the dialog behind 'profileExchangeFailed' for a QR code that holds no Profile.
   ///
   /// In en, this message translates to:
-  /// **'Scan the QR code under Show my QR on the other person\'s Profile page.'**
+  /// **'Scan the QR code under Exchange in person on the other person\'s phone.'**
   String get profileExchangeNoCodeFix;
 
   /// The fix in a failure dialog when something comes from a person the user blocked.

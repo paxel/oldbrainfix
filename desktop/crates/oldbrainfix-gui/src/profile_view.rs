@@ -2,8 +2,9 @@
 //! picture, or the initials on a circle coloured by its id; and the top
 //! of the Profile dialog (#145) with the picture,
 //! the name and the short code, and the square the user picks of a new
-//! picture; the own Profile card as a file or a QR, and a person added
-//! from theirs (#107, #144).
+//! picture; the own Profile card as a file, the page to exchange
+//! Profiles in person (obf-1331), and a person added from theirs (#107,
+//! #144).
 
 use egui::{
     Color32, ColorImage, FontId, Id, Rect, RichText, Role, Sense, Stroke, StrokeKind,
@@ -39,10 +40,14 @@ pub enum ProfileAction {
     Later,
     /// Save the own Profile card as a file to send (#144).
     SendCard,
-    /// Show the own Profile's QR of an exchange nearby (obf-1332).
-    ShowQr,
+    /// Open the page to exchange Profiles in person (obf-1331): the own
+    /// QR, listening, over the field for the other Device's code.
+    Exchange,
     /// Open the Profile card link pasted into the field.
     OpenCard,
+    /// Exchange Profiles with the Device whose code was typed on the page
+    /// to exchange in person (obf-1331).
+    ExchangeTyped,
 }
 
 /// The Profile cards in the Profile dialog (#107): whether the own card's
@@ -74,12 +79,17 @@ pub enum ExchangeFailed {
     Card(CardTaken),
 }
 
-/// The own Profile's QR of an exchange nearby (obf-1332): the code it
-/// shows, and how the last exchange failed.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// The page to exchange Profiles in person (obf-1332, obf-1331): the
+/// code the own QR shows and how the last exchange through it failed;
+/// under it the other Device's code being typed, `exchanging` while it
+/// connects, and how the last one failed.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ExchangeShown {
     pub code: String,
     pub failed: Option<ExchangeFailed>,
+    pub typed: String,
+    pub exchanging: bool,
+    pub typed_failed: Option<ExchangeFailed>,
 }
 
 /// Whether `text` pasted is the code of an exchange of Profiles nearby
@@ -426,7 +436,8 @@ pub fn header(
 }
 
 /// The own Profile card (#107): "Send my Profile", which saves it as a
-/// file (#144), with what to do with it once saved, and "Show my QR".
+/// file (#144), with what to do with it once saved, and "Exchange in
+/// person" (obf-1331).
 pub fn card_section(ui: &mut Ui, t: &L10n, saved: bool, actions: &mut Vec<ProfileAction>) {
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
@@ -442,13 +453,22 @@ pub fn card_section(ui: &mut Ui, t: &L10n, saved: bool, actions: &mut Vec<Profil
     if saved {
         ui.label(RichText::new(t.profile_card_saved()).small().color(weak));
     }
+    exchange_button(ui, t, actions);
+}
+
+/// "Exchange in person" (obf-1331), on the Profile and in People, with
+/// what it is for: it opens the page with the own QR and the field for
+/// the other Device's code.
+pub fn exchange_button(ui: &mut Ui, t: &L10n, actions: &mut Vec<ProfileAction>) {
+    let text = ui.visuals().text_color();
+    let weak = ui.visuals().weak_text_color();
     ui.label(
-        RichText::new(t.profile_card_show_qr_detail())
+        RichText::new(t.desk_exchange_in_person_detail())
             .small()
             .color(weak),
     );
-    if crate::alt_keys::button(ui, t.profile_card_show_qr(), text).clicked() {
-        actions.push(ProfileAction::ShowQr);
+    if crate::alt_keys::button(ui, t.desk_exchange_in_person(), text).clicked() {
+        actions.push(ProfileAction::Exchange);
     }
 }
 
@@ -523,21 +543,32 @@ pub fn card_answer(t: &L10n, taken: CardTaken) -> Option<&str> {
     }
 }
 
-/// The own Profile's QR (#107) of an exchange nearby (obf-1332, ADR
-/// 0088): the small code that only starts the connection, whatever the
-/// Profile holds, with what the other person does with it and that both
-/// need the same network; the code as text to copy, for a computer to
-/// paste; and how the last exchange failed, red.
-pub fn exchange_page(ui: &mut Ui, t: &L10n, shown: &ExchangeShown) {
+/// The page to exchange Profiles in person (obf-1331): on top the own
+/// Profile's QR (#107) of an exchange nearby (obf-1332, ADR 0088), the
+/// small code that only starts the connection, whatever the Profile
+/// holds, with what the other person does with it and that both need the
+/// same network; the code as text to copy, for a computer to paste; and
+/// how the last exchange through it failed, red. Under it, as the phone
+/// has its camera there, the field for the other Device's code, which
+/// exchanges both Profiles on the button or Enter: while it connects the
+/// field and the button wait, and how it failed shows under the field,
+/// red. Whichever side starts first starts the exchange.
+pub fn exchange_page(
+    ui: &mut Ui,
+    t: &L10n,
+    shown: &mut ExchangeShown,
+    actions: &mut Vec<ProfileAction>,
+) {
     let text = ui.visuals().text_color();
-    crate::design::dialog_title(ui, t.profile_qr_title());
+    let weak = ui.visuals().weak_text_color();
+    crate::design::dialog_title(ui, t.desk_exchange_in_person());
     ui.vertical_centered(|ui| {
         crate::sync_view::qr(
             ui,
             &shown.code,
             qrcode::EcLevel::M,
             320.0,
-            Some(t.profile_qr_title()),
+            Some(t.desk_exchange_my_qr()),
         );
     });
     ui.label(RichText::new(t.desk_exchange_hint()).color(text));
@@ -549,6 +580,43 @@ pub fn exchange_page(ui: &mut Ui, t: &L10n, shown: &ExchangeShown) {
     if let Some(failed) = shown.failed {
         ui.add_space(8.0);
         exchange_failed(ui, t, failed);
+    }
+    ui.add_space(8.0);
+    ui.separator();
+    ui.label(RichText::new(t.desk_exchange_their_code()).strong());
+    let field = ui.add_enabled(
+        !shown.exchanging,
+        crate::theme::field(ui, &mut shown.typed)
+            .id(Id::unique("exchange their code"))
+            .desired_width(320.0),
+    );
+    crate::text_menu::show(ui, t, &field, &shown.typed);
+    field.widget_info(|| WidgetInfo::labeled(Role::TextInput, true, t.desk_exchange_their_code()));
+    if field.changed() {
+        shown.typed_failed = None;
+    }
+    let typed = !shown.typed.trim().is_empty() && !shown.exchanging;
+    if typed && field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+        actions.push(ProfileAction::ExchangeTyped);
+    }
+    ui.label(
+        RichText::new(t.desk_exchange_their_code_hint())
+            .small()
+            .color(weak),
+    );
+    if let Some(failed) = shown.typed_failed {
+        exchange_failed(ui, t, failed);
+    }
+    if shown.exchanging {
+        ui.horizontal(|ui| {
+            ui.add(egui::Spinner::new());
+            ui.label(RichText::new(t.desk_exchange_connecting()).color(weak));
+        });
+    }
+    let words = t.desk_exchange_start();
+    let start = egui::Button::new(RichText::new(words).color(text));
+    if crate::alt_keys::add_enabled(ui, typed, start, words, text).clicked() {
+        actions.push(ProfileAction::ExchangeTyped);
     }
 }
 

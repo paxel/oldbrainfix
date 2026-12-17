@@ -3841,6 +3841,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get profileCardShowQrDetail => 'Zum Scannen für jemanden neben dir.';
 
   @override
+  String get profileExchangeInPerson => 'Persönlich austauschen';
+
+  @override
+  String get profileExchangeInPersonDetail =>
+      'Dein QR-Code und die Kamera, für jemanden neben dir.';
+
+  @override
   String get profileCardNotYet =>
       'Synchronisiere zuerst mit deinem anderen Gerät und versuche es dann noch einmal.';
 
@@ -3862,11 +3869,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get personAdd => 'Person hinzufügen';
 
   @override
-  String get personAddDetail => 'Über ihren Profil-Link oder QR-Code.';
+  String get personAddDetail =>
+      'Über einen QR-Code in einem Bild oder ihren Link.';
 
   @override
   String get personAddIntro =>
-      'Bitte die Person um ihr Profil: als Datei über einen Messenger, die sich in Old Brain Fix öffnet, oder als QR-Code auf ihrem Handy neben dir. Ein vor Ort gescannter QR-Code bestätigt sie sofort.';
+      'Bitte die Person, dir ihr Profil über einen Messenger zu schicken; die Datei öffnet sich in Old Brain Fix. Ein QR-Code in einem Bild oder ein eingefügter Link fügt sie auch hier hinzu. Ist sie neben dir, nimm „Persönlich austauschen“.';
 
   @override
   String get personAddScan => 'QR-Code der Person scannen';
@@ -4970,7 +4978,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get profileCardNoAppFix =>
-      'Zeig stattdessen deinen QR-Code zum Scannen, oder installiere einen Messenger und sende sie noch einmal.';
+      'Nutze stattdessen „Persönlich austauschen“ mit jemandem neben dir, oder installiere einen Messenger und sende sie noch einmal.';
 
   @override
   String get cardNotAdded => 'Aus der Karte wurde niemand hinzugefügt.';
@@ -5006,7 +5014,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get profileExchangeHint =>
-      'Die andere Person scannt ihn in Old Brain Fix unter Profil, Person hinzufügen. Eure beiden Profile gehen in einem Schritt in beide Richtungen, mit Bild, und du bist für sie sofort bestätigt.';
+      'Wer zuerst scannt, startet den Austausch: Die andere Person scannt diesen QR-Code unter „Persönlich austauschen“, oder du scannst ihren. Beide Profile gehen in einem Schritt in beide Richtungen, mit Bild, und wer scannt, nimmt die andere Person als bestätigt.';
 
   @override
   String get profileExchangeNetwork =>
@@ -5059,7 +5067,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get profileExchangeNoCodeFix =>
-      'Scanne den QR-Code unter „Meinen QR-Code zeigen“ auf der Profilseite der anderen Person.';
+      'Scanne den QR-Code unter „Persönlich austauschen“ auf dem Handy der anderen Person.';
 
   @override
   String get blockedFix =>

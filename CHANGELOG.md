@@ -13,6 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ### Changed
 
 - A Profile goes as an AXT file; in person two Devices on one network swap Profiles with pictures once one scans the other's QR. ([obf-1332](https://github.com/paxel/oldbrainfix/issues/663))
+- One page, Exchange in person, shows your QR above the camera, from the Profile and from People; whoever scans first starts it. ([obf-1331](https://github.com/paxel/oldbrainfix/issues/662))
 - A small ring turning at the right end of the bar replaces the moving line while something runs; a tap opens Running. ([obf-1326](https://github.com/paxel/oldbrainfix/issues/657))
 - In Advanced the Frog badge under This Note makes a Note a Frog, with New Frog on one eaten; "+" offers Remind me and Session. ([obf-1327](https://github.com/paxel/oldbrainfix/issues/658))
 - Abort on the page Running stops only that sync, until Sync now or the next start; Go on is gone, Resume follows Pause. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))

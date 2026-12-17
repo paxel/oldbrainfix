@@ -442,6 +442,18 @@ enum Slow {
     FolderRound,
 }
 
+/// Which side of an exchange of Profiles nearby ended (obf-1332,
+/// obf-1331), and so where it says how.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ExchangeSide {
+    /// The own QR on the page to exchange in person, listening.
+    Listening,
+    /// The other Device's code typed under the QR on that page.
+    Typed,
+    /// The other Device's code pasted into People's "Their Profile link".
+    Pasted,
+}
+
 /// How a click on a card selects (#148): a plain click this card alone,
 /// Ctrl-click (Cmd on macOS) in or out, Shift-click the run up to it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -3278,9 +3290,10 @@ pub struct App {
     /// Listening for a Device that scans the own Profile's QR while it
     /// shows (obf-1332).
     profile_exchange: Option<ProfileExchange>,
-    /// The code of another Device's Profile QR pasted under People, while
-    /// it connects (obf-1332), and when it began.
-    profile_scan: Option<(ProfileScan, std::time::Instant)>,
+    /// The code of another Device's Profile QR, typed on the page to
+    /// exchange in person or pasted under People, while it connects
+    /// (obf-1332, obf-1331), when it began and where.
+    profile_scan: Option<(ProfileScan, std::time::Instant, ExchangeSide)>,
     /// Asks where to save a calendar file, of one Routine or of all.
     calendar_saver: FileSaver,
     /// Asks where to save a Note as Markdown (#129).
@@ -6847,9 +6860,10 @@ impl App {
         }
     }
 
-    /// "Show my QR" (#107, obf-1332): listens for a Device that scans the
-    /// own Profile's code and shows it; no card made yet, or no listening,
-    /// is announced, why behind the click.
+    /// "Exchange in person" (#107, obf-1332, obf-1331): listens for a
+    /// Device that scans the own Profile's code and shows it on the page
+    /// that also takes the other Device's code; no card made yet, or no
+    /// listening, is announced, why behind the click.
     fn show_exchange(&mut self) {
         let t = self.t;
         // One listening at a time: the one before ends with its QR.
@@ -6858,7 +6872,7 @@ impl App {
             Ok(Some(exchange)) => {
                 let shown = ExchangeShown {
                     code: exchange.code().to_string(),
-                    failed: None,
+                    ..ExchangeShown::default()
                 };
                 self.profile_exchange = Some(exchange);
                 self.dialog = Some(Dialog::ProfileQr(Box::new(shown)));
@@ -6892,38 +6906,79 @@ impl App {
         }
     }
 
-    /// "Add a person from a link" on the code of another Device's Profile
-    /// QR (obf-1332): connects to it to exchange both Profiles; a Device
-    /// that makes no card yet is announced, and one already connecting
-    /// waits.
-    fn scan_exchange(&mut self) -> oldbrainfix_core::Result<()> {
+    /// The code of another Device's Profile QR, typed on the page to
+    /// exchange in person (obf-1331) or pasted under People's "Add a
+    /// person from a link" (obf-1332): connects to it to exchange both
+    /// Profiles; a Device that makes no card yet is announced, and one
+    /// already connecting waits.
+    fn scan_exchange(&mut self, side: ExchangeSide) -> oldbrainfix_core::Result<()> {
         if self.profile_scan.is_some() {
             return Ok(());
         }
-        self.card_form.answer = None;
-        self.card_form.failed = None;
-        let scan = self.store.profile_scan(self.card_form.link.trim())?;
-        self.profile_scan = Some((scan, std::time::Instant::now()));
-        self.card_form.exchanging = true;
+        let code = match (side, &mut self.dialog) {
+            (ExchangeSide::Typed, Some(Dialog::ProfileQr(shown))) => {
+                shown.typed_failed = None;
+                shown.exchanging = true;
+                shown.typed.trim().to_string()
+            }
+            (ExchangeSide::Typed, _) => return Ok(()),
+            _ => {
+                self.card_form.answer = None;
+                self.card_form.failed = None;
+                self.card_form.exchanging = true;
+                self.card_form.link.trim().to_string()
+            }
+        };
+        let scan = self.store.profile_scan(&code);
+        if scan.is_err() {
+            self.exchange_waits_no_more(side);
+        }
+        self.profile_scan = Some((scan?, std::time::Instant::now(), side));
         Ok(())
     }
 
-    /// How an exchange of Profiles nearby ended (obf-1332), on the own
-    /// QR's side (`showing`) or the side that pasted the code: a person
-    /// added, updated or kept opens their Profile, saying whether the own
-    /// went across; anything else says why, in the QR's dialog or under
-    /// the field, and a Device without a card yet is announced.
+    /// The field and the button of the side `side` take a code again: its
+    /// exchange ended, or never began.
+    fn exchange_waits_no_more(&mut self, side: ExchangeSide) {
+        match side {
+            ExchangeSide::Pasted => self.card_form.exchanging = false,
+            ExchangeSide::Typed => {
+                // Also behind a person's Profile an exchange opened.
+                for dialog in [&mut self.dialog, &mut self.dialog_behind] {
+                    if let Some(Dialog::ProfileQr(shown)) = dialog {
+                        shown.exchanging = false;
+                    }
+                }
+            }
+            ExchangeSide::Listening => {}
+        }
+    }
+
+    /// How an exchange of Profiles nearby ended (obf-1332, obf-1331) on
+    /// the side `side`: a person added, updated or kept opens their
+    /// Profile, saying whether the own went across, the code typed or
+    /// pasted emptied; anything else says why, under the QR or under the
+    /// field the code was typed or pasted into, and a Device without a
+    /// card yet is announced.
     fn exchanged(
         &mut self,
         ended: ProfileExchanged,
-        showing: bool,
+        side: ExchangeSide,
     ) -> oldbrainfix_core::Result<()> {
         let failed = match (ended.end, ended.taken) {
             (ProfileExchangeEnd::Exchanged, Some(opened)) => match (opened.taken, opened.id) {
                 (CardTaken::Added | CardTaken::Updated | CardTaken::Unchanged, Some(id)) => {
                     self.refresh();
-                    if !showing {
-                        self.card_form.link.clear();
+                    match side {
+                        ExchangeSide::Pasted => self.card_form.link.clear(),
+                        ExchangeSide::Typed => {
+                            for dialog in [&mut self.dialog, &mut self.dialog_behind] {
+                                if let Some(Dialog::ProfileQr(shown)) = dialog {
+                                    shown.typed.clear();
+                                }
+                            }
+                        }
+                        ExchangeSide::Listening => {}
                     }
                     let back = if ended.sent {
                         SendBack::Exchanged
@@ -6943,14 +6998,17 @@ impl App {
                 return Ok(());
             }
         };
-        if !showing {
+        if side == ExchangeSide::Pasted {
             self.card_form.failed = Some(failed);
             return Ok(());
         }
         // Also behind a person's Profile an exchange before opened.
         for dialog in [&mut self.dialog, &mut self.dialog_behind] {
             if let Some(Dialog::ProfileQr(shown)) = dialog {
-                shown.failed = Some(failed);
+                match side {
+                    ExchangeSide::Typed => shown.typed_failed = Some(failed),
+                    _ => shown.failed = Some(failed),
+                }
             }
         }
         Ok(())
@@ -6958,9 +7016,10 @@ impl App {
 
     /// Exchanges of Profiles nearby, each frame (obf-1332): the own QR's
     /// listening polled while its dialog shows, also behind a person's
-    /// Profile it opened, and ended with it, however it closed; a code
-    /// pasted polled until it ends, closed after half a minute without
-    /// an end, as the phone's scan ends.
+    /// Profile it opened, and ended with it, however it closed, a code
+    /// typed on it too, as the phone's camera stops; a code typed or
+    /// pasted polled until it ends, closed after half a minute without an
+    /// end, as the phone's scan ends.
     fn profiles_arrived(&mut self, ctx: &egui::Context) {
         let pace = std::time::Duration::from_millis(300);
         let showing = match (&self.dialog, &self.dialog_behind) {
@@ -6971,12 +7030,16 @@ impl App {
         };
         if !showing {
             self.end_exchange();
+            // Dropped, its connection closes.
+            if matches!(self.profile_scan, Some((_, _, ExchangeSide::Typed))) {
+                self.profile_scan = None;
+            }
         }
         if let Some(exchange) = self.profile_exchange.as_mut() {
             match exchange.poll(&self.store) {
                 Ok(ended) => {
                     for one in ended {
-                        if let Err(e) = self.exchanged(one, true) {
+                        if let Err(e) = self.exchanged(one, ExchangeSide::Listening) {
                             self.error = Some(format!("profile exchange: {e}"));
                         }
                     }
@@ -7003,7 +7066,8 @@ impl App {
                 }
             }
         }
-        if let Some((scan, began)) = self.profile_scan.as_mut() {
+        if let Some((scan, began, side)) = self.profile_scan.as_mut() {
+            let side = *side;
             let waited = began.elapsed();
             if waited > std::time::Duration::from_secs(30) {
                 scan.close();
@@ -7029,8 +7093,8 @@ impl App {
             match ended {
                 Some(ended) => {
                     self.profile_scan = None;
-                    self.card_form.exchanging = false;
-                    if let Err(e) = self.exchanged(ended, false) {
+                    self.exchange_waits_no_more(side);
+                    if let Err(e) = self.exchanged(ended, side) {
                         self.error = Some(format!("profile scan: {e}"));
                     }
                 }
@@ -25465,7 +25529,9 @@ impl App {
                 }
                 Dialog::ProfileQr(shown) => {
                     ui.set_width(500.0);
-                    profile_view::exchange_page(ui, &t, shown);
+                    let mut asked = Vec::new();
+                    profile_view::exchange_page(ui, &t, shown, &mut asked);
+                    actions.extend(asked.into_iter().map(Action::Profile));
                     if dialog_box::buttons(ui, |ui| design::row_button(ui, t.close()).clicked()) {
                         actions.push(Action::CloseDialog);
                     }
@@ -26316,6 +26382,9 @@ impl App {
                                 }
                             }
                             ui.separator();
+                            // In person (obf-1331), as on the Profile.
+                            profile_view::exchange_button(ui, &t, &mut asked);
+                            ui.separator();
                             profile_view::add_person(ui, &t, card_form, &mut asked);
                         });
                     }
@@ -26666,10 +26735,11 @@ impl App {
                     self.card_form.saved = true;
                 }
             }
-            ProfileAction::ShowQr => self.show_exchange(),
+            ProfileAction::Exchange => self.show_exchange(),
+            ProfileAction::ExchangeTyped => self.scan_exchange(ExchangeSide::Typed)?,
             // The code of another Device's Profile QR (obf-1332).
             ProfileAction::OpenCard if profile_view::is_exchange_code(&self.card_form.link) => {
-                self.scan_exchange()?;
+                self.scan_exchange(ExchangeSide::Pasted)?;
             }
             ProfileAction::OpenCard => {
                 // Never in person here: the desktop scans nothing.

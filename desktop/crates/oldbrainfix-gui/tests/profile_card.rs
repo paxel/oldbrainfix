@@ -1,14 +1,16 @@
 //! Profile cards in the window (#107, #144): "Send my Profile" saves the
-//! own card as an AXT file (obf-1332, ADR 0088), "Show my QR" shows the
-//! small code of an exchange nearby, and "Add a person from a link" in
+//! own card as an AXT file (obf-1332, ADR 0088), "Exchange in person" on
+//! the Profile and in People opens one page with the small code of an
+//! exchange nearby over the field for the other Device's code (obf-1331),
+//! and "Add a person from a link" in
 //! People opens a pasted card: a person added, updated or already kept
 //! opens their Profile, not verified, a new one offering "Send yours
 //! back"; every other card says why under the field. A card file or an
 //! AXT file of a Profile dropped onto the window or handed over opens the
 //! same way, and one that adds nobody is announced at the top, why behind
-//! the click. A code of another Device's QR pasted, or a Device scanning
-//! the own QR, exchanges both Profiles; the other ends run in this
-//! process, on the loopback.
+//! the click. A code of another Device's QR typed on that page or pasted
+//! in People, or a Device scanning the own QR, exchanges both Profiles;
+//! the other ends run in this process, on the loopback.
 
 // Tests may compute and slice freely; rust.yml of paxel/gates lints
 // them with these lints allowed (obf-1252).
@@ -26,7 +28,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD as BASE64_URL;
 use chrono::{DateTime, Duration, NaiveDateTime, Utc};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::axt::profile::ProfileExchanged;
 use oldbrainfix_core::cards::{self, CardOpened, LINK, card_bytes};
 use oldbrainfix_core::profile::{SignedProfile, record_bytes};
@@ -62,10 +64,14 @@ fn axt_file(store: &Store) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     Ok(store.axt_write_profile(false)?.ok_or("an AXT file")?)
 }
 
-/// The code the own Profile's QR shows as text.
+/// The code the own Profile's QR shows as text, not one typed into a
+/// field.
 fn code(harness: &Harness<'_, App>) -> Result<String, Box<dyn std::error::Error>> {
     Ok(harness
-        .query_all_by(|n| n.value().is_some_and(|v| v.starts_with("AXT:")))
+        .query_all_by(|n| {
+            n.role() != Role::TextInput
+                && n.value().is_some_and(|v| v.starts_with("AXT:"))
+        })
         .next()
         .and_then(|n| n.value())
         .ok_or("no code")?)
@@ -183,6 +189,36 @@ fn add_from(harness: &mut Harness<'_, App>, link: &str) {
         .get_by_role_and_label(Role::Button, "Add a person from a link")
         .click_accesskit();
     // A code connects with a spinner turning, which never settles.
+    harness.run_steps(4);
+}
+
+/// Ann's window on her Profile page, listening on the loopback, with
+/// the page to exchange in person open over it (obf-1331).
+fn exchange_window(ann: Store) -> Harness<'static, App> {
+    let mut app = App::new(ann, "en");
+    app.set_nearby_address(LOOPBACK);
+    let mut harness = window_of(app);
+    click(&mut harness, "Exchange in person");
+    harness
+}
+
+/// Types `code` into "Their code" on the page to exchange in person and
+/// clicks "Exchange Profiles" (obf-1331).
+fn exchange_typed(harness: &mut Harness<'_, App>, code: &str) {
+    harness
+        .get_by_role_and_label(Role::TextInput, "Their code")
+        .focus();
+    harness.run();
+    harness
+        .get_by_role_and_label(Role::TextInput, "Their code")
+        .type_text(code);
+    harness.run();
+    harness.key_press(egui::Key::Tab);
+    harness.run();
+    harness
+        .get_by_role_and_label(Role::Button, "Exchange Profiles")
+        .click_accesskit();
+    // It connects with a spinner turning, which never settles.
     harness.run_steps(4);
 }
 
@@ -432,21 +468,52 @@ fn a_card_file_of_a_later_format_says_an_update_is_needed() -> TestResult {
 }
 
 #[test]
-fn show_my_qr_shows_the_small_code_of_an_exchange_to_copy() -> TestResult {
-    let mut app = App::new(device(1, "Ann")?, "en");
-    app.set_nearby_address(LOOPBACK);
-    let mut harness = window_of(app);
-    click(&mut harness, "Show my QR");
-    let qr = harness.get_by_role_and_label(Role::Image, "My Profile QR");
-    assert!(qr.rect().width() >= 300.0);
+fn exchange_in_person_shows_my_qr_above_the_field_for_their_code() -> TestResult {
+    let mut harness = exchange_window(device(1, "Ann")?);
+    let qr = harness
+        .get_by_role_and_label(Role::Image, "My Profile QR")
+        .rect();
+    assert!(qr.width() >= 300.0);
     assert!(shows(
         &harness,
         "Both Devices need to be on the same network."
     ));
     assert!(code(&harness)?.starts_with("AXT:"));
     assert!(shows(&harness, "Copy the code"));
+    // The desktop has no camera: under the QR the other Device's code is
+    // pasted, the button waiting until there is one.
+    let field = harness
+        .get_by_role_and_label(Role::TextInput, "Their code")
+        .rect();
+    assert!(qr.bottom() <= field.top());
+    assert!(shows(&harness, "paste the text under it here"));
+    let start = harness.get_by_role_and_label(Role::Button, "Exchange Profiles");
+    assert!(start.accesskit_node().is_disabled());
     click(&mut harness, "Close");
     assert!(harness.query_by_label("My Profile QR").is_none());
+    assert!(harness.query_by_label("Their code").is_none());
+    Ok(())
+}
+
+#[test]
+fn exchange_in_person_opens_from_people_too() -> TestResult {
+    let mut app = App::new(device(1, "Ann")?, "en");
+    app.set_nearby_address(LOOPBACK);
+    let mut harness = window_of(app);
+    harness.state_mut().open(Page::People);
+    harness.run();
+    click(&mut harness, "Exchange in person");
+    assert!(
+        harness
+            .query_by_role_and_label(Role::Image, "My Profile QR")
+            .is_some()
+    );
+    assert!(code(&harness)?.starts_with("AXT:"));
+    assert!(
+        harness
+            .query_by_role_and_label(Role::TextInput, "Their code")
+            .is_some()
+    );
     Ok(())
 }
 
@@ -456,10 +523,7 @@ fn a_device_scanning_my_qr_exchanges_both_profiles() -> TestResult {
     let ann_id = id_of(&ann)?;
     let ben = device(2, "Ben")?;
     let ben_id = id_of(&ben)?;
-    let mut app = App::new(ann, "en");
-    app.set_nearby_address(LOOPBACK);
-    let mut harness = window_of(app);
-    click(&mut harness, "Show my QR");
+    let mut harness = exchange_window(ann);
     let mut scan = ben.profile_scan(&code(&harness)?)?;
     let mut scanned: Option<ProfileExchanged> = None;
     until(
@@ -539,15 +603,78 @@ fn a_pasted_code_exchanges_both_profiles_verified() -> TestResult {
 }
 
 #[test]
+fn a_code_typed_under_my_qr_exchanges_both_profiles_verified() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let ann_id = id_of(&ann)?;
+    let ben = device(2, "Ben")?;
+    let ben_id = id_of(&ben)?;
+    let mut shower = ben.profile_exchange(Some(LOOPBACK))?.ok_or("Ben's card")?;
+    let mut harness = exchange_window(ann);
+    exchange_typed(&mut harness, shower.code());
+    let mut shown = Vec::new();
+    until(
+        &mut harness,
+        || {
+            shown.extend(shower.poll(&ben)?);
+            Ok(())
+        },
+        |h| shows(h, "Name and picture for me"),
+    )?;
+    // Scanned in person: Ben is verified at once, and Ann's went across.
+    assert!(harness.state().store().person_verified(&ben_id)?);
+    assert!(!shows(&harness, "Not verified"));
+    assert!(shows(&harness, "Ben has your Profile now too."));
+    shown.extend(shower.close(&ben)?);
+    assert_eq!(ben.person_theirs(&ann_id)?.name, "Ann");
+    // Closing Ben's Profile shows the page again, still listening, the
+    // field emptied for the next one.
+    click(&mut harness, "Close");
+    assert!(
+        harness
+            .query_by_role_and_label(Role::Image, "My Profile QR")
+            .is_some()
+    );
+    let field = harness.get_by_role_and_label(Role::TextInput, "Their code");
+    assert_eq!(field.value().unwrap_or_default(), "");
+    Ok(())
+}
+
+#[test]
+fn a_code_typed_under_my_qr_that_exchanges_nothing_says_why_under_it() -> TestResult {
+    // A text of the scheme that is no code.
+    let mut harness = exchange_window(device(1, "Ann")?);
+    exchange_typed(&mut harness, "AXT:NOCODE");
+    harness.run();
+    assert!(shows(&harness, "This is not the code of a Device nearby."));
+    let field = harness.get_by_role_and_label(Role::TextInput, "Their code");
+    assert_eq!(field.value().unwrap_or_default(), "AXT:NOCODE");
+
+    // The code of the own QR right above it.
+    let mut harness = exchange_window(device(1, "Ann")?);
+    let own = code(&harness)?;
+    exchange_typed(&mut harness, &own);
+    harness.run();
+    assert!(shows(&harness, "That is one of your own Devices."));
+    let field = harness.get_by_role_and_label(Role::TextInput, "Their code");
+    assert_eq!(field.value().unwrap_or_default(), own);
+    // The QR still shows, listening.
+    assert!(
+        harness
+            .query_by_role_and_label(Role::Image, "My Profile QR")
+            .is_some()
+    );
+    assert!(harness.state().store().kept_people()?.is_empty());
+    assert_eq!(harness.state().notice(), None);
+    Ok(())
+}
+
+#[test]
 fn a_pasted_code_that_exchanges_nothing_says_why_under_the_field() -> TestResult {
     // A text of the scheme that is no code.
     let mut harness = window(device(1, "Ann")?, "en");
     add_from(&mut harness, "AXT:NOCODE");
     harness.run();
-    assert!(shows(
-        &harness,
-        "This is neither a Profile link nor the code of a Device nearby."
-    ));
+    assert!(shows(&harness, "This is not the code of a Device nearby."));
     let field = harness.get_by_role_and_label(Role::TextInput, "Their Profile link");
     assert_eq!(field.value().unwrap_or_default(), "AXT:NOCODE");
 
@@ -795,9 +922,10 @@ fn the_profile_card_speaks_german() -> TestResult {
     let mut harness = window(ann, "de");
     assert!(shows(&harness, "Mein Profil senden"));
     assert!(shows(&harness, "Als kleine Datei"));
-    assert!(shows(&harness, "Meinen QR-Code zeigen"));
+    assert!(shows(&harness, "Persönlich austauschen"));
     harness.state_mut().open(Page::People);
     harness.run();
+    assert!(shows(&harness, "Persönlich austauschen"));
     assert!(shows(&harness, "Person über einen Link hinzufügen"));
     assert!(shows(&harness, "Profil-Link der Person"));
     assert!(shows(

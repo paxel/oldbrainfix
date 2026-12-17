@@ -1999,16 +1999,20 @@ There are three kinds, and an action takes the first that fits.
 - **A Profile goes as an AXT file or in one exchange nearby**
   (obf-1332, ADR 0088). On the phone's Profile page **Send my Profile**
   hands an AXT file of the Profile, `Ann.axt`, picture included, to the
-  app the user picks, and so does **Send yours back**; **Show my QR**
-  opens a page with a small QR code that only starts the connection,
-  and says that both Devices need the same network. The other person
-  scans it under **Add a person**, **Scan their QR**: both Profiles go
-  both ways over the local network in one step, pictures included, and
-  nothing is asked on either side; a code read from a picture exchanges
-  nothing, as it would verify without the person there. The scanner's page then gives way to
-  the person's Profile, verified, and the top says whether the own
-  Profile reached them; the showing page gives way to the scanner's
-  Profile, not verified. A failure (the other Device not reached, one of
+  app the user picks, and so does **Send yours back**. **Exchange in
+  person** (obf-1331), on the Profile page beside Send my Profile and
+  under People, opens one page for both sides: the own small QR code,
+  which only starts the connection, on top, the camera (**Scan their
+  QR**) under it in sight, and that both Devices need the same network.
+  Whoever scans first starts it: both Profiles go both ways over the
+  local network in one step, pictures included, and nothing is asked on
+  either side; a scan ends the own listening first. **Add a person**
+  keeps the ways from afar, a QR from a picture and a pasted link; a
+  code read from a picture exchanges nothing, as it would verify without
+  the person there. The scanner's page then gives way to the person's
+  Profile, verified, and the top says whether the own Profile reached
+  them; the scanned page gives way to the scanner's Profile, not
+  verified. A failure (the other Device not reached, one of
   the user's own Devices, a code that holds no Profile, no card yet) is
   said at the top, why behind the tap, and the page stays for another
   try. An AXT file holding a Profile opens the person's Profile as a
