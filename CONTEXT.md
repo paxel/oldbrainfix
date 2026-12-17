@@ -408,7 +408,7 @@ An app whose AXT records the user accepted with "Always take from this sender" t
 _Avoid_: trusted app, contact (a Person is a Note), paired Device (Pairing joins the user's own Devices)
 
 **App nearby**:
-Another app on the same local network that exchanges AXT records with Old Brain Fix over a live connection after one scans the other's QR code (obf-1033, ADR 0085): "Take from an app nearby" shows the code and takes what comes in as a Remembered sender's file is taken; "Send to an app nearby…" scans the other app's code, or takes its text pasted on the desktop, and sends the chosen Notes as an AXT file would. Nothing goes over the internet; the code is shown only while the screen is open. German: App in der Nähe.
+Another app on the same local network that exchanges AXT records with Old Brain Fix over a live connection after one scans the other's QR code (obf-1033, ADR 0085): "Take from an app nearby" shows the code and takes what comes in as a Remembered sender's file is taken; "Send to an app nearby…" scans the other app's code, or takes its text pasted on the desktop, and sends the chosen Notes as an AXT file would. Nothing goes over the internet; the code is shown only while the screen is open. A Profile card is never taken from an app nearby: two Devices exchange Profile cards only through the exchange of Profiles, which takes nothing else (obf-1332, ADR 0088). German: App in der Nähe.
 _Avoid_: LAN sync (sync is between the user's own Devices), relay, Pairing
 
 **Override**:
@@ -420,7 +420,7 @@ Every Profile the user's Devices know, listed on the Profile page.
 _Avoid_: contacts, friends
 
 **Profile card**:
-A person's own Profile, sent as a small file with the picture through any messenger, or shown as a QR without it. Opening it adds the person to People, not verified unless the QR was scanned in person; it never shares an Area. German: Profilkarte.
+A person's own Profile, signed by their Device. "Send my Profile" sends it with the picture as an AXT file through any messenger; in person, two phones on the same local network exchange theirs, pictures included, after one scans the other's small QR code (obf-1332, ADR 0088). Older `.obfcard` files and cards shown as a QR still open. Opening one adds the person to People, verified only on the phone that scanned the code in person; it never becomes a Note and never shares an Area. German: Profilkarte.
 _Avoid_: business card, contact card, invite
 
 **Block**:

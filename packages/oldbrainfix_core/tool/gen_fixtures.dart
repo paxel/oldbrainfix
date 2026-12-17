@@ -14868,6 +14868,96 @@ void _cardFilesFixture(Directory root) {
   }
 }
 
+/// A Profile as an AXT file (obf-1332, ADR 0088): Ada (the writer's key)
+/// with a picture and Ben (the joiner's key), made as for
+/// `card-files.json`; the fingerprint of `oldbrainfix.v1.ProfileCard`, her
+/// card with the picture and her card answering another, the record of
+/// her card in Avro's binary encoding, and the AXT file names of a few
+/// names; then Ben reads her AXT file (`tests/axt/profile.axt`, written
+/// when it is missing or with `UPDATE_AXT=1`, signed with her AXT key
+/// drawn from a counter) and opens its card. The id maker and the secret
+/// bytes are put back after, so the fixtures after this one keep theirs.
+Future<void> _axtProfileFixture(Directory root) async {
+  final dir = Directory('${root.path}/cards');
+  DateTime clock() => DateTime.utc(2026, 3, 1, 9);
+  final idMaker = Store.idMaker;
+  final keep = secretBytes;
+  var ids = 0;
+  Store.idMaker = () => (++ids).toRadixString(16).padLeft(32, '0');
+  secretBytes = _counted(8300);
+  final ada = Store.inMemory(
+    clock: clock,
+    newKey: () => SigningKey.fromSeed(_seed),
+  );
+  final ben = Store.inMemory(
+    clock: clock,
+    newKey: () => SigningKey.fromSeed(_joinerSeed),
+  );
+  try {
+    ada
+      ..applyProfileDefaults(name: 'Ada')
+      ..setOwnProfilePicture(
+        makeProfilePicture(_gradient(320, 240), left: 40, top: 0, size: 240),
+      );
+    ben.applyProfileDefaults(name: 'Ben');
+    Map<String, String> settings(Store store) => {
+      for (final (key, value) in store.localSettingsWithPrefix('profile'))
+        key: value,
+    };
+    final makerSettings = settings(ada);
+    final receiverSettings = settings(ben);
+    final card = ada.profileCardText()!;
+    final back = ada.profileCardText(back: true)!;
+    final file = File('$_axtFiles/profile.axt');
+    if (Platform.environment['UPDATE_AXT'] == '1' || !file.existsSync()) {
+      _writeBytes(file, (await AxtFiles(ada).writeProfile())!);
+    }
+    final read = await AxtFiles(ben)
+        .read(file.readAsBytesSync(), wallClock: (utc) => utc);
+    final opened = AxtFiles(ben).openProfiles(read);
+    const names = [
+      'Ada',
+      'Ann Berg',
+      'a/b\\c:d*e?f"g<h>i|j',
+      '  ..Ann..  ',
+      '...',
+      '',
+      '​',
+      'con',
+      'COM1',
+      'Nul .x',
+      'COM0',
+      'Zoë \u{1F600}',
+    ];
+    _write(
+      File('${dir.path}/axt-profile.json'),
+      '${_json.convert({
+        'maker': makerSettings,
+        'receiver': receiverSettings,
+        'type': AxtTypes.profileCard,
+        'fingerprint': axtProfileCardFingerprint,
+        'card': card,
+        'back': back,
+        'record': hex(axtProfileCardBytes(card)),
+        'names': [
+          for (final name in names) [name, profileAxtFileName(name)],
+        ],
+        'read': {'sender': read.sender, 'records': read.records.length, 'asks': read.asks, 'profileCards': read.profileCards},
+        'opened': [
+          for (final o in opened) {'taken': o.taken.name, 'id': o.id, 'offerBack': o.offerBack},
+        ],
+        'people': _cardPeople(ben),
+        'keys': {for (final (key, value) in ben.localSettingsWithPrefix('key:')) key: value},
+      })}\n',
+    );
+  } finally {
+    ada.close();
+    ben.close();
+    Store.idMaker = idMaker;
+    secretBytes = keep;
+  }
+}
+
 void _profilesFixture(Directory root) {
   final dir = Directory('${root.path}/profiles');
   final writer = SigningKey.fromSeed(_seed).publicKey;
@@ -20931,7 +21021,15 @@ Future<void> main(List<String> args) async {
     'with `format` 1 written out, his own, hers after he blocked her), or '
     'by Ada for his answer, her QR\'s card after hers and his block, each '
     'with what came of it, the `person:` settings and the keys pinned '
-    '(`card-files.json`).\n'
+    '(`card-files.json`).'
+    ' A Profile as an AXT file (obf-1332, ADR 0088), from the same '
+    'Profiles made afresh with secret bytes counted from 8301 on: the '
+    'type and the fingerprint of `oldbrainfix.v1.ProfileCard`, her card '
+    'and her card answering another, her card\'s record in Avro\'s binary '
+    'encoding, the AXT file names of a few names, Ben reading her AXT '
+    'file (`crates/oldbrainfix-core/tests/axt/profile.axt`) and opening '
+    'its card, with the `person:` settings and the keys pinned '
+    '(`axt-profile.json`).\n'
     '- `pack/`: Packs (#164, ADR 0043): Ada\'s log with its blobs '
     '(`sender.jsonl`) and her Profile settings (`settings.json`): her '
     'Health with a formatted Note of the Area with an Amend and a Box '
@@ -21187,6 +21285,7 @@ Future<void> main(List<String> args) async {
   _profilesFixture(root);
   _cardsFixture(root);
   _cardFilesFixture(root);
+  await _axtProfileFixture(root);
   _versionsFixture(root);
   _blockFixture(root);
   _pendingFixture(root);

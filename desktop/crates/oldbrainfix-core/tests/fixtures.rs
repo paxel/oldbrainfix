@@ -12219,6 +12219,74 @@ fn profile_card_files_go_as_the_dart_core_makes_and_opens_them() -> TestResult {
     Ok(())
 }
 
+#[test]
+fn axt_profile_files_go_as_the_dart_core_writes_and_reads_them() -> TestResult {
+    use oldbrainfix_core::axt::profile;
+    let fixture = read_json(&fixtures().join("cards").join("axt-profile.json"))?;
+    let at = Utc
+        .with_ymd_and_hms(2026, 3, 1, 9, 0, 0)
+        .single()
+        .ok_or("a time")?;
+    let ada = Store::in_memory(Box::new(move || at), || Ok(writer_key()))?;
+    let ben = Store::in_memory(Box::new(move || at), || Ok(joiner_key()))?;
+    for (store, which) in [(&ada, "maker"), (&ben, "receiver")] {
+        for (key, value) in fixture[which].as_object().ok_or(which)? {
+            store.set_local_setting(key, value.as_str().ok_or("a value")?)?;
+        }
+    }
+    // The same type, the same card and the same record, byte for byte.
+    assert_eq!(
+        json!(oldbrainfix_core::axt::types::PROFILE_CARD),
+        fixture["type"]
+    );
+    assert_eq!(json!(profile::fingerprint()?), fixture["fingerprint"]);
+    assert_eq!(json!(ada.profile_card_text_with(false)?), fixture["card"]);
+    assert_eq!(json!(ada.profile_card_text_with(true)?), fixture["back"]);
+    let card = fixture["card"].as_str().ok_or("a card")?;
+    assert_eq!(
+        json!(hex::encode(profile::record_bytes(card)?)),
+        fixture["record"]
+    );
+    let names = fixture["names"].as_array().ok_or("names")?;
+    for pair in names {
+        let name = pair[0].as_str().ok_or("a name")?;
+        assert_eq!(
+            json!(oldbrainfix_core::cards::axt_file_name(name)),
+            pair[1],
+            "{name:?}"
+        );
+    }
+    assert_eq!(names.len(), 12);
+    // Ben reads her file as the Dart core reads it, and opens its card.
+    let bytes =
+        std::fs::read(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/axt/profile.axt"))?;
+    let utc = |at: DateTime<Utc>| at.naive_utc();
+    let file = ben.axt_read(&bytes, &utc)?.map_err(|_| "no AXT file")?;
+    assert_eq!(
+        json!({
+            "sender": file.sender,
+            "records": file.records.len(),
+            "asks": file.asks,
+            "profileCards": file.profile_cards,
+        }),
+        fixture["read"]
+    );
+    let opened: Vec<Value> = ben
+        .axt_open_profiles(&file)?
+        .into_iter()
+        .map(|o| json!({"taken": o.taken.name(), "id": o.id, "offerBack": o.offer_back}))
+        .collect();
+    assert_eq!(json!(opened), fixture["opened"]);
+    assert_eq!(card_people(&ben)?, fixture["people"]);
+    let keys: serde_json::Map<String, Value> = ben
+        .local_settings_with_prefix("key:")?
+        .into_iter()
+        .map(|(k, v)| (k, json!(v)))
+        .collect();
+    assert_eq!(Value::Object(keys), fixture["keys"]);
+    Ok(())
+}
+
 // ---------------------------------------------------------------- Packs
 
 /// A Pack's tree item in the shape of the generator's `item`.

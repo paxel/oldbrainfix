@@ -16,7 +16,10 @@
 //! the Profile. The file ([`Store::profile_card_file`]) is
 //! `{"card":<card>,"type":"oldbrainfix-card"}`, keys sorted and no
 //! spaces. A card adds a person and nothing else: no Area, no grant, no
-//! key but the public ones.
+//! key but the public ones. Since obf-1332 (ADR 0088) "Send my Profile"
+//! sends the card as a record of an AXT file, and two Devices nearby
+//! exchange their cards over the local network (`axt/profile.rs`); card
+//! files, links and the QR's card are still read.
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -68,6 +71,19 @@ fn is_reserved_file_name(stem: &str) -> bool {
 /// Windows keeps for a device, and `Profile` for a name with nothing
 /// left.
 pub fn file_name(name: &str) -> String {
+    format!("{}.{EXTENSION}", file_base(name))
+}
+
+/// The name the Profile's AXT file of a person called `name` goes by
+/// (obf-1332, ADR 0088), `Ann.axt`, as the Dart core's
+/// `profileAxtFileName`: the name as [`file_name`] makes it, with the
+/// ending of an AXT file.
+pub fn axt_file_name(name: &str) -> String {
+    format!("{}.axt", file_base(name))
+}
+
+/// `name` as a file's name without its ending ([`file_name`]).
+fn file_base(name: &str) -> String {
     let replaced: String = sanitize_name(name)
         .chars()
         .map(|c| {
@@ -90,7 +106,7 @@ pub fn file_name(name: &str) -> String {
     if is_reserved_file_name(stem) {
         base = format!("_{base}");
     }
-    format!("{base}.{EXTENSION}")
+    base
 }
 
 /// The JSON object of the Profile card file `bytes`: one that says it is
@@ -341,6 +357,13 @@ impl Store {
         self.own_card(false, true)
     }
 
+    /// [`Store::profile_card_text`] with `back` when it answers a card the
+    /// user opened, as the Dart core's `profileCardText(back:)`: what a
+    /// Profile's AXT record holds (obf-1332).
+    pub fn profile_card_text_with(&self, back: bool) -> Result<Option<String>> {
+        self.own_card(back, true)
+    }
+
     /// The own card, `<payload>.<signature>`, with the record as kept
     /// when `picture`, else without its picture.
     /// None from a Legacy space (obf-1202): its own Profile is the
@@ -441,6 +464,26 @@ impl Store {
                 }
             });
         self.take_card(card, false)
+    }
+
+    /// Opens the card alone `card`, `<payload>.<signature>`, as a
+    /// Profile's AXT record holds it (obf-1332, ADR 0088), as the Dart
+    /// core's `openProfileCardText` and as
+    /// [`Store::open_profile_card_file`] opens a file: read at any length
+    /// up to [`MAX_FILE_BYTES`], as it carries the picture, with the same
+    /// checks and refusals. Not verified unless `in_person`: a card that
+    /// came over a connection to the Device whose code was scanned.
+    pub fn open_profile_card_text(&self, card: &str, in_person: bool) -> Result<CardOpened> {
+        let checked = if card.len() > MAX_FILE_BYTES {
+            None
+        } else {
+            let mut parts = card.split('.');
+            match (parts.next(), parts.next(), parts.next()) {
+                (Some(payload), Some(sig), None) => check_card(payload, sig),
+                _ => None,
+            }
+        };
+        self.take_card(checked, in_person)
     }
 
     /// Keeps the person of `card`, checked, as
