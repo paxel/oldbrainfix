@@ -2927,10 +2927,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           // One way in for a Routine or Reminder, starting as a
           // Reminder (#344).
           (Spawn.remind, const Icon(Icons.notifications_outlined), t.remindMe),
-          // Frogs and Sessions are made only in Advanced (#197); a Note
-          // has one open Frog at a time (#259).
-          if (advanced && (_frog?.isDone ?? true))
-            (Spawn.frog, const FrogIcon(), t.frog),
+          // Sessions are made only in Advanced (#197); the Frog has its
+          // badge under This Note (obf-1327).
           // A Code text becomes no Session (#213).
           if (advanced &&
               _kind != NoteKind.session &&
@@ -3130,8 +3128,36 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             icon: Icons.repeat,
             value: t.newerVersionNeeded,
           ),
-        // Its open Frog, or one eaten today or yesterday (#259).
-        if (_frog case final frog?) _frogBadge(frog),
+        // Its open Frog, or one eaten today or yesterday (#259); in
+        // Advanced, where Frogs are made (#197), the badge also when it has
+        // none, to make one (obf-1327).
+        if (_frog case final frog?)
+          _frogBadge(frog, makes: schedules)
+        else if (widget.notes.store.advanced && schedules && !note.isTrashed)
+          SettingBadge(
+            key: const ValueKey('badge-frog'),
+            setting: t.frog,
+            iconWidget: const FrogIcon(size: 18),
+            value: t.settingOff,
+            valueIcon: switchIcon(false),
+            onTap: (_) => showDialog<void>(
+              context: context,
+              // On makes the Frog and closes, so no second one is made;
+              // the badge's menu takes it off again.
+              builder: (dialog) => BadgeDialog(
+                setting: t.frog,
+                iconWidget: const FrogIcon(),
+                content: BadgeSwitch(
+                  setting: t.frog,
+                  on: false,
+                  toggle: () {
+                    Navigator.of(dialog).pop();
+                    unawaited(_spawn(Spawn.frog));
+                  },
+                ),
+              ),
+            ),
+          ),
         // A Plain Note's text is plain, formatted or code (#213).
         if (_kind == NoteKind.plain && note.textEditable)
           _codeLanguageSpot(
@@ -3574,12 +3600,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       : badge;
 
   /// The Frog's badge (#259): the frog, then Open, or Eaten today or
-  /// yesterday; a tap offers what this Device may do to it.
-  Widget _frogBadge(Frog frog) {
+  /// yesterday; a tap offers what this Device may do to it, and for one
+  /// eaten a new Frog in Advanced when it [makes] them (obf-1327).
+  Widget _frogBadge(Frog frog, {required bool makes}) {
     final t = context.t;
     final store = widget.notes.store;
     final eats = !frog.isDone && store.mayCheckOff(frog.id);
     final removes = store.mayManage(store.areaOf(frog.id));
+    final anew = frog.isDone && makes && store.advanced;
     final done = frog.done;
     return SettingBadge(
       key: const ValueKey('badge-frog'),
@@ -3591,8 +3619,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 Day.today(store.clock(), deviceWallClock)
           ? t.frogEatenToday
           : t.frogEatenYesterday,
-      onTap: eats || removes
-          ? (at) => _frogMenu(frog, at, eats: eats, removes: removes)
+      onTap: eats || removes || anew
+          ? (at) =>
+                _frogMenu(frog, at, eats: eats, removes: removes, anew: anew)
           : null,
     );
   }
@@ -3600,24 +3629,39 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// The Frog badge's menu at the finger [at]: Eat now while it is open
   /// and this Device may check it off, Move to trash for who may
   /// manage it (ADR 0013), which the announcement at the top undoes, as
-  /// in the Frog view (#268).
+  /// in the Frog view (#268); a new Frog for one eaten, when [anew]
+  /// (obf-1327).
   Future<void> _frogMenu(
     Frog frog,
     Offset at, {
     required bool eats,
     required bool removes,
+    required bool anew,
   }) async {
     final t = context.t;
     final overlay =
         Overlay.of(context).context.findRenderObject() as RenderBox?;
     if (overlay == null) return;
-    final picked = await showMenu<bool>(
+    final picked = await showMenu<bool?>(
       context: context,
       position: RelativeRect.fromRect(
         overlay.globalToLocal(at) & Size.zero,
         Offset.zero & overlay.size,
       ),
       items: [
+        if (anew)
+          PopupMenuItem(
+            key: const ValueKey('frog-new'),
+            value: null,
+            onTap: () => _spawn(Spawn.frog),
+            child: Row(
+              children: [
+                const FrogIcon(),
+                const SizedBox(width: 12),
+                Flexible(child: Text(t.newFrog)),
+              ],
+            ),
+          ),
         if (eats)
           PopupMenuItem(
             key: const ValueKey('frog-eat-now'),

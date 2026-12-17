@@ -32252,8 +32252,8 @@ struct BadgesShown<'a> {
     may: NoteMay,
     /// Its open Frog, or one eaten today or yesterday (#259).
     frog: Option<&'a NoteFrog>,
-    /// Whether Frogs and Sessions are offered under "+": only in
-    /// Advanced (#197).
+    /// Whether Sessions are offered under "+" and Frogs made by their
+    /// badge: only in Advanced (#197).
     advanced: bool,
 }
 
@@ -32762,8 +32762,18 @@ fn note_badges(
             let newer = Some(BadgeValue::Text(t.newer_version_needed()));
             badge(ui, look, icon, t.routine(), newer, false);
         }
-        if let Some(frog) = shown.frog {
-            frog_badge(ui, look, frog, actions);
+        // In Advanced, where Frogs are made (#197), also without one, to
+        // make one (obf-1327).
+        let makes = shown.advanced && shown.may.schedules;
+        match shown.frog {
+            Some(frog) => frog_badge(ui, look, frog, (&note.id, makes), actions),
+            None if makes => {
+                let value = Some(BadgeValue::Icon(switch_icon(false), t.setting_off()));
+                if badge(ui, look, (icons::FROG, None), t.frog(), value, true).clicked() {
+                    actions.push(Action::SpawnFrog(note.id.clone()));
+                }
+            }
+            None => {}
         }
         // A Plain Note's text is plain, formatted or code (#213).
         if shown.kind.kind == NoteKind::Plain && note.text_editable {
@@ -32864,8 +32874,7 @@ fn note_badges(
 }
 
 /// The "+" badge (obf-1034), first in the Note dialog's Add group
-/// (obf-1073): its menu holds Remind me…, and in Advanced Frog and
-/// Session.
+/// (obf-1073): its menu holds Remind me…, and in Advanced Session.
 fn add_badge(
     ui: &mut Ui,
     (t, tones): (&L10n, Tones),
@@ -32897,12 +32906,8 @@ fn add_badge(
                 reminder: true,
             },
         )];
-        // A Note has one open Frog at a time; Frogs and Sessions are
-        // made only in Advanced (#197).
-        let frog_open = shown.frog.is_some_and(|f| !f.frog.is_done());
-        if shown.advanced && !frog_open {
-            entries.push((icons::FROG, t.frog(), Action::SpawnFrog(id.clone())));
-        }
+        // Sessions are made only in Advanced (#197); the Frog has its
+        // badge (obf-1327).
         // Only a plain Note becomes a Session, and no Code text
         // (#213); a Routine of a Session Note runs it already (#191).
         if shown.advanced
@@ -32927,15 +32932,19 @@ fn add_badge(
 /// The Frog's badge (#259): the frog, then Open, or Eaten today or
 /// yesterday; a click offers Eat now while it is open and this Device may
 /// check it off, and Remove the Frog for who may manage it (ADR 0013),
-/// which asks nothing, as in the Frog view (#268). It only shows for others.
+/// which asks nothing, as in the Frog view (#268), and for one eaten New
+/// Frog, when the Note `id` makes them (obf-1327). It only shows for
+/// others.
 fn frog_badge(
     ui: &mut Ui,
     (t, tones): (&L10n, Tones),
     shown: &NoteFrog,
+    (id, makes): (&str, bool),
     actions: &mut Vec<Action>,
 ) {
     let frog = &shown.frog;
     let eats = !frog.is_done() && shown.may_check;
+    let anew = frog.is_done() && makes;
     let value = if !frog.is_done() {
         t.frog_open()
     } else if shown.eaten_today {
@@ -32944,7 +32953,7 @@ fn frog_badge(
         t.frog_eaten_yesterday()
     };
     let value = Some(BadgeValue::Text(value));
-    let active = eats || shown.manages;
+    let active = eats || shown.manages || anew;
     let icon = (icons::FROG, None);
     let badge = badge(ui, (t, tones), icon, t.frog(), value, active);
     if !active {
@@ -32952,6 +32961,10 @@ fn frog_badge(
     }
     let text = ui.visuals().text_color();
     egui::Popup::menu(&badge).show(|ui| {
+        if anew && menu_entry(ui, (icons::FROG, text), t.new_frog()).clicked() {
+            actions.push(Action::SpawnFrog(id.to_string()));
+            ui.close();
+        }
         if eats && menu_entry(ui, (icons::PICK_DONE, text), t.frog_eat_now()).clicked() {
             actions.push(Action::Frog(FrogAction::Toggle(frog.id.clone())));
             ui.close();

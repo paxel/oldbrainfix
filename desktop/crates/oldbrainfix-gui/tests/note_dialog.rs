@@ -497,7 +497,7 @@ fn a_lists_kind_badge_goes_back_to_a_plain_note_and_its_agenda_badge_switches() 
 }
 
 #[test]
-fn plus_badge_offers_remind_me_frog_and_session() -> TestResult {
+fn plus_badge_offers_remind_me_and_session_and_the_frog_badge_a_frog() -> TestResult {
     let (store, _) = store()?;
     let tap = Notes::new(&store).capture("Fix the tap", None, None)?.id;
     let mut harness = window(&store, Selection::All);
@@ -508,24 +508,28 @@ fn plus_badge_offers_remind_me_frog_and_session() -> TestResult {
         .get_by_label("Routine, Reminder, Frog or Session")
         .click();
     harness.run();
-    // Session… as in every spawn menu (obf-1014, C11).
-    for label in ["Remind me…", "Frog", "Session…"] {
+    // Session… as in every spawn menu (obf-1014, C11); the Frog has its
+    // badge under This Note (obf-1327).
+    for label in ["Remind me…", "Session…"] {
         assert!(shows(&harness, label), "{label}");
     }
-    click(&mut harness, "Frog");
-    assert_eq!(Frogs::new(&store).of_note(&tap)?.len(), 1);
-    // A Note has one open Frog at a time.
-    harness
-        .get_by_label("Routine, Reminder, Frog or Session")
-        .click();
-    harness.run();
-    assert!(shows(&harness, "Remind me…"));
     assert_eq!(
         harness
             .query_all_by_role_and_label(Role::Button, "Frog")
             .count(),
         0
     );
+    harness.key_press(Key::Escape);
+    harness.run();
+    rail::reveal(&mut harness, "Frog: Off");
+    click(&mut harness, "Frog: Off");
+    assert_eq!(Frogs::new(&store).of_note(&tap)?.len(), 1);
+    // A Note has one open Frog at a time.
+    assert!(!shows(&harness, "Frog: Off"));
+    harness
+        .get_by_label("Routine, Reminder, Frog or Session")
+        .click();
+    harness.run();
     click(&mut harness, "Remind me…");
     let editor = harness.state().routine_editor().ok_or("the editor")?;
     assert!(editor.once());
