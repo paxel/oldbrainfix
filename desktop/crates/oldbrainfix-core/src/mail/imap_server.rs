@@ -247,7 +247,10 @@ impl MailServer for ImapMailServer {
         if moves {
             session.uid_mv(&one, folder).map_err(told)?;
         } else {
-            session.uid_copy(&one, folder).map_err(told)?;
+            // The imap crate quotes the folder for UID MOVE but sends it as
+            // is for UID COPY, and "Old Brain Fix" holds spaces.
+            let quoted = format!("\"{}\"", folder.replace('\\', "\\\\").replace('"', "\\\""));
+            session.uid_copy(&one, &quoted).map_err(told)?;
             session
                 .uid_store(&one, "+FLAGS.SILENT (\\Deleted)")
                 .map_err(told)?;

@@ -855,3 +855,638 @@ fn a_real_mailbox_is_fetched_and_its_mails_moved() -> TestResult {
     putting.logout()?;
     Ok(())
 }
+
+// ------------------------------------------------------ a scripted one
+
+/// `fetch_mail` through the real [`ImapMailServer`] against a scripted
+/// IMAPS server on 127.0.0.1, in every test run: just enough IMAP4rev1
+/// for the client, and every command line it got kept.
+mod scripted {
+    use super::*;
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::{Shutdown, TcpListener, TcpStream};
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    const FOLDER: &str = "Old Brain Fix";
+
+    /// A Mail in the scripted inbox.
+    struct Held {
+        uid: u32,
+        raw: Vec<u8>,
+        deleted: bool,
+    }
+
+    /// What the server holds and answers, and what it was asked; kept
+    /// from one connection to the next.
+    struct Script {
+        /// What CAPABILITY answers.
+        capabilities: &'static str,
+        /// The password LOGIN takes.
+        password: &'static str,
+        /// Every folder: its delimiter and its name.
+        folders: Vec<(String, String)>,
+        inbox: Vec<Held>,
+        /// Mails moved or copied out, and where to.
+        filed: Vec<(u32, String)>,
+        /// CREATE is refused.
+        refuses_folders: bool,
+        /// Listed in the inbox, but its bytes never come.
+        gone: Option<u32>,
+        /// Asked for this Mail's bytes, the server hangs up.
+        hang_up_at: Option<u32>,
+        /// Every command line got, its tag first.
+        lines: Vec<String>,
+    }
+
+    enum Reply {
+        Say(Vec<u8>),
+        HangUp,
+    }
+
+    fn say(text: String) -> Reply {
+        Reply::Say(text.into_bytes())
+    }
+
+    impl Script {
+        fn new(capabilities: &'static str, mails: Vec<(u32, Vec<u8>)>) -> Script {
+            Script {
+                capabilities,
+                password: "secret",
+                folders: vec![("/".to_string(), "INBOX".to_string())],
+                inbox: mails
+                    .into_iter()
+                    .map(|(uid, raw)| Held {
+                        uid,
+                        raw,
+                        deleted: false,
+                    })
+                    .collect(),
+                filed: Vec::new(),
+                refuses_folders: false,
+                gone: None,
+                hang_up_at: None,
+                lines: Vec::new(),
+            }
+        }
+
+        fn with_folder(mut self, delimiter: &str, name: &str) -> Script {
+            self.folders.push((delimiter.to_string(), name.to_string()));
+            self
+        }
+
+        /// The commands got, without their tags.
+        fn commands(&self) -> Vec<String> {
+            self.lines
+                .iter()
+                .map(|l| l.split_once(' ').map_or(l.as_str(), |(_, c)| c).to_string())
+                .collect()
+        }
+
+        fn has_folder(&self, name: &str) -> bool {
+            self.folders.iter().any(|(_, n)| n == name)
+        }
+
+        /// The sequence number and the Mail of `uid`.
+        fn held(&self, uid: u32) -> Option<(usize, &Held)> {
+            self.inbox
+                .iter()
+                .enumerate()
+                .find(|(_, m)| m.uid == uid)
+                .map(|(at, m)| (at + 1, m))
+        }
+
+        fn answer(&mut self, tag: &str, command: &str) -> Reply {
+            let words = words(command);
+            let words: Vec<&str> = words.iter().map(String::as_str).collect();
+            let ok = |what: &str| format!("{tag} OK {what} completed\r\n");
+            match words.as_slice() {
+                ["CAPABILITY"] => say(format!(
+                    "* CAPABILITY {}\r\n{}",
+                    self.capabilities,
+                    ok("CAPABILITY")
+                )),
+                ["NOOP"] => say(ok("NOOP")),
+                ["LOGIN", _, password] if *password == self.password => say(ok("LOGIN")),
+                ["LOGIN", _, _] => say(format!(
+                    "{tag} NO [AUTHENTICATIONFAILED] Invalid credentials\r\n"
+                )),
+                ["LIST", reference, _] => {
+                    // A reference, as enough_mail sends one after CREATE,
+                    // lists nothing.
+                    let mut out = String::new();
+                    if reference.is_empty() {
+                        for (d, name) in &self.folders {
+                            out.push_str(&format!(
+                                "* LIST (\\HasNoChildren) \"{d}\" \"{name}\"\r\n"
+                            ));
+                        }
+                    }
+                    out.push_str(&ok("LIST"));
+                    say(out)
+                }
+                ["CREATE", name] => {
+                    if self.refuses_folders || self.has_folder(name) {
+                        say(format!("{tag} NO [CANNOT] Not made\r\n"))
+                    } else {
+                        let d = self
+                            .folders
+                            .first()
+                            .map_or_else(|| "/".to_string(), |(d, _)| d.clone());
+                        self.folders.push((d, name.to_string()));
+                        say(ok("CREATE"))
+                    }
+                }
+                ["SELECT" | "EXAMINE", name] if name.eq_ignore_ascii_case("INBOX") => {
+                    let next = self.inbox.iter().map(|m| m.uid).max().unwrap_or(0) + 1;
+                    say(format!(
+                        "* FLAGS (\\Answered \\Flagged \\Deleted \\Seen \\Draft)\r\n\
+                         * {} EXISTS\r\n\
+                         * 0 RECENT\r\n\
+                         * OK [UIDVALIDITY 1] UIDs valid\r\n\
+                         * OK [UIDNEXT {next}] Predicted next UID\r\n\
+                         {tag} OK [READ-WRITE] SELECT completed\r\n",
+                        self.inbox.len()
+                    ))
+                }
+                ["UID", "SEARCH", "UNDELETED"] => {
+                    let mut out = "* SEARCH".to_string();
+                    for m in self.inbox.iter().filter(|m| !m.deleted) {
+                        out.push_str(&format!(" {}", m.uid));
+                    }
+                    out.push_str("\r\n");
+                    out.push_str(&ok("SEARCH"));
+                    say(out)
+                }
+                ["UID", "FETCH", set, "(UID", "RFC822.SIZE)"] => {
+                    let mut out = String::new();
+                    for uid in uids_in(set) {
+                        if let Some((seq, m)) = self.held(uid) {
+                            out.push_str(&format!(
+                                "* {seq} FETCH (UID {uid} RFC822.SIZE {})\r\n",
+                                m.raw.len()
+                            ));
+                        }
+                    }
+                    out.push_str(&ok("FETCH"));
+                    say(out)
+                }
+                ["UID", "FETCH", set, "BODY.PEEK[]"] => {
+                    let mut out = Vec::new();
+                    for uid in uids_in(set) {
+                        if self.hang_up_at == Some(uid) {
+                            return Reply::HangUp;
+                        }
+                        if self.gone == Some(uid) {
+                            continue;
+                        }
+                        if let Some((seq, m)) = self.held(uid) {
+                            out.extend_from_slice(
+                                format!("* {seq} FETCH (UID {uid} BODY[] {{{}}}\r\n", m.raw.len())
+                                    .as_bytes(),
+                            );
+                            out.extend_from_slice(&m.raw);
+                            out.extend_from_slice(b")\r\n");
+                        }
+                    }
+                    out.extend_from_slice(ok("FETCH").as_bytes());
+                    Reply::Say(out)
+                }
+                ["UID", "MOVE", set, folder] => self.file(tag, set, folder, true),
+                ["UID", "COPY", set, folder] => self.file(tag, set, folder, false),
+                ["UID", "STORE", set, "+FLAGS.SILENT", "(\\Deleted)"] => {
+                    let uids = uids_in(set);
+                    for m in self.inbox.iter_mut().filter(|m| uids.contains(&m.uid)) {
+                        m.deleted = true;
+                    }
+                    say(ok("STORE"))
+                }
+                ["UID", "EXPUNGE", set] => {
+                    let uids = uids_in(set);
+                    self.expunge(tag, |uid| uids.contains(&uid))
+                }
+                ["EXPUNGE"] => self.expunge(tag, |_| true),
+                ["LOGOUT"] => say(format!("* BYE Logging out\r\n{}", ok("LOGOUT"))),
+                _ => say(format!("{tag} BAD Unknown command\r\n")),
+            }
+        }
+
+        /// MOVE or COPY of the Mails of `set` into `folder`.
+        fn file(&mut self, tag: &str, set: &str, folder: &str, moving: bool) -> Reply {
+            if !self.has_folder(folder) {
+                return say(format!("{tag} NO [TRYCREATE] No such folder\r\n"));
+            }
+            let mut out = String::new();
+            for uid in uids_in(set) {
+                let Some(at) = self.inbox.iter().position(|m| m.uid == uid) else {
+                    continue;
+                };
+                self.filed.push((uid, folder.to_string()));
+                if moving {
+                    self.inbox.remove(at);
+                    out.push_str(&format!("* {} EXPUNGE\r\n", at + 1));
+                }
+            }
+            let what = if moving { "MOVE" } else { "COPY" };
+            out.push_str(&format!("{tag} OK {what} completed\r\n"));
+            say(out)
+        }
+
+        /// The Mails marked deleted that `chosen` takes, removed.
+        fn expunge(&mut self, tag: &str, chosen: impl Fn(u32) -> bool) -> Reply {
+            let mut out = String::new();
+            let mut at = 0;
+            while let Some(m) = self.inbox.get(at) {
+                if m.deleted && chosen(m.uid) {
+                    self.inbox.remove(at);
+                    out.push_str(&format!("* {} EXPUNGE\r\n", at + 1));
+                } else {
+                    at += 1;
+                }
+            }
+            out.push_str(&format!("{tag} OK EXPUNGE completed\r\n"));
+            say(out)
+        }
+    }
+
+    /// The words of `command`: atoms split at spaces, quoted strings read
+    /// with their escapes.
+    fn words(command: &str) -> Vec<String> {
+        let chars: Vec<char> = command.chars().collect();
+        let mut out = Vec::new();
+        let mut i = 0;
+        while let Some(&c) = chars.get(i) {
+            if c == ' ' {
+                i += 1;
+                continue;
+            }
+            let mut word = String::new();
+            if c == '"' {
+                i += 1;
+                while let Some(&c) = chars.get(i) {
+                    i += 1;
+                    match c {
+                        '"' => break,
+                        '\\' => {
+                            if let Some(&escaped) = chars.get(i) {
+                                word.push(escaped);
+                                i += 1;
+                            }
+                        }
+                        c => word.push(c),
+                    }
+                }
+            } else {
+                while let Some(&c) = chars.get(i).filter(|c| **c != ' ') {
+                    word.push(c);
+                    i += 1;
+                }
+            }
+            out.push(word);
+        }
+        out
+    }
+
+    /// The UIDs of an IMAP set such as `1:3,7`.
+    fn uids_in(set: &str) -> Vec<u32> {
+        let mut out = Vec::new();
+        for part in set.split(',') {
+            let (from, to) = part.split_once(':').unwrap_or((part, part));
+            if let (Ok(from), Ok(to)) = (from.parse::<u32>(), to.parse::<u32>()) {
+                out.extend(from..=to);
+            }
+        }
+        out
+    }
+
+    /// One connection: the greeting, then each command answered, until
+    /// the client goes or the script hangs up.
+    fn serve(
+        stream: TcpStream,
+        config: Arc<rustls::ServerConfig>,
+        script: &parking_lot::Mutex<Script>,
+    ) -> std::io::Result<()> {
+        stream.set_read_timeout(Some(Duration::from_secs(10)))?;
+        let socket = stream.try_clone()?;
+        let connection = rustls::ServerConnection::new(config).map_err(std::io::Error::other)?;
+        let mut tls = BufReader::new(rustls::StreamOwned::new(connection, stream));
+        tls.get_mut().write_all(b"* OK IMAP4rev1 ready\r\n")?;
+        tls.get_mut().flush()?;
+        let mut line = Vec::new();
+        loop {
+            line.clear();
+            if tls.read_until(b'\n', &mut line)? == 0 {
+                return Ok(());
+            }
+            let text = String::from_utf8_lossy(&line)
+                .trim_end_matches(['\r', '\n'])
+                .to_string();
+            let reply = {
+                let mut script = script.lock();
+                script.lines.push(text.clone());
+                let (tag, command) = text.split_once(' ').unwrap_or((text.as_str(), ""));
+                script.answer(tag, command)
+            };
+            match reply {
+                Reply::Say(bytes) => {
+                    tls.get_mut().write_all(&bytes)?;
+                    tls.get_mut().flush()?;
+                }
+                Reply::HangUp => {
+                    socket.shutdown(Shutdown::Both)?;
+                    return Ok(());
+                }
+            }
+        }
+    }
+
+    /// A scripted server on a free port of 127.0.0.1, with its own
+    /// self-signed certificate, serving until the tests end.
+    struct Scripted {
+        port: u16,
+        script: Arc<parking_lot::Mutex<Script>>,
+    }
+
+    fn serving(script: Script) -> Made<Scripted> {
+        let made = rcgen::generate_simple_self_signed(vec!["localhost".to_string()])?;
+        let cert = rustls::pki_types::CertificateDer::from(made.cert.der().to_vec());
+        let key = rustls::pki_types::PrivateKeyDer::Pkcs8(
+            rustls::pki_types::PrivatePkcs8KeyDer::from(made.signing_key.serialize_der()),
+        );
+        #[expect(deprecated, reason = "the provider the app's TLS runs on")]
+        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let config = Arc::new(
+            rustls::ServerConfig::builder_with_provider(provider)
+                .with_safe_default_protocol_versions()?
+                .with_no_client_auth()
+                .with_single_cert(vec![cert], key)?,
+        );
+        let listener = TcpListener::bind(("127.0.0.1", 0))?;
+        let port = listener.local_addr()?.port();
+        let script = Arc::new(parking_lot::Mutex::new(script));
+        let held = script.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                // A connection that breaks ends only itself.
+                let _ended = serve(stream, config.clone(), &held);
+            }
+        });
+        Ok(Scripted { port, script })
+    }
+
+    /// Ann with her mailbox on `server`.
+    fn ann_at(server: &Scripted) -> Made<Store> {
+        let store = device(1, "Ann")?;
+        Mail::new(&store).set_up("127.0.0.1", i64::from(server.port), "ann", Some("secret"))?;
+        Ok(store)
+    }
+
+    /// The app's client, trusting the scripted server's own certificate.
+    fn client() -> Made<ImapMailServer> {
+        Ok(ImapMailServer::with_config(trusting_first()?))
+    }
+
+    fn two_mails() -> Vec<(u32, Vec<u8>)> {
+        vec![(1, plain("one@x", "One")), (2, plain("two@x", "Two"))]
+    }
+
+    fn filed_to(folder: &str, uids: &[u32]) -> Vec<(u32, String)> {
+        uids.iter().map(|uid| (*uid, folder.to_string())).collect()
+    }
+
+    fn notes(store: &Store) -> Made<usize> {
+        Ok(store.entities_of_type(note_keys::TYPE_NOTE)?.len())
+    }
+
+    /// The commands that file Mails away: COPY, STORE and EXPUNGE.
+    fn filing(commands: &[String]) -> Vec<&str> {
+        commands
+            .iter()
+            .map(String::as_str)
+            .filter(|c| {
+                c.starts_with("UID COPY") || c.starts_with("UID STORE") || c.contains("EXPUNGE")
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_server_with_move_has_both_mails_moved_into_the_folder_made_for_them() -> TestResult {
+        let server = serving(Script::new("IMAP4rev1 MOVE UIDPLUS", two_mails()))?;
+        let store = ann_at(&server)?;
+        let mut imap = client()?;
+        let summary = fetch_mail(&store, &mut imap, &MailFetch::default())?;
+        assert_eq!((summary.taken, summary.problem), (2, None));
+        assert_eq!(notes(&store)?, 2);
+        {
+            let script = server.script.lock();
+            assert_eq!(script.filed, filed_to(FOLDER, &[1, 2]));
+            assert!(script.inbox.is_empty());
+            assert!(script.has_folder(FOLDER));
+            let commands = script.commands();
+            for sent in [
+                "CREATE \"Old Brain Fix\"",
+                "UID MOVE 1 \"Old Brain Fix\"",
+                "UID MOVE 2 \"Old Brain Fix\"",
+            ] {
+                assert!(commands.iter().any(|c| c == sent), "{sent} in {commands:?}");
+            }
+            assert!(filing(&commands).is_empty(), "{commands:?}");
+            assert_eq!(commands.last().map(String::as_str), Some("LOGOUT"));
+        }
+        // The server as the first run left it: nothing to take.
+        let again = fetch_mail(&store, &mut imap, &MailFetch::default())?;
+        assert_eq!((again.taken, again.held, again.problem), (0, 0, None));
+        let made = server
+            .script
+            .lock()
+            .commands()
+            .iter()
+            .filter(|c| c.starts_with("CREATE"))
+            .count();
+        assert_eq!(made, 1, "the folder made once");
+        Ok(())
+    }
+
+    #[test]
+    fn without_move_each_mail_is_copied_marked_and_expunged_by_its_uid_alone() -> TestResult {
+        let server =
+            serving(Script::new("IMAP4rev1 UIDPLUS", two_mails()).with_folder("/", FOLDER))?;
+        let store = ann_at(&server)?;
+        let summary = fetch_mail(&store, &mut client()?, &MailFetch::default())?;
+        assert_eq!((summary.taken, summary.problem), (2, None));
+        let script = server.script.lock();
+        assert_eq!(script.filed, filed_to(FOLDER, &[1, 2]));
+        assert!(script.inbox.is_empty());
+        let commands = script.commands();
+        assert_eq!(
+            filing(&commands),
+            [
+                "UID COPY 1 \"Old Brain Fix\"",
+                "UID STORE 1 +FLAGS.SILENT (\\Deleted)",
+                "UID EXPUNGE 1",
+                "UID COPY 2 \"Old Brain Fix\"",
+                "UID STORE 2 +FLAGS.SILENT (\\Deleted)",
+                "UID EXPUNGE 2",
+            ]
+        );
+        assert!(
+            !commands.iter().any(|c| c == "EXPUNGE"),
+            "never the whole inbox"
+        );
+        assert!(!commands.iter().any(|c| c.starts_with("CREATE")));
+        Ok(())
+    }
+
+    #[test]
+    fn without_move_or_uidplus_each_mail_stays_marked_deleted() -> TestResult {
+        let server = serving(Script::new("IMAP4rev1", two_mails()).with_folder("/", FOLDER))?;
+        let store = ann_at(&server)?;
+        let mut imap = client()?;
+        let summary = fetch_mail(&store, &mut imap, &MailFetch::default())?;
+        assert_eq!((summary.taken, summary.problem), (2, None));
+        {
+            let script = server.script.lock();
+            assert_eq!(script.filed, filed_to(FOLDER, &[1, 2]));
+            assert_eq!(
+                filing(&script.commands()),
+                [
+                    "UID COPY 1 \"Old Brain Fix\"",
+                    "UID STORE 1 +FLAGS.SILENT (\\Deleted)",
+                    "UID COPY 2 \"Old Brain Fix\"",
+                    "UID STORE 2 +FLAGS.SILENT (\\Deleted)",
+                ]
+            );
+            assert_eq!(script.inbox.len(), 2);
+            assert!(script.inbox.iter().all(|m| m.deleted));
+        }
+        // The inbox's search leaves the marked Mails out.
+        let again = fetch_mail(&store, &mut imap, &MailFetch::default())?;
+        assert_eq!((again.taken, again.held, again.problem), (0, 0, None));
+        Ok(())
+    }
+
+    #[test]
+    fn a_wrong_password_is_a_refused_login() -> TestResult {
+        let mut script = Script::new("IMAP4rev1 MOVE", two_mails());
+        script.password = "another";
+        let server = serving(script)?;
+        let store = ann_at(&server)?;
+        let summary = fetch_mail(&store, &mut client()?, &MailFetch::default())?;
+        assert_eq!(
+            (summary.taken, summary.problem),
+            (0, Some(MailProblem::Login))
+        );
+        assert_eq!(notes(&store)?, 0);
+        let commands = server.script.lock().commands();
+        assert!(
+            !commands.iter().any(|c| c.starts_with("SELECT")),
+            "{commands:?}"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_certificate_the_app_does_not_trust_is_refused() -> TestResult {
+        let server = serving(Script::new("IMAP4rev1 MOVE", two_mails()))?;
+        let store = ann_at(&server)?;
+        let summary = fetch_mail(&store, &mut ImapMailServer::new()?, &MailFetch::default())?;
+        assert_eq!(
+            (summary.taken, summary.problem),
+            (0, Some(MailProblem::Certificate))
+        );
+        assert!(server.script.lock().lines.is_empty(), "nothing said");
+        Ok(())
+    }
+
+    #[test]
+    fn the_folder_is_made_under_the_inbox_where_every_folder_lies() -> TestResult {
+        let mut script = Script::new("IMAP4rev1 MOVE", two_mails());
+        script.folders = ["INBOX", "INBOX.Sent", "INBOX.Trash"]
+            .iter()
+            .map(|n| (".".to_string(), n.to_string()))
+            .collect();
+        let server = serving(script)?;
+        let store = ann_at(&server)?;
+        let summary = fetch_mail(&store, &mut client()?, &MailFetch::default())?;
+        assert_eq!((summary.taken, summary.problem), (2, None));
+        let script = server.script.lock();
+        assert!(script.has_folder("INBOX.Old Brain Fix"));
+        assert!(!script.has_folder(FOLDER));
+        assert_eq!(script.filed, filed_to("INBOX.Old Brain Fix", &[1, 2]));
+        let commands = script.commands();
+        assert!(
+            commands
+                .iter()
+                .any(|c| c == "CREATE \"INBOX.Old Brain Fix\"")
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_server_hanging_up_keeps_the_notes_written_before() -> TestResult {
+        let mut script = Script::new("IMAP4rev1 MOVE", two_mails()).with_folder("/", FOLDER);
+        script.hang_up_at = Some(2);
+        let server = serving(script)?;
+        let store = ann_at(&server)?;
+        let summary = fetch_mail(&store, &mut client()?, &MailFetch::default())?;
+        assert_eq!(
+            (summary.taken, summary.problem),
+            (1, Some(MailProblem::Unreachable))
+        );
+        assert_eq!(notes(&store)?, 1, "the first Mail's Note kept");
+        assert_eq!(server.script.lock().filed, filed_to(FOLDER, &[1]));
+        Ok(())
+    }
+
+    #[test]
+    fn a_folder_the_server_will_not_make_ends_the_fetch() -> TestResult {
+        let mut script = Script::new("IMAP4rev1 MOVE", two_mails());
+        script.refuses_folders = true;
+        let server = serving(script)?;
+        let store = ann_at(&server)?;
+        let summary = fetch_mail(&store, &mut client()?, &MailFetch::default())?;
+        assert_eq!(
+            (summary.taken, summary.problem),
+            (0, Some(MailProblem::Server))
+        );
+        let commands = server.script.lock().commands();
+        let tried: Vec<&String> = commands
+            .iter()
+            .filter(|c| c.starts_with("CREATE"))
+            .collect();
+        assert_eq!(
+            tried,
+            ["CREATE \"Old Brain Fix\"", "CREATE \"INBOX/Old Brain Fix\""]
+        );
+        assert!(!commands.iter().any(|c| c.starts_with("SELECT")));
+        Ok(())
+    }
+
+    #[test]
+    fn a_mail_whose_bytes_never_come_ends_the_fetch() -> TestResult {
+        let mut script = Script::new("IMAP4rev1 MOVE", two_mails()).with_folder("/", FOLDER);
+        script.gone = Some(1);
+        let server = serving(script)?;
+        let store = ann_at(&server)?;
+        let summary = fetch_mail(&store, &mut client()?, &MailFetch::default())?;
+        assert_eq!(
+            (summary.taken, summary.problem),
+            (0, Some(MailProblem::Server))
+        );
+        assert_eq!(server.script.lock().inbox.len(), 2, "nothing moved");
+        Ok(())
+    }
+
+    #[test]
+    fn a_server_that_is_not_there_is_unreachable() -> TestResult {
+        let port = TcpListener::bind(("127.0.0.1", 0))?.local_addr()?.port();
+        let store = device(1, "Ann")?;
+        Mail::new(&store).set_up("127.0.0.1", i64::from(port), "ann", Some("secret"))?;
+        let summary = fetch_mail(&store, &mut client()?, &MailFetch::default())?;
+        assert_eq!(
+            (summary.taken, summary.problem),
+            (0, Some(MailProblem::Unreachable))
+        );
+        Ok(())
+    }
+}
