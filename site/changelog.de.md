@@ -23,6 +23,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 ### Behoben
 
 - Jedes Telefon liest den Profil-QR: Er startet nur den Austausch und bleibt klein, wie lang der Name oder wie viele Geräte auch sind. ([obf-1330](https://github.com/paxel/oldbrainfix/issues/661))
+- Die Seite Installieren zeigt Google Play und den App Store mit Abzeichen und QR-Codes; die iPhone-App heißt nicht mehr nur für Testende. ([obf-1333](https://github.com/paxel/oldbrainfix/issues/669))
 
 ## [1.2.2] - 2026-12-16
 

@@ -49,12 +49,13 @@ decisions in [docs/adr](docs/adr), the plan in the GitHub issues.
 
 ## Install
 
-| Platform | Install                                                                                                               |
-|----------|-----------------------------------------------------------------------------------------------------------------------|
-| Android  | Add the F-Droid repository `https://paxel.github.io/fdroid/repo`, or the APK from the latest release                  |
-| Linux    | `brew install paxel/tap/oldbrainfix`, or the `.deb`, `.rpm` or `.AppImage` from the latest release                    |
-| macOS    | `brew install --cask paxel/tap/oldbrainfix`, or the `.dmg` from the latest release                                    |
-| Windows  | `scoop bucket add paxel https://github.com/paxel/scoop-bucket`, then `scoop install paxel/oldbrainfix`, or the `.zip` |
+| Platform | Install                                                                                                                                                                                    |
+|----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Android  | [Google Play](https://play.google.com/store/apps/details?id=io.github.paxel.oldbrainfix), the F-Droid repository `https://paxel.github.io/fdroid/repo`, or the APK from the latest release |
+| iPhone   | [App Store](https://apps.apple.com/app/id6830820925), iOS 26 or newer                                                                                                                      |
+| Linux    | `brew install paxel/tap/oldbrainfix`, or the `.deb`, `.rpm` or `.AppImage` from the latest release                                                                                         |
+| macOS    | `brew install --cask paxel/tap/oldbrainfix`, or the `.dmg` from the latest release                                                                                                         |
+| Windows  | `scoop bucket add paxel https://github.com/paxel/scoop-bucket`, then `scoop install paxel/oldbrainfix`, or the `.zip`                                                                      |
 
 The macOS app is not signed with an Apple Developer certificate; on the first
 start, choose Open Anyway in System Settings, Privacy & Security. Details per

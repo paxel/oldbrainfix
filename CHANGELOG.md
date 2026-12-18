@@ -24,6 +24,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ### Fixed
 
 - Any phone reads the Profile QR: it only starts the exchange and stays small, however long the name or many the Devices. ([obf-1330](https://github.com/paxel/oldbrainfix/issues/661))
+- The install page shows Google Play and the App Store with badges and QR codes; the iPhone app is no longer called testers-only. ([obf-1333](https://github.com/paxel/oldbrainfix/issues/669))
 
 ---
 

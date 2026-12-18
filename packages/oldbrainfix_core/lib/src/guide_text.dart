@@ -241,7 +241,7 @@ const guideJson = r'''
    "intro": [
     "On its first start, Old Brain Fix asks how it starts on this Device: new, as another Device of yours, or from a Backup. Each box below shows the steps on the phone and on the desktop.",
     "The desktop app's first start offers the same three choices, each a button under its explanation, and a fourth, Rebuild from a vault, which brings back Notes written out for another app (see Take your Notes to another app).",
-    "Old Brain Fix for the iPhone, for iOS 26 and newer, is for testers for now, through Apple's TestFlight app. It works as on an Android phone; where the iPhone differs, a box's details say so."
+    "Old Brain Fix for the iPhone, for iOS 26 and newer, comes from the App Store. It works as on an Android phone; where the iPhone differs, a box's details say so."
    ],
    "page": "getting-started",
    "title": "Getting started"
@@ -3165,7 +3165,7 @@ const guideJson = r'''
    "intro": [
     "Beim ersten Start fragt Old Brain Fix, wie es auf diesem Gerät beginnt: neu, als weiteres Gerät von dir oder aus einer Sicherung. Jeder Kasten unten zeigt die Schritte auf dem Handy und auf dem Desktop.",
     "Der erste Start der Desktop-App bietet dieselben drei Wahlmöglichkeiten, jede ein Knopf unter ihrer Erklärung, und eine vierte, Aus einem Markdown-Ordner neu aufbauen, die für eine andere App geschriebene Notizen zurückholt (siehe Deine Notizen in eine andere App mitnehmen).",
-    "Old Brain Fix für das iPhone, ab iOS 26, gibt es vorerst für Testende, über Apples App TestFlight. Es arbeitet wie auf einem Android-Handy; wo das iPhone abweicht, sagen es die Details eines Kastens."
+    "Old Brain Fix für das iPhone, ab iOS 26, kommt aus dem App Store. Es arbeitet wie auf einem Android-Handy; wo das iPhone abweicht, sagen es die Details eines Kastens."
    ],
    "page": "getting-started",
    "title": "Erste Schritte"

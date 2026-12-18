@@ -1477,3 +1477,27 @@ h2 small {
 .questions li {
   margin-bottom: 0.35rem;
 }
+
+/* The store badges with their QR codes on the install page (obf-1333). */
+.stores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  padding: 0;
+  list-style: none;
+}
+
+.stores li {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  max-width: 16rem;
+}
+
+.stores img {
+  height: auto;
+}
+
+.store-qr {
+  border-radius: 0.25rem;
+}
