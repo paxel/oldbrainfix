@@ -5,14 +5,15 @@
 // const; the desktop core includes the same file (`ask_guide.rs`) and reads
 // the JSON between its quotes, so both hand out the same bytes. Each box
 // keeps its heading with the app link to it, its purpose, the phone's and
-// the desktop's steps and its details; pictures are left out. A guide page
+// the desktop's steps and its section of the compendium (obf-1334);
+// pictures are left out. A guide page
 // changed without running this again fails guide-text.test.js.
 // Zero dependencies; Node 22+. Usage: node tool/site/guide-text.js
 
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { LANGS, UI, loadPages, parseBoxes } from "./build.js";
+import { LANGS, UI, loadPages, parseBoxes, parseSections } from "./build.js";
 import { REPO_ROOT, decodeEntities } from "./common.js";
 
 /** Where the bundle goes. */
@@ -78,8 +79,8 @@ export function textLines(html) {
   return lines;
 }
 
-/** A box as lines: its heading with its app link, its purpose, the steps on each Device, its details. */
-function boxLines(box, slug, lang) {
+/** A box as lines: its heading with its app link, its purpose, the steps on each Device, its compendium section. */
+function boxLines(box, slug, lang, more) {
   const ui = UI[lang];
   const heading = textLines(`<h2>${box.heading}</h2>`)[0] ?? "## ";
   const out = [`${heading} (oldbrainfix://guide/${slug}#${box.id})`, ...textLines(`<p>${box.purpose}</p>`)];
@@ -87,14 +88,16 @@ function boxLines(box, slug, lang) {
     out.push(`${ui[panel.device]}:`);
     panel.items.forEach((item, i) => out.push(...textLines(`<p>${item}</p>`).map((l) => `${i + 1}. ${l}`)));
   }
-  if (box.more) out.push(`${ui.moreDetails}:`, ...textLines(box.more));
+  if (more) out.push(`${ui.moreDetails}:`, ...textLines(more));
   return out;
 }
 
 /** A guide page: the lines before its boxes, and each box by its anchor with [boxLines]. */
-function pageParts(page, srcDir) {
+function pageParts(page, srcDir, compendium) {
   const slug = path.posix.basename(page.path, ".html");
   const boxes = parseBoxes(page, srcDir);
+  const deep = compendium.find((p) => p.lang === page.lang && p.path === `compendium/${slug}.html`);
+  const sections = new Map((deep ? parseSections(deep) : []).map((s) => [s.name, s.body]));
   let rest = page.body;
   for (const box of boxes) rest = rest.replace(box.whole, "");
   const intro = textLines(rest);
@@ -107,7 +110,7 @@ function pageParts(page, srcDir) {
   }
   return {
     boxes: boxes.map((box) => {
-      const lines = boxLines(box, slug, page.lang);
+      const lines = boxLines(box, slug, page.lang, sections.get(box.name));
       // Its heading and its purpose make the page's outline.
       if (lines.length < 2) throw new Error(`${page.url}: box "${box.name}" has no heading or purpose`);
       return { box: box.id, lines };
@@ -122,13 +125,15 @@ function pageParts(page, srcDir) {
  * and its boxes; no summary, which would fill a small model's context. Both trees hold the same pages (checked by the build).
  */
 export function guideBundle(srcDir = path.join(REPO_ROOT, "site")) {
-  const pages = loadPages(srcDir).filter((p) => p.track === "guide" && p.path.startsWith("guide/") && p.path !== "guide/index.html");
+  const all = loadPages(srcDir);
+  const pages = all.filter((p) => p.track === "guide" && p.path.startsWith("guide/") && p.path !== "guide/index.html");
+  const compendium = all.filter((p) => p.path.startsWith("compendium/"));
   const out = {};
   for (const lang of LANGS.map((l) => l.id)) {
     out[lang] = pages
       .filter((p) => p.lang === lang)
       .map((p) => ({
-        ...pageParts(p, srcDir),
+        ...pageParts(p, srcDir, compendium),
         page: path.posix.basename(p.path, ".html"),
         title: p.title,
       }));

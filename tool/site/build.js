@@ -27,6 +27,7 @@ export const LANGS = [
 /** The sections of the navigation, labelled per language. */
 export const TRACKS = [
   { id: "guide", label: { en: "Guide", de: "Anleitung" } },
+  { id: "compendium", label: { en: "Compendium", de: "Kompendium" } },
   { id: "reference", label: { en: "Reference", de: "Nachschlagen" } },
 ];
 
@@ -63,6 +64,7 @@ export const UI = {
     phone: "Phone",
     desktop: "Desktop",
     moreDetails: "More details",
+    inDepth: "All about it, with examples",
   },
   de: {
     overview: "Übersicht",
@@ -95,6 +97,7 @@ export const UI = {
     phone: "Handy",
     desktop: "Desktop",
     moreDetails: "Mehr Details",
+    inDepth: "Alles dazu, mit Beispielen",
   },
 };
 
@@ -211,13 +214,14 @@ export function processHeadings(body, ui = UI.en) {
 //   <p>What it is for, in one line.</p>
 //   <box-tab device="phone" alt="…"><li>Tap <strong>New</strong>.</li>…</box-tab>
 //   <box-tab device="desktop" alt="…"><li>…</li></box-tab>
-//   <box-more>Reasons, exceptions and the rest, folded.</box-more>
 //   </guide-box>
 //
 // and built into a section with Phone and Desktop tabs, each tab with its
 // steps and its frame, light and dark, under
-// assets/frames/<device>/<lang>/<theme>/<page>/<name>.png. The rules hold
-// only on pages with a box; the others are left as they are.
+// assets/frames/<device>/<lang>/<theme>/<page>/<name>.png, and a link to
+// the box's section in the compendium (obf-1334), which holds everything
+// else: reasons, exceptions, examples. The rules hold only on pages with a
+// box; the others are left as they are.
 
 export const BOX_DEVICES = ["phone", "desktop"];
 export const BOX_MAX_STEPS = 5;
@@ -270,12 +274,7 @@ export function parseBoxes(page, srcDir) {
       tabs.push({ device: attr(attrs, "device"), alt: attr(attrs, "alt"), inner });
       return "";
     });
-    const more = [];
-    rest = rest.replace(/<box-more>([\s\S]*?)<\/box-more>/g, (_, inner) => {
-      more.push(inner.trim());
-      return "";
-    });
-    if (more.length > 1) throw fail("more than one <box-more>");
+    if (/<box-more>/.test(rest)) throw fail(`details go into its section of compendium/${pageName}.html, not into <box-more>`);
     rest = rest.trim();
     const purpose = /^<p>([\s\S]*?)<\/p>/.exec(rest);
     if (!purpose) {
@@ -324,7 +323,6 @@ export function parseBoxes(page, srcDir) {
       heading: heading[2].trim(),
       purpose: purpose[1].trim(),
       panels,
-      more: more[0] ?? "",
       whole: m[0],
     });
   }
@@ -363,15 +361,80 @@ export function renderBox(box, page) {
       );
     })
     .join("\n");
-  const more = box.more
-    ? `\n<details class="box-more">\n<summary>${escapeHtml(ui.moreDetails)}</summary>\n${box.more}\n</details>`
-    : "";
+  const more = `\n<p class="box-deep"><a href="../compendium/${pageName}.html#${box.name}">${escapeHtml(ui.inDepth)}</a></p>`;
   return (
     `<section class="box" aria-labelledby="${id}">\n<h2 id="${id}">${box.heading}</h2>\n` +
     `<p class="box-purpose">${box.purpose}</p>\n` +
     `<div class="box-tabs" role="tablist" aria-label="${escapeHtml(ui.device)}" hidden>\n${tabs}\n</div>\n` +
     `${panels}${more}\n</section>`
   );
+}
+
+// ---------------------------------------------------------------------------
+// The compendium (obf-1334): the guide's detailed twin. Each guide page with
+// boxes has a page of the same name under compendium/, with one section per
+// box, named as the box, in the boxes' order:
+//
+//   <compendium-section name="start-new">
+//   <h2>Start new</h2>
+//   <p>Everything about it, with examples.</p>
+//   </compendium-section>
+//
+// Its heading's anchor is the box's name, which the box links to.
+
+const SECTION = /<compendium-section\b([^>]*)>([\s\S]*?)<\/compendium-section>/g;
+
+/** The sections of a compendium page, checked; each with its name, heading and body. */
+export function parseSections(page) {
+  const where = page.url;
+  const sections = [];
+  for (const m of page.body.matchAll(SECTION)) {
+    const name = attr(m[1], "name");
+    if (!name) throw new Error(`${where}: a compendium section needs a name`);
+    const fail = (why) => new Error(`${where}: section "${name}": ${why}`);
+    if (sections.some((s) => s.name === name)) throw new Error(`${where}: two sections named "${name}"`);
+    const inner = m[2].trim();
+    const heading = /^<h2\b([^>]*)>([\s\S]*?)<\/h2>/.exec(inner);
+    if (!heading) throw fail("it starts with no <h2> heading");
+    if (/\sid\s*=/.test(heading[1])) throw fail("its heading's anchor is the section's name; give it no id");
+    const body = inner.slice(heading[0].length).trim();
+    if (!stripTags(body).trim()) throw fail("it says nothing under its heading");
+    sections.push({ name, heading: heading[2].trim(), body, whole: m[0] });
+  }
+  const outside = page.body.replace(SECTION, "");
+  const loose = /<h2\b[^>]*>([\s\S]*?)<\/h2>/.exec(outside);
+  if (loose) throw new Error(`${where}: the heading "${stripTags(loose[1])}" is outside a compendium section`);
+  return sections;
+}
+
+/** The built form of a compendium section. */
+function renderSection(section) {
+  return `<section class="deep" aria-labelledby="${section.name}">\n<h2 id="${section.name}">${section.heading}</h2>\n${section.body}\n</section>`;
+}
+
+/**
+ * Checks that every guide page with boxes has its compendium page, with one
+ * section per box in the same order, and none for a box that is not there.
+ */
+function expandCompendium(pages, boxesOf) {
+  const compendium = pages.filter((p) => p.track === "compendium" || p.path.startsWith("compendium/"));
+  const sectionsOf = new Map(compendium.map((p) => [p, parseSections(p)]));
+  for (const [page, boxes] of boxesOf) {
+    if (!boxes.length || page.track !== "guide") continue;
+    const name = path.posix.basename(page.path);
+    const twin = compendium.find((p) => p.lang === page.lang && p.path === `compendium/${name}`);
+    if (!twin) throw new Error(`${page.url}: no ${page.lang}/compendium/${name} for its boxes`);
+    const want = boxes.map((b) => b.name);
+    const have = sectionsOf.get(twin).map((s) => s.name);
+    if (want.join() !== have.join()) {
+      throw new Error(`${twin.url}: sections ${have.join(", ")} differ from the boxes of ${page.url}: ${want.join(", ")}`);
+    }
+  }
+  for (const [page, sections] of sectionsOf) {
+    const guide = pages.find((p) => p.lang === page.lang && p.path === `guide/${path.posix.basename(page.path)}`);
+    if (sections.length && !guide) throw new Error(`${page.url}: no guide page of the same name for its sections`);
+    for (const section of sections) page.body = page.body.replace(section.whole, () => renderSection(section));
+  }
 }
 
 /**
@@ -391,6 +454,7 @@ export function expandGuide(pages, srcDir) {
       throw new Error(`${page.url}: boxes ${mine.join(", ")} differ from ${twin.url}: ${theirs.join(", ")}`);
     }
   }
+  expandCompendium(pages, boxesOf);
   for (const [page, boxes] of boxesOf) {
     for (const box of boxes) page.body = page.body.replace(box.whole, () => renderBox(box, page));
   }

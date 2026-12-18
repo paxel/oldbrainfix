@@ -1427,41 +1427,24 @@ h2 small {
   width: auto;
 }
 
-.box-more {
+/* A box's link to its section of the compendium (obf-1334). */
+.box-deep {
   border-top: 1px solid var(--rule);
   padding-top: 0.75rem;
+  margin: 0;
 }
 
-.box-more > summary {
-  cursor: pointer;
+.box-deep a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
   color: var(--accent);
   font-weight: 600;
-  min-height: 2.75rem;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
 }
 
-.box-more > summary::marker {
-  content: "";
-}
-
-.box-more > summary::-webkit-details-marker {
-  display: none;
-}
-
-.box-more > summary::before {
+.box-deep a::before {
   content: "▸";
-  transition: transform var(--ease);
-}
-
-.box-more[open] > summary::before {
-  transform: rotate(90deg);
-}
-
-.box-more > summary:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  margin-right: 0.4rem;
 }
 
 /* The guide's start page: every box as a question, under its page. */
