@@ -2,7 +2,8 @@ import SwiftUI
 import WidgetKit
 
 /// The Widgets extension (#242): the Agenda widget, the Capture widget
-/// for the home and lock screen, and the three Capture controls.
+/// for the home and lock screen, the three Capture controls, and the
+/// place widget (obf-1329).
 @main
 struct OldBrainFixWidgets: WidgetBundle {
   var body: some Widget {
@@ -11,5 +12,6 @@ struct OldBrainFixWidgets: WidgetBundle {
     VoiceCaptureControl()
     TextCaptureControl()
     PhotoCaptureControl()
+    PlaceWidget()
   }
 }

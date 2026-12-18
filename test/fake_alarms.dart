@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:oldbrainfix/src/agenda_widget.dart';
 import 'package:oldbrainfix/src/alarm_platform.dart';
 import 'package:oldbrainfix/src/notification_taps.dart';
+import 'package:oldbrainfix/src/place_widget.dart';
 import 'package:oldbrainfix/src/ring_sounds.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -222,6 +223,29 @@ class FakeAlarms implements AlarmPlatform {
   Future<WidgetPick?> pickOpened() async {
     final tapped = _pickTapped;
     _pickTapped = null;
+    return tapped;
+  }
+
+  /// The place widgets' lists (obf-1329), in the order they were handed
+  /// over.
+  final places = <PlaceWidgetList>[];
+
+  @override
+  Future<void> showPlaces(PlaceWidgetList list) async => places.add(list);
+
+  AppLink? _placeTapped;
+
+  /// A place widget of the Area, Topic or Note [link] names is tapped
+  /// while the app runs (obf-1329).
+  void tapPlace(AppLink link) {
+    _placeTapped = link;
+    _actions.add(null);
+  }
+
+  @override
+  Future<AppLink?> placeOpened() async {
+    final tapped = _placeTapped;
+    _placeTapped = null;
     return tapped;
   }
 

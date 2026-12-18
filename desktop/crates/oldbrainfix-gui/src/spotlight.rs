@@ -134,6 +134,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "dashboard-favourites",
                 text: L10n::spot_dashboard_favourites,
             },
+            // tip for obf-1329: on the phone a home screen widget opens one of these places.
+            Tip {
+                id: "dashboard-place-widget",
+                anchor: "dashboard-favourites",
+                text: L10n::spot_desk_dashboard_place_widget,
+            },
         ],
     },
     Screen {

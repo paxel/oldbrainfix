@@ -998,6 +998,10 @@ class _HomeState extends State<_Home> {
   var _changesWaiting = false;
   var _unsortedWaiting = false;
   WidgetPick? _pickWaiting;
+
+  /// The Area, Topic or Note whose place widget was tapped while locked
+  /// (obf-1329).
+  AppLink? _placeWaiting;
   ({OpenedOccurrence opened, TapArrival? arrival})? _occurrenceWaiting;
 
   /// The way an Occurrence's notification tap reaches the Agenda
@@ -1041,6 +1045,7 @@ class _HomeState extends State<_Home> {
     widget.alarms.addListener(_catchUpOpened);
     widget.alarms.addListener(_unsortedOpened);
     widget.alarms.addListener(_pickOpened);
+    widget.alarms.addListener(_placeOpened);
     widget.alarms.addListener(_occurrenceOpened);
     widget.alarms.addListener(_ringTapped);
     widget.lock.addListener(_lockChanged);
@@ -1202,6 +1207,7 @@ class _HomeState extends State<_Home> {
     widget.alarms.removeListener(_catchUpOpened);
     widget.alarms.removeListener(_unsortedOpened);
     widget.alarms.removeListener(_pickOpened);
+    widget.alarms.removeListener(_placeOpened);
     widget.alarms.removeListener(_occurrenceOpened);
     widget.alarms.removeListener(_ringTapped);
     widget.lock.removeListener(_lockChanged);
@@ -1318,6 +1324,10 @@ class _HomeState extends State<_Home> {
     if (_pickWaiting case final pick?) {
       _pickWaiting = null;
       unawaited(_openPick(pick));
+    }
+    if (_placeWaiting case final place?) {
+      _placeWaiting = null;
+      unawaited(followAppLink(context, place));
     }
     if (_occurrenceWaiting case (:final opened, :final arrival)?) {
       _occurrenceWaiting = null;
@@ -1481,6 +1491,21 @@ class _HomeState extends State<_Home> {
       return;
     }
     unawaited(_openPick(pick));
+  }
+
+  /// Opens the Area, Topic or Note whose place widget was tapped
+  /// (obf-1329) as its app link does: one in a closed locked Area after
+  /// the fingerprint or PIN, one gone says "Not available here"; behind
+  /// the App Lock it waits for the unlock.
+  void _placeOpened() {
+    if (!mounted) return;
+    final place = widget.alarms.takePlaceOpened();
+    if (place == null) return;
+    if (widget.lock.locked) {
+      _placeWaiting = place;
+      return;
+    }
+    unawaited(followAppLink(context, place));
   }
 
   /// Opens the entry form of today's [pick], as its box on the Agenda

@@ -3,13 +3,15 @@ import Foundation
 import UIKit
 
 /// What a widget's or a control's tap opened (#242), kept until Dart
-/// asks, as MainActivity.kt keeps it: the Unsorted list and a pick on
-/// the `alarms` channel, a capture screen on the `capture` channel. A
+/// asks, as MainActivity.kt keeps it: the Unsorted list, a pick and a
+/// place widget's Area, Topic or Note (obf-1329) on the `alarms`
+/// channel, a capture screen on the `capture` channel. A
 /// tap while the app runs tells Dart at once; on a cold start Dart asks
 /// as it starts. Used on the main thread only.
 enum WidgetOpens {
   private static var unsorted = false
   private static var pick: [String: String]?
+  private static var place: [String: String]?
 
   /// Keeps what each link among `urls` opens; other URLs are left alone.
   static func open(_ urls: [URL]) {
@@ -26,6 +28,9 @@ enum WidgetOpens {
         AlarmsChannel.actionsArrived()
       case .capture(let mode):
         CaptureChannel.request(mode)
+      case .place(let kind, let id):
+        place = ["kind": kind, "id": id]
+        AlarmsChannel.actionsArrived()
       }
     }
   }
@@ -40,6 +45,13 @@ enum WidgetOpens {
   static func takePick() -> [String: String]? {
     defer { pick = nil }
     return pick
+  }
+
+  /// The place widget's Area, Topic or Note tapped since Dart last
+  /// asked, as the kind of its link and its id, or nil.
+  static func takePlace() -> [String: String]? {
+    defer { place = nil }
+    return place
   }
 }
 

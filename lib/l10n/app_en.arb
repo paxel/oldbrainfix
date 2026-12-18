@@ -5295,6 +5295,8 @@
   "@spotDashboardQuick": {"description": "A Spotlight (obf-1043) on the Dashboard's Quick section (obf-1277): Text, Voice, Photo, Gallery, Paste, File, Editor and Reminder. At most 15 words."},
   "spotDashboardFavourites": "Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.",
   "@spotDashboardFavourites": {"description": "A Spotlight (obf-1043) on the Dashboard's Favourites (obf-1278), under the Quick section: one sentence of where a star is set; 'Add to Favourites' as the ⋮ menus name it. At most 15 words."},
+  "spotDashboardPlaceWidget": "A home screen widget opens an Area, Topic or Note with one tap.",
+  "@spotDashboardPlaceWidget": {"description": "A Spotlight (obf-1043) on the Dashboard's Favourites (obf-1278): the home-screen widget that opens one Area, Topic or Note (obf-1329), added from the phone's widget list. At most 15 words."},
   "dashboardLogins": "Logins",
   "@dashboardLogins": {"description": "The Dashboard's button that opens the search over every Note filtered to the Logins (obf-1299)."},
   "dashboardTallies": "Tallies",

@@ -9933,6 +9933,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.';
 
   @override
+  String get spotDashboardPlaceWidget =>
+      'A home screen widget opens an Area, Topic or Note with one tap.';
+
+  @override
   String get dashboardLogins => 'Logins';
 
   @override

@@ -2481,6 +2481,24 @@ There are three kinds, and an action takes the first that fits.
   screen, and a Control Center control each for voice, text and photo;
   each opens its capture screen directly, as Android's widgets and
   tiles do.
+- **A place widget opens one Area, Topic or Note** (obf-1329): a small
+  tile with the place's glyph (an emoji near its icon, as no home screen
+  has the app's icons; a folder without one, a note for a Note), its
+  Area's colour behind it and its name; a tap opens it in the app as its
+  app link does, over whatever the app showed, behind the App Lock after
+  the unlock, one gone with "Not available here" at the top. The place
+  is picked as the widget is placed on Android, in a plain list of the
+  Areas, each with its Topics, then the starred Notes, and in the
+  widget's settings on the iPhone; neither offers anything of a locked
+  Area. **A place in a locked Area shows only a lock and "Locked"**, no
+  name, glyph or colour, as a Masked alarm hides its Note, the home
+  screen being as public as the lock screen; whether the Area is open
+  in the app does not matter. Its tap asks for the fingerprint, face or
+  PIN, then opens it. A widget keeps only its place's id and looks it
+  up in the app's list each time it shows: a place no longer listed, an
+  Area or Topic deleted or a Note no longer starred, shows "Not
+  available here", and its tap still opens the Note while it exists.
+  Nothing of a locked Area is kept for the widget.
 
 ### Cards
 

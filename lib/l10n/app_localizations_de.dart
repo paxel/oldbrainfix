@@ -10041,6 +10041,10 @@ class AppLocalizationsDe extends AppLocalizations {
       '„Zu Favoriten hinzufügen“ im ⋮ eines Bereichs, Themas oder einer Karte listet es hier.';
 
   @override
+  String get spotDashboardPlaceWidget =>
+      'Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp.';
+
+  @override
   String get dashboardLogins => 'Zugänge';
 
   @override

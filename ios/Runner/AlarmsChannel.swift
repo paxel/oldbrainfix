@@ -86,6 +86,13 @@ enum AlarmsChannel {
       result(WidgetOpens.takeUnsorted())
     case "pickOpened":
       result(WidgetOpens.takePick())
+    case "places":
+      // The place widgets' list (obf-1329).
+      WidgetFiles.writePlaces(call.arguments as? [String: Any] ?? [:])
+      WidgetCenter.shared.reloadTimelines(ofKind: WidgetFiles.placeKind)
+      result(nil)
+    case "placeOpened":
+      result(WidgetOpens.takePlace())
     case "occurrenceOpened":
       result(scheduler.occurrenceOpened)
       scheduler.occurrenceOpened = nil

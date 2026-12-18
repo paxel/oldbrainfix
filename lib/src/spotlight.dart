@@ -55,6 +55,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('dashboard-quick', (t) => t.spotDashboardQuick),
     // tip for obf-1278: the starred Areas, Topics and Notes are listed on the Dashboard.
     SpotlightItem('dashboard-favourites', (t) => t.spotDashboardFavourites),
+    // tip for obf-1329: a home screen widget opens an Area, Topic or Note with one tap.
+    SpotlightItem('dashboard-place-widget', (t) => t.spotDashboardPlaceWidget),
   ],
   'capture': [
     SpotlightItem('capture-nudge', (t) => t.spotCaptureNudge),

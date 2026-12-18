@@ -18,4 +18,8 @@
     <style name="CrashTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:colorAccent">@color/capture_teal</item>
     </style>
+    <style name="PlacePickTheme" parent="@android:style/Theme.Material">
+        <item name="android:colorAccent">@color/capture_teal</item>
+        <item name="android:colorPrimary">@color/capture_teal</item>
+    </style>
 </resources>

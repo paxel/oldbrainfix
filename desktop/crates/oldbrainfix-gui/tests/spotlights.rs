@@ -266,14 +266,15 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
     assert_eq!(due(&store, spotlight::RUNNING)?, ["running-pause"]);
     // 1.2.0's tips of the Dashboard (obf-1276), its Kind buttons
     // (obf-1299), its Quick section (obf-1277) and its Favourites
-    // (obf-1278).
+    // (obf-1278); 1.3.0's of the phone's place widget (obf-1329).
     assert_eq!(
         due(&store, spotlight::DASHBOARD)?,
         [
             "dashboard-buttons",
             "dashboard-kinds",
             "dashboard-quick",
-            "dashboard-favourites"
+            "dashboard-favourites",
+            "dashboard-place-widget"
         ]
     );
     // Once only.

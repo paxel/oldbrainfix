@@ -24,3 +24,11 @@
 "intent.tick" = "Check off";
 "intent.nothing" = "Done shows only";
 "intent.capture" = "Open Capture";
+
+/* The place widget in the widget gallery and its setting (obf-1329). */
+"place.name" = "Area, Topic or Note";
+"place.description" = "Opens an Area, a Topic or a Note with one tap.";
+"place.place" = "Place";
+
+/* On a place widget with no place picked yet. */
+"place.pick" = "Edit the widget to pick a place.";

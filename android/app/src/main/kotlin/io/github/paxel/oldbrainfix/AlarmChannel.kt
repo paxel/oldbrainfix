@@ -84,6 +84,10 @@ object AlarmChannel {
                 AgendaWidget.replace(context, channelJson(call.arguments) as JSONObject)
                 result.success(null)
             }
+            "places" -> {
+                PlaceWidget.replace(context, channelJson(call.arguments) as JSONObject)
+                result.success(null)
+            }
             "permissions" -> result.success(Permissions.granted(context))
             "preview" -> {
                 // Listen in the Routine editor (obf-1256): the shipped
