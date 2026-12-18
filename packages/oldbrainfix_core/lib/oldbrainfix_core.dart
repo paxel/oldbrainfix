@@ -57,6 +57,8 @@ export 'src/legacy_space.dart';
 export 'src/legacy_transfer.dart';
 export 'src/locks.dart';
 export 'src/logins.dart';
+export 'src/mail.dart';
+export 'src/mail_imap.dart';
 export 'src/markdown.dart';
 export 'src/named_places.dart';
 export 'src/note_history.dart';

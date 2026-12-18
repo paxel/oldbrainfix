@@ -21,6 +21,10 @@ dependencies:
   # XChaCha20-Poly1305, pure Dart.
   cryptography: ^2.9.0
   ed25519_edwards: ^0.3.2
+  # Mail from the person's mailbox (obf-1323, ADR 0089): an IMAP client
+  # and a MIME reader in pure Dart, as the desktop core's `imap` and
+  # `mail-parser`. MPL-2.0.
+  enough_mail: ^3.0.0
   # Profile pictures (ADR 0017): decoded, cropped and re-encoded as JPEG
   # in pure Dart, the same code for a picture chosen here and one
   # received. MIT.

@@ -11,7 +11,10 @@
 //! a Tally's entries, the ticks of Lines and Boxes, the check-offs, a
 //! Session's picks and the eaten Frogs, is only read, each with its date.
 //! Nothing reaches other people: no sending, sharing, Profile cards nor
-//! blocking, and settings are only read. Of a Login they read its
+//! blocking, and settings are only read but the person's categories, an
+//! Account's import columns and the mailbox's server, port and username
+//! (obf-1323, ADR 0089), whose password they never read nor write. Of a
+//! Login they read its
 //! username and addresses, its password and one-time code only when
 //! `read_note` is asked for them, never its passkeys; they make a Note a
 //! Login and set its values (obf-1260). They star and unstar Areas,
@@ -533,8 +536,36 @@ pub fn tools() -> Vec<Value> {
     all.extend(person_tools());
     all.extend(account_tools());
     all.extend(category_tools());
+    all.extend(mailbox_tools());
     all.extend(data_tools());
     all
+}
+
+/// The tools that read the mailbox Mails are fetched from and set it up
+/// (obf-1323, ADR 0089): its server, port and username. Its password is
+/// never handed out nor written here; a password kept stays while the
+/// server and username stay. None fetches.
+fn mailbox_tools() -> Vec<Value> {
+    vec![
+        tool(
+            "read_mailbox",
+            "Reads the mailbox the user forwards Mails to, which the app fetches into Notes in the Area Mail: its server (host), port and username, whether a password is kept (hasPassword; the password itself is never read), and the id of the Area Mail (area, null when Hidden from AI); null when none is set up. A change drafted here shows only once accepted.",
+            true,
+            json!({}),
+            &[],
+        ),
+        tool(
+            "set_up_mailbox",
+            "Sets up the mailbox the user forwards Mails to: its IMAP server over TLS (host), port and username. The password is never set here: the user types it in the app. A password kept stays while the server and username stay; with another server or username the user types it again. The Mails go into the Area Mail the mailbox has, made with the first Mail.",
+            false,
+            json!({
+                "host": string("The IMAP server, such as imap.example.org"),
+                "port": {"description": "The port of IMAP over TLS, 993 when left out", "type": "integer"},
+                "username": string("The username, often the mail address"),
+            }),
+            &["host", "username"],
+        ),
+    ]
 }
 
 /// A Tally's field as a tool takes it.
@@ -2517,6 +2548,21 @@ impl Store {
                     "quietDayUntil": PersonSettings::new(self).quiet_until(wall)?.map(dart_iso),
                 }))
             }
+            // The mailbox (obf-1323, ADR 0089), from the log alone, as the
+            // categories are; never its password.
+            "read_mailbox" => {
+                let setup = crate::mail::Mail::new(self).setup()?;
+                ToolOutput::json(&match setup {
+                    None => Value::Null,
+                    Some(setup) => json!({
+                        "area": (!self.ai_hides(&setup.area)?).then_some(&setup.area),
+                        "hasPassword": setup.has_password(),
+                        "host": setup.host,
+                        "port": setup.port,
+                        "username": setup.username,
+                    }),
+                })
+            }
             other => ToolOutput::json(&self.ai_read_data(other, args, wall)?),
         })
     }
@@ -3721,6 +3767,29 @@ impl Store {
                 let note = id()?;
                 Relations::new(self).order_parts(note, &strings_arg(args, "parts")?)?;
                 done(note)
+            }
+            // The mailbox's server, port and username (obf-1323, ADR
+            // 0089), a setting of the person; never its password.
+            "set_up_mailbox" => {
+                let port = match args.get("port") {
+                    None | Some(Value::Null) => i64::from(crate::mail::keys::IMAPS_PORT),
+                    Some(v) => v
+                        .as_i64()
+                        .ok_or_else(|| Error::Invalid("port is a whole number".into()))?,
+                };
+                let setup = crate::mail::Mail::new(self).set_up(
+                    text_arg(args, "host")?,
+                    port,
+                    text_arg(args, "username")?,
+                    None,
+                )?;
+                json!({
+                    "hasPassword": setup.has_password(),
+                    "host": setup.host,
+                    "pending": PENDING,
+                    "port": setup.port,
+                    "username": setup.username,
+                })
             }
             _ => return Err(Error::Invalid(format!("no tool {name}"))),
         })

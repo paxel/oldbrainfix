@@ -15786,3 +15786,41 @@ fn logins_go_out_as_the_dart_core_exports_them() -> TestResult {
     assert_eq!(Value::Object(held_logins), expected["logins"]);
     Ok(())
 }
+
+/// Each Mail of `mail/inputs` reads into what the Dart core read it into
+/// (obf-1323): its key, subject, sender, date, format and Note text, and
+/// its photos and files by SHA-256 and size.
+#[test]
+fn mails_read_as_the_dart_core_reads_them() -> TestResult {
+    use sha2::{Digest, Sha256};
+    let dir = fixtures().join("mail");
+    let expected = read_json(&dir.join("mail.json"))?;
+    let expected = expected.as_object().ok_or("mail.json is an object")?;
+    assert!(!expected.is_empty());
+    let blob =
+        |bytes: &[u8]| json!({"sha256": hex::encode(Sha256::digest(bytes)), "size": bytes.len()});
+    for (name, want) in expected {
+        let raw = std::fs::read(dir.join("inputs").join(name))?;
+        let got = match oldbrainfix_core::MailNote::read(&raw) {
+            None => Value::Null,
+            Some(mail) => json!({
+                "cut": mail.cut,
+                "date": mail.date.map(dart_iso),
+                "files": mail.files.iter().map(|f| {
+                    let mut file = blob(&f.bytes);
+                    file["mediaType"] = json!(f.media_type);
+                    file["name"] = json!(f.name);
+                    file
+                }).collect::<Vec<_>>(),
+                "format": mail.format,
+                "from": mail.from,
+                "key": mail.key,
+                "photos": mail.photos.iter().map(|p| blob(p.as_slice())).collect::<Vec<_>>(),
+                "subject": mail.subject,
+                "text": mail.text(),
+            }),
+        };
+        assert_eq!(&got, want, "{name}");
+    }
+    Ok(())
+}

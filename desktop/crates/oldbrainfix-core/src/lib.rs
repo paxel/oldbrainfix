@@ -59,6 +59,7 @@ pub mod legacy;
 pub mod legacy_space;
 pub mod legacy_transfer;
 pub mod logins;
+pub mod mail;
 pub mod markdown;
 pub mod named_places;
 pub mod note_history;
@@ -150,6 +151,10 @@ pub use history::{
 pub use imports::{
     EarlierImport, ImportFile, ImportSourceKind, ImportSummary, ImportedFrom, ImportedLine,
     ImportedLogin, ImportedNote, Imports,
+};
+pub use mail::{
+    ImapMailServer, Mail, MailFetch, MailFetchSummary, MailNote, MailProblem, MailServer,
+    MailServerError, MailboxSetup, fetch_mail,
 };
 pub use named_places::{Coordinates, NamedPlace, NamedPlaces};
 pub use note_history::{NoteChange, NoteChangeKind, NoteHistory};

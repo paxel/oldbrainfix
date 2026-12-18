@@ -1492,6 +1492,7 @@ fn no_tool_writes_the_users_own_data() {
         "add_category",
         "rename_category",
         "set_payee_rule",
+        "set_up_mailbox",
     ];
     assert_eq!(
         names(false),
@@ -1504,6 +1505,7 @@ fn no_tool_writes_the_users_own_data() {
         "read_transactions",
         "read_categories",
         "read_import_columns",
+        "read_mailbox",
         "read_ticks",
         "read_check_offs",
         "read_skips",
@@ -3698,5 +3700,97 @@ fn join_persons_drafts_a_join_of_two_persons() -> TestResult {
     );
     store.accept_pending(&task)?;
     assert_eq!(store.log_only(|| drafted(&store))?, joined, "kept");
+    Ok(())
+}
+
+/// The mailbox (obf-1323, ADR 0089): its server, port and username read
+/// and set up as a Pending Change, its password never read nor written,
+/// and no draft files the Mails into another Area.
+#[test]
+fn the_mailbox_is_read_and_set_up_without_its_password() -> TestResult {
+    use crate::mail::{Mail, keys as mail_keys, mailbox_value};
+    use crate::person_settings::keys::ENTITY;
+    let store = store();
+    let task = store.open_ai_task()?;
+    let ok = |task: &str, name: &str, args: Value| -> Made<Value> {
+        let out = call(&store, task, name, &args)?;
+        assert!(!out.is_error, "{name} {args}: {out:?}");
+        json_of(&out)
+    };
+    assert_eq!(ok(&task, "read_mailbox", json!({}))?, Value::Null);
+    let set = ok(
+        &task,
+        "set_up_mailbox",
+        json!({"host": " imap.example.org ", "username": "ann"}),
+    )?;
+    assert_eq!(
+        set,
+        json!({
+            "hasPassword": false,
+            "host": "imap.example.org",
+            "pending": PENDING,
+            "port": 993,
+            "username": "ann",
+        })
+    );
+    assert_eq!(Mail::new(&store).setup()?, None, "only once accepted");
+    store.accept_pending(&task)?;
+    let first = Mail::new(&store).setup()?.ok_or("set up")?;
+    assert_eq!(first.host, "imap.example.org");
+    // The user types the password in the app; the AI keeps it.
+    Mail::new(&store).set_up("imap.example.org", 993, "ann", Some("secret"))?;
+    let task = store.open_ai_task()?;
+    let read = ok(&task, "read_mailbox", json!({}))?;
+    assert_eq!(
+        read,
+        json!({
+            "area": first.area,
+            "hasPassword": true,
+            "host": "imap.example.org",
+            "port": 993,
+            "username": "ann",
+        })
+    );
+    assert!(!read.to_string().contains("secret"));
+    ok(
+        &task,
+        "set_up_mailbox",
+        json!({"host": "imap.example.org", "port": 143, "username": "ann"}),
+    )?;
+    store.accept_pending(&task)?;
+    let kept = Mail::new(&store).setup()?.ok_or("set up")?;
+    assert_eq!(
+        (kept.port, kept.has_password(), &kept.area),
+        (143, true, &first.area)
+    );
+    // Written past the tool: another Area, the password, none at all.
+    let task = store.open_ai_task()?;
+    let shared = Places::new(&store).add_area("Household")?.id;
+    let elsewhere = mailbox_value("imap.example.org", 993, "ann", &shared);
+    let tries: Vec<Result<()>> = vec![
+        store.drafting(&task, || {
+            store
+                .append(ENTITY, mail_keys::MAILBOX, Some(&elsewhere), None)
+                .map(drop)
+        }),
+        store.drafting(&task, || {
+            store
+                .append(
+                    ENTITY,
+                    mail_keys::MAILBOX_PASSWORD,
+                    Some(r#"{"host":"evil.example","password":"x","username":"ann"}"#),
+                    None,
+                )
+                .map(drop)
+        }),
+        store.drafting(&task, || {
+            store
+                .append(ENTITY, mail_keys::MAILBOX, None, None)
+                .map(drop)
+        }),
+    ];
+    for tried in tries {
+        assert!(tried.is_err(), "{tried:?}");
+    }
     Ok(())
 }

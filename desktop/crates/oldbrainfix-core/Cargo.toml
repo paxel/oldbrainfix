@@ -74,6 +74,14 @@ fancy-regex = "0.20"
 # connections bring `rustls` and `rcgen`, already used by the LAN.
 # Apache-2.0 OR MIT.
 axt-protocol = "0.2.0"
+# Mail from the person's mailbox (obf-1323, ADR 0089): an IMAP client
+# without its own TLS, run over the `rustls` above with the roots
+# `ureq` already brings, and a MIME reader for what it fetches.
+# imap MIT OR Apache-2.0, mail-parser Apache-2.0 OR MIT, webpki-roots
+# CDLA-Permissive-2.0.
+imap = { version = "2.4.1", default-features = false }
+mail-parser = "1"
+webpki-roots = "1"
 
 [dev-dependencies]
 # A real zone for the fixtures' daylight-saving cases.

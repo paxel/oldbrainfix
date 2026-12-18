@@ -602,7 +602,13 @@ impl Store {
             Some(note) => AccountNotes::new(self).by_note(note)?.is_some(),
             None => false,
         };
-        let setting = is_category_setting(entity, field) || columns;
+        // The mailbox's setup (obf-1323, ADR 0089), filing into the Area
+        // it has; never its password.
+        let mailbox = crate::mail::Mail::new(self).ai_may_write(entity, field, value)?;
+        if entity == setting_keys::ENTITY && field == crate::mail::keys::MAILBOX && !mailbox {
+            return refuse("a mailbox that does not read or files into another Area");
+        }
+        let setting = is_category_setting(entity, field) || columns || mailbox;
         if !context && !set_up && !setting && !fields.contains(&field) {
             return refuse("a field it never writes");
         }
