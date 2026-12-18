@@ -1,11 +1,13 @@
-Das „+“ der Agenda ist zurück. Es legt eine neue Erinnerung, eine neue Routine oder, in Erweitert, eine neue Einheit an, statt der Reihe Schaltflächen über den Zeilen der Agenda. Heute ruhig zog in die Leiste der Agenda, und ein Pfeil zurück links von ihrem Titel führt zur Startseite.
+Mails, die du an ein eigenes Postfach weiterleitest, kommen als Notizen in den Bereich „Mail“. Das Postfach richtest du einmal unter Importe, Mail ein, mit einem App-Passwort, wo dein Anbieter eines anbietet. Die Mails werden bei jedem Öffnen der App abgeholt, und Jetzt abholen holt sie sofort.
 
-Die Tage der Agenda klappen ein: Ein Tippen auf die Überschrift eines Tages klappt ihn ein oder auf, und ein eingeklappter Tag zeigt, wie viele Einträge er hat. Die Tage nach morgen beginnen bei jedem Start der App eingeklappt.
+Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp. Eines für etwas in einem gesperrten Bereich zeigt nur Gesperrt.
 
-Die Leiste der Startseite zeigt das Gehirn und Old Brain Fix, mit deinem Profil an ihrem rechten Ende; die Leiste der Agenda sagt Agenda. Im Hintergrund und Frösche sind Knöpfe der Startseite, und Im Hintergrund verließ die Leiste der Agenda.
+Persönlich austauschen ist eine Seite, aus deinem Profil und von der Seite einer Person: dein QR-Code über der Kamera, und wer zuerst scannt, beginnt. Zwei Geräte in einem Netz tauschen ihre Profile samt Bild, und ein Profil geht auch als AXT-Datei an andere.
 
-Der Titel einer Seite steht in der oberen Reihe neben ihrem Pfeil zurück und ihren Knöpfen, wo er passt, und nur sonst in einer Zeile darunter. Die Liste der Bereiche hat dieselbe Leiste, mit Neu anordnen als Knopf darin; ihr ⋮ ist weg, und die Importe öffnen sich über Importe auf der Startseite. Alle #Wörter … ist der erste Knopf in der Zeile der #Wörter.
+Die Seite Im Hintergrund zeigt jede Synchronisierung in einer eigenen Zeile, benannt nach dem Gegenüber. Pausieren hält eine Synchronisierung, einen Import, das Lesen oder den Download des Sprachmodells an, und Fortsetzen macht dort weiter; Abbrechen stoppt nur diese Synchronisierung. Solange etwas läuft, dreht sich ein kleiner Ring am rechten Ende der Leiste, und ein Tippen darauf öffnet Im Hintergrund.
 
-Die Seite eines Bereichs zeigt zuerst seine Themen, unter Themen, und darunter seine Notizen, unter Notizen.
+Ein Datumsformat unter Einstellungen, Aussehen, schreibt Daten in Ziffern so, wie deine Sprache es tut, oder in einer gewählten Form, auf allen deinen Geräten. In Erweitert macht das Frosch-Abzeichen unter Diese Notiz eine Notiz zum Frosch.
 
-Behoben: Der leere Raum unter den Leisten der Startseite, der Agenda und der Einstellungen ist weg. Die kompakte Karte eines Zugangs, etwa unter den Favoriten der Startseite, zeigt seinen Einmalcode mit den verbleibenden Sekunden, und ein Tippen kopiert ihn. Zwei Personen zu vereinen fragt, welches ihrer beiden Bilder bleibt; das andere bleibt ein Foto der Person.
+Die Leiste der Startseite zeigt Old Brain Fix mit deinem Profil am rechten Ende; Im Hintergrund und Frösche sind Knöpfe darauf. Das „+“ der Agenda ist zurück für eine neue Erinnerung, Routine oder Einheit, Heute ruhig steht in ihrer Leiste, und ihre Tage klappen mit einem Tippen auf die Überschrift ein. Seitentitel stehen neben dem Pfeil zurück, wo sie passen; ein Bereich zeigt seine Themen vor seinen Notizen.
+
+Behoben: Jedes Handy liest den QR-Code des Profils, wie lang der Name auch ist. Der leere Raum unter den Leisten ist weg. Die kompakte Karte eines Zugangs zeigt seinen Einmalcode mit den verbleibenden Sekunden. Zwei Personen zu vereinen fragt, welches Bild bleibt.
