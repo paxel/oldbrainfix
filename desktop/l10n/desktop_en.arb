@@ -1786,5 +1786,9 @@
   "deskExchangeTheirCodeHint": "When their Device shows its QR, paste the text under it here. Whichever of you starts first exchanges both Profiles.",
   "@deskExchangeTheirCodeHint": {"description": "Small, under the field 'Their code' on the desktop's page to exchange in person (obf-1331)."},
   "deskExchangeStart": "Exchange Profiles",
-  "@deskExchangeStart": {"description": "Button under the field 'Their code' on the desktop's page to exchange in person (obf-1331): connects to the Device whose code was pasted and exchanges both Profiles."}
+  "@deskExchangeStart": {"description": "Button under the field 'Their code' on the desktop's page to exchange in person (obf-1331): connects to the Device whose code was pasted and exchanges both Profiles."},
+  "deskMailFetchEvery": "Mails are fetched when Old Brain Fix starts and every 15 minutes while it runs.",
+  "@deskMailFetchEvery": {"description": "Under the first text of the desktop's Mailbox page (obf-1323): when the desktop fetches on its own."},
+  "spotDeskImportsMail": "Forward Mails to a mailbox of your own, and they become Notes in the Area Mail.",
+  "@spotDeskImportsMail": {"description": "A Spotlight's sentence on the desktop (obf-1323), beside Mail in File ▸ Import…."}
 }

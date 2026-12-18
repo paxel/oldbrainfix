@@ -2,7 +2,8 @@
 //! read from where each runs: a sync with a Device, an Import, the
 //! Transcripts, Photo Texts and Attachment Texts being read, the speech
 //! model being fetched, an Area being deleted, the trash being emptied,
-//! a Pack being opened and the Agenda's first read. Each says what it is doing, how far it is
+//! a Pack being opened, Mail being fetched (obf-1323) and the Agenda's
+//! first read. Each says what it is doing, how far it is
 //! when that is known, since when, and offers Abort, which stops it at
 //! its next safe point; the Agenda's first read, which the window waits
 //! for, offers none. What Abort stopped stays listed under them while the
@@ -48,6 +49,8 @@ pub enum JobId {
     AgendaRead,
     /// The trash being emptied (obf-1095).
     TrashEmptying,
+    /// Mail being fetched from the Mailbox (obf-1323).
+    Mail,
 }
 
 /// What Abort does for a row.

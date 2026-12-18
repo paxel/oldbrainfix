@@ -258,7 +258,11 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
         ["grooming-empty-places", "grooming-same-person"]
     );
     // 1.1.0's tips of apps nearby and an app's first AXT file (obf-1033).
-    assert_eq!(due(&store, spotlight::IMPORTS)?, ["imports-nearby"]);
+    // 1.3.0's tip of the Mailbox (obf-1323).
+    assert_eq!(
+        due(&store, spotlight::IMPORTS)?,
+        ["imports-nearby", "imports-mail"]
+    );
     assert_eq!(due(&store, spotlight::AXT)?, ["axt-remember"]);
     // 1.2.0's tip of the paired Devices' Sync now (obf-1298).
     assert_eq!(due(&store, spotlight::SYNC)?, ["sync-now"]);

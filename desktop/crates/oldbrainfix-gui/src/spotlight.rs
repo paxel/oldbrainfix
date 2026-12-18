@@ -603,6 +603,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "imports-nearby",
                 text: L10n::spot_imports_nearby,
             },
+            // tip for obf-1323: Mails forwarded to a mailbox of your own become Notes in the Area Mail.
+            Tip {
+                id: "imports-mail",
+                anchor: "imports-mail",
+                text: L10n::spot_desk_imports_mail,
+            },
         ],
     },
     Screen {

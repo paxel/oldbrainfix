@@ -187,6 +187,8 @@ use crate::legacy_view;
 use crate::line_editing::{Listed, TypedLines};
 use crate::login;
 use crate::login_view::{self, LoginAsk, LoginCard, LoginShown};
+use crate::mail_fetch::{self, MailFetching, MailServerMaker};
+use crate::mailbox_view::{self, MailboxAsk, MailboxForm};
 use crate::make_login;
 use crate::md_view;
 use crate::media::{
@@ -413,6 +415,9 @@ pub enum Page {
     /// dialog's Language of a Code text, out of the Settings since
     /// obf-1285.
     CodeLanguages,
+    /// The Mailbox Mails are fetched from (obf-1323): File ▸ Import…'s
+    /// "Mail", and More… ▸ "Mailbox…" in the Area "Mail"'s menu.
+    Mailbox,
 }
 
 /// An action a click starts that runs on beside the window, or holds
@@ -1448,6 +1453,9 @@ enum Dialog {
     /// "Remove the one-time code?" of the Login with this id (obf-1196),
     /// which no step undoes.
     RemoveOneTimeCode(String),
+    /// "Remove the Mailbox?" (obf-1323): fetching ends on all own
+    /// Devices, the password goes; the Area "Mail" and its Notes stay.
+    RemoveMailbox,
     /// The Import columns of a CSV statement picked for an Account
     /// (obf-1247), as picked so far.
     ImportColumns(Box<ColumnsForm>),
@@ -1990,6 +1998,13 @@ enum Action {
     ClosePage,
     /// Abort or Go on on the page Running (obf-1078).
     Running(running::Act),
+    /// File ▸ Import…'s "Mail" and the Area "Mail"'s "Mailbox…"
+    /// (obf-1323): the Mailbox page, its fields as set up.
+    OpenMailbox,
+    /// What was clicked on the Mailbox page (obf-1323).
+    Mailbox(MailboxAsk),
+    /// "Remove the Mailbox?" answered with Remove (obf-1323).
+    RemoveMailbox,
     /// Unsorted's "+", the Dashboard's Text (obf-1277) and the files
     /// dropped: the quick note's dialog (#146), the cursor in its field.
     NewNote,
@@ -3469,6 +3484,17 @@ pub struct App {
     /// (obf-1202): "Legacy of Ann". Nothing of it then syncs, pairs,
     /// asks AI or opens windows of its own.
     legacy_space: Option<String>,
+    /// Mail fetched from the Mailbox (obf-1323): the fetch running, by
+    /// "Fetch now" or the rhythm's thread the app shares it with, and what
+    /// the last came to.
+    mail: MailFetching,
+    /// How many fetches had ended as the window read the log last.
+    mail_seen: u64,
+    /// The Mailbox page as typed (obf-1323).
+    mailbox: MailboxForm,
+    /// The id of the Area "Mail" of the Mailbox set up, as read with the
+    /// view: its menu offers "Mailbox…".
+    mail_area: Option<String>,
 }
 
 /// A Legacy space in a window of its own (obf-1202): the App over its
@@ -4140,6 +4166,10 @@ impl App {
             legacy_opening: None,
             space_windows: Vec::new(),
             legacy_space: None,
+            mail: MailFetching::default(),
+            mail_seen: 0,
+            mailbox: MailboxForm::of(None),
+            mail_area: None,
         };
         app.hotkey_text = DeviceSettings::new(&app.store)
             .capture_hotkey()
@@ -5967,6 +5997,27 @@ impl App {
                 paused: false,
             });
         }
+        // Mail fetched from the Mailbox (obf-1323), by Fetch now or the
+        // rhythm.
+        if self.mail.running() {
+            jobs.push(Job {
+                id: JobId::Mail,
+                what: t.jobs_mail().to_string(),
+                far: self
+                    .mail
+                    .progress()
+                    .map(|(done, of)| t.jobs_mail_fetched(done as i64, of as i64)),
+                since: self.mail.since(),
+                abort: if self.mail.aborting() {
+                    Abort::Stopping
+                } else {
+                    Abort::Offered
+                },
+                abort_does: Some(t.jobs_mail_abort().to_string()),
+                pausable: false,
+                paused: false,
+            });
+        }
         for opening in self
             .pack_work
             .iter()
@@ -6089,6 +6140,13 @@ impl App {
             .unwrap_or_default()
     }
 
+    /// "14:32": when `at` was, as this computer's clock shows it.
+    fn clock_text(&self, at: std::time::Instant) -> String {
+        let ago = chrono::Duration::from_std(at.elapsed()).unwrap_or_default();
+        let then = (self.wall)(self.store.now().saturating_sub(ago));
+        then.format("%H:%M").to_string()
+    }
+
     /// "Since 14:32": when a job started at `at`, as this computer's
     /// clock shows it.
     fn since_text(&self, at: std::time::Instant) -> String {
@@ -6170,6 +6228,9 @@ impl App {
                     said: t.desk_running_axt_stopped().to_string(),
                 });
             }
+            // What was taken stays; the rest waits for the next fetch,
+            // listed as stopped once it ended (obf-1323).
+            running::Act::Abort(JobId::Mail) => self.mail.abort(),
             running::Act::Abort(JobId::AgendaRead | JobId::TrashEmptying) => {}
             running::Act::Pause(JobId::Sync(id)) => {
                 if let Some(syncing) = &self.syncing {
@@ -6207,6 +6268,66 @@ impl App {
             }
             // The others do not pause (obf-1325).
             running::Act::Pause(_) | running::Act::Resume(_) => {}
+        }
+    }
+
+    /// Does what the Mailbox page asked (obf-1323): Save sets the Mailbox
+    /// up as typed for all own Devices, an empty password keeping the one
+    /// there, and a setup refused says so under the fields; Remove asks
+    /// once; Fetch now saves first what was typed, then fetches beside
+    /// the window, unless a fetch runs, or says that no Mailbox with a
+    /// password is set up.
+    fn mailbox_action(&mut self, asked: MailboxAsk) -> oldbrainfix_core::Result<()> {
+        match asked {
+            MailboxAsk::Save => {
+                self.save_mailbox()?;
+            }
+            MailboxAsk::Remove => self.dialog = Some(Dialog::RemoveMailbox),
+            // What was typed is saved first, as on the phone.
+            MailboxAsk::FetchNow => {
+                if self.mailbox.changed() && !self.save_mailbox()? {
+                    return Ok(());
+                }
+                if mail_fetch::set_up(&self.store) {
+                    let open = self.import_store();
+                    self.mail.start(open);
+                } else {
+                    self.mail.not_set_up();
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Sets the Mailbox up as typed on its page (obf-1323) for all own
+    /// Devices, an empty password keeping the one there; whether it was
+    /// kept. What the core refuses is said under the fields.
+    fn save_mailbox(&mut self) -> oldbrainfix_core::Result<bool> {
+        let form = &self.mailbox;
+        let Some(port) = form.port_number() else {
+            self.mailbox.refused = true;
+            self.mailbox.saved = false;
+            return Ok(false);
+        };
+        let saved = oldbrainfix_core::Mail::new(&self.store).set_up(
+            &form.host,
+            port,
+            &form.username,
+            form.new_password(),
+        );
+        match saved {
+            Ok(setup) => {
+                self.mailbox = MailboxForm::of(Some(&setup));
+                self.mailbox.saved = true;
+                self.refresh();
+                Ok(true)
+            }
+            Err(oldbrainfix_core::Error::Invalid(_)) => {
+                self.mailbox.refused = true;
+                self.mailbox.saved = false;
+                Ok(false)
+            }
+            Err(e) => Err(e),
         }
     }
 
@@ -8396,6 +8517,35 @@ impl App {
         self.syncing = Some(syncing);
     }
 
+    /// Shares the fetches of Mail with the rhythm's thread (obf-1323), so
+    /// that "Fetch now" never runs beside one of its fetches, and the
+    /// page Running, the activity icon and the Mailbox page show either.
+    pub fn set_mail_fetching(&mut self, fetching: MailFetching) {
+        self.mail = fetching;
+    }
+
+    /// Fetches Mail from the servers `server` makes in place of IMAP
+    /// (obf-1323); tests hand in a fake.
+    pub fn set_mail_server(&mut self, server: MailServerMaker) {
+        self.mail = MailFetching::with_server(server);
+    }
+
+    /// Whether Mail is being fetched (obf-1323).
+    pub fn fetching_mail(&self) -> bool {
+        self.mail.running()
+    }
+
+    /// The Mailbox page as typed (obf-1323), for tests.
+    pub fn mailbox_form(&self) -> &MailboxForm {
+        &self.mailbox
+    }
+
+    /// Opens the Mailbox page (obf-1323) on the Mailbox set up, as
+    /// File ▸ Import…'s "Mail" does.
+    pub fn open_mailbox(&mut self) {
+        self.apply(Action::OpenMailbox);
+    }
+
     /// Reads the Agenda on a thread of its own from now on (#207), on the
     /// store `open` hands it each time: a connection of its own to the
     /// window's database. The window draws on meanwhile, the rows read
@@ -10168,6 +10318,17 @@ impl App {
     fn refresh(&mut self) {
         hang_watch::step("refresh");
         self.refreshes = self.refreshes.saturating_add(1);
+        // The Area "Mail" its menu offers "Mailbox…" in (obf-1323); none
+        // in a Legacy space, whose setup is another person's.
+        self.mail_area = if self.legacy_space.is_some() {
+            None
+        } else {
+            oldbrainfix_core::Mail::new(&self.store)
+                .setup()
+                .ok()
+                .flatten()
+                .map(|setup| setup.area)
+        };
         // The Lines of a Note left: stored, those left empty dropped
         // (#141).
         let left = match &self.lines.note {
@@ -11508,6 +11669,27 @@ impl App {
                 self.backup_notes_left();
             }
             Action::Running(act) => self.running_act(act),
+            // A Legacy space's or a Note's window has no page of its own
+            // (obf-1202): the main window shows it.
+            Action::OpenMailbox if self.legacy_space.is_some() || self.alone.is_some() => {
+                self.dialog = None;
+                self.for_main.push(Action::OpenMailbox);
+            }
+            Action::OpenMailbox => {
+                // From File ▸ Import…, which it takes the place of.
+                self.dialog = None;
+                let setup = oldbrainfix_core::Mail::new(&self.store).setup()?;
+                self.mailbox = MailboxForm::of(setup.as_ref());
+                return self.act(Action::OpenPage(Page::Mailbox));
+            }
+            Action::Mailbox(asked) => self.mailbox_action(asked)?,
+            Action::RemoveMailbox => {
+                self.dialog = None;
+                oldbrainfix_core::Mail::new(&self.store).clear()?;
+                self.mail.forget();
+                self.mailbox = MailboxForm::of(None);
+                self.refresh();
+            }
             Action::NewNote => {
                 // One dialog at a time: the Note open is kept and closed.
                 self.leave_note()?;
@@ -17993,6 +18175,32 @@ impl App {
                     .request_repaint_after(std::time::Duration::from_millis(100)),
             }
         }
+        hang_watch::step("show: mail");
+        // Mail fetched beside the window (obf-1323): what it made shows
+        // once a fetch ended, its row and the page follow it meanwhile.
+        let ended = self.mail.ended();
+        if ended != self.mail_seen {
+            self.mail_seen = ended;
+            // Stopped by Abort before every Mail: how far it came.
+            if let Some(last) = self.mail.last()
+                && last.aborted
+                && last.fetched.as_ref().is_ok_and(|summary| summary.stopped)
+            {
+                let (done, of) = last.far.unwrap_or_default();
+                self.stopped_jobs.push(Ended {
+                    id: JobId::Mail,
+                    what: self.t.jobs_mail().to_string(),
+                    said: self.t.jobs_mail_stopped(done as i64, of as i64),
+                });
+            }
+            self.store.changed_elsewhere();
+            self.refresh();
+            ui.ctx().request_repaint();
+        }
+        if self.mail.running() {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(250));
+        }
         hang_watch::step("show: vault");
         // A vault being written or rebuilt, also after its dialog closed:
         // its answer is announced when it comes, how far it is meanwhile.
@@ -18302,6 +18510,9 @@ impl App {
             } else if self.trash_emptying.running() {
                 // And while the trash is emptied beside it (obf-1095).
                 Some(self.t.desk_trash_emptying_line())
+            } else if self.mail.running() {
+                // And while Mail is fetched (obf-1323).
+                Some(self.t.jobs_mail())
             } else if self.agenda_waiting() {
                 // And while the Agenda is read for the first time
                 // (obf-1090).
@@ -19692,6 +19903,12 @@ impl App {
                         // More…: the menu keeps to seven (obf-1208).
                         let more = RichText::new(t.menu_more()).color(text);
                         ui.menu_button(more, |ui| {
+                            // The Area "Mail"'s Mailbox (obf-1323).
+                            if self.mail_area.as_deref() == Some(area.id.as_str())
+                                && crate::alt_keys::button(ui, t.mailbox_menu(), text).clicked()
+                            {
+                                picked = Some(Action::OpenMailbox);
+                            }
                             for (label, action) in moves {
                                 if crate::alt_keys::button(ui, label, text).clicked() {
                                     picked = Some(action);
@@ -21329,6 +21546,17 @@ impl App {
                         let since = |at| self.since_text(at);
                         let asked = running::page(ui, &t, tones, (&jobs, &ended), &since);
                         actions.extend(asked.map(Action::Running));
+                    }
+                    Page::Mailbox => {
+                        let fetching = self.mail.running().then(|| self.mail.progress());
+                        let last = self.mail.last();
+                        let at = last.as_ref().map(|l| self.clock_text(l.at));
+                        let came = at.zip(last.as_ref().map(|l| &l.fetched));
+                        let shown = (fetching, came);
+                        let form = &mut self.mailbox;
+                        if let Some(asked) = mailbox_view::page(ui, &t, tones, form, shown) {
+                            actions.push(Action::Mailbox(asked));
+                        }
                     }
                     Page::Categories | Page::PayeeRules => {
                         let shown = self.view.categories.clone().unwrap_or_default();
@@ -23297,8 +23525,9 @@ impl App {
     /// The ⋮ of the Area or Topic `place` the list shows (#279,
     /// obf-1065), as the sidebar's right-click offers them (obf-1014):
     /// for an Area New Topic, Name, colour and icon… (F2), Share with
-    /// people…, Add to Favourites, More… ▸ (Move up with Alt+Up, Move down
-    /// with Alt+Down, Export as Pack…, Export as AXT file…), Hidden from
+    /// people…, Add to Favourites, More… ▸ (Mailbox… on the Area "Mail",
+    /// obf-1323, Move up with Alt+Up, Move down with Alt+Down, Export as
+    /// Pack…, Export as AXT file…), Hidden from
     /// AI and Delete, each greyed where that leaves it out; for a Topic
     /// Rename (F2), Export as Pack…, Export as AXT file…, Add to
     /// Favourites and Delete. All of them greyed while a
@@ -23398,11 +23627,18 @@ impl App {
             // Any Area moves, a Shared one too; not past an end (#280).
             let step = |up| acts.then(|| self.view.area_step(id, up)).flatten();
             let (up, down) = (step(true), step(false));
+            // The Area "Mail"'s Mailbox (obf-1323), for anyone: it is
+            // the user's own setting.
+            let mailbox = self.mail_area.as_deref() == Some(id.as_str());
             // Moving it, copies of what anyone may read (#165) and its
             // Notes for another app (obf-1145) under More…: the menu keeps
             // to seven (obf-1208).
             ui.add_enabled_ui(acts, |ui| {
                 ui.menu_button(RichText::new(t.menu_more()).color(text), |ui| {
+                    if mailbox {
+                        let item = [(t.mailbox_menu(), None, acts, Action::OpenMailbox)];
+                        menu_entries(ui, item, actions);
+                    }
                     let items = [
                         (
                             t.area_move_up(),
@@ -25463,6 +25699,20 @@ impl App {
                         };
                         ui.label(RichText::new(said).small().color(weak));
                     }
+                    // Mails forwarded to the Mailbox (obf-1323): its page,
+                    // whatever is imported meanwhile.
+                    let mail = ui.add_sized(
+                        [ui.available_width(), 32.0],
+                        egui::Button::new(RichText::new(t.import_mail()).color(text)),
+                    );
+                    crate::alt_keys::mark_centred(ui, &mail, t.import_mail(), text);
+                    // Its tip (obf-1323) stands on the button.
+                    spotlight::anchor(ui, "imports-mail", mail.rect);
+                    if mail.clicked() {
+                        actions.push(Action::OpenMailbox);
+                    }
+                    let detail = RichText::new(t.import_mail_detail()).small().color(weak);
+                    ui.label(detail);
                     // Records of another app on the same network
                     // (obf-1033), as the phone's last section.
                     ui.add_space(8.0);
@@ -25644,6 +25894,18 @@ impl App {
                 }
                 // Asked once (obf-1196): the History keeps the link
                 // covered, but nothing here brings it back.
+                // Asked once (obf-1323): no step brings the password back.
+                Dialog::RemoveMailbox => {
+                    title(ui, t.mailbox_remove());
+                    let text = ui.visuals().text_color();
+                    ui.label(RichText::new(t.mailbox_remove_ask()).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if destructive(ui, t.remove()) {
+                            actions.push(Action::RemoveMailbox);
+                        }
+                    });
+                }
                 Dialog::RemoveOneTimeCode(note) => {
                     title(ui, t.desk_login_remove_code_question());
                     let text = ui.visuals().text_color();
@@ -28684,6 +28946,7 @@ fn page_title(t: &L10n, page: Page) -> &'static str {
         Page::Categories => t.settings_categories(),
         Page::CodeLanguages => t.grammars_title(),
         Page::PayeeRules => t.payee_rules_heading(),
+        Page::Mailbox => t.mailbox_title(),
     }
 }
 

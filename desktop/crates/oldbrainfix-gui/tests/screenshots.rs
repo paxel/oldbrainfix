@@ -1022,6 +1022,35 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame("getting-started", "import-keep"),
             )?);
+            // The Mailbox (obf-1323), from the Import page's Mail, filled in.
+            let mut harness = window(texts, language, theme)?;
+            harness.get_by_label(texts.file_menu).click();
+            harness.run();
+            harness.get_by_label(texts.import).click();
+            harness.run();
+            let t = L10n::new(language);
+            harness
+                .get_by_role_and_label(Role::Button, t.import_mail())
+                .click_accesskit();
+            harness.run();
+            for (name, typed) in [
+                (t.mailbox_host(), "imap.example.org"),
+                (t.mailbox_username(), "anna@example.org"),
+            ] {
+                harness.get_by_role_and_label(Role::TextInput, name).click();
+                harness.run();
+                harness.get_by(|n| n.is_focused()).type_text(typed);
+                harness.run();
+            }
+            // Off the field, so no cursor blinks in the frame.
+            harness.get_by_label(t.mailbox_title()).click();
+            harness.run();
+            harness.remove_cursor();
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("getting-started", "import-mail"),
+            )?);
             // A thought typed into the quick note, opened over the Agenda
             // as File ▸ New Note opens it (#146): the Nudge times and Open
             // in the editor show under the text, nothing else (#352).
