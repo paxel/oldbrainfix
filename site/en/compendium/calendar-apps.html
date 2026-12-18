@@ -1,56 +1,141 @@
-<!-- page: title="Calendar apps like FamilyWall" track="compendium" order=8 summary="Calendar apps like FamilyWall, in depth: how each part works, its limits, and examples." -->
-<p class="lede">Everything the guide's page <a href="../guide/calendar-apps.html">Calendar apps like FamilyWall</a> leaves out: how each part works, its limits, and examples.</p>
+<!-- page: title="Calendar apps like FamilyWall" track="compendium" order=8 summary="Calendar apps like FamilyWall in depth: getting their appointments onto the phone's Agenda through an iCal link and Google Calendar, and putting your Routines and Reminders into their calendar with a calendar file, with the limits of each way." -->
+<p class="lede">
+  This page explains in depth how Old Brain Fix works with a family calendar app such as FamilyWall:
+  how its appointments reach the phone's Agenda through an iCal link and Google Calendar, how your
+  Routines and Reminders reach its calendar as a calendar file, and what each way cannot do. The
+  short steps are on the guide's page
+  <a href="../guide/calendar-apps.html">Calendar apps like FamilyWall</a>.
+</p>
 
 <compendium-section name="family-calendar-on-agenda">
 <h2>See your family calendar on the Agenda</h2>
 <p>
+  Old Brain Fix does not read FamilyWall directly. It reads the calendars the phone keeps, the same
+  ones the phone's calendar apps show. So the FamilyWall calendar has to reach the phone's calendar
+  first. An iCal link does that: a web address from which a calendar app fetches the events again
+  and again. The way below goes through Google Calendar, which brings the calendar to an Android
+  phone with your Google account.
+</p>
+<h3>1. Get the iCal link in FamilyWall</h3>
+<p>
   In the FamilyWall app, tap <strong>Calendar</strong>, then the settings icon at the top right, then
   the calendar with your Circle's name. Where it has no link yet, <strong>Generate iCal URL</strong>
-  makes one; a tap copies it. The FamilyWall website has the same in the Calendars panel. The link
-  carries one calendar in one direction: FamilyWall's events show elsewhere, and changes made there
-  do not go back to FamilyWall.
+  makes one; a tap copies it. The FamilyWall website has the same in the Calendars panel.
 </p>
 <p>
-  Google Calendar subscribes to a link only in a computer's web browser, not in its Android app: next
-  to "Other calendars", click <strong>Add other calendars</strong>, then <strong>From URL</strong>,
-  paste the link and click <strong>Add calendar</strong>. The calendar then shows under "Other
-  calendars" and reaches the phone with the Google account. Where it does not show on the phone:
+  The link carries one calendar in one direction. FamilyWall's events show elsewhere, but changes
+  made there do not go back to FamilyWall.
+</p>
+<h3>2. Add the link to Google Calendar</h3>
+<p>
+  Google Calendar subscribes to a link only in a computer's web browser, not in its Android app.
+  Next to "Other calendars", click <strong>Add other calendars</strong>, then
+  <strong>From URL</strong>. Paste the link and click <strong>Add calendar</strong>. The calendar
+  then shows under "Other calendars" and reaches the phone with the Google account. Where it does not
+  show on the phone:
 </p>
 <ul>
   <li>In the Google Calendar app, open Menu ▸ Settings, pick the calendar and make sure "Sync" is on.</li>
-  <li>In the phone's Settings, open Passwords, passkeys &amp; accounts ▸ your Google Account ▸ Account sync and make sure "Calendar" is on.</li>
+  <li>In the phone's Settings, open Passwords, passkeys &amp; accounts ▸ your Google Account ▸ Account sync, and make sure "Calendar" is on.</li>
 </ul>
+<h3>3. Show it on the Agenda</h3>
 <p>
-  Old Brain Fix reads the calendars the phone keeps, the same ones its calendar apps show, and offers
-  each of them on "Calendars on the Agenda". The appointments show among the Occurrences, read only,
-  and nothing of them is kept or synced (see
-  <a href="../guide/routines-and-agenda.html#use-your-calendar">Use your calendar</a>).
+  On the Agenda, tap <strong>Month calendar</strong>, then <strong>Calendar</strong>. The
+  <a href="../reference/glossary.html#calendar-page">Calendar page</a> opens. Under "Read from your
+  calendar", switch on <strong>Show my calendar's appointments on the Agenda</strong>. The app first
+  asks "Show your appointments?" and explains: "It reads them whenever the Agenda shows, keeps no
+  copy and sends nothing anywhere." Tap <strong>Allow</strong>, and the phone asks for access to
+  the calendar.
 </p>
+<p>
+  Under the switch, "No calendar picked yet. Tap to pick calendars." opens the list "Calendars on the
+  Agenda". Tick the FamilyWall calendar there. The line then says "From" and the calendars you
+  picked.
+</p>
+<p>
+  The appointments show among the <a href="../reference/glossary.html#occurrence">Occurrences</a>,
+  read only, each with a calendar icon and a bar in its calendar's colour. Nothing of them is kept or synced to your
+  other Devices (see <a href="../guide/routines-and-agenda.html#use-your-calendar">Use your
+  calendar</a>).
+</p>
+<h3>When it does not work</h3>
+<ul>
+  <li>"Old Brain Fix may not read your calendar.": allow it in the system settings, then switch it on again.</li>
+  <li>"There is no calendar on this device to read from.": add a calendar account in the phone's settings, then switch it on again.</li>
+  <li>The desktop app shows no calendar appointments. Use the phone.</li>
+</ul>
+<h3>Example</h3>
+<p>
+  Your FamilyWall Circle is called "Miller family", and it holds "Swimming lesson" on Thursday at
+  16:00. You generate the iCal link, add it in Google Calendar with <strong>From URL</strong>, and the
+  calendar "Miller family" appears on your phone. In Old Brain Fix you switch on
+  <strong>Show my calendar's appointments on the Agenda</strong> and tick "Miller family". On
+  Thursday, the Agenda shows "Swimming lesson" at 16:00 between your Routines, with the colour of
+  "Miller family". A screen reader says "From the calendar “Miller family”". You cannot check it off or change it there; you change it in FamilyWall.
+</p>
+<h3>Technical details</h3>
+<ul>
+  <li>On Android the app reads the system's calendar provider with the calendar permission; on the iPhone, the iOS calendar store with full access to events.</li>
+  <li>On Android, appointments you declined do not show, nor do the events Old Brain Fix wrote itself with <strong>Write Routines and Reminders into a calendar</strong>: the Agenda shows those as Occurrences already.</li>
+  <li>The iCal link is a feed of one FamilyWall calendar. How often Google Calendar fetches it again is up to Google, not Old Brain Fix.</li>
+</ul>
 </compendium-section>
 
 <compendium-section name="routines-into-family-calendar">
 <h2>Put your Routines into the family calendar</h2>
 <p>
-  FamilyWall imports calendar files on its website, not in its app: in <strong>Calendar</strong> in
-  the left menu, open the calendars on the right and scroll to "Add other Calendars", where
-  <strong>Import event from ICS</strong> takes the file. Without FamilyWall Premium, only the first
-  30 events of the file are imported.
+  The other way round, your <a href="../reference/glossary.html#routine">Routines</a> and
+  <a href="../reference/glossary.html#reminder">Reminders</a> go to FamilyWall as a calendar file: a
+  file ending in <code>.ics</code> that calendar apps can import.
+</p>
+<h3>Write the file</h3>
+<p>
+  On the Agenda, open <strong>All Routines and Reminders</strong> and tap <strong>Export</strong>.
+  The file holds every Routine and Reminder, except those of a closed locked
+  <a href="../reference/glossary.html#area">Area</a>. On the phone you pick where the file goes, such
+  as Files or a messenger. On the desktop a save dialog, "Save the calendar file", asks where to save
+  it; afterwards the top says "The calendar file is saved. A calendar app can import it from there."
 </p>
 <p>
-  An import copies the events once. A Routine changed in Old Brain Fix afterwards stays as it was in
-  FamilyWall until it is imported again; FamilyWall's help does not say whether a second import
-  replaces the first one.
+  For a single Routine or Reminder, the phone offers <strong>Share as calendar file</strong> in the
+  Routine editor's calendar button, or under Share in its Note card's ⋮. The desktop writes all of
+  them with Export only.
 </p>
+<h3>Import it into FamilyWall</h3>
 <p>
-  <strong>Export</strong> puts all Routines and Reminders into one file, those of a closed locked
-  Area left out. For a single one, <strong>Share as calendar file</strong> in the Routine editor's
-  calendar button, or under Share in its Note card's ⋮, gives its own file; the desktop writes them
-  all with Export only.
+  FamilyWall imports calendar files on its website, not in its app. Open familywall.com in a web
+  browser and log in. In <strong>Calendar</strong> in the left menu, open the calendars on the right
+  and scroll to "Add other Calendars". There, <strong>Import event from ICS</strong> takes the file.
+  Without FamilyWall Premium, only the first 30 events of the file are imported.
 </p>
+<h3>Limits</h3>
+<ul>
+  <li>An import copies the events once. A Routine changed in Old Brain Fix afterwards stays as it was in FamilyWall until it is imported again.</li>
+  <li>FamilyWall's help does not say whether a second import replaces the first one.</li>
+  <li>FamilyWall lists importing and syncing Google and Outlook calendars, and subscribing to a calendar by its link, as Premium features.</li>
+</ul>
 <p>
-  On the phone, <strong>Write Routines and Reminders into a calendar</strong> on the Calendar page
-  writes them into a calendar of the phone instead, and follows every change there. FamilyWall lists
-  importing and syncing Google and Outlook calendars, and subscribing to a calendar by its link, as
-  Premium features.
+  On the phone there is another way. On the Calendar page, under "Write to your calendar",
+  <strong>Write Routines and Reminders into a calendar</strong> writes them into a calendar of the
+  phone and follows every change there.
 </p>
+<h3>Example</h3>
+<p>
+  You have the Routine "Take out the bins", every Monday at 07:00, and the Reminder "Dentist" on
+  12 March at 15:00. On the Agenda you tap <strong>All Routines and Reminders</strong>, then
+  <strong>Export</strong>, and save <code>oldbrainfix.ics</code> to your Downloads. On familywall.com
+  you click <strong>Calendar</strong>, scroll to "Add other Calendars" and click
+  <strong>Import event from ICS</strong>. You pick <code>oldbrainfix.ics</code>. FamilyWall's
+  calendar now shows "Take out the bins" every Monday at 07:00 for 15 minutes, and "Dentist" on 12
+  March at 15:00.
+</p>
+<h3>Technical details</h3>
+<ul>
+  <li>The file is iCalendar (RFC 5545), named <code>oldbrainfix.ics</code>.</li>
+  <li>Each time of day of a Routine becomes one event, repeating by an <code>RRULE</code>; an all-day Routine becomes an all-day event.</li>
+  <li>A timed event lasts 15 minutes. Its title is the first line of the Note as the app shows it; the whole text is its description when there is more than that line.</li>
+  <li>Times are floating, without a time zone: a 08:00 Routine is at 08:00 wherever the calendar is read.</li>
+  <li>Each event has an alarm: a timed one at its start, an all-day one at the time of "All-day items remind from" in the Settings.</li>
+  <li>Each event's UID stays the same per Routine and time of day, so a calendar app that matches events by UID replaces them on a new import instead of doubling them.</li>
+</ul>
 </compendium-section>
