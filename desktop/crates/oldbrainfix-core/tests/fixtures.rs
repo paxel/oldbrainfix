@@ -10311,6 +10311,45 @@ fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
             call["args"]
         );
     }
+    // A box's section of the compendium, long ones cut (obf-1336).
+    let compendium = fixture["compendium"].as_array().ok_or("compendium")?;
+    assert!(compendium.len() >= 10);
+    for call in compendium {
+        let language = text(&call["language"])?;
+        let out = store.read_tool_in("read_compendium", &call["args"], &berlin, &language);
+        let said: Vec<&str> = out
+            .content
+            .iter()
+            .filter_map(|c| match c {
+                ToolContent::Text(t) => Some(t.as_str()),
+                ToolContent::Jpeg(_) => None,
+            })
+            .collect();
+        assert_eq!(
+            said.join("\n"),
+            text(&call["output"])?,
+            "{language} {}",
+            call["args"]
+        );
+        assert_eq!(
+            json!(out.is_error),
+            call["isError"],
+            "{language} {}",
+            call["args"]
+        );
+    }
+    // Both languages' cuts are among them, the English one for French.
+    for cut in [
+        "/de/compendium/capture-and-sort.html#",
+        "/en/compendium/formatted-text",
+    ] {
+        assert!(
+            compendium
+                .iter()
+                .any(|c| c["output"].as_str().unwrap_or_default().contains(cut)),
+            "{cut}"
+        );
+    }
     Ok(())
 }
 

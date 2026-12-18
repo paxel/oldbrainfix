@@ -206,3 +206,16 @@ Amended by obf-1228 (1.0.1, #555), reversing Q632: an answer often links the Not
 - The thread in the app's own storage beside the store, such as SharedPreferences on the phone (rejected: the thread holds what the Notes say, and belongs under the store's protection).
 - Several saved threads with a list and New chat (left for 1.1.0; done by obf-1232, ADR 0082, where Start over drops the open chat only).
 - Dropping a Note from the thread at once when it is marked Hidden from AI (left out: a mark may arrive by sync while Ask is not open; reading the thread checks every mark, whoever set it).
+
+## Ask reads the compendium (obf-1336)
+
+Amended by obf-1336 (#672): the guide's boxes became short (obf-1334), their depth moved into the compendium, a page under `site/<lang>/compendium/` for each guide page with one section per box. Ask answered from the boxes only.
+
+- **The box and its section apart.** `tool/site/guide-text.js` keeps each box's lines to its heading with its app link, its purpose and the steps on each Device, which `read_guide` gives as before; beside them each box holds its compendium section's name (`name`, the box's name, which can differ from its anchor) and the section's text as lines (`deep`), in the same generated file both cores read. A box read with `read_guide` is at most about 1,000 characters.
+- **`read_compendium`** is a read tool of both cores after `read_guide` (`READ_TOOLS`, `askToolNames`, `ASK_TOOLS`). It takes the page and the box `read_guide` took (`{"page": "<slug>", "box": "<anchor>"}`, both required) and gives the section's lines in the language of the app, English for any other, with the box, the page and the page's title. A question pays for the depth only when the box does not answer it.
+- **Cut at 4,000 characters.** A section is up to about 18,000 characters, which would flood a small local model's context; the cut is fixed, not measured against a model. Longer than 4,000 characters (`compendiumChars`, `COMPENDIUM_CHARS`, counted by code point in both cores), it keeps its whole lines that fit (the first line cut inside when it alone is longer) and ends with the line "Cut here; the rest is at https://paxel.github.io/oldbrainfix/<lang>/compendium/<page>.html#<name>", in the language read. An unknown page or box is the same error as `read_guide`'s, naming those there are; a call without a page or a box is an error asking for both.
+- **The prompts** (`SYSTEM`, `READ_SYSTEM`, `askSystem`, `askChangeSystem`) add one clause after the steps of the guide: "when that box does not answer in enough detail, call read_compendium with the same page and box". A model that called `read_compendium` in a question is not nudged, as one that called `read_guide`. The clause and the tool lengthen the fixed part of a request; the end to end check shows whether Ollama still keeps the whole prompt.
+
+### Considered Options
+
+- The section in every box `read_guide` gives, after "More details:" (rejected: every question about the app paid for up to 18,000 characters; with a tool of its own, a question pays for the depth only when it needs it).

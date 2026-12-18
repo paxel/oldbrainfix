@@ -1214,9 +1214,10 @@ fn data_tools() -> Vec<Value> {
 /// which an AI Task drafts. Its `list_notes` is the phone's
 /// ([`READ_TOOLS`], obf-1224), titles without text, not the AI port's,
 /// which hands out every Note's text at once; a Tally's entries, the
-/// latest 200 (obf-1225); the user guide (obf-1223); no `read_photo`:
+/// latest 200 (obf-1225); the user guide (obf-1223) and its compendium
+/// (obf-1336); no `read_photo`:
 /// only what the model finds and reads is sent.
-pub const ASK_TOOLS: [&str; 16] = [
+pub const ASK_TOOLS: [&str; 17] = [
     "find_notes",
     "list_new",
     "list_notes",
@@ -1229,6 +1230,7 @@ pub const ASK_TOOLS: [&str; 16] = [
     "read_tally_entries",
     "read_transactions",
     "read_guide",
+    "read_compendium",
     "file_note",
     "add_area",
     "add_topic",
@@ -1774,7 +1776,7 @@ impl Store {
     /// ([`Store::open_ai_task`]) into `task`, where it and every later one
     /// are drafted as [`Store::ai_tool`] drafts them. A tool the panel does
     /// not offer, or one that fails, says why in an output marked as an
-    /// error. `read_guide` reads the English guide
+    /// error. `read_guide` and `read_compendium` read the English guide
     /// ([`Store::ask_tool_in`]).
     pub fn ask_tool(
         &self,
@@ -1786,8 +1788,9 @@ impl Store {
         self.ask_tool_in(name, args, wall, task, "en")
     }
 
-    /// [`Store::ask_tool`], `read_guide` reading the guide in `language`,
-    /// the app's, English where the guide has none (obf-1223). A tool of
+    /// [`Store::ask_tool`], `read_guide` and `read_compendium` reading the
+    /// guide in `language`, the app's, English where the guide has none
+    /// (obf-1223, obf-1336). A tool of
     /// the phone's read set opens no AI Task, also one the AI port has
     /// not.
     pub fn ask_tool_in(

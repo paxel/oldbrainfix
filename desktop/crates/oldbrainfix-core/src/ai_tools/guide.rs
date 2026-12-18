@@ -5,7 +5,9 @@
 //! both hand out the same bytes. A question about the app itself is
 //! answered from it, not from the Notes: `read_guide` lists the pages,
 //! gives a page's outline, or one of its boxes in full, in the language
-//! of the app, English where the guide has none.
+//! of the app, English where the guide has none; `read_compendium` gives
+//! a box's section of the compendium, the guide's in-depth twin
+//! (obf-1336).
 
 use std::sync::OnceLock;
 
@@ -25,9 +27,19 @@ const JSON_END: &str = "\n'''";
 /// link, and its purpose.
 const OUTLINE_LINES: usize = 2;
 
+/// How many characters of a box's compendium section `read_compendium`
+/// gives at most, its last line not counted: a fixed cut, about a
+/// thousand tokens, so that one section does not flood a small local
+/// model's context (obf-1336).
+pub(super) const COMPENDIUM_CHARS: usize = 4000;
+
+/// What starts the line after a compendium section cut, before the
+/// address of the rest.
+const REST: &str = "Cut here; the rest is at ";
+
 /// The guide's text by language, read once; an object without pages
 /// should the file not read.
-fn guide() -> &'static Value {
+pub(super) fn guide() -> &'static Value {
     static GUIDE: OnceLock<Value> = OnceLock::new();
     GUIDE.get_or_init(|| {
         GUIDE_FILE
@@ -38,11 +50,20 @@ fn guide() -> &'static Value {
     })
 }
 
+/// The language the guide is read in for `language`: it, or English
+/// where the guide has none.
+fn shown(language: &str) -> &str {
+    if guide().get(language).is_some() {
+        language
+    } else {
+        "en"
+    }
+}
+
 /// The pages of the guide in `language`, English where it has none.
 fn pages(language: &str) -> Vec<&'static Value> {
-    let all = guide();
-    all.get(language)
-        .or_else(|| all.get("en"))
+    guide()
+        .get(shown(language))
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
@@ -81,6 +102,30 @@ fn named<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
         .filter(|t| !t.is_empty())
 }
 
+/// The one of `all` whose `key` is `name`.
+fn find<'a>(all: &[&'a Value], key: &str, name: &str) -> Option<&'a Value> {
+    all.iter().copied().find(|one| text(one, key) == name)
+}
+
+/// The failure for the page `name` the guide has not, naming its `pages`.
+fn no_page(pages: &[&Value], name: &str) -> ToolOutput {
+    let names: Vec<&str> = pages.iter().map(|p| text(p, "page")).collect();
+    ToolOutput::failed(&format!(
+        "no guide page {name}; the pages are {}",
+        names.join(", ")
+    ))
+}
+
+/// The failure for the box `name` the guide page `page` has not, naming
+/// its `boxes`.
+fn no_box(boxes: &[&Value], name: &str, page: &str) -> ToolOutput {
+    let names: Vec<&str> = boxes.iter().map(|b| text(b, "box")).collect();
+    ToolOutput::failed(&format!(
+        "no box {name} on the guide page {page}; its boxes are {}",
+        names.join(", ")
+    ))
+}
+
 /// The answer of `read_guide` to `args` in `language` (obf-1223): without
 /// a page the pages with their titles; with a page its
 /// outline, the text before its boxes and each box's heading with its
@@ -99,12 +144,8 @@ pub(super) fn read_guide(args: &Value, language: &str) -> ToolOutput {
             .collect();
         return ToolOutput::json(&json!({ "pages": list }));
     };
-    let Some(page) = pages.iter().find(|p| text(p, "page") == name) else {
-        let names: Vec<&str> = pages.iter().map(|p| text(p, "page")).collect();
-        return ToolOutput::failed(&format!(
-            "no guide page {name}; the pages are {}",
-            names.join(", ")
-        ));
+    let Some(page) = find(&pages, "page", name) else {
+        return no_page(&pages, name);
     };
     let boxes = boxes(page);
     let Some(box_name) = named(args, "box") else {
@@ -118,12 +159,8 @@ pub(super) fn read_guide(args: &Value, language: &str) -> ToolOutput {
             "title": text(page, "title"),
         }));
     };
-    let Some(found) = boxes.iter().find(|b| text(b, "box") == box_name) else {
-        let names: Vec<&str> = boxes.iter().map(|b| text(b, "box")).collect();
-        return ToolOutput::failed(&format!(
-            "no box {box_name} on the guide page {name}; its boxes are {}",
-            names.join(", ")
-        ));
+    let Some(found) = find(&boxes, "box", box_name) else {
+        return no_box(&boxes, box_name, name);
     };
     ToolOutput::json(&json!({
         "box": box_name,
@@ -131,4 +168,52 @@ pub(super) fn read_guide(args: &Value, language: &str) -> ToolOutput {
         "text": lines(found, "lines").join("\n"),
         "title": text(page, "title"),
     }))
+}
+
+/// The answer of `read_compendium` to `args` in `language` (obf-1336):
+/// the compendium's section of the box `box` on the guide page `page`,
+/// named as `read_guide` takes them, cut by [`compendium_text`] with the
+/// address of the section on the website in the language read.
+pub(super) fn read_compendium(args: &Value, language: &str) -> ToolOutput {
+    let pages = pages(language);
+    let (Some(name), Some(box_name)) = (named(args, "page"), named(args, "box")) else {
+        return ToolOutput::failed("name a page and one of its boxes, as read_guide takes them");
+    };
+    let Some(page) = find(&pages, "page", name) else {
+        return no_page(&pages, name);
+    };
+    let boxes = boxes(page);
+    let Some(found) = find(&boxes, "box", box_name) else {
+        return no_box(&boxes, box_name, name);
+    };
+    let url = format!(
+        "{}/{}/compendium/{name}.html#{}",
+        crate::app_link::SITE,
+        shown(language),
+        text(found, "name")
+    );
+    ToolOutput::json(&json!({
+        "box": box_name,
+        "page": name,
+        "text": compendium_text(&lines(found, "deep"), &url, COMPENDIUM_CHARS),
+        "title": text(page, "title"),
+    }))
+}
+
+/// The `lines` of a compendium section as one text: in full while it
+/// holds at most `limit` characters, else its whole lines that fit
+/// (`limit` characters of its first line when that alone is longer) and
+/// a line saying that the rest is at `url` (obf-1336). Characters are
+/// counted as the Dart core counts them, by code point.
+pub(super) fn compendium_text(lines: &[&str], url: &str, limit: usize) -> String {
+    let text = lines.join("\n");
+    if text.chars().count() <= limit {
+        return text;
+    }
+    let head: String = text.chars().take(limit.saturating_add(1)).collect();
+    let kept = match head.rsplit_once('\n') {
+        Some((kept, _)) => kept.to_string(),
+        None => text.chars().take(limit).collect(),
+    };
+    format!("{kept}\n{REST}{url}")
 }

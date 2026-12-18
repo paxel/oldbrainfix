@@ -13741,6 +13741,24 @@ void _askToolsFixture(Directory root) {
               return {'language': language, 'args': args, 'output': output.text, 'isError': output.isError};
             }(),
         ],
+        // A box's section of the compendium, long ones cut (obf-1336).
+        'compendium': [
+          for (final (language, args) in [
+            ('en', {'page': 'getting-started', 'box': 'start-new'}),
+            ('de', {'page': 'getting-started', 'box': 'neu-anfangen'}),
+            ('en', {'page': 'capture-and-sort', 'box': 'the-note-editor'}),
+            ('de', {'page': 'capture-and-sort', 'box': 'der-notiz-editor'}),
+            ('fr', {'page': 'formatted-text-transcripts-photo-texts', 'box': 'format-a-notes-text'}),
+            ('en', {'page': 'nope', 'box': 'start-new'}),
+            ('en', {'page': 'calendar-apps', 'box': 'nope'}),
+            ('en', <String, Object?>{}),
+            ('en', {'page': 'getting-started'}),
+            ('en', {'page': 7, 'box': 'start-new'}),
+          ]) () {
+              final output = store.askTool('read_compendium', args, _europe, language: language);
+              return {'language': language, 'args': args, 'output': output.text, 'isError': output.isError};
+            }(),
+        ],
       })}\n',
     );
   } finally {

@@ -65,7 +65,7 @@ const maxAskRounds = 24;
 /// user's turn. The desktop core's `SYSTEM`, word for word.
 const askSystem =
     "You answer questions about the user's own Notes in Old Brain Fix, a memory aid, and about the app itself. First decide which of the two the question is about.\n"
-    "A question about the app itself, such as \"What can you do for me?\" or how something works, is not about the Notes: never call find_notes for it. Call read_guide with {}, then with the page that fits, then with its box that fits. Answer briefly from the guide only, linking the box you used with the address read_guide gives.\n"
+    "A question about the app itself, such as \"What can you do for me?\" or how something works, is not about the Notes: never call find_notes for it. Call read_guide with {}, then with the page that fits, then with its box that fits; when that box does not answer in enough detail, call read_compendium with the same page and box. Answer briefly from the guide only, linking the box you used with the address read_guide gives.\n"
     "Do these steps for every other question, which is about the Notes:\n"
     "1. Call find_notes first, always, before you answer. Give it the main words of the question one by one, such as {\"words\": [\"dentist\", \"appointment\"]}, then search again with synonyms and other spellings in the language of the question. Use list_new for what came in since a time, and list_notes for the titles of the Notes in an Area or Topic, of the Unsorted ones or of all. Use read_tally_entries with the id of a Tally for what it counted.\n"
     "2. Call read_note with the id of every Note you want to use. What find_notes and list_new show is not enough; only read_note counts. A Note an earlier answer named counts only once you read it again in this question.\n"
@@ -755,8 +755,9 @@ class AskConversation {
   /// Whether the model called any tool in this question.
   var _called = false;
 
-  /// Whether the model called `read_guide` in this question: a question
-  /// about the app, which no Note answers (obf-1223).
+  /// Whether the model called `read_guide` or `read_compendium` in this
+  /// question: a question about the app, which no Note answers (obf-1223,
+  /// obf-1336).
   var _readGuide = false;
 
   /// The Notes `find_notes` and `list_new` showed in this question, in
@@ -1093,7 +1094,9 @@ class AskConversation {
   void answer(List<(AskToolCall, AskToolOutput)> done) {
     if (done.isNotEmpty || _unreadable.isNotEmpty) _called = true;
     for (final (call, output) in done) {
-      if (call.name == 'read_guide') _readGuide = true;
+      if (call.name == 'read_guide' || call.name == 'read_compendium') {
+        _readGuide = true;
+      }
       if (askNoteRead(call, output) case final id? when !_read.contains(id)) {
         _read.add(id);
       }
