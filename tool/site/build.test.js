@@ -416,6 +416,11 @@ test("the box rules: a purpose, a heading, nothing else; every section of a box 
   assert.throws(() => collectPages({ srcDir: guideSite({ en: `${BOX()}\n${BOX({ heading: "Again" })}` }).src }), /two boxes named "start-new"/);
 });
 
+test("the quickstart's voice: a sentence of a box has at most 20 words", () => {
+  const long = "Pick one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty.";
+  assert.throws(() => collectPages({ srcDir: guideSite({ en: BOX({ purpose: long }) }).src }), /en\/guide\/first\.html: a sentence has 21 words, more than 20/);
+});
+
 test("a box's details go into the compendium, not into the box", () => {
   const en = BOX().replace("</guide-box>", "<box-more>\n<p>Why.</p>\n</box-more>\n</guide-box>");
   assert.throws(() => collectPages({ srcDir: guideSite({ en }).src }), /box "start-new": details go into its section of compendium\/first\.html, not into <box-more>/);

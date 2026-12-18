@@ -21,6 +21,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Abort on the page Running stops only that sync, until Sync now or the next start; Go on is gone, Resume follows Pause. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))
 - The page Running shows each sync under way on its own row, named by whom it is with, such as "Desk" or "Family: Anna, Ben". ([obf-1324](https://github.com/paxel/oldbrainfix/issues/655))
 - The user guide's details moved into a new Compendium, one section per box with examples; each box links to its section. ([obf-1334](https://github.com/paxel/oldbrainfix/issues/670))
+- The user guide, the Compendium and the install page are written in plain words for every reader, each app term linked to the glossary. ([obf-1335](https://github.com/paxel/oldbrainfix/issues/671))
 
 ### Fixed
 

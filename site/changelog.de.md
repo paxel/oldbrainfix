@@ -20,6 +20,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Abbrechen auf der Seite „Im Hintergrund“ hält nur diese Synchronisierung an, bis „Jetzt synchronisieren“ oder zum nächsten Start; „Weiter“ entfällt. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))
 - Die Seite „Im Hintergrund“ zeigt jede laufende Synchronisierung in einer eigenen Zeile, benannt danach, mit wem sie läuft, etwa „Desk“ oder „Familie: Anna, Ben“. ([obf-1324](https://github.com/paxel/oldbrainfix/issues/655))
 - Die Details der Anleitung stehen jetzt im neuen Kompendium, ein Abschnitt je Kasten mit Beispielen; jeder Kasten verlinkt ihn. ([obf-1334](https://github.com/paxel/oldbrainfix/issues/670))
+- Anleitung, Kompendium und die Seite Installieren sind in klaren Worten für alle geschrieben, jeder Begriff der App mit dem Glossar verlinkt. ([obf-1335](https://github.com/paxel/oldbrainfix/issues/671))
 
 ### Behoben
 

@@ -14,6 +14,7 @@ import path from "node:path";
 import http from "node:http";
 import { fileURLToPath } from "node:url";
 import { REPO_ROOT, decodeEntities, escapeHtml, readVersion, slugify, stripTags } from "./common.js";
+import { glossaryTerms, voiceProblems } from "./voice.js";
 import { generatedPages } from "./generated.js";
 export const REPO_URL = "https://github.com/paxel/oldbrainfix";
 export const SITE_URL = "https://paxel.github.io/oldbrainfix/";
@@ -844,6 +845,19 @@ function guardOutDir(outDir, srcDir) {
 }
 
 /** Every page of the site in nav order and checked: both trees, each page with its sibling. */
+/**
+ * The quickstart's voice on every guide page (obf-1335, voice.js); the
+ * glossary rule only where the site has its German glossary, which a test
+ * site may leave out.
+ */
+function checkVoice(pages, srcDir) {
+  const terms = fs.existsSync(path.join(srcDir, "glossary.de.md")) ? glossaryTerms(REPO_ROOT, srcDir) : {};
+  for (const page of pages.filter((p) => p.track === "guide")) {
+    const problems = voiceProblems(page, terms);
+    if (problems.length) throw new Error(`${page.url}: ${problems[0]}`);
+  }
+}
+
 export function collectPages({ srcDir = path.join(REPO_ROOT, "site"), generated = [] } = {}) {
   const pages = loadPages(srcDir);
   for (const page of generated) {
@@ -860,6 +874,7 @@ export function collectPages({ srcDir = path.join(REPO_ROOT, "site"), generated 
   }
   checkSiblings(pages);
   for (const page of pages) rejectRootRelativeLinks(page);
+  checkVoice(pages, srcDir);
   expandGuide(pages, srcDir);
   return pages;
 }

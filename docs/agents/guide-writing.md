@@ -1,6 +1,21 @@
 # Guide Writing
 
-How AI coding agents update the user guide (`site/en/guide/`, `site/de/guide/`) when a feature changes. Its readers forget things and have short attention spans, ADHD included: they read the box, rarely the details.
+How AI coding agents write the user documentation: the website (`site/en/`, `site/de/`) and the README. Its readers range from people who know their way around every setting to people who need every step spelled out, who forget things and have short attention spans, ADHD included. The guide's boxes are the quickstart; most readers stop there. The compendium holds everything else.
+
+## The voice
+
+Write as a professional technical writer would for that whole range: plain enough for the reader who needs every step, exact enough for the one who wants the facts.
+
+- **You and now**: talk to the reader as "you" (German "du"), in the active voice and the present tense. "Tap **Save**. The Note opens." Not "The Note can be saved by…".
+- **One idea per sentence**: in a box's purpose and steps at most 20 words per sentence (the build counts them); in the compendium keep most sentences under 25.
+- **Everyday words first**: say what a thing does before what it is called, and never assume the reader knows a technical word. A technical word that is needed is explained the first time, in the same sentence or the next.
+- **The app's own words**: name buttons and fields exactly as the app shows them, in `<strong>`. The app's terms (Note, Area, Topic, Nudge, Frog …) are capitalised as the app does, and German uses the app's German terms (`lib/l10n/app_de.arb`, `site/glossary.de.md`).
+- **Link the glossary**: the first time a page uses a glossary term in running text, it links to its entry, `<a href="../reference/glossary.html#area">Area</a>`; the anchor is the English term, lower case, words joined by "-", in both languages. Headings, button names in `<strong>`, code and a sentence's first word do not count. The build checks this on the guide's pages.
+- **Say what happens**: after an action that changes the screen, say what the reader sees next, where it helps them know they are right.
+- **Examples before exceptions**: show the common case with a concrete example, then the limits.
+- **Technical details last**: formats, protocols, ports, file paths and other facts for the technical reader go at the end of a compendium section, under `<h3>Technical details</h3>` (German `<h3>Technische Details</h3>`), so others can stop before them.
+- **No noise**: no sales voice, no jokes, no exclamation marks, no "simply", "just", "easy" or "of course", no blame ("you forgot"). Facts, friendly and calm.
+- **Nothing invented**: every behaviour described is one the code has, every label one the app shows.
 
 ## The box
 
