@@ -309,6 +309,56 @@
 </box-more>
 </guide-box>
 
+<guide-box name="import-mail" data-tickets="obf-1323">
+<h2>Mails als Notizen behalten</h2>
+<p>Leite Mails an ein eigenes Postfach weiter, und die App holt sie als Notizen ab.</p>
+<box-tab device="phone" alt="Die Seite Postfach auf dem Handy: Server, Port, Benutzername und Passwort">
+<li>Leite die Mails, die du behalten willst, an dein Postfach weiter.</li>
+<li>Tippe auf der Startseite <strong>Importe</strong>, dann <strong>Mail</strong>.</li>
+<li>Fülle Server, Benutzernamen und Passwort aus.</li>
+<li>Tippe <strong>Speichern</strong>, dann <strong>Jetzt abholen</strong>.</li>
+</box-tab>
+<box-tab device="desktop" alt="Die Seite Postfach in der Desktop-App: Server, Port, Benutzername und Passwort">
+<li>Leite die Mails, die du behalten willst, an dein Postfach weiter.</li>
+<li>Klicke <strong>Datei ▸ Importieren …</strong>, dann <strong>Mail</strong>.</li>
+<li>Fülle Server, Benutzernamen und Passwort aus.</li>
+<li>Klicke <strong>Speichern</strong>, dann <strong>Jetzt abholen</strong>.</li>
+</box-tab>
+<box-more>
+<p>
+  Die meisten Mail-Apps können eine Mail nicht mit einer anderen App teilen. Darum holt Old Brain Fix
+  die Mails wie ein Mailprogramm per IMAP aus einem Postfach von dir ab: einem, an das du
+  weiterleitest, oder einer zweiten Adresse deines Anbieters. Der Port ist 993, IMAP über TLS; das
+  Zertifikat des Servers wird geprüft. Wo dein Anbieter App-Passwörter anbietet, nimm eines. Die
+  Einrichtung geht an alle deine eigenen Geräte, das Passwort mit ihr, und an niemanden sonst; die
+  KI sieht das Passwort nie. Jedes Gerät holt selbst ab.
+</p>
+<p>
+  Jede Mail wird eine Notiz im Bereich „Mail“, der mit der ersten angelegt wird: ihr Betreff als
+  erste Zeile, eine Zeile „From:“ mit dem Absender, dann ihr Text. Ihre Bilder werden die Fotos der
+  Notiz, ihre anderen Dateien Anhänge. Im Postfach wandert die Mail danach in den Ordner „Old Brain
+  Fix“, der beim ersten Abholen angelegt wird; gelöscht wird nichts. Jede Mail wird einmal
+  genommen: Eine Notiz, die du wegwirfst, kommt nicht wieder.
+</p>
+<p>
+  Auf dem Handy holt die App ab, wenn sie öffnet und zurückkommt, und ab und zu im Hintergrund; in
+  der Desktop-App alle 15 Minuten, solange sie offen ist. <strong>Jetzt abholen</strong> holt sofort
+  ab und speichert vorher, was du getippt hast. Die Seite „Im Hintergrund“ zeigt das Abholen,
+  solange es läuft, mit <strong>Abbrechen</strong>. Einmal Abholen nimmt höchstens 50 Mails; die
+  anderen warten auf das nächste Mal. Eine Mail über 25 MiB oder eine, die sich nicht lesen lässt,
+  bleibt im Postfach. Die Seite Postfach sagt, wie das letzte Abholen lief und warum es nicht
+  ging: Der Server ist nicht erreichbar, seinem Zertifikat wird nicht vertraut, oder er hat die
+  Anmeldung oder einen Befehl abgelehnt.
+</p>
+<p>
+  <strong>Postfach…</strong> im ⋮ des Bereichs „Mail“ öffnet dieselbe Seite. Dort nimmt
+  <strong>Postfach entfernen…</strong> die Einrichtung von allen deinen Geräten; der Bereich „Mail“,
+  seine Notizen und die Mails im Postfach bleiben. Mails lesen, beantworten oder senden bleibt bei
+  deiner Mail-App.
+</p>
+</box-more>
+</guide-box>
+
 <guide-box name="set-up">
 <h2>Alarme und Sprachnotizen einrichten</h2>
 <p>Lass Routinen und Erinnerungen pünktlich klingeln und Sprachnotizen zu Text werden.</p>

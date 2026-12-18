@@ -6,6 +6,7 @@ import 'area_deletion.dart';
 import 'auto_sync.dart';
 import 'import_run.dart';
 import 'l10n.dart';
+import 'mail_fetch.dart';
 import 'running.dart';
 import 'tap_mark.dart';
 import 'trash_emptying.dart';
@@ -22,12 +23,13 @@ const activityTurn = Duration(seconds: 2);
 
 /// The small ring at the very right end of a page's bar while a job runs
 /// beside the app (obf-1326, UI laws "The activity icon"): a sync of this
-/// Device (#225), an Import (obf-1061), an Area being deleted (obf-1093)
-/// or the trash being emptied (obf-1095). It turns slowly in the accent,
-/// the same for every job, and stands still as a full ring while the
-/// system's "remove animations" setting is on. Idle it takes no room;
-/// nothing without the app's [AutoSyncScope], [ImportJobsScope],
-/// [AreaDeletionsScope] and [TrashEmptyingScope]. A tap opens the page
+/// Device (#225), an Import (obf-1061), an Area being deleted (obf-1093),
+/// the trash being emptied (obf-1095) or the Mailbox being fetched
+/// (obf-1323). It turns slowly in the accent, the same for every job, and
+/// stands still as a full ring while the system's "remove animations"
+/// setting is on. Idle it takes no room; nothing without the app's
+/// [AutoSyncScope], [ImportJobsScope], [AreaDeletionsScope],
+/// [TrashEmptyingScope] and [MailFetchScope]. A tap opens the page
 /// Running (obf-1078), where the app has one; the screen reader reaches
 /// it as a button named as that page. It hears of a sync from the app as
 /// well, once.
@@ -55,10 +57,12 @@ class ActivityBuilder extends StatelessWidget {
     final importing = ImportJobsScope.of(context)?.running;
     final deleting = AreaDeletionsScope.of(context);
     final emptying = TrashEmptyingScope.of(context);
+    final fetching = MailFetchScope.of(context);
     if (syncing == null &&
         importing == null &&
         deleting == null &&
-        emptying == null) {
+        emptying == null &&
+        fetching == null) {
       return builder(context, false);
     }
     return ListenableBuilder(
@@ -67,13 +71,15 @@ class ActivityBuilder extends StatelessWidget {
         ?importing,
         ?deleting,
         ?emptying,
+        ?fetching,
       ]),
       builder: (context, _) => builder(
         context,
         (syncing?.value ?? false) ||
             importing?.value != null ||
             (deleting?.running ?? false) ||
-            (emptying?.running ?? false),
+            (emptying?.running ?? false) ||
+            (fetching?.running ?? false),
       ),
     );
   }

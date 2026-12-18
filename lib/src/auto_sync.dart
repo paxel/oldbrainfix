@@ -6,6 +6,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'alarm_sync.dart';
 import 'folder_platform.dart';
+import 'mail_fetch.dart';
 import 'sync_platform.dart';
 import 'sync_runner.dart';
 
@@ -410,15 +411,17 @@ class AutoSync extends ChangeNotifier {
     unawaited(_run());
   }
 
-  /// The paired Devices or their switches changed, or the Backups': the
-  /// periodic work runs while one syncs on its own or Backups are
-  /// written weekly, and needs no network for a folder.
+  /// The paired Devices or their switches changed, or the Backups', or
+  /// the Mailbox (obf-1323): the periodic work runs while one syncs on
+  /// its own, Backups are written weekly or a Mailbox with its password
+  /// is set up, and needs no network for a folder.
   void devicesChanged() {
     if (_disposed) return;
     final backups = store.backupsScheduled;
+    final mail = Mail(store).setup?.hasPassword ?? false;
     unawaited(
       platform.setBackground(
-        _devices.isNotEmpty || backups,
+        _devices.isNotEmpty || backups || mail,
         folder: store.syncFolder != null || backups,
       ),
     );
@@ -803,7 +806,9 @@ class AutoSync extends ChangeNotifier {
 /// Device is; Conflicts they brought are kept to be announced when the
 /// app opens; and the alarms are armed anew, so a Done on another Device
 /// silences the alarm here. A weekly Backup due is written through
-/// [workDir] (ADR 0016), its Legacy copy into [legacy] (ADR 0066).
+/// [workDir] (ADR 0016), its Legacy copy into [legacy] (ADR 0066). The
+/// Mailbox is fetched over a server [mail] makes, for a short while
+/// ([fetchMailInBackground], obf-1323); not without one.
 /// [alarms] has its texts already. Where the
 /// platform does not host out of sight (the iPhone, #240), nothing is
 /// hosted and the paired Devices are tried once: iOS grants seconds.
@@ -820,6 +825,7 @@ Future<void> backgroundSync({
   DateTime Function() clock = DateTime.now,
   String? workDir,
   LegacyDirs? legacy,
+  MailServers? mail,
 }) async {
   await alarms.refresh();
   final out = platform.hostsOutOfSight;
@@ -845,6 +851,7 @@ Future<void> backgroundSync({
       // Not now: the next run tries again.
     }
   }
+  if (mail != null) await fetchMailInBackground(store, mail);
   if (workDir != null) {
     try {
       await backUpIfDue(

@@ -84,12 +84,15 @@ const _new121 = {
 
 /// The tips of 1.3.0's new things: never in [before070] either. The
 /// Date format under Look (obf-1328), Pause and Resume on the page
-/// Running (obf-1325), and the place widget (obf-1329).
+/// Running (obf-1325), the place widget (obf-1329), and Mail on the
+/// Imports (obf-1323).
 const _new130 = {
   'settings': ['settings-date-style'],
   'running': ['running-pause'],
   // The place widget (obf-1329), on the Favourites' heading.
   'dashboard': ['dashboard-place-widget'],
+  // The Mailbox (obf-1323), on the Imports' Mail.
+  'imports': ['imports-mail'],
 };
 
 /// The tips [before070] names whose element left its screen since, so

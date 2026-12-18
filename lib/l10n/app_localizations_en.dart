@@ -8318,6 +8318,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get jobsTrashEmptying => 'Emptying the trash';
 
   @override
+  String get jobsMail => 'Fetching Mail';
+
+  @override
+  String jobsMailFetched(int done, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$done of $count Mails',
+      one: '$done of 1 Mail',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get jobsMailAbort =>
+      'The Mails taken so far stay Notes; the others stay in the Mailbox for the next fetch.';
+
+  @override
+  String jobsMailStopped(int done, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Stopped: $done of $count Mails fetched',
+      one: 'Stopped: $done of 1 Mail fetched',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get loginCover => 'cover';
 
   @override
@@ -8489,6 +8518,156 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get importPasswordsDetail =>
       'Each row of a CSV export of Chrome, Google Password Manager, Apple Passwords, Firefox, Bitwarden or KeePass becomes a Login in a new Area.';
+
+  @override
+  String get importMail => 'Mail';
+
+  @override
+  String get importMailDetail =>
+      'Mails you forward to a mailbox of your own come in as Notes in the Area Mail.';
+
+  @override
+  String get mailboxMenu => 'Mailbox…';
+
+  @override
+  String get mailboxTitle => 'Mailbox';
+
+  @override
+  String get mailboxIntro =>
+      'Forward the Mails you want to keep to a mailbox with IMAP. Each Mail fetched becomes a Note in the Area Mail and moves into the Mailbox\'s folder Old Brain Fix. The setup goes to all your own Devices; each fetches for itself.';
+
+  @override
+  String get mailboxHost => 'Server';
+
+  @override
+  String get mailboxHostHint => 'imap.example.org';
+
+  @override
+  String get mailboxPort => 'Port';
+
+  @override
+  String get mailboxUsername => 'Username';
+
+  @override
+  String get mailboxPassword => 'Password';
+
+  @override
+  String get mailboxPasswordHelp =>
+      'An app password, where your provider offers one.';
+
+  @override
+  String get mailboxPasswordKept =>
+      'A password is kept. Leave this empty to keep it.';
+
+  @override
+  String get mailboxRefused =>
+      'Fill in the server and the username; the port is a number from 1 to 65535.';
+
+  @override
+  String get mailboxSaved => 'Saved.';
+
+  @override
+  String get mailboxFetchNow => 'Fetch now';
+
+  @override
+  String get mailboxFetching => 'Fetching…';
+
+  @override
+  String get mailboxRemove => 'Remove the Mailbox…';
+
+  @override
+  String get mailboxRemoveTitle => 'Remove the Mailbox?';
+
+  @override
+  String get mailboxRemoveAsk =>
+      'No Device of yours fetches from it any more, and its password is forgotten. The Area Mail, its Notes and the Mails in the Mailbox stay.';
+
+  @override
+  String mailboxLast(String time) {
+    return 'Last fetch at $time';
+  }
+
+  @override
+  String get mailFetchedNone => 'No new Mails.';
+
+  @override
+  String mailFetchedTaken(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails became Notes.',
+      one: '1 Mail became a Note.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedHeld(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails were Notes already.',
+      one: '1 Mail was a Note already.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedTooLarge(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails are too large and stay in the Mailbox.',
+      one: '1 Mail is too large and stays in the Mailbox.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails could not be read and stay in the Mailbox.',
+      one: '1 Mail could not be read and stays in the Mailbox.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails wait for the next fetch.',
+      one: '1 Mail waits for the next fetch.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mailFetchFailed =>
+      'The fetch failed. The Mails stay in the Mailbox for the next one.';
+
+  @override
+  String get mailProblemNotSetUp => 'No Mailbox with a password is set up.';
+
+  @override
+  String get mailProblemArea => 'This Device may not write in the Area Mail.';
+
+  @override
+  String get mailProblemUnreachable =>
+      'Cannot reach the server. Check the server, the port and the connection.';
+
+  @override
+  String get mailProblemCertificate =>
+      'The server\'s certificate is not trusted.';
+
+  @override
+  String get mailProblemLogin => 'The server refused the username or password.';
+
+  @override
+  String get mailProblemServer => 'The server refused a command.';
 
   @override
   String get importPasswordsReading => 'Reading the passwords…';
@@ -9859,6 +10038,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotImportsNearby =>
       'Another app on the same Wi-Fi sends its records here by a code.';
+
+  @override
+  String get spotImportsMail =>
+      'Forward Mails to a mailbox of your own, and they come in as Notes.';
 
   @override
   String get spotAxtRemember =>

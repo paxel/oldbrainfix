@@ -9,6 +9,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Ein Datumsformat unter Einstellungen ▸ Aussehen schreibt Daten in Zahlen wie die Sprache oder als 15.12.2026, 2026-12-15 oder 12/15/2026, auf allen deinen Geräten. ([obf-1328](https://github.com/paxel/oldbrainfix/issues/659))
 - Pausieren und Fortsetzen auf der Seite „Im Hintergrund“ halten eine Synchronisierung, einen Import, das Lesen oder den Download des Sprachmodells an und machen dort weiter. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))
 - Ein Widget auf dem Startbildschirm öffnet einen Bereich, ein Thema oder eine Notiz mit einem Tipp; aus einem gesperrten Bereich zeigt es nur „Gesperrt“. ([obf-1329](https://github.com/paxel/oldbrainfix/issues/660))
+- Mails, die du an ein eigenes Postfach weiterleitest, kommen als Notizen in den Bereich „Mail“, abgeholt im Hintergrund und mit „Jetzt abholen“. ([obf-1323](https://github.com/paxel/oldbrainfix/issues/654))
 
 ### Geändert
 

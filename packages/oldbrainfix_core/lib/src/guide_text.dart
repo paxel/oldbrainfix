@@ -131,6 +131,28 @@ const guideJson = r'''
      ]
     },
     {
+     "box": "keep-mails-as-notes",
+     "lines": [
+      "## Keep Mails as Notes (oldbrainfix://guide/getting-started#keep-mails-as-notes)",
+      "Forward Mails to a mailbox of your own, and the app fetches them into Notes.",
+      "Phone:",
+      "1. Forward the Mails to keep to your mailbox.",
+      "2. Tap Imports on the Dashboard, then Mail.",
+      "3. Fill in the server, username and password.",
+      "4. Tap Save, then Fetch now.",
+      "Desktop:",
+      "1. Forward the Mails to keep to your mailbox.",
+      "2. Click File ▸ Import…, then Mail.",
+      "3. Fill in the server, username and password.",
+      "4. Click Save, then Fetch now.",
+      "More details:",
+      "Most mail apps cannot share a Mail with another app, so Old Brain Fix fetches the Mails from a mailbox of yours with IMAP, the way a mail program does: one you forward to, or a second address of your provider. The port is 993, IMAP over TLS; the server's certificate is checked. Where your provider offers an app password, use one. The setup goes to all your own Devices, the password with it, and to nobody else; the AI never sees the password. Each Device fetches for itself.",
+      "Each Mail becomes a Note in the Area \"Mail\", made with the first one: its subject as the first line, a line \"From:\" with the sender, then its text. Its pictures become the Note's photos, its other files attachments. In the Mailbox the Mail then moves into the folder \"Old Brain Fix\", made with the first fetch, so nothing is deleted. A Mail is taken once: a Note you throw away does not come back.",
+      "On the phone the app fetches when it opens and comes back, and now and then in the background; in the desktop app every 15 minutes while it is open. Fetch now fetches at once, saving first what you typed. The page Running shows a fetch while it runs, with Abort. One fetch takes at most 50 Mails; the others wait for the next. A Mail larger than 25 MiB, or one that cannot be read, stays in the Mailbox. The Mailbox page says how the last fetch went, and why it could not run: the server cannot be reached, its certificate is not trusted, or it refused the login or a command.",
+      "Mailbox… in the ⋮ of the Area \"Mail\" opens the same page. There Remove the Mailbox… takes the setup off all your Devices; the Area \"Mail\", its Notes and the Mails in the Mailbox stay. Reading, answering or sending Mail stays with your mail app."
+     ]
+    },
+    {
      "box": "set-up-alarms-and-voice-notes",
      "lines": [
       "## Set up alarms and voice Notes (oldbrainfix://guide/getting-started#set-up-alarms-and-voice-notes)",
@@ -3030,6 +3052,28 @@ const guideJson = r'''
       "Jede Notiz aus Keep wird eine Notiz in einem neuen Bereich, „Aus Google Keep“, datiert auf ihre Erstellung in Keep, mit ihrem Titel als erster Zeile und ihren Labels als #Wörtern in einer letzten Zeile. Eine Liste wird eine Checkliste mit ihren Zeilen, abgehakt wie in Keep; Checklisten stehen nicht auf der Agenda, bis du sie mit Auf der Agenda zeigen dort einschaltest. Die Fotos einer Notiz kommen als ihre Fotos mit.",
       "Archivierte Notizen kommen wie alle anderen herein; Notizen im Papierkorb von Keep werden übersprungen, ebenso Sprachaufnahmen, Anhänge, die im Export fehlen, und zu große Dateien (eine Notiz über 1 MiB, ein Foto über 16 MiB). Angeheftete Notizen und Farben werden nicht übernommen, und für keine der Notizen kommt ein Stupser. Auf dem Handy läuft der Import neben der App auf einer eigenen Seite, die „Der Export wird gelesen …“ zeigt und dann die Notizen zählt, die hereinkommen; du kannst sie verlassen und die App derweil benutzen. In der Desktop-App läuft der Import neben dem Fenster, und der Dialog „Import“ zeigt und zählt dasselbe; du kannst ihn schließen, und Datei ▸ Importieren … zeigt ihn wieder. Danach zeigen „Import abgeschlossen.“ am oberen Rand und die Seite auf dem Handy oder der Dialog am Desktop, wie viele Notizen, Checklisten und Fotos in den Bereich kamen und was warum übersprungen wurde, mit Bereich öffnen. Nach dem Import behält die App keinen Zugriff auf die ZIP-Datei oder den Ordner.",
       "Wählst du auf einem Android-Handy dieselbe ZIP-Datei oder denselben Ordner noch einmal, fragt die App wie bei einem Ordner: Ergänzen fügt „Aus Google Keep“ nur die Notizen aus Keep hinzu, die der erste Import nicht mitgebracht hat, Neu importieren legt einen zweiten Bereich mit allen an. Siehe Notizen aus einer anderen App importieren."
+     ]
+    },
+    {
+     "box": "mails-als-notizen-behalten",
+     "lines": [
+      "## Mails als Notizen behalten (oldbrainfix://guide/getting-started#mails-als-notizen-behalten)",
+      "Leite Mails an ein eigenes Postfach weiter, und die App holt sie als Notizen ab.",
+      "Handy:",
+      "1. Leite die Mails, die du behalten willst, an dein Postfach weiter.",
+      "2. Tippe auf der Startseite Importe, dann Mail.",
+      "3. Fülle Server, Benutzernamen und Passwort aus.",
+      "4. Tippe Speichern, dann Jetzt abholen.",
+      "Desktop:",
+      "1. Leite die Mails, die du behalten willst, an dein Postfach weiter.",
+      "2. Klicke Datei ▸ Importieren …, dann Mail.",
+      "3. Fülle Server, Benutzernamen und Passwort aus.",
+      "4. Klicke Speichern, dann Jetzt abholen.",
+      "Mehr Details:",
+      "Die meisten Mail-Apps können eine Mail nicht mit einer anderen App teilen. Darum holt Old Brain Fix die Mails wie ein Mailprogramm per IMAP aus einem Postfach von dir ab: einem, an das du weiterleitest, oder einer zweiten Adresse deines Anbieters. Der Port ist 993, IMAP über TLS; das Zertifikat des Servers wird geprüft. Wo dein Anbieter App-Passwörter anbietet, nimm eines. Die Einrichtung geht an alle deine eigenen Geräte, das Passwort mit ihr, und an niemanden sonst; die KI sieht das Passwort nie. Jedes Gerät holt selbst ab.",
+      "Jede Mail wird eine Notiz im Bereich „Mail“, der mit der ersten angelegt wird: ihr Betreff als erste Zeile, eine Zeile „From:“ mit dem Absender, dann ihr Text. Ihre Bilder werden die Fotos der Notiz, ihre anderen Dateien Anhänge. Im Postfach wandert die Mail danach in den Ordner „Old Brain Fix“, der beim ersten Abholen angelegt wird; gelöscht wird nichts. Jede Mail wird einmal genommen: Eine Notiz, die du wegwirfst, kommt nicht wieder.",
+      "Auf dem Handy holt die App ab, wenn sie öffnet und zurückkommt, und ab und zu im Hintergrund; in der Desktop-App alle 15 Minuten, solange sie offen ist. Jetzt abholen holt sofort ab und speichert vorher, was du getippt hast. Die Seite „Im Hintergrund“ zeigt das Abholen, solange es läuft, mit Abbrechen. Einmal Abholen nimmt höchstens 50 Mails; die anderen warten auf das nächste Mal. Eine Mail über 25 MiB oder eine, die sich nicht lesen lässt, bleibt im Postfach. Die Seite Postfach sagt, wie das letzte Abholen lief und warum es nicht ging: Der Server ist nicht erreichbar, seinem Zertifikat wird nicht vertraut, oder er hat die Anmeldung oder einen Befehl abgelehnt.",
+      "Postfach… im ⋮ des Bereichs „Mail“ öffnet dieselbe Seite. Dort nimmt Postfach entfernen… die Einrichtung von allen deinen Geräten; der Bereich „Mail“, seine Notizen und die Mails im Postfach bleiben. Mails lesen, beantworten oder senden bleibt bei deiner Mail-App."
      ]
     },
     {

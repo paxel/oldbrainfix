@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_de.dart';
@@ -78,7 +78,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,7 +87,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -13403,6 +13406,30 @@ abstract class AppLocalizations {
   /// **'Emptying the trash'**
   String get jobsTrashEmptying;
 
+  /// A job on the page Running: a fetch of the Mailbox (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching Mail'**
+  String get jobsMail;
+
+  /// On the page Running: how far a fetch of the Mailbox is (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{done} of 1 Mail} other{{done} of {count} Mails}}'**
+  String jobsMailFetched(int done, int count);
+
+  /// Under the Abort of a fetch of the Mailbox on the page Running (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'The Mails taken so far stay Notes; the others stay in the Mailbox for the next fetch.'**
+  String get jobsMailAbort;
+
+  /// On the page Running for a fetch of the Mailbox Abort stopped (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Stopped: {done} of 1 Mail fetched} other{Stopped: {done} of {count} Mails fetched}}'**
+  String jobsMailStopped(int done, int count);
+
   /// Screen reader hint on a Login's password shown after a tap (obf-1195): the action of a double tap, read as 'double tap to cover'. Lower case, a verb.
   ///
   /// In en, this message translates to:
@@ -13708,6 +13735,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Each row of a CSV export of Chrome, Google Password Manager, Apple Passwords, Firefox, Bitwarden or KeePass becomes a Login in a new Area.'**
   String get importPasswordsDetail;
+
+  /// A row of the Imports page (obf-1323): opens the Mailbox page. 'Mail' as in CONTEXT.md.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail'**
+  String get importMail;
+
+  /// Subtitle of 'importMail' (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Mails you forward to a mailbox of your own come in as Notes in the Area Mail.'**
+  String get importMailDetail;
+
+  /// Entry of the Area Mail's ⋮ (obf-1323): opens the Mailbox page.
+  ///
+  /// In en, this message translates to:
+  /// **'Mailbox…'**
+  String get mailboxMenu;
+
+  /// Title of the Mailbox page (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Mailbox'**
+  String get mailboxTitle;
+
+  /// First text of the Mailbox page (obf-1323). 'Old Brain Fix' is the folder's name and stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward the Mails you want to keep to a mailbox with IMAP. Each Mail fetched becomes a Note in the Area Mail and moves into the Mailbox\'s folder Old Brain Fix. The setup goes to all your own Devices; each fetches for itself.'**
+  String get mailboxIntro;
+
+  /// Label of the Mailbox page's field for the IMAP server's name (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get mailboxHost;
+
+  /// Hint in the Mailbox page's server field (obf-1323); an example host name.
+  ///
+  /// In en, this message translates to:
+  /// **'imap.example.org'**
+  String get mailboxHostHint;
+
+  /// Label of the Mailbox page's port field (obf-1323), 993 at first.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get mailboxPort;
+
+  /// Label of the Mailbox page's username field (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get mailboxUsername;
+
+  /// Label of the Mailbox page's password field (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get mailboxPassword;
+
+  /// Help under the Mailbox page's password field while none is kept (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'An app password, where your provider offers one.'**
+  String get mailboxPasswordHelp;
+
+  /// Help under the Mailbox page's password field while one is kept (obf-1323); the password itself is never shown.
+  ///
+  /// In en, this message translates to:
+  /// **'A password is kept. Leave this empty to keep it.'**
+  String get mailboxPasswordKept;
+
+  /// Under the Mailbox page's fields when Save refused them (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in the server and the username; the port is a number from 1 to 65535.'**
+  String get mailboxRefused;
+
+  /// Under the Mailbox page's buttons after Save kept the setup (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get mailboxSaved;
+
+  /// Button of the Mailbox page (obf-1323): saves what was typed, then fetches the Mails at once.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch now'**
+  String get mailboxFetchNow;
+
+  /// The Mailbox page's Fetch now while a fetch runs (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching…'**
+  String get mailboxFetching;
+
+  /// Button of the Mailbox page (obf-1323): asks, then the setup goes from all own Devices. As the desktop names it.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the Mailbox…'**
+  String get mailboxRemove;
+
+  /// Title of the question of 'mailboxRemove' on the Mailbox page (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the Mailbox?'**
+  String get mailboxRemoveTitle;
+
+  /// Text of the question of 'mailboxRemove' (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'No Device of yours fetches from it any more, and its password is forgotten. The Area Mail, its Notes and the Mails in the Mailbox stay.'**
+  String get mailboxRemoveAsk;
+
+  /// On the Mailbox page above how the last fetch went (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Last fetch at {time}'**
+  String mailboxLast(String time);
+
+  /// How a fetch of the Mailbox went (obf-1323): nothing came.
+  ///
+  /// In en, this message translates to:
+  /// **'No new Mails.'**
+  String get mailFetchedNone;
+
+  /// How a fetch of the Mailbox went (obf-1323): the Mails taken.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Mail became a Note.} other{{count} Mails became Notes.}}'**
+  String mailFetchedTaken(int count);
+
+  /// How a fetch of the Mailbox went (obf-1323): Mails an own Device took before, moved all the same.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Mail was a Note already.} other{{count} Mails were Notes already.}}'**
+  String mailFetchedHeld(int count);
+
+  /// How a fetch of the Mailbox went (obf-1323): Mails over 25 MiB.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Mail is too large and stays in the Mailbox.} other{{count} Mails are too large and stay in the Mailbox.}}'**
+  String mailFetchedTooLarge(int count);
+
+  /// How a fetch of the Mailbox went (obf-1323): Mails that did not read.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Mail could not be read and stays in the Mailbox.} other{{count} Mails could not be read and stay in the Mailbox.}}'**
+  String mailFetchedFailed(int count);
+
+  /// How a fetch of the Mailbox went (obf-1323): Mails left for the next one.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Mail waits for the next fetch.} other{{count} Mails wait for the next fetch.}}'**
+  String mailFetchedLeft(int count);
+
+  /// How a fetch of the Mailbox went (obf-1323): it failed in the app.
+  ///
+  /// In en, this message translates to:
+  /// **'The fetch failed. The Mails stay in the Mailbox for the next one.'**
+  String get mailFetchFailed;
+
+  /// Why a fetch of the Mailbox did not run (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'No Mailbox with a password is set up.'**
+  String get mailProblemNotSetUp;
+
+  /// Why a fetch of the Mailbox did not run (obf-1323): the Area Mail became a Shared Area without the right to write.
+  ///
+  /// In en, this message translates to:
+  /// **'This Device may not write in the Area Mail.'**
+  String get mailProblemArea;
+
+  /// Why a fetch of the Mailbox ended (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot reach the server. Check the server, the port and the connection.'**
+  String get mailProblemUnreachable;
+
+  /// Why a fetch of the Mailbox ended (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'The server\'s certificate is not trusted.'**
+  String get mailProblemCertificate;
+
+  /// Why a fetch of the Mailbox ended (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused the username or password.'**
+  String get mailProblemLogin;
+
+  /// Why a fetch of the Mailbox ended (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused a command.'**
+  String get mailProblemServer;
 
   /// Subtitle of 'importPasswords' while the picked file is read and imported. Shared with the desktop.
   ///
@@ -15520,6 +15745,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Another app on the same Wi-Fi sends its records here by a code.'**
   String get spotImportsNearby;
+
+  /// A Spotlight (obf-1043) on Mail on the Imports page (obf-1323). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward Mails to a mailbox of your own, and they come in as Notes.'**
+  String get spotImportsMail;
 
   /// A Spotlight (obf-1043) on 'Always take from this sender' on the page of an AXT file (obf-1033). At most 15 words.
   ///

@@ -11,6 +11,7 @@ import 'auto_sync.dart';
 import 'import_run.dart';
 import 'l10n.dart';
 import 'look.dart';
+import 'mail_fetch.dart';
 import 'ocr_platform.dart';
 import 'page_bar.dart';
 import 'place_names.dart';
@@ -39,6 +40,10 @@ enum RunningKind {
 
   /// "Empty the trash now" (obf-1095), offered no Abort.
   trashEmptying,
+
+  /// A fetch of the Mailbox (obf-1323), offered Abort alone: the Mails
+  /// it did not take stay in the Mailbox for the next one.
+  mail,
 }
 
 /// One job running beside the app, as its row on the page Running shows
@@ -112,14 +117,18 @@ class StoppedJob {
 
 /// Whether a job of [kind] can go on where it stopped, so the page
 /// Running offers Pause and Resume for it (obf-1325): not an Area being
-/// deleted nor the trash being emptied.
+/// deleted, the trash being emptied, nor a fetch of the Mailbox
+/// (obf-1323), whose next one takes what it left.
 bool pausable(RunningKind kind) =>
-    kind != RunningKind.areaDeletion && kind != RunningKind.trashEmptying;
+    kind != RunningKind.areaDeletion &&
+    kind != RunningKind.trashEmptying &&
+    kind != RunningKind.mail;
 
 /// Every job that runs beside the app, read from where each runs
 /// (obf-1078): a sync with a Device, an Import, the Transcripts, Photo
 /// Texts and Attachment Texts being read, the speech model being
-/// fetched, an Area being deleted, the trash being emptied. Abort stops a job at its next safe
+/// fetched, an Area being deleted, the trash being emptied, the Mailbox
+/// being fetched (obf-1323). Abort stops a job at its next safe
 /// point: an Import or an Area deletion before its next Note, keeping
 /// what it did; a sync round or a recording, photo or file under way
 /// ends first, then the automatic syncs pause or the others wait, until
@@ -137,6 +146,7 @@ class Running extends ChangeNotifier {
   final PhotoReader? photos;
   final AttachmentReader? files;
   final SpeechModel? model;
+  final MailFetcher? mail;
 
   /// Where the name of an Area being deleted is read.
   final Places places;
@@ -165,6 +175,7 @@ class Running extends ChangeNotifier {
     this.photos,
     this.files,
     this.model,
+    this.mail,
     this.clock = DateTime.now,
   }) {
     for (final source in _sources) {
@@ -184,6 +195,7 @@ class Running extends ChangeNotifier {
     ?photos,
     ?files,
     ?model,
+    ?mail,
   ];
 
   /// The jobs running now.
@@ -253,6 +265,8 @@ class Running extends ChangeNotifier {
         unawaited(model.cancel());
       case RunningKind.areaDeletion:
         if (job.areaId case final id?) deletions?.abort(id);
+      case RunningKind.mail:
+        mail?.abort();
       case RunningKind.trashEmptying:
         break;
     }
@@ -274,7 +288,9 @@ class Running extends ChangeNotifier {
         }
       case RunningKind.speechModel:
         unawaited(model?.pause());
-      case RunningKind.areaDeletion || RunningKind.trashEmptying:
+      case RunningKind.areaDeletion ||
+          RunningKind.trashEmptying ||
+          RunningKind.mail:
         break;
     }
   }
@@ -294,7 +310,9 @@ class Running extends ChangeNotifier {
         }
       case RunningKind.speechModel:
         unawaited(model?.resume());
-      case RunningKind.areaDeletion || RunningKind.trashEmptying:
+      case RunningKind.areaDeletion ||
+          RunningKind.trashEmptying ||
+          RunningKind.mail:
         break;
     }
   }
@@ -435,6 +453,22 @@ class Running extends ChangeNotifier {
       );
     } else {
       _emptyingSince = null;
+    }
+    if (mail case final mail?) {
+      if (mail.takeStopped() case (:final done, :final of)) {
+        _push(StoppedJob(RunningKind.mail, done: done, of: of));
+      }
+      if (mail.run case final run?) {
+        jobs.add(
+          RunningJob(
+            RunningKind.mail,
+            since: run.since,
+            done: run.of == null ? null : run.done,
+            of: run.of,
+            stopping: run.stopping,
+          ),
+        );
+      }
     }
     _jobs = List.unmodifiable(jobs);
     notifyListeners();
@@ -735,6 +769,7 @@ class _RunningScreenState extends State<RunningScreen> {
           job.downloading ? t.jobsModelDownload : t.jobsModelCopy,
         RunningKind.areaDeletion => _areaWhat(t, job.area),
         RunningKind.trashEmptying => t.jobsTrashEmptying,
+        RunningKind.mail => t.jobsMail,
       };
 
   /// How far [job] is, in words, when that is known.
@@ -745,6 +780,7 @@ class _RunningScreenState extends State<RunningScreen> {
       RunningKind.sync => null,
       RunningKind.import when of != null => t.importWritten(done, of),
       RunningKind.areaDeletion when of != null => t.areaDeleting(done, of),
+      RunningKind.mail when of != null => t.jobsMailFetched(done, of),
       RunningKind.transcripts ||
       RunningKind.photoTexts ||
       RunningKind.attachmentTexts when of != null => t.jobsRead(done, of),
@@ -769,6 +805,7 @@ class _RunningScreenState extends State<RunningScreen> {
         RunningKind.attachmentTexts => t.jobsReadAbort,
         RunningKind.speechModel || RunningKind.trashEmptying => null,
         RunningKind.areaDeletion => t.jobsAreaAbort,
+        RunningKind.mail => t.jobsMailAbort,
       };
 
   static String _stoppedWhat(AppLocalizations t, StoppedJob job, Store store) =>
@@ -784,6 +821,7 @@ class _RunningScreenState extends State<RunningScreen> {
         RunningKind.speechModel => t.jobsModelDownload,
         RunningKind.areaDeletion => _areaWhat(t, job.area),
         RunningKind.trashEmptying => t.jobsTrashEmptying,
+        RunningKind.mail => t.jobsMail,
       };
 
   /// How [job] ended: "Stopped: 120 of 340 imported".
@@ -795,6 +833,7 @@ class _RunningScreenState extends State<RunningScreen> {
     RunningKind.attachmentTexts => t.jobsReadStopped,
     RunningKind.speechModel => t.jobsModelStopped,
     RunningKind.areaDeletion => t.jobsAreaStopped(job.done ?? 0, job.of ?? 0),
+    RunningKind.mail => t.jobsMailStopped(job.done ?? 0, job.of ?? 0),
     // Never stopped: Abort is not offered.
     RunningKind.trashEmptying => '',
   };

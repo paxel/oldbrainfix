@@ -23,6 +23,7 @@ import 'hidden_from_ai_view.dart';
 import 'home_pages.dart';
 import 'l10n.dart';
 import 'look.dart';
+import 'mailbox_screen.dart';
 import 'menu_groups.dart';
 import 'merge_into_screen.dart';
 import 'note_card.dart';
@@ -510,8 +511,11 @@ class _AreasScreenState extends State<AreasScreen>
         if (!mounted) return;
       case _AreaAction.hideFromAi:
         hiddenFromAiEntry(widget.places.store, area.id, () {})?.toggle();
-      // Done by the menu itself, without the PIN (obf-1208).
-      case _AreaAction.star || _AreaAction.export:
+      // Done by the menu itself, without the PIN (obf-1208, obf-1323).
+      case _AreaAction.star ||
+          _AreaAction.export ||
+          _AreaAction.mailbox ||
+          _AreaAction.more:
         return;
     }
     _reload();
@@ -638,16 +642,16 @@ class _AreasScreenState extends State<AreasScreen>
 
   /// What may be done to [area] here: everything by its owner or a
   /// Manager; by anyone else exporting it as a Pack (#164) and seeing who
-  /// is in.
+  /// is in. The Area "Mail" offers Mailbox… (obf-1323) after the star;
+  /// past seven entries the last ones go under More… (UI laws).
   Widget _areaMenu(AppLocalizations t, Area area) {
     final access = _access[area.id] ?? AreaAccess.owner;
     final manages = access == AreaAccess.owner || access == AreaAccess.manager;
     final shared = _people.containsKey(area.id);
-    // The button, where Export's second menu opens (obf-1208).
+    // The button, where Export's and More…'s second menus open (obf-1208).
     return Builder(
-      builder: (button) => PopupMenuButton<_AreaAction>(
-        key: ValueKey('area-menu-${area.id}'),
-        onSelected: (action) {
+      builder: (button) {
+        void picked(_AreaAction action) {
           switch (action) {
             // Starred by anyone, a locked Area without its PIN: the star
             // shows nothing of what is in it (obf-1208).
@@ -655,61 +659,111 @@ class _AreasScreenState extends State<AreasScreen>
               starEntry(widget.places.store, area.id, _reload)?.toggle();
             case _AreaAction.export:
               _exportMenu(button, area);
+            // Shows nothing of what is in the Area: no PIN either.
+            case _AreaAction.mailbox:
+              unawaited(openMailbox(context, widget.places.store));
+            // The entries past the first six, read anew.
+            case _AreaAction.more:
+              final rest = _areaMenuItems(
+                t,
+                area,
+                manages,
+                shared,
+              ).skip(menuMost - 1);
+              if (rest.isEmpty) return;
+              unawaited(
+                openMenuGroup(button, [
+                  for (final item in rest)
+                    PopupMenuItem<VoidCallback>(
+                      key: item.key,
+                      value: () => picked(item.value ?? _AreaAction.more),
+                      child: item.child,
+                    ),
+                ]),
+              );
             default:
               unawaited(_act(area, action));
           }
-        },
-        itemBuilder: (_) => [
-          // Read as the menu opens, as each person stars for themselves.
-          if (starEntry(widget.places.store, area.id, () {}) case (
-            :final on,
-            toggle: _,
-          ))
-            PopupMenuItem(
-              key: ValueKey('area-star-${area.id}'),
-              value: _AreaAction.star,
-              child: Text(starLabel(context, on)),
-            ),
-          if (manages) ...[
-            PopupMenuItem(value: _AreaAction.rename, child: Text(t.rename)),
-            PopupMenuItem(value: _AreaAction.look, child: Text(t.areaLook)),
-            PopupMenuItem(value: _AreaAction.share, child: Text(t.shareArea)),
-          ],
-          // Copies of what anyone may read (#164), under one entry so the
-          // menu keeps to seven (obf-1208).
-          PopupMenuItem(
-            key: ValueKey('area-export-${area.id}'),
-            value: _AreaAction.export,
-            child: Row(
-              children: [
-                Expanded(child: Text(t.areaExport)),
-                const SizedBox(width: 12),
-                const Icon(Icons.chevron_right),
-              ],
-            ),
-          ),
-          if (shared)
-            PopupMenuItem(
-              value: _AreaAction.people,
-              child: Text(t.peopleTitle),
-            ),
-          // Read as the menu opens: a sync may have shared it meanwhile.
-          if (hiddenFromAiEntry(widget.places.store, area.id, () {}) case (
-            :final on,
-            toggle: _,
-          ))
-            hiddenFromAiMenuItem(
-              context,
-              key: ValueKey('area-hidden-from-ai-${area.id}'),
-              value: _AreaAction.hideFromAi,
-              on: on,
-            ),
-          if (manages)
-            PopupMenuItem(value: _AreaAction.delete, child: Text(t.delete)),
-        ],
-      ),
+        }
+
+        return PopupMenuButton<_AreaAction>(
+          key: ValueKey('area-menu-${area.id}'),
+          onSelected: picked,
+          itemBuilder: (_) {
+            final items = _areaMenuItems(t, area, manages, shared);
+            if (items.length <= menuMost) return items;
+            return [
+              ...items.take(menuMost - 1),
+              groupMenuItem(
+                key: const ValueKey('menu-more'),
+                value: _AreaAction.more,
+                icon: const Icon(Icons.more_horiz),
+                label: t.menuMore,
+              ),
+            ];
+          },
+        );
+      },
     );
   }
+
+  /// Every entry of [area]'s menu, in their order, read as it opens.
+  List<PopupMenuItem<_AreaAction>> _areaMenuItems(
+    AppLocalizations t,
+    Area area,
+    bool manages,
+    bool shared,
+  ) => [
+    // Read as the menu opens, as each person stars for themselves.
+    if (starEntry(widget.places.store, area.id, () {}) case (
+      :final on,
+      toggle: _,
+    ))
+      PopupMenuItem(
+        key: ValueKey('area-star-${area.id}'),
+        value: _AreaAction.star,
+        child: Text(starLabel(context, on)),
+      ),
+    if (isMailArea(widget.places.store, area.id))
+      PopupMenuItem(
+        key: ValueKey('area-mailbox-${area.id}'),
+        value: _AreaAction.mailbox,
+        child: Text(t.mailboxMenu),
+      ),
+    if (manages) ...[
+      PopupMenuItem(value: _AreaAction.rename, child: Text(t.rename)),
+      PopupMenuItem(value: _AreaAction.look, child: Text(t.areaLook)),
+      PopupMenuItem(value: _AreaAction.share, child: Text(t.shareArea)),
+    ],
+    // Copies of what anyone may read (#164), under one entry so the
+    // menu keeps to seven (obf-1208).
+    PopupMenuItem(
+      key: ValueKey('area-export-${area.id}'),
+      value: _AreaAction.export,
+      child: Row(
+        children: [
+          Expanded(child: Text(t.areaExport)),
+          const SizedBox(width: 12),
+          const Icon(Icons.chevron_right),
+        ],
+      ),
+    ),
+    if (shared)
+      PopupMenuItem(value: _AreaAction.people, child: Text(t.peopleTitle)),
+    // Read as the menu opens: a sync may have shared it meanwhile.
+    if (hiddenFromAiEntry(widget.places.store, area.id, () {}) case (
+      :final on,
+      toggle: _,
+    ))
+      hiddenFromAiMenuItem(
+        context,
+        key: ValueKey('area-hidden-from-ai-${area.id}'),
+        value: _AreaAction.hideFromAi,
+        on: on,
+      ),
+    if (manages)
+      PopupMenuItem(value: _AreaAction.delete, child: Text(t.delete)),
+  ];
 
   /// Export's second menu of [area]'s menu, opened where [anchor] is:
   /// Export as Pack… and Export as AXT file… (obf-1208), and Send to an
@@ -938,6 +992,7 @@ Widget _lifted(Widget row, int _, Animation<double> lift) => AnimatedBuilder(
 
 enum _AreaAction {
   star,
+  mailbox,
   rename,
   look,
   share,
@@ -948,6 +1003,9 @@ enum _AreaAction {
   people,
   hideFromAi,
   delete,
+
+  /// The entries past seven, in a second menu.
+  more,
 }
 
 enum _TopicAction { star, rename, look, pack, axt, nearby, delete }

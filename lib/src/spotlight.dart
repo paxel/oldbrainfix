@@ -166,6 +166,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('settings-categories', (t) => t.spotSettingsCategories),
   ],
   'imports': [
+    // tip for obf-1323: Mails forwarded to a mailbox of one's own come in as Notes.
+    SpotlightItem('imports-mail', (t) => t.spotImportsMail),
     // tip for obf-1242: People from the phone's contacts or a vCard file, and back.
     SpotlightItem('imports-people', (t) => t.spotImportsPeople),
     // tip for obf-1033: another app on the same Wi-Fi sends its records here by a code.

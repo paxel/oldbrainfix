@@ -1609,7 +1609,8 @@ There are three kinds, and an action takes the first that fits.
   button goes into ⋮ while the icon shows, and comes back after. It shows only while a folder round or a join of this
   Device runs, on the desktop also while its paired host answers, or an
   Import runs (obf-1061), or an Area is being deleted (obf-1093), or the
-  trash is being emptied (obf-1095), and the app is in view; every sync
+  trash is being emptied (obf-1095), or the Mailbox is being fetched
+  (obf-1323), and the app is in view; every sync
   shows it, also the one each minute. The sync runs beside the app (an
   isolate on the phone, a thread with its own connection on the
   desktop): the app stays usable and draws on. With the system's
@@ -3107,6 +3108,18 @@ There are three kinds, and an action takes the first that fits.
   a row that shows its running Import and opens its page again. Settings has no Import section; a search there for the Imports
   shows the line "The button Imports is on the Dashboard", which opens
   the page of the Imports. The desktop keeps File ▸ Import….
+- **The Mailbox is set up beside the Imports and in its Area** (obf-1323,
+  ADR 0089): on the phone Mail on the Imports' card, on the desktop Mail…
+  in File ▸ Import…, and Mailbox… in the ⋮ of the Area "Mail" open one
+  place with the server, the port (993), the
+  username and the password, Save, Fetch now and Remove the Mailbox…. The
+  password field starts empty and never shows the one kept, only that
+  one is; left empty, Save keeps it. Fetch now saves what was typed
+  first. Under them, in words, how the last fetch went or why it could
+  not run, nothing announced. A fetch on opening the app or in the
+  background skips quietly without a Mailbox; while one runs the ring
+  turns and the page Running lists it with Abort, never Pause, and no
+  second one starts.
 - **An Import of a source imported before asks once** (obf-1078):
   after the folder or the Keep export is picked and listed, and before
   any of its files is read, when an earlier Import of the same picked

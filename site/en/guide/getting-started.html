@@ -287,6 +287,53 @@
 </box-more>
 </guide-box>
 
+<guide-box name="import-mail" data-tickets="obf-1323">
+<h2>Keep Mails as Notes</h2>
+<p>Forward Mails to a mailbox of your own, and the app fetches them into Notes.</p>
+<box-tab device="phone" alt="The Mailbox page on the phone: server, port, username and password">
+<li>Forward the Mails to keep to your mailbox.</li>
+<li>Tap <strong>Imports</strong> on the Dashboard, then <strong>Mail</strong>.</li>
+<li>Fill in the server, username and password.</li>
+<li>Tap <strong>Save</strong>, then <strong>Fetch now</strong>.</li>
+</box-tab>
+<box-tab device="desktop" alt="The Mailbox page in the desktop app: server, port, username and password">
+<li>Forward the Mails to keep to your mailbox.</li>
+<li>Click <strong>File ▸ Import…</strong>, then <strong>Mail</strong>.</li>
+<li>Fill in the server, username and password.</li>
+<li>Click <strong>Save</strong>, then <strong>Fetch now</strong>.</li>
+</box-tab>
+<box-more>
+<p>
+  Most mail apps cannot share a Mail with another app, so Old Brain Fix fetches the Mails from a
+  mailbox of yours with IMAP, the way a mail program does: one you forward to, or a second address
+  of your provider. The port is 993, IMAP over TLS; the server's certificate is checked. Where your
+  provider offers an app password, use one. The setup goes to all your own Devices, the password
+  with it, and to nobody else; the AI never sees the password. Each Device fetches for itself.
+</p>
+<p>
+  Each Mail becomes a Note in the Area "Mail", made with the first one: its subject as the first
+  line, a line "From:" with the sender, then its text. Its pictures become the Note's photos, its
+  other files attachments. In the Mailbox the Mail then moves into the folder "Old Brain Fix",
+  made with the first fetch, so nothing is deleted. A Mail is taken once: a Note you throw away
+  does not come back.
+</p>
+<p>
+  On the phone the app fetches when it opens and comes back, and now and then in the background;
+  in the desktop app every 15 minutes while it is open. <strong>Fetch now</strong> fetches at once,
+  saving first what you typed. The page Running shows a fetch while it runs, with
+  <strong>Abort</strong>. One fetch takes at most 50 Mails; the others wait for the next. A Mail
+  larger than 25 MiB, or one that cannot be read, stays in the Mailbox. The Mailbox page says how
+  the last fetch went, and why it could not run: the server cannot be reached, its certificate is
+  not trusted, or it refused the login or a command.
+</p>
+<p>
+  <strong>Mailbox…</strong> in the ⋮ of the Area "Mail" opens the same page. There
+  <strong>Remove the Mailbox…</strong> takes the setup off all your Devices; the Area "Mail", its Notes
+  and the Mails in the Mailbox stay. Reading, answering or sending Mail stays with your mail app.
+</p>
+</box-more>
+</guide-box>
+
 <guide-box name="set-up">
 <h2>Set up alarms and voice Notes</h2>
 <p>Let Routines and Reminders ring on time, and voice Notes become text.</p>

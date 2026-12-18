@@ -34,6 +34,7 @@ import 'src/host_screen.dart';
 import 'src/import_run.dart';
 import 'src/linked_from_reader.dart';
 import 'src/location.dart';
+import 'src/mail_fetch.dart';
 import 'src/lock_platform.dart';
 import 'src/notification_taps.dart';
 import 'src/ocr_platform.dart';
@@ -235,9 +236,10 @@ Future<void> _openAndRun(Directory dir) async {
 
 /// The background sync the periodic work starts in an engine of its own
 /// while the app is closed (android/…/SyncWorker.kt): paired Devices,
-/// hosted for and joined, and the shared folder, the same store, the
-/// weekly Backup when it is due, the alarms armed with the texts in the
-/// Device's language, and the work told when it is over. A database a
+/// hosted for and joined, the shared folder and the Mailbox (obf-1323),
+/// the same store, the weekly Backup when it is due, the alarms armed
+/// with the texts in the Device's language, and the work told when it is
+/// over. A database a
 /// newer version saved is left alone: nothing syncs. On the iPhone
 /// BGTaskScheduler's task starts it the same way
 /// (ios/Runner/BackgroundSync.swift), and it hosts nothing (#240).
@@ -275,6 +277,8 @@ Future<void> backgroundSyncMain() async {
         host: pairedHostingWith(legacy),
         workDir: (await getTemporaryDirectory()).path,
         legacy: legacy,
+        // The Mailbox too (obf-1323), waiting less on a silent server.
+        mail: imapMailServerInBackground,
       );
     } finally {
       alarms.dispose();

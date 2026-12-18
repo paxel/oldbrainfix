@@ -8410,6 +8410,35 @@ class AppLocalizationsDe extends AppLocalizations {
   String get jobsTrashEmptying => 'Der Papierkorb wird geleert';
 
   @override
+  String get jobsMail => 'Mails werden abgeholt';
+
+  @override
+  String jobsMailFetched(int done, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$done von $count Mails',
+      one: '$done von 1 Mail',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get jobsMailAbort =>
+      'Die schon abgeholten Mails bleiben Notizen; die anderen bleiben für das nächste Abholen im Postfach.';
+
+  @override
+  String jobsMailStopped(int done, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Angehalten: $done von $count Mails abgeholt',
+      one: 'Angehalten: $done von 1 Mail abgeholt',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get loginCover => 'verdecken';
 
   @override
@@ -8582,6 +8611,159 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get importPasswordsDetail =>
       'Jede Zeile eines CSV-Exports von Chrome, Google Passwortmanager, Apple Passwörter, Firefox, Bitwarden oder KeePass wird ein Zugang in einem neuen Bereich.';
+
+  @override
+  String get importMail => 'Mail';
+
+  @override
+  String get importMailDetail =>
+      'Mails, die du an ein eigenes Postfach weiterleitest, kommen als Notizen in den Bereich „Mail“.';
+
+  @override
+  String get mailboxMenu => 'Postfach…';
+
+  @override
+  String get mailboxTitle => 'Postfach';
+
+  @override
+  String get mailboxIntro =>
+      'Leite die Mails, die du behalten willst, an ein Postfach mit IMAP weiter. Jede abgeholte Mail wird eine Notiz im Bereich „Mail“ und wandert in den Ordner „Old Brain Fix“ des Postfachs. Die Einrichtung geht an alle deine eigenen Geräte; jedes holt selbst ab.';
+
+  @override
+  String get mailboxHost => 'Server';
+
+  @override
+  String get mailboxHostHint => 'imap.example.org';
+
+  @override
+  String get mailboxPort => 'Port';
+
+  @override
+  String get mailboxUsername => 'Benutzername';
+
+  @override
+  String get mailboxPassword => 'Passwort';
+
+  @override
+  String get mailboxPasswordHelp =>
+      'Ein App-Passwort, wo dein Anbieter eines anbietet.';
+
+  @override
+  String get mailboxPasswordKept =>
+      'Ein Passwort ist gespeichert. Lass das Feld leer, um es zu behalten.';
+
+  @override
+  String get mailboxRefused =>
+      'Fülle Server und Benutzernamen aus; der Port ist eine Zahl von 1 bis 65535.';
+
+  @override
+  String get mailboxSaved => 'Gespeichert.';
+
+  @override
+  String get mailboxFetchNow => 'Jetzt abholen';
+
+  @override
+  String get mailboxFetching => 'Wird abgeholt …';
+
+  @override
+  String get mailboxRemove => 'Postfach entfernen…';
+
+  @override
+  String get mailboxRemoveTitle => 'Postfach entfernen?';
+
+  @override
+  String get mailboxRemoveAsk =>
+      'Keines deiner Geräte holt dann noch daraus ab, und sein Passwort wird vergessen. Der Bereich „Mail“, seine Notizen und die Mails im Postfach bleiben.';
+
+  @override
+  String mailboxLast(String time) {
+    return 'Zuletzt abgeholt um $time';
+  }
+
+  @override
+  String get mailFetchedNone => 'Keine neuen Mails.';
+
+  @override
+  String mailFetchedTaken(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails wurden Notizen.',
+      one: '1 Mail wurde eine Notiz.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedHeld(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails waren schon Notizen.',
+      one: '1 Mail war schon eine Notiz.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedTooLarge(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails sind zu groß und bleiben im Postfach.',
+      one: '1 Mail ist zu groß und bleibt im Postfach.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails ließen sich nicht lesen und bleiben im Postfach.',
+      one: '1 Mail ließ sich nicht lesen und bleibt im Postfach.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails warten auf das nächste Abholen.',
+      one: '1 Mail wartet auf das nächste Abholen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mailFetchFailed =>
+      'Das Abholen ist fehlgeschlagen. Die Mails bleiben für das nächste Mal im Postfach.';
+
+  @override
+  String get mailProblemNotSetUp =>
+      'Kein Postfach mit Passwort ist eingerichtet.';
+
+  @override
+  String get mailProblemArea =>
+      'Dieses Gerät darf im Bereich „Mail“ nicht schreiben.';
+
+  @override
+  String get mailProblemUnreachable =>
+      'Der Server ist nicht erreichbar. Prüfe Server, Port und Verbindung.';
+
+  @override
+  String get mailProblemCertificate =>
+      'Dem Zertifikat des Servers wird nicht vertraut.';
+
+  @override
+  String get mailProblemLogin =>
+      'Der Server hat Benutzernamen oder Passwort abgelehnt.';
+
+  @override
+  String get mailProblemServer => 'Der Server hat einen Befehl abgelehnt.';
 
   @override
   String get importPasswordsReading => 'Die Passwörter werden gelesen …';
@@ -9973,6 +10155,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotImportsNearby =>
       'Eine andere App im selben WLAN sendet ihre Einträge per Code hierher.';
+
+  @override
+  String get spotImportsMail =>
+      'Leite Mails an ein eigenes Postfach weiter, und sie kommen als Notizen herein.';
 
   @override
   String get spotAxtRemember =>

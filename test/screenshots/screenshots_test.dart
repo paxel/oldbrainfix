@@ -64,6 +64,7 @@ import 'package:oldbrainfix/src/help_notes.dart';
 import 'package:oldbrainfix/src/legacy_screen.dart';
 import 'package:oldbrainfix/src/lock_settings.dart';
 import 'package:oldbrainfix/src/look.dart';
+import 'package:oldbrainfix/src/mailbox_screen.dart';
 import 'package:oldbrainfix/src/missed_summary_card.dart';
 import 'package:oldbrainfix/src/month_screen.dart';
 import 'package:oldbrainfix/src/note_card.dart';
@@ -1749,6 +1750,26 @@ void main() {
             await importRows(tester);
             await _tap(tester, find.byKey(const ValueKey('importKeep')));
             expect(find.byKey(const ValueKey('importKeepZip')), findsOneWidget);
+          });
+
+          // The Mailbox (obf-1323), from the Imports' Mail, filled in.
+          boxFrame('getting-started', 'import-mail', (tester) async {
+            await importRows(tester);
+            final mail = find.byKey(const ValueKey('importMail'));
+            await tester.ensureVisible(mail);
+            await tester.pumpAndSettle();
+            await _tap(tester, mail);
+            await tester.enterText(
+              find.byKey(const ValueKey('mailbox-host')),
+              'imap.example.org',
+            );
+            await tester.enterText(
+              find.byKey(const ValueKey('mailbox-username')),
+              'anna@example.org',
+            );
+            FocusManager.instance.primaryFocus?.unfocus();
+            await tester.pumpAndSettle();
+            expect(find.byType(MailboxScreen), findsOneWidget);
           });
 
           boxFrame('getting-started', 'set-up', (tester) async {

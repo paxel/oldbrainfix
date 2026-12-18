@@ -54,6 +54,7 @@ import 'linked_from_reader.dart';
 import 'location.dart';
 import 'lock_platform.dart';
 import 'lock_screen.dart';
+import 'mail_fetch.dart';
 import 'login_view.dart' show offerPasswordsArea;
 import 'look.dart';
 import 'notification_taps.dart';
@@ -233,6 +234,11 @@ class OldBrainFixApp extends StatefulWidget {
   /// given, this Device only joins.
   final StartPairedHost? pairedHost;
 
+  /// Makes the server the Mailbox is fetched from (obf-1323): IMAP over
+  /// TLS unless tests hand in a fake. Nothing connects while no Mailbox
+  /// with a password is set up.
+  final MailServers mailServer;
+
   /// How the first start joins a Device of one's own and hosts for one;
   /// tests hand in fakes.
   final Join join;
@@ -317,6 +323,7 @@ class OldBrainFixApp extends StatefulWidget {
     this.linkedFromReader = const InlineLinkedFromReader(),
     this.jobRunner,
     this.pairedHost,
+    this.mailServer = imapMailServer,
     this.join = lanSync,
     this.hosting = startPairingHost,
     this.folders = const NoFolders(),
@@ -409,6 +416,13 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
   late final _deletions = AreaDeletions(store: widget.store, runner: _jobs);
   late final _emptying = TrashEmptying(store: widget.store, runner: _jobs);
 
+  /// The fetches of the Mailbox while the app runs (obf-1323).
+  late final _mail = MailFetcher(
+    store: widget.store,
+    runner: _jobs,
+    server: widget.mailServer,
+  );
+
   /// What the page Running lists (obf-1078), once the readers are made.
   late final _running = Running(
     places: _places,
@@ -420,6 +434,7 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
     photos: _photoReader,
     files: _attachmentReader,
     model: _speechModel,
+    mail: _mail,
   );
 
   @override
@@ -507,6 +522,7 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
       _imports.dispose,
       _deletions.dispose,
       _emptying.dispose,
+      _mail.dispose,
     ]) {
       try {
         stop();
@@ -749,13 +765,16 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
                                                                           child: RunningScope(
                                                                             running:
                                                                                 _running,
-                                                                            child: _spotlit(
-                                                                              _big(
-                                                                                AutofillScope(
-                                                                                  autofill: widget.autofill,
-                                                                                  child: PasskeyScope(
-                                                                                    passkeys: widget.passkeys,
-                                                                                    child: ContactsScope(contacts: widget.contacts, child: child ?? const SizedBox.shrink()),
+                                                                            child: MailFetchScope(
+                                                                              fetcher: _mail,
+                                                                              child: _spotlit(
+                                                                                _big(
+                                                                                  AutofillScope(
+                                                                                    autofill: widget.autofill,
+                                                                                    child: PasskeyScope(
+                                                                                      passkeys: widget.passkeys,
+                                                                                      child: ContactsScope(contacts: widget.contacts, child: child ?? const SizedBox.shrink()),
+                                                                                    ),
                                                                                   ),
                                                                                 ),
                                                                               ),
@@ -814,6 +833,7 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
     trail: _trail,
     alarms: _alarms,
     autoSync: _autoSync,
+    mail: _mail,
     mirror: _mirror,
     lock: _lock,
     routes: _routes,
@@ -907,6 +927,7 @@ class _Home extends StatefulWidget {
   final BrowserTrail trail;
   final AlarmSync alarms;
   final AutoSync autoSync;
+  final MailFetcher mail;
   final CalendarMirror mirror;
   final AppLock lock;
   final RouteStack routes;
@@ -928,6 +949,7 @@ class _Home extends StatefulWidget {
     required this.trail,
     required this.alarms,
     required this.autoSync,
+    required this.mail,
     required this.mirror,
     required this.lock,
     required this.routes,
@@ -1058,6 +1080,9 @@ class _HomeState extends State<_Home> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       widget.autoSync.shown();
+      // The Mails forwarded meanwhile (obf-1323), quietly without a
+      // Mailbox.
+      unawaited(widget.mail.fetch());
       // A bundle, Sent Item or Profile card file that opened the app.
       unawaited(_importOpened());
       // A Tally's shortcut that opened the app (#284).
@@ -1126,13 +1151,14 @@ class _HomeState extends State<_Home> {
   }
 
   /// Back from the background: the alarms as above, the calendar mirror
-  /// in step with what other Devices synced meanwhile, and a sync with
-  /// the paired Devices.
+  /// in step with what other Devices synced meanwhile, a sync with the
+  /// paired Devices, and a fetch of the Mailbox (obf-1323).
   void _resumed() {
     _syncingSaid = false;
     unawaited(widget.alarms.refresh());
     unawaited(widget.mirror.sync());
     widget.autoSync.shown();
+    unawaited(widget.mail.fetch());
     unawaited(_offerSavedLogin());
   }
 
