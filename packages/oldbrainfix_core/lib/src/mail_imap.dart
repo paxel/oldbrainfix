@@ -104,10 +104,7 @@ class ImapMailServer implements MailServer {
       MessageSequence.fromIds(uids, isUid: true),
       '(UID RFC822.SIZE)',
     );
-    final byUid = {
-      for (final m in sizes.messages)
-        ?m.uid: m.size ?? 0,
-    };
+    final byUid = {for (final m in sizes.messages) ?m.uid: m.size ?? 0};
     return [for (final uid in uids) MailOnServer(uid, byUid[uid] ?? 0)];
   });
 
