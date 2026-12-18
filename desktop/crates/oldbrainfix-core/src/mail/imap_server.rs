@@ -119,9 +119,8 @@ fn told(e: ::imap::Error) -> MailServerError {
         ::imap::Error::ConnectionLost => {
             MailServerError::new(MailProblem::Unreachable, "the connection broke")
         }
-        ::imap::Error::No(why) | ::imap::Error::Bad(why) => {
-            MailServerError::new(MailProblem::Server, &why)
-        }
+        ::imap::Error::No(why) => MailServerError::new(MailProblem::Server, &why.information),
+        ::imap::Error::Bad(why) => MailServerError::new(MailProblem::Server, &why.information),
         _ => MailServerError::new(MailProblem::Server, "an answer that does not read"),
     }
 }
@@ -219,7 +218,7 @@ impl MailServer for ImapMailServer {
             .iter()
             .filter_map(|f| Some((f.uid?, u64::from(f.size.unwrap_or(0)))))
             .collect();
-        let _drained = session.unsolicited_responses.try_iter().count();
+        let _drained = session.take_all_unsolicited().count();
         Ok(uids
             .into_iter()
             .map(|uid| MailOnServer {
@@ -234,7 +233,7 @@ impl MailServer for ImapMailServer {
         let fetched = session
             .uid_fetch(uid.to_string(), "BODY.PEEK[]")
             .map_err(told)?;
-        let _drained = session.unsolicited_responses.try_iter().count();
+        let _drained = session.take_all_unsolicited().count();
         fetched
             .iter()
             .find_map(|f| f.body().map(<[u8]>::to_vec))
@@ -259,7 +258,7 @@ impl MailServer for ImapMailServer {
                 session.uid_expunge(&one).map_err(told)?;
             }
         }
-        let _drained = session.unsolicited_responses.try_iter().count();
+        let _drained = session.take_all_unsolicited().count();
         Ok(())
     }
 

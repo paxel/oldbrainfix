@@ -825,8 +825,12 @@ fn a_real_mailbox_is_fetched_and_its_mails_moved() -> TestResult {
     let user = format!("ann{}", std::process::id());
     let config = trusting_first()?;
     let mut putting = test_session(&config, host, port, &user)?;
-    putting.append("INBOX", plain("real-one@example.org", "First"))?;
-    putting.append("INBOX", plain("real-two@example.org", "Second"))?;
+    putting
+        .append("INBOX", &plain("real-one@example.org", "First"))
+        .finish()?;
+    putting
+        .append("INBOX", &plain("real-two@example.org", "Second"))
+        .finish()?;
     let store = device(1, "Ann")?;
     Mail::new(&store).set_up(host, i64::from(port), &user, Some("secret"))?;
     // The app's trust: the test server's own certificate is refused.

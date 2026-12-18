@@ -69,5 +69,5 @@ Amends ADR 0026: `read_mailbox` reads the setup, its server, port, username, whe
 - Every Mail becomes a Note in one Area, never Unsorted, which Grooming and the Area's own tools tidy as any other.
 - A Mail is taken once per person: trashing its Note does not bring it back, and a second Device never makes a second Note.
 - The privacy policy names the mailbox among the times the app goes online.
-- New dependencies: `enough_mail` in the Dart core (MPL-2.0, pure Dart); `imap` without its own TLS, `mail-parser` and `webpki-roots` (CDLA-Permissive-2.0) in the desktop core, over the `rustls` it already has. The licence lists need regenerating.
+- New dependencies: `enough_mail` in the Dart core (MPL-2.0, pure Dart); `imap` 3.0.0-alpha.15 pinned without its own TLS (2.4.1 pulls nom 5 and lexical-core 0.7, RUSTSEC-2023-0086, which the vulnerability gate refuses), `mail-parser` and `webpki-roots` (CDLA-Permissive-2.0) in the desktop core, over the `rustls` it already has. The licence lists need regenerating.
 - GreenMail (`docker.io/greenmail/standalone:2.1.3`) runs the integration test of each core when `OBF_IMAP_TEST=host:port` names its IMAPS port; without it the test is skipped.

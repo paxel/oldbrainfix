@@ -78,8 +78,9 @@ axt-protocol = "0.2.0"
 # without its own TLS, run over the `rustls` above with the roots
 # `ureq` already brings, and a MIME reader for what it fetches.
 # imap MIT OR Apache-2.0, mail-parser Apache-2.0 OR MIT, webpki-roots
-# CDLA-Permissive-2.0.
-imap = { version = "2.4.1", default-features = false }
+# CDLA-Permissive-2.0. imap pinned to its 3 alpha: 2.4.1 pulls nom 5 and
+# lexical-core 0.7 (RUSTSEC-2023-0086).
+imap = { version = "=3.0.0-alpha.15", default-features = false }
 mail-parser = "1"
 webpki-roots = "1"
 
