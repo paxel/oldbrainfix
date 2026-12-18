@@ -1,54 +1,60 @@
 <!-- page: title="Mit Familie und Freunden abgleichen" track="guide" order=7 summary="Deine Geräte und geteilten Bereiche über einen geteilten Ordner abgleichen, wenn sie weit auseinander sind: Syncthing ohne Cloud, Autosync mit einer Cloud, die ihr schon nutzt, und warum die Handy-Apps von Google Drive, Dropbox und Nextcloud nicht reichen." -->
 <p class="lede">
-  Old Brain Fix hat keinen eigenen Abgleich über das Internet. Geräte, die weit auseinander sind,
-  gleichen über einen geteilten Ordner ab, den eine andere App zwischen ihnen trägt: Syncthing von
-  Gerät zu Gerät oder Autosync über eine Cloud wie Google Drive, Dropbox oder OneDrive. Alles, was Old
-  Brain Fix in den Ordner schreibt, ist verschlüsselt. Jeder Kasten unten zeigt die Schritte auf dem
-  Handy und auf dem Desktop. Auf dem iPhone trägt iCloud Drive oder Möbius Sync den Ordner.
+  Old Brain Fix hat keinen eigenen Abgleich über das Internet. Sind deine
+  <a href="../reference/glossary.html#device">Geräte</a> weit auseinander, gleichen sie über einen
+  geteilten Ordner ab: einen Ordner, den eine andere App auf allen gleich hält. Syncthing tut das von
+  Gerät zu Gerät, ohne Cloud. Autosync tut es über eine Cloud, die du schon nutzt, etwa Google Drive,
+  Dropbox oder OneDrive. Über denselben Ordner kommt auch ein
+  <a href="../reference/glossary.html#shared-area">Geteilter Bereich</a> zu deiner Familie. Alles,
+  was Old Brain Fix in den Ordner schreibt, ist verschlüsselt.
+</p>
+<p>
+  Auf dem iPhone hält iCloud Drive oder die Syncthing-App Möbius Sync den Ordner. Jeder Kasten unten
+  zeigt die Schritte auf dem Handy und auf dem Desktop.
 </p>
 
 <guide-box name="syncthing-own">
-<h2>Deine eigenen Geräte mit Syncthing abgleichen</h2>
-<p>Halte dein Handy und deinen Computer abgeglichen, wo immer sie sind, ohne Cloud.</p>
+<h2 id="deine-eigenen-geraete-mit-syncthing-abgleichen">Handy und Computer mit Syncthing abgleichen</h2>
+<p>Halte dein Handy und deinen Computer gleich, wo immer sie sind, ohne Cloud.</p>
 <box-tab device="phone" alt="Synchronisieren, gescrollt zu Geteilter Ordner mit Ordner wählen, darunter Bündel">
 <li>Installiere Syncthing-Fork aus F-Droid oder Google Play.</li>
 <li>Lege in Syncthing-Fork einen Ordner an und teile ihn mit deinem Computer.</li>
-<li>Tippe oben auf der Startseite auf <strong>Profil</strong>, dein Bild.</li>
+<li>Tippe oben auf der <a href="../reference/glossary.html#dashboard">Startseite</a> auf <strong>Profil</strong>, dein Bild.</li>
 <li>Tippe <strong>Mit einem anderen Gerät synchronisieren</strong>.</li>
 <li>Tippe <strong>Ordner wählen</strong> und wähle den Syncthing-Ordner.</li>
 </box-tab>
 <box-tab device="desktop" alt="Der Dialog Synchronisieren mit gewähltem geteiltem Ordner, Jetzt synchronisieren, Ordner wählen und Vergessen, und den Bündeln darunter">
-<li>Installiere Syncthing und nimm den Ordner an, den das Handy teilt.</li>
+<li>Installiere Syncthing und nimm den Ordner an, den dein Handy teilt.</li>
 <li>Klicke <strong>Synchronisieren ▸ Jetzt synchronisieren</strong>.</li>
-<li>Klicke <strong>Ordner wählen</strong> und wähle den Syncthing-Ordner.</li>
+<li>Klicke <strong>Ordner wählen</strong> und wähle denselben Syncthing-Ordner.</li>
 </box-tab>
 </guide-box>
 
 <guide-box name="syncthing-family">
-<h2>Einen Bereich über Syncthing mit deiner Familie teilen</h2>
-<p>Teile einen Bereich mit einem Menschen in der Ferne über einen Syncthing-Ordner, den ihr beide habt.</p>
+<h2 id="einen-bereich-ueber-syncthing-mit-deiner-familie-teilen">Einen Bereich über Syncthing mit deiner Familie teilen</h2>
+<p>Teile einen <a href="../reference/glossary.html#area">Bereich</a> mit jemandem in der Ferne, über einen Syncthing-Ordner, den ihr beide habt.</p>
 <box-tab device="phone" alt="Wie kommen Änderungen zu Lena? Ein gemeinsamer Ordner, den ihr beide erreicht, ist gewählt, über der Seite Haushalt teilen">
-<li>Teile deinen Syncthing-Ordner mit ihrem Syncthing.</li>
+<li>Teile deinen Ordner in Syncthing mit dem anderen Gerät.</li>
 <li>Tippe ⋮ neben dem Bereich, dann <strong>Mit Menschen teilen …</strong>.</li>
-<li>Tippe <strong>Teilen mit…</strong> und wähle die Person.</li>
+<li>Tippe <strong>Teilen mit…</strong> und wähle, mit wem du teilst.</li>
 <li>Tippe <strong>Ein gemeinsamer Ordner, den ihr beide erreicht</strong>, dann <strong>Teilen</strong>.</li>
-<li>Schick das Angebot; sie nimmt es an und wählt denselben Ordner.</li>
+<li>Schick das Angebot; die andere Seite nimmt an und wählt denselben Ordner.</li>
 </box-tab>
 <box-tab device="desktop" alt="Wie kommen Änderungen zu Lena? als Dialog über der Agenda, Ein gemeinsamer Ordner, den ihr beide erreicht, gewählt">
-<li>Teile deinen Syncthing-Ordner mit ihrem Syncthing.</li>
+<li>Teile deinen Ordner in Syncthing mit dem anderen Gerät.</li>
 <li>Klicke mit rechts auf den Bereich links, dann <strong>Mit Menschen teilen …</strong>.</li>
-<li>Klicke <strong>Teilen mit…</strong> und klicke die Person.</li>
+<li>Klicke <strong>Teilen mit…</strong> und wähle, mit wem du teilst.</li>
 <li>Wähle <strong>Ein gemeinsamer Ordner, den ihr beide erreicht</strong>, dann <strong>Teilen</strong>.</li>
-<li>Schick die Angebotsdatei; sie nimmt an und wählt denselben Ordner.</li>
+<li>Schick die Angebotsdatei; die andere Seite nimmt an und wählt denselben Ordner.</li>
 </box-tab>
 </guide-box>
 
 <guide-box name="autosync">
-<h2>Eine Cloud, die ihr schon teilt, mit Autosync nutzen</h2>
+<h2 id="eine-cloud-die-ihr-schon-teilt-mit-autosync-nutzen">Über eine Cloud abgleichen, die ihr schon nutzt, mit Autosync</h2>
 <p>Leg den geteilten Ordner in eine Cloud, die deine Familie schon nutzt, etwa Google Drive oder Dropbox.</p>
 <box-tab device="phone" alt="Synchronisieren, gescrollt zu Geteilter Ordner mit Ordner wählen, darunter Bündel">
 <li>Installiere Autosync aus Google Play.</li>
-<li>Verbinde einen Ordner auf dem Handy mit einem Ordner in der Cloud.</li>
+<li>Verbinde in Autosync einen Ordner auf dem Handy mit einem Cloud-Ordner.</li>
 <li>Tippe oben auf der Startseite auf <strong>Profil</strong>, dein Bild.</li>
 <li>Tippe <strong>Mit einem anderen Gerät synchronisieren</strong>.</li>
 <li>Tippe <strong>Ordner wählen</strong> und wähle den Handy-Ordner, den Autosync abgleicht.</li>
@@ -61,8 +67,8 @@
 </guide-box>
 
 <guide-box name="cloud-apps">
-<h2>Warum die Google-Drive-App nicht reicht</h2>
-<p>Die Handy-Apps von Google Drive, Dropbox und Nextcloud halten keinen Ordner in beiden Richtungen abgeglichen.</p>
+<h2 id="warum-die-google-drive-app-nicht-reicht">Warum die Google-Drive-App auf dem Handy nicht reicht</h2>
+<p>Die Handy-Apps von Google Drive, Dropbox und Nextcloud halten keinen Ordner in beiden Richtungen gleich.</p>
 <box-tab device="phone" alt="Synchronisieren, gescrollt zu Geteilter Ordner mit Ordner wählen, darunter Bündel">
 <li>Nutze Autosync oder Syncthing-Fork statt der eigenen App der Cloud.</li>
 <li>Tippe <strong>Ordner wählen</strong> und wähle den Ordner, den diese App abgleicht.</li>
