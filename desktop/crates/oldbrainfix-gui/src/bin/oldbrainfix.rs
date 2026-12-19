@@ -553,7 +553,7 @@ impl Shell {
         // Where and as large as it was left on this computer (#278),
         // read again at every opening.
         let kept = window_sizes::window(&self.store);
-        let mut viewport = egui::ViewportBuilder::default()
+        let mut viewport = oldbrainfix_gui::with_window_icon(egui::ViewportBuilder::default())
             .with_title(app.t().app_title())
             // The app id a launcher entry's StartupWMClass names.
             .with_app_id(APP_ID)
@@ -655,7 +655,7 @@ fn older_stays(locale: &'static str, launch: &Launch) -> Result<i32, String> {
     ) {
         return Ok(cli::FAILED);
     }
-    let viewport = egui::ViewportBuilder::default()
+    let viewport = oldbrainfix_gui::with_window_icon(egui::ViewportBuilder::default())
         .with_title(t.app_title())
         .with_app_id(APP_ID)
         .with_inner_size([640.0, 360.0]);
@@ -732,7 +732,7 @@ fn not_opened(t: &L10n, e: Error) -> String {
 fn refuse(locale: &'static str) -> Result<i32, String> {
     let view = StoreNeedsUpdateView::new(locale);
     eprintln!("oldbrainfix: {}", view.t().store_needs_update());
-    let viewport = egui::ViewportBuilder::default()
+    let viewport = oldbrainfix_gui::with_window_icon(egui::ViewportBuilder::default())
         .with_title(view.t().app_title())
         .with_app_id(APP_ID)
         .with_inner_size([640.0, 360.0]);

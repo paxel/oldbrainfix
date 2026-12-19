@@ -163,6 +163,27 @@ pub const ICON_NAME: &str = "oldbrainfix";
 /// scales down.
 pub const ICON: &[u8] = include_bytes!("../../../packaging/icon/icon_256.png");
 
+/// A root window with the icon as its window icon. Without it Windows shows a blank icon in
+/// the taskbar (obf-1340); windows of their own inherit it from the main
+/// window.
+pub fn with_window_icon(viewport: egui::ViewportBuilder) -> egui::ViewportBuilder {
+    match window_icon() {
+        Some(icon) => viewport.with_icon(icon),
+        None => viewport,
+    }
+}
+
+/// The icon decoded for [`with_window_icon`].
+pub fn window_icon() -> Option<std::sync::Arc<egui::IconData>> {
+    let rgba = image::load_from_memory(ICON).ok()?.to_rgba8();
+    let (width, height) = rgba.dimensions();
+    Some(std::sync::Arc::new(egui::IconData {
+        rgba: rgba.into_raw(),
+        width,
+        height,
+    }))
+}
+
 /// Where the desktop keeps its store: the system's data directory for
 /// the app, e.g. `~/.local/share/oldbrainfix` on Linux.
 pub fn data_dir() -> Option<PathBuf> {
