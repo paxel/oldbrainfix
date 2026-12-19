@@ -120,9 +120,9 @@ use oldbrainfix_core::{
     Invite, Line, ListOnAgenda, MissedSummary, Note, NoteHistory, Notes, NotesGo, Occurrence,
     OpenOccurrence, OwnProfile, Person, PersonFilter, PersonSettings, Places, Profile, QuietHours,
     Routine, RoutineOccurrence, Routines, Search, Section, SessionSetup, Sessions, ShoppingLine,
-    ShoppingList, ShoppingLists, ShoppingOnAgenda, ShownBox, SpeechModelChoice, SpeechModelSource,
-    Store, Tallies, TextSize, ThemeChoice, Topic, UnitSystem, bundle, extracted_text, markdown,
-    text_boxes, text_format,
+    ShoppingList, ShoppingLists, ShoppingOnAgenda, ShownBox, SnoozeLevel, SpeechModelChoice,
+    SpeechModelSource, Store, Tallies, TextSize, ThemeChoice, Topic, UnitSystem, bundle,
+    extracted_text, markdown, text_boxes, text_format,
 };
 
 use crate::about_view;
@@ -2780,6 +2780,8 @@ enum Setting {
     Alerts(bool),
     Autostart(bool),
     Renag(i64),
+    /// How long Snooze's choices wait (obf-1339).
+    SnoozeLevel(SnoozeLevel),
     NudgeRepeat(i64),
     QuietOn(bool),
     Quiet(QuietHours),
@@ -16532,6 +16534,7 @@ impl App {
                 }
             }
             Setting::Renag(minutes) => settings.set_renag_interval(Duration::minutes(minutes))?,
+            Setting::SnoozeLevel(level) => settings.set_snooze_level(level)?,
             Setting::NudgeRepeat(minutes) => {
                 settings.set_nudge_repeat(Duration::minutes(minutes))?;
             }
@@ -24011,6 +24014,9 @@ impl App {
         let today = Day::today(store.now(), &*self.wall);
         // Its one Reminder goes with it, where this Device moves it.
         let trashes = may.changes && linked.len() == 1;
+        let snooze_level = DeviceSettings::new(store)
+            .snooze_level()
+            .unwrap_or_default();
         // Voice and Paste onto it (#352), while a microphone and
         // a clipboard are there; Voice only in the window's Note
         // dialog, as a Note's own window only borrows the microphone
@@ -24303,7 +24309,7 @@ impl App {
                 ui.spacing_mut().item_spacing.y = 16.0;
                 ui.add_space(4.0);
                 // At the top, over its name (#215).
-                match card_occurrences::open_lines(ui, &t, open, (today, trashes)) {
+                match card_occurrences::open_lines(ui, &t, open, (today, trashes, snooze_level)) {
                     Some(OpenAsked::Done(routine, occurrence)) => {
                         actions.push(Action::CheckMissed(routine, occurrence));
                     }
@@ -27645,6 +27651,7 @@ impl App {
             .renag_interval()
             .map(|d| d.num_minutes())
             .unwrap_or(10);
+        let snooze_level = settings.snooze_level().unwrap_or_default();
         let repeat = settings
             .nudge_repeat()
             .map(|d| d.num_minutes())
@@ -28037,6 +28044,7 @@ impl App {
                 Some(t.settings_alarms()),
                 [
                     &[t.renag_device(), t.settings_renag_detail()],
+                    &[t.snooze_level(), t.snooze_level_detail()],
                     &[t.all_day_from(), t.all_day_from_detail()],
                     &[t.alarm_sound(), t.alarm_sound_detail()],
                 ],
@@ -28057,6 +28065,30 @@ impl App {
                         ui.label(RichText::new(t.settings_renag_detail()).small().color(weak));
                     }
                     if shows[1] {
+                        let row = ui.scope(|ui| {
+                            ui.label(RichText::new(t.snooze_level()).color(text));
+                            let mut chosen = snooze_level;
+                            let options = SnoozeLevel::ALL.map(|level| {
+                                let name = match level {
+                                    SnoozeLevel::Normal => t.snooze_level_normal(),
+                                    SnoozeLevel::Lazy => t.snooze_level_lazy(),
+                                    SnoozeLevel::Depression => t.snooze_level_depression(),
+                                };
+                                let times: Vec<String> = level
+                                    .minutes()
+                                    .iter()
+                                    .map(|m| occurrence_answers::snooze_label(&t, *m))
+                                    .collect();
+                                (level, t.snooze_level_choice(name, &times.join(", ")))
+                            });
+                            if radio_column(ui, &mut chosen, options) && chosen != snooze_level {
+                                actions.push(Action::Setting(Setting::SnoozeLevel(chosen)));
+                            }
+                            ui.label(RichText::new(t.snooze_level_detail()).small().color(weak));
+                        });
+                        spotlight::anchor(ui, "settings-snooze-level", row.response.rect);
+                    }
+                    if shows[2] {
                         ui.horizontal(|ui| {
                             ui.label(RichText::new(t.all_day_from()).color(text));
                             let field = ui.add(
@@ -28081,7 +28113,7 @@ impl App {
                         }
                         ui.label(RichText::new(t.all_day_from_detail()).small().color(weak));
                     }
-                    if shows[2] {
+                    if shows[3] {
                         alarm_sound_choice(ui, &t, sound.as_deref(), sound_rung, actions);
                     }
                 });

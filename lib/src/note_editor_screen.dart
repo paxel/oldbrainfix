@@ -4822,6 +4822,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   items: () => occurrenceAnswerItems(
                     t,
                     (answer) => answer,
+                    level: widget.notes.store.snoozeLevel,
                     snooze: true,
                     notToday: false,
                     tomorrow: false,

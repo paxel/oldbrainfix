@@ -265,7 +265,7 @@
 <p>
   Es gibt keinen Vollbild-Alarm. Der Schalter heißt „Zu einem iPhone-Alarm eskalieren“: Eine
   eskalierte Fälligkeit klingelt als iPhone-Alarm auf dem eigenen Alarmbildschirm von iOS, auch im
-  Stummmodus und im Fokus. Sein Stopp zählt als <a href="../reference/glossary.html#done">Erledigt</a>. Sein eines Später wartet 10 Min., weil der
+  Stummmodus und im Fokus. Sein Stopp zählt als <a href="../reference/glossary.html#done">Erledigt</a>. Sein eines Später wartet die erste Später-Zeit, 10 Min., solange die Einstellungen keine längeren wählen, weil der
   Alarm nur Platz für eines hat. Ohne das Recht Alarme kommt sie stattdessen als zeitkritische
   Benachrichtigung.
 </p>
@@ -390,7 +390,7 @@
 </p>
 <ul>
   <li><strong>Erledigt</strong> hakt die Fälligkeit ab.</li>
-  <li><strong>Später</strong> macht aus derselben Benachrichtigung <strong>10 Min.</strong>, <strong>30 Min.</strong> und <strong>1 Std.</strong></li>
+  <li><strong>Später</strong> macht aus derselben Benachrichtigung <strong>10 Min.</strong>, <strong>30 Min.</strong> und <strong>1 Std.</strong>, oder die längeren Zeiten, die die Einstellungen wählen (siehe Für Stunden verschieben).</li>
   <li><strong>Nicht heute</strong> macht daraus <strong>Auslassen</strong> und <strong>Morgen</strong>.</li>
 </ul>
 <h3>Auslassen und Morgen</h3>
@@ -550,6 +550,37 @@
   <li>Eine Kalenderdatei aus <strong>Exportieren</strong> oder <strong>Als Kalenderdatei teilen</strong> gibt einem ganztägigen Termin seinen Alarm zur Uhrzeit „Ganztägiges erinnert ab“ des Geräts, das sie gespeichert hat.</li>
   <li>Unter Android brauchen Alarme die Berechtigung für Benachrichtigungen und den Zugriff auf genaue Alarme (<code>SCHEDULE_EXACT_ALARM</code>), zu denen <strong>Alarme einrichten</strong> führt. Ohne genaue Alarme können sie zu spät kommen.</li>
 </ul>
+</compendium-section>
+
+<compendium-section name="snooze-longer">
+<h2>Für Stunden verschieben</h2>
+<p>
+  Später bietet drei Zeiten. Die normalen passen zu einer kurzen Verzögerung. Verschiebst du eine
+  Routine, bis du wieder zu Hause bist, zermürbt es, jede Stunde <strong>1 Std.</strong> zu tippen.
+  Die Einstellungen geben Später dafür längere Zeiten.
+</p>
+<ul>
+  <li><strong>Normal</strong>: 10 Min., 30 Min. und 1 Std. So beginnt jedes Gerät.</li>
+  <li><strong>Faul</strong>: 1 Std., 2 Std. und 3 Std.</li>
+  <li><strong>Depression</strong>: 2 Std., 4 Std. und 8 Std.</li>
+</ul>
+<p>
+  Die Wahl steht auf der Seite <strong>Agenda und Alarme</strong> der Einstellungen, unter <strong>Später-Zeiten</strong>. Sie
+  gilt für jedes Später auf diesem Gerät: die Benachrichtigung, den Vollbild-Alarm, das ⋮ einer Reihe
+  der Agenda und die Zeile Fällig einer Notiz. Jedes Gerät behält seine eigene Wahl, so kann das Handy
+  länger warten als der Computer.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Deine Morgen-Routine „Blutdruck messen“ klingelt um 07:00, aber du gehst ohne sie aus dem Haus. Mit
+  <strong>Depression</strong> tippst du <strong>Später</strong> ▸ <strong>8 Std.</strong> Sie klingelt
+  um 15:00 wieder, wenn du zurück bist, und bleibt dazwischen still.
+</p>
+<h3>Technische Details</h3>
+<p>
+  Der eigene Alarmbildschirm des iPhones hat Platz für einen Später-Knopf; er wartet die erste Zeit
+  der Stufe, bei Depression 2 Std.
+</p>
 </compendium-section>
 
 <compendium-section name="missed">

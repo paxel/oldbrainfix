@@ -136,6 +136,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     ),
     // tip for obf-1328: Date format writes every date in numbers as picked, on all the person's Devices.
     SpotlightItem('settings-date-style', (t) => t.spotSettingsDateStyle),
+    // tip for obf-1339: longer Snooze choices for something put off until the evening.
+    SpotlightItem('settings-snooze-level', (t) => t.spotSettingsSnoozeLevel),
   ],
   // The page Grooming (obf-1209), its tip waiting while nothing is empty.
   'grooming': [

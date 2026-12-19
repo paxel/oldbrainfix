@@ -1583,6 +1583,48 @@ abstract class AppLocalizations {
   /// **'1 h'**
   String get snooze60;
 
+  /// A Snooze choice in whole hours (obf-1339), such as 2 h.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String snoozeHours(int hours);
+
+  /// Settings row (obf-1339): how long Snooze's three choices wait.
+  ///
+  /// In en, this message translates to:
+  /// **'Snooze choices'**
+  String get snoozeLevel;
+
+  /// No description provided for @snoozeLevelDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'How long Snooze waits. Longer choices help when you put something off until the evening.'**
+  String get snoozeLevelDetail;
+
+  /// No description provided for @snoozeLevelNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get snoozeLevelNormal;
+
+  /// No description provided for @snoozeLevelLazy.
+  ///
+  /// In en, this message translates to:
+  /// **'Lazy'**
+  String get snoozeLevelLazy;
+
+  /// No description provided for @snoozeLevelDepression.
+  ///
+  /// In en, this message translates to:
+  /// **'Depression'**
+  String get snoozeLevelDepression;
+
+  /// A Snooze level with its three choices, such as Lazy: 1 h, 2 h, 3 h (obf-1339).
+  ///
+  /// In en, this message translates to:
+  /// **'{level}: {choices}'**
+  String snoozeLevelChoice(String level, String choices);
+
   /// Beside Snooze on an Occurrence's notification, in the Agenda row's menu and in the Note editor's Due line (#269): opens Skip and Tomorrow. CONTEXT.md, Not today.
   ///
   /// In en, this message translates to:
@@ -13138,6 +13180,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Writes every date in numbers your way, on all your Devices.'**
   String get spotSettingsDateStyle;
+
+  /// No description provided for @spotSettingsSnoozeLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Put something off until the evening? Longer Snooze choices spare you snoozing it every hour.'**
+  String get spotSettingsSnoozeLevel;
 
   /// A Spotlight (obf-1043) on the Calendar page's switch Show my calendar's appointments on the Agenda (obf-1248): one sentence of what it does.
   ///

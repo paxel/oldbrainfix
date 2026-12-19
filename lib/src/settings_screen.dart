@@ -29,6 +29,7 @@ import 'routine_editor_screen.dart';
 import 'schedule_text.dart';
 import 'settings_search.dart';
 import 'setup_screen.dart';
+import 'snooze_choices.dart';
 import 'speech_model_screen.dart';
 import 'speech_platform.dart';
 import 'spotlight.dart';
@@ -200,6 +201,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late bool _fatFingers = widget.store.fatFingers;
   late TextSize _textSize = widget.store.textSize;
   late Duration _renag = widget.store.renagInterval;
+  late SnoozeLevel _snoozeLevel = widget.store.snoozeLevel;
   late bool _alertsOn = widget.store.alertsOn;
   late bool _streaksOn = widget.store.streaksOn;
   late bool _hidesChecked = widget.store.agendaHidesChecked;
@@ -264,6 +266,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _setRenag(Duration interval) {
     widget.store.renagInterval = interval;
     setState(() => _renag = interval);
+    unawaited(widget.alarms.refresh());
+  }
+
+  /// Arms again, so the notifications offer the new choices (obf-1339).
+  void _setSnoozeLevel(SnoozeLevel level) {
+    widget.store.snoozeLevel = level;
+    setState(() => _snoozeLevel = level);
     unawaited(widget.alarms.refresh());
   }
 
@@ -693,6 +702,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         for (final m in renagChoices)
                           RadioOption(value: m, title: Text(t.renagMinutes(m))),
                       ],
+                    ),
+                  ),
+                ),
+                SettingsRow(
+                  words: [t.snoozeLevel, t.snoozeLevelDetail],
+                  child: Spotlight(
+                    id: 'settings-snooze-level',
+                    child: ControlBelow(
+                      leading: const Icon(Icons.snooze),
+                      title: Text(t.snoozeLevel),
+                      subtitle: Text(t.snoozeLevelDetail),
+                      control: ChoiceChips<SnoozeLevel>(
+                        key: const ValueKey('snoozeLevel'),
+                        value: _snoozeLevel,
+                        onChanged: _setSnoozeLevel,
+                        options: [
+                          for (final level in SnoozeLevel.values)
+                            RadioOption(
+                              value: level,
+                              title: Text(
+                                t.snoozeLevelChoice(
+                                  switch (level) {
+                                    SnoozeLevel.normal => t.snoozeLevelNormal,
+                                    SnoozeLevel.lazy => t.snoozeLevelLazy,
+                                    SnoozeLevel.depression =>
+                                      t.snoozeLevelDepression,
+                                  },
+                                  [
+                                    for (final m in level.minutes)
+                                      snoozeLabel(t, m),
+                                  ].join(', '),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

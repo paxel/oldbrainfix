@@ -975,7 +975,7 @@ const guideJson = r'''
       "### On the desktop",
       "The Ring is open in the editor, not folded, with Re-nag and Escalation under it. The Re-nag default is \"Default on this computer\", in Settings under \"Alarms\". The switch reads Escalate to an urgent alarm with sound: the escalated alarm turns the notification urgent and plays the system's alarm sound. There is no full-screen alarm.",
       "### On the iPhone",
-      "There is no full-screen alarm. The switch reads \"Escalate to an iPhone alarm\": an escalated Occurrence rings as an iPhone alarm on iOS's own alarm screen, through silent mode and Focus. Its Stop counts as Done. Its one Snooze waits 10 min, as the alarm has room for one only. Without the Alarms access, it comes as a time-sensitive notification instead.",
+      "There is no full-screen alarm. The switch reads \"Escalate to an iPhone alarm\": an escalated Occurrence rings as an iPhone alarm on iOS's own alarm screen, through silent mode and Focus. Its Stop counts as Done. Its one Snooze waits the first Snooze choice, 10 min unless the Settings pick longer ones, as the alarm has room for one only. Without the Alarms access, it comes as a time-sensitive notification instead.",
       "### Example: an alarm that gets louder",
       "A Routine \"Take the pills\" rings at 08:00. Its Re-nag is 10 min, and Escalation is on after 3 ignored Re-nags. You do not react: it rings again at 08:10, 08:20 and 08:30. At 08:40 it becomes a full-screen alarm with sound. Tap 10 min there, and it rings again at 08:50; the count of ignored Re-nags starts again from there. Tap Done, and it stops for the day.",
       "### Example: a Heads-up",
@@ -1076,7 +1076,7 @@ const guideJson = r'''
      "deep": [
       "When an Occurrence is due, a notification comes with three buttons: Done, Snooze and Not today. They work without opening the app, also on the lock screen.",
       "- Done checks the Occurrence off.",
-      "- Snooze turns the same notification into 10 min, 30 min and 1 h.",
+      "- Snooze turns the same notification into 10 min, 30 min and 1 h, or the longer choices the Settings pick (see Snooze for hours).",
       "- Not today turns it into Skip and Tomorrow.",
       "### Skip and Tomorrow",
       "Skip and Tomorrow are the two choices of Not today. Skip is for an Occurrence you will not do today. It is neither Done nor Missed and rings no more. It stays on the Agenda for the day, struck through as \"Skipped\", and never shows in the Missed Summary.",
@@ -1124,6 +1124,31 @@ const guideJson = r'''
       "2. Click Done at the top."
      ],
      "name": "check-off"
+    },
+    {
+     "box": "snooze-for-hours",
+     "deep": [
+      "Snooze offers three choices. Normal ones suit a short delay. When you put a Routine off until you are back home, pressing 1 h every hour wears you down. The Settings give Snooze longer choices for that.",
+      "- Normal: 10 min, 30 min and 1 h. This is where every Device starts.",
+      "- Lazy: 1 h, 2 h and 3 h.",
+      "- Depression: 2 h, 4 h and 8 h.",
+      "The choice sits on the Settings page Agenda and alarms, under Snooze choices. It holds for every Snooze on this Device: the notification, the full-screen alarm, the ⋮ of an Agenda row and the Due line of a Note. Each Device keeps its own choice, so the phone can wait longer than the computer.",
+      "### Example",
+      "Your morning Routine \"Measure blood pressure\" rings at 07:00, but you leave the house without it. With Depression picked, tap Snooze ▸ 8 h. It rings again at 15:00, when you are back, and stays quiet in between.",
+      "### Technical details",
+      "The iPhone's own alarm screen has room for one Snooze button; it waits the first choice of the level, 2 h at Depression."
+     ],
+     "lines": [
+      "## Snooze for hours (oldbrainfix://guide/routines-and-agenda#snooze-for-hours)",
+      "Let Snooze wait hours when you do a Routine only later in the day.",
+      "Phone:",
+      "1. On the Dashboard, tap Settings ▸ Agenda and alarms.",
+      "2. Under Snooze choices, tap Lazy or Depression.",
+      "Desktop:",
+      "1. Click Edit ▸ Settings…, then Agenda and alarms.",
+      "2. Under Snooze choices, click Lazy or Depression."
+     ],
+     "name": "snooze-longer"
     },
     {
      "box": "see-what-was-missed",
@@ -5748,7 +5773,7 @@ const guideJson = r'''
       "### Am Desktop",
       "Das Klingeln steht offen im Editor, nicht eingeklappt, mit Erneut erinnern und Eskalation darunter. Der Standard für Erneut erinnern heißt „Standard auf diesem Computer“, in den Einstellungen unter „Alarme“. Der Schalter heißt Zum dringenden Alarm mit Ton eskalieren: Der eskalierte Alarm macht die Benachrichtigung dringend und spielt den Alarmton des Systems. Einen Vollbild-Alarm gibt es nicht.",
       "### Auf dem iPhone",
-      "Es gibt keinen Vollbild-Alarm. Der Schalter heißt „Zu einem iPhone-Alarm eskalieren“: Eine eskalierte Fälligkeit klingelt als iPhone-Alarm auf dem eigenen Alarmbildschirm von iOS, auch im Stummmodus und im Fokus. Sein Stopp zählt als Erledigt. Sein eines Später wartet 10 Min., weil der Alarm nur Platz für eines hat. Ohne das Recht Alarme kommt sie stattdessen als zeitkritische Benachrichtigung.",
+      "Es gibt keinen Vollbild-Alarm. Der Schalter heißt „Zu einem iPhone-Alarm eskalieren“: Eine eskalierte Fälligkeit klingelt als iPhone-Alarm auf dem eigenen Alarmbildschirm von iOS, auch im Stummmodus und im Fokus. Sein Stopp zählt als Erledigt. Sein eines Später wartet die erste Später-Zeit, 10 Min., solange die Einstellungen keine längeren wählen, weil der Alarm nur Platz für eines hat. Ohne das Recht Alarme kommt sie stattdessen als zeitkritische Benachrichtigung.",
       "### Beispiel: ein Alarm, der lauter wird",
       "Eine Routine „Tabletten nehmen“ klingelt um 08:00. Erneut erinnern steht auf 10 Min., und die Eskalation ist nach 3 unbeachteten Wiederholungen an. Du reagierst nicht: Sie klingelt um 08:10, 08:20 und 08:30 wieder. Um 08:40 wird sie zu einem Vollbild-Alarm mit Ton. Tippst du dort 10 Min., klingelt sie um 08:50 wieder, und das Zählen beginnt von dort neu. Tippst du Erledigt, hört sie für heute auf.",
       "### Beispiel: eine Vorwarnung",
@@ -5849,7 +5874,7 @@ const guideJson = r'''
      "deep": [
       "Wenn eine Fälligkeit ansteht, kommt eine Benachrichtigung mit drei Knöpfen: Erledigt, Später und Nicht heute. Sie gehen, ohne die App zu öffnen, auch auf dem Sperrbildschirm.",
       "- Erledigt hakt die Fälligkeit ab.",
-      "- Später macht aus derselben Benachrichtigung 10 Min., 30 Min. und 1 Std.",
+      "- Später macht aus derselben Benachrichtigung 10 Min., 30 Min. und 1 Std., oder die längeren Zeiten, die die Einstellungen wählen (siehe Für Stunden verschieben).",
       "- Nicht heute macht daraus Auslassen und Morgen.",
       "### Auslassen und Morgen",
       "Auslassen und Morgen sind die zwei Wege von Nicht heute. Auslassen ist für eine Fälligkeit, die du heute nicht erledigen wirst. Sie ist weder erledigt noch verpasst und klingelt nicht mehr. Sie bleibt für den Tag durchgestrichen als „Ausgelassen“ in der Agenda und erscheint nie in der Verpasst-Übersicht.",
@@ -5897,6 +5922,31 @@ const guideJson = r'''
       "2. Klicke oben Erledigt."
      ],
      "name": "check-off"
+    },
+    {
+     "box": "fuer-stunden-verschieben",
+     "deep": [
+      "Später bietet drei Zeiten. Die normalen passen zu einer kurzen Verzögerung. Verschiebst du eine Routine, bis du wieder zu Hause bist, zermürbt es, jede Stunde 1 Std. zu tippen. Die Einstellungen geben Später dafür längere Zeiten.",
+      "- Normal: 10 Min., 30 Min. und 1 Std. So beginnt jedes Gerät.",
+      "- Faul: 1 Std., 2 Std. und 3 Std.",
+      "- Depression: 2 Std., 4 Std. und 8 Std.",
+      "Die Wahl steht auf der Seite Agenda und Alarme der Einstellungen, unter Später-Zeiten. Sie gilt für jedes Später auf diesem Gerät: die Benachrichtigung, den Vollbild-Alarm, das ⋮ einer Reihe der Agenda und die Zeile Fällig einer Notiz. Jedes Gerät behält seine eigene Wahl, so kann das Handy länger warten als der Computer.",
+      "### Beispiel",
+      "Deine Morgen-Routine „Blutdruck messen“ klingelt um 07:00, aber du gehst ohne sie aus dem Haus. Mit Depression tippst du Später ▸ 8 Std. Sie klingelt um 15:00 wieder, wenn du zurück bist, und bleibt dazwischen still.",
+      "### Technische Details",
+      "Der eigene Alarmbildschirm des iPhones hat Platz für einen Später-Knopf; er wartet die erste Zeit der Stufe, bei Depression 2 Std."
+     ],
+     "lines": [
+      "## Für Stunden verschieben (oldbrainfix://guide/routines-and-agenda#fuer-stunden-verschieben)",
+      "Lass Später Stunden warten, wenn du eine Routine erst später am Tag erledigst.",
+      "Handy:",
+      "1. Tippe auf der Startseite auf Einstellungen ▸ Agenda und Alarme.",
+      "2. Tippe unter Später-Zeiten auf Faul oder Depression.",
+      "Desktop:",
+      "1. Klicke Bearbeiten ▸ Einstellungen …, dann Agenda und Alarme.",
+      "2. Klicke unter Später-Zeiten auf Faul oder Depression."
+     ],
+     "name": "snooze-longer"
     },
     {
      "box": "sehen-was-verpasst-ist",

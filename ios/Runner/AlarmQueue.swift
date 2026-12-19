@@ -197,7 +197,7 @@ enum NotificationAnswer: Equatable {
 
   private static func snoozeMinutes(in action: String, after prefix: String) -> Int? {
     guard action.hasPrefix(prefix), let minutes = Int(action.dropFirst(prefix.count)),
-      AlarmPlan.snoozeMinutes.contains(minutes)
+      AlarmPlan.knownSnoozeMinutes.contains(minutes)
     else { return nil }
     return minutes
   }

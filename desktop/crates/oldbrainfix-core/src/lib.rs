@@ -191,7 +191,8 @@ pub use sessions::{
     Session, SessionMarks, SessionOccurrence, SessionPick, SessionRule, SessionSetup, Sessions,
 };
 pub use settings::{
-    DeviceSettings, QuickNoteControl, SpeechModelChoice, SpeechModelSource, TextSize, ThemeChoice,
+    DeviceSettings, QuickNoteControl, SnoozeLevel, SpeechModelChoice, SpeechModelSource, TextSize,
+    ThemeChoice,
 };
 pub use shared::{AreaAccess, AreaRole, Grant, Invite, Person};
 pub use shopping_lists::{

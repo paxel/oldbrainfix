@@ -254,7 +254,7 @@
 <p>
   There is no full-screen alarm. The switch reads "Escalate to an iPhone alarm": an escalated
   Occurrence rings as an iPhone alarm on iOS's own alarm screen, through silent mode and Focus. Its
-  Stop counts as Done. Its one Snooze waits 10 min, as the alarm has room for one only. Without the
+  Stop counts as Done. Its one Snooze waits the first Snooze choice, 10 min unless the Settings pick longer ones, as the alarm has room for one only. Without the
   Alarms access, it comes as a time-sensitive notification instead.
 </p>
 <h3>Example: an alarm that gets louder</h3>
@@ -373,7 +373,7 @@
 </p>
 <ul>
   <li><strong>Done</strong> checks the Occurrence off.</li>
-  <li><strong>Snooze</strong> turns the same notification into <strong>10 min</strong>, <strong>30 min</strong> and <strong>1 h</strong>.</li>
+  <li><strong>Snooze</strong> turns the same notification into <strong>10 min</strong>, <strong>30 min</strong> and <strong>1 h</strong>, or the longer choices the Settings pick (see Snooze for hours).</li>
   <li><strong>Not today</strong> turns it into <strong>Skip</strong> and <strong>Tomorrow</strong>.</li>
 </ul>
 <h3>Skip and Tomorrow</h3>
@@ -526,6 +526,37 @@
   <li>A calendar file from <strong>Export</strong> or <strong>Share as calendar file</strong> gives an all-day event its alarm at the "All-day items remind from" time of the Device that saved it.</li>
   <li>On Android, alarms need the notification permission and the access to exact alarms (<code>SCHEDULE_EXACT_ALARM</code>), which <strong>Set up alarms</strong> leads to. Without exact alarms, they may come late.</li>
 </ul>
+</compendium-section>
+
+<compendium-section name="snooze-longer">
+<h2>Snooze for hours</h2>
+<p>
+  Snooze offers three choices. Normal ones suit a short delay. When you put a Routine off until you
+  are back home, pressing <strong>1 h</strong> every hour wears you down. The Settings give Snooze
+  longer choices for that.
+</p>
+<ul>
+  <li><strong>Normal</strong>: 10 min, 30 min and 1 h. This is where every Device starts.</li>
+  <li><strong>Lazy</strong>: 1 h, 2 h and 3 h.</li>
+  <li><strong>Depression</strong>: 2 h, 4 h and 8 h.</li>
+</ul>
+<p>
+  The choice sits on the Settings page <strong>Agenda and alarms</strong>, under <strong>Snooze choices</strong>. It holds
+  for every Snooze on this Device: the notification, the full-screen alarm, the ⋮ of an Agenda row and
+  the Due line of a Note. Each Device keeps its own choice, so the phone can wait longer than the
+  computer.
+</p>
+<h3>Example</h3>
+<p>
+  Your morning Routine "Measure blood pressure" rings at 07:00, but you leave the house without it.
+  With <strong>Depression</strong> picked, tap <strong>Snooze</strong> ▸ <strong>8 h</strong>. It
+  rings again at 15:00, when you are back, and stays quiet in between.
+</p>
+<h3>Technical details</h3>
+<p>
+  The iPhone's own alarm screen has room for one Snooze button; it waits the first choice of the
+  level, 2 h at Depression.
+</p>
 </compendium-section>
 
 <compendium-section name="missed">

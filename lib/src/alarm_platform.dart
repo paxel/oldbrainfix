@@ -89,9 +89,15 @@ class AlarmLabels {
   final String done;
   final String snooze;
   final String snoozeQuestion;
+
+  /// The Nudge's three snoozes.
   final String snooze10;
   final String snooze30;
   final String snooze60;
+
+  /// An Occurrence's three Snooze choices, in minutes with how each
+  /// reads, at this Device's level (obf-1339).
+  final List<(int, String)> snoozeChoices;
 
   /// Not today, its question and its choices (#269): Skip, and Tomorrow,
   /// which moves the Occurrence to the day after at the same time.
@@ -134,6 +140,7 @@ class AlarmLabels {
     required this.done,
     required this.snooze,
     required this.snoozeQuestion,
+    this.snoozeChoices = const [(10, '10 min'), (30, '30 min'), (60, '1 h')],
     required this.snooze10,
     required this.snooze30,
     required this.snooze60,
@@ -161,6 +168,9 @@ class AlarmLabels {
     'snooze10': snooze10,
     'snooze30': snooze30,
     'snooze60': snooze60,
+    'snoozeMinutes': [for (final (m, _) in snoozeChoices) m].join(','),
+    for (final (i, (_, label)) in snoozeChoices.indexed)
+      'snoozeChoice$i': label,
     'notToday': notToday,
     'notTodayQuestion': notTodayQuestion,
     'skip': skip,

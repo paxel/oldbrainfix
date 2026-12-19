@@ -1008,6 +1008,32 @@ class AppLocalizationsDe extends AppLocalizations {
   String get snooze60 => '1 Std.';
 
   @override
+  String snoozeHours(int hours) {
+    return '$hours Std.';
+  }
+
+  @override
+  String get snoozeLevel => 'Später-Zeiten';
+
+  @override
+  String get snoozeLevelDetail =>
+      'Wie lange Später wartet. Längere Zeiten helfen, wenn du etwas auf den Abend verschiebst.';
+
+  @override
+  String get snoozeLevelNormal => 'Normal';
+
+  @override
+  String get snoozeLevelLazy => 'Faul';
+
+  @override
+  String get snoozeLevelDepression => 'Depression';
+
+  @override
+  String snoozeLevelChoice(String level, String choices) {
+    return '$level: $choices';
+  }
+
+  @override
   String get notToday => 'Nicht heute';
 
   @override
@@ -8243,6 +8269,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotSettingsDateStyle =>
       'Schreibt jedes Datum in Zahlen nach deiner Wahl, auf allen deinen Geräten.';
+
+  @override
+  String get spotSettingsSnoozeLevel =>
+      'Etwas auf den Abend verschoben? Längere Später-Zeiten ersparen dir, es jede Stunde wieder zu verschieben.';
 
   @override
   String get spotCalendarAgenda =>

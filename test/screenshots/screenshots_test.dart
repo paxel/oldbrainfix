@@ -3942,6 +3942,23 @@ void main() {
             expect(find.byKey(const ValueKey('hand-address')), findsOne);
           });
 
+          // Snooze's longer choices (obf-1339): the Agenda page of the
+          // Settings at the Snooze choices, Depression picked.
+          boxFrame('routines-and-agenda', 'snooze-longer', (tester) async {
+            final t = await start(tester, seed());
+            await openSettingsPage(tester, t, SettingsPage.agenda);
+            final depression = find.textContaining(t.snoozeLevelDepression);
+            await reveal(tester, depression);
+            await _tap(tester, depression);
+            // Up to the row's heading, its choices below it.
+            await tester.scrollUntilVisible(
+              find.text(t.snoozeLevel),
+              -100,
+              scrollable: find.byType(Scrollable).first,
+            );
+            await tester.pumpAndSettle();
+          });
+
           boxFrame(desktop178, 'look', (tester) async {
             final t = await start(tester, seed());
             await openSettingsPage(tester, t, SettingsPage.look);

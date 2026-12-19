@@ -10,6 +10,7 @@ import 'agenda_reader.dart';
 import 'agenda_widget.dart';
 import 'alarm_platform.dart';
 import 'notification_taps.dart';
+import 'snooze_choices.dart';
 import 'place_widget.dart';
 import 'ring_sounds.dart';
 import 'unit_system.dart';
@@ -472,6 +473,8 @@ class AlarmSync extends ChangeNotifier {
         snooze10: t.snooze10,
         snooze30: t.snooze30,
         snooze60: t.snooze60,
+        // Snooze's three choices at this Device's level (obf-1339).
+        snoozeChoices: snoozeChoices(t, store.snoozeLevel),
         notToday: t.notToday,
         notTodayQuestion: t.notTodayQuestion,
         skip: t.skip,

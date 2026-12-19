@@ -492,6 +492,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "settings-date-style",
                 text: L10n::spot_settings_date_style,
             },
+            // tip for obf-1339: longer Snooze choices for something put off until the evening.
+            Tip {
+                id: "settings-snooze-level",
+                anchor: "settings-snooze-level",
+                text: L10n::spot_settings_snooze_level,
+            },
         ],
     },
     Screen {

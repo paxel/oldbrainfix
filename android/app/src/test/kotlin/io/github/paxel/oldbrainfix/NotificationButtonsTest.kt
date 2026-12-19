@@ -41,4 +41,16 @@ class NotificationButtonsTest {
         EventQueue.add(prefs, EventQueue.KIND_TOMORROW, pills, 0, 2_000)
         assertEquals(listOf("skip", "tomorrow"), EventQueue.pending(prefs).map { it.kind })
     }
+
+    @Test
+    fun snoozeOffersTheLevelsChoicesTheAppHandedOver() {
+        // obf-1339: Depression's three, each named by its own label.
+        assertEquals(
+            listOf(120 to "snoozeChoice0", 240 to "snoozeChoice1", 480 to "snoozeChoice2"),
+            Notifications.occurrenceSnoozes("""{"snoozeMinutes":"120,240,480"}"""),
+        )
+        // Without them, or with minutes no level offers: Normal's.
+        assertEquals(Notifications.snoozes, Notifications.occurrenceSnoozes(null))
+        assertEquals(Notifications.snoozes, Notifications.occurrenceSnoozes("""{"snoozeMinutes":"5,30,60"}"""))
+    }
 }

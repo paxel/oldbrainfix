@@ -413,9 +413,10 @@ final class AlarmScheduler {
     -> AlarmManager.AlarmConfiguration<OccurrenceMetadata>
   {
     let title = LocalizedStringResource(stringLiteral: alarm.title)
+    let wait = AlarmPlan.occurrenceSnoozes(labels).first ?? AlarmPlan.alarmSnoozeMinutes
     let snooze = AlarmButton(
       text: LocalizedStringResource(
-        stringLiteral: Self.snoozeTitle(labels, minutes: AlarmPlan.alarmSnoozeMinutes)),
+        stringLiteral: Self.occurrenceSnoozeTitle(labels, minutes: wait)),
       textColor: .white,
       systemImageName: "zzz")
     let alert: AlarmPresentation.Alert
@@ -441,7 +442,7 @@ final class AlarmScheduler {
       schedule: .fixed(Date(timeIntervalSince1970: Double(at) / 1000)),
       attributes: attributes,
       stopIntent: DoneOccurrenceIntent(alarm),
-      secondaryIntent: SnoozeOccurrenceIntent(alarm))
+      secondaryIntent: SnoozeOccurrenceIntent(alarm, minutes: wait))
   }
 
   // MARK: Notifications
@@ -449,7 +450,7 @@ final class AlarmScheduler {
   private func categories(_ labels: [String: Any], changes: PlannedNudge?)
     -> Set<UNNotificationCategory>
   {
-    let snoozes = AlarmPlan.snoozeMinutes
+    let snoozes = AlarmPlan.occurrenceSnoozes(labels)
     // All at once, not Snooze and Not today and then their choices
     // (#269): Done, the three snoozes, Skip and Tomorrow.
     func alarmActions(tomorrow: Bool) -> [UNNotificationAction] {
@@ -461,7 +462,7 @@ final class AlarmScheduler {
         + snoozes.map {
           UNNotificationAction(
             identifier: NotificationAnswer.snoozePrefix + String($0),
-            title: Self.snoozeTitle(labels, minutes: $0), options: [])
+            title: Self.occurrenceSnoozeTitle(labels, minutes: $0), options: [])
         }
         + [
           UNNotificationAction(
@@ -488,7 +489,7 @@ final class AlarmScheduler {
       options: [])
     let nudge = UNNotificationCategory(
       identifier: NotificationAnswer.nudgeCategory,
-      actions: snoozes.map {
+      actions: AlarmPlan.snoozeMinutes.map {
         UNNotificationAction(
           identifier: NotificationAnswer.nudgeSnoozePrefix + String($0),
           title: Self.snoozeTitle(labels, minutes: $0), options: [])
@@ -619,6 +620,15 @@ final class AlarmScheduler {
   /// what it does.
   static func snoozeTitle(_ labels: [String: Any], minutes: Int) -> String {
     let choice = label(labels, minutes == 10 ? "snooze10" : minutes == 30 ? "snooze30" : "snooze60")
+    return "\(label(labels, "snooze")) \(choice)"
+  }
+
+  /// An Occurrence's snooze of `minutes`, named as the app named the
+  /// level's choice (obf-1339); as the Nudge's without one.
+  static func occurrenceSnoozeTitle(_ labels: [String: Any], minutes: Int) -> String {
+    guard let at = AlarmPlan.occurrenceSnoozes(labels).firstIndex(of: minutes),
+      let choice = labels["snoozeChoice\(at)"] as? String
+    else { return snoozeTitle(labels, minutes: minutes) }
     return "\(label(labels, "snooze")) \(choice)"
   }
 }

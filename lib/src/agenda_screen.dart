@@ -1191,6 +1191,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     final answers = occurrenceAnswerItems<Object>(
       t,
       (answer) => answer,
+      level: widget.notes.store.snoozeLevel,
       snooze: snooze,
       notToday: notToday,
       tomorrow: tomorrow,

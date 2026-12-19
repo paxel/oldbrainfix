@@ -261,6 +261,29 @@ void main() {
     expect(store.allEntries(), isEmpty, reason: 'settings are never logged');
   });
 
+  test('Snooze waits normal until this Device picks a longer level '
+      '(obf-1339)', () {
+    final store = Store.inMemory();
+    addTearDown(store.close);
+    expect(store.snoozeLevel, SnoozeLevel.normal);
+    for (final level in SnoozeLevel.values) {
+      store.snoozeLevel = level;
+      expect(store.snoozeLevel, level);
+      expect(store.localSetting('snoozeLevel'), level.name);
+    }
+    expect(
+      [for (final l in SnoozeLevel.values) l.minutes],
+      [
+        [10, 30, 60],
+        [60, 120, 180],
+        [120, 240, 480],
+      ],
+    );
+    store.setLocalSetting('snoozeLevel', 'garbled');
+    expect(store.snoozeLevel, SnoozeLevel.normal);
+    expect(store.allEntries(), isEmpty, reason: 'settings are never logged');
+  });
+
   test('the text shows normal until this Device picks a larger step, '
       'apart from Fat fingers (#326, obf-1019)', () {
     final store = Store.inMemory();

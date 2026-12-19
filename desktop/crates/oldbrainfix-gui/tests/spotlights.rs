@@ -219,7 +219,8 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
         [
             "settings-show-tips",
             "settings-tips-switch",
-            "settings-date-style"
+            "settings-date-style",
+            "settings-snooze-level"
         ]
     );
     // Code languages left the Settings for their own page (obf-1285),
