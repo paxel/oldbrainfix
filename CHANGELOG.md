@@ -32,6 +32,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Any phone reads the Profile QR: it only starts the exchange and stays small, however long the name or many the Devices. ([obf-1330](https://github.com/paxel/oldbrainfix/issues/661))
 - The install page shows Google Play and the App Store with badges and QR codes; the iPhone app is no longer called testers-only. ([obf-1333](https://github.com/paxel/oldbrainfix/issues/669))
 - On Windows, the desktop app shows its icon in the taskbar, the Start menu and Explorer. ([obf-1340](https://github.com/paxel/oldbrainfix/issues/676))
+- On macOS, a click on the Dock icon brings the desktop app's window back after it was closed. ([obf-1341](https://github.com/paxel/oldbrainfix/issues/677))
 
 ---
 

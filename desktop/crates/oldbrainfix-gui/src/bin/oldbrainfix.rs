@@ -1156,7 +1156,7 @@ fn run() -> Result<i32, String> {
         eprintln!("oldbrainfix: {e}");
     }
     // Markdown files the Finder opens with the app (Q12), as a later
-    // start's.
+    // start's; a click on the Dock icon opens the window (obf-1341).
     #[cfg(target_os = "macos")]
     {
         let (handed, commands, wake) = (handed.clone(), command_tx.clone(), waker(&window));
@@ -1165,9 +1165,16 @@ fn run() -> Result<i32, String> {
                 held.push(path.to_path_buf());
             }
         });
-        oldbrainfix_gui::mac_open::install(Box::new(move |path| {
-            instance::file_handed(&path, &open, &commands, &*wake);
-        }));
+        let (reopen, reopen_wake) = (command_tx.clone(), waker(&window));
+        oldbrainfix_gui::mac_open::install(
+            Box::new(move |path| {
+                instance::file_handed(&path, &open, &commands, &*wake);
+            }),
+            Box::new(move || {
+                let _ = reopen.send(Command::Open);
+                reopen_wake();
+            }),
+        );
     }
     let labels = tray::Labels {
         title: t.app_title().into(),
