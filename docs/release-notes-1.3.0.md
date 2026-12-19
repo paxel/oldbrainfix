@@ -26,6 +26,7 @@ The same text is the in-app What's new Note on every platform.
 Added
 • Mails forwarded to a mailbox of your own come in as Notes.
 • A home screen widget opens an Area, Topic or Note.
+• Ask widget; Snooze up to 8 h.
 • Pause and Resume; Date format in Look.
 • Agenda days fold; later days start folded.
 Changed
@@ -40,10 +41,11 @@ Fixed
 <!-- block id=play_notes_de limit=500 lang=de title="Versionshinweise, de-DE" where="Internal testing release" -->
 ```
 Neu
-• An ein eigenes Postfach weitergeleitete Mails kommen als Notizen.
+• Weitergeleitete Mails kommen als Notizen.
 • Ein Widget öffnet Bereich, Thema oder Notiz.
+• Widget „Fragen“; Später bis 8 Std.
 • Pausieren und Fortsetzen; Datumsformat in Aussehen.
-• Agenda-Tage klappen ein, spätere zuerst.
+• Agenda-Tage klappen ein.
 Geändert
 • Profile persönlich per QR austauschen, mit Bild.
 • Startseite: Profil, Im Hintergrund, Frösche. Agenda: „+“ zurück.
@@ -61,6 +63,10 @@ Mails you forward to a mailbox of your own come in as Notes in the Area Mail. Se
 
 A home screen widget opens an Area, Topic or Note with one tap. One for something in a locked Area shows only Locked.
 
+Ask is one tap away: pick Ask in the Capture widget, or add it as a control.
+
+Snooze can wait longer. Under Settings, Agenda and alarms, Snooze choices offers Lazy with 1 h, 2 h and 3 h, and Depression with 2 h, 4 h and 8 h, for a Routine you put off until later in the day.
+
 Exchange in person is one page, from your Profile and from a Person's page: your QR above the camera, and whoever scans first starts it. Two Devices on one network swap Profiles with their pictures, and a Profile also goes to others as an AXT file.
 
 The page Running shows each sync on its own row, named by whom it is with. Pause holds a sync, an Import, the reading or the speech model's download, and Resume goes on where it stopped; Abort stops only that sync. While something runs, a small ring turns at the right end of the bar, and a tap on it opens Running.
@@ -77,6 +83,10 @@ Fixed: any phone reads the Profile's QR, however long the name. The empty room u
 Mails, die du an ein eigenes Postfach weiterleitest, kommen als Notizen in den Bereich „Mail“. Das Postfach richtest du einmal unter Importe, Mail ein, mit einem App-Passwort, wo dein Anbieter eines anbietet. Die Mails werden bei jedem Öffnen der App abgeholt, und Jetzt abholen holt sie sofort.
 
 Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp. Eines für etwas in einem gesperrten Bereich zeigt nur Gesperrt.
+
+Fragen ist einen Tipp entfernt: Wähle Fragen im Widget „Erfassen“, oder füge es als Steuerelement hinzu.
+
+Später kann länger warten. Unter Einstellungen, Agenda und Alarme bieten die Später-Zeiten Faul mit 1 Std., 2 Std. und 3 Std. und Depression mit 2 Std., 4 Std. und 8 Std., für eine Routine, die du auf später am Tag verschiebst.
 
 Persönlich austauschen ist eine Seite, aus deinem Profil und von der Seite einer Person: dein QR-Code über der Kamera, und wer zuerst scannt, beginnt. Zwei Geräte in einem Netz tauschen ihre Profile samt Bild, und ein Profil geht auch als AXT-Datei an andere.
 
@@ -96,6 +106,8 @@ Behoben: Jedes Handy liest den QR-Code des Profils, wie lang der Name auch ist. 
 What to test
 • Mail: on the Dashboard, Imports, Mail, set up the Mailbox with a real IMAP mailbox and an app password. Forward a Mail to it and tap Fetch now: it comes in as a Note in the Area Mail. The Area Mail's menu opens Mailbox… again.
 • Home screen widget: add it, pick an Area, a Topic or a Note; a tap opens it. Put one on a locked Area: it shows only "Locked".
+• Ask widget: add it (Android), or pick Ask in the Capture widget or add the Ask control (iPhone); a tap opens Ask. On Android the 3×1 capture bar shows voice, text, photo and Ask.
+• Snooze: Settings, Agenda and alarms, Snooze choices, Depression. When a Routine rings, tap Snooze: the choices are 2 h, 4 h and 8 h, and 8 h rings again 8 hours later.
 • Profiles: on two phones on one network, open Exchange in person from the Profile on one and from a Person's page on the other; scan either QR. Both get the other's Profile with its picture.
 • Running: start the speech model download, tap Pause on Running, then Resume: it goes on where it stopped. The ring at the bar's right end turns meanwhile; a tap opens Running.
 • Settings, Look, Date format: pick 15.12.2026, 2026-12-15 or 12/15/2026; dates in numbers follow, on the other Devices after a sync too.
