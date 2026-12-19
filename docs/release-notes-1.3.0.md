@@ -275,31 +275,31 @@ notizen,erinnerung,routine,alarm,wecker,gewohnheit,checkliste,einkaufsliste,spra
 
 <!-- block id=appstore_desc_en limit=4000 lang=en title="Description, English" where="Plain text" -->
 ```
-Old Brain Fix: notes, reminders and routines for the iPhone and the iPad. A desktop app for Linux, Windows and macOS uses the same data. No account, no server: everything stays on your own devices.
+Old Brain Fix: notes, reminders and routines for iPhone, iPad, Linux, Windows and macOS. Your data, the same everywhere. No account. Everything stays on your devices.
 
 Capture
 • Text, photo and voice Notes
 • From the Dashboard, the Capture widget on the home screen and the lock screen, or the Control Center controls for voice, text and photo
 • Text, links and pictures shared from other apps open in Capture the next time the app opens
-• Mails forwarded to your own mailbox come in as Notes (IMAP)
-• Time of capture on every Note; optional place (a Named Place such as "Home" when one matches), calendar event, and the car or headphones the sound plays through
-• Voice to text on the device: Whisper, English and German (148 MB model, downloaded once, on request)
-• Text in photos and screenshots recognised on the device (RustO)
-• Search covers transcripts and recognised text
-• Any file attached; PDFs open full screen and are searched
+• Can fetch mail to bring it in: set up a mailbox and forward important mail straight to the app
+• Stores meta information with each Note: date, source, place and the car or headphones the sound plays through
+• Speech to text on the device: downloads the Whisper speech model from a trusted source onto your device. Your audio stays on the device.
+• Text in photos is recognised automatically with RustO
+• All text is searchable
+• Supports many file formats for text recognition
 
 Organising
-• Unsorted inbox, with a Nudge at a set interval; Quiet Hours at night
-• Areas and Topics (two levels) with colours and icons; nested tags such as #life/health
-• Edit, amend, merge; the trash keeps 30 days
+• Everything lands in Unsorted first and speaks up at intervals until it is filed. Nothing gets forgotten.
+• Sort your Notes into Areas and Topics. Mark them with tags.
+• Notes can be edited, merged, deleted and moved
 • Checklists, Shopping Lists with returning items, Tallies, Sessions, People, Accounts
 • Formatting: headings, lists, tables, boxes to tick, links to other Notes and places in the app
 • A home-screen widget opens an Area, Topic or Note with one tap
 
 Routines and Reminders
-• One-time Reminders and repeating Routines (recurrence rules, several times a day); Heads-ups ahead of time
+• One-time Reminders and repeating Routines (by a rule, several times a day if needed); Heads-ups ahead of time
 • Time-sensitive notifications with Done and Snooze
-• Re-nag until Done or snoozed (default every 10 minutes); optionally an iPhone alarm after a set number of Re-nags, through silent mode and Focus
+• Re-nag until Done or Snooze (default every 10 minutes); optionally an iPhone alarm after a set number of Re-nags, through silent mode and Focus
 • Agenda: today's Routines and Reminders, missed ones, the number of Unsorted Notes; also a home-screen widget whose boxes tick without opening the app
 • History per Routine: streak and adherence
 • Appointments of the calendars you pick in the Agenda; Routines and Reminders to a calendar or as an ICS file
@@ -327,24 +327,24 @@ Other
 
 <!-- block id=appstore_desc_de limit=4000 lang=de title="Beschreibung, Deutsch" where="Plain text" -->
 ```
-Old Brain Fix: Notizen, Erinnerungen und Routinen für iPhone und iPad. Eine Desktop-App für Linux, Windows und macOS nutzt dieselben Daten. Kein Konto, kein Server: Alles bleibt auf deinen eigenen Geräten.
+Old Brain Fix: Notizen, Erinnerungen und Routinen für iPhone, iPad, Linux, Windows und macOS. Deine Daten überall gleich. Ohne Konto. Alles bleibt auf deinen Geräten.
 
 Erfassen
 • Text-, Foto- und Sprachnotizen
 • Über die Startseite, das Widget „Erfassen“ auf Start- und Sperrbildschirm oder die Steuerelemente im Kontrollzentrum für Sprache, Text und Foto
 • Aus anderen Apps geteilte Texte, Links und Bilder öffnen sich beim nächsten App-Start im Erfassen
-• An ein eigenes Postfach weitergeleitete Mails kommen als Notizen (IMAP)
-• Zeitpunkt der Erfassung an jeder Notiz; optional Ort (ein benannter Ort wie „Zuhause“), Kalendertermin und das Auto oder die Kopfhörer, über die der Ton läuft
-• Sprache zu Text auf dem Gerät: Whisper, Deutsch und Englisch (Sprachmodell 148 MB, einmalig auf Wunsch geladen)
-• Text in Fotos und Screenshots auf dem Gerät erkannt (RustO)
-• Die Suche findet auch Transkripte und erkannten Text
-• Jede Datei anhängen; ein PDF öffnet im Vollbild, sein Text wird durchsucht
+• Kann E-Mails abrufen, um sie zu integrieren: Richte ein Postfach ein und leite wichtige Mails direkt an die App
+• Speichert Metainformationen zur Notiz: Datum, Quelle, Ort und das Auto oder die Kopfhörer, über die der Ton läuft
+• Sprache zu Text auf dem Gerät: Lädt das Whisper-Sprachmodell aus einer verlässlichen Quelle auf dein Gerät. Dein Audio bleibt auf dem Gerät.
+• Text aus Fotos wird mit RustO automatisch erkannt
+• Alle Texte sind durchsuchbar
+• Unterstützt viele Dateiformate für die Texterkennung
 
 Ordnen
-• „Unsortiert“ als Eingang, mit Stupser in einstellbarem Abstand; die Ruhezeit nachts
-• Bereiche und Themen (zwei Ebenen) mit Farbe und Symbol; verschachtelte #Wörter wie #leben/gesundheit
-• Bearbeiten, ergänzen, zusammenführen; der Papierkorb hält 30 Tage
-• Checklisten, Einkaufslisten mit wiederkehrenden Zeilen, Strichlisten, Einheiten, Personen, Konten
+• Alles landet zuerst in „Unsortiert“ und meldet sich regelmäßig, bis es eingeordnet ist. Nichts wird vergessen.
+• Sortiere deine Notizen in Bereiche und Themen. Markiere sie mit #Wörtern.
+• Notizen lassen sich bearbeiten, zusammenführen, löschen und verschieben
+• Checklisten, Einkaufslisten mit wiederkehrenden Einträgen, Strichlisten, Einheiten, Personen, Konten
 • Formatieren: Überschriften, Listen, Tabellen, Kästchen zum Abhaken, Links auf andere Notizen und Orte der App
 • Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp
 
@@ -389,7 +389,7 @@ https://paxel.github.io/oldbrainfix/de/reference/privacy-policy.html
 
 ## Edits
 
-The user first took only the privacy line (the Mailbox, obf-1323, made it untrue) and rejected the Mail and place widget (obf-1329) bullets, which did not fit within 4000. The user then asked for the descriptions as short keyword bullets instead of sentences, for readers who skim. All four descriptions are rewritten that way, every live fact kept, with the corrected privacy line and the Mail and widget bullets, which now fit. The user then adapted the German Play text (all platforms in the opening, the printer and mail as reasons, the audio staying on the device); the English Play text is translated from it. The App Store texts keep the first rewrite. Before is the live text; after is the block above.
+The user first took only the privacy line (the Mailbox, obf-1323, made it untrue) and rejected the Mail and place widget (obf-1329) bullets, which did not fit within 4000. The user then asked for the descriptions as short keyword bullets instead of sentences, for readers who skim. All four descriptions are rewritten that way, every live fact kept, with the corrected privacy line and the Mail and widget bullets, which now fit. The user then adapted the German Play text (all platforms in the opening, the printer and mail as reasons, the audio staying on the device); the English Play text is translated from it. The App Store texts follow the same wording, adapted for the iPhone: no Android, no printer, no Quick Settings, no hardware button, the iPhone's own capture, alarm and sync facts kept. Before is the live text; after is the block above.
 
 <!-- edit block=play_full_en status=accepted -->
 Changelog 1.3.0, Added: Mails forwarded to a mailbox of your own come in as Notes (obf-1323); a home screen widget opens an Area, Topic or Note (obf-1329). The user asked for keyword bullets instead of sentences.
