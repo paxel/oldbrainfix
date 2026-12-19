@@ -15,6 +15,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Changed
 
+- The capture bar widget on Android has a fourth button, Ask, beside voice, text and photo. ([obf-1338](https://github.com/paxel/oldbrainfix/issues/674))
 - A Profile goes as an AXT file; in person two Devices on one network swap Profiles with pictures once one scans the other's QR. ([obf-1332](https://github.com/paxel/oldbrainfix/issues/663))
 - One page, Exchange in person, shows your QR above the camera, from the Profile and from People; whoever scans first starts it. ([obf-1331](https://github.com/paxel/oldbrainfix/issues/662))
 - A small ring turning at the right end of the bar replaces the moving line while something runs; a tap opens Running. ([obf-1326](https://github.com/paxel/oldbrainfix/issues/657))

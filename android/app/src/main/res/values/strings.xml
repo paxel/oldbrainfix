@@ -9,7 +9,7 @@
     <string name="capture_text">Text note</string>
     <string name="capture_voice">Voice note</string>
     <string name="capture_photo">Photo note</string>
-    <string name="capture_all">Voice, text, photo</string>
+    <string name="capture_all">Voice, text, photo, Ask</string>
     <string name="capture_widget_description">Opens Capture with one tap.</string>
     <!-- The Ask widget and the capture bar's fourth button (obf-1337, obf-1338). -->
     <string name="capture_ask">Ask</string>
