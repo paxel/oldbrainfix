@@ -26,8 +26,10 @@ enum OccurrenceAnswer {
   const OccurrenceAnswer(this.choice);
 
   /// How long a snooze waits at [level]; null for Not today's choices.
-  int? minutesAt(SnoozeLevel level) =>
-      choice == null ? null : level.minutes[choice!];
+  int? minutesAt(SnoozeLevel level) => switch (choice) {
+    final int at => level.minutes[at],
+    null => null,
+  };
 }
 
 /// Hands the app's [AlarmSync] to the pages that answer an Occurrence,
@@ -97,12 +99,12 @@ List<PopupMenuEntry<T>> occurrenceAnswerItems<T>(
   return [
     if (snooze) ...[
       PopupMenuItem(enabled: false, child: Text(t.snooze)),
-      for (final answer in [
-        OccurrenceAnswer.snooze10,
-        OccurrenceAnswer.snooze30,
-        OccurrenceAnswer.snooze60,
+      for (final (answer, minutes) in [
+        (OccurrenceAnswer.snooze10, level.minutes[0]),
+        (OccurrenceAnswer.snooze30, level.minutes[1]),
+        (OccurrenceAnswer.snooze60, level.minutes[2]),
       ])
-        item(answer, snoozeLabel(t, answer.minutesAt(level)!)),
+        item(answer, snoozeLabel(t, minutes)),
     ],
     if (snooze && notToday) const PopupMenuDivider(),
     if (notToday) ...[
