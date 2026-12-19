@@ -4,7 +4,7 @@ Paste source for the Google Play Console and App Store Connect: the release's Wh
 
 ## Summary
 
-Version 1.3.0. Live: 1.2.0 on Google Play and on the App Store; 1.2.1 and 1.2.2 never reached either store. So every text here describes the `## [1.2.1]` and `## [1.2.2]` sections of `OLDER_CHANGES.md` and the `## [1.3.0]` section of the changelog against 1.2.0, 1.3.0's first. From 1.3.0: Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, with Fetch now (obf-1323); a home screen widget opens an Area, Topic or Note, one in a locked Area showing only Locked (obf-1329); Profiles exchanged in person on one page, Exchange in person, and sent as AXT files (obf-1331, obf-1332), the QR read by any phone (obf-1330); Pause and Resume on Running, Abort stopping only that sync (obf-1325), each sync on its own row (obf-1324) and a turning ring in the bar (obf-1326); the Date format under Settings, Look (obf-1328); the Frog badge under This Note in Advanced (obf-1327). From 1.2.1 and 1.2.2, condensed as the 1.2.2 record wrote them: the Agenda's "+", Quiet today and folding days; the Dashboard's bar with Old Brain Fix and Profile, Running and Frogs as buttons; titles beside the back arrow; Topics above Notes; and, fixed, the empty room under the bars, the compact Login card's one-time code, the contacts import's numbers and addresses, and Join's choice of picture. Left out of every store text: the desktop-only lines of 1.2.1. Left out of the App Store texts: the contacts import's numbers and addresses, which the iPhone has no contacts import for, and the background fetch of Mail, which the iPhone does not do (it fetches when the app opens and by Fetch now). Listing: the Mailbox makes the privacy line untrue and is a capability the Capture section would name, and the place widget one the listing would name; three edits on each of the four descriptions, pending, put to the user. None of them fits as the descriptions stand (each is within 13 characters of 4000), so accepting any needs a cut the user picks. Frames: drawn anew and compared; only the App Store's frame 5 changed, on the iPhone and the iPad, where the Dashboard's bar sets the brain and Old Brain Fix a little differently (obf-1326); every other frame is reused.
+Version 1.3.0. Live: 1.2.0 on Google Play and on the App Store; 1.2.1 and 1.2.2 never reached either store. So every text here describes the `## [1.2.1]` and `## [1.2.2]` sections of `OLDER_CHANGES.md` and the `## [1.3.0]` section of the changelog against 1.2.0, 1.3.0's first. From 1.3.0: Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, with Fetch now (obf-1323); a home screen widget opens an Area, Topic or Note, one in a locked Area showing only Locked (obf-1329); Profiles exchanged in person on one page, Exchange in person, and sent as AXT files (obf-1331, obf-1332), the QR read by any phone (obf-1330); Pause and Resume on Running, Abort stopping only that sync (obf-1325), each sync on its own row (obf-1324) and a turning ring in the bar (obf-1326); the Date format under Settings, Look (obf-1328); the Frog badge under This Note in Advanced (obf-1327). From 1.2.1 and 1.2.2, condensed as the 1.2.2 record wrote them: the Agenda's "+", Quiet today and folding days; the Dashboard's bar with Old Brain Fix and Profile, Running and Frogs as buttons; titles beside the back arrow; Topics above Notes; and, fixed, the empty room under the bars, the compact Login card's one-time code, the contacts import's numbers and addresses, and Join's choice of picture. Left out of every store text: the desktop-only lines of 1.2.1. Left out of the App Store texts: the contacts import's numbers and addresses, which the iPhone has no contacts import for, and the background fetch of Mail, which the iPhone does not do (it fetches when the app opens and by Fetch now). Listing: the Mailbox makes the privacy line untrue and is a capability the Capture section would name, and the place widget one the listing would name; three edits on each of the four descriptions, put to the user. The user took the privacy edit, shortened to fit within 4000, and rejected the two bullets, which needed cuts elsewhere. Frames: drawn anew and compared; only the App Store's frame 5 changed, on the iPhone and the iPad, where the Dashboard's bar sets the brain and Old Brain Fix a little differently (obf-1326); every other frame is reused.
 
 - [Play Kit](https://claude.ai/artifact/Ds5iewxVwTLoPwAWFbpWiJ)
 - [App Store Kit](https://claude.ai/artifact/PvZUte3cRrwyoHg2feLj1T)
@@ -162,7 +162,7 @@ Old Brain Fix is a note and reminder app for Android. A desktop app for Linux, W
 
 <b>Privacy and security</b>
 • No account, no server, no analytics, no advertising.
-• The app uses the network only for sync, the speech model download and Ask: your question and the Notes the AI model reads go to the provider you entered.
+• The app uses the network only for sync, the speech model, your mailbox and Ask: your question and the Notes the AI model reads go to your provider.
 • Optional App Lock (PIN, fingerprint) and Area Locks. Capture and alarms keep working while locked.
 • Logins keep passwords, one-time codes and, from Android 14, passkeys, and fill and save them in apps and the browser (Autofill).
 • Encrypted Backups (Argon2id, XChaCha20-Poly1305) into a chosen folder, optionally weekly, with a printable Recovery Sheet. Optionally, Android's backup to Google stores the encrypted Backup file and nothing else.
@@ -209,7 +209,7 @@ Old Brain Fix ist eine Notiz- und Erinnerungs-App für Android. Eine Desktop-App
 
 <b>Datenschutz und Sicherheit</b>
 • Kein Konto, kein Server, keine Analyse, keine Werbung.
-• Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
+• Die App nutzt das Netzwerk nur für den Abgleich, das Sprachmodell, dein Postfach und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
 • Optionale App-Sperre (PIN, Fingerabdruck) und Bereichssperren. Erfassen und Alarme gehen auch gesperrt.
 • Zugänge: Passwörter, Einmalcodes, ab Android 14 Passkeys; Autofill, Speichern in Apps und Browser.
 • Verschlüsselte Sicherungen (Argon2id, XChaCha20-Poly1305) in einen gewählten Ordner, optional wöchentlich, mit einem druckbaren Wiederherstellungsblatt. Die Android-Sicherung bei Google speichert optional nur die verschlüsselte Datei.
@@ -300,7 +300,7 @@ Sync and sharing
 
 Privacy and security
 • No account, no server, no analytics, no advertising.
-• The app uses the network only for sync, the speech model download and Ask: your question and the Notes the AI model reads go to the provider you entered.
+• The app uses the network only for sync, the speech model, your mailbox and Ask: your question and the Notes the AI model reads go to your provider.
 • Optional App Lock (PIN, Face ID or Touch ID) and Area Locks. Capture and alarms keep working while locked.
 • Logins keep passwords and one-time codes and take in the password exports of other apps.
 • Encrypted Backups (Argon2id, XChaCha20-Poly1305) into a chosen folder, optionally weekly, with a printable Recovery Sheet. The iPhone's own backup leaves the app's data out.
@@ -346,7 +346,7 @@ Abgleich und Teilen
 
 Datenschutz und Sicherheit
 • Kein Konto, kein Server, keine Analyse, keine Werbung.
-• Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
+• Die App nutzt das Netzwerk nur für den Abgleich, das Sprachmodell, dein Postfach und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
 • Optionale App-Sperre (PIN, Face ID oder Touch ID) und Bereichssperren. Erfassen und Alarme gehen auch gesperrt.
 • Zugänge: Passwörter und Einmalcodes, auch aus Passwort-Exporten anderer Apps.
 • Verschlüsselte Sicherungen (Argon2id, XChaCha20-Poly1305) in einen gewählten Ordner, optional wöchentlich, mit einem druckbaren Wiederherstellungsblatt. Die iPhone-Datensicherung lässt die Daten der App aus.
@@ -369,7 +369,7 @@ https://paxel.github.io/oldbrainfix/de/reference/privacy-policy.html
 
 ## Edits
 
-1.3.0's Mailbox (obf-1323) makes the privacy line of every description untrue: the app now also talks to your own mailbox over the network. It is also a capability the Capture section would name. The place widget (obf-1329) is a new kind of widget, beside the Capture and Agenda widgets the descriptions already name; one bullet under Organising is proposed. 1.2.1 and 1.2.2 bring none, as the 1.2.2 record found. All twelve edits are pending; the blocks above stay as live.
+1.3.0's Mailbox (obf-1323) makes the privacy line of every description untrue: the app now also talks to your own mailbox over the network. It is also a capability the Capture section would name. The place widget (obf-1329) is a new kind of widget, beside the Capture and Agenda widgets the descriptions already name; one bullet under Organising is proposed. 1.2.1 and 1.2.2 bring none, as the 1.2.2 record found. The user took the privacy edit, shortened to fit where it stands, in all four blocks, and rejected the Capture and widget bullets.
 
 Room: the four descriptions are within 13 characters of their limit, so no edit fits without a cut elsewhere, which the skill leaves to the user.
 
@@ -378,43 +378,43 @@ Room: the four descriptions are within 13 characters of their limit, so no edit 
 - `appstore_desc_en`: live 3996; with the privacy edit 4014, with the Capture bullet 4076, with the widget bullet 4062, with all three 4160, against 4000.
 - `appstore_desc_de`: live 3992; with the privacy edit 4015, with the Capture bullet 4089, with the widget bullet 4078, with all three 4198, against 4000.
 
-<!-- edit block=play_full_en status=pending -->
+<!-- edit block=play_full_en status=accepted -->
 Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now." (obf-1323)
 ```
 • The app uses the network only for sync, the speech model download and Ask: your question and the Notes the AI model reads go to the provider you entered.
 ```
 ```
-• The app uses the network only for sync, the speech model download, your own mailbox and Ask: your question and the Notes the AI model reads go to the provider you entered.
+• The app uses the network only for sync, the speech model, your mailbox and Ask: your question and the Notes the AI model reads go to your provider.
 ```
 
-<!-- edit block=play_full_de status=pending -->
+<!-- edit block=play_full_de status=accepted -->
 Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now." (obf-1323)
 ```
 • Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
 ```
 ```
-• Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells, dein eigenes Postfach und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
+• Die App nutzt das Netzwerk nur für den Abgleich, das Sprachmodell, dein Postfach und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
 ```
 
-<!-- edit block=appstore_desc_en status=pending -->
+<!-- edit block=appstore_desc_en status=accepted -->
 Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now." (obf-1323)
 ```
 • The app uses the network only for sync, the speech model download and Ask: your question and the Notes the AI model reads go to the provider you entered.
 ```
 ```
-• The app uses the network only for sync, the speech model download, your own mailbox and Ask: your question and the Notes the AI model reads go to the provider you entered.
+• The app uses the network only for sync, the speech model, your mailbox and Ask: your question and the Notes the AI model reads go to your provider.
 ```
 
-<!-- edit block=appstore_desc_de status=pending -->
+<!-- edit block=appstore_desc_de status=accepted -->
 Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now." (obf-1323)
 ```
 • Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
 ```
 ```
-• Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells, dein eigenes Postfach und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
+• Die App nutzt das Netzwerk nur für den Abgleich, das Sprachmodell, dein Postfach und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
 ```
 
-<!-- edit block=play_full_en status=pending -->
+<!-- edit block=play_full_en status=rejected -->
 Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now." (obf-1323)
 ```
 • Print to Old Brain Fix from any app; the page comes in as a PDF.
@@ -424,7 +424,7 @@ Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Not
 • Mails forwarded to a mailbox of your own come in as Notes, fetched over IMAP.
 ```
 
-<!-- edit block=play_full_de status=pending -->
+<!-- edit block=play_full_de status=rejected -->
 Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now." (obf-1323)
 ```
 • Aus jeder App an Old Brain Fix drucken; die Seite kommt als PDF an.
@@ -434,7 +434,7 @@ Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Not
 • Mails, die du an ein eigenes Postfach weiterleitest, kommen als Notizen an, per IMAP abgeholt.
 ```
 
-<!-- edit block=appstore_desc_en status=pending -->
+<!-- edit block=appstore_desc_en status=rejected -->
 Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now." (obf-1323)
 ```
 • Text, links and pictures shared from other apps are kept and open in Capture the next time the app opens.
@@ -444,7 +444,7 @@ Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Not
 • Mails forwarded to a mailbox of your own come in as Notes, fetched over IMAP.
 ```
 
-<!-- edit block=appstore_desc_de status=pending -->
+<!-- edit block=appstore_desc_de status=rejected -->
 Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now." (obf-1323)
 ```
 • Aus anderen Apps geteilte Texte, Links und Bilder öffnen sich beim nächsten App-Start im Erfassen.
@@ -454,7 +454,7 @@ Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Not
 • Mails, die du an ein eigenes Postfach weiterleitest, kommen als Notizen an, per IMAP abgeholt.
 ```
 
-<!-- edit block=play_full_en status=pending -->
+<!-- edit block=play_full_en status=rejected -->
 Changelog 1.3.0, Added: "A home screen widget opens an Area, Topic or Note with one tap; one in a locked Area shows only "Locked"." (obf-1329)
 ```
 • Notes are filed into Areas and Topics (two levels), each with a colour and an icon; tags nest, such as #life/health.
@@ -464,7 +464,7 @@ Changelog 1.3.0, Added: "A home screen widget opens an Area, Topic or Note with 
 • A home-screen widget opens an Area, Topic or Note with one tap.
 ```
 
-<!-- edit block=play_full_de status=pending -->
+<!-- edit block=play_full_de status=rejected -->
 Changelog 1.3.0, Added: "A home screen widget opens an Area, Topic or Note with one tap; one in a locked Area shows only "Locked"." (obf-1329)
 ```
 • Notizen werden in Bereiche und Themen (zwei Ebenen) einsortiert, jeweils mit Farbe und Symbol; #Wörter wie #leben/gesundheit lassen sich verschachteln.
@@ -474,7 +474,7 @@ Changelog 1.3.0, Added: "A home screen widget opens an Area, Topic or Note with 
 • Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp.
 ```
 
-<!-- edit block=appstore_desc_en status=pending -->
+<!-- edit block=appstore_desc_en status=rejected -->
 Changelog 1.3.0, Added: "A home screen widget opens an Area, Topic or Note with one tap; one in a locked Area shows only "Locked"." (obf-1329)
 ```
 • Notes are filed into Areas and Topics (two levels), each with a colour and an icon; tags nest, such as #life/health.
@@ -484,7 +484,7 @@ Changelog 1.3.0, Added: "A home screen widget opens an Area, Topic or Note with 
 • A home-screen widget opens an Area, Topic or Note with one tap.
 ```
 
-<!-- edit block=appstore_desc_de status=pending -->
+<!-- edit block=appstore_desc_de status=rejected -->
 Changelog 1.3.0, Added: "A home screen widget opens an Area, Topic or Note with one tap; one in a locked Area shows only "Locked"." (obf-1329)
 ```
 • Notizen werden in Bereiche und Themen (zwei Ebenen) einsortiert, jeweils mit Farbe und Symbol; #Wörter wie #leben/gesundheit lassen sich verschachteln.
