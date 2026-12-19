@@ -4,7 +4,7 @@ Paste source for the Google Play Console and App Store Connect: the release's Wh
 
 ## Summary
 
-Version 1.3.0. Live: 1.2.0 on Google Play and on the App Store; 1.2.1 and 1.2.2 never reached either store. So every text here describes the `## [1.2.1]` and `## [1.2.2]` sections of `OLDER_CHANGES.md` and the `## [1.3.0]` section of the changelog against 1.2.0, 1.3.0's first. From 1.3.0: Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, with Fetch now (obf-1323); a home screen widget opens an Area, Topic or Note, one in a locked Area showing only Locked (obf-1329); Profiles exchanged in person on one page, Exchange in person, and sent as AXT files (obf-1331, obf-1332), the QR read by any phone (obf-1330); Pause and Resume on Running, Abort stopping only that sync (obf-1325), each sync on its own row (obf-1324) and a turning ring in the bar (obf-1326); the Date format under Settings, Look (obf-1328); the Frog badge under This Note in Advanced (obf-1327). From 1.2.1 and 1.2.2, condensed as the 1.2.2 record wrote them: the Agenda's "+", Quiet today and folding days; the Dashboard's bar with Old Brain Fix and Profile, Running and Frogs as buttons; titles beside the back arrow; Topics above Notes; and, fixed, the empty room under the bars, the compact Login card's one-time code, the contacts import's numbers and addresses, and Join's choice of picture. Left out of every store text: the desktop-only lines of 1.2.1. Left out of the App Store texts: the contacts import's numbers and addresses, which the iPhone has no contacts import for, and the background fetch of Mail, which the iPhone does not do (it fetches when the app opens and by Fetch now). Listing: the Mailbox makes the privacy line untrue and is a capability the Capture section would name, and the place widget one the listing would name; three edits on each of the four descriptions, put to the user. The user took the privacy edit, shortened to fit within 4000, and rejected the two bullets, which needed cuts elsewhere. Frames: drawn anew and compared; only the App Store's frame 5 changed, on the iPhone and the iPad, where the Dashboard's bar sets the brain and Old Brain Fix a little differently (obf-1326); every other frame is reused.
+Version 1.3.0. Live: 1.2.0 on Google Play and on the App Store; 1.2.1 and 1.2.2 never reached either store. So every text here describes the `## [1.2.1]` and `## [1.2.2]` sections of `OLDER_CHANGES.md` and the `## [1.3.0]` section of the changelog against 1.2.0, 1.3.0's first. From 1.3.0: Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, with Fetch now (obf-1323); a home screen widget opens an Area, Topic or Note, one in a locked Area showing only Locked (obf-1329); Profiles exchanged in person on one page, Exchange in person, and sent as AXT files (obf-1331, obf-1332), the QR read by any phone (obf-1330); Pause and Resume on Running, Abort stopping only that sync (obf-1325), each sync on its own row (obf-1324) and a turning ring in the bar (obf-1326); the Date format under Settings, Look (obf-1328); the Frog badge under This Note in Advanced (obf-1327). From 1.2.1 and 1.2.2, condensed as the 1.2.2 record wrote them: the Agenda's "+", Quiet today and folding days; the Dashboard's bar with Old Brain Fix and Profile, Running and Frogs as buttons; titles beside the back arrow; Topics above Notes; and, fixed, the empty room under the bars, the compact Login card's one-time code, the contacts import's numbers and addresses, and Join's choice of picture. Left out of every store text: the desktop-only lines of 1.2.1. Left out of the App Store texts: the contacts import's numbers and addresses, which the iPhone has no contacts import for, and the background fetch of Mail, which the iPhone does not do (it fetches when the app opens and by Fetch now). Listing: the Mailbox makes the privacy line untrue and is a capability the Capture section would name, and the place widget one the listing would name; three edits on each of the four descriptions, put to the user. The user then had all four descriptions rewritten as keyword bullets, which makes room for the corrected privacy line and both bullets. Frames: drawn anew and compared; only the App Store's frame 5 changed, on the iPhone and the iPad, where the Dashboard's bar sets the brain and Old Brain Fix a little differently (obf-1326); every other frame is reused.
 
 - [Play Kit](https://claude.ai/artifact/Ds5iewxVwTLoPwAWFbpWiJ)
 - [App Store Kit](https://claude.ai/artifact/PvZUte3cRrwyoHg2feLj1T)
@@ -127,97 +127,106 @@ Notizen, Erinnerungen und Routinen mit exakten Alarmen. Ohne Konto, ohne Server.
 
 <!-- block id=play_full_en limit=4000 lang=en title="Full description, en-US" where="Main store listing · b i u br count" -->
 ```
-Old Brain Fix is a note and reminder app for Android. A desktop app for Linux, Windows and macOS uses the same data. All data is stored on the user's own devices.
+Old Brain Fix: notes, reminders and routines for Android. A desktop app for Linux, Windows and macOS uses the same data. No account, no server: everything stays on your own devices.
 
 <b>Capture</b>
-• Text, photo and voice Notes, opened from the Dashboard, home-screen widgets, Quick Settings tiles, app shortcuts, or a hardware button where the phone allows one.
-• Content shared from other apps is saved as a Note.
-• Print to Old Brain Fix from any app; the page comes in as a PDF.
-• Each Note records the time of capture. Optional: the location (as a Named Place such as "Home"), the current calendar event and the connected Bluetooth device.
-• Voice Notes are transcribed on the device with Whisper (English and German). The speech model (148 MB) is downloaded once, on request.
-• Text in photos and screenshots is recognised on the device with RustO.
-• Transcripts and recognised text are included in search.
-• Any file can be attached to a Note; a PDF opens full screen, and its text is searched.
+• Text, photo and voice Notes
+• From the Dashboard, home-screen widgets, Quick Settings tiles, app shortcuts or a hardware button
+• Share from any app; print from any app as a PDF
+• Mails forwarded to your own mailbox come in as Notes (IMAP)
+• Time of capture on every Note; optional place (a Named Place such as "Home"), calendar event and Bluetooth device
+• Voice to text on the device: Whisper, English and German (148 MB model, downloaded once, on request)
+• Text in photos and screenshots recognised on the device (RustO)
+• Search covers transcripts and recognised text
+• Any file attached; PDFs open full screen and are searched
 
 <b>Organising</b>
-• New Notes are kept in Unsorted. A notification (Nudge) reports Unsorted Notes at a set interval; Quiet Hours suppress it at night.
-• Notes are filed into Areas and Topics (two levels), each with a colour and an icon; tags nest, such as #life/health.
-• Notes can be edited, amended and merged. Deleted items stay in the trash for 30 days.
-• A Note can become a Checklist, a Shopping List whose items come back after a set time, a Tally with charts, a Session, a Person or an Account. Its text can be formatted with headings, lists, tables, code blocks, boxes to tick and links that open other Notes and places in the app.
+• Unsorted inbox, with a Nudge at a set interval; Quiet Hours at night
+• Areas and Topics (two levels) with colours and icons; nested tags such as #life/health
+• Edit, amend, merge; the trash keeps 30 days
+• Checklists, Shopping Lists with returning items, Tallies with charts, Sessions, People, Accounts
+• Formatting: headings, lists, tables, code blocks, boxes to tick, links to other Notes and places in the app
+• A home-screen widget opens an Area, Topic or Note with one tap
 
 <b>Routines and Reminders</b>
-• Any Note can have Reminders (one time) and Routines (repeating by a recurrence rule, several times a day if needed). Heads-ups can warn ahead of time.
-• Alarms ring at the exact minute, also on the lock screen, and survive a restart. This requires the "Alarms & reminders" permission.
-• An alarm that is neither marked Done nor snoozed rings again at a set interval (Re-nag, default 10 minutes). Optionally, after a set number of repeats it is shown as a full-screen alarm with sound.
-• The Agenda lists today's Routines and Reminders, missed ones and the number of Unsorted Notes. It is also a home-screen widget.
-• Each Routine has a history with streak and adherence.
-• Routines and Reminders can be written to a device calendar or exported as an ICS file.
+• One-time Reminders and repeating Routines (recurrence rules, several times a day); Heads-ups ahead of time
+• Exact alarms to the minute, on the lock screen and after a restart ("Alarms & reminders" permission)
+• Re-nag until Done or snoozed (default every 10 minutes); optional full-screen alarm with sound after a set number of repeats
+• Agenda: today's Routines and Reminders, missed ones, the number of Unsorted Notes; also a home-screen widget
+• History per Routine: streak and adherence
+• To a device calendar or as an ICS file
 
 <b>Sync and sharing</b>
-• Phone and desktop sync directly over the local network (TLS, paired by QR code or typed code), through a shared folder such as Syncthing or Nextcloud (end-to-end encrypted), or through an encrypted file sent with any app.
-• A single Area can be shared with another person. Other Areas are not shared.
-• Your Profile unites all of your Devices. Your name, a unique code and an optional picture show on the Notes you share with others.
-• A Note can be sent to another person as a file, with its Routines and Reminders, to accept or decline.
-• Notes, Topics or whole Areas go to people as a Pack of copies, and to other apps as AXT files.
+• Phone and desktop sync over the local network (TLS, paired by QR code or typed code)
+• Or through a shared folder such as Syncthing or Nextcloud (end-to-end encrypted), or an encrypted file sent with any app
+• Share a single Area with another person; other Areas stay private
+• Your Profile unites your Devices: name, unique code and optional picture on what you share
+• Send a Note with its Routines and Reminders, to accept or decline
+• Packs of copies to people; AXT files to other apps
 
 <b>Privacy and security</b>
-• No account, no server, no analytics, no advertising.
-• The app uses the network only for sync, the speech model, your mailbox and Ask: your question and the Notes the AI model reads go to your provider.
-• Optional App Lock (PIN, fingerprint) and Area Locks. Capture and alarms keep working while locked.
-• Logins keep passwords, one-time codes and, from Android 14, passkeys, and fill and save them in apps and the browser (Autofill).
-• Encrypted Backups (Argon2id, XChaCha20-Poly1305) into a chosen folder, optionally weekly, with a printable Recovery Sheet. Optionally, Android's backup to Google stores the encrypted Backup file and nothing else.
-• Legacy Contacts open your Backups, sealed for them, only with their printed Legacy Sheet.
+• No account, no server, no analytics, no advertising
+• Network only for sync, the speech model, your mailbox and Ask: your question and the Notes the AI model reads go to your provider
+• App Lock (PIN, fingerprint) and Area Locks; capture and alarms keep working while locked
+• Logins: passwords, one-time codes and, from Android 14, passkeys; Autofill in apps and the browser
+• Encrypted Backups (Argon2id, XChaCha20-Poly1305), optionally weekly, with a printable Recovery Sheet; optionally, Android's backup to Google stores only the encrypted file
+• Legacy Contacts open Backups sealed for them, only with their printed Legacy Sheet
 
 <b>Other</b>
-• English and German. Light and dark theme. Text in three sizes.
-• Free and open source, licensed under Apache-2.0 or MIT.
+• English and German; light and dark theme; text in three sizes
+• Free and open source: Apache-2.0 or MIT
 ```
 
 <!-- block id=play_full_de limit=4000 lang=de title="Vollständige Beschreibung, de-DE" where="Main store listing · b i u br count" -->
 ```
-Old Brain Fix ist eine Notiz- und Erinnerungs-App für Android. Eine Desktop-App für Linux, Windows und macOS nutzt dieselben Daten. Alle Daten liegen auf den eigenen Geräten.
+Old Brain Fix: Notizen, Erinnerungen und Routinen für Android. Eine Desktop-App für Linux, Windows und macOS nutzt dieselben Daten. Kein Konto, kein Server: Alles bleibt auf deinen eigenen Geräten.
 
 <b>Erfassen</b>
-• Text-, Foto- und Sprachnotizen, geöffnet über die Startseite, Widgets, Schnelleinstellungen, App-Verknüpfungen oder eine Hardwaretaste, wo möglich.
-• Aus anderen Apps Geteiltes wird als Notiz gespeichert.
-• Aus jeder App an Old Brain Fix drucken; die Seite kommt als PDF an.
-• Jede Notiz speichert den Zeitpunkt der Erfassung. Optional: den Ort (als benannter Ort wie „Zuhause“), den laufenden Kalendertermin und das verbundene Bluetooth-Gerät.
-• Sprachnotizen werden auf dem Gerät mit Whisper transkribiert (Deutsch und Englisch). Das Sprachmodell (148 MB) wird einmalig auf Wunsch geladen.
-• Text in Fotos und Screenshots wird auf dem Gerät mit RustO erkannt.
-• Die Suche findet auch Transkripte und erkannten Text.
-• Jede Datei lässt sich anhängen; ein PDF öffnet im Vollbild, sein Text wird durchsucht.
+• Text-, Foto- und Sprachnotizen
+• Über die Startseite, Widgets, Schnelleinstellungen, App-Verknüpfungen oder eine Hardwaretaste
+• Aus jeder App teilen; aus jeder App als PDF drucken
+• An ein eigenes Postfach weitergeleitete Mails kommen als Notizen (IMAP)
+• Zeitpunkt der Erfassung an jeder Notiz; optional Ort (ein benannter Ort wie „Zuhause“), Kalendertermin und Bluetooth-Gerät
+• Sprache zu Text auf dem Gerät: Whisper, Deutsch und Englisch (Sprachmodell 148 MB, einmalig auf Wunsch geladen)
+• Text in Fotos und Screenshots auf dem Gerät erkannt (RustO)
+• Die Suche findet auch Transkripte und erkannten Text
+• Jede Datei anhängen; ein PDF öffnet im Vollbild, sein Text wird durchsucht
 
 <b>Ordnen</b>
-• Neue Notizen liegen in „Unsortiert“. Eine Benachrichtigung (Stupser) meldet sie in einstellbarem Abstand; Ruhezeiten unterdrücken sie nachts.
-• Notizen werden in Bereiche und Themen (zwei Ebenen) einsortiert, jeweils mit Farbe und Symbol; #Wörter wie #leben/gesundheit lassen sich verschachteln.
-• Notizen lassen sich bearbeiten, ergänzen und zusammenführen. Gelöschtes bleibt 30 Tage im Papierkorb.
-• Eine Notiz kann Checkliste, Einkaufsliste mit wiederkehrenden Zeilen, Strichliste, Einheit, Person oder Konto werden. Ihr Text lässt sich mit Überschriften, Listen und Tabellen formatieren.
+• „Unsortiert“ als Eingang, mit Stupser in einstellbarem Abstand; Ruhezeiten nachts
+• Bereiche und Themen (zwei Ebenen) mit Farbe und Symbol; verschachtelte #Wörter wie #leben/gesundheit
+• Bearbeiten, ergänzen, zusammenführen; der Papierkorb hält 30 Tage
+• Checklisten, Einkaufslisten mit wiederkehrenden Zeilen, Strichlisten mit Diagrammen, Einheiten, Personen, Konten
+• Formatieren: Überschriften, Listen, Tabellen, Codeblöcke, Kästchen zum Abhaken, Links auf andere Notizen und Orte der App
+• Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp
 
 <b>Routinen und Erinnerungen</b>
-• Jede Notiz kann Erinnerungen (einmalig) und Routinen (wiederkehrend nach einer Regel, bei Bedarf mehrmals täglich) haben. Auf Wunsch mit Vorwarnungen.
-• Alarme klingeln minutengenau, auch auf dem Sperrbildschirm, und überstehen einen Neustart. Dafür ist die Berechtigung „Wecker und Erinnerungen“ nötig.
-• Ein Alarm ohne Erledigt oder Später klingelt in festem Abstand erneut (Erneut erinnern, Standard 10 Min.), optional nach einstellbar vielen Wiederholungen als Vollbild-Alarm mit Ton.
-• Die Agenda zeigt die Routinen und Erinnerungen des Tages, verpasste Termine und die Zahl unsortierter Notizen. Sie gibt es auch als Widget.
-• Jede Routine hat einen Verlauf mit Serie und Einhaltung.
-• Routinen und Erinnerungen lassen sich in einen Gerätekalender schreiben oder als ICS-Datei exportieren.
+• Einmalige Erinnerungen und wiederkehrende Routinen (nach einer Regel, bei Bedarf mehrmals täglich); Vorwarnungen
+• Minutengenaue Alarme, auch auf dem Sperrbildschirm und nach einem Neustart (Berechtigung „Wecker und Erinnerungen“)
+• Erneut erinnern bis Erledigt oder Später (Standard alle 10 Min.); optional Vollbild-Alarm mit Ton nach einstellbar vielen Wiederholungen
+• Agenda: Routinen und Erinnerungen des Tages, verpasste, die Zahl unsortierter Notizen; auch als Widget
+• Verlauf je Routine: Serie und Einhaltung
+• In einen Gerätekalender oder als ICS-Datei
 
 <b>Abgleich und Teilen</b>
-• Telefon und Desktop gleichen sich direkt im lokalen Netz ab (TLS, gekoppelt per QR-Code oder eingetippten Code), über einen geteilten Ordner wie Syncthing oder Nextcloud (Ende-zu-Ende-verschlüsselt) oder per verschlüsselter Datei über jede App.
-• Ein einzelner Bereich lässt sich mit einer anderen Person teilen, andere nicht.
-• Dein Profil vereint alle deine Geräte. Name, eindeutiger Code und optionales Bild stehen an den Notizen, die du teilst.
-• Eine Notiz geht samt Routinen und Erinnerungen an eine Person, die sie annimmt oder ablehnt, oder als AXT-Datei an andere Apps.
+• Telefon und Desktop gleichen sich im lokalen Netz ab (TLS, gekoppelt per QR-Code oder eingetippten Code)
+• Oder über einen geteilten Ordner wie Syncthing oder Nextcloud (Ende-zu-Ende-verschlüsselt) oder per verschlüsselter Datei über jede App
+• Einen einzelnen Bereich mit einer Person teilen; andere Bereiche bleiben privat
+• Dein Profil vereint deine Geräte: Name, eindeutiger Code und optionales Bild an dem, was du teilst
+• Eine Notiz samt Routinen und Erinnerungen senden, zum Annehmen oder Ablehnen
+• Pakete mit Kopien an Menschen; AXT-Dateien an andere Apps
 
 <b>Datenschutz und Sicherheit</b>
-• Kein Konto, kein Server, keine Analyse, keine Werbung.
-• Die App nutzt das Netzwerk nur für den Abgleich, das Sprachmodell, dein Postfach und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
-• Optionale App-Sperre (PIN, Fingerabdruck) und Bereichssperren. Erfassen und Alarme gehen auch gesperrt.
-• Zugänge: Passwörter, Einmalcodes, ab Android 14 Passkeys; Autofill, Speichern in Apps und Browser.
-• Verschlüsselte Sicherungen (Argon2id, XChaCha20-Poly1305) in einen gewählten Ordner, optional wöchentlich, mit einem druckbaren Wiederherstellungsblatt. Die Android-Sicherung bei Google speichert optional nur die verschlüsselte Datei.
-• Nachlasskontakte öffnen für sie versiegelte Sicherungen nur mit ihrem Nachlassblatt.
+• Kein Konto, kein Server, keine Analyse, keine Werbung
+• Netzwerk nur für den Abgleich, das Sprachmodell, dein Postfach und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter
+• App-Sperre (PIN, Fingerabdruck) und Bereichssperren; Erfassen und Alarme gehen auch gesperrt
+• Zugänge: Passwörter, Einmalcodes und ab Android 14 Passkeys; Autofill in Apps und Browser
+• Verschlüsselte Sicherungen (Argon2id, XChaCha20-Poly1305), optional wöchentlich, mit druckbarem Wiederherstellungsblatt; die Android-Sicherung bei Google speichert optional nur die verschlüsselte Datei
+• Nachlasskontakte öffnen für sie versiegelte Sicherungen nur mit ihrem gedruckten Nachlassblatt
 
 <b>Sonstiges</b>
-• Deutsch und Englisch. Helles und dunkles Design. Text in drei Größen.
-• Kostenlos und quelloffen (Apache-2.0 oder MIT).
+• Deutsch und Englisch; helles und dunkles Design; Text in drei Größen
+• Kostenlos und quelloffen: Apache-2.0 oder MIT
 ```
 
 <!-- block id=play_privacy_url limit=255 lang=en title="Privacy policy URL" where="Policy and programs · App content · Privacy policy" -->
@@ -266,6 +275,228 @@ notizen,erinnerung,routine,alarm,wecker,gewohnheit,checkliste,einkaufsliste,spra
 
 <!-- block id=appstore_desc_en limit=4000 lang=en title="Description, English" where="Plain text" -->
 ```
+Old Brain Fix: notes, reminders and routines for the iPhone and the iPad. A desktop app for Linux, Windows and macOS uses the same data. No account, no server: everything stays on your own devices.
+
+Capture
+• Text, photo and voice Notes
+• From the Dashboard, the Capture widget on the home screen and the lock screen, or the Control Center controls for voice, text and photo
+• Text, links and pictures shared from other apps open in Capture the next time the app opens
+• Mails forwarded to your own mailbox come in as Notes (IMAP)
+• Time of capture on every Note; optional place (a Named Place such as "Home" when one matches), calendar event, and the car or headphones the sound plays through
+• Voice to text on the device: Whisper, English and German (148 MB model, downloaded once, on request)
+• Text in photos and screenshots recognised on the device (RustO)
+• Search covers transcripts and recognised text
+• Any file attached; PDFs open full screen and are searched
+
+Organising
+• Unsorted inbox, with a Nudge at a set interval; Quiet Hours at night
+• Areas and Topics (two levels) with colours and icons; nested tags such as #life/health
+• Edit, amend, merge; the trash keeps 30 days
+• Checklists, Shopping Lists with returning items, Tallies, Sessions, People, Accounts
+• Formatting: headings, lists, tables, boxes to tick, links to other Notes and places in the app
+• A home-screen widget opens an Area, Topic or Note with one tap
+
+Routines and Reminders
+• One-time Reminders and repeating Routines (recurrence rules, several times a day); Heads-ups ahead of time
+• Time-sensitive notifications with Done and Snooze
+• Re-nag until Done or snoozed (default every 10 minutes); optionally an iPhone alarm after a set number of Re-nags, through silent mode and Focus
+• Agenda: today's Routines and Reminders, missed ones, the number of Unsorted Notes; also a home-screen widget whose boxes tick without opening the app
+• History per Routine: streak and adherence
+• Appointments of the calendars you pick in the Agenda; Routines and Reminders to a calendar or as an ICS file
+
+Sync and sharing
+• Your Devices sync over the local network while the app is open (TLS, paired by QR code or typed code)
+• Or through a shared folder in iCloud Drive or Möbius Sync (end-to-end encrypted), or an encrypted file sent with any app
+• Share a single Area with another person; other Areas stay private
+• Send a Note with its Routines and Reminders, to accept or decline
+• Packs of copies, which others keep as their own
+• Notes, Reminders and Routines to and from other apps as AXT files, an open format
+
+Privacy and security
+• No account, no server, no analytics, no advertising
+• Network only for sync, the speech model, your mailbox and Ask: your question and the Notes the AI model reads go to your provider
+• App Lock (PIN, Face ID or Touch ID) and Area Locks; capture and alarms keep working while locked
+• Logins: passwords and one-time codes; takes in the password exports of other apps
+• Encrypted Backups (Argon2id, XChaCha20-Poly1305), optionally weekly, with a printable Recovery Sheet; the iPhone's own backup leaves the app's data out
+• Legacy Contacts open Backups sealed for them, only with their printed Legacy Sheet
+
+Other
+• English and German; light and dark theme; text in three sizes; iOS 26 or newer
+• Free and open source: Apache-2.0 or MIT
+```
+
+<!-- block id=appstore_desc_de limit=4000 lang=de title="Beschreibung, Deutsch" where="Plain text" -->
+```
+Old Brain Fix: Notizen, Erinnerungen und Routinen für iPhone und iPad. Eine Desktop-App für Linux, Windows und macOS nutzt dieselben Daten. Kein Konto, kein Server: Alles bleibt auf deinen eigenen Geräten.
+
+Erfassen
+• Text-, Foto- und Sprachnotizen
+• Über die Startseite, das Widget „Erfassen“ auf Start- und Sperrbildschirm oder die Steuerelemente im Kontrollzentrum für Sprache, Text und Foto
+• Aus anderen Apps geteilte Texte, Links und Bilder öffnen sich beim nächsten App-Start im Erfassen
+• An ein eigenes Postfach weitergeleitete Mails kommen als Notizen (IMAP)
+• Zeitpunkt der Erfassung an jeder Notiz; optional Ort (ein benannter Ort wie „Zuhause“), Kalendertermin und das Auto oder die Kopfhörer, über die der Ton läuft
+• Sprache zu Text auf dem Gerät: Whisper, Deutsch und Englisch (Sprachmodell 148 MB, einmalig auf Wunsch geladen)
+• Text in Fotos und Screenshots auf dem Gerät erkannt (RustO)
+• Die Suche findet auch Transkripte und erkannten Text
+• Jede Datei anhängen; ein PDF öffnet im Vollbild, sein Text wird durchsucht
+
+Ordnen
+• „Unsortiert“ als Eingang, mit Stupser in einstellbarem Abstand; die Ruhezeit nachts
+• Bereiche und Themen (zwei Ebenen) mit Farbe und Symbol; verschachtelte #Wörter wie #leben/gesundheit
+• Bearbeiten, ergänzen, zusammenführen; der Papierkorb hält 30 Tage
+• Checklisten, Einkaufslisten mit wiederkehrenden Zeilen, Strichlisten, Einheiten, Personen, Konten
+• Formatieren: Überschriften, Listen, Tabellen, Kästchen zum Abhaken, Links auf andere Notizen und Orte der App
+• Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp
+
+Routinen und Erinnerungen
+• Einmalige Erinnerungen und wiederkehrende Routinen (nach einer Regel, bei Bedarf mehrmals täglich); Vorwarnungen
+• Zeitkritische Benachrichtigungen mit Erledigt und Später
+• Erneut erinnern bis Erledigt oder Später (Standard alle 10 Min.); optional als iPhone-Alarm nach einstellbar vielen Wiederholungen, auch im Stummmodus und im Fokus
+• Agenda: Routinen und Erinnerungen des Tages, verpasste, die Zahl unsortierter Notizen; auch als Widget, dessen Kästchen sich ohne die App abhaken lassen
+• Verlauf je Routine: Serie und Einhaltung
+• Termine gewählter Kalender in der Agenda; Routinen und Erinnerungen in einen Kalender oder als ICS-Datei
+
+Abgleich und Teilen
+• Deine Geräte gleichen sich im lokalen Netz ab, solange die App offen ist (TLS, gekoppelt per QR-Code oder eingetippten Code)
+• Oder über einen geteilten Ordner in iCloud Drive oder Möbius Sync (Ende-zu-Ende-verschlüsselt) oder per verschlüsselter Datei über jede App
+• Einen einzelnen Bereich mit einer Person teilen; andere Bereiche bleiben privat
+• Eine Notiz samt Routinen und Erinnerungen als Datei senden, zum Annehmen oder Ablehnen
+• Pakete mit Kopien, die andere als ihre eigenen behalten
+• Notizen, Erinnerungen und Routinen als AXT-Dateien, ein offenes Format, an andere Apps und von ihnen
+
+Datenschutz und Sicherheit
+• Kein Konto, kein Server, keine Analyse, keine Werbung
+• Netzwerk nur für den Abgleich, das Sprachmodell, dein Postfach und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter
+• App-Sperre (PIN, Face ID oder Touch ID) und Bereichssperren; Erfassen und Alarme gehen auch gesperrt
+• Zugänge: Passwörter und Einmalcodes, auch aus Passwort-Exporten anderer Apps
+• Verschlüsselte Sicherungen (Argon2id, XChaCha20-Poly1305), optional wöchentlich, mit druckbarem Wiederherstellungsblatt; die iPhone-Datensicherung lässt die Daten der App aus
+• Nachlasskontakte öffnen für sie versiegelte Sicherungen nur mit ihrem gedruckten Nachlassblatt
+
+Sonstiges
+• Deutsch und Englisch; helles und dunkles Design; Text in drei Größen; ab iOS 26
+• Kostenlos und quelloffen: Apache-2.0 oder MIT
+```
+
+<!-- block id=appstore_privacy_url_en limit=255 lang=en title="Privacy Policy URL, English" where="App Privacy · per localization" -->
+```
+https://paxel.github.io/oldbrainfix/en/reference/privacy-policy.html
+```
+
+<!-- block id=appstore_privacy_url_de limit=255 lang=de title="Datenschutz-URL, Deutsch" where="App Privacy · German localization" -->
+```
+https://paxel.github.io/oldbrainfix/de/reference/privacy-policy.html
+```
+
+## Edits
+
+The user first took only the privacy line (the Mailbox, obf-1323, made it untrue) and rejected the Mail and place widget (obf-1329) bullets, which did not fit within 4000. The user then asked for the descriptions as short keyword bullets instead of sentences, for readers who skim. All four descriptions are rewritten that way, every live fact kept, with the corrected privacy line and the Mail and widget bullets, which now fit. The user checks and adapts them in the kit pages. Before is the live text; after is the block above.
+
+<!-- edit block=play_full_en status=accepted -->
+Changelog 1.3.0, Added: Mails forwarded to a mailbox of your own come in as Notes (obf-1323); a home screen widget opens an Area, Topic or Note (obf-1329). The user asked for keyword bullets instead of sentences.
+```
+Old Brain Fix is a note and reminder app for Android. A desktop app for Linux, Windows and macOS uses the same data. All data is stored on the user's own devices.
+
+<b>Capture</b>
+• Text, photo and voice Notes, opened from the Dashboard, home-screen widgets, Quick Settings tiles, app shortcuts, or a hardware button where the phone allows one.
+• Content shared from other apps is saved as a Note.
+• Print to Old Brain Fix from any app; the page comes in as a PDF.
+• Each Note records the time of capture. Optional: the location (as a Named Place such as "Home"), the current calendar event and the connected Bluetooth device.
+• Voice Notes are transcribed on the device with Whisper (English and German). The speech model (148 MB) is downloaded once, on request.
+• Text in photos and screenshots is recognised on the device with RustO.
+• Transcripts and recognised text are included in search.
+• Any file can be attached to a Note; a PDF opens full screen, and its text is searched.
+
+<b>Organising</b>
+• New Notes are kept in Unsorted. A notification (Nudge) reports Unsorted Notes at a set interval; Quiet Hours suppress it at night.
+• Notes are filed into Areas and Topics (two levels), each with a colour and an icon; tags nest, such as #life/health.
+• Notes can be edited, amended and merged. Deleted items stay in the trash for 30 days.
+• A Note can become a Checklist, a Shopping List whose items come back after a set time, a Tally with charts, a Session, a Person or an Account. Its text can be formatted with headings, lists, tables, code blocks, boxes to tick and links that open other Notes and places in the app.
+
+<b>Routines and Reminders</b>
+• Any Note can have Reminders (one time) and Routines (repeating by a recurrence rule, several times a day if needed). Heads-ups can warn ahead of time.
+• Alarms ring at the exact minute, also on the lock screen, and survive a restart. This requires the "Alarms & reminders" permission.
+• An alarm that is neither marked Done nor snoozed rings again at a set interval (Re-nag, default 10 minutes). Optionally, after a set number of repeats it is shown as a full-screen alarm with sound.
+• The Agenda lists today's Routines and Reminders, missed ones and the number of Unsorted Notes. It is also a home-screen widget.
+• Each Routine has a history with streak and adherence.
+• Routines and Reminders can be written to a device calendar or exported as an ICS file.
+
+<b>Sync and sharing</b>
+• Phone and desktop sync directly over the local network (TLS, paired by QR code or typed code), through a shared folder such as Syncthing or Nextcloud (end-to-end encrypted), or through an encrypted file sent with any app.
+• A single Area can be shared with another person. Other Areas are not shared.
+• Your Profile unites all of your Devices. Your name, a unique code and an optional picture show on the Notes you share with others.
+• A Note can be sent to another person as a file, with its Routines and Reminders, to accept or decline.
+• Notes, Topics or whole Areas go to people as a Pack of copies, and to other apps as AXT files.
+
+<b>Privacy and security</b>
+• No account, no server, no analytics, no advertising.
+• The app uses the network only for sync, the speech model, your mailbox and Ask: your question and the Notes the AI model reads go to your provider.
+• Optional App Lock (PIN, fingerprint) and Area Locks. Capture and alarms keep working while locked.
+• Logins keep passwords, one-time codes and, from Android 14, passkeys, and fill and save them in apps and the browser (Autofill).
+• Encrypted Backups (Argon2id, XChaCha20-Poly1305) into a chosen folder, optionally weekly, with a printable Recovery Sheet. Optionally, Android's backup to Google stores the encrypted Backup file and nothing else.
+• Legacy Contacts open your Backups, sealed for them, only with their printed Legacy Sheet.
+
+<b>Other</b>
+• English and German. Light and dark theme. Text in three sizes.
+• Free and open source, licensed under Apache-2.0 or MIT.
+```
+```
+The whole block above, in keyword bullets.
+```
+
+<!-- edit block=play_full_de status=accepted -->
+Changelog 1.3.0, Added: Mails forwarded to a mailbox of your own come in as Notes (obf-1323); a home screen widget opens an Area, Topic or Note (obf-1329). The user asked for keyword bullets instead of sentences.
+```
+Old Brain Fix ist eine Notiz- und Erinnerungs-App für Android. Eine Desktop-App für Linux, Windows und macOS nutzt dieselben Daten. Alle Daten liegen auf den eigenen Geräten.
+
+<b>Erfassen</b>
+• Text-, Foto- und Sprachnotizen, geöffnet über die Startseite, Widgets, Schnelleinstellungen, App-Verknüpfungen oder eine Hardwaretaste, wo möglich.
+• Aus anderen Apps Geteiltes wird als Notiz gespeichert.
+• Aus jeder App an Old Brain Fix drucken; die Seite kommt als PDF an.
+• Jede Notiz speichert den Zeitpunkt der Erfassung. Optional: den Ort (als benannter Ort wie „Zuhause“), den laufenden Kalendertermin und das verbundene Bluetooth-Gerät.
+• Sprachnotizen werden auf dem Gerät mit Whisper transkribiert (Deutsch und Englisch). Das Sprachmodell (148 MB) wird einmalig auf Wunsch geladen.
+• Text in Fotos und Screenshots wird auf dem Gerät mit RustO erkannt.
+• Die Suche findet auch Transkripte und erkannten Text.
+• Jede Datei lässt sich anhängen; ein PDF öffnet im Vollbild, sein Text wird durchsucht.
+
+<b>Ordnen</b>
+• Neue Notizen liegen in „Unsortiert“. Eine Benachrichtigung (Stupser) meldet sie in einstellbarem Abstand; Ruhezeiten unterdrücken sie nachts.
+• Notizen werden in Bereiche und Themen (zwei Ebenen) einsortiert, jeweils mit Farbe und Symbol; #Wörter wie #leben/gesundheit lassen sich verschachteln.
+• Notizen lassen sich bearbeiten, ergänzen und zusammenführen. Gelöschtes bleibt 30 Tage im Papierkorb.
+• Eine Notiz kann Checkliste, Einkaufsliste mit wiederkehrenden Zeilen, Strichliste, Einheit, Person oder Konto werden. Ihr Text lässt sich mit Überschriften, Listen und Tabellen formatieren.
+
+<b>Routinen und Erinnerungen</b>
+• Jede Notiz kann Erinnerungen (einmalig) und Routinen (wiederkehrend nach einer Regel, bei Bedarf mehrmals täglich) haben. Auf Wunsch mit Vorwarnungen.
+• Alarme klingeln minutengenau, auch auf dem Sperrbildschirm, und überstehen einen Neustart. Dafür ist die Berechtigung „Wecker und Erinnerungen“ nötig.
+• Ein Alarm ohne Erledigt oder Später klingelt in festem Abstand erneut (Erneut erinnern, Standard 10 Min.), optional nach einstellbar vielen Wiederholungen als Vollbild-Alarm mit Ton.
+• Die Agenda zeigt die Routinen und Erinnerungen des Tages, verpasste Termine und die Zahl unsortierter Notizen. Sie gibt es auch als Widget.
+• Jede Routine hat einen Verlauf mit Serie und Einhaltung.
+• Routinen und Erinnerungen lassen sich in einen Gerätekalender schreiben oder als ICS-Datei exportieren.
+
+<b>Abgleich und Teilen</b>
+• Telefon und Desktop gleichen sich direkt im lokalen Netz ab (TLS, gekoppelt per QR-Code oder eingetippten Code), über einen geteilten Ordner wie Syncthing oder Nextcloud (Ende-zu-Ende-verschlüsselt) oder per verschlüsselter Datei über jede App.
+• Ein einzelner Bereich lässt sich mit einer anderen Person teilen, andere nicht.
+• Dein Profil vereint alle deine Geräte. Name, eindeutiger Code und optionales Bild stehen an den Notizen, die du teilst.
+• Eine Notiz geht samt Routinen und Erinnerungen an eine Person, die sie annimmt oder ablehnt, oder als AXT-Datei an andere Apps.
+
+<b>Datenschutz und Sicherheit</b>
+• Kein Konto, kein Server, keine Analyse, keine Werbung.
+• Die App nutzt das Netzwerk nur für den Abgleich, das Sprachmodell, dein Postfach und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
+• Optionale App-Sperre (PIN, Fingerabdruck) und Bereichssperren. Erfassen und Alarme gehen auch gesperrt.
+• Zugänge: Passwörter, Einmalcodes, ab Android 14 Passkeys; Autofill, Speichern in Apps und Browser.
+• Verschlüsselte Sicherungen (Argon2id, XChaCha20-Poly1305) in einen gewählten Ordner, optional wöchentlich, mit einem druckbaren Wiederherstellungsblatt. Die Android-Sicherung bei Google speichert optional nur die verschlüsselte Datei.
+• Nachlasskontakte öffnen für sie versiegelte Sicherungen nur mit ihrem Nachlassblatt.
+
+<b>Sonstiges</b>
+• Deutsch und Englisch. Helles und dunkles Design. Text in drei Größen.
+• Kostenlos und quelloffen (Apache-2.0 oder MIT).
+```
+```
+The whole block above, in keyword bullets.
+```
+
+<!-- edit block=appstore_desc_en status=accepted -->
+Changelog 1.3.0, Added: Mails forwarded to a mailbox of your own come in as Notes (obf-1323); a home screen widget opens an Area, Topic or Note (obf-1329). The user asked for keyword bullets instead of sentences.
+```
 Old Brain Fix is a note and reminder app for the iPhone and the iPad. A desktop app for Linux, Windows and macOS uses the same data. There is no account and no server; all data is stored on the user's own devices.
 
 Capture
@@ -310,8 +541,12 @@ Other
 • English and German. Light and dark theme. Text in three sizes. iOS 26 or newer.
 • Free and open source, licensed under Apache-2.0 or MIT.
 ```
+```
+The whole block above, in keyword bullets.
+```
 
-<!-- block id=appstore_desc_de limit=4000 lang=de title="Beschreibung, Deutsch" where="Plain text" -->
+<!-- edit block=appstore_desc_de status=accepted -->
+Changelog 1.3.0, Added: Mails forwarded to a mailbox of your own come in as Notes (obf-1323); a home screen widget opens an Area, Topic or Note (obf-1329). The user asked for keyword bullets instead of sentences.
 ```
 Old Brain Fix ist eine Notiz- und Erinnerungs-App für iPhone und iPad. Eine Desktop-App für Linux, Windows und macOS nutzt dieselben Daten. Alle Daten liegen auf den eigenen Geräten.
 
@@ -356,142 +591,8 @@ Sonstiges
 • Deutsch und Englisch. Helles und dunkles Design. Text in drei Größen. Ab iOS 26.
 • Kostenlos und quelloffen (Apache-2.0 oder MIT).
 ```
-
-<!-- block id=appstore_privacy_url_en limit=255 lang=en title="Privacy Policy URL, English" where="App Privacy · per localization" -->
 ```
-https://paxel.github.io/oldbrainfix/en/reference/privacy-policy.html
-```
-
-<!-- block id=appstore_privacy_url_de limit=255 lang=de title="Datenschutz-URL, Deutsch" where="App Privacy · German localization" -->
-```
-https://paxel.github.io/oldbrainfix/de/reference/privacy-policy.html
-```
-
-## Edits
-
-1.3.0's Mailbox (obf-1323) makes the privacy line of every description untrue: the app now also talks to your own mailbox over the network. It is also a capability the Capture section would name. The place widget (obf-1329) is a new kind of widget, beside the Capture and Agenda widgets the descriptions already name; one bullet under Organising is proposed. 1.2.1 and 1.2.2 bring none, as the 1.2.2 record found. The user took the privacy edit, shortened to fit where it stands, in all four blocks, and rejected the Capture and widget bullets.
-
-Room: the four descriptions are within 13 characters of their limit, so no edit fits without a cut elsewhere, which the skill leaves to the user.
-
-- `play_full_en`: live 3996; with the privacy edit 4014, with the Capture bullet 4076, with the widget bullet 4062, with all three 4160, against 4000.
-- `play_full_de`: live 3987; with the privacy edit 4010, with the Capture bullet 4084, with the widget bullet 4073, with all three 4193, against 4000.
-- `appstore_desc_en`: live 3996; with the privacy edit 4014, with the Capture bullet 4076, with the widget bullet 4062, with all three 4160, against 4000.
-- `appstore_desc_de`: live 3992; with the privacy edit 4015, with the Capture bullet 4089, with the widget bullet 4078, with all three 4198, against 4000.
-
-<!-- edit block=play_full_en status=accepted -->
-Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now." (obf-1323)
-```
-• The app uses the network only for sync, the speech model download and Ask: your question and the Notes the AI model reads go to the provider you entered.
-```
-```
-• The app uses the network only for sync, the speech model, your mailbox and Ask: your question and the Notes the AI model reads go to your provider.
-```
-
-<!-- edit block=play_full_de status=accepted -->
-Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now." (obf-1323)
-```
-• Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
-```
-```
-• Die App nutzt das Netzwerk nur für den Abgleich, das Sprachmodell, dein Postfach und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
-```
-
-<!-- edit block=appstore_desc_en status=accepted -->
-Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now." (obf-1323)
-```
-• The app uses the network only for sync, the speech model download and Ask: your question and the Notes the AI model reads go to the provider you entered.
-```
-```
-• The app uses the network only for sync, the speech model, your mailbox and Ask: your question and the Notes the AI model reads go to your provider.
-```
-
-<!-- edit block=appstore_desc_de status=accepted -->
-Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now." (obf-1323)
-```
-• Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
-```
-```
-• Die App nutzt das Netzwerk nur für den Abgleich, das Sprachmodell, dein Postfach und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
-```
-
-<!-- edit block=play_full_en status=rejected -->
-Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now." (obf-1323)
-```
-• Print to Old Brain Fix from any app; the page comes in as a PDF.
-```
-```
-• Print to Old Brain Fix from any app; the page comes in as a PDF.
-• Mails forwarded to a mailbox of your own come in as Notes, fetched over IMAP.
-```
-
-<!-- edit block=play_full_de status=rejected -->
-Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now." (obf-1323)
-```
-• Aus jeder App an Old Brain Fix drucken; die Seite kommt als PDF an.
-```
-```
-• Aus jeder App an Old Brain Fix drucken; die Seite kommt als PDF an.
-• Mails, die du an ein eigenes Postfach weiterleitest, kommen als Notizen an, per IMAP abgeholt.
-```
-
-<!-- edit block=appstore_desc_en status=rejected -->
-Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now." (obf-1323)
-```
-• Text, links and pictures shared from other apps are kept and open in Capture the next time the app opens.
-```
-```
-• Text, links and pictures shared from other apps are kept and open in Capture the next time the app opens.
-• Mails forwarded to a mailbox of your own come in as Notes, fetched over IMAP.
-```
-
-<!-- edit block=appstore_desc_de status=rejected -->
-Changelog 1.3.0, Added: "Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now." (obf-1323)
-```
-• Aus anderen Apps geteilte Texte, Links und Bilder öffnen sich beim nächsten App-Start im Erfassen.
-```
-```
-• Aus anderen Apps geteilte Texte, Links und Bilder öffnen sich beim nächsten App-Start im Erfassen.
-• Mails, die du an ein eigenes Postfach weiterleitest, kommen als Notizen an, per IMAP abgeholt.
-```
-
-<!-- edit block=play_full_en status=rejected -->
-Changelog 1.3.0, Added: "A home screen widget opens an Area, Topic or Note with one tap; one in a locked Area shows only "Locked"." (obf-1329)
-```
-• Notes are filed into Areas and Topics (two levels), each with a colour and an icon; tags nest, such as #life/health.
-```
-```
-• Notes are filed into Areas and Topics (two levels), each with a colour and an icon; tags nest, such as #life/health.
-• A home-screen widget opens an Area, Topic or Note with one tap.
-```
-
-<!-- edit block=play_full_de status=rejected -->
-Changelog 1.3.0, Added: "A home screen widget opens an Area, Topic or Note with one tap; one in a locked Area shows only "Locked"." (obf-1329)
-```
-• Notizen werden in Bereiche und Themen (zwei Ebenen) einsortiert, jeweils mit Farbe und Symbol; #Wörter wie #leben/gesundheit lassen sich verschachteln.
-```
-```
-• Notizen werden in Bereiche und Themen (zwei Ebenen) einsortiert, jeweils mit Farbe und Symbol; #Wörter wie #leben/gesundheit lassen sich verschachteln.
-• Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp.
-```
-
-<!-- edit block=appstore_desc_en status=rejected -->
-Changelog 1.3.0, Added: "A home screen widget opens an Area, Topic or Note with one tap; one in a locked Area shows only "Locked"." (obf-1329)
-```
-• Notes are filed into Areas and Topics (two levels), each with a colour and an icon; tags nest, such as #life/health.
-```
-```
-• Notes are filed into Areas and Topics (two levels), each with a colour and an icon; tags nest, such as #life/health.
-• A home-screen widget opens an Area, Topic or Note with one tap.
-```
-
-<!-- edit block=appstore_desc_de status=rejected -->
-Changelog 1.3.0, Added: "A home screen widget opens an Area, Topic or Note with one tap; one in a locked Area shows only "Locked"." (obf-1329)
-```
-• Notizen werden in Bereiche und Themen (zwei Ebenen) einsortiert, jeweils mit Farbe und Symbol; #Wörter wie #leben/gesundheit lassen sich verschachteln.
-```
-```
-• Notizen werden in Bereiche und Themen (zwei Ebenen) einsortiert, jeweils mit Farbe und Symbol; #Wörter wie #leben/gesundheit lassen sich verschachteln.
-• Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp.
+The whole block above, in keyword bullets.
 ```
 
 ## Screenshots: Play
