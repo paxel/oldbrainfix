@@ -80,7 +80,7 @@ class WidgetLinksTests: XCTestCase {
 
   func testTheCaptureModesAreThoseOfCaptureRequests() {
     // lib/src/capture_requests.dart's CaptureMode names.
-    XCTAssertEqual(Set(WidgetLink.modes), ["text", "voice", "photo"])
+    XCTAssertEqual(Set(WidgetLink.modes), ["text", "voice", "photo", "ask"])
   }
 }
 

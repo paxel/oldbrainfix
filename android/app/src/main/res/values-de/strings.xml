@@ -8,6 +8,8 @@
     <string name="capture_photo">Fotonotiz</string>
     <string name="capture_all">Sprache, Text, Foto</string>
     <string name="capture_widget_description">Öffnet die Erfassung mit einem Tipp.</string>
+    <string name="capture_ask">Fragen</string>
+    <string name="capture_ask_description">Öffnet Fragen mit einem Tipp.</string>
     <!-- A Tally's home-screen shortcut without a name (#284). -->
     <string name="tally_shortcut">Strichliste</string>
     <string name="agenda_widget">Agenda</string>

@@ -8,7 +8,7 @@ import org.junit.Test
 class CaptureModesTest {
     @Test
     fun `each mode's action asks for that mode`() {
-        for (mode in listOf(CaptureModes.TEXT, CaptureModes.VOICE, CaptureModes.PHOTO)) {
+        for (mode in listOf(CaptureModes.TEXT, CaptureModes.VOICE, CaptureModes.PHOTO, CaptureModes.ASK)) {
             assertEquals(mode, CaptureModes.of(CaptureModes.action(mode), 0))
         }
     }
@@ -17,8 +17,8 @@ class CaptureModesTest {
     fun `the actions differ per mode`() {
         assertEquals("io.github.paxel.oldbrainfix.action.CAPTURE_VOICE", CaptureModes.action(CaptureModes.VOICE))
         assertEquals(
-            3,
-            listOf(CaptureModes.TEXT, CaptureModes.VOICE, CaptureModes.PHOTO).map(CaptureModes::action).toSet().size,
+            4,
+            listOf(CaptureModes.TEXT, CaptureModes.VOICE, CaptureModes.PHOTO, CaptureModes.ASK).map(CaptureModes::action).toSet().size,
         )
     }
 

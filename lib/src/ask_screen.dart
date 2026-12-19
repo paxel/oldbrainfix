@@ -1193,27 +1193,31 @@ class _AskScreenState extends State<AskScreen> {
             children: [
               // A row of its own over the field: beside it the phone has
               // no room for a model's name (obf-1249).
+              // The Ask widget's tip (obf-1337) follows the model's.
               Spotlight(
-                id: 'ask-model',
-                child: DropdownMenu<String>(
-                  key: const ValueKey('ask-model'),
-                  controller: _model,
-                  focusNode: _modelFocus,
-                  enabled: asking == null,
-                  expandedInsets: EdgeInsets.zero,
-                  enableFilter: true,
-                  // A name typed stays as typed, never a row's.
-                  enableSearch: false,
-                  label: Text(t.phoneAskBotModel),
-                  // Filled as every field on the question marks.
-                  inputDecorationTheme: theme.inputDecorationTheme.copyWith(
-                    border: const OutlineInputBorder(),
+                id: 'ask-widget',
+                child: Spotlight(
+                  id: 'ask-model',
+                  child: DropdownMenu<String>(
+                    key: const ValueKey('ask-model'),
+                    controller: _model,
+                    focusNode: _modelFocus,
+                    enabled: asking == null,
+                    expandedInsets: EdgeInsets.zero,
+                    enableFilter: true,
+                    // A name typed stays as typed, never a row's.
+                    enableSearch: false,
+                    label: Text(t.phoneAskBotModel),
+                    // Filled as every field on the question marks.
+                    inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+                      border: const OutlineInputBorder(),
+                    ),
+                    textInputAction: TextInputAction.done,
+                    dropdownMenuEntries: _rows ??= _modelRows(t),
+                    onSelected: (model) {
+                      if (model != null) unawaited(_pickModel(model));
+                    },
                   ),
-                  textInputAction: TextInputAction.done,
-                  dropdownMenuEntries: _rows ??= _modelRows(t),
-                  onSelected: (model) {
-                    if (model != null) unawaited(_pickModel(model));
-                  },
                 ),
               ),
               const SizedBox(height: 8),

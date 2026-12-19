@@ -10231,6 +10231,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp.';
 
   @override
+  String get spotAskWidget =>
+      'Mit dem Widget „Fragen“ auf dem Startbildschirm fragst du mit einem Tipp.';
+
+  @override
   String get dashboardLogins => 'Zugänge';
 
   @override

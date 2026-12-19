@@ -541,6 +541,7 @@
   "spotDeskNoteFavourite": "Steht Favorit auf Ein, erscheint diese Notiz in den Favoriten auf der Startseite.",
   "spotDashboardFavourites": "„Zu Favoriten hinzufügen“ im Menü eines Bereichs, Themas oder einer Karte listet es hier.",
   "spotDeskNoteFormatBar": "Die Formatleiste färbt, hebt hervor, verdeckt, kreist ein, zeichnet Pfeile und fügt Bilder ein.",
+  "spotDeskAskWidget": "Auf dem Handy öffnet ein Widget auf dem Startbildschirm Fragen mit einem Tipp.",
   "spotDeskDashboardPlaceWidget": "Auf dem Handy öffnet ein Widget auf dem Startbildschirm Bereich, Thema oder Notiz mit einem Tipp.",
   "spotDeskNoteLoginPassword": "Ein auf dem Android-Handy in einer anderen App gesendetes Passwort landet in seinem Zugang.",
   "spotDeskNoteLoginCode": "Füge den Link des QR-Codes einer Website ein; dann steht der Einmalcode zum Kopieren da.",

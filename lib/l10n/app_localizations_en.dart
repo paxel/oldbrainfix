@@ -10120,6 +10120,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'A home screen widget opens an Area, Topic or Note with one tap.';
 
   @override
+  String get spotAskWidget =>
+      'Put the Ask widget on your home screen to ask with one tap.';
+
+  @override
   String get dashboardLogins => 'Logins';
 
   @override

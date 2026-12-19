@@ -2,8 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
-/// Which capture screen a quick entry point opens.
-enum CaptureMode { text, voice, photo }
+/// Which capture screen a quick entry point opens; [ask] opens Ask
+/// instead (obf-1337).
+enum CaptureMode { text, voice, photo, ask }
 
 /// The platform seam for the quick entry points: app shortcuts, Quick
 /// Settings tiles, widgets and hardware buttons, each asking for one

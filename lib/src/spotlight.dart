@@ -190,6 +190,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('ask-new-chat', (t) => t.spotAskNewChat),
     // tip for obf-1288: Review shows what Ask changed, kept only once accepted.
     SpotlightItem('ask-review', (t) => t.spotAskReview),
+    // tip for obf-1337: a home screen widget opens Ask with one tap.
+    SpotlightItem('ask-widget', (t) => t.spotAskWidget),
   ],
   // The Sync page (obf-1298).
   'sync': [

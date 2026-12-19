@@ -11,6 +11,9 @@
     <string name="capture_photo">Photo note</string>
     <string name="capture_all">Voice, text, photo</string>
     <string name="capture_widget_description">Opens Capture with one tap.</string>
+    <!-- The Ask widget and the capture bar's fourth button (obf-1337, obf-1338). -->
+    <string name="capture_ask">Ask</string>
+    <string name="capture_ask_description">Opens Ask with one tap.</string>
     <!-- A Tally's home-screen shortcut without a name (#284). -->
     <string name="tally_shortcut">Tally</string>
     <string name="agenda_widget">Agenda</string>

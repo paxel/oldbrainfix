@@ -15,6 +15,7 @@ import 'agenda_rows.dart';
 import 'agenda_widget.dart';
 import 'agenda_reader.dart';
 import 'alarm_platform.dart';
+import 'ask_screen.dart' show openAsk;
 import 'alarm_sync.dart';
 import 'announcements.dart';
 import 'app_lock.dart';
@@ -854,6 +855,10 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
         final mode = await widget.requests.take();
         if (mode == null || !mounted) return;
         _closeFan();
+        if (mode == CaptureMode.ask) {
+          await openAsk(context, widget.notes.store);
+          continue;
+        }
         await captureNote(
           context,
           widget.notes,

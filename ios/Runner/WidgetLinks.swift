@@ -19,7 +19,7 @@ enum WidgetLink: Equatable {
   static let scheme = "oldbrainfix"
 
   /// The capture modes, as lib/src/capture_requests.dart names them.
-  static let modes = ["voice", "text", "photo"]
+  static let modes = ["voice", "text", "photo", "ask"]
 
   /// A Note's link, and an Area's or a Topic's, as AppLink in the core
   /// writes them.

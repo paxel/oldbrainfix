@@ -526,6 +526,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "ask-review",
                 text: L10n::spot_ask_review,
             },
+            // tip for obf-1337: on the phone a home screen widget opens Ask with one tap.
+            Tip {
+                id: "ask-widget",
+                anchor: "ask-model",
+                text: L10n::spot_desk_ask_widget,
+            },
         ],
     },
     Screen {

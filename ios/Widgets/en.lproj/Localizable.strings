@@ -14,11 +14,13 @@
 "capture.voice" = "Voice note";
 "capture.text" = "Text note";
 "capture.photo" = "Photo note";
+"capture.ask" = "Ask";
 
 /* The short names on a small widget. */
 "capture.voiceShort" = "Voice";
 "capture.textShort" = "Text";
 "capture.photoShort" = "Photo";
+"capture.askShort" = "Ask";
 
 /* What the widget's actions are called where iOS names them. */
 "intent.tick" = "Check off";

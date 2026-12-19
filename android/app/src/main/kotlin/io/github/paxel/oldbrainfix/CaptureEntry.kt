@@ -22,7 +22,10 @@ object CaptureModes {
     const val TEXT = "text"
     const val VOICE = "voice"
     const val PHOTO = "photo"
-    private val all = listOf(TEXT, VOICE, PHOTO)
+
+    /** Not a capture screen: Ask (obf-1337), from its widget and the bar. */
+    const val ASK = "ask"
+    private val all = listOf(TEXT, VOICE, PHOTO, ASK)
     private const val PREFIX = "io.github.paxel.oldbrainfix.action.CAPTURE_"
 
     /** The intent action that asks for [mode]'s capture screen. */
@@ -134,6 +137,9 @@ class VoiceCaptureWidget :
 
 class PhotoCaptureWidget :
     CaptureWidget(R.layout.widget_capture_photo, listOf(R.id.capture_photo to CaptureModes.PHOTO))
+
+class AskCaptureWidget :
+    CaptureWidget(R.layout.widget_capture_ask, listOf(R.id.capture_ask to CaptureModes.ASK))
 
 /** Voice, text and photo side by side. */
 class CaptureBarWidget :

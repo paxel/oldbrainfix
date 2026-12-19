@@ -12,6 +12,7 @@ struct OldBrainFixWidgets: WidgetBundle {
     VoiceCaptureControl()
     TextCaptureControl()
     PhotoCaptureControl()
+    AskCaptureControl()
     PlaceWidget()
   }
 }

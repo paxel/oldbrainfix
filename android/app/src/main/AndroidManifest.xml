@@ -333,6 +333,17 @@
                 android:resource="@xml/widget_capture_text" />
         </receiver>
         <receiver
+            android:name=".AskCaptureWidget"
+            android:label="@string/capture_ask"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_capture_ask" />
+        </receiver>
+        <receiver
             android:name=".PhotoCaptureWidget"
             android:label="@string/capture_photo"
             android:exported="false">

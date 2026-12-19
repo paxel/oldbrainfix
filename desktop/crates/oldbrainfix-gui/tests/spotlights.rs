@@ -246,10 +246,11 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
         ["all-routines-export"]
     );
     // 1.1.0's tips of the Ask panel's model box (obf-1249) and New chat
-    // (obf-1232), and 1.2.0's of Review of what Ask changed (obf-1288).
+    // (obf-1232), 1.2.0's of Review of what Ask changed (obf-1288), and
+    // 1.3.0's of the phone's Ask widget (obf-1337).
     assert_eq!(
         due(&store, spotlight::ASK)?,
-        ["ask-model", "ask-new-chat", "ask-review"]
+        ["ask-model", "ask-new-chat", "ask-review", "ask-widget"]
     );
     // 1.1.0's tip of Grooming's empty Areas and Topics (obf-1250), and
     // 1.2.0's of its Persons that are one (obf-1282).
