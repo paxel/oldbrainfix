@@ -33,6 +33,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - The install page shows Google Play and the App Store with badges and QR codes; the iPhone app is no longer called testers-only. ([obf-1333](https://github.com/paxel/oldbrainfix/issues/669))
 - On Windows, the desktop app shows its icon in the taskbar, the Start menu and Explorer. ([obf-1340](https://github.com/paxel/oldbrainfix/issues/676))
 - On macOS, a click on the Dock icon brings the desktop app's window back after it was closed. ([obf-1341](https://github.com/paxel/oldbrainfix/issues/677))
+- On Linux, a Markdown file opened from the command line shows in its viewer in front, no longer behind the main window. ([obf-1342](https://github.com/paxel/oldbrainfix/issues/678))
 
 ---
 

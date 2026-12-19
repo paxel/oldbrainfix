@@ -26,7 +26,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use oldbrainfix_core::{Notes, OwnProfile, Places, SigningKey, Store};
 use oldbrainfix_gui::l10n::L10n;
-use oldbrainfix_gui::md_view::{Asked, Viewer};
+use oldbrainfix_gui::md_view::{self, Asked, Viewer};
 use oldbrainfix_gui::{App, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -164,6 +164,40 @@ fn a_file_handed_over_shows_as_it_reads_and_nothing_goes_into_the_store() -> Tes
     harness.run_steps(4);
     assert_eq!(harness.state().markdown_viewers().len(), 1);
     assert_eq!(store.all_entries()?.len(), before);
+    Ok(())
+}
+
+/// The main window has the keyboard.
+fn main_focused(harness: &mut Harness<'_, App>) {
+    harness
+        .input_mut()
+        .viewports
+        .entry(egui::ViewportId::ROOT)
+        .or_default()
+        .focused = Some(true);
+}
+
+#[test]
+fn a_viewer_just_opened_takes_the_front_back_from_the_main_window() -> TestResult {
+    // The main window comes up for a handed-over file too, at a start
+    // even after the viewer; for a few seconds the viewer asks for the
+    // front whenever the main window has the keyboard (obf-1342).
+    let store = store()?;
+    let (_dir, garden) = vault();
+    let handed = Arc::default();
+    let mut harness = window(&store, Arc::clone(&handed));
+    main_focused(&mut harness);
+    handed.lock().unwrap().push(garden);
+    harness.step();
+    harness.step();
+    assert!(harness.state().markdown_viewers()[0].forward);
+    // Later the main window keeps the front it is given.
+    // A step is a quarter of a second of the window's time.
+    harness.run_steps((md_view::FRONTING_SECONDS * 4.0) as usize + 4);
+    main_focused(&mut harness);
+    harness.step();
+    harness.step();
+    assert!(!harness.state().markdown_viewers()[0].forward);
     Ok(())
 }
 

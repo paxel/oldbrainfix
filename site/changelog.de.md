@@ -32,6 +32,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Die Seite Installieren zeigt Google Play und den App Store mit Abzeichen und QR-Codes; die iPhone-App heißt nicht mehr nur für Testende. ([obf-1333](https://github.com/paxel/oldbrainfix/issues/669))
 - Unter Windows zeigt die Desktop-App ihr Symbol in der Taskleiste, im Startmenü und im Explorer. ([obf-1340](https://github.com/paxel/oldbrainfix/issues/676))
 - Unter macOS holt ein Klick auf das Dock-Symbol das Fenster der Desktop-App zurück, nachdem es geschlossen wurde. ([obf-1341](https://github.com/paxel/oldbrainfix/issues/677))
+- Unter Linux zeigt sich eine über die Befehlszeile geöffnete Markdown-Datei in ihrem Betrachter vorne, nicht mehr hinter dem Hauptfenster. ([obf-1342](https://github.com/paxel/oldbrainfix/issues/678))
 
 ## [1.2.2] - 2026-12-16
 

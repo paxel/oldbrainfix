@@ -18824,6 +18824,7 @@ impl App {
         }
         let t = self.t;
         let importing = self.import.running();
+        let main_focused = ctx.input(|i| i.viewport().focused) == Some(true);
         let mut asked = Vec::new();
         self.viewers.retain_mut(|viewer| {
             if std::mem::take(&mut viewer.forward) {
@@ -18842,6 +18843,21 @@ impl App {
                     asked
                 });
             asked.append(&mut wanted);
+            // Just opened, it is to end up over the main window, which
+            // comes up for a handed-over file too, at a start even after
+            // it: for a few seconds, whenever the main window has the
+            // keyboard and it has not, it asks for the front (obf-1342).
+            let now = ctx.input(|i| i.time);
+            let until = *viewer
+                .fronting_until
+                .get_or_insert(now + md_view::FRONTING_SECONDS);
+            if now < until {
+                let own = ctx.input_for(viewer.viewport, |i| i.viewport().focused);
+                if main_focused && own != Some(true) {
+                    viewer.forward = true;
+                }
+                ctx.request_repaint_after(std::time::Duration::from_millis(300));
+            }
             open
         });
         for ask in asked {
