@@ -19,6 +19,7 @@ import 'look.dart' show ControlBelow;
 import 'pack_screen.dart' show packTickActions;
 import 'page_bar.dart';
 import 'place_names.dart';
+import 'profile_card.dart' show showCardOpened;
 import 'routine_editor_screen.dart' show deviceWallClock;
 import 'schedule_text.dart';
 import 'spotlight.dart';
@@ -31,7 +32,8 @@ import 'tap_mark.dart';
 /// 0085), who it is from, and where they go, Unsorted at first; "Take
 /// it" makes the ticked ones Notes there. The first file of an app asks
 /// with Accept and Decline and "Always take from this sender" ticked
-/// (obf-1033); a Remembered sender's file is taken on opening.
+/// (obf-1033); a Remembered sender's file is taken on opening. A file of
+/// a Profile opens the person's Profile instead (obf-1332).
 
 /// Whether [head], a file's first bytes, opens an Avro object container,
 /// as every AXT file does (AXT `spec/envelope.md`, section 9): a file is
@@ -126,6 +128,16 @@ Future<void> openAxtBytes(
     return;
   } finally {
     stop.clear();
+  }
+  // A Profile goes as a record of its own (obf-1332, ADR 0088): a file
+  // holding one adds the person as a card file does and is no page of
+  // records to take; nothing else of it is taken.
+  if (file.profileCards.isNotEmpty) {
+    for (final opened in AxtFiles(store).openProfiles(file)) {
+      if (!context.mounted) return;
+      await showCardOpened(context, opened, replace: false);
+    }
+    return;
   }
   // A Remembered sender's file is taken whole into Unsorted, nothing
   // asked and no page opened (ADR 0085); one refused shows its page, so

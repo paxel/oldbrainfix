@@ -28,12 +28,30 @@ test("both languages hold the same pages and boxes in the same order, the start 
   assert.equal(start.summary, undefined);
   const box = start.boxes.find((b) => b.box === "start-new");
   assert.equal(box.lines[0], "## Start new (oldbrainfix://guide/getting-started#start-new)");
-  assert.equal(box.lines[1], "Start with an empty app and the Areas you pick.");
-  assert.ok(box.lines.includes("Phone:") && box.lines.includes("Desktop:") && box.lines.includes("More details:"));
+  assert.equal(box.lines[1], "Begin with an empty app and the Areas you pick from the Starter Set.");
+  assert.ok(box.lines.includes("Phone:") && box.lines.includes("Desktop:"));
   assert.equal(box.lines[box.lines.indexOf("Phone:") + 1], "1. Tap New to Old Brain Fix.");
+  assert.match(box.lines.at(-1), /^\d+\. /, "the desktop's last step ends the box");
   const neu = bundle.de.find((p) => p.page === "getting-started").boxes[0];
   assert.equal(neu.lines[0], "## Neu anfangen (oldbrainfix://guide/getting-started#neu-anfangen)");
-  assert.ok(neu.lines.includes("Handy:") && neu.lines.includes("Mehr Details:"));
+  assert.ok(neu.lines.includes("Handy:") && neu.lines.includes("Desktop:"));
+  // Its compendium section by its name, which the anchor need not be (obf-1336).
+  assert.equal(neu.name, "start-new");
+  assert.equal(start.boxes.find((b) => b.box === "add-a-device-of-mine").name, "add-device");
+});
+
+test("every box holds its steps on each Device apart from its compendium section, which is never empty", () => {
+  const devices = { en: ["Phone:", "Desktop:"], de: ["Handy:", "Desktop:"] };
+  for (const [lang, pages] of Object.entries(guideBundle())) {
+    for (const page of pages) {
+      for (const box of page.boxes) {
+        const where = `${lang} ${page.page}#${box.box}`;
+        assert.ok(devices[lang].every((d) => box.lines.includes(d)), where);
+        assert.ok(box.deep.length > 0 && box.deep.every((l) => l.trim()), where);
+        assert.match(box.name, /^[a-z0-9-]+$/, where);
+      }
+    }
+  }
 });
 
 test("a fragment reads as lines: paragraphs, headings and items, inline tags and pictures gone", () => {

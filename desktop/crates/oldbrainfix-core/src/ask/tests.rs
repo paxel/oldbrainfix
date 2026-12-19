@@ -614,6 +614,8 @@ fn the_system_prompt_answers_only_from_the_notes_read_with_a_link_for_each() {
         "First decide which of the two the question is about",
         "is not about the Notes: never call find_notes for it",
         "Call read_guide with {}",
+        // Its details when the box does not answer enough (obf-1336).
+        "when that box does not answer in enough detail, call read_compendium with the same page and box",
         "Answer briefly from the guide only",
         "linking the box you used with the address read_guide gives",
         "Do these steps for every other question, which is about the Notes:",
@@ -1167,6 +1169,31 @@ fn a_model_that_read_the_guide_is_told_neither_to_search_nor_to_read() -> TestRe
     assert_eq!(asked.answer.text, "I explain the app.");
     assert_eq!(
         last_said(&empty, 3),
+        json!(answer_again("How can you help me?"))
+    );
+    Ok(())
+}
+
+#[test]
+fn a_model_that_read_the_compendium_is_told_neither_to_search_nor_to_read() -> TestResult {
+    // obf-1336.
+    let store = store();
+    Notes::new(&store).capture("Help with the garden", None, None)?;
+    let fake = Fake::new(vec![
+        openai_call("c1", "find_notes", json!({"words": ["help"]})),
+        openai_call(
+            "c2",
+            "read_compendium",
+            json!({"page": "getting-started", "box": "start-new"}),
+        ),
+        openai_said(""),
+        openai_said("I explain the app."),
+    ]);
+    let asked = ask(&store, &fake, openai(""), "How can you help me?")?;
+    assert_eq!(asked.answer.text, "I explain the app.");
+    assert_eq!(fake.bodies().len(), 4);
+    assert_eq!(
+        last_said(&fake, 3),
         json!(answer_again("How can you help me?"))
     );
     Ok(())

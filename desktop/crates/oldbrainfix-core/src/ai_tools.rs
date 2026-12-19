@@ -11,7 +11,10 @@
 //! a Tally's entries, the ticks of Lines and Boxes, the check-offs, a
 //! Session's picks and the eaten Frogs, is only read, each with its date.
 //! Nothing reaches other people: no sending, sharing, Profile cards nor
-//! blocking, and settings are only read. Of a Login they read its
+//! blocking, and settings are only read but the person's categories, an
+//! Account's import columns and the mailbox's server, port and username
+//! (obf-1323, ADR 0089), whose password they never read nor write. Of a
+//! Login they read its
 //! username and addresses, its password and one-time code only when
 //! `read_note` is asked for them, never its passkeys; they make a Note a
 //! Login and set its values (obf-1260). They star and unstar Areas,
@@ -297,7 +300,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "read_settings",
-            "Reads this Device's settings: the Re-nag interval, the Nudge's repeat, Quiet Hours, from when all-day Routines and Reminders remind (allDayFrom, HH:MM; before it they only show on the Agenda), whether alerts are on, whether the Agenda hides what is checked instead of striking it through (agendaHidesChecked), whether text, icons and tap targets show 1.3 times their size (fatFingers), how large the text of Notes, Lines, Sections, the Agenda's rows and Ask's answers shows, on top of that (textSize: normal, larger at 1.15 or largest at 1.3 times), whether the screens show their tips, each explaining one button once (tipsOn: Show tips; off, no screen shows one), after how many seconds of a pause a voice recording on this Device ends on its own once something was said, kept as Stop keeps it (recordingPauseSeconds: 2, 3, 5 or 10; null while it is Off, as by default, and pauses are ignored), whether Done on a one-time Reminder that is a plain Note's only Routine or Reminder moves the Note to the trash, a setting of the person kept on all of their own Devices (trashesDoneReminder), when today's quiet day ends, a setting of the person too, on which nothing notifies while the Agenda still shows everything (quietDayUntil: midnight, or when End was tapped, as an instant; null while today is not quiet), whether the person chose Simple or Advanced, a setting of the person too (features: simple or advanced; Simple only hides making Tallies, Sessions, Frogs and Topics, the format bar and Shared Area roles in the apps, while every set-up tool here stays available either way), the grammars the person added to colour code in more languages, a setting of the person too (grammars: each one's name and scope; one of a built-in language's scope replaces the built-in one; they are added and removed in the apps only), what the quick note shows besides its text (quickNote: each control switched on, and whether the three Nudge buttons show instead of a single Save), the theme (system, light or dark), who may connect to this port (aiReach: local for this computer only, docker for Docker containers on this computer), whether this port stays open for the next task after the user accepts or rejects one (aiKeepsOpen), whether the user switched on AI (experimental) on this computer (aiOn: the Ask panel and the phone's questions; this port works either way), whether the Ask panel lets an OpenAI-compatible provider's model think before it answers (askThinks: off asks it not to), the model the Ask panel asks now, which stays until the user picks another (askModel; null while none is named), and the models the user removed from the list the provider offers (askModelsRemoved); never the provider's address or key. They cannot be changed here.",
+            "Reads this Device's settings: the Re-nag interval, the Nudge's repeat, Quiet Hours, from when all-day Routines and Reminders remind (allDayFrom, HH:MM; before it they only show on the Agenda), whether alerts are on, whether the Agenda hides what is checked instead of striking it through (agendaHidesChecked), whether text, icons and tap targets show 1.3 times their size (fatFingers), how large the text of Notes, Lines, Sections, the Agenda's rows and Ask's answers shows, on top of that (textSize: normal, larger at 1.15 or largest at 1.3 times), whether the screens show their tips, each explaining one button once (tipsOn: Show tips; off, no screen shows one), after how many seconds of a pause a voice recording on this Device ends on its own once something was said, kept as Stop keeps it (recordingPauseSeconds: 2, 3, 5 or 10; null while it is Off, as by default, and pauses are ignored), whether Done on a one-time Reminder that is a plain Note's only Routine or Reminder moves the Note to the trash, a setting of the person kept on all of their own Devices (trashesDoneReminder), when today's quiet day ends, a setting of the person too, on which nothing notifies while the Agenda still shows everything (quietDayUntil: midnight, or when End was tapped, as an instant; null while today is not quiet), whether the person chose Simple or Advanced, a setting of the person too (features: simple or advanced; Simple only hides making Tallies, Sessions, Frogs and Topics, the format bar and Shared Area roles in the apps, while every set-up tool here stays available either way), how the apps write dates in numbers, a setting of the person too (dateStyle: language as the app's language does, dmy for 15.12.2026, ymd for 2026-12-15, mdy for 12/15/2026), the grammars the person added to colour code in more languages, a setting of the person too (grammars: each one's name and scope; one of a built-in language's scope replaces the built-in one; they are added and removed in the apps only), what the quick note shows besides its text (quickNote: each control switched on, and whether the three Nudge buttons show instead of a single Save), the theme (system, light or dark), who may connect to this port (aiReach: local for this computer only, docker for Docker containers on this computer), whether this port stays open for the next task after the user accepts or rejects one (aiKeepsOpen), whether the user switched on AI (experimental) on this computer (aiOn: the Ask panel and the phone's questions; this port works either way), whether the Ask panel lets an OpenAI-compatible provider's model think before it answers (askThinks: off asks it not to), the model the Ask panel asks now, which stays until the user picks another (askModel; null while none is named), and the models the user removed from the list the provider offers (askModelsRemoved); never the provider's address or key. They cannot be changed here.",
             true,
             json!({}),
             &[],
@@ -533,8 +536,36 @@ pub fn tools() -> Vec<Value> {
     all.extend(person_tools());
     all.extend(account_tools());
     all.extend(category_tools());
+    all.extend(mailbox_tools());
     all.extend(data_tools());
     all
+}
+
+/// The tools that read the mailbox Mails are fetched from and set it up
+/// (obf-1323, ADR 0089): its server, port and username. Its password is
+/// never handed out nor written here; a password kept stays while the
+/// server and username stay. None fetches.
+fn mailbox_tools() -> Vec<Value> {
+    vec![
+        tool(
+            "read_mailbox",
+            "Reads the mailbox the user forwards Mails to, which the app fetches into Notes in the Area Mail: its server (host), port and username, whether a password is kept (hasPassword; the password itself is never read), and the id of the Area Mail (area, null when Hidden from AI); null when none is set up. A change drafted here shows only once accepted.",
+            true,
+            json!({}),
+            &[],
+        ),
+        tool(
+            "set_up_mailbox",
+            "Sets up the mailbox the user forwards Mails to: its IMAP server over TLS (host), port and username. The password is never set here: the user types it in the app. A password kept stays while the server and username stay; with another server or username the user types it again. The Mails go into the Area Mail the mailbox has, made with the first Mail.",
+            false,
+            json!({
+                "host": string("The IMAP server, such as imap.example.org"),
+                "port": {"description": "The port of IMAP over TLS, 993 when left out", "type": "integer"},
+                "username": string("The username, often the mail address"),
+            }),
+            &["host", "username"],
+        ),
+    ]
 }
 
 /// A Tally's field as a tool takes it.
@@ -1183,9 +1214,10 @@ fn data_tools() -> Vec<Value> {
 /// which an AI Task drafts. Its `list_notes` is the phone's
 /// ([`READ_TOOLS`], obf-1224), titles without text, not the AI port's,
 /// which hands out every Note's text at once; a Tally's entries, the
-/// latest 200 (obf-1225); the user guide (obf-1223); no `read_photo`:
+/// latest 200 (obf-1225); the user guide (obf-1223) and its compendium
+/// (obf-1336); no `read_photo`:
 /// only what the model finds and reads is sent.
-pub const ASK_TOOLS: [&str; 16] = [
+pub const ASK_TOOLS: [&str; 17] = [
     "find_notes",
     "list_new",
     "list_notes",
@@ -1198,6 +1230,7 @@ pub const ASK_TOOLS: [&str; 16] = [
     "read_tally_entries",
     "read_transactions",
     "read_guide",
+    "read_compendium",
     "file_note",
     "add_area",
     "add_topic",
@@ -1743,7 +1776,7 @@ impl Store {
     /// ([`Store::open_ai_task`]) into `task`, where it and every later one
     /// are drafted as [`Store::ai_tool`] drafts them. A tool the panel does
     /// not offer, or one that fails, says why in an output marked as an
-    /// error. `read_guide` reads the English guide
+    /// error. `read_guide` and `read_compendium` read the English guide
     /// ([`Store::ask_tool_in`]).
     pub fn ask_tool(
         &self,
@@ -1755,8 +1788,9 @@ impl Store {
         self.ask_tool_in(name, args, wall, task, "en")
     }
 
-    /// [`Store::ask_tool`], `read_guide` reading the guide in `language`,
-    /// the app's, English where the guide has none (obf-1223). A tool of
+    /// [`Store::ask_tool`], `read_guide` and `read_compendium` reading the
+    /// guide in `language`, the app's, English where the guide has none
+    /// (obf-1223, obf-1336). A tool of
     /// the phone's read set opens no AI Task, also one the AI port has
     /// not.
     pub fn ask_tool_in(
@@ -2464,6 +2498,10 @@ impl Store {
                         .into_iter()
                         .map(|section| section.name())
                         .collect::<Vec<_>>(),
+                    "dateStyle": match PersonSettings::new(self).date_style()? {
+                        crate::DateStyle::Language => "language",
+                        style => style.wire(),
+                    },
                     "features": if PersonSettings::new(self).advanced()? {
                         "advanced"
                     } else {
@@ -2512,6 +2550,21 @@ impl Store {
                     // Read only, as every setting (ADR 0026, obf-1044).
                     "quietDayUntil": PersonSettings::new(self).quiet_until(wall)?.map(dart_iso),
                 }))
+            }
+            // The mailbox (obf-1323, ADR 0089), from the log alone, as the
+            // categories are; never its password.
+            "read_mailbox" => {
+                let setup = crate::mail::Mail::new(self).setup()?;
+                ToolOutput::json(&match setup {
+                    None => Value::Null,
+                    Some(setup) => json!({
+                        "area": (!self.ai_hides(&setup.area)?).then_some(&setup.area),
+                        "hasPassword": setup.has_password(),
+                        "host": setup.host,
+                        "port": setup.port,
+                        "username": setup.username,
+                    }),
+                })
             }
             other => ToolOutput::json(&self.ai_read_data(other, args, wall)?),
         })
@@ -3717,6 +3770,29 @@ impl Store {
                 let note = id()?;
                 Relations::new(self).order_parts(note, &strings_arg(args, "parts")?)?;
                 done(note)
+            }
+            // The mailbox's server, port and username (obf-1323, ADR
+            // 0089), a setting of the person; never its password.
+            "set_up_mailbox" => {
+                let port = match args.get("port") {
+                    None | Some(Value::Null) => i64::from(crate::mail::keys::IMAPS_PORT),
+                    Some(v) => v
+                        .as_i64()
+                        .ok_or_else(|| Error::Invalid("port is a whole number".into()))?,
+                };
+                let setup = crate::mail::Mail::new(self).set_up(
+                    text_arg(args, "host")?,
+                    port,
+                    text_arg(args, "username")?,
+                    None,
+                )?;
+                json!({
+                    "hasPassword": setup.has_password(),
+                    "host": setup.host,
+                    "pending": PENDING,
+                    "port": setup.port,
+                    "username": setup.username,
+                })
             }
             _ => return Err(Error::Invalid(format!("no tool {name}"))),
         })

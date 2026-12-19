@@ -220,8 +220,8 @@ void main() {
       expect(enabled(tester), isFalse);
     });
 
-    testWidgets('runs beside the app: the line moves, the page Running '
-        'lists it without Abort, and the action is off meanwhile', (
+    testWidgets('runs beside the app: the activity icon turns, the page '
+        'Running lists it without Abort, and the action is off meanwhile', (
       tester,
     ) async {
       trashSome();
@@ -231,10 +231,10 @@ void main() {
       await tester.pumpAndSettle();
       runner.hold = true;
       await tester.tap(find.text('Delete for good'));
-      // The line under the bar moves, so nothing settles.
+      // The activity icon turns, so nothing settles.
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      expect(find.byKey(const Key('syncLineMoving')), findsOneWidget);
+      expect(find.byKey(const Key('activityMoving')), findsOneWidget);
       expect(enabled(tester), isFalse);
       expect(notes.trashed(), hasLength(2));
 

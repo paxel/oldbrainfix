@@ -172,18 +172,18 @@ void main() {
   });
 
   group('where a Session starts', () {
-    testWidgets('the Note editor\'s "+" offers Remind me…, Frog and '
-        'Session; Session opens the editor the card\'s menu opens', (
-      tester,
-    ) async {
+    testWidgets('the Note editor\'s "+" offers Remind me… and Session, '
+        'the Frog a badge of its own (obf-1327); Session opens the editor '
+        'the card\'s menu opens', (tester) async {
       final pushUps = tally('Push-ups');
       final id = notes.capture('Sport').id;
       await start(tester);
       await edit(tester, id);
       await tapEditorAction(tester, key('badge-add'));
-      for (final item in ['Remind me…', 'Frog', 'Session…']) {
+      for (final item in ['Remind me…', 'Session…']) {
         expect(find.widgetWithText(PopupMenuItem<Spawn>, item), findsOneWidget);
       }
+      expect(find.widgetWithText(PopupMenuItem<Spawn>, 'Frog'), findsNothing);
 
       await tap(tester, key('spawn-session'));
       expect(find.byType(RoutineEditorScreen), findsOneWidget);

@@ -452,8 +452,8 @@ fn the_desktop_answers_a_german_question_from_its_note() -> TestResult {
 }
 
 /// Asks `question` about the app itself with the window in `language`
-/// and checks that the model read the guide and linked no Note, in time
-/// (obf-1223).
+/// and checks that the model read the guide, with `read_guide` or with
+/// `read_compendium` (obf-1336), and linked no Note, in time (obf-1223).
 fn desktop_answers_from_the_guide(question: &str, language: &str) -> TestResult {
     let (store, ids) = seeded(1, &url(), &model())?;
     let transport = Recorded::new();
@@ -492,10 +492,11 @@ fn desktop_answers_from_the_guide(question: &str, language: &str) -> TestResult 
             .collect::<Vec<_>>()
     );
     assert!(!answer.text.trim().is_empty(), "an empty answer");
+    let reads_guide = |name: &str| name == "read_guide" || name == "read_compendium";
     assert!(
         rounds
             .iter()
-            .any(|r| r.calls.iter().any(|(name, _)| name == "read_guide")),
+            .any(|r| r.calls.iter().any(|(name, _)| reads_guide(name))),
         "the guide was not read"
     );
     assert!(answer.notes.is_empty(), "a Note linked: {:?}", answer.notes);

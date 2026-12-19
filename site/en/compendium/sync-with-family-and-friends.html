@@ -1,0 +1,229 @@
+<!-- page: title="Sync with family and friends" track="compendium" order=7 summary="Syncing through a shared folder in depth: setting up Syncthing, Autosync and the clouds' desktop apps, sharing an Area with a family far away, the iPhone, what the Sync page says, and what the folder holds." -->
+<p class="lede">
+  This page explains in depth how Old Brain Fix syncs through a shared folder when your Devices, or
+  the people you share with, are far apart: how to set up Syncthing and Autosync, what each app can
+  and cannot do, how the iPhone fits in, what the Sync page tells you, and what the folder holds. The
+  short steps are on the guide's page
+  <a href="../guide/sync-with-family-and-friends.html">Sync with family and friends</a>.
+</p>
+
+<compendium-section name="syncthing-own">
+<h2>Keep your phone and computer in sync with Syncthing</h2>
+<p>
+  A shared folder works like a mailbox between your
+  <a href="../reference/glossary.html#device">Devices</a>. Old Brain Fix writes its changes into the
+  folder as files. Another app copies the folder to your other Devices. Old Brain Fix there reads the
+  new files and takes in the changes. Old Brain Fix never sends anything over the internet itself.
+</p>
+<p>
+  Syncthing is such an app. It is open source and has no central server: it copies the folder
+  directly between your devices, without a cloud account.
+</p>
+<h3>Before you start</h3>
+<p>
+  <a href="../reference/glossary.html#pairing">Pair</a> your Devices once in person first (see
+  <a href="../guide/sharing-and-sync.html#pairing">Sync with another Device of yours</a>). Pairing
+  hands over the keys that open the files. Files from a Device this one is not paired with are
+  counted and left unread. The Sync page then says "1 file is from a Device this one is not paired
+  with. Pair them first."
+</p>
+<h3>Which Syncthing app</h3>
+<ul>
+  <li><strong>Android</strong>: the official Syncthing app was discontinued in December 2024. Syncthing-Fork carries on from it and is updated; it is on F-Droid and on Google Play.</li>
+  <li><strong>Computer</strong>: syncthing.net lists Syncthing for Linux, Windows and macOS. Linux distributions package it. For Windows and macOS the site names installers such as Syncthing Windows Setup, SyncTrayzor and syncthing-macos.</li>
+  <li><strong>iPhone</strong>: Möbius Sync, by Pickup Infinity, is a Syncthing app from the App Store. It is free for up to 20 MB of files in total; a one-time in-app purchase lifts the limit. Its folders show in the Files app, so <strong>Choose folder</strong> in Old Brain Fix can pick one.</li>
+</ul>
+<p>
+  iOS lets Möbius Sync sync only while it is open, for a short time after, and when iOS wakes it. Its
+  FAQ says syncing may take 24 hours to start and then runs about 1 to 2 hours a day. Open Möbius
+  Sync now and then to bring changes in sooner.
+</p>
+<h3>When Old Brain Fix syncs</h3>
+<p>
+  The desktop app looks at the folder every 30 seconds for as long as it runs, also when its window
+  is closed into the tray. <strong>Sync ▸ Sync now</strong> opens the Sync dialog and syncs through
+  the folder at once. The phone syncs when the app shows, 5 seconds after your last change, and every
+  minute while the app stays open. In the background it syncs when the phone gives it time.
+</p>
+<h3>What the screen says</h3>
+<p>
+  On the phone, the Sync page has a section <strong>Shared folder</strong> with
+  <strong>Choose folder</strong> and <strong>Forget</strong>. Under it you see "Not synced yet" at
+  first, then for example "Last synced …: 3 changes came in", with the date and time of the last
+  sync in place of the dots. When the folder is gone, for example on a removed USB stick, it says "The
+  folder could not be reached at …. It is tried again later." <strong>Forget</strong> stops syncing through the folder; the folder and its files stay as
+  they are.
+</p>
+<p>
+  Each Device chooses one shared folder. That one folder carries your own Devices and every
+  <a href="../reference/glossary.html#shared-area">Shared Area</a> that travels through a folder.
+</p>
+<h3>Example</h3>
+<p>
+  On the phone, you add a folder named <code>Notes</code> in Syncthing-Fork and share it with your
+  laptop. On the laptop, Syncthing asks whether to add the folder; you accept it and keep it at
+  <code>~/Notes</code>. On the phone you tap <strong>Profile</strong>, then
+  <strong>Sync with another Device</strong>, then <strong>Choose folder</strong>, and pick
+  <code>Notes</code>. On the laptop you click <strong>Sync ▸ Sync now</strong>, then
+  <strong>Choose folder</strong>, and pick <code>~/Notes</code>.
+</p>
+<p>
+  Old Brain Fix makes a folder <code>oldbrainfix-sync</code> inside <code>Notes</code> on both. You
+  capture "Buy milk" on the phone. The phone writes it into the folder, and Syncthing copies the new
+  files to the laptop. Within half a minute the desktop app reads them, and "Buy milk" shows there.
+</p>
+<h3>Technical details</h3>
+<ul>
+  <li>Everything lies in <code>oldbrainfix-sync/</code> inside the chosen folder: <code>&lt;device&gt;.manifest</code>, the segments <code>&lt;device&gt;.&lt;key id&gt;.&lt;n&gt;.seg</code>, the key files in <code>keys/</code> and photos and recordings in <code>blobs/</code>.</li>
+  <li>Every Area has a random 256-bit key of its own. Each segment line is sealed with XChaCha20-Poly1305 under the key of its Area. A key id is the first 16 hex digits of the key's SHA-256 and says nothing about the Area.</li>
+  <li>The manifests stay plain. The folder shows which Devices sync and how much, but nothing of what was written, in which Area, or by whom.</li>
+  <li>On Android the folder is the document tree the system's folder picker granted; on the desktop it is a plain folder on disk.</li>
+  <li>A Device that writes a newer format makes an older one say "Another Device writes a newer format into the shared folder. Old Brain Fix on this Device needs an update to read it."</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="syncthing-family">
+<h2>Share an Area with your family through Syncthing</h2>
+<p>
+  You can share one <a href="../reference/glossary.html#area">Area</a>, such as Household, with
+  someone far away. Their Old Brain Fix then reads and writes that Area through the same Syncthing
+  folder your own Devices use. Everything else of yours stays private.
+</p>
+<h3>What you need</h3>
+<ul>
+  <li>The other person has Old Brain Fix and Syncthing.</li>
+  <li>They are among your <a href="../reference/glossary.html#people">People</a> (see <a href="../guide/sharing-and-sync.html#add-a-person">Add a person</a>).</li>
+  <li>In Syncthing, you add their device and share your folder with it, and they accept it on their side.</li>
+</ul>
+<h3>How it works, step by step</h3>
+<ol>
+  <li>Open the Area's <strong>Share with people…</strong>. Under "Someone not nearby", tap <strong>Share with…</strong>.</li>
+  <li>The list "Share Household with…" shows your People. "Not verified" under a name means you never compared codes with that person in person (see <a href="../guide/sharing-and-sync.html#make-sure-a-person-is-who-they-say">Make sure a person is who they say</a>).</li>
+  <li>The first time you share with a person, the app asks "How do changes travel with Lena?". Pick <strong>A shared folder you both reach</strong>. The other choice, <strong>Files through a messenger</strong>, sends changes as files by hand instead.</li>
+  <li>The offer goes as a file through any messenger. The desktop saves the file where you say, and you send it yourself.</li>
+</ol>
+<p>
+  On their side, the offer opens a preview such as "Ann shares Household with you as Member", with
+  "Changes travel through a shared folder you both reach." and "Nothing of the Area is kept until you
+  accept." They choose <strong>Accept</strong>, <strong>Compare codes</strong>,
+  <strong>Decline</strong> or <strong>Decline and block</strong>. When they accept and have no shared
+  folder yet, the app asks "Choose the shared folder?". They pick the Syncthing folder, or tap
+  <strong>Later</strong> and choose it under Sync.
+</p>
+<p>
+  The rest of sharing from afar, such as roles, is on
+  <a href="../guide/sharing-and-sync.html#share-an-area-with-someone-far-away">Share an Area with
+  someone far away</a>.
+</p>
+<h3>What the other person can read</h3>
+<p>
+  The folder holds what all of your Devices write, each Area sealed with a key of its own. The other
+  person's app gets the key of the shared Area only. It reads the files of that Area; everything
+  else stays sealed. Anyone who has the folder sees which Devices sync and how much, not what was
+  written.
+</p>
+<h3>Example</h3>
+<p>
+  Ann shares her Syncthing folder <code>Notes</code> with Lena's phone, and Lena accepts it. Ann
+  taps ⋮ next to Household, then <strong>Share with people…</strong>, then
+  <strong>Share with…</strong>, and taps Lena. She picks <strong>A shared folder you both
+  reach</strong>, taps <strong>Share</strong>, and sends the file through her messenger. Lena opens
+  the file, reads "Ann shares Household with you as Member" and taps <strong>Accept</strong>. To
+  "Choose the shared folder?" she picks <code>Notes</code>. When Ann adds "Pay the rent" to
+  Household, Syncthing carries it to Lena, and her app shows it in Household.
+</p>
+<h3>Technical details</h3>
+<ul>
+  <li>Only the Area's own key is handed out, never the key of your private Notes.</li>
+  <li>A Shared Area's Profiles file, <code>keys/&lt;device&gt;.&lt;key id&gt;.profiles</code>, carries the signing keys of everyone in it, so each app checks what the others' Devices write.</li>
+  <li>The segments of a blocked person's Devices are never opened.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="autosync">
+<h2>Sync through a cloud you already use, with Autosync</h2>
+<p>
+  When your family already shares a cloud folder, Old Brain Fix can use it as the shared folder. On
+  an Android phone, Autosync, by MetaCtrl, keeps a folder on the phone and a folder in the cloud the
+  same in both directions. New files in the cloud come down, new files on the phone go up, and a
+  file deleted on one side is deleted on the other.
+</p>
+<h3>Which Autosync app</h3>
+<ul>
+  <li><strong>Autosync - File Sync &amp; Backup</strong> covers Google Drive, OneDrive, SharePoint Online, Dropbox, Box, MEGA, Nextcloud, ownCloud, pCloud, Yandex Disk, WebDAV, FTP, SFTP and network drives. It starts as a trial and then asks for a purchase.</li>
+  <li><strong>Autosync for Google Drive</strong>, <strong>Dropsync</strong> (Dropbox), <strong>OneSync</strong> (OneDrive), <strong>MegaSync</strong> and <strong>BoxSync</strong> each cover one cloud. They are free with ads, for one pair of folders and uploads up to 10 MB. The premium version, an in-app purchase, adds more pairs, larger files and no ads.</li>
+</ul>
+<p>
+  A recording or photo larger than 10 MB needs the premium version of a single-cloud app. For a
+  Shared Area, each person syncs the same cloud folder, for example one shared with the others inside
+  the cloud. Each then chooses it in Old Brain Fix, as in
+  <a href="sync-with-family-and-friends.html#syncthing-family">Share an Area with your family
+  through Syncthing</a>.
+</p>
+<h3>On the computer</h3>
+<p>
+  The clouds' own desktop apps sync a real folder: the Nextcloud desktop app on Linux, Windows and
+  macOS, the Dropbox folder in File Explorer or Finder and on Linux, and Google Drive for desktop,
+  which mirrors My Drive into a folder on Windows and macOS. Choose a folder inside it.
+</p>
+<h3>On the iPhone</h3>
+<p>
+  iCloud Drive needs no other app: tap <strong>Choose folder</strong> and pick a folder in iCloud
+  Drive. A Mac reaches the same folder in the Finder, and a Windows PC with iCloud for Windows. Apple
+  has no iCloud Drive app for Android or Linux, only iCloud.com in the browser, which keeps no folder
+  in sync. With an Android phone or a Linux computer in the family, use Syncthing, with Möbius Sync
+  on the iPhone.
+</p>
+<p>
+  Old Brain Fix on the iPhone syncs through the folder while it is open. In the background it syncs
+  only when iOS gives it time, and iOS decides when that is.
+</p>
+<h3>Example</h3>
+<p>
+  Your family shares the Google Drive folder <code>Family</code>. On your Android phone you install
+  Autosync for Google Drive and pair the phone folder <code>Family</code> with the Drive folder
+  <code>Family</code>. In Old Brain Fix you tap <strong>Profile</strong>, then
+  <strong>Sync with another Device</strong>, then <strong>Choose folder</strong>, and pick the phone
+  folder <code>Family</code>. On your Windows PC, Google Drive for desktop shows My Drive as a folder;
+  in Old Brain Fix you click <strong>Sync ▸ Sync now</strong>, then <strong>Choose folder</strong>,
+  and pick <code>Family</code> inside it. A Note you write on the phone goes up with Autosync, comes
+  down to the PC with Google Drive for desktop, and shows in the desktop app.
+</p>
+<h3>Technical details</h3>
+<ul>
+  <li>iCloud for Windows keeps iCloud Drive in <code>C:\Users\&lt;name&gt;\iCloud Drive</code>.</li>
+  <li>Old Brain Fix writes only inside <code>oldbrainfix-sync/</code> in the chosen folder, so the folder can hold other files of the family as well.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="cloud-apps">
+<h2>Why the Google Drive app on the phone is not enough</h2>
+<p>
+  The shared folder works only when two things happen on their own: files the other Devices write
+  appear in it, and files Old Brain Fix writes leave it. The cloud apps on the phone do not do that:
+</p>
+<ul>
+  <li><strong>Google Drive</strong>: the Android app makes single files available offline with "Make available offline". Its help describes no folder on the phone kept in sync.</li>
+  <li><strong>Dropbox</strong>: the Android app makes a whole folder available offline only on paid plans. By default, offline files are not kept up to date over mobile data.</li>
+  <li><strong>Nextcloud</strong>: its user manual says that two-way sync has not yet been fully implemented in the Android client.</li>
+</ul>
+<p>
+  Use Autosync for the cloud instead (see
+  <a href="sync-with-family-and-friends.html#autosync">Sync through a cloud you already use, with
+  Autosync</a>), or Syncthing-Fork without a cloud (see
+  <a href="sync-with-family-and-friends.html#syncthing-own">Keep your phone and computer in sync with
+  Syncthing</a>).
+</p>
+<p>
+  On the computer this is different. The desktop apps of Nextcloud, Dropbox and Google Drive keep a
+  real folder in sync, and Old Brain Fix on the desktop can use a folder inside it.
+</p>
+<h3>Example</h3>
+<p>
+  The Dropbox desktop app on your laptop syncs the folder <code>~/Dropbox</code>. You make a folder
+  <code>~/Dropbox/Family</code>, click <strong>Sync ▸ Sync now</strong>, then
+  <strong>Choose folder</strong>, and pick <code>Family</code>. Old Brain Fix makes
+  <code>~/Dropbox/Family/oldbrainfix-sync</code>, and the Dropbox app uploads every file written
+  there. On the Android phone, use Dropsync with the same Dropbox folder rather than the Dropbox app.
+</p>
+</compendium-section>

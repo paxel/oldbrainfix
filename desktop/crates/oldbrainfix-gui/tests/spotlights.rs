@@ -216,7 +216,12 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
     );
     assert_eq!(
         due(&store, spotlight::SETTINGS)?,
-        ["settings-show-tips", "settings-tips-switch"]
+        [
+            "settings-show-tips",
+            "settings-tips-switch",
+            "settings-date-style",
+            "settings-snooze-level"
+        ]
     );
     // Code languages left the Settings for their own page (obf-1285),
     // their tip with them.
@@ -242,10 +247,11 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
         ["all-routines-export"]
     );
     // 1.1.0's tips of the Ask panel's model box (obf-1249) and New chat
-    // (obf-1232), and 1.2.0's of Review of what Ask changed (obf-1288).
+    // (obf-1232), 1.2.0's of Review of what Ask changed (obf-1288), and
+    // 1.3.0's of the phone's Ask widget (obf-1337).
     assert_eq!(
         due(&store, spotlight::ASK)?,
-        ["ask-model", "ask-new-chat", "ask-review"]
+        ["ask-model", "ask-new-chat", "ask-review", "ask-widget"]
     );
     // 1.1.0's tip of Grooming's empty Areas and Topics (obf-1250), and
     // 1.2.0's of its Persons that are one (obf-1282).
@@ -254,20 +260,27 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
         ["grooming-empty-places", "grooming-same-person"]
     );
     // 1.1.0's tips of apps nearby and an app's first AXT file (obf-1033).
-    assert_eq!(due(&store, spotlight::IMPORTS)?, ["imports-nearby"]);
+    // 1.3.0's tip of the Mailbox (obf-1323).
+    assert_eq!(
+        due(&store, spotlight::IMPORTS)?,
+        ["imports-nearby", "imports-mail"]
+    );
     assert_eq!(due(&store, spotlight::AXT)?, ["axt-remember"]);
     // 1.2.0's tip of the paired Devices' Sync now (obf-1298).
     assert_eq!(due(&store, spotlight::SYNC)?, ["sync-now"]);
+    // 1.3.0's tip of Pause and Resume on the page Running (obf-1325).
+    assert_eq!(due(&store, spotlight::RUNNING)?, ["running-pause"]);
     // 1.2.0's tips of the Dashboard (obf-1276), its Kind buttons
     // (obf-1299), its Quick section (obf-1277) and its Favourites
-    // (obf-1278).
+    // (obf-1278); 1.3.0's of the phone's place widget (obf-1329).
     assert_eq!(
         due(&store, spotlight::DASHBOARD)?,
         [
             "dashboard-buttons",
             "dashboard-kinds",
             "dashboard-quick",
-            "dashboard-favourites"
+            "dashboard-favourites",
+            "dashboard-place-widget"
         ]
     );
     // Once only.
@@ -898,7 +911,7 @@ fn the_agendas_tour_waits_for_its_first_read_and_takes_quiet_today_along() -> Te
             },
             app,
         );
-    // Steps only while it reads: the line under the menu bar moves.
+    // Steps only while it reads: the activity icon in the menu bar turns.
     for _ in 0..8 {
         harness.step();
     }

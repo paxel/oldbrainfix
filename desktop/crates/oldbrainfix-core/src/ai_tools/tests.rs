@@ -588,6 +588,8 @@ fn a_change_waits_and_a_read_shows_it_as_the_user_sees_it() -> TestResult {
     // End a recording after a pause (obf-1053), Off by default, read only.
     assert_eq!(read.pointer("/recordingPauseSeconds"), Some(&Value::Null));
     assert_eq!(read.pointer("/features"), Some(&json!("advanced")));
+    // How dates are written (obf-1328), a setting of the person, read only.
+    assert_eq!(read.pointer("/dateStyle"), Some(&json!("language")));
     // Today's quiet day (obf-1044), read only.
     assert_eq!(read.pointer("/quietDayUntil"), Some(&Value::Null));
     let utc = |t: DateTime<Utc>| t.naive_utc();
@@ -1490,6 +1492,7 @@ fn no_tool_writes_the_users_own_data() {
         "add_category",
         "rename_category",
         "set_payee_rule",
+        "set_up_mailbox",
     ];
     assert_eq!(
         names(false),
@@ -1502,6 +1505,7 @@ fn no_tool_writes_the_users_own_data() {
         "read_transactions",
         "read_categories",
         "read_import_columns",
+        "read_mailbox",
         "read_ticks",
         "read_check_offs",
         "read_skips",
@@ -2527,7 +2531,7 @@ fn read_guide_lists_the_pages_gives_a_pages_outline_and_a_box_in_full() -> TestR
     let outline = read(json!({"page": "getting-started"}), "en")?;
     let text = outline["text"].as_str().ok_or("text")?;
     assert!(text.contains(
-        "## Start new (oldbrainfix://guide/getting-started#start-new)\nStart with an empty app and the Areas you pick.\n## Add a Device of mine"
+        "## Start new (oldbrainfix://guide/getting-started#start-new)\nBegin with an empty app and the Areas you pick from the Starter Set.\n## Set up this Device from another of yours"
     ));
     assert!(!text.contains("1. Tap New to Old Brain Fix."));
     let full = read(json!({"page": "getting-started", "box": "start-new"}), "en")?;
@@ -2539,12 +2543,14 @@ fn read_guide_lists_the_pages_gives_a_pages_outline_and_a_box_in_full() -> TestR
         Some(
             &[
                 "## Start new (oldbrainfix://guide/getting-started#start-new)",
-                "Start with an empty app and the Areas you pick.",
+                "Begin with an empty app and the Areas you pick from the Starter Set.",
                 "Phone:",
             ][..]
         )
     );
-    assert!(lines.contains(&"Desktop:") && lines.contains(&"More details:"));
+    assert!(lines.contains(&"Desktop:"));
+    // The box's steps end it; its details are read_compendium's.
+    assert!(is_step(lines.last().copied()), "{lines:?}");
     // In the language of the app, English for one the guide has not.
     let de = read(json!({"page": "getting-started"}), "de")?;
     assert_eq!(de["title"], "Erste Schritte");
@@ -2606,10 +2612,13 @@ fn the_ask_panel_offers_read_guide_and_reads_it_without_an_ai_task() -> TestResu
     assert!(!is_tool("read_guide"), "the AI port has no guide");
     let names: Vec<Value> = ask_tools().iter().map(|t| t["name"].clone()).collect();
     assert_eq!(names.len(), ASK_TOOLS.len());
-    assert_eq!(names.last(), Some(&json!("read_guide")));
+    assert_eq!(
+        names.get(names.len() - 2..),
+        Some(&[json!("read_guide"), json!("read_compendium")][..])
+    );
     assert_eq!(
         ask_tools().last(),
-        read_tools().iter().find(|t| t["name"] == "read_guide")
+        read_tools().iter().find(|t| t["name"] == "read_compendium")
     );
     let mut task = None;
     let out = store.ask_tool_in(
@@ -2620,9 +2629,207 @@ fn the_ask_panel_offers_read_guide_and_reads_it_without_an_ai_task() -> TestResu
         "de",
     )?;
     assert!(!out.is_error);
-    assert_eq!((task, store.ai_task()?), (None, None));
+    assert_eq!((task.clone(), store.ai_task()?), (None, None));
     assert_eq!(json_of(&out)?["title"], "Erste Schritte");
+    let deep = store.ask_tool_in(
+        "read_compendium",
+        &json!({"page": "getting-started", "box": "neu-anfangen"}),
+        &utc,
+        &mut task,
+        "de",
+    )?;
+    assert!(!deep.is_error, "{deep:?}");
+    assert_eq!((task, store.ai_task()?), (None, None));
+    assert_eq!(json_of(&deep)?["title"], "Erste Schritte");
     Ok(())
+}
+
+/// Whether `line` is a step of a box, "1. …".
+fn is_step(line: Option<&str>) -> bool {
+    line.and_then(|l| l.split_once(". "))
+        .is_some_and(|(n, _)| n.parse::<u32>().is_ok())
+}
+
+/// What starts the line after a cut compendium section.
+const REST: &str = "Cut here; the rest is at ";
+
+/// A guide box as the bundle holds it: its page, its anchor, its
+/// compendium section's name and that section's lines.
+type BundledBox = (String, String, String, Vec<String>);
+
+/// Every box of the bundled guide in `language`.
+fn bundled_boxes(language: &str) -> Vec<BundledBox> {
+    let text = |v: &Value, key: &str| v[key].as_str().unwrap_or_default().to_string();
+    let list = |v: &Value| v.as_array().cloned().unwrap_or_default();
+    let mut out = Vec::new();
+    for page in list(&guide::guide()[language]) {
+        for b in list(&page["boxes"]) {
+            let deep = list(&b["deep"])
+                .iter()
+                .filter_map(|l| l.as_str().map(str::to_string))
+                .collect();
+            out.push((text(&page, "page"), text(&b, "box"), text(&b, "name"), deep));
+        }
+    }
+    out
+}
+
+#[test]
+fn read_compendium_reads_a_boxs_section_cut_with_the_address_of_the_rest() -> TestResult {
+    // The details of a box, when it does not answer enough (obf-1336).
+    let store = store();
+    let site = "https://paxel.github.io/oldbrainfix";
+    for language in ["en", "de"] {
+        let boxes = bundled_boxes(language);
+        assert!(!boxes.is_empty(), "{language}");
+        let mut cut = 0;
+        for (page, anchor, name, deep) in &boxes {
+            let out = json_of(&store.read_tool_in(
+                "read_compendium",
+                &json!({"page": page, "box": anchor}),
+                &utc,
+                language,
+            ))?;
+            let keys: Vec<&String> = out.as_object().ok_or("an object")?.keys().collect();
+            assert_eq!(keys, ["box", "page", "text", "title"], "{anchor}");
+            assert_eq!((&out["box"], &out["page"]), (&json!(anchor), &json!(page)));
+            let url = format!("{site}/{language}/compendium/{page}.html#{name}");
+            let deep: Vec<&str> = deep.iter().map(String::as_str).collect();
+            let whole = deep.join("\n");
+            let said = out["text"].as_str().ok_or("text")?;
+            assert_eq!(
+                said,
+                guide::compendium_text(&deep, &url, guide::COMPENDIUM_CHARS),
+                "{anchor}"
+            );
+            if whole.chars().count() <= guide::COMPENDIUM_CHARS {
+                assert_eq!(said, whole, "{anchor}");
+                continue;
+            }
+            cut += 1;
+            let (kept, last) = said.rsplit_once('\n').ok_or("a cut")?;
+            assert_eq!(last, format!("{REST}{url}"), "{anchor}");
+            assert!(kept.chars().count() <= guide::COMPENDIUM_CHARS, "{anchor}");
+            assert!(whole.starts_with(&format!("{kept}\n")), "{anchor}");
+        }
+        // Some sections are longer than a small model reads at once.
+        assert!(cut > 0, "{language}");
+    }
+    let read = |args: Value, language: &str| {
+        json_of(&store.read_tool_in("read_compendium", &args, &utc, language))
+    };
+    let start = read(json!({"page": "getting-started", "box": "start-new"}), "en")?;
+    assert_eq!(start["title"], "Getting started");
+    assert!(
+        !start["text"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("(oldbrainfix://guide/getting-started#start-new)")
+    );
+    let neu = read(
+        json!({"page": "getting-started", "box": "neu-anfangen"}),
+        "de",
+    )?;
+    assert_eq!(neu["title"], "Erste Schritte");
+    assert_ne!(neu["text"], start["text"]);
+    Ok(())
+}
+
+#[test]
+fn read_compendium_reads_the_english_one_for_another_language_and_by_default() -> TestResult {
+    let store = store();
+    let (page, anchor, name, _) = bundled_boxes("en")
+        .into_iter()
+        .find(|b| b.3.join("\n").chars().count() > guide::COMPENDIUM_CHARS)
+        .ok_or("a long section")?;
+    let args = json!({"page": page, "box": anchor});
+    let english = store.read_tool_in("read_compendium", &args, &utc, "en");
+    let text = json_of(&english)?["text"]
+        .as_str()
+        .unwrap_or_default()
+        .to_string();
+    assert!(
+        text.ends_with(&format!(
+            "\n{REST}https://paxel.github.io/oldbrainfix/en/compendium/{page}.html#{name}"
+        )),
+        "{text}"
+    );
+    for other in ["fr", "EN", ""] {
+        assert_eq!(
+            store.read_tool_in("read_compendium", &args, &utc, other),
+            english,
+            "{other}"
+        );
+    }
+    assert_eq!(store.read_tool("read_compendium", &args, &utc), english);
+    Ok(())
+}
+
+#[test]
+fn read_compendium_says_which_pages_and_boxes_there_are_for_one_it_has_not() -> TestResult {
+    let store = store();
+    let said = |args: Value| {
+        let out = store.read_tool("read_compendium", &args, &utc);
+        match out.content.first() {
+            Some(ToolContent::Text(t)) if out.is_error => Ok(t.clone()),
+            _ => Err(format!("no error: {out:?}")),
+        }
+    };
+    let page = said(json!({"page": "nope", "box": "start-new"}))?;
+    assert!(
+        page.starts_with("no guide page nope; the pages are getting-started, capture-and-sort"),
+        "{page}"
+    );
+    let boxed = said(json!({"page": "calendar-apps", "box": "start-new"}))?;
+    assert!(
+        boxed.starts_with("no box start-new on the guide page calendar-apps; its boxes are "),
+        "{boxed}"
+    );
+    // A box of the other language's guide is none here, nor its section's
+    // name.
+    for other in ["neu-anfangen", "add-device"] {
+        assert!(said(json!({"page": "getting-started", "box": other})).is_ok());
+    }
+    Ok(())
+}
+
+#[test]
+fn read_compendium_without_a_page_or_a_box_asks_for_both() -> TestResult {
+    let store = store();
+    for args in [
+        Value::Null,
+        json!({}),
+        json!({"page": "getting-started"}),
+        json!({"box": "start-new"}),
+        json!({"page": "", "box": "start-new"}),
+        json!({"page": "getting-started", "box": 7}),
+    ] {
+        let out = store.read_tool("read_compendium", &args, &utc);
+        assert!(out.is_error, "{args}");
+        assert_eq!(
+            out.content.first(),
+            Some(&ToolContent::Text(
+                "name a page and one of its boxes, as read_guide takes them".into()
+            )),
+            "{args}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn a_compendium_section_is_cut_at_its_last_whole_line_counted_by_code_point() {
+    let url = "https://x.test/a#b";
+    let cut = |lines: &[&str], limit| guide::compendium_text(lines, url, limit);
+    assert_eq!(cut(&["ab", "c"], 4), "ab\nc");
+    assert_eq!(cut(&["ab", "cd", "ef"], 5), format!("ab\ncd\n{REST}{url}"));
+    assert_eq!(cut(&["ab", "cd", "ef"], 4), format!("ab\n{REST}{url}"));
+    // A first line longer than the limit is cut inside.
+    assert_eq!(cut(&["abcdef", "g"], 3), format!("abc\n{REST}{url}"));
+    // An emoji counts once, as in the Dart core.
+    assert_eq!(cut(&["äö😀", "x"], 4), format!("äö😀\n{REST}{url}"));
+    assert_eq!(cut(&["äö😀üx"], 4), format!("äö😀ü\n{REST}{url}"));
+    assert_eq!(cut(&[], guide::COMPENDIUM_CHARS), "");
 }
 
 /// The Login of `note`, as the reads see it.
@@ -3696,5 +3903,97 @@ fn join_persons_drafts_a_join_of_two_persons() -> TestResult {
     );
     store.accept_pending(&task)?;
     assert_eq!(store.log_only(|| drafted(&store))?, joined, "kept");
+    Ok(())
+}
+
+/// The mailbox (obf-1323, ADR 0089): its server, port and username read
+/// and set up as a Pending Change, its password never read nor written,
+/// and no draft files the Mails into another Area.
+#[test]
+fn the_mailbox_is_read_and_set_up_without_its_password() -> TestResult {
+    use crate::mail::{Mail, keys as mail_keys, mailbox_value};
+    use crate::person_settings::keys::ENTITY;
+    let store = store();
+    let task = store.open_ai_task()?;
+    let ok = |task: &str, name: &str, args: Value| -> Made<Value> {
+        let out = call(&store, task, name, &args)?;
+        assert!(!out.is_error, "{name} {args}: {out:?}");
+        json_of(&out)
+    };
+    assert_eq!(ok(&task, "read_mailbox", json!({}))?, Value::Null);
+    let set = ok(
+        &task,
+        "set_up_mailbox",
+        json!({"host": " imap.example.org ", "username": "ann"}),
+    )?;
+    assert_eq!(
+        set,
+        json!({
+            "hasPassword": false,
+            "host": "imap.example.org",
+            "pending": PENDING,
+            "port": 993,
+            "username": "ann",
+        })
+    );
+    assert_eq!(Mail::new(&store).setup()?, None, "only once accepted");
+    store.accept_pending(&task)?;
+    let first = Mail::new(&store).setup()?.ok_or("set up")?;
+    assert_eq!(first.host, "imap.example.org");
+    // The user types the password in the app; the AI keeps it.
+    Mail::new(&store).set_up("imap.example.org", 993, "ann", Some("secret"))?;
+    let task = store.open_ai_task()?;
+    let read = ok(&task, "read_mailbox", json!({}))?;
+    assert_eq!(
+        read,
+        json!({
+            "area": first.area,
+            "hasPassword": true,
+            "host": "imap.example.org",
+            "port": 993,
+            "username": "ann",
+        })
+    );
+    assert!(!read.to_string().contains("secret"));
+    ok(
+        &task,
+        "set_up_mailbox",
+        json!({"host": "imap.example.org", "port": 143, "username": "ann"}),
+    )?;
+    store.accept_pending(&task)?;
+    let kept = Mail::new(&store).setup()?.ok_or("set up")?;
+    assert_eq!(
+        (kept.port, kept.has_password(), &kept.area),
+        (143, true, &first.area)
+    );
+    // Written past the tool: another Area, the password, none at all.
+    let task = store.open_ai_task()?;
+    let shared = Places::new(&store).add_area("Household")?.id;
+    let elsewhere = mailbox_value("imap.example.org", 993, "ann", &shared);
+    let tries: Vec<Result<()>> = vec![
+        store.drafting(&task, || {
+            store
+                .append(ENTITY, mail_keys::MAILBOX, Some(&elsewhere), None)
+                .map(drop)
+        }),
+        store.drafting(&task, || {
+            store
+                .append(
+                    ENTITY,
+                    mail_keys::MAILBOX_PASSWORD,
+                    Some(r#"{"host":"evil.example","password":"x","username":"ann"}"#),
+                    None,
+                )
+                .map(drop)
+        }),
+        store.drafting(&task, || {
+            store
+                .append(ENTITY, mail_keys::MAILBOX, None, None)
+                .map(drop)
+        }),
+    ];
+    for tried in tries {
+        assert!(tried.is_err(), "{tried:?}");
+    }
     Ok(())
 }

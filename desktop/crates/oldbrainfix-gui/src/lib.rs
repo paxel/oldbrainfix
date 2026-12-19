@@ -8,7 +8,8 @@
 //! photos, Paste in the capture, the Transcripts and Photo Texts made of
 //! them, the LAN sync it hosts, for pairing in the Sync dialogs and for paired Devices on their
 //! own, the shared folder it syncs through, the folders and Google Keep
-//! exports it imports Notes from, the Backups it writes and
+//! exports it imports Notes from, the Mails it fetches from the
+//! Mailbox, the Backups it writes and
 //! restores, the About view with every third-party component's
 //! licence, and the view in place of the window for a database of a
 //! newer version.
@@ -16,6 +17,7 @@
 pub mod aac;
 pub mod about_view;
 pub mod account_view;
+pub mod activity_icon;
 pub mod add_to_note;
 pub mod ai_view;
 pub mod alerts;
@@ -45,6 +47,7 @@ pub mod click_trace;
 pub mod covered;
 pub mod crash_copies;
 pub mod dashboard_view;
+pub mod dates;
 pub mod design;
 pub mod dialog_box;
 pub mod doodles;
@@ -77,6 +80,8 @@ pub mod login;
 pub mod login_view;
 #[cfg(target_os = "macos")]
 pub mod mac_open;
+pub mod mail_fetch;
+pub mod mailbox_view;
 pub mod make_login;
 pub mod md_doc;
 pub mod md_source;
@@ -122,7 +127,6 @@ pub mod spotlight;
 pub mod starter_set_view;
 pub mod statement_view;
 pub mod store_needs_update;
-pub mod sync_line;
 pub mod sync_view;
 pub mod system_open;
 pub mod system_theme;
@@ -158,6 +162,27 @@ pub const ICON_NAME: &str = "oldbrainfix";
 /// The icon, 256 pixels: what the launcher entry installs and the tray
 /// scales down.
 pub const ICON: &[u8] = include_bytes!("../../../packaging/icon/icon_256.png");
+
+/// A root window with the icon as its window icon. Without it Windows shows a blank icon in
+/// the taskbar (obf-1340); windows of their own inherit it from the main
+/// window.
+pub fn with_window_icon(viewport: egui::ViewportBuilder) -> egui::ViewportBuilder {
+    match window_icon() {
+        Some(icon) => viewport.with_icon(icon),
+        None => viewport,
+    }
+}
+
+/// The icon decoded for [`with_window_icon`].
+pub fn window_icon() -> Option<std::sync::Arc<egui::IconData>> {
+    let rgba = image::load_from_memory(ICON).ok()?.to_rgba8();
+    let (width, height) = rgba.dimensions();
+    Some(std::sync::Arc::new(egui::IconData {
+        rgba: rgba.into_raw(),
+        width,
+        height,
+    }))
+}
 
 /// Where the desktop keeps its store: the system's data directory for
 /// the app, e.g. `~/.local/share/oldbrainfix` on Linux.

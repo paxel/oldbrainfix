@@ -17,8 +17,8 @@ LongWork<bool> areaDeletion(String areaId, NotesGo notesGo) =>
 typedef AreaDeleting = ({int moved, int? of});
 
 /// The Areas being deleted beside the app (obf-1093), run by [runner] on
-/// [store], by Area id: what their rows show, and what keeps the page
-/// bar's line moving (UI laws, "The sync line"). It tells its listeners
+/// [store], by Area id: what their rows show, and what keeps the bar's
+/// activity icon turning (UI laws, "The activity icon"). It tells its listeners
 /// when one starts, moves on or ends. Abort on the page Running stops
 /// one before its next Note (obf-1078).
 class AreaDeletions extends ChangeNotifier {

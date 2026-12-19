@@ -1,10 +1,11 @@
+import 'dates.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueListenable, setEquals;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'app_lock.dart';
@@ -1099,7 +1100,7 @@ List<Widget> diaryCards(
   void Function(Note note, Finding at)? onFind,
 }) {
   final locale = Localizations.localeOf(context).toString();
-  final when = DateFormat.yMd(locale).add_Hm();
+  final when = numericDate(locale).add_Hm();
   // What the cards read, kept with the list as loaded (obf-1069): a tap
   // that switches a card or ticks its box reads none of it again; a list
   // read anew, after any change to the log, reads it anew, as does a new

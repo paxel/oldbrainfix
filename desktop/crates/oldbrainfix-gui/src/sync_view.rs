@@ -550,9 +550,7 @@ impl SyncHost {
                         }
                         for (index, version) in conflict.versions.iter().enumerate() {
                             let value = conflict_value(t, conflict, &version.values);
-                            let when = wall(version.entry.recorded_at)
-                                .format("%Y-%m-%d %H:%M")
-                                .to_string();
+                            let when = crate::dates::stamp(wall(version.entry.recorded_at));
                             let origin = conflict_origin(t, store, &version.entry, &when);
                             let words = format!("{value}\n{origin}");
                             let button = egui::Button::new(RichText::new(&words).color(text));
@@ -1111,7 +1109,7 @@ pub fn folder_status_lines(t: &L10n, store: &Store, wall: &Wall) -> Vec<(String,
     let Some(status) = store.folder_status().ok().flatten() else {
         return vec![(t.folder_not_yet().to_string(), false)];
     };
-    let when = wall(status.at).format("%Y-%m-%d %H:%M").to_string();
+    let when = crate::dates::stamp(wall(status.at));
     if status.failed {
         return vec![(t.folder_unreachable(&when), true)];
     }

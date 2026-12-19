@@ -56,6 +56,7 @@ use oldbrainfix_gui::hotkey::{self, Hotkey};
 use oldbrainfix_gui::instance::Way;
 use oldbrainfix_gui::l10n::{L10n, locale_for_system};
 use oldbrainfix_gui::login;
+use oldbrainfix_gui::mail_fetch::{self, MailFetching};
 use oldbrainfix_gui::media::{
     MicRecorder, SpeakerPlayer, SystemClipboard, system_clipboard_html, system_clipboard_text,
 };
@@ -381,9 +382,12 @@ struct Shell {
     files_reader: Enricher,
     speech: SpeechModel,
     folder_wanted: Arc<AtomicBool>,
-    /// Whether a sync of this Device runs, for the line under the menu
-    /// bar (#225).
+    /// Whether a sync of this Device runs, for the activity icon in the
+    /// menu bar (#225, obf-1326).
     syncing: Syncing,
+    /// Mail fetched from the Mailbox (obf-1323), by the rhythm's thread
+    /// and the window's "Fetch now", never two at once.
+    mail: MailFetching,
     /// Raised by a click on the Nudge, for the window to show Unsorted.
     unsorted_wanted: Arc<AtomicBool>,
     /// Raised by a click on the Changes Nudge, for the window to save the
@@ -508,6 +512,7 @@ impl Shell {
         app.set_redraw(Arc::new(move || wake(&window)));
         app.set_folder_wanted(self.folder_wanted.clone());
         app.set_syncing(self.syncing.clone());
+        app.set_mail_fetching(self.mail.clone());
         app.set_unsorted_wanted(self.unsorted_wanted.clone());
         app.set_changes_wanted(self.changes_wanted.clone());
         app.set_occurrence_wanted(self.occurrence_wanted.clone());
@@ -548,7 +553,7 @@ impl Shell {
         // Where and as large as it was left on this computer (#278),
         // read again at every opening.
         let kept = window_sizes::window(&self.store);
-        let mut viewport = egui::ViewportBuilder::default()
+        let mut viewport = oldbrainfix_gui::with_window_icon(egui::ViewportBuilder::default())
             .with_title(app.t().app_title())
             // The app id a launcher entry's StartupWMClass names.
             .with_app_id(APP_ID)
@@ -650,7 +655,7 @@ fn older_stays(locale: &'static str, launch: &Launch) -> Result<i32, String> {
     ) {
         return Ok(cli::FAILED);
     }
-    let viewport = egui::ViewportBuilder::default()
+    let viewport = oldbrainfix_gui::with_window_icon(egui::ViewportBuilder::default())
         .with_title(t.app_title())
         .with_app_id(APP_ID)
         .with_inner_size([640.0, 360.0]);
@@ -727,7 +732,7 @@ fn not_opened(t: &L10n, e: Error) -> String {
 fn refuse(locale: &'static str) -> Result<i32, String> {
     let view = StoreNeedsUpdateView::new(locale);
     eprintln!("oldbrainfix: {}", view.t().store_needs_update());
-    let viewport = egui::ViewportBuilder::default()
+    let viewport = oldbrainfix_gui::with_window_icon(egui::ViewportBuilder::default())
         .with_title(view.t().app_title())
         .with_app_id(APP_ID)
         .with_inner_size([640.0, 360.0]);
@@ -962,8 +967,8 @@ fn run() -> Result<i32, String> {
             None
         }
     };
-    // While a sync of this Device runs, the line under the menu bar
-    // moves (#225).
+    // While a sync of this Device runs, the activity icon in the menu
+    // bar turns (#225, obf-1326).
     let syncing = {
         let window = window.clone();
         Syncing::new(move || wake(&window))
@@ -1019,6 +1024,29 @@ fn run() -> Result<i32, String> {
             });
         })
     };
+    // Mail from the Mailbox at the start and every quarter of an hour
+    // while the app runs, in the tray too (obf-1323), on a connection of
+    // its own; nothing while none is set up. Not waited for at the end: a
+    // server that does not answer may hold it half a minute, and a Mail
+    // whose Note is written moves on the next fetch.
+    let mail = {
+        let window = window.clone();
+        MailFetching::new(move || wake(&window))
+    };
+    {
+        let (shown, changes, events) = (store.clone(), changes.clone(), events_tx.clone());
+        let store = own_store(&dir, &store);
+        let (stop, fetching) = (auto_stop.clone(), mail.clone());
+        std::thread::spawn(move || {
+            mail_fetch::run(&store, &stop, &fetching, mail_fetch::EVERY, |done| {
+                if done.as_ref().is_ok_and(|summary| summary.taken > 0) {
+                    shown.changed_elsewhere();
+                    changes.fetch_add(1, Ordering::SeqCst);
+                    let _ = events.send(Event::Wake);
+                }
+            });
+        });
+    }
     // The weekly Backup while the app runs; the window reads its status
     // again after each.
     let backup_thread = {
@@ -1128,7 +1156,7 @@ fn run() -> Result<i32, String> {
         eprintln!("oldbrainfix: {e}");
     }
     // Markdown files the Finder opens with the app (Q12), as a later
-    // start's.
+    // start's; a click on the Dock icon opens the window (obf-1341).
     #[cfg(target_os = "macos")]
     {
         let (handed, commands, wake) = (handed.clone(), command_tx.clone(), waker(&window));
@@ -1137,9 +1165,16 @@ fn run() -> Result<i32, String> {
                 held.push(path.to_path_buf());
             }
         });
-        oldbrainfix_gui::mac_open::install(Box::new(move |path| {
-            instance::file_handed(&path, &open, &commands, &*wake);
-        }));
+        let (reopen, reopen_wake) = (command_tx.clone(), waker(&window));
+        oldbrainfix_gui::mac_open::install(
+            Box::new(move |path| {
+                instance::file_handed(&path, &open, &commands, &*wake);
+            }),
+            Box::new(move || {
+                let _ = reopen.send(Command::Open);
+                reopen_wake();
+            }),
+        );
     }
     let labels = tray::Labels {
         title: t.app_title().into(),
@@ -1195,6 +1230,7 @@ fn run() -> Result<i32, String> {
         speech,
         folder_wanted,
         syncing,
+        mail,
         unsorted_wanted,
         changes_wanted,
         occurrence_wanted,

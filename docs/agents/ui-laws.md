@@ -1596,24 +1596,31 @@ There are three kinds, and an action takes the first that fits.
   `LINE_HEIGHT`, `line_gap`, `spread`, `source_spread` in
   `text_marks_view.rs` and `theme::code_tint`.
 
-### The sync line
+### The activity icon
 
-- **While a sync of this Device runs, a thin line moves under the bar**
-  (#225): 3 px in the accent along the bottom edge of the phone's top
-  bar (`pageBar`, Capture's bar too) and of the desktop's menu bar, a
-  quarter of its width moving back and forth (Knight Rider), taking no
-  room, so nothing else on the screen moves. It shows only while a
-  folder round or a join of this Device runs, on the desktop also while
-  its paired host answers, or an Import runs (obf-1061), or an Area is
-  being deleted (obf-1093), or the trash is being emptied (obf-1095), and the app is in view; every sync shows it, also the one each minute. The sync runs beside the app (an isolate on
-  the phone, a thread with its own connection on the desktop): the app
-  stays usable and draws on. With the system's "remove animations" the
-  phone's line stands still across the whole width; the desktop reads
-  no such setting, so its line always moves. On the phone a screen
-  reader hears "Syncing…" once each time the app comes into view, not
-  with every sync; on the desktop the line is a progress indicator named
-  "Syncing…". A tap or click on the line, or a little above it, opens
-  the page Running (obf-1078; see Phone ▸ Dialogs and pages and Desktop ▸
+- **While a job runs beside the app, a small ring turns at the very
+  right end of the bar** (#225, obf-1326): three quarters of a ring in
+  the accent (20 px on the phone, 14 on the desktop) that turns slowly,
+  one turn in 2 s, the same for every job, at the right end of every
+  phone page's top bar, after ⋮ too (`pageBar`, Capture's bar on the
+  iPhone too; Android's quick note has no bar row and shows none), and
+  of the desktop's menu bar; the bar's buttons move one place left
+  while it shows. On a phone bar without 24 px to spare its last
+  button goes into ⋮ while the icon shows, and comes back after. It shows only while a folder round or a join of this
+  Device runs, on the desktop also while its paired host answers, or an
+  Import runs (obf-1061), or an Area is being deleted (obf-1093), or the
+  trash is being emptied (obf-1095), or the Mailbox is being fetched
+  (obf-1323), and the app is in view; every sync
+  shows it, also the one each minute. The sync runs beside the app (an
+  isolate on the phone, a thread with its own connection on the
+  desktop): the app stays usable and draws on. With the system's
+  "remove animations" the phone's ring stands still as a whole ring;
+  the desktop reads no such setting, so its ring always turns. On the
+  phone a screen reader hears "Syncing…" once each time the app comes
+  into view, not with every sync, and reaches the icon as a button
+  named Running; on the desktop the icon is a progress indicator named
+  by its job, "Syncing…" for a sync. A tap or click on it opens the
+  page Running (obf-1078; see Phone ▸ Dialogs and pages and Desktop ▸
   Menu bar and keys).
 - **Each paired Device's row says whether it is reachable and when it
   last synced, with its own Sync now** (obf-1298), in the phone's Sync
@@ -1990,6 +1997,29 @@ There are three kinds, and an action takes the first that fits.
   Settings; then About Old Brain Fix, an entry of its own beside them,
   never inside the Settings (#325, Q728). No hamburger menu, no ⋮ menu
   for them.
+- **A Profile goes as an AXT file or in one exchange nearby**
+  (obf-1332, ADR 0088). On the phone's Profile page **Send my Profile**
+  hands an AXT file of the Profile, `Ann.axt`, picture included, to the
+  app the user picks, and so does **Send yours back**. **Exchange in
+  person** (obf-1331), on the Profile page beside Send my Profile and
+  under People, opens one page for both sides: the own small QR code,
+  which only starts the connection, on top, the camera (**Scan their
+  QR**) under it in sight, and that both Devices need the same network.
+  Whoever scans first starts it: both Profiles go both ways over the
+  local network in one step, pictures included, and nothing is asked on
+  either side; a scan ends the own listening first. **Add a person**
+  keeps the ways from afar, a QR from a picture and a pasted link; a
+  code read from a picture exchanges nothing, as it would verify without
+  the person there. The scanner's page then gives way to the person's
+  Profile, verified, and the top says whether the own Profile reached
+  them; the scanned page gives way to the scanner's Profile, not
+  verified. A failure (the other Device not reached, one of
+  the user's own Devices, a code that holds no Profile, no card yet) is
+  said at the top, why behind the tap, and the page stays for another
+  try. An AXT file holding a Profile opens the person's Profile as a
+  card file does, never the page of records with Accept and Decline.
+  Card files (`.obfcard`), card links and the QR codes of earlier
+  versions still open as before.
 - The levels run Dashboard, Agenda, Areas list, Area, Topic: **the
   Agenda is the level above the Areas list**, and the Dashboard the one
   above the Agenda. **Swipe left on the Dashboard opens the Agenda, and
@@ -2218,7 +2248,8 @@ There are three kinds, and an action takes the first that fits.
   attached, one Note with the text and pictures shared with it, written
   at once; a file of the app's own types (a bundle, Sent Item, Profile
   card or Pack) and an AXT file (`.axt` or `application/vnd.axt`,
-  obf-1146) shared to the app open as "Open with" opens them.
+  obf-1146), a Profile's among them (obf-1332), shared to the app open
+  as "Open with" opens them.
 - **A page printed to the app comes in as a shared PDF does** (#293):
   on Android, Old Brain Fix is a print service with one printer, "Old
   Brain Fix"; a print job opens Capture with its PDF attached, named
@@ -2275,7 +2306,7 @@ There are three kinds, and an action takes the first that fits.
   nothing to save and is not offered behind the App Lock.
 - **The quick note takes its recording's Transcript** (obf-1082): with
   a speech model, "Transcribing…" shows under the recording made there,
-  over the sync line's moving stretch (3 px, still across the width
+  over a moving line of its own (3 px, still across the width
   with "remove animations"), until Whisper is done or could not make
   it. The Transcript then goes into the text field, filling an empty
   one or after the text as a new paragraph, the cursor left where it
@@ -2451,6 +2482,24 @@ There are three kinds, and an action takes the first that fits.
   screen, and a Control Center control each for voice, text and photo;
   each opens its capture screen directly, as Android's widgets and
   tiles do.
+- **A place widget opens one Area, Topic or Note** (obf-1329): a small
+  tile with the place's glyph (an emoji near its icon, as no home screen
+  has the app's icons; a folder without one, a note for a Note), its
+  Area's colour behind it and its name; a tap opens it in the app as its
+  app link does, over whatever the app showed, behind the App Lock after
+  the unlock, one gone with "Not available here" at the top. The place
+  is picked as the widget is placed on Android, in a plain list of the
+  Areas, each with its Topics, then the starred Notes, and in the
+  widget's settings on the iPhone; neither offers anything of a locked
+  Area. **A place in a locked Area shows only a lock and "Locked"**, no
+  name, glyph or colour, as a Masked alarm hides its Note, the home
+  screen being as public as the lock screen; whether the Area is open
+  in the app does not matter. Its tap asks for the fingerprint, face or
+  PIN, then opens it. A widget keeps only its place's id and looks it
+  up in the app's list each time it shows: a place no longer listed, an
+  Area or Topic deleted or a Note no longer starred, shows "Not
+  available here", and its tap still opens the Note while it exists.
+  Nothing of a locked Area is kept for the widget.
 
 ### Cards
 
@@ -2651,13 +2700,12 @@ There are three kinds, and an action takes the first that fits.
   its page alone and closed with it: no alarm, widget, sync or calendar
   of the phone ever reads it.
 - **Running, a button of the Dashboard (obf-1306; not on the Agenda's
-  bar or the Areas list, obf-1312), and a
-  tap on a moving line open the page Running** (obf-1078, C21): the
-  line under a bar takes the tap a little above itself, never on the
-  bar's buttons, and the quick note's line under "Transcribing…" a
-  little above and below; the page's own line opens nothing more, and
-  while the app is locked no line opens it, as it names Areas and
-  folders; it closes when the app locks. A card for each job beside the
+  bar or the Areas list, obf-1312), a tap on the bar's activity icon
+  (obf-1326) and a tap on the quick note's moving line open the page
+  Running** (obf-1078, C21): the line under "Transcribing…" takes the
+  tap a little above and below itself; the page's own icon opens nothing
+  more, and while the app is locked neither opens it, as it names Areas
+  and folders; it closes when the app locks. A card for each job beside the
   app (a sync with a Device, an Import, the Transcripts, Photo Texts and
   Attachment Texts being read, the speech model's download or copy, an
   Area being deleted, the trash being emptied) says what it does, how far it is when known ("120
@@ -2951,7 +2999,8 @@ There are three kinds, and an action takes the first that fits.
   actions in a fixed order; the bar shows as many as fit at the width it
   has, the rest overflow into ⋮, from the end unless the page names
   those that go first (the Agenda, obf-1185), and ⋮ exists only when it
-  holds something. ⋮ is last. The Areas list has no ⋮ of its own
+  holds something. ⋮ is last, only the activity icon after it
+  (obf-1326). The Areas list has no ⋮ of its own
   (obf-1315): Rearrange is a button of its bar with two Areas or more
   while nothing is searched, Done in its place while rearranging;
   Running (obf-1306) and the Imports (obf-1314) are the Dashboard's.
@@ -2961,7 +3010,9 @@ There are three kinds, and an action takes the first that fits.
   Nothing adapts to use. Settings, Backups and
   Sync never go into ⋮; they stay on the Dashboard (obf-1276). A page
   gives such an action as a `BarAction`; the bar counts a button 48
-  wide, 1.3 times with Fat fingers (#224).
+  wide, 1.3 times with Fat fingers (#224); while the activity icon
+  shows, a bar without 24 px to spare counts one button fewer
+  (obf-1326).
 - A destructive action has no special place: last in the order, on the
   bar when there is room; the offer to undo at the top is the guard, or
   for what goes for good its confirm dialog.
@@ -3057,6 +3108,18 @@ There are three kinds, and an action takes the first that fits.
   a row that shows its running Import and opens its page again. Settings has no Import section; a search there for the Imports
   shows the line "The button Imports is on the Dashboard", which opens
   the page of the Imports. The desktop keeps File ▸ Import….
+- **The Mailbox is set up beside the Imports and in its Area** (obf-1323,
+  ADR 0089): on the phone Mail on the Imports' card, on the desktop Mail…
+  in File ▸ Import…, and Mailbox… in the ⋮ of the Area "Mail" open one
+  place with the server, the port (993), the
+  username and the password, Save, Fetch now and Remove the Mailbox…. The
+  password field starts empty and never shows the one kept, only that
+  one is; left empty, Save keeps it. Fetch now saves what was typed
+  first. Under them, in words, how the last fetch went or why it could
+  not run, nothing announced. A fetch on opening the app or in the
+  background skips quietly without a Mailbox; while one runs the ring
+  turns and the page Running lists it with Abort, never Pause, and no
+  second one starts.
 - **An Import of a source imported before asks once** (obf-1078):
   after the folder or the Keep export is picked and listed, and before
   any of its files is read, when an earlier Import of the same picked
@@ -3550,8 +3613,8 @@ There are three kinds, and an action takes the first that fits.
   then Larger text (Ctrl+Plus, Ctrl+= too) and Smaller text
   (Ctrl+Minus), each greyed at its end; the keys work as the menu bar's
   others do, and egui's own zoom keys are off (Both apps ▸ Look).
-- **View ▸ Running and a click on the line under the menu bar open the
-  page Running** (obf-1078, C21): never greyed, a Page dialog as the
+- **View ▸ Running and a click on the activity icon at the right end of
+  the menu bar open the page Running** (obf-1078, C21, obf-1326): never greyed, a Page dialog as the
   Settings, listing each job beside the window (a sync with a Device, an
   Import, the Transcripts, Photo Texts and Attachment Texts being read,
   the speech model's download, an Area being deleted, the trash being
@@ -3879,8 +3942,8 @@ There are three kinds, and an action takes the first that fits.
   the command line and "Open with" open it, a later start handing it to
   the running app; it is known by its content (Avro's header) or by its
   ending `.axt`, and a drop of one opens it rather than attaching it.
-  While it is read beside the window the line under the menu bar says
-  "Opening the AXT file…" and Running lists it with Abort. The dialog
+  While it is read beside the window the activity icon at the right end
+  of the menu bar is named "Opening the AXT file…" and Running lists it with Abort. The dialog
   holds what the phone's page holds; under "Take them into" the places
   are a column of radio buttons, Unsorted first and picked, then each
   Area and its Topics ("Health / Running"), and Cancel takes nothing. A

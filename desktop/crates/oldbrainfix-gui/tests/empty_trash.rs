@@ -265,7 +265,7 @@ fn beside_the_window_it_shows_on_the_page_running_until_done() -> TestResult {
     harness.step();
     harness.step();
     assert!(!offered(&harness), "greyed while it runs");
-    // The line under the menu bar opens the page Running.
+    // The activity icon in the menu bar opens the page Running.
     harness.get_by_label("Emptying the trash…").click();
     harness.step();
     harness.step();

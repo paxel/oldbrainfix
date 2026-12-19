@@ -96,6 +96,8 @@ pub const IMPORTS: &str = "imports";
 pub const AXT: &str = "axt";
 /// The Sync dialog (obf-1298), as the phone's Sync page.
 pub const SYNC: &str = "sync";
+/// The page Running (obf-1078), as the phone's page.
+pub const RUNNING: &str = "running";
 
 /// Every screen's tips, in the order each tour shows them. A ticket that
 /// adds something to a screen adds its tip to that screen's list here
@@ -131,6 +133,12 @@ pub const MANIFEST: &[Screen] = &[
                 id: "dashboard-favourites",
                 anchor: "dashboard-favourites",
                 text: L10n::spot_dashboard_favourites,
+            },
+            // tip for obf-1329: on the phone a home screen widget opens one of these places.
+            Tip {
+                id: "dashboard-place-widget",
+                anchor: "dashboard-favourites",
+                text: L10n::spot_desk_dashboard_place_widget,
             },
         ],
     },
@@ -478,6 +486,18 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "settings-tips-switch",
                 text: L10n::spot_settings_tips_switch,
             },
+            // tip for obf-1328: Date format writes every date in numbers as picked, on all the person's Devices.
+            Tip {
+                id: "settings-date-style",
+                anchor: "settings-date-style",
+                text: L10n::spot_settings_date_style,
+            },
+            // tip for obf-1339: longer Snooze choices for something put off until the evening.
+            Tip {
+                id: "settings-snooze-level",
+                anchor: "settings-snooze-level",
+                text: L10n::spot_settings_snooze_level,
+            },
         ],
     },
     Screen {
@@ -511,6 +531,12 @@ pub const MANIFEST: &[Screen] = &[
                 id: "ask-review",
                 anchor: "ask-review",
                 text: L10n::spot_ask_review,
+            },
+            // tip for obf-1337: on the phone a home screen widget opens Ask with one tap.
+            Tip {
+                id: "ask-widget",
+                anchor: "ask-model",
+                text: L10n::spot_desk_ask_widget,
             },
         ],
     },
@@ -589,6 +615,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "imports-nearby",
                 text: L10n::spot_imports_nearby,
             },
+            // tip for obf-1323: Mails forwarded to a mailbox of your own become Notes in the Area Mail.
+            Tip {
+                id: "imports-mail",
+                anchor: "imports-mail",
+                text: L10n::spot_desk_imports_mail,
+            },
         ],
     },
     Screen {
@@ -610,6 +642,17 @@ pub const MANIFEST: &[Screen] = &[
                 id: "sync-now",
                 anchor: "sync-now",
                 text: L10n::spot_sync_now,
+            },
+        ],
+    },
+    Screen {
+        id: RUNNING,
+        tips: &[
+            // tip for obf-1325: on the first job's Pause or Resume, Pause holds a job where it is and Resume goes on from there.
+            Tip {
+                id: "running-pause",
+                anchor: "running-pause",
+                text: L10n::spot_running_pause,
             },
         ],
     },

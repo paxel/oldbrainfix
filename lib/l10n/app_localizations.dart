@@ -1586,6 +1586,48 @@ abstract class AppLocalizations {
   /// **'1 h'**
   String get snooze60;
 
+  /// A Snooze choice in whole hours (obf-1339), such as 2 h.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String snoozeHours(int hours);
+
+  /// Settings row (obf-1339): how long Snooze's three choices wait.
+  ///
+  /// In en, this message translates to:
+  /// **'Snooze choices'**
+  String get snoozeLevel;
+
+  /// No description provided for @snoozeLevelDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'How long Snooze waits. Longer choices help when you put something off until the evening.'**
+  String get snoozeLevelDetail;
+
+  /// No description provided for @snoozeLevelNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get snoozeLevelNormal;
+
+  /// No description provided for @snoozeLevelLazy.
+  ///
+  /// In en, this message translates to:
+  /// **'Lazy'**
+  String get snoozeLevelLazy;
+
+  /// No description provided for @snoozeLevelDepression.
+  ///
+  /// In en, this message translates to:
+  /// **'Depression'**
+  String get snoozeLevelDepression;
+
+  /// A Snooze level with its three choices, such as Lazy: 1 h, 2 h, 3 h (obf-1339).
+  ///
+  /// In en, this message translates to:
+  /// **'{level}: {choices}'**
+  String snoozeLevelChoice(String level, String choices);
+
   /// Beside Snooze on an Occurrence's notification, in the Agenda row's menu and in the Note editor's Due line (#269): opens Skip and Tomorrow. CONTEXT.md, Not today.
   ///
   /// In en, this message translates to:
@@ -3133,6 +3175,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Look'**
   String get settingsLook;
+
+  /// Settings, under Look: how dates are written in numbers, on all of the person's Devices (obf-1328).
+  ///
+  /// In en, this message translates to:
+  /// **'Date format'**
+  String get dateStyle;
+
+  /// No description provided for @dateStyleDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'How dates show on all your Devices.'**
+  String get dateStyleDetail;
+
+  /// The date format choice that writes dates as the app's language does (obf-1328).
+  ///
+  /// In en, this message translates to:
+  /// **'As the language'**
+  String get dateStyleLanguage;
 
   /// No description provided for @themeSystem.
   ///
@@ -5954,6 +6014,18 @@ abstract class AppLocalizations {
   /// **'For someone next to you to scan.'**
   String get profileCardShowQrDetail;
 
+  /// On the Profile page, beside 'Send my Profile' and under People: opens the page to exchange Profiles with someone next to you, the own QR above the camera (obf-1331); also that page's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange in person'**
+  String get profileExchangeInPerson;
+
+  /// Under 'Exchange in person'.
+  ///
+  /// In en, this message translates to:
+  /// **'Your QR and the camera, for someone next to you.'**
+  String get profileExchangeInPersonDetail;
+
   /// The fix in the dialog behind 'profileCardNotMade': this Device's key is not bound to the Profile until it synced with another of the user's Devices.
   ///
   /// In en, this message translates to:
@@ -5993,16 +6065,16 @@ abstract class AppLocalizations {
   /// Under 'Add a person'.
   ///
   /// In en, this message translates to:
-  /// **'From their Profile link or QR.'**
+  /// **'From a QR in a picture or their link.'**
   String get personAddDetail;
 
   /// At the top of the 'Add a person' page.
   ///
   /// In en, this message translates to:
-  /// **'Ask the person for their Profile: as a file through a messenger, which opens in Old Brain Fix, or as a QR on their phone next to you. A QR scanned in person marks them verified at once.'**
+  /// **'Ask the person to send their Profile through a messenger; the file opens in Old Brain Fix. A QR in a picture or a pasted link adds them here too. Next to you, use Exchange in person.'**
   String get personAddIntro;
 
-  /// Takes a photo of the other person's Profile QR with the camera.
+  /// On Exchange in person, under the own QR: takes a photo of the other person's QR with the camera (obf-1331).
   ///
   /// In en, this message translates to:
   /// **'Scan their QR'**
@@ -7703,7 +7775,7 @@ abstract class AppLocalizations {
   /// The fix in the dialog behind 'profileCardNotSent'.
   ///
   /// In en, this message translates to:
-  /// **'Show your QR for them to scan instead, or install a messenger and send it again.'**
+  /// **'Use Exchange in person with someone next to you instead, or install a messenger and send it again.'**
   String get profileCardNoAppFix;
 
   /// Announced when an opened Profile card added nobody to People; the tap opens the dialog with the cause and the fix.
@@ -7759,6 +7831,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try a picture taken a little closer, or ask the person to send their Profile.'**
   String get cardNoQrFix;
+
+  /// On Exchange in person, under the own Profile's QR code for an exchange of Profiles nearby (obf-1332, obf-1331).
+  ///
+  /// In en, this message translates to:
+  /// **'Whoever scans first starts it: the other person scans this QR under Exchange in person, or you scan theirs. Both Profiles go both ways at once, pictures included, and the one who scans takes the other as verified.'**
+  String get profileExchangeHint;
+
+  /// Under the own Profile's QR code: an exchange of Profiles runs over the local network.
+  ///
+  /// In en, this message translates to:
+  /// **'Both Devices need the same network, such as the same Wi-Fi.'**
+  String get profileExchangeNetwork;
+
+  /// Announced when the page of the own Profile's QR code could not listen on the local network.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Profile\'s code cannot be shown now.'**
+  String get profileExchangeNotListening;
+
+  /// On Exchange in person while the Profiles are exchanged with the phone whose code was scanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchanging Profiles…'**
+  String get profileExchanging;
+
+  /// Announced when an exchange of Profiles nearby added the other person and the own Profile reached them.
+  ///
+  /// In en, this message translates to:
+  /// **'The other person has your Profile now too.'**
+  String get profileExchangeSent;
+
+  /// Announced when an exchange of Profiles nearby added the other person but the own Profile did not reach them.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Profile did not reach the other person.'**
+  String get profileExchangeNotSent;
+
+  /// Announced when an exchange of Profiles nearby added nobody.
+  ///
+  /// In en, this message translates to:
+  /// **'The Profiles were not exchanged.'**
+  String get profileExchangeFailed;
+
+  /// Title of the dialog behind 'profileExchangeFailed'.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles not exchanged'**
+  String get profileExchangeFailedTitle;
+
+  /// The cause in the dialog behind 'profileExchangeFailed': no address of the scanned code answered.
+  ///
+  /// In en, this message translates to:
+  /// **'The other Device could not be reached.'**
+  String get profileExchangeNotConnected;
+
+  /// The cause in the dialog behind 'profileExchangeFailed': the connection ended before the other Profile came.
+  ///
+  /// In en, this message translates to:
+  /// **'The other Device\'s Profile did not come.'**
+  String get profileExchangeNothingCame;
+
+  /// The fix in the dialog behind 'profileExchangeFailed' when the other Device was not reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Put both Devices on the same network, then scan the code again.'**
+  String get profileExchangeNetworkFix;
+
+  /// The cause in the dialog behind 'profileExchangeFailed': the code or the connection is one of the user's own Devices.
+  ///
+  /// In en, this message translates to:
+  /// **'The other side is one of your own Devices.'**
+  String get profileExchangeOwn;
+
+  /// The fix in the dialog behind 'profileExchangeFailed' for one of the user's own Devices.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange with the other person\'s Device instead.'**
+  String get profileExchangeOwnFix;
+
+  /// The cause in the dialog behind 'profileExchangeFailed': the scanned QR code is neither a Profile card nor a code to exchange Profiles.
+  ///
+  /// In en, this message translates to:
+  /// **'This QR code holds no Profile, or it was changed on the way.'**
+  String get profileExchangeNoCode;
+
+  /// The fix in the dialog behind 'profileExchangeFailed' for a QR code that holds no Profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the QR code under Exchange in person on the other person\'s phone.'**
+  String get profileExchangeNoCodeFix;
 
   /// The fix in a failure dialog when something comes from a person the user blocked.
   ///
@@ -13016,6 +13178,18 @@ abstract class AppLocalizations {
   /// **'After a sign-in in another app, Save puts its password into a Login.'**
   String get spotSettingsPasswordsSave;
 
+  /// A Spotlight (obf-1043) on Date format in the Settings under Look (obf-1328): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Writes every date in numbers your way, on all your Devices.'**
+  String get spotSettingsDateStyle;
+
+  /// No description provided for @spotSettingsSnoozeLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Put something off until the evening? Longer Snooze choices spare you snoozing it every hour.'**
+  String get spotSettingsSnoozeLevel;
+
   /// A Spotlight (obf-1043) on the Calendar page's switch Show my calendar's appointments on the Agenda (obf-1248): one sentence of what it does.
   ///
   /// In en, this message translates to:
@@ -13124,17 +13298,35 @@ abstract class AppLocalizations {
   /// **'Stopping…'**
   String get jobsStopping;
 
+  /// Button on a job of the page Running: holds it where it is, until Resume or the end of the app (obf-1325).
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get jobsPause;
+
+  /// Button on a paused job of the page Running: it goes on where it stopped (obf-1325).
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get jobsResume;
+
+  /// On a job of the page Running that Pause holds (obf-1325).
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get jobsPaused;
+
+  /// On a job of the page Running after Pause, until its step under way ended (obf-1325).
+  ///
+  /// In en, this message translates to:
+  /// **'Pausing…'**
+  String get jobsPausing;
+
   /// Heading over the jobs Abort stopped or paused, on the page Running (obf-1078).
   ///
   /// In en, this message translates to:
   /// **'Stopped'**
   String get jobsStopped;
-
-  /// Button of a paused job on the page Running: starts it again (obf-1078).
-  ///
-  /// In en, this message translates to:
-  /// **'Go on'**
-  String get jobsGoOn;
 
   /// A job on the page Running: this Device syncs with the shared folder or a paired Device (obf-1078).
   ///
@@ -13142,17 +13334,23 @@ abstract class AppLocalizations {
   /// **'Sync with a Device'**
   String get jobsSync;
 
+  /// A sync on the page Running, one row per counterpart: a paired Device by its name, or the shared folder by its Shared Areas and their people, "Family: Anna, Ben" (obf-1324).
+  ///
+  /// In en, this message translates to:
+  /// **'Sync · {who}'**
+  String jobsSyncWith(String who);
+
   /// Under the sync's Abort on the page Running: what Abort does (obf-1078).
   ///
   /// In en, this message translates to:
-  /// **'The sync under way ends first. Then this Device does not sync on its own until Sync now, Go on or the next start.'**
+  /// **'The sync under way ends first. Then there is no sync with it until Sync now or the next start.'**
   String get jobsSyncAbort;
 
-  /// On the page Running for the sync Abort paused (obf-1078).
+  /// Under a sync Abort stopped, on the page Running (obf-1325).
   ///
   /// In en, this message translates to:
-  /// **'Paused: this Device does not sync on its own until Sync now, Go on or the next start.'**
-  String get jobsSyncPaused;
+  /// **'Stopped: no sync with it until Sync now or the next start.'**
+  String get jobsSyncStopped;
 
   /// A job on the page Running: the Import of a folder (obf-1078).
   ///
@@ -13205,13 +13403,13 @@ abstract class AppLocalizations {
   /// Under the Abort of reading recordings, photos or files on the page Running (obf-1078).
   ///
   /// In en, this message translates to:
-  /// **'The one being read ends first. The others wait until Go on or the next start.'**
+  /// **'The one being read ends first. The others wait until the next start.'**
   String get jobsReadAbort;
 
   /// On the page Running for reading Abort stopped (obf-1078).
   ///
   /// In en, this message translates to:
-  /// **'Stopped: the others wait until Go on or the next start.'**
+  /// **'Stopped: the others wait until the next start.'**
   String get jobsReadStopped;
 
   /// A job on the page Running (obf-1078).
@@ -13255,6 +13453,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Emptying the trash'**
   String get jobsTrashEmptying;
+
+  /// A job on the page Running: a fetch of the Mailbox (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching Mail'**
+  String get jobsMail;
+
+  /// On the page Running: how far a fetch of the Mailbox is (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{done} of 1 Mail} other{{done} of {count} Mails}}'**
+  String jobsMailFetched(int done, int count);
+
+  /// Under the Abort of a fetch of the Mailbox on the page Running (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'The Mails taken so far stay Notes; the others stay in the Mailbox for the next fetch.'**
+  String get jobsMailAbort;
+
+  /// On the page Running for a fetch of the Mailbox Abort stopped (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Stopped: {done} of 1 Mail fetched} other{Stopped: {done} of {count} Mails fetched}}'**
+  String jobsMailStopped(int done, int count);
 
   /// Screen reader hint on a Login's password shown after a tap (obf-1195): the action of a double tap, read as 'double tap to cover'. Lower case, a verb.
   ///
@@ -13561,6 +13783,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Each row of a CSV export of Chrome, Google Password Manager, Apple Passwords, Firefox, Bitwarden or KeePass becomes a Login in a new Area.'**
   String get importPasswordsDetail;
+
+  /// A row of the Imports page (obf-1323): opens the Mailbox page. 'Mail' as in CONTEXT.md.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail'**
+  String get importMail;
+
+  /// Subtitle of 'importMail' (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Mails you forward to a mailbox of your own come in as Notes in the Area Mail.'**
+  String get importMailDetail;
+
+  /// Entry of the Area Mail's ⋮ (obf-1323): opens the Mailbox page.
+  ///
+  /// In en, this message translates to:
+  /// **'Mailbox…'**
+  String get mailboxMenu;
+
+  /// Title of the Mailbox page (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Mailbox'**
+  String get mailboxTitle;
+
+  /// First text of the Mailbox page (obf-1323). 'Old Brain Fix' is the folder's name and stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward the Mails you want to keep to a mailbox with IMAP. Each Mail fetched becomes a Note in the Area Mail and moves into the Mailbox\'s folder Old Brain Fix. The setup goes to all your own Devices; each fetches for itself.'**
+  String get mailboxIntro;
+
+  /// Label of the Mailbox page's field for the IMAP server's name (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get mailboxHost;
+
+  /// Hint in the Mailbox page's server field (obf-1323); an example host name.
+  ///
+  /// In en, this message translates to:
+  /// **'imap.example.org'**
+  String get mailboxHostHint;
+
+  /// Label of the Mailbox page's port field (obf-1323), 993 at first.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get mailboxPort;
+
+  /// Label of the Mailbox page's username field (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get mailboxUsername;
+
+  /// Label of the Mailbox page's password field (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get mailboxPassword;
+
+  /// Help under the Mailbox page's password field while none is kept (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'An app password, where your provider offers one.'**
+  String get mailboxPasswordHelp;
+
+  /// Help under the Mailbox page's password field while one is kept (obf-1323); the password itself is never shown.
+  ///
+  /// In en, this message translates to:
+  /// **'A password is kept. Leave this empty to keep it.'**
+  String get mailboxPasswordKept;
+
+  /// Under the Mailbox page's fields when Save refused them (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in the server and the username; the port is a number from 1 to 65535.'**
+  String get mailboxRefused;
+
+  /// Under the Mailbox page's buttons after Save kept the setup (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get mailboxSaved;
+
+  /// Button of the Mailbox page (obf-1323): saves what was typed, then fetches the Mails at once.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch now'**
+  String get mailboxFetchNow;
+
+  /// The Mailbox page's Fetch now while a fetch runs (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching…'**
+  String get mailboxFetching;
+
+  /// Button of the Mailbox page (obf-1323): asks, then the setup goes from all own Devices. As the desktop names it.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the Mailbox…'**
+  String get mailboxRemove;
+
+  /// Title of the question of 'mailboxRemove' on the Mailbox page (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the Mailbox?'**
+  String get mailboxRemoveTitle;
+
+  /// Text of the question of 'mailboxRemove' (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'No Device of yours fetches from it any more, and its password is forgotten. The Area Mail, its Notes and the Mails in the Mailbox stay.'**
+  String get mailboxRemoveAsk;
+
+  /// On the Mailbox page above how the last fetch went (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Last fetch at {time}'**
+  String mailboxLast(String time);
+
+  /// How a fetch of the Mailbox went (obf-1323): nothing came.
+  ///
+  /// In en, this message translates to:
+  /// **'No new Mails.'**
+  String get mailFetchedNone;
+
+  /// How a fetch of the Mailbox went (obf-1323): the Mails taken.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Mail became a Note.} other{{count} Mails became Notes.}}'**
+  String mailFetchedTaken(int count);
+
+  /// How a fetch of the Mailbox went (obf-1323): Mails an own Device took before, moved all the same.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Mail was a Note already.} other{{count} Mails were Notes already.}}'**
+  String mailFetchedHeld(int count);
+
+  /// How a fetch of the Mailbox went (obf-1323): Mails over 25 MiB.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Mail is too large and stays in the Mailbox.} other{{count} Mails are too large and stay in the Mailbox.}}'**
+  String mailFetchedTooLarge(int count);
+
+  /// How a fetch of the Mailbox went (obf-1323): Mails that did not read.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Mail could not be read and stays in the Mailbox.} other{{count} Mails could not be read and stay in the Mailbox.}}'**
+  String mailFetchedFailed(int count);
+
+  /// How a fetch of the Mailbox went (obf-1323): Mails left for the next one.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Mail waits for the next fetch.} other{{count} Mails wait for the next fetch.}}'**
+  String mailFetchedLeft(int count);
+
+  /// How a fetch of the Mailbox went (obf-1323): it failed in the app.
+  ///
+  /// In en, this message translates to:
+  /// **'The fetch failed. The Mails stay in the Mailbox for the next one.'**
+  String get mailFetchFailed;
+
+  /// Why a fetch of the Mailbox did not run (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'No Mailbox with a password is set up.'**
+  String get mailProblemNotSetUp;
+
+  /// Why a fetch of the Mailbox did not run (obf-1323): the Area Mail became a Shared Area without the right to write.
+  ///
+  /// In en, this message translates to:
+  /// **'This Device may not write in the Area Mail.'**
+  String get mailProblemArea;
+
+  /// Why a fetch of the Mailbox ended (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot reach the server. Check the server, the port and the connection.'**
+  String get mailProblemUnreachable;
+
+  /// Why a fetch of the Mailbox ended (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'The server\'s certificate is not trusted.'**
+  String get mailProblemCertificate;
+
+  /// Why a fetch of the Mailbox ended (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused the username or password.'**
+  String get mailProblemLogin;
+
+  /// Why a fetch of the Mailbox ended (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused a command.'**
+  String get mailProblemServer;
 
   /// Subtitle of 'importPasswords' while the picked file is read and imported. Shared with the desktop.
   ///
@@ -15116,6 +15536,12 @@ abstract class AppLocalizations {
   /// **'Each Device shows if it is reachable; Sync now syncs with that one at once.'**
   String get spotSyncNow;
 
+  /// A Spotlight (obf-1043) on the first job's Pause or Resume on the page Running, on the phone and the desktop (obf-1325): one sentence of what they do. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause holds a job where it is; Resume goes on from there.'**
+  String get spotRunningPause;
+
   /// The title of the group of empty Areas and Topics on the page Grooming (obf-1250): those in which no Note outside the trash is filed; each is a row with a tick box.
   ///
   /// In en, this message translates to:
@@ -15368,6 +15794,12 @@ abstract class AppLocalizations {
   /// **'Another app on the same Wi-Fi sends its records here by a code.'**
   String get spotImportsNearby;
 
+  /// A Spotlight (obf-1043) on Mail on the Imports page (obf-1323). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward Mails to a mailbox of your own, and they come in as Notes.'**
+  String get spotImportsMail;
+
   /// A Spotlight (obf-1043) on 'Always take from this sender' on the page of an AXT file (obf-1033). At most 15 words.
   ///
   /// In en, this message translates to:
@@ -15451,6 +15883,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.'**
   String get spotDashboardFavourites;
+
+  /// A Spotlight (obf-1043) on the Dashboard's Favourites (obf-1278): the home-screen widget that opens one Area, Topic or Note (obf-1329), added from the phone's widget list. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'A home screen widget opens an Area, Topic or Note with one tap.'**
+  String get spotDashboardPlaceWidget;
+
+  /// A Spotlight (obf-1043) on Ask's model box: the home-screen widget, and on the iPhone the Capture widget's choice and Control Center control, that opens Ask (obf-1337). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Put the Ask widget on your home screen to ask with one tap.'**
+  String get spotAskWidget;
 
   /// The Dashboard's button that opens the search over every Note filtered to the Logins (obf-1299).
   ///

@@ -1,3 +1,5 @@
+import 'dates.dart';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
@@ -490,7 +492,7 @@ class _CardAccountState extends State<CardAccount> {
     final theme = Theme.of(context);
     final decimal = decimalSign(context);
     final locale = Localizations.localeOf(context).toString();
-    final date = DateFormat.yMd(locale);
+    final date = numericDate(locale);
     final monthName = DateFormat.yMMMM(locale);
     final older = _transactions.length - CardAccount.shownTransactions;
     final transactions = older > 0 && !_allShown

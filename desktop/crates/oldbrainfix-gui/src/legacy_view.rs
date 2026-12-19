@@ -47,7 +47,7 @@ pub fn copy_state(store: &Store, wall: &Wall, contact: &LegacyContact) -> CopySt
         .ok()
         .flatten();
     if sent.as_deref() == Some(copy.hash.as_str()) {
-        CopyState::Handed(wall(copy.created).format("%Y-%m-%d %H:%M").to_string())
+        CopyState::Handed(crate::dates::stamp(wall(copy.created)))
     } else {
         CopyState::Waiting
     }
@@ -154,7 +154,7 @@ pub fn card(ui: &mut Ui, t: &L10n, store: &Store, wall: &Wall, actions: &mut Vec
 /// is for and from, what it opens and to keep it safe, then the Legacy
 /// key and its QR, as the Recovery Sheet shows its key.
 pub fn sheet(t: &L10n, store: &Store, wall: &Wall, contact: &LegacyContact) -> Vec<u8> {
-    let made = wall(store.now()).format("%Y-%m-%d %H:%M").to_string();
+    let made = crate::dates::stamp(wall(store.now()));
     let owner = OwnProfile::new(store)
         .get()
         .ok()

@@ -39,21 +39,41 @@ pub const CHECK_EVERY: Duration = Duration::from_secs(5);
 pub const JOIN_EVERY: Duration = Duration::from_secs(60);
 
 /// Whether a sync of this Device runs now, on any of its threads (#225):
-/// what the line under the menu bar shows. Each start and end wakes the
-/// window, so the line comes and goes at once.
+/// what the activity icon in the menu bar shows (obf-1326). Each start
+/// and end wakes the window, so the icon comes and goes at once.
 #[derive(Clone, Default)]
 pub struct Syncing {
     running: Arc<AtomicUsize>,
     /// Since when syncs run without a pause, while any does.
     since: Arc<Mutex<Option<Instant>>>,
-    /// Raised by Abort on the page Running (obf-1078): what runs ends,
-    /// and no automatic sync starts until Sync now or Go on lowers it,
-    /// or the app starts again.
-    paused: Arc<AtomicBool>,
+    /// The counterparts Pause and Abort on the page Running hold
+    /// (obf-1325): what runs with them ends, and no sync with them starts
+    /// on its own until Resume (only after Pause), a sync by hand or the
+    /// next start.
+    off: Arc<Mutex<Off>>,
     /// What the paired Devices' rows show and ask of [`PairedJoining`]
     /// (obf-1298).
     nearby: Arc<Mutex<Nearby>>,
+    /// Who the syncs running now are with (obf-1324), in the order they
+    /// started: the counterpart's id, how many syncs with it run, since
+    /// when.
+    with: Arc<Mutex<Vec<(String, usize, Instant)>>>,
     wake: Option<Arc<dyn Fn() + Send + Sync>>,
+}
+
+/// The shared folder's place among the counterparts of
+/// [`Syncing::with`], as the phone's `AutoSync.folderId`.
+pub const FOLDER: &str = "\u{0}folder";
+
+/// A sync with a paired Device that has not said who it is: its row
+/// names no Device.
+pub const SOMEONE: &str = "";
+
+/// The counterparts Pause holds and those Abort stopped (obf-1325).
+#[derive(Default)]
+struct Off {
+    held: Vec<String>,
+    stopped: Vec<String>,
 }
 
 /// The paired Devices as the joining thread sees them for the Sync
@@ -71,8 +91,9 @@ impl Syncing {
         Syncing {
             running: Arc::default(),
             since: Arc::default(),
-            paused: Arc::default(),
+            off: Arc::default(),
             nearby: Arc::default(),
+            with: Arc::default(),
             wake: Some(Arc::new(wake)),
         }
     }
@@ -82,11 +103,11 @@ impl Syncing {
         self.running.load(Ordering::SeqCst) > 0
     }
 
-    /// Whether the sync line shows: while a sync runs, but not past
-    /// `limit`. A sync that hangs, such as on a shared folder whose disk
-    /// stopped answering, cannot be stopped from here; the line goes so
-    /// that it does not move, and ask for frames, for good (#292).
-    pub fn shows_line(&self, limit: Duration) -> bool {
+    /// Whether the activity icon shows for the sync: while a sync runs,
+    /// but not past `limit`. A sync that hangs, such as on a shared folder
+    /// whose disk stopped answering, cannot be stopped from here; the icon
+    /// goes so that it does not turn, and ask for frames, for good (#292).
+    pub fn shows_icon(&self, limit: Duration) -> bool {
         self.running()
             && self
                 .since
@@ -101,24 +122,88 @@ impl Syncing {
         self.since.lock().ok().and_then(|since| *since)
     }
 
-    /// Pauses the automatic syncs (obf-1078): a round or answer under
-    /// way cannot be cut in the middle and ends; after it, the shared
-    /// folder is not synced on its own, and a paired Device asking to sync
-    /// is told to come back later, until [`Syncing::go_on`].
-    pub fn pause(&self) {
-        self.paused.store(true, Ordering::SeqCst);
+    /// Pause on the page Running (obf-1325): a round or answer with `id`
+    /// under way cannot be cut in the middle and ends; after it, none
+    /// starts on its own, and the paired Device `id` asking to sync is
+    /// told to come back later, until [`Syncing::resume`], a sync by hand
+    /// or the next start. `id` is a paired Device's or [`FOLDER`].
+    pub fn pause(&self, id: &str) {
+        if let Ok(mut off) = self.off.lock()
+            && !off.held.iter().any(|held| held == id)
+            && !off.stopped.iter().any(|stopped| stopped == id)
+        {
+            off.held.push(id.to_string());
+        }
         self.wake();
     }
 
-    /// Ends the pause [`Syncing::pause`] began.
+    /// Abort on the page Running (obf-1325): as [`Syncing::pause`], but
+    /// no Resume; only a sync by hand or the next start syncs with `id`
+    /// again.
+    pub fn abort(&self, id: &str) {
+        if let Ok(mut off) = self.off.lock() {
+            off.held.retain(|held| held != id);
+            if !off.stopped.iter().any(|stopped| stopped == id) {
+                off.stopped.push(id.to_string());
+            }
+        }
+        self.wake();
+    }
+
+    /// Ends the pause [`Syncing::pause`] began for `id`.
+    pub fn resume(&self, id: &str) {
+        if let Ok(mut off) = self.off.lock() {
+            off.held.retain(|held| held != id);
+        }
+        self.wake();
+    }
+
+    /// A sync by hand with `id` ends its pause and its stop.
+    pub fn let_go(&self, id: &str) {
+        if let Ok(mut off) = self.off.lock() {
+            off.held.retain(|held| held != id);
+            off.stopped.retain(|stopped| stopped != id);
+        }
+        self.wake();
+    }
+
+    /// A sync by hand ends every pause and stop on the page Running.
     pub fn go_on(&self) {
-        self.paused.store(false, Ordering::SeqCst);
+        if let Ok(mut off) = self.off.lock() {
+            off.held.clear();
+            off.stopped.clear();
+        }
         self.wake();
     }
 
-    /// Whether the automatic syncs are paused.
-    pub fn paused(&self) -> bool {
-        self.paused.load(Ordering::SeqCst)
+    /// The counterparts Pause holds, in the order paused.
+    pub fn held(&self) -> Vec<String> {
+        self.off
+            .lock()
+            .map(|off| off.held.clone())
+            .unwrap_or_default()
+    }
+
+    /// The counterparts Abort stopped, in the order stopped.
+    pub fn stopped(&self) -> Vec<String> {
+        self.off
+            .lock()
+            .map(|off| off.stopped.clone())
+            .unwrap_or_default()
+    }
+
+    /// Whether no sync with `id` may start on its own now.
+    pub fn off(&self, id: &str) -> bool {
+        self.off
+            .lock()
+            .is_ok_and(|off| off.held.iter().chain(&off.stopped).any(|o| o == id))
+    }
+
+    /// Whether any pause or stop of the page Running holds a sync.
+    pub fn any_off(&self) -> bool {
+        self.off
+            .lock()
+            .is_ok_and(|off| !off.held.is_empty() || !off.stopped.is_empty())
     }
 
     /// Whether mDNS finds the paired Device `id` on the network now
@@ -177,10 +262,24 @@ impl Syncing {
         self.wake();
     }
 
-    /// Runs `work` as a sync: [`Syncing::running`] meanwhile.
-    pub fn during<T>(&self, work: impl FnOnce() -> T) -> T {
-        let _running = Running::start(self);
+    /// Runs `work` as a sync with `with`, a paired Device's id or
+    /// [`FOLDER`]: [`Syncing::running`] and [`Syncing::with`] meanwhile.
+    pub fn during<T>(&self, with: &str, work: impl FnOnce() -> T) -> T {
+        let _running = Running::start(self, with);
         work()
+    }
+
+    /// Who the syncs running now are with (obf-1324), each with since
+    /// when, in the order they started.
+    pub fn with(&self) -> Vec<(String, Instant)> {
+        self.with
+            .lock()
+            .map(|with| {
+                with.iter()
+                    .map(|(id, _, since)| (id.clone(), *since))
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     fn wake(&self) {
@@ -190,23 +289,36 @@ impl Syncing {
     }
 }
 
-/// One sync running, until dropped, also when it panics.
-struct Running<'a>(&'a Syncing);
+/// One sync running, with the counterpart of this id, until dropped,
+/// also when it panics.
+struct Running<'a>(&'a Syncing, String);
 
 impl<'a> Running<'a> {
-    fn start(syncing: &'a Syncing) -> Running<'a> {
+    fn start(syncing: &'a Syncing, with: &str) -> Running<'a> {
+        if let Ok(mut running) = syncing.with.lock() {
+            match running.iter_mut().find(|(id, _, _)| id == with) {
+                Some((_, count, _)) => *count = count.saturating_add(1),
+                None => running.push((with.to_string(), 1, Instant::now())),
+            }
+        }
         if syncing.running.fetch_add(1, Ordering::SeqCst) == 0
             && let Ok(mut since) = syncing.since.lock()
         {
             *since = Some(Instant::now());
         }
         syncing.wake();
-        Running(syncing)
+        Running(syncing, with.to_string())
     }
 }
 
 impl Drop for Running<'_> {
     fn drop(&mut self) {
+        if let Ok(mut running) = self.0.with.lock() {
+            if let Some((_, count, _)) = running.iter_mut().find(|(id, _, _)| *id == self.1) {
+                *count = count.saturating_sub(1);
+            }
+            running.retain(|(_, count, _)| *count > 0);
+        }
         if self.0.running.fetch_sub(1, Ordering::SeqCst) == 1
             && let Ok(mut since) = self.0.since.lock()
         {
@@ -342,15 +454,21 @@ impl PairedHosting {
         let mut sessions = Vec::new();
         let mut next = host.wait_request(wait);
         while let Some(request) = next {
-            // Paused on the page Running (obf-1078): the Device tries
+            // Who asks, as it says, only for its row (obf-1324); the serve
+            // proves it.
+            let who = request
+                .header(oldbrainfix_core::lan::DEVICE_HEADER)
+                .unwrap_or(SOMEONE)
+                .to_string();
+            // Paused on the page Running (obf-1325): the Device tries
             // again on its own later.
-            if syncing.paused() {
+            if syncing.off(&who) {
                 request.reply(oldbrainfix_core::lan::Response::status(503));
                 next = host.next_request();
                 continue;
             }
             let legacy = self.legacy.as_ref();
-            match syncing.during(|| store.serve_paired_with(&request, name, legacy)) {
+            match syncing.during(&who, || store.serve_paired_with(&request, name, legacy)) {
                 Ok((response, session)) => {
                     request.reply(response);
                     sessions.extend(session);
@@ -522,9 +640,6 @@ impl PairedJoining {
             }
             syncing.answered(&id);
         }
-        if syncing.paused() {
-            return sessions;
-        }
         let devices = match PairedJoining::candidates(store) {
             Ok(devices) => devices,
             Err(e) => {
@@ -543,10 +658,13 @@ impl PairedJoining {
             }
         };
         for device in devices {
-            // Paused or ending meanwhile: the Device after the one under
-            // way waits.
-            if syncing.paused() || stop.load(Ordering::Relaxed) {
+            // Ending meanwhile: the Device after the one under way waits.
+            if stop.load(Ordering::Relaxed) {
                 break;
+            }
+            // Held or stopped on the page Running (obf-1325).
+            if syncing.off(&device.id) {
+                continue;
             }
             if !self.due(&own, &device.id, Instant::now()) {
                 continue;
@@ -587,7 +705,9 @@ impl PairedJoining {
         let found = self.found(&device.id);
         // Tried now, whatever comes of it: the next try waits.
         self.met.note(&device.id);
-        match sync_paired_device(store, device, &found, name, |sync| syncing.during(sync)) {
+        match sync_paired_device(store, device, &found, name, |sync| {
+            syncing.during(&device.id, sync)
+        }) {
             Ok(joined) => {
                 self.met.note(&device.id);
                 Some(joined.session)

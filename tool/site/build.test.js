@@ -288,22 +288,39 @@ function BOX({
   phone = ["Tap <strong>New</strong>.", "Tap <strong>Start</strong>."],
   desktop = ["Click <strong>New</strong>."],
   devices = ["phone", "desktop"],
-  more = "<p>Why it is so.</p>",
 } = {}) {
   const tab = (device) =>
     `<box-tab device="${device}" alt="The ${device}">\n${steps(device === "phone" ? phone : desktop)}\n</box-tab>`;
   return (
     `<guide-box name="${name}">\n<h2>${heading}</h2>\n<p>${purpose}</p>\n` +
     devices.map(tab).join("\n") +
-    (more ? `\n<box-more>\n${more}\n</box-more>` : "") +
     `\n</guide-box>`
   );
 }
 
-/** A guide page of boxes in both languages, the start page listing them, and every frame they show. */
-function guideSite({ en = BOX(), de = en, frames = true, index = "<guide-questions></guide-questions>" } = {}) {
+/** A compendium section in the authored form. */
+function SECTION({ name = "start-new", heading = "Start new", body = "<p>Why it is so.</p>" } = {}) {
+  return `<compendium-section name="${name}">\n<h2>${heading}</h2>\n${body}\n</compendium-section>`;
+}
+
+/** The compendium sections of a guide page's boxes, one per box, in order. */
+const sectionsFor = (boxes) => [...boxes.matchAll(/<guide-box name="([^"]+)"/g)].map((m) => SECTION({ name: m[1] })).join("\n");
+
+/**
+ * A guide page of boxes in both languages, the start page listing them,
+ * every frame they show, and the compendium page with a section per box.
+ */
+function guideSite({
+  en = BOX(),
+  de = en,
+  frames = true,
+  index = "<guide-questions></guide-questions>",
+  compendium = { en: sectionsFor(en), de: sectionsFor(de) },
+} = {}) {
   const page = (title, body) => PAGE(title, body, 'track="guide" order=1');
+  const deep = (title, body) => PAGE(title, body, 'track="compendium" order=1');
   const site = tinySite({
+    "compendium/first.html": { en: deep("First", compendium.en), de: deep("Erstes", compendium.de) },
     "guide/index.html": {
       en: PAGE("Guide", index, 'track="guide" order=0'),
       de: PAGE("Anleitung", index, 'track="guide" order=0'),
@@ -333,7 +350,7 @@ function writeFrame(src, device, lang, theme, box, page = "first") {
   fs.writeFileSync(file, png);
 }
 
-test("a box renders its purpose, steps, tabs, frames and folded details", () => {
+test("a box renders its purpose, steps, tabs, frames and the link to its compendium section", () => {
   const { src, out } = guideSite({
     de: BOX({ heading: "Neu anfangen", purpose: "Wähle deine Bereiche.", phone: ["Tippe <strong>Neu</strong>."], desktop: ["Klicke <strong>Neu</strong>."] }),
   });
@@ -355,13 +372,16 @@ test("a box renders its purpose, steps, tabs, frames and folded details", () => 
   assert.match(en, /<div class="box-panel" role="tabpanel" id="start-new-desktop" aria-labelledby="start-new-desktop-tab" data-device="desktop" tabindex="0">/);
   assert.match(en, /<figure class="frame phone">\n<img class="shot-light" src="\.\.\/\.\.\/assets\/frames\/phone\/en\/light\/first\/start-new\.png" alt="The phone" width="648" height="1152" loading="lazy">/);
   assert.match(en, /<img class="shot-dark" src="\.\.\/\.\.\/assets\/frames\/desktop\/en\/dark\/first\/start-new\.png" alt="The desktop" width="1280" height="800" loading="lazy">/);
-  assert.match(en, /<details class="box-more">\n<summary>More details<\/summary>\n<p>Why it is so\.<\/p>\n<\/details>/);
-  assert.doesNotMatch(en, /<details[^>]* open/, "the details start folded");
-  assert.doesNotMatch(en, /<\/?(guide-box|box-tab|box-more)\b/, "nothing of the authored form is left");
+  assert.match(en, /<p class="box-deep"><a href="\.\.\/compendium\/first\.html#start-new">All about it, with examples<\/a><\/p>/);
+  assert.doesNotMatch(en, /<details/, "the details are in the compendium");
+  assert.doesNotMatch(en, /<\/?(guide-box|box-tab)\b/, "nothing of the authored form is left");
   const de = fs.readFileSync(path.join(out, "de", "guide", "first.html"), "utf8");
   assert.match(de, /aria-label="Gerät"/);
   assert.match(de, /data-device="phone">Handy<\/button>/);
-  assert.match(de, /<summary>Mehr Details<\/summary>/);
+  assert.match(de, /href="\.\.\/compendium\/first\.html#start-new">Alles dazu, mit Beispielen<\/a>/);
+  const deep = fs.readFileSync(path.join(out, "en", "compendium", "first.html"), "utf8");
+  assert.match(deep, /<section class="deep" aria-labelledby="start-new">\n<h2 id="start-new">Start new<a class="anchor"[^>]*>#<\/a><\/h2>\n<p>Why it is so\.<\/p>\n<\/section>/);
+  assert.doesNotMatch(deep, /<\/?compendium-section\b/, "nothing of the authored form is left");
   assert.match(de, /src="\.\.\/\.\.\/assets\/frames\/phone\/de\/light\/first\/start-new\.png"/);
 });
 
@@ -389,11 +409,49 @@ test("the box rules: both tabs, each with its frames in both languages, light an
 test("the box rules: a purpose, a heading, nothing else; every section of a box page is a box", () => {
   assert.throws(() => collectPages({ srcDir: guideSite({ en: BOX({ purpose: "" }).replace("<p></p>", "") }).src }), /box "start-new": no purpose/);
   assert.throws(
-    () => collectPages({ srcDir: guideSite({ en: BOX().replace("</box-more>", "</box-more>\n<p>Loose.</p>") }).src }),
+    () => collectPages({ srcDir: guideSite({ en: BOX().replace("</guide-box>", "<p>Loose.</p>\n</guide-box>") }).src }),
     /box "start-new": unexpected content "<p>Loose\.<\/p>"/,
   );
   assert.throws(() => collectPages({ srcDir: guideSite({ en: `${BOX()}\n<h2>Loose</h2>\n<p>x</p>` }).src }), /en\/guide\/first\.html: the section "Loose" is not a box/);
   assert.throws(() => collectPages({ srcDir: guideSite({ en: `${BOX()}\n${BOX({ heading: "Again" })}` }).src }), /two boxes named "start-new"/);
+});
+
+test("the quickstart's voice: a sentence of a box has at most 20 words", () => {
+  const long = "Pick one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty.";
+  assert.throws(() => collectPages({ srcDir: guideSite({ en: BOX({ purpose: long }) }).src }), /en\/guide\/first\.html: a sentence has 21 words, more than 20/);
+});
+
+test("a box's details go into the compendium, not into the box", () => {
+  const en = BOX().replace("</guide-box>", "<box-more>\n<p>Why.</p>\n</box-more>\n</guide-box>");
+  assert.throws(() => collectPages({ srcDir: guideSite({ en }).src }), /box "start-new": details go into its section of compendium\/first\.html, not into <box-more>/);
+});
+
+test("the compendium has a section per box, in the boxes' order, and none for a box not there", () => {
+  const en = `${BOX()}\n${BOX({ name: "restore", heading: "Restore" })}`;
+  const missing = { en: SECTION(), de: sectionsFor(en) };
+  assert.throws(
+    () => collectPages({ srcDir: guideSite({ en, compendium: missing }).src }),
+    /en\/compendium\/first\.html: sections start-new differ from the boxes of en\/guide\/first\.html: start-new, restore/,
+  );
+  const turned = { en: `${SECTION({ name: "restore" })}\n${SECTION()}`, de: sectionsFor(en) };
+  assert.throws(() => collectPages({ srcDir: guideSite({ en, compendium: turned }).src }), /sections restore, start-new differ from the boxes/);
+  const extra = { en: `${sectionsFor(en)}\n${SECTION({ name: "gone" })}`, de: sectionsFor(en) };
+  assert.throws(() => collectPages({ srcDir: guideSite({ en, compendium: extra }).src }), /sections start-new, restore, gone differ/);
+  assert.doesNotThrow(() => collectPages({ srcDir: guideSite({ en }).src }));
+});
+
+test("a compendium section: a heading without an id first, then something under it, and no heading outside one", () => {
+  const site = (en) => guideSite({ compendium: { en, de: SECTION() } }).src;
+  assert.throws(() => collectPages({ srcDir: site(SECTION().replace("<h2>Start new</h2>\n", "")) }), /section "start-new": it starts with no <h2> heading/);
+  assert.throws(() => collectPages({ srcDir: site(SECTION().replace("<h2>", '<h2 id="x">')) }), /section "start-new": its heading's anchor is the section's name; give it no id/);
+  assert.throws(() => collectPages({ srcDir: site(SECTION({ body: "<p> </p>" })) }), /section "start-new": it says nothing under its heading/);
+  assert.throws(() => collectPages({ srcDir: site(`${SECTION()}\n<h2>Loose</h2>`) }), /en\/compendium\/first\.html: the heading "Loose" is outside a compendium section/);
+});
+
+test("a guide page of boxes without its compendium page fails", () => {
+  const { src } = guideSite();
+  for (const lang of ["en", "de"]) fs.rmSync(path.join(src, lang, "compendium", "first.html"));
+  assert.throws(() => collectPages({ srcDir: src }), /en\/guide\/first\.html: no en\/compendium\/first\.html for its boxes/);
 });
 
 test("a box page's twin has the same boxes, which share their frames", () => {

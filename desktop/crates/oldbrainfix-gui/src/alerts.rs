@@ -37,7 +37,7 @@ use oldbrainfix_core::alarms::{PlannedAlarm, alarm_plan, heads_up_plan};
 use oldbrainfix_core::person_settings::PersonSettings;
 use oldbrainfix_core::{
     Alarms, Day, DeviceSettings, Occurrence, PlannedChangesNudge, PlannedHeadsUp, PlannedNudge,
-    Routines, Store, WallClock, Wordless,
+    Routines, SnoozeLevel, Store, WallClock, Wordless,
 };
 
 use crate::click_trace::ClickTrace;
@@ -95,14 +95,14 @@ pub const SKIP: &str = "skip";
 pub const TOMORROW: &str = "tomorrow";
 pub const OPEN: &str = "default";
 
-/// What a snooze button waits.
-pub fn snooze_of(action: &str) -> Option<Duration> {
-    match action {
-        SNOOZE_10 => Some(Duration::minutes(10)),
-        SNOOZE_30 => Some(Duration::minutes(30)),
-        SNOOZE_60 => Some(Duration::hours(1)),
-        _ => None,
-    }
+/// What a snooze button waits at `level` (obf-1339): [`SNOOZE_10`],
+/// [`SNOOZE_30`] and [`SNOOZE_60`] are its first, second and third
+/// choice, as Normal names them; the Nudge's always wait Normal's.
+pub fn snooze_of(action: &str, level: SnoozeLevel) -> Option<Duration> {
+    let at = [SNOOZE_10, SNOOZE_30, SNOOZE_60]
+        .iter()
+        .position(|id| *id == action)?;
+    level.minutes().get(at).map(|m| Duration::minutes(*m))
 }
 
 /// A button of a notification, tapped at `at`.
@@ -212,18 +212,23 @@ pub fn choices(
     t: &L10n,
     action: &str,
     occurrence: &Occurrence,
-    today: Day,
+    (today, level): (Day, SnoozeLevel),
 ) -> Option<(String, Vec<(String, String)>)> {
     match action {
-        SNOOZE => Some((
-            t.snooze_question().to_string(),
-            buttons(&[
-                (SNOOZE_10, t.snooze10()),
-                (SNOOZE_30, t.snooze30()),
-                (SNOOZE_60, t.snooze60()),
-                (OPEN, t.tray_open()),
-            ]),
-        )),
+        SNOOZE => {
+            let [first, second, third] = level
+                .minutes()
+                .map(|m| crate::occurrence_answers::snooze_label(t, m));
+            Some((
+                t.snooze_question().to_string(),
+                buttons(&[
+                    (SNOOZE_10, &first),
+                    (SNOOZE_30, &second),
+                    (SNOOZE_60, &third),
+                    (OPEN, t.tray_open()),
+                ]),
+            ))
+        }
         NOT_TODAY => {
             let mut offered = vec![(SKIP, t.skip())];
             if occurrence.day >= today {
@@ -427,7 +432,7 @@ impl Alerts {
         }
         let alarms = Alarms::new(store);
         if tap.key == NUDGE_KEY {
-            if let Some(wait) = snooze_of(&tap.action) {
+            if let Some(wait) = snooze_of(&tap.action, SnoozeLevel::Normal) {
                 alarms.apply_nudge_snooze(tap.at, tap.at.saturating_add(wait))?;
                 self.notifier.close(NUDGE_KEY);
                 self.shown.remove(NUDGE_KEY);
@@ -439,9 +444,10 @@ impl Alerts {
             return Ok(());
         };
         let today = Day::today(store.now(), wall);
+        let level = DeviceSettings::new(store).snooze_level()?;
         if let (Some(parsed), Some(held)) =
             (Occurrence::parse(occurrence), self.shown.get(&tap.key))
-            && let Some((body, actions)) = choices(&self.t, &tap.action, &parsed, today)
+            && let Some((body, actions)) = choices(&self.t, &tap.action, &parsed, (today, level))
         {
             let notice = Notice {
                 body,
@@ -468,7 +474,7 @@ impl Alerts {
                 alarms.apply_tomorrow(routine, occurrence, tap.at)?;
                 "tomorrow"
             }
-            action => match snooze_of(action) {
+            action => match snooze_of(action, level) {
                 Some(wait) => {
                     alarms.apply_snooze(routine, occurrence, tap.at.saturating_add(wait))?;
                     "snoozed"

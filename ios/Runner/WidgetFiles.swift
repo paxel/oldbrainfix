@@ -2,8 +2,9 @@ import Foundation
 
 /// What the app and its Widgets extension (#242) share in the App Group
 /// container, in both targets: the queue of taps not applied yet, which
-/// the widget's boxes add to and the app reads, and the Agenda widget's
-/// snapshot, which the app writes and the widget reads. No Flutter and
+/// the widget's boxes add to and the app reads, the Agenda widget's
+/// snapshot, and the place widgets' list (obf-1329), which the app
+/// writes and the widgets read. No Flutter and
 /// no UIApplication here: the extension compiles this file too.
 ///
 /// Both processes change the queue, so every read and write of it goes
@@ -17,6 +18,9 @@ enum WidgetFiles {
 
   /// The Agenda widget's kind, which the app asks WidgetKit to reload.
   static let agendaKind = "io.github.paxel.oldbrainfix.agenda"
+
+  /// The place widget's kind (obf-1329), likewise.
+  static let placeKind = "io.github.paxel.oldbrainfix.place"
 
   /// The folder both files live in.
   static func directory(_ files: FileManager = .default) -> URL {
@@ -37,6 +41,7 @@ enum WidgetFiles {
 
   static let queueName = "queue.json"
   static let agendaName = "agenda.json"
+  static let placesName = "places.json"
 
   // MARK: The queue
 
@@ -125,6 +130,35 @@ enum WidgetFiles {
   /// The snapshot the app handed over last, or nil before the first.
   static func readAgenda(in directory: URL = WidgetFiles.directory()) -> Data? {
     let url = directory.appendingPathComponent(agendaName)
+    var data: Data?
+    var error: NSError?
+    NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &error) { url in
+      data = try? Data(contentsOf: url)
+    }
+    return data
+  }
+
+  // MARK: The place widgets' list
+
+  /// Keeps the list the app handed over (lib/src/place_widget.dart).
+  @discardableResult
+  static func writePlaces(_ list: Any, in directory: URL = WidgetFiles.directory()) -> Bool {
+    guard JSONSerialization.isValidJSONObject(list),
+      let data = try? JSONSerialization.data(withJSONObject: list)
+    else { return false }
+    try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let url = directory.appendingPathComponent(placesName)
+    var error: NSError?
+    var written = false
+    NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &error) {
+      url in written = write(data, to: url)
+    }
+    return written
+  }
+
+  /// The list the app handed over last, or nil before the first.
+  static func readPlaces(in directory: URL = WidgetFiles.directory()) -> Data? {
+    let url = directory.appendingPathComponent(placesName)
     var data: Data?
     var error: NSError?
     NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &error) { url in

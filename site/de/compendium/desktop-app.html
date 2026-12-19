@@ -1,0 +1,1820 @@
+<!-- page: title="Die Desktop-App" track="compendium" order=10 summary="Die Desktop-App ausführlich: Installieren und Aktualisieren, das Fenster, Karten und der Notiz-Dialog, die Menüs und jede Taste, der Infobereich, das Tastenkürzel, die Befehlszeile und abgelegte Dateien, Benachrichtigungen, Transkripte, Koppeln, der KI-Port und Fragen, der Markdown-Ordner, das Aussehen und was nur das Handy hat, mit Beispielen." -->
+<p class="lede">
+  Diese Seite erklärt die Desktop-App von Old Brain Fix ausführlich, ein Abschnitt für jeden Kasten
+  der Seite <a href="../guide/desktop-app.html">Die Desktop-App</a> der Anleitung. Jeder Abschnitt
+  sagt, wie der Teil arbeitet, was der Bildschirm zeigt, wo seine Grenzen liegen, und geht ein
+  Beispiel durch. Angaben für technisch Interessierte, etwa Dateitypen und Pfade, stehen zuletzt
+  unter „Technische Details“.
+</p>
+
+<compendium-section name="install">
+<h2>Die Desktop-App installieren</h2>
+<p>
+  Die Seite <a href="../reference/install.html">Installieren</a> nennt die Wege, die App für dein
+  System zu bekommen. Ist sie installiert, startest du Old Brain Fix wie jedes andere Programm.
+</p>
+<p>
+  Der erste Start bietet dieselben drei Möglichkeiten wie das Handy, und eine vierte:
+</p>
+<ul>
+  <li><strong>Neu bei Old Brain Fix</strong>: leer beginnen. Du wählst Einfach oder Erweitert und die
+    <a href="../reference/glossary.html#area">Bereiche</a> der
+    <a href="../reference/glossary.html#starter-set">Startauswahl</a> (siehe
+    <a href="getting-started.html#start-new">Neu anfangen</a>).</li>
+  <li><strong>Ein Gerät von mir hinzufügen</strong>: alles von einem anderen
+    <a href="../reference/glossary.html#device">Gerät</a> von dir herüberholen, etwa vom Handy (siehe
+    <a href="getting-started.html#add-device">Dieses Gerät von einem anderen eigenen einrichten</a>).</li>
+  <li><strong>Aus einer Sicherung wiederherstellen</strong>: alles aus einer
+    <a href="../reference/glossary.html#backup">Sicherung</a> zurückholen (siehe
+    <a href="getting-started.html#restore">Alles aus einer Sicherung wiederherstellen</a>).</li>
+  <li><strong>Aus einem Markdown-Ordner neu aufbauen</strong>: deine
+    <a href="../reference/glossary.html#note">Notizen</a> aus einem Ordner mit Markdown-Dateien
+    zurückholen (siehe <a href="desktop-app.html#vault">Deine Notizen in eine andere App mitnehmen</a>).</li>
+</ul>
+<p>
+  Dein <a href="../reference/glossary.html#profile">Profil</a> übernimmt Namen und Bild deiner
+  Anmeldung am Computer. Fehlen sie, nimmt es den Namen des Computers. Anders als das Handy fragt der
+  Desktop beim ersten Start weder nach dem Sprachmodell noch nach dem Zugriff für Alarme.
+</p>
+<p>
+  Ein Update übernimmt beim nächsten Start. Läuft im Infobereich noch eine ältere Version, beendet die
+  neue sie und läuft an ihrer Stelle. Dann tut sie, wofür sie gestartet wurde: Sie öffnet das Fenster,
+  das Erfassen-Fenster, ein Erfassen oder einen <a href="../reference/glossary.html#import">Import</a>.
+  Endet die ältere Version nicht innerhalb weniger Sekunden, sagt die neue das und startet nichts.
+  Klicke dann <strong>Beenden</strong> im Menü des Infobereichs und starte die App erneut.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Die App läuft im Infobereich, und du installierst eine neue Version. Du klickst Old Brain Fix im
+  Anwendungsmenü. Die alte Version endet, und die neue öffnet ihr Fenster mit deinen Notizen, wie du
+  sie verlassen hast.
+</p>
+<h3>Technische Details</h3>
+<p>
+  Die App gibt es als Homebrew-Paket, über Scoop, als .deb, als .rpm, als AppImage, als Disk-Image
+  oder als Zip-Datei. Unter Linux schreibt oder erneuert jeder Start den Eintrag der App im
+  Anwendungsmenü und ihr Symbol.
+</p>
+</compendium-section>
+
+<compendium-section name="window">
+<h2>Sich im Fenster zurechtfinden</h2>
+<p>
+  Das Fenster hat oben die Menüleiste und darunter zwei Spalten: links die Seitenleiste, rechts die
+  Liste. Zieh die Grenze zwischen ihnen, um die Seitenleiste breiter oder schmaler zu machen. Das
+  Fenster öffnet sich dort, wo du es geschlossen hast, so groß wie zuletzt, maximiert, wenn es das
+  war, und mit der Seitenleiste so breit wie zuletzt. Das bleibt nur auf diesem Computer. Ein Fenster,
+  dessen Bildschirm fehlt, öffnet sich in der Mitte.
+</p>
+<h3>Die Seitenleiste</h3>
+<p>
+  Die Seitenleiste zeigt die Orte, von oben nach unten:
+</p>
+<ul>
+  <li><strong>Startseite</strong>, mit einem Knopf für jeden Ort und dem, was du markiert hast (siehe
+    <a href="capture-and-sort.html#favourites">Das Meistgebrauchte griffbereit halten</a>). Ihr Knopf
+    <a href="../reference/glossary.html#grooming">Aufräumen</a> findet Notizen zum Aufräumen (siehe
+    <a href="capture-and-sort.html#grooming">Deine Notizen aufräumen</a>).</li>
+  <li><strong>Agenda</strong>, der <strong>Monatskalender</strong> (siehe
+    <a href="routines-and-agenda.html#month">Etwas an einem Tag im Monat planen</a>),
+    <strong>Unsortiert</strong>, <strong>Alle Notizen</strong> und <strong>Frösche</strong>.</li>
+  <li><strong>Bereiche</strong>, mit einem <strong>+</strong> für einen neuen Bereich, und jeder
+    Bereich mit seinen <a href="../reference/glossary.html#topic">Themen</a> darunter.</li>
+  <li><strong>#Wörter</strong>, das jedes <a href="../reference/glossary.html#tag">#Wort</a> nach seinen Ebenen zeigt (siehe
+    <a href="formatted-text-transcripts-photo-texts.html#tag-tree">Deine #Wörter durchstöbern</a>),
+    und der <strong>Papierkorb</strong>.</li>
+</ul>
+<p>
+  Der Ort, den die Liste zeigt, ist markiert. Nur <a href="../reference/glossary.html#unsorted">Unsortiert</a>
+  zeigt eine Zahl, etwa „Unsortiert 7“. Der Name eines Bereichs ist fett, seine Themen stehen in
+  kleinerer Schrift darunter. Ein Thema mit Symbol zeigt es vor seinem Namen, in der Farbe des
+  Bereichs. Ein Schild am Ende der Zeile eines Bereichs zeigt, dass er
+  <a href="../reference/glossary.html#hidden-from-ai">vor KI verborgen</a> ist.
+</p>
+<p>
+  Der Winkel am Ende der Zeile eines Bereichs klappt seine Themen ein und wieder auf. Dieser Computer
+  behält jedes Einklappen. Ein eingeklappter Bereich zeigt weiter das Thema, das die Liste zeigt.
+</p>
+<p>
+  Die Bereiche stehen in deiner eigenen Reihenfolge, gleich auf allen deinen Geräten. Zieh einen
+  Bereich an seiner Zeile nach oben oder unten: Eine Linie zeigt, wohin er kommt, wenn du loslässt.
+  Fällt er dort, wo er stand, oder abseits der Bereiche, bleibt er. Eine Karte, die auf die Zeile
+  eines Bereichs fällt, wird stattdessen in diesem Bereich abgelegt.
+</p>
+<p>
+  Ein Rechtsklick auf einen Bereich öffnet sein Menü. Du siehst die Einträge, die du dort nutzen
+  darfst:
+</p>
+<ul>
+  <li><strong>Neues Thema</strong>, in Erweitert, und <strong>Name, Farbe und Symbol …</strong>, wo
+    du den Bereich verwaltest.</li>
+  <li><strong>Mit Menschen teilen …</strong>, das in einem
+    <a href="../reference/glossary.html#shared-area">geteilten Bereich</a> für jeden darin auch seine <a href="../reference/glossary.html#people">Menschen</a> zeigt.</li>
+  <li><strong>Zu Favoriten hinzufügen</strong>.</li>
+  <li><strong>Mehr …</strong> mit <strong>Nach oben verschieben</strong>, <strong>Nach unten
+    verschieben</strong>, <strong>Als Paket exportieren…</strong> und <strong>Als AXT-Datei
+    exportieren…</strong>. Beim ersten Bereich fehlt Nach oben verschieben, beim letzten Nach unten
+    verschieben.</li>
+  <li><strong>Vor KI verborgen</strong>, solange der Bereich nicht geteilt oder schon markiert
+    ist.</li>
+  <li><strong>Löschen</strong>, wo du den Bereich verwaltest.</li>
+</ul>
+<p>
+  Ein Rechtsklick auf ein Thema öffnet <strong>Als Paket exportieren…</strong>, <strong>Als AXT-Datei
+  exportieren…</strong> und <strong>Zu Favoriten hinzufügen</strong>. Verwaltest du seinen Bereich,
+  bietet es auch <strong>Name und Symbol …</strong> und <strong>Löschen</strong>. Diese Menüs
+  schließen sich, sobald du einen Eintrag wählst, mit der Maus, der Tastatur oder einem
+  Bildschirmleser.
+</p>
+<p>
+  Das Löschen eines Bereichs läuft im Hintergrund, während du weiterarbeitest. Seine Zeile zeigt, wie
+  weit es ist, etwa „Wird gelöscht: 120 von 340 Notizen verschoben“, mit einem sich drehenden Kreis.
+  Die Zeile nimmt keinen Klick an, bis der Bereich weg ist. Schlägt das Löschen fehl, steht das oben
+  im Fenster.
+</p>
+<h3>Die Liste</h3>
+<p>
+  Alle Notizen, Unsortiert, ein Bereich, ein Thema und der Papierkorb beginnen mit einem Band mit
+  einer Linie darunter. Die Karten laufen unter dieser Linie durch. Das Band wächst mit der
+  Textgröße.
+</p>
+<ul>
+  <li>Seine erste Zeile hält die Pfeile zurück und vorwärts und den Pfad zum gezeigten Ort, etwa
+    „Bereiche › Haushalt › Reparaturen“. Der gezeigte Ort steht zuletzt und groß, als Titel. Klicke
+    eine Ebene des Pfads, um sie zu zeigen; „Bereiche“ führt zu Alle Notizen.</li>
+  <li>Seine zweite Zeile hält das Suchfeld, dann <strong>Ansicht</strong>, das die Karten zwischen
+    der <a href="../reference/glossary.html#compact-view">Kompaktansicht</a> und der <a href="../reference/glossary.html#detailed-view">Detailansicht</a> wechselt, dann <strong>Notizen zeigen von…</strong> und <strong>+ Neue Notiz</strong>. In einem
+    Bereich oder Thema folgt ein ⋮ mit dem, was sich damit tun lässt (siehe
+    <a href="desktop-app.html#menu-bar">Die Menüleiste benutzen</a>). Im Papierkorb hält die Zeile das Suchfeld und
+    <strong>Papierkorb jetzt leeren</strong>.</li>
+  <li>Das Suchfeld hat die Lupe links und ✕ rechts, das löscht, was du getippt hast. Seine Schrift
+    ist so groß wie die einer Karte.</li>
+  <li>Jede Person, die <strong>Notizen zeigen von…</strong> behält, steht als Chip mit ✕ hinter dem
+    Knopf. Klicke den Chip, um die Person herauszunehmen.</li>
+  <li>In einem schmalen Fenster rücken die Knöpfe in eine Zeile unter dem Suchfeld.</li>
+  <li>Sind zwei oder mehr Karten ausgewählt, endet das Band in einer Leiste für sie (siehe
+    <a href="desktop-app.html#cards">Notizen mit der Maus auswählen, ablegen und öffnen</a>).</li>
+</ul>
+<p>
+  Ein Bereich zeigt zuerst seine Themen, unter „Themen“, und darunter seine eigenen Notizen, unter
+  „Notizen“. Jede Liste endet mit etwas Platz nach ihrer letzten Karte, sodass diese ganz ins Bild
+  rollt.
+</p>
+<h3>Etwas mit + Neue Notiz anlegen</h3>
+<p>
+  In Alle Notizen, einem Bereich oder einem Thema öffnet <strong>+ Neue Notiz</strong> ein Menü:
+</p>
+<ul>
+  <li><strong>Notiz</strong> öffnet in Alle Notizen die
+    <a href="../reference/glossary.html#quick-note">Schnellnotiz</a>. In einem Bereich oder Thema
+    öffnet es den Notiz-Dialog mit einer neuen Notiz, die dort abgelegt ist.</li>
+  <li><strong>Checkliste</strong>, <strong>Einkaufsliste</strong> und <strong>Frosch</strong> fragen
+    nach einem Namen. Eine neue <a href="../reference/glossary.html#checklist">Checkliste</a> oder
+    <a href="../reference/glossary.html#shopping-list">Einkaufsliste</a> öffnet sich dann im
+    Notiz-Dialog, mit dem Cursor in ihrer ersten <a href="../reference/glossary.html#line">Zeile</a>
+    oder in ihrem Feld oben (siehe <a href="lists-tallies-sessions-frogs.html#make">Eine Liste, Strichliste, Einheit oder einen Frosch anlegen</a>).</li>
+  <li><strong>Strichliste</strong> und <strong>Einheit</strong> öffnen ihre Seite.</li>
+  <li><strong>Neues Thema</strong> legt in einem Bereich ein Thema an.</li>
+</ul>
+<p>
+  Die Einträge <a href="../reference/glossary.html#tally">Strichliste</a>,
+  <a href="../reference/glossary.html#session">Einheit</a>,
+  <a href="../reference/glossary.html#frog">Frosch</a> und Neues Thema gibt es nur in Erweitert.
+  Einheit und Frosch zeigen sich dem, der sie an diesem Ort einrichten darf, Neues Thema dem, der den
+  Bereich verwaltet. Was du anlegst, wird im gezeigten Bereich oder Thema abgelegt; aus Alle Notizen
+  heraus nirgends.
+</p>
+<p>
+  In Unsortiert öffnet <strong>+ Neue Notiz</strong> ein kleines Menü: <strong>Schnellnotiz</strong>
+  öffnet die Schnellnotiz, und <strong>Editor</strong> öffnet den Notiz-Dialog mit einer leeren
+  unsortierten Notiz. Die <a href="../reference/glossary.html#agenda">Agenda</a> hat kein
+  <strong>+ Neue Notiz</strong>, denn der Abschnitt „Schnell“ der
+  <a href="../reference/glossary.html#dashboard">Startseite</a> erfasst. <strong>+ Neue
+  Notiz</strong> bleibt, auch wenn <strong>Notizen zeigen von…</strong> nur einige Personen behält.
+  Eine neue Notiz, die der Filter auslässt, meldet das oben im Fenster, mit
+  <strong>Zeigen</strong>.
+</p>
+<h3>Die Agenda</h3>
+<p>
+  Die Leiste der Agenda hält <strong>Alle Routinen und Erinnerungen</strong>. Darunter stehen die
+  Knöpfe <strong>Neue Erinnerung</strong>, <strong>Neue Routine</strong>, in Erweitert <strong>Neue
+  Einheit</strong>, und <strong>Heute ruhig</strong>. Auf dem Handy liegen sie unter dem + der Agenda
+  und in ihrer Leiste. Die Agenda des Desktops hat keinen Monatskalender; der steht in der
+  Seitenleiste.
+</p>
+<p>
+  Das Fenster erscheint beim Öffnen sofort. Bis die Agenda gelesen ist, bleiben ihre Zeilen leer, und
+  eine Linie läuft darüber, namens „Die Agenda wird gelesen …“.
+</p>
+<h3>Knöpfe</h3>
+<p>
+  Knöpfe sind abgerundete Rechtecke mit Füllung und Rand. Unter dem Mauszeiger werden sie im hellen
+  Design dunkler und im dunklen heller. Ein Ring zeigt den Knopf, der den Tastaturfokus hat. Die
+  Hauptaktion eines Dialogs, etwa <strong>Speichern</strong>, <strong>Anlegen</strong> oder
+  <strong>Fertig</strong>, liegt auf der türkisen Akzentfarbe. <strong>Löschen</strong>,
+  <strong>Entfernen</strong> und <strong>In den Papierkorb</strong> liegen auf der Fehlerfarbe.
+  Knöpfe nur mit Symbol, etwa ⋮, der Stift und der Ansichtsknopf, bekommen unter dem Mauszeiger einen
+  abgerundeten Hintergrund und nennen sich in einem Tooltip. Nur durch Darüberfahren öffnet und
+  ändert sich nichts.
+</p>
+<h3>Was im Hintergrund läuft</h3>
+<p>
+  Solange ein Abgleich, ein Import oder eine andere Arbeit läuft, dreht sich ein kleiner Ring am
+  rechten Ende der Menüleiste. Die App bleibt währenddessen benutzbar. Ein Bildschirmleser findet den
+  Ring als Fortschrittsanzeige, benannt nach der Arbeit, etwa „Wird synchronisiert …“. Klicke den
+  Ring, oder <strong>Ansicht ▸ Im Hintergrund</strong>, um <strong>Im Hintergrund</strong> zu
+  öffnen.
+</p>
+<p>
+  <strong>Im Hintergrund</strong> zeigt jede Arbeit: einen Abgleich mit einem Gerät, einen Import,
+  <a href="../reference/glossary.html#transcript">Transkripte</a>,
+  <a href="../reference/glossary.html#photo-text">Fototexte</a> und angehängte Dateien, die gelesen
+  werden, das Sprachmodell, das heruntergeladen wird, einen Bereich, der gelöscht wird, und ein
+  <a href="../reference/glossary.html#pack">Paket</a>, das geöffnet wird. Jede Zeile sagt, was gerade
+  geschieht, wie weit es ist, wo das bekannt ist, etwa „120 von 340“, und seit wann. Läuft nichts,
+  sagt die Seite „Im Hintergrund läuft nichts.“
+</p>
+<ul>
+  <li><strong>Abbrechen</strong> hält eine Arbeit an ihrer nächsten sicheren Stelle an. Ein Import
+    hält vor seiner nächsten Notiz an, und die Notizen, die er angelegt hat, bleiben. Das Löschen
+    eines Bereichs hält vor seiner nächsten Notiz an: Die bisher verschobenen Notizen bleiben, wo sie
+    hingingen, und der Bereich bleibt.</li>
+  <li>Ein laufender Abgleich, ein Transkript oder ein Fototext lässt sich nicht mittendrin anhalten;
+    er endet zuerst. Danach gleicht das Gerät oder der Ordner erst wieder bei
+    <strong>Synchronisieren ▸ Jetzt synchronisieren</strong> oder beim nächsten Start ab. Die übrigen
+    Aufnahmen, Fotos und Dateien warten bis zum nächsten Start.</li>
+  <li><strong>Pausieren</strong>, bei einem Abgleich, einem Import, dem Lesen und dem Herunterladen
+    des Sprachmodells, hält die Arbeit an ihrer nächsten sicheren Stelle. Die Zeile sagt „Pausiert“,
+    und <strong>Fortsetzen</strong> macht dort weiter.</li>
+  <li>Das erste Lesen der Agenda hat kein Abbrechen, weil das Fenster darauf wartet.</li>
+</ul>
+<h3>Beispiel</h3>
+<p>
+  Du importierst einen Ordner mit 340 Notizen, und der Ring dreht sich. Du klickst den Ring:
+  <strong>Im Hintergrund</strong> zeigt den Import mit „120 von 340“. Du klickst
+  <strong>Abbrechen</strong>. Die Zeile sagt „Angehalten: 120 von 340 importiert“, und oben im Fenster
+  steht „Import angehalten.“ Die 120 Notizen bleiben; klicke diese Zeile, um sie zu sehen.
+</p>
+</compendium-section>
+
+<compendium-section name="cards">
+<h2>Notizen mit der Maus auswählen, ablegen und öffnen</h2>
+<p>
+  In einer Liste ist jede Notiz eine Karte. Was ein Klick tut, hängt davon ab, wohin er trifft:
+</p>
+<ul>
+  <li>Ein Klick auf die Karte wählt sie aus.</li>
+  <li>Ein Doppelklick, oder ein Klick auf den Stift, öffnet die Notiz im Notiz-Dialog.</li>
+  <li>Der Winkel oben rechts auf der Karte, neben ⋮ und dem Stift, wechselt die Karte zwischen ihrer
+    Kompakt- und ihrer Detailansicht (siehe <a href="lists-tallies-sessions-frogs.html#views">Karten kurz oder ganz zeigen</a>). Dieser Computer behält das, bis du <strong>Ansicht</strong> der Liste
+    wieder benutzt. Der Wechsel wirkt in jeder Liste außer dem Papierkorb.</li>
+  <li>Eine Webadresse im Text der Karte, die mit „http://“ oder „https://“ beginnt, ist ein Link. Ein
+    Klick darauf öffnet sie im Browser; ein Klick daneben wählt die Karte aus.</li>
+  <li>Eine Datei auf einer Karte öffnet sich mit einem Klick (siehe
+    <a href="formatted-text-transcripts-photo-texts.html#attachment">Eine Datei an eine Notiz hängen</a>).</li>
+</ul>
+<h3>Mehrere Karten auswählen</h3>
+<p>
+  Strg-klicke eine Karte, um sie zur Auswahl hinzuzunehmen oder wieder herauszunehmen.
+  Umschalt-klicke eine Karte, um alle Karten von der zuletzt angeklickten bis zu dieser auszuwählen.
+  Ausgewählte Karten tragen ein Häkchen und einen dickeren Rand. Esc, oder das Zeigen eines anderen
+  Orts, hebt die Auswahl auf. Unter macOS tritt hier und bei Strg+C Cmd an die Stelle von Strg.
+</p>
+<p>
+  Sind zwei oder mehr Karten ausgewählt, endet das Band über der Liste in einer Leiste. Sie sagt, wie
+  viele ausgewählt sind, etwa „3 ausgewählt“, und hält <strong>Alle auswählen</strong>,
+  <strong>Auswahl beenden</strong>, <strong>Ablegen in …</strong>, <strong>Zusammenführen mit
+  …</strong>, <strong>Wichtigkeit</strong>, <strong>Als AXT-Datei exportieren…</strong> und
+  <strong>In den Papierkorb</strong>. Im Papierkorb hält sie <strong>Alle auswählen</strong>,
+  <strong>Auswahl beenden</strong> und <strong>Wiederherstellen</strong>. Jeder Knopf wirkt auf alle
+  ausgewählten Karten. Eine einzelne ausgewählte Karte zeigt keine Leiste.
+</p>
+<ul>
+  <li><strong>Alle auswählen</strong> wählt jede Karte aus, die die Liste nach ihrer Suche und dem
+    Filter nach Person zeigt. Das wirkt auch, wenn der Cursor im Suchfeld steht; dort wählt Strg+A
+    stattdessen den getippten Text aus.</li>
+  <li><strong>Auswahl beenden</strong> hebt die Auswahl auf, wie Esc.</li>
+  <li><strong>Zusammenführen mit …</strong> bietet jede Notiz an, auch die ausgewählten. Wähle eine
+    der ausgewählten Notizen, und sie nimmt die anderen auf; die Liste bleibt.</li>
+  <li><strong>In den Papierkorb</strong> fragt nichts. Strg+Z holt alle auf einmal zurück und nimmt
+    ebenso ein <a href="../reference/glossary.html#merge">Zusammenführen</a> aller zurück.</li>
+</ul>
+<p>
+  Jedes davon beendet die Auswahl. Eine Notiz, die du nicht ändern darfst, bleibt, wie sie ist.
+</p>
+<h3>Ablegen</h3>
+<p>
+  Zieh eine Karte auf einen Bereich oder ein Thema in der Seitenleiste, um sie dort abzulegen; eine
+  unsortierte Notiz verlässt dabei Unsortiert. Zieh die Karte an ihrem Rand oder an der Zeile mit
+  ihrem Ort: Ein Ziehen über die Wörter ihres Textes wählt stattdessen diese Wörter aus, und Strg+C
+  kopiert sie. Notizen im Papierkorb lassen sich nicht ziehen.
+</p>
+<p>
+  Ist die gezogene Karte ausgewählt, gehen alle ausgewählten Karten mit. Eine Karte außerhalb der
+  Auswahl wird allein gezogen. <strong>Ablegen in …</strong> im Rechtsklick-Menü einer ausgewählten
+  Karte, und Strg+M, legen ebenfalls alle ab; der Dialog sagt, wie viele es sind.
+</p>
+<p>
+  In einem geteilten Bereich verschiebt nur ein <a href="../reference/glossary.html#manager">Verwalter</a>
+  Notizen, die andere geschrieben haben. Legt ein <a href="../reference/glossary.html#member">Mitglied</a>
+  eine Auswahl mit solchen Notizen ab, bleiben diese, wo sie sind. Eine Zeile oben sagt, dass nicht
+  jede Notiz abgelegt wurde; klicke sie, um zu sehen, wie viele verschoben wurden und wie viele
+  blieben.
+</p>
+<h3>Das Menü einer Karte</h3>
+<p>
+  Ein Rechtsklick auf eine Karte, oder ihr ⋮, öffnet <strong>Bearbeiten</strong>, und außerhalb des
+  Papierkorbs <strong>In eigenem Fenster öffnen</strong> und <strong>Zu Favoriten hinzufügen</strong>.
+  Es folgen die Gruppen des Notiz-Dialogs, jede mit dem, was du dort tun darfst:
+</p>
+<ul>
+  <li><strong>Diese Notiz</strong>: <strong>Ablegen in …</strong>, <strong>Wichtigkeit</strong>, die
+    Art (<strong>Zur Checkliste machen</strong>, <strong>Zur Einkaufsliste machen</strong>,
+    <strong>Wieder eine einfache Notiz</strong>), bei einer Liste <strong>Auf der Agenda
+    zeigen</strong> mit seinen drei Möglichkeiten (siehe
+    <a href="lists-tallies-sessions-frogs.html#list-on-agenda">Eine Liste auf der Agenda von heute zeigen</a>),
+    <strong>„Von …“ entfernen</strong> bei einer Notiz aus einem Paket, die nicht als deine übernommen
+    ist, <strong>Ticks zeigen</strong>, wo die Notiz Kästchen hat, und außerhalb eines geteilten
+    Bereichs <strong>Vor KI verborgen</strong> (siehe
+    <a href="backups-locks-and-privacy.html#hidden-from-ai">Eine Notiz vor der KI verbergen</a>).</li>
+  <li><strong>Hinzufügen</strong>: <strong>Erinnere mich …</strong>, in Erweitert
+    <strong>Frosch</strong> und <strong>Einheit …</strong>, <strong>Datei anhängen …</strong> und
+    <strong>Teil hinzufügen</strong>, das den Notiz-Dialog mit dem Feld für einen Teil öffnet.</li>
+  <li><strong>Teilen</strong>: <strong>An eine Person senden</strong>, <strong>Text
+    kopieren</strong>, <strong>Als Markdown speichern …</strong>, <strong>Als Paket
+    exportieren…</strong> und <strong>Als AXT-Datei exportieren…</strong>. Auf einer ausgewählten
+    Karte schreibt Als AXT-Datei exportieren… alle ausgewählten Karten in eine Datei.</li>
+  <li><strong>Aufräumen</strong>: <strong>Zusammenführen mit …</strong>, bei einer Checkliste
+    <strong>Alle Haken entfernen</strong>, und <strong>In den Papierkorb</strong>.</li>
+</ul>
+<p>
+  Sprache, <a href="../reference/glossary.html#paste">Einfügen</a> und Zu einer Einkaufsliste
+  hinzufügen gibt es nur im Notiz-Dialog. Erinnere mich …, Frosch und Einheit … wirken nur auf diese
+  eine Karte, auch wenn mehr Karten ausgewählt sind. Zusammenführen mit …,
+  <a href="../reference/glossary.html#importance">Wichtigkeit</a>, In den Papierkorb und
+  Wiederherstellen wirken auf alle ausgewählten Karten und sagen, wie viele, etwa „3 Notizen in den
+  Papierkorb“. Ebenso Strg+Umschalt+M, die Ziffern 1 bis 3 und Entf, solange keine Notiz offen ist.
+  Im Papierkorb hat eine Karte kein ⋮; ihr Rechtsklick bietet nur <strong>Wiederherstellen</strong>.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Unsortiert hält „Hahn tropft“, „Dichtungen kaufen“ und „Installateur anrufen“. Klicke „Hahn
+  tropft“, dann Umschalt-klicke „Installateur anrufen“. Alle drei tragen ein Häkchen, und die Leiste
+  sagt „3 ausgewählt“. Klicke <strong>Ablegen in …</strong>, wähle Haushalt ▸ Reparaturen, und die
+  drei Notizen verlassen Unsortiert. Doch anders entschieden? Drücke Strg+Z, und sie sind zurück in
+  Unsortiert.
+</p>
+</compendium-section>
+
+<compendium-section name="note-dialog">
+<h2>Im Notiz-Dialog arbeiten</h2>
+<p>
+  Eine Notiz öffnet sich als Dialog über der Liste und der Seitenleiste, eine Notiz zur Zeit. Die
+  Menüleiste bleibt darüber erreichbar. Von oben nach unten hält der Dialog:
+</p>
+<ul>
+  <li>den Text, in Erweitert mit der <a href="../reference/glossary.html#format-bar">Formatleiste</a>;
+    der Text scrollt für sich;</li>
+  <li>bei einer <a href="../reference/glossary.html#plain-note">einfachen Notiz</a> ihre
+    <a href="../reference/glossary.html#section">Abschnitte</a>, jeder unter einer gestrichelten
+    Abrisslinie;</li>
+  <li>ihre Zeilen, Fotos, Aufnahmen und Dateien, die Einrichtung ihrer Strichliste und die Abschnitte
+    einer Notiz anderer Art;</li>
+  <li>unten vier Reiter nebeneinander, jeder mit seinem Symbol über seinem Namen.</li>
+</ul>
+<h3>Die Reiter</h3>
+<p>
+  Klicke einen Reiter, um seine Knöpfe über den Reitern zu zeigen, immer eine Gruppe. Klicke den
+  gewählten Reiter noch einmal, um ihn einzuklappen. Der Computer behält den Reiter, den du zuletzt
+  gewählt hast.
+</p>
+<ul>
+  <li><strong>Diese Notiz</strong>: die Einstellungen der Notiz als Plaketten.</li>
+  <li><strong>Hinzufügen</strong>: <strong>+</strong>, <strong>Sprache</strong>,
+    <strong>Einfügen</strong>, <strong>Datei anhängen …</strong> und <strong>Teil hinzufügen</strong>,
+    das Zur Notiz hinzufügen mit seinem Feld am Ende der Notiz öffnet.</li>
+  <li><strong>Teilen</strong>: <strong>An eine Person senden</strong>, <strong>Text
+    kopieren</strong>, <strong>Als Markdown speichern …</strong>, <strong>Als Paket
+    exportieren…</strong> und <strong>Als AXT-Datei exportieren…</strong>. Das Letzte fragt, wo die
+    AXT-Datei für eine andere App gespeichert wird, benannt nach der Notiz, etwa „Milch
+    kaufen.axt“.</li>
+  <li><strong>Aufräumen</strong>: <strong>Zusammenführen mit …</strong>, <strong>Zu einer
+    Einkaufsliste hinzufügen</strong> und <strong>In den Papierkorb</strong>.</li>
+</ul>
+<p>
+  Eine Gruppe zeigt nur, was du mit der Notiz tun darfst. Eine gerade angelegte Notiz, über + oder
+  <strong>Im Editor öffnen</strong>, hat kein Teil hinzufügen, bis du sie wieder öffnest.
+  <strong>Text kopieren</strong> kopiert die Notiz und alle ihre Abschnitte so, wie sie angezeigt
+  werden, die Zeilen einer Liste als Markdown-Aufgaben.
+</p>
+<h3>Die Plaketten</h3>
+<p>
+  Jede Plakette zeigt das Symbol einer Einstellung und ihren Wert, als Symbol oder als kurzen Text,
+  wie auf dem Handy (siehe <a href="capture-and-sort.html#edit">Eine Notiz ändern</a>). Der Reihe
+  nach:
+</p>
+<ul>
+  <li>die <a href="../reference/glossary.html#kind">Art</a> in Worten, an jeder Notiz; sie ändert die
+    Art auch (siehe <a href="lists-tallies-sessions-frogs.html#kind">Ändern, welche Art Notiz es ist</a>);</li>
+  <li>die Wichtigkeit, Bereich und Thema, und Erfasst;</li>
+  <li>jede <a href="../reference/glossary.html#routine">Routine</a> und
+    <a href="../reference/glossary.html#reminder">Erinnerung</a>;</li>
+  <li>das Textformat einer einfachen Notiz: Unformatierter Text,
+    <a href="../reference/glossary.html#formatted-text">Formatierter Text</a> oder Code (siehe
+    <a href="formatted-text-transcripts-photo-texts.html#format">Den Text einer Notiz formatieren</a>);</li>
+  <li>Auf der Agenda zeigen, bei einer Checkliste ohne Routine und bei einer Einkaufsliste;</li>
+  <li>Ticks zeigen, solange der Text ein Kästchen hat;</li>
+  <li>Vor KI verborgen, außerhalb eines geteilten Bereichs;</li>
+  <li>in Erweitert die Plakette Frosch, die die Notiz zum Frosch macht.</li>
+</ul>
+<p>
+  Der Knopf +, zuerst unter Hinzufügen, hält <strong>Erinnere mich …</strong> und, in Erweitert,
+  <strong>Einheit …</strong>, für den, der sie einrichten darf. Ein Klick auf eine Plakette öffnet
+  ihren kleinen Editor als Dialog über der Notiz. Bereich und Thema öffnet Ablegen in …; eine Routine
+  oder Erinnerung öffnet ihren Editor. Der Routinen-Editor, die Seiten einer Strichliste, Neue
+  Strichliste und Neue Einheit öffnen sich als Dialoge über dem, aus dem du sie geöffnet hast.
+</p>
+<p>
+  Der Dialog von Erfasst zeigt <strong>Entfernen</strong> neben jeder erfassten Angabe außer der
+  Zeit. Entfernen fragt einmal nach, und der Dialog bleibt mit dem offen, was übrig ist. Eine kleine
+  graue Zeile unter dem Text eines Abschnitts, etwa „12:40 · Zuhause · Zahnarzt“, öffnet denselben
+  Dialog für diesen Abschnitt. In der Detailansicht einer Karte zeigen die Notiz und jeder Abschnitt
+  diese Zeile unter ihrem Text. Ein Abschnitt, der am selben Tag erfasst wurde wie der Teil davor,
+  zeigt nur die Uhrzeit.
+</p>
+<h3>Speichern, Schließen und die Größe</h3>
+<p>
+  Solange etwas Getipptes nicht gespeichert ist, steht <strong>Speichern</strong> rechts am Ende der
+  Reiter, auf der Akzentfarbe. Es verschwindet, sobald der Text gespeichert ist. Strg+S speichert
+  auch. Das Kreuz, Esc, Alt+Links, die Zurück-Taste der Maus und ein Klick neben den Dialog schließen
+  ihn. Was du getippt hast, bleibt erhalten, auch ein Abschnitt in Zur Notiz hinzufügen.
+</p>
+<p>
+  Zieh die Ränder oder Ecken des Dialogs, um ihn größer oder kleiner zu machen. Er bleibt in der
+  Mitte und öffnet sich von da an in dieser Größe, auf diesem Computer.
+</p>
+<p>
+  Während du in den Text der Notiz oder eines Abschnitts tippst, behält dieser Computer eine Kopie
+  dessen, was noch nicht gespeichert ist, neben seinen Daten und nirgends sonst. Das ist die
+  <a href="../reference/glossary.html#crash-copy">Absturzkopie</a>. Endet die App, bevor der Text
+  gespeichert ist, fragt der nächste Start <strong>Nicht gespeicherten Text
+  wiederherstellen?</strong>. <strong>Wiederherstellen</strong> öffnet die Notiz mit diesem Text,
+  noch nicht gespeichert. Die Kopie wird nie abgeglichen und verschwindet, sobald der Text
+  gespeichert ist.
+</p>
+<h3>Abschnitte bearbeiten</h3>
+<p>
+  Der Text eines Abschnitts, einer <a href="../reference/glossary.html#amend">Ergänzung</a> oder einer zusammengeführten Notiz wird an Ort und Stelle bearbeitet, in einem eigenen Feld mit derselben
+  Formatleiste. Sein Verfasser bearbeitet ihn, und in einem geteilten Bereich auch die Verwalter des
+  Bereichs. Er wird gespeichert, wenn sich der Dialog schließt oder du das Feld verlässt. Er behält
+  seinen Platz und seine Erfassungszeit. Nach einer Bearbeitung sagt er unter seiner Erfassungszeile,
+  wann und von wem, etwa „Bearbeitet 2.3.2026 11:00 von Ann“.
+</p>
+<h3>Text auswählen und kopieren</h3>
+<ul>
+  <li>Ein Rechtsklick in ein Textfeld öffnet am Mauszeiger <strong>Ausschneiden</strong>,
+    <strong>Kopieren</strong>, <strong>Einfügen</strong> und <strong>Alles auswählen</strong>.
+    Ausschneiden und Kopieren sind ausgegraut, solange nichts ausgewählt ist. Sind in einem
+    formatierten Text Wörter ausgewählt, bietet das Menü auch Fett, Kursiv, Code, Link und Codeblock
+    der Formatleiste.</li>
+  <li>Im Notiz-Dialog und im eigenen Fenster einer Notiz hat das Menü auch <strong>In der Notiz
+    suchen</strong>, ausgegraut, solange nichts ausgewählt ist. Es öffnet die Suchleiste der Notiz
+    mit den ausgewählten Wörtern.</li>
+  <li>Einen Text, den du nur lesen darfst, etwa den Abschnitt einer anderen Person, eine Notiz im
+    Papierkorb oder den Verlauf, wählst du aus, indem du darüber ziehst, und Strg+C kopiert ihn. Sein
+    Rechtsklick öffnet <strong>Kopieren</strong> und <strong>Alles auswählen</strong>, in einer Notiz
+    auch <strong>In der Notiz suchen</strong>; Einfügen hat er nicht. Ein Link darin öffnet sich im
+    Browser.</li>
+  <li>Den Text der Notiz und eines Abschnitts, bevor du ihn bearbeitest, wählst du genauso aus:
+    Ziehen wählt aus, und ein Klick ohne Ziehen öffnet den Text zum Bearbeiten.</li>
+  <li>Wörter, die du aus einem formatierten Text kopierst, kommen so in die Zwischenablage, wie sie
+    angezeigt werden, und daneben mit ihren Formaten. Ein Textprogramm, ein Chat oder eine Mail
+    behält Fett, Listen und Links; ein einfaches Textfeld nimmt nur die Wörter.</li>
+  <li>Während du eine Auswahl ziehst, scrollt das Mausrad, und die Auswahl folgt. Ziehen über den
+    oberen oder unteren Rand hinaus scrollt von selbst, umso schneller, je weiter die Maus draußen
+    ist.</li>
+</ul>
+<p>
+  <strong>Verlauf</strong>, im ⋮ oben im Dialog, listet jede Änderung der Notiz, die neueste zuerst
+  (siehe <a href="capture-and-sort.html#history">Sehen, was sich an einer Notiz geändert hat</a>).
+  Dasselbe ⋮ hält <strong>Alle Änderungen zurücknehmen</strong>.
+</p>
+<h3>Suchen und ersetzen</h3>
+<p>
+  Strg+F öffnet die Suchleiste der Notiz. Wo du die Notiz ändern darfst, ersetzt sie auch: Strg+H,
+  oder der Knopf <strong>Suchen und ersetzen</strong> vor dem Feld der Leiste, öffnet eine zweite
+  Zeile. Sie hält das Feld <strong>Ersetzen durch</strong>, <strong>Ersetzen</strong> und
+  <strong>Alle ersetzen</strong>. Strg+H wirkt auch, während du im Text der Notiz tippst.
+</p>
+<ul>
+  <li><strong>Ersetzen</strong> ändert die markierte Stelle und geht zur nächsten, wie Enter in
+    <strong>Ersetzen durch</strong>.</li>
+  <li><strong>Alle ersetzen</strong> ändert jede Stelle auf einmal, im Text der Notiz und in den
+    Abschnitten, die du bearbeiten darfst.</li>
+  <li>Jede Änderung wird sofort gespeichert. <strong>Rückgängig</strong> in der Leiste des Dialogs
+    nimmt sie zurück, Alle ersetzen mit einem Klick.</li>
+  <li>Eine Datei, und ein Text, den du nur lesen darfst, behalten ihre Wörter.</li>
+</ul>
+<p>
+  Die Leiste zählt auch die Wörter und Zeichen im Text der Notiz, klein nach Rückgängig, und zählt
+  beim Tippen mit. Über einem formatierten Text listet <strong>Gliederung</strong> daneben die
+  Überschriften. Klicke eine, um den Cursor dorthin zu setzen und die Überschrift oben zu zeigen.
+</p>
+<h3>Fotos</h3>
+<p>
+  Ein Klick auf ein Foto zeigt es im Vollbild. Ein Rechtsklick auf ein Foto, im Dialog oder im
+  Vollbild, öffnet drei Einträge. <strong>Foto speichern …</strong> speichert seine Datei dort, wo du
+  sagst. <strong>Foto kopieren</strong> legt das Bild in die Zwischenablage. <strong>In anderer App
+  öffnen</strong> öffnet es im Bildprogramm des Computers. Speichern und Kopieren sagen nichts, wenn
+  sie klappen. Schlägt eines fehl, sagt es eine Zeile oben im Fenster; klicke sie, um zu sehen, warum
+  und was zu tun ist.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Eine Notiz sagt an zwei Stellen „Zahnarzt Dienstag 15:00“, und der Termin hat sich verschoben.
+  Öffne die Notiz und drücke Strg+H. Tippe <code>Dienstag</code> ins Suchfeld und
+  <code>Mittwoch</code> in <strong>Ersetzen durch</strong>. Klicke <strong>Alle ersetzen</strong>:
+  Beide Stellen sagen nun „Mittwoch“, und die Änderung ist gespeichert. Klicke
+  <strong>Rückgängig</strong>, um beide auf einmal zurückzunehmen.
+</p>
+<h3>Technische Details</h3>
+<p>
+  Unter macOS tritt Cmd an die Stelle von Strg, und die Zeile zum Ersetzen öffnet sich mit
+  Cmd+Option+F, weil Cmd+H die App ausblendet.
+</p>
+</compendium-section>
+
+<compendium-section name="note-window">
+<h2>Eine Notiz neben der Liste offen halten</h2>
+<p>
+  <strong>In eigenem Fenster öffnen</strong> steht im Rechtsklick-Menü einer Karte. Derselbe Knopf
+  steht neben dem Kreuz des Notiz-Dialogs. Die Notiz öffnet sich in einem Fenster neben dem
+  Hauptfenster, das benutzbar bleibt. Du liest und bearbeitest die Notiz dort wie im Notiz-Dialog.
+</p>
+<ul>
+  <li>Mehrere Notizen können zugleich offen sein, jede in einem Fenster. Öffnest du eine Notiz noch
+    einmal, kommt ihr Fenster nach vorn. Ein Klick auf die Karte einer solchen Notiz holt ihr Fenster
+    nach vorn statt des Dialogs.</li>
+  <li>Was du tippst, bleibt erhalten wie im Notiz-Dialog, auch wenn sich das Fenster schließt.
+    Strg+Z wirkt wie im Hauptfenster. Die Leiste des Fensters hat <strong>Rückgängig</strong>,
+    <strong>Wiederholen</strong> und ⋮ mit <strong>Alle Änderungen zurücknehmen</strong> wie der
+    Dialog.</li>
+  <li>Eine Notiz, die in den Papierkorb kommt, gelöscht oder zusammengeführt wird, hier oder auf einem
+    anderen Gerät, schließt ihr Fenster.</li>
+  <li>Die Notiz-Fenster schließen sich, mit dem Getippten, wenn sich das Hauptfenster schließt oder
+    in den Infobereich geht.</li>
+  <li>Ein neues Notiz-Fenster öffnet sich so groß wie das zuletzt geschlossene, auf diesem Computer,
+    aber nie so groß wie ein maximiertes. Maximiere es über seine Titelleiste, wie jedes andere
+    Fenster.</li>
+</ul>
+<h3>Im Vordergrund halten</h3>
+<p>
+  <strong>Im Vordergrund halten</strong> hält das Fenster über allen anderen Fenstern, etwa eine
+  Checkliste über einem Spiel. Beim Öffnen eines Fensters ist es aus. Wayland bietet Apps dafür keinen
+  einheitlichen Weg, darum ist es dort ausgegraut, mit dem Grund. KDEs eigenes „Im Vordergrund
+  halten“ im Fenstermenü funktioniert weiterhin.
+</p>
+<h3>Leseansicht</h3>
+<p>
+  <strong>Leseansicht</strong>, am Ende der Leiste des Fensters, oder F9, zeigt die Notiz zum Lesen.
+  Sie zeigt den Text, wie er sich liest, den Namen einer Liste über ihrer <a href="../reference/glossary.html#description">Beschreibung</a> und ihre
+  Zeilen, die Fotos und die Abschnitte. Plaketten, Felder und Knöpfe fehlen. Aufnahmen, Dateien und
+  die Einträge einer Strichliste oder Einheit bleiben in der Notiz zum Bearbeiten.
+</p>
+<ul>
+  <li>Die Notiz liegt auf einer Karte vom linken bis zum rechten Rand des Fensters, sodass der Text so
+    breit ist, wie du das Fenster ziehst. Eine <a href="../reference/glossary.html#table">Tabelle</a> zeigt alle ihre Reihen und darf so breit wie
+    die Karte sein.</li>
+  <li>Du kannst Kästchen und Zeilen abhaken. #Wörter, Links, Tabellen und Fotos öffnen sich wie auf
+    einer Karte.</li>
+  <li>Zieh über den Text, um ihn auszuwählen; Strg+C kopiert ihn mit seinen Formaten.</li>
+  <li>Mausrad, Bild auf, Bild ab, Pos1, Ende, Leertaste und die Pfeiltasten scrollen.</li>
+  <li>Esc, F9, Alt+Links, die Zurück-Taste der Maus oder noch einmal <strong>Leseansicht</strong>
+    führen zurück zum Bearbeiten, mit dem Getippten gespeichert.</li>
+</ul>
+<p>
+  Jedes neue Fenster öffnet sich zum Bearbeiten.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Du kochst nach der Notiz „Pfannkuchen“ und kaufst nach einer Einkaufsliste ein. Klicke mit rechts
+  auf die Karte „Pfannkuchen“ und klicke <strong>In eigenem Fenster öffnen</strong>. Drücke F9: Das
+  Rezept erscheint als Seite zum Lesen. Zieh das Fenster neben das Hauptfenster, in dem die
+  Einkaufsliste zum Abhaken offen bleibt.
+</p>
+</compendium-section>
+
+<compendium-section name="menu-bar">
+<h2>Die Menüleiste benutzen</h2>
+<p>
+  Die Menüleiste hat sechs Menüs. Kein Menü hat mehr als sieben Einträge. Ein Menü schließt sich,
+  sobald du einen Eintrag wählst, mit der Maus, der Tastatur oder einem Bildschirmleser. Unter macOS
+  gehört die Menüleiste zum Fenster, wie unter Linux und Windows, und
+  <strong>Einstellungen …</strong> bleibt im Menü Bearbeiten.
+</p>
+<h3>Datei</h3>
+<ul>
+  <li><strong>Neue Notiz</strong> (Strg+N) öffnet die Schnellnotiz als Dialog, der Cursor in ihrem
+    Feld. Wird ein Bereich oder Thema gezeigt, öffnet es stattdessen den Notiz-Dialog mit einer neuen
+    Notiz, die dort abgelegt ist (siehe <a href="capture-and-sort.html#capture">Einen Gedanken erfassen</a>).</li>
+  <li><strong>Schnellnotiz</strong> öffnet das Erfassen-Fenster, wie das Tastenkürzel.</li>
+  <li><strong>Importieren …</strong> öffnet den Dialog „Import“. <strong>Ein Ordner …</strong> macht
+    Notizen aus einem Ordner mit Markdown-, Text-, AsciiDoc-, Org-, reStructuredText- oder
+    HTML-Dateien (siehe <a href="getting-started.html#import-folder">Notizen aus einer anderen App importieren</a>). <strong>Google Keep …</strong> macht sie aus einem Export von Keep aus Google
+    Takeout (siehe <a href="getting-started.html#import-keep">Notizen aus Google Keep importieren</a>).</li>
+  <li><strong>Öffnen</strong> hält vier Einträge. <strong>Markdown-Datei …</strong> zeigt eine
+    Markdown-Datei in einem eigenen Betrachter (siehe <a href="desktop-app.html#command-line">Von der Befehlszeile erfassen</a>). <strong>Paket …</strong> öffnet ein Paket, das dir jemand geschickt hat (siehe
+    <a href="sharing-and-sync.html#open-pack">Kopien hinzufügen, die dir jemand geschickt hat</a>).
+    <strong>AXT-Datei …</strong> zeigt die Datensätze, die eine andere App geschrieben hat, um sie als
+    Notizen zu übernehmen. <strong>Eine Sicherung …</strong> öffnet eine Sicherung, um Notizen daraus
+    zurückzuholen.</li>
+  <li><strong>Als Markdown-Ordner exportieren …</strong> schreibt jede Notiz als Markdown-Datei (siehe
+    <a href="desktop-app.html#vault">Deine Notizen in eine andere App mitnehmen</a>).</li>
+  <li><strong>Beenden</strong> beendet die App, auch wo das Schließen des Fensters sie im Infobereich
+    lässt.</li>
+</ul>
+<h3>Bearbeiten</h3>
+<ul>
+  <li><strong>Rückgängig</strong> (Strg+Z) nimmt das letzte Löschen, Abhaken, Ablegen oder
+    Zusammenführen zurück. Gingen mehrere ausgewählte Karten zusammen, nimmt es sie alle auf einmal
+    zurück. Bei offener Notiz nimmt es deren letzte Änderung zurück, außer ein Löschen oder Abhaken
+    kam später. Es ist ausgegraut, solange es nichts zurückzunehmen gibt.</li>
+  <li><strong>Ausschneiden</strong>, <strong>Kopieren</strong> und <strong>Einfügen</strong> wirken
+    im Textfeld, in dem der Cursor war.</li>
+  <li><strong>Suchen</strong> (Strg+F) setzt den Cursor ins Suchfeld der gezeigten Liste. Hat die
+    Liste keines, etwa die Agenda, nimmt es das von Alle Notizen; über den Einstellungen deren
+    eigenes. Ist eine Notiz im Notiz-Dialog offen, heißt es <strong>In der Notiz suchen</strong> und
+    öffnet die Suchleiste der Notiz.</li>
+  <li><strong>Einstellungen …</strong> (Strg+,) öffnet die Einstellungen. Ihr Suchfeld oben zeigt nur
+    die Einstellungen, die die getippten Wörter enthalten. <strong>KI …</strong> in den Einstellungen
+    öffnet die KI-Einstellungen; die Suche findet es an Wörtern wie „Port“.</li>
+</ul>
+<h3>Ansicht</h3>
+<ul>
+  <li><strong>Gehe zu</strong>: Agenda, Unsortiert, Alle Notizen, Frösche, und Alle Routinen und
+    Erinnerungen.</li>
+  <li><strong>Detailansichten</strong> und <strong>Kompaktansichten</strong>, für die Karten der
+    gezeigten Liste.</li>
+  <li><strong>Im Hintergrund</strong>: was im Hintergrund läuft (siehe <a href="desktop-app.html#window">Sich im Fenster zurechtfinden</a>).</li>
+  <li><strong>Design</strong> und <strong>Textgröße</strong>, mit <strong>Größerer Text</strong>
+    (Strg+Plus) und <strong>Kleinerer Text</strong> (Strg+Minus) (siehe <a href="desktop-app.html#look">Design und Größe ändern</a>).</li>
+</ul>
+<h3>KI</h3>
+<ul>
+  <li><strong>KI (experimentell)</strong>, ganz oben, schaltet die KI ein oder aus. Anfangs ist sie
+    aus.</li>
+  <li><strong>Fragen …</strong> (Strg+J) zeigt die
+    <a href="../reference/glossary.html#ask-panel">Fragen-Ansicht</a> in der Liste. Es steht nur da,
+    solange die KI an ist (siehe <a href="desktop-app.html#ask">Zu deinen Notizen fragen</a>).</li>
+  <li><strong>KI-Einstellungen …</strong> öffnet die Seite mit jeder Einstellung der KI: dem Schalter,
+    dem Anbieter der Fragen-Ansicht und dem KI-Port. Das ⚙ neben der Überschrift der Fragen-Ansicht
+    öffnet sie auch.</li>
+  <li><strong>KI-Aufgabe prüfen</strong> zeigt die Prüfung der
+    <a href="../reference/glossary.html#ai-task">KI-Aufgabe</a>, oder „Noch keine Änderungen“ (siehe
+    <a href="desktop-app.html#ai-port">Eine KI eine Aufgabe an deinen Notizen erledigen lassen</a>).</li>
+</ul>
+<h3>Synchronisieren</h3>
+<p>
+  <strong>Jetzt synchronisieren</strong>, <strong>Gerät koppeln</strong>, <strong>Menschen</strong>,
+  <strong>Profil</strong> und <strong>Sicherungen …</strong> öffnen je einen Dialog (siehe
+  <a href="desktop-app.html#dialogs">Einen Dialog schließen oder darin zurückgehen</a>). Einstellungen und Profil auf
+  der Startseite führen an dieselben Orte.
+</p>
+<h3>Hilfe</h3>
+<p>
+  <strong>Anleitung</strong> öffnet diese Anleitung im Browser. <strong>Über Old Brain Fix</strong>
+  zeigt die Version, die Dokumentation und die Datenschutzerklärung, den Quellcode und jede
+  Fremdkomponente mit ihrer Lizenz.
+</p>
+<h3>Bereiche, Themen und Notizen</h3>
+<p>
+  Die Menüleiste hat kein Menü für einen Bereich oder eine Notiz. Der Bereich, den die Liste zeigt,
+  hat ein ⋮ am Ende der Zeile unter seinem Titel, mit den Einträgen seines Rechtsklicks:
+</p>
+<ul>
+  <li><strong>Neues Thema</strong>;</li>
+  <li><strong>Name, Farbe und Symbol …</strong> (F2), ein Dialog für alle drei, mit
+    <strong>Speichern</strong> behalten;</li>
+  <li><strong>Mit Menschen teilen …</strong>, das zuerst seine Menschen zeigt, wo er geteilt
+    ist;</li>
+  <li><strong>Zu Favoriten hinzufügen</strong>;</li>
+  <li><strong>Mehr …</strong> mit <strong>Nach oben verschieben</strong> (Alt+Pfeil hoch),
+    <strong>Nach unten verschieben</strong> (Alt+Pfeil runter), <strong>Als Paket
+    exportieren…</strong> und <strong>Als AXT-Datei exportieren…</strong>;</li>
+  <li><strong>Vor KI verborgen</strong> und <strong>Löschen</strong>.</li>
+</ul>
+<p>
+  Das ⋮ eines Themas hält <strong>Name und Symbol …</strong> (F2), <strong>Als Paket
+  exportieren…</strong>, <strong>Als AXT-Datei exportieren…</strong>, <strong>Zu Favoriten
+  hinzufügen</strong> und <strong>Löschen</strong>. Ein Thema hat keine eigene Farbe: Sein Symbol
+  erscheint in der Farbe seines Bereichs.
+</p>
+<p>
+  Ein Eintrag ist ausgegraut, wo der Rechtsklick ihn weglässt, etwa Vor KI verborgen bei einem
+  geteilten Bereich, Nach oben verschieben beim ersten Bereich und Nach unten verschieben beim
+  letzten. Alle Einträge sind ausgegraut, solange ein Dialog, auch der Notiz-Dialog, über der Liste
+  liegt.
+</p>
+<p>
+  Einen Namen gibt es je Ebene nur einmal, gleich in welcher Schreibweise. Keine zwei Bereiche und
+  keine zwei Themen eines Bereichs heißen gleich. Ein vergebener Name graut Anlegen oder Speichern in
+  <strong>Neuer Bereich</strong>, <strong>Neues Thema</strong>, <strong>Name, Farbe und Symbol
+  …</strong>, <strong>Name und Symbol …</strong> und <strong>Ablegen in …</strong> aus, und der Grund
+  steht unter dem Feld.
+</p>
+<p>
+  Was sich mit einer Notiz tun lässt, steht im ⋮ und im Rechtsklick ihrer Karte, gruppiert wie im
+  Notiz-Dialog, und im Notiz-Dialog selbst. Datei anhängen … und Als Markdown speichern … stehen dort
+  unter Hinzufügen und Teilen. Ihre Tasten wirken ohne Menü (siehe <a href="desktop-app.html#keys">Tasten statt Wischen benutzen</a>).
+</p>
+<h3>Beispiel</h3>
+<p>
+  Die Liste zeigt Haushalt. Klicke <strong>Datei ▸ Neue Notiz</strong>: Der Notiz-Dialog öffnet sich
+  mit einer neuen Notiz, schon in Haushalt abgelegt, der Cursor in ihrem Text. Tippe
+  <code>Wasserkocher entkalken</code> und drücke Esc. Die Notiz bleibt in Haushalt.
+</p>
+</compendium-section>
+
+<compendium-section name="dialogs">
+<h2>Einen Dialog schließen oder darin zurückgehen</h2>
+<p>
+  Wo das Handy eine eigene Seite zeigt, öffnet der Desktop einen Dialog über dem Fenster. Das gilt für
+  die Einstellungen, „Über Old Brain Fix“ und alles unter Synchronisieren. Die Liste bleibt darunter,
+  wo sie war.
+</p>
+<ul>
+  <li>Das Kreuz oben rechts, Esc oder ein Klick neben den Dialog schließt ihn.</li>
+  <li>Ein Dialog, der aus einem anderen geöffnet wurde, hat oben links einen Pfeil zurück zu diesem.
+    Beispiele sind Feedback senden, aus den Einstellungen geöffnet, und die Lizenzen, aus „Über Old
+    Brain Fix“ geöffnet.</li>
+  <li>Solange ein Dialog offen ist, erscheint eine Zeile, die etwas meldet, oben im Dialog.</li>
+  <li>Ein kleiner Dialog, etwa eine Frage oder die
+    <a href="../reference/glossary.html#import-columns">Importspalten</a> eines Kontoauszugs, ist so
+    groß, wie sein Inhalt es braucht. In einem breiten Fenster wird er breiter, und nie größer als neun
+    Zehntel des Fensters. Braucht der Inhalt mehr Platz, scrollt er im Dialog, und die Knöpfe bleiben
+    unten.</li>
+</ul>
+<h3>Die Dialoge des Menüs Synchronisieren</h3>
+<ul>
+  <li><strong>Jetzt synchronisieren</strong> öffnet „Synchronisieren“. Es zeigt den Code dieses
+    Computers, solange es offen ist, die <a href="../reference/glossary.html#conflict">Konflikte</a>,
+    den geteilten Ordner, die Bündel und die gekoppelten Geräte. Jedes Gerät zeigt, ob es erreichbar
+    oder nicht gefunden ist, wann es zuletzt abgeglichen hat, und sein eigenes <strong>Jetzt
+    synchronisieren</strong>. Ist ein geteilter Ordner gewählt, gleicht der Dialog sofort über ihn ab
+    (siehe <a href="desktop-app.html#sync">Den Computer mit dem Handy koppeln</a> und
+    <a href="sharing-and-sync.html#paired-now">Eines deiner Geräte jetzt abgleichen</a>). Er sagt
+    auch, welche Einstellungen abgeglichen werden: Einfach oder Erweitert und die
+    Papierkorb-Einstellung gehen an deine eigenen Geräte; die anderen bleiben auf jedem Gerät.</li>
+  <li><strong>Gerät koppeln</strong>: die Frage nach einem Gerät, das abgleichen will, der Code dieses
+    Computers und das Feld für den Code, den ein anderes Gerät zeigt.</li>
+  <li><strong>Menschen</strong>: jedes Profil, das hier aufbewahrt ist, die blockierten in einem
+    eigenen Abschnitt, <strong>Persönlich austauschen</strong> und <strong>Person über einen Link
+    hinzufügen</strong>. Klicke eine Person, um ihr Profil darüber zu öffnen.</li>
+  <li><strong>Profil</strong>: dein Bild, dein Name und dein kurzer Code. <strong>Mein Profil
+    senden</strong> speichert es als AXT-Datei. <strong>Persönlich austauschen</strong> zeigt einen
+    kleinen Code, um beide Profile in der Nähe zu tauschen, über dem Feld für den Code des anderen
+    Geräts.</li>
+  <li><strong>Sicherungen …</strong>: die Sicherungen und das
+    <a href="../reference/glossary.html#recovery-sheet">Wiederherstellungsblatt</a> (siehe
+    <a href="backups-locks-and-privacy.html#set-up">Sicherungen einrichten</a>).</li>
+</ul>
+<h3>Beispiel</h3>
+<p>
+  Klicke <strong>Hilfe ▸ Über Old Brain Fix</strong>, dann die Lizenzen. Die Lizenzen öffnen sich mit
+  einem Pfeil oben links. Klicke den Pfeil, und „Über Old Brain Fix“ erscheint wieder. Drücke Esc, und
+  der Dialog schließt sich; die Liste ist, wo du sie verlassen hast.
+</p>
+</compendium-section>
+
+<compendium-section name="keys">
+<h2>Tasten statt Wischen benutzen</h2>
+<p>
+  Wo das Handy mit einer Wischgeste zurückgeht, nimmt der Desktop Tasten und die Seitentasten der
+  Maus. Unter macOS tritt Cmd bei jeder Taste unten an die Stelle von Strg.
+</p>
+<h3>Zurück und vorwärts</h3>
+<ul>
+  <li><strong>Alt+Links</strong>, die Zurück-Taste der Maus oder der Pfeil zurück über der Liste
+    zeigt den Ort, den die Liste davor zeigte. Wie in einem Browser kommt er mit seiner Suche, dem
+    Filter nach Person und der Scroll-Position zurück. In einem Dialog, der aus einem anderen geöffnet
+    wurde, führt es zu diesem zurück; sonst schließt es den Dialog. Der Notiz-Dialog und die Schnellnotiz behalten, was du getippt hast. Der Routinen-Editor, ein Eintrag einer Strichliste, Neue Strichliste und Neue Einheit speichern eine Änderung wie bei Esc. Ein Foto oder eine Tabelle im Vollbild schließt sich.</li>
+  <li><strong>Alt+Rechts</strong>, die Vorwärts-Taste der Maus oder der Pfeil vorwärts zeigt den Ort,
+    von dem du zurückgekommen bist, so wie du ihn verlassen hast. Zeigst du einen anderen Ort, ist
+    vergessen, was voraus lag. Ein aus der Seitenleiste oder dem Pfad neu gezeigter Ort beginnt oben,
+    mit leerer Suche.</li>
+  <li>Alt+Links und Alt+Rechts ruhen, solange der Cursor in einem Textfeld steht. Die Maustasten
+    wirken immer, und Esc auch.</li>
+</ul>
+<h3>Tasten der Menüs</h3>
+<ul>
+  <li><strong>Strg+N</strong> Neue Notiz, <strong>Strg+F</strong> Suchen, <strong>Strg+M</strong>
+    Ablegen in …, <strong>Strg+Umschalt+M</strong> Zusammenführen mit …, <strong>Strg+J</strong>
+    Fragen … und <strong>Strg+,</strong> Einstellungen …. Ablegen in … und Zusammenführen mit … wirken
+    auf die offene Notiz oder die ausgewählten Karten. Diese Tasten wirken auch, während der Cursor in
+    einem Textfeld steht, und über dem Notiz-Dialog, aber nicht, während ein anderer Dialog offen
+    ist.</li>
+  <li>Strg+F wirkt auch über den Einstellungen und setzt dort den Cursor in deren Suchfeld. Über dem
+    Notiz-Dialog und im eigenen Fenster einer Notiz öffnet es die Suchleiste der Notiz.</li>
+  <li>Strg+J wirkt nur, solange <strong>KI (experimentell)</strong> an ist.</li>
+  <li><strong>Strg+Plus</strong> und <strong>Strg+Minus</strong> machen den Text eine Stufe größer
+    oder kleiner, wie <strong>Ansicht ▸ Textgröße</strong>; Strg+= wirkt wie Strg+Plus. Sie halten bei
+    Normal und bei Am größten. Sie vergrößern nicht das Fenster; das tut nur <strong>Größere Schrift
+    und Symbole</strong>.</li>
+  <li><strong>F2</strong> benennt den Bereich oder das Thema um, das die Liste zeigt.
+    <strong>Alt+Pfeil hoch</strong> und <strong>Alt+Pfeil runter</strong> verschieben den gezeigten
+    Bereich um einen Platz in deiner Reihenfolge; bei einem geteilten Bereich behalten die anderen
+    ihre eigene Reihenfolge. Diese Tasten wirken, solange kein Textfeld den Cursor hat und kein Dialog
+    offen ist.</li>
+</ul>
+<h3>Über den Karten einer Liste</h3>
+<p>
+  Diese Tasten wirken, solange kein Dialog offen ist und der Cursor in keinem Feld steht:
+</p>
+<ul>
+  <li><strong>Pfeil hoch</strong> und <strong>Pfeil runter</strong> wählen die nächste Karte aus.
+    <strong>Umschalt+Pfeil hoch</strong> und <strong>Umschalt+Pfeil runter</strong> erweitern die
+    Auswahl. Pfeil runter im Suchfeld geht zur ersten gefundenen Karte.</li>
+  <li><strong>Strg+A</strong> wählt alle Karten aus.</li>
+  <li><strong>Enter</strong> öffnet die Notiz der zuletzt erreichten Karte.</li>
+  <li><strong>Entf</strong> legt die ausgewählten Karten ohne Nachfrage in den Papierkorb.</li>
+  <li><strong>1</strong>, <strong>2</strong> und <strong>3</strong> machen sie Wichtig, Normal oder
+    Unwichtig.</li>
+</ul>
+<p>
+  Die ausgewählte Karte rollt ins Bild. Nach einer Aktion machen Pfeil hoch und runter bei ihr weiter,
+  solange sie noch zu sehen ist. In Unsortiert wählt das Ablegen einer Notiz die erste übrige Karte
+  aus. Im Papierkorb tun Entf und die Ziffern nichts.
+</p>
+<h3>Rückgängig</h3>
+<p>
+  <strong>Strg+Z</strong> tut, was <strong>Bearbeiten ▸ Rückgängig</strong> tut. Was sich
+  wiederherstellen lässt, löscht sich ohne Nachfrage, und Strg+Z ist der Weg zurück. Es holt eine
+  Notiz mit ihren Routinen und Erinnerungen aus dem Papierkorb, eine Routine, eine Erinnerung, einen
+  Frosch, einen Eintrag einer Strichliste, eine Zeile und das „Von …“ zurück. Es nimmt das Abhaken
+  einer <a href="../reference/glossary.html#occurrence">Fälligkeit</a> oder eines Froschs zurück,
+  legt Notizen wieder dort ab, wo sie waren, und macht ein Zusammenführen rückgängig. Über dem
+  Notiz-Dialog nimmt es zuerst die letzte Änderung der Notiz zurück; <strong>Strg+Umschalt+Z</strong>
+  oder <strong>Strg+Y</strong> holen sie wieder. In einem Textfeld macht Strg+Z das Getippte
+  rückgängig.
+</p>
+<h3>Speichern und Dialoge</h3>
+<ul>
+  <li><strong>Strg+Enter</strong> speichert die Notiz der Schnellnotiz und den Text, den du im
+    Notiz-Dialog bearbeitest. <strong>Strg+S</strong> speichert, was du im Notiz-Dialog und im
+    eigenen Fenster einer Notiz getippt hast. Enter allein beginnt dort eine neue Zeile.</li>
+  <li>In jedem anderen Dialog drückt Strg+Enter den Knopf in der Akzentfarbe, etwa Speichern, Anlegen
+    oder Senden. In Zusammenführen mit … führt es mit der ersten gefundenen Notiz zusammen, sobald du
+    etwas getippt hast; in Ablegen in … nimmt es die erste Zeile. Eine Frage, die löscht oder
+    verwirft, beantwortet es nie.</li>
+  <li><strong>Enter</strong> in einem einzeiligen Feld eines Dialogs, etwa einem Namen oder der
+    Adresse eines Links, übernimmt es.</li>
+  <li>Das erste Feld eines Dialogs hat den Cursor, sobald sich der Dialog öffnet. Die Einstellungen,
+    Profil, <a href="../reference/glossary.html#people">Menschen</a>, Sicherungen und
+    Wiederherstellung, Synchronisieren und Gerät koppeln öffnen sich ohne.</li>
+  <li><strong>Esc</strong> schließt ein Menü, einen Dialog und ein Foto oder eine Tabelle im
+    Vollbild. Über der Liste ohne Dialog hebt es die Auswahl der Karten auf. Der Notiz-Dialog und die
+    Schnellnotiz behalten, was du getippt hast. Der Routinen-Editor, ein Eintrag einer Strichliste,
+    Neue Strichliste und Neue Einheit speichern eine Änderung wie ihr Speichern; sie fragen nur bei
+    einer Änderung, die sich nicht speichern lässt, „Änderungen verwerfen?“.</li>
+</ul>
+<h3>Erfassen</h3>
+<ul>
+  <li><strong>Strg+1</strong>, <strong>Strg+2</strong> und <strong>Strg+3</strong> speichern in der
+    Schnellnotiz und im Erfassen-Fenster die Notiz mit einem
+    <a href="../reference/glossary.html#nudge">Stupser</a> in 10 Min., 30 Min. oder 1 Std., wie die
+    Stupser-Knöpfe. Die Zeile unter den Knöpfen nennt die Tasten. Die 1, 2 und 3 der Liste haben kein Strg und tun nichts, solange ein Dialog offen ist.</li>
+  <li><strong>Enter</strong> im Erfassen-Fenster speichert die Notiz; <strong>Umschalt+Enter</strong>
+    beginnt eine neue Zeile.</li>
+  <li><strong>Strg+V</strong> im leeren Feld der Schnellnotiz nimmt den Text der Zwischenablage ins
+    Feld und ihr Bild als Foto in die Notiz.</li>
+</ul>
+<h3>Listen und Text</h3>
+<ul>
+  <li>In einer Zeile einer Checkliste teilt <strong>Enter</strong> die Zeile am Cursor. Die
+    <strong>Rücktaste</strong> an ihrem Anfang hängt sie an die Zeile darüber. <strong>Tab</strong>
+    nimmt sie unter die Zeile darüber, <strong>Umschalt+Tab</strong> zurück auf die oberste Ebene.
+    <strong>Alt+Pfeil hoch</strong> und <strong>Alt+Pfeil runter</strong> verschieben sie um einen
+    Platz innerhalb ihrer Gruppe oder der obersten Ebene. <strong>Pfeil hoch</strong> und <strong>Pfeil runter</strong> gehen
+    zur Zeile darüber und darunter.</li>
+  <li>In einer Zeile einer Einkaufsliste verschieben Alt+Pfeil hoch und Alt+Pfeil runter eine offene
+    Zeile um einen Platz unter den offenen. Im Feld der Liste fügt Enter die Zeile hinzu; in einer
+    ihrer Zeilen beendet Enter das Umbenennen (siehe
+    <a href="lists-tallies-sessions-frogs.html#shopping-list">Eine Einkaufsliste führen, die sich selbst auffüllt</a>).</li>
+  <li><strong>Strg+B</strong>, <strong>Strg+I</strong>, <strong>Strg+U</strong> und
+    <strong>Strg+K</strong> machen den Text der Notiz fett, kursiv, unterstrichen oder zum Link.</li>
+  <li><strong>Strg+H</strong> öffnet über dem Notiz-Dialog und im eigenen Fenster einer Notiz die
+    Suchleiste der Notiz mit ihrer Zeile zum Ersetzen. Anderswo behält ein Textfeld die Taste.</li>
+  <li>In einer Tabellenzelle gehen <strong>Tab</strong> und <strong>Umschalt+Tab</strong> zur
+    nächsten und zur vorigen Zelle (siehe <a href="formatted-text-transcripts-photo-texts.html#table">Eine Tabelle in eine Notiz setzen</a>).</li>
+</ul>
+<h3>Knöpfe mit der Tastatur</h3>
+<p>
+  <strong>Tab</strong> und <strong>Umschalt+Tab</strong> gehen von Knopf zu Knopf; der Knopf, der die
+  Tastatur hat, trägt einen Ring. <strong>Enter</strong> oder die <strong>Leertaste</strong> drückt
+  ihn. In einem Dialog drückt Enter den Knopf in der Akzentfarbe, solange kein Knopf und kein Feld die
+  Tastatur hat, nie einen, der löscht. Halte <strong>Alt</strong>, und jeder Knopf zeigt seinen
+  Buchstaben: unterstrichen in seinen Worten, oder als kleines Schild auf einem Knopf nur mit Symbol.
+  Alt und der Buchstabe drücken ihn. Abbrechen ist Alt+A, Speichern Alt+S und Löschen Alt+L. AltGr
+  tippt weiter sein Zeichen, und in einem Textfeld ruhen die Buchstaben.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Unsortiert hält zehn Notizen. Drücke einmal Pfeil runter: Die erste Karte ist ausgewählt. Drücke
+  Strg+M, tippe <code>kü</code> und drücke Enter: Die Notiz kommt nach Haushalt ▸ Küche, und die
+  nächste Karte ist ausgewählt. Wiederhole Strg+M, ein paar Buchstaben und Enter für jede Notiz, bis
+  Unsortiert leer ist.
+</p>
+</compendium-section>
+
+<compendium-section name="tray">
+<h2>Die App im Infobereich weiterlaufen lassen</h2>
+<p>
+  Die App zeigt ein Symbol im Infobereich. Schließt du das Fenster, läuft die App dort weiter, mit
+  ihren Benachrichtigungen, ihrem Tastenkürzel, dem Abgleich mit gekoppelten Geräten und der
+  wöchentlichen Sicherung.
+</p>
+<ul>
+  <li>Ein Klick auf das Symbol öffnet das Fenster; unter macOS öffnet er das Menü des Symbols.</li>
+  <li>Das Menü, unter Windows und Linux mit der rechten Maustaste, hält <strong>Old Brain Fix
+    öffnen</strong>, <strong>Schnellnotiz</strong>, das das Erfassen-Fenster öffnet, und
+    <strong>Beenden</strong>.</li>
+  <li><strong>Beenden</strong> beendet die App, und mit ihr die Alarme, das Tastenkürzel und den
+    Abgleich.</li>
+</ul>
+<p>
+  <strong>Beim Anmelden starten</strong>, unter „Dieser Computer“ in den Einstellungen, ist an,
+  solange du es nicht abschaltest. Die App startet dann beim Anmelden, in den Infobereich ohne
+  Fenster.
+</p>
+<p>
+  Die App läuft einmal pro Benutzer. Ein zweiter Start, aus dem Menü oder per Befehl, gibt seinen
+  Wunsch an die laufende App weiter: Diese öffnet ihr Fenster oder ihr Erfassen-Fenster.
+</p>
+<h3>Grenzen</h3>
+<p>
+  Unter Linux braucht der Infobereich eine Arbeitsumgebung, die einen hat: KDE, Xfce, Cinnamon oder
+  GNOME mit der Erweiterung AppIndicator. Ohne Infobereich gibt es kein Symbol. Das Schließen des
+  Fensters beendet dann die App, und mit ihr die Benachrichtigungen und das Tastenkürzel, bis du sie
+  wieder startest. Ein Start beim Anmelden öffnet dort das Fenster.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Um 20:00 schließt du das Fenster. Das Symbol bleibt im Infobereich. Um 21:30 kommt die Routine
+  „Tabletten nehmen“ als Benachrichtigung, wie bei offenem Fenster. Klicke das Symbol, um das Fenster
+  wieder zu öffnen.
+</p>
+<h3>Technische Details</h3>
+<p>
+  Das Symbol sitzt unter Windows im Infobereich der Taskleiste und unter macOS in der Menüleiste.
+  Beim Anmelden starten schreibt unter Linux einen Autostart-Eintrag, unter macOS einen LaunchAgent
+  und unter Windows einen Run-Eintrag für deinen Benutzer.
+</p>
+</compendium-section>
+
+<compendium-section name="hotkey">
+<h2>Mit dem Tastenkürzel erfassen</h2>
+<p>
+  Das Tastenkürzel, Strg+Alt+N, solange du es nicht änderst, öffnet das Erfassen-Fenster über allen
+  anderen Fenstern. Es wirkt, solange die App läuft, auch aus dem Infobereich ohne ihr Fenster.
+  <strong>Schnellnotiz</strong> im Infobereich, <strong>Datei ▸ Schnellnotiz</strong> und der Befehl
+  <code>oldbrainfix capture</code> öffnen dasselbe Fenster.
+</p>
+<p>
+  Das Erfassen-Fenster hält ein Feld, die Stupser-Knöpfe <strong>10 Min.</strong>, <strong>30
+  Min.</strong> und <strong>1 Std.</strong>, und darunter <strong>Im Editor öffnen</strong>. Im
+  Editor öffnen speichert die Notiz und öffnet sie im Notiz-Dialog des Fensters, für alles andere. Das
+  Erfassen-Fenster fragt nie etwas:
+</p>
+<ul>
+  <li><strong>Enter</strong> speichert die Notiz mit einem Stupser in 1 Std. Ist die Notiz schon an
+    einem Ort einsortiert, speichert Enter sie ohne Stupser.</li>
+  <li><strong>Umschalt+Enter</strong> beginnt eine neue Zeile.</li>
+  <li><strong>Strg+1</strong>, <strong>Strg+2</strong> und <strong>Strg+3</strong> speichern mit einem
+    Stupser in 10 Min., 30 Min. oder 1 Std.</li>
+  <li><strong>Esc</strong> behält Getipptes genauso; ist nichts getippt, schließt es nur das
+    Fenster.</li>
+</ul>
+<p>
+  Das Handy hat eigene Wege, von außerhalb der App zu erfassen (siehe
+  <a href="capture-and-sort.html#capture-outside">Erfassen, ohne die App zu öffnen</a>).
+</p>
+<h3>Das Tastenkürzel ändern</h3>
+<p>
+  Das Tastenkürzel stellst du in den Einstellungen unter „Schnell erfassen“ ein.
+</p>
+<ul>
+  <li>Klicke <strong>Tasten aufnehmen</strong>. Es zeigt „Tasten drücken …“ und nimmt die nächsten
+    Tasten, die du zusammen drückst: Strg, Alt oder beide, wahlweise Umschalt, mit einem Buchstaben,
+    einer Ziffer, F1 bis F12 oder der Leertaste. Solange es wartet, tun die eigenen Tasten der App
+    nichts. Esc oder ein Klick daneben beendet es und behält das alte Tastenkürzel.</li>
+  <li>Das Feld <strong>Tastenkürzel</strong> daneben nimmt die Tasten ausgeschrieben, etwa
+    <code>Super+Shift+F5</code>. Unter Linux und Windows tippst du ein Tastenkürzel mit Super dort
+    ein, weil das Fenster die Super-Taste nicht hört.</li>
+  <li>Die Zeile unter dem Feld sagt, wie es um das Tastenkürzel steht. „Wirkt überall auf diesem
+    Computer.“ heißt, es ist bereit. „Ein anderes Programm nutzt dieses Kürzel schon. Wähle ein
+    anderes.“ heißt, es ist belegt. Auf einer Arbeitsumgebung ohne Tastenkürzel sagt die Zeile das und
+    nennt den Befehl, den du stattdessen auf eine Taste legst (siehe <a href="desktop-app.html#command-line">Von der Befehlszeile erfassen</a>).</li>
+</ul>
+<h3>Beispiel</h3>
+<p>
+  Du liest eine Mail und denkst an den Installateur. Drücke Strg+Alt+N, tippe <code>Installateur
+  wegen des Hahns anrufen</code> und drücke Strg+2. Das Fenster schließt sich. Die Notiz wartet in
+  Unsortiert, und ein Stupser erinnert dich in 30 Minuten an sie.
+</p>
+<h3>Technische Details</h3>
+<p>
+  Unter X11, Windows und macOS belegt die App die Taste selbst; unter macOS tritt Cmd an die Stelle
+  von Strg. Unter Wayland verwaltet die Arbeitsumgebung die Taste: Sie fragt einmal nach, und du
+  änderst die Taste in ihren eigenen Tastatureinstellungen; die Zeile unter dem Feld sagt dann
+  „Deine Arbeitsumgebung verwaltet dieses Kürzel“. Unter Wayland entscheidet die Arbeitsumgebung
+  auch, ob das Erfassen-Fenster über anderen Fenstern bleibt und wohin die Tastatur geht, wenn es
+  sich schließt.
+</p>
+</compendium-section>
+
+<compendium-section name="command-line">
+<h2>Von der Befehlszeile erfassen</h2>
+<p>
+  Der Befehl <code>oldbrainfix</code> startet die App oder spricht mit der, die läuft. Starter,
+  Tastenkürzel-Programme und Makro-Tastaturen können ihn auch ausführen, auch wo die Arbeitsumgebung
+  kein Tastenkürzel anbietet.
+</p>
+<ul>
+  <li><code>oldbrainfix</code> öffnet das Fenster.</li>
+  <li><code>oldbrainfix capture</code> öffnet das Erfassen-Fenster.</li>
+  <li><code>oldbrainfix capture Milch kaufen</code> behält „Milch kaufen“ als unsortierte Notiz mit
+    einem Stupser in 1 Std., ohne Fenster. Nach <code>--</code> ist jedes Wort Text, auch eines, das
+    mit „-“ beginnt.</li>
+  <li><code>oldbrainfix capture -</code> behält, was über die Standardeingabe kommt.</li>
+  <li><code>oldbrainfix import DATEI</code> importiert ein Bündel und gibt aus, was hereinkam.</li>
+  <li><code>oldbrainfix open DATEI</code> zeigt eine
+    <a href="../reference/glossary.html#sent-item">gesendete Notiz</a> im Fenster, zum Annehmen oder
+    Ablehnen. Die AXT-Datei eines Profils oder eine
+    <a href="../reference/glossary.html#profile-card">Profilkarte</a> fügt die Person hinzu und öffnet
+    ihr Profil.</li>
+  <li><code>oldbrainfix notizen.md mehr.md</code> zeigt jede Markdown-Datei in einem eigenen
+    Betrachter-Fenster. <code>oldbrainfix datensaetze.axt</code> öffnet eine AXT-Datei in ihrem
+    Dialog.</li>
+  <li><code>oldbrainfix --version</code> oder <code>-V</code> gibt die Version aus, etwa „Old Brain Fix
+    0.6.0“, ohne die App zu starten.</li>
+  <li><code>oldbrainfix --help</code> gibt die Bedienung aus.</li>
+</ul>
+<p>
+  Ein Erfassen oder ein Import geht über die laufende App, die den Stupser sofort plant. Läuft keine,
+  schreibt der Befehl die Notiz selbst, und der Stupser kommt, sobald die App läuft. Ein gelungenes
+  Erfassen gibt nichts aus.
+</p>
+<h3>Der Markdown-Betrachter</h3>
+<p>
+  Der Betrachter zeigt eine Markdown-Datei so, wie die Leseansicht eine Notiz zeigt. Er öffnet sich
+  von der Befehlszeile, über „Öffnen mit“ im Dateimanager und über <strong>Datei ▸ Öffnen ▸
+  Markdown-Datei …</strong>. Läuft die App, öffnet er sich in ihr.
+</p>
+<ul>
+  <li>Er zeigt alles von Markdown: Tabellen, Aufgabenlisten, Fußnoten und sechs Überschriftenebenen.
+    Die Front Matter erscheint als kleine Tabelle von Eigenschaften oben. Die Callouts und
+    <code>==Hervorhebungen==</code> von Obsidian erscheinen auch.</li>
+  <li>Nichts aus der Datei kommt in die App oder wird abgeglichen. Der Betrachter zeigt die Datei neu,
+    sobald sie sich ändert.</li>
+  <li>Ein Link wie <code>[[Garten]]</code>, <code>[[Garten|der Garten]]</code> oder
+    <code>[[Garten#Rosen]]</code> öffnet Garten.md im selben Fenster, an ihrer Überschrift. Ein nicht
+    gefundener Name ist gedimmt. <code>![[bild.png]]</code> zeigt das Bild.</li>
+  <li>Die Pfeile oben, Alt+Links und Alt+Rechts und die Zurück- und Vorwärts-Tasten der Maus gehen
+    durch die gezeigten Dateien zurück und vor.</li>
+  <li>Strg+F sucht in der Datei, ein Rechtsklick auf eine Auswahl kopiert sie, und Strg+Plus und
+    Strg+Minus ändern die Textgröße.</li>
+  <li><strong>Als Notiz importieren …</strong> importiert die Datei wie der Import, in einen neuen
+    Bereich, der nach ihr heißt, datiert auf ihre letzte Änderung. Verlinkt die Datei auf andere
+    Dateien, fragt es zuerst „Auch die Dateien importieren, auf die sie verlinkt?“. Zusammen
+    importierte Dateien behalten ihre Links als Links zwischen ihren Notizen, und ihre Bilder werden
+    Fotos. Bei einer schon importierten Datei fragt das Hauptfenster, ob dieser Import ergänzt oder
+    neu importiert wird.</li>
+  <li>⋮ ▸ <strong>In anderer App öffnen</strong> öffnet die Datei in dem Programm, das das System für
+    sie hat.</li>
+</ul>
+<h3>Beispiel</h3>
+<p>
+  Tippe in einem Terminal <code>oldbrainfix capture -- -5 Grad heute Nacht, Rosen abdecken</code> und
+  drücke Enter. Es erscheint keine Ausgabe. Unsortiert hält nun „-5 Grad heute Nacht, Rosen
+  abdecken“, mit einem Stupser in 1 Std. Das <code>--</code> sorgt dafür, dass das Wort „-5“ als Text
+  gilt.
+</p>
+<p>
+  Um die Ausgabe eines anderen Programms festzuhalten, leite sie hinein:
+  <code>date | oldbrainfix capture -</code> behält das heutige Datum und die Uhrzeit als Notiz.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>Rückgabewerte: 0, wenn es geklappt hat; 1, wenn die Notiz nicht behalten oder das Bündel nicht
+    importiert werden konnte; 2 bei falschen Argumenten oder wenn nichts zu erfassen war.</li>
+  <li>Markdown-Dateien enden auf <code>.md</code> oder <code>.markdown</code>. Unter Linux, Windows
+    und macOS bietet „Öffnen mit“ Old Brain Fix für Markdown- und AXT-Dateien an, ohne es zu ihrem
+    Standardprogramm zu machen.</li>
+  <li>Der Betrachter sucht verlinkte Dateien im nächsten Ordner darüber, der <code>.obsidian</code>
+    enthält, sonst im Ordner der Datei, und in deren Unterordnern. Nichts außerhalb dieses Ordners
+    wird gelesen.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="drop">
+<h2>Dateien auf das Fenster ziehen</h2>
+<p>
+  Was eine abgelegte Datei tut, hängt davon ab, wohin du sie ziehst.
+</p>
+<ul>
+  <li><strong>Auf das Fenster</strong>: Die Schnellnotiz öffnet sich, und die Dateien warten darin.
+    Ein Bild wartet als Zeile „Foto“, eine Tondatei als Zeile „Sprachaufnahme“, jede andere Datei als
+    Zeile mit ihrem Namen. Schreib dazu, was dazugehört, und speichere: Sie werden eine Notiz, die
+    anderen Dateien ihre <a href="../reference/glossary.html#attachment">Anhänge</a> (siehe
+    <a href="formatted-text-transcripts-photo-texts.html#attachment">Eine Datei an eine Notiz hängen</a>).</li>
+  <li><strong>Auf den Notiz-Dialog oder das eigene Fenster einer Notiz</strong>: Die Dateien kommen
+    sofort an diese Notiz. Ein Bild wird ihr Foto, eine Tondatei ihre Sprachaufnahme, jede andere
+    Datei ihr Anhang. Liegt ein anderer Dialog über dem Notiz-Dialog, warten die Dateien stattdessen
+    in der Schnellnotiz auf eine neue Notiz.</li>
+  <li><strong>Eine Karte auf einen Bereich oder ein Thema in der Seitenleiste</strong>: Die Notiz
+    wird dort abgelegt, mit den anderen ausgewählten Karten, wenn sie eine von ihnen ist.</li>
+</ul>
+<p>
+  <strong>Datei anhängen …</strong>, unter Hinzufügen im Notiz-Dialog und im ⋮ einer Karte ▸
+  Hinzufügen, tut dasselbe wie das Ablegen auf diese Notiz, mit Dateien, die du im Dialog des Systems
+  wählst.
+</p>
+<p>
+  Eine Aufnahme, die sich nicht transkribieren lässt, bleibt trotzdem erhalten; sobald die Notiz
+  gespeichert ist, sagt es eine Zeile oben im Fenster. Eine Datei, die zu groß ist oder sich nicht
+  lesen lässt, wird nicht angehängt, und eine Zeile oben sagt es; die anderen Dateien werden
+  angehängt.
+</p>
+<h3>Dateien, die eine App geschrieben hat</h3>
+<p>
+  Dateien, die Old Brain Fix oder eine andere App geschrieben hat, öffnen sich in der App:
+</p>
+<ul>
+  <li>ein Bündel wird importiert;</li>
+  <li>eine gesendete Notiz wird zum Annehmen oder Ablehnen gezeigt;</li>
+  <li>eine Profilkarte fügt die Person hinzu und öffnet ihr Profil, wie die AXT-Datei eines
+    Profils;</li>
+  <li>ein Paket zeigt, was es zum Hinzufügen enthält;</li>
+  <li>eine AXT-Datei zeigt ihre Datensätze zum Übernehmen (siehe unten).</li>
+</ul>
+<p>
+  Der AXT-Dialog nennt, wer die Datei gesendet hat. Jeder Datensatz, den er übernehmen kann, ist
+  angehakt; die anderen stehen ausgegraut unter Nicht übernommen. <strong>Übernehmen nach</strong>
+  bietet zuerst Unsortiert, dann jeden Bereich und seine Themen. <strong>Übernehmen</strong> macht die
+  angehakten Datensätze dort zu Notizen. Eine spätere Datei derselben App aktualisiert die daraus
+  übernommenen Notizen oder legt sie in den Papierkorb, jede mit der Notiz aufgeführt, die sie ändert.
+  Eine Notiz, die du seitdem geändert hast, behält deine Änderung, ausgegraut mit „Deine Änderung
+  bleibt“. Während die Datei gelesen wird, dreht sich der Ring am rechten Ende der Menüleiste, benannt
+  „Die AXT-Datei wird geöffnet …“ (siehe <a href="sharing-and-sync.html#axt-accept">Einträge aus einer anderen App übernehmen</a>).
+</p>
+<h3>Beispiel</h3>
+<p>
+  Du hast den Kassenbon einer Spülmaschine als <code>bon.jpg</code> gescannt und ihre Anleitung als
+  <code>anleitung.pdf</code>. Zieh beide auf das Fenster. Die Schnellnotiz öffnet sich mit einer Zeile
+  „Foto“ und einer Zeile „anleitung.pdf“. Tippe <code>Spülmaschine, gekauft am 3. März</code> und
+  drücke Strg+Enter. Eine Notiz hält den Text, den Bon als ihr Foto und die Anleitung als ihren
+  Anhang.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>Bilder: JPEG, PNG und WebP. Tondateien: Ogg, Opus, M4A, MP3, WAV und AAC.</li>
+  <li>Eine Datei über 256 MB wird nicht angehängt.</li>
+  <li>Dateiendungen: Bündel <code>.obfsync</code>, gesendete Notiz <code>.oldbrain</code>, Profilkarte
+    <code>.obfcard</code>, Paket <code>.obfpack</code>, AXT-Datei <code>.axt</code>. Eine AXT-Datei
+    wird auch umbenannt erkannt.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="notifications">
+<h2>Alarme als Benachrichtigungen bekommen</h2>
+<p>
+  Die Alarme der Routinen und Erinnerungen, der Stupser, der
+  <a href="../reference/glossary.html#changes-nudge">Änderungs-Stupser</a> und „Verpasst, während Old
+  Brain Fix nicht lief“ kommen als Benachrichtigungen des Systems. Sie kommen, solange die App läuft,
+  auch aus dem Infobereich. Der Schalter <strong>Benachrichtigungen auf diesem Computer</strong> in den
+  Einstellungen schaltet sie ab.
+</p>
+<p>
+  Ein Klick auf eine Benachrichtigung holt das Fenster nach vorn, und die Benachrichtigung
+  verschwindet. Wohin sie führt, hängt von der Benachrichtigung ab:
+</p>
+<ul>
+  <li>der Alarm einer Routine oder Erinnerung: die Agenda, mit ihrer Fälligkeit hineingescrollt und
+    umrandet. Zeigt die Agenda sie nicht mehr, steht oben „Schon erledigt“ oder „Ausgelassen“;</li>
+  <li>„Verpasst, während Old Brain Fix nicht lief“: die Agenda;</li>
+  <li>der Stupser: Unsortiert;</li>
+  <li>der Änderungs-Stupser: ein Speichern-Dialog für jeden wartenden Menschen.</li>
+</ul>
+<p>
+  Die App spielt ihren eigenen Alarmton. Sobald ein Alarm eskaliert, wird seine Benachrichtigung
+  dringend, und stattdessen klingt der Alarmton des Systems. Der Desktop hat keinen Vollbild-Alarm
+  (siehe <a href="routines-and-agenda.html#re-nag">Erneut erinnert werden, bis es erledigt ist</a>).
+</p>
+<h3>Knöpfe auf jedem System</h3>
+<ul>
+  <li><strong>Linux</strong>: Ein Alarm bietet <strong>Erledigt</strong>, <strong>Später</strong>,
+    <strong>Nicht heute</strong> und <strong>Old Brain Fix öffnen</strong>. Später zeigt dieselbe
+    Benachrichtigung erneut mit 10 Min., 30 Min. und 1 Std.; <a href="../reference/glossary.html#not-today">Nicht heute</a> zeigt sie mit
+    <a href="../reference/glossary.html#skip">Auslassen</a> und Morgen. Der Stupser bietet 10 Min.,
+    30 Min., 1 Std. und Old Brain Fix öffnen. „Verpasst, während Old Brain Fix nicht lief“ bietet Old
+    Brain Fix öffnen, und der Änderungs-Stupser bietet Senden. Eine erneut gezeigte Benachrichtigung
+    ersetzt die vorige. Die Benachrichtigung eines Alarms schließt sich, sobald seine Fälligkeit
+    <a href="../reference/glossary.html#done">erledigt</a> oder ausgelassen ist, auch auf einem
+    anderen Gerät.</li>
+  <li><strong>Windows</strong>: dieselben Knöpfe. Jede Benachrichtigung wird neu gezeigt, also zeigen
+    Später und Nicht heute ihre Wahl in einer neuen. Die App schließt eine Benachrichtigung nicht,
+    wenn ihre Fälligkeit erledigt oder ausgelassen ist.</li>
+  <li><strong>macOS</strong>: keine Knöpfe. Ein Klick auf die Benachrichtigung öffnet, worum es
+    geht.</li>
+</ul>
+<h3>Beispiel</h3>
+<p>
+  Unter Linux klingelt die Routine „Blumen gießen“ um 18:00. Klicke <strong>Später</strong>: Die
+  Benachrichtigung erscheint erneut mit 10 Min., 30 Min. und 1 Std. Klicke 30 Min., und der Alarm
+  kommt um 18:30 wieder. Klicke dann <strong>Erledigt</strong>; die Benachrichtigung schließt sich,
+  und die Agenda zeigt die Routine als erledigt.
+</p>
+</compendium-section>
+
+<compendium-section name="speech">
+<h2>Transkripte und Fototexte am Computer bekommen</h2>
+<p>
+  Ein Transkript ist der Text einer Sprachaufnahme; ein Fototext ist der Text, der in einem Foto
+  gefunden wird. Der Computer macht beide selbst, wie das Handy.
+</p>
+<ul>
+  <li>Transkripte brauchen das Sprachmodell. Wähle es in den Einstellungen unter
+    <strong>Sprachmodell</strong>, wo die App es herunterlädt. <strong>Eigene Datei
+    verwenden</strong> nimmt stattdessen ein Modell aus einer Datei.</li>
+  <li>Fototexte brauchen keinen Download: Die Texterkennung ist Teil der App.</li>
+  <li>Beides läuft auf diesem Computer, eine Aufnahme oder ein Foto nach dem anderen, solange die App
+    läuft.</li>
+  <li>Aufnahmen ohne Transkript folgen, sobald das Modell da ist. Das gilt auch für Aufnahmen vom
+    Handy, die dort nicht transkribiert wurden.</li>
+</ul>
+<p>
+  Der Download erscheint in <strong>Im Hintergrund</strong> als „Das Sprachmodell wird
+  heruntergeladen“, mit <strong>Pausieren</strong> und <strong>Abbrechen</strong>. Nach einem Abbruch
+  bieten die Einstellungen das Sprachmodell wieder an. Siehe
+  <a href="formatted-text-transcripts-photo-texts.html#transcript">Die Worte einer Sprachaufnahme bekommen</a> und <a href="formatted-text-transcripts-photo-texts.html#photo-text">Den Text eines Fotos bekommen</a>.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Dein Handy hat drei Sprachnotizen aufgenommen, bevor es ein Sprachmodell hatte. Kopple es mit dem
+  Computer, dann klicke <strong>Bearbeiten ▸ Einstellungen …</strong>, <strong>Erfassen</strong> und
+  <strong>Basis, 148 MB</strong>. Der Ring rechts in der Menüleiste dreht sich, während das Modell
+  herunterlädt. Dann zeigt <strong>Im Hintergrund</strong> „Aufnahmen werden transkribiert“, und die
+  drei Transkripte erscheinen nacheinander in ihren Notizen.
+</p>
+</compendium-section>
+
+<compendium-section name="sync">
+<h2>Den Computer mit dem Handy koppeln</h2>
+<p>
+  <a href="../reference/glossary.html#pairing">Koppeln</a> lässt den Computer und das Handy einander
+  vertrauen, sodass sie dieselben Notizen abgleichen.
+</p>
+<ul>
+  <li><strong>Synchronisieren ▸ Gerät koppeln</strong> zeigt den Code dieses Computers, als QR-Code
+    und als Text mit seiner PIN. Das Handy scannt den Code auf seiner Seite Synchronisieren.</li>
+  <li>Derselbe Dialog hat das Feld <strong>Kopplungscode</strong>. Tippe oder füge dort einen Code
+    ein, den das Handy zeigt, und klicke <strong>Mit diesem Code synchronisieren</strong>.</li>
+  <li><strong>Synchronisieren ▸ Jetzt synchronisieren</strong> öffnet „Synchronisieren“, das denselben
+    Code zeigt, solange es offen ist.</li>
+  <li>Nach einem Handy, das noch nicht gekoppelt ist, wird zuerst gefragt, mit
+    <strong>Vertrauen</strong> oder <strong>Ablehnen</strong>, in einem Dialog über allem, was offen
+    ist. Liegt das Fenster hinter anderen Fenstern, blinkt sein Eintrag in der Taskleiste.</li>
+</ul>
+<p>
+  Gekoppelte Geräte im selben Netz gleichen sich danach von selbst ab, solange die App läuft, auch im
+  Infobereich. Während ein Abgleich läuft, dreht sich der kleine Ring am rechten Ende der Menüleiste.
+  Ist ein geteilter Ordner gewählt, gleicht <strong>Jetzt synchronisieren</strong> auch sofort über
+  ihn ab, und der Ordner wird alle halbe Minute abgeglichen. Zum geteilten Ordner, zu Bündeln und
+  Konflikten siehe <a href="sharing-and-sync.html#pairing">Mit einem anderen deiner Geräte abgleichen</a>.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Klicke am Computer <strong>Synchronisieren ▸ Gerät koppeln</strong>. Tippe am Handy
+  <strong>Profil</strong>, <strong>Mit einem anderen Gerät synchronisieren</strong> und <strong>Code
+  scannen</strong>, und richte die Kamera auf den QR-Code. Der Computer fragt nach dem Handy; klicke
+  <strong>Vertrauen</strong>. Beide zeigen nun dieselben Notizen, und eine Notiz, die du am Handy
+  anlegst, erscheint beim nächsten Abgleich am Computer.
+</p>
+</compendium-section>
+
+<compendium-section name="ai-port">
+<h2>Eine KI eine Aufgabe an deinen Notizen erledigen lassen</h2>
+<p>
+  Der KI-Port lässt ein KI-Modell deiner Wahl für eine Aufgabe an deinen Notizen arbeiten. Du lässt
+  das Modell in einem eigenen KI-Client laufen; Old Brain Fix öffnet ihm eine Tür, und du prüfst jede
+  Änderung, bevor sie gilt. Nur der Desktop hat den KI-Port.
+</p>
+<ol>
+  <li>Klicke <strong>KI ▸ KI-Einstellungen …</strong>. <strong>KI …</strong> in den Einstellungen
+    führt auch dorthin.</li>
+  <li>Klicke <strong>KI-Port öffnen</strong>. Oben im Fenster erscheint „KI-Port offen“; ein Klick
+    darauf öffnet diese Seite wieder.</li>
+  <li>Klicke <strong>Client-Konfiguration kopieren</strong> und füge sie im KI-Client ein.</li>
+  <li>Gib der KI im Client ihre Aufgabe. Ihre Änderungen warten als
+    <a href="../reference/glossary.html#ai-task">KI-Aufgabe</a>.</li>
+  <li>Klicke <strong>Fertig, prüfen</strong>. Es schließt den Port und listet jede Änderung mit Vorher
+    und Nachher auf.</li>
+  <li>Klicke <strong>Alle annehmen</strong> oder <strong>Alle ablehnen</strong>. Die Aufgabe wird als
+    Ganzes angenommen oder abgelehnt.</li>
+</ol>
+<p>
+  Solange der Port offen ist, steht auf jeder Seite und in jedem Dialog <strong>Prüfen (3
+  Änderungen)</strong> neben „KI-Port offen“. Es zählt die Änderungen bis dahin und öffnet die
+  Prüfung. Solange die KI noch nichts geändert hat, steht dort stattdessen <strong>KI-Port
+  schließen</strong>.
+</p>
+<p>
+  <strong>KI ▸ KI-Aufgabe prüfen</strong> zeigt die Prüfung einer Aufgabe, die noch wartet. Solange
+  der Port offen ist, zeigt sie die Änderungen bis dahin, oder „Noch keine Änderungen“. Dann steht
+  <strong>KI-Port schließen</strong> neben <strong>Alle annehmen</strong> und <strong>Alle
+  ablehnen</strong>, die den Port zuerst schließen. Hake <strong>KI-Port für die nächste Aufgabe offen
+  lassen</strong> daneben an, damit der Port stattdessen offen bleibt. Die nächste Aufgabe beginnt
+  dann mit demselben Token, und der KI-Client braucht keine neue Konfiguration. Dieser Computer merkt
+  sich den Haken.
+</p>
+<h3>Was die KI darf</h3>
+<p>
+  Die KI liest die Notizen, ihre Arten und Teile, die Bereiche, Themen, Routinen und Erinnerungen. Sie
+  liest auch den Verlauf einer Notiz, das Format des Texts einer Notiz und die Einstellungen dieses
+  Computers, darunter Einfach oder Erweitert und die Papierkorb-Einstellung. Sie darf das Textformat
+  einer Notiz setzen, Strichlisten, Einheiten, Checklisten, Einkaufslisten und Frösche einrichten und
+  eine Checkliste zur Einkaufsliste machen und zurück. Jede Änderung wartet auf deine Prüfung. Was du festgehalten hast, liest sie nur.
+</p>
+<p>
+  Der Abgleich geht währenddessen weiter. Die Änderungen der KI bleiben auf diesem Computer und gehen
+  nirgendwohin, bis du sie annimmst. Deine anderen Geräte bekommen sie danach beim nächsten Abgleich
+  (siehe <a href="sharing-and-sync.html#ai-task">Eine KI an deinen Notizen arbeiten lassen</a>).
+</p>
+<h3>Beispiel</h3>
+<p>
+  Öffne den Port und füge die Konfiguration in deinen KI-Client ein. Bitte ihn:
+  <code>Behebe die Tippfehler in meinen Notizen im Haushalt</code>. Der Client arbeitet, und oben im
+  Fenster erscheint <strong>Prüfen (1 Änderung)</strong>. Klicke <strong>Fertig, prüfen</strong>: Die
+  Prüfung zeigt die Änderung, „Küchenhahn tropt“ vorher und „Küchenhahn tropft“ nachher. Klicke
+  <strong>Alle annehmen</strong>, dann gleiche das Handy ab.
+</p>
+<h3>Technische Details</h3>
+<p>
+  Der Port ist nur mit seinem Token erreichbar. Unter <strong>Wer sich verbinden darf</strong> wählst
+  du zwischen nur diesem Computer, wie zu Beginn, wo der Port auf 127.0.0.1 lauscht, und
+  Docker-Containern auf diesem Computer.
+</p>
+</compendium-section>
+
+<compendium-section name="ask">
+<h2>Zu deinen Notizen fragen</h2>
+<p>
+  Fragen schickt deine Frage an ein KI-Modell deiner Wahl. Das Modell durchsucht deine Notizen, liest
+  die, die es braucht, und antwortet mit Links zu ihnen. Das Fragen ist experimentell und anfangs
+  aus.
+</p>
+<h3>Vom Startbildschirm fragen</h3>
+<p>
+  Um zu fragen, ohne erst die App zu öffnen, lege das Widget <strong>Fragen</strong> auf den
+  Startbildschirm des Handys: Ein Tippen öffnet Fragen sofort. Auf dem iPhone bearbeitest du das
+  Widget „Erfassen“ und wählst Fragen, oder du fügst das Steuerelement „Fragen“ zum Kontrollzentrum
+  hinzu. Beispiel: Im Supermarkt tippst du aufs Widget und schreibst „Welches Shampoo hatte ich für
+  die Kinder notiert?“.
+</p>
+<h3>Einschalten und einen Anbieter wählen</h3>
+<p>
+  Am Desktop schaltet <strong>KI (experimentell)</strong> ganz oben im Menü <strong>KI</strong> oder in
+  den KI-Einstellungen es ein, nur für diesen Computer. Solange es aus ist, gibt es keine
+  Fragen-Ansicht, kein <strong>KI ▸ Fragen …</strong>, kein Strg+J und keine Karte
+  <strong>Fragen-Ansicht</strong> in den KI-Einstellungen. Ein vorher eingetragener Anbieter und
+  Schlüssel bleiben gespeichert. Der KI-Port arbeitet so oder so.
+</p>
+<p>
+  Old Brain Fix stellt kein Modell und kein Konto. Unter <strong>Fragen-Ansicht</strong> in den
+  KI-Einstellungen, die das ⚙ neben der Überschrift der Ansicht öffnet, wählst du:
+</p>
+<ul>
+  <li><strong>Anthropic (Claude)</strong> oder einen OpenAI-kompatiblen Anbieter wie DeepSeek,
+    OpenRouter, Ollama oder LM Studio, mit seiner Basis-URL. Eine leere Basis-URL fragt Ollama auf
+    diesem Computer.</li>
+  <li>das Modell;</li>
+  <li>deinen eigenen API-Schlüssel. Ein Modell auf diesem Computer braucht keinen. Für Anthropic ist
+    das ein API-Schlüssel aus der Claude Console, dort nach Verbrauch abgerechnet; ein Abo von Claude
+    Pro oder Max enthält ihn nicht.</li>
+  <li>für einen OpenAI-kompatiblen Anbieter <strong>Das Modell nachdenken lassen</strong>, anfangs aus.
+    Ist es aus, wird das Modell gebeten, ohne vorheriges Nachdenken zu antworten. Ein Modell, das immer
+    nachdenkt, etwa qwen3:4b, denkt trotzdem nach, und seine Gedanken bleiben aus der Antwort draußen.
+    Ein Anbieter, der diese Bitte nicht annimmt, wird noch einmal ohne sie gefragt. Wie der Schlüssel bleibt diese Einstellung auf diesem Computer.</li>
+</ul>
+<p>
+  Unter <strong>Mit Fragen ausprobierte Modelle</strong> nennt die Karte die Modelle, die in Ollama mit
+  den Testfragen von Old Brain Fix ausprobiert wurden, auf einem Prozessor ohne Grafikkarte. Jedes
+  zeigt seine Größe auf dem Datenträger, den Arbeitsspeicher, den es braucht, wie es abgeschnitten hat,
+  und seine Lizenz.
+</p>
+<h3>Fragen</h3>
+<p>
+  Die Zeile unter der Überschrift der Ansicht nennt den Anbieter und das Modell. Solange der Anbieter
+  nicht gefragt werden kann, sagt eine Zeile unter dem Fragefeld, was fehlt, mit
+  <strong>KI-Einstellungen …</strong>, und <strong>Fragen</strong> wartet.
+</p>
+<ul>
+  <li>Das Modell durchsucht deine Notizen mehrmals mit eigenen Wörtern, liest die Notizen, die es
+    nutzt, und verlinkt sie in seiner Antwort. Ein Klick auf einen Link, oder auf einen Titel unter
+    <strong>Aus diesen Notizen</strong>, öffnet die Notiz über der Ansicht.</li>
+  <li><strong>Auch gelesen</strong> nennt die anderen Notizen, die das Modell für diese Frage ganz
+    gelesen hat. Ein kleines lokales Modell nutzt sie oft, ohne sie zu verlinken.</li>
+  <li>Das Modell antwortet nur aus den Notizen, die es für diese Frage gelesen hat, nie aus
+    allgemeinem Wissen. Enthalten sie nichts dazu, sagt es „Das steht nicht in deinen Notizen“.</li>
+  <li>Ein Link zu einer Notiz, die das Modell nicht gelesen hat, wird entfernt, seine Wörter bleiben,
+    und die Antwort sagt <strong>Eine Quelle konnte nicht geprüft werden</strong>.</li>
+  <li>Während eine Frage gestellt wird, sagt die Zeile unter ihr, wer gefragt wird, und sobald das
+    Modell Notizen gelesen hat, wie viele, etwa „3 Notizen gelesen“. <strong>Anhalten</strong> legt die
+    Frage zurück ins Feld.</li>
+  <li>Eine Frage ohne Antwort kommt zurück ins Feld. Warum, und was zu tun ist, bleibt unter ihr
+    stehen, bis du wieder fragst. <strong>Details …</strong> zeigt die eigenen Worte des Anbieters,
+    mit <strong>Melden</strong>.</li>
+</ul>
+<p>
+  Die Fragen stehen untereinander, die älteste zuerst, jede rechts in einer getönten Sprechblase, mit
+  ihrer Antwort links darunter. Eine neue Frage wird nach den Antworten davor gestellt, so kannst du
+  weiterfragen. <strong>Bearbeiten</strong> neben einer Frage legt sie ins Feld, um sie zu ändern und
+  neu zu stellen. Sie wird dann nach allen anderen gestellt, und die erste Fassung bleibt, wo sie stand. Pfeil hoch und Pfeil runter im Feld gehen
+  durch die letzten 100 auf diesem Computer gestellten Fragen, auch nach <strong>Neu
+  beginnen</strong>. Neu beginnen verwirft die Fragen auf dem Bildschirm.
+</p>
+<h3>Eine Antwort behalten</h3>
+<ul>
+  <li><strong>Als Notiz behalten</strong> speichert die Frage und ihre Antwort mit ihren Links als
+    neue Notiz in Unsortiert.</li>
+  <li><strong>Zu einer Notiz hinzufügen …</strong> fügt dasselbe einer Notiz deiner Wahl als Abschnitt
+    hinzu. „Zu … hinzugefügt“ mit dem Titel der Notiz erscheint unter der Antwort und öffnet sie.</li>
+  <li><strong>Text kopieren</strong> legt die Antwort allein in die Zwischenablage, als Markdown mit
+    ihren Links.</li>
+  <li><strong>Als Markdown speichern …</strong> speichert die Antwort als Datei, benannt nach der
+    Frage.</li>
+  <li><strong>Antwort melden</strong> öffnet deine Mail-App mit einer Mail an den Entwickler. Sie
+    enthält die Frage, die Antwort, den Anbieter, das Modell und die Version der App, sonst nichts.
+    Eine lange Antwort wird gekürzt, und die Mail sagt das. Gesendet wird erst, wenn du die Mail
+    sendest.</li>
+</ul>
+<p>
+  Eine Antwort ohne Worte bietet weder Text kopieren noch Als Markdown speichern …, und eine Frage
+  ohne Antwort keines davon. Bittest du das Modell, etwas zu ändern, etwa „sortier das Neue“ in
+  Bereiche und Themen, warten seine Änderungen als KI-Aufgabe. Die Ansicht sagt es, und
+  <strong>Prüfen</strong> zeigt sie, um sie als Ganzes anzunehmen oder abzulehnen (siehe
+  <a href="desktop-app.html#ai-port">Eine KI eine Aufgabe an deinen Notizen erledigen lassen</a>).
+</p>
+<h3>Was gesendet wird und was bleibt</h3>
+<p>
+  Nur was das Modell findet und liest, geht an den Anbieter:
+</p>
+<ul>
+  <li>die Namen deiner Bereiche, Themen und #Wörter;</li>
+  <li>deine Routinen und Erinnerungen mit ihren Erledigt-Haken, wenn das Modell sie auflistet;</li>
+  <li>die Titel und kurzen Auszüge der Notizen, die seine Suchen finden;</li>
+  <li>die Notizen, die es ganz liest, mit ihren Abschnitten, Transkripten, Fototexten,
+    <a href="../reference/glossary.html#attachment-text">Anhangtexten</a> und ihrem
+    <a href="../reference/glossary.html#capture-context">Erfassungskontext</a>: wann und wo eine
+    Notiz erfasst wurde, der Kalendertermin und das Bluetooth-Gerät.</li>
+</ul>
+<p>
+  Notizen und Bereiche, die vor KI verborgen sind, werden nie gesendet, nicht einmal als Anzahl. Der
+  Schlüssel, der Schalter, die Fragen und ihre Antworten bleiben auf diesem Computer: Sie werden nicht
+  abgeglichen und sind in keiner Sicherung. Die Fragen bleiben, wenn die Liste einen anderen Ort zeigt,
+  du einem Link folgst oder die App neu startet, bis Neu beginnen sie verwirft. Eine Notiz, die seither
+  vor KI verborgen ist, fällt aus ihnen heraus.
+</p>
+<h3>Auf dem Handy</h3>
+<p>
+  Auf dem Handy schaltet <strong>Fragen (experimentell)</strong> in den Einstellungen, nur in
+  Erweitert angeboten, das Fragen für dieses Handy ein. Der Schalter wird nicht abgeglichen und bleibt in Einfach an. Ist es an, steht
+  <strong>Fragen</strong> auf der Startseite. Das ⚙ in der Leiste der Seite Fragen öffnet
+  <strong>Anbieter</strong>, mit denselben Möglichkeiten wie am Desktop. Der API-Schlüssel ist beim
+  Tippen verborgen, bis das Auge daneben ihn zeigt.
+</p>
+<ul>
+  <li>Jedes Gerät hat seinen eigenen Anbieter. Das Handy fragt ihn direkt, ohne dass ein Computer
+    läuft.</li>
+  <li>Ein Modell auf deinem Computer erreichst du über seine Adresse im Heimnetz, etwa
+    <code>http://192.168.1.20:11434/v1</code>, zu Hause oder über dein VPN.</li>
+  <li>Das Modell des Handys liest die Notizen, die das Handy hat, so wie sie beim letzten Abgleich
+    waren. Markiere private Notizen und Bereiche als <strong>Vor KI verborgen</strong>, bevor du
+    fragst.</li>
+  <li>Vor der ersten Frage, und wann immer du einen anderen Anbieter, eine andere Adresse oder ein
+    anderes Modell einträgst, nennt das Handy den Anbieter, das Modell, seine Adresse und was gesendet
+    wird. Nichts wird gesendet, bevor du auf <strong>Erlauben</strong> tippst; <strong>Jetzt
+    nicht</strong> sendet nichts.</li>
+  <li><strong>Frühere Fragen</strong>, neben dem Feld, listet die letzten 100 auf diesem Handy
+    gestellten Fragen, die neueste zuerst. Tippe eine an, um sie ins Feld zu legen; mit angeschlossener Tastatur gehen Pfeil hoch und Pfeil runter durch sie. Neu beginnen lässt sie stehen.</li>
+  <li>Solange der Anbieter nicht eingerichtet ist, sagt das Fragefeld, was fehlt, und
+    <strong>Anbieter einrichten</strong> öffnet Anbieter.</li>
+  <li>Während eine Frage gestellt wird, sagt die Zeile unter ihr „Anthropic wird gefragt …“ mit dem
+    Namen des Anbieters, dann wie viele Notizen gelesen wurden. <strong>Anhalten</strong> hält sie an,
+    bevor das Modell mehr liest.</li>
+  <li><strong>Mit einer App teilen</strong> gibt die Antwort an eine andere App; das Handy hat kein Als
+    Markdown speichern …. Die anderen Knöpfe wirken wie am Desktop.</li>
+</ul>
+<p>
+  Das Handy bewahrt den Schlüssel in seinem sicheren Speicher auf. Solange Fragen aus ist, hat die
+  Startseite kein Fragen und die Seite Synchronisieren keine <strong>Adresse von Hand</strong>.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Ollama läuft auf deinem Computer mit dem Modell qwen3:4b. Hake <strong>KI (experimentell)</strong> ganz oben im Menü <strong>KI</strong> an, drücke Strg+J und klicke ⚙. Wähle einen
+  OpenAI-kompatiblen Anbieter, lass die Basis-URL leer und tippe <code>qwen3:4b</code> als Modell ein.
+  Tippe <code>Wo sind die Winterreifen?</code> und drücke Enter. Die Zeile unter der Frage sagt „2
+  Notizen gelesen“. Die Antwort sagt, die Reifen liegen auf dem Dachboden der Garage, mit einem Link
+  zu deiner Notiz „Winterreifen“, die auch unter <strong>Aus diesen Notizen</strong> steht.
+</p>
+<h3>Technische Details</h3>
+<p>
+  Eine <code>http://</code>-Adresse ist nur für diesen Computer oder das Heimnetz erlaubt. Ein Modell
+  auf diesem Computer braucht keinen API-Schlüssel.
+</p>
+</compendium-section>
+
+<compendium-section name="ask-model">
+<h2>Das Modell für eine Frage wählen</h2>
+<p>
+  Das Feld <strong>Modell</strong> listet die Modelle, die dein Anbieter anbietet, so wie er sie
+  nennt: die Modelle, die Ollama auf diesem Computer hat, oder die deines Kontos bei Anthropic oder
+  einem anderen Anbieter. Das Modell, das du wählst oder eintippst, wird für diese Frage und jede
+  spätere auf diesem Gerät gefragt, bis du ein anderes wählst. Die Einstellungen des Anbieters zeigen
+  es als ihr Modell.
+</p>
+<ul>
+  <li>Gibt der Anbieter keine Liste, tipp die Bezeichnung des Modells ein.</li>
+  <li>Die Liste abzufragen sendet deinen API-Schlüssel an den Anbieter, nie eine Notiz.</li>
+  <li>Die Liste wird nicht abgefragt, solange die KI aus ist oder Adresse oder Schlüssel nicht gehen.
+    Auf dem Handy wird sie erst abgefragt, wenn du diesen Anbieter erlaubt hast.</li>
+  <li>Das x neben einem Modell nimmt es nur auf diesem Gerät aus der Liste, für Modelle, die du nie
+    nimmst. Wählst oder tippst du es wieder, ist es zurück.</li>
+  <li>Das Modell und die herausgenommenen Modelle bleiben auf diesem Gerät, wie der Schlüssel. Sie
+    werden nicht abgeglichen und sind in keiner Sicherung.</li>
+  <li>Auf dem Handy wird ein Modell, das noch nicht gefragt wurde, vor seiner ersten Frage noch einmal
+    mit dem genannt, was gesendet wird. Nichts wird gesendet, bevor du auf <strong>Erlauben</strong>
+    tippst.</li>
+</ul>
+<h3>Beispiel</h3>
+<p>
+  Das Feld listet qwen2.5:3b, qwen3:4b, llama3.2:3b und gemma3:4b. Klicke das x neben gemma3:4b, das
+  du nie nimmst: Es verschwindet aus der Liste. Klicke llama3.2:3b und frag <code>Wie lautet das
+  WLAN-Passwort?</code>. Diese Frage, und jede spätere, geht an llama3.2:3b, und die KI-Einstellungen
+  zeigen nun llama3.2:3b als Modell.
+</p>
+</compendium-section>
+
+<compendium-section name="ask-chats">
+<h2>Mehrere Unterhaltungen mit Fragen führen</h2>
+<p>
+  Eine Unterhaltung ist die Liste der Fragen und Antworten auf dem Bildschirm. Du kannst mehrere
+  behalten und zwischen ihnen wechseln.
+</p>
+<ul>
+  <li><strong>Neue Unterhaltung</strong> behält die Unterhaltung auf dem Bildschirm und gibt dir eine
+    leere.</li>
+  <li><strong>Unterhaltungen</strong> listet die früheren, die zuletzt verlassene zuerst, jede mit
+    ihrer ersten Frage. Die geöffnete tritt an die Stelle der Unterhaltung auf dem Bildschirm, die
+    zuerst in die Liste geht, so geht nichts verloren.</li>
+  <li>Beide Knöpfe zeigen sich, solange keine Frage gestellt wird; Unterhaltungen erst, wenn es eine
+    frühere gibt.</li>
+  <li><strong>Neu beginnen</strong> löscht nur die Unterhaltung auf dem Bildschirm. Um eine frühere zu
+    löschen, öffne sie und drücke Neu beginnen.</li>
+  <li>Bis zu 50 frühere Unterhaltungen bleiben; danach geht die älteste.</li>
+  <li>Wie die Unterhaltung auf dem Bildschirm bleiben sie auf diesem Gerät. Sie werden nicht
+    abgeglichen und sind in keiner Sicherung, und eine seither vor KI verborgene Notiz fällt aus ihnen
+    heraus.</li>
+</ul>
+<h3>Beispiel</h3>
+<p>
+  Du hast <code>Wo ist mein Reisepass?</code> gefragt und deine Antwort bekommen. Klicke
+  <strong>Neue Unterhaltung</strong>: Die Ansicht ist leer. Frag <code>Wie lautet das
+  WLAN-Passwort?</code>. Später klickst du <strong>Unterhaltungen</strong>: Es listet „Wo ist mein
+  Reisepass?“. Klicke darauf, und diese Unterhaltung ist zurück auf dem Bildschirm, während die zum
+  WLAN oben in die Liste rückt.
+</p>
+</compendium-section>
+
+<compendium-section name="ask-away">
+<h2>Von unterwegs abgleichen</h2>
+<p>
+  Old Brain Fix baut keinen eigenen Fernzugang. Ein VPN, das du außerhalb der App betreibst, trägt die
+  Verbindung zwischen dem gekoppelten Handy und Computer. Ein VPN ist ein privater Tunnel in dein
+  Heimnetz.
+</p>
+<ul>
+  <li>Ein VPN, das dein Heimnetz zum Handy leitet, etwa WireGuard am Router, braucht nichts weiter.
+    Das Handy erreicht den Computer an der Adresse, an der es ihn zu Hause gefunden hat.</li>
+  <li>Tailscale gibt dem Computer eine andere Adresse und trägt die Suche im Netz nicht. Gib dem Handy
+    den Tailscale-Namen des Computers, etwa <code>desk.tail1234.ts.net</code>, oder seine
+    Tailscale-Adresse. Tippe sie unter <strong>Adresse von Hand</strong> ein, unter dem Computer bei
+    <strong>Gekoppelte Geräte</strong>.</li>
+  <li>Häng einen Doppelpunkt und einen Port nur an, wenn der Computer an einem anderen Port anbietet
+    als dem, an dem er zuletzt gefunden wurde.</li>
+</ul>
+<p>
+  Das Handy sucht den Computer zuerst dort, wo dieses Netz ihn findet, dann an seiner
+  <a href="../reference/glossary.html#address-by-hand">Adresse von Hand</a>, dann dort, wo er zuletzt
+  war. Der automatische Abgleich nimmt denselben Weg, also gleicht das Handy auch von unterwegs ab. Die
+  Adresse bleibt auf diesem Handy: Sie wird nicht abgeglichen und verschwindet, wenn der Computer
+  vergessen wird.
+</p>
+<p>
+  Das Feld steht da, solange <strong>Fragen (experimentell)</strong> an ist. Ist es aus, bleibt eine
+  schon eingetippte Adresse, und der Abgleich versucht sie weiter. Fragen auf dem Handy braucht nichts
+  davon: Es fragt den eigenen Anbieter des Handys (siehe <a href="desktop-app.html#ask">Zu deinen Notizen fragen</a>).
+</p>
+<h3>Beispiel</h3>
+<p>
+  Zu Hause sind das Handy und der Computer „Desk“ gekoppelt, und auf beiden läuft Tailscale. Tippe am
+  Handy <code>desk.tail1234.ts.net</code> unter <strong>Adresse von Hand</strong> unter Desk ein. Im
+  Zug legst du am Handy eine Notiz an. Das Handy findet Desk im Netz des Zugs nicht, versucht
+  desk.tail1234.ts.net und gleicht die Notiz mit dem Computer zu Hause ab.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>An jeder Adresse vertraut das Handy nur dem Zertifikat, mit dem es gekoppelt hat. Ein Gerät, das
+    dort an Stelle des Computers antwortet, bekommt nichts.</li>
+  <li>Eine Adresse, die keine ist, oder ein Port außerhalb von 1 bis 65535 wird unter dem Feld genannt
+    und nicht behalten.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="vault">
+<h2>Deine Notizen in eine andere App mitnehmen</h2>
+<p>
+  Ein <a href="../reference/glossary.html#vault">Markdown-Ordner</a> ist ein Ordner mit
+  Markdown-Dateien, den Apps wie Obsidian lesen. Nur der Desktop schreibt einen. <strong>Datei ▸ Als
+  Markdown-Ordner exportieren …</strong> fragt nach einem Ordner und schreibt darin einen neuen Ordner,
+  sodass sich nichts ändert, was schon in diesem Ordner liegt.
+</p>
+<ul>
+  <li>Jeder Bereich wird ein Ordner, jedes Thema ein Ordner darin.</li>
+  <li>Jede Notiz wird eine Markdown-Datei, benannt nach ihrer ersten Zeile und dem Tag ihrer
+    Erfassung.</li>
+  <li>Ihre Abschnitte werden datierte Teile, ihre Zeilen eine Aufgabenliste, die Einträge einer
+    Strichliste eine Tabelle und die Strichlisten einer Einheit Links.</li>
+  <li>Ihre Fotos, Aufnahmen und Dateien kommen in einen Ordner <code>attachments</code> daneben.</li>
+  <li>Ihr Text wird geschrieben, wie er ist. Ein Link zu einer anderen Notiz wird ein Link zu deren
+    Datei, dem Obsidian und Git-Hoster folgen.</li>
+  <li>Was Markdown nicht zeigt, steht als Eigenschaften oben in der Datei. Dazu gehören die
+    Erfassungszeit, der Bereich, die Wichtigkeit und die Routinen und Erinnerungen mit ihren
+    Erledigt-Haken.</li>
+</ul>
+<p>
+  Alles, was dieser Computer hält, kommt hinein, Notizen anderer Menschen in geteilten Bereichen mit
+  ihrem Verfasser, und auch Notizen, die vor KI verborgen sind. Wo und womit eine Notiz erfasst wurde,
+  kommt nicht hinein. Das Schreiben kann dauern. Du kannst den Dialog schließen; oben im Fenster steht
+  <strong>Markdown-Ordner geschrieben</strong>, wenn es fertig ist, und ein Klick darauf zeigt, wie
+  viele Notizen in welchen Ordner gingen.
+</p>
+<h3>Grenzen</h3>
+<ul>
+  <li>Der Ordner ist nicht verschlüsselt. Bewahre ihn dort auf, wo nur du ihn lesen kannst.</li>
+  <li>Der Markdown-Ordner ist eine Kopie von einem Moment. Er wird nicht aktuell gehalten, und nichts,
+    was du darin änderst, kommt von selbst zurück. Exportiere noch einmal für einen neuen.</li>
+  <li>Eine Sicherung bleibt der Weg, alles zu behalten (siehe
+    <a href="backups-locks-and-privacy.html#set-up">Sicherungen einrichten</a>).</li>
+</ul>
+<h3>Aus einem Markdown-Ordner zurückkommen</h3>
+<p>
+  Klicke beim ersten Start eines leeren Old Brain Fix auf <strong>Aus einem Markdown-Ordner neu
+  aufbauen</strong>, neben <strong>Aus einer Sicherung wiederherstellen</strong>, und wähle den Ordner.
+</p>
+<ul>
+  <li>Jede Notiz kommt mit ihren Eigenschaften zurück. Jede Notiz, jeder Bereich und jedes Thema ist
+    neu und deins; geteilte Bereiche kommen als deine eigenen privaten zurück.</li>
+  <li>Eine Markdown- oder Textdatei, die du in der anderen App angelegt hast, wird eine neue Notiz mit
+    ihrem Text, ihren #Wörtern und dem Datum ihrer Datei. Sie kommt in den Bereich ihres ersten Ordners
+    und das Thema ihres zweiten.</li>
+  <li>Deine anderen Geräte gleichen sich mit den neu aufgebauten Notizen nicht ab. Leere sie, und
+    kopple sie noch einmal.</li>
+  <li>Ein Ordner ohne Markdown- oder Textdatei, ein Old Brain Fix, das schon Notizen hält, oder ein
+    Markdown-Ordner einer neueren Version baut nichts neu auf. Oben im Fenster steht, warum.</li>
+</ul>
+<h3>Beispiel</h3>
+<p>
+  Klicke <strong>Datei ▸ Als Markdown-Ordner exportieren …</strong> und wähle deinen Ordner Dokumente.
+  Dort erscheint ein neuer Ordner, der mit <code>oldbrainfix-vault-</code> beginnt. Darin hält der
+  Ordner <code>Haushalt/Reparaturen</code> eine Markdown-Datei für die Notiz „Küchenhahn tropft“,
+  benannt nach dieser ersten Zeile und ihrem Erfassungstag. Öffne den Ordner in Obsidian, und die
+  Links der Notiz zu anderen Notizen wirken auch dort.
+</p>
+<h3>Technische Details</h3>
+<p>
+  Der neue Ordner heißt <code>oldbrainfix-vault-</code> und das Datum. Die Eigenschaften sind
+  YAML-Front-Matter oben in jeder Markdown-Datei, eine Eigenschaft je Zeile, ihr Wert als JSON. Sie
+  halten die ID der Notiz, Erfassungszeit, Bereich, Thema, Wichtigkeit, Verfasser, Art, Routinen und
+  Erinnerungen mit ihren Erledigt-Haken, Frösche, angehängte Dateien und Abschnitte. Ein Neuaufbau
+  liest sie zurück; eine anderswo angelegte Datei wird eine Notiz, wie ein Import sie anlegt.
+</p>
+</compendium-section>
+
+<compendium-section name="look">
+<h2>Design und Größe ändern</h2>
+<h3>Design</h3>
+<p>
+  <strong>Ansicht ▸ Design</strong> bietet <strong>Wie das System</strong>, <strong>Hell</strong> und
+  <strong>Dunkel</strong>. Wie das System zeigt das Fenster hell oder dunkel, wie der Computer
+  eingestellt ist, und wechselt mit ihm. Die Wahl bleibt auf diesem Computer. Die Fragezeichen im
+  Hintergrund bewegen sich in Parallaxe, wie auf dem Handy. Der Desktop liest keine Einstellung
+  „Animationen entfernen“, darum halten sie nie an.
+</p>
+<h3>Textgröße</h3>
+<p>
+  <strong>Textgröße</strong> ändert nur die Größe des Textes: <strong>Normal</strong>, wie zu Beginn,
+  <strong>Größer</strong> oder <strong>Am größten</strong>. Sie vergrößert den Text von Notizen,
+  Zeilen, Abschnitten, den Zeilen der Agenda und den Antworten von Fragen, beim Lesen und beim Tippen.
+  Am Desktop wachsen die Worte von Knöpfen und Beschriftungen mit, und Symbole behalten ihre Größe.
+  Auf dem Handy behalten Knöpfe, Symbole, Menüs und die Worte um den Text ihre Größe.
+</p>
+<p>
+  Am Desktop steht die Textgröße unter <strong>Ansicht ▸ Textgröße</strong> und in den Einstellungen
+  unter „Dieser Computer“. <strong>Strg+Plus</strong> (oder Strg+=) macht den Text eine Stufe größer,
+  <strong>Strg+Minus</strong> eine Stufe kleiner. Jedes Gerät behält seine eigene Größe, und eine
+  Sicherung bringt sie zurück.
+</p>
+<h3>Größere Schrift und Symbole</h3>
+<p>
+  <strong>Größere Schrift und Symbole</strong>, unter „Dieser Computer“ in den Einstellungen, ist
+  anfangs aus. Es sagt: „Schrift, Symbole und Knöpfe erscheinen auf diesem Computer 1,3-mal so groß.“
+  Es vergrößert das ganze Fenster und bleibt nur auf diesem Computer. Die Textgröße kommt obendrauf.
+  Auf dem Handy heißt der Schalter dafür <strong>Dicke Finger</strong>, unter Einstellungen ▸
+  Aussehen.
+</p>
+<h3>Datumsformat</h3>
+<p>
+  <strong>Datumsformat</strong> unter Aussehen schreibt jedes Datum in Zahlen <strong>Wie die
+  Sprache</strong>, wie zu Beginn, oder als <strong>15.12.2026</strong>, <strong>2026-12-15</strong>
+  oder <strong>12/15/2026</strong>. Es ist deine Einstellung: Einmal gewählt, gilt es auf allen deinen
+  Geräten. Daten in Worten, etwa „15. Dezember“, bleiben in der Sprache der App.
+</p>
+<h3>Tippen zeigen</h3>
+<p>
+  Jeder Klick, der etwas tut, zeigt ein grünes „!“ über dem Mauszeiger, das innerhalb einer Sekunde
+  wächst und verblasst. Es ist das Zeichen, dass der Klick angekommen ist. Ein Knopf, eine Karte, eine
+  Zeile, ein Menüeintrag, ein Chip, ein Schalter, ein Kontrollkästchen und eine Auswahl zeigen es. Ein
+  Klick in ein Textfeld, ein Ziehen und ein ausgegrauter Knopf zeigen keines. Eine Aktion, die länger
+  als eine halbe Sekunde dauert, etwa ein Import oder eine Frage an Fragen, zeigt ein zweites „!“,
+  sobald sie fertig ist: grün, wenn sie gelang, rot, wenn sie scheiterte.
+</p>
+<p>
+  Am Desktop zeigt sich das „!“ bei Mausklicks, innerhalb des Fensters, auch im eigenen Fenster einer
+  Notiz und im Erfassen-Fenster. Ein Klick mit der Tastatur zeigt keines, und das „!“ wächst und
+  verblasst immer. Auf dem Handy steht es mit „Animationen entfernen“ des Systems still und geht nach
+  derselben Zeit. <strong>Tippen zeigen</strong>, von Anfang an an, schaltet beide Zeichen aus: am
+  Desktop unter „Dieser Computer“ in den Einstellungen, auf dem Handy unter Aussehen.
+</p>
+<h3>Einfach und Erweitert</h3>
+<p>
+  Unter Einstellungen ▸ Hilfe steht „Komplexität“: <strong>Einfach</strong> oder
+  <strong>Erweitert</strong>. Es ist eine Einstellung von dir als Person, gleich auf allen deinen
+  eigenen Geräten (siehe <a href="getting-started.html#start-new">Neu anfangen</a>). In Einfach lässt
+  der Desktop Strichliste, Einheit, Frosch und Thema im + weg; Frosch, Einheit und Zur Strichliste
+  machen in den Menüs einer Notiz und im Notiz-Dialog; Neues Thema im Menü eines Bereichs; die
+  Formatleiste; und die Wahl einer Rolle beim Teilen eines Bereichs. Was du vorher angelegt hast,
+  bleibt sichtbar und benutzbar.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Drücke einmal Strg+Plus: Der Text der Karten wächst auf Größer. Drücke noch einmal: Am größten. Ein
+  dritter Druck ändert nichts, denn Am größten ist das Ende. Drücke zweimal Strg+Minus, um zu Normal
+  zurückzukommen.
+</p>
+<h3>Technische Details</h3>
+<p>
+  Größer ist das 1,15-Fache der normalen Textgröße, Am größten das 1,3-Fache. Größere Schrift und
+  Symbole vergrößert um 1,3. Auf dem Handy kommt die Textgröße zu Dicke Finger und zur Schriftgröße des
+  Systems hinzu.
+</p>
+</compendium-section>
+
+<compendium-section name="missing">
+<h2>Wissen, was nur das Handy hat</h2>
+<p>
+  Dies bleibt beim Handy:
+</p>
+<ul>
+  <li>Die <a href="../reference/glossary.html#app-lock">App-Sperre</a> und die
+    <a href="../reference/glossary.html#area-lock">Bereichssperren</a> (siehe
+    <a href="backups-locks-and-privacy.html#app-lock">Die App mit einer PIN sperren</a>).</li>
+  <li>Die <a href="../reference/glossary.html#calendar-page">Kalenderseite</a> und Termine aus dem
+    Kalender auf der Agenda.</li>
+  <li>Der Vollbild-Alarm.</li>
+  <li>Die Google-Sicherung.</li>
+  <li>Fotos von einer Kamera. Am Desktop kommen Fotos aus einer Datei, aus der Zwischenablage oder durch
+    Ablegen.</li>
+  <li>Ein voller Erfassungskontext. Eine am Desktop erfasste Notiz behält nur ihre Zeit, ohne den Ort,
+    die Quell-App, den Kalendertermin oder das Bluetooth-Gerät. Es gibt keine
+    <a href="../reference/glossary.html#named-place">benannten Orte</a> zu verwalten. Der
+    Erfassungskontext einer Notiz vom Handy erscheint vollständig.</li>
+</ul>
+<h3>Beispiel</h3>
+<p>
+  Du willst am Computer ein Foto eines Kassenbons in einer Notiz. Kopiere das Bild des gescannten
+  Bons. Zeig Alle Notizen, drücke Strg+N und drücke Strg+V im leeren Feld der Schnellnotiz: Das Bild
+  wird das Foto der Notiz. Oder mach das Foto mit dem Handy, und es kommt beim nächsten Abgleich auf
+  den Computer.
+</p>
+</compendium-section>

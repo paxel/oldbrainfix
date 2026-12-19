@@ -1,37 +1,57 @@
-<!-- page: title="Installieren" track="reference" order=5 summary="Wie man Old Brain Fix auf Android, dem iPhone, Linux, macOS und Windows installiert." -->
-<p class="lede">Old Brain Fix kommt auf Android aus dem F-Droid-Repository oder als APK, auf dem Computer über Homebrew, Scoop, das apt-Repository oder eine Datei der <a href="https://github.com/paxel/oldbrainfix/releases/latest">neuesten Version</a>.</p>
+<!-- page: title="Installieren" track="reference" order=5 summary="Wie du Old Brain Fix auf Android, dem iPhone, Linux, macOS und Windows installierst, aus einem Store, mit einem Paketmanager oder aus einer Datei." -->
+<p class="lede">Auf dem Handy installierst du Old Brain Fix aus Google Play oder dem App Store. Android nimmt es auch aus dem F-Droid-Repository oder als APK-Datei. Auf dem Computer installierst du es mit Homebrew, Scoop oder dem apt-Repository oder aus einer Datei der <a href="https://github.com/paxel/oldbrainfix/releases/latest">neuesten Version</a>.</p>
+<p>Wähle den Abschnitt für dein Gerät. Du brauchst nur einen der Wege, die er nennt.</p>
+
+<h2>Aus den App-Stores</h2>
+<p>Das ist der kürzeste Weg auf dem Handy. Öffne die Seite im Store und tippe auf <strong>Installieren</strong>. Liest du das am Computer, scanne stattdessen den Code mit der Kamera deines Handys; er öffnet dieselbe Seite im Store. Der Store installiert Updates von selbst.</p>
+<ul class="stores">
+  <li>
+    <a href="https://play.google.com/store/apps/details?id=io.github.paxel.oldbrainfix"><img src="../../assets/stores/google-play-de.png" alt="Jetzt bei Google Play" width="194" height="75"></a>
+    <img class="store-qr" src="../../assets/stores/google-play-qr.svg" alt="QR-Code, der Old Brain Fix bei Google Play öffnet" width="148" height="148">
+    <p>Old Brain Fix bei Google Play, für Android-Handys und -Tablets.</p>
+  </li>
+  <li>
+    <a href="https://apps.apple.com/app/id6830820925"><img src="../../assets/stores/app-store.svg" alt="Laden im App Store" width="150" height="50"></a>
+    <img class="store-qr" src="../../assets/stores/app-store-qr.svg" alt="QR-Code, der Old Brain Fix im App Store öffnet" width="148" height="148">
+    <p>Old Brain Fix im App Store, für das iPhone mit iOS 26 und neuer.</p>
+  </li>
+</ul>
 
 <h2>Android</h2>
+<p>Neben Google Play hast du zwei Wege:</p>
 <ul>
-  <li><strong>F-Droid</strong>: das Repository <code>https://paxel.github.io/fdroid/repo</code> im F-Droid-Client hinzufügen und Old Brain Fix daraus installieren. Updates kommen über F-Droid.</li>
-  <li><strong>APK</strong>: <code>oldbrainfix-&lt;version&gt;-android-universal.apk</code> aus der neuesten Version herunterladen und öffnen. Die APKs <code>arm64-v8a</code> und <code>armeabi-v7a</code> sind kleiner und passen nur auf Telefone mit diesem Prozessor.</li>
+  <li><strong>F-Droid</strong>: Füge in deinem F-Droid-Client das Repository <code>https://paxel.github.io/fdroid/repo</code> hinzu. Installiere dann Old Brain Fix daraus. Updates kommen über F-Droid.</li>
+  <li><strong>APK</strong>: Lade aus der neuesten Version <code>oldbrainfix-&lt;version&gt;-android-universal.apk</code> herunter und öffne sie. Die APKs <code>arm64-v8a</code> und <code>armeabi-v7a</code> sind kleiner, passen aber nur auf Telefone mit diesem Prozessor.</li>
 </ul>
 
 <h2>iPhone</h2>
-<p>Old Brain Fix für das iPhone, ab iOS 26, gibt es vorerst für Testende, über Apples App TestFlight.</p>
+<p>Old Brain Fix für das iPhone braucht iOS 26 oder neuer. Es kommt aus dem App Store, wie oben gezeigt.</p>
 
 <h2>Linux</h2>
+<p>Die meisten Wege hier brauchen einen Befehl. Du tippst ihn in ein Terminal: ein Fenster für Befehle, das du im Anwendungsmenü öffnest, meist unter dem Namen Terminal. Füge den Befehl dort ein und drücke Enter. Ein Befehl, der mit <code>sudo</code> beginnt, fragt zuerst nach deinem Passwort.</p>
 <ul>
-  <li><strong>Homebrew</strong>: <code>brew install paxel/tap/oldbrainfix</code>. Die App einmal starten; sie trägt sich selbst ins Anwendungsmenü ein.</li>
-  <li><strong>Debian, Ubuntu, apt-Repository</strong>: einmal das signierte Repository des Projekts und ihren Schlüssel mit <code>sudo wget -qO /etc/apt/keyrings/oldbrainfix.asc https://paxel.github.io/oldbrainfix/apt/oldbrainfix.asc &amp;&amp; echo "deb [signed-by=/etc/apt/keyrings/oldbrainfix.asc] https://paxel.github.io/oldbrainfix/apt stable main" | sudo tee /etc/apt/sources.list.d/oldbrainfix.list</code> eintragen, dann mit <code>sudo apt update &amp;&amp; sudo apt install oldbrainfix</code> installieren. Spätere Versionen kommen mit den Updates des Systems.</li>
-  <li><strong>Debian, Ubuntu, einzelne Datei</strong>: die <code>.deb</code> für den Prozessor (<code>x86_64</code> oder <code>arm64</code>) herunterladen und mit <code>sudo apt install ./oldbrainfix-&lt;version&gt;-linux-x86_64.deb</code> installieren.</li>
-  <li><strong>Fedora, openSUSE</strong>: die <code>.rpm</code> für den Prozessor (<code>x86_64</code> oder <code>arm64</code>) herunterladen und mit <code>sudo dnf install ./oldbrainfix-&lt;version&gt;-linux-x86_64.rpm</code> installieren, unter openSUSE mit <code>sudo zypper install --allow-unsigned-rpm ./oldbrainfix-&lt;version&gt;-linux-x86_64.rpm</code>.</li>
-  <li><strong>AppImage</strong>: das <code>.AppImage</code> herunterladen, mit <code>chmod +x</code> ausführbar machen und starten.</li>
+  <li><strong>Homebrew</strong>: Wenn du Homebrew nutzt, führe <code>brew install paxel/tap/oldbrainfix</code> aus. Starte die App einmal; danach trägt sie sich selbst ins Anwendungsmenü ein.</li>
+  <li><strong>Debian, Ubuntu, apt-Repository</strong>: Trage einmal das signierte Repository des Projekts und seinen Schlüssel ein, mit diesem Befehl:
+    <pre><code>sudo wget -qO /etc/apt/keyrings/oldbrainfix.asc https://paxel.github.io/oldbrainfix/apt/oldbrainfix.asc &amp;&amp; echo "deb [signed-by=/etc/apt/keyrings/oldbrainfix.asc] https://paxel.github.io/oldbrainfix/apt stable main" | sudo tee /etc/apt/sources.list.d/oldbrainfix.list</code></pre>
+    Installiere dann die App mit <code>sudo apt update &amp;&amp; sudo apt install oldbrainfix</code>. Spätere Versionen kommen mit den Updates des Systems.</li>
+  <li><strong>Debian, Ubuntu, einzelne Datei</strong>: Lade die <code>.deb</code> für deinen Prozessor herunter, <code>x86_64</code> oder <code>arm64</code>. Installiere sie mit <code>sudo apt install ./oldbrainfix-&lt;version&gt;-linux-x86_64.deb</code>, mit dem Namen der Datei, die du heruntergeladen hast.</li>
+  <li><strong>Fedora, openSUSE</strong>: Lade die <code>.rpm</code> für deinen Prozessor herunter, <code>x86_64</code> oder <code>arm64</code>. Unter Fedora installierst du sie mit <code>sudo dnf install ./oldbrainfix-&lt;version&gt;-linux-x86_64.rpm</code>. Unter openSUSE installierst du sie mit <code>sudo zypper install --allow-unsigned-rpm ./oldbrainfix-&lt;version&gt;-linux-x86_64.rpm</code>. Nimm den Namen der Datei, die du heruntergeladen hast.</li>
+  <li><strong>AppImage</strong>: Lade das <code>.AppImage</code> herunter. Mach es mit <code>chmod +x</code> ausführbar und starte es.</li>
 </ul>
-<p>Homebrew, die <code>.deb</code>, die <code>.rpm</code> und das AppImage brauchen Linux mit glibc 2.35 oder neuer, etwa Ubuntu 22.04, Debian 12 oder Fedora 36 und ihre späteren Versionen.</p>
+<p>Homebrew, die <code>.deb</code>, die <code>.rpm</code> und das AppImage brauchen Linux mit glibc 2.35 oder neuer. Ubuntu 22.04, Debian 12 und Fedora 36 haben es, ebenso ihre späteren Versionen.</p>
 
 <h2>macOS</h2>
 <ul>
-  <li><strong>Homebrew</strong>: <code>brew install --cask paxel/tap/oldbrainfix</code>. Das <code>--cask</code> ist nötig; ohne nimmt Homebrew die gleichnamige Linux-Formel.</li>
-  <li><strong>Disk-Image</strong>: die <code>.dmg</code> für den Mac herunterladen (<code>arm64</code> für Apple Silicon, <code>x86_64</code> für Intel) und Old Brain Fix in Programme ziehen.</li>
+  <li><strong>Disk-Image</strong>: Lade die <code>.dmg</code> für deinen Mac herunter: <code>arm64</code> für Apple Silicon, <code>x86_64</code> für Intel. Öffne sie und zieh Old Brain Fix in Programme.</li>
+  <li><strong>Homebrew</strong>: Wenn du Homebrew nutzt, öffne Terminal, die App für Befehle, unter Programme ▸ Dienstprogramme. Führe <code>brew install --cask paxel/tap/oldbrainfix</code> aus. Lass das <code>--cask</code> stehen: Ohne nimmt Homebrew die gleichnamige Linux-Formel.</li>
 </ul>
-<p>Die App ist nicht mit einem Apple-Entwicklerzertifikat signiert. Beim ersten Start lehnt macOS sie ab: Systemeinstellungen, Datenschutz &amp; Sicherheit öffnen und „Dennoch öffnen“ wählen.</p>
+<p>Die App ist nicht mit einem Apple-Entwicklerzertifikat signiert, deshalb lehnt macOS sie beim ersten Start ab. Um sie trotzdem zu starten, öffne Systemeinstellungen, dann Datenschutz &amp; Sicherheit, und wähle <strong>Dennoch öffnen</strong>.</p>
 
 <h2>Windows</h2>
 <ul>
-  <li><strong>Scoop</strong>: <code>scoop bucket add paxel https://github.com/paxel/scoop-bucket</code>, dann <code>scoop install paxel/oldbrainfix</code>.</li>
-  <li><strong>Zip</strong>: <code>oldbrainfix-&lt;version&gt;-windows-x86_64.zip</code> herunterladen, entpacken und <code>oldbrainfix.exe</code> starten.</li>
+  <li><strong>Zip</strong>: Lade <code>oldbrainfix-&lt;version&gt;-windows-x86_64.zip</code> herunter. Entpacke sie und starte <code>oldbrainfix.exe</code>.</li>
+  <li><strong>Scoop</strong>: Wenn du Scoop nutzt, öffne PowerShell, das Fenster für Befehle, über das Startmenü. Führe <code>scoop bucket add paxel https://github.com/paxel/scoop-bucket</code> aus, dann <code>scoop install paxel/oldbrainfix</code>.</li>
 </ul>
 
 <h2>Updates</h2>
-<p>Homebrew (<code>brew upgrade</code>), Scoop (<code>scoop update oldbrainfix</code>) und F-Droid folgen neuen Versionen. Eine Datei von der Versionsseite wird durch die Datei der nächsten Version ersetzt.</p>
+<p>Homebrew (<code>brew upgrade</code>), Scoop (<code>scoop update oldbrainfix</code>) und F-Droid folgen neuen Versionen. Eine Datei von der Versionsseite aktualisiert sich nicht selbst: Du ersetzt sie durch die Datei der nächsten Version.</p>

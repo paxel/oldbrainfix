@@ -748,10 +748,9 @@ fn entry_row(
 /// its year, or a year.
 fn bar_date(t: &L10n, day: Day, period: TallyPeriod) -> String {
     match period {
-        TallyPeriod::Day | TallyPeriod::Week => match t.locale() {
-            "de" => format!("{}.{}.{}", day.day, day.month, day.year),
-            _ => format!("{}/{}/{}", day.month, day.day, day.year),
-        },
+        TallyPeriod::Day | TallyPeriod::Week => {
+            crate::dates::numeric(t, day.year, day.month, day.day)
+        }
         TallyPeriod::Month => format!("{} {}", month_short(t, day.month), day.year),
         TallyPeriod::Year => day.year.to_string(),
     }

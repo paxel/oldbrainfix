@@ -207,8 +207,8 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
     });
 
-    testWidgets('"+" offers Remind me…, Frog and Session at the '
-        'finger; a Routine shows as a badge with its schedule, which opens '
+    testWidgets('"+" offers Remind me… and Session at the finger, no Frog '
+        '(obf-1327); a Routine shows as a badge with its schedule, which opens '
         'its editor (#344)', (tester) async {
       final id = notes.capture('dentist').id;
       await edit(tester, id);
@@ -225,10 +225,11 @@ void main() {
             .last,
       );
       expect((menu.dx - at.dx).abs(), lessThan(16));
-      for (final spawn in ['remind', 'frog', 'session']) {
+      for (final spawn in ['remind', 'session']) {
         expect(key('spawn-$spawn'), findsOneWidget, reason: spawn);
       }
-      for (final words in ['Remind me…', 'Frog', 'Session…']) {
+      expect(key('spawn-frog'), findsNothing);
+      for (final words in ['Remind me…', 'Session…']) {
         expect(find.text(words), findsOneWidget, reason: words);
       }
       await tap(tester, key('spawn-remind'));
@@ -292,7 +293,8 @@ void main() {
       for (final badge in tester.widgetList<SettingBadge>(
         find.byType(SettingBadge),
       )) {
-        if (badge.valueIcon == null) continue;
+        // The Frog's icon is its emoji, drawn as text (obf-1327).
+        if (badge.valueIcon == null || badge.iconWidget != null) continue;
         expect(
           find.descendant(
             of: find.byWidget(badge),
@@ -635,7 +637,7 @@ void main() {
     expect(find.bySemanticsLabel('Art: Checkliste'), findsOneWidget);
     semantics.dispose();
     await tapEditorAction(tester, key('badge-add'));
-    for (final words in ['Erinnere mich …', 'Frosch', 'Einheit …']) {
+    for (final words in ['Erinnere mich …', 'Einheit …']) {
       expect(find.text(words), findsOneWidget, reason: words);
     }
     expect(tester.takeException(), isNull);

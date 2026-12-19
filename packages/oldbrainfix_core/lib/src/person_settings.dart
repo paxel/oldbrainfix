@@ -30,6 +30,10 @@ abstract final class PersonSettingKeys {
   static const simple = 'simple';
   static const advanced = 'advanced';
 
+  /// How dates are written in numbers (obf-1328): a [DateStyle]'s [DateStyle.wire];
+  /// absent, null or any other value reads as [DateStyle.language].
+  static const dateStyle = 'dateStyle';
+
   /// The person's own order of the Areas (#280): a JSON list of Area ids,
   /// first to last. Ids that are no Area here, repeats and anything not a
   /// string are skipped; absent, null or anything not a list reads as no
@@ -51,6 +55,34 @@ abstract final class PersonSettingKeys {
   static String grammar(String scope) => '$grammarPrefix$scope';
 
   static const grammarPrefix = 'grammar@';
+}
+
+/// How the apps write a date in numbers (obf-1328): as the app's language
+/// does, or in one of three fixed orders.
+enum DateStyle {
+  /// As the app's language writes it, as before.
+  language(''),
+
+  /// 15.12.2026
+  dayMonthYear('dmy'),
+
+  /// 2026-12-15
+  yearMonthDay('ymd'),
+
+  /// 12/15/2026
+  monthDayYear('mdy');
+
+  const DateStyle(this.wire);
+
+  /// Its value in the log; [language] is written as null.
+  final String wire;
+
+  /// The style [value] names; anything else, null included, reads as
+  /// [language].
+  static DateStyle of(String? value) => DateStyle.values.firstWhere(
+    (style) => style != language && style.wire == value,
+    orElse: () => language,
+  );
 }
 
 /// The largest grammar the person may add, in UTF-8 bytes (obf-1037).
@@ -121,6 +153,24 @@ extension PersonSettings on Store {
       return;
     }
     append(PersonSettingKeys.entity, PersonSettingKeys.features, value);
+  }
+
+  /// How dates are written in numbers on all of the user's own Devices
+  /// (obf-1328); never chosen, or a value no app writes, reads as
+  /// [DateStyle.language].
+  DateStyle get dateStyle => DateStyle.of(
+    currentByOwn(PersonSettingKeys.entity, PersonSettingKeys.dateStyle),
+  );
+
+  /// Chooses it for all of the user's own Devices; the same again writes
+  /// nothing.
+  set dateStyle(DateStyle style) {
+    if (dateStyle == style) return;
+    append(
+      PersonSettingKeys.entity,
+      PersonSettingKeys.dateStyle,
+      style == DateStyle.language ? null : style.wire,
+    );
   }
 
   /// The person's quiet days (obf-1044), as the user's own Devices wrote

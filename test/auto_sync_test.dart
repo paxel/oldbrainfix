@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
+import 'package:oldbrainfix/src/activity_icon.dart';
 import 'package:oldbrainfix/src/alarm_platform.dart';
 import 'package:oldbrainfix/src/alarm_sync.dart';
 import 'package:oldbrainfix/src/announcements.dart';
@@ -15,7 +16,6 @@ import 'package:oldbrainfix/src/folder_platform.dart';
 import 'package:oldbrainfix/src/photo_platform.dart';
 import 'package:oldbrainfix/src/routine_editor_screen.dart';
 import 'package:oldbrainfix/src/sync_platform.dart';
-import 'package:oldbrainfix/src/sync_line.dart';
 import 'package:oldbrainfix/src/sync_runner.dart';
 import 'package:oldbrainfix/src/sync_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
@@ -392,7 +392,7 @@ void main() {
       parked = Completer<void>();
       auto.syncNow(desk.deviceId);
       expect(auto.asked(desk.deviceId), isTrue);
-      auto.pause();
+      auto.pause(desk.deviceId);
       expect(auto.asked(desk.deviceId), isFalse);
       parked!.complete();
       parked = null;
@@ -593,17 +593,33 @@ void main() {
     });
   });
 
-  group('paused on the page Running (obf-1078)', () {
-    testWidgets('the round under way ends; then nothing syncs on its own '
-        'until Go on', (tester) async {
+  testWidgets('says whom each sync running now is with, and since when '
+      '(obf-1324)', (tester) async {
+    pairDesk();
+    parked = Completer<void>();
+    final auto = autoSync()..shown();
+    await tester.pump();
+    expect(joined, hasLength(1));
+    expect([for (final w in auto.syncingWith.value) w.id], [desk.deviceId]);
+    expect(auto.syncingWith.value.single.since, isNotNull);
+    parked!.complete();
+    parked = null;
+    await tester.pump();
+    expect(auto.syncingWith.value, isEmpty);
+    auto.dispose();
+  });
+
+  group('paused and aborted on the page Running (obf-1078, obf-1325)', () {
+    testWidgets('Pause lets the round under way end; then nothing syncs '
+        'with that Device on its own until Resume', (tester) async {
       pairDesk();
       parked = Completer<void>();
       final auto = autoSync()..shown();
       await tester.pump();
       expect(joined, hasLength(1));
       expect(auto.syncing.value, isTrue);
-      auto.pause();
-      expect(auto.paused, isTrue);
+      auto.pause(desk.deviceId);
+      expect(auto.held, {desk.deviceId});
       parked!.complete();
       parked = null;
       await tester.pump();
@@ -616,9 +632,35 @@ void main() {
       await tester.pump();
       expect(joined, hasLength(1));
 
-      auto.goOn();
+      auto.resume(desk.deviceId);
       await tester.pump();
-      expect(auto.paused, isFalse);
+      expect(auto.held, isEmpty);
+      expect(joined, hasLength(2));
+      auto.dispose();
+    });
+
+    testWidgets('Abort stops the syncs with that Device until Sync now, '
+        'without Resume', (tester) async {
+      pairDesk();
+      parked = Completer<void>();
+      final auto = autoSync()..shown();
+      await tester.pump();
+      auto.abort(desk.deviceId);
+      expect(auto.stopped, {desk.deviceId});
+      auto.resume(desk.deviceId);
+      expect(auto.stopped, {desk.deviceId}, reason: 'no Resume after Abort');
+      parked!.complete();
+      parked = null;
+      await tester.pump();
+
+      await wait(tester, const Duration(minutes: 3));
+      auto.shown();
+      await tester.pump();
+      expect(joined, hasLength(1));
+
+      auto.syncNow(desk.deviceId);
+      await tester.pump();
+      expect(auto.stopped, isEmpty);
       expect(joined, hasLength(2));
       auto.dispose();
     });
@@ -640,18 +682,28 @@ void main() {
       );
       auto.shown();
       await tester.pump();
-      auto.pause();
+      auto.pause(desk.deviceId);
       final request = HostRequest(
         method: 'POST',
         path: '/sync',
+        headers: {deviceHeader: desk.deviceId},
         body: Uint8List(0),
       );
+      final other = HostRequest(
+        method: 'POST',
+        path: '/sync',
+        headers: {deviceHeader: 'another'},
+        body: Uint8List(0),
+      );
+      final (served, _) = await hosts.running!.merging!(other);
+      expect(served.status, 204, reason: 'only the paused Device waits');
+      runner.hosted.clear();
       final (response, session) = await hosts.running!.merging!(request);
       expect(response.status, 503);
       expect(session, isNull);
       expect(runner.hosted, isEmpty);
 
-      auto.goOn();
+      auto.resume(desk.deviceId);
       final (again, _) = await hosts.running!.merging!(request);
       expect(again.status, 204);
       expect(runner.hosted, hasLength(1));
@@ -954,8 +1006,9 @@ void main() {
       );
     });
 
-    testWidgets('while a sync runs, a line moves under the bar and goes when '
-        'it ends; a screen reader hears "Syncing" once (#225)', (tester) async {
+    testWidgets('while a sync runs, a ring turns at the right end of the bar '
+        'and goes when it ends; a screen reader hears "Syncing" once (#225, '
+        'obf-1326)', (tester) async {
       final spoken = <String>[];
       tester.binding.defaultBinaryMessenger
           .setMockDecodedMessageHandler<dynamic>(SystemChannels.accessibility, (
@@ -992,25 +1045,34 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(joined, hasLength(1));
-      final moving = find.byKey(const Key('syncLineMoving'));
+      final moving = find.byKey(const Key('activityMoving'));
       expect(moving, findsOneWidget);
-      // Under the Agenda's bar, across its width.
-      final bar = tester.getRect(find.byType(AppBar));
-      final line = tester.getRect(
-        find.ancestor(of: moving, matching: find.byType(SizedBox)).first,
-      );
-      expect(line.bottom, bar.bottom);
-      expect(line.width, bar.width);
-      // It moves while the app keeps drawing.
-      final before = tester.getRect(moving).left;
-      await tester.pump(syncLineSweep ~/ 2);
-      expect(tester.getRect(moving).left, isNot(before));
+      // The last of the Agenda's bar, right of all its buttons.
+      final bar = find.byType(AppBar);
+      expect(tester.widget<AppBar>(bar).actions!.last, isA<ActivityIcon>());
+      final icon = tester.getRect(find.byKey(const Key('activityIcon')));
+      for (final button
+          in find
+              .descendant(of: bar, matching: find.byType(IconButton))
+              .evaluate()) {
+        expect(
+          tester.getRect(find.byWidget(button.widget)).right,
+          lessThanOrEqualTo(icon.left + 0.01),
+        );
+      }
+      // It turns while the app keeps drawing.
+      double turns() => tester.widget<RotationTransition>(moving).turns.value;
+      final before = turns();
+      await tester.pump(activityTurn ~/ 4);
+      expect(turns(), isNot(before));
       expect(spoken, ['Syncing…']);
       parked!.complete();
       parked = null;
       await tester.pumpAndSettle();
       expect(moving, findsNothing);
-      // The next sync shows the line again, but says nothing.
+      // Idle, the bar has no icon and no room for it.
+      expect(find.byKey(const Key('activityIcon')), findsNothing);
+      // The next sync shows the ring again, but says nothing.
       parked = Completer<void>();
       sync.want();
       await tester.pump();
@@ -1023,9 +1085,8 @@ void main() {
       expect(spoken, ['Syncing…']);
     });
 
-    testWidgets('with "remove animations" the line stands still (#225)', (
-      tester,
-    ) async {
+    testWidgets('with "remove animations" the ring stands still (#225, '
+        'obf-1326)', (tester) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
       addTearDown(
@@ -1043,13 +1104,10 @@ void main() {
       );
       await tester.pump();
       await tester.pump();
-      expect(find.byKey(const Key('syncLineMoving')), findsNothing);
-      final still = find.byKey(const Key('syncLineStill'));
+      expect(find.byKey(const Key('activityMoving')), findsNothing);
+      final still = find.byKey(const Key('activityStill'));
       expect(still, findsOneWidget);
-      expect(
-        tester.getRect(still).width,
-        tester.getRect(find.byType(AppBar)).width,
-      );
+      expect(tester.getRect(still).width, activityRingSize);
       parked!.complete();
       await tester.pumpAndSettle();
       expect(still, findsNothing);

@@ -130,6 +130,43 @@ fn it_travels_between_own_devices() -> TestResult {
 }
 
 #[test]
+fn dates_are_written_as_the_language_until_a_style_is_chosen() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let settings = PersonSettings::new(&ann);
+    assert_eq!(settings.date_style()?, DateStyle::Language);
+    settings.set_date_style(DateStyle::YearMonthDay)?;
+    assert_eq!(settings.date_style()?, DateStyle::YearMonthDay);
+    assert_eq!(
+        ann.current(keys::ENTITY, keys::DATE_STYLE)?.as_deref(),
+        Some("ymd")
+    );
+    let written = ann.all_entries()?.len();
+    settings.set_date_style(DateStyle::YearMonthDay)?;
+    assert_eq!(ann.all_entries()?.len(), written);
+    settings.set_date_style(DateStyle::Language)?;
+    assert_eq!(ann.current(keys::ENTITY, keys::DATE_STYLE)?, None);
+    ann.append(keys::ENTITY, keys::DATE_STYLE, Some("dym"), None)?;
+    assert_eq!(settings.date_style()?, DateStyle::Language);
+    Ok(())
+}
+
+#[test]
+fn the_date_style_travels_between_own_devices() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let desk = device(3, "Ann at the desk")?;
+    exchange(&desk, &ann, false)?;
+    remember(&ann, &desk, false)?;
+    remember(&desk, &ann, false)?;
+    PersonSettings::new(&ann).set_date_style(DateStyle::DayMonthYear)?;
+    exchange(&desk, &ann, false)?;
+    assert_eq!(
+        PersonSettings::new(&desk).date_style()?,
+        DateStyle::DayMonthYear
+    );
+    Ok(())
+}
+
+#[test]
 fn it_never_reaches_another_person() -> TestResult {
     let (ann, ben, area) = household()?;
     PersonSettings::new(&ann).set_trashes_done_reminder(true)?;

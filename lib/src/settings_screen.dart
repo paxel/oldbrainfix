@@ -1,3 +1,5 @@
+import 'dates.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -27,6 +29,7 @@ import 'routine_editor_screen.dart';
 import 'schedule_text.dart';
 import 'settings_search.dart';
 import 'setup_screen.dart';
+import 'snooze_choices.dart';
 import 'speech_model_screen.dart';
 import 'speech_platform.dart';
 import 'spotlight.dart';
@@ -198,10 +201,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late bool _fatFingers = widget.store.fatFingers;
   late TextSize _textSize = widget.store.textSize;
   late Duration _renag = widget.store.renagInterval;
+  late SnoozeLevel _snoozeLevel = widget.store.snoozeLevel;
   late bool _alertsOn = widget.store.alertsOn;
   late bool _streaksOn = widget.store.streaksOn;
   late bool _hidesChecked = widget.store.agendaHidesChecked;
   late bool _trashesDone = widget.store.trashesDoneReminder;
+  late DateStyle _dateStyle = widget.store.dateStyle;
   late bool _advanced = widget.store.advanced;
   late bool _twoRows = widget.store.twoRowEditorOn;
   late bool _askOn = widget.store.askOn;
@@ -222,6 +227,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _setTheme(ThemeChoice choice) {
     widget.store.themeChoice = choice;
     setState(() => _theme = choice);
+    widget.onThemeChanged?.call();
+  }
+
+  /// Chooses how dates are written on all of the person's Devices
+  /// (obf-1328); the screens built from now on show it.
+  void _setDateStyle(DateStyle style) {
+    widget.store.dateStyle = style;
+    shownDateStyle = style;
+    setState(() => _dateStyle = style);
     widget.onThemeChanged?.call();
   }
 
@@ -252,6 +266,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _setRenag(Duration interval) {
     widget.store.renagInterval = interval;
     setState(() => _renag = interval);
+    unawaited(widget.alarms.refresh());
+  }
+
+  /// Arms again, so the notifications offer the new choices (obf-1339).
+  void _setSnoozeLevel(SnoozeLevel level) {
+    widget.store.snoozeLevel = level;
+    setState(() => _snoozeLevel = level);
     unawaited(widget.alarms.refresh());
   }
 
@@ -472,6 +493,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 SettingsRow(
+                  words: [t.dateStyle, t.dateStyleDetail, t.dateStyleLanguage],
+                  child: Spotlight(
+                    id: 'settings-date-style',
+                    child: ControlBelow(
+                      leading: const Icon(Icons.calendar_today_outlined),
+                      title: Text(t.dateStyle),
+                      subtitle: Text(t.dateStyleDetail),
+                      control: ChoiceChips<DateStyle>(
+                        key: const ValueKey('dateStyle'),
+                        value: _dateStyle,
+                        options: [
+                          for (final style in DateStyle.values)
+                            RadioOption(
+                              key: ValueKey('dateStyle-${style.name}'),
+                              value: style,
+                              title: Text(switch (style) {
+                                DateStyle.language => t.dateStyleLanguage,
+                                DateStyle.dayMonthYear => '15.12.2026',
+                                DateStyle.yearMonthDay => '2026-12-15',
+                                DateStyle.monthDayYear => '12/15/2026',
+                              }),
+                            ),
+                        ],
+                        onChanged: _setDateStyle,
+                      ),
+                    ),
+                  ),
+                ),
+                SettingsRow(
                   words: [t.fatFingers, t.fatFingersDetail],
                   child: SwitchBelow(
                     switchKey: const ValueKey('fatFingers'),
@@ -652,6 +702,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         for (final m in renagChoices)
                           RadioOption(value: m, title: Text(t.renagMinutes(m))),
                       ],
+                    ),
+                  ),
+                ),
+                SettingsRow(
+                  words: [t.snoozeLevel, t.snoozeLevelDetail],
+                  child: Spotlight(
+                    id: 'settings-snooze-level',
+                    child: ControlBelow(
+                      leading: const Icon(Icons.snooze),
+                      title: Text(t.snoozeLevel),
+                      subtitle: Text(t.snoozeLevelDetail),
+                      control: ChoiceChips<SnoozeLevel>(
+                        key: const ValueKey('snoozeLevel'),
+                        value: _snoozeLevel,
+                        onChanged: _setSnoozeLevel,
+                        options: [
+                          for (final level in SnoozeLevel.values)
+                            RadioOption(
+                              value: level,
+                              title: Text(
+                                t.snoozeLevelChoice(
+                                  switch (level) {
+                                    SnoozeLevel.normal => t.snoozeLevelNormal,
+                                    SnoozeLevel.lazy => t.snoozeLevelLazy,
+                                    SnoozeLevel.depression =>
+                                      t.snoozeLevelDepression,
+                                  },
+                                  [
+                                    for (final m in level.minutes)
+                                      snoozeLabel(t, m),
+                                  ].join(', '),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

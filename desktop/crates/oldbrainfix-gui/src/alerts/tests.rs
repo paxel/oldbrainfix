@@ -285,14 +285,14 @@ fn not_today_offers_tomorrow_only_from_today_on() {
     let monday = Day::new(2026, 10, 26);
     let eight = Occurrence::new(monday, ClockTime::new(8, 0));
     let ids = |today: Day| -> Vec<String> {
-        choices(&t, NOT_TODAY, &eight, today)
+        choices(&t, NOT_TODAY, &eight, (today, SnoozeLevel::Normal))
             .map(|(_, actions)| actions.into_iter().map(|(id, _)| id).collect())
             .unwrap_or_default()
     };
     assert_eq!(ids(monday), [SKIP, TOMORROW, OPEN]);
     // A Re-nag after midnight of the day before's.
     assert_eq!(ids(monday.add_days(1)), [SKIP, OPEN]);
-    assert!(choices(&t, DONE, &eight, monday).is_none());
+    assert!(choices(&t, DONE, &eight, (monday, SnoozeLevel::Normal)).is_none());
     let first: Vec<String> = occurrence_buttons(&t)
         .into_iter()
         .map(|(id, _)| id)
@@ -303,9 +303,24 @@ fn not_today_offers_tomorrow_only_from_today_on() {
 
 #[test]
 fn snooze_buttons_wait_what_they_say() {
-    assert_eq!(snooze_of(SNOOZE_10), Some(Duration::minutes(10)));
-    assert_eq!(snooze_of(SNOOZE_60), Some(Duration::hours(1)));
-    assert_eq!(snooze_of(DONE), None);
+    assert_eq!(
+        snooze_of(SNOOZE_10, SnoozeLevel::Normal),
+        Some(Duration::minutes(10))
+    );
+    assert_eq!(
+        snooze_of(SNOOZE_60, SnoozeLevel::Normal),
+        Some(Duration::hours(1))
+    );
+    assert_eq!(snooze_of(DONE, SnoozeLevel::Normal), None);
+    // A longer level waits its own choices (obf-1339).
+    assert_eq!(
+        snooze_of(SNOOZE_10, SnoozeLevel::Lazy),
+        Some(Duration::hours(1))
+    );
+    assert_eq!(
+        snooze_of(SNOOZE_60, SnoozeLevel::Depression),
+        Some(Duration::hours(8))
+    );
     assert_eq!(
         split_key("routine:a@2026-01-01T09:00"),
         Some(("routine:a", "2026-01-01T09:00"))

@@ -40,6 +40,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:axt_protocol/axt_protocol.dart';
+import 'package:crypto/crypto.dart';
 import 'package:image/image.dart' as img;
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'package:oldbrainfix_core/src/axt_types.dart';
@@ -13740,6 +13741,24 @@ void _askToolsFixture(Directory root) {
               return {'language': language, 'args': args, 'output': output.text, 'isError': output.isError};
             }(),
         ],
+        // A box's section of the compendium, long ones cut (obf-1336).
+        'compendium': [
+          for (final (language, args) in [
+            ('en', {'page': 'getting-started', 'box': 'start-new'}),
+            ('de', {'page': 'getting-started', 'box': 'neu-anfangen'}),
+            ('en', {'page': 'capture-and-sort', 'box': 'the-note-editor'}),
+            ('de', {'page': 'capture-and-sort', 'box': 'der-notiz-editor'}),
+            ('fr', {'page': 'formatted-text-transcripts-photo-texts', 'box': 'format-a-notes-text'}),
+            ('en', {'page': 'nope', 'box': 'start-new'}),
+            ('en', {'page': 'calendar-apps', 'box': 'nope'}),
+            ('en', <String, Object?>{}),
+            ('en', {'page': 'getting-started'}),
+            ('en', {'page': 7, 'box': 'start-new'}),
+          ]) () {
+              final output = store.askTool('read_compendium', args, _europe, language: language);
+              return {'language': language, 'args': args, 'output': output.text, 'isError': output.isError};
+            }(),
+        ],
       })}\n',
     );
   } finally {
@@ -14865,6 +14884,96 @@ void _cardFilesFixture(Directory root) {
     ada.close();
     ben.close();
     Store.idMaker = idMaker;
+  }
+}
+
+/// A Profile as an AXT file (obf-1332, ADR 0088): Ada (the writer's key)
+/// with a picture and Ben (the joiner's key), made as for
+/// `card-files.json`; the fingerprint of `oldbrainfix.v1.ProfileCard`, her
+/// card with the picture and her card answering another, the record of
+/// her card in Avro's binary encoding, and the AXT file names of a few
+/// names; then Ben reads her AXT file (`tests/axt/profile.axt`, written
+/// when it is missing or with `UPDATE_AXT=1`, signed with her AXT key
+/// drawn from a counter) and opens its card. The id maker and the secret
+/// bytes are put back after, so the fixtures after this one keep theirs.
+Future<void> _axtProfileFixture(Directory root) async {
+  final dir = Directory('${root.path}/cards');
+  DateTime clock() => DateTime.utc(2026, 3, 1, 9);
+  final idMaker = Store.idMaker;
+  final keep = secretBytes;
+  var ids = 0;
+  Store.idMaker = () => (++ids).toRadixString(16).padLeft(32, '0');
+  secretBytes = _counted(8300);
+  final ada = Store.inMemory(
+    clock: clock,
+    newKey: () => SigningKey.fromSeed(_seed),
+  );
+  final ben = Store.inMemory(
+    clock: clock,
+    newKey: () => SigningKey.fromSeed(_joinerSeed),
+  );
+  try {
+    ada
+      ..applyProfileDefaults(name: 'Ada')
+      ..setOwnProfilePicture(
+        makeProfilePicture(_gradient(320, 240), left: 40, top: 0, size: 240),
+      );
+    ben.applyProfileDefaults(name: 'Ben');
+    Map<String, String> settings(Store store) => {
+      for (final (key, value) in store.localSettingsWithPrefix('profile'))
+        key: value,
+    };
+    final makerSettings = settings(ada);
+    final receiverSettings = settings(ben);
+    final card = ada.profileCardText()!;
+    final back = ada.profileCardText(back: true)!;
+    final file = File('$_axtFiles/profile.axt');
+    if (Platform.environment['UPDATE_AXT'] == '1' || !file.existsSync()) {
+      _writeBytes(file, (await AxtFiles(ada).writeProfile())!);
+    }
+    final read = await AxtFiles(ben)
+        .read(file.readAsBytesSync(), wallClock: (utc) => utc);
+    final opened = AxtFiles(ben).openProfiles(read);
+    const names = [
+      'Ada',
+      'Ann Berg',
+      'a/b\\c:d*e?f"g<h>i|j',
+      '  ..Ann..  ',
+      '...',
+      '',
+      '​',
+      'con',
+      'COM1',
+      'Nul .x',
+      'COM0',
+      'Zoë \u{1F600}',
+    ];
+    _write(
+      File('${dir.path}/axt-profile.json'),
+      '${_json.convert({
+        'maker': makerSettings,
+        'receiver': receiverSettings,
+        'type': AxtTypes.profileCard,
+        'fingerprint': axtProfileCardFingerprint,
+        'card': card,
+        'back': back,
+        'record': hex(axtProfileCardBytes(card)),
+        'names': [
+          for (final name in names) [name, profileAxtFileName(name)],
+        ],
+        'read': {'sender': read.sender, 'records': read.records.length, 'asks': read.asks, 'profileCards': read.profileCards},
+        'opened': [
+          for (final o in opened) {'taken': o.taken.name, 'id': o.id, 'offerBack': o.offerBack},
+        ],
+        'people': _cardPeople(ben),
+        'keys': {for (final (key, value) in ben.localSettingsWithPrefix('key:')) key: value},
+      })}\n',
+    );
+  } finally {
+    ada.close();
+    ben.close();
+    Store.idMaker = idMaker;
+    secretBytes = keep;
   }
 }
 
@@ -20335,6 +20444,182 @@ Future<void> _axtFixture(Directory root) async {
   }
 }
 
+/// The lines of the Mails of `mail/inputs` (obf-1323), each name with
+/// whether its lines end in a line feed alone, as a Mail saved by some
+/// programs does; the rest end CRLF, as on the wire.
+const _mailInputs = <String, (bool, List<String>)>{
+  'plain.eml': (
+    false,
+    [
+      'Return-Path: <ben@example.org>',
+      'From: Ben Example <ben@example.org>',
+      'To: Ann <ann@example.org>',
+      'Subject: Dinner on Friday',
+      'Date: Tue, 15 Dec 2026 09:30:00 +0100',
+      'Message-ID: <plain-1@example.org>',
+      'MIME-Version: 1.0',
+      'Content-Type: text/plain; charset=utf-8',
+      'Content-Transfer-Encoding: 8bit',
+      '',
+      'Hello Ann,',
+      '',
+      'dinner at nine? Bring the salad bowl.',
+      '',
+      'Ben',
+    ],
+  ),
+  'html-inline-image.eml': (
+    false,
+    [
+      'From: "Shop" <orders@shop.example>',
+      'To: ann@example.org',
+      'Subject: Your order 1234',
+      'Date: Mon, 14 Dec 2026 18:05:12 +0000',
+      'Message-ID: <html-2@shop.example>',
+      'MIME-Version: 1.0',
+      'Content-Type: multipart/related; boundary="rel"',
+      '',
+      '--rel',
+      'Content-Type: text/html; charset=utf-8',
+      '',
+      '<html><body><h1>Thank you</h1>',
+      '<p>Your order <b>1234</b> ships <i>tomorrow</i>.</p>',
+      '<ul><li>Tea</li><li>Cups</li></ul>',
+      '<p><a href="https://shop.example/orders/1234">Track it</a></p>',
+      '<img src="cid:logo@shop.example" alt="Logo">',
+      '</body></html>',
+      '--rel',
+      'Content-Type: image/png',
+      'Content-Transfer-Encoding: base64',
+      'Content-ID: <logo@shop.example>',
+      'Content-Disposition: inline',
+      '',
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGA',
+      'WjR9awAAAABJRU5ErkJggg==',
+      '--rel--',
+    ],
+  ),
+  'alternative.eml': (
+    false,
+    [
+      'From: carla@example.net',
+      'To: ann@example.org',
+      'Subject: Re: Plans',
+      'Date: Sun, 13 Dec 2026 07:00:00 -0500',
+      'Message-ID: <alt-3@example.net>',
+      'MIME-Version: 1.0',
+      'Content-Type: multipart/alternative; boundary="alt"',
+      '',
+      '--alt',
+      'Content-Type: text/plain; charset=utf-8',
+      '',
+      'Plain words that the HTML replaces.',
+      '--alt',
+      'Content-Type: text/html; charset=utf-8',
+      '',
+      '<p>First line</p><p>Second line with <code>code</code></p>',
+      '--alt--',
+    ],
+  ),
+  'quoted-printable.eml': (
+    false,
+    [
+      'From: =?ISO-8859-1?Q?J=FCrgen_M=FCller?= <juergen@example.de>',
+      'To: ann@example.org',
+      'Subject: =?ISO-8859-1?Q?Gr=FC=DFe_aus_M=FCnchen?=',
+      'Date: Sat, 12 Dec 2026 12:00:00 +0100',
+      'Message-ID: <qp-4@example.de>',
+      'MIME-Version: 1.0',
+      'Content-Type: text/plain; charset=iso-8859-1',
+      'Content-Transfer-Encoding: quoted-printable',
+      '',
+      'Liebe Ann,',
+      '',
+      'sch=F6ne Gr=FC=DFe aus M=FCnchen. Dieser Satz ist so lang, dass er =',
+      'umbrochen wurde.',
+      '',
+      'J=FCrgen',
+    ],
+  ),
+  'pdf-attachment.eml': (
+    false,
+    [
+      'From: Office <office@example.com>',
+      'To: ann@example.org',
+      'Subject: Invoice December',
+      'Date: Fri, 11 Dec 2026 08:15:00 +0000',
+      'Message-ID: <pdf-5@example.com>',
+      'MIME-Version: 1.0',
+      'Content-Type: multipart/mixed; boundary="mix"',
+      '',
+      '--mix',
+      'Content-Type: text/plain; charset=utf-8',
+      '',
+      'The invoice is attached.',
+      '--mix',
+      'Content-Type: application/pdf; name="Invoice 2026-12.pdf"',
+      'Content-Disposition: attachment; filename="Invoice 2026-12.pdf"',
+      'Content-Transfer-Encoding: base64',
+      '',
+      'JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyA+PgplbmRvYmoKdHJhaWxlcgo8PCAv',
+      'Um9vdCAxIDAgUiA+PgolJUVPRgo=',
+      '--mix--',
+    ],
+  ),
+  'no-message-id.eml': (
+    true,
+    [
+      'From: dora@example.org',
+      'To: ann@example.org',
+      'Subject: A note without an id',
+      'MIME-Version: 1.0',
+      'Content-Type: text/plain; charset=us-ascii',
+      '',
+      'Saved with line feeds alone, sent without a date.',
+    ],
+  ),
+};
+
+/// The bytes of the Mail [name] of [_mailInputs].
+Uint8List _mailInput(String name) {
+  final (lf, lines) = _mailInputs[name]!;
+  final end = lf ? '\n' : '\r\n';
+  return Uint8List.fromList(latin1.encode('${lines.join(end)}$end'));
+}
+
+/// The Mails of `mail/inputs` as fetched, and what each reads into
+/// (`mail.json`, obf-1323): the desktop core must read each the same.
+void _mailFixture(Directory root) {
+  final dir = Directory('${root.path}/mail');
+  Map<String, Object?> blob(List<int> bytes) => {
+    'sha256': sha256.convert(bytes).toString(),
+    'size': bytes.length,
+  };
+  final read = <String, Object?>{};
+  for (final name in _mailInputs.keys) {
+    final raw = _mailInput(name);
+    _writeBytes(File('${dir.path}/inputs/$name'), raw);
+    final mail = MailNote.read(raw);
+    read[name] = mail == null
+        ? null
+        : {
+            'cut': mail.cut,
+            'date': mail.date?.toIso8601String(),
+            'files': [
+              for (final f in mail.files)
+                {'mediaType': f.mediaType, 'name': f.name, ...blob(f.bytes)},
+            ],
+            'format': mail.format,
+            'from': mail.from,
+            'key': mail.key,
+            'photos': [for (final p in mail.photos) blob(p)],
+            'subject': mail.subject,
+            'text': mail.text,
+          };
+  }
+  _write(File('${dir.path}/mail.json'), '${_json.convert(read)}\n');
+}
+
 Future<void> main(List<String> args) async {
   if (args.length != 1) {
     stderr.writeln('usage: dart run tool/gen_fixtures.dart <fixtures dir>');
@@ -20912,6 +21197,10 @@ Future<void> main(List<String> args) async {
     'taken by a Device that keeps one with what became of each and what '
     'it keeps after (`people`), and a Profile picture made here '
     '(`picture.jpg`).\n'
+    '- `mail/`: Mails as fetched (`inputs/`, obf-1323), one with line '
+    'feeds alone, and what each reads into (`mail.json`): its key, '
+    'subject, sender, date, format, Note text, and its photos and files '
+    'by SHA-256 and size.\n'
     '- `cards/`: Profile cards (#107): Ada\'s Profile settings, with a '
     'picture, and Ben\'s (`maker`, `receiver`, ids counted from 1); her card, '
     'her card answering another and his answering hers, each as a link; '
@@ -20931,7 +21220,15 @@ Future<void> main(List<String> args) async {
     'with `format` 1 written out, his own, hers after he blocked her), or '
     'by Ada for his answer, her QR\'s card after hers and his block, each '
     'with what came of it, the `person:` settings and the keys pinned '
-    '(`card-files.json`).\n'
+    '(`card-files.json`).'
+    ' A Profile as an AXT file (obf-1332, ADR 0088), from the same '
+    'Profiles made afresh with secret bytes counted from 8301 on: the '
+    'type and the fingerprint of `oldbrainfix.v1.ProfileCard`, her card '
+    'and her card answering another, her card\'s record in Avro\'s binary '
+    'encoding, the AXT file names of a few names, Ben reading her AXT '
+    'file (`crates/oldbrainfix-core/tests/axt/profile.axt`) and opening '
+    'its card, with the `person:` settings and the keys pinned '
+    '(`axt-profile.json`).\n'
     '- `pack/`: Packs (#164, ADR 0043): Ada\'s log with its blobs '
     '(`sender.jsonl`) and her Profile settings (`settings.json`): her '
     'Health with a formatted Note of the Area with an Amend and a Box '
@@ -21187,6 +21484,7 @@ Future<void> main(List<String> args) async {
   _profilesFixture(root);
   _cardsFixture(root);
   _cardFilesFixture(root);
+  await _axtProfileFixture(root);
   _versionsFixture(root);
   _blockFixture(root);
   _pendingFixture(root);
@@ -21196,6 +21494,7 @@ Future<void> main(List<String> args) async {
   _loginExportsFixture(root);
   await _backupNotesFixture(root);
   await _axtFixture(root);
+  _mailFixture(root);
   for (final scenario in _scenarios) {
     final store = _store();
     try {

@@ -2,7 +2,39 @@
 
 Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `CHANGELOG.md` und `OLDER_CHANGES.md` im Wurzelverzeichnis, in einer Datei: die aktuelle Version oben ohne Datum, die veröffentlichten darunter mit dem Datum ihres Tags. Die Seite "Was ist neu" der Dokumentation wird daraus gebaut; eine englische Version ohne deutschen Abschnitt lässt den Bau fehlschlagen.
 
-## [1.2.2]
+## [1.3.0]
+
+### Hinzugefügt
+
+- Ein Datumsformat unter Einstellungen ▸ Aussehen schreibt Daten in Zahlen wie die Sprache oder als 15.12.2026, 2026-12-15 oder 12/15/2026, auf allen deinen Geräten. ([obf-1328](https://github.com/paxel/oldbrainfix/issues/659))
+- Pausieren und Fortsetzen auf der Seite „Im Hintergrund“ halten eine Synchronisierung, einen Import, das Lesen oder den Download des Sprachmodells an und machen dort weiter. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))
+- Ein Widget auf dem Startbildschirm öffnet einen Bereich, ein Thema oder eine Notiz mit einem Tipp; aus einem gesperrten Bereich zeigt es nur „Gesperrt“. ([obf-1329](https://github.com/paxel/oldbrainfix/issues/660))
+- Ein Widget „Fragen“ öffnet Fragen mit einem Tipp, unter Android und auf dem iPhone als Wahl im Widget „Erfassen“ und im Kontrollzentrum. ([obf-1337](https://github.com/paxel/oldbrainfix/issues/673))
+- Längere Später-Zeiten in den Einstellungen, bis 8 Std., so braucht eine auf den Abend verschobene Routine kein Später jede Stunde. ([obf-1339](https://github.com/paxel/oldbrainfix/issues/675))
+- Mails, die du an ein eigenes Postfach weiterleitest, kommen als Notizen in den Bereich „Mail“, abgeholt im Hintergrund und mit „Jetzt abholen“. ([obf-1323](https://github.com/paxel/oldbrainfix/issues/654))
+
+### Geändert
+
+- Das Widget „Sprache, Text, Foto, Fragen“ unter Android hat einen vierten Knopf, Fragen, neben Sprache, Text und Foto. ([obf-1338](https://github.com/paxel/oldbrainfix/issues/674))
+- Ein Profil geht als AXT-Datei; persönlich tauschen zwei Geräte im selben Netz ihre Profile mit Bild, sobald eines den QR des anderen scannt. ([obf-1332](https://github.com/paxel/oldbrainfix/issues/663))
+- Eine Seite, „Persönlich austauschen“, zeigt deinen QR-Code über der Kamera, vom Profil und von „Menschen“ aus; wer zuerst scannt, startet den Austausch. ([obf-1331](https://github.com/paxel/oldbrainfix/issues/662))
+- Ein kleiner Kreis, der sich rechts in der Leiste dreht, ersetzt die laufende Linie, solange etwas läuft; ein Tippen öffnet „Im Hintergrund“. ([obf-1326](https://github.com/paxel/oldbrainfix/issues/657))
+- In Erweitert macht die Plakette Frosch unter Diese Notiz eine Notiz zum Frosch, mit Neuer Frosch bei einem gegessenen; „+“ bietet Erinnere mich und Einheit. ([obf-1327](https://github.com/paxel/oldbrainfix/issues/658))
+- Abbrechen auf der Seite „Im Hintergrund“ hält nur diese Synchronisierung an, bis „Jetzt synchronisieren“ oder zum nächsten Start; „Weiter“ entfällt. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))
+- Die Seite „Im Hintergrund“ zeigt jede laufende Synchronisierung in einer eigenen Zeile, benannt danach, mit wem sie läuft, etwa „Desk“ oder „Familie: Anna, Ben“. ([obf-1324](https://github.com/paxel/oldbrainfix/issues/655))
+- Die Details der Anleitung stehen jetzt im neuen Kompendium, ein Abschnitt je Kasten mit Beispielen; jeder Kasten verlinkt ihn. ([obf-1334](https://github.com/paxel/oldbrainfix/issues/670))
+- Anleitung, Kompendium und die Seite Installieren sind in klaren Worten für alle geschrieben, jeder Begriff der App mit dem Glossar verlinkt. ([obf-1335](https://github.com/paxel/oldbrainfix/issues/671))
+- Fragen liest den Abschnitt des Kompendiums zu einer Funktion, wenn ihr Kasten der Anleitung eine Frage zur App nicht genau genug beantwortet. ([obf-1336](https://github.com/paxel/oldbrainfix/issues/672))
+
+### Behoben
+
+- Jedes Telefon liest den Profil-QR: Er startet nur den Austausch und bleibt klein, wie lang der Name oder wie viele Geräte auch sind. ([obf-1330](https://github.com/paxel/oldbrainfix/issues/661))
+- Die Seite Installieren zeigt Google Play und den App Store mit Abzeichen und QR-Codes; die iPhone-App heißt nicht mehr nur für Testende. ([obf-1333](https://github.com/paxel/oldbrainfix/issues/669))
+- Unter Windows zeigt die Desktop-App ihr Symbol in der Taskleiste, im Startmenü und im Explorer. ([obf-1340](https://github.com/paxel/oldbrainfix/issues/676))
+- Unter macOS holt ein Klick auf das Dock-Symbol das Fenster der Desktop-App zurück, nachdem es geschlossen wurde. ([obf-1341](https://github.com/paxel/oldbrainfix/issues/677))
+- Unter Linux zeigt sich eine über die Befehlszeile geöffnete Markdown-Datei in ihrem Betrachter vorne, nicht mehr hinter dem Hauptfenster. ([obf-1342](https://github.com/paxel/oldbrainfix/issues/678))
+
+## [1.2.2] - 2026-12-16
 
 ### Behoben
 

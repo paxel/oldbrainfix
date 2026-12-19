@@ -6,13 +6,19 @@
     <string name="capture_text">Textnotiz</string>
     <string name="capture_voice">Sprachnotiz</string>
     <string name="capture_photo">Fotonotiz</string>
-    <string name="capture_all">Sprache, Text, Foto</string>
+    <string name="capture_all">Sprache, Text, Foto, Fragen</string>
     <string name="capture_widget_description">Öffnet die Erfassung mit einem Tipp.</string>
+    <string name="capture_ask">Fragen</string>
+    <string name="capture_ask_description">Öffnet Fragen mit einem Tipp.</string>
     <!-- A Tally's home-screen shortcut without a name (#284). -->
     <string name="tally_shortcut">Strichliste</string>
     <string name="agenda_widget">Agenda</string>
     <string name="agenda_widget_description">Die Tage, die die Agenda zeigt, mit Kästchen zum Abhaken für heute.</string>
     <string name="agenda_widget_open_app">Öffne Old Brain Fix, um zu sehen, was heute ansteht.</string>
+    <string name="place_widget">Bereich, Thema oder Notiz</string>
+    <string name="place_widget_description">Öffnet einen Bereich, ein Thema oder eine Notiz mit einem Tipp.</string>
+    <string name="place_widget_pick">Ort auswählen</string>
+    <string name="place_widget_none">Öffne Old Brain Fix einmal und füge das Widget dann erneut hinzu.</string>
     <string name="bundle_import">In Old Brain Fix importieren</string>
     <string name="crash_title">Das hätte nicht passieren dürfen</string>
     <string name="crash_body">Old Brain Fix ist auf einen unerwarteten Fehler gestoßen und musste beendet werden. Deine gespeicherten Notizen sind sicher. Öffne die App wieder, und wenn es wieder passiert, schick den Bericht, damit es behoben werden kann.</string>

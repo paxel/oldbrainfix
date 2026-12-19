@@ -1,7 +1,8 @@
+import 'dates.dart';
+
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -260,7 +261,7 @@ class _ImportColumnsScreenState extends State<ImportColumnsScreen> {
 
   Widget _row(AppLocalizations t, StatementRow row) {
     final theme = Theme.of(context);
-    final date = DateFormat.yMd(Localizations.localeOf(context).toString());
+    final date = numericDate(Localizations.localeOf(context).toString());
     final what = [
       date.format(row.date.wall),
       accountSigned(row.amount, widget.currency, decimalSign(context)),

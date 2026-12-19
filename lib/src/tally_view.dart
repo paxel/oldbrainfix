@@ -1,3 +1,5 @@
+import 'dates.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -742,7 +744,7 @@ class _CardTallyState extends State<CardTally> {
     final t = context.t;
     final scheme = Theme.of(context).colorScheme;
     final decimal = decimalSign(context);
-    final when = DateFormat.yMd(Localizations.localeOf(context).toString())
+    final when = numericDate(Localizations.localeOf(context).toString())
         .add_Hm();
     final older = _entries.length - CardTally.shownEntries;
     final entries = older > 0 && !_allShown
@@ -1003,7 +1005,7 @@ class TallyChart extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final locale = Localizations.localeOf(context).toString();
     final date = switch (period) {
-      TallyPeriod.day || TallyPeriod.week => DateFormat.yMd(locale),
+      TallyPeriod.day || TallyPeriod.week => numericDate(locale),
       TallyPeriod.month => DateFormat.yMMM(locale),
       TallyPeriod.year => DateFormat.y(locale),
     };

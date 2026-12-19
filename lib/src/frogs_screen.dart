@@ -1,5 +1,6 @@
+import 'dates.dart';
+
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'agenda_group.dart';
@@ -333,7 +334,7 @@ class _FrogsScreenState extends State<FrogsScreen>
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    final date = DateFormat.yMd(Localizations.localeOf(context).toString());
+    final date = numericDate(Localizations.localeOf(context).toString());
     return Scaffold(
       appBar: pageBar(context, title: t.frogsTitle),
       body: ListView(

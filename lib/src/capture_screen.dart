@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'activity_icon.dart';
 import 'app_lock.dart';
 import 'announcements.dart';
 import 'attachment_views.dart';
@@ -914,18 +915,15 @@ class _CaptureScreenState extends State<CaptureScreen> {
         },
         child: Scaffold(
           // No Save and no Back on top (#352): Android's Back saves, the
-          // iPhone keeps a back arrow that saves; the bar carries the sync
-          // line under it.
+          // iPhone keeps a back arrow that saves, with the activity icon
+          // at the bar's right end (obf-1326). Android's bar has no row
+          // to hold it: the quick note shows no running job.
           appBar: defaultTargetPlatform == TargetPlatform.iOS
               ? AppBar(
                   leading: BackButton(onPressed: () => unawaited(_save())),
-                  flexibleSpace: const SyncLine(),
+                  actions: const [ActivityIcon()],
                 )
-              : AppBar(
-                  automaticallyImplyLeading: false,
-                  toolbarHeight: 0,
-                  flexibleSpace: const SyncLine(),
-                ),
+              : AppBar(automaticallyImplyLeading: false, toolbarHeight: 0),
           body: SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -1034,7 +1032,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
   ];
 
   /// Under the recording [hash] made here: "Transcribing…" over the
-  /// sync line's sweep while it is transcribed; nothing otherwise, its
+  /// [SweepLine] while it is transcribed; nothing otherwise, its
   /// Transcript goes into the text field (obf-1234).
   Widget? _transcriptOf(BuildContext context, String hash) {
     final t = context.t;

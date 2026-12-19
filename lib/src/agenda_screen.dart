@@ -1,9 +1,10 @@
+import 'dates.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart'
     show RenderAbstractViewport, RenderSliverMultiBoxAdaptor;
-import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
@@ -14,6 +15,7 @@ import 'agenda_rows.dart';
 import 'agenda_widget.dart';
 import 'agenda_reader.dart';
 import 'alarm_platform.dart';
+import 'ask_screen.dart' show openAsk;
 import 'alarm_sync.dart';
 import 'announcements.dart';
 import 'app_lock.dart';
@@ -853,6 +855,10 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
         final mode = await widget.requests.take();
         if (mode == null || !mounted) return;
         _closeFan();
+        if (mode == CaptureMode.ask) {
+          await openAsk(context, widget.notes.store);
+          continue;
+        }
         await captureNote(
           context,
           widget.notes,
@@ -1185,6 +1191,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     final answers = occurrenceAnswerItems<Object>(
       t,
       (answer) => answer,
+      level: widget.notes.store.snoozeLevel,
       snooze: snooze,
       notToday: notToday,
       tomorrow: tomorrow,
@@ -1791,7 +1798,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                   _Heading(t.justCaptured),
                   NoteCard(
                     note: captured.note,
-                    when: DateFormat.yMd(locale).add_Hm(),
+                    when: numericDate(locale).add_Hm(),
                     area: captured.area,
                     topic: captured.topic,
                     showPlace: true,

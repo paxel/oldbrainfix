@@ -1,7 +1,8 @@
+import 'dates.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
@@ -397,7 +398,7 @@ class _HeldAreaOffersScreenState extends State<HeldAreaOffersScreen> {
   Widget build(BuildContext context) {
     final t = context.t;
     final locale = Localizations.localeOf(context).toString();
-    final when = DateFormat.yMd(locale).add_Hm();
+    final when = numericDate(locale).add_Hm();
     return Scaffold(
       appBar: pageBar(context, title: t.areaOffersWaitingTitle),
       body: _held.isEmpty

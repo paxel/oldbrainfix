@@ -11,7 +11,8 @@
 //! a numeric `Measurement` so linked an entry of a Tally that is
 //! (obf-1290). Both cores write the same records; the file's bytes differ, as the
 //! library draws its sync marker and the low bits of each version at
-//! random.
+//! random. A Profile goes as a record of Old Brain Fix's own type, in a
+//! file or between two phones nearby ([`profile`]).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::convert::Infallible;
@@ -55,6 +56,10 @@ pub mod types {
     pub const PET: &str = "axt.example.v1.Pet";
     pub const MEASUREMENT: &str = "axt.example.v1.Measurement";
 
+    /// Old Brain Fix's own type of a Profile card (obf-1332, ADR 0088): a
+    /// record of it is never a Note; its card goes to the card reader.
+    pub const PROFILE_CARD: &str = "oldbrainfix.v1.ProfileCard";
+
     /// The types a record of becomes a Note of their own kind; a record
     /// of any other type becomes a Plain Note of its fields (ADR 0085).
     pub const TAKEN: [&str; 4] = [NOTE, TASK, APPOINTMENT, PERSON];
@@ -66,6 +71,7 @@ pub mod types {
 
 mod key;
 pub mod nearby;
+pub mod profile;
 mod state;
 
 pub use key::{SEED_BYTES as AXT_SEED_BYTES, SETTING as AXT_KEY_SETTING};
@@ -345,6 +351,12 @@ pub struct AxtFile {
     /// through the library; `None` for none, which is then taken without
     /// the library.
     pub bytes: Option<Vec<u8>>,
+    /// The Profile cards its `ProfileCard` records hold (obf-1332, ADR
+    /// 0088), in the file's order, for [`Store::axt_open_profiles`]: such
+    /// a record is in none of `records`. A file holding one always asks
+    /// and is taken without the library, so its sender is never
+    /// remembered for it.
+    pub profile_cards: Vec<String>,
 }
 
 impl AxtFile {
@@ -814,6 +826,8 @@ impl Store {
         let mut records: Vec<AxtRecord> = Vec::new();
         let mut subjects: HashMap<String, String> = HashMap::new();
         let mut names: HashMap<String, String> = HashMap::new();
+        let mut cards: Vec<String> = Vec::new();
+        let mut card_ids: HashSet<String> = HashSet::new();
         let mut handed = changes.iter();
         for r in result.records {
             let result = r.result.as_str().to_string();
@@ -822,6 +836,25 @@ impl Store {
                 RecordResult::Outcome(Outcome::Applied | Outcome::Merged | Outcome::Withdrawn)
             );
             let change = if changed { handed.next() } else { None };
+            // A Profile card is never a Note (obf-1332): its card goes to
+            // the card reader, and every later message of its id is
+            // passed over.
+            if card_ids.contains(&r.id) {
+                continue;
+            }
+            if let Some(change) = change
+                && change.id == r.id
+                && change.type_name.as_deref() == Some(types::PROFILE_CARD)
+            {
+                card_ids.insert(r.id.clone());
+                records.retain(|h| h.id != r.id);
+                subjects.remove(&r.id);
+                names.remove(&r.id);
+                if let Some(card) = profile::card_of(change.value.as_ref()) {
+                    cards.push(card);
+                }
+                continue;
+            }
             let held = records.iter().position(|h| h.id == r.id);
             if !changed && held.is_some() {
                 continue;
@@ -876,8 +909,9 @@ impl Store {
                 &preview.sender,
                 &subjects_linked(records, &subjects, &names),
             )?,
-            asks: own || self.axt_first_contact(bytes)?,
+            asks: own || !cards.is_empty() || self.axt_first_contact(bytes)?,
             bytes: Some(bytes.to_vec()),
+            profile_cards: cards,
             sender: preview.sender,
             short_fingerprint: preview.short_fingerprint,
             app_name: preview.app_name,
@@ -1120,8 +1154,9 @@ impl Store {
     /// library hands on as applied, merged or withdrawn are taken, so a
     /// record no later than the one it holds is taken neither. Without
     /// `remember`, a file of a sender not remembered is taken as
-    /// [`Store::axt_take`] takes it. A file of the user's own never goes
-    /// through the library.
+    /// [`Store::axt_take`] takes it. A file of the user's own, and one
+    /// holding a Profile card (`profile_cards`), never goes through the
+    /// library.
     ///
     /// Returns the new Notes' ids, then the ids of the Tally entries
     /// written (obf-1290), one for each record taken. Refused before
@@ -1138,7 +1173,7 @@ impl Store {
         remember: bool,
     ) -> Result<Vec<String>> {
         let bytes = match &file.bytes {
-            Some(bytes) if !file.from_own_device => bytes,
+            Some(bytes) if !file.from_own_device && file.profile_cards.is_empty() => bytes,
             _ => return self.axt_take(file, ids, place),
         };
         self.batch(|| {
@@ -1954,6 +1989,10 @@ fn draft_of(
     wall_clock: &WallClock,
     description: Option<&Json>,
 ) -> Option<AxtNoteDraft> {
+    // A Profile card is never a Note (obf-1332).
+    if type_name == types::PROFILE_CARD {
+        return None;
+    }
     let relations = relations_of(value.field("relations"));
     let plain = |text: String| AxtNoteDraft {
         text,
@@ -2828,3 +2867,6 @@ mod senders_tests;
 
 #[cfg(test)]
 mod nearby_tests;
+
+#[cfg(test)]
+mod profile_tests;

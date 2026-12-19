@@ -8,16 +8,19 @@ import WidgetKit
 /// Control Center control each for voice, text and photo. Each opens
 /// the app straight into its capture screen through the app's own link
 /// (`WidgetLink.capture`), as Android's ask with `capture_requests`.
+/// Ask is no capture screen, but opens the same way (obf-1337).
 enum CaptureMode: String, AppEnum {
   case voice
   case text
   case photo
+  case ask
 
   static let typeDisplayRepresentation: TypeDisplayRepresentation = "capture.mode"
   static let caseDisplayRepresentations: [CaptureMode: DisplayRepresentation] = [
     .voice: "capture.voice",
     .text: "capture.text",
     .photo: "capture.photo",
+    .ask: "capture.ask",
   ]
 
   var link: WidgetLink { .capture(rawValue) }
@@ -27,6 +30,7 @@ enum CaptureMode: String, AppEnum {
     case .voice: return "mic.fill"
     case .text: return "square.and.pencil"
     case .photo: return "camera.fill"
+    case .ask: return "questionmark.bubble.fill"
     }
   }
 
@@ -35,6 +39,7 @@ enum CaptureMode: String, AppEnum {
     case .voice: return "capture.voice"
     case .text: return "capture.text"
     case .photo: return "capture.photo"
+    case .ask: return "capture.ask"
     }
   }
 
@@ -44,6 +49,7 @@ enum CaptureMode: String, AppEnum {
     case .voice: return "capture.voice"
     case .text: return "capture.text"
     case .photo: return "capture.photo"
+    case .ask: return "capture.ask"
     }
   }
 
@@ -52,6 +58,7 @@ enum CaptureMode: String, AppEnum {
     case .voice: return "capture.voiceShort"
     case .text: return "capture.textShort"
     case .photo: return "capture.photoShort"
+    case .ask: return "capture.askShort"
     }
   }
 }
@@ -179,4 +186,8 @@ struct TextCaptureControl: ControlWidget {
 
 struct PhotoCaptureControl: ControlWidget {
   var body: some ControlWidgetConfiguration { CaptureControl.configuration(.photo) }
+}
+
+struct AskCaptureControl: ControlWidget {
+  var body: some ControlWidgetConfiguration { CaptureControl.configuration(.ask) }
 }

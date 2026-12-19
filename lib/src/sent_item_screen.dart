@@ -1,7 +1,8 @@
+import 'dates.dart';
+
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
@@ -509,7 +510,7 @@ class _SentItemScreenState extends State<SentItemScreen> {
     final t = context.t;
     final text = Theme.of(context).textTheme;
     final locale = Localizations.localeOf(context).toString();
-    final when = DateFormat.yMd(locale).add_Hm();
+    final when = numericDate(locale).add_Hm();
     final item = opened.item;
     final code = opened.code;
     final name = profileDisplayName(t, opened.sender.name);

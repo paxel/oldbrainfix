@@ -84,7 +84,10 @@ object Scheduler {
     }
 
     /** The texts the app handed over for notifications, by name. */
-    fun label(context: Context, name: String): String = labelOf(Stored.text(prefs(context), KEY_LABELS), name)
+    fun label(context: Context, name: String): String = labelOf(labels(context), name)
+
+    /** All the texts the app handed over, as handed over. */
+    fun labels(context: Context): String? = Stored.text(prefs(context), KEY_LABELS)
 
     /** The text [name] of the [labels] handed over; [name] itself without one. */
     internal fun labelOf(labels: String?, name: String): String =

@@ -1,3 +1,5 @@
+import 'dates.dart';
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -616,7 +618,7 @@ class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    final when = DateFormat.yMd(Localizations.localeOf(context).toString())
+    final when = numericDate(Localizations.localeOf(context).toString())
         .add_Hm();
     return Scaffold(
       appBar: pageBar(context, title: t.legacyTitle),

@@ -9,13 +9,24 @@
     <string name="capture_text">Text note</string>
     <string name="capture_voice">Voice note</string>
     <string name="capture_photo">Photo note</string>
-    <string name="capture_all">Voice, text, photo</string>
+    <string name="capture_all">Voice, text, photo, Ask</string>
     <string name="capture_widget_description">Opens Capture with one tap.</string>
+    <!-- The Ask widget and the capture bar's fourth button (obf-1337, obf-1338). -->
+    <string name="capture_ask">Ask</string>
+    <string name="capture_ask_description">Opens Ask with one tap.</string>
     <!-- A Tally's home-screen shortcut without a name (#284). -->
     <string name="tally_shortcut">Tally</string>
     <string name="agenda_widget">Agenda</string>
     <string name="agenda_widget_description">The days the Agenda shows, with boxes to check off today.</string>
     <string name="agenda_widget_open_app">Open Old Brain Fix to see what\'s due today.</string>
+    <!-- The place widget (obf-1329): its name and description in the
+         widget list, the glyph it shows there, the title of its picker and
+         what the picker says before the app has listed any place. -->
+    <string name="place_widget">Area, Topic or Note</string>
+    <string name="place_widget_description">Opens an Area, a Topic or a Note with one tap.</string>
+    <string name="place_widget_glyph" translatable="false">📁</string>
+    <string name="place_widget_pick">Pick a place</string>
+    <string name="place_widget_none">Open Old Brain Fix once, then add the widget again.</string>
     <!-- The "open with" and share choice for sync bundles. -->
     <string name="bundle_import">Import into Old Brain Fix</string>
     <!-- The crash screen of the Kotlin code (CrashActivity), shown without

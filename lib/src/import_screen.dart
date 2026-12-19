@@ -6,8 +6,8 @@ import 'l10n.dart';
 import 'page_bar.dart';
 
 /// The page of a running Import (obf-1061, C4): what it reads, then how
-/// many of its Notes are in ("120 of 340 Notes"), the line under its bar
-/// moving meanwhile; the user may leave it, and the Import goes on. At
+/// many of its Notes are in ("120 of 340 Notes"), the activity icon on
+/// its bar turning meanwhile; the user may leave it, and the Import goes on. At
 /// the end it says what went where, and [onOpen] opens the new Area.
 class ImportScreen extends StatelessWidget {
   final ImportJob job;

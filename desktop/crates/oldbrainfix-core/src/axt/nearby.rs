@@ -201,6 +201,10 @@ impl Store {
         descriptions: Option<&HashMap<String, Json>>,
         wall_clock: &WallClock,
     ) -> Result<bool> {
+        // A Profile card never becomes a Note (obf-1332).
+        if change.type_name.as_deref() == Some(types::PROFILE_CARD) {
+            return Ok(false);
+        }
         let type_name = change.value.as_ref().and(change.type_name.clone());
         let draft = match (&type_name, &change.value) {
             (Some(t), Some(value)) => {
@@ -315,12 +319,21 @@ impl NearbyTake {
                     ConnectionEvent::Ready if !seen.own => {
                         events.push(NearbyEvent::Ready { connection });
                     }
-                    ConnectionEvent::OfferWaiting { offer_id, types } if !seen.own => {
-                        for t in &types {
+                    ConnectionEvent::OfferWaiting {
+                        offer_id,
+                        types: offered,
+                    } if !seen.own => {
+                        for t in &offered {
                             seen.descriptions.insert(t.name().to_string(), t.to_json());
                         }
-                        // The manifest takes any type: every one offered.
-                        let names: Vec<&str> = types.iter().map(TypeDescription::name).collect();
+                        // The manifest takes any type: every one offered, but
+                        // a Profile card, which only the exchange of Profiles
+                        // takes (obf-1332).
+                        let names: Vec<&str> = offered
+                            .iter()
+                            .map(TypeDescription::name)
+                            .filter(|name| *name != types::PROFILE_CARD)
+                            .collect();
                         if let Err(e) = live.answer_offer(&offer_id, &names) {
                             events.push(NearbyEvent::Failed {
                                 connection,

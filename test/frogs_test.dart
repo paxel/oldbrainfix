@@ -101,15 +101,26 @@ void main() {
     });
   });
 
-  testWidgets('"Frog" in the Note editor\'s "+" spawns one, as the card\'s '
-      'menu does', (tester) async {
+  testWidgets('the Frog badge under This Note makes one, as the card\'s '
+      'menu does, and "+" offers none (obf-1327)', (tester) async {
     final id = notes.capture('wash the windows').id;
     await start(tester);
     final agenda = tester.element(find.byType(AgendaScreen));
     unawaited(openNote(agenda, notes, places, notes.byId(id)!));
     await tester.pumpAndSettle();
     await tapEditorAction(tester, find.byKey(const ValueKey('badge-add')));
-    await tap(tester, find.byKey(const ValueKey('spawn-frog')));
+    expect(find.byKey(const ValueKey('spawn-frog')), findsNothing);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+    await revealInEditor(tester, find.byKey(const ValueKey('badge-frog')));
+    expect(
+      tester
+          .widget<SettingBadge>(find.byKey(const ValueKey('badge-frog')))
+          .value,
+      'Off',
+    );
+    await tap(tester, find.byKey(const ValueKey('badge-frog')));
+    await tap(tester, find.byType(Switch));
 
     expect(frogs.note(frogs.open().single)?.id, id);
     expect(notes.unsorted(), isEmpty);
@@ -138,24 +149,26 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('shows Open once "+" made one, and "+" offers no second '
-        'Frog', (tester) async {
+    testWidgets('shows Off, then Open once its switch made one, and offers '
+        'no second Frog (obf-1327)', (tester) async {
       final id = notes.capture('wash the windows').id;
       await edit(tester, id);
-      expect(key('badge-frog'), findsNothing);
-      await tapEditorAction(tester, key('badge-add'));
-      await tap(tester, key('spawn-frog'));
+      await revealInEditor(tester, key('badge-frog'));
+      expect(value(tester), 'Off');
+      await tap(tester, key('badge-frog'));
+      await tap(tester, find.byType(Switch));
+      expect(find.byType(AlertDialog), findsNothing, reason: 'closes');
 
       await revealInEditor(tester, key('badge-frog'));
       expect(value(tester), 'Open');
       expect(tester.getSemantics(key('badge-frog')).label, 'Frog: Open');
-      await tapEditorAction(tester, key('badge-add'));
-      expect(key('spawn-remind'), findsOneWidget);
-      expect(key('spawn-frog'), findsNothing);
+      expect(frogs.open(), hasLength(1));
+      await tap(tester, key('badge-frog'));
+      expect(key('frog-new'), findsNothing, reason: 'one open at a time');
     });
 
     testWidgets('Eat now checks it off: Eaten today, then yesterday, then '
-        'gone; "+" offers a Frog again', (tester) async {
+        'Off; the badge offers a new Frog meanwhile', (tester) async {
       final made = frog('wash the windows');
       await edit(tester, made.noteId);
       await tap(tester, key('badge-frog'));
@@ -167,10 +180,7 @@ void main() {
       await tap(tester, key('badge-frog'));
       expect(key('frog-eat-now'), findsNothing, reason: 'eaten already');
       expect(key('frog-remove'), findsOneWidget);
-      await tester.tapAt(Offset.zero);
-      await tester.pumpAndSettle();
-      await tapEditorAction(tester, key('badge-add'));
-      expect(key('spawn-frog'), findsOneWidget);
+      expect(key('frog-new'), findsOneWidget);
       await tester.tapAt(Offset.zero);
       await tester.pumpAndSettle();
 
@@ -183,8 +193,20 @@ void main() {
       now = now.add(const Duration(days: 1));
       await tester.pumpWidget(const SizedBox());
       await edit(tester, made.noteId);
-      await revealInEditor(tester, key('note-badges'));
-      expect(key('badge-frog'), findsNothing);
+      await revealInEditor(tester, key('badge-frog'));
+      expect(value(tester), 'Off');
+    });
+
+    testWidgets('New Frog on an eaten one makes another (obf-1327)', (
+      tester,
+    ) async {
+      final made = frog('wash the windows');
+      frogs.markDone(made.id);
+      await edit(tester, made.noteId);
+      await tap(tester, key('badge-frog'));
+      await tap(tester, key('frog-new'));
+      expect(frogs.open(), hasLength(1));
+      expect(value(tester), 'Open');
     });
 
     testWidgets('Move to trash moves it to the trash without asking, as '
@@ -197,16 +219,16 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       expect(frogs.byId(made.id)?.isTrashed, isTrue);
       expect(notes.byId(made.noteId)?.isTrashed, isFalse);
-      expect(key('badge-frog'), findsNothing);
+      expect(value(tester), 'Off');
       expect(find.byType(NoteEditorScreen), findsOneWidget);
 
       await tap(tester, find.text('Frog moved to the trash'));
       expect(frogs.byId(made.id)?.isTrashed, isFalse);
-      expect(key('badge-frog'), findsOneWidget);
+      expect(value(tester), 'Open');
     });
 
-    testWidgets('in Simple an open Frog still shows and eats; "+" offers '
-        'none', (tester) async {
+    testWidgets('in Simple an open Frog still shows and eats; none is made '
+        'there', (tester) async {
       final made = frog('wash the windows');
       store.advanced = false;
       await edit(tester, made.noteId);
@@ -214,9 +236,8 @@ void main() {
       await tap(tester, key('badge-frog'));
       await tap(tester, key('frog-eat-now'));
       expect(frogs.byId(made.id)?.isDone, isTrue);
-      await tapEditorAction(tester, key('badge-add'));
-      expect(key('spawn-remind'), findsOneWidget);
-      expect(key('spawn-frog'), findsNothing);
+      await tap(tester, key('badge-frog'));
+      expect(key('frog-new'), findsNothing);
     });
 
     group('in a Shared Area', () {

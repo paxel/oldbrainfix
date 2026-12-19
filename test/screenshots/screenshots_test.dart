@@ -64,6 +64,7 @@ import 'package:oldbrainfix/src/help_notes.dart';
 import 'package:oldbrainfix/src/legacy_screen.dart';
 import 'package:oldbrainfix/src/lock_settings.dart';
 import 'package:oldbrainfix/src/look.dart';
+import 'package:oldbrainfix/src/mailbox_screen.dart';
 import 'package:oldbrainfix/src/missed_summary_card.dart';
 import 'package:oldbrainfix/src/month_screen.dart';
 import 'package:oldbrainfix/src/note_card.dart';
@@ -441,6 +442,23 @@ final class _GuideNearby implements NearbyTaking {
 
   @override
   Future<void> decline(int connection) async {}
+
+  @override
+  Future<void> close() async {}
+}
+
+/// Exchange in person in a guide frame: a fixed code, nobody scanning
+/// it (obf-1331).
+final class _GuideProfileShowing implements ProfileShowing {
+  const _GuideProfileShowing();
+
+  @override
+  String get code =>
+      'axt:1?k=7a2e9c41d0b8f3365e1c4a2b9d8e7f60a1b2c3d4e5f60718293a4b5c6d7e8f90'
+      '&a=192.168.1.24:41805';
+
+  @override
+  Stream<ProfileExchanged> get exchanged => const Stream.empty();
 
   @override
   Future<void> close() async {}
@@ -1734,6 +1752,26 @@ void main() {
             expect(find.byKey(const ValueKey('importKeepZip')), findsOneWidget);
           });
 
+          // The Mailbox (obf-1323), from the Imports' Mail, filled in.
+          boxFrame('getting-started', 'import-mail', (tester) async {
+            await importRows(tester);
+            final mail = find.byKey(const ValueKey('importMail'));
+            await tester.ensureVisible(mail);
+            await tester.pumpAndSettle();
+            await _tap(tester, mail);
+            await tester.enterText(
+              find.byKey(const ValueKey('mailbox-host')),
+              'imap.example.org',
+            );
+            await tester.enterText(
+              find.byKey(const ValueKey('mailbox-username')),
+              'anna@example.org',
+            );
+            FocusManager.instance.primaryFocus?.unfocus();
+            await tester.pumpAndSettle();
+            expect(find.byType(MailboxScreen), findsOneWidget);
+          });
+
           boxFrame('getting-started', 'set-up', (tester) async {
             final t = await firstStart(tester);
             await _tap(tester, find.byKey(const ValueKey('first-new')));
@@ -2835,9 +2873,25 @@ void main() {
           });
 
           boxFrame(sharing176, 'add-person', (tester) async {
-            final t = await sharingApp(tester, _Seeded(texts, people: true));
-            await onProfile(tester, t, find.byKey(const ValueKey('addPerson')));
-            expect(find.byType(AddPersonScreen), findsOneWidget);
+            final seeded = _Seeded(texts, people: true);
+            final t = await sharingApp(tester, seeded);
+            final entry = find.byKey(const ValueKey('peopleExchange'));
+            await onProfile(tester, t, entry, open: false);
+            // Exchange in person as its entry under People opens it, with
+            // a fixed code that nobody scans (obf-1331).
+            unawaited(
+              Navigator.of(tester.element(entry)).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ExchangeProfilesScreen(
+                    store: seeded.store,
+                    open: (_) async => const _GuideProfileShowing(),
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byKey(const ValueKey('profile-qr')), findsOneWidget);
+            expect(find.byKey(const ValueKey('exchange-scan')), findsOneWidget);
           });
 
           boxFrame(sharing176, 'verify', (tester) async {
@@ -3886,6 +3940,23 @@ void main() {
               find.text(t.pairedDevicesTitle),
             );
             expect(find.byKey(const ValueKey('hand-address')), findsOne);
+          });
+
+          // Snooze's longer choices (obf-1339): the Agenda page of the
+          // Settings at the Snooze choices, Depression picked.
+          boxFrame('routines-and-agenda', 'snooze-longer', (tester) async {
+            final t = await start(tester, seed());
+            await openSettingsPage(tester, t, SettingsPage.agenda);
+            final depression = find.textContaining(t.snoozeLevelDepression);
+            await reveal(tester, depression);
+            await _tap(tester, depression);
+            // Up to the row's heading, its choices below it.
+            await tester.scrollUntilVisible(
+              find.text(t.snoozeLevel),
+              -100,
+              scrollable: find.byType(Scrollable).first,
+            );
+            await tester.pumpAndSettle();
           });
 
           boxFrame(desktop178, 'look', (tester) async {

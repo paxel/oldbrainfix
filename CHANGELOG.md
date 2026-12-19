@@ -3,14 +3,37 @@
 All notable changes to Old Brain Fix are documented in this file.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org/).
 
-## [1.2.2]
+## [1.3.0]
+
+### Added
+
+- A Date format under Settings ▸ Look writes dates in numbers as the language does, or as 15.12.2026, 2026-12-15 or 12/15/2026, on all your Devices. ([obf-1328](https://github.com/paxel/oldbrainfix/issues/659))
+- Pause and Resume on the page Running hold a sync, an Import, the reading or the speech model's download and go on where it stopped. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))
+- A home screen widget opens an Area, Topic or Note with one tap; one in a locked Area shows only "Locked". ([obf-1329](https://github.com/paxel/oldbrainfix/issues/660))
+- An Ask widget opens Ask with one tap, on Android and as a Capture widget choice and control on the iPhone. ([obf-1337](https://github.com/paxel/oldbrainfix/issues/673))
+- Longer Snooze choices in the Settings, up to 8 h, so a Routine put off until evening needs no snooze every hour. ([obf-1339](https://github.com/paxel/oldbrainfix/issues/675))
+- Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now. ([obf-1323](https://github.com/paxel/oldbrainfix/issues/654))
+
+### Changed
+
+- The capture bar widget on Android has a fourth button, Ask, beside voice, text and photo. ([obf-1338](https://github.com/paxel/oldbrainfix/issues/674))
+- A Profile goes as an AXT file; in person two Devices on one network swap Profiles with pictures once one scans the other's QR. ([obf-1332](https://github.com/paxel/oldbrainfix/issues/663))
+- One page, Exchange in person, shows your QR above the camera, from the Profile and from People; whoever scans first starts it. ([obf-1331](https://github.com/paxel/oldbrainfix/issues/662))
+- A small ring turning at the right end of the bar replaces the moving line while something runs; a tap opens Running. ([obf-1326](https://github.com/paxel/oldbrainfix/issues/657))
+- In Advanced the Frog badge under This Note makes a Note a Frog, with New Frog on one eaten; "+" offers Remind me and Session. ([obf-1327](https://github.com/paxel/oldbrainfix/issues/658))
+- Abort on the page Running stops only that sync, until Sync now or the next start; Go on is gone, Resume follows Pause. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))
+- The page Running shows each sync under way on its own row, named by whom it is with, such as "Desk" or "Family: Anna, Ben". ([obf-1324](https://github.com/paxel/oldbrainfix/issues/655))
+- The user guide's details moved into a new Compendium, one section per box with examples; each box links to its section. ([obf-1334](https://github.com/paxel/oldbrainfix/issues/670))
+- The user guide, the Compendium and the install page are written in plain words for every reader, each app term linked to the glossary. ([obf-1335](https://github.com/paxel/oldbrainfix/issues/671))
+- Ask reads a feature's Compendium section when the guide's box does not answer a question about the app in enough detail. ([obf-1336](https://github.com/paxel/oldbrainfix/issues/672))
 
 ### Fixed
 
-- Join asks which of two People's pictures to keep, the other staying a photo; importing contacts again gives a Person without a picture the contact's. ([obf-1319](https://github.com/paxel/oldbrainfix/issues/650))
-- People imported from the phone's contacts keep their postal addresses as stored, field by field; importing again fixes those already in. ([obf-1321](https://github.com/paxel/oldbrainfix/issues/652))
-- People imported from the phone's contacts keep their numbers as stored, not grouped the American way; importing again fixes those already in. ([obf-1320](https://github.com/paxel/oldbrainfix/issues/651))
-- A Login's compact card, as under the Dashboard's Favourites, shows its one-time code with the seconds left; a tap copies it. ([obf-1322](https://github.com/paxel/oldbrainfix/issues/653))
+- Any phone reads the Profile QR: it only starts the exchange and stays small, however long the name or many the Devices. ([obf-1330](https://github.com/paxel/oldbrainfix/issues/661))
+- The install page shows Google Play and the App Store with badges and QR codes; the iPhone app is no longer called testers-only. ([obf-1333](https://github.com/paxel/oldbrainfix/issues/669))
+- On Windows, the desktop app shows its icon in the taskbar, the Start menu and Explorer. ([obf-1340](https://github.com/paxel/oldbrainfix/issues/676))
+- On macOS, a click on the Dock icon brings the desktop app's window back after it was closed. ([obf-1341](https://github.com/paxel/oldbrainfix/issues/677))
+- On Linux, a Markdown file opened from the command line shows in its viewer in front, no longer behind the main window. ([obf-1342](https://github.com/paxel/oldbrainfix/issues/678))
 
 ---
 

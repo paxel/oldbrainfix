@@ -95,3 +95,7 @@ Not built: neither library offers a client of an AXT relay through its API (Rust
 - The `axt` fixtures gain a file of a type no example names, a Person and relations (`tests/axt/types.axt`, written by the generator when it is missing or with `UPDATE_AXT=1`), read and taken alike by both cores; and a file of two Pets with Measurements and a vet visit (`tests/axt/pets.axt`, obf-1289), whose linked records become parts, its descriptions with emoji and help texts, its numeric Measurements linked to the cat entries of a Tally of each unit (obf-1290). The earlier files keep their bytes: the manifest they carry plays no part in reading them.
 - A remembered sender stays remembered on that Device only, as the library's state is the Device's own; another Device asks once more.
 - New dependencies: none; newer versions of `axt_protocol`, `axt-protocol`, `avro`, `rustls` and `rcgen`.
+
+## Profile cards (obf-1332)
+
+Amended by ADR 0088: a record of Old Brain Fix's own type `oldbrainfix.v1.ProfileCard` never becomes a Note. A file holding one lists it apart (`profileCards`, `profile_cards`), always asks and is never taken through the library's path, so it remembers no sender; an app nearby's offer of the type is answered without it, and a record of it that comes anyway is skipped. Profile cards go only through the exchange of Profiles, on a library store in memory with its own manifest.

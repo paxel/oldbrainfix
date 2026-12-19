@@ -1,7 +1,8 @@
+import 'dates.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'alarm_sync.dart';
@@ -461,7 +462,7 @@ class LinkedFrom extends StatelessWidget {
     if (linking.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final weak = theme.colorScheme.onSurfaceVariant;
-    final when = DateFormat.yMd(Localizations.localeOf(context).toString())
+    final when = numericDate(Localizations.localeOf(context).toString())
         .add_Hm();
     return Column(
       key: const ValueKey('linked-from'),

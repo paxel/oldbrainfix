@@ -117,6 +117,32 @@ void main() {
       expect(announcements.visible, isNull);
     });
 
+    testWidgets('snoozes as long as the Snooze level says (obf-1339)', (
+      tester,
+    ) async {
+      final pills = madeAt(DateTime(2026, 10, 24, 6), 'pills', daily([at(8)]));
+      store.snoozeLevel = SnoozeLevel.depression;
+      await start(tester);
+      await tap(tester, rowMenu(pills));
+
+      for (final label in ['2 h', '4 h', '8 h']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      expect(find.text('30 min'), findsNothing);
+      await tap(tester, key('answer-snooze60'));
+
+      expect(
+        Alarms(store).snoozes['${pills.id}@2026-10-24T08:00'],
+        DateTime(2026, 10, 24, 17).toUtc(),
+      );
+      // The notifications offer the same three.
+      expect(alarms.labels?.snoozeChoices, [
+        (120, '2 h'),
+        (240, '4 h'),
+        (480, '8 h'),
+      ]);
+    });
+
     testWidgets('offers no Snooze for an Occurrence still to come today', (
       tester,
     ) async {

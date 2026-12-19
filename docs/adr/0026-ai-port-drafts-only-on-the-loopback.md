@@ -177,3 +177,7 @@ Amended by ADR 0087: `join_persons` joins two Persons, field by field, as the Pe
 ## The phone's Ask drafts an AI Task (obf-1288)
 
 Amended by obf-1288 (ADR 0063): the phone has an AI Task too, though no port. Once the user lets the phone's Ask change the Notes, its model calls the Dart twins of 30 of the port's change tools (`ask_changes.dart`), each change drafted into a pending set of kind `ai-task` and checked by the Dart twin of `check_ai_draft` (`ai_task.dart`), the trust rules above unchanged. The phone opens that set not shown, as this ADR has the phone open none that is shown: its alarm plan, lists, Autofill and sync read none of it before Accept, and only the AI's reads see the drafts. The fixture `ask-changes` holds the Dart core's drafts and the desktop core replays them.
+
+## The mailbox (obf-1323)
+
+Amended by ADR 0089: the port reads and sets up one more setting of the person, the mailbox Mails are fetched from. `read_mailbox` reads its server, port and username, whether a password is kept and the Area "Mail" (null when Hidden from AI), from the log alone, never the password. `set_up_mailbox` drafts its server, port and username, reviewed as Other; a password kept stays while the server and username stay. An AI Task's draft of the setup must keep the Area it has, or name an id nothing has yet for the first one, and no AI Task clears the setup or writes its password. Ask has neither tool.

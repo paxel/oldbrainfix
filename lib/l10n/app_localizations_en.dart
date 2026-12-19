@@ -1002,6 +1002,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get snooze60 => '1 h';
 
   @override
+  String snoozeHours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String get snoozeLevel => 'Snooze choices';
+
+  @override
+  String get snoozeLevelDetail =>
+      'How long Snooze waits. Longer choices help when you put something off until the evening.';
+
+  @override
+  String get snoozeLevelNormal => 'Normal';
+
+  @override
+  String get snoozeLevelLazy => 'Lazy';
+
+  @override
+  String get snoozeLevelDepression => 'Depression';
+
+  @override
+  String snoozeLevelChoice(String level, String choices) {
+    return '$level: $choices';
+  }
+
+  @override
   String get notToday => 'Not today';
 
   @override
@@ -1997,6 +2023,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLook => 'Look';
+
+  @override
+  String get dateStyle => 'Date format';
+
+  @override
+  String get dateStyleDetail => 'How dates show on all your Devices.';
+
+  @override
+  String get dateStyleLanguage => 'As the language';
 
   @override
   String get themeSystem => 'System';
@@ -3795,6 +3830,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileCardShowQrDetail => 'For someone next to you to scan.';
 
   @override
+  String get profileExchangeInPerson => 'Exchange in person';
+
+  @override
+  String get profileExchangeInPersonDetail =>
+      'Your QR and the camera, for someone next to you.';
+
+  @override
   String get profileCardNotYet =>
       'Sync with your other Device first, then try again.';
 
@@ -3816,11 +3858,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get personAdd => 'Add a person';
 
   @override
-  String get personAddDetail => 'From their Profile link or QR.';
+  String get personAddDetail => 'From a QR in a picture or their link.';
 
   @override
   String get personAddIntro =>
-      'Ask the person for their Profile: as a file through a messenger, which opens in Old Brain Fix, or as a QR on their phone next to you. A QR scanned in person marks them verified at once.';
+      'Ask the person to send their Profile through a messenger; the file opens in Old Brain Fix. A QR in a picture or a pasted link adds them here too. Next to you, use Exchange in person.';
 
   @override
   String get personAddScan => 'Scan their QR';
@@ -4915,7 +4957,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileCardNoAppFix =>
-      'Show your QR for them to scan instead, or install a messenger and send it again.';
+      'Use Exchange in person with someone next to you instead, or install a messenger and send it again.';
 
   @override
   String get cardNotAdded => 'Nobody was added from the card.';
@@ -4946,6 +4988,62 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cardNoQrFix =>
       'Try a picture taken a little closer, or ask the person to send their Profile.';
+
+  @override
+  String get profileExchangeHint =>
+      'Whoever scans first starts it: the other person scans this QR under Exchange in person, or you scan theirs. Both Profiles go both ways at once, pictures included, and the one who scans takes the other as verified.';
+
+  @override
+  String get profileExchangeNetwork =>
+      'Both Devices need the same network, such as the same Wi-Fi.';
+
+  @override
+  String get profileExchangeNotListening =>
+      'Your Profile\'s code cannot be shown now.';
+
+  @override
+  String get profileExchanging => 'Exchanging Profiles…';
+
+  @override
+  String get profileExchangeSent =>
+      'The other person has your Profile now too.';
+
+  @override
+  String get profileExchangeNotSent =>
+      'Your Profile did not reach the other person.';
+
+  @override
+  String get profileExchangeFailed => 'The Profiles were not exchanged.';
+
+  @override
+  String get profileExchangeFailedTitle => 'Profiles not exchanged';
+
+  @override
+  String get profileExchangeNotConnected =>
+      'The other Device could not be reached.';
+
+  @override
+  String get profileExchangeNothingCame =>
+      'The other Device\'s Profile did not come.';
+
+  @override
+  String get profileExchangeNetworkFix =>
+      'Put both Devices on the same network, then scan the code again.';
+
+  @override
+  String get profileExchangeOwn => 'The other side is one of your own Devices.';
+
+  @override
+  String get profileExchangeOwnFix =>
+      'Exchange with the other person\'s Device instead.';
+
+  @override
+  String get profileExchangeNoCode =>
+      'This QR code holds no Profile, or it was changed on the way.';
+
+  @override
+  String get profileExchangeNoCodeFix =>
+      'Scan the QR code under Exchange in person on the other person\'s phone.';
 
   @override
   String get blockedFix =>
@@ -8077,6 +8175,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'After a sign-in in another app, Save puts its password into a Login.';
 
   @override
+  String get spotSettingsDateStyle =>
+      'Writes every date in numbers your way, on all your Devices.';
+
+  @override
+  String get spotSettingsSnoozeLevel =>
+      'Put something off until the evening? Longer Snooze choices spare you snoozing it every hour.';
+
+  @override
   String get spotCalendarAgenda =>
       'Shows your calendar\'s appointments among your Routines on the Agenda.';
 
@@ -8140,21 +8246,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get jobsStopping => 'Stopping…';
 
   @override
-  String get jobsStopped => 'Stopped';
+  String get jobsPause => 'Pause';
 
   @override
-  String get jobsGoOn => 'Go on';
+  String get jobsResume => 'Resume';
+
+  @override
+  String get jobsPaused => 'Paused';
+
+  @override
+  String get jobsPausing => 'Pausing…';
+
+  @override
+  String get jobsStopped => 'Stopped';
 
   @override
   String get jobsSync => 'Sync with a Device';
 
   @override
-  String get jobsSyncAbort =>
-      'The sync under way ends first. Then this Device does not sync on its own until Sync now, Go on or the next start.';
+  String jobsSyncWith(String who) {
+    return 'Sync · $who';
+  }
 
   @override
-  String get jobsSyncPaused =>
-      'Paused: this Device does not sync on its own until Sync now, Go on or the next start.';
+  String get jobsSyncAbort =>
+      'The sync under way ends first. Then there is no sync with it until Sync now or the next start.';
+
+  @override
+  String get jobsSyncStopped =>
+      'Stopped: no sync with it until Sync now or the next start.';
 
   @override
   String jobsImport(String name) {
@@ -8188,11 +8308,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get jobsReadAbort =>
-      'The one being read ends first. The others wait until Go on or the next start.';
+      'The one being read ends first. The others wait until the next start.';
 
   @override
   String get jobsReadStopped =>
-      'Stopped: the others wait until Go on or the next start.';
+      'Stopped: the others wait until the next start.';
 
   @override
   String get jobsModelDownload => 'Downloading the speech model';
@@ -8226,6 +8346,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get jobsTrashEmptying => 'Emptying the trash';
+
+  @override
+  String get jobsMail => 'Fetching Mail';
+
+  @override
+  String jobsMailFetched(int done, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$done of $count Mails',
+      one: '$done of 1 Mail',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get jobsMailAbort =>
+      'The Mails taken so far stay Notes; the others stay in the Mailbox for the next fetch.';
+
+  @override
+  String jobsMailStopped(int done, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Stopped: $done of $count Mails fetched',
+      one: 'Stopped: $done of 1 Mail fetched',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get loginCover => 'cover';
@@ -8399,6 +8548,156 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get importPasswordsDetail =>
       'Each row of a CSV export of Chrome, Google Password Manager, Apple Passwords, Firefox, Bitwarden or KeePass becomes a Login in a new Area.';
+
+  @override
+  String get importMail => 'Mail';
+
+  @override
+  String get importMailDetail =>
+      'Mails you forward to a mailbox of your own come in as Notes in the Area Mail.';
+
+  @override
+  String get mailboxMenu => 'Mailbox…';
+
+  @override
+  String get mailboxTitle => 'Mailbox';
+
+  @override
+  String get mailboxIntro =>
+      'Forward the Mails you want to keep to a mailbox with IMAP. Each Mail fetched becomes a Note in the Area Mail and moves into the Mailbox\'s folder Old Brain Fix. The setup goes to all your own Devices; each fetches for itself.';
+
+  @override
+  String get mailboxHost => 'Server';
+
+  @override
+  String get mailboxHostHint => 'imap.example.org';
+
+  @override
+  String get mailboxPort => 'Port';
+
+  @override
+  String get mailboxUsername => 'Username';
+
+  @override
+  String get mailboxPassword => 'Password';
+
+  @override
+  String get mailboxPasswordHelp =>
+      'An app password, where your provider offers one.';
+
+  @override
+  String get mailboxPasswordKept =>
+      'A password is kept. Leave this empty to keep it.';
+
+  @override
+  String get mailboxRefused =>
+      'Fill in the server and the username; the port is a number from 1 to 65535.';
+
+  @override
+  String get mailboxSaved => 'Saved.';
+
+  @override
+  String get mailboxFetchNow => 'Fetch now';
+
+  @override
+  String get mailboxFetching => 'Fetching…';
+
+  @override
+  String get mailboxRemove => 'Remove the Mailbox…';
+
+  @override
+  String get mailboxRemoveTitle => 'Remove the Mailbox?';
+
+  @override
+  String get mailboxRemoveAsk =>
+      'No Device of yours fetches from it any more, and its password is forgotten. The Area Mail, its Notes and the Mails in the Mailbox stay.';
+
+  @override
+  String mailboxLast(String time) {
+    return 'Last fetch at $time';
+  }
+
+  @override
+  String get mailFetchedNone => 'No new Mails.';
+
+  @override
+  String mailFetchedTaken(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails became Notes.',
+      one: '1 Mail became a Note.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedHeld(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails were Notes already.',
+      one: '1 Mail was a Note already.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedTooLarge(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails are too large and stay in the Mailbox.',
+      one: '1 Mail is too large and stays in the Mailbox.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails could not be read and stay in the Mailbox.',
+      one: '1 Mail could not be read and stays in the Mailbox.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails wait for the next fetch.',
+      one: '1 Mail waits for the next fetch.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mailFetchFailed =>
+      'The fetch failed. The Mails stay in the Mailbox for the next one.';
+
+  @override
+  String get mailProblemNotSetUp => 'No Mailbox with a password is set up.';
+
+  @override
+  String get mailProblemArea => 'This Device may not write in the Area Mail.';
+
+  @override
+  String get mailProblemUnreachable =>
+      'Cannot reach the server. Check the server, the port and the connection.';
+
+  @override
+  String get mailProblemCertificate =>
+      'The server\'s certificate is not trusted.';
+
+  @override
+  String get mailProblemLogin => 'The server refused the username or password.';
+
+  @override
+  String get mailProblemServer => 'The server refused a command.';
 
   @override
   String get importPasswordsReading => 'Reading the passwords…';
@@ -9567,6 +9866,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Each Device shows if it is reachable; Sync now syncs with that one at once.';
 
   @override
+  String get spotRunningPause =>
+      'Pause holds a job where it is; Resume goes on from there.';
+
+  @override
   String groomingEmptyPlaces(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -9767,6 +10070,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Another app on the same Wi-Fi sends its records here by a code.';
 
   @override
+  String get spotImportsMail =>
+      'Forward Mails to a mailbox of your own, and they come in as Notes.';
+
+  @override
   String get spotAxtRemember =>
       'Ticked, this app\'s later files come in without asking.';
 
@@ -9837,6 +10144,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotDashboardFavourites =>
       'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.';
+
+  @override
+  String get spotDashboardPlaceWidget =>
+      'A home screen widget opens an Area, Topic or Note with one tap.';
+
+  @override
+  String get spotAskWidget =>
+      'Put the Ask widget on your home screen to ask with one tap.';
 
   @override
   String get dashboardLogins => 'Logins';

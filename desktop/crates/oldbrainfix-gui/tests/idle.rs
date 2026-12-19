@@ -1,6 +1,6 @@
 //! An idle window asks for no frames it does not need (#292): a sync
 //! running while the window is hidden into the tray draws nothing and asks
-//! for nothing, and shown, its line asks at its own pace.
+//! for nothing, and shown, its icon asks at its own pace.
 
 #![allow(
     clippy::unwrap_used,
@@ -59,7 +59,7 @@ fn while_syncing<T>(syncing: &Syncing, look: impl FnOnce() -> T) -> T {
     let (done, finish) = channel::<()>();
     std::thread::scope(|s| {
         s.spawn(move || {
-            syncing.during(|| {
+            syncing.during(oldbrainfix_gui::auto_sync::FOLDER, || {
                 started.send(()).ok();
                 finish.recv().ok();
             })
@@ -87,12 +87,12 @@ fn a_sync_in_a_hidden_window_asks_for_no_frames() -> TestResult {
 }
 
 #[test]
-fn a_sync_in_a_shown_window_draws_its_line() -> TestResult {
+fn a_sync_in_a_shown_window_draws_its_icon() -> TestResult {
     let store = device()?;
     let syncing = Syncing::default();
     let mut app = App::new(store.clone(), "en");
     app.set_syncing(syncing.clone());
-    // The line's own pace is tested in sync_line.rs; the harness predicts
+    // The icon's own pace is tested in activity_icon.rs; the harness predicts
     // a long frame, under which any short pace reads as none.
     let causes = while_syncing(&syncing, || {
         let mut harness = harness(app);
@@ -101,8 +101,8 @@ fn a_sync_in_a_shown_window_draws_its_line() -> TestResult {
     });
     let named: Vec<String> = causes.iter().map(|c| format!("{c:?}")).collect();
     assert!(
-        named.iter().any(|c| c.contains("sync_line.rs")),
-        "the line asks for its frames: {named:?}"
+        named.iter().any(|c| c.contains("activity_icon.rs")),
+        "the icon asks for its frames: {named:?}"
     );
     Ok(())
 }

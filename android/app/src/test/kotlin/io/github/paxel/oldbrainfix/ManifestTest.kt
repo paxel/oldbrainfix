@@ -117,6 +117,22 @@ class ManifestTest {
     }
 
     @Test
+    fun aPlaceWidgetsTapLandsOnAnActivityNoOtherAppStartsAndItsPickerOnlyTheLauncher() {
+        // obf-1329: the tap tells MainActivity in the app's own process.
+        val tap = activity(".PlaceTapActivity")
+        assertEquals("false", tap.getAttributeNS(android, "exported"))
+        assertEquals("true", tap.getAttributeNS(android, "noHistory"))
+        assertEquals("@android:style/Theme.NoDisplay", tap.getAttributeNS(android, "theme"))
+        assertTrue(elements(tap, "intent-filter").isEmpty())
+        // The launcher starts the picker as the widget is placed.
+        val pick = activity(".PlaceWidgetConfigure")
+        val actions = elements(pick, "action").map { it.getAttributeNS(android, "name") }
+        assertEquals(listOf("android.appwidget.action.APPWIDGET_CONFIGURE"), actions)
+        val widget = File("src/main/res/xml/widget_place.xml").readText()
+        assertTrue(widget.contains("android:configure=\"io.github.paxel.oldbrainfix.PlaceWidgetConfigure\""))
+    }
+
+    @Test
     fun theOnlyExportedReceiverListensForTheRearmBroadcasts() {
         val exported = elements(manifest.documentElement, "receiver")
             .filter { it.getAttributeNS(android, "exported") != "false" }

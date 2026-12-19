@@ -59,6 +59,7 @@ pub mod legacy;
 pub mod legacy_space;
 pub mod legacy_transfer;
 pub mod logins;
+pub mod mail;
 pub mod markdown;
 pub mod named_places;
 pub mod note_history;
@@ -151,6 +152,10 @@ pub use imports::{
     EarlierImport, ImportFile, ImportSourceKind, ImportSummary, ImportedFrom, ImportedLine,
     ImportedLogin, ImportedNote, Imports,
 };
+pub use mail::{
+    ImapMailServer, Mail, MailFetch, MailFetchSummary, MailNote, MailProblem, MailServer,
+    MailServerError, MailboxSetup, fetch_mail,
+};
 pub use named_places::{Coordinates, NamedPlace, NamedPlaces};
 pub use note_history::{NoteChange, NoteChangeKind, NoteHistory};
 pub use notes::{
@@ -170,7 +175,7 @@ pub use pending::{
     AcceptedChanges, KeptEdit, PendingChange, PendingDraft, PendingEntry, PendingSet,
 };
 pub use people::{NoteAccess, PersonFilter, PersonTaken};
-pub use person_settings::PersonSettings;
+pub use person_settings::{DateStyle, PersonSettings};
 pub use places::{
     AREA_ICON_GROUPS, AREA_ICONS, Area, MoveProgress, NotesGo, Places, STARTER_SET, StarterPlace,
     Stopping, Topic,
@@ -186,7 +191,8 @@ pub use sessions::{
     Session, SessionMarks, SessionOccurrence, SessionPick, SessionRule, SessionSetup, Sessions,
 };
 pub use settings::{
-    DeviceSettings, QuickNoteControl, SpeechModelChoice, SpeechModelSource, TextSize, ThemeChoice,
+    DeviceSettings, QuickNoteControl, SnoozeLevel, SpeechModelChoice, SpeechModelSource, TextSize,
+    ThemeChoice,
 };
 pub use shared::{AreaAccess, AreaRole, Grant, Invite, Person};
 pub use shopping_lists::{

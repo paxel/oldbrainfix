@@ -133,6 +133,8 @@ struct Texts {
     escalate: &'static str,
     bell: &'static str,
     listen: &'static str,
+    /// The Settings' Snooze level Depression with its choices (obf-1339).
+    snooze_depression: &'static str,
     /// The Household's lists (#174): a packing Checklist, its first line
     /// its name, a group under one of its Lines; the weekly Shopping
     /// List; a Tally of the pages read in the evenings, with its field
@@ -216,6 +218,7 @@ const EN: Texts = Texts {
     escalate: "Escalate to an urgent alarm with sound",
     bell: "Bell",
     listen: "Listen",
+    snooze_depression: "Depression: 2 h, 4 h, 8 h",
     packing: "Packing for the weekend at the lake\n✓ Toothbrush\nPhone charger\nHiking gear\n  ✓ Boots\n  Rain jacket",
     groceries: "Weekly shopping\nMilk\nBread\nCoffee\nApples\nWashing-up liquid",
     reading: "Reading before bed",
@@ -294,6 +297,7 @@ const DE: Texts = Texts {
     escalate: "Zum dringenden Alarm mit Ton eskalieren",
     bell: "Glocke",
     listen: "Anhören",
+    snooze_depression: "Depression: 2 Std., 4 Std., 8 Std.",
     packing: "Packen fürs Wochenende am See\n✓ Zahnbürste\nLadekabel fürs Handy\nWandersachen\n  ✓ Wanderschuhe\n  Regenjacke",
     groceries: "Wocheneinkauf\nMilch\nBrot\nKaffee\nÄpfel\nSpülmittel",
     reading: "Lesen vor dem Schlafen",
@@ -1022,6 +1026,35 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame("getting-started", "import-keep"),
             )?);
+            // The Mailbox (obf-1323), from the Import page's Mail, filled in.
+            let mut harness = window(texts, language, theme)?;
+            harness.get_by_label(texts.file_menu).click();
+            harness.run();
+            harness.get_by_label(texts.import).click();
+            harness.run();
+            let t = L10n::new(language);
+            harness
+                .get_by_role_and_label(Role::Button, t.import_mail())
+                .click_accesskit();
+            harness.run();
+            for (name, typed) in [
+                (t.mailbox_host(), "imap.example.org"),
+                (t.mailbox_username(), "anna@example.org"),
+            ] {
+                harness.get_by_role_and_label(Role::TextInput, name).click();
+                harness.run();
+                harness.get_by(|n| n.is_focused()).type_text(typed);
+                harness.run();
+            }
+            // Off the field, so no cursor blinks in the frame.
+            harness.get_by_label(t.mailbox_title()).click();
+            harness.run();
+            harness.remove_cursor();
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("getting-started", "import-mail"),
+            )?);
             // A thought typed into the quick note, opened over the Agenda
             // as File ▸ New Note opens it (#146): the Nudge times and Open
             // in the editor show under the text, nothing else (#352).
@@ -1341,6 +1374,23 @@ fn all_guide_frames() -> TestResult {
             problems.extend(match_frame(
                 &mut harness,
                 &box_frame("routines-and-agenda", "ring"),
+            )?);
+            // Snooze's longer choices (obf-1339): the Settings' Alarms
+            // at the Snooze choices, Depression picked.
+            let mut harness = window(texts, language, theme)?;
+            harness.state_mut().open_settings(SettingsGroup::Agenda);
+            harness.run();
+            harness
+                .get_by_role_and_label(Role::RadioButton, texts.snooze_depression)
+                .scroll_to_me();
+            harness.run();
+            harness
+                .get_by_role_and_label(Role::RadioButton, texts.snooze_depression)
+                .click();
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("routines-and-agenda", "snooze-longer"),
             )?);
             // The Ring with a sound of one's own picked as a file
             // (obf-1258): four seconds of a tone, as the file converts.

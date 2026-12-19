@@ -1,3 +1,5 @@
+import 'dates.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
@@ -168,7 +170,7 @@ class _MergeIntoScreenState extends State<MergeIntoScreen>
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    final when = DateFormat.yMd(Localizations.localeOf(context).toString())
+    final when = numericDate(Localizations.localeOf(context).toString())
         .add_Hm();
     return Scaffold(
       appBar: pageBar(

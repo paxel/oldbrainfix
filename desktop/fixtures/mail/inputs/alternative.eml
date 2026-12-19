@@ -1,0 +1,17 @@
+From: carla@example.net
+To: ann@example.org
+Subject: Re: Plans
+Date: Sun, 13 Dec 2026 07:00:00 -0500
+Message-ID: <alt-3@example.net>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="alt"
+
+--alt
+Content-Type: text/plain; charset=utf-8
+
+Plain words that the HTML replaces.
+--alt
+Content-Type: text/html; charset=utf-8
+
+<p>First line</p><p>Second line with <code>code</code></p>
+--alt--

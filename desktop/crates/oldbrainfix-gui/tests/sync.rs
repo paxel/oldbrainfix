@@ -979,7 +979,7 @@ fn the_folder_thread_syncs_at_once_and_on_its_own() -> TestResult {
 }
 
 #[test]
-fn a_folder_round_on_its_own_connection_shows_the_line_then_what_came() -> TestResult {
+fn a_folder_round_on_its_own_connection_shows_the_icon_then_what_came() -> TestResult {
     use oldbrainfix_gui::auto_sync::Syncing;
     use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
     let db = tempfile::tempdir()?;
@@ -1014,16 +1014,13 @@ fn a_folder_round_on_its_own_connection_shows_the_line_then_what_came() -> TestR
     harness.step();
     assert!(harness.query_by_label("Syncing…").is_none());
     assert!(!shows(&harness, "Through the folder"));
-    // While a sync runs, the line lies along the menu bar's bottom edge,
-    // across the window, and the window keeps drawing.
-    syncing.during(|| -> TestResult {
+    // While a sync runs, the activity icon stands in the menu bar, and
+    // the window keeps drawing.
+    syncing.during(oldbrainfix_gui::auto_sync::FOLDER, || -> TestResult {
         harness.step();
-        let line = harness.get_by_label("Syncing…").rect();
+        let icon = harness.get_by_label("Syncing…").rect();
         let file = harness.get_by_label("File").rect();
-        assert!(line.top() >= file.bottom());
-        assert!((line.height() - oldbrainfix_gui::sync_line::HEIGHT).abs() < 0.01);
-        // The bar's width, inside the window's margin of 8.
-        assert!((line.width() - (1280.0 - 16.0)).abs() < 0.01);
+        assert!(icon.top() < file.bottom() && icon.bottom() > file.top());
         harness.step();
         assert!(harness.query_by_label("Syncing…").is_some());
         Ok(())
@@ -1068,6 +1065,48 @@ fn a_folder_round_on_its_own_connection_shows_the_line_then_what_came() -> TestR
     harness.step();
     assert!(shows(&harness, "Through the folder"));
     assert!(harness.query_by_label("Syncing…").is_none());
+    Ok(())
+}
+
+#[test]
+fn a_sync_shows_the_icon_at_the_bars_right_end_whose_click_opens_running() -> TestResult {
+    let syncing = Syncing::default();
+    let mut app = App::new(Arc::new(store(1)?), "en");
+    app.set_syncing(syncing.clone());
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1280.0, 900.0))
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show(ui);
+            },
+            app,
+        );
+    harness.step();
+    harness.step();
+    assert!(harness.query_by_label("Syncing…").is_none(), "idle: none");
+    let idle = harness.get_by_label("File").rect();
+    syncing.during(oldbrainfix_gui::auto_sync::FOLDER, || -> TestResult {
+        harness.step();
+        let icon = harness.get_by_label("Syncing…").rect();
+        let file = harness.get_by_label("File").rect();
+        // The bar keeps its height: nothing under it moves.
+        assert_eq!(file, idle);
+        // In the bar's row, at its right end: inside the window's margin
+        // of 8 and the bar's own of 8.
+        assert!(icon.top() < file.bottom() && icon.bottom() > file.top());
+        assert!(icon.left() > file.right());
+        assert!(icon.right() > 1280.0 - 16.0 - 1.0, "{icon:?}");
+        assert!(icon.right() <= 1280.0 - 8.0 + 0.01, "{icon:?}");
+        assert!(icon.width() <= oldbrainfix_gui::activity_icon::SIDE + 0.01);
+        // A click on it opens the page Running (obf-1078).
+        harness.get_by_label("Syncing…").click();
+        harness.step();
+        harness.step();
+        assert_eq!(harness.state().page(), Some(Page::Running));
+        Ok(())
+    })?;
     Ok(())
 }
 

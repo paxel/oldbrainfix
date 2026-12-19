@@ -84,6 +84,9 @@ use oldbrainfix_core::app_link::AppLink;
 use oldbrainfix_core::ask::{self, Conversation, Provider, ToolCall};
 use oldbrainfix_core::ask_thread;
 use oldbrainfix_core::axt::nearby::{NearbyRefused, NearbySend, NearbySent, NearbyTake};
+use oldbrainfix_core::axt::profile::{
+    ProfileExchange, ProfileExchangeEnd, ProfileExchanged, ProfileScan,
+};
 use oldbrainfix_core::backup;
 use oldbrainfix_core::bundle::BundleResult;
 use oldbrainfix_core::cards::{self, CardOpened};
@@ -113,17 +116,18 @@ use oldbrainfix_core::vcards::{self, PersonCards};
 use oldbrainfix_core::{
     AREA_ICON_GROUPS, AgendaRow, Alarms, Area, AreaAccess, AreaRole, Attachment, Blob, BoxState,
     Boxes, CaptureContext, CapturedDetail, CardTaken, Checklist, ChecklistAgendaRow, Checklists,
-    ClockTime, Coordinates, Day, DeviceSettings, Frog, Frogs, FrogsToday, Importance, Invite, Line,
-    ListOnAgenda, MissedSummary, Note, NoteHistory, Notes, NotesGo, Occurrence, OpenOccurrence,
-    OwnProfile, Person, PersonFilter, PersonSettings, Places, Profile, QuietHours, Routine,
-    RoutineOccurrence, Routines, Search, Section, SessionSetup, Sessions, ShoppingLine,
-    ShoppingList, ShoppingLists, ShoppingOnAgenda, ShownBox, SpeechModelChoice, SpeechModelSource,
-    Store, Tallies, TextSize, ThemeChoice, Topic, UnitSystem, bundle, extracted_text, markdown,
-    text_boxes, text_format,
+    ClockTime, Coordinates, DateStyle, Day, DeviceSettings, Frog, Frogs, FrogsToday, Importance,
+    Invite, Line, ListOnAgenda, MissedSummary, Note, NoteHistory, Notes, NotesGo, Occurrence,
+    OpenOccurrence, OwnProfile, Person, PersonFilter, PersonSettings, Places, Profile, QuietHours,
+    Routine, RoutineOccurrence, Routines, Search, Section, SessionSetup, Sessions, ShoppingLine,
+    ShoppingList, ShoppingLists, ShoppingOnAgenda, ShownBox, SnoozeLevel, SpeechModelChoice,
+    SpeechModelSource, Store, Tallies, TextSize, ThemeChoice, Topic, UnitSystem, bundle,
+    extracted_text, markdown, text_boxes, text_format,
 };
 
 use crate::about_view;
 use crate::account_view::{self, AccountAction, AccountShown, TransactionForm};
+use crate::activity_icon;
 use crate::add_to_note::{self, NoteAsk, NotePicker};
 use crate::ai_view::{self, AiAction, Client, ReviewShown};
 use crate::alerts::{AgendaWanted, CATCH_UP_KEY, CHANGES_KEY, Event, NUDGE_KEY, OccurrenceWanted};
@@ -183,6 +187,8 @@ use crate::legacy_view;
 use crate::line_editing::{Listed, TypedLines};
 use crate::login;
 use crate::login_view::{self, LoginAsk, LoginCard, LoginShown};
+use crate::mail_fetch::{self, MailFetching, MailServerMaker};
+use crate::mailbox_view::{self, MailboxAsk, MailboxForm};
 use crate::make_login;
 use crate::md_view;
 use crate::media::{
@@ -206,7 +212,9 @@ use crate::paste;
 use crate::person_note_view::{self, PersonAsk, PersonShown};
 use crate::person_view::{self, Comparing, PersonAction, PersonView, SendBack};
 use crate::photo_out;
-use crate::profile_view::{self, CardForm, ProfileAction, ProfileView, Square};
+use crate::profile_view::{
+    self, CardForm, ExchangeFailed, ExchangeShown, ProfileAction, ProfileView, Square,
+};
 use crate::read_pages;
 use crate::read_text;
 use crate::relations_view::{self, KindAsk};
@@ -228,7 +236,6 @@ use crate::speech::{self, SpeechModel, Status as SpeechStatus};
 use crate::spotlight::{self, Spotlights};
 use crate::starter_set_view;
 use crate::statement_view::{self, ColumnsForm};
-use crate::sync_line;
 use crate::sync_view::{
     JoinFailure, Joiner, SyncAction, SyncHost, bundle_import_why, bundle_result_text, device_name,
     import_bundle_result, offer_refusal, update_notice_text,
@@ -396,7 +403,7 @@ pub enum Page {
     /// Device. It hosts while it shows, as Sync does.
     Pair,
     /// Every job running beside the window, with Abort (obf-1078); View ▸
-    /// Running, and a click on the line under the menu bar.
+    /// Running, and a click on the activity icon in the menu bar.
     Running,
     /// The person's categories of Transactions (obf-1246), from the
     /// Finances page (obf-1283).
@@ -408,6 +415,9 @@ pub enum Page {
     /// dialog's Language of a Code text, out of the Settings since
     /// obf-1285.
     CodeLanguages,
+    /// The Mailbox Mails are fetched from (obf-1323): File ▸ Import…'s
+    /// "Mail", and More… ▸ "Mailbox…" in the Area "Mail"'s menu.
+    Mailbox,
 }
 
 /// An action a click starts that runs on beside the window, or holds
@@ -435,6 +445,18 @@ enum Slow {
     Backup,
     /// A shared folder's sync round run by the window itself.
     FolderRound,
+}
+
+/// Which side of an exchange of Profiles nearby ended (obf-1332,
+/// obf-1331), and so where it says how.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ExchangeSide {
+    /// The own QR on the page to exchange in person, listening.
+    Listening,
+    /// The other Device's code typed under the QR on that page.
+    Typed,
+    /// The other Device's code pasted into People's "Their Profile link".
+    Pasted,
 }
 
 /// How a click on a card selects (#148): a plain click this card alone,
@@ -815,7 +837,7 @@ impl PackDid {
 }
 
 /// What a Pack's work off the window's thread is doing: opening a Pack,
-/// which the line under the menu bar says, saving one, which greys
+/// which the activity icon in the menu bar says, saving one, which greys
 /// Save…, or reading a Backup opened (#285), which its page shows; or
 /// saving an AXT file (obf-1145).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1188,6 +1210,8 @@ struct View {
     /// Whether the person chose Advanced (#197): only then are Tallies,
     /// Sessions, Frogs and Topics made, the format bar and roles offered.
     advanced: bool,
+    /// How the person writes dates (obf-1328).
+    date_style: oldbrainfix_core::DateStyle,
     /// What this Device's quick note shows (#142).
     capture_quick: QuickNote,
     /// The Shopping Lists a Note open in the Note dialog can go into, by
@@ -1429,6 +1453,9 @@ enum Dialog {
     /// "Remove the one-time code?" of the Login with this id (obf-1196),
     /// which no step undoes.
     RemoveOneTimeCode(String),
+    /// "Remove the Mailbox?" (obf-1323): fetching ends on all own
+    /// Devices, the password goes; the Area "Mail" and its Notes stay.
+    RemoveMailbox,
     /// The Import columns of a CSV statement picked for an Account
     /// (obf-1247), as picked so far.
     ImportColumns(Box<ColumnsForm>),
@@ -1731,10 +1758,8 @@ enum Dialog {
         asking: Option<Asking>,
         back: SendBack,
     },
-    /// The own Profile card as a QR (#107).
-    ProfileQr {
-        link: String,
-    },
+    /// The own Profile's QR of an exchange nearby (#107, obf-1332).
+    ProfileQr(Box<ExchangeShown>),
     /// Whether every change of the AI Task is rejected (#112).
     RejectAi,
     /// "Delete 128 Notes and 4 Routines for good?" (obf-1095): whether
@@ -1973,6 +1998,13 @@ enum Action {
     ClosePage,
     /// Abort or Go on on the page Running (obf-1078).
     Running(running::Act),
+    /// File ▸ Import…'s "Mail" and the Area "Mail"'s "Mailbox…"
+    /// (obf-1323): the Mailbox page, its fields as set up.
+    OpenMailbox,
+    /// What was clicked on the Mailbox page (obf-1323).
+    Mailbox(MailboxAsk),
+    /// "Remove the Mailbox?" answered with Remove (obf-1323).
+    RemoveMailbox,
     /// Unsorted's "+", the Dashboard's Text (obf-1277) and the files
     /// dropped: the quick note's dialog (#146), the cursor in its field.
     NewNote,
@@ -2748,6 +2780,8 @@ enum Setting {
     Alerts(bool),
     Autostart(bool),
     Renag(i64),
+    /// How long Snooze's choices wait (obf-1339).
+    SnoozeLevel(SnoozeLevel),
     NudgeRepeat(i64),
     QuietOn(bool),
     Quiet(QuietHours),
@@ -2775,6 +2809,9 @@ enum Setting {
     /// Simple or Advanced: the person's, on all of their own Devices
     /// (#197).
     Advanced(bool),
+    /// How dates are written: the person's, on all of their own Devices
+    /// (obf-1328).
+    DateStyle(DateStyle),
     /// Whether the quick note shows the three Nudge buttons (#142).
     QuickNoteNudgeButtons(bool),
     /// The main switch "AI (experimental)" (#334).
@@ -3170,8 +3207,8 @@ pub struct App {
     /// Tells the folder thread to sync now; without one, the window
     /// syncs itself.
     folder_wanted: Option<Arc<AtomicBool>>,
-    /// Whether a sync of this Device runs, for the line under the menu
-    /// bar (#225).
+    /// Whether a sync of this Device runs, for the activity icon in the
+    /// menu bar (#225, obf-1326).
     syncing: Option<Syncing>,
     /// Where the Agenda is read off the window's thread (#207); without
     /// it, the window reads it itself.
@@ -3229,6 +3266,9 @@ pub struct App {
     /// The jobs Abort stopped on the page Running (obf-1078), while the
     /// app runs.
     stopped_jobs: running::Stopped,
+    /// The readers Abort stopped until the next start (obf-1325); the
+    /// others stopped are held by Pause.
+    aborted_readers: Vec<enrich::Kind>,
     /// Asks the system's dialog for the folder a vault goes into, or is
     /// rebuilt from (#267).
     vault_picker: FolderPicker,
@@ -3236,7 +3276,7 @@ pub struct App {
     vault: VaultJob,
     /// Asks where to save a Sent Item.
     item_saver: FileSaver,
-    /// Asks where to save the own Profile card file (#144).
+    /// Asks where to save the own Profile's AXT file (#144, obf-1332).
     card_saver: FileSaver,
     /// Asks where to save a Pack and which one to open (#165).
     pack_saver: FileSaver,
@@ -3264,6 +3304,13 @@ pub struct App {
     nearby_send: Option<NearbySend>,
     /// Where to listen for apps nearby; the core's choice when `None`.
     nearby_address: Option<std::net::IpAddr>,
+    /// Listening for a Device that scans the own Profile's QR while it
+    /// shows (obf-1332).
+    profile_exchange: Option<ProfileExchange>,
+    /// The code of another Device's Profile QR, typed on the page to
+    /// exchange in person or pasted under People, while it connects
+    /// (obf-1332, obf-1331), when it began and where.
+    profile_scan: Option<(ProfileScan, std::time::Instant, ExchangeSide)>,
     /// Asks where to save a calendar file, of one Routine or of all.
     calendar_saver: FileSaver,
     /// Asks where to save a Note as Markdown (#129).
@@ -3439,6 +3486,17 @@ pub struct App {
     /// (obf-1202): "Legacy of Ann". Nothing of it then syncs, pairs,
     /// asks AI or opens windows of its own.
     legacy_space: Option<String>,
+    /// Mail fetched from the Mailbox (obf-1323): the fetch running, by
+    /// "Fetch now" or the rhythm's thread the app shares it with, and what
+    /// the last came to.
+    mail: MailFetching,
+    /// How many fetches had ended as the window read the log last.
+    mail_seen: u64,
+    /// The Mailbox page as typed (obf-1323).
+    mailbox: MailboxForm,
+    /// The id of the Area "Mail" of the Mailbox set up, as read with the
+    /// view: its menu offers "Mailbox…".
+    mail_area: Option<String>,
 }
 
 /// A Legacy space in a window of its own (obf-1202): the App over its
@@ -3710,13 +3768,6 @@ fn item_dialog(title: &str) -> rfd::FileDialog {
         .add_filter(oldbrainfix_core::APP_NAME, &[sent::EXTENSION])
 }
 
-/// The save dialog's filter for a Profile card file (#144).
-fn card_dialog(title: &str) -> rfd::FileDialog {
-    rfd::FileDialog::new()
-        .set_title(title)
-        .add_filter(oldbrainfix_core::APP_NAME, &[cards::EXTENSION])
-}
-
 /// The save dialog for the photo to be saved as `name`, filtered by its
 /// ending (#149).
 fn photo_dialog(title: &str, name: &str) -> rfd::FileDialog {
@@ -3772,7 +3823,7 @@ impl App {
     /// store `open` hands it each time ([`App::set_agenda_store`]), so
     /// that the window's first frame waits for no read of it. Its first
     /// read starts with that frame, once what the window is set up with
-    /// is written; the line under the menu bar moves until it is in.
+    /// is written; the activity icon in the menu bar turns until it is in.
     pub fn opening(
         store: impl Into<Arc<Store>>,
         locale: &str,
@@ -3996,10 +4047,11 @@ impl App {
             trash_emptying: TrashEmptying::default(),
             grooming: GroomingPlace::default(),
             stopped_jobs: running::Stopped::default(),
+            aborted_readers: Vec::new(),
             vault_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).picked_folder()),
             vault: VaultJob::default(),
             item_saver: Box::new(|title, name| item_dialog(title).set_file_name(name).saved_file()),
-            card_saver: Box::new(|title, name| card_dialog(title).set_file_name(name).saved_file()),
+            card_saver: Box::new(|title, name| axt_dialog(title).set_file_name(name).saved_file()),
             pack_saver: Box::new(|title, name| pack_dialog(title).set_file_name(name).saved_file()),
             axt_saver: Box::new(|title, name| axt_dialog(title).set_file_name(name).saved_file()),
             vcard_picker: Box::new(|title| vcard_dialog(title).picked_file()),
@@ -4024,6 +4076,8 @@ impl App {
             nearby_take: None,
             nearby_send: None,
             nearby_address: None,
+            profile_exchange: None,
+            profile_scan: None,
             calendar_saver: Box::new(|title, name| {
                 calendar_dialog(title).set_file_name(name).saved_file()
             }),
@@ -4114,6 +4168,10 @@ impl App {
             legacy_opening: None,
             space_windows: Vec::new(),
             legacy_space: None,
+            mail: MailFetching::default(),
+            mail_seen: 0,
+            mailbox: MailboxForm::of(None),
+            mail_area: None,
         };
         app.hotkey_text = DeviceSettings::new(&app.store)
             .capture_hotkey()
@@ -5047,6 +5105,8 @@ impl App {
             Some(TopDialog::Page) if self.page() == Some(Page::Settings) => spotlight::SETTINGS,
             // The paired Devices' Sync now (obf-1298).
             Some(TopDialog::Page) if self.page() == Some(Page::Sync) => spotlight::SYNC,
+            // The first job's Pause or Resume (obf-1325).
+            Some(TopDialog::Page) if self.page() == Some(Page::Running) => spotlight::RUNNING,
             // The Finances page's Categories (obf-1283).
             Some(TopDialog::Page) if self.page() == Some(Page::Categories) => spotlight::FINANCES,
             // Out of the Settings (obf-1285).
@@ -5787,19 +5847,41 @@ impl App {
     fn jobs(&self) -> Vec<Job> {
         let t = self.t;
         let mut jobs = Vec::new();
-        if let Some(syncing) = self.syncing.as_ref().filter(|s| s.running()) {
-            jobs.push(Job {
-                id: JobId::Sync,
-                what: t.running_sync().to_string(),
-                far: None,
-                since: syncing.since(),
-                abort: if syncing.paused() {
-                    Abort::Stopping
-                } else {
-                    Abort::Offered
-                },
-                abort_does: Some(t.running_sync_abort().to_string()),
-            });
+        // A row for each counterpart syncing now (obf-1324), and for each
+        // Pause holds (obf-1325).
+        if let Some(syncing) = self.syncing.as_ref() {
+            let with = syncing.with();
+            let (held, stopped) = (syncing.held(), syncing.stopped());
+            for (id, since) in &with {
+                jobs.push(Job {
+                    id: JobId::Sync(id.clone()),
+                    what: self.sync_what(id),
+                    far: None,
+                    since: Some(*since),
+                    abort: if stopped.contains(id) {
+                        Abort::Stopping
+                    } else if held.contains(id) {
+                        Abort::Pausing
+                    } else {
+                        Abort::Offered
+                    },
+                    abort_does: Some(t.jobs_sync_abort().to_string()),
+                    pausable: true,
+                    paused: false,
+                });
+            }
+            for id in held.iter().filter(|id| !with.iter().any(|(w, _)| w == *id)) {
+                jobs.push(Job {
+                    id: JobId::Sync(id.clone()),
+                    what: self.sync_what(id),
+                    far: None,
+                    since: None,
+                    abort: Abort::Offered,
+                    abort_does: Some(t.jobs_sync_abort().to_string()),
+                    pausable: true,
+                    paused: true,
+                });
+            }
         }
         if let Some(kind) = self.import.kind() {
             jobs.push(Job {
@@ -5816,10 +5898,26 @@ impl App {
                     Abort::Offered
                 },
                 abort_does: Some(t.running_import_abort().to_string()),
+                pausable: true,
+                paused: self.import.paused(),
             });
         }
         for (enricher, kind) in self.enrichers() {
+            let aborted = self.aborted_readers.contains(&kind);
             let Some((since, done, of)) = enricher.busy() else {
+                // Held by Pause, nothing being read (obf-1325).
+                if enricher.stopped() && !aborted {
+                    jobs.push(Job {
+                        id: JobId::Reading(kind),
+                        what: reading_what(&t, kind).to_string(),
+                        far: None,
+                        since: None,
+                        abort: Abort::Offered,
+                        abort_does: Some(t.jobs_read_abort().to_string()),
+                        pausable: true,
+                        paused: true,
+                    });
+                }
                 continue;
             };
             jobs.push(Job {
@@ -5827,12 +5925,14 @@ impl App {
                 what: reading_what(&t, kind).to_string(),
                 far: Some(t.running_read(done as i64, of as i64)),
                 since: Some(since),
-                abort: if enricher.stopped() {
-                    Abort::Stopping
-                } else {
-                    Abort::Offered
+                abort: match (enricher.stopped(), aborted) {
+                    (true, true) => Abort::Stopping,
+                    (true, false) => Abort::Pausing,
+                    (false, _) => Abort::Offered,
                 },
-                abort_does: Some(t.running_read_abort().to_string()),
+                abort_does: Some(t.jobs_read_abort().to_string()),
+                pausable: true,
+                paused: false,
             });
         }
         if let Some(model) = &self.speech
@@ -5864,6 +5964,8 @@ impl App {
                     Abort::Offered
                 },
                 abort_does: None,
+                pausable: true,
+                paused: model.paused(),
             });
         }
         for deleting in self.deletions.list() {
@@ -5879,6 +5981,8 @@ impl App {
                     Abort::Offered
                 },
                 abort_does: Some(t.running_area_abort().to_string()),
+                pausable: false,
+                paused: false,
                 id: JobId::AreaDeletion(deleting.area_id),
             });
         }
@@ -5891,6 +5995,29 @@ impl App {
                 since: Some(since),
                 abort: Abort::No,
                 abort_does: None,
+                pausable: false,
+                paused: false,
+            });
+        }
+        // Mail fetched from the Mailbox (obf-1323), by Fetch now or the
+        // rhythm.
+        if self.mail.running() {
+            jobs.push(Job {
+                id: JobId::Mail,
+                what: t.jobs_mail().to_string(),
+                far: self
+                    .mail
+                    .progress()
+                    .map(|(done, of)| t.jobs_mail_fetched(done as i64, of as i64)),
+                since: self.mail.since(),
+                abort: if self.mail.aborting() {
+                    Abort::Stopping
+                } else {
+                    Abort::Offered
+                },
+                abort_does: Some(t.jobs_mail_abort().to_string()),
+                pausable: false,
+                paused: false,
             });
         }
         for opening in self
@@ -5905,6 +6032,8 @@ impl App {
                 since: Some(opening.since),
                 abort: Abort::Offered,
                 abort_does: Some(t.running_pack_abort().to_string()),
+                pausable: false,
+                paused: false,
             });
         }
         for opening in self
@@ -5919,6 +6048,8 @@ impl App {
                 since: Some(opening.since),
                 abort: Abort::Offered,
                 abort_does: Some(t.desk_running_axt_abort().to_string()),
+                pausable: false,
+                paused: false,
             });
         }
         // The window waits for it: no Abort.
@@ -5930,40 +6061,50 @@ impl App {
                 since: None,
                 abort: Abort::No,
                 abort_does: None,
+                pausable: false,
+                paused: false,
             });
         }
         jobs
     }
 
-    /// The jobs Abort paused once what was under way ended (obf-1078),
-    /// read from where they pause, each with Go on: the automatic syncs,
-    /// and the reading of Transcripts, Photo Texts and Attachment Texts.
+    /// The jobs Abort stopped until the next start (obf-1325), read from
+    /// where they stop: the syncs that no longer run, and the reading of
+    /// Transcripts, Photo Texts and Attachment Texts.
     fn paused_jobs(&self) -> Vec<Ended> {
         let t = self.t;
-        let mut paused = Vec::new();
-        if self
-            .syncing
-            .as_ref()
-            .is_some_and(|s| s.paused() && !s.running())
-        {
-            paused.push(Ended {
-                id: JobId::Sync,
-                what: t.running_sync().to_string(),
-                said: t.running_sync_paused().to_string(),
-                goes_on: true,
-            });
-        }
-        for (enricher, kind) in self.enrichers() {
-            if enricher.stopped() && enricher.busy().is_none() {
-                paused.push(Ended {
-                    id: JobId::Reading(kind),
-                    what: reading_what(&t, kind).to_string(),
-                    said: t.running_read_stopped().to_string(),
-                    goes_on: true,
+        let mut stopped = Vec::new();
+        if let Some(syncing) = self.syncing.as_ref() {
+            let with = syncing.with();
+            for id in syncing.stopped() {
+                if with.iter().any(|(w, _)| *w == id) {
+                    continue;
+                }
+                stopped.push(Ended {
+                    what: self.sync_what(&id),
+                    said: t.jobs_sync_stopped().to_string(),
+                    id: JobId::Sync(id),
                 });
             }
         }
-        paused
+        for (enricher, kind) in self.enrichers() {
+            if self.aborted_readers.contains(&kind) && enricher.busy().is_none() {
+                stopped.push(Ended {
+                    id: JobId::Reading(kind),
+                    what: reading_what(&t, kind).to_string(),
+                    said: t.jobs_read_stopped().to_string(),
+                });
+            }
+        }
+        stopped
+    }
+
+    /// What the sync with `id` is, as its row names it (obf-1324).
+    fn sync_what(&self, id: &str) -> String {
+        let t = self.t;
+        let who = running::sync_counterpart(&t, &self.store, id)
+            .unwrap_or_else(|_| t.running_sync().to_string());
+        t.jobs_sync_with(&who)
     }
 
     /// The threads reading Transcripts, Photo Texts and Attachment Texts
@@ -6001,6 +6142,13 @@ impl App {
             .unwrap_or_default()
     }
 
+    /// "14:32": when `at` was, as this computer's clock shows it.
+    fn clock_text(&self, at: std::time::Instant) -> String {
+        let ago = chrono::Duration::from_std(at.elapsed()).unwrap_or_default();
+        let then = (self.wall)(self.store.now().saturating_sub(ago));
+        then.format("%H:%M").to_string()
+    }
+
     /// "Since 14:32": when a job started at `at`, as this computer's
     /// clock shows it.
     fn since_text(&self, at: std::time::Instant) -> String {
@@ -6014,10 +6162,10 @@ impl App {
     fn running_act(&mut self, act: running::Act) {
         let t = self.t;
         match act {
-            // Listed as paused once the round under way ended.
-            running::Act::Abort(JobId::Sync) => {
+            // Listed as stopped once the round under way ended.
+            running::Act::Abort(JobId::Sync(id)) => {
                 if let Some(syncing) = &self.syncing {
-                    syncing.pause();
+                    syncing.abort(&id);
                 }
             }
             // Said once it has stopped, with how far it came.
@@ -6027,6 +6175,9 @@ impl App {
                 if let Some((enricher, _)) = self.enrichers().into_iter().find(|(_, k)| *k == kind)
                 {
                     enricher.stop();
+                }
+                if !self.aborted_readers.contains(&kind) {
+                    self.aborted_readers.push(kind);
                 }
             }
             running::Act::Abort(JobId::SpeechModel) => {
@@ -6048,7 +6199,6 @@ impl App {
                         }
                         .to_string(),
                         said: t.running_model_stopped().to_string(),
-                        goes_on: false,
                     });
                 }
             }
@@ -6064,7 +6214,6 @@ impl App {
                     id: JobId::PackOpening,
                     what: t.pack_opening().to_string(),
                     said: t.running_pack_stopped().to_string(),
-                    goes_on: false,
                 });
             }
             running::Act::Abort(JobId::AxtOpening) => {
@@ -6079,19 +6228,108 @@ impl App {
                     id: JobId::AxtOpening,
                     what: t.desk_axt_opening().to_string(),
                     said: t.desk_running_axt_stopped().to_string(),
-                    goes_on: false,
                 });
             }
+            // What was taken stays; the rest waits for the next fetch,
+            // listed as stopped once it ended (obf-1323).
+            running::Act::Abort(JobId::Mail) => self.mail.abort(),
             running::Act::Abort(JobId::AgendaRead | JobId::TrashEmptying) => {}
-            running::Act::GoOn(JobId::Sync) => self.sync_goes_on(),
-            running::Act::GoOn(JobId::Reading(kind)) => {
+            running::Act::Pause(JobId::Sync(id)) => {
+                if let Some(syncing) = &self.syncing {
+                    syncing.pause(&id);
+                }
+            }
+            running::Act::Resume(JobId::Sync(id)) => {
+                if let Some(syncing) = &self.syncing {
+                    syncing.resume(&id);
+                }
+            }
+            running::Act::Pause(JobId::Import) => self.import.pause(),
+            running::Act::Resume(JobId::Import) => self.import.resume(),
+            running::Act::Pause(JobId::Reading(kind)) => {
+                if let Some((enricher, _)) = self.enrichers().into_iter().find(|(_, k)| *k == kind)
+                {
+                    enricher.stop();
+                }
+            }
+            running::Act::Resume(JobId::Reading(kind)) => {
                 if let Some((enricher, _)) = self.enrichers().into_iter().find(|(_, k)| *k == kind)
                 {
                     enricher.go_on();
                 }
             }
-            // Only those two pause.
-            running::Act::GoOn(_) => {}
+            running::Act::Pause(JobId::SpeechModel) => {
+                if let Some(model) = &self.speech {
+                    model.pause();
+                }
+            }
+            running::Act::Resume(JobId::SpeechModel) => {
+                if let Some(model) = &self.speech {
+                    model.resume();
+                }
+            }
+            // The others do not pause (obf-1325).
+            running::Act::Pause(_) | running::Act::Resume(_) => {}
+        }
+    }
+
+    /// Does what the Mailbox page asked (obf-1323): Save sets the Mailbox
+    /// up as typed for all own Devices, an empty password keeping the one
+    /// there, and a setup refused says so under the fields; Remove asks
+    /// once; Fetch now saves first what was typed, then fetches beside
+    /// the window, unless a fetch runs, or says that no Mailbox with a
+    /// password is set up.
+    fn mailbox_action(&mut self, asked: MailboxAsk) -> oldbrainfix_core::Result<()> {
+        match asked {
+            MailboxAsk::Save => {
+                self.save_mailbox()?;
+            }
+            MailboxAsk::Remove => self.dialog = Some(Dialog::RemoveMailbox),
+            // What was typed is saved first, as on the phone.
+            MailboxAsk::FetchNow => {
+                if self.mailbox.changed() && !self.save_mailbox()? {
+                    return Ok(());
+                }
+                if mail_fetch::set_up(&self.store) {
+                    let open = self.import_store();
+                    self.mail.start(open);
+                } else {
+                    self.mail.not_set_up();
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Sets the Mailbox up as typed on its page (obf-1323) for all own
+    /// Devices, an empty password keeping the one there; whether it was
+    /// kept. What the core refuses is said under the fields.
+    fn save_mailbox(&mut self) -> oldbrainfix_core::Result<bool> {
+        let form = &self.mailbox;
+        let Some(port) = form.port_number() else {
+            self.mailbox.refused = true;
+            self.mailbox.saved = false;
+            return Ok(false);
+        };
+        let saved = oldbrainfix_core::Mail::new(&self.store).set_up(
+            &form.host,
+            port,
+            &form.username,
+            form.new_password(),
+        );
+        match saved {
+            Ok(setup) => {
+                self.mailbox = MailboxForm::of(Some(&setup));
+                self.mailbox.saved = true;
+                self.refresh();
+                Ok(true)
+            }
+            Err(oldbrainfix_core::Error::Invalid(_)) => {
+                self.mailbox.refused = true;
+                self.mailbox.saved = false;
+                Ok(false)
+            }
+            Err(e) => Err(e),
         }
     }
 
@@ -6105,7 +6343,6 @@ impl App {
             id: JobId::Import,
             what,
             said: said.clone(),
-            goes_on: false,
         });
         match &mut self.notice_dialog {
             Some((notice, Dialog::Imported { details, .. })) => {
@@ -6427,6 +6664,15 @@ impl App {
     /// the click.
     fn axt_read(&mut self, read: std::result::Result<oldbrainfix_core::axt::AxtFile, String>) {
         let t = self.t;
+        // A file of Profile cards (obf-1332, ADR 0088) opens each as a
+        // card file does, never its dialog.
+        let read = match read {
+            Ok(file) if !file.profile_cards.is_empty() => {
+                self.axt_profiles(&file);
+                return;
+            }
+            read => read,
+        };
         let shown = read.and_then(|file| {
             let places = axt_view::places_for(&t, &self.store, &self.view.areas, &file)
                 .map_err(|e| e.to_string())?;
@@ -6447,6 +6693,21 @@ impl App {
                 format!("axt: {e}"),
             ),
         }
+    }
+
+    /// Opens each Profile card of the AXT file `file` (obf-1332) as a
+    /// card file opens: the person's Profile, or that nobody was added,
+    /// why behind the click.
+    fn axt_profiles(&mut self, file: &oldbrainfix_core::axt::AxtFile) {
+        let shown = self.store.axt_open_profiles(file).and_then(|opened| {
+            opened
+                .into_iter()
+                .try_for_each(|opened| self.card_opened(opened))
+        });
+        if let Err(e) = shown {
+            self.announce_card_not_added(CardTaken::Unreadable, e.to_string());
+        }
+        self.refresh();
     }
 
     /// Take it (obf-1146): the records ticked become Notes where picked,
@@ -6719,6 +6980,249 @@ impl App {
                 fix: fix.to_string(),
                 details: format!("nearby: {details}"),
             });
+        }
+    }
+
+    /// "Exchange in person" (#107, obf-1332, obf-1331): listens for a
+    /// Device that scans the own Profile's code and shows it on the page
+    /// that also takes the other Device's code; no card made yet, or no
+    /// listening, is announced, why behind the click.
+    fn show_exchange(&mut self) {
+        let t = self.t;
+        // One listening at a time: the one before ends with its QR.
+        self.end_exchange();
+        match self.store.profile_exchange(self.nearby_address) {
+            Ok(Some(exchange)) => {
+                let shown = ExchangeShown {
+                    code: exchange.code().to_string(),
+                    ..ExchangeShown::default()
+                };
+                self.profile_exchange = Some(exchange);
+                self.dialog = Some(Dialog::ProfileQr(Box::new(shown)));
+            }
+            Ok(None) => self.announce_card_not_made(),
+            Err(e) => self.announce_failure(
+                t.desk_exchange_not_listening(),
+                t.desk_exchange_not_listening_title(),
+                (
+                    t.nearby_not_listening_cause(),
+                    t.desk_exchange_not_listening_fix(),
+                ),
+                format!("profile exchange: {e}"),
+            ),
+        }
+    }
+
+    /// Ends listening for the own Profile's QR, what came meanwhile taken
+    /// in; a failure to do so is kept for the details.
+    fn end_exchange(&mut self) {
+        let Some(exchange) = self.profile_exchange.take() else {
+            return;
+        };
+        match exchange.close(&self.store) {
+            Ok(ended) => {
+                if ended.iter().any(|e| e.taken.is_some()) {
+                    self.refresh();
+                }
+            }
+            Err(e) => self.error = Some(format!("profile exchange: {e}")),
+        }
+    }
+
+    /// The code of another Device's Profile QR, typed on the page to
+    /// exchange in person (obf-1331) or pasted under People's "Add a
+    /// person from a link" (obf-1332): connects to it to exchange both
+    /// Profiles; a Device that makes no card yet is announced, and one
+    /// already connecting waits.
+    fn scan_exchange(&mut self, side: ExchangeSide) -> oldbrainfix_core::Result<()> {
+        if self.profile_scan.is_some() {
+            return Ok(());
+        }
+        let code = match (side, &mut self.dialog) {
+            (ExchangeSide::Typed, Some(Dialog::ProfileQr(shown))) => {
+                shown.typed_failed = None;
+                shown.exchanging = true;
+                shown.typed.trim().to_string()
+            }
+            (ExchangeSide::Typed, _) => return Ok(()),
+            _ => {
+                self.card_form.answer = None;
+                self.card_form.failed = None;
+                self.card_form.exchanging = true;
+                self.card_form.link.trim().to_string()
+            }
+        };
+        let scan = self.store.profile_scan(&code, false);
+        if scan.is_err() {
+            self.exchange_waits_no_more(side);
+        }
+        self.profile_scan = Some((scan?, std::time::Instant::now(), side));
+        Ok(())
+    }
+
+    /// The field and the button of the side `side` take a code again: its
+    /// exchange ended, or never began.
+    fn exchange_waits_no_more(&mut self, side: ExchangeSide) {
+        match side {
+            ExchangeSide::Pasted => self.card_form.exchanging = false,
+            ExchangeSide::Typed => {
+                // Also behind a person's Profile an exchange opened.
+                for dialog in [&mut self.dialog, &mut self.dialog_behind] {
+                    if let Some(Dialog::ProfileQr(shown)) = dialog {
+                        shown.exchanging = false;
+                    }
+                }
+            }
+            ExchangeSide::Listening => {}
+        }
+    }
+
+    /// How an exchange of Profiles nearby ended (obf-1332, obf-1331) on
+    /// the side `side`: a person added, updated or kept opens their
+    /// Profile, saying whether the own went across, the code typed or
+    /// pasted emptied; anything else says why, under the QR or under the
+    /// field the code was typed or pasted into, and a Device without a
+    /// card yet is announced.
+    fn exchanged(
+        &mut self,
+        ended: ProfileExchanged,
+        side: ExchangeSide,
+    ) -> oldbrainfix_core::Result<()> {
+        let failed = match (ended.end, ended.taken) {
+            (ProfileExchangeEnd::Exchanged, Some(opened)) => match (opened.taken, opened.id) {
+                (CardTaken::Added | CardTaken::Updated | CardTaken::Unchanged, Some(id)) => {
+                    self.refresh();
+                    match side {
+                        ExchangeSide::Pasted => self.card_form.link.clear(),
+                        ExchangeSide::Typed => {
+                            for dialog in [&mut self.dialog, &mut self.dialog_behind] {
+                                if let Some(Dialog::ProfileQr(shown)) = dialog {
+                                    shown.typed.clear();
+                                }
+                            }
+                        }
+                        ExchangeSide::Listening => {}
+                    }
+                    let back = if ended.sent {
+                        SendBack::Exchanged
+                    } else {
+                        SendBack::NotAcross
+                    };
+                    return self.open_person(id, back);
+                }
+                (taken, _) => ExchangeFailed::Card(taken),
+            },
+            (ProfileExchangeEnd::Exchanged, None) => ExchangeFailed::NothingCame,
+            (ProfileExchangeEnd::OwnDevice, _) => ExchangeFailed::OwnDevice,
+            (ProfileExchangeEnd::NotConnected, _) => ExchangeFailed::NotConnected,
+            (ProfileExchangeEnd::NoCode, _) => ExchangeFailed::NoCode,
+            (ProfileExchangeEnd::NoCard, _) => {
+                self.announce_card_not_made();
+                return Ok(());
+            }
+        };
+        if side == ExchangeSide::Pasted {
+            self.card_form.failed = Some(failed);
+            return Ok(());
+        }
+        // Also behind a person's Profile an exchange before opened.
+        for dialog in [&mut self.dialog, &mut self.dialog_behind] {
+            if let Some(Dialog::ProfileQr(shown)) = dialog {
+                match side {
+                    ExchangeSide::Typed => shown.typed_failed = Some(failed),
+                    _ => shown.failed = Some(failed),
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Exchanges of Profiles nearby, each frame (obf-1332): the own QR's
+    /// listening polled while its dialog shows, also behind a person's
+    /// Profile it opened, and ended with it, however it closed, a code
+    /// typed on it too, as the phone's camera stops; a code typed or
+    /// pasted polled until it ends, closed after half a minute without an
+    /// end, as the phone's scan ends.
+    fn profiles_arrived(&mut self, ctx: &egui::Context) {
+        let pace = std::time::Duration::from_millis(300);
+        let showing = match (&self.dialog, &self.dialog_behind) {
+            (Some(Dialog::ProfileQr(_)), _) => true,
+            // A person's Profile it opened, the QR shown again on Close.
+            (Some(Dialog::Person { .. }), Some(Dialog::ProfileQr(_))) => true,
+            _ => false,
+        };
+        if !showing {
+            self.end_exchange();
+            // Dropped, its connection closes.
+            if matches!(self.profile_scan, Some((_, _, ExchangeSide::Typed))) {
+                self.profile_scan = None;
+            }
+        }
+        if let Some(exchange) = self.profile_exchange.as_mut() {
+            match exchange.poll(&self.store) {
+                Ok(ended) => {
+                    for one in ended {
+                        if let Err(e) = self.exchanged(one, ExchangeSide::Listening) {
+                            self.error = Some(format!("profile exchange: {e}"));
+                        }
+                    }
+                    ctx.request_repaint_after(pace);
+                }
+                Err(e) => {
+                    let t = self.t;
+                    self.profile_exchange = None;
+                    if matches!(self.dialog, Some(Dialog::ProfileQr(_))) {
+                        self.dialog = None;
+                    }
+                    if matches!(self.dialog_behind, Some(Dialog::ProfileQr(_))) {
+                        self.dialog_behind = None;
+                    }
+                    self.announce_failure(
+                        t.desk_exchange_not_listening(),
+                        t.desk_exchange_not_listening_title(),
+                        (
+                            t.nearby_not_listening_cause(),
+                            t.desk_exchange_not_listening_fix(),
+                        ),
+                        format!("profile exchange: {e}"),
+                    );
+                }
+            }
+        }
+        if let Some((scan, began, side)) = self.profile_scan.as_mut() {
+            let side = *side;
+            let waited = began.elapsed();
+            if waited > std::time::Duration::from_secs(30) {
+                scan.close();
+            }
+            let ended = match scan.poll(&self.store) {
+                Ok(Some(ended)) => Some(ended),
+                // Closed and still without an end: given up.
+                Ok(None) if waited > std::time::Duration::from_secs(35) => Some(ProfileExchanged {
+                    end: ProfileExchangeEnd::NotConnected,
+                    taken: None,
+                    sent: false,
+                }),
+                Ok(None) => None,
+                Err(e) => {
+                    self.error = Some(format!("profile scan: {e}"));
+                    Some(ProfileExchanged {
+                        end: ProfileExchangeEnd::NotConnected,
+                        taken: None,
+                        sent: false,
+                    })
+                }
+            };
+            match ended {
+                Some(ended) => {
+                    self.profile_scan = None;
+                    self.exchange_waits_no_more(side);
+                    if let Err(e) = self.exchanged(ended, side) {
+                        self.error = Some(format!("profile scan: {e}"));
+                    }
+                }
+                None => ctx.request_repaint_after(pace),
+            }
         }
     }
 
@@ -7192,11 +7696,12 @@ impl App {
         self.announce_failure(t.card_not_added(), t.card_not_added_title(), why, details);
     }
 
-    /// Saves the own Profile card as a file where the user says (#144),
-    /// answering a card the user opened when `back`; true once saved.
-    /// Nothing asked when no card can be made yet, which is announced.
+    /// Saves the own Profile as an AXT file where the user says (#144,
+    /// obf-1332, ADR 0088), answering a card the user opened when `back`;
+    /// true once saved. Nothing asked when no card can be made yet, which
+    /// is announced.
     fn save_card(&mut self, back: bool) -> oldbrainfix_core::Result<bool> {
-        let Some(bytes) = self.store.profile_card_file(back)? else {
+        let Some(bytes) = self.store.axt_write_profile(back)? else {
             self.announce_card_not_made();
             return Ok(false);
         };
@@ -7205,12 +7710,12 @@ impl App {
             .get()?
             .map(|p| p.name)
             .unwrap_or_default();
-        let file = cards::file_name(profile_view::display_name(&t, &name));
+        let file = cards::axt_file_name(profile_view::display_name(&t, &name));
         let Some(mut path) = (self.card_saver)(t.profile_card_save_title(), &file) else {
             return Ok(false);
         };
-        if path.extension().is_none_or(|e| e != cards::EXTENSION) {
-            path.set_extension(cards::EXTENSION);
+        if path.extension().is_none_or(|e| e != axt_view::EXTENSION) {
+            path.set_extension(axt_view::EXTENSION);
         }
         match std::fs::write(&path, bytes) {
             Ok(()) => Ok(true),
@@ -8008,9 +8513,39 @@ impl App {
         self.folder_wanted = Some(wanted);
     }
 
-    /// Shows the line under the menu bar while `syncing` runs (#225).
+    /// Shows the activity icon in the menu bar while `syncing` runs
+    /// (#225, obf-1326).
     pub fn set_syncing(&mut self, syncing: Syncing) {
         self.syncing = Some(syncing);
+    }
+
+    /// Shares the fetches of Mail with the rhythm's thread (obf-1323), so
+    /// that "Fetch now" never runs beside one of its fetches, and the
+    /// page Running, the activity icon and the Mailbox page show either.
+    pub fn set_mail_fetching(&mut self, fetching: MailFetching) {
+        self.mail = fetching;
+    }
+
+    /// Fetches Mail from the servers `server` makes in place of IMAP
+    /// (obf-1323); tests hand in a fake.
+    pub fn set_mail_server(&mut self, server: MailServerMaker) {
+        self.mail = MailFetching::with_server(server);
+    }
+
+    /// Whether Mail is being fetched (obf-1323).
+    pub fn fetching_mail(&self) -> bool {
+        self.mail.running()
+    }
+
+    /// The Mailbox page as typed (obf-1323), for tests.
+    pub fn mailbox_form(&self) -> &MailboxForm {
+        &self.mailbox
+    }
+
+    /// Opens the Mailbox page (obf-1323) on the Mailbox set up, as
+    /// File ▸ Import…'s "Mail" does.
+    pub fn open_mailbox(&mut self) {
+        self.apply(Action::OpenMailbox);
     }
 
     /// Reads the Agenda on a thread of its own from now on (#207), on the
@@ -8710,10 +9245,10 @@ impl App {
         }
     }
 
-    /// Ends a pause of the automatic syncs Abort began on the page
-    /// Running (obf-1078): syncing now by hand syncs on from then.
+    /// Ends every pause and stop of the syncs on the page Running
+    /// (obf-1325): syncing now by hand syncs on from then.
     fn sync_goes_on(&self) {
-        if let Some(syncing) = self.syncing.as_ref().filter(|s| s.paused()) {
+        if let Some(syncing) = self.syncing.as_ref().filter(|s| s.any_off()) {
             syncing.go_on();
         }
     }
@@ -9557,7 +10092,7 @@ impl App {
     }
 
     /// Whether the Agenda shows and waits for the rows of its first read
-    /// on its thread (obf-1090): the line under the menu bar moves.
+    /// on its thread (obf-1090): the activity icon in the menu bar turns.
     fn agenda_waiting(&self) -> bool {
         self.selection == Selection::Agenda && self.view.agenda.is_none() && self.agenda_read().1
     }
@@ -9785,6 +10320,17 @@ impl App {
     fn refresh(&mut self) {
         hang_watch::step("refresh");
         self.refreshes = self.refreshes.saturating_add(1);
+        // The Area "Mail" its menu offers "Mailbox…" in (obf-1323); none
+        // in a Legacy space, whose setup is another person's.
+        self.mail_area = if self.legacy_space.is_some() {
+            None
+        } else {
+            oldbrainfix_core::Mail::new(&self.store)
+                .setup()
+                .ok()
+                .flatten()
+                .map(|setup| setup.area)
+        };
         // The Lines of a Note left: stored, those left empty dropped
         // (#141).
         let left = match &self.lines.note {
@@ -10758,6 +11304,7 @@ impl App {
             detail,
             list_manages: capture_choices::may_spawn(&self.store, self.list_place().as_deref())?,
             advanced: PersonSettings::new(&self.store).advanced()?,
+            date_style: PersonSettings::new(&self.store).date_style()?,
             capture_lists: capture_choices::shopping_lists(&self.store, &self.t)?,
             capture_quick: QuickNote::read(&self.store)?,
             routines: note_routines,
@@ -11124,6 +11671,27 @@ impl App {
                 self.backup_notes_left();
             }
             Action::Running(act) => self.running_act(act),
+            // A Legacy space's or a Note's window has no page of its own
+            // (obf-1202): the main window shows it.
+            Action::OpenMailbox if self.legacy_space.is_some() || self.alone.is_some() => {
+                self.dialog = None;
+                self.for_main.push(Action::OpenMailbox);
+            }
+            Action::OpenMailbox => {
+                // From File ▸ Import…, which it takes the place of.
+                self.dialog = None;
+                let setup = oldbrainfix_core::Mail::new(&self.store).setup()?;
+                self.mailbox = MailboxForm::of(setup.as_ref());
+                return self.act(Action::OpenPage(Page::Mailbox));
+            }
+            Action::Mailbox(asked) => self.mailbox_action(asked)?,
+            Action::RemoveMailbox => {
+                self.dialog = None;
+                oldbrainfix_core::Mail::new(&self.store).clear()?;
+                self.mail.forget();
+                self.mailbox = MailboxForm::of(None);
+                self.refresh();
+            }
             Action::NewNote => {
                 // One dialog at a time: the Note open is kept and closed.
                 self.leave_note()?;
@@ -13322,8 +13890,9 @@ impl App {
             Action::Sync(SyncAction::AutoSync(id, on)) => self.store.set_auto_sync(&id, on)?,
             // The joining thread joins it at its next look (obf-1298).
             Action::Sync(SyncAction::SyncNow(id)) => {
-                self.sync_goes_on();
                 if let Some(syncing) = &self.syncing {
+                    // Sync now ends its pause and its stop (obf-1325).
+                    syncing.let_go(&id);
                     syncing.ask(&id);
                 }
             }
@@ -15965,6 +16534,7 @@ impl App {
                 }
             }
             Setting::Renag(minutes) => settings.set_renag_interval(Duration::minutes(minutes))?,
+            Setting::SnoozeLevel(level) => settings.set_snooze_level(level)?,
             Setting::NudgeRepeat(minutes) => {
                 settings.set_nudge_repeat(Duration::minutes(minutes))?;
             }
@@ -15989,6 +16559,12 @@ impl App {
                 PersonSettings::new(&self.store).set_trashes_done_reminder(on)?;
             }
             Setting::Advanced(on) => PersonSettings::new(&self.store).set_advanced(on)?,
+            Setting::DateStyle(style) => {
+                PersonSettings::new(&self.store).set_date_style(style)?;
+                // Shown at once, before the view is read again.
+                self.view.date_style = style;
+                crate::dates::set_style(style);
+            }
             Setting::QuickNoteNudgeButtons(on) => settings.set_quick_note_nudge_buttons_on(on)?,
             Setting::AiOn(on) => {
                 self.store.set_ai_on(on)?;
@@ -17279,6 +17855,8 @@ impl App {
 
     /// Draws one frame into `ui` and does what was asked in it.
     pub fn show(&mut self, ui: &mut Ui) {
+        // The person's dates (obf-1328), as the view read them last.
+        crate::dates::set_style(self.view.date_style);
         // This frame's click and time, for the second "!" of a slow
         // action it starts (obf-1204).
         self.frame_time = (ui.ctx().input(|i| i.time), std::time::Instant::now());
@@ -17303,6 +17881,8 @@ impl App {
         self.legacy_arrived(ui.ctx());
         // Apps nearby while their dialogs show (obf-1033).
         self.nearby_arrived(ui.ctx());
+        // Exchanges of Profiles nearby (obf-1332).
+        self.profiles_arrived(ui.ctx());
         // However its page went, what a Backup opened held goes with it.
         self.backup_notes_left();
         self.feedback.busy = self.pack_saving();
@@ -17562,7 +18142,6 @@ impl App {
                                 what: t.running_area_deletion(&self.area_called(&area_id)),
                                 said: t.running_area_stopped(moved as i64, of as i64),
                                 id: JobId::AreaDeletion(area_id),
-                                goes_on: false,
                             });
                         }
                         Err(details) => self.announce_failure(
@@ -17598,6 +18177,32 @@ impl App {
                     .ctx()
                     .request_repaint_after(std::time::Duration::from_millis(100)),
             }
+        }
+        hang_watch::step("show: mail");
+        // Mail fetched beside the window (obf-1323): what it made shows
+        // once a fetch ended, its row and the page follow it meanwhile.
+        let ended = self.mail.ended();
+        if ended != self.mail_seen {
+            self.mail_seen = ended;
+            // Stopped by Abort before every Mail: how far it came.
+            if let Some(last) = self.mail.last()
+                && last.aborted
+                && last.fetched.as_ref().is_ok_and(|summary| summary.stopped)
+            {
+                let (done, of) = last.far.unwrap_or_default();
+                self.stopped_jobs.push(Ended {
+                    id: JobId::Mail,
+                    what: self.t.jobs_mail().to_string(),
+                    said: self.t.jobs_mail_stopped(done as i64, of as i64),
+                });
+            }
+            self.store.changed_elsewhere();
+            self.refresh();
+            ui.ctx().request_repaint();
+        }
+        if self.mail.running() {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(250));
         }
         hang_watch::step("show: vault");
         // A vault being written or rebuilt, also after its dialog closed:
@@ -17881,22 +18486,16 @@ impl App {
         hang_watch::step("show: draw");
         // The menu bar tops the window, over the announcements (#145).
         if self.welcome.is_none() {
-            let bar = egui::Panel::top("menu bar")
-                .frame(
-                    Frame::NONE
-                        .inner_margin(Margin::symmetric(8, 4))
-                        .fill(tones.card),
-                )
-                .show(ui, |ui| self.menu_bar(ui, &mut actions));
-            // Under it, while a sync of this Device runs (#225).
-            // Not while hidden: nobody sees it, and it would keep asking for frames.
+            // The activity icon at the bar's right end, while a sync of
+            // this Device runs (#225, obf-1326). Not while hidden: nobody
+            // sees it, and it would keep asking for frames.
             let drawn = self.drawn(ui.ctx());
             let named = if !drawn {
                 None
             } else if self
                 .syncing
                 .as_ref()
-                .is_some_and(|s| s.shows_line(sync_line::LIMIT))
+                .is_some_and(|s| s.shows_icon(activity_icon::LIMIT))
             {
                 Some(self.t.sync_syncing())
             } else if self.pack_opening() {
@@ -17914,6 +18513,9 @@ impl App {
             } else if self.trash_emptying.running() {
                 // And while the trash is emptied beside it (obf-1095).
                 Some(self.t.desk_trash_emptying_line())
+            } else if self.mail.running() {
+                // And while Mail is fetched (obf-1323).
+                Some(self.t.jobs_mail())
             } else if self.agenda_waiting() {
                 // And while the Agenda is read for the first time
                 // (obf-1090).
@@ -17921,13 +18523,14 @@ impl App {
             } else {
                 None
             };
-            if let Some(named) = named {
-                let line = sync_line::show(ui, bar.response.rect, tones.accent, named);
-                // A click on it shows what runs (obf-1078).
-                if line.on_hover_text(self.t.running_line_hint()).clicked() {
-                    actions.push(Action::OpenPage(Page::Running));
-                }
-            }
+            let activity = named.map(|named| (named, tones.accent));
+            egui::Panel::top("menu bar")
+                .frame(
+                    Frame::NONE
+                        .inner_margin(Margin::symmetric(8, 4))
+                        .fill(tones.card),
+                )
+                .show(ui, |ui| self.menu_bar(ui, activity, &mut actions));
         }
         // A Legacy space's window says what it is under its menu bar,
         // with the Area shown to take over (obf-1202).
@@ -18221,6 +18824,7 @@ impl App {
         }
         let t = self.t;
         let importing = self.import.running();
+        let main_focused = ctx.input(|i| i.viewport().focused) == Some(true);
         let mut asked = Vec::new();
         self.viewers.retain_mut(|viewer| {
             if std::mem::take(&mut viewer.forward) {
@@ -18239,6 +18843,21 @@ impl App {
                     asked
                 });
             asked.append(&mut wanted);
+            // Just opened, it is to end up over the main window, which
+            // comes up for a handed-over file too, at a start even after
+            // it: for a few seconds, whenever the main window has the
+            // keyboard and it has not, it asks for the front (obf-1342).
+            let now = ctx.input(|i| i.time);
+            let until = *viewer
+                .fronting_until
+                .get_or_insert(now + md_view::FRONTING_SECONDS);
+            if now < until {
+                let own = ctx.input_for(viewer.viewport, |i| i.viewport().focused);
+                if main_focused && own != Some(true) {
+                    viewer.forward = true;
+                }
+                ctx.request_repaint_after(std::time::Duration::from_millis(300));
+            }
             open
         });
         for ask in asked {
@@ -19303,6 +19922,12 @@ impl App {
                         // More…: the menu keeps to seven (obf-1208).
                         let more = RichText::new(t.menu_more()).color(text);
                         ui.menu_button(more, |ui| {
+                            // The Area "Mail"'s Mailbox (obf-1323).
+                            if self.mail_area.as_deref() == Some(area.id.as_str())
+                                && crate::alt_keys::button(ui, t.mailbox_menu(), text).clicked()
+                            {
+                                picked = Some(Action::OpenMailbox);
+                            }
                             for (label, action) in moves {
                                 if crate::alt_keys::button(ui, label, text).clicked() {
                                     picked = Some(action);
@@ -20521,8 +21146,9 @@ impl App {
     /// The menu bar (#145): File, Edit, View, AI (#279), Sync and Help,
     /// each entry with its keys where it has some; an Area's and a Note's
     /// actions are theirs (obf-1065). A pick closes its menu, also one by
-    /// keyboard or screen reader.
-    fn menu_bar(&self, ui: &mut Ui, actions: &mut Vec<Action>) {
+    /// keyboard or screen reader. At its right end the activity icon
+    /// while a job runs, by the job's name in the accent (obf-1326).
+    fn menu_bar(&self, ui: &mut Ui, activity: Option<(&str, Color32)>, actions: &mut Vec<Action>) {
         let t = self.t;
         let text = ui.visuals().text_color();
         let ctx = ui.ctx().clone();
@@ -20762,6 +21388,17 @@ impl App {
                 ];
                 menu_entries(ui, items, actions);
             });
+            // Always the last at the right end: what else stands there
+            // moves one place left while it shows.
+            if let Some((named, accent)) = activity {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let icon = activity_icon::show(ui, accent, named);
+                    // A click on it shows what runs (obf-1078).
+                    if icon.on_hover_text(t.running_line_hint()).clicked() {
+                        actions.push(Action::OpenPage(Page::Running));
+                    }
+                });
+            }
         });
     }
 
@@ -20928,6 +21565,17 @@ impl App {
                         let since = |at| self.since_text(at);
                         let asked = running::page(ui, &t, tones, (&jobs, &ended), &since);
                         actions.extend(asked.map(Action::Running));
+                    }
+                    Page::Mailbox => {
+                        let fetching = self.mail.running().then(|| self.mail.progress());
+                        let last = self.mail.last();
+                        let at = last.as_ref().map(|l| self.clock_text(l.at));
+                        let came = at.zip(last.as_ref().map(|l| &l.fetched));
+                        let shown = (fetching, came);
+                        let form = &mut self.mailbox;
+                        if let Some(asked) = mailbox_view::page(ui, &t, tones, form, shown) {
+                            actions.push(Action::Mailbox(asked));
+                        }
                     }
                     Page::Categories | Page::PayeeRules => {
                         let shown = self.view.categories.clone().unwrap_or_default();
@@ -22896,8 +23544,9 @@ impl App {
     /// The ⋮ of the Area or Topic `place` the list shows (#279,
     /// obf-1065), as the sidebar's right-click offers them (obf-1014):
     /// for an Area New Topic, Name, colour and icon… (F2), Share with
-    /// people…, Add to Favourites, More… ▸ (Move up with Alt+Up, Move down
-    /// with Alt+Down, Export as Pack…, Export as AXT file…), Hidden from
+    /// people…, Add to Favourites, More… ▸ (Mailbox… on the Area "Mail",
+    /// obf-1323, Move up with Alt+Up, Move down with Alt+Down, Export as
+    /// Pack…, Export as AXT file…), Hidden from
     /// AI and Delete, each greyed where that leaves it out; for a Topic
     /// Rename (F2), Export as Pack…, Export as AXT file…, Add to
     /// Favourites and Delete. All of them greyed while a
@@ -22997,11 +23646,18 @@ impl App {
             // Any Area moves, a Shared one too; not past an end (#280).
             let step = |up| acts.then(|| self.view.area_step(id, up)).flatten();
             let (up, down) = (step(true), step(false));
+            // The Area "Mail"'s Mailbox (obf-1323), for anyone: it is
+            // the user's own setting.
+            let mailbox = self.mail_area.as_deref() == Some(id.as_str());
             // Moving it, copies of what anyone may read (#165) and its
             // Notes for another app (obf-1145) under More…: the menu keeps
             // to seven (obf-1208).
             ui.add_enabled_ui(acts, |ui| {
                 ui.menu_button(RichText::new(t.menu_more()).color(text), |ui| {
+                    if mailbox {
+                        let item = [(t.mailbox_menu(), None, acts, Action::OpenMailbox)];
+                        menu_entries(ui, item, actions);
+                    }
                     let items = [
                         (
                             t.area_move_up(),
@@ -23374,6 +24030,9 @@ impl App {
         let today = Day::today(store.now(), &*self.wall);
         // Its one Reminder goes with it, where this Device moves it.
         let trashes = may.changes && linked.len() == 1;
+        let snooze_level = DeviceSettings::new(store)
+            .snooze_level()
+            .unwrap_or_default();
         // Voice and Paste onto it (#352), while a microphone and
         // a clipboard are there; Voice only in the window's Note
         // dialog, as a Note's own window only borrows the microphone
@@ -23666,7 +24325,7 @@ impl App {
                 ui.spacing_mut().item_spacing.y = 16.0;
                 ui.add_space(4.0);
                 // At the top, over its name (#215).
-                match card_occurrences::open_lines(ui, &t, open, (today, trashes)) {
+                match card_occurrences::open_lines(ui, &t, open, (today, trashes, snooze_level)) {
                     Some(OpenAsked::Done(routine, occurrence)) => {
                         actions.push(Action::CheckMissed(routine, occurrence));
                     }
@@ -25062,6 +25721,20 @@ impl App {
                         };
                         ui.label(RichText::new(said).small().color(weak));
                     }
+                    // Mails forwarded to the Mailbox (obf-1323): its page,
+                    // whatever is imported meanwhile.
+                    let mail = ui.add_sized(
+                        [ui.available_width(), 32.0],
+                        egui::Button::new(RichText::new(t.import_mail()).color(text)),
+                    );
+                    crate::alt_keys::mark_centred(ui, &mail, t.import_mail(), text);
+                    // Its tip (obf-1323) stands on the button.
+                    spotlight::anchor(ui, "imports-mail", mail.rect);
+                    if mail.clicked() {
+                        actions.push(Action::OpenMailbox);
+                    }
+                    let detail = RichText::new(t.import_mail_detail()).small().color(weak);
+                    ui.label(detail);
                     // Records of another app on the same network
                     // (obf-1033), as the phone's last section.
                     ui.add_space(8.0);
@@ -25126,9 +25799,11 @@ impl App {
                         actions.push(Action::AddToNotePicked(asked));
                     }
                 }
-                Dialog::ProfileQr { link } => {
+                Dialog::ProfileQr(shown) => {
                     ui.set_width(500.0);
-                    profile_view::qr_page(ui, &t, link);
+                    let mut asked = Vec::new();
+                    profile_view::exchange_page(ui, &t, shown, &mut asked);
+                    actions.extend(asked.into_iter().map(Action::Profile));
                     if dialog_box::buttons(ui, |ui| design::row_button(ui, t.close()).clicked()) {
                         actions.push(Action::CloseDialog);
                     }
@@ -25241,6 +25916,18 @@ impl App {
                 }
                 // Asked once (obf-1196): the History keeps the link
                 // covered, but nothing here brings it back.
+                // Asked once (obf-1323): no step brings the password back.
+                Dialog::RemoveMailbox => {
+                    title(ui, t.mailbox_remove());
+                    let text = ui.visuals().text_color();
+                    ui.label(RichText::new(t.mailbox_remove_ask()).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if destructive(ui, t.remove()) {
+                            actions.push(Action::RemoveMailbox);
+                        }
+                    });
+                }
                 Dialog::RemoveOneTimeCode(note) => {
                     title(ui, t.desk_login_remove_code_question());
                     let text = ui.visuals().text_color();
@@ -25979,6 +26666,9 @@ impl App {
                                 }
                             }
                             ui.separator();
+                            // In person (obf-1331), as on the Profile.
+                            profile_view::exchange_button(ui, &t, &mut asked);
+                            ui.separator();
                             profile_view::add_person(ui, &t, card_form, &mut asked);
                         });
                     }
@@ -26329,12 +27019,15 @@ impl App {
                     self.card_form.saved = true;
                 }
             }
-            ProfileAction::ShowQr => match self.store.profile_card(false)? {
-                Some(link) => self.dialog = Some(Dialog::ProfileQr { link }),
-                None => self.announce_card_not_made(),
-            },
+            ProfileAction::Exchange => self.show_exchange(),
+            ProfileAction::ExchangeTyped => self.scan_exchange(ExchangeSide::Typed)?,
+            // The code of another Device's Profile QR (obf-1332).
+            ProfileAction::OpenCard if profile_view::is_exchange_code(&self.card_form.link) => {
+                self.scan_exchange(ExchangeSide::Pasted)?;
+            }
             ProfileAction::OpenCard => {
                 // Never in person here: the desktop scans nothing.
+                self.card_form.failed = None;
                 let opened = self.store.open_profile_card(&self.card_form.link, false)?;
                 match (opened.taken, opened.id) {
                     (CardTaken::Added | CardTaken::Updated | CardTaken::Unchanged, Some(id)) => {
@@ -26974,6 +27667,7 @@ impl App {
             .renag_interval()
             .map(|d| d.num_minutes())
             .unwrap_or(10);
+        let snooze_level = settings.snooze_level().unwrap_or_default();
         let repeat = settings
             .nudge_repeat()
             .map(|d| d.num_minutes())
@@ -27366,6 +28060,7 @@ impl App {
                 Some(t.settings_alarms()),
                 [
                     &[t.renag_device(), t.settings_renag_detail()],
+                    &[t.snooze_level(), t.snooze_level_detail()],
                     &[t.all_day_from(), t.all_day_from_detail()],
                     &[t.alarm_sound(), t.alarm_sound_detail()],
                 ],
@@ -27386,6 +28081,30 @@ impl App {
                         ui.label(RichText::new(t.settings_renag_detail()).small().color(weak));
                     }
                     if shows[1] {
+                        let row = ui.scope(|ui| {
+                            ui.label(RichText::new(t.snooze_level()).color(text));
+                            let mut chosen = snooze_level;
+                            let options = SnoozeLevel::ALL.map(|level| {
+                                let name = match level {
+                                    SnoozeLevel::Normal => t.snooze_level_normal(),
+                                    SnoozeLevel::Lazy => t.snooze_level_lazy(),
+                                    SnoozeLevel::Depression => t.snooze_level_depression(),
+                                };
+                                let times: Vec<String> = level
+                                    .minutes()
+                                    .iter()
+                                    .map(|m| occurrence_answers::snooze_label(&t, *m))
+                                    .collect();
+                                (level, t.snooze_level_choice(name, &times.join(", ")))
+                            });
+                            if radio_column(ui, &mut chosen, options) && chosen != snooze_level {
+                                actions.push(Action::Setting(Setting::SnoozeLevel(chosen)));
+                            }
+                            ui.label(RichText::new(t.snooze_level_detail()).small().color(weak));
+                        });
+                        spotlight::anchor(ui, "settings-snooze-level", row.response.rect);
+                    }
+                    if shows[2] {
                         ui.horizontal(|ui| {
                             ui.label(RichText::new(t.all_day_from()).color(text));
                             let field = ui.add(
@@ -27410,7 +28129,7 @@ impl App {
                         }
                         ui.label(RichText::new(t.all_day_from_detail()).small().color(weak));
                     }
-                    if shows[2] {
+                    if shows[3] {
                         alarm_sound_choice(ui, &t, sound.as_deref(), sound_rung, actions);
                     }
                 });
@@ -27486,6 +28205,39 @@ impl App {
                         actions.push(Action::Setting(Setting::Units(chosen)));
                     }
                 });
+            }
+            // How dates are written, the person's on all of their Devices
+            // (obf-1328).
+            let [dates] = finder.piece(
+                (SettingsGroup::Look, "dates", t.date_style()),
+                Some(t.date_style()),
+                [&[
+                    t.date_style(),
+                    t.date_style_detail(),
+                    t.date_style_language(),
+                ]],
+            );
+            if dates {
+                found = true;
+                let card = embossed(ui, tones, false, None, |ui| {
+                    heading(ui, t.date_style(), "dates");
+                    ui.label(RichText::new(t.date_style_detail()).small().color(weak));
+                    let now = self.view.date_style;
+                    let options = DateStyle::ALL.map(|style| {
+                        let name = match style {
+                            DateStyle::Language => t.date_style_language(),
+                            DateStyle::DayMonthYear => "15.12.2026",
+                            DateStyle::YearMonthDay => "2026-12-15",
+                            DateStyle::MonthDayYear => "12/15/2026",
+                        };
+                        (style, name.to_string())
+                    });
+                    let mut chosen = now;
+                    if radio_column(ui, &mut chosen, options) && chosen != now {
+                        actions.push(Action::Setting(Setting::DateStyle(chosen)));
+                    }
+                });
+                spotlight::anchor(ui, "settings-date-style", card.rect);
             }
             let shows = finder.rows(
                 (SettingsGroup::Agenda, "agenda", t.settings_agenda()),
@@ -28242,6 +28994,7 @@ fn page_title(t: &L10n, page: Page) -> &'static str {
         Page::Categories => t.settings_categories(),
         Page::CodeLanguages => t.grammars_title(),
         Page::PayeeRules => t.payee_rules_heading(),
+        Page::Mailbox => t.mailbox_title(),
     }
 }
 
@@ -31757,11 +32510,7 @@ pub fn area_colour(hex: Option<&str>, dark: bool) -> Option<Color32> {
 /// When something was captured, in the app's language and local time:
 /// the phone's `yMd` and `Hm`.
 pub fn when(t: &L10n, at: DateTime<Utc>) -> String {
-    let local = at.with_timezone(&Local);
-    match t.locale() {
-        "de" => local.format("%-d.%-m.%Y %H:%M").to_string(),
-        _ => local.format("%-m/%-d/%Y %H:%M").to_string(),
-    }
+    crate::dates::when(t, at.with_timezone(&Local).naive_local())
 }
 
 /// A point as the phone shows it, `<latitude>, <longitude>` to four
@@ -32162,8 +32911,8 @@ struct BadgesShown<'a> {
     may: NoteMay,
     /// Its open Frog, or one eaten today or yesterday (#259).
     frog: Option<&'a NoteFrog>,
-    /// Whether Frogs and Sessions are offered under "+": only in
-    /// Advanced (#197).
+    /// Whether Sessions are offered under "+" and Frogs made by their
+    /// badge: only in Advanced (#197).
     advanced: bool,
 }
 
@@ -32672,8 +33421,18 @@ fn note_badges(
             let newer = Some(BadgeValue::Text(t.newer_version_needed()));
             badge(ui, look, icon, t.routine(), newer, false);
         }
-        if let Some(frog) = shown.frog {
-            frog_badge(ui, look, frog, actions);
+        // In Advanced, where Frogs are made (#197), also without one, to
+        // make one (obf-1327).
+        let makes = shown.advanced && shown.may.schedules;
+        match shown.frog {
+            Some(frog) => frog_badge(ui, look, frog, (&note.id, makes), actions),
+            None if makes => {
+                let value = Some(BadgeValue::Icon(switch_icon(false), t.setting_off()));
+                if badge(ui, look, (icons::FROG, None), t.frog(), value, true).clicked() {
+                    actions.push(Action::SpawnFrog(note.id.clone()));
+                }
+            }
+            None => {}
         }
         // A Plain Note's text is plain, formatted or code (#213).
         if shown.kind.kind == NoteKind::Plain && note.text_editable {
@@ -32774,8 +33533,7 @@ fn note_badges(
 }
 
 /// The "+" badge (obf-1034), first in the Note dialog's Add group
-/// (obf-1073): its menu holds Remind me…, and in Advanced Frog and
-/// Session.
+/// (obf-1073): its menu holds Remind me…, and in Advanced Session.
 fn add_badge(
     ui: &mut Ui,
     (t, tones): (&L10n, Tones),
@@ -32807,12 +33565,8 @@ fn add_badge(
                 reminder: true,
             },
         )];
-        // A Note has one open Frog at a time; Frogs and Sessions are
-        // made only in Advanced (#197).
-        let frog_open = shown.frog.is_some_and(|f| !f.frog.is_done());
-        if shown.advanced && !frog_open {
-            entries.push((icons::FROG, t.frog(), Action::SpawnFrog(id.clone())));
-        }
+        // Sessions are made only in Advanced (#197); the Frog has its
+        // badge (obf-1327).
         // Only a plain Note becomes a Session, and no Code text
         // (#213); a Routine of a Session Note runs it already (#191).
         if shown.advanced
@@ -32837,15 +33591,19 @@ fn add_badge(
 /// The Frog's badge (#259): the frog, then Open, or Eaten today or
 /// yesterday; a click offers Eat now while it is open and this Device may
 /// check it off, and Remove the Frog for who may manage it (ADR 0013),
-/// which asks nothing, as in the Frog view (#268). It only shows for others.
+/// which asks nothing, as in the Frog view (#268), and for one eaten New
+/// Frog, when the Note `id` makes them (obf-1327). It only shows for
+/// others.
 fn frog_badge(
     ui: &mut Ui,
     (t, tones): (&L10n, Tones),
     shown: &NoteFrog,
+    (id, makes): (&str, bool),
     actions: &mut Vec<Action>,
 ) {
     let frog = &shown.frog;
     let eats = !frog.is_done() && shown.may_check;
+    let anew = frog.is_done() && makes;
     let value = if !frog.is_done() {
         t.frog_open()
     } else if shown.eaten_today {
@@ -32854,7 +33612,7 @@ fn frog_badge(
         t.frog_eaten_yesterday()
     };
     let value = Some(BadgeValue::Text(value));
-    let active = eats || shown.manages;
+    let active = eats || shown.manages || anew;
     let icon = (icons::FROG, None);
     let badge = badge(ui, (t, tones), icon, t.frog(), value, active);
     if !active {
@@ -32862,6 +33620,10 @@ fn frog_badge(
     }
     let text = ui.visuals().text_color();
     egui::Popup::menu(&badge).show(|ui| {
+        if anew && menu_entry(ui, (icons::FROG, text), t.new_frog()).clicked() {
+            actions.push(Action::SpawnFrog(id.to_string()));
+            ui.close();
+        }
         if eats && menu_entry(ui, (icons::PICK_DONE, text), t.frog_eat_now()).clicked() {
             actions.push(Action::Frog(FrogAction::Toggle(frog.id.clone())));
             ui.close();

@@ -10311,6 +10311,45 @@ fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
             call["args"]
         );
     }
+    // A box's section of the compendium, long ones cut (obf-1336).
+    let compendium = fixture["compendium"].as_array().ok_or("compendium")?;
+    assert!(compendium.len() >= 10);
+    for call in compendium {
+        let language = text(&call["language"])?;
+        let out = store.read_tool_in("read_compendium", &call["args"], &berlin, &language);
+        let said: Vec<&str> = out
+            .content
+            .iter()
+            .filter_map(|c| match c {
+                ToolContent::Text(t) => Some(t.as_str()),
+                ToolContent::Jpeg(_) => None,
+            })
+            .collect();
+        assert_eq!(
+            said.join("\n"),
+            text(&call["output"])?,
+            "{language} {}",
+            call["args"]
+        );
+        assert_eq!(
+            json!(out.is_error),
+            call["isError"],
+            "{language} {}",
+            call["args"]
+        );
+    }
+    // Both languages' cuts are among them, the English one for French.
+    for cut in [
+        "/de/compendium/capture-and-sort.html#",
+        "/en/compendium/formatted-text",
+    ] {
+        assert!(
+            compendium
+                .iter()
+                .any(|c| c["output"].as_str().unwrap_or_default().contains(cut)),
+            "{cut}"
+        );
+    }
     Ok(())
 }
 
@@ -12216,6 +12255,74 @@ fn profile_card_files_go_as_the_dart_core_makes_and_opens_them() -> TestResult {
         assert_eq!(Value::Object(keys), step["keys"], "{case}");
     }
     assert_eq!(steps.len(), 15);
+    Ok(())
+}
+
+#[test]
+fn axt_profile_files_go_as_the_dart_core_writes_and_reads_them() -> TestResult {
+    use oldbrainfix_core::axt::profile;
+    let fixture = read_json(&fixtures().join("cards").join("axt-profile.json"))?;
+    let at = Utc
+        .with_ymd_and_hms(2026, 3, 1, 9, 0, 0)
+        .single()
+        .ok_or("a time")?;
+    let ada = Store::in_memory(Box::new(move || at), || Ok(writer_key()))?;
+    let ben = Store::in_memory(Box::new(move || at), || Ok(joiner_key()))?;
+    for (store, which) in [(&ada, "maker"), (&ben, "receiver")] {
+        for (key, value) in fixture[which].as_object().ok_or(which)? {
+            store.set_local_setting(key, value.as_str().ok_or("a value")?)?;
+        }
+    }
+    // The same type, the same card and the same record, byte for byte.
+    assert_eq!(
+        json!(oldbrainfix_core::axt::types::PROFILE_CARD),
+        fixture["type"]
+    );
+    assert_eq!(json!(profile::fingerprint()?), fixture["fingerprint"]);
+    assert_eq!(json!(ada.profile_card_text_with(false)?), fixture["card"]);
+    assert_eq!(json!(ada.profile_card_text_with(true)?), fixture["back"]);
+    let card = fixture["card"].as_str().ok_or("a card")?;
+    assert_eq!(
+        json!(hex::encode(profile::record_bytes(card)?)),
+        fixture["record"]
+    );
+    let names = fixture["names"].as_array().ok_or("names")?;
+    for pair in names {
+        let name = pair[0].as_str().ok_or("a name")?;
+        assert_eq!(
+            json!(oldbrainfix_core::cards::axt_file_name(name)),
+            pair[1],
+            "{name:?}"
+        );
+    }
+    assert_eq!(names.len(), 12);
+    // Ben reads her file as the Dart core reads it, and opens its card.
+    let bytes =
+        std::fs::read(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/axt/profile.axt"))?;
+    let utc = |at: DateTime<Utc>| at.naive_utc();
+    let file = ben.axt_read(&bytes, &utc)?.map_err(|_| "no AXT file")?;
+    assert_eq!(
+        json!({
+            "sender": file.sender,
+            "records": file.records.len(),
+            "asks": file.asks,
+            "profileCards": file.profile_cards,
+        }),
+        fixture["read"]
+    );
+    let opened: Vec<Value> = ben
+        .axt_open_profiles(&file)?
+        .into_iter()
+        .map(|o| json!({"taken": o.taken.name(), "id": o.id, "offerBack": o.offer_back}))
+        .collect();
+    assert_eq!(json!(opened), fixture["opened"]);
+    assert_eq!(card_people(&ben)?, fixture["people"]);
+    let keys: serde_json::Map<String, Value> = ben
+        .local_settings_with_prefix("key:")?
+        .into_iter()
+        .map(|(k, v)| (k, json!(v)))
+        .collect();
+    assert_eq!(Value::Object(keys), fixture["keys"]);
     Ok(())
 }
 
@@ -15716,5 +15823,43 @@ fn logins_go_out_as_the_dart_core_exports_them() -> TestResult {
         }
     }
     assert_eq!(Value::Object(held_logins), expected["logins"]);
+    Ok(())
+}
+
+/// Each Mail of `mail/inputs` reads into what the Dart core read it into
+/// (obf-1323): its key, subject, sender, date, format and Note text, and
+/// its photos and files by SHA-256 and size.
+#[test]
+fn mails_read_as_the_dart_core_reads_them() -> TestResult {
+    use sha2::{Digest, Sha256};
+    let dir = fixtures().join("mail");
+    let expected = read_json(&dir.join("mail.json"))?;
+    let expected = expected.as_object().ok_or("mail.json is an object")?;
+    assert!(!expected.is_empty());
+    let blob =
+        |bytes: &[u8]| json!({"sha256": hex::encode(Sha256::digest(bytes)), "size": bytes.len()});
+    for (name, want) in expected {
+        let raw = std::fs::read(dir.join("inputs").join(name))?;
+        let got = match oldbrainfix_core::MailNote::read(&raw) {
+            None => Value::Null,
+            Some(mail) => json!({
+                "cut": mail.cut,
+                "date": mail.date.map(dart_iso),
+                "files": mail.files.iter().map(|f| {
+                    let mut file = blob(&f.bytes);
+                    file["mediaType"] = json!(f.media_type);
+                    file["name"] = json!(f.name);
+                    file
+                }).collect::<Vec<_>>(),
+                "format": mail.format,
+                "from": mail.from,
+                "key": mail.key,
+                "photos": mail.photos.iter().map(|p| blob(p.as_slice())).collect::<Vec<_>>(),
+                "subject": mail.subject,
+                "text": mail.text(),
+            }),
+        };
+        assert_eq!(&got, want, "{name}");
+    }
     Ok(())
 }

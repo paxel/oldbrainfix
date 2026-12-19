@@ -343,14 +343,11 @@ fn the_note_editor_makes_a_frog() -> TestResult {
     let mut harness = window(&store, "en");
     harness.state_mut().select_note(&note.id);
     harness.run();
-    // In the menu of the "+" badge (#160).
-    let add = t.routine_or_reminder();
-    rail::reveal(&mut harness, add);
-    harness.get_by_label(add).click();
-    harness.run();
-    harness
-        .get_by_role_and_label(Role::Button, t.frog())
-        .click();
+    // Under This Note, no longer under "+" (obf-1327).
+    assert!(!plus_offers_frog(&mut harness, &t));
+    let off = frog_badge(&t, t.setting_off());
+    rail::reveal(&mut harness, &off);
+    harness.get_by_label(&off).click();
     harness.run();
     let frogs = Frogs::new(&store).of_note(&note.id)?;
     assert_eq!(frogs.len(), 1);
@@ -360,16 +357,9 @@ fn the_note_editor_makes_a_frog() -> TestResult {
             .iter()
             .any(|n| n.id == note.id)
     );
-    // One open Frog at a time: the entry goes while it is open.
-    harness.get_by_label(add).click();
-    harness.run();
-    assert!(shows(&harness, t.remind_me()));
-    assert!(
-        harness
-            .query_all_by_role_and_label(Role::Button, t.frog())
-            .next()
-            .is_none()
-    );
+    // One open Frog at a time: the badge shows it, Off goes.
+    assert!(shows(&harness, &frog_badge(&t, t.frog_open())));
+    assert!(!shows(&harness, &off));
     Ok(())
 }
 
@@ -423,19 +413,21 @@ fn the_frog_badge_shows_open_eats_it_and_shows_it_eaten_for_two_days() -> TestRe
     harness.state_mut().select_note(&note.id);
     harness.run();
     assert!(!shows(harness, &frog_badge(&t, t.frog_open())));
-    assert!(plus_offers_frog(harness, &t));
+    rail::reveal(harness, &frog_badge(&t, t.setting_off()));
+    assert!(shows(harness, &frog_badge(&t, t.setting_off())));
     let frog = Frogs::new(&store).spawn(&note.id)?;
     harness.state_mut().select_note(&note.id);
     harness.run();
     rail::reveal(harness, &frog_badge(&t, t.frog_open()));
     assert!(shows(harness, &frog_badge(&t, t.frog_open())));
-    assert!(!plus_offers_frog(harness, &t), "one open Frog at a time");
+    assert!(!shows(harness, &frog_badge(&t, t.setting_off())));
 
     rail::reveal(harness, &frog_badge(&t, t.frog_open()));
     harness.get_by_label(&frog_badge(&t, t.frog_open())).click();
     harness.run();
     // The Frog's own, Tidy's under its tab not chosen (obf-1286).
     assert_eq!(trash_entries(harness, &t), 1);
+    assert!(!shows(harness, t.new_frog()), "one open Frog at a time");
     click(harness, t.frog_eat_now())?;
     assert!(
         Frogs::new(&store)
@@ -444,11 +436,11 @@ fn the_frog_badge_shows_open_eats_it_and_shows_it_eaten_for_two_days() -> TestRe
     );
     let today = frog_badge(&t, t.frog_eaten_today());
     assert!(shows(harness, &today));
-    assert!(plus_offers_frog(harness, &t));
     rail::reveal(harness, &today);
     harness.get_by_label(&today).click();
     harness.run();
     assert!(!shows(harness, t.frog_eat_now()), "eaten already");
+    assert!(shows(harness, t.new_frog()), "a new one (obf-1327)");
     assert_eq!(trash_entries(harness, &t), 1);
     harness.key_press(Key::Escape);
     harness.run();
@@ -462,6 +454,27 @@ fn the_frog_badge_shows_open_eats_it_and_shows_it_eaten_for_two_days() -> TestRe
     harness.run();
     assert!(!shows(harness, &frog_badge(&t, t.frog_eaten_yesterday())));
     assert!(!shows(harness, &today));
+    assert!(shows(harness, &frog_badge(&t, t.setting_off())));
+    Ok(())
+}
+
+#[test]
+fn new_frog_on_an_eaten_one_makes_another() -> TestResult {
+    let store = device()?;
+    let t = L10n::new("en");
+    let frog = Frogs::new(&store).open()?.remove(0);
+    Frogs::new(&store).mark_done(&frog.id, None)?;
+    let mut harness = window(&store, "en");
+    let harness = &mut harness;
+    harness.state_mut().select_note(&frog.note_id);
+    harness.run();
+    let today = frog_badge(&t, t.frog_eaten_today());
+    rail::reveal(harness, &today);
+    harness.get_by_label(&today).click();
+    harness.run();
+    click(harness, t.new_frog())?;
+    let open = Frogs::new(&store).of_note(&frog.note_id)?;
+    assert_eq!(open.iter().filter(|f| !f.is_done()).count(), 1);
     Ok(())
 }
 
@@ -502,6 +515,7 @@ fn remove_the_frog_asks_nothing_and_ctrl_z_brings_it_back() -> TestResult {
     let note = Notes::new(&store).by_id(&frog.note_id)?.ok_or("note")?;
     assert!(!note.is_trashed(), "its Note stays");
     assert!(!shows(harness, &open));
+    assert!(shows(harness, &frog_badge(&t, t.setting_off())));
     // The Note dialog stays open.
     rail::reveal(harness, t.routine_or_reminder());
     assert!(shows(harness, t.routine_or_reminder()));
@@ -519,7 +533,14 @@ fn in_simple_the_frog_badge_shows_and_plus_offers_no_frog() -> TestResult {
     let harness = &mut harness;
     harness.state_mut().select_note(&frog.note_id);
     harness.run();
-    assert!(shows(harness, &frog_badge(&t, t.frog_eaten_today())));
+    let today = frog_badge(&t, t.frog_eaten_today());
+    assert!(shows(harness, &today));
+    rail::reveal(harness, &today);
+    harness.get_by_label(&today).click();
+    harness.run();
+    assert!(!shows(harness, t.new_frog()), "none made in Simple");
+    harness.key_press(Key::Escape);
+    harness.run();
     assert!(!plus_offers_frog(harness, &t));
     Ok(())
 }

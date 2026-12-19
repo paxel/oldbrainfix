@@ -139,8 +139,8 @@ Map<String, Object?> _rangeProperties(Map<String, Object?> extra) => {
 /// The tools Ask offers its model (#267, ADR 0051, 0058): finding and
 /// reading Notes, what is new, the Areas, Topics, tags and Routines with
 /// their check-offs, the Notes by title (obf-1224), a Tally's entries
-/// (obf-1225), an Account's Transactions (obf-1245) and the user guide
-/// (obf-1223). Every one only reads. No tool hands out every Note's text at once, nor a photo: only
+/// (obf-1225), an Account's Transactions (obf-1245), the user guide
+/// (obf-1223) and its compendium (obf-1336). Every one only reads. No tool hands out every Note's text at once, nor a photo: only
 /// what the model finds and reads is sent. Its `list_notes` is not the
 /// desktop's AI port's, which hands out the text: it gives titles, kinds,
 /// places and times only.
@@ -157,6 +157,7 @@ const askToolNames = [
   'read_tally_entries',
   'read_transactions',
   'read_guide',
+  'read_compendium',
 ];
 
 /// The tools of [askToolNames], in that order, with their input schemas.
@@ -283,12 +284,21 @@ List<Map<String, Object?>> askTools() {
     ),
     _tool(
       'read_guide',
-      "Reads the user guide, for a question about the app itself. Without a page it lists the pages by name and title; with a page it gives its boxes, each with its heading, link and purpose; with a page and a box that box's steps and details. In the language of the app.",
+      "Reads the user guide, for a question about the app itself. Without a page it lists the pages by name and title; with a page it gives its boxes, each with its heading, link and purpose; with a page and a box that box's steps. In the language of the app.",
       {
         'box': _string("A box's name, after # in its link"),
         'page': _string("A page's name, such as getting-started"),
       },
       [],
+    ),
+    _tool(
+      'read_compendium',
+      'Reads the details of a box of the guide, with examples, for when the box read_guide gave does not answer the question in enough detail. In the language of the app.',
+      {
+        'box': _string('The box, as read_guide took it'),
+        'page': _string('The page, as read_guide took it'),
+      },
+      ['page', 'box'],
     ),
   ];
 }
@@ -738,8 +748,9 @@ extension AskTools on Store {
   /// 0051, 0058, 0063), as the AI sees the store ([forAi]): what is
   /// Hidden from AI does not exist. [wall] is this Device's clock, for
   /// the days of what is new and of the check-offs, and for a Shopping
-  /// List's struck Lines. `read_guide` reads the guide in [language],
-  /// the app's, English where the guide has none (obf-1223). A tool
+  /// List's struck Lines. `read_guide` and `read_compendium` read the
+  /// guide in [language], the app's, English where the guide has none
+  /// (obf-1223, obf-1336). A tool
   /// there is none of, or one that fails, says why in an output marked as
   /// an error. While the user lets Ask change the Notes ([mayChange],
   /// obf-1288), a change tool ([askChangeToolNames]) drafts its change
@@ -760,6 +771,7 @@ extension AskTools on Store {
     }
     // The guide is none of the user's data.
     if (name == 'read_guide') return readGuide(args, language);
+    if (name == 'read_compendium') return readCompendium(args, language);
     try {
       // What is Hidden from AI does not exist for it (#267, ADR 0049).
       return forAi(() => _aiRead(name, args, wall));

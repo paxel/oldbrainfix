@@ -203,6 +203,10 @@ fn heading_is(words: &str, wanted: &str) -> bool {
         || crate::md_doc::slug(words) == crate::md_doc::slug(wanted)
 }
 
+/// How long a viewer just opened takes the front back from the main
+/// window, in seconds (obf-1342).
+pub const FRONTING_SECONDS: f64 = 4.0;
+
 /// A Markdown file in a window of its own.
 pub struct Viewer {
     pub viewport: ViewportId,
@@ -236,6 +240,11 @@ pub struct Viewer {
     asking: bool,
     /// Whether it is to come forward.
     pub forward: bool,
+    /// Until when, in the window's time, it takes the front back from
+    /// the main window: just opened, it is to end up over the main
+    /// window, which a handed-over file brings up too (obf-1342). Set
+    /// when it is first drawn.
+    pub fronting_until: Option<f64>,
     /// Its size as drawn last, in points.
     pub size: Vec2,
     /// Whether the system's cross was clicked.
@@ -279,6 +288,7 @@ impl Viewer {
             scroll_to: None,
             asking: false,
             forward: false,
+            fronting_until: None,
             size,
             closed: false,
             copied: None,

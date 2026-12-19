@@ -78,6 +78,42 @@ void main() {
       expect(Notes(app).all(), isEmpty);
     });
 
+    test('a hold keeps the Import in its isolate before its first Note '
+        'until it is released (obf-1325)', () async {
+      final dir = Directory.systemTemp.createTempSync('running_test_');
+      final path = '${dir.path}/oldbrainfix.db';
+      final app = Store.open(path);
+      addTearDown(() {
+        app.close();
+        dir.deleteSync(recursive: true);
+      });
+      final stop = JobStop()..hold();
+      addTearDown(stop.clear);
+      expect(stop.held, isTrue);
+      var done = false;
+      final run = IsolateJobRunner(path: path, folders: threeFiles())
+          .run(
+            app,
+            folderImport('content://tree/Notes', 'From Notes'),
+            (_, _) {},
+            stop,
+          )
+          .whenComplete(() => done = true);
+      await Future<void>.delayed(const Duration(seconds: 2));
+      expect(done, isFalse, reason: 'held');
+      stop.release();
+      final summary = await run;
+      expect(summary.notes, 3);
+      expect(summary.stopped, isNull);
+    });
+
+    test('Pause and Resume on an Import tell its page (obf-1325)', () {
+      final job = ImportJob(ImportKind.folder, name: 'Notes');
+      expect(job.paused, isFalse);
+      job.pause();
+      expect(job.paused, isFalse, reason: 'not running yet');
+    });
+
     test('stops an Import before its next Note, keeping those in', () async {
       final jobs = ImportJobs(
         store: store,
@@ -141,7 +177,7 @@ void main() {
       store.close();
     });
 
-    /// A few frames: the line under the bar moves, so nothing settles.
+    /// A few frames: the activity icon turns, so nothing settles.
     Future<void> frames(WidgetTester tester) async {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
@@ -187,8 +223,8 @@ void main() {
       expect(find.byTooltip('Running'), findsNothing);
     });
 
-    testWidgets('a tap on the line opens it; Abort stops the Import before '
-        'its first Note, and the top says so', (tester) async {
+    testWidgets('a tap on the activity icon opens it; Abort stops the Import '
+        'before its first Note, and the top says so', (tester) async {
       final folders = threeFiles();
       final runner = _GatedRunner(folders);
       await tester.pumpWidget(
@@ -205,15 +241,15 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('importFolder')));
       await frames(tester);
 
-      // The line under the Import page's bar.
-      await tester.tap(find.byKey(const Key('syncLineTap')));
+      // The ring at the right end of the Import page's bar (obf-1326).
+      await tester.tap(find.byKey(const Key('activityIcon')));
       await frames(tester);
       expect(find.byType(RunningScreen), findsOneWidget);
       expect(find.text('Import of Notes'), findsOneWidget);
       expect(find.textContaining('Since '), findsOneWidget);
       expect(find.text('The Notes imported so far stay.'), findsOneWidget);
-      // Its own line opens no second page.
-      await tester.tap(find.byKey(const Key('syncLineTap')));
+      // Its own icon opens no second page.
+      await tester.tap(find.byKey(const Key('activityIcon')));
       await frames(tester);
       expect(find.byType(RunningScreen), findsOneWidget);
 
@@ -240,8 +276,8 @@ void main() {
       expect(find.byKey(const ValueKey('importOpenArea')), findsNothing);
     });
 
-    testWidgets('Abort on the photos lets the one being read end and keeps '
-        'the others waiting until Go on', (tester) async {
+    testWidgets('Pause on the photos lets the one being read end and holds '
+        'the others until Resume (obf-1325)', (tester) async {
       final notes = Notes(store);
       notes.capture('', photos: [onePixelPng]);
       notes.capture('', photos: [otherPng]);
@@ -257,6 +293,38 @@ void main() {
       expect(find.text('Reading the text in photos'), findsOneWidget);
       expect(find.text('0 of 2'), findsOneWidget);
 
+      await tester.tap(find.byKey(const ValueKey('running-pause')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pausing…'), findsOneWidget);
+      ocr.readGate?.complete();
+      await tester.pumpAndSettle();
+      expect(ocr.readPhotos, hasLength(1));
+      expect(notes.unreadPhotos(), hasLength(1));
+      expect(find.text('Paused'), findsOneWidget);
+      expect(find.text('Stopped'), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('running-resume')));
+      await tester.pumpAndSettle();
+      expect(ocr.readPhotos, hasLength(2));
+      expect(notes.unreadPhotos(), isEmpty);
+      expect(find.text('Nothing runs in the background.'), findsOneWidget);
+    });
+
+    testWidgets('Abort on the photos lets the one being read end and stops '
+        'the others until the next start, without Resume', (tester) async {
+      final notes = Notes(store);
+      notes.capture('', photos: [onePixelPng]);
+      notes.capture('', photos: [otherPng]);
+      final ocr = FakeOcr()
+        ..texts[onePixelPng.length] = 'Level 3'
+        ..texts[otherPng.length] = 'Row F'
+        ..readGate = Completer<void>();
+      await tester.pumpWidget(
+        OldBrainFixApp(store: store, alarms: FakeAlarms(), ocr: ocr),
+      );
+      await tester.pumpAndSettle();
+      await openRunningPage(tester);
+
       await tester.tap(find.byKey(const ValueKey('running-abort')));
       await tester.pumpAndSettle();
       expect(find.text('Stopping…'), findsOneWidget);
@@ -265,16 +333,10 @@ void main() {
       expect(ocr.readPhotos, hasLength(1));
       expect(notes.unreadPhotos(), hasLength(1));
       expect(
-        find.text('Stopped: the others wait until Go on or the next start.'),
+        find.text('Stopped: the others wait until the next start.'),
         findsOneWidget,
       );
-
-      await tester.tap(find.byKey(const ValueKey('running-go-on-photoTexts')));
-      await tester.pumpAndSettle();
-      expect(ocr.readPhotos, hasLength(2));
-      expect(notes.unreadPhotos(), isEmpty);
-      expect(find.text('Nothing runs in the background.'), findsOneWidget);
-      expect(find.text('Stopped'), findsNothing);
+      expect(find.byKey(const ValueKey('running-resume')), findsNothing);
     });
   });
 }

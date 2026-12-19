@@ -10,12 +10,15 @@ import 'agenda_reader.dart';
 import 'agenda_widget.dart';
 import 'alarm_platform.dart';
 import 'notification_taps.dart';
+import 'snooze_choices.dart';
+import 'place_widget.dart';
 import 'ring_sounds.dart';
 import 'unit_system.dart';
 
 /// Keeps the platform's alarms in step with the core's alarm plan: on
 /// start, on every change to the log, and whenever the app comes back;
-/// the home-screen Agenda widget's snapshot goes along with them.
+/// the home-screen Agenda widget's snapshot goes along with them, and
+/// the place widgets' list (obf-1329).
 /// Before each full sync it applies what was tapped on notifications
 /// meanwhile, so a Done reaches the log even when it was tapped while
 /// the app was not running. Tells its listeners when taps were applied,
@@ -58,6 +61,9 @@ class AlarmSync extends ChangeNotifier {
   /// The Agenda widget's snapshot handed over last, likewise.
   String? _lastShown;
 
+  /// The place widgets' list handed over last (obf-1329), likewise.
+  String? _lastPlaces;
+
   /// The Agenda's read handed over last ([agendaRead]), with the log's
   /// mark it was read at; null once the log changed since.
   ({AgendaRead read, int seq})? _agendaRead;
@@ -83,6 +89,7 @@ class AlarmSync extends ChangeNotifier {
   var _catchUpOpened = false;
   var _unsortedOpened = false;
   WidgetPick? _pickOpened;
+  AppLink? _placeOpened;
   OpenedOccurrence? _occurrenceOpened;
   TapArrival? _tapArrived;
 
@@ -180,6 +187,14 @@ class AlarmSync extends ChangeNotifier {
     return opened;
   }
 
+  /// The Area, Topic or Note whose place widget was tapped and which is
+  /// still to open, or null; taking it clears it (obf-1329).
+  AppLink? takePlaceOpened() {
+    final opened = _placeOpened;
+    _placeOpened = null;
+    return opened;
+  }
+
   /// The Occurrence whose notification was tapped and whose Note is
   /// still to open, or null; taking it clears it (#270).
   OpenedOccurrence? takeOccurrenceOpened() {
@@ -249,6 +264,7 @@ class AlarmSync extends ChangeNotifier {
     final catchUpOpened = await platform.catchUpOpened();
     final unsortedOpened = await platform.unsortedOpened();
     final pickOpened = await platform.pickOpened();
+    final placeOpened = await platform.placeOpened();
     final occurrenceOpened = await platform.occurrenceOpened();
     final tapArrived = await platform.tapArrived();
     if (_disposed) return;
@@ -257,6 +273,7 @@ class AlarmSync extends ChangeNotifier {
     if (catchUpOpened) _catchUpOpened = true;
     if (unsortedOpened) _unsortedOpened = true;
     if (pickOpened != null) _pickOpened = pickOpened;
+    if (placeOpened != null) _placeOpened = placeOpened;
     if (occurrenceOpened != null) _occurrenceOpened = occurrenceOpened;
     if (tapArrived != null) _tapArrived = tapArrived;
     final permissionsChanged = !mapEquals(granted, _granted);
@@ -272,6 +289,7 @@ class AlarmSync extends ChangeNotifier {
         catchUpOpened ||
         unsortedOpened ||
         pickOpened != null ||
+        placeOpened != null ||
         occurrenceOpened != null ||
         tapArrived != null) {
       notifyListeners();
@@ -455,6 +473,8 @@ class AlarmSync extends ChangeNotifier {
         snooze10: t.snooze10,
         snooze30: t.snooze30,
         snooze60: t.snooze60,
+        // Snooze's three choices at this Device's level (obf-1339).
+        snoozeChoices: snoozeChoices(t, store.snoozeLevel),
         notToday: t.notToday,
         notTodayQuestion: t.notTodayQuestion,
         skip: t.skip,
@@ -523,6 +543,7 @@ class AlarmSync extends ChangeNotifier {
   Future<void> _showNow({required bool force}) async {
     final t = _t;
     if (t == null || _disposed) return;
+    await _showPlaces(t);
     var read = _current();
     if (read == null) {
       // Read off the UI thread where the app reads so (#207).
@@ -540,6 +561,16 @@ class AlarmSync extends ChangeNotifier {
     if (!force && signature == _lastShown) return;
     _lastShown = signature;
     await platform.showAgenda(snapshot);
+  }
+
+  /// Hands the place widgets their list when it changed (obf-1329): a
+  /// rename, a new colour or icon, a star, a lock.
+  Future<void> _showPlaces(AppLocalizations t) async {
+    final places = PlaceWidgetList.of(store, t);
+    final signature = jsonEncode(places.toMap());
+    if (signature == _lastPlaces) return;
+    _lastPlaces = signature;
+    await platform.showPlaces(places);
   }
 
   /// Runs [job] after the jobs before it, one at a time.

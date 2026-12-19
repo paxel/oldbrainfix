@@ -1,111 +1,39 @@
-<!-- page: title="Backups, locks and privacy" track="guide" order=9 summary="Backups and the Recovery Sheet, the passphrase and the recovery key, restoring, taking Notes back from a Backup, Google backup, the App Lock and Area Locks, blocking a person, what the app keeps where, and sending feedback." -->
+<!-- page: title="Backups, locks and privacy" track="guide" order=9 summary="Set up encrypted Backups and keep the Recovery Sheet, back up every week, leave your Notes to someone you trust, lock the phone app with a PIN, keep passwords, hide Notes from the AI, block a person, see what the app keeps where, and send feedback." -->
 <p class="lede">
-  Backups are encrypted files of everything on a Device, opened with your passphrase or with the
-  recovery key on the Recovery Sheet. The App Lock and the Area Locks keep others from browsing your
-  Notes on the phone, and a block keeps a person's writing off your Devices. Each box below shows the
-  steps on the phone and on the desktop.
+  A <a href="../reference/glossary.html#backup">Backup</a> is an encrypted file of everything on one of your <a href="../reference/glossary.html#device">Devices</a>.
+  Your passphrase opens it, and so does the recovery key on the <a href="../reference/glossary.html#recovery-sheet">Recovery Sheet</a>.
+  On the phone, the <a href="../reference/glossary.html#app-lock">App Lock</a> and the <a href="../reference/glossary.html#area-lock">Area Locks</a> keep other people
+  out of your <a href="../reference/glossary.html#note">Notes</a>. This page also shows how to keep passwords, hide Notes from the AI,
+  block a person and send feedback.
 </p>
 <p id="on-the-desktop">
-  The desktop app has its Backups in a dialog under Sync ▸ Backups…. It has no App Lock and no Area
-  Locks. Block and Unblock are at the end of a person's Profile.
+  On the desktop, all Backups are in one dialog: <strong>Sync ▸ Backups…</strong>. The desktop locks
+  neither the app nor an <a href="../reference/glossary.html#area">Area</a>. To block a person, open their <a href="../reference/glossary.html#profile">Profile</a>: <strong>Block</strong>
+  is at its end.
 </p>
 
 <guide-box name="set-up">
-<h2>Set up Backups</h2>
-<p>Make encrypted Backups possible, with a passphrase and a Recovery Sheet.</p>
+<h2 id="set-up-backups">Set up Backups</h2>
+<p>Choose a passphrase and keep the Recovery Sheet, so your Backups can be opened later.</p>
 <box-tab device="phone" alt="Backups on the phone, not set up yet: the fields Passphrase and Passphrase again with Set up Backups, below them Take Notes back with Open a Backup…">
-<li>Tap <strong>Profile</strong>, your picture at the top of the Dashboard.</li>
+<li>Tap <strong>Profile</strong>, your picture at the top of the <a href="../reference/glossary.html#dashboard">Dashboard</a>.</li>
 <li>Tap <strong>Back up this Device</strong>.</li>
-<li>Type a passphrase into both fields.</li>
+<li>Type the same passphrase into both fields.</li>
 <li>Tap <strong>Set up Backups</strong>.</li>
-<li>Tap <strong>Print or save</strong> and keep the sheet somewhere safe.</li>
+<li>Tap <strong>Print or save</strong>, then keep the sheet somewhere safe.</li>
 </box-tab>
 <box-tab device="desktop" alt="The Backups dialog in the desktop app, not set up yet: the fields Passphrase and Passphrase again with Set up Backups, below them Legacy Contacts, which need Backups first, and Take Notes back with Open a Backup…">
 <li>Click <strong>Sync ▸ Backups…</strong>.</li>
-<li>Type a passphrase into both fields.</li>
+<li>Type the same passphrase into both fields.</li>
 <li>Click <strong>Set up Backups</strong>.</li>
 <li>Choose where to save the Recovery Sheet.</li>
 <li>Print the sheet and keep it somewhere safe.</li>
 </box-tab>
-<box-more>
-<p>
-  On the Profile page, under Backups and recovery, <strong>Back up this Device</strong> opens
-  Backups. A Backup is an encrypted file of all your Areas, Notes, photos, voice recordings,
-  Routines and their history, and of the Device's settings, except those bound to that Device.
-  Only your passphrase, or the recovery key on the Recovery Sheet, opens it. All your Devices share
-  one passphrase and one recovery key, and each writes Backups of its own. The two settings of the
-  person, Simple or Advanced and "Move a Note to the Trash when its one-time Reminder is done", are
-  not settings of the Device: they sync to your own Devices and come with a Backup.
-</p>
-<p>
-  The passphrase has at least 8 characters, typed into <strong>Passphrase</strong> and again into
-  <strong>Passphrase again</strong>; a short sentence is easy to remember. <strong>Set up
-  Backups</strong> takes a few seconds. Set up on another of your Devices already, they need no
-  setting up here: sync with that Device, and this one takes the same passphrase and recovery key.
-  While a sync runs, a thin line moves under the top bar, on the desktop under the menu bar.
-</p>
-<p>
-  The Recovery Sheet is a PDF page with your recovery key, as text and as a QR code. The recovery
-  key opens the Backups of all your Devices, also when the passphrase is forgotten, so whoever holds
-  it can read them: keep the sheet somewhere safe, in a drawer or a password manager, never next to
-  the Backups. <strong>Print or save</strong> opens the print dialog, <strong>Share</strong> hands
-  the PDF to the app you pick. The Backups page offers both at any time, not only after setting up.
-  The sheet also says how to restore.
-</p>
-<p>
-  On the desktop, <strong>Set up Backups</strong> asks at once where to save the Recovery Sheet;
-  <strong>Save the Recovery Sheet…</strong> saves it again at any time. Print it from there.
-</p>
-<p>
-  A Backup is restored on the first start of a Device that holds no Notes yet, with
-  <strong>Restore from a Backup</strong> (see <a href="getting-started.html#restore-from-a-backup">Restore
-  from a Backup</a>), on the phone and on the desktop: choose the Backup file, then type the
-  passphrase, or the recovery key from the Recovery Sheet; the phone can also scan it. The Device's
-  settings come back with it, such as alerts, Quiet Hours, the theme, the text size, the tips and the
-  Agenda's switches, and so do Simple or Advanced and the Trash setting, the App Lock with its PIN,
-  the Area Locks, the shared folder, the Backup folder and the paired Devices. The restored Device
-  keeps an identity of its own; your other Devices take it in the old one's place at their next
-  sync, without a new code. Should the old Device write again, nothing is lost: it shows as a
-  second Device, and pairs again by code to sync over the network. On the phone the last step
-  opens the folder picker at each folder, as the phone lets the app use them again only then. Not
-  in a Backup, and to set again afterwards: the alarm sound. Google's copy brings no locks, folders
-  or paired Devices. A phone's Backup restored on the desktop brings the settings and the paired
-  Devices both apps have, and the other way round; its folders stay behind.
-</p>
-<p>
-  The speech model itself is not in a Backup, only which model was in use. On the phone, right
-  after the restore, "Transcribe voice Notes on the phone?" names that model:
-  <strong>Download</strong> downloads it in the background, or, for a model taken from a file,
-  <strong>Pick the file again</strong> asks for that file; <strong>Not now</strong> turns the offer
-  down. If it is still not in place on the next start, the top offers it once more, and a tap fetches
-  it. On the desktop, once the
-  Backup is restored and "Backup restored." is clicked away, the top says that the speech model used
-  before is not on this computer yet: <strong>Download</strong> downloads it, or, for a model taken
-  from a file, <strong>Use a file of my own</strong> asks for that file again. <strong>Not
-  now</strong> turns the offer down; Settings ▸ Speech model still fetches a model at any time. When
-  that model is in use here already, nothing is offered.
-</p>
-<p>
-  <strong>Open a Backup…</strong> under Take Notes back on the Backups page brings Notes back from
-  a Backup without restoring it, such as a Note deleted for good or an earlier version of a list;
-  on the desktop it is also in the File menu. On an Android phone and on the desktop the file
-  picker starts in the Backups folder; then type the passphrase, or the recovery key, which the
-  phone can also scan. The page shows the Backup's Notes as the tree of a Pack, under the date the
-  Backup was made, and a Note that lay in its Trash says "In the Trash". On the phone, the Notes of
-  a locked Area that is closed are left out; <strong>Unlock and show them</strong> asks for the PIN
-  and adds them to the tree. No Note is ticked at first; a Note ticked comes back with its photos,
-  recordings and Routines. <strong>Add</strong>
-  takes the ticked Notes in as copies in new Areas named after the Backup's, such as "Doctor
-  (Backup)" when a Doctor Area is here already, and the Notes of no Area in "From a Backup". As
-  with a Pack, a copy comes without its Tally entries, ticks, check-offs and history; nothing else
-  on the Device changes.
-</p>
-</box-more>
 </guide-box>
 
 <guide-box name="folder">
-<h2>Back up every week</h2>
-<p>Have a Backup written into a folder of your choice every week.</p>
+<h2 id="back-up-every-week">Back up every week</h2>
+<p>Let the app write a Backup into a folder you choose, once a week.</p>
 <box-tab device="phone" alt="Backups set up: the Recovery Sheet with Print or save and Share, and the folder with Back up every week, the last Backup and Back up now">
 <li>Tap <strong>Profile</strong>, your picture at the top of the Dashboard.</li>
 <li>Tap <strong>Back up this Device</strong>.</li>
@@ -117,119 +45,49 @@
 <li>Click <strong>Choose folder</strong> and pick a folder.</li>
 <li>Leave <strong>Back up every week</strong> ticked.</li>
 </box-tab>
-<box-more>
-<p>
-  "Backups go into a folder you choose: on this Device, on a USB stick or in a cloud app."
-  <strong>Choose folder</strong> picks it and writes the first Backup into it at once.
-  <strong>Back up every week</strong> is on by default: "The last 4 Backups of this Device are kept;
-  older ones go." Backups of your other Devices in the same folder are left alone. <strong>Back up
-  now</strong> writes one at once. The page shows when the last Backup was written, or that the last
-  one could not be written, with the question whether the folder is still there. Each Backup is a
-  file named after the time it was written, ending in <code>.obfbackup</code>.
-</p>
-<p>
-  The phone writes the weekly Backup when the app comes into view and in its work in the background,
-  once a week has passed since the last one. The desktop writes it for as long as the app runs, also
-  in the tray; only on Linux without a tray does the app end with its window.
-</p>
-<p>
-  On an Android phone, Backups also offer <strong>Also keep the newest Backup in my Google
-  account</strong>, off by default. "Android's own backup then keeps the newest Backup file,
-  encrypted as it is, in your Google account, and nothing else of the app. On a new phone it comes
-  back with your apps, and the app asks for the passphrase or the recovery key." With it on, the
-  weekly Backup needs no folder. Google takes at most 25 MB: a larger Backup is not kept there, and
-  the page says so; a folder still takes it. The desktop has no Google backup.
-</p>
-</box-more>
 </guide-box>
 
 <guide-box name="legacy">
-<h2>Name a legacy contact</h2>
-<p>Let a person you trust open your Backups once you are gone.</p>
+<h2 id="name-a-legacy-contact">Leave your Notes to someone you trust</h2>
+<p>Name a person's Device as your <a href="../reference/glossary.html#legacy-contact">Legacy Contact</a>, so they can open your Backups once you are gone.</p>
 <box-tab device="phone" alt="Legacy Contacts on the phone: Lena's Device named, how its copy stands, its Legacy Sheet with Print or save and Share, and Remove">
 <li>Tap <strong>Profile</strong>, your picture at the top of the Dashboard.</li>
 <li>Tap <strong>Back up this Device</strong>.</li>
 <li>Tap <strong>Show Legacy Contacts</strong>.</li>
-<li>Tap <strong>Name a Legacy Contact</strong> and tap their Device.</li>
+<li>Tap <strong>Name a Legacy Contact</strong>, then their Device.</li>
 <li>Tap <strong>Print or save</strong> and give them the sheet.</li>
 </box-tab>
 <box-tab device="desktop" alt="The dialog Name a Legacy Contact over the Backups dialog: Lena's Device picked, with Cancel and Name">
 <li>Click <strong>Sync ▸ Backups…</strong>.</li>
 <li>Click <strong>Name a Legacy Contact…</strong>.</li>
 <li>Pick their Device and click <strong>Name</strong>.</li>
-<li>Save the Legacy Sheet, print it and give it to them.</li>
+<li>Save the <a href="../reference/glossary.html#legacy-sheet">Legacy Sheet</a>, print it and give it to them.</li>
 </box-tab>
-<box-more>
-<p>
-  A Legacy Contact is a Device of another person. Whenever it syncs with one of your Devices, it
-  receives your newest Backup, sealed again for it, and keeps only the newest. It opens it only
-  together with that person's Legacy Sheet, every lock included; neither the sheet nor the Device
-  opens anything alone. Each contact has a Legacy Sheet of their own, apart from your Recovery Sheet.
-</p>
-<p>
-  Only the Devices of people you share an Area with can be named.
-  A copy is made with each Backup, so Backups must be set up first; the desktop makes it in the
-  folder for Backups chosen on this computer. Each contact shows how their copy stands: no copy yet,
-  waiting to meet their Device, or the copy handed over with the date of its Backup. While the last
-  copy is for other contacts than those named now, the page says the next Backup brings it up to
-  date and offers <strong>Back up now</strong>. Copies go over when the contact's Device syncs with
-  one of yours; two desktops hand each other none.
-</p>
-<p>
-  <strong>Remove</strong> asks once. Their Legacy Sheet then opens nothing made after that, and their
-  Device is told to delete the copy it holds. A contact with a new phone needs to be named again,
-  with a new sheet.
-</p>
-</box-more>
 </guide-box>
 
 <guide-box name="open-legacy">
-<h2>Open a legacy</h2>
-<p>Open what a person who named you their Legacy Contact left you.</p>
+<h2 id="open-a-legacy">Open the Notes someone left you</h2>
+<p>Open the Backup of a person who named you their Legacy Contact.</p>
 <box-tab device="phone" alt="Legacy Contacts on the phone: under Legacies you hold, Lena with the date of her Backup and Open">
 <li>Tap <strong>Profile</strong>, your picture at the top of the Dashboard.</li>
 <li>Tap <strong>Back up this Device</strong>.</li>
 <li>Tap <strong>Show Legacy Contacts</strong>.</li>
-<li>Tap <strong>Open</strong> under their name in Legacies you hold.</li>
+<li>Under Legacies you hold, tap <strong>Open</strong> under their name.</li>
 <li>Type the Legacy key, or tap <strong>Scan the Legacy Sheet</strong>.</li>
 </box-tab>
 <box-tab device="desktop" alt="The dialog Open the Legacy of Lena over the Backups dialog: the field Legacy key, with Cancel and Open">
 <li>Click <strong>Sync ▸ Backups…</strong>.</li>
-<li>Click <strong>Open…</strong> under their name in Legacies you hold.</li>
-<li>Type the key from the Legacy Sheet and click <strong>Open</strong>.</li>
-<li>Pick an Area and click <strong>Take … over into my Notes</strong>.</li>
+<li>Under Legacies you hold, click <strong>Open…</strong> under their name.</li>
+<li>Type the key from the Legacy Sheet, then click <strong>Open</strong>.</li>
+<li>Pick an Area, then click <strong>Take … over into my Notes</strong>.</li>
 </box-tab>
-<box-more>
-<p>
-  Legacies you hold shows only on a Device that holds a copy for someone. The key opens the copy
-  only on the Device it was handed to, and only with the Legacy Sheet made for you. A wrong key is
-  said under the field; nothing is opened and nothing is lost.
-</p>
-<p>
-  The copy opens as "Legacy of" and the person's name, a space of its own apart from your Notes. It
-  holds their Areas, Notes, Logins and files, every lock open. Nothing in it syncs, pairs, goes out
-  in their name or rings: their Routines and Reminders stay silent. On the phone it is read on its
-  page; on the desktop it opens in a window of its own, where its Notes can also be changed. A band
-  at the top of that window says what it is.
-</p>
-<p>
-  Taking an Area over copies it as a new Area of your own, with its Notes, Logins, photos,
-  recordings and files; its Routines, Reminders and Frogs stay in the legacy. When you already have
-  an Area of that name, the new one gets "(Legacy)" after it. The legacy stays as it was.
-</p>
-<p>
-  <strong>Close</strong> asks once and deletes the space from this Device. What was changed in it
-  is lost unless its Area was taken over; the copy you hold stays and opens again with the Legacy
-  Sheet.
-</p>
-</box-more>
 </guide-box>
 
 <guide-box name="app-lock">
-<h2>Lock the app with a PIN</h2>
-<p>Ask for a PIN on the phone before your Notes show.</p>
+<h2 id="lock-the-app-with-a-pin">Lock the app with a PIN</h2>
+<p>Make the phone ask for a PIN before it shows your Notes.</p>
 <box-tab device="phone" alt="Settings on the phone under Privacy: App Lock switched on, Change PIN, Lock again after and Area Locks">
-<li>Tap <strong>Settings</strong> ▸ <strong>Privacy</strong> on the Dashboard.</li>
+<li>On the Dashboard, tap <strong>Settings</strong> ▸ <strong>Privacy</strong>.</li>
 <li>Switch on <strong>App Lock</strong>.</li>
 <li>Type a PIN of 4 to 12 digits, twice.</li>
 <li>Pick a time under <strong>Lock again after</strong>.</li>
@@ -237,45 +95,13 @@
 <box-tab device="desktop" alt="The desktop window on the Agenda, open to anyone at the computer: the desktop has no App Lock">
 <li>Lock the computer's own screen when you leave it.</li>
 </box-tab>
-<box-more>
-<p>
-  The desktop has no App Lock: whoever uses the computer's open user account sees every Note in its
-  window. The App Lock, the Area Locks and the PIN are settings of the phone they were set on: they
-  are not synced, and a Backup file brings them back only onto a phone.
-</p>
-<p>
-  Settings, under Privacy: <strong>App Lock</strong> "asks for the PIN before showing your Notes.
-  Capture and alarms never need it." While the app is locked, it shows "Old Brain Fix is locked"
-  with the PIN field and <strong>Unlock</strong>; its "+" fans out the ways to capture of the
-  Dashboard's Quick section, without Editor and Reminder, and without unlocking.
-</p>
-<p>
-  The PIN has 4 to 12 digits and is asked for twice when a lock is first switched on. It unlocks the
-  App Lock and the Area Locks on this phone. <strong>Change PIN</strong> changes it.
-  <strong>Unlock with fingerprint or screen lock</strong> shows once a PIN is set, where the phone
-  has them; switching it on asks for the PIN first. The PIN always works as well.
-</p>
-<p>
-  <strong>Lock again after</strong> sets how long the app may be in the background before it locks
-  again: <strong>At once</strong>, or after 1, 5 or 15 minutes; 1 minute by default. Turning a lock
-  off and changing the PIN ask for the PIN or the fingerprint first.
-</p>
-<p>
-  Behind the App Lock, a Sent Item or a Profile card file opened from another app and a tap on the
-  Changes Nudge wait until the app is unlocked.
-</p>
-<p>
-  On the iPhone the switch is <strong>Unlock with Face ID or Touch ID</strong>; the iPhone's passcode
-  works when they fail.
-</p>
-</box-more>
 </guide-box>
 
 <guide-box name="area-locks">
-<h2>Hide an Area behind the PIN</h2>
+<h2 id="hide-an-area-behind-the-pin">Hide an Area behind the PIN</h2>
 <p>Keep one Area and its Notes hidden on the phone until you unlock it.</p>
 <box-tab device="phone" alt="Area Locks: Car unlocked, Household locked and Masked, Work locked and shown in full">
-<li>Tap <strong>Settings</strong> ▸ <strong>Privacy</strong> on the Dashboard.</li>
+<li>On the Dashboard, tap <strong>Settings</strong> ▸ <strong>Privacy</strong>.</li>
 <li>Tap <strong>Area Locks</strong>.</li>
 <li>Switch on the lock of the Area.</li>
 <li>Choose <strong>Masked</strong> or <strong>In full</strong> for its alarms.</li>
@@ -283,153 +109,30 @@
 <box-tab device="desktop" alt="The Household's Notes in the desktop window, shown in full: the desktop has no Area Locks">
 <li>Lock the computer's own screen when you leave it.</li>
 </box-tab>
-<box-more>
-<p>
-  The desktop has no Area Locks, so nothing on it is Masked: an Area locked on the phone shows on the
-  desktop in full, with its Notes, its Routines and their notifications. The locks and the PIN are
-  settings of the phone they were set on: they are not synced, and a Backup file brings them back
-  only onto a phone.
-</p>
-<p>
-  Under the App Lock, <strong>Area Locks</strong> lists every Area with its switch. "A locked Area
-  and its Notes stay hidden until you unlock it." The App Lock need not be on; switching on the first
-  lock asks for a PIN when none is set. In the Areas list, a locked Area asks for the PIN or the
-  fingerprint when it is opened; it stays open until the app locks again or you are back on the
-  Agenda. <strong>Unlock {Area} for good</strong> asks the same before a lock goes off. When the
-  Area locks again while its page, one of its Topics or one of its Notes is open, the page is
-  covered by the Area's name, "Locked" and <strong>Unlock {Area}</strong>; unlocked, you are back
-  where you were, with the text you typed.
-</p>
-<p>
-  While an Area is locked, "Alarms and Agenda show" chooses:
-</p>
-<ul>
-  <li><strong>Masked</strong>, the default: its Occurrences show in notifications and on the Agenda as "Private Routine, 08:00" or "Private Reminder", without the Note's text, and can be checked off all the same. On the Agenda, a Frog, a Shopping List and a Checklist of a Masked Area show as "Private Frog", "Private Shopping List" and "Private Checklist", and a Session's pick from it as "Private Tally".</li>
-  <li><strong>In full</strong>: they show as for any other Area. Choosing it asks for the PIN or the fingerprint.</li>
-</ul>
-<p>
-  The Agenda widget on the home screen shows a Masked Area's rows as the Agenda does. In a Note's
-  History, an Area or Topic of a locked Area that is not open is named "A locked Area", never by its
-  name. A Routine of a Masked Area written into your calendar shows there as "Private Routine". A
-  Note of a locked Area is never handed to another app while the Area is closed; only filling a
-  password into another app hands a Login's username, password and one-time code over, after the
-  fingerprint or screen lock (see <a href="#keep-a-password">Keep a password</a>).
-</p>
-</box-more>
 </guide-box>
 
 <guide-box name="passwords" data-tickets="obf-1263">
-<h2>Keep a password</h2>
-<p>Keep a password with its web address, username and one-time code, the password covered until you show it.</p>
+<h2 id="keep-a-password">Keep a password</h2>
+<p>Keep a password with its web address, username and one-time code. The password stays covered until you show it.</p>
 <box-tab device="phone" alt="A Login in the Note editor: its address, its username and its password covered">
 <li>Write a Note with a <code>user:</code> line and a <code>pass:</code> line.</li>
 <li>Long-press the Note's card.</li>
 <li>Tap <strong>This Note</strong> ▸ <strong>Kind</strong> ▸ <strong>Login</strong>.</li>
-<li>Tap <strong>Scan QR code</strong> or <strong>Paste link</strong> for the site's one-time code.</li>
-<li>Tap the code, or copy beside the password, when needed.</li>
+<li>For the site's one-time code, tap <strong>Scan QR code</strong> or <strong>Paste link</strong>.</li>
+<li>To copy, tap the code or <strong>Copy</strong> under the password.</li>
 </box-tab>
 <box-tab device="desktop" alt="A Login in the Note dialog: its address, its username, its password covered with Show password, Copy password and Make a password beside it, and its one-time code with the seconds it still holds">
 <li>Write a Note with a <code>user:</code> line and a <code>pass:</code> line.</li>
 <li>Double-click the Note's card.</li>
 <li>Click <strong>This Note</strong> ▸ <strong>Kind</strong> ▸ <strong>Login</strong>.</li>
 <li>Paste the otpauth:// link or type the secret, then click <strong>Save code</strong>.</li>
-<li>Click <strong>Copy password</strong>, or click the code, when you need it.</li>
+<li>To copy, click <strong>Copy password</strong> or click the code.</li>
 </box-tab>
-<box-more>
-<p>
-  A <strong>Login</strong> is a kind of Note: its first line is its name, the rest its description,
-  and under them its addresses, its username, its password, its one-time code and, if it has one, a
-  passkey. Made from a plain Note, its lines fill the fields: a line starting with
-  <code>user:</code>, <code>username:</code>, <code>login:</code> or <code>email:</code> the username,
-  <code>pass:</code>, <code>password:</code> or <code>pw:</code> the password, <code>otp:</code> the
-  one-time code, <code>url:</code> or a line that is a web address alone an address; several go on one line after a comma, as in
-  <code>user: emil, pass: secret</code>. Everything else stays the description, and a line it cannot
-  use stays as written. Back to a plain Note with the Kind badge, the fields become lines of its
-  text again, the password covered in a formatted text.
-</p>
-<p>
-  The password is covered: dots until the eye beside it shows it, and covered again when you leave
-  the Note or the app goes into the background. <strong>Copy password</strong> puts it on the
-  clipboard and empties the clipboard 30 seconds later, unless you copied something else meanwhile.
-  <strong>Make a password</strong> beside it makes one: 20 characters of letters, digits and
-  symbols, each switchable, 4 to 128 long. A web address opens in the browser.
-</p>
-<p>
-  The <strong>one-time code</strong> is the second step of signing in that many sites ask for after
-  the password. When you switch it on, the site shows a QR code, which holds a link starting with
-  <code>otpauth://</code>, and often the secret as letters and digits to type in instead. The phone
-  scans the QR code with <strong>Scan QR code</strong>, reads it from a picture or takes the pasted
-  link; the desktop has no camera and takes the link pasted or the secret typed into the field under
-  One-time code. The Login then shows the current code, 6 or 8 digits, with the seconds it still
-  holds, and the next code when they run out. A tap or a click on the code puts it on the clipboard
-  and empties it 30 seconds later, as for the password; on the phone the time it is cleared in shows
-  under it. Only codes that change with the time (TOTP) work; a link or
-  secret that gives no code is not saved, and the reason shows under the field. Removing the code
-  asks first.
-</p>
-<p>
-  The password, the one-time code and the passkeys never lie in the Note's text. Search and the AI
-  find a Login by its name, description, username and addresses, never by a secret; Ask only
-  learns whether it has one. An AI Task through the desktop's AI port may read and set its password
-  and one-time code, each change waiting for your review. The card shows the name, the username and the first address; its detailed view
-  also shows the current one-time code with the seconds it still holds, copied there too by a tap or
-  a click on it. A Note's
-  History shows each change of the password and the one-time code covered until tapped or clicked. Copy text, Share to an
-  app, Send to a person, Export as Pack…, Export as AXT file…, Save as Markdown… and the vault first
-  ask whether the passwords and one-time codes go along; with <strong>No</strong>, picked at the start, a
-  Login goes with its name, username and addresses only. A Backup holds everything.
-</p>
-<p>
-  When you make your first Login, the app offers an Area of its own: "Keep your passwords in an Area
-  of their own, hidden from AI?" <strong>Make Passwords Area</strong> makes the Area Passwords,
-  Hidden from AI, and moves the Login into it. On the phone it is also locked with the Area Lock
-  when a PIN is set; the desktop has no Area Locks.
-</p>
-<p>
-  To bring your passwords from elsewhere, export them as a CSV file from Chrome, Google Password
-  Manager, Apple Passwords, Firefox, Bitwarden or KeePass, then pick the file with <strong>Imports ▸
-  Import passwords</strong> on the Dashboard on the phone or <strong>File ▸ Import… ▸
-  Passwords (CSV)…</strong> on the desktop. Each row becomes a Login in a new Area named after the
-  file; rows without a password and an address, and notes, are skipped and counted. The app then
-  offers to hide that Area from AI and, on the phone with a PIN, to lock it. The exported file holds
-  your passwords readable by anyone: delete it once they are in.
-</p>
-<p>
-  On an Android phone, Old Brain Fix can fill your Logins into other apps and the browser. Settings
-  ▸ Capture ▸ <strong>Passwords and passkeys</strong> says what is on, such as "Passwords on ·
-  Passkeys off". From Android 14 on, <strong>Change in Android</strong> opens Android's list of
-  providers, where both are turned on and off; before Android 14, <strong>Turn on</strong> opens
-  Android's screen to pick the app as the Autofill service and <strong>Turn off</strong> stops it.
-  A username, password or one-time code field then offers "Old Brain Fix:
-  unlock to fill". It asks for the fingerprint, face or screen lock every time, then shows the
-  Logins whose app or web address matches, those in locked Areas too, and fills the username, the
-  password and the current one-time code of the one you tap. Without a match it says "No Login for
-  this app". A web address is only trusted from a known browser, so another app cannot ask for your
-  bank's password. When you send a sign-in, Android offers to save the password to Old Brain Fix:
-  Save asks for the fingerprint, face or screen lock, then changes the password of the Login with
-  that username and app or web address, or makes a new Login in Unsorted, and says which. A
-  sign-in over two pages keeps the username of the first. It needs Android 10 or later; the
-  desktop has no Autofill.
-</p>
-<p>
-  From Android 14 on, the phone also keeps <strong>passkeys</strong>, the sign-in without a password
-  that many sites offer. Settings ▸ Capture ▸ <strong>Passwords and passkeys</strong> ▸
-  <strong>Change in Android</strong> opens Android's list where you switch them on and off. When a site in the browser offers to make a passkey, pick "Old Brain Fix":
-  it asks for the fingerprint, face or screen lock and keeps the passkey in the Login of that site
-  and username, or in a new Login in Unsorted. To sign in, tap "Old Brain Fix: unlock for
-  passkeys"; it asks again every time, then lists the site's passkeys by username and Login. A
-  passkey lives in its Login and syncs with it to your other Devices; it never goes along with an
-  export. It works in the browser only, not in other apps: an app gets "Passkeys from Old Brain Fix
-  work in the browser". A Login in a Shared Area that you may not change says "This Login can't be
-  changed on this phone". The desktop keeps no passkey for sites; it only shows "Has a passkey" in
-  the Login.
-</p>
-</box-more>
 </guide-box>
 
 <guide-box name="make-login" data-tickets="obf-1287">
-<h2>Make a Login from a Note's lines</h2>
-<p>Pick the web address, username and password of a Login among a Note's lines.</p>
+<h2 id="make-a-login-from-a-notes-lines">Turn a Note's lines into a Login</h2>
+<p>Pick the web address, username and password of a <a href="../reference/glossary.html#login">Login</a> from the lines of a Note.</p>
 <box-tab device="phone" alt="Make a Login over the Note editor: Web address, Username and Password, the Username's list open on every line of the Note">
 <li>Long-press the Note's card.</li>
 <li>Tap <strong>This Note</strong> ▸ <strong>Make a Login…</strong>.</li>
@@ -442,65 +145,29 @@
 <li>Click ▾ beside a field and pick a line, or type.</li>
 <li>Click <strong>Create</strong>.</li>
 </box-tab>
-<box-more>
-<p>
-  <strong>Make a Login…</strong> shows on a plain Note that the Kind badge could make a Login. Each
-  field offers every line of the Note, its name and heading too, as they show. The fields start
-  with what the Kind badge would fill in: the first web address, the <code>user:</code> line's value
-  and the <code>pass:</code> line's value; a field without such a line starts empty. A line with a
-  label puts in its value, so <code>user: ada</code> gives <code>ada</code> to the username.
-</p>
-<p>
-  <strong>Create</strong> makes the Note a Login as the Kind badge does: the lines with a label or a
-  web address leave its text, the rest stays its name and description, and then the fields hold what
-  you picked or typed. The line the password came from leaves the text too, so the password never lies there. Further web
-  addresses of the Note stay after the first. <strong>Cancel</strong> leaves the Note as it was.
-</p>
-</box-more>
 </guide-box>
 
 <guide-box name="hidden-from-ai">
-<h2>Hide a Note from the AI</h2>
+<h2 id="hide-a-note-from-the-ai">Hide a Note from the AI</h2>
 <p>Keep a diary, health papers or a lawyer's letter away from any AI you let read your Notes.</p>
 <box-tab device="phone" alt="The menu of the Household in the Areas list, its switch Hidden from AI">
 <li>Tap <strong>⋮</strong> on the Note's card.</li>
 <li>Tap <strong>This Note</strong> ▸ <strong>Hidden from AI</strong>.</li>
-<li>Tap <strong>⋮</strong> beside an Area in the Areas list for all of it.</li>
+<li>For a whole Area, tap <strong>⋮</strong> beside it in the Areas list.</li>
 </box-tab>
 <box-tab device="desktop" alt="The Household marked Hidden from AI in the desktop window: shields on its row and its cards, its right-click menu with Hidden from AI ticked">
 <li>Right-click the Note's card.</li>
 <li>Click <strong>This Note ▸ Hidden from AI</strong>.</li>
-<li>Right-click an Area in the sidebar for all of it.</li>
+<li>For a whole Area, right-click it in the sidebar.</li>
 </box-tab>
-<box-more>
-<p>
-  A Note or an Area marked <strong>Hidden from AI</strong> does not exist for the AI: neither the
-  computer's AI port nor any AI Task reads it, searches it, counts it or sees its Routines and
-  Reminders. A Note in a hidden Area is hidden with it. The mark goes to your own Devices only, never
-  to other people, and you see and back up everything as before. A shield beside the Note's card or
-  the Area's name shows it; in the Note editor the badge <strong>Hidden from AI</strong> switches it,
-  and says "Off, hidden by its Area" when only its Area hides it. Tapped again, the switch takes the
-  mark off.
-</p>
-<p>
-  Hidden and shared exclude each other: the switch is not offered in a Shared Area. Filing a hidden
-  Note into a Shared Area, merging a hidden Note with a Note of a Shared Area either way, sharing an
-  Area that is hidden or holds a hidden Note, sending a hidden Note to a person and exporting it as a
-  Pack ask first: "… hidden from AI. What is hidden from AI is
-  not given to other people. Show it to the AI first." <strong>Show to the AI</strong> takes the mark
-  off and goes on; Cancel changes nothing. A Note hidden by its Area is not shown to the AI from
-  there: the question names the Area, whose mark comes off in its own menu, so its other Notes stay
-  hidden.
-</p>
-</box-more>
 </guide-box>
 
 <guide-box name="block">
-<h2>Block a person</h2>
+<h2 id="block-a-person">Block a person</h2>
 <p>Keep everything a person writes off your Devices.</p>
 <box-tab device="phone" alt="Block Lena? The dialog over Lena's Profile, with Cancel and Block">
 <li>Tap <strong>Profile</strong>, your picture at the top of the Dashboard.</li>
-<li>Tap the person under People.</li>
+<li>Under <a href="../reference/glossary.html#people">People</a>, tap the person.</li>
 <li>Tap <strong>Block</strong> on the bar.</li>
 <li>Tap <strong>Block</strong> in the dialog.</li>
 </box-tab>
@@ -509,30 +176,14 @@
 <li>Click <strong>Block</strong> at the end of their Profile.</li>
 <li>Click <strong>Block</strong> in the dialog.</li>
 </box-tab>
-<box-more>
-<p>
-  On another person's Profile, <strong>Block</strong> sits on the bar, on the desktop at the end of
-  the Profile; a Sent Item's or a shared Area's preview offers <strong>Decline and block</strong>.
-  "Everything {name} wrote is deleted from your Devices, except their check-offs, and nothing more of
-  theirs is kept. A shared folder can still hold their encrypted files, which the app never opens;
-  leaving the folder removes them."
-</p>
-<ul>
-  <li>The block goes to all of your own Devices. Nothing they write afterwards is kept or shown, in any Shared Area and from any Device that passes it on, and no Sent Item of theirs is shown. Their check-offs stay, without their name or picture.</li>
-  <li>The person is not told.</li>
-  <li>Blocking a Manager of a Shared Area you are in means leaving that Area: the dialog names the Areas and offers <strong>Block and leave</strong>. What the Area held stays on your Devices.</li>
-  <li>Blocked people leave People and are listed in the fold <strong>Blocked</strong> under it, without their picture. <strong>Unblock</strong> on their Profile: "What they wrote comes back with the next sync with a Device that still holds it." To take what they send, unblock them, then ask them to send it again.</li>
-  <li>Notes you accepted from them as Sent Items before the block stay.</li>
-</ul>
-</box-more>
 </guide-box>
 
 <guide-box name="privacy">
-<h2>See what the app keeps where</h2>
-<p>Know which Devices hold your Notes and settings, and what leaves them.</p>
+<h2 id="see-what-the-app-keeps-where">See what the app keeps where</h2>
+<p>Find out which Devices hold your Notes and settings, and what leaves them.</p>
 <box-tab device="phone" alt="Settings on the phone: under the search field, which settings sync to your own Devices">
-<li>Tap <strong>Settings</strong> on the Dashboard.</li>
-<li>Read the line under the search field on what syncs.</li>
+<li>On the Dashboard, tap <strong>Settings</strong>.</li>
+<li>Read the line under the search field: it says what syncs.</li>
 <li>Tap the back arrow, then <strong>About Old Brain Fix</strong>.</li>
 <li>Tap <strong>Privacy policy</strong>.</li>
 </box-tab>
@@ -541,45 +192,13 @@
 <li>Click <strong>Help ▸ About Old Brain Fix</strong>.</li>
 <li>Click <strong>Privacy policy</strong>.</li>
 </box-tab>
-<box-more>
-<p>
-  Everything you capture stays on your own Devices: on the Device you captured it on, on the Devices
-  you paired with it, and, for a Note in a Shared Area, on the Devices of that Area's people. There
-  is no server and no account. Ask sends the question and the Notes the model
-  reads to the AI provider you entered. The <a href="../reference/privacy-policy.html">privacy policy</a>
-  lists what the app stores, when it goes online and what each permission is used for.
-</p>
-<p>
-  Most settings stay on the Device they were set on. "Simple or Advanced and the Trash setting sync to
-  your own Devices; the other settings belong to this phone." These two are settings of you as a
-  person: they go to your own Devices and into your Backups, never to anyone else. On the phone and
-  the desktop, the search field above that line finds a setting by its name or detail line; a search
-  that finds nothing says so. On the desktop Ctrl+F puts the cursor into it. On the phone the top
-  bar and the band the search field sits on share a colour set off from the page, with a line under
-  the band, and the settings go under it, as on File into…, Merge into…, Add to Note… and Link to….
-  On the desktop the search field sits on such a band too, with that line under it, and the settings
-  scroll under the line, as in File into…, Merge into…, Add to Note…, Link to… and the lists of Notes.
-</p>
-<p>
-  The app sends nothing on its own. When the phone app stopped unexpectedly, the next start says so
-  at the top, and a tap opens what happened, with <strong>Close</strong> and <strong>Report</strong>.
-  <strong>Report</strong> opens your mail app with that text to the developer, to send from there;
-  <strong>Close</strong> sends nothing. A failure shown at the top, on the phone or the desktop,
-  offers the same.
-</p>
-<p>
-  On the iPhone, the phone's own backup to iCloud or a computer leaves out your Notes, photos,
-  recordings and settings in Old Brain Fix. Your Backups, in the folder you chose, are the copy
-  to restore from.
-</p>
-</box-more>
 </guide-box>
 
 <guide-box name="feedback">
-<h2>Send feedback</h2>
-<p>Tell the developer what happened or what could be better, and see everything before it goes.</p>
+<h2 id="send-feedback">Send feedback</h2>
+<p>Tell the developer what happened or what could be better. You see everything before it is sent.</p>
 <box-tab device="phone" alt="Send feedback on the phone: the words typed, the ticks of what goes along and the preview, with Mail and Share">
-<li>Tap <strong>Settings</strong> ▸ <strong>Help</strong> on the Dashboard.</li>
+<li>On the Dashboard, tap <strong>Settings</strong> ▸ <strong>Help</strong>.</li>
 <li>Tap <strong>Send feedback</strong>.</li>
 <li>Write what happened, and tick what goes along.</li>
 <li>Read the preview, then tap <strong>Mail</strong> or <strong>Share…</strong>.</li>
@@ -590,37 +209,4 @@
 <li>Write what happened, and tick what goes along.</li>
 <li>Read the preview, then click <strong>Mail</strong> or <strong>Save as file…</strong>.</li>
 </box-tab>
-<box-more>
-<p>
-  The version, the system and the device, and where the app was installed from (Play, F-Droid, an
-  APK, Homebrew, Scoop, a .deb and the like) are ticked at first; each shows its value under its
-  tick. The last crash report, on the phone, and Notes as a Pack are not. The preview shows exactly
-  the text that is sent, and nothing is sent until you tap <strong>Mail</strong> or
-  <strong>Share…</strong> and send it from the app you picked.
-</p>
-<ul>
-  <li><strong>Mail</strong> opens your mail app with the text to the developer. A mail link carries about 1800 characters; a longer text goes through <strong>Share…</strong>, on the desktop as a file.</li>
-  <li><strong>Notes as a Pack</strong> opens the Pack's tree of every Area, nothing ticked; the Notes you tick go along as a Pack file. A mail link cannot carry it: on the phone <strong>Share…</strong> hands the text and the Pack to the app you pick, a mail app with the developer's address filled in; on the desktop <strong>Save the Pack…</strong> saves it to attach to the mail.</li>
-  <li>A locked Area that is not open has no Notes in the tree.</li>
-</ul>
-<p>
-  On the iPhone, where the app was installed from reads "App Store", "TestFlight" or "unknown".
-</p>
-<p>
-  On the phone, once a notification was tapped, <strong>The last notification taps</strong> is
-  ticked too: the last ten taps, each with its time, the notification's kind and ids, whether the app
-  was running, in the background or not started, and where it went, without any Note's text.
-</p>
-<p>
-  On the desktop, once a notification was clicked, <strong>Notification clicks</strong> is ticked
-  too: the last eight clicks since the app started, each with its time, the notification's kind and
-  ids, the button, whether the window showed, and where it went, without any Note's text.
-</p>
-<p>
-  On the desktop, once the window stood still for more than 10 seconds, <strong>Where the app
-  hung</strong> is ticked too: the latest time it did, with when, the last steps the window took and
-  the names of the app's threads, without any Note's text. The app writes the last five such times
-  into <code>hangs.log</code> beside its database; a file dialog left open counts as none.
-</p>
-</box-more>
 </guide-box>

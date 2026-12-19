@@ -82,6 +82,19 @@ const _new121 = {
   'agenda': ['agenda-add', 'agenda-fold'],
 };
 
+/// The tips of 1.3.0's new things: never in [before070] either. The
+/// Date format under Look (obf-1328), Pause and Resume on the page
+/// Running (obf-1325), the place widget (obf-1329), and Mail on the
+/// Imports (obf-1323).
+const _new130 = {
+  'settings': ['settings-date-style'],
+  'running': ['running-pause'],
+  // The place widget (obf-1329), on the Favourites' heading.
+  'dashboard': ['dashboard-place-widget'],
+  // The Mailbox (obf-1323), on the Imports' Mail.
+  'imports': ['imports-mail'],
+};
+
 /// The tips [before070] names whose element left its screen since, so
 /// its screen has them no more: the Profile picture left the Agenda's
 /// bar for the Dashboard (obf-1276), and the capture "+" left the Agenda
@@ -169,7 +182,14 @@ void main() {
       }
       // Each map on its own: a screen with tips in several releases is a
       // key of each.
-      for (final added in [_new070, _new100, _new110, _new120, _new121]) {
+      for (final added in [
+        _new070,
+        _new100,
+        _new110,
+        _new120,
+        _new121,
+        _new130,
+      ]) {
         for (final MapEntry(key: screen, value: ids) in added.entries) {
           for (final id in ids) {
             expect(spotlightScreenOf(id), screen, reason: id);

@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use egui::{Id, RichText, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::{
     AgendaRow, Checklists, Day, Occurrence, OpenOccurrence, Result, RoutineOccurrence, Sessions,
-    Store,
+    SnoozeLevel, Store,
 };
 
 use crate::checklist_view::paint_box;
@@ -175,7 +175,7 @@ pub fn open_lines(
     ui: &mut Ui,
     t: &L10n,
     open: &[OpenOccurrence],
-    (today, trashes): (Day, bool),
+    (today, trashes, level): (Day, bool, SnoozeLevel),
 ) -> Option<OpenAsked> {
     let mut asked = None;
     for o in open {
@@ -189,6 +189,7 @@ pub fn open_lines(
             // Snooze rings from now on: not for one Missed.
             let snooze = Answers {
                 snooze: true,
+                level,
                 ..Answers::default()
             };
             let not_today = Answers {

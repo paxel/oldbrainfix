@@ -17,7 +17,10 @@ part of 'profiles.dart';
 /// the Profile. The file ([profileCardFile]) is
 /// `{"card":<card>,"type":"oldbrainfix-card"}`, keys sorted and no spaces.
 /// A card adds a person and nothing else: no Area, no grant, no key but
-/// the public ones.
+/// the public ones. Since obf-1332 (ADR 0088) "Send my Profile" sends the
+/// card as a record of an AXT file, and two phones nearby exchange their
+/// cards over the local network (`axt_profile.dart`); card files, links
+/// and the QR's card are still read.
 
 /// The address a QR's card goes out under; the card follows the `#`.
 const profileCardLink = 'https://paxel.github.io/oldbrainfix/p#';
@@ -54,14 +57,23 @@ final _reservedFileNames = RegExp(
 /// file name cannot hold made `_`, without blanks and full stops at
 /// either end, `_` before a name Windows keeps for a device, and
 /// `Profile` for a name with nothing left.
-String profileCardFileName(String name) {
+String profileCardFileName(String name) =>
+    '${_profileFileBase(name)}.$profileCardExtension';
+
+/// The name the Profile's AXT file of a person called [name] goes by
+/// (obf-1332, ADR 0088), `Ann.axt`: the name as [profileCardFileName]
+/// makes it, with the ending of an AXT file.
+String profileAxtFileName(String name) => '${_profileFileBase(name)}.axt';
+
+/// [name] as a file's name without its ending ([profileCardFileName]).
+String _profileFileBase(String name) {
   var base = sanitizeProfileName(name)
       .replaceAll(_notInFileNames, '_')
       .replaceAll(RegExp(r'^[ .]+|[ .]+$'), '');
   if (base.isEmpty) base = 'Profile';
   final stem = base.split('.').first.replaceAll(RegExp(r' +$'), '');
   if (_reservedFileNames.hasMatch(stem)) base = '_$base';
-  return '$base.$profileCardExtension';
+  return base;
 }
 
 /// The JSON object of the Profile card file [bytes]: one that says it is
@@ -264,8 +276,10 @@ extension ProfileCards on Store {
 
   /// The own card alone, `<payload>.<signature>`, as [profileCardFile]
   /// holds it, picture and all: what a Pack carries with "Add my
-  /// Profile" (#164). Null when [profileCard] is.
-  String? profileCardText() => _card(back: false, picture: true);
+  /// Profile" (#164), and a Profile's AXT record (obf-1332), with [back]
+  /// when it answers a card the user opened. Null when [profileCard] is.
+  String? profileCardText({bool back = false}) =>
+      _card(back: back, picture: true);
 
   /// The own card, `<payload>.<signature>`, with the record as kept when
   /// [picture], else without its picture. None from a Legacy space
@@ -334,6 +348,22 @@ extension ProfileCards on Store {
     return _takeCard(
       parts.length == 2 ? _checkCard(parts[0], parts[1]) : null,
       inPerson: false,
+    );
+  }
+
+  /// Opens the card alone [card], `<payload>.<signature>`, as a
+  /// Profile's AXT record holds it (obf-1332, ADR 0088), as
+  /// [openProfileCardFile] opens a file: read at any length up to
+  /// [maxProfileCardFileBytes], as it carries the picture, with the same
+  /// checks and refusals. Not verified unless [inPerson]: a card that
+  /// came over a connection to the phone whose code was scanned.
+  CardOpened openProfileCardText(String card, {bool inPerson = false}) {
+    final parts = card.length > maxProfileCardFileBytes
+        ? const <String>[]
+        : card.split('.');
+    return _takeCard(
+      parts.length == 2 ? _checkCard(parts[0], parts[1]) : null,
+      inPerson: inPerson,
     );
   }
 
