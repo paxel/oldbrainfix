@@ -49,3 +49,19 @@ merged Note's Section is the Note itself: Delete undoes its Merge and
 moves it to the trash in one batch, so it comes back as a Note of its
 own; the undo right after restores it and merges it again. Older
 versions do not know the field and still show a deleted Amend.
+
+## A Plain Note into a list (obf-1350)
+
+Amended by obf-1350: a Plain Note merges into a Checklist or a Shopping
+List where this Device may add Lines to it and its text is in a format
+known here. In the Merge's batch its text, as it reads without its
+marks, gives one new Line per non-empty line, trimmed, after the list's
+last, open, each with the Note as `from`; into a Shopping List a name it
+has is not added twice, a struck one comes back, and the new Lines get
+the list's reappear time for new Lines. The Note's text is written empty,
+so its Section does not repeat the Lines. Undo Merge removes those Lines
+(their type cleared, checked or not) and writes the text from before
+back while the text is still the empty one. No Area rule applies, as the
+Lines are made in the list. Merge as a Section (#311) and Notes merged
+before stay as they were. A Line that moved on with the list into
+another list stays there at Undo, as for a list merged in.

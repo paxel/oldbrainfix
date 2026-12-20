@@ -29,7 +29,8 @@ export 'src/boxes.dart';
 export 'src/bundle.dart';
 export 'src/calendar_mirror.dart';
 export 'src/changes_nudges.dart';
-export 'src/checklists.dart' hide moveMergedLines, returnMergedLines;
+export 'src/checklists.dart'
+    hide moveMergedLines, returnMergedLines, takeBackMergedText;
 export 'src/conflicts.dart';
 export 'src/device_settings.dart';
 export 'src/entry.dart';

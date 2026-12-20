@@ -135,6 +135,8 @@ const _lineFields = [
   ChecklistKeys.order,
   ChecklistKeys.indent,
   ChecklistKeys.trashed,
+  // The Note a Line was merged from (obf-1350).
+  ChecklistKeys.from,
   ShoppingKeys.reappear,
 ];
 

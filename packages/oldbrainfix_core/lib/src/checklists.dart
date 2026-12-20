@@ -1353,7 +1353,9 @@ String writeLine(
 /// gone, compared as [ShoppingLists.nameKey] compares, is not moved: an
 /// open one brings the target's back when that is checked, as adding the
 /// name does. Read without a wall clock, a Line is open while it was not
-/// checked last. A source or target that is no list moves nothing.
+/// checked last. A target that is no list moves nothing; a source that
+/// is none, a Plain Note, gives the lines of its text ([_linesFromText],
+/// obf-1350).
 @internal
 void moveMergedLines(Store store, List<String> sources, String target) {
   final into = parseListKind(store.current(target, ChecklistKeys.kind));
@@ -1386,7 +1388,20 @@ void moveMergedLines(Store store, List<String> sources, String target) {
   }
   for (final source in sources) {
     final from = parseListKind(store.current(source, ChecklistKeys.kind));
-    if (from == null || from.list != into.list) continue;
+    if (from == null) {
+      // A Plain Note (obf-1350): its text's lines become new Lines.
+      last = _linesFromText(
+        store,
+        source,
+        target,
+        into.making,
+        last,
+        names,
+        shopping: shopping,
+      );
+      continue;
+    }
+    if (from.list != into.list) continue;
     for (final (i, (id, fields)) in _linesOf(
       store,
       source,
@@ -1416,6 +1431,101 @@ void moveMergedLines(Store store, List<String> sources, String target) {
         store.append(id, ChecklistKeys.indent, null);
       }
     }
+  }
+}
+
+/// Writes the lines of the text of the Plain Note [source], just merged
+/// into the list [target], as new Lines of [target] in its making
+/// [making] (obf-1350), after the key [last], each after the one before,
+/// open, with [source] as [ChecklistKeys.from]; gives the last key
+/// written. A line is the Note's text as it reads, without its marks,
+/// trimmed; an empty one is dropped. Into a Shopping List ([shopping]) a
+/// name in [names] is not added twice: a struck one comes back, as
+/// adding the name does; its new Lines get the reappear time the list
+/// gives new Lines. The
+/// Note's text is written empty, so its Section does not repeat the
+/// Lines; [takeBackMergedText] gives it back.
+String? _linesFromText(
+  Store store,
+  String source,
+  String target,
+  String making,
+  String? last,
+  Map<String, ({String id, bool checked})> names, {
+  required bool shopping,
+}) {
+  final note = Notes(store).byId(source);
+  if (note == null || !note.textEditable) return last;
+  store.append(
+    source,
+    NoteKeys.text,
+    StoredText.of(note.textFormat, '').encode(),
+  );
+  for (final row in note.visibleText.split('\n')) {
+    final text = row.replaceAll('\r', '').trim();
+    if (text.isEmpty) continue;
+    if (shopping) {
+      final name = ShoppingLists.nameKey(text);
+      if (names[name] case final known?) {
+        if (known.checked) {
+          store.append(known.id, ChecklistKeys.checked, null);
+          names[name] = (id: known.id, checked: false);
+        }
+        continue;
+      }
+    }
+    final key = LineOrder.place(last, null);
+    last = key;
+    final now = store.clock().toUtc();
+    final id = writeLine(
+      store,
+      target,
+      making,
+      text: text,
+      order: key,
+      date: now,
+    );
+    store.append(id, ChecklistKeys.from, source, date: now);
+    if (shopping) {
+      store.append(
+        id,
+        ShoppingKeys.reappear,
+        ShoppingLists(store).newReappear(target).code,
+        date: now,
+      );
+      names[ShoppingLists.nameKey(text)] = (id: id, checked: false);
+    }
+  }
+  return last;
+}
+
+/// Takes back what [_linesFromText] wrote for the Plain Note [source]
+/// merged into the list [target], whose Merge is undone (obf-1350),
+/// inside a batch: each Line of [target] made from its text goes, checked
+/// or not, and the Note gets its text back while its text is still the
+/// empty one the Merge wrote. A Line that moved on with [target] into
+/// another list stays there.
+@internal
+void takeBackMergedText(Store store, String source, String target) {
+  final ids = store.everWith(ChecklistKeys.from, source);
+  final read = store.currentFieldsOf(ids);
+  final made = [
+    for (final id in ids)
+      if (read[id] case final fields?
+          when fields[ChecklistKeys.type] == ChecklistKeys.typeLine &&
+              fields[ChecklistKeys.note] == target &&
+              fields[ChecklistKeys.from] == source)
+        (id, fields),
+  ]..sort(_byPlace);
+  for (final (id, _) in made) {
+    store.append(id, ChecklistKeys.type, null);
+  }
+  final texts = [
+    for (final e in store.history(source))
+      if (e.field == NoteKeys.text) e,
+  ]..sort(Store.latestWins);
+  if (texts.length >= 2 && StoredText.read(texts.last.value).text.isEmpty) {
+    store.append(source, NoteKeys.text, texts[texts.length - 2].value);
   }
 }
 

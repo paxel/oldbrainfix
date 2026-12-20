@@ -2064,7 +2064,8 @@ impl<'a> Notes<'a> {
     /// Only Notes whose Kinds fit merge ([`Notes::may_merge_into`],
     /// obf-1236); the others are refused with [`Error::Invalid`]. A
     /// Checklist or Shopping List merged into one of its kind gives it
-    /// its Lines, in the same batch.
+    /// its Lines, and a Plain Note merged into one the lines of its text
+    /// (obf-1350), in the same batch.
     pub fn merge(&self, note_id: &str, into_id: &str) -> Result<()> {
         self.require_mergeable(note_id, into_id)?;
         if !self.kinds_merge(note_id, into_id)? {
@@ -2164,7 +2165,14 @@ impl<'a> Notes<'a> {
     /// into the other ([`Notes::may_merge_into`]).
     fn kinds_merge(&self, note_id: &str, into_id: &str) -> Result<bool> {
         let kind = NoteKind::of(self.store, note_id)?;
-        if NoteKind::of(self.store, into_id)? != kind {
+        let into = NoteKind::of(self.store, into_id)?;
+        // A Plain Note into a list gives it its text's lines as new Lines
+        // (obf-1350), made in the list: no Line moves Areas.
+        if kind == NoteKind::Plain && matches!(into, NoteKind::Checklist | NoteKind::ShoppingList) {
+            return Ok(self.store.may_write_in(into_id)?
+                && self.by_id(note_id)?.is_some_and(|n| n.text_editable));
+        }
+        if into != kind {
             return Ok(false);
         }
         match kind {
@@ -2270,7 +2278,9 @@ impl<'a> Notes<'a> {
             Some(into) if crate::checklists::parse_list_kind(kind.as_deref()).is_some() => {
                 crate::checklists::return_merged_lines(self.store, note_id, &into)
             }
-            _ => Ok(()),
+            // A Plain Note merged into a list (obf-1350).
+            Some(into) => crate::checklists::take_back_merged_text(self.store, note_id, &into),
+            None => Ok(()),
         }
     }
 

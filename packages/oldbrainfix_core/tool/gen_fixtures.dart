@@ -168,7 +168,9 @@ final _scenarios = <Scenario>[
         'and check, a Line added to it after and the Merge undone; a '
         'Shopping List merged into another that has some of its names, '
         'open and struck, and undone; three lists merged in a chain and '
-        'undone from the middle, two merged at once and undone; Sections '
+        'undone from the middle, two merged at once and undone; a Plain '
+        'Note merged into a Checklist as Lines and undone, and one into a '
+        'Shopping List, a struck name brought back (obf-1350); Sections '
         'put in a text format and Code language of their own; parts split '
         'into Notes of their own from a plain Note in an Area, a formatted '
         'one with a box ticked and text of more than one byte before it, '
@@ -9230,6 +9232,15 @@ void _mergeKinds(Store store) {
   step('merged at once');
   notes.undoMergeAll([a, b]);
   step('undone at once');
+  // A Plain Note into a list gives its lines as Lines (obf-1350).
+  final trip = notes.capture('Trip\n\n  Torch \nmilk').id;
+  notes.merge(trip, packing);
+  step('plain note merged');
+  notes.undoMerge(trip);
+  step('plain note undone');
+  final buy = notes.capture('Eggs\nmilk').id;
+  notes.merge(buy, groceries);
+  step('plain note into a shopping list');
 
   final note = notes.capture('Notes').id;
   final rust = notes.amend(note, 'let x = 1;').id;

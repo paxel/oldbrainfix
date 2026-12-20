@@ -330,11 +330,14 @@ void main() {
       );
       final plain = notes.capture('Eggs').id;
       expect(
-        refused(store, 'merge_notes', {'id': plain, 'into': list}),
+        refused(store, 'merge_notes', {'id': list, 'into': plain}),
         contains('does not merge into'),
       );
       final other = notes.capture('Bread').id;
       expect(change(store, 'merge_notes', {'id': plain, 'into': other}), plain);
+      // A plain Note goes into a list as its Lines (obf-1350).
+      final milk = notes.capture('Milk').id;
+      expect(change(store, 'merge_notes', {'id': milk, 'into': list}), milk);
     });
 
     test('a captured detail is removed, an unknown one refused', () {

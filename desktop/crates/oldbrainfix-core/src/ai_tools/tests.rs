@@ -2399,6 +2399,23 @@ fn only_notes_of_a_kind_that_fits_merge_through_the_port() -> TestResult {
         &json!({"id": other, "into": plain}),
     )?;
     assert!(!out.is_error, "{out:?}");
+    // A plain Note goes into a list as its Lines (obf-1350).
+    let tent = notes.capture("Tent", None, None)?.id;
+    let out = call(
+        &store,
+        &task,
+        "merge_notes",
+        &json!({"id": tent, "into": list}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    let lines: Vec<String> = crate::checklists::Checklists::new(&store)
+        .by_note(&list)?
+        .ok_or("the list")?
+        .lines
+        .into_iter()
+        .map(|l| l.text)
+        .collect();
+    assert_eq!(lines, ["Socks", "Tent"]);
     Ok(())
 }
 

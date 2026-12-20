@@ -204,6 +204,36 @@
       "id": "note:0000000000000000000000000000000e",
       "history": [
         {
+          "at": "2026-01-01T10:05:57.000Z",
+          "entity": "line:00000000000000000000000000000031",
+          "kind": "lineAdded",
+          "before": null,
+          "after": "Eggs",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:05:56.000Z",
+          "entity": "note:00000000000000000000000000000030",
+          "kind": "amendEdited",
+          "before": "Eggs\nmilk",
+          "after": "",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:05:55.000Z",
+          "entity": "note:00000000000000000000000000000030",
+          "kind": "mergedIn",
+          "before": null,
+          "after": "",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
           "at": "2026-01-01T10:03:26.000Z",
           "entity": "line:00000000000000000000000000000010",
           "kind": "lineUnchecked",
@@ -764,96 +794,31 @@
       "id": "note:0000000000000000000000000000002c",
       "history": [
         {
-          "at": "2026-01-01T10:05:42.000Z",
-          "entity": "section:0000000000000000000000000000002e",
-          "kind": "format",
-          "before": "plain",
-          "after": "markdown",
-          "format": null,
-          "by": null,
-          "mayUse": false
-        },
-        {
-          "at": "2026-01-01T10:05:40.000Z",
-          "entity": "note:0000000000000000000000000000002f",
-          "kind": "format",
-          "before": "plain",
-          "after": "code",
-          "format": null,
-          "by": null,
-          "mayUse": false
-        },
-        {
-          "at": "2026-01-01T10:05:38.000Z",
-          "entity": "section:0000000000000000000000000000002d",
-          "kind": "format",
-          "before": "plain",
-          "after": "code",
-          "format": null,
-          "by": null,
-          "mayUse": false
-        },
-        {
-          "at": "2026-01-01T10:05:37.000Z",
-          "entity": "note:0000000000000000000000000000002f",
-          "kind": "mergedIn",
-          "before": null,
-          "after": "print(1)",
-          "format": null,
-          "by": null,
-          "mayUse": false
-        },
-        {
-          "at": "2026-01-01T10:05:28.000Z",
-          "entity": "section:0000000000000000000000000000002e",
-          "kind": "amended",
-          "before": null,
-          "after": "Some **words**",
+          "at": "2026-01-01T10:05:50.000Z",
+          "entity": "note:0000000000000000000000000000002c",
+          "kind": "text",
+          "before": "",
+          "after": "Trip\n\n  Torch \nmilk",
           "format": "plain",
           "by": null,
           "mayUse": false
         },
         {
-          "at": "2026-01-01T10:05:23.000Z",
-          "entity": "section:0000000000000000000000000000002d",
-          "kind": "amended",
-          "before": null,
-          "after": "let x = 1;",
+          "at": "2026-01-01T10:05:24.000Z",
+          "entity": "note:0000000000000000000000000000002c",
+          "kind": "text",
+          "before": "Trip\n\n  Torch \nmilk",
+          "after": "",
           "format": "plain",
           "by": null,
-          "mayUse": false
+          "mayUse": true
         },
         {
           "at": "2026-01-01T10:05:19.000Z",
           "entity": "note:0000000000000000000000000000002c",
           "kind": "captured",
           "before": null,
-          "after": "Notes",
-          "format": "plain",
-          "by": null,
-          "mayUse": false
-        }
-      ]
-    },
-    {
-      "id": "note:0000000000000000000000000000002f",
-      "history": [
-        {
-          "at": "2026-01-01T10:05:40.000Z",
-          "entity": "note:0000000000000000000000000000002f",
-          "kind": "format",
-          "before": "plain",
-          "after": "code",
-          "format": null,
-          "by": null,
-          "mayUse": false
-        },
-        {
-          "at": "2026-01-01T10:05:33.000Z",
-          "entity": "note:0000000000000000000000000000002f",
-          "kind": "captured",
-          "before": null,
-          "after": "print(1)",
+          "after": "Trip\n\n  Torch \nmilk",
           "format": "plain",
           "by": null,
           "mayUse": false
@@ -864,8 +829,133 @@
       "id": "note:00000000000000000000000000000030",
       "history": [
         {
-          "at": "2026-01-01T10:05:53.000Z",
+          "at": "2026-01-01T10:05:56.000Z",
           "entity": "note:00000000000000000000000000000030",
+          "kind": "text",
+          "before": "Eggs\nmilk",
+          "after": "",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:05:51.000Z",
+          "entity": "note:00000000000000000000000000000030",
+          "kind": "captured",
+          "before": null,
+          "after": "Eggs\nmilk",
+          "format": "plain",
+          "by": null,
+          "mayUse": true
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000032",
+      "history": [
+        {
+          "at": "2026-01-01T10:06:28.000Z",
+          "entity": "section:00000000000000000000000000000034",
+          "kind": "format",
+          "before": "plain",
+          "after": "markdown",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:06:26.000Z",
+          "entity": "note:00000000000000000000000000000035",
+          "kind": "format",
+          "before": "plain",
+          "after": "code",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:06:24.000Z",
+          "entity": "section:00000000000000000000000000000033",
+          "kind": "format",
+          "before": "plain",
+          "after": "code",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:06:23.000Z",
+          "entity": "note:00000000000000000000000000000035",
+          "kind": "mergedIn",
+          "before": null,
+          "after": "print(1)",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:06:14.000Z",
+          "entity": "section:00000000000000000000000000000034",
+          "kind": "amended",
+          "before": null,
+          "after": "Some **words**",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:06:09.000Z",
+          "entity": "section:00000000000000000000000000000033",
+          "kind": "amended",
+          "before": null,
+          "after": "let x = 1;",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:06:05.000Z",
+          "entity": "note:00000000000000000000000000000032",
+          "kind": "captured",
+          "before": null,
+          "after": "Notes",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000035",
+      "history": [
+        {
+          "at": "2026-01-01T10:06:26.000Z",
+          "entity": "note:00000000000000000000000000000035",
+          "kind": "format",
+          "before": "plain",
+          "after": "code",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:06:19.000Z",
+          "entity": "note:00000000000000000000000000000035",
+          "kind": "captured",
+          "before": null,
+          "after": "print(1)",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000036",
+      "history": [
+        {
+          "at": "2026-01-01T10:06:39.000Z",
+          "entity": "note:00000000000000000000000000000036",
           "kind": "text",
           "before": "Shopping\nMilk\nEggs\n\nCall Mum\n\nBread",
           "after": "Shopping\nMilk\nEggs\n\nBread",
@@ -874,8 +964,8 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-01T10:05:43.000Z",
-          "entity": "note:00000000000000000000000000000030",
+          "at": "2026-01-01T10:06:29.000Z",
+          "entity": "note:00000000000000000000000000000036",
           "kind": "filed",
           "before": null,
           "after": "area:00000000000000000000000000000001",
@@ -884,8 +974,8 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-01T10:05:43.000Z",
-          "entity": "note:00000000000000000000000000000030",
+          "at": "2026-01-01T10:06:29.000Z",
+          "entity": "note:00000000000000000000000000000036",
           "kind": "captured",
           "before": null,
           "after": "Shopping\nMilk\nEggs\n\nCall Mum\n\nBread",
@@ -896,11 +986,11 @@
       ]
     },
     {
-      "id": "note:00000000000000000000000000000031",
+      "id": "note:00000000000000000000000000000037",
       "history": [
         {
-          "at": "2026-01-01T10:05:48.000Z",
-          "entity": "note:00000000000000000000000000000031",
+          "at": "2026-01-01T10:06:34.000Z",
+          "entity": "note:00000000000000000000000000000037",
           "kind": "filed",
           "before": null,
           "after": "area:00000000000000000000000000000001",
@@ -909,8 +999,8 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-01T10:05:48.000Z",
-          "entity": "note:00000000000000000000000000000031",
+          "at": "2026-01-01T10:06:34.000Z",
+          "entity": "note:00000000000000000000000000000037",
           "kind": "captured",
           "before": null,
           "after": "Call Mum",
@@ -921,11 +1011,11 @@
       ]
     },
     {
-      "id": "note:00000000000000000000000000000032",
+      "id": "note:00000000000000000000000000000038",
       "history": [
         {
-          "at": "2026-01-01T10:06:03.000Z",
-          "entity": "note:00000000000000000000000000000032",
+          "at": "2026-01-01T10:06:49.000Z",
+          "entity": "note:00000000000000000000000000000038",
           "kind": "text",
           "before": "Tâsks 🧠 ☐ first\n\n- ☐ Paint\n- ☐ Fix door\n\nDone",
           "after": "Tâsks 🧠 ☐ first\n\nDone",
@@ -934,8 +1024,8 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-01T10:05:54.000Z",
-          "entity": "note:00000000000000000000000000000032",
+          "at": "2026-01-01T10:06:40.000Z",
+          "entity": "note:00000000000000000000000000000038",
           "kind": "captured",
           "before": null,
           "after": "Tâsks 🧠 ☐ first\n\n- ☐ Paint\n- ☐ Fix door\n\nDone",
@@ -946,11 +1036,11 @@
       ]
     },
     {
-      "id": "note:00000000000000000000000000000036",
+      "id": "note:0000000000000000000000000000003c",
       "history": [
         {
-          "at": "2026-01-01T10:05:59.000Z",
-          "entity": "note:00000000000000000000000000000036",
+          "at": "2026-01-01T10:06:45.000Z",
+          "entity": "note:0000000000000000000000000000003c",
           "kind": "captured",
           "before": null,
           "after": "- ☐ Paint\n- ✅ Fix door",
@@ -961,11 +1051,11 @@
       ]
     },
     {
-      "id": "note:00000000000000000000000000000039",
+      "id": "note:0000000000000000000000000000003f",
       "history": [
         {
-          "at": "2026-01-01T10:06:33.000Z",
-          "entity": "note:0000000000000000000000000000003c",
+          "at": "2026-01-01T10:07:19.000Z",
+          "entity": "note:00000000000000000000000000000042",
           "kind": "amendEdited",
           "before": "Merged in\nTail",
           "after": "Tail",
@@ -974,8 +1064,8 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-01T10:06:27.000Z",
-          "entity": "note:0000000000000000000000000000003c",
+          "at": "2026-01-01T10:07:13.000Z",
+          "entity": "note:00000000000000000000000000000042",
           "kind": "mergedIn",
           "before": null,
           "after": "Tail",
@@ -984,8 +1074,8 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-01T10:06:22.000Z",
-          "entity": "section:0000000000000000000000000000003a",
+          "at": "2026-01-01T10:07:08.000Z",
+          "entity": "section:00000000000000000000000000000040",
           "kind": "amendEdited",
           "before": "fn a() {}\n\nfn b() {}",
           "after": "fn a() {}",
@@ -994,8 +1084,8 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-01T10:06:14.000Z",
-          "entity": "section:0000000000000000000000000000003a",
+          "at": "2026-01-01T10:07:00.000Z",
+          "entity": "section:00000000000000000000000000000040",
           "kind": "format",
           "before": "plain",
           "after": "code",
@@ -1004,8 +1094,8 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-01T10:06:09.000Z",
-          "entity": "section:0000000000000000000000000000003a",
+          "at": "2026-01-01T10:06:55.000Z",
+          "entity": "section:00000000000000000000000000000040",
           "kind": "amended",
           "before": null,
           "after": "fn a() {}\n\nfn b() {}",
@@ -1014,8 +1104,8 @@
           "mayUse": true
         },
         {
-          "at": "2026-01-01T10:06:04.000Z",
-          "entity": "note:00000000000000000000000000000039",
+          "at": "2026-01-01T10:06:50.000Z",
+          "entity": "note:0000000000000000000000000000003f",
           "kind": "filed",
           "before": null,
           "after": "area:00000000000000000000000000000001",
@@ -1024,8 +1114,8 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-01T10:06:04.000Z",
-          "entity": "note:00000000000000000000000000000039",
+          "at": "2026-01-01T10:06:50.000Z",
+          "entity": "note:0000000000000000000000000000003f",
           "kind": "captured",
           "before": null,
           "after": "Project",
@@ -1036,11 +1126,11 @@
       ]
     },
     {
-      "id": "note:0000000000000000000000000000003b",
+      "id": "note:00000000000000000000000000000041",
       "history": [
         {
-          "at": "2026-01-01T10:06:16.000Z",
-          "entity": "note:0000000000000000000000000000003b",
+          "at": "2026-01-01T10:07:02.000Z",
+          "entity": "note:00000000000000000000000000000041",
           "kind": "filed",
           "before": null,
           "after": "area:00000000000000000000000000000001",
@@ -1049,8 +1139,8 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-01T10:06:16.000Z",
-          "entity": "note:0000000000000000000000000000003b",
+          "at": "2026-01-01T10:07:02.000Z",
+          "entity": "note:00000000000000000000000000000041",
           "kind": "captured",
           "before": null,
           "after": "fn b() {}",
@@ -1061,11 +1151,11 @@
       ]
     },
     {
-      "id": "note:0000000000000000000000000000003c",
+      "id": "note:00000000000000000000000000000042",
       "history": [
         {
-          "at": "2026-01-01T10:06:33.000Z",
-          "entity": "note:0000000000000000000000000000003c",
+          "at": "2026-01-01T10:07:19.000Z",
+          "entity": "note:00000000000000000000000000000042",
           "kind": "text",
           "before": "Merged in\nTail",
           "after": "Tail",
@@ -1074,8 +1164,8 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-01T10:06:23.000Z",
-          "entity": "note:0000000000000000000000000000003c",
+          "at": "2026-01-01T10:07:09.000Z",
+          "entity": "note:00000000000000000000000000000042",
           "kind": "captured",
           "before": null,
           "after": "Merged in\nTail",
@@ -1086,11 +1176,11 @@
       ]
     },
     {
-      "id": "note:0000000000000000000000000000003d",
+      "id": "note:00000000000000000000000000000043",
       "history": [
         {
-          "at": "2026-01-01T10:06:28.000Z",
-          "entity": "note:0000000000000000000000000000003d",
+          "at": "2026-01-01T10:07:14.000Z",
+          "entity": "note:00000000000000000000000000000043",
           "kind": "filed",
           "before": null,
           "after": "area:00000000000000000000000000000001",
@@ -1099,8 +1189,8 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-01T10:06:28.000Z",
-          "entity": "note:0000000000000000000000000000003d",
+          "at": "2026-01-01T10:07:14.000Z",
+          "entity": "note:00000000000000000000000000000043",
           "kind": "captured",
           "before": null,
           "after": "Merged in",
@@ -1111,11 +1201,11 @@
       ]
     },
     {
-      "id": "note:0000000000000000000000000000003e",
+      "id": "note:00000000000000000000000000000044",
       "history": [
         {
-          "at": "2026-01-01T10:06:44.000Z",
-          "entity": "note:0000000000000000000000000000003e",
+          "at": "2026-01-01T10:07:30.000Z",
+          "entity": "note:00000000000000000000000000000044",
           "kind": "text",
           "before": "Secret\nPin 1234",
           "after": "Secret",
@@ -1124,8 +1214,8 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-01T10:06:34.000Z",
-          "entity": "note:0000000000000000000000000000003e",
+          "at": "2026-01-01T10:07:20.000Z",
+          "entity": "note:00000000000000000000000000000044",
           "kind": "captured",
           "before": null,
           "after": "Secret\nPin 1234",
@@ -1136,11 +1226,11 @@
       ]
     },
     {
-      "id": "note:0000000000000000000000000000003f",
+      "id": "note:00000000000000000000000000000045",
       "history": [
         {
-          "at": "2026-01-01T10:06:39.000Z",
-          "entity": "note:0000000000000000000000000000003f",
+          "at": "2026-01-01T10:07:25.000Z",
+          "entity": "note:00000000000000000000000000000045",
           "kind": "captured",
           "before": null,
           "after": "Pin 1234",

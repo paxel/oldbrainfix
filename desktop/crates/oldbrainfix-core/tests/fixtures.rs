@@ -3272,6 +3272,15 @@ fn merge_kinds_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>>
     step("merged at once")?;
     notes.undo_merge_all([&a, &b])?;
     step("undone at once")?;
+    // A Plain Note into a list gives its lines as Lines (obf-1350).
+    let trip = notes.capture("Trip\n\n  Torch \nmilk", None, None)?.id;
+    notes.merge(&trip, &packing)?;
+    step("plain note merged")?;
+    notes.undo_merge(&trip)?;
+    step("plain note undone")?;
+    let buy = notes.capture("Eggs\nmilk", None, None)?.id;
+    notes.merge(&buy, &groceries)?;
+    step("plain note into a shopping list")?;
 
     let note = notes.capture("Notes", None, None)?.id;
     let rust = notes.amend(&note, "let x = 1;")?.id;

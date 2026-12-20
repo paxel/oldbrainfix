@@ -1854,7 +1854,8 @@ class Notes {
   ///
   /// Only Notes whose Kinds fit merge ([mayMergeInto], obf-1236); the
   /// others are refused with an [ArgumentError]. A Checklist or Shopping
-  /// List merged into one of its kind gives it its Lines, in the same
+  /// List merged into one of its kind gives it its Lines, and a Plain
+  /// Note merged into one the lines of its text (obf-1350), in the same
   /// batch ([moveMergedLines]).
   void merge(String noteId, String intoId) {
     _requireMergeable(noteId, intoId);
@@ -1914,7 +1915,9 @@ class Notes {
   /// [intoId] (obf-1236): both in the lists, two of them, [noteId] this
   /// Device's to change ([SharedAreas.mayChange]), Hidden from AI and a
   /// Shared Area not meeting ([merge]), and their Kinds fitting: a Plain
-  /// Note into a Plain Note, of any text format; a Checklist into a
+  /// Note into a Plain Note, of any text format, and into a Checklist or
+  /// Shopping List where this Device may add Lines to it and its text is
+  /// in a format known here (obf-1350); a Checklist into a
   /// Checklist and a Shopping List into a Shopping List, whose Lines
   /// move, where this Device may add Lines to the target and both lie in
   /// one Area or neither in a Shared Area, as a Line is judged by the
@@ -1944,7 +1947,14 @@ class Notes {
   bool _kindsMerge(String noteId, String intoId) {
     final kinds = NoteKinds(store);
     final kind = kinds.of(noteId);
-    if (kinds.of(intoId) != kind) return false;
+    final into = kinds.of(intoId);
+    // A Plain Note into a list gives it its text's lines as new Lines
+    // (obf-1350), made in the list: no Line moves Areas.
+    if (kind == NoteKind.plain &&
+        (into == NoteKind.checklist || into == NoteKind.shoppingList)) {
+      return store.mayWriteIn(intoId) && byId(noteId)?.textEditable == true;
+    }
+    if (into != kind) return false;
     switch (kind) {
       case NoteKind.plain:
         return true;
@@ -2019,9 +2029,12 @@ class Notes {
   void _unmerge(String noteId) {
     final into = store.current(noteId, NoteKeys.merged);
     store.append(noteId, NoteKeys.merged, null);
-    if (into != null &&
-        parseListKind(store.current(noteId, ChecklistKeys.kind)) != null) {
+    if (into == null) return;
+    if (parseListKind(store.current(noteId, ChecklistKeys.kind)) != null) {
       returnMergedLines(store, noteId, into);
+    } else {
+      // A Plain Note merged into a list (obf-1350).
+      takeBackMergedText(store, noteId, into);
     }
   }
 

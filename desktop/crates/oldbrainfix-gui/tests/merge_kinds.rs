@@ -1,6 +1,6 @@
 //! Merge into… by Kind on the desktop (obf-1236): its picker offers
 //! only the Notes the Note may merge into, a Plain Note into a Plain
-//! Note, a Checklist into a Checklist; a Tally, whose Kind never merges,
+//! Note or a list (obf-1350), a Checklist into a Checklist; a Tally, whose Kind never merges,
 //! has no Merge into…, and a selection holding one greys it. The cards'
 //! ⋮ opens the menu their right-click opens.
 
@@ -96,10 +96,11 @@ fn merge_into_offers_only_the_notes_of_a_kind_that_takes_it() -> TestResult {
         .ok_or("Merge into… in the card's menu")?
         .click();
     harness.run_steps(8);
-    // A row more for the other Plain Note, none for the list and the
-    // Tally, and the Note itself is not offered.
+    // A row more for the other Plain Note and for the list, which takes
+    // its text as Lines (obf-1350), none for the Tally, and the Note
+    // itself is not offered.
     assert_eq!(buttons(&harness, MILK), before[1] + 1);
-    assert_eq!(buttons(&harness, PACKING), before[2]);
+    assert_eq!(buttons(&harness, PACKING), before[2] + 1);
     assert_eq!(buttons(&harness, PUSH_UPS), before[3]);
     assert_eq!(buttons(&harness, ROSES), before[0]);
     Ok(())

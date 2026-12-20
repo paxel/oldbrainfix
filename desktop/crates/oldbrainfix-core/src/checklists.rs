@@ -1840,7 +1840,9 @@ pub(crate) mod tests;
 /// [`crate::ShoppingLists::name_key`] compares, is not moved: an open one
 /// brings the target's back when that is checked, as adding the name
 /// does. Read without a wall clock, a Line is open while it was not
-/// checked last. A source or target that is no list moves nothing.
+/// checked last. A target that is no list moves nothing; a source that
+/// is none, a Plain Note, gives the lines of its text
+/// ([`lines_from_text`], obf-1350).
 pub(crate) fn move_merged_lines(store: &Store, sources: &[String], target: &str) -> Result<()> {
     let kind = store.current(target, keys::KIND)?;
     let Some((list, making)) = parse_list_kind(kind.as_deref()) else {
@@ -1874,6 +1876,8 @@ pub(crate) fn move_merged_lines(store: &Store, sources: &[String], target: &str)
     for source in sources {
         let kind = store.current(source, keys::KIND)?;
         let Some((from, from_making)) = parse_list_kind(kind.as_deref()) else {
+            // A Plain Note (obf-1350): its text's lines become new Lines.
+            last = lines_from_text(store, source, target, making, last, &mut names, shopping)?;
             continue;
         };
         if from != list {
@@ -1902,6 +1906,122 @@ pub(crate) fn move_merged_lines(store: &Store, sources: &[String], target: &str)
             }
             last = Some(key);
         }
+    }
+    Ok(())
+}
+
+/// Writes the lines of the text of the Plain Note `source`, just merged
+/// into the list `target`, as new Lines of `target` in its making
+/// `making` (obf-1350), as the Dart core's `_linesFromText`: after the
+/// key `last`, each after the one before, open, with `source` as
+/// [`keys::FROM`]; gives the last key written. A line is the Note's text
+/// as it reads, without its marks, trimmed; an empty one is dropped.
+/// Into a Shopping List (`shopping`) a name in `names` is not added
+/// twice: a struck one comes back, as adding the name does; its new
+/// Lines get the reappear time the list gives new Lines. The Note's text
+/// is written empty, so its Section does not repeat the Lines;
+/// [`take_back_merged_text`] gives it back.
+fn lines_from_text(
+    store: &Store,
+    source: &str,
+    target: &str,
+    making: &str,
+    mut last: Option<String>,
+    names: &mut HashMap<String, (String, bool)>,
+    shopping: bool,
+) -> Result<Option<String>> {
+    let Some(note) = Notes::new(store).by_id(source)? else {
+        return Ok(last);
+    };
+    if !note.text_editable {
+        return Ok(last);
+    }
+    let empty = StoredText::of(&note.text_format, "", VERSION).encode();
+    store.append(source, note_keys::TEXT, Some(&empty), None)?;
+    for row in note.visible_text().split('\n') {
+        let text = dart_trim(&row.replace('\r', "")).to_string();
+        if text.is_empty() {
+            continue;
+        }
+        if shopping {
+            let name = crate::shopping_lists::ShoppingLists::name_key(&text);
+            if let Some((known, checked)) = names.get(&name).cloned() {
+                if checked {
+                    store.append(&known, keys::CHECKED, None, None)?;
+                    names.insert(name, (known, false));
+                }
+                continue;
+            }
+        }
+        let key = order::place(last.as_deref(), None);
+        let now = store.now();
+        let id = write_line(
+            store,
+            target,
+            making,
+            &NewLine {
+                text: &text,
+                order: &key,
+                indent: false,
+                checked: false,
+                received: None,
+                at: Some(now),
+            },
+        )?;
+        store.append(&id, keys::FROM, Some(source), Some(now))?;
+        if shopping {
+            let reappear = crate::shopping_lists::ShoppingLists::new(store).new_reappear(target)?;
+            store.append(
+                &id,
+                crate::shopping_lists::keys::REAPPEAR,
+                Some(&reappear.code()),
+                Some(now),
+            )?;
+            names.insert(
+                crate::shopping_lists::ShoppingLists::name_key(&text),
+                (id, false),
+            );
+        }
+        last = Some(key);
+    }
+    Ok(last)
+}
+
+/// Takes back what [`lines_from_text`] wrote for the Plain Note `source`
+/// merged into the list `target`, whose Merge is undone (obf-1350),
+/// inside a batch, as the Dart core's `takeBackMergedText`: each Line of
+/// `target` made from its text goes, checked or not, and the Note gets
+/// its text back while its text is still the empty one the Merge wrote.
+/// A Line that moved on with `target` into another list stays there.
+pub(crate) fn take_back_merged_text(store: &Store, source: &str, target: &str) -> Result<()> {
+    let ids = store.ever_with(keys::FROM, source)?;
+    let read = store.current_fields_of(ids.iter().map(String::as_str))?;
+    let mut made: Vec<(&String, &Fields)> = read
+        .iter()
+        .filter(|(_, fields)| {
+            fields.get(keys::TYPE) == Some(keys::TYPE_LINE)
+                && fields.get(keys::NOTE) == Some(target)
+                && fields.get(keys::FROM) == Some(source)
+        })
+        .collect();
+    made.sort_by(|a, b| by_place((a.0, a.1), (b.0, b.1)));
+    for (id, _) in made {
+        store.append(id, keys::TYPE, None, None)?;
+    }
+    let mut texts: Vec<Entry> = store
+        .history(source)?
+        .into_iter()
+        .filter(|e| e.field == note_keys::TEXT)
+        .collect();
+    texts.sort_by(Store::latest_wins);
+    let emptied = texts
+        .last()
+        .is_some_and(|e| StoredText::read(e.value.as_deref()).text.is_empty());
+    if texts.len() >= 2 && emptied {
+        let before = texts
+            .get(texts.len().saturating_sub(2))
+            .and_then(|e| e.value.clone());
+        store.append(source, note_keys::TEXT, before.as_deref(), None)?;
     }
     Ok(())
 }

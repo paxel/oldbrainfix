@@ -84,8 +84,11 @@ void main() {
         (same, bank, true),
         (list, shop, false),
         (shop, list, false),
-        (plain, list, false),
+        // A Plain Note gives a list its lines (obf-1350); not back.
+        (plain, list, true),
+        (code, shop, true),
         (list, plain, false),
+        (shop, plain, false),
         (bank, stranger, false),
         (bank, elsewhere, false),
         (bank, plain, false),
@@ -266,6 +269,95 @@ void main() {
       ann.append(tent.id, ChecklistKeys.indent, 'true');
       notes.merge(from, into);
       expect(lines(into), ['Socks', 'Tent']);
+    });
+  });
+
+  group('a Plain Note into a list (obf-1350)', () {
+    test('each line of its text becomes a Line; Undo takes them out and '
+        'gives the text back', () {
+      final into = checklist('Packing\nSocks');
+      final plain = notes.capture('Camping\n\n  Tent \n\nLamp').id;
+      final before = ann.current(plain, NoteKeys.text);
+      notes.merge(plain, into);
+      expect(lines(into), ['Socks', 'Camping', 'Tent', 'Lamp']);
+      expect(notes.byId(plain)?.mergedInto, into);
+      // Its Section does not repeat them.
+      final section = notes.sections(into).single;
+      expect(section.id, plain);
+      expect(section.text, isEmpty);
+      final made = Checklists(ann).byNote(into)!.lines.skip(1);
+      expect(made.map((l) => ann.current(l.id, ChecklistKeys.from)).toSet(), {
+        plain,
+      });
+
+      Checklists(ann).check(made.first.id);
+      notes.undoMerge(plain);
+      expect(lines(into), ['Socks']);
+      expect(ann.current(plain, NoteKeys.text), before);
+      expect(notes.byId(plain)?.text, 'Camping\n\n  Tent \n\nLamp');
+      expect(notes.sections(into), isEmpty);
+    });
+
+    test('a formatted text gives its lines as they read', () {
+      final into = checklist('Packing\nSocks');
+      final plain = notes
+          .capture('# Trip\n\n**Tent**', format: TextFormats.markdown)
+          .id;
+      notes.merge(plain, into);
+      expect(lines(into), ['Socks', 'Trip', 'Tent']);
+    });
+
+    test('into a Shopping List a name it has is not added twice, a struck '
+        'one comes back', () {
+      final lists = ShoppingLists(ann);
+      final into = shopping('Groceries\nMilk\nBread');
+      final bread = lists.byNote(into, _wall)!.lines[1];
+      lists.setReappear(bread.id, Reappear.after(1, ReappearUnit.week));
+      lists.check(bread.id, _wall);
+      lists.setNewReappear(into, Reappear.after(2, ReappearUnit.day));
+      final plain = notes.capture('Market\nmilk\nbread\nEggs').id;
+      notes.merge(plain, into);
+      expect(shopped(into), ['Milk', 'Bread', 'Market', 'Eggs']);
+      final eggs = lists.byNote(into, _wall)!.lines.last;
+      expect(eggs.reappear, Reappear.after(2, ReappearUnit.day));
+      notes.undoMerge(plain);
+      expect(shopped(into), ['Milk', 'Bread']);
+      expect(notes.byId(plain)?.text, 'Market\nmilk\nbread\nEggs');
+    });
+
+    test('several Notes and a list merge in one batch, and back', () {
+      final into = checklist('Packing\nSocks');
+      final list = checklist('A\nOne');
+      final plain = notes.capture('Two\nThree').id;
+      notes.mergeAll([list, plain], into);
+      expect(lines(into), ['Socks', 'One', 'Two', 'Three']);
+      notes.undoMergeAll([list, plain]);
+      expect(
+        [lines(into), lines(list)],
+        [
+          ['Socks'],
+          ['One'],
+        ],
+      );
+      expect(notes.byId(plain)?.text, 'Two\nThree');
+    });
+
+    test('text typed into its Section after the Merge stays at Undo', () {
+      final into = checklist('Packing\nSocks');
+      final plain = notes.capture('Tent').id;
+      notes.merge(plain, into);
+      notes.editSection(plain, 'Lamp too');
+      notes.undoMerge(plain);
+      expect(lines(into), ['Socks']);
+      expect(notes.byId(plain)?.text, 'Lamp too');
+    });
+
+    test('Merge as a Section (#311) leaves the text and makes no Line', () {
+      final into = shopping('Groceries\nMilk');
+      final voice = notes.capture('Eggs').id;
+      notes.mergeAsSection(voice, into);
+      expect(shopped(into), ['Milk']);
+      expect(notes.sections(into).single.text, 'Eggs');
     });
   });
 

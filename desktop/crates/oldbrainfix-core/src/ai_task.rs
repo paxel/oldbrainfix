@@ -135,7 +135,7 @@ const ROUTINE_FIELDS: [&str; 11] = [
     routine_keys::BIRTHDAY,
 ];
 /// A Line of a Checklist or Shopping List: never whether it is checked.
-const LINE_FIELDS: [&str; 8] = [
+const LINE_FIELDS: [&str; 9] = [
     line_keys::TYPE,
     line_keys::NOTE,
     line_keys::MADE,
@@ -143,6 +143,8 @@ const LINE_FIELDS: [&str; 8] = [
     line_keys::ORDER,
     line_keys::INDENT,
     line_keys::TRASHED,
+    // The Note a Line was merged from (obf-1350).
+    line_keys::FROM,
     shopping_keys::REAPPEAR,
 ];
 /// A Frog: never when it was eaten.

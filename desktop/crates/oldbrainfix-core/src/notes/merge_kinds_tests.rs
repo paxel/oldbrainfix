@@ -120,8 +120,11 @@ fn only_the_kinds_that_fit_merge_and_the_refused_write_nothing() -> TestResult {
         (&same, &bank, true),
         (&list, &shop, false),
         (&shop, &list, false),
-        (&plain, &list, false),
+        // A Plain Note gives a list its lines (obf-1350); not back.
+        (&plain, &list, true),
+        (&code, &shop, true),
         (&list, &plain, false),
+        (&shop, &plain, false),
         (&bank, &stranger, false),
         (&bank, &elsewhere, false),
         (&bank, &plain, false),
@@ -580,5 +583,123 @@ fn what_may_not_be_split_is_refused_and_writes_nothing() -> TestResult {
         );
     }
     assert!(ann.entries_after(mark)?.is_empty());
+    Ok(())
+}
+
+// ------------------------------ A Plain Note into a list (obf-1350)
+
+#[test]
+fn each_line_of_a_plain_notes_text_becomes_a_line_and_undo_gives_the_text_back() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let into = checklist(&ann, "Packing\nSocks", None)?;
+    let plain = notes.capture("Camping\n\n  Tent \n\nLamp", None, None)?.id;
+    let before = ann.current(&plain, keys::TEXT)?;
+    notes.merge(&plain, &into)?;
+    assert_eq!(lines(&ann, &into)?, ["Socks", "Camping", "Tent", "Lamp"]);
+    let sections = notes.sections(&into)?;
+    assert_eq!(sections.len(), 1);
+    let section = sections.first().ok_or("its Section")?;
+    assert_eq!(section.id, plain);
+    assert_eq!(section.text, "", "its Section does not repeat them");
+    let made: Vec<String> = Checklists::new(&ann)
+        .by_note(&into)?
+        .ok_or("a list")?
+        .lines
+        .iter()
+        .skip(1)
+        .map(|l| l.id.clone())
+        .collect();
+    for id in &made {
+        assert_eq!(
+            ann.current(id, line_keys::FROM)?.as_deref(),
+            Some(plain.as_str())
+        );
+    }
+    Checklists::new(&ann).check(made.first().ok_or("a Line")?)?;
+    notes.undo_merge(&plain)?;
+    assert_eq!(lines(&ann, &into)?, ["Socks"]);
+    assert_eq!(ann.current(&plain, keys::TEXT)?, before);
+    assert!(notes.sections(&into)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_formatted_text_gives_its_lines_as_they_read() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let into = checklist(&ann, "Packing\nSocks", None)?;
+    let plain = notes
+        .capture_as("# Trip\n\n**Tent**", text_format::MARKDOWN, None, None)?
+        .id;
+    notes.merge(&plain, &into)?;
+    assert_eq!(lines(&ann, &into)?, ["Socks", "Trip", "Tent"]);
+    Ok(())
+}
+
+#[test]
+fn into_a_shopping_list_a_name_it_has_is_not_added_twice_a_struck_one_comes_back() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let lists = ShoppingLists::new(&ann);
+    let into = shopping(&ann, "Groceries\nMilk\nBread", None)?;
+    let bread = lists
+        .by_note(&into, &wall)?
+        .ok_or("a list")?
+        .lines
+        .get(1)
+        .ok_or("Bread")?
+        .id
+        .clone();
+    lists.set_reappear(&bread, Reappear::FALLBACK)?;
+    lists.check(&bread, &wall)?;
+    lists.set_new_reappear(&into, Reappear::FALLBACK)?;
+    let plain = notes.capture("Market\nmilk\nbread\nEggs", None, None)?.id;
+    notes.merge(&plain, &into)?;
+    assert_eq!(shopped(&ann, &into)?, ["Milk", "Bread", "Market", "Eggs"]);
+    let eggs = lists
+        .by_note(&into, &wall)?
+        .ok_or("a list")?
+        .lines
+        .last()
+        .ok_or("Eggs")?
+        .reappear;
+    assert_eq!(eggs, Reappear::FALLBACK);
+    notes.undo_merge(&plain)?;
+    assert_eq!(shopped(&ann, &into)?, ["Milk", "Bread"]);
+    assert_eq!(
+        notes.by_id(&plain)?.ok_or("the Note")?.text,
+        "Market\nmilk\nbread\nEggs"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_plain_note_and_a_list_merge_in_one_batch_and_back() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let into = checklist(&ann, "Packing\nSocks", None)?;
+    let list = checklist(&ann, "A\nOne", None)?;
+    let plain = notes.capture("Two\nThree", None, None)?.id;
+    notes.merge_all([&list, &plain], &into)?;
+    assert_eq!(lines(&ann, &into)?, ["Socks", "One", "Two", "Three"]);
+    notes.undo_merge_all([&list, &plain])?;
+    assert_eq!(lines(&ann, &into)?, ["Socks"]);
+    assert_eq!(lines(&ann, &list)?, ["One"]);
+    assert_eq!(notes.by_id(&plain)?.ok_or("the Note")?.text, "Two\nThree");
+    Ok(())
+}
+
+#[test]
+fn text_typed_into_the_merged_section_stays_at_undo() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let into = checklist(&ann, "Packing\nSocks", None)?;
+    let plain = notes.capture("Tent", None, None)?.id;
+    notes.merge(&plain, &into)?;
+    notes.edit_section(&plain, "Lamp too")?;
+    notes.undo_merge(&plain)?;
+    assert_eq!(lines(&ann, &into)?, ["Socks"]);
+    assert_eq!(notes.by_id(&plain)?.ok_or("the Note")?.text, "Lamp too");
     Ok(())
 }
