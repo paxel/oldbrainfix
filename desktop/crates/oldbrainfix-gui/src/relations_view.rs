@@ -14,20 +14,21 @@
 //! open, which holds it, and its optional note; Change Relation asks the
 //! same of one there is.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use egui::accesskit::Role;
 use egui::{Id, RichText, Sense, TextEdit, Ui, WidgetInfo};
 use oldbrainfix_core::app_link::AppLink;
+use oldbrainfix_core::person_notes::PersonNote;
 use oldbrainfix_core::relations::{Relation, Relations, ShownRelation, keys, kinds};
-use oldbrainfix_core::{Note, Store, Tallies, WallClock};
+use oldbrainfix_core::{Note, Store, Tallies, UnitSystem, WallClock};
 
 use crate::app::{icon_button, when};
 use crate::app_links::name_of;
 use crate::design;
 use crate::icons;
 use crate::l10n::L10n;
-use crate::tally_view::{self, CheckSummary};
+use crate::tally_view::{self, CheckSummary, TallyAction, TallyShown, Whose};
 use crate::text_marks_view;
 use crate::theme;
 
@@ -396,4 +397,73 @@ pub fn edit_form(
         }
     });
     asked
+}
+
+/// A Tally a Person met (obf-1353): the other Note of a Relation "Met"
+/// of the Person that is a Tally, its name, and the Tally as its own
+/// detailed card shows it.
+#[derive(Debug, Clone)]
+pub struct MetTally {
+    pub note: String,
+    pub name: String,
+    pub shown: TallyShown,
+}
+
+/// What a Person's card shows under its name (obf-1241), and on its
+/// detailed card the Tallies it met under that (obf-1353).
+#[derive(Debug, Clone)]
+pub struct PersonCard {
+    pub person: PersonNote,
+    pub met: Vec<MetTally>,
+}
+
+/// The Tallies the Person `person` met (obf-1353): the other Notes of
+/// its Relations "Met" that are Tallies, each once, in the order its
+/// Relations show, each read as its own detailed card reads it, with the
+/// entries of whom `whose` picked for it, in `counted`'s units and
+/// weeks, on `wall`. The desktop has no Area Locks, so nothing is closed.
+pub fn met_tallies(
+    store: &Store,
+    t: &L10n,
+    person: &str,
+    whose: &HashMap<String, Whose>,
+    counted: (UnitSystem, u32),
+    wall: &WallClock,
+) -> oldbrainfix_core::Result<Vec<MetTally>> {
+    let tallies = Tallies::new(store);
+    let mut seen = HashSet::new();
+    let mut met = Vec::new();
+    for shown in Relations::new(store).of(person, &HashSet::new())? {
+        let other = &shown.other;
+        if shown.relation.kind != kinds::MET
+            || !seen.insert(other.id.clone())
+            || !tallies.is_tally(&other.id)?
+        {
+            continue;
+        }
+        if let Some(read) = tally_view::read(store, &other.id, whose.get(&other.id), counted, wall)?
+        {
+            met.push(MetTally {
+                note: other.id.clone(),
+                name: other_name(t, other),
+                shown: read,
+            });
+        }
+    }
+    Ok(met)
+}
+
+/// The Tallies `met` under a Person's detailed card (obf-1353), each
+/// under its name as its own detailed card shows it: a chart per field,
+/// its latest five entries and "Add entry". What was asked of one is
+/// told with its Note.
+pub fn met_cards(ui: &mut Ui, t: &L10n, met: &[MetTally], asked: &mut Vec<(String, TallyAction)>) {
+    let text = ui.visuals().text_color();
+    for tally in met {
+        ui.add_space(8.0);
+        ui.label(RichText::new(&tally.name).strong().color(text));
+        let mut own = Vec::new();
+        tally_view::card(ui, t, &tally.shown, &mut own);
+        asked.extend(own.into_iter().map(|a| (tally.note.clone(), a)));
+    }
 }

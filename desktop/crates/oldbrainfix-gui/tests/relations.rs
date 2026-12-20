@@ -422,3 +422,42 @@ fn a_person_shows_the_last_tick_and_counts_of_the_tally_that_met_it() -> TestRes
     assert!(says(&harness, "Met: Anna"));
     Ok(())
 }
+
+#[test]
+fn a_persons_detailed_card_shows_the_tally_it_met_with_its_entries() -> TestResult {
+    // obf-1353: the Tally's own detailed view under the Person's card.
+    use oldbrainfix_core::Tallies;
+    use oldbrainfix_core::person_notes::PersonNotes;
+    let store = Arc::new(store_of(9, "Desk")?);
+    let friends = Places::new(&store).add_area("Friends")?.id;
+    let anna = PersonNotes::new(&store).add("Anna", Some(&friends))?;
+    let tallies = Tallies::new(&store);
+    let met = tallies.make_met_with_person(&anna, "Met with", "Met", None)?;
+    let field = tallies.by_note(&met)?.ok_or("a Tally")?.fields[0]
+        .id
+        .clone();
+    let ticked = std::collections::BTreeMap::from([(field, 1.0)]);
+    tallies.add(&met, &ticked, "", None)?;
+    let mut app = App::new(store.clone(), "en");
+    app.select(Selection::Place(friends));
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1280.0, 1200.0))
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show(ui);
+            },
+            app,
+        );
+    harness.run();
+    // Only Anna is listed: the Tally shows under her card.
+    assert!(says(&harness, "Met with Anna"));
+    // Its Check field's last tick, above its chart, as on its own card.
+    assert!(says(&harness, "Last: today"));
+    // Its "Add entry" opens the Tally's entry form, no Note opened.
+    click(&mut harness, Role::Button, "Add entry")?;
+    assert!(has(&harness, Role::Button, "Save"));
+    assert_eq!(harness.state().selected_note(), None);
+    Ok(())
+}

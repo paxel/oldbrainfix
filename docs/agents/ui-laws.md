@@ -2876,7 +2876,11 @@ There are three kinds, and an action takes the first that fits.
   the Tally's detailed card above its chart and on its compact view
   under its total, "Last: 3 days ago" ("Last: today", "Last:
   yesterday", "Not yet") and "This week 1 · this month 2 · this year
-  3", of the entries the card counts.
+  3", of the entries the card counts. A Person's detailed card shows,
+  under its own rows, each Tally related to it by "Met", under the
+  Tally's name, as the Tally's own detailed view (obf-1353): "Add
+  entry", a chart per field and its entries, the latest five and the
+  older folded, its buttons taking their own taps.
 
 ### Text editor
 
@@ -3340,7 +3344,11 @@ There are three kinds, and an action takes the first that fits.
   the compact card under its total and under the field's row in the
   Note dialog's setup, "Last: 3 days ago" ("Last: today", "Last:
   yesterday", "Not yet") and "This week 1 · this month 2 · this year
-  3", of the entries the card counts.
+  3", of the entries the card counts. A Person's detailed card shows,
+  under its own rows, each Tally related to it by "Met", under the
+  Tally's name, as the Tally's own detailed card (obf-1353): "Add
+  entry", a chart per field and its entries, the latest five and the
+  older folded, its buttons taking their own clicks.
 - **A Note can open in a window of its own** (#287): "Open in its own
   window" beside the Note dialog's cross and in a card's ⋮ and
   right-click menu opens it beside the main window, which stays usable,

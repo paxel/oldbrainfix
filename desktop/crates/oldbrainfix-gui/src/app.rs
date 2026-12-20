@@ -102,7 +102,7 @@ use oldbrainfix_core::offers::{self, HeldAreaOffer, OfferError, Transport};
 use oldbrainfix_core::one_time_codes::OneTimeCode;
 use oldbrainfix_core::packs::{self, OpenedPack, Pack, PackError, PackFrom, PackTicks};
 use oldbrainfix_core::person_join::{JoinPick, PersonJoin};
-use oldbrainfix_core::person_notes::{PersonNote, PersonNotes};
+use oldbrainfix_core::person_notes::PersonNotes;
 use oldbrainfix_core::profile::ProfileChoice;
 use oldbrainfix_core::relations::Relations;
 use oldbrainfix_core::routines::{HeadsUpUnit, heads_up_keys, routines_by_name};
@@ -217,7 +217,7 @@ use crate::profile_view::{
 };
 use crate::read_pages;
 use crate::read_text;
-use crate::relations_view::{self, KindAsk, RelationAsk};
+use crate::relations_view::{self, KindAsk, PersonCard, RelationAsk};
 use crate::rich_paste;
 use crate::ring::{self, Rung};
 use crate::routine_editor::{Intent, OwnAsk, RENAG_CHOICES, RoutineEditor};
@@ -912,7 +912,7 @@ struct CardsRead {
     card_tallies: HashMap<String, TallyShown>,
     card_sessions: HashMap<String, SessionCardShown>,
     card_logins: HashMap<String, LoginCard>,
-    card_persons: HashMap<String, PersonNote>,
+    card_persons: HashMap<String, PersonCard>,
     card_accounts: HashMap<String, AccountShown>,
     month_totals: Vec<AccountMonthTotal>,
 }
@@ -1148,7 +1148,7 @@ struct View {
     card_logins: HashMap<String, LoginCard>,
     /// The Notes listed that are a Person, with what their cards show
     /// under their name (obf-1241).
-    card_persons: HashMap<String, PersonNote>,
+    card_persons: HashMap<String, PersonCard>,
     /// The Notes listed that are an Account, with their balance,
     /// Transactions and months (obf-1245).
     card_accounts: HashMap<String, AccountShown>,
@@ -23283,6 +23283,12 @@ impl App {
                         .into_iter()
                         .map(|asked| Action::CardTally(id.clone(), asked)),
                 );
+                actions.extend(
+                    clicks
+                        .met
+                        .into_iter()
+                        .map(|(note, asked)| Action::CardTally(note, asked)),
+                );
                 actions.extend(clicks.session.into_iter().map(Action::Session));
                 actions.extend(clicks.account.into_iter().map(Action::Account));
                 if clicks.login_code {
@@ -30224,8 +30230,20 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         .filter(|id| !tallies.contains(*id) && !sessions.contains(*id))
         .filter(|id| !card_logins.contains_key(*id))
     {
-        if let Some(card) = person_note_view::card_of(store, id)? {
-            card_persons.insert(id.clone(), card);
+        if let Some(person) = person_note_view::card_of(store, id)? {
+            // On its detailed card the Tallies it met (obf-1353).
+            let met = match compact == switched.contains(id) {
+                true => relations_view::met_tallies(
+                    store,
+                    &ask.t,
+                    id,
+                    &ask.tally_whose,
+                    (units, history_view::week_start(&ask.t)),
+                    &*ask.wall,
+                )?,
+                false => Vec::new(),
+            };
+            card_persons.insert(id.clone(), PersonCard { person, met });
         }
     }
     // An Account's balance, Transactions and months (obf-1245).
@@ -34246,9 +34264,10 @@ struct CardLook<'a> {
     /// The store's time, which a Login's one-time code is computed at
     /// (obf-1294).
     now: DateTime<Utc>,
-    /// What a Person shows under its name and description (obf-1241);
-    /// `None` for a Note that is no Person.
-    person: Option<&'a PersonNote>,
+    /// What a Person shows under its name and description (obf-1241),
+    /// and on a full card the Tallies it met (obf-1353); `None` for a
+    /// Note that is no Person.
+    person: Option<&'a PersonCard>,
     /// What an Account shows under its name and description (obf-1245);
     /// `None` for a Note that is no Account.
     account: Option<&'a AccountShown>,
@@ -34375,6 +34394,9 @@ struct CardClicks {
     picked: Option<Action>,
     /// What was asked of the Tally on a full card (#190).
     tally: Vec<TallyAction>,
+    /// What was asked of a Tally a Person's full card shows, with its
+    /// Note (obf-1353).
+    met: Vec<(String, TallyAction)>,
     /// What was asked of the picks on a Session Note's full card (#191).
     session: Vec<SessionAction>,
     /// What was asked of an Account on its full card (obf-1245).
@@ -37467,6 +37489,8 @@ fn note_card(
     // card's own click, and what was asked of it (#190, #191).
     let mut tally_rect = None;
     let mut tally_asked = Vec::new();
+    // What was asked of a Tally a Person's full card shows (obf-1353).
+    let mut met_asked = Vec::new();
     let mut session_asked = Vec::new();
     let mut account_asked = Vec::new();
     let mut login_code = false;
@@ -37643,7 +37667,20 @@ fn note_card(
                                     login_code = code.clicked();
                                 }
                                 if let Some(person) = look.person {
-                                    person_note_view::card_rows(ui, t, person, true);
+                                    person_note_view::card_rows(ui, t, &person.person, true);
+                                    // The Tallies it met, their buttons
+                                    // taking their own clicks (obf-1353).
+                                    if !person.met.is_empty() {
+                                        let drawn = ui.scope(|ui| {
+                                            relations_view::met_cards(
+                                                ui,
+                                                t,
+                                                &person.met,
+                                                &mut met_asked,
+                                            );
+                                        });
+                                        tally_rect = Some(drawn.response.rect);
+                                    }
                                 }
                                 // Its buttons and rows take their own
                                 // clicks (obf-1245).
@@ -37752,7 +37789,7 @@ fn note_card(
                             tally_rect = Some(code.rect);
                             login_code = code.clicked();
                         } else if let Some(person) = look.person {
-                            person_note_view::card_rows(ui, t, person, false);
+                            person_note_view::card_rows(ui, t, &person.person, false);
                         } else if let Some(account) = look.account {
                             account_view::card_rows(ui, t, account);
                         }
@@ -38399,6 +38436,7 @@ fn note_card(
         menu_opened,
         picked,
         tally: tally_asked,
+        met: met_asked,
         session: session_asked,
         account: account_asked,
         login_code,

@@ -6,12 +6,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
+import 'app_links.dart';
+import 'app_lock.dart';
 import 'browser.dart';
 import 'l10n.dart';
 import 'line_editing.dart';
 import 'login_view.dart';
 import 'photo_views.dart';
 import 'spotlight.dart';
+import 'tally_view.dart';
 import 'text_marks_view.dart';
 
 /// A birthday in words (obf-1241): "3 May 1980", "3 May" without its
@@ -183,6 +186,11 @@ class _CardPersonState extends State<CardPerson> {
     final person = _person;
     if (person == null) return const SizedBox.shrink();
     final t = context.t;
+    final met = personMetTallies(
+      widget.notes.store,
+      widget.noteId,
+      closed: LockScope.of(context)?.closedAreas ?? const {},
+    );
     final locale = Localizations.localeOf(context).toString();
     final style = Theme.of(context).textTheme.bodyMedium;
     Widget line(String words) => Padding(
@@ -222,9 +230,46 @@ class _CardPersonState extends State<CardPerson> {
             ),
             null => line(website),
           },
+        // The Tallies it met as their own detailed card shows them: a
+        // chart per field, the latest five entries and "Add entry"
+        // (obf-1353).
+        for (final tally in met) ...[
+          Padding(
+            key: ValueKey('card-person-met-${tally.id}'),
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              LinkedFrom.nameOf(tally),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          CardTally(
+            key: ValueKey('card-person-tally-${tally.id}'),
+            notes: widget.notes,
+            noteId: tally.id,
+          ),
+        ],
       ],
     );
   }
+}
+
+/// The Tallies the Person [noteId] met (obf-1353): the other Notes of
+/// its Relations "Met" that are Tallies, each once, in the order its
+/// Relations show, but those of the [closed] locked Areas.
+List<Note> personMetTallies(
+  Store store,
+  String noteId, {
+  Set<String> closed = const {},
+}) {
+  final tallies = Tallies(store);
+  final seen = <String>{};
+  return [
+    for (final shown in Relations(store).of(noteId, closed: closed))
+      if (shown.relation.kind == RelationKinds.met &&
+          seen.add(shown.other.id) &&
+          tallies.isTally(shown.other.id))
+        shown.other,
+  ];
 }
 
 /// Offers the Area "People" after the Person [noteId] was made

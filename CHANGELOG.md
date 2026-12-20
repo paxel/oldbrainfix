@@ -39,6 +39,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Merge into… also takes a Plain Note into a Checklist or Shopping List: each line of its text becomes a Line. ([obf-1350](https://github.com/paxel/oldbrainfix/issues/686))
 - The Related rows of a Note change a Relation's kind and note, open the other Note with a pencil, and add a Tally entry. ([obf-1352](https://github.com/paxel/oldbrainfix/issues/688))
 - Merge into… also takes a Checklist into a Shopping List and back; groups become flat Lines, ticks checked Lines. ([obf-1351](https://github.com/paxel/oldbrainfix/issues/687))
+- A Person's detailed card shows each Tally it met with that Tally's charts, latest entries and Add entry. ([obf-1353](https://github.com/paxel/oldbrainfix/issues/689))
 
 ### Fixed
 
