@@ -197,20 +197,32 @@ Future<SyncResult> _join(
     return await runIsolated(
       store,
       path,
-      (s) => joining(
-        s,
-        device,
-        host: host,
-        port: port,
-        name: name,
-        moving: () => send.send(null),
-      ),
+      _joinThere(joining, device, host, port, name, send),
       token: token,
     );
   } finally {
     heard.close();
   }
 }
+
+/// The join as it crosses into the isolate: holding only what it is
+/// handed here, not the store of the caller.
+FutureOr<SyncResult> Function(Store store) _joinThere(
+  PairedJoin joining,
+  PairedDevice device,
+  String host,
+  int port,
+  String name,
+  SendPort send,
+) =>
+    (s) => joining(
+      s,
+      device,
+      host: host,
+      port: port,
+      name: name,
+      moving: () => send.send(null),
+    );
 
 /// The request crosses as its parts: its answer waits here.
 Future<(HostResponse, SyncSession?)> _host(
