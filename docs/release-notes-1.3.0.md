@@ -79,11 +79,11 @@ A Date format under Settings, Look, writes dates in numbers as your language doe
 
 The Dashboard's bar shows Old Brain Fix with your Profile at its right end, and Running and Frogs are buttons on it. The Agenda's "+" is back for a new Reminder, Routine or Session, Quiet today sits in its bar, and its days fold with a tap on their heading. Page titles stand beside the back arrow where they fit; an Area lists its Topics above its Notes.
 
-The search finds less of what you don't want: type + or - and a list offers filters for a Kind, an Area, a Topic or a tag, such as -area:Work or +kind:shopping, several names each, comma separated.
+The search is finer: type + or - to show or leave out a Kind, Area, Topic or tag, like -area:Work.
 
-Shopping Lists: a new Line is Once, gone once checked, and a badge of the list sets what its new Lines get. Select Lines in the Note's menu sets the time of several Lines at once, and the time that keeps a Line struck is now called Manual. A Plain Note merges into a list, each line of it becoming a Line, and a Checklist and a Shopping List merge into each other.
+Shopping Lists: new Lines are Once, and a badge on the list changes that. Select Lines sets the time of several Lines at once. None is now called Manual. You can merge a Plain Note, a Checklist or a Shopping List into a list; its lines become Lines.
 
-Each Section of a Note has a menu: Delete moves it to the trash, and a merged Note's has Undo Merge. In the Related rows of a Note, change a Relation's kind and note, open the other Note with the pencil, or add an entry to a Tally; a Person's detailed card shows the Tallies you met with, with their charts and entries. With changes on, Ask can now also make Persons with their address, Tallies, lists and Relations.
+Each Section of a Note has a ⋮ to delete it or undo its Merge. Under Related you can change a Relation or open the other Note. A Person's card shows the Tallies you met with. With Changes on, Ask can now also add Persons with their address, Tallies, lists and Relations.
 
 Fixed: any phone reads the Profile's QR, however long the name. The empty room under the bars is gone. A Login's compact card shows its one-time code with the seconds left. Joining two People asks which picture to keep.
 ```
@@ -108,11 +108,11 @@ Ein Datumsformat unter Einstellungen, Aussehen, schreibt Daten in Ziffern so, wi
 
 Die Leiste der Startseite zeigt Old Brain Fix mit deinem Profil am rechten Ende; Im Hintergrund und Frösche sind Knöpfe darauf. Das „+“ der Agenda ist zurück für eine neue Erinnerung, Routine oder Einheit, Heute ruhig steht in ihrer Leiste, und ihre Tage klappen mit einem Tippen auf die Überschrift ein. Seitentitel stehen neben dem Pfeil zurück, wo sie passen; ein Bereich zeigt seine Themen vor seinen Notizen.
 
-Die Suche findet weniger von dem, was du nicht willst: Tippe + oder -, und eine Liste bietet Filter für Art, Bereich, Thema oder #Wort an, etwa -bereich:Arbeit oder +art:einkaufsliste, je mehrere Namen, mit Komma getrennt.
+Die Suche ist genauer: Tippe + oder -, um eine Art, einen Bereich, ein Thema oder ein #Wort zu zeigen oder auszulassen, etwa -bereich:Arbeit.
 
-Einkaufslisten: Eine neue Zeile steht auf Einmal und ist abgehakt weg, und eine Plakette der Liste legt fest, was ihre neuen Zeilen bekommen. Zeilen auswählen im Menü der Notiz stellt die Wiederkehr mehrerer Zeilen auf einmal ein, und die Wiederkehr, die eine Zeile durchgestrichen hält, heißt jetzt Manuell. Eine einfache Notiz lässt sich in eine Liste zusammenführen, jede ihrer Zeilen wird eine Zeile, und Checkliste und Einkaufsliste lassen sich ineinander zusammenführen.
+Einkaufslisten: Neue Zeilen stehen auf Einmal, eine Plakette an der Liste ändert das. Zeilen auswählen stellt die Wiederkehr mehrerer Zeilen auf einmal ein. Keine heißt jetzt Manuell. Eine einfache Notiz, eine Checkliste oder eine Einkaufsliste lässt sich in eine Liste zusammenführen; ihre Zeilen werden Zeilen der Liste.
 
-Jeder Abschnitt einer Notiz hat ein Menü: Löschen verschiebt ihn in den Papierkorb, und das einer zusammengeführten Notiz hat Zusammenführen aufheben. In den Zeilen unter Zusammenhänge änderst du Art und Anmerkung einer Beziehung, öffnest die andere Notiz mit dem Stift oder trägst in eine Strichliste ein; die Detailansicht einer Person zeigt die Strichlisten, mit denen ihr euch getroffen habt, mit Diagrammen und Einträgen. Mit Änderungen kann Fragen jetzt auch Personen mit Adresse, Strichlisten, Listen und Zusammenhänge anlegen.
+Jeder Abschnitt einer Notiz hat ein ⋮, um ihn zu löschen oder das Zusammenführen aufzuheben. Unter Zusammenhänge änderst du eine Beziehung oder öffnest die andere Notiz. Die Karte einer Person zeigt die Strichlisten, mit denen ihr euch getroffen habt. Mit Änderungen kann Fragen jetzt auch Personen mit Adresse, Strichlisten, Listen und Zusammenhänge anlegen.
 
 Behoben: Jedes Handy liest den QR-Code des Profils, wie lang der Name auch ist. Der leere Raum unter den Leisten ist weg. Die kompakte Karte eines Zugangs zeigt seinen Einmalcode mit den verbleibenden Sekunden. Zwei Personen zu vereinen fragt, welches Bild bleibt.
 ```
