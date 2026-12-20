@@ -52,6 +52,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - The Backups page says that a Backup brings back the locks, the paired Devices and the folders. ([obf-1343](https://github.com/paxel/oldbrainfix/issues/679))
 - On the desktop, a Person's picture no longer covers the Prefix field. ([obf-1354](https://github.com/paxel/oldbrainfix/issues/690))
 - Leaving the phone app only writes your changes into the shared folder; it no longer waits for paired Devices that are not there. ([obf-1366](https://github.com/paxel/oldbrainfix/issues/702))
+- "Another one" under a Session's pick in the Agenda shows the new pick at once, also while the Agenda reads or a sync runs. ([obf-1367](https://github.com/paxel/oldbrainfix/issues/703))
 
 ---
 

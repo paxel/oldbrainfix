@@ -443,6 +443,10 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
   /// one undoes what the first did.
   final _tapped = <String, bool>{};
 
+  /// The picks "Another one" swapped in until the next read is in, by
+  /// [_swapKey] of the pick the last read had there (obf-1367).
+  final _swapped = <String, SessionPick>{};
+
   /// The key of the box of a Routine's [occurrence], of one of its Lines
   /// with [line], a Frog's with [frog], or a list's Line with [line]
   /// alone.
@@ -514,6 +518,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
   /// Shows what [load] read.
   void _apply(AgendaLoad load) {
     _tapped.clear();
+    _swapped.clear();
     final frogs = _frogsToday = load.frogs;
     _show(
       _appointments.isEmpty
@@ -1248,10 +1253,32 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     _reload();
   }
 
-  void _anotherPick(SessionOccurrence today, SessionPick pick) {
-    _sessions.another(today.session.id, today.occurrence, pick.noteId);
+  /// "Another one" on the pick shown in place of the pick [read] of the
+  /// last read: the pick it swaps in shows at once, before the read off
+  /// the UI thread is in (obf-1367), as a tapped box does (#207).
+  void _anotherPick(SessionOccurrence today, SessionPick pick, String read) {
+    final next = _sessions.another(
+      today.session.id,
+      today.occurrence,
+      pick.noteId,
+    );
+    if (next != null) {
+      final store = widget.notes.store;
+      setState(
+        () => _swapped[_swapKey(today, read)] = SessionPick(
+          noteId: next,
+          note: widget.notes.byId(next),
+          tally: Tallies(store).byNote(next),
+          entries: const [],
+        ),
+      );
+    }
     _reload();
   }
+
+  /// The key of the pick [noteId] of [today] as the last read had it.
+  static String _swapKey(SessionOccurrence today, String noteId) =>
+      '${today.session.id}@${today.occurrence.key}/$noteId';
 
   /// An Occurrence's group (#208): its box, time and title as the
   /// heading, and under it a Session's picks or a Checklist Routine's
@@ -1356,33 +1383,35 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     final (:today, masked: hidden, :opens, :swaps) = picks;
     final decimal = decimalSign(context);
     return [
-      for (final (i, pick) in agendaPicks(
-        picks,
-        hidesChecked: _hidesChecked,
-      )) ...[
-        AgendaEntry(
-          key: ValueKey('session-pick-${pick.noteId}'),
-          boxKey: ValueKey('session-check-${pick.noteId}'),
-          text: hidden[i] ? t.maskedTally : pickText(t, pick, _system, decimal),
-          checked: pick.done,
-          onBox: opens[i] ? () => _openPick(today, pick) : null,
-          onTap: opens[i] ? () => _openPick(today, pick) : null,
-        ),
-        // The control goes below its text.
-        if (swaps && !pick.done)
-          Padding(
-            padding: EdgeInsets.only(left: AgendaSizes.of(context).indent),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: ValueKey('session-another-${pick.noteId}'),
-                onPressed: () => _anotherPick(today, pick),
-                icon: const Icon(Icons.swap_horiz),
-                label: Text(t.sessionAnother),
+      for (final (i, read) in agendaPicks(picks, hidesChecked: _hidesChecked))
+        for (final pick in [
+          _swapped[_swapKey(today, read.noteId)] ?? read,
+        ]) ...[
+          AgendaEntry(
+            key: ValueKey('session-pick-${pick.noteId}'),
+            boxKey: ValueKey('session-check-${pick.noteId}'),
+            text: hidden[i]
+                ? t.maskedTally
+                : pickText(t, pick, _system, decimal),
+            checked: pick.done,
+            onBox: opens[i] ? () => _openPick(today, pick) : null,
+            onTap: opens[i] ? () => _openPick(today, pick) : null,
+          ),
+          // The control goes below its text.
+          if (swaps && !pick.done)
+            Padding(
+              padding: EdgeInsets.only(left: AgendaSizes.of(context).indent),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: ValueKey('session-another-${pick.noteId}'),
+                  onPressed: () => _anotherPick(today, pick, read.noteId),
+                  icon: const Icon(Icons.swap_horiz),
+                  label: Text(t.sessionAnother),
+                ),
               ),
             ),
-          ),
-      ],
+        ],
     ];
   }
 

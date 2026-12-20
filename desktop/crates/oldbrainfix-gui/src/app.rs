@@ -119,8 +119,8 @@ use oldbrainfix_core::{
     ClockTime, Coordinates, DateStyle, Day, DeviceSettings, Frog, Frogs, FrogsToday, Importance,
     Invite, Line, ListOnAgenda, MissedSummary, Note, NoteHistory, Notes, NotesGo, Occurrence,
     OpenOccurrence, OwnProfile, Person, PersonFilter, PersonSettings, Places, Profile, QuietHours,
-    Reappear, Routine, RoutineOccurrence, Routines, Search, Section, SessionSetup, Sessions,
-    ShoppingLine, ShoppingList, ShoppingLists, ShoppingOnAgenda, ShownBox, SnoozeLevel,
+    Reappear, Routine, RoutineOccurrence, Routines, Search, Section, SessionPick, SessionSetup,
+    Sessions, ShoppingLine, ShoppingList, ShoppingLists, ShoppingOnAgenda, ShownBox, SnoozeLevel,
     SpeechModelChoice, SpeechModelSource, Store, Tallies, TextSize, ThemeChoice, Topic,
     TrashedSection, UnitSystem, bundle, extracted_text, markdown, text_boxes, text_format,
 };
@@ -14346,7 +14346,59 @@ impl App {
                 session,
                 occurrence,
                 note_id,
-            } => Sessions::new(&self.store).another(&session, &occurrence, &note_id)?,
+            } => {
+                if let Some(next) =
+                    Sessions::new(&self.store).another(&session, &occurrence, &note_id)?
+                {
+                    self.show_swapped(&session, &occurrence, &note_id, &next)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Shows the pick `next` that "Another one" swapped in for `note_id`
+    /// at once, in the rows read last, before the read aside is in
+    /// (obf-1367), as a tapped box does (#207).
+    fn show_swapped(
+        &mut self,
+        session: &str,
+        occurrence: &Occurrence,
+        note_id: &str,
+        next: &str,
+    ) -> oldbrainfix_core::Result<()> {
+        let system = self.unit_system()?;
+        let t = self.t;
+        let store = &self.store;
+        let Some(view) = self.agenda_reads.as_mut().and_then(|r| r.shown.as_mut()) else {
+            return Ok(());
+        };
+        for row in &mut view.today {
+            let Some(SessionPart::Today(shown)) = &mut row.session else {
+                continue;
+            };
+            if shown.today.session.id() != session || shown.today.occurrence != *occurrence {
+                continue;
+            }
+            let Some(i) = shown.today.picks.iter().position(|p| p.note_id == note_id) else {
+                continue;
+            };
+            let pick = SessionPick {
+                note_id: next.to_string(),
+                note: Notes::new(store).by_id(next)?,
+                tally: Tallies::new(store).by_note(next)?,
+                entries: Vec::new(),
+            };
+            let opens = session_view::opens_pick(store, session, &pick)?;
+            if let Some(text) = shown.texts.get_mut(i) {
+                *text = session_view::pick_text(&t, &pick, system);
+            }
+            if let Some(open) = shown.opens.get_mut(i) {
+                *open = opens;
+            }
+            if let Some(slot) = shown.today.picks.get_mut(i) {
+                *slot = pick;
+            }
         }
         Ok(())
     }

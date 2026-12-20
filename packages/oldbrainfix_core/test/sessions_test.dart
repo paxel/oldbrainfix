@@ -225,7 +225,8 @@ void main() {
       final s = session(ann, [a, b, c, d]);
       final today = day(ann, 0);
       expect(picked(ann, s, 0), [a, b]);
-      sessions.another(s.id, today, a);
+      // The one swapped in comes back, for the Agenda (obf-1367).
+      expect(sessions.another(s.id, today, a), c);
       expect(shown(ann, s, 0), [c, b]);
       sessions.another(s.id, today, c);
       expect(shown(ann, s, 0), [d, b]);
@@ -241,7 +242,7 @@ void main() {
       final pick = Sessions(ann).pickToday(onDay(0));
       expect(pick.firstWhere((o) => o.session.id == two.id).canSwap, isFalse);
       final before = ann.allEntries().length;
-      sessions.another(two.id, today, x);
+      expect(sessions.another(two.id, today, x), isNull);
       expect(ann.allEntries().length, before);
     });
 

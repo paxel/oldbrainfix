@@ -699,8 +699,10 @@ class Sessions {
   /// the rule, so each Tally of the pool comes once before any comes
   /// again and a round starts anew once all came (obf-1219). The one
   /// swapped out keeps its place in the rule. Nothing happens when the
-  /// pool holds no other, or when the pick has an entry.
-  void another(String id, Occurrence occurrence, String noteId) {
+  /// pool holds no other, or when the pick has an entry. Returns the
+  /// Tally's Note picked instead, null when nothing happened, so the
+  /// Agenda can show it at once (obf-1367).
+  String? another(String id, Occurrence occurrence, String noteId) {
     final session = _requireDue(id, occurrence);
     _requireCheckOff(id);
     final marks = SessionMarks.of(store, id);
@@ -711,7 +713,9 @@ class Sessions {
       throw ArgumentError.value(noteId, 'noteId', 'not picked then');
     }
     // A pick with an entry stays in the pick.
-    if (marks.entriesFor(store, occurrence.key, noteId).isNotEmpty) return;
+    if (marks.entriesFor(store, occurrence.key, noteId).isNotEmpty) {
+      return null;
+    }
     final offers = marks.offers[occurrence.key] ?? const <String, int>{};
     String? next;
     var fewest = 0;
@@ -720,17 +724,19 @@ class Sessions {
       final held = offers[t] ?? 0;
       if (next == null || held < fewest) (next, fewest) = (t, held);
     }
-    if (next == null) return;
+    if (next == null) return null;
+    final swapped = next;
     store.batch(() {
       // The pick it swaps from counts as offered.
       _writePick(id, occurrence, wanted, marks);
       store.append(
         id,
         SessionKeys.pick(occurrence),
-        [for (final picked in wanted) picked == noteId ? next : picked]
+        [for (final picked in wanted) picked == noteId ? swapped : picked]
             .join(','),
       );
     });
+    return swapped;
   }
 
   /// Records an entry in the Tally of [noteId] picked for [occurrence]

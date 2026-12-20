@@ -346,7 +346,8 @@ fn another_one_swaps_in_place_and_the_one_swapped_keeps_its_place() -> TestResul
     let s = session(&ann, &t, 2, SessionRule::Rolling, None)?;
     let today = day(&ann, 0);
     assert_eq!(picked(&ann, &s, 0)?, of(&[0, 1]));
-    sessions.another(s.id(), &today, &t[0])?;
+    // The one swapped in comes back, for the Agenda (obf-1367).
+    assert_eq!(sessions.another(s.id(), &today, &t[0])?, Some(t[2].clone()));
     assert_eq!(shown(&ann, &s, 0)?, of(&[2, 1]));
     sessions.another(s.id(), &today, &t[2])?;
     assert_eq!(shown(&ann, &s, 0)?, of(&[3, 1]));
@@ -366,7 +367,7 @@ fn another_one_swaps_in_place_and_the_one_swapped_keeps_its_place() -> TestResul
         .ok_or("a pick")?;
     assert!(!held.can_swap);
     let before = ann.all_entries()?.len();
-    sessions.another(two.id(), &today, &xy[0])?;
+    assert_eq!(sessions.another(two.id(), &today, &xy[0])?, None);
     assert_eq!(ann.all_entries()?.len(), before);
     Ok(())
 }
