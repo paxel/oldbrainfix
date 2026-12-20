@@ -548,6 +548,38 @@ class Mail {
     );
   }
 
+  /// Whether an AI Task may write [value] into [field] of [entity] (ADR
+  /// 0089, ADR 0026, obf-1355), as the desktop core's `ai_may_write`:
+  /// only the mailbox's setup, never its password, as a setup that reads,
+  /// filing into the Area the setup has, or for a first setup into an id
+  /// nothing has yet, so no Mail is ever filed into a Shared Area by a
+  /// draft.
+  bool aiMayWrite(String entity, String field, String? value) {
+    if (entity != PersonSettingKeys.entity || field != MailKeys.mailbox) {
+      return false;
+    }
+    final json = _object(value);
+    if (json == null) return false;
+    final (host, port, username, area) = (
+      json['host'],
+      json['port'],
+      json['username'],
+      json['area'],
+    );
+    if (host is! String ||
+        port is! int ||
+        username is! String ||
+        area is! String ||
+        _refused(host, port, username) != null ||
+        !area.startsWith('area:')) {
+      return false;
+    }
+    return switch (setup) {
+      final held? => held.area == area,
+      null => store.loggedHistory(area).isEmpty,
+    };
+  }
+
   /// No mailbox any more on the user's own Devices, its password gone
   /// too; the Area "Mail" and its Notes stay. Nothing when none is set.
   void clear() {

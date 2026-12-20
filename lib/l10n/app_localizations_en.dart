@@ -7782,7 +7782,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phoneAskBotChangesContext =>
-      'Changes need a context of 8192 tokens or more. For Ollama, start it with OLLAMA_CONTEXT_LENGTH=8192: its default of 4096 cuts the request, and the model then gets nothing done.';
+      'Changes need a context of 16384 tokens or more. For Ollama, start it with OLLAMA_CONTEXT_LENGTH=16384: its default of 4096 cuts the request, and the model then gets nothing done.';
 
   @override
   String get phoneAskChanges => 'Changes';

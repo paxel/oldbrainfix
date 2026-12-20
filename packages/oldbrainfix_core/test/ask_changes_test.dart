@@ -241,17 +241,14 @@ void main() {
       expect(store.localSetting('k'), isNull);
     });
 
-    test('a Note is made no list, only a Login', () {
+    test('a Note is made a list too, as on the desktop (obf-1355)', () {
       final note = notes.capture('Milk').id;
       final task = store.openAiTask();
-      expect(
-        () => store.drafting(
-          task,
-          () =>
-              store.append(note, ChecklistKeys.kind, ChecklistKeys.kindOf('x')),
-        ),
-        throwsA(isA<AiDraftRefused>()),
+      store.drafting(
+        task,
+        () => store.append(note, ChecklistKeys.kind, ChecklistKeys.kindOf('x')),
       );
+      expect(store.pendingSet(task)?.changes, hasLength(1));
     });
 
     test("a Member's phone may not manage the Shared Area", () {

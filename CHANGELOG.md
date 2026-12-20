@@ -33,6 +33,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Search filters start with + to keep or - to leave out: +kind:, +area:, +topic:, +tag:; a list under the search offers them. ([obf-1360](https://github.com/paxel/oldbrainfix/issues/696), [obf-1361](https://github.com/paxel/oldbrainfix/issues/697))
 - The reappear time "None" of a Shopping List Line is now called "Manual": the Line stays struck until you uncheck it. ([obf-1357](https://github.com/paxel/oldbrainfix/issues/693))
 - A Shopping List has a badge "Reappear time for new Lines": the Lines added after you set it get that time. ([obf-1358](https://github.com/paxel/oldbrainfix/issues/694))
+- The phone's Ask has every change tool of the desktop: it also makes Persons with their address, Tallies, lists, Frogs, Accounts and Relations. ([obf-1355](https://github.com/paxel/oldbrainfix/issues/691))
 
 ### Fixed
 

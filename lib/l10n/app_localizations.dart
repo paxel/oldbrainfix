@@ -12530,10 +12530,10 @@ abstract class AppLocalizations {
   /// **'Off asks the model to answer without thinking first. A model that always thinks, such as qwen3:4b, thinks anyway.'**
   String get phoneAskBotThinksDetail;
 
-  /// Under the setting badges over the Ask page's question field while the Changes badge is On and the provider speaks the OpenAI protocol (obf-1288, obf-1346). OLLAMA_CONTEXT_LENGTH=8192 stays as it is.
+  /// Under the setting badges over the Ask page's question field while the Changes badge is On and the provider speaks the OpenAI protocol (obf-1288, obf-1346). OLLAMA_CONTEXT_LENGTH=16384 stays as it is.
   ///
   /// In en, this message translates to:
-  /// **'Changes need a context of 8192 tokens or more. For Ollama, start it with OLLAMA_CONTEXT_LENGTH=8192: its default of 4096 cuts the request, and the model then gets nothing done.'**
+  /// **'Changes need a context of 16384 tokens or more. For Ollama, start it with OLLAMA_CONTEXT_LENGTH=16384: its default of 4096 cuts the request, and the model then gets nothing done.'**
   String get phoneAskBotChangesContext;
 
   /// Name of the setting badge over the Ask page's question field that lets Ask change the Notes, On or Off with one tap (obf-1346, obf-1288); each change waits for review. A screen reader reads it as 'Changes: On'.

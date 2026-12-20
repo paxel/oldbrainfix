@@ -32,6 +32,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Suchfilter beginnen mit + zum Behalten oder - zum Weglassen: +art:, +bereich:, +thema:, +wort:; eine Liste unter der Suche bietet sie und ihre Namen an. ([obf-1360](https://github.com/paxel/oldbrainfix/issues/696), [obf-1361](https://github.com/paxel/oldbrainfix/issues/697))
 - Die Wiederkehr „Keine“ einer Zeile einer Einkaufsliste heißt jetzt „Manuell“: Die Zeile bleibt durchgestrichen, bis du den Haken entfernst. ([obf-1357](https://github.com/paxel/oldbrainfix/issues/693))
 - Eine Einkaufsliste hat die Plakette „Wiederkehr für neue Zeilen“: Die danach hinzugefügten Zeilen bekommen diese Wiederkehr. ([obf-1358](https://github.com/paxel/oldbrainfix/issues/694))
+- Ask auf dem Handy hat jedes Änderungswerkzeug des Desktops: Es legt auch Personen mit Adresse, Strichlisten, Listen, Frösche, Konten und Zusammenhänge an. ([obf-1355](https://github.com/paxel/oldbrainfix/issues/691))
 
 ### Behoben
 

@@ -764,7 +764,7 @@ extension AskTools on Store {
     bool mayChange = false,
   }) {
     if (mayChange && askChangeToolNames.contains(name)) {
-      return askChange(name, args);
+      return askChange(name, args, wall: wall);
     }
     if (!askToolNames.contains(name)) {
       return AskToolOutput.failed('no tool $name');

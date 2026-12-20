@@ -10270,6 +10270,69 @@ void _askChangesFixture(Directory root) {
     store.setHiddenFromAi(secret.id, true);
     final starred = notes.capture('Recipes');
     store.setStarred(starred.id, true);
+    // What the change tools of obf-1355 work on: a Code text, Tallies and
+    // a Session with a Tally Hidden from AI in its pool, Checklists and a
+    // Shopping List, a Frog, Notes in Relations and parts, Persons, an
+    // Account.
+    final code = notes.capture('fn main() {}', format: TextFormats.code);
+    final tallies = Tallies(store);
+    final squats = notes.capture('Squats');
+    final reps = tallies.addField(squats.id, name: 'Reps');
+    final weight = tallies.addField(squats.id, name: 'Weight', unit: 'kg');
+    final plank = notes.capture('Plank');
+    tallies.addField(plank.id, name: 'Seconds', unit: 's');
+    final scale = notes.capture('Scale', place: diary.id);
+    tallies.addField(scale.id, name: 'Weight', unit: 'kg');
+    final legs = notes.capture('Leg day');
+    Sessions(store).make(
+      legs.id,
+      pool: [squats.id, scale.id],
+      count: 1,
+      rule: SessionRule.rolling,
+    );
+    final workout = notes.capture('Workout');
+    final checklists = Checklists(store);
+    final tools = notes.capture('Tools:\nHammer\nSaw\nDrill\nTape');
+    checklists.makeFromText(tools.id);
+    final toolLines = [
+      for (final l in checklists.byNote(tools.id)?.lines ?? const <Line>[])
+        l.id,
+    ];
+    final errands = notes.capture('Errands:\nPost office');
+    checklists.makeFromText(errands.id);
+    final oldList = notes.capture('Old list:\nA\nB');
+    checklists.makeFromText(oldList.id);
+    final packing = notes.capture('Packing:\nPassport\nTickets');
+    final groceries = notes.capture('Groceries:\nBread\nMilk');
+    ShoppingLists(store).makeFromText(groceries.id);
+    final bread = ShoppingLists(store)
+        .byNote(groceries.id, _europe)
+        ?.lines
+        .first
+        .id;
+    final taxes = notes.capture('Tax return');
+    final chores = notes.capture('Clean the attic');
+    Frogs(store).spawn(chores.id);
+    final relations = Relations(store);
+    final trip = notes.capture('Trip to Rome');
+    final hotel = notes.capture('Hotel');
+    final day1 = notes.capture('Day one');
+    final day2 = notes.capture('Day two');
+    relations.relate(day1.id, trip.id, RelationKinds.partOf);
+    relations.relate(day2.id, trip.id, RelationKinds.partOf);
+    final related = relations.relate(day1.id, hotel.id, RelationKinds.related);
+    final persons = PersonNotes(store);
+    final ada = notes.capture('Ada Lovelace');
+    final charles = persons.add('Charles Babbage');
+    final keepPerson = persons.add('Grace Hopper');
+    final gonePerson = persons.add('Grace M. Hopper');
+    routines.spawn(
+      gonePerson,
+      Schedule(start: Day(2026, 1, 4), times: [ClockTime(18, 0)]),
+    );
+    final household = notes.capture('Household');
+    final giro = notes.capture('Giro');
+    AccountNotes(store).make(giro.id, 'EUR');
     final log = StringBuffer();
     for (final entry in store.allEntries()) {
       log.writeln(jsonEncode(entry.toJson()));
@@ -10352,6 +10415,138 @@ void _askChangesFixture(Directory root) {
       ('trash_routine', {'id': routine.id}),
       ('trash_note', {'id': roses.id}),
       ('delete_place', {'id': garden.id, 'notesGo': 'area'}),
+      // The change tools of obf-1355.
+      ('set_code_language', {'id': code.id, 'language': 'source.rust'}),
+      (
+        'make_tally',
+        {
+          'id': workout.id,
+          'fields': [
+            {'name': 'Push-ups', 'target': 20},
+            {'name': 'Stretched', 'check': true},
+          ],
+          'bar': 'week',
+          'sets': 3,
+        },
+      ),
+      ('add_tally_field', {'id': plank.id, 'name': 'Rounds'}),
+      (
+        'rename_tally_field',
+        {'id': squats.id, 'field': reps, 'name': 'Squats'},
+      ),
+      ('set_tally_field', {'id': squats.id, 'field': reps, 'target': 30}),
+      ('set_tally', {'id': squats.id, 'sets': 2}),
+      ('remove_tally_field', {'id': squats.id, 'field': weight}),
+      (
+        'make_session',
+        {
+          'text': 'Core',
+          'pool': [plank.id, squats.id],
+          'count': 1,
+          'picking': 'least',
+          'start': '2026-01-03',
+          'times': ['07:00'],
+          'rule': 'FREQ=WEEKLY;BYDAY=SA',
+        },
+      ),
+      (
+        'set_session',
+        {
+          'id': legs.id,
+          'pool': [plank.id],
+          'count': 2,
+          'weekdayCounts': {'6': 1},
+        },
+      ),
+      ('make_list', {'id': packing.id, 'list': 'checklist'}),
+      ('add_line', {'id': packing.id, 'text': 'Charger'}),
+      ('rename_line', {'id': toolLines[1], 'text': 'Hand saw'}),
+      ('group_line', {'id': toolLines[2], 'under': true}),
+      ('move_line', {'id': toolLines[0]}),
+      ('remove_line', {'id': toolLines[3]}),
+      ('set_checklist_agenda', {'id': tools.id, 'agenda': 'count'}),
+      ('switch_list', {'id': errands.id}),
+      ('list_to_plain', {'id': oldList.id}),
+      (
+        'set_reappear',
+        {'id': bread, 'reappear': 'after', 'count': 2, 'unit': 'week'},
+      ),
+      ('set_shopping_agenda', {'id': groceries.id, 'agenda': 'lines'}),
+      ('make_frog', {'id': taxes.id}),
+      ('frog_to_plain', {'id': chores.id}),
+      (
+        'relate_notes',
+        {
+          'id': hotel.id,
+          'other': trip.id,
+          'kind': RelationKinds.related,
+          'note': 'booked',
+        },
+      ),
+      ('remove_relation', {'id': day1.id, 'relation': related}),
+      (
+        'order_parts',
+        {
+          'id': trip.id,
+          'parts': [day2.id, day1.id],
+        },
+      ),
+      (
+        'make_person',
+        {
+          'id': ada.id,
+          'givenName': 'Ada',
+          'familyName': 'Lovelace',
+          'birthday': '--12-10',
+          'phones': [
+            {'label': 'mobile', 'number': '+44 20 1234'},
+          ],
+        },
+      ),
+      (
+        'set_person',
+        {
+          'id': charles,
+          'addresses': [
+            {
+              'label': 'home',
+              'street': 'Main Street 1',
+              'postalCode': '10115',
+              'locality': 'Berlin',
+              'country': 'DE',
+            },
+          ],
+          'emails': [
+            {'address': 'charles@example.org'},
+          ],
+        },
+      ),
+      (
+        'join_persons',
+        {
+          'id': keepPerson,
+          'other': gonePerson,
+          'picks': {'name': 'left'},
+        },
+      ),
+      ('make_account', {'id': household.id, 'currency': 'eur'}),
+      (
+        'set_import_columns',
+        {
+          'note': giro.id,
+          'date': 'Buchungstag',
+          'amount': 'Betrag',
+          'payee': 'Empfänger',
+        },
+      ),
+      ('add_category', {'name': 'Pets'}),
+      ('add_category', {'name': 'Garden'}),
+      ('rename_category', {'category': 'Pets', 'name': 'Animals'}),
+      ('set_payee_rule', {'payee': 'REWE', 'category': 'Food'}),
+      (
+        'set_up_mailbox',
+        {'host': 'imap.example.org', 'username': 'ada@example.org'},
+      ),
       // Refused, and nothing drafted.
       ('edit_note', {'id': secret.id, 'text': 'Fine'}),
       ('file_note', {'id': pills.id, 'place': diary.id}),
@@ -10363,6 +10558,30 @@ void _askChangesFixture(Directory root) {
       ('set_login', {'id': bank.id}),
       ('make_login', {'id': bank.id}),
       ('add_routine', {'start': '2026-01-02', 'times': <String>[]}),
+      ('set_code_language', {'id': milk.id, 'language': 'source.rust'}),
+      (
+        'make_tally',
+        {
+          'id': secret.id,
+          'fields': [
+            {'name': 'Iron'},
+          ],
+        },
+      ),
+      ('make_session', {'pool': <String>[]}),
+      ('set_person', {'id': milk.id, 'givenName': 'Milk'}),
+      ('join_persons', {'id': keepPerson, 'other': keepPerson}),
+      (
+        'relate_notes',
+        {'id': hotel.id, 'other': secret.id, 'kind': RelationKinds.related},
+      ),
+      (
+        'set_import_columns',
+        {'note': milk.id, 'date': 'Datum', 'amount': 'Betrag'},
+      ),
+      ('add_category', {'name': 'Garden'}),
+      ('set_reappear', {'id': toolLines[0], 'reappear': 'once'}),
+      ('set_up_mailbox', {'host': 'imap example', 'username': 'ada'}),
       ('send_note', {'id': milk.id}),
     ];
     final answered = [
@@ -20944,10 +21163,14 @@ Future<void> main(List<String> args) async {
     'unreadable reply, and the models offered once some are removed '
     '(`ask_tools.json`).\n'
     '- `ask-changes/`: the change tools of the phone\'s Ask once the user '
-    'allowed them (obf-1288): Ada\'s log (`notes.jsonl`) with Areas and a '
+    'allowed them (obf-1288), every change tool of the desktop since '
+    'obf-1355: Ada\'s log (`notes.jsonl`) with Areas and a '
     'Topic, two Areas of one name, Notes, an Amend, a Note with its place '
     'of capture, a Routine and one in the trash, a Note for a Login, a '
-    'star, and a Note and an Area Hidden from AI; at a held clock, ids '
+    'star, and a Note and an Area Hidden from AI, a Code text, Tallies and '
+    'a Session with a Tally Hidden from AI in its pool, Checklists, a '
+    'Shopping List, a Frog, Notes in Relations and parts, Persons, one '
+    'with a Routine, and an Account; at a held clock, ids '
     'counted from 0xa01, each change tool called with sample arguments, '
     'those refused among them, its output as text and whether it is an '
     'error, then the AI Task\'s drafts as its file holds them, with the '

@@ -10050,9 +10050,10 @@ fn addresses_by_hand_are_read_as_the_dart_core_does() -> TestResult {
 
 /// The generator's `ask-changes` fixture (obf-1288): the change tools of
 /// the phone's Ask are the AI port's of the same names, word for word,
-/// the phone's model is told the desktop's `SYSTEM`, and each call drafts
-/// the same changes into the AI Task, with the same outputs, as the AI
-/// port's tool does here; what the Dart core refuses is refused here too.
+/// since obf-1355 every one of them, the phone's model is told the
+/// desktop's `SYSTEM`, and each call drafts the same changes into the AI
+/// Task, with the same outputs, as the AI port's tool does here; what the
+/// Dart core refuses is refused here too.
 #[test]
 fn the_change_tools_of_the_phones_ask_draft_as_the_ai_port_does() -> TestResult {
     use oldbrainfix_core::ai_tools::{ToolContent, tools};
@@ -10065,7 +10066,13 @@ fn the_change_tools_of_the_phones_ask_draft_as_the_ai_port_does() -> TestResult 
     assert_eq!(text(&fixture["system"])?, SYSTEM);
     let port = tools();
     let phone = fixture["tools"].as_array().ok_or("tools")?;
-    assert_eq!(phone.len(), 30);
+    // Every change tool of the port (obf-1355).
+    let changes = port
+        .iter()
+        .filter(|t| t.pointer("/annotations/readOnlyHint") == Some(&Value::Bool(false)))
+        .count();
+    assert_eq!(phone.len(), changes);
+    assert_eq!(phone.len(), 64);
     for tool in phone {
         let mut same = port
             .iter()

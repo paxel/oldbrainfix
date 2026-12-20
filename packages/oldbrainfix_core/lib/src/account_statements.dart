@@ -7,7 +7,6 @@ import 'file_text.dart';
 import 'password_exports.dart';
 import 'person_notes.dart';
 import 'person_settings.dart';
-import 'profiles.dart';
 import 'schedule.dart';
 import 'store.dart';
 
@@ -314,13 +313,12 @@ class AccountStatements {
   AccountStatements(this.store);
 
   /// The columns remembered for the Account [noteId] ([ImportColumns.read]),
-  /// by the user's own Devices' entries, the newest winning; null for
+  /// by the user's own Devices' entries, the newest winning, inside
+  /// [AiTask.drafting] with the AI Task's drafts (obf-1355); null for
   /// none.
   ImportColumns? importColumns(String noteId) => ImportColumns.read(
-    store.currentByOwn(
-      PersonSettingKeys.entity,
-      AccountStatementKeys.importColumns(noteId),
-    ),
+    AccountCategories(store)
+        .ownLatest(AccountStatementKeys.importColumns(noteId)),
   );
 
   /// Remembers [columns] for the Account [noteId]; null forgets them. The

@@ -2080,7 +2080,7 @@
   "phoneAskBotKeyStays": "Der Schlüssel bleibt auf diesem Telefon, in seinem sicheren Speicher: Er wird nicht synchronisiert und steht in keiner Sicherung.",
   "phoneAskBotThinks": "Das Modell nachdenken lassen",
   "phoneAskBotThinksDetail": "Aus bittet das Modell, ohne vorheriges Nachdenken zu antworten. Ein Modell, das immer nachdenkt, etwa qwen3:4b, denkt trotzdem nach.",
-  "phoneAskBotChangesContext": "Änderungen brauchen einen Kontext von 8192 Token oder mehr. Starte Ollama mit OLLAMA_CONTEXT_LENGTH=8192: sein Standard von 4096 schneidet die Anfrage ab, und das Modell erledigt dann nichts.",
+  "phoneAskBotChangesContext": "Änderungen brauchen einen Kontext von 16384 Token oder mehr. Starte Ollama mit OLLAMA_CONTEXT_LENGTH=16384: sein Standard von 4096 schneidet die Anfrage ab, und das Modell erledigt dann nichts.",
   "phoneAskChanges": "Änderungen",
   "phoneAskModelOther": "Anderes Modell …",
   "phoneAskModelNoneYet": "Keins",

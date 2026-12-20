@@ -1,3 +1,6 @@
+import 'account_categories.dart';
+import 'account_notes.dart';
+import 'account_statements.dart';
 import 'area_keys.dart';
 import 'checklists.dart';
 import 'entry.dart';
@@ -5,22 +8,32 @@ import 'favourites.dart';
 import 'frogs.dart';
 import 'hidden_from_ai.dart';
 import 'logins.dart';
+import 'mail.dart';
 import 'notes.dart';
 import 'pending.dart';
+import 'person_notes.dart';
+import 'person_settings.dart';
 import 'places.dart';
+import 'relations.dart';
 import 'routines.dart';
+import 'sessions.dart';
 import 'shared_areas.dart';
 import 'shopping_lists.dart';
 import 'store.dart';
+import 'tallies.dart';
 
 /// The phone's AI Task (CONTEXT.md, ADR 0026, ADR 0063, obf-1288): what
 /// the phone's Ask changes once the user allowed it, every change a
 /// Pending Change (ADR 0022) of one set of kind [aiTaskPendingKind],
 /// kept only when the user accepts it. The twin of the desktop core's
-/// `ai_task.rs` for the tools the phone's Ask offers ([askChangeToolNames]):
-/// Notes, Areas, Topics, Merges, the trash, Importance, Routines and
-/// Reminders with the user's own Heads-ups, Logins and their values, and
-/// the user's own stars.
+/// `ai_task.rs` for the tools the phone's Ask offers ([askChangeToolNames]),
+/// since obf-1355 every change tool of the desktop's: Notes, Areas,
+/// Topics, Merges, the trash, Importance, Routines and Reminders with the
+/// user's own Heads-ups, the set-up of Tallies, Sessions, Checklists,
+/// Shopping Lists and Frogs, Logins, Persons and Accounts and their
+/// values, Relations and the order of parts, the user's own stars and
+/// Agenda choices, and of the person's settings their categories, payee
+/// rules, import columns and mailbox.
 ///
 /// The tools write through the same calls as the screens. Inside
 /// [AiTask.drafting] every [Store.append] becomes a draft of the set
@@ -37,11 +50,13 @@ import 'store.dart';
 /// The kind of pending set an AI Task is, as in the desktop core.
 const aiTaskPendingKind = 'ai-task';
 
-/// The fields an AI Task of the phone may write on a Note: what the user
-/// can do with Notes, Merges, the trash and Importance, and a Login's
-/// username, password, addresses and one-time code, never its passkeys.
-/// Its `kind` only as a Login's ([_checkAiDraft]). Not a photo or
-/// recording, and none of the user's own data.
+/// The fields an AI Task of the phone may write on a Note, the desktop
+/// core's `NOTE_FIELDS`: what the user can do with Notes, Merges, the
+/// trash and Importance, the set-up of Tallies, Sessions and lists, a
+/// Login's username, password, addresses and one-time code, never its
+/// passkeys, a Person's fields but its picture, and an Account's
+/// currency when it makes the Account. Not a photo or recording, and none
+/// of the user's own data.
 const _noteFields = [
   NoteKeys.type,
   NoteKeys.captured,
@@ -54,10 +69,39 @@ const _noteFields = [
   NoteKeys.spawned,
   NoteKeys.nudge,
   ChecklistKeys.kind,
+  SessionKeys.pool,
+  SessionKeys.count,
+  SessionKeys.rule,
+  TallyKeys.bar,
+  TallyKeys.sets,
+  TallyKeys.setCount,
   LoginKeys.username,
   LoginKeys.password,
   LoginKeys.addresses,
   LoginKeys.oneTimeCode,
+  PersonKeys.prefix,
+  PersonKeys.givenName,
+  PersonKeys.middleName,
+  PersonKeys.familyName,
+  PersonKeys.suffix,
+  PersonKeys.birthday,
+  PersonKeys.phones,
+  PersonKeys.emails,
+  PersonKeys.addresses,
+  PersonKeys.company,
+  PersonKeys.role,
+  PersonKeys.website,
+  AccountKeys.currency,
+];
+
+/// The keys of a Tally's field on its Note, `tally:<field id>:<key>`.
+const _tallyFieldKeys = [
+  TallyKeys.name,
+  TallyKeys.unit,
+  TallyKeys.target,
+  TallyKeys.rule,
+  TallyKeys.hidden,
+  TallyKeys.kind,
 ];
 
 const _sectionFields = [
@@ -82,7 +126,7 @@ const _routineFields = [
   RoutineKeys.birthday,
 ];
 
-/// A Line a Merge of two lists moves: never whether it is checked.
+/// A Line of a Checklist or Shopping List: never whether it is checked.
 const _lineFields = [
   ChecklistKeys.type,
   ChecklistKeys.note,
@@ -111,9 +155,17 @@ const _topicFields = [
   PlaceKeys.icon,
 ];
 
+/// The type of the user's own Agenda choices for a Note,
+/// `agenda:<note id>`: how a Shopping List or a Checklist without a
+/// Routine shows there.
+const _agendaType = 'agenda';
+
 /// The type of the user's own Heads-ups of a Routine,
 /// `headsups:<routine id>`.
 const _headsUpsType = 'headsups';
+
+/// The type of the person's settings, [PersonSettingKeys.entity].
+const _settingsType = 'settings';
 
 /// The type of the user's own star, `star:<id>`.
 const _starType = 'star';
@@ -135,6 +187,41 @@ const _madeOnce = [
   SectionKeys.note,
   ChecklistKeys.made,
 ];
+
+/// Whether [field] is the key of a Tally's field on a Note.
+bool _isTallyField(String field) {
+  if (!field.startsWith(TallyKeys.fieldPrefix)) return false;
+  final rest = field.substring(TallyKeys.fieldPrefix.length);
+  final colon = rest.lastIndexOf(':');
+  return colon > 0 && _tallyFieldKeys.contains(rest.substring(colon + 1));
+}
+
+/// Whether [field] is the count of a Session for one weekday, on its
+/// Note.
+bool _isWeekdayCount(String field) => [
+  for (var weekday = 1; weekday <= 7; weekday++) SessionKeys.countOn(weekday),
+].contains(field);
+
+/// Whether [field] of [entity] is one of the person's settings an AI
+/// Task may write (obf-1246, ADR 0079): their categories and payee
+/// rules, no other.
+bool _isCategorySetting(String entity, String field) =>
+    entity == PersonSettingKeys.entity &&
+    (field == AccountCategoryKeys.categories ||
+        field.startsWith(AccountCategoryKeys.payeeRulePrefix));
+
+/// The Account whose import columns [field] of [entity] is, when it is
+/// such a field of the person's settings (obf-1247, ADR 0080).
+String? _importColumnsOf(String entity, String field) =>
+    entity == PersonSettingKeys.entity &&
+        field.startsWith(AccountStatementKeys.importColumnsPrefix)
+    ? field.substring(AccountStatementKeys.importColumnsPrefix.length)
+    : null;
+
+/// The Join of two Persons `join_persons` drafts on a store (obf-1281,
+/// ADR 0087): the Person going and the one kept, whose Routines alone
+/// may be moved from the one to the other.
+final _joining = Expando<(String, String)>('joining');
 
 /// Why an AI Task may not write a change, as its tool's output says it.
 class AiDraftRefused implements Exception {
@@ -193,11 +280,21 @@ class AiReviewItem {
 AiChangeKind _kindOf(String type, bool made, String field, String? after) {
   switch (type) {
     case NoteKeys.typeNote:
+      // A Tally's and a Session's set-up, a Person's and an Account's
+      // values, which the phone's review shows among the others.
+      if (_isTallyField(field) ||
+          field.startsWith('session:') ||
+          PersonKeys.all.contains(field) ||
+          field == AccountKeys.currency) {
+        return AiChangeKind.other;
+      }
       if (LoginKeys.fromText.contains(field)) return AiChangeKind.login;
       if (field == ChecklistKeys.kind) {
-        return parseListKind(after)?.list == LoginKeys.login
-            ? AiChangeKind.login
-            : AiChangeKind.list;
+        return switch (parseListKind(after)?.list) {
+          LoginKeys.login => AiChangeKind.login,
+          PersonKeys.person || AccountKeys.account => AiChangeKind.other,
+          _ => AiChangeKind.list,
+        };
       }
       if (made) return AiChangeKind.noteAdded;
       return switch (field) {
@@ -215,7 +312,7 @@ AiChangeKind _kindOf(String type, bool made, String field, String? after) {
       return AiChangeKind.noteText;
     case RoutineKeys.typeRoutine || _headsUpsType:
       return AiChangeKind.routine;
-    case ChecklistKeys.typeLine:
+    case ChecklistKeys.typeLine || _agendaType:
       return AiChangeKind.list;
     case FrogKeys.typeFrog:
       return AiChangeKind.frog;
@@ -281,6 +378,29 @@ extension AiTask on Store {
     }
   }
 
+  /// Runs [body], the Join of the Person [gone] into the Person [keep]
+  /// that `join_persons` drafts (obf-1281, ADR 0087), letting it move a
+  /// Routine of [gone] to [keep]: the one rewrite of a Routine's Note an
+  /// AI Task makes, which it may nowhere else. The desktop core's
+  /// `joining_persons`.
+  T joiningPersons<T>(String gone, String keep, T Function() body) {
+    _joining[this] = (gone, keep);
+    try {
+      return body();
+    } finally {
+      _joining[this] = null;
+    }
+  }
+
+  /// Whether the draft moves the Routine [routine], now of the Person
+  /// going, to [keep] inside [joiningPersons].
+  bool _joinsRoutine(String routine, String? keep) {
+    final joining = _joining[this];
+    if (joining == null) return false;
+    final (gone, kept) = joining;
+    return keep == kept && current(routine, RoutineKeys.note) == gone;
+  }
+
   /// Drafts the change of [field] on [entity] to [value] into the set
   /// [id], once an AI Task may write it ([_checkAiDraft]), and returns it
   /// as the AI's reads show it.
@@ -311,11 +431,11 @@ extension AiTask on Store {
   }
 
   /// Whether an AI Task may write [field] on [entity] as [value], as the
-  /// desktop core's `check_ai_draft` asks it, for the fields of the
-  /// phone's tools: a field of the lists above, one of a Capture Context
-  /// only as null, an entity's type and links only when it is made, and
-  /// only what this Device's role in the Shared Area allows, as the log
-  /// has it. Throws an [AiDraftRefused] for one it may not.
+  /// desktop core's `check_ai_draft` asks it: a field of the lists above
+  /// and the others, one of a Capture Context only as null, an entity's
+  /// type and links only when it is made, and only what this Device's
+  /// role in the Shared Area allows, as the log has it. Throws an
+  /// [AiDraftRefused] for one it may not.
   void _checkAiDraft(String entity, String field, String? value) {
     // What is Hidden from AI does not exist for it (#267): refused as an
     // unknown id, before anything below reads it.
@@ -333,6 +453,7 @@ extension AiTask on Store {
       PlaceKeys.typeTopic => _topicFields,
       ChecklistKeys.typeLine => _lineFields,
       FrogKeys.typeFrog => _frogFields,
+      _agendaType => const [ShoppingKeys.agenda, ChecklistKeys.agenda],
       _headsUpsType => const [HeadsUpKeys.headsUps],
       _starType => const [StarKeys.starred],
       _ => const <String>[],
@@ -343,14 +464,40 @@ extension AiTask on Store {
     if (context && value != null) {
       refuse('a captured detail it only removes');
     }
-    if (!context && !fields.contains(field)) {
+    // A Relation to another Note (obf-1237) and the order of a Note's
+    // parts (obf-1238), as the screens make them.
+    final setUp =
+        type == NoteKeys.typeNote &&
+        (_isTallyField(field) ||
+            _isWeekdayCount(field) ||
+            field.startsWith(RelationKeys.prefix) ||
+            field == RelationKeys.partsOrder);
+    // The import columns of an Account it sees (obf-1247, ADR 0080); one
+    // Hidden from AI was refused above.
+    final columns = switch (_importColumnsOf(entity, field)) {
+      final note? => AccountNotes(this).byNote(note) != null,
+      null => false,
+    };
+    // The mailbox's setup (obf-1323, ADR 0089), filing into the Area it
+    // has; never its password.
+    final mailbox = Mail(this).aiMayWrite(entity, field, value);
+    if (entity == PersonSettingKeys.entity &&
+        field == MailKeys.mailbox &&
+        !mailbox) {
+      refuse('a mailbox that does not read or files into another Area');
+    }
+    final setting = _isCategorySetting(entity, field) || columns || mailbox;
+    if (!context && !setUp && !setting && !fields.contains(field)) {
       refuse('a field it never writes');
     }
-    // The phone's tools make a Note a Login, no other kind (obf-1288).
-    if (type == NoteKeys.typeNote &&
-        field == ChecklistKeys.kind &&
-        parseListKind(value)?.list != LoginKeys.login) {
-      refuse('a kind other than a Login');
+    // Every category of the person's list stays in it (ADR 0079): a
+    // category taken out takes payee rules with it that the AI cannot
+    // read.
+    if (setting && field == AccountCategoryKeys.categories) {
+      final after = {for (final c in AccountCategories.listOf(value)) c.value};
+      if (!AccountCategories(this).keptValues().every(after.contains)) {
+        refuse("a category of the person's it never takes out");
+      }
     }
     // A sound of one's own is the person's (obf-1258, ADR 0086).
     if (type == RoutineKeys.typeRoutine && field == RoutineKeys.sound) {
@@ -367,11 +514,26 @@ extension AiTask on Store {
         field == NoteKeys.type &&
         value == null &&
         (type == PlaceKeys.typeArea || type == PlaceKeys.typeTopic);
-    if (_madeOnce.contains(field) && !made && !deletes) {
+    // A Join of two Persons moves the other's Routines and Reminders to
+    // the kept one (obf-1281, ADR 0087): only inside `join_persons`, from
+    // the Person going to the one kept, may a Routine's Note be written
+    // again, to a Note whose Area it may manage, as below.
+    final movesRoutine =
+        type == RoutineKeys.typeRoutine &&
+        field == RoutineKeys.note &&
+        _joinsRoutine(entity, value);
+    if (_madeOnce.contains(field) && !made && !deletes && !movesRoutine) {
       refuse('written when it was made');
     }
     if (field == NoteKeys.type && value != type && !deletes) {
       refuse('another type');
+    }
+    // An Account's currency is written once, when it is made (obf-1245,
+    // ADR 0078).
+    if (type == NoteKeys.typeNote &&
+        field == AccountKeys.currency &&
+        logged(entity, field) != null) {
+      refuse('written when the Account was made');
     }
     final allowed = switch (type) {
       NoteKeys.typeNote =>
@@ -400,10 +562,17 @@ extension AiTask on Store {
                 _ => true,
               }
             : Checklists(this).mayEdit(entity),
+      // The user's own, whatever their role in the list's Area.
+      _agendaType =>
+        field == ChecklistKeys.agenda
+            ? Checklists(this).mayShowOnAgenda(_idOf(entity))
+            : ShoppingLists(this).making(_idOf(entity)) != null,
       // The user's own, of a Routine it can read.
       _headsUpsType => Routines(this).byId(_idOf(entity)) != null,
       // The user's own star: set as the apps offer it, taken off always.
       _starType => value == null || mayStar(_idOf(entity)),
+      // The person's own, whatever their role anywhere.
+      _settingsType => setting,
       PlaceKeys.typeArea => made || mayManage(entity),
       PlaceKeys.typeTopic =>
         (made || mayManage(areaOf(entity))) &&
@@ -420,22 +589,58 @@ extension AiTask on Store {
 
   /// Whether a draft of [field] on [entity] as [value] reaches what is
   /// Hidden from AI: the entity itself, or the Note, Area or Topic it is
-  /// filed into, merged into or put on. Read all the same.
+  /// filed into, merged into, put on or related to, or the Account whose
+  /// import columns it sets. A Session's pool and a Note's order of parts
+  /// may keep the hidden ones they held, which the AI never saw. Read all
+  /// the same.
   bool _draftReachesHidden(String entity, String field, String? value) =>
       seeingAll(() {
         final marks = hiddenFromAiMarks();
         if (marks.isEmpty) return false;
         if (hiddenFromAiBy(entity, marks).isNotEmpty) return true;
+        // The Account whose import columns it sets lies in the field's
+        // name (obf-1247), set or forgotten.
+        if (_importColumnsOf(entity, field) case final note?
+            when hiddenFromAiBy(note, marks).isNotEmpty) {
+          return true;
+        }
         if (value == null) return false;
-        final linked = switch (field) {
-          NoteKeys.place ||
-          NoteKeys.merged ||
-          SectionKeys.note ||
-          PlaceKeys.area => value,
-          _ => null,
-        };
-        return linked != null && hiddenFromAiBy(linked, marks).isNotEmpty;
+        final listed =
+            field == SessionKeys.pool || field == RelationKeys.partsOrder;
+        final held = listed
+            ? (logged(entity, field) ?? '').split(',')
+            : const <String>[];
+        final linked = [
+          if (field == NoteKeys.place ||
+              field == NoteKeys.merged ||
+              field == SectionKeys.note ||
+              field == PlaceKeys.area)
+            value,
+          if (listed)
+            for (final id in value.split(','))
+              if (!held.contains(id)) id,
+          // A Relation's target lies in its value (obf-1237).
+          if (field.startsWith(RelationKeys.prefix))
+            if (Relation.read(
+                  entity,
+                  field.substring(RelationKeys.prefix.length),
+                  value,
+                )
+                case final relation?)
+              relation.target,
+        ];
+        return linked.any((id) => hiddenFromAiBy(id, marks).isNotEmpty);
       });
+
+  /// The Tallies of [pool] that are Hidden from AI, read all the same:
+  /// what a Session set up by the AI keeps (#267).
+  List<String> hiddenOf(List<String> pool) => seeingAll(() {
+    final marks = hiddenFromAiMarks();
+    return [
+      for (final id in pool)
+        if (marks.isNotEmpty && hiddenFromAiBy(id, marks).isNotEmpty) id,
+    ];
+  });
 
   /// Whether the Area or Topic [place] holds a Note Hidden from AI, read
   /// all the same: one the AI may not delete or merge, as the Note would
@@ -482,6 +687,7 @@ extension AiTask on Store {
         ChecklistKeys.typeLine ||
         FrogKeys.typeFrog => _noteOf(set, entity),
         _starType when _idOf(entity).startsWith('note:') => _idOf(entity),
+        _agendaType => _idOf(entity),
         _headsUpsType => _noteOf(set, _idOf(entity)),
         _ => null,
       };

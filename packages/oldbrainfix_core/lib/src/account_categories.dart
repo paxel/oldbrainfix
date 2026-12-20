@@ -127,14 +127,26 @@ class AccountCategories {
   /// "Transfer" or one an earlier item has, is skipped; a `name` that is
   /// no non-empty one-line string is ignored. Shared by every caller, so
   /// nobody changes it.
-  List<AccountCategory> categories() =>
-      store.workedOut((AccountCategories, #categories), () {
-        final value = store.currentByOwn(
-          PersonSettingKeys.entity,
-          AccountCategoryKeys.categories,
-        );
-        return List<AccountCategory>.unmodifiable(listOf(value));
-      });
+  List<AccountCategory> categories() {
+    List<AccountCategory> read() => List<AccountCategory>.unmodifiable(
+      listOf(ownLatest(AccountCategoryKeys.categories)),
+    );
+    if (store.drafter != null) return read();
+    return store.workedOut((AccountCategories, #categories), read);
+  }
+
+  /// The entries of the person's settings, from the log alone; inside
+  /// [AiTask.drafting] with what the AI Task drafted, which are this
+  /// Device's, so a second change tool builds on the first (obf-1355),
+  /// as the desktop core's.
+  List<Entry> _entries() => store.drafter == null
+      ? store.loggedHistory(PersonSettingKeys.entity)
+      : store.history(PersonSettingKeys.entity);
+
+  /// The newest value of [field] of the person's settings the user's own
+  /// Devices wrote ([_entries]), as an Account's import columns are read
+  /// too (obf-1247).
+  String? ownLatest(String field) => store.latestByOwn(_entries(), field, {});
 
   /// The list a stored [value] of [AccountCategoryKeys.categories] reads
   /// as ([categories]).
@@ -366,10 +378,7 @@ class AccountCategories {
   String? categoryForPayee(String payee) {
     final key = payeeKey(payee);
     if (key.isEmpty) return null;
-    final value = store.currentByOwn(
-      PersonSettingKeys.entity,
-      AccountCategoryKeys.payeeRule(key),
-    );
+    final value = ownLatest(AccountCategoryKeys.payeeRule(key));
     return value != null && _isOneLine(value) ? value : null;
   }
 
@@ -396,7 +405,7 @@ class AccountCategories {
   /// core folded otherwise goes too; any other payee is folded first.
   void removePayeeRule(String payee) {
     final field = AccountCategoryKeys.payeeRule(payee);
-    if (store.currentByOwn(PersonSettingKeys.entity, field) != null) {
+    if (ownLatest(field) != null) {
       store.append(PersonSettingKeys.entity, field, null);
       return;
     }
@@ -409,7 +418,7 @@ class AccountCategories {
   List<PayeeRule> payeeRules() {
     final own = <String, bool>{};
     final held = <String, Entry>{};
-    for (final e in store.loggedHistory(PersonSettingKeys.entity)) {
+    for (final e in _entries()) {
       if (!e.field.startsWith(AccountCategoryKeys.payeeRulePrefix)) continue;
       if (!own.putIfAbsent(e.device, () => store.writtenByOwn(e.device))) {
         continue;
@@ -444,6 +453,39 @@ class AccountCategories {
   static String _encode(List<AccountCategory> list) => jsonEncode([
     for (final c in list) {'name': ?c.name, 'value': c.value},
   ]);
+
+  /// The value of the category [given] names, as Ask's change tools take
+  /// it (obf-1355), the desktop core's `value_named`: "Transfer" by its
+  /// value or English word, a value of the list, or a name the list shows
+  /// with the English words, compared trimmed and in lower case; null for
+  /// anything else.
+  String? valueNamed(String given) {
+    final kept = given.trim();
+    final list = categories();
+    for (final c in list) {
+      if (c.value == kept) return c.value;
+    }
+    final value = categoryValue(kept);
+    return value == AccountKeys.transferCategory ||
+            list.any((c) => c.value == value)
+        ? value
+        : null;
+  }
+
+  /// The values an AI Task may not take out of the list (ADR 0079): those
+  /// of the list as the log holds it, and as the task reads it with what
+  /// it drafted.
+  Set<String> keptValues() => {
+    for (final c in listOf(
+      store.latestByOwn(
+        store.loggedHistory(PersonSettingKeys.entity),
+        AccountCategoryKeys.categories,
+        {},
+      ),
+    ))
+      c.value,
+    for (final c in categories()) c.value,
+  };
 
   /// [text] trimmed and in lower case: a name as names are compared.
   static String _fold(String text) => PersonNotes.trimmed(text).toLowerCase();
