@@ -226,9 +226,7 @@ use crate::schedule_text::{agenda_day_text, day_text, occurrence_time, schedule_
 use crate::search_aside::{Searching, Work};
 use crate::session_editor::{SessionDraft, SessionIntent, WEEKDAYS_OPEN};
 use crate::session_view::{self, PicksShown, SessionAction, SessionCardShown, SessionPart};
-use crate::setting_badges::{
-    BadgeValue, badge, badge_dialog, badge_row, badge_switch, menu_entry, switch_icon,
-};
+use crate::setting_badges::{BadgeValue, badge, badge_dialog, badge_row, menu_entry, switch_icon};
 use crate::settings_search::{self, SettingsGroup};
 use crate::share_note;
 use crate::shopping_view::{self, ShopStep, ShoppingAction, ShoppingShown};
@@ -1804,7 +1802,6 @@ enum NoteBadge {
     OnAgenda,
     /// A Shopping List's "Show on the Agenda", its three ways (#186).
     ShoppingOnAgenda,
-    Ticks,
     /// A Session's rule and its weekdays' own counts (#191).
     SessionRule,
     SessionWeekdays,
@@ -1814,8 +1811,6 @@ enum NoteBadge {
     /// The reappear time of the Shopping List's Line in `reappear_line`
     /// (#195).
     Reappear,
-    /// Hidden from AI (#267).
-    HiddenFromAi,
 }
 
 /// The dialogs back closes, or leads back from, on top of the others
@@ -22169,37 +22164,6 @@ impl App {
                 }
                 None => true,
             },
-            NoteBadge::HiddenFromAi => {
-                let (own, other) = self.view.note_hidden.unwrap_or_default();
-                let mut on = own;
-                let setting = t.hidden_from_ai();
-                let icon = (icons::HIDDEN_FROM_AI, None);
-                badge_dialog(ctx, shown, icon, setting, |ui| {
-                    if !own && other {
-                        let weak = ui.visuals().weak_text_color();
-                        ui.label(
-                            RichText::new(t.hidden_from_ai_by_area())
-                                .small()
-                                .color(weak),
-                        );
-                    }
-                    if badge_switch(ui, &t, setting, &mut on) {
-                        actions.push(Action::HideFromAi(note.id.clone(), on));
-                    }
-                })
-            }
-            NoteBadge::Ticks => {
-                let mut on = self.view.show_ticks.contains(&note.id);
-                let setting = t.box_show_ticks();
-                badge_dialog(ctx, shown, (icons::SHOW_TICKS, None), setting, |ui| {
-                    if badge_switch(ui, &t, setting, &mut on) {
-                        actions.push(Action::ShowTicks {
-                            note: note.id.clone(),
-                            on,
-                        });
-                    }
-                })
-            }
         };
         if closed {
             actions.push(Action::Badge(None));
@@ -33490,23 +33454,20 @@ fn note_badges(
                 actions.push(Action::Badge(Some(open)));
             }
         }
-        let switches = [(
-            shown.ticks,
-            icons::SHOW_TICKS,
-            t.box_show_ticks(),
-            NoteBadge::Ticks,
-        )];
-        for (on, icon, setting, open) in switches {
-            let Some(on) = on else {
-                continue;
-            };
+        // On or off, a click switches it (obf-1347).
+        if let Some(on) = shown.ticks {
             let value = if on { t.setting_on() } else { t.setting_off() };
             let value = Some(BadgeValue::Icon(switch_icon(on), value));
-            if badge(ui, look, (icon, None), setting, value, true).clicked() {
-                actions.push(Action::Badge(Some(open)));
+            let icon = (icons::SHOW_TICKS, None);
+            if badge(ui, look, icon, t.box_show_ticks(), value, true).clicked() {
+                actions.push(Action::ShowTicks {
+                    note: note.id.clone(),
+                    on: !on,
+                });
             }
         }
-        // Its own mark, or "Off, hidden by its Area" (#267).
+        // Its own mark, or "Off, hidden by its Area" (#267); a click
+        // switches its own mark (obf-1347).
         if let Some((own, other)) = shown.hidden {
             let value = match (own, other) {
                 (true, _) => t.setting_on(),
@@ -33516,7 +33477,7 @@ fn note_badges(
             let value = Some(BadgeValue::Icon(switch_icon(own), value));
             let icon = (icons::HIDDEN_FROM_AI, None);
             if badge(ui, look, icon, t.hidden_from_ai(), value, true).clicked() {
-                actions.push(Action::Badge(Some(NoteBadge::HiddenFromAi)));
+                actions.push(Action::HideFromAi(note.id.clone(), !own));
             }
         }
         // The user's own star, whatever their role (obf-1208): a click

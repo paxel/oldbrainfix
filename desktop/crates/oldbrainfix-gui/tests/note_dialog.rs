@@ -424,18 +424,12 @@ fn each_badge_opens_its_small_editor_and_follows_the_change() -> TestResult {
     assert!(shows(&harness, "Area and Topic: Household"));
     let note = Notes::new(&store).by_id(&tap)?.ok_or("the Note")?;
     assert_eq!(note.place.as_deref(), Some(household.as_str()));
-    // Show ticks is a switch, written at once.
+    // Show ticks switches with the click, without a dialog (obf-1347).
     click(&mut harness, "Show ticks: Off");
-    assert!(shows(&harness, "Off"));
-    harness
-        .get_by_role_and_label(Role::CheckBox, "Show ticks")
-        .click_accesskit();
-    harness.run();
     assert_eq!(
         store.local_setting(&format!("showTicks:{tap}"))?.as_deref(),
         Some("true")
     );
-    click(&mut harness, "Close");
     assert!(shows(&harness, "Show ticks: On"));
     // Captured only shows its details.
     let captured = harness
@@ -493,6 +487,30 @@ fn a_lists_kind_badge_goes_back_to_a_plain_note_and_its_agenda_badge_switches() 
     pick(&mut harness, "Plain Note");
     let wall = |at: DateTime<Utc>| at.naive_utc();
     assert!(ShoppingLists::new(&store).by_note(&list, &wall)?.is_none());
+    Ok(())
+}
+
+#[test]
+fn show_ticks_and_hidden_from_ai_switch_with_one_click() -> TestResult {
+    let (store, _) = store()?;
+    let note = Notes::new(&store).capture("☐ milk", None, None)?.id;
+    let mut harness = window(&store, Selection::All);
+    harness.state_mut().select_note(&note);
+    harness.run();
+    // No dialog: the click writes it and the badge shows it (obf-1347).
+    click(&mut harness, "Show ticks: Off");
+    assert!(shows(&harness, "Show ticks: On"));
+    assert_eq!(
+        store
+            .local_setting(&format!("showTicks:{note}"))?
+            .as_deref(),
+        Some("true")
+    );
+    click(&mut harness, "Hidden from AI: Off");
+    assert!(shows(&harness, "Hidden from AI: On"));
+    assert!(store.is_marked_hidden_from_ai(&note)?);
+    click(&mut harness, "Hidden from AI: On");
+    assert!(!store.is_marked_hidden_from_ai(&note)?);
     Ok(())
 }
 

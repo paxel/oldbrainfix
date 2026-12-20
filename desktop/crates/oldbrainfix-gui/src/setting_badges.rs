@@ -9,7 +9,7 @@
 //! New Tally and New Session pages (#161) draw their settings the same
 //! way.
 
-use egui::{Align2, Color32, FontId, Frame, Id, Margin, RichText, Role, Sense, Ui, WidgetInfo};
+use egui::{Align2, Color32, FontId, Frame, Id, Margin, Role, Sense, Ui, WidgetInfo};
 
 use crate::design;
 use crate::icons;
@@ -196,16 +196,6 @@ pub fn badge_dialog(
         });
     });
     closed || modal.should_close()
-}
-
-/// The editor of an on-or-off setting in its [`badge_dialog`]: its value
-/// in words, the switch below it (UI laws, "The control goes below its
-/// text"), called by the setting. True when it was switched.
-pub fn badge_switch(ui: &mut Ui, t: &L10n, setting: &str, on: &mut bool) -> bool {
-    let text = ui.visuals().text_color();
-    let value = if *on { t.setting_on() } else { t.setting_off() };
-    ui.label(RichText::new(value).color(text));
-    theme::checkbox(ui, on, RichText::new(setting).color(text)).changed()
 }
 
 /// Lays `badges` out in one wrapping row, 8 points apart.

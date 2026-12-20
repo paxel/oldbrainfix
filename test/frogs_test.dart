@@ -119,8 +119,9 @@ void main() {
           .value,
       'Off',
     );
+    // One tap makes it, no dialog (obf-1347).
     await tap(tester, find.byKey(const ValueKey('badge-frog')));
-    await tap(tester, find.byType(Switch));
+    expect(find.byType(Switch), findsNothing);
 
     expect(frogs.note(frogs.open().single)?.id, id);
     expect(notes.unsorted(), isEmpty);
@@ -149,15 +150,14 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('shows Off, then Open once its switch made one, and offers '
-        'no second Frog (obf-1327)', (tester) async {
+    testWidgets('shows Off, then Open once a tap made one, and offers '
+        'no second Frog (obf-1327, obf-1347)', (tester) async {
       final id = notes.capture('wash the windows').id;
       await edit(tester, id);
       await revealInEditor(tester, key('badge-frog'));
       expect(value(tester), 'Off');
       await tap(tester, key('badge-frog'));
-      await tap(tester, find.byType(Switch));
-      expect(find.byType(AlertDialog), findsNothing, reason: 'closes');
+      expect(find.byType(AlertDialog), findsNothing, reason: 'no dialog');
 
       await revealInEditor(tester, key('badge-frog'));
       expect(value(tester), 'Open');

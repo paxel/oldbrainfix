@@ -365,7 +365,7 @@ void main() {
       expect(value(tester, 'badge-agenda'), 'Each open Line on its own row');
       await tap(tester, key('badge-agenda'));
       expect(dialogTitle('Show on the Agenda'), findsOneWidget);
-      expect(key('badge-switch'), findsNothing, reason: 'no switch');
+      expect(find.byType(Switch), findsNothing, reason: 'no switch');
       expect(
         tester
             .widget<RadioGroup<ListOnAgenda>>(
@@ -566,15 +566,13 @@ void main() {
     });
   });
 
-  testWidgets('Show ticks shows while the text has a box; its switch writes '
-      'it for this Device', (tester) async {
+  testWidgets('Show ticks shows while the text has a box; one tap writes '
+      'it for this Device (obf-1347)', (tester) async {
     final id = notes.capture('☐ milk').id;
     await edit(tester, id);
     expect(value(tester, 'badge-ticks'), 'Off');
     await tap(tester, key('badge-ticks'));
-    expect(dialogTitle('Show ticks'), findsOneWidget);
-    await tap(tester, key('badge-switch'));
-    await tap(tester, key('badge-close'));
+    expect(dialogTitle('Show ticks'), findsNothing);
     expect(showsTicks(store, id), isTrue);
     expect(value(tester, 'badge-ticks'), 'On');
     // Its icon, then the switch's as its value (#192).

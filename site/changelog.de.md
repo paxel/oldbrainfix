@@ -26,6 +26,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Die Details der Anleitung stehen jetzt im neuen Kompendium, ein Abschnitt je Kasten mit Beispielen; jeder Kasten verlinkt ihn. ([obf-1334](https://github.com/paxel/oldbrainfix/issues/670))
 - Anleitung, Kompendium und die Seite Installieren sind in klaren Worten für alle geschrieben, jeder Begriff der App mit dem Glossar verlinkt. ([obf-1335](https://github.com/paxel/oldbrainfix/issues/671))
 - Fragen liest den Abschnitt des Kompendiums zu einer Funktion, wenn ihr Kasten der Anleitung eine Frage zur App nicht genau genug beantwortet. ([obf-1336](https://github.com/paxel/oldbrainfix/issues/672))
+- Ticks zeigen, Vor KI verborgen, Favorit und die Frosch-Plakette schalten mit einem Tippen um, ohne Dialog. ([obf-1347](https://github.com/paxel/oldbrainfix/issues/683))
 
 ### Behoben
 

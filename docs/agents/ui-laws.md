@@ -882,7 +882,7 @@ There are three kinds, and an action takes the first that fits.
   opens its small editor, a dialog with the same setting icon and the
   setting's name, its values in words, which changes it at once: Importance as choice chips (only
   here, not in the card's ⋮, #182), a Shopping List's Show on the
-  Agenda as radio buttons (here and in the card's ⋮), the switches,
+  Agenda as radio buttons (here and in the card's ⋮),
   the kind as choice chips of the kinds it may become: from a Plain
   Note a Checklist, a Shopping List, a Tally or a Session, from a list
   the other list, keeping its Lines, or a Plain Note, from a Session a
@@ -890,7 +890,9 @@ There are three kinds, and an action takes the first that fits.
   as choice chips of Plain text, Formatted text and Code, a formatted
   text never Plain text again;
   Captured only shows its details. Area and Topic opens File into…, a
-  Routine or Reminder its editor. Where
+  Routine or Reminder its editor. A badge that is only on or off (Show
+  ticks, Hidden from AI, Favourite, the Frog while the Note has none)
+  opens nothing: a tap switches it at once (obf-1347). Where
   this Device may not change a setting, its badge only shows it. A
   screen reader reads each as "setting: value" in words, an icon's value
   too. The row ends with "+",

@@ -1,8 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n.dart';
-import 'look.dart';
-import 'tap_mark.dart';
 
 /// One setting of a Note in the editor's row of badges (#160), drawn like
 /// a shield: the setting's icon, the same for every value, then its
@@ -205,55 +203,6 @@ class BadgeDialog extends StatelessWidget {
           key: const ValueKey('badge-close'),
           onPressed: () => Navigator.of(context).pop(),
           child: Text(context.t.close),
-        ),
-      ],
-    );
-  }
-}
-
-/// The switch of an on-or-off setting in its [BadgeDialog]: its value in
-/// words, the switch below it (UI laws, "The control goes below its
-/// text"). Each switch writes at once through [toggle].
-class BadgeSwitch extends StatefulWidget {
-  final String setting;
-  final bool on;
-  final VoidCallback toggle;
-
-  const BadgeSwitch({
-    super.key,
-    required this.setting,
-    required this.on,
-    required this.toggle,
-  });
-
-  @override
-  State<BadgeSwitch> createState() => _BadgeSwitchState();
-}
-
-class _BadgeSwitchState extends State<BadgeSwitch> {
-  late var _on = widget.on;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.t;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(_on ? t.settingOn : t.settingOff),
-        const SizedBox(height: 8),
-        Semantics(
-          label: widget.setting,
-          child: LookGrown(
-            child: Switch(
-              key: const ValueKey('badge-switch'),
-              value: _on,
-              onChanged: markedChange(context, (_) {
-                widget.toggle();
-                setState(() => _on = !_on);
-              }),
-            ),
-          ),
         ),
       ],
     );

@@ -2861,21 +2861,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     return true;
   }
 
-  /// The editor of an on-or-off badge: its switch, writing at once.
-  Future<void> _editSwitch(
-    String setting,
-    IconData icon,
-    bool on,
-    VoidCallback toggle,
-  ) => showDialog<void>(
-    context: context,
-    builder: (context) => BadgeDialog(
-      setting: setting,
-      icon: icon,
-      content: BadgeSwitch(setting: setting, on: on, toggle: toggle),
-    ),
-  );
-
   /// Where the finger went down on the Add group's "+" last, for its
   /// menu to open there.
   Offset? _addAt;
@@ -3142,23 +3127,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             iconWidget: const FrogIcon(size: 18),
             value: t.settingOff,
             valueIcon: switchIcon(false),
-            onTap: (_) => showDialog<void>(
-              context: context,
-              // On makes the Frog and closes, so no second one is made;
-              // the badge's menu takes it off again.
-              builder: (dialog) => BadgeDialog(
-                setting: t.frog,
-                iconWidget: const FrogIcon(),
-                content: BadgeSwitch(
-                  setting: t.frog,
-                  on: false,
-                  toggle: () {
-                    Navigator.of(dialog).pop();
-                    unawaited(_spawn(Spawn.frog));
-                  },
-                ),
-              ),
-            ),
+            // One tap makes the Frog (obf-1347); the badge's menu takes
+            // it off again.
+            onTap: (_) => unawaited(_spawn(Spawn.frog)),
           ),
         // A Plain Note's text is plain, formatted or code (#213).
         if (_kind == NoteKind.plain && note.textEditable)
@@ -3203,12 +3174,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             icon: Icons.history_toggle_off,
             value: ticks ? t.settingOn : t.settingOff,
             valueIcon: switchIcon(ticks),
-            onTap: (_) => _editSwitch(
-              t.boxShowTicks,
-              Icons.history_toggle_off,
-              ticks,
-              _toggleTicks,
-            ),
+            // One tap switches it (obf-1347).
+            onTap: (_) => _toggleTicks(),
           ),
         // Off in a Shared Area, where it is not offered (#267).
         if (_hiddenFromAi case (:final on, :final toggle))
@@ -3222,12 +3189,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 ? t.hiddenFromAiByArea
                 : t.settingOff,
             valueIcon: switchIcon(on),
-            onTap: (_) => _editSwitch(
-              t.hiddenFromAi,
-              hiddenFromAiIcon,
-              on,
-              () => _toggleHiddenFromAi(toggle),
-            ),
+            onTap: (_) => _toggleHiddenFromAi(toggle),
           ),
         // Not offered for a Note in the trash (obf-1208).
         if (_star case (:final on, :final toggle))
@@ -3239,8 +3201,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               icon: Icons.star_border,
               value: on ? t.settingOn : t.settingOff,
               valueIcon: switchIcon(on),
-              onTap: (_) =>
-                  _editSwitch(t.favourite, Icons.star_border, on, toggle),
+              onTap: (_) => toggle(),
             ),
           ),
       ],

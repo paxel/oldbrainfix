@@ -396,13 +396,14 @@ void main() {
     final badge = key('badge-hidden-from-ai');
     String? shown() => tester.widget<SettingBadge>(badge).value;
     expect(shown(), 'Off');
+    // One tap switches it, no dialog (obf-1347).
     await tap(tester, badge);
-    await tap(tester, key('badge-switch'));
     expect(store.isMarkedHiddenFromAi(back), isTrue);
-    // Twice in the same dialog: back off.
-    await tap(tester, key('badge-switch'));
+    expect(shown(), 'On');
+    expect(key('badge-close'), findsNothing);
+    // A second tap: back off.
+    await tap(tester, badge);
     expect(store.isMarkedHiddenFromAi(back), isFalse);
-    await tap(tester, key('badge-close'));
 
     store.setHiddenFromAi(health.id, true);
     await tester.pageBack();
