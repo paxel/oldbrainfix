@@ -327,3 +327,50 @@ fn the_window_shows_before_its_first_agenda_read_is_in_the_icon_turning_meanwhil
     assert_eq!(labels(&harness), labels(&here));
     Ok(())
 }
+
+#[test]
+fn another_one_shows_the_pick_it_swaps_in_before_the_thread_read_is_in() -> TestResult {
+    use oldbrainfix_core::{SessionRule, Sessions, Tallies};
+    let db = tempfile::tempdir()?;
+    let path = db.path().join("oldbrainfix.db");
+    let shown = Arc::new(open(&path)?);
+    let gate = Gate::new(open(&path)?);
+    let notes = Notes::new(&shown);
+    let mut pool = Vec::new();
+    for (name, target) in [
+        ("Push-ups", 20.0),
+        ("Wall sit", 30.0),
+        ("Half bridge", 15.0),
+    ] {
+        let note = notes.capture(name, None, None)?;
+        Tallies::new(&shown).add_field(&note.id, name, "times", Some(target), None)?;
+        pool.push(note.id);
+    }
+    let sport = notes.capture("Sport", None, None)?.id;
+    Sessions::new(&shown).spawn(&sport, &daily(0)?, &pool, 2, SessionRule::Rolling)?;
+    let mut app = App::new(shown.clone(), "en");
+    gate.hand(&mut app);
+    let mut harness = window(app);
+    assert!(shows(&harness, "Wall sit 30 times"));
+    assert!(!shows(&harness, "Half bridge 15 times"));
+
+    // The second pick's "Another one": the read it asks for waits at the
+    // gate, the pick swapped in shows all the same (obf-1367).
+    harness
+        .query_all_by_label("Another one")
+        .nth(1)
+        .ok_or("the second pick's Another one")?
+        .click();
+    for _ in 0..3 {
+        harness.step();
+    }
+    assert!(shows(&harness, "Half bridge 15 times"));
+    assert!(!shows(&harness, "Wall sit 30 times"));
+    assert!(shows(&harness, "Push-ups 20 times"));
+    gate.let_go()?;
+    for _ in 0..3 {
+        harness.step();
+    }
+    assert!(shows(&harness, "Half bridge 15 times"));
+    Ok(())
+}
