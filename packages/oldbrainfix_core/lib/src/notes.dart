@@ -1917,9 +1917,9 @@ class Notes {
   /// Shared Area not meeting ([merge]), and their Kinds fitting: a Plain
   /// Note into a Plain Note, of any text format, and into a Checklist or
   /// Shopping List where this Device may add Lines to it and its text is
-  /// in a format known here (obf-1350); a Checklist into a
-  /// Checklist and a Shopping List into a Shopping List, whose Lines
-  /// move, where this Device may add Lines to the target and both lie in
+  /// in a format known here (obf-1350); a Checklist or Shopping List into
+  /// a Checklist or Shopping List, either into the other too (obf-1351),
+  /// whose Lines move, where this Device may add Lines to the target and both lie in
   /// one Area or neither in a Shared Area, as a Line is judged by the
   /// Area of the Note it was made in; a Login into a Login of the same
   /// account ([Logins.sameAccount]). A Tally, a Session, a Person (ADR
@@ -1954,7 +1954,11 @@ class Notes {
         (into == NoteKind.checklist || into == NoteKind.shoppingList)) {
       return store.mayWriteIn(intoId) && byId(noteId)?.textEditable == true;
     }
-    if (into != kind) return false;
+    // A Checklist and a Shopping List merge into each other (obf-1351).
+    const lists = [NoteKind.checklist, NoteKind.shoppingList];
+    if (into != kind && !(lists.contains(kind) && lists.contains(into))) {
+      return false;
+    }
     switch (kind) {
       case NoteKind.plain:
         return true;

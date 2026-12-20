@@ -37,6 +37,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - „Zeilen auswählen“ im ⋮ einer Einkaufsliste hakt mehrere Zeilen an und stellt ihre Wiederkehr in einem Dialog ein. ([obf-1359](https://github.com/paxel/oldbrainfix/issues/695))
 - Zusammenführen mit … nimmt eine einfache Notiz auch in eine Checkliste oder Einkaufsliste: Jede Zeile ihres Textes wird eine Zeile der Liste. ([obf-1350](https://github.com/paxel/oldbrainfix/issues/686))
 - Die Zeilen unter „Zusammenhänge“ ändern Art und Anmerkung einer Beziehung, öffnen die andere Notiz mit dem Stift und tragen in eine Strichliste ein. ([obf-1352](https://github.com/paxel/oldbrainfix/issues/688))
+- Zusammenführen mit … nimmt auch eine Checkliste in eine Einkaufsliste und umgekehrt; Gruppen werden flache Zeilen, Haken abgehakte Zeilen. ([obf-1351](https://github.com/paxel/oldbrainfix/issues/687))
 
 ### Behoben
 

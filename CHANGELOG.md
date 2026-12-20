@@ -38,6 +38,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - "Select Lines" in a Shopping List's ⋮ ticks several Lines and sets their reappear time in one dialog. ([obf-1359](https://github.com/paxel/oldbrainfix/issues/695))
 - Merge into… also takes a Plain Note into a Checklist or Shopping List: each line of its text becomes a Line. ([obf-1350](https://github.com/paxel/oldbrainfix/issues/686))
 - The Related rows of a Note change a Relation's kind and note, open the other Note with a pencil, and add a Tally entry. ([obf-1352](https://github.com/paxel/oldbrainfix/issues/688))
+- Merge into… also takes a Checklist into a Shopping List and back; groups become flat Lines, ticks checked Lines. ([obf-1351](https://github.com/paxel/oldbrainfix/issues/687))
 
 ### Fixed
 

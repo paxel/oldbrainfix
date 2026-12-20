@@ -65,3 +65,16 @@ back while the text is still the empty one. No Area rule applies, as the
 Lines are made in the list. Merge as a Section (#311) and Notes merged
 before stay as they were. A Line that moved on with the list into
 another list stays there at Undo, as for a list merged in.
+
+## A Checklist and a Shopping List into each other (obf-1351)
+
+Amended by obf-1351: a Checklist and a Shopping List merge into each other,
+both ways, under the same Area rule as two lists of one kind. The Lines
+move as before (Note, making, key, `from`), and across the kinds the
+Merge's batch also clears `indent` and, into a Shopping List, writes the
+list's reappear time for new Lines (obf-1358), into a Checklist clears
+`reappear`. A checked Line stays with its list where it would be gone at
+once: into a Shopping List whose new Lines are Once, or out of a Shopping
+List as a checked Once Line. Undo Merge writes back each Line's `indent`
+and `reappear` as they were before the Merge, read from the Line's
+history before its `from` entry of the Merge, latest wins.

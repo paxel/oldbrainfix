@@ -19,7 +19,8 @@ use crate::notes::{Note, Notes, keys as note_keys};
 use crate::routines::{Routine, Routines};
 use crate::schedule::{Day, Occurrence, Schedule, WallClock};
 use crate::sent::keys as sent_keys;
-use crate::shopping_lists::ListOnAgenda;
+use crate::shopping_lists::keys::REAPPEAR;
+use crate::shopping_lists::{ListOnAgenda, Reappear};
 use crate::store::{Fields, Store, utf16_cmp};
 use crate::tallies::Tallies;
 use crate::text_format::{self, StoredText, VERSION};
@@ -1880,11 +1881,26 @@ pub(crate) fn move_merged_lines(store: &Store, sources: &[String], target: &str)
             last = lines_from_text(store, source, target, making, last, &mut names, shopping)?;
             continue;
         };
-        if from != list {
-            continue;
-        }
+        // A Checklist into a Shopping List or back (obf-1351).
+        let cross = from != list;
+        let reappear = if cross && shopping {
+            Some(crate::shopping_lists::ShoppingLists::new(store).new_reappear(target)?)
+        } else {
+            None
+        };
         for (i, (id, fields)) in lines_of(store, source, from_making)?.iter().enumerate() {
             let open = fields.get(keys::CHECKED).is_none();
+            // A checked Line that would be gone at once, or is gone, stays.
+            if cross && !open {
+                let once = if shopping {
+                    reappear == Some(Reappear::Once)
+                } else {
+                    Reappear::read(fields.get(REAPPEAR)) == Reappear::Once
+                };
+                if once {
+                    continue;
+                }
+            }
             if shopping {
                 let name = name_of(fields);
                 if let Some((known, checked)) = names.get(&name).cloned() {
@@ -1901,7 +1917,17 @@ pub(crate) fn move_merged_lines(store: &Store, sources: &[String], target: &str)
             store.append(id, keys::MADE, Some(making), None)?;
             store.append(id, keys::ORDER, Some(&key), None)?;
             store.append(id, keys::FROM, Some(source), None)?;
-            if i == 0 && fields.get(keys::INDENT) == Some("true") {
+            if cross {
+                // Flat in a Shopping List; its reappear time only there.
+                if fields.get(keys::INDENT) == Some("true") {
+                    store.append(id, keys::INDENT, None, None)?;
+                }
+                if let Some(reappear) = reappear {
+                    store.append(id, REAPPEAR, Some(&reappear.code()), None)?;
+                } else if fields.get(REAPPEAR).is_some() {
+                    store.append(id, REAPPEAR, None, None)?;
+                }
+            } else if i == 0 && fields.get(keys::INDENT) == Some("true") {
                 store.append(id, keys::INDENT, None, None)?;
             }
             last = Some(key);
@@ -2040,7 +2066,15 @@ pub(crate) fn return_merged_lines(store: &Store, source: &str, target: &str) -> 
         return Ok(());
     }
     let kind = store.current(source, keys::KIND)?;
-    let making = parse_list_kind(kind.as_deref()).map(|(_, making)| making);
+    let from = parse_list_kind(kind.as_deref());
+    let making = from.map(|(_, making)| making);
+    // Across a Checklist and a Shopping List (obf-1351) the Lines get
+    // back the indent and reappear time they had before.
+    let into = store.current(target, keys::KIND)?;
+    let cross = match (from, parse_list_kind(into.as_deref())) {
+        (Some((a, _)), Some((b, _))) => a != b,
+        _ => false,
+    };
     let read = store.current_fields_of(ids.iter().map(String::as_str))?;
     let mut back: Vec<(&String, &Fields)> = read
         .iter()
@@ -2051,13 +2085,10 @@ pub(crate) fn return_merged_lines(store: &Store, source: &str, target: &str) -> 
         })
         .collect();
     back.sort_by(|a, b| by_place((a.0, a.1), (b.0, b.1)));
-    for (id, _) in back {
-        let mut earlier: Vec<Entry> = store
-            .history(id)?
-            .into_iter()
-            .filter(|e| e.field == keys::FROM)
-            .collect();
-        earlier.sort_by(Store::latest_wins);
+    for (id, fields) in back {
+        let mut history = store.history(id)?;
+        history.sort_by(Store::latest_wins);
+        let earlier: Vec<&Entry> = history.iter().filter(|e| e.field == keys::FROM).collect();
         let before = match earlier.len() {
             n if n >= 2 => earlier
                 .get(n.saturating_sub(2))
@@ -2069,6 +2100,23 @@ pub(crate) fn return_merged_lines(store: &Store, source: &str, target: &str) -> 
             store.append(id, keys::MADE, Some(making), None)?;
         }
         store.append(id, keys::FROM, before.as_deref(), None)?;
+        let Some(merged) = history.iter().rposition(|e| e.field == keys::FROM) else {
+            continue;
+        };
+        if !cross {
+            continue;
+        }
+        for field in [keys::INDENT, REAPPEAR] {
+            let held = history
+                .get(..merged)
+                .unwrap_or_default()
+                .iter()
+                .rfind(|e| e.field == field)
+                .and_then(|e| e.value.clone());
+            if fields.get(field) != held.as_deref() {
+                store.append(id, field, held.as_deref(), None)?;
+            }
+        }
     }
     Ok(())
 }

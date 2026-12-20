@@ -118,8 +118,9 @@ fn only_the_kinds_that_fit_merge_and_the_refused_write_nothing() -> TestResult {
         (&shop, &shop2, true),
         (&bank, &same, true),
         (&same, &bank, true),
-        (&list, &shop, false),
-        (&shop, &list, false),
+        // A Checklist and a Shopping List into each other (obf-1351).
+        (&list, &shop, true),
+        (&shop, &list, true),
         // A Plain Note gives a list its lines (obf-1350); not back.
         (&plain, &list, true),
         (&code, &shop, true),
@@ -701,5 +702,109 @@ fn text_typed_into_the_merged_section_stays_at_undo() -> TestResult {
     notes.undo_merge(&plain)?;
     assert_eq!(lines(&ann, &into)?, ["Socks"]);
     assert_eq!(notes.by_id(&plain)?.ok_or("the Note")?.text, "Lamp too");
+    Ok(())
+}
+
+// ------------- A Checklist and a Shopping List into each other (obf-1351)
+
+use crate::shopping_lists::ReappearUnit;
+
+/// The Lines of the Checklist of `note`, by id.
+fn line_ids(store: &Store, note: &str) -> Made<Vec<String>> {
+    Ok(Checklists::new(store)
+        .by_note(note)?
+        .ok_or("a list")?
+        .lines
+        .iter()
+        .map(|l| l.id.clone())
+        .collect())
+}
+
+#[test]
+fn a_checklist_gives_a_shopping_list_flat_lines_and_undo_gives_them_back_as_they_were() -> TestResult
+{
+    let ann = device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let lists = ShoppingLists::new(&ann);
+    let into = shopping(&ann, "Groceries\nMilk", None)?;
+    let from = checklist(&ann, "Party\nSnacks\n  Chips\n  Nuts\nCups\nmilk", None)?;
+    let ids = line_ids(&ann, &from)?;
+    Checklists::new(&ann).check(ids.get(3).ok_or("Cups")?)?;
+    notes.merge(&from, &into)?;
+    // Once is what new Lines get: the ticked Cups stays behind; milk is a
+    // name the list has.
+    assert_eq!(shopped(&ann, &into)?, ["Milk", "Snacks", "Chips", "Nuts"]);
+    for line in lists.by_note(&into, &wall)?.ok_or("a list")?.lines {
+        assert_eq!(line.reappear, Reappear::Once, "{}", line.text);
+        assert_eq!(ann.current(&line.id, line_keys::INDENT)?, None);
+    }
+    notes.undo_merge(&from)?;
+    assert_eq!(shopped(&ann, &into)?, ["Milk"]);
+    assert_eq!(
+        lines(&ann, &from)?,
+        ["Snacks", "  Chips", "  Nuts", "Cups", "milk"]
+    );
+    let chips = ids.get(1).ok_or("Chips")?;
+    assert_eq!(
+        ann.current(chips, crate::shopping_lists::keys::REAPPEAR)?,
+        None
+    );
+    let back = Checklists::new(&ann).by_note(&from)?.ok_or("a list")?;
+    assert!(back.lines.get(3).ok_or("Cups")?.checked);
+    Ok(())
+}
+
+#[test]
+fn a_ticked_line_comes_struck_where_the_list_gives_new_lines_a_time() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let lists = ShoppingLists::new(&ann);
+    let into = shopping(&ann, "Groceries\nMilk", None)?;
+    let week = Reappear::After(1, ReappearUnit::Week);
+    lists.set_new_reappear(&into, week)?;
+    let from = checklist(&ann, "Party\nCups", None)?;
+    Checklists::new(&ann).check(line_ids(&ann, &from)?.first().ok_or("Cups")?)?;
+    notes.merge(&from, &into)?;
+    assert_eq!(shopped(&ann, &into)?, ["Milk", "Cups (struck)"]);
+    let list = lists.by_note(&into, &wall)?.ok_or("a list")?;
+    assert_eq!(list.lines.last().ok_or("Cups")?.reappear, week);
+    Ok(())
+}
+
+#[test]
+fn a_shopping_list_gives_a_checklist_its_lines_without_their_times_and_undo_gives_them_back()
+-> TestResult {
+    let ann = device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let lists = ShoppingLists::new(&ann);
+    let into = checklist(&ann, "Packing\nSocks", None)?;
+    let from = shopping(&ann, "Groceries\nMilk\nBread\nEggs", None)?;
+    let shop = lists.by_note(&from, &wall)?.ok_or("a list")?.lines;
+    let [milk, bread, eggs] = [0, 1, 2].map(|i| shop.get(i).map(|l| l.id.clone()));
+    let (milk, bread, eggs) = (
+        milk.ok_or("Milk")?,
+        bread.ok_or("Bread")?,
+        eggs.ok_or("Eggs")?,
+    );
+    let week = Reappear::After(1, ReappearUnit::Week);
+    lists.set_reappear(&bread, week)?;
+    lists.check(&bread, &wall)?;
+    // Once: gone when checked.
+    lists.check(&eggs, &wall)?;
+    notes.merge(&from, &into)?;
+    assert_eq!(lines(&ann, &into)?, ["Socks", "Milk", "Bread"]);
+    let list = Checklists::new(&ann).by_note(&into)?.ok_or("a list")?;
+    assert!(list.lines.last().ok_or("Bread")?.checked);
+    let reappear = crate::shopping_lists::keys::REAPPEAR;
+    assert_eq!(ann.current(&milk, reappear)?, None);
+    assert_eq!(ann.current(&bread, reappear)?, None);
+    notes.undo_merge(&from)?;
+    assert_eq!(lines(&ann, &into)?, ["Socks"]);
+    assert_eq!(ann.current(&bread, reappear)?, Some(week.code()));
+    assert_eq!(ann.current(&milk, reappear)?, Some(Reappear::Once.code()));
+    assert_eq!(
+        ann.current(&eggs, line_keys::NOTE)?.as_deref(),
+        Some(from.as_str())
+    );
     Ok(())
 }

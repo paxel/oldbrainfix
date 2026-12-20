@@ -350,7 +350,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "merge_notes",
-            "Merges one Note into another of its kind: it becomes a Section of the other and leaves every list. A plain Note merges into a plain Note, of any text format, and into a checklist or a shoppingList, each line of its text becoming a Line; a checklist into a checklist and a shoppingList into a shoppingList, which takes its Lines; into a shoppingList a name it has already never twice. A tally and a session never merge, nor other Notes of different kinds, and a login never merges here, neither way.",
+            "Merges one Note into another of its kind: it becomes a Section of the other and leaves every list. A plain Note merges into a plain Note, of any text format, and into a checklist or a shoppingList, each line of its text becoming a Line; a checklist or a shoppingList into a checklist or a shoppingList, which takes its Lines, flat in a shoppingList; into a shoppingList a name it has already never twice. A tally and a session never merge, nor other Notes of different kinds, and a login never merges here, neither way.",
             false,
             json!({"id": id("Note to merge"), "into": id("Note it goes into")}),
             &["id", "into"],
@@ -2998,16 +2998,17 @@ impl Store {
                         named.push(self.kind_of(&kinds, &note)?.kind);
                     }
                 }
-                // A plain Note into a list too (obf-1350).
+                // A plain Note into a list too (obf-1350), and a list into
+                // the other (obf-1351).
                 let lists = [CHECKLIST, SHOPPING_LIST];
                 if let [from, to] = named[..]
-                    && !(from == to && [PLAIN, CHECKLIST, SHOPPING_LIST].contains(&from))
-                    && !(from == PLAIN && lists.contains(&to))
+                    && !(from == to && from == PLAIN)
+                    && !([PLAIN, CHECKLIST, SHOPPING_LIST].contains(&from) && lists.contains(&to))
                 {
                     return Err(Error::Invalid(format!(
                         "a {from} Note does not merge into a {to} Note: a plain Note merges \
-                         into a plain Note, a checklist or a shoppingList, a checklist into a \
-                         checklist and a shoppingList into a shoppingList; a tally and a \
+                         into a plain Note, a checklist or a shoppingList, a checklist or a \
+                         shoppingList into a checklist or a shoppingList; a tally and a \
                          session never merge"
                     )));
                 }

@@ -170,7 +170,9 @@ final _scenarios = <Scenario>[
         'open and struck, and undone; three lists merged in a chain and '
         'undone from the middle, two merged at once and undone; a Plain '
         'Note merged into a Checklist as Lines and undone, and one into a '
-        'Shopping List, a struck name brought back (obf-1350); Sections '
+        'Shopping List, a struck name brought back (obf-1350); a Checklist '
+        'with a group and a tick merged into a Shopping List and undone, a '
+        'Shopping List into a Checklist and undone (obf-1351); Sections '
         'put in a text format and Code language of their own; parts split '
         'into Notes of their own from a plain Note in an Area, a formatted '
         'one with a box ticked and text of more than one byte before it, '
@@ -9193,6 +9195,7 @@ void _mergeKinds(Store store) {
             'from': f[ChecklistKeys.from],
             'checked': f[ChecklistKeys.checked] != null,
             'indent': f[ChecklistKeys.indent] == 'true',
+            'reappear': f[ShoppingKeys.reappear],
           },
         },
     },
@@ -9241,6 +9244,18 @@ void _mergeKinds(Store store) {
   final buy = notes.capture('Eggs\nmilk').id;
   notes.merge(buy, groceries);
   step('plain note into a shopping list');
+  // A Checklist and a Shopping List into each other (obf-1351).
+  final party = list('Party\nSnacks\n  Chips\nCups');
+  checklists.check(checklists.byNote(party)!.lines.last.id);
+  notes.merge(party, groceries);
+  step('checklist into a shopping list');
+  notes.undoMerge(party);
+  step('checklist back');
+  final stall = list('Stall\nApples\nPears', shop: true);
+  notes.merge(stall, packing);
+  step('shopping list into a checklist');
+  notes.undoMerge(stall);
+  step('shopping list back');
 
   final note = notes.capture('Notes').id;
   final rust = notes.amend(note, 'let x = 1;').id;

@@ -3231,6 +3231,7 @@ fn merge_kinds_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>>
                     "from": f.get(line_keys::FROM),
                     "checked": f.get(line_keys::CHECKED).is_some(),
                     "indent": f.get(line_keys::INDENT) == Some("true"),
+                    "reappear": f.get(oldbrainfix_core::shopping_lists::keys::REAPPEAR),
                 }),
             );
         }
@@ -3281,6 +3282,22 @@ fn merge_kinds_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>>
     let buy = notes.capture("Eggs\nmilk", None, None)?.id;
     notes.merge(&buy, &groceries)?;
     step("plain note into a shopping list")?;
+    // A Checklist and a Shopping List into each other (obf-1351).
+    let party = list("Party\nSnacks\n  Chips\nCups", false)?;
+    let cups = checklists
+        .by_note(&party)?
+        .and_then(|c| c.lines.last().map(|l| l.id.clone()))
+        .ok_or("Cups")?;
+    checklists.check(&cups)?;
+    notes.merge(&party, &groceries)?;
+    step("checklist into a shopping list")?;
+    notes.undo_merge(&party)?;
+    step("checklist back")?;
+    let stall = list("Stall\nApples\nPears", true)?;
+    notes.merge(&stall, &packing)?;
+    step("shopping list into a checklist")?;
+    notes.undo_merge(&stall)?;
+    step("shopping list back")?;
 
     let note = notes.capture("Notes", None, None)?.id;
     let rust = notes.amend(&note, "let x = 1;")?.id;

@@ -2172,7 +2172,9 @@ impl<'a> Notes<'a> {
             return Ok(self.store.may_write_in(into_id)?
                 && self.by_id(note_id)?.is_some_and(|n| n.text_editable));
         }
-        if into != kind {
+        // A Checklist and a Shopping List merge into each other (obf-1351).
+        let list = |k: NoteKind| matches!(k, NoteKind::Checklist | NoteKind::ShoppingList);
+        if into != kind && !(list(kind) && list(into)) {
             return Ok(false);
         }
         match kind {

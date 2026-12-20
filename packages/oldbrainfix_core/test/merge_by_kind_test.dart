@@ -82,8 +82,9 @@ void main() {
         (shop, shop2, true),
         (bank, same, true),
         (same, bank, true),
-        (list, shop, false),
-        (shop, list, false),
+        // A Checklist and a Shopping List into each other (obf-1351).
+        (list, shop, true),
+        (shop, list, true),
         // A Plain Note gives a list its lines (obf-1350); not back.
         (plain, list, true),
         (code, shop, true),
@@ -358,6 +359,71 @@ void main() {
       notes.mergeAsSection(voice, into);
       expect(shopped(into), ['Milk']);
       expect(notes.sections(into).single.text, 'Eggs');
+    });
+  });
+
+  group('a Checklist and a Shopping List into each other (obf-1351)', () {
+    test('a Checklist gives a Shopping List flat Lines with its time for '
+        'new Lines; a ticked one with Once stays; Undo gives them back as '
+        'they were', () {
+      final lists = ShoppingLists(ann);
+      final into = shopping('Groceries\nMilk');
+      final from = checklist('Party\nSnacks\n  Chips\n  Nuts\nCups\nmilk');
+      final cups = Checklists(ann).byNote(from)!.lines[3];
+      Checklists(ann).check(cups.id);
+      notes.merge(from, into);
+      // Once is what new Lines get: the ticked Cups stays behind; milk
+      // is a name the list has.
+      expect(shopped(into), ['Milk', 'Snacks', 'Chips', 'Nuts']);
+      for (final line in lists.byNote(into, _wall)!.lines) {
+        expect(line.reappear, Reappear.once, reason: line.text);
+        expect(ann.current(line.id, ChecklistKeys.indent), isNull);
+      }
+      notes.undoMerge(from);
+      expect(shopped(into), ['Milk']);
+      expect(lines(from), ['Snacks', '  Chips', '  Nuts', 'Cups', 'milk']);
+      final chips = Checklists(ann).byNote(from)!.lines[1];
+      expect(ann.current(chips.id, ShoppingKeys.reappear), isNull);
+      expect(Checklists(ann).byNote(from)!.lines[3].checked, isTrue);
+    });
+
+    test('a ticked Line comes struck where the list gives new Lines a '
+        'time', () {
+      final lists = ShoppingLists(ann);
+      final into = shopping('Groceries\nMilk');
+      lists.setNewReappear(into, Reappear.after(1, ReappearUnit.week));
+      final from = checklist('Party\nCups');
+      Checklists(ann).check(Checklists(ann).byNote(from)!.lines.first.id);
+      notes.merge(from, into);
+      expect(shopped(into), ['Milk', 'Cups (struck)']);
+      final cups = lists.byNote(into, _wall)!.lines.last;
+      expect(cups.reappear, Reappear.after(1, ReappearUnit.week));
+    });
+
+    test('a Shopping List gives a Checklist its Lines without their '
+        'times; a gone one stays; Undo gives the times back', () {
+      final lists = ShoppingLists(ann);
+      final into = checklist('Packing\nSocks');
+      final from = shopping('Groceries\nMilk\nBread\nEggs');
+      final shop = lists.byNote(from, _wall)!.lines;
+      final (milk, bread, eggs) = (shop[0], shop[1], shop[2]);
+      lists.setReappear(bread.id, Reappear.after(1, ReappearUnit.week));
+      lists.check(bread.id, _wall);
+      // Once: gone when checked.
+      lists.check(eggs.id, _wall);
+      notes.merge(from, into);
+      expect(lines(into), ['Socks', 'Milk', 'Bread']);
+      expect(Checklists(ann).byNote(into)!.lines.last.checked, isTrue);
+      expect(ann.current(milk.id, ShoppingKeys.reappear), isNull);
+      expect(ann.current(bread.id, ShoppingKeys.reappear), isNull);
+      notes.undoMerge(from);
+      expect(lines(into), ['Socks']);
+      expect(
+        ann.current(bread.id, ShoppingKeys.reappear),
+        Reappear.after(1, ReappearUnit.week).code,
+      );
+      expect(ann.current(milk.id, ShoppingKeys.reappear), Reappear.once.code);
+      expect(ann.current(eggs.id, ChecklistKeys.note), from);
     });
   });
 

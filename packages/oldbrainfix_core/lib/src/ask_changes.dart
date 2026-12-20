@@ -362,7 +362,7 @@ List<Map<String, Object?>> askChangeTools() => [
   ),
   _tool(
     'merge_notes',
-    'Merges one Note into another of its kind: it becomes a Section of the other and leaves every list. A plain Note merges into a plain Note, of any text format, and into a checklist or a shoppingList, each line of its text becoming a Line; a checklist into a checklist and a shoppingList into a shoppingList, which takes its Lines; into a shoppingList a name it has already never twice. A tally and a session never merge, nor other Notes of different kinds, and a login never merges here, neither way.',
+    'Merges one Note into another of its kind: it becomes a Section of the other and leaves every list. A plain Note merges into a plain Note, of any text format, and into a checklist or a shoppingList, each line of its text becoming a Line; a checklist or a shoppingList into a checklist or a shoppingList, which takes its Lines, flat in a shoppingList; into a shoppingList a name it has already never twice. A tally and a session never merge, nor other Notes of different kinds, and a login never merges here, neither way.',
     {'id': _id('Note to merge'), 'into': _id('Note it goes into')},
     ['id', 'into'],
   ),
@@ -1190,19 +1190,20 @@ extension AskChanges on Store {
           }
         }
         // Only Notes of a kind that fits merge (obf-1236), a plain Note
-        // into a list too (obf-1350).
+        // into a list too (obf-1350), and a list into the other (obf-1351).
         const lists = ['checklist', 'shoppingList'];
         final named = [
           for (final note in [id(), into])
             if (notes.byId(note) case final n?) askKindOf(n),
         ];
         if (named case [final from, final to]
-            when !(from == to && const ['plain', ...lists].contains(from)) &&
-                !(from == 'plain' && lists.contains(to))) {
+            when !(from == to && from == 'plain') &&
+                !(const ['plain', ...lists].contains(from) &&
+                    lists.contains(to))) {
           throw _Refused(
             'a $from Note does not merge into a $to Note: a plain Note merges '
-            'into a plain Note, a checklist or a shoppingList, a checklist into '
-            'a checklist and a shoppingList into a shoppingList; a tally and a '
+            'into a plain Note, a checklist or a shoppingList, a checklist or '
+            'a shoppingList into a checklist or a shoppingList; a tally and a '
             'session never merge',
           );
         }
