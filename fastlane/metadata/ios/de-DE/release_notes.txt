@@ -2,6 +2,12 @@ Mails, die du an ein eigenes Postfach weiterleitest, kommen als Notizen in den B
 
 Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp. Eines für etwas in einem gesperrten Bereich zeigt nur Gesperrt.
 
+Fragen ist einen Tipp entfernt: Wähle Fragen im Widget „Erfassen“, oder füge es als Steuerelement hinzu. Auf der Seite Fragen wählen zwei Plaketten über der Frage das Modell und lassen Fragen deine Notizen ändern oder nur lesen, mit einem Tipp.
+
+Plaketten, die nur Ein oder Aus kennen, etwa Favorit, Vor KI verborgen und Ticks zeigen, schalten mit einem Tipp um.
+
+Später kann länger warten. Unter Einstellungen, Agenda und Alarme bieten die Später-Zeiten Faul mit 1 Std., 2 Std. und 3 Std. und Depression mit 2 Std., 4 Std. und 8 Std., für eine Routine, die du auf später am Tag verschiebst.
+
 Persönlich austauschen ist eine Seite, aus deinem Profil und von der Seite einer Person: dein QR-Code über der Kamera, und wer zuerst scannt, beginnt. Zwei Geräte in einem Netz tauschen ihre Profile samt Bild, und ein Profil geht auch als AXT-Datei an andere.
 
 Die Seite Im Hintergrund zeigt jede Synchronisierung in einer eigenen Zeile, benannt nach dem Gegenüber. Pausieren hält eine Synchronisierung, einen Import, das Lesen oder den Download des Sprachmodells an, und Fortsetzen macht dort weiter; Abbrechen stoppt nur diese Synchronisierung. Solange etwas läuft, dreht sich ein kleiner Ring am rechten Ende der Leiste, und ein Tippen darauf öffnet Im Hintergrund.
@@ -9,5 +15,11 @@ Die Seite Im Hintergrund zeigt jede Synchronisierung in einer eigenen Zeile, ben
 Ein Datumsformat unter Einstellungen, Aussehen, schreibt Daten in Ziffern so, wie deine Sprache es tut, oder in einer gewählten Form, auf allen deinen Geräten. In Erweitert macht das Frosch-Abzeichen unter Diese Notiz eine Notiz zum Frosch.
 
 Die Leiste der Startseite zeigt Old Brain Fix mit deinem Profil am rechten Ende; Im Hintergrund und Frösche sind Knöpfe darauf. Das „+“ der Agenda ist zurück für eine neue Erinnerung, Routine oder Einheit, Heute ruhig steht in ihrer Leiste, und ihre Tage klappen mit einem Tippen auf die Überschrift ein. Seitentitel stehen neben dem Pfeil zurück, wo sie passen; ein Bereich zeigt seine Themen vor seinen Notizen.
+
+Die Suche findet weniger von dem, was du nicht willst: Tippe + oder -, und eine Liste bietet Filter für Art, Bereich, Thema oder #Wort an, etwa -bereich:Arbeit oder +art:einkaufsliste, je mehrere Namen, mit Komma getrennt.
+
+Einkaufslisten: Eine neue Zeile steht auf Einmal und ist abgehakt weg, und eine Plakette der Liste legt fest, was ihre neuen Zeilen bekommen. Zeilen auswählen im Menü der Notiz stellt die Wiederkehr mehrerer Zeilen auf einmal ein, und die Wiederkehr, die eine Zeile durchgestrichen hält, heißt jetzt Manuell. Eine einfache Notiz lässt sich in eine Liste zusammenführen, jede ihrer Zeilen wird eine Zeile, und Checkliste und Einkaufsliste lassen sich ineinander zusammenführen.
+
+Jeder Abschnitt einer Notiz hat ein Menü: Löschen verschiebt ihn in den Papierkorb, und das einer zusammengeführten Notiz hat Zusammenführen aufheben. In den Zeilen unter Zusammenhänge änderst du Art und Anmerkung einer Beziehung, öffnest die andere Notiz mit dem Stift oder trägst in eine Strichliste ein; die Detailansicht einer Person zeigt die Strichlisten, mit denen ihr euch getroffen habt, mit Diagrammen und Einträgen. Mit Änderungen kann Fragen jetzt auch Personen mit Adresse, Strichlisten, Listen und Zusammenhänge anlegen.
 
 Behoben: Jedes Handy liest den QR-Code des Profils, wie lang der Name auch ist. Der leere Raum unter den Leisten ist weg. Die kompakte Karte eines Zugangs zeigt seinen Einmalcode mit den verbleibenden Sekunden. Zwei Personen zu vereinen fragt, welches Bild bleibt.

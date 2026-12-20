@@ -4,7 +4,7 @@ Paste source for the Google Play Console and App Store Connect: the release's Wh
 
 ## Summary
 
-Version 1.3.0. Live: 1.2.0 on Google Play and on the App Store; 1.2.1 and 1.2.2 never reached either store. So every text here describes the `## [1.2.1]` and `## [1.2.2]` sections of `OLDER_CHANGES.md` and the `## [1.3.0]` section of the changelog against 1.2.0, 1.3.0's first. From 1.3.0: Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, with Fetch now (obf-1323); a home screen widget opens an Area, Topic or Note, one in a locked Area showing only Locked (obf-1329); Profiles exchanged in person on one page, Exchange in person, and sent as AXT files (obf-1331, obf-1332), the QR read by any phone (obf-1330); Pause and Resume on Running, Abort stopping only that sync (obf-1325), each sync on its own row (obf-1324) and a turning ring in the bar (obf-1326); the Date format under Settings, Look (obf-1328); the Frog badge under This Note in Advanced (obf-1327). From 1.2.1 and 1.2.2, condensed as the 1.2.2 record wrote them: the Agenda's "+", Quiet today and folding days; the Dashboard's bar with Old Brain Fix and Profile, Running and Frogs as buttons; titles beside the back arrow; Topics above Notes; and, fixed, the empty room under the bars, the compact Login card's one-time code, the contacts import's numbers and addresses, and Join's choice of picture. Left out of every store text: the desktop-only lines of 1.2.1. Left out of the App Store texts: the contacts import's numbers and addresses, which the iPhone has no contacts import for, and the background fetch of Mail, which the iPhone does not do (it fetches when the app opens and by Fetch now). Listing: the Mailbox makes the privacy line untrue and is a capability the Capture section would name, and the place widget one the listing would name; three edits on each of the four descriptions, put to the user. The user then had all four descriptions rewritten as keyword bullets, which makes room for the corrected privacy line and both bullets. Frames: drawn anew and compared; only the App Store's frame 5 changed, on the iPhone and the iPad, where the Dashboard's bar sets the brain and Old Brain Fix a little differently (obf-1326); every other frame is reused.
+Version 1.3.0. Live: 1.2.0 on Google Play and on the App Store; 1.2.1 and 1.2.2 never reached either store. So every text here describes the `## [1.2.1]` and `## [1.2.2]` sections of `OLDER_CHANGES.md` and the `## [1.3.0]` section of the changelog against 1.2.0, 1.3.0's first. From 1.3.0: Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, with Fetch now (obf-1323); a home screen widget opens an Area, Topic or Note, one in a locked Area showing only Locked (obf-1329); Profiles exchanged in person on one page, Exchange in person, and sent as AXT files (obf-1331, obf-1332), the QR read by any phone (obf-1330); Pause and Resume on Running, Abort stopping only that sync (obf-1325), each sync on its own row (obf-1324) and a turning ring in the bar (obf-1326); the Date format under Settings, Look (obf-1328); the Frog badge under This Note in Advanced (obf-1327). Later in 1.3.0: search filters with + and - and their list (obf-1360, obf-1361); Shopping Lines Once at first, the list's badge for new Lines, Select Lines and Manual (obf-1356 to obf-1359); a Plain Note merged into a list, and Checklists and Shopping Lists into each other (obf-1350, obf-1351); a Section's ⋮ with Delete and Undo Merge (obf-1349); Relations changed from the Related rows and a Met Tally on the Person's card (obf-1352, obf-1353); every change tool on the phone's Ask (obf-1355). The listing line "a Shopping List whose items come back by themselves after a while" stays true, as a Line still gets a time to come back; no listing edit. Frames: 4, the Note editor, redrawn on every store, as its dated parts now carry the Section ⋮ (obf-1349). From 1.2.1 and 1.2.2, condensed as the 1.2.2 record wrote them: the Agenda's "+", Quiet today and folding days; the Dashboard's bar with Old Brain Fix and Profile, Running and Frogs as buttons; titles beside the back arrow; Topics above Notes; and, fixed, the empty room under the bars, the compact Login card's one-time code, the contacts import's numbers and addresses, and Join's choice of picture. Left out of every store text: the desktop-only lines of 1.2.1. Left out of the App Store texts: the contacts import's numbers and addresses, which the iPhone has no contacts import for, and the background fetch of Mail, which the iPhone does not do (it fetches when the app opens and by Fetch now). Listing: the Mailbox makes the privacy line untrue and is a capability the Capture section would name, and the place widget one the listing would name; three edits on each of the four descriptions, put to the user. The user then had all four descriptions rewritten as keyword bullets, which makes room for the corrected privacy line and both bullets. Frames: drawn anew and compared; only the App Store's frame 5 changed, on the iPhone and the iPad, where the Dashboard's bar sets the brain and Old Brain Fix a little differently (obf-1326); every other frame is reused.
 
 - [Play Kit](https://claude.ai/artifact/Ds5iewxVwTLoPwAWFbpWiJ)
 - [App Store Kit](https://claude.ai/artifact/PvZUte3cRrwyoHg2feLj1T)
@@ -14,7 +14,7 @@ live_play: 1.2.0
 live_appstore: 1.2.0
 head: 1.3.0
 sections: 1.2.1, 1.2.2, 1.3.0
-frames: App Store 5 (iPhone, iPad) redrawn, the rest reused
+frames: 4 (phone, tablet, iPhone, iPad) and App Store 5 (iPhone, iPad) redrawn, the rest reused
 -->
 
 ## Play: release notes
@@ -24,18 +24,18 @@ The same text is the in-app What's new Note on every platform.
 <!-- block id=play_notes_en limit=500 lang=en title="Release notes, en-US" where="Internal testing release" -->
 ```
 Added
-• Mails forwarded to your own mailbox come in as Notes.
-• A home screen widget opens an Area, Topic or Note.
-• Ask widget; Snooze up to 8 h.
-• Pause and Resume; Date format in Look.
-• Agenda days fold.
+• Mails sent to your mailbox come in as Notes.
+• A widget opens an Area, Topic or Note.
+• Ask widget; Snooze up to 8 h; Pause and Resume.
+• A Section's ⋮ deletes it or undoes its Merge.
 Changed
-• Exchange Profiles by QR, with pictures.
-• Dashboard: Profile, Running, Frogs. Agenda: "+" is back.
-• A ring shows what runs.
-• Ask: model and changes as badges.
+• Search filters: +kind:, -area:, +topic:, +tag:.
+• Shopping Lines start as Once; set several.
+• Merge a Note or list into any list.
+• Ask changes more; model and changes as badges.
+• Profiles by QR, with pictures.
 Fixed
-• Compact Login cards show the one-time code.
+• Login cards show the one-time code.
 • Contacts keep numbers and addresses.
 ```
 
@@ -44,14 +44,14 @@ Fixed
 Neu
 • Weitergeleitete Mails werden Notizen.
 • Ein Widget öffnet Bereich, Thema oder Notiz.
-• Widget „Fragen“; Später bis 8 Std.
-• Pausieren und Fortsetzen; Datumsformat in Aussehen.
-• Agenda-Tage klappen ein.
+• Widget „Fragen“; Später bis 8 Std.; Pausieren.
+• Das ⋮ eines Abschnitts löscht ihn.
 Geändert
-• Profile per QR austauschen, mit Bild.
-• Startseite: Profil, Im Hintergrund, Frösche. Agenda: „+“ zurück.
-• Ein Ring zeigt, was läuft.
-• Fragen: Modell und Änderungen als Plaketten.
+• Suchfilter: +art:, -bereich:, +thema:, +wort:.
+• Einkaufszeilen starten mit Einmal.
+• Notiz oder Liste in jede Liste zusammenführen.
+• Fragen ändert mehr; Modell als Plakette.
+• Profile per QR, mit Bild.
 Behoben
 • Kompakte Zugangskarten zeigen den Einmalcode.
 • Kontakte behalten Nummern und Adressen.
@@ -79,6 +79,12 @@ A Date format under Settings, Look, writes dates in numbers as your language doe
 
 The Dashboard's bar shows Old Brain Fix with your Profile at its right end, and Running and Frogs are buttons on it. The Agenda's "+" is back for a new Reminder, Routine or Session, Quiet today sits in its bar, and its days fold with a tap on their heading. Page titles stand beside the back arrow where they fit; an Area lists its Topics above its Notes.
 
+The search finds less of what you don't want: type + or - and a list offers filters for a Kind, an Area, a Topic or a tag, such as -area:Work or +kind:shopping, several names each, comma separated.
+
+Shopping Lists: a new Line is Once, gone once checked, and a badge of the list sets what its new Lines get. Select Lines in the Note's menu sets the time of several Lines at once, and the time that keeps a Line struck is now called Manual. A Plain Note merges into a list, each line of it becoming a Line, and a Checklist and a Shopping List merge into each other.
+
+Each Section of a Note has a menu: Delete moves it to the trash, and a merged Note's has Undo Merge. In the Related rows of a Note, change a Relation's kind and note, open the other Note with the pencil, or add an entry to a Tally; a Person's detailed card shows the Tallies you met with, with their charts and entries. With changes on, Ask can now also make Persons with their address, Tallies, lists and Relations.
+
 Fixed: any phone reads the Profile's QR, however long the name. The empty room under the bars is gone. A Login's compact card shows its one-time code with the seconds left. Joining two People asks which picture to keep.
 ```
 
@@ -102,6 +108,12 @@ Ein Datumsformat unter Einstellungen, Aussehen, schreibt Daten in Ziffern so, wi
 
 Die Leiste der Startseite zeigt Old Brain Fix mit deinem Profil am rechten Ende; Im Hintergrund und Frösche sind Knöpfe darauf. Das „+“ der Agenda ist zurück für eine neue Erinnerung, Routine oder Einheit, Heute ruhig steht in ihrer Leiste, und ihre Tage klappen mit einem Tippen auf die Überschrift ein. Seitentitel stehen neben dem Pfeil zurück, wo sie passen; ein Bereich zeigt seine Themen vor seinen Notizen.
 
+Die Suche findet weniger von dem, was du nicht willst: Tippe + oder -, und eine Liste bietet Filter für Art, Bereich, Thema oder #Wort an, etwa -bereich:Arbeit oder +art:einkaufsliste, je mehrere Namen, mit Komma getrennt.
+
+Einkaufslisten: Eine neue Zeile steht auf Einmal und ist abgehakt weg, und eine Plakette der Liste legt fest, was ihre neuen Zeilen bekommen. Zeilen auswählen im Menü der Notiz stellt die Wiederkehr mehrerer Zeilen auf einmal ein, und die Wiederkehr, die eine Zeile durchgestrichen hält, heißt jetzt Manuell. Eine einfache Notiz lässt sich in eine Liste zusammenführen, jede ihrer Zeilen wird eine Zeile, und Checkliste und Einkaufsliste lassen sich ineinander zusammenführen.
+
+Jeder Abschnitt einer Notiz hat ein Menü: Löschen verschiebt ihn in den Papierkorb, und das einer zusammengeführten Notiz hat Zusammenführen aufheben. In den Zeilen unter Zusammenhänge änderst du Art und Anmerkung einer Beziehung, öffnest die andere Notiz mit dem Stift oder trägst in eine Strichliste ein; die Detailansicht einer Person zeigt die Strichlisten, mit denen ihr euch getroffen habt, mit Diagrammen und Einträgen. Mit Änderungen kann Fragen jetzt auch Personen mit Adresse, Strichlisten, Listen und Zusammenhänge anlegen.
+
 Behoben: Jedes Handy liest den QR-Code des Profils, wie lang der Name auch ist. Der leere Raum unter den Leisten ist weg. Die kompakte Karte eines Zugangs zeigt seinen Einmalcode mit den verbleibenden Sekunden. Zwei Personen zu vereinen fragt, welches Bild bleibt.
 ```
 
@@ -119,6 +131,10 @@ What to test
 • Settings, Look, Date format: pick 15.12.2026, 2026-12-15 or 12/15/2026; dates in numbers follow, on the other Devices after a sync too.
 • Ask: on the Ask page, tap the model badge above the question, pick a model or type one into Other model…; tap the Changes badge: On lets Ask draft changes for review, Off only reads. The ⚙ page has no switch any more.
 • In a Note, tap Favourite, Hidden from AI or Show ticks: each switches at once, without a dialog.
+• Search: in All Notes type + and pick a filter from the list, then a name; -area:Work leaves that Area out.
+• Shopping List: add a Line (it shows Once), set the list's "Reappear time for new Lines" badge, add another; then ⋮, Select Lines, tick two and set their time.
+• A Note's Section: ⋮, Delete, then Undo; in the trash it shows under its Note with Restore. Merge a Plain Note into a Checklist: its lines become Lines.
+• Related: on a Note with a Relation, change it with the tune button, open the other Note with the pencil and come back.
 Known
 • The iPhone has no background fetch of Mail: it fetches when the app opens and by Fetch now.
 • On Android the background fetch runs on Wi-Fi only, unless a sync folder is set.
@@ -675,12 +691,12 @@ iPhone 6.9″ 1320 × 2868 and iPad 13″ 2064 × 2752 per locale. Frame 5, the 
 2. Release notes: en-US and de-DE from above, inside the language tags the console shows.
 3. Next, then review, then Start rollout to Internal testing, then promote.
 4. Store listing: paste the full descriptions en-US and de-DE from above where the console still shows an older text, with the accepted edits; nothing uploads them.
-5. Store listing: replace phone screenshots none and replace tablet screenshots none for 1.3.0; where the console still shows frames older than 1.2.1, replace them with the ones above.
+5. Store listing: replace phone screenshots 1, 3, 4, 5, 7, 8 and replace tablet screenshots 1, 3, 4, 5, 8 with the ones above.
 
 ## App Store Connect, in order
 
 1. The tag pipeline uploads the build to TestFlight; try it on an iPhone and an iPad, and the tester notes above go into Test Information.
 2. The What's New above is in `fastlane/metadata/ios/en-US/release_notes.txt` and `fastlane/metadata/ios/de-DE/release_notes.txt` (written by `tool/store_release.py appstore`).
-3. Replace frames 5 (iPhone 6.9″) and Replace iPad frames 5 (iPad 13″) for 1.3.0; where App Store Connect still shows frames older than 1.2.1, replace them with the ones above, as `deliver` skips the screenshots.
+3. Replace frames 1, 3, 4, 5, 7, 8 (iPhone 6.9″) and Replace iPad frames 1, 3, 4, 5, 8 (iPad 13″) with the ones above, as `deliver` skips the screenshots.
 4. Submit with Actions, Release, Run workflow: the tag, publish on, submit_app_store on. `fastlane deliver` uploads the listing and What's New from `fastlane/metadata/ios/`, and submits the build that run uploads.
 5. After approval, release the version by hand.
