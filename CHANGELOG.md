@@ -13,6 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - An Ask widget opens Ask with one tap, on Android and as a Capture widget choice and control on the iPhone. ([obf-1337](https://github.com/paxel/oldbrainfix/issues/673))
 - Longer Snooze choices in the Settings, up to 8 h, so a Routine put off until evening needs no snooze every hour. ([obf-1339](https://github.com/paxel/oldbrainfix/issues/675))
 - Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now. ([obf-1323](https://github.com/paxel/oldbrainfix/issues/654))
+- The compendium shows pictures of the phone and desktop screens it describes, light and dark. ([obf-1344](https://github.com/paxel/oldbrainfix/issues/680))
 
 ### Changed
 

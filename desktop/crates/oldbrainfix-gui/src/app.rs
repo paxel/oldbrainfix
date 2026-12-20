@@ -4360,6 +4360,12 @@ impl App {
         self.sync_name = name.to_string();
     }
 
+    /// Hosts with this PIN and port instead of fresh ones; the guide's
+    /// frame of the pairing page sets them.
+    pub fn set_sync_fixed(&mut self, pin: &str, port: u16) {
+        self.sync.fixed = Some((pin.to_string(), port));
+    }
+
     /// Joins a typed code with `joiner` instead of the LAN; tests hand
     /// one in.
     pub fn set_joiner(&mut self, joiner: Joiner) {

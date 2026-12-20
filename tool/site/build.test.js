@@ -440,6 +440,35 @@ test("the compendium has a section per box, in the boxes' order, and none for a 
   assert.doesNotThrow(() => collectPages({ srcDir: guideSite({ en }).src }));
 });
 
+test("a compendium section shows a frame, light and dark, with its caption (obf-1344)", () => {
+  const frame = '<compendium-frame device="phone" frame="compendium/first/pairing" alt="The Sync page">The code to type.</compendium-frame>';
+  const body = `<p>Why it is so.</p>\n${frame}`;
+  const { src, out } = guideSite({ compendium: { en: SECTION({ body }), de: SECTION({ body }) } });
+  for (const lang of ["en", "de"]) {
+    for (const theme of ["light", "dark"]) writeFrame(src, "phone", lang, theme, "pairing", "compendium/first");
+  }
+  buildSite({ srcDir: src, outDir: out, version: "1.0.0" });
+  const deep = fs.readFileSync(path.join(out, "de", "compendium", "first.html"), "utf8");
+  assert.match(
+    deep,
+    /<figure class="frame phone">\n<img class="shot-light" src="\.\.\/\.\.\/assets\/frames\/phone\/de\/light\/compendium\/first\/pairing\.png" alt="The Sync page" width="648" height="1152" loading="lazy">\n<img class="shot-dark" src="\.\.\/\.\.\/assets\/frames\/phone\/de\/dark\/compendium\/first\/pairing\.png"[^>]*>\n<figcaption>The code to type\.<\/figcaption>\n<\/figure>/,
+  );
+  assert.doesNotMatch(deep, /<\/?compendium-frame\b/, "nothing of the authored form is left");
+});
+
+test("a compendium frame: a device, a path, an alt text, and its file in every language and theme", () => {
+  const site = (frame) => guideSite({ compendium: { en: SECTION({ body: `<p>Why.</p>\n${frame}` }), de: SECTION() } }).src;
+  // A guide box's own frame can be shown again.
+  assert.doesNotThrow(() => collectPages({ srcDir: site('<compendium-frame device="desktop" frame="first/start-new" alt="The desktop"></compendium-frame>') }));
+  assert.throws(
+    () => collectPages({ srcDir: site('<compendium-frame device="desktop" frame="first/gone" alt="The desktop"></compendium-frame>') }),
+    /en\/compendium\/first\.html: compendium frame "first\/gone": no file assets\/frames\/desktop\/en\/light\/first\/gone\.png/,
+  );
+  assert.throws(() => collectPages({ srcDir: site('<compendium-frame device="watch" frame="first/start-new" alt="x"></compendium-frame>') }), /device "watch", not phone or desktop/);
+  assert.throws(() => collectPages({ srcDir: site('<compendium-frame device="phone" frame="first/start-new"></compendium-frame>') }), /no alt text/);
+  assert.throws(() => collectPages({ srcDir: site('<compendium-frame device="phone" frame="start-new" alt="x"></compendium-frame>') }), /no frame path such as page\/name/);
+});
+
 test("a compendium section: a heading without an id first, then something under it, and no heading outside one", () => {
   const site = (en) => guideSite({ compendium: { en, de: SECTION() } }).src;
   assert.throws(() => collectPages({ srcDir: site(SECTION().replace("<h2>Start new</h2>\n", "")) }), /section "start-new": it starts with no <h2> heading/);

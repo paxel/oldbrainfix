@@ -413,11 +413,52 @@ function renderSection(section) {
   return `<section class="deep" aria-labelledby="${section.name}">\n<h2 id="${section.name}">${section.heading}</h2>\n${section.body}\n</section>`;
 }
 
+// A picture in a compendium section (obf-1344), light and dark like a box's:
+//
+//   <compendium-frame device="phone" frame="capture-and-sort/edit" alt="…">Caption</compendium-frame>
+//
+// `frame` is the path under assets/frames/<device>/<lang>/<theme>/ without
+// .png: a guide box's frame, or one drawn for the compendium under
+// compendium/<page>/. Every language and theme must have it.
+
+const FRAME = /<compendium-frame\b([^>]*)>([\s\S]*?)<\/compendium-frame>/g;
+
+/** The page's body with each <compendium-frame> built, checked against the files. */
+export function renderFrames(page, srcDir) {
+  const rel = relPrefix(page.url);
+  return page.body.replace(FRAME, (_, attrs, caption) => {
+    const device = attr(attrs, "device");
+    const frame = attr(attrs, "frame");
+    const alt = attr(attrs, "alt");
+    const fail = (why) => new Error(`${page.url}: compendium frame "${frame}": ${why}`);
+    if (!BOX_DEVICES.includes(device)) throw fail(`device "${device}", not phone or desktop`);
+    if (!frame || !/^[a-z0-9-]+(\/[a-z0-9-]+)+$/.test(frame)) throw fail("no frame path such as page/name");
+    if (!alt) throw fail("no alt text");
+    let size = null;
+    for (const lang of LANGS.map((l) => l.id)) {
+      for (const theme of ["light", "dark"]) {
+        const file = path.join(srcDir, "assets", "frames", device, lang, theme, ...frame.split("/")) + ".png";
+        if (!fs.existsSync(file)) throw fail(`no file assets/frames/${device}/${lang}/${theme}/${frame}.png`);
+        if (lang === page.lang && theme === "light") size = pngSize(file);
+      }
+    }
+    const shot = (theme) =>
+      `<img class="shot-${theme}" src="${rel}assets/frames/${device}/${page.lang}/${theme}/${frame}.png" ` +
+      `alt="${escapeHtml(alt)}" width="${size.width}" height="${size.height}" loading="lazy">`;
+    const text = caption.trim();
+    return (
+      `<figure class="frame${device === "phone" ? " phone" : ""}">\n${shot("light")}\n${shot("dark")}\n` +
+      (text ? `<figcaption>${text}</figcaption>\n` : "") +
+      `</figure>`
+    );
+  });
+}
+
 /**
  * Checks that every guide page with boxes has its compendium page, with one
  * section per box in the same order, and none for a box that is not there.
  */
-function expandCompendium(pages, boxesOf) {
+function expandCompendium(pages, boxesOf, srcDir) {
   const compendium = pages.filter((p) => p.track === "compendium" || p.path.startsWith("compendium/"));
   const sectionsOf = new Map(compendium.map((p) => [p, parseSections(p)]));
   for (const [page, boxes] of boxesOf) {
@@ -435,6 +476,7 @@ function expandCompendium(pages, boxesOf) {
     const guide = pages.find((p) => p.lang === page.lang && p.path === `guide/${path.posix.basename(page.path)}`);
     if (sections.length && !guide) throw new Error(`${page.url}: no guide page of the same name for its sections`);
     for (const section of sections) page.body = page.body.replace(section.whole, () => renderSection(section));
+    page.body = renderFrames(page, srcDir);
   }
 }
 
@@ -455,7 +497,7 @@ export function expandGuide(pages, srcDir) {
       throw new Error(`${page.url}: boxes ${mine.join(", ")} differ from ${twin.url}: ${theirs.join(", ")}`);
     }
   }
-  expandCompendium(pages, boxesOf);
+  expandCompendium(pages, boxesOf, srcDir);
   for (const [page, boxes] of boxesOf) {
     for (const box of boxes) page.body = page.body.replace(box.whole, () => renderBox(box, page));
   }
