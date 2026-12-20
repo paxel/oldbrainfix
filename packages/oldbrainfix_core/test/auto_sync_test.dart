@@ -315,63 +315,37 @@ void main() {
     });
   });
 
-  group('the schedule', () {
+  group('the schedule (obf-1365)', () {
     final t0 = DateTime.utc(2026, 3, 1, 9);
     DateTime at(int seconds) => t0.add(Duration(seconds: seconds));
 
-    test('syncs every Device at once on start, then every minute', () {
-      final s = AutoSyncSchedule()..wantAll(['a', 'b'], t0);
-      expect(s.take(['a', 'b'], t0), ['a', 'b']);
-      expect(s.take(['a', 'b'], at(1)), isEmpty);
-      expect(s.next(['a', 'b']), at(60));
-      expect(s.take(['a', 'b'], at(60)), ['a', 'b']);
-    });
-
-    test('waits 5 s after the last change before sending it', () {
-      final s = AutoSyncSchedule()
-        ..changed(t0)
-        ..changed(at(3));
-      expect(s.take(['a'], at(5)), isEmpty);
-      expect(s.next(['a']), at(8));
-      expect(s.take(['a'], at(8)), ['a']);
-      expect(s.take(['a'], at(9)), isEmpty, reason: 'sent');
-    });
-
-    test('a change during a sync goes out after it', () {
-      final s = AutoSyncSchedule()..wantAll(['a'], t0);
-      expect(s.take(['a'], t0), ['a']);
-      s.changed(at(1));
-      s.succeeded('a', at(2));
-      expect(s.take(['a'], at(6)), ['a']);
-    });
-
-    test('leaving sends what changed at once', () {
-      final s = AutoSyncSchedule()..changed(t0);
-      s.flush(at(1));
-      expect(s.take(['a'], at(1)), ['a']);
-    });
-
-    test('a Device showing up syncs, unless it just did', () {
-      final s = AutoSyncSchedule()..found('a', t0);
-      expect(s.take(['a', 'b'], t0), ['a']);
-      s.succeeded('a', at(1));
-      s.found('a', at(30));
-      expect(s.take(['a'], at(30)), isEmpty, reason: 'discovery repeats');
-      s.found('a', at(61));
-      expect(s.take(['a'], at(61)), ['a']);
-    });
-
-    test('a Device showing up after a failed try syncs at once', () {
-      final s = AutoSyncSchedule()..wantAll(['a'], t0);
-      expect(s.take(['a'], t0), ['a']);
-      s.found('a', at(10));
-      expect(s.take(['a'], at(10)), ['a']);
-    });
-
-    test('nothing is due without a reason', () {
+    test('nothing is due before the app shows', () {
       final s = AutoSyncSchedule();
-      expect(s.next(['a']), isNull);
-      expect(s.take(['a'], t0), isEmpty);
+      expect(s.next, isNull);
+      expect(s.take(t0), isFalse);
+    });
+
+    test('showing syncs nothing at once; a round comes each minute', () {
+      final s = AutoSyncSchedule()..shown(t0);
+      expect(s.take(t0), isFalse);
+      expect(s.next, at(60));
+      expect(s.take(at(59)), isFalse);
+      expect(s.take(at(60)), isTrue);
+      expect(s.take(at(61)), isFalse, reason: 'taken');
+      expect(s.next, at(120));
+    });
+
+    test('coming back within the minute keeps the round planned', () {
+      final s = AutoSyncSchedule()..shown(t0);
+      s.shown(at(30));
+      expect(s.next, at(60));
+    });
+
+    test('coming back after a round was missed waits a minute', () {
+      final s = AutoSyncSchedule()..shown(t0);
+      s.shown(at(300));
+      expect(s.take(at(300)), isFalse);
+      expect(s.next, at(360));
     });
   });
 }

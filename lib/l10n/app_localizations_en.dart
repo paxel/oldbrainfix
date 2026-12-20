@@ -2611,7 +2611,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncAutoIntro =>
-      'Paired Devices on the same Wi-Fi sync on their own, while the app is open and every quarter of an hour in the background.';
+      'Paired Devices on the same Wi-Fi sync on their own about once a minute while the app is open, and every quarter of an hour in the background. On mobile data only the shared folder syncs.';
 
   @override
   String get conflictsTitle => 'Conflicts';

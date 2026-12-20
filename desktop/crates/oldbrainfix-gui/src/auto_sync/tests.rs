@@ -72,11 +72,13 @@ fn two_paired_desktops_keep_each_other_up_to_date_on_their_own() -> TestResult {
         hosting.check(store);
     }
     let [host_a, host_b] = hosts;
-    // Neither found the other on the network: each has the other's
-    // address by hand.
+    // Each finds the other on the network, as mDNS would.
     let port = |h: &PairedHosting| h.port().ok_or("hosting");
-    a.set_hand_address(&b.device_id()?, &format!("127.0.0.1:{}", port(&host_b)?))?;
-    b.set_hand_address(&a.device_id()?, &format!("127.0.0.1:{}", port(&host_a)?))?;
+    let at = |h: &PairedHosting| -> std::result::Result<_, &str> {
+        Ok(vec![("127.0.0.1".to_string(), port(h)?)])
+    };
+    let (a_at, b_at) = (at(&host_a)?, at(&host_b)?);
+    let (a_id, b_id) = (a.device_id()?, b.device_id()?);
 
     let stop = AtomicBool::new(false);
     let syncing = Syncing::default();
@@ -86,10 +88,13 @@ fn two_paired_desktops_keep_each_other_up_to_date_on_their_own() -> TestResult {
     ];
     let every = Duration::from_millis(200);
     let arrived = std::thread::scope(|s| {
-        for (store, hosting, name) in [(&a, host_a, "Desk A"), (&b, host_b, "Desk B")] {
+        for (store, hosting, name, other, other_at) in [
+            (&a, host_a, "Desk A", &b_id, b_at),
+            (&b, host_b, "Desk B", &a_id, a_at),
+        ] {
             let (stop, syncing) = (&stop, &syncing);
             s.spawn(move || {
-                let joining = PairedJoining::new(every, false);
+                let joining = PairedJoining::new(every, false).finding(other, other_at);
                 run_with(store, name, stop, syncing, hosting, joining, |_| {});
             });
         }
@@ -175,9 +180,14 @@ fn only_own_hosting_devices_switched_on_are_joined_and_none_while_paused() -> Te
     // Nowhere to look for it: not tried, so it is the moment mDNS finds it.
     joining.step(&store, "Desk", &syncing, &stop);
     assert_eq!(joining.met().last("zz-desk"), None);
-    // Nobody answers at its address: tried all the same, once, and the
-    // activity icon does not turn for it.
+    // An address by hand is no reason to try it on its own (obf-1365).
     store.set_hand_address("zz-desk", "127.0.0.1:1")?;
+    joining.step(&store, "Desk", &syncing, &stop);
+    assert_eq!(joining.met().last("zz-desk"), None, "not found: not tried");
+    // Found, and nobody answers there: tried all the same, once, and the
+    // activity icon does not turn for it.
+    let mut joining = PairedJoining::new(Duration::from_secs(60), false)
+        .finding("zz-desk", vec![("127.0.0.1".to_string(), 1)]);
     syncing.pause("zz-desk");
     assert!(joining.step(&store, "Desk", &syncing, &stop).is_empty());
     assert_eq!(

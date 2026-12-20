@@ -232,6 +232,13 @@ void main() {
     await tester.pump(by);
   }
 
+  /// Discovery hears the desk where it was last.
+  void hearDesk() => sync.find(FoundHost(desk.deviceId, '192.168.1.5', 4000));
+
+  /// Lets the minute to the next round pass (obf-1365).
+  Future<void> nextRound(WidgetTester tester) =>
+      wait(tester, AutoSyncSchedule.every);
+
   setUp(() {
     now = DateTime(2026, 10, 24, 9);
     phone = Store.inMemory(clock: () => now)
@@ -432,7 +439,8 @@ void main() {
       failure = SyncFailure.updateThere;
       parked = Completer<void>();
       final auto = autoSync()..shown();
-      await tester.pump();
+      hearDesk();
+      await nextRound(tester);
       expect(joined, hasLength(1));
       auto.dispose();
       phone.close();
@@ -442,111 +450,108 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('syncs at once, where the computer was last, and keeps '
-        'looking', (tester) async {
+    testWidgets('showing syncs nothing at once; a Device found is synced '
+        'where it was found at the next round, then each minute '
+        '(obf-1365)', (tester) async {
       pairDesk();
       Notes(desk).capture('From the desk');
       final auto = autoSync();
       auto.shown();
       await tester.pump();
-      expect(joined, [('192.168.1.5', 4000, 'Pixel')]);
-      expect(Notes(phone).all().map((n) => n.text), ['From the desk']);
+      expect(joined, isEmpty);
       expect(sync.discovering, isTrue);
       expect(sync.background, isTrue);
 
-      // Every minute while open, so a Done on the desk arrives soon.
+      sync.find(FoundHost(desk.deviceId, '192.168.1.9', 4100));
+      await tester.pump();
+      expect(joined, isEmpty, reason: 'not at once');
+      // Somebody else's host is none of its business.
+      sync.find(const FoundHost('stranger', '192.168.1.7', 4000));
       await wait(tester, const Duration(seconds: 59));
-      expect(joined, hasLength(1));
+      expect(joined, isEmpty);
       await wait(tester, const Duration(seconds: 1));
+      expect(joined, [('192.168.1.9', 4100, 'Pixel')]);
+      expect(Notes(phone).all().map((n) => n.text), ['From the desk']);
+
+      await nextRound(tester);
+      expect(joined, hasLength(2));
+      // Coming back within the minute keeps the round where it was.
+      auto.hidden();
+      await wait(tester, const Duration(seconds: 30));
+      auto.shown();
+      await tester.pump();
       expect(joined, hasLength(2));
       auto.dispose();
     });
 
-    testWidgets('a computer mDNS does not find is tried at its address by '
-        'hand, then where it was last (#267)', (tester) async {
+    testWidgets('a Device discovery did not find is not tried, at its '
+        'address by hand or where it was last (obf-1365)', (tester) async {
       pairDesk();
       phone.setHandAddress(desk.deviceId, 'desk.tail1234.ts.net:4711');
-      failure = SyncFailure.unreachable;
       final auto = autoSync();
       auto.shown();
       await tester.pump();
-      expect(joined, [
-        ('desk.tail1234.ts.net', 4711, 'Pixel'),
-        ('192.168.1.5', 4000, 'Pixel'),
-      ]);
-      // Reached there, it is not tried elsewhere.
-      failure = null;
-      joined.clear();
-      await wait(tester, const Duration(minutes: 1));
-      expect(joined, [('desk.tail1234.ts.net', 4711, 'Pixel')]);
+      for (var i = 0; i < 5; i++) {
+        await nextRound(tester);
+      }
+      expect(joined, isEmpty);
       auto.dispose();
     });
 
-    testWidgets('a computer showing up is synced where it was found', (
+    testWidgets('a Device found that does not answer is tried once, then '
+        'only when discovery hears it again (obf-1365)', (tester) async {
+      pairDesk();
+      failure = SyncFailure.unreachable;
+      final auto = autoSync();
+      auto.shown();
+      hearDesk();
+      await nextRound(tester);
+      expect(joined, hasLength(1));
+      await nextRound(tester);
+      expect(joined, hasLength(1));
+
+      failure = null;
+      sync.find(FoundHost(desk.deviceId, '192.168.1.9', 4100));
+      await nextRound(tester);
+      expect(joined.last, ('192.168.1.9', 4100, 'Pixel'));
+      expect(joined, hasLength(2));
+      auto.dispose();
+    });
+
+    testWidgets('a change here waits for the next round (obf-1365)', (
       tester,
     ) async {
       pairDesk();
       final auto = autoSync();
-      failure = SyncFailure.unreachable;
       auto.shown();
-      await tester.pump();
-      expect(joined, hasLength(1));
-
-      failure = null;
-      sync.find(FoundHost(desk.deviceId, '192.168.1.9', 4100));
-      await tester.pump();
-      expect(joined.last, ('192.168.1.9', 4100, 'Pixel'));
-      // Discovery repeats itself: not again right after.
-      sync.find(FoundHost(desk.deviceId, '192.168.1.9', 4100));
-      await tester.pump();
-      expect(joined, hasLength(2));
-      // Somebody else's host is none of its business.
-      sync.find(const FoundHost('stranger', '192.168.1.7', 4000));
-      await tester.pump();
-      expect(joined, hasLength(2));
-      auto.dispose();
-    });
-
-    testWidgets('a change here goes out 5 s after the last one; what came '
-        'in sends nothing', (tester) async {
-      pairDesk();
-      final auto = autoSync();
-      auto.shown();
-      await tester.pump();
+      hearDesk();
+      await nextRound(tester);
       expect(joined, hasLength(1));
 
       Notes(phone).capture('One');
-      await wait(tester, const Duration(seconds: 3));
-      Notes(phone).capture('Two');
-      await wait(tester, const Duration(seconds: 3));
-      expect(joined, hasLength(1));
-      await wait(tester, const Duration(seconds: 2));
-      expect(joined, hasLength(2));
-      expect(Notes(desk).all(), hasLength(2));
-
-      // What the desk wrote comes in with the next sync and sends none.
-      Notes(desk).capture('From the desk');
-      sync.want();
-      await tester.pump();
-      expect(joined, hasLength(3));
       await wait(tester, const Duration(seconds: 10));
-      expect(joined, hasLength(3));
+      expect(joined, hasLength(1));
+      await wait(tester, const Duration(seconds: 50));
+      expect(joined, hasLength(2));
+      expect(Notes(desk).all().map((n) => n.text), ['One']);
       auto.dispose();
     });
 
-    testWidgets('the first change goes out 5 s later even when nothing came '
-        'in before', (tester) async {
+    testWidgets('away from Wi-Fi, a Device found is not tried (obf-1365)', (
+      tester,
+    ) async {
       pairDesk();
       final auto = autoSync();
-      failure = SyncFailure.unreachable;
       auto.shown();
-      await tester.pump();
+      hearDesk();
+      sync.localNetwork = false;
+      for (var i = 0; i < 3; i++) {
+        await nextRound(tester);
+      }
+      expect(joined, isEmpty);
+      sync.localNetwork = true;
+      await nextRound(tester);
       expect(joined, hasLength(1));
-      failure = null;
-      Notes(phone).capture('First thing');
-      await wait(tester, const Duration(seconds: 5));
-      expect(joined, hasLength(2));
-      expect(Notes(desk).all().map((n) => n.text), ['First thing']);
       auto.dispose();
     });
 
@@ -600,6 +605,8 @@ void main() {
       );
       final auto = autoSync();
       auto.shown();
+      hearDesk();
+      sync.find(const FoundHost('joined-only', '192.168.1.6', 4000));
       await tester.pump();
       Notes(phone).capture('Stays here');
       await wait(tester, const Duration(minutes: 2));
@@ -614,7 +621,8 @@ void main() {
     pairDesk();
     parked = Completer<void>();
     final auto = autoSync()..shown();
-    await tester.pump();
+    hearDesk();
+    await nextRound(tester);
     expect(joined, hasLength(1));
     expect([for (final w in auto.syncingWith.value) w.id], [desk.deviceId]);
     expect(auto.syncingWith.value.single.since, isNotNull);
@@ -631,7 +639,8 @@ void main() {
       pairDesk();
       parked = Completer<void>();
       final auto = autoSync()..shown();
-      await tester.pump();
+      hearDesk();
+      await nextRound(tester);
       expect(joined, hasLength(1));
       expect(auto.syncing.value, isTrue);
       auto.pause(desk.deviceId);
@@ -660,7 +669,8 @@ void main() {
       pairDesk();
       parked = Completer<void>();
       final auto = autoSync()..shown();
-      await tester.pump();
+      hearDesk();
+      await nextRound(tester);
       auto.abort(desk.deviceId);
       expect(auto.stopped, {desk.deviceId});
       auto.resume(desk.deviceId);
@@ -805,7 +815,6 @@ void main() {
       await tester.pump();
       auto.hidden();
       await tester.pump();
-      final before = joined.length;
       failure = SyncFailure.unreachable;
 
       sync.want();
@@ -813,10 +822,17 @@ void main() {
       expect(hosts.starts, 2);
       expect(sync.advertised, 4702);
       expect(sync.discovering, isTrue);
-      expect(joined, hasLength(before + 1));
+      expect(joined, isEmpty, reason: 'nobody found yet');
 
+      // Joined where discovery finds it, at the next try.
+      hearDesk();
       await wait(tester, retryEvery + const Duration(seconds: 1));
-      expect(joined, hasLength(before + 2), reason: 'tried again');
+      expect(joined, hasLength(1));
+      await wait(tester, retryEvery + const Duration(seconds: 1));
+      expect(joined, hasLength(1), reason: 'not there: not again');
+      hearDesk();
+      await wait(tester, retryEvery + const Duration(seconds: 1));
+      expect(joined, hasLength(2), reason: 'heard again');
       expect(sync.finishes, 0);
 
       await wait(tester, hostWindow);
@@ -877,6 +893,7 @@ void main() {
       final before = joined.length;
       failure = SyncFailure.unreachable;
       parked = Completer<void>();
+      hearDesk();
 
       sync.want();
       await tester.pump();
@@ -929,6 +946,9 @@ void main() {
       pairDesk();
       editApart();
       await start(tester);
+      hearDesk();
+      await nextRound(tester);
+      await tester.pumpAndSettle();
       expect(joined, hasLength(1));
       expect(announcements.visible, found);
       await tester.tap(find.text(found));
@@ -942,6 +962,9 @@ void main() {
       pairDesk();
       failure = SyncFailure.updateThere;
       await start(tester);
+      hearDesk();
+      await nextRound(tester);
+      await tester.pumpAndSettle();
       expect(joined, hasLength(1));
       // Which Device behind the tap.
       await expectFailureAnnounced(
@@ -955,8 +978,8 @@ void main() {
             'Install the latest Old Brain Fix on the Device named, then sync '
             'again.',
       );
-      // The periodic work asks again.
-      sync.want();
+      // The next round tries again.
+      await nextRound(tester);
       await tester.pumpAndSettle();
       expect(joined, hasLength(2), reason: 'tried again');
       expect(announcements.visible, isNull);
@@ -976,6 +999,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      hearDesk();
+      await nextRound(tester);
       expect(joined, hasLength(1));
       final before = joined.length;
       // The crashed run's screens stay up, as when taking them down
@@ -1059,6 +1084,8 @@ void main() {
         ),
       );
       await tester.pump();
+      hearDesk();
+      await nextRound(tester);
       await tester.pump();
       expect(joined, hasLength(1));
       final moving = find.byKey(const Key('activityMoving'));
@@ -1090,8 +1117,7 @@ void main() {
       expect(find.byKey(const Key('activityIcon')), findsNothing);
       // The next sync shows the ring again, but says nothing.
       parked = Completer<void>();
-      sync.want();
-      await tester.pump();
+      await nextRound(tester);
       await tester.pump();
       expect(joined, hasLength(2));
       expect(moving, findsOneWidget);
@@ -1119,6 +1145,8 @@ void main() {
         ),
       );
       await tester.pump();
+      hearDesk();
+      await nextRound(tester);
       await tester.pump();
       expect(find.byKey(const Key('activityMoving')), findsNothing);
       final still = find.byKey(const Key('activityStill'));
@@ -1206,6 +1234,17 @@ void main() {
       );
       addTearDown(armed.dispose);
       armed.setTexts(lookupAppLocalizations(const Locale('en')), 'en');
+      // Not found: not tried where it was last (obf-1365).
+      await backgroundSync(
+        store: phone,
+        platform: sync,
+        alarms: armed,
+        name: 'Pixel',
+        join: join,
+        window: Duration.zero,
+      );
+      expect(joined, isEmpty);
+      sync.nearby = [FoundHost(desk.deviceId, '192.168.1.5', 4000)];
       await backgroundSync(
         store: phone,
         platform: sync,
@@ -1213,7 +1252,7 @@ void main() {
         name: 'Pixel',
         join: join,
       );
-      expect(joined.single.$1, '192.168.1.5', reason: 'where it was last');
+      expect(joined.single.$1, '192.168.1.5', reason: 'where it was found');
       expect(phone.conflictsArrived, isTrue);
 
       failure = SyncFailure.unreachable;
@@ -1233,6 +1272,7 @@ void main() {
     testWidgets('hosts for its window, tries again, and stops once every '
         'Device synced', (tester) async {
       pairDesk();
+      sync.nearby = [FoundHost(desk.deviceId, '192.168.1.5', 4000)];
       final hosts = FakeHosts();
       failure = SyncFailure.unreachable;
       final run = backgroundSync(
@@ -1293,6 +1333,7 @@ void main() {
 
     testWidgets('gives up when the window is over', (tester) async {
       pairDesk();
+      sync.nearby = [FoundHost(desk.deviceId, '192.168.1.5', 4000)];
       final hosts = FakeHosts();
       failure = SyncFailure.unreachable;
       var over = false;
@@ -1320,6 +1361,7 @@ void main() {
   group('in the background on the iPhone (#240)', () {
     testWidgets('joins once and hosts nothing', (tester) async {
       pairDesk();
+      sync.nearby = [FoundHost(desk.deviceId, '192.168.1.5', 4000)];
       sync.hostsOutOfSight = false;
       final hosts = FakeHosts();
       failure = SyncFailure.unreachable;

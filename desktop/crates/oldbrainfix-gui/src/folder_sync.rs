@@ -11,8 +11,9 @@ use oldbrainfix_core::Store;
 use oldbrainfix_core::folder::{FolderSyncResult, LocalFolder, folder_round, random_nonce};
 use parking_lot::Mutex;
 
-/// How often the folder is looked at.
-pub const EVERY: Duration = Duration::from_secs(30);
+/// How often the folder is looked at: once a minute, as the phone
+/// (obf-1365); changes arrive eventually, not at once.
+pub const EVERY: Duration = Duration::from_secs(60);
 
 /// One round at a time, from the thread and the window alike.
 static ROUND: Mutex<()> = Mutex::new(());

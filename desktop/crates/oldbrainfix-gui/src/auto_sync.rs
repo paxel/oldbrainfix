@@ -24,7 +24,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use oldbrainfix_core::discovery::{Advertiser, Browser};
-use oldbrainfix_core::join::{SyncFailure, sync_paired_device};
+use oldbrainfix_core::join::{JoinResult, SyncFailure, sync_found_device, sync_paired_device};
 use oldbrainfix_core::lan::{Host, Session};
 use oldbrainfix_core::legacy_transfer::LegacyDirs;
 use oldbrainfix_core::pairing::PairedDevice;
@@ -518,12 +518,16 @@ pub fn join_wait(own: &str, other: &str, every: Duration) -> Duration {
 
 /// The joining side of automatic sync on the desktop (obf-1297): joins
 /// the user's own paired Devices that host, their switch for automatic
-/// sync on, each once in an interval, as a phone joins the desktop.
+/// sync on, each once in an interval, as a phone joins the desktop; only
+/// where mDNS finds them, never on the off chance at an address where
+/// they were or that was typed for them (obf-1365).
 pub struct PairedJoining {
     every: Duration,
     /// Whether it looks for the paired hosts with mDNS; not in tests.
     browse: bool,
     browser: Option<Browser>,
+    /// Where tests say each paired host is found, without mDNS.
+    finding: HashMap<String, Vec<(String, u16)>>,
     started: Instant,
     met: Met,
     /// What went wrong last, for the log.
@@ -542,10 +546,18 @@ impl PairedJoining {
             every,
             browse,
             browser: None,
+            finding: HashMap::new(),
             started: Instant::now(),
             met: Met::default(),
             error: None,
         }
+    }
+
+    /// Finds the paired host `device` at `addresses`, as mDNS would; for
+    /// tests, which do not browse.
+    pub fn finding(mut self, device: &str, addresses: Vec<(String, u16)>) -> PairedJoining {
+        self.finding.insert(device.to_string(), addresses);
+        self
     }
 
     /// When each paired Device last synced with this one.
@@ -621,14 +633,11 @@ impl PairedJoining {
                 Err(e) => self.error = Some(e.to_string()),
             }
         }
-        let found = match &mut self.browser {
-            Some(browser) => hosts
-                .iter()
-                .filter(|device| !browser.found(&device.id).is_empty())
-                .map(|device| device.id.clone())
-                .collect(),
-            None => HashSet::new(),
-        };
+        let found = hosts
+            .iter()
+            .filter(|device| !self.found(&device.id).is_empty())
+            .map(|device| device.id.clone())
+            .collect::<HashSet<String>>();
         syncing.set_found(found);
         // Sync now: its switch, its turn and a pause do not count.
         for id in syncing.asked_now() {
@@ -636,7 +645,7 @@ impl PairedJoining {
                 return sessions;
             }
             if let Some(device) = hosts.iter().find(|device| device.id == id) {
-                sessions.extend(self.join(store, device, name, syncing));
+                sessions.extend(self.join(store, device, name, syncing, true));
             }
             syncing.answered(&id);
         }
@@ -669,45 +678,48 @@ impl PairedJoining {
             if !self.due(&own, &device.id, Instant::now()) {
                 continue;
             }
-            let found = self.found(&device.id);
-            // Nowhere to look for it yet: looked at again on the next
+            // Not found on the network: looked at again on the next
             // tick, as mDNS may find it any moment.
-            match store.paired_addresses(&device, &found) {
-                Ok(addresses) if addresses.is_empty() => continue,
-                Ok(_) => {}
-                Err(e) => {
-                    self.error = Some(e.to_string());
-                    continue;
-                }
+            if self.found(&device.id).is_empty() {
+                continue;
             }
-            sessions.extend(self.join(store, &device, name, syncing));
+            sessions.extend(self.join(store, &device, name, syncing, false));
         }
         sessions
     }
 
     /// Where mDNS finds the host of `device` now.
     fn found(&mut self, device: &str) -> Vec<(String, u16)> {
-        self.browser
-            .as_mut()
-            .map(|b| b.found(device))
-            .unwrap_or_default()
+        match self.browser.as_mut() {
+            Some(browser) => browser.found(device),
+            None => self.finding.get(device).cloned().unwrap_or_default(),
+        }
     }
 
     /// Joins `device` now, as this Device named `name`, as a sync of
-    /// `syncing`: the completed session, if it went through.
+    /// `syncing`: the completed session, if it went through. Sync now
+    /// (`by_hand`) tries every address it has, an automatic join only
+    /// where mDNS found it.
     fn join(
         &mut self,
         store: &Store,
         device: &PairedDevice,
         name: &str,
         syncing: &Syncing,
+        by_hand: bool,
     ) -> Option<Session> {
         let found = self.found(&device.id);
         // Tried now, whatever comes of it: the next try waits.
         self.met.note(&device.id);
-        match sync_paired_device(store, device, &found, name, |sync| {
+        let during = |sync: &dyn Fn() -> oldbrainfix_core::Result<JoinResult>| {
             syncing.during(&device.id, sync)
-        }) {
+        };
+        let joined = if by_hand {
+            sync_paired_device(store, device, &found, name, during)
+        } else {
+            sync_found_device(store, device, &found, name, during)
+        };
+        match joined {
             Ok(joined) => {
                 self.met.note(&device.id);
                 Some(joined.session)

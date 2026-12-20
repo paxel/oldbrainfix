@@ -235,7 +235,7 @@ impl PairedReached {
 /// ([`Store::paired_addresses`]); the first that answers counts, its
 /// sync run inside `during` (the sync line), an unreachable address
 /// not. An update needed ends the tries at once. The entry point of
-/// automatic sync and of Sync now on the desktop (obf-1297).
+/// Sync now on the desktop (obf-1297, obf-1298).
 pub fn sync_paired_device(
     store: &Store,
     device: &PairedDevice,
@@ -243,8 +243,34 @@ pub fn sync_paired_device(
     name: &str,
     during: impl Fn(&dyn Fn() -> Result<JoinResult>) -> Result<JoinResult>,
 ) -> Result<JoinResult> {
+    let addresses = store.paired_addresses(device, found)?;
+    sync_at(store, device, &addresses, name, during)
+}
+
+/// [`sync_paired_device`] only where mDNS `found` the paired `device`:
+/// automatic sync never tries an address on the off chance that the
+/// Device is there (obf-1365).
+pub fn sync_found_device(
+    store: &Store,
+    device: &PairedDevice,
+    found: &[(String, u16)],
+    name: &str,
+    during: impl Fn(&dyn Fn() -> Result<JoinResult>) -> Result<JoinResult>,
+) -> Result<JoinResult> {
+    sync_at(store, device, found, name, during)
+}
+
+/// Syncs with the paired `device` at the first of `addresses` that
+/// answers.
+fn sync_at(
+    store: &Store,
+    device: &PairedDevice,
+    addresses: &[(String, u16)],
+    name: &str,
+    during: impl Fn(&dyn Fn() -> Result<JoinResult>) -> Result<JoinResult>,
+) -> Result<JoinResult> {
     let mut last = failed(SyncFailure::Unreachable);
-    for (host, port) in store.paired_addresses(device, found)? {
+    for (host, port) in addresses.iter().cloned() {
         let tried = reach_paired(store, device, &host, port)
             .and_then(|reached| during(&|| reached.sync(store, name)));
         match tried {

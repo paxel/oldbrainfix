@@ -2631,7 +2631,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get syncAutoIntro =>
-      'Gekoppelte Geräte im selben WLAN synchronisieren sich von selbst: während die App offen ist und im Hintergrund jede Viertelstunde.';
+      'Gekoppelte Geräte im selben WLAN synchronisieren sich von selbst: etwa einmal pro Minute, während die App offen ist, und im Hintergrund jede Viertelstunde. Über mobile Daten synchronisiert nur der gemeinsame Ordner.';
 
   @override
   String get conflictsTitle => 'Konflikte';

@@ -681,7 +681,7 @@
   "forgetDevice": "Vergessen",
   "syncSettingsStay": "Einfach oder Erweitert und die Papierkorb-Einstellung werden mit deinen eigenen Geräten synchronisiert; andere Einstellungen bleiben auf jedem Gerät.",
   "syncAutomatically": "Automatisch synchronisieren",
-  "syncAutoIntro": "Gekoppelte Geräte im selben WLAN synchronisieren sich von selbst: während die App offen ist und im Hintergrund jede Viertelstunde.",
+  "syncAutoIntro": "Gekoppelte Geräte im selben WLAN synchronisieren sich von selbst: etwa einmal pro Minute, während die App offen ist, und im Hintergrund jede Viertelstunde. Über mobile Daten synchronisiert nur der gemeinsame Ordner.",
   "conflictsTitle": "Konflikte",
   "conflictsEntry": "{count, plural, =0{Keine Konflikte} =1{1 Konflikt zu klären} other{{count} Konflikte zu klären}}",
   "conflictsIntro": "Zwei Geräte haben dasselbe geändert, bevor sie sich synchronisiert haben. Tippe auf die Fassung, die bleibt; bis dahin wird die neuere gezeigt.",

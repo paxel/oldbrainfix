@@ -215,26 +215,35 @@ void main() {
   });
 
   group('automatic sync', () {
-    testWidgets('the open app syncs through the folder at once and every '
-        'minute', (tester) async {
+    testWidgets('the open app syncs through the folder each minute, not '
+        'at once, and away from any Wi-Fi too (obf-1365)', (tester) async {
       pair();
       phone.chooseSyncFolder('content://tree/x');
+      sync.localNetwork = false;
       final auto = autoSync();
       auto.shown();
       await tester.pump();
-      expect(phone.folderStatus, isNotNull);
+      expect(phone.folderStatus, isNull, reason: 'not at once');
       expect(sync.folderBackground, isTrue);
 
       Notes(desk).capture('From the desk');
       await folderSync(desk, folders.folder);
       now = now.add(const Duration(minutes: 1));
       await tester.pump(const Duration(minutes: 1));
+      expect(phone.folderStatus, isNotNull);
       expect(Notes(phone).all().map((n) => n.text), ['From the desk']);
 
-      // A change here goes out 5 s later.
+      // A change here goes out with the next round.
       Notes(phone).capture('From the phone');
-      now = now.add(const Duration(seconds: 5));
-      await tester.pump(const Duration(seconds: 5));
+      now = now.add(const Duration(seconds: 30));
+      await tester.pump(const Duration(seconds: 30));
+      await folderSync(desk, folders.folder);
+      expect(
+        Notes(desk).all().map((n) => n.text),
+        isNot(contains('From the phone')),
+      );
+      now = now.add(const Duration(seconds: 30));
+      await tester.pump(const Duration(seconds: 30));
       await folderSync(desk, folders.folder);
       expect(Notes(desk).all().map((n) => n.text), contains('From the phone'));
       auto.dispose();

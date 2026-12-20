@@ -684,8 +684,10 @@
   their own, the app asks "Which one is you?". The one you pick is kept on all of your Devices.
 </p>
 <p>
-  "Paired Devices on the same Wi-Fi sync on their own, while the app is open and every quarter of an
-  hour in the background." Under Paired Devices, Sync lists each one with whether it is on the
+  "Paired Devices on the same Wi-Fi sync on their own about once a minute while the app is open, and
+  every quarter of an hour in the background. On mobile data only the shared folder syncs." A Device
+  syncs on its own only once the network has found it; opening the app or making a change does not
+  start a sync, it waits for the next minute. Under Paired Devices, Sync lists each one with whether it is on the
   network now and when it last synced, with <strong>Sync now</strong> and <strong>Forget</strong>. A
   Device that can be found on the network also has the switch <strong>Sync automatically</strong>,
   on by default.
@@ -756,8 +758,8 @@
 <compendium-frame device="phone" frame="sharing-and-sync/paired-now" alt="Paired Devices on the phone, one reachable and one not">A Device that is not found keeps its Sync now greyed out.</compendium-frame>
 <ul>
   <li><strong>Reachable</strong>: the local network finds it now, or it synced with this Device in
-    the last two minutes. A Device reached at an address typed by hand syncs every minute and so
-    stays Reachable.</li>
+    the last two minutes. A Device reached only at an address typed by hand syncs with Sync now, not
+    on its own.</li>
   <li><strong>Not found</strong>: the app is closed on it, it is out of the Wi-Fi, or it is switched
     off.</li>
 </ul>
