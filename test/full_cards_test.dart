@@ -12,6 +12,8 @@ import 'package:oldbrainfix/src/note_card.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/photo_platform.dart';
 import 'package:oldbrainfix/src/photo_views.dart';
+import 'package:oldbrainfix/src/routine_editor_screen.dart'
+    show deviceWallClock;
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_photos.dart';
@@ -330,8 +332,17 @@ void main() {
     testWidgets('Copy text puts a Shopping List\'s struck Lines checked, '
         'after the open ones (#323)', (tester) async {
       final copied = clipboard(tester);
-      final note = notes.capture('Shop\n✓ Eggs\nMilk');
-      ShoppingLists(store).make(note.id);
+      final note = notes.capture('Shop\nEggs\nMilk');
+      final lists = ShoppingLists(store)..make(note.id);
+      final eggs = lists
+          .byNote(note.id, deviceWallClock)!
+          .lines
+          .firstWhere((l) => l.text == 'Eggs')
+          .id;
+      // A week, as a new Line checked is gone (obf-1356).
+      lists
+        ..setReappear(eggs, Reappear.after(1, ReappearUnit.week))
+        ..check(eggs, deviceWallClock);
       await start(tester);
       await openAllNotes(tester);
 

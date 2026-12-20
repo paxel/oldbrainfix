@@ -794,7 +794,10 @@ class _Seeded {
     setClock(DateTime(2026, 10, 24, 11, 5));
     final lines = shopping.byNote(groceries.id, deviceWallClock)!.lines;
     for (final line in [lines[1], lines[3]]) {
-      shopping.check(line.id, deviceWallClock);
+      // None, so they stay struck as a new Line checked is gone (obf-1356).
+      shopping
+        ..setReappear(line.id, Reappear.unset)
+        ..check(line.id, deviceWallClock);
     }
   }
 }

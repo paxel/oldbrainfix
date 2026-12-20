@@ -172,18 +172,25 @@ fn a_shopping_list_copies_its_struck_lines_checked_after_the_open_ones_and_leave
 -> Result<()> {
     let store = crate::store::tests::store();
     let notes = Notes::new(&store);
-    let note = notes.capture("Shop\nMilk\n✓ Eggs\nTea\nCake", None, None)?;
+    let note = notes.capture("Shop\nMilk\nEggs\nTea\nCake", None, None)?;
     let lists = ShoppingLists::new(&store);
     lists.make(&note.id)?;
-    let cake = lists
-        .by_note(&note.id, &wall)?
-        .ok_or_else(|| Error::Invalid("a list".into()))?
-        .lines
-        .iter()
-        .find(|l| l.text == "Cake")
-        .ok_or_else(|| Error::Invalid("Cake".into()))?
-        .id
-        .clone();
+    let id = |text: &str| -> Result<String> {
+        Ok(lists
+            .by_note(&note.id, &wall)?
+            .ok_or_else(|| Error::Invalid("a list".into()))?
+            .lines
+            .iter()
+            .find(|l| l.text == text)
+            .ok_or_else(|| Error::Invalid(text.into()))?
+            .id
+            .clone())
+    };
+    let eggs = id("Eggs")?;
+    let cake = id("Cake")?;
+    // A new Line is Once (obf-1356): Eggs gets a time to stay struck.
+    lists.set_reappear(&eggs, crate::shopping_lists::Reappear::FALLBACK)?;
+    lists.check(&eggs, &wall)?;
     lists.set_reappear(&cake, crate::shopping_lists::Reappear::Once)?;
     lists.check(&cake, &wall)?;
     let lines =

@@ -758,7 +758,7 @@ fn set_up_tools() -> Vec<Value> {
         ),
         tool(
             "set_reappear",
-            "Sets how long a Line of a Shopping List stays struck through once checked: none (it stays struck until a time is set; what a new Line has), once (gone once checked), or after a count of days, weeks, months or years (months and years by the calendar, to the last day of a shorter month).",
+            "Sets how long a Line of a Shopping List stays struck through once checked: none (it stays struck until a time is set), once (gone once checked; what a new Line has), or after a count of days, weeks, months or years (months and years by the calendar, to the last day of a shorter month).",
             false,
             json!({
                 "id": id("Line"),

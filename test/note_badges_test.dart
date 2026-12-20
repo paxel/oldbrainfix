@@ -491,7 +491,9 @@ void main() {
     });
 
     testWidgets('a Checklist becomes a Shopping List with its Lines, the '
-        'checked one checked, and back; its text stays', (tester) async {
+        'checked one gone as Once (obf-1356), and back; its text stays', (
+      tester,
+    ) async {
       final id = notes.capture('Trip\nPassport\nTickets').id;
       final lists = Checklists(store)..make(id);
       lists.check(lists.byNote(id)!.lines.first.id);
@@ -503,12 +505,11 @@ void main() {
       expect(ShoppingLists(store).isShoppingList(id), isTrue);
       expect(lists.isChecklist(id), isFalse);
       expect(value(tester, 'badge-kind'), 'Shopping List');
-      expect(shoppingLines(id), unorderedEquals(['Passport', 'Tickets']));
-      final passport = ShoppingLists(store)
-          .byNote(id, deviceWallClock)!
-          .lines
-          .firstWhere((l) => l.text == 'Passport');
-      expect(passport.struck, isTrue);
+      // A new Line is Once, so the checked Passport is gone (obf-1356).
+      expect(shoppingLines(id), ['Tickets']);
+      final gone = ShoppingLists(store).byNote(id, deviceWallClock)!.gone;
+      expect([for (final l in gone) l.text], ['Passport']);
+      expect(lineFields('Passport'), findsNothing);
       // Each Line once, in the Shopping List only.
       expect(key('shopping'), findsOneWidget);
       expect(key('checklist'), findsNothing);
@@ -520,9 +521,11 @@ void main() {
       await tap(tester, key('kind-checklist'));
       expect(lists.isChecklist(id), isTrue);
       expect(value(tester, 'badge-kind'), 'Checklist');
-      expect([
-        for (final line in lists.byNote(id)!.lines) (line.text, line.checked),
-      ], unorderedEquals([('Passport', true), ('Tickets', false)]));
+      // The gone Passport is left behind (obf-1356).
+      expect(
+        [for (final line in lists.byNote(id)!.lines) (line.text, line.checked)],
+        [('Tickets', false)],
+      );
       expect(key('checklist'), findsOneWidget);
       expect(key('shopping'), findsNothing);
       expect(notes.byId(id)!.text, text);

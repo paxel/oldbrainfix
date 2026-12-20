@@ -474,6 +474,9 @@ fn seed_lists(store: &Store, x: &Texts, now: &Clock) -> oldbrainfix_core::Result
     at(24, 11, 5);
     if let Some(list) = shopping.by_note(&groceries.id, &utc)? {
         for line in [&list.lines[1], &list.lines[3]] {
+            // None, so they stay struck as a new Line checked is gone
+            // (obf-1356).
+            shopping.set_reappear(&line.id, oldbrainfix_core::Reappear::Unset)?;
             shopping.check(&line.id, &utc)?;
         }
     }

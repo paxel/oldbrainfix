@@ -1326,7 +1326,10 @@ final _scenarios = <Scenario>[
       checklists.check(checklists.add(trip, 'Socks'));
       final groceries = notes.capture('Groceries').id;
       shopping.make(groceries);
-      shopping.check(shopping.add(groceries, 'Milk', _europe), _europe);
+      final milk = shopping.add(groceries, 'Milk', _europe);
+      // A time set, as a new Line is Once (obf-1356): Milk stays struck.
+      shopping.setReappear(milk, Reappear.after(1, ReappearUnit.week));
+      shopping.check(milk, _europe);
       final shorter = notes
           .capture(
             'Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs',
@@ -2630,7 +2633,8 @@ final _scenarios = <Scenario>[
     name: 'shopping-lists',
     about:
         'Shopping Lists made from Notes: every line not blank a Line, '
-        'indented or not, a marked one struck, without a reappear time; reappear '
+        'indented or not, each Once, a marked one checked and so gone '
+        '(obf-1356), then given a week; reappear '
         'times of Once and one to four weeks; Lines checked to the end and back in their places at '
         'the start of the same weekday as many weeks on on the European wall '
         'clock, one checked late on a UTC evening that is the next day there; '
@@ -2673,7 +2677,7 @@ final _scenarios = <Scenario>[
       final weekly = Reappear.after(1, ReappearUnit.week);
       lists.setReappear(line(week, 'Milk'), weekly);
       lists.setReappear(line(week, 'Tea'), weekly);
-      lists.setReappear(line(week, 'Bread'), weekly);
+      // Marked, Bread is checked Once and so gone (obf-1356).
       lists.setReappear(line(week, 'Eggs'), Reappear.once);
       lists.setReappear(
         line(week, 'Apples'),
@@ -2734,6 +2738,8 @@ final _scenarios = <Scenario>[
       lists.check(line(week, 'Bread'), wall);
       final hardware = notes.capture('Hardware\nNails\n✓ Glue').id;
       lists.make(hardware);
+      // A time set, as a new Line is Once (obf-1356): Nails stays struck.
+      lists.setReappear(line(hardware, 'Nails'), weekly);
       lists.check(line(hardware, 'Nails'), wall);
       lists.toPlain(hardware, wall);
       lists.make(hardware);
@@ -2772,6 +2778,10 @@ final _scenarios = <Scenario>[
         ('Soap', Reappear.after(1, ReappearUnit.year)),
       ]) {
         lists.setReappear(line(pantry, text), time);
+      }
+      // None set by hand, as a new Line is Once (obf-1356).
+      for (final text in ['Wax', 'Matches']) {
+        lists.setReappear(line(pantry, text), Reappear.unset);
       }
       for (final text in [
         'Yeast',
@@ -2892,6 +2902,11 @@ final _scenarios = <Scenario>[
       lists.make(shop);
       lists.setReappear(line(shop, 'Bread'), Reappear.once);
       lists.check(line(shop, 'Bread'), wall);
+      // A time set, as a new Line is Once (obf-1356): Milk stays struck.
+      lists.setReappear(
+        line(shop, 'Milk'),
+        Reappear.after(1, ReappearUnit.week),
+      );
       lists.check(line(shop, 'Milk'), wall);
       lists.switchList(shop, wall);
       final hardware = notes.capture('Hardware\nNails\nGlue').id;
@@ -9165,9 +9180,15 @@ void _mergeKinds(Store store) {
 
   step('made');
   final bought = shopping.byNote(groceries, _europe)!.lines;
-  shopping.check(bought[0].id, _europe);
-  shopping.check(bought[2].id, _europe);
-  shopping.check(shopping.byNote(market, _europe)!.lines[3].id, _europe);
+  // A time set, as a new Line is Once (obf-1356): they stay struck.
+  for (final line in [
+    bought[0],
+    bought[2],
+    shopping.byNote(market, _europe)!.lines[3],
+  ]) {
+    shopping.setReappear(line.id, Reappear.after(1, ReappearUnit.week));
+    shopping.check(line.id, _europe);
+  }
   notes.merge(more, packing);
   step('checklist merged');
   notes.merge(market, groceries);
@@ -11716,7 +11737,8 @@ void _sentShoppingFixture(Directory root) {
       line(ada, note, 'Eggs'),
       Reappear.after(2, ReappearUnit.week),
     );
-    lists.setReappear(line(ada, note, 'Bread'), Reappear.once);
+    // Bread is Once as a new Line is (obf-1356); Milk set to none.
+    lists.setReappear(line(ada, note, 'Milk'), Reappear.unset);
     lists.check(line(ada, note, 'Bread'), utc);
     lists.check(line(ada, note, 'Milk'), utc);
     _write(File('${out.path}/sender.jsonl'), _log(ada));

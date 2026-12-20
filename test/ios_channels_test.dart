@@ -202,6 +202,8 @@ void main() {
     shopping.make(groceries);
     notes.capture('nees mor sauce');
     final milk = shopping.byNote(groceries, deviceWallClock)!.lines.single;
+    // A week, as a new Line checked is gone (obf-1356).
+    shopping.setReappear(milk.id, Reappear.after(1, ReappearUnit.week));
     final at = DateTime(2026, 10, 24, 8).millisecondsSinceEpoch;
     // The alarms channel as AlarmsChannel.swift answers it: the widget's
     // ticks queued in the App Group, in QueuedAction.channelMap's shape,

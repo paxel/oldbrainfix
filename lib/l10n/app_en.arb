@@ -2492,7 +2492,7 @@
   "shoppingWeeks": "{count, plural, =1{1 week} other{{count} weeks}}",
   "@shoppingWeeks": {"description": "Reappear time of a Line: it comes back this many weeks after it was checked.", "placeholders": {"count": {"type": "int"}}},
   "shoppingReappearNone": "None",
-  "@shoppingReappearNone": {"description": "Reappear time of a Line without one (#195): once checked it stays struck through until a time is set. What a new Line has."},
+  "@shoppingReappearNone": {"description": "Reappear time of a Line without one (#195): once checked it stays struck through until a time is set. A new Line is Once instead (obf-1356)."},
   "shoppingReappearAfter": "After",
   "@shoppingReappearAfter": {"description": "In the reappear time dialog of a Shopping List Line (#195), the choice whose number and unit follow below it: the Line comes back this long after it was checked."},
   "shoppingDays": "{count, plural, =1{1 day} other{{count} days}}",

@@ -29,6 +29,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Show ticks, Hidden from AI, Favourite and the Frog badge switch with one tap, without a dialog. ([obf-1347](https://github.com/paxel/oldbrainfix/issues/683))
 - Ask picks its model and turns changes to your Notes on or off with two badges above the question; the desktop gets the switch too. ([obf-1346](https://github.com/paxel/oldbrainfix/issues/682))
 - The compendium shows pictures of the phone and desktop screens it describes, light and dark. ([obf-1344](https://github.com/paxel/oldbrainfix/issues/680))
+- A new Shopping List Line starts as Once, so it is gone once checked; set another reappear time on its badge. ([obf-1356](https://github.com/paxel/oldbrainfix/issues/692))
 
 ### Fixed
 

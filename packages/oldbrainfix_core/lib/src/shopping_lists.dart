@@ -72,11 +72,10 @@ final class Reappear {
     return Reappear._(count, unit, false);
   }
 
-  /// None: a checked Line stays struck until a time is set. What a new
-  /// Line gets.
+  /// None: a checked Line stays struck until a time is set.
   static const unset = Reappear._(0, null, false);
 
-  /// Gone once checked.
+  /// Gone once checked. What a new Line gets (obf-1356).
   static const once = Reappear._(0, null, true);
 
   /// What a Line without a reappear time, or with one not known here,
@@ -1210,7 +1209,7 @@ class ShoppingLists {
       checked: checked,
       date: now,
     );
-    store.append(id, ShoppingKeys.reappear, Reappear.unset.code, date: now);
+    store.append(id, ShoppingKeys.reappear, Reappear.once.code, date: now);
     return id;
   }
 

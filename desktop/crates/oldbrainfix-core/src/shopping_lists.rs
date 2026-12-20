@@ -89,10 +89,9 @@ impl ReappearUnit {
 /// years (#195), from 1 to [`Reappear::MAX_COUNT`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Reappear {
-    /// None: a checked Line stays struck until a time is set. What a new
-    /// Line gets.
+    /// None: a checked Line stays struck until a time is set.
     Unset,
-    /// Gone once checked.
+    /// Gone once checked. What a new Line gets (obf-1356).
     Once,
     /// This many of the unit.
     After(u32, ReappearUnit),
@@ -1524,12 +1523,8 @@ impl<'a> ShoppingLists<'a> {
                 at: Some(now),
             },
         )?;
-        self.store.append(
-            &id,
-            keys::REAPPEAR,
-            Some(&Reappear::Unset.code()),
-            Some(now),
-        )?;
+        self.store
+            .append(&id, keys::REAPPEAR, Some(&Reappear::Once.code()), Some(now))?;
         Ok(id)
     }
 

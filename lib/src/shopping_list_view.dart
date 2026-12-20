@@ -843,11 +843,11 @@ class _ShoppingSectionState extends State<ShoppingSection>
                     ? () => _reappear(shown.id)
                     : null,
               ),
-              // A new Line has none yet; a tap stores it first.
+              // A new Line is Once (obf-1356); a tap stores it first.
               null => reappearBadge(
                 t,
                 shown.id,
-                Reappear.unset,
+                Reappear.once,
                 onTap: _checks ? () => _reappear(shown.id) : null,
               ),
             },

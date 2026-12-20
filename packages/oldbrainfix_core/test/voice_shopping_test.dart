@@ -116,6 +116,8 @@ void main() {
           .byNote(list, _wall)!
           .lines
           .firstWhere((l) => l.text == 'Butter');
+      // A time set, as a new Line is Once (obf-1356).
+      lists.setReappear(butter.id, Reappear.after(1, ReappearUnit.week));
       lists.check(butter.id, _wall);
       notes.setTranscript(voice.id, hash, 'Butter und Tee');
       expect(lists.addOwedLines(voice.id, 'Butter und Tee', _wall), isEmpty);
@@ -165,7 +167,10 @@ void main() {
     test('brings back the struck Lines its typed text and its text read '
         'out name', () {
       for (final text in ['Milk', 'Eggs']) {
-        lists.check(lists.add(list, text, _wall), _wall);
+        final line = lists.add(list, text, _wall);
+        // A time set, as a new Line is Once (obf-1356).
+        lists.setReappear(line, Reappear.after(1, ReappearUnit.week));
+        lists.check(line, _wall);
       }
       expect(shown(), ['Flour', '~Milk', '~Eggs']);
       final voice = notes.capture('Milk', recordings: [_recording(1)]);

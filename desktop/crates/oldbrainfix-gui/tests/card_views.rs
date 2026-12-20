@@ -23,8 +23,8 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::{
-    Checklists, Day, Notes, Recurrence, Schedule, SessionRule, Sessions, ShoppingLists, SigningKey,
-    Store, Tallies, parse_time,
+    Checklists, Day, Notes, Reappear, ReappearUnit, Recurrence, Schedule, SessionRule, Sessions,
+    ShoppingLists, SigningKey, Store, Tallies, parse_time,
 };
 use oldbrainfix_gui::theme;
 use oldbrainfix_gui::{App, Selection};
@@ -415,6 +415,8 @@ fn a_detailed_shopping_list_folds_its_struck_lines_until_a_click() -> TestResult
     shopping.make(&groceries)?;
     let milk = shopping.add(&groceries, "Milk", wall)?;
     shopping.add(&groceries, "Bread", wall)?;
+    // A week, as a new Line checked is gone (obf-1356).
+    shopping.set_reappear(&milk, Reappear::After(1, ReappearUnit::Week))?;
     shopping.check(&milk, wall)?;
     let mut harness = window(&store);
 

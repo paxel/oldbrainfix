@@ -2812,7 +2812,10 @@ fn write_grooming(store: &Store) -> Built {
     checklists.check(&checklists.add(&trip, "Socks", None, false)?)?;
     let groceries = notes.capture("Groceries", None, None)?.id;
     shopping.make(&groceries)?;
-    shopping.check(&shopping.add(&groceries, "Milk", &berlin)?, &berlin)?;
+    let milk = shopping.add(&groceries, "Milk", &berlin)?;
+    // A time set, as a new Line is Once (obf-1356): Milk stays struck.
+    shopping.set_reappear(&milk, Reappear::After(1, ReappearUnit::Week))?;
+    shopping.check(&milk, &berlin)?;
     let shorter = notes
         .capture(
             "Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs",
@@ -3223,10 +3226,12 @@ fn merge_kinds_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>>
         .by_note(&groceries, &berlin)?
         .ok_or("groceries")?
         .lines;
-    shopping.check(&bought[0].id, &berlin)?;
-    shopping.check(&bought[2].id, &berlin)?;
     let marked = shopping.by_note(&market, &berlin)?.ok_or("market")?.lines;
-    shopping.check(&marked[3].id, &berlin)?;
+    // A time set, as a new Line is Once (obf-1356): they stay struck.
+    for line in [&bought[0], &bought[2], &marked[3]] {
+        shopping.set_reappear(&line.id, Reappear::After(1, ReappearUnit::Week))?;
+        shopping.check(&line.id, &berlin)?;
+    }
     notes.merge(&more, &packing)?;
     step("checklist merged")?;
     notes.merge(&market, &groceries)?;
@@ -8744,6 +8749,11 @@ fn write_list_switch(store: &Store) -> Built {
     lists.make(&shop)?;
     lists.set_reappear(&line(&shop, "Bread")?, Reappear::Once)?;
     lists.check(&line(&shop, "Bread")?, &wall)?;
+    // A time set, as a new Line is Once (obf-1356): Milk stays struck.
+    lists.set_reappear(
+        &line(&shop, "Milk")?,
+        Reappear::After(1, ReappearUnit::Week),
+    )?;
     lists.check(&line(&shop, "Milk")?, &wall)?;
     lists.switch_list(&shop, &wall)?;
     let hardware = notes.capture("Hardware\nNails\nGlue", None, None)?.id;
@@ -8851,9 +8861,10 @@ fn write_shopping_lists(store: &Store) -> Built {
         )?
         .id;
     lists.make(&week)?;
-    for text in ["Milk", "Tea", "Bread"] {
+    for text in ["Milk", "Tea"] {
         lists.set_reappear(&line(&week, text)?, Reappear::FALLBACK)?;
     }
+    // Marked, Bread is checked Once and so gone (obf-1356).
     lists.set_reappear(&line(&week, "Eggs")?, Reappear::Once)?;
     lists.set_reappear(
         &line(&week, "Apples")?,
@@ -8928,6 +8939,8 @@ fn write_shopping_lists(store: &Store) -> Built {
     lists.check(&line(&week, "Bread")?, &wall)?;
     let hardware = notes.capture("Hardware\nNails\n✓ Glue", None, None)?.id;
     lists.make(&hardware)?;
+    // A time set, as a new Line is Once (obf-1356): Nails stays struck.
+    lists.set_reappear(&line(&hardware, "Nails")?, Reappear::FALLBACK)?;
     lists.check(&line(&hardware, "Nails")?, &wall)?;
     lists.to_plain(&hardware, &wall)?;
     lists.make(&hardware)?;
@@ -8969,6 +8982,10 @@ fn write_shopping_lists(store: &Store) -> Built {
         ("Soap", Reappear::After(1, ReappearUnit::Year)),
     ] {
         lists.set_reappear(&line(&pantry, text)?, time)?;
+    }
+    // None set by hand, as a new Line is Once (obf-1356).
+    for text in ["Wax", "Matches"] {
+        lists.set_reappear(&line(&pantry, text)?, Reappear::Unset)?;
     }
     for text in ["Yeast", "Flour", "Honey", "Soap", "Wax", "Matches"] {
         lists.check(&line(&pantry, text)?, &wall)?;

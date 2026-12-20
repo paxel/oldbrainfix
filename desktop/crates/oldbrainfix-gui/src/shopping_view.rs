@@ -440,11 +440,11 @@ pub fn section(
             );
             true
         };
-        // A new Line has none yet; a click stores it first.
+        // A new Line is Once (obf-1356); a click stores it first.
         let trailing = |ui: &mut Ui, line: &ShownLine| {
             let (reappear, active) = match list.line(&line.id) {
                 Some(stored) => (stored.reappear, shown.editable.contains(&line.id)),
-                None => (Reappear::Unset, shown.checks && menued.contains(&line.id)),
+                None => (Reappear::Once, shown.checks && menued.contains(&line.id)),
             };
             reappear_badge(ui, (t, tones), reappear, active)
         };

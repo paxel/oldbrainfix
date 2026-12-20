@@ -195,10 +195,16 @@ void main() {
       final into = shopping('Groceries\nMilk\nBread\nCheese');
       final from = shopping('Market\nmilk \nEggs\nBREAD\ncheese');
       final target = lists.byNote(into, _wall)!;
-      lists.check(target.lines.first.id, _wall);
-      lists.check(target.lines[2].id, _wall);
       final source = lists.byNote(from, _wall)!;
-      lists.check(source.lines[3].id, _wall);
+      // A time set, as a new Line is Once (obf-1356).
+      for (final line in [
+        target.lines.first,
+        target.lines[2],
+        source.lines[3],
+      ]) {
+        lists.setReappear(line.id, Reappear.after(1, ReappearUnit.week));
+        lists.check(line.id, _wall);
+      }
       notes.merge(from, into);
       // The open milk brings Milk back; the struck cheese leaves Cheese
       // struck.

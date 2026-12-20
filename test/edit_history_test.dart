@@ -492,6 +492,8 @@ void main() {
         .firstWhere((l) => l.text == text)
         .id;
     final milk = lineOf('Milk');
+    // A week, as a new Line checked is gone (obf-1356).
+    shop.setReappear(milk, Reappear.after(1, ReappearUnit.week));
     shop.check(milk, deviceWallClock);
     Finder lineField(String shown) => find.descendant(
       of: key('shopping-field-$shown'),

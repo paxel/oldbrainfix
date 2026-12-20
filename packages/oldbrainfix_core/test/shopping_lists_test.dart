@@ -71,7 +71,8 @@ void main() {
 
   group('making one', () {
     test('the first line stays, the others become Lines in their order, '
-        'indented or not, a marked one struck', () {
+        'indented or not, each Once, a marked one checked and so gone '
+        '(obf-1356)', () {
       final note = Notes(ann)
           .capture('Groceries\r\nMilk\n  Eggs\n\tTea\n\n✓ Bread\r   \nApples');
       final lists = ShoppingLists(ann);
@@ -79,14 +80,17 @@ void main() {
       lists.make(note.id);
       expect(Notes(ann).byId(note.id)!.text, 'Groceries');
       expect(Notes(ann).byId(note.id)!.isUnsorted, isFalse);
-      expect(shown(ann, note.id), ['Milk', 'Eggs', 'Tea', 'Apples', '~Bread']);
+      expect(shown(ann, note.id), ['Milk', 'Eggs', 'Tea', 'Apples']);
       final list = lists.byNote(note.id, _wall)!;
-      expect(list.count, 5);
+      expect(list.count, 4);
       expect(list.openCount, 4);
-      expect(list.struckCount, 1);
-      expect(list.lines.map((l) => l.reappear).toSet(), {Reappear.unset});
-      for (final l in list.lines) {
-        expect(ann.current(l.id, ShoppingKeys.reappear), 'none');
+      expect(list.struckCount, 0);
+      expect([for (final l in list.gone) l.text], ['Bread']);
+      expect([...list.lines, ...list.gone].map((l) => l.reappear).toSet(), {
+        Reappear.once,
+      });
+      for (final l in [...list.lines, ...list.gone]) {
+        expect(ann.current(l.id, ShoppingKeys.reappear), 'once');
         expect(ann.current(l.id, ChecklistKeys.indent), isNull);
       }
       expect(lists.isShoppingList(note.id), isTrue);
@@ -104,7 +108,8 @@ void main() {
           .id;
       ShoppingLists(ann).make(note);
       expect(Notes(ann).byId(note)!.text, '**Groceries**');
-      expect(shown(ann, note), ['Milk', 'Eggs', 'Tea', 'Apples', '~Bread']);
+      // Bread, marked, is checked and so gone (obf-1356).
+      expect(shown(ann, note), ['Milk', 'Eggs', 'Tea', 'Apples']);
       // A plain text keeps them as written.
       expect(shown(ann, shopping(ann, 'Shop\n- Milk')), ['- Milk']);
     });
@@ -120,7 +125,8 @@ void main() {
 
       test('every line becomes a Line, and the list has no Name', () {
         final note = typed('Milk\n  Eggs\n\n✓ Bread\nTea');
-        expect(shown(ann, note), ['Milk', 'Eggs', 'Tea', '~Bread']);
+        // Bread, marked, is checked and so gone (obf-1356).
+        expect(shown(ann, note), ['Milk', 'Eggs', 'Tea']);
         expect(name(note), '');
         expect(Notes(ann).byId(note)!.isUnsorted, isFalse);
         expect(ShoppingLists(ann).isShoppingList(note), isTrue);
@@ -361,13 +367,14 @@ void main() {
   });
 
   group('adding', () {
-    test('a new name comes in at the end without a reappear time', () {
+    test('a new name comes in at the end as Once (obf-1356)', () {
       final note = shopping(ann, 'Shop\nMilk');
       final lists = ShoppingLists(ann);
       final tea = lists.add(note, '  Tea\n', _wall);
       expect(shown(ann, note), ['Milk', 'Tea']);
       expect(lineOf(ann, note, 'Tea').id, tea);
-      expect(lineOf(ann, note, 'Tea').reappear, Reappear.unset);
+      expect(lineOf(ann, note, 'Tea').reappear, Reappear.once);
+      expect(ann.current(tea, ShoppingKeys.reappear), 'once');
       expect(() => lists.add(note, '  ', _wall), throwsArgumentError);
     });
 
@@ -413,7 +420,7 @@ void main() {
 
     test('a name it has adds nothing: a struck or gone one comes back in '
         'its place, an open one stays', () {
-      final note = shopping(ann, 'Shop\nMilk\nEggs\nÄpfel\nTea');
+      final note = shopping(ann, 'Shop\nMilk\nEggs\nÄpfel\nTea', weekly: true);
       final lists = ShoppingLists(ann);
       final milk = idOf(ann, note, 'Milk');
       final tea = idOf(ann, note, 'Tea');
@@ -537,7 +544,7 @@ void main() {
 
     test('a struck Line does not move nor goes another before one, and '
         'where a Line is already nothing is written', () {
-      final note = shopping(ann, 'Shop\nMilk\nEggs\nTea\nJam');
+      final note = shopping(ann, 'Shop\nMilk\nEggs\nTea\nJam', weekly: true);
       final lists = ShoppingLists(ann);
       final milk = idOf(ann, note, 'Milk');
       final eggs = idOf(ann, note, 'Eggs');
@@ -565,12 +572,15 @@ void main() {
   group('reappear times (#195)', () {
     Reappear after(int count, ReappearUnit unit) => Reappear.after(count, unit);
 
-    test('a new Line has none: once checked it stays struck, with no day '
-        'back, until a time is set, which counts from its check', () {
+    test('a Line set to none, once checked, stays struck with no day back '
+        'until a time is set, which counts from its check', () {
       final note = shopping(ann, 'Shop\nMilk\nEggs');
       final lists = ShoppingLists(ann);
       final milk = idOf(ann, note, 'Milk');
-      expect(lineOf(ann, note, 'Milk').reappear, Reappear.unset);
+      // A new Line is Once (obf-1356).
+      expect(lineOf(ann, note, 'Milk').reappear, Reappear.once);
+      lists.setReappear(milk, Reappear.unset);
+      expect(ann.current(milk, ShoppingKeys.reappear), 'none');
       lists.check(milk, _wall);
       expect(lineOf(ann, note, 'Milk').struck, isTrue);
       expect(lineOf(ann, note, 'Milk').backOn, isNull);
@@ -810,7 +820,7 @@ void main() {
       expect(shown(ann, note), ['Oat milk', 'Eggs']);
       final before = ann.allEntries().length;
       lists.rename(milk, ' Oat milk ');
-      lists.setReappear(milk, Reappear.unset);
+      lists.setReappear(milk, Reappear.once);
       expect(ann.allEntries().length, before);
       lists.setReappear(milk, Reappear.after(3, ReappearUnit.week));
       expect(
@@ -847,7 +857,7 @@ void main() {
     });
 
     test('back to a plain Note, struck ones marked, and made again afresh', () {
-      final note = shopping(ann, 'Shop\nMilk\nEggs\nTea');
+      final note = shopping(ann, 'Shop\nMilk\nEggs\nTea', weekly: true);
       final lists = ShoppingLists(ann);
       lists.setReappear(idOf(ann, note, 'Tea'), Reappear.once);
       lists.check(idOf(ann, note, 'Tea'), _wall);
@@ -856,12 +866,15 @@ void main() {
       expect(lists.isShoppingList(note), isFalse);
       expect(Notes(ann).byId(note)!.text, 'Shop\nEggs\n✓ Milk');
       lists.make(note);
-      expect(shown(ann, note), ['Eggs', '~Milk']);
-      expect(lineOf(ann, note, 'Milk').reappear, Reappear.unset);
+      // The marked Milk is checked anew as Once, and so gone (obf-1356).
+      expect(shown(ann, note), ['Eggs']);
+      final milk = lists.byNote(note, _wall)!.gone.single;
+      expect(milk.text, 'Milk');
+      expect(milk.reappear, Reappear.once);
     });
 
     test('search finds a Note by its Lines, not by those gone', () {
-      final note = shopping(ann, 'Shop\nOat milk\nEggs');
+      final note = shopping(ann, 'Shop\nOat milk\nEggs', weekly: true);
       expect(Search(ann).notes('MILK').map((n) => n.id), [note]);
       final lists = ShoppingLists(ann);
       lists.check(idOf(ann, note, 'Oat milk'), _wall);
@@ -884,7 +897,7 @@ void main() {
 
     test('every Member checks, brings back and adds Lines; the rest stays '
         'with the author and the Managers', () {
-      final note = shopping(ann, 'Shop\nMilk\nEggs', place: area);
+      final note = shopping(ann, 'Shop\nMilk\nEggs', place: area, weekly: true);
       exchange(ben, ann);
       final lists = ShoppingLists(ben);
       final milk = idOf(ben, note, 'Milk');
@@ -910,7 +923,10 @@ void main() {
       exchange(ben, ann);
       final held = ann.allEntries().map((e) => e.id).toSet();
       expect(held.containsAll([for (final e in forged) e.id]), isTrue);
-      expect(lineOf(ann, note, 'Milk').reappear, Reappear.unset);
+      expect(
+        lineOf(ann, note, 'Milk').reappear,
+        Reappear.after(1, ReappearUnit.week),
+      );
       expect(shown(ann, note), ['Milk', 'Bread', '~Eggs']);
       ann.setRole(
         area,
@@ -982,7 +998,7 @@ void main() {
         store.history(note).where((e) => e.field == field).length;
 
     test('a Checklist becomes a Shopping List of its Lines in their order, '
-        'checked ones struck, flat, the text not touched', () {
+        'checked ones gone as Once (obf-1356), flat, the text not touched', () {
       final note = Notes(ann).capture('Trip\nPassport\n Socks\nTickets').id;
       Checklists(ann).make(note);
       final lists = Checklists(ann);
@@ -991,15 +1007,17 @@ void main() {
       expect(ShoppingLists(ann).maySwitch(note), isTrue);
       ShoppingLists(ann).switchList(note, _wall);
       expect(Checklists(ann).byNote(note), isNull);
-      expect(shown(ann, note), ['Passport', 'Socks', '~Tickets']);
-      expect(lineOf(ann, note, 'Socks').reappear, Reappear.unset);
+      expect(shown(ann, note), ['Passport', 'Socks']);
+      expect(lineOf(ann, note, 'Socks').reappear, Reappear.once);
+      final gone = ShoppingLists(ann).byNote(note, _wall)!.gone.single;
+      expect(gone.text, 'Tickets');
       expect(writes(ann, note, NoteKeys.text), texts, reason: 'no text');
       expect(Notes(ann).byId(note)!.text, 'Trip');
     });
 
     test('a Shopping List becomes a Checklist of the Lines that show, '
         'struck ones checked, gone ones left behind', () {
-      final note = shopping(ann, 'Shop\nMilk\nBread\nEggs');
+      final note = shopping(ann, 'Shop\nMilk\nBread\nEggs', weekly: true);
       final shops = ShoppingLists(ann);
       shops.setReappear(idOf(ann, note, 'Bread'), Reappear.once);
       shops.check(idOf(ann, note, 'Bread'), _wall);
@@ -1045,11 +1063,12 @@ void main() {
         .spawn(note, Schedule(start: Day(2026, 3, 5)))
         .id;
     final day = Occurrence(Day(2026, 3, 5));
-    ShoppingLists(ann).check(idOf(ann, note, 'Milk'), _wall);
+    final milk = idOf(ann, note, 'Milk');
+    ShoppingLists(ann).check(milk, _wall);
     // As a modified app would.
     ann.append(
       routine,
-      ChecklistKeys.checkFor(day, idOf(ann, note, 'Milk')),
+      ChecklistKeys.checkFor(day, milk),
       '2026-03-05T10:30:00.000Z',
     );
     expect(Routines(ann).byId(routine)!.doneAt(day), isNull);
@@ -1096,7 +1115,7 @@ void main() {
         idOf(ann, note, 'Eggs'),
         Reappear.after(2, ReappearUnit.week),
       );
-      ShoppingLists(ann).setReappear(idOf(ann, note, 'Bread'), Reappear.once);
+      ShoppingLists(ann).setReappear(idOf(ann, note, 'Milk'), Reappear.unset);
       ShoppingLists(ann).check(idOf(ann, note, 'Bread'), _wall);
       ShoppingLists(ann).check(idOf(ann, note, 'Milk'), _wall);
       final file = sendNote(ann, note);
@@ -1123,7 +1142,7 @@ void main() {
 
     test('an update adds, renames and takes away the sender\'s Lines and '
         'keeps the receiver\'s own and their checks', () {
-      final note = shopping(ann, 'Shop\nMilk\nEggs');
+      final note = shopping(ann, 'Shop\nMilk\nEggs', weekly: true);
       final got = acceptSentItem(ben, send(note).item)!;
       ShoppingLists(ben).check(idOf(ben, got, 'Eggs'), _wall);
       ShoppingLists(ben).add(got, 'Coffee', _wall);

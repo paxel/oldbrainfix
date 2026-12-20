@@ -1526,6 +1526,8 @@ fn a_list_with_checked_lines_or_a_checked_name_is_refused_with_words() -> TestRe
     let milk = ShoppingLists::new(&store)
         .by_note(&shop, &utc)?
         .ok_or("a list")?;
+    // A week, so the checked Milk stays struck (obf-1356).
+    ShoppingLists::new(&store).set_reappear(&milk.lines[0].id, Reappear::FALLBACK)?;
     ShoppingLists::new(&store).check(&milk.lines[0].id, &utc)?;
     let task = store.open_ai_task()?;
 
@@ -1627,7 +1629,8 @@ fn a_reappear_time_is_set_and_read_as_a_count_and_a_unit() -> TestResult {
             .cloned()
             .unwrap_or_default())
     };
-    assert_eq!(line()?, json!({"kind": "none"}));
+    // A new Line is Once (obf-1356).
+    assert_eq!(line()?, json!({"kind": "once"}));
     for (args, read) in [
         (
             json!({"count": 20, "unit": "week"}),
@@ -1791,9 +1794,10 @@ fn notes_name_their_kind_and_parts() -> TestResult {
             .pointer("/lines/1/group")
             .is_some_and(|g| g.is_string())
     );
+    // A new Line is Once (obf-1356).
     assert_eq!(
         read(&shop)?.pointer("/lines/0/reappear"),
-        Some(&json!({"kind": "none"}))
+        Some(&json!({"kind": "once"}))
     );
     assert_eq!(read(&shop)?.pointer("/agenda"), Some(&json!("count")));
     assert_eq!(read(&trip)?.pointer("/name"), Some(&json!("Trip")));

@@ -141,8 +141,12 @@ fn a_checklist_switches_to_a_shopping_list_of_its_lines_the_text_untouched() -> 
     assert!(shops.may_switch(&note)?);
     shops.switch_list(&note, &wall)?;
     assert!(lists.by_note(&note)?.is_none());
-    assert_eq!(shown(&ann, &note)?, ["Passport", "Socks", "~Tickets"]);
-    assert_eq!(line_of(&ann, &note, "Socks")?.reappear, Reappear::Unset);
+    // Every Line is Once, so the checked Tickets is gone (obf-1356).
+    assert_eq!(shown(&ann, &note)?, ["Passport", "Socks"]);
+    assert_eq!(line_of(&ann, &note, "Socks")?.reappear, Reappear::Once);
+    let list = shops.by_note(&note, &wall)?.ok_or("a Shopping List")?;
+    let gone: Vec<&str> = list.gone().iter().map(|l| l.text.as_str()).collect();
+    assert_eq!(gone, ["Tickets"]);
     assert_eq!(writes(&ann, &note, note_keys::TEXT)?, texts, "no text");
     let made = Notes::new(&ann).by_id(&note)?.ok_or("the Note")?;
     assert_eq!(made.text, "Trip");
@@ -154,6 +158,7 @@ fn a_shopping_list_switches_to_a_checklist_of_the_lines_that_show() -> TestResul
     let clock = Clock::new()?;
     let ann = clock.device(1, "Ann")?;
     let note = shopping(&ann, "Shop\nMilk\nBread\nEggs", None)?;
+    weekly(&ann, &note)?;
     let shops = ShoppingLists::new(&ann);
     shops.set_reappear(&id_of(&ann, &note, "Bread")?, Reappear::Once)?;
     shops.check(&id_of(&ann, &note, "Bread")?, &wall)?;
@@ -204,7 +209,8 @@ fn neither_a_plain_note_nor_a_tally_switches() -> TestResult {
 }
 
 #[test]
-fn the_first_line_stays_and_the_others_become_lines_in_their_order() -> TestResult {
+fn the_first_line_stays_and_the_others_become_lines_in_their_order_each_once_a_marked_one_gone()
+-> TestResult {
     let clock = Clock::new()?;
     let ann = clock.device(1, "Ann")?;
     let note = Notes::new(&ann).capture(
@@ -218,18 +224,19 @@ fn the_first_line_stays_and_the_others_become_lines_in_their_order() -> TestResu
     let made = Notes::new(&ann).by_id(&note.id)?.ok_or("the Note")?;
     assert_eq!(made.text, "Groceries");
     assert!(!made.is_unsorted());
-    assert_eq!(
-        shown(&ann, &note.id)?,
-        ["Milk", "Eggs", "Tea", "Apples", "~Bread"]
-    );
+    // Every Line is Once, so the marked Bread is checked and gone
+    // (obf-1356).
+    assert_eq!(shown(&ann, &note.id)?, ["Milk", "Eggs", "Tea", "Apples"]);
     let list = lists.by_note(&note.id, &wall)?.ok_or("a Shopping List")?;
     assert_eq!(
         (list.count(), list.open_count(), list.struck_count()),
-        (5, 4, 1)
+        (4, 4, 0)
     );
-    for l in &list.lines {
-        assert_eq!(l.reappear, Reappear::Unset);
-        assert_eq!(ann.current(&l.id, keys::REAPPEAR)?.as_deref(), Some("none"));
+    let gone: Vec<&str> = list.gone().iter().map(|l| l.text.as_str()).collect();
+    assert_eq!(gone, ["Bread"]);
+    for l in list.lines.iter().chain(list.gone()) {
+        assert_eq!(l.reappear, Reappear::Once);
+        assert_eq!(ann.current(&l.id, keys::REAPPEAR)?.as_deref(), Some("once"));
         assert_eq!(ann.current(&l.id, checklist_keys::INDENT)?, None);
     }
     assert!(lists.is_shopping_list(&note.id)?);
@@ -253,10 +260,8 @@ fn from_a_formatted_text_the_marks_of_items_and_quotes_go() -> TestResult {
     lists.make(&note.id)?;
     let made = Notes::new(&ann).by_id(&note.id)?.ok_or("the Note")?;
     assert_eq!(made.text, "**Groceries**");
-    assert_eq!(
-        shown(&ann, &note.id)?,
-        ["Milk", "Eggs", "Tea", "Apples", "~Bread"]
-    );
+    // Bread, marked, is checked and so gone (obf-1356).
+    assert_eq!(shown(&ann, &note.id)?, ["Milk", "Eggs", "Tea", "Apples"]);
     // A plain text keeps them as written.
     let plain = Notes::new(&ann).capture("Shop\n- Milk", None, None)?.id;
     lists.make(&plain)?;
@@ -276,7 +281,8 @@ fn typed_text_becomes_lines_unless_its_first_line_looks_like_a_heading() -> Test
     let name =
         |note: &str| -> Made<String> { Ok(Notes::new(&ann).by_id(note)?.ok_or("the Note")?.text) };
     let note = typed("Milk\n  Eggs\n\n✓ Bread\nTea", text_format::PLAIN)?;
-    assert_eq!(shown(&ann, &note)?, ["Milk", "Eggs", "Tea", "~Bread"]);
+    // Bread, marked, is checked and so gone (obf-1356).
+    assert_eq!(shown(&ann, &note)?, ["Milk", "Eggs", "Tea"]);
     assert_eq!(name(&note)?, "");
     assert!(
         !Notes::new(&ann)
@@ -548,13 +554,16 @@ fn how_far_off_a_number_of_days_is() {
 }
 
 #[test]
-fn a_new_line_stays_struck_until_a_time_is_set_which_counts_from_its_check() -> TestResult {
+fn a_line_set_to_none_stays_struck_until_a_time_is_set_which_counts_from_its_check() -> TestResult {
     let clock = Clock::new()?;
     let ann = clock.device(1, "Ann")?;
     let note = shopping(&ann, "Shop\nMilk\nEggs", None)?;
     let lists = ShoppingLists::new(&ann);
     let milk = id_of(&ann, &note, "Milk")?;
-    assert_eq!(line_of(&ann, &note, "Milk")?.reappear, Reappear::Unset);
+    // A new Line is Once (obf-1356).
+    assert_eq!(line_of(&ann, &note, "Milk")?.reappear, Reappear::Once);
+    lists.set_reappear(&milk, Reappear::Unset)?;
+    assert_eq!(ann.current(&milk, keys::REAPPEAR)?.as_deref(), Some("none"));
     lists.check(&milk, &wall)?;
     assert!(line_of(&ann, &note, "Milk")?.struck);
     assert_eq!(line_of(&ann, &note, "Milk")?.back_on, None);
@@ -916,6 +925,7 @@ fn a_struck_line_does_not_move_and_where_a_line_is_already_nothing_is_written() 
     let clock = Clock::new()?;
     let ann = clock.device(1, "Ann")?;
     let note = shopping(&ann, "Shop\nMilk\nEggs\nTea\nJam", None)?;
+    weekly(&ann, &note)?;
     let lists = ShoppingLists::new(&ann);
     let milk = id_of(&ann, &note, "Milk")?;
     let eggs = id_of(&ann, &note, "Eggs")?;
@@ -942,6 +952,7 @@ fn a_name_it_has_adds_nothing_and_brings_a_struck_or_gone_line_back() -> TestRes
     let clock = Clock::new()?;
     let ann = clock.device(1, "Ann")?;
     let note = shopping(&ann, "Shop\nMilk\nEggs\nÄpfel\nTea", None)?;
+    weekly(&ann, &note)?;
     let lists = ShoppingLists::new(&ann);
     let milk = id_of(&ann, &note, "Milk")?;
     let tea = id_of(&ann, &note, "Tea")?;
@@ -970,6 +981,22 @@ fn a_name_it_has_adds_nothing_and_brings_a_struck_or_gone_line_back() -> TestRes
     lists.delete(&rice)?;
     assert_ne!(lists.add(&note, "rice", &wall)?, rice);
     assert!(lists.add(&note, "  ", &wall).is_err());
+    Ok(())
+}
+
+#[test]
+fn a_new_line_added_is_once_obf_1356() -> TestResult {
+    let clock = Clock::new()?;
+    let ann = clock.device(1, "Ann")?;
+    let note = shopping(&ann, "Shop\nMilk", None)?;
+    let lists = ShoppingLists::new(&ann);
+    let tea = lists.add(&note, "  Tea\n", &wall)?;
+    assert_eq!(shown(&ann, &note)?, ["Milk", "Tea"]);
+    assert_eq!(line_of(&ann, &note, "Tea")?.reappear, Reappear::Once);
+    assert_eq!(ann.current(&tea, keys::REAPPEAR)?.as_deref(), Some("once"));
+    // Checked, it is gone.
+    lists.check(&tea, &wall)?;
+    assert_eq!(shown(&ann, &note)?, ["Milk"]);
     Ok(())
 }
 
@@ -1035,7 +1062,8 @@ fn lines_are_renamed_deleted_restored_and_go_back_into_a_plain_note() -> TestRes
     lists.rename(&milk, "Oat milk")?;
     let before = ann.all_entries()?.len();
     lists.rename(&milk, " Oat milk ")?;
-    lists.set_reappear(&milk, Reappear::Unset)?;
+    // A new Line is Once already (obf-1356).
+    lists.set_reappear(&milk, Reappear::Once)?;
     assert_eq!(ann.all_entries()?.len(), before);
     lists.delete(&milk)?;
     assert_eq!(shown(&ann, &note)?, ["Eggs", "Tea"]);
@@ -1043,6 +1071,7 @@ fn lines_are_renamed_deleted_restored_and_go_back_into_a_plain_note() -> TestRes
     lists.restore(&milk)?;
     assert!(lists.restore(&milk).is_err());
     assert_eq!(shown(&ann, &note)?, ["Oat milk", "Eggs", "Tea"]);
+    weekly(&ann, &note)?;
     lists.set_reappear(&id_of(&ann, &note, "Tea")?, Reappear::Once)?;
     lists.check(&id_of(&ann, &note, "Tea")?, &wall)?;
     lists.check(&milk, &wall)?;
@@ -1054,7 +1083,15 @@ fn lines_are_renamed_deleted_restored_and_go_back_into_a_plain_note() -> TestRes
     let plain = Notes::new(&ann).by_id(&note)?.ok_or("the Note")?;
     assert_eq!(plain.text, "Shop\nEggs\n✓ Oat milk");
     lists.make(&note)?;
-    assert_eq!(shown(&ann, &note)?, ["Eggs", "~Oat milk"]);
+    // The marked Oat milk is checked anew as Once, and so gone (obf-1356).
+    assert_eq!(shown(&ann, &note)?, ["Eggs"]);
+    let list = lists.by_note(&note, &wall)?.ok_or("a Shopping List")?;
+    let gone: Vec<(&str, Reappear)> = list
+        .gone()
+        .iter()
+        .map(|l| (l.text.as_str(), l.reappear))
+        .collect();
+    assert_eq!(gone, [("Oat milk", Reappear::Once)]);
     Ok(())
 }
 
@@ -1092,6 +1129,7 @@ fn every_member_checks_and_adds_and_the_rest_stays_with_the_author_and_the_manag
     let area = ann.share(&house.id)?;
     invite(&ann, &ben, &area)?;
     let note = shopping(&ann, "Shop\nMilk\nEggs", Some(&area))?;
+    weekly(&ann, &note)?;
     exchange(&ben, &ann)?;
     let lists = ShoppingLists::new(&ben);
     let milk = id_of(&ben, &note, "Milk")?;
@@ -1122,7 +1160,7 @@ fn every_member_checks_and_adds_and_the_rest_stays_with_the_author_and_the_manag
     exchange(&ben, &ann)?;
     let held: Vec<String> = ann.all_entries()?.iter().map(Entry::id).collect();
     assert!(forged.iter().all(|e| held.contains(&e.id())));
-    assert_eq!(line_of(&ann, &note, "Milk")?.reappear, Reappear::Unset);
+    assert_eq!(line_of(&ann, &note, "Milk")?.reappear, Reappear::FALLBACK);
     assert_eq!(shown(&ann, &note)?, ["Milk", "Bread", "~Eggs"]);
     let grants = ann.grants_of(&area)?.ok_or("the grants")?;
     let person = grants
@@ -1275,7 +1313,7 @@ fn a_sent_shopping_list_carries_its_lines_and_they_arrive_open() -> TestResult {
         &id_of(&ann, &note, "Eggs")?,
         Reappear::After(2, ReappearUnit::Week),
     )?;
-    lists.set_reappear(&id_of(&ann, &note, "Bread")?, Reappear::Once)?;
+    lists.set_reappear(&id_of(&ann, &note, "Milk")?, Reappear::Unset)?;
     lists.check(&id_of(&ann, &note, "Bread")?, &wall)?;
     lists.check(&id_of(&ann, &note, "Milk")?, &wall)?;
     let opened = sent(&ann, &ben, &note)?;
@@ -1313,6 +1351,7 @@ fn an_update_changes_the_senders_lines_and_keeps_the_receivers() -> TestResult {
     let ann = clock.device(1, "Ann")?;
     let ben = clock.device(2, "Ben")?;
     let note = shopping(&ann, "Shop\nMilk\nEggs", None)?;
+    weekly(&ann, &note)?;
     let got = ben
         .accept_sent_item(&sent(&ann, &ben, &note)?.item, false)?
         .ok_or("accepted")?;
@@ -1847,7 +1886,10 @@ fn a_voice_capture_adds_the_items_said_once_its_transcript_comes_once() -> TestR
     assert_eq!(read.text, extracted(said));
 
     // Struck, and transcribed again: it stays struck.
-    lists.check(&id_of(&store, &list, "Butter")?, &wall)?;
+    let butter = id_of(&store, &list, "Butter")?;
+    // A time set, as a new Line is Once (obf-1356).
+    lists.set_reappear(&butter, Reappear::FALLBACK)?;
+    lists.check(&butter, &wall)?;
     notes.set_transcript(&voice.id, &hash, "Butter und Tee")?;
     assert!(
         lists
@@ -1931,6 +1973,8 @@ fn a_voice_capture_brings_back_the_struck_lines_its_typed_text_and_text_read_out
     let list = shopping(&store, "Groceries\nFlour", None)?;
     for text in ["Milk", "Eggs"] {
         let line = lists.add(&list, text, &wall)?;
+        // A time set, as a new Line is Once (obf-1356).
+        lists.set_reappear(&line, Reappear::FALLBACK)?;
         lists.check(&line, &wall)?;
     }
     assert_eq!(shown(&store, &list)?, ["Flour", "~Milk", "~Eggs"]);

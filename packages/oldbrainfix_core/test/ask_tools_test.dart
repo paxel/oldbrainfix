@@ -320,7 +320,8 @@ void main() {
     expect(at(run, ['tally', 'fields', 0, 'target']), 5.0);
     expect(at(trip, ['lines', 1, 'text']), 'Socks');
     expect(at(trip, ['lines', 1, 'group']), isA<String>());
-    expect(at(shop, ['lines', 0, 'reappear']), {'kind': 'none'});
+    // A new Line is Once (obf-1356).
+    expect(at(shop, ['lines', 0, 'reappear']), {'kind': 'once'});
     expect(at(shop, ['agenda']), 'count');
     expect(at(trip, ['name']), 'Trip');
     expect(at(trip, ['description']), '');

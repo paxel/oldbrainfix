@@ -282,7 +282,10 @@ fn junk_is_empty_notes_and_lists_and_checklists_all_checked() -> TestResult {
     checklists.add(&open, "Socks", None, false)?;
     let struck = capture(&store, "Groceries", None)?;
     shopping.make(&struck)?;
-    shopping.check(&shopping.add(&struck, "Milk", &wall)?, &wall)?;
+    let milk = shopping.add(&struck, "Milk", &wall)?;
+    // A time set, as a new Line is Once (obf-1356): Milk stays struck.
+    shopping.set_reappear(&milk, crate::shopping_lists::Reappear::FALLBACK)?;
+    shopping.check(&milk, &wall)?;
     let reminded = capture(&store, "", None)?;
     let once = Schedule {
         start: Day::new(2026, 11, 20),

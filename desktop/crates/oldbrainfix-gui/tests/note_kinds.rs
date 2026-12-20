@@ -26,7 +26,8 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::{Harness, Node};
 use oldbrainfix_core::notes::keys as note_keys;
 use oldbrainfix_core::{
-    Checklists, Notes, OwnProfile, Places, ShoppingLists, SigningKey, Store, Tallies,
+    Checklists, Notes, OwnProfile, Places, Reappear, ReappearUnit, ShoppingLists, SigningKey,
+    Store, Tallies,
 };
 use oldbrainfix_gui::{App, Selection};
 
@@ -353,7 +354,7 @@ fn the_kind_badge_changes_the_kind_the_lines_carried_over() -> TestResult {
     assert!(shows(&harness, "Kind: Checklist"));
     assert_eq!(name_field(&harness).value().as_deref(), Some("Packing"));
     // A Checklist becomes a Shopping List, its Lines carried over, a
-    // checked one checked.
+    // checked one gone, as a new Line is Once (obf-1356).
     Checklists::new(&store).check(&list.lines[1].id)?;
     harness.state_mut().close_note();
     harness.state_mut().select_note(&id);
@@ -378,7 +379,14 @@ fn the_kind_badge_changes_the_kind_the_lines_carried_over() -> TestResult {
         .iter()
         .map(|l| (l.text.as_str(), l.struck))
         .collect();
-    assert_eq!(lines, [("Passport", false), ("Ticket", true)]);
+    assert_eq!(lines, [("Passport", false)]);
+    assert_eq!(
+        list.gone()
+            .iter()
+            .map(|l| l.text.as_str())
+            .collect::<Vec<_>>(),
+        ["Ticket"]
+    );
     assert!(shows(&harness, "Kind: Shopping List"));
     // Each Line once, in its new list.
     assert_eq!(
@@ -394,7 +402,8 @@ fn the_kind_badge_changes_the_kind_the_lines_carried_over() -> TestResult {
     pick(&mut harness, "Checklist");
     let list = Checklists::new(&store).by_note(&id)?.ok_or("a Checklist")?;
     let lines: Vec<&str> = list.lines.iter().map(|l| l.text.as_str()).collect();
-    assert_eq!(lines, ["Passport", "Ticket"]);
+    // The gone Ticket is left behind (obf-1356).
+    assert_eq!(lines, ["Passport"]);
     // And a plain Note again, its one field holding the whole text.
     click(&mut harness, "Kind: Checklist")?;
     pick(&mut harness, "Plain Note");
@@ -604,6 +613,8 @@ fn add_a_line_starts_a_new_line_at_the_end_of_a_checklist_before_the_struck_ones
         } else {
             let lists = ShoppingLists::new(&store);
             let done = lists.add(&id, "Tent", &wall)?;
+            // A week, as a new Line checked is gone (obf-1356).
+            lists.set_reappear(&done, Reappear::After(1, ReappearUnit::Week))?;
             lists.check(&done, &wall)?;
         }
         let lines = |store: &Store| -> Result<Vec<String>, Box<dyn std::error::Error>> {

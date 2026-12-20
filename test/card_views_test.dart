@@ -561,7 +561,10 @@ void main() {
       final id = notes.capture('Groceries').id;
       final lists = ShoppingLists(store)..make(id);
       final milk = lists.add(id, 'Milk', deviceWallClock);
-      lists.check(milk, deviceWallClock);
+      // A week, as a new Line checked is gone (obf-1356).
+      lists
+        ..setReappear(milk, Reappear.after(1, ReappearUnit.week))
+        ..check(milk, deviceWallClock);
       await start(tester);
       await openAllNotes(tester);
 
@@ -619,8 +622,10 @@ void main() {
       final id = notes.capture('Groceries').id;
       final lists = ShoppingLists(store)..make(id);
       final milk = lists.add(id, 'Milk', deviceWallClock);
+      // A week, as a new Line checked is gone (obf-1356).
       lists
         ..add(id, 'Bread', deviceWallClock)
+        ..setReappear(milk, Reappear.after(1, ReappearUnit.week))
         ..check(milk, deviceWallClock);
       await start(tester);
       await openAllNotes(tester);

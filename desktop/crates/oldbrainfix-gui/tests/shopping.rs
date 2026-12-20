@@ -373,6 +373,8 @@ fn struck_lines_show_the_soonest_back_first_with_when_beside_and_a_tick_waits_in
         ("Milk", Reappear::After(3, ReappearUnit::Week)),
         ("Bread", Reappear::After(1, ReappearUnit::Week)),
         ("Apples", Reappear::After(1, ReappearUnit::Day)),
+        // Tea without a time, as a new Line is Once (obf-1356).
+        ("Tea", Reappear::Unset),
     ] {
         lists.set_reappear(&line_id(&store, &note, text)?, time)?;
     }
@@ -449,6 +451,8 @@ fn enter_adds_a_line_where_it_was_typed_and_a_name_there_brings_its_line_back() 
     let (store, note, _) = with_note()?;
     let lists = ShoppingLists::new(&store);
     lists.make(&note)?;
+    // A week, as a new Line checked is gone (obf-1356).
+    weekly(&store, &note)?;
     lists.check(&line_id(&store, &note, "Bread")?, &utc)?;
     let mut harness = window(&store, Some(&note));
     // No field and no "Add" at the top: the Lines are typed in place.
@@ -517,6 +521,8 @@ fn enter_mid_line_moves_the_rest_down_and_backspace_at_the_start_joins() -> Test
     // and the Line joined goes, its checks staying in the log.
     let lists = ShoppingLists::new(&store);
     let butter = line_id(&store, &note, "Butter")?;
+    // A week, as a new Line checked is gone (obf-1356).
+    lists.set_reappear(&butter, Reappear::After(1, ReappearUnit::Week))?;
     lists.check(&butter, &utc)?;
     harness.run();
     press(&mut harness, egui::Key::Home);
@@ -552,7 +558,13 @@ fn a_new_list_starts_with_one_line_and_keeps_the_order_typed_the_next_time() -> 
     to_end_of(&mut harness, "Leeks")?;
     press(&mut harness, egui::Key::Enter);
     type_line(&mut harness, "Eggs");
-    // Checked in the editor, a Line stays in its row while it is open.
+    // Checked in the editor, a Line stays in its row while it is open. A
+    // week, as a new Line checked is gone (obf-1356).
+    lists.set_reappear(
+        &line_id(&store, &note, "Pears")?,
+        Reappear::After(1, ReappearUnit::Week),
+    )?;
+    harness.run();
     tick(&mut harness, "Pears")?;
     assert_eq!(rows(&harness), ["Leeks", "Eggs", "Pears", "Cheese"]);
     harness.state_mut().select_note(&other);
@@ -617,6 +629,8 @@ fn with_struck_bread() -> Result<Opened, Box<dyn std::error::Error>> {
     let lists = ShoppingLists::new(&store);
     lists.make(&note)?;
     lists.add(&note, "Tea", &utc)?;
+    // A week, as a new Line checked is gone (obf-1356).
+    weekly(&store, &note)?;
     lists.check(&line_id(&store, &note, "Bread")?, &utc)?;
     let harness = window(&store, Some(&note));
     Ok((store, note, harness))
@@ -686,6 +700,8 @@ fn alt_up_alt_down_and_the_menu_move_an_open_line_among_the_open_ones() -> TestR
 fn a_line_checked_in_the_editor_stays_in_its_row_as_others_move_past_it() -> TestResult {
     let (store, note, _) = with_note()?;
     ShoppingLists::new(&store).make(&note)?;
+    // A week, as a new Line checked is gone (obf-1356).
+    weekly(&store, &note)?;
     let mut harness = window(&store, Some(&note));
     tick(&mut harness, "Bread")?;
     assert_eq!(rows(&harness), ["Milk", "Bread", "Apples"]);
@@ -830,8 +846,8 @@ fn the_line_badge_sets_the_reappear_time_and_the_menu_deletes_for_good() -> Test
     let (store, note, _) = with_note()?;
     ShoppingLists::new(&store).make(&note)?;
     let mut harness = window(&store, Some(&note));
-    // A new Line has none (#195).
-    assert_eq!(badges(&harness), ["Reappear time: None"; 3]);
+    // A new Line is Once (#195, obf-1356).
+    assert_eq!(badges(&harness), ["Reappear time: Once"; 3]);
     click_badge(&mut harness, 0)?;
     assert!(shows(&harness, "Reappear time"));
     for label in ["None", "Once", "After"] {
@@ -913,13 +929,14 @@ fn a_line_just_typed_has_its_menu_once_it_holds_text_and_each_entry_stores_it_fi
     assert!(!shows(&harness, "More: "));
     type_line(&mut harness, "Tea");
     assert_eq!(list(&harness, &note)?.count(), 3);
+    // None, as a new Line is Once already (obf-1356).
     click_badge(&mut harness, 3)?;
-    click(&mut harness, "Once")?;
+    click(&mut harness, "None")?;
     click(&mut harness, "Close")?;
     let tea = line_id(&store, &note, "Tea")?;
     assert_eq!(
         list(&harness, &note)?.line(&tea).ok_or("Tea")?.reappear,
-        Reappear::Once
+        Reappear::Unset
     );
 
     to_end_of(&mut harness, "Tea")?;
@@ -933,10 +950,44 @@ fn a_line_just_typed_has_its_menu_once_it_holds_text_and_each_entry_stores_it_fi
 }
 
 #[test]
+fn a_line_added_shows_once_and_checking_it_makes_it_gone() -> TestResult {
+    let (store, note, _) = with_note()?;
+    ShoppingLists::new(&store).make(&note)?;
+    let other = Notes::new(&store).capture("Other", None, None)?.id;
+    let mut harness = window(&store, Some(&note));
+    to_end_of(&mut harness, "Apples")?;
+    press(&mut harness, egui::Key::Enter);
+    type_line(&mut harness, "Tea");
+    // Not stored yet, its badge shows Once already (obf-1356).
+    assert_eq!(list(&harness, &note)?.count(), 3);
+    assert_eq!(badges(&harness)[3], "Reappear time: Once");
+    press(&mut harness, egui::Key::Enter);
+    let tea = line_id(&store, &note, "Tea")?;
+    assert_eq!(
+        list(&harness, &note)?.line(&tea).ok_or("Tea")?.reappear,
+        Reappear::Once
+    );
+    // Checked, it is gone: not struck at the end, shown nowhere.
+    tick(&mut harness, "Tea")?;
+    assert_eq!(texts(&harness, &note)?, ["Milk", "Bread", "Apples"]);
+    assert!(list(&harness, &note)?.gone().iter().any(|l| l.id == tea));
+    harness.state_mut().select_note(&other);
+    harness.run();
+    harness.state_mut().select_note(&note);
+    harness.run();
+    assert_eq!(rows(&harness), ["Milk", "Bread", "Apples"]);
+    assert!(boxes(&harness, "Tea").is_empty());
+    assert!(!shows_part(&harness, "struck through"));
+    Ok(())
+}
+
+#[test]
 fn back_to_a_plain_note_marks_the_struck_lines() -> TestResult {
     let (store, note, _) = with_note()?;
     let lists = ShoppingLists::new(&store);
     lists.make(&note)?;
+    // A week, as a new Line checked is gone (obf-1356).
+    weekly(&store, &note)?;
     lists.check(&line_id(&store, &note, "Bread")?, &utc)?;
     let mut harness = window(&store, Some(&note));
     // In the Note dialog's kind badge (#160).
@@ -1029,6 +1080,8 @@ fn shared() -> Result<Shared, Box<dyn std::error::Error>> {
     let house = Places::new(&ann).add_area("Household")?;
     let note = Notes::new(&ann).capture(SHOPPING, Some(&house.id), None)?;
     ShoppingLists::new(&ann).make(&note.id)?;
+    // A week, as a new Line checked is gone (obf-1356).
+    weekly(&ann, &note.id)?;
     let area = ann.share(&house.id)?;
     let request = sync_request_as(
         &ben,
@@ -1076,9 +1129,10 @@ fn a_member_checks_and_adds_lines_but_changes_only_their_own() -> TestResult {
     // His own Line is his to change, in place too.
     assert!(shows(&harness, "More: Water"));
     assert!(line_field(&harness, "Water").is_ok());
-    // His badge of Ann's Lines only shows; his own opens its dialog.
-    assert_eq!(badges(&harness), ["Reappear time: None"]);
-    assert!(harness.query_all_by_label("Reappear time: None").count() > 3);
+    // His badge of Ann's Lines only shows; his own opens its dialog. His
+    // new Line is Once (obf-1356).
+    assert_eq!(badges(&harness), ["Reappear time: Once"]);
+    assert!(harness.query_all_by_label("Reappear time: 1 week").count() >= 3);
     click_badge(&mut harness, 0)?;
     assert!(shows(&harness, "After"));
     click(&mut harness, "Close")?;
@@ -1180,7 +1234,8 @@ fn an_update_that_makes_a_shopping_list_says_so_and_shows_each_reappear_time() -
 
     let lists = ShoppingLists::new(&ann);
     lists.make(&note.id)?;
-    lists.set_reappear(&line_id(&ann, &note.id, "Bread")?, Reappear::Once)?;
+    // None on Bread, as a new Line is Once (obf-1356).
+    lists.set_reappear(&line_id(&ann, &note.id, "Bread")?, Reappear::Unset)?;
     let update = dir.path().join("update.oldbrain");
     std::fs::write(&update, ann.send_note(&note.id, None, false)?)?;
     drop_file(&mut harness, &update);
@@ -1190,10 +1245,10 @@ fn an_update_that_makes_a_shopping_list_says_so_and_shows_each_reappear_time() -
     for line in ["Milk", "Bread", "Apples"] {
         assert!(!boxes(&harness, line).is_empty(), "{line}");
     }
-    assert!(shows_part(&harness, "Reappear time: Once"));
+    assert!(shows_part(&harness, "Reappear time: None"));
     assert_eq!(
         harness
-            .query_all_by_label_contains("Reappear time: None")
+            .query_all_by_label_contains("Reappear time: Once")
             .count(),
         2
     );

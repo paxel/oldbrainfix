@@ -357,6 +357,20 @@ fn plan() -> Result<Plan, Box<dyn std::error::Error>> {
 #[test]
 fn a_tally_part_takes_its_entries_and_a_shopping_lists_lines_tick() -> TestResult {
     let (store, plan, pages, groceries) = plan()?;
+    // A week on Milk, as a new Line checked is gone (obf-1356).
+    let lists = ShoppingLists::new(&store);
+    let milk = lists
+        .by_note(&groceries, &utc)?
+        .ok_or("a Shopping List")?
+        .lines
+        .into_iter()
+        .find(|l| l.text == "Milk")
+        .ok_or("Milk")?
+        .id;
+    lists.set_reappear(
+        &milk,
+        oldbrainfix_core::Reappear::After(1, oldbrainfix_core::ReappearUnit::Week),
+    )?;
     // Over All Notes, whose detailed cards show the same Tally.
     let mut harness = window(&store, &plan);
     assert!(in_order(&harness, &["Pages read", "Groceries"])?);

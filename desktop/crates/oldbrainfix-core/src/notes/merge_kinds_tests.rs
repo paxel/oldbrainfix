@@ -11,7 +11,7 @@ use chrono::NaiveDateTime;
 use super::*;
 use crate::checklists::tests::{exchange as sync_with, invite};
 use crate::checklists::{Checklists, keys as line_keys};
-use crate::shopping_lists::ShoppingLists;
+use crate::shopping_lists::{Reappear, ShoppingLists};
 use crate::signing::SigningKey;
 use crate::store::tests::ticking;
 use crate::text_boxes::BoxState;
@@ -260,11 +260,17 @@ fn a_shopping_list_gives_the_names_the_target_has_not() -> TestResult {
     let into = shopping(&ann, "Groceries\nMilk\nBread\nCheese", None)?;
     let from = shopping(&ann, "Market\nmilk \nEggs\nBREAD\ncheese", None)?;
     let target = lists.by_note(&into, &wall)?.ok_or("a list")?;
-    for i in [0, 2] {
-        lists.check(&target.lines.get(i).ok_or("a Line")?.id, &wall)?;
-    }
     let source = lists.by_note(&from, &wall)?.ok_or("a list")?;
-    lists.check(&source.lines.get(3).ok_or("a Line")?.id, &wall)?;
+    // A time set, as a new Line is Once (obf-1356).
+    for line in [
+        target.lines.first(),
+        target.lines.get(2),
+        source.lines.get(3),
+    ] {
+        let id = &line.ok_or("a Line")?.id;
+        lists.set_reappear(id, Reappear::FALLBACK)?;
+        lists.check(id, &wall)?;
+    }
     notes.merge(&from, &into)?;
     // The open milk brings Milk back; the struck cheese leaves Cheese
     // struck.

@@ -538,7 +538,10 @@ void main() {
       final id = notes.capture('Trip\nPassport\nTickets').id;
       final lists = ShoppingLists(store)..make(id);
       final passport = lists.byNote(id, deviceWallClock)!.lines.first.id;
-      lists.check(passport, deviceWallClock);
+      // A week, as a new Line checked is gone (obf-1356).
+      lists
+        ..setReappear(passport, Reappear.after(1, ReappearUnit.week))
+        ..check(passport, deviceWallClock);
       final tickets = lists
           .byNote(id, deviceWallClock)!
           .lines
@@ -551,6 +554,9 @@ void main() {
         tester.getTopLeft(struck).dy,
         greaterThanOrEqualTo(tester.getBottomLeft(open).dy),
       );
+      // The struck Line's day back makes the list longer (obf-1356).
+      await tester.ensureVisible(key('shopping-add-line'));
+      await tester.pumpAndSettle();
       await tap(tester, key('shopping-add-line'));
       final typed = lineField('shopping', 'new-1');
       expect(

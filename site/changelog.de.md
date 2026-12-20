@@ -28,6 +28,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Ticks zeigen, Vor KI verborgen, Favorit und die Frosch-Plakette schalten mit einem Tippen um, ohne Dialog. ([obf-1347](https://github.com/paxel/oldbrainfix/issues/683))
 - Fragen wählt sein Modell und schaltet Änderungen an deinen Notizen mit zwei Plaketten über der Frage ein oder aus; auch der Desktop bekommt den Schalter. ([obf-1346](https://github.com/paxel/oldbrainfix/issues/682))
 - Das Kompendium zeigt Bilder der Handy- und Desktop-Bildschirme, die es beschreibt, hell und dunkel. ([obf-1344](https://github.com/paxel/oldbrainfix/issues/680))
+- Eine neue Zeile einer Einkaufsliste beginnt mit Einmal und ist abgehakt weg; eine andere Wiederkehr stellst du an ihrer Plakette ein. ([obf-1356](https://github.com/paxel/oldbrainfix/issues/692))
 
 ### Behoben
 

@@ -6776,7 +6776,7 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 week} other{{count} weeks}}'**
   String shoppingWeeks(int count);
 
-  /// Reappear time of a Line without one (#195): once checked it stays struck through until a time is set. What a new Line has.
+  /// Reappear time of a Line without one (#195): once checked it stays struck through until a time is set. A new Line is Once instead (obf-1356).
   ///
   /// In en, this message translates to:
   /// **'None'**

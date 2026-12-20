@@ -9,11 +9,11 @@
             {
               "id": "line:0000000000000000000000000000002c",
               "text": "Milk",
-              "reappear": "none",
+              "reappear": "1w",
               "struck": true,
-              "checkedAt": "2026-01-02T10:03:27.000Z",
-              "backOn": null,
-              "backIn": null,
+              "checkedAt": "2026-01-02T10:03:28.000Z",
+              "backOn": "2026-01-09",
+              "backIn": "2d",
               "cameBackOn": null,
               "order": "V"
             }
@@ -45,11 +45,11 @@
             {
               "id": "line:0000000000000000000000000000002c",
               "text": "Milk",
-              "reappear": "none",
+              "reappear": "1w",
               "struck": true,
-              "checkedAt": "2026-01-02T10:03:27.000Z",
-              "backOn": null,
-              "backIn": null,
+              "checkedAt": "2026-01-02T10:03:28.000Z",
+              "backOn": "2026-01-09",
+              "backIn": "1d",
               "cameBackOn": null,
               "order": "V"
             }
@@ -81,11 +81,11 @@
             {
               "id": "line:0000000000000000000000000000002c",
               "text": "Milk",
-              "reappear": "none",
+              "reappear": "1w",
               "struck": true,
-              "checkedAt": "2026-01-02T10:03:27.000Z",
-              "backOn": null,
-              "backIn": null,
+              "checkedAt": "2026-01-02T10:03:28.000Z",
+              "backOn": "2026-01-09",
+              "backIn": "1d",
               "cameBackOn": null,
               "order": "V"
             }
@@ -117,32 +117,80 @@
             {
               "id": "line:0000000000000000000000000000002c",
               "text": "Milk",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-02T10:03:27.000Z",
+              "reappear": "1w",
+              "struck": false,
+              "checkedAt": "2026-01-02T10:03:28.000Z",
               "backOn": null,
               "backIn": null,
-              "cameBackOn": null,
+              "cameBackOn": "2026-01-09",
               "order": "V"
             }
           ],
           "count": 1,
-          "openCount": 0,
-          "struckCount": 1
+          "openCount": 1,
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:0000000000000000000000000000002a": "Groceries\n✓ Milk"
+        "note:0000000000000000000000000000002a": "Groceries\nMilk"
       },
       "agenda": {
-        "none": [],
-        "lines": [],
-        "back": [],
-        "open": [],
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "lines",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
         "off": [],
-        "sideways": []
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ]
       },
-      "checkedToday": []
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000002a",
+          "shows": "count",
+          "lines": [
+            "line:0000000000000000000000000000002c"
+          ]
+        }
+      ]
     },
     {
       "now": "2026-01-14T22:59:59.000Z",
@@ -153,32 +201,80 @@
             {
               "id": "line:0000000000000000000000000000002c",
               "text": "Milk",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-02T10:03:27.000Z",
+              "reappear": "1w",
+              "struck": false,
+              "checkedAt": "2026-01-02T10:03:28.000Z",
               "backOn": null,
               "backIn": null,
-              "cameBackOn": null,
+              "cameBackOn": "2026-01-09",
               "order": "V"
             }
           ],
           "count": 1,
-          "openCount": 0,
-          "struckCount": 1
+          "openCount": 1,
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:0000000000000000000000000000002a": "Groceries\n✓ Milk"
+        "note:0000000000000000000000000000002a": "Groceries\nMilk"
       },
       "agenda": {
-        "none": [],
-        "lines": [],
-        "back": [],
-        "open": [],
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "lines",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
         "off": [],
-        "sideways": []
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ]
       },
-      "checkedToday": []
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000002a",
+          "shows": "count",
+          "lines": [
+            "line:0000000000000000000000000000002c"
+          ]
+        }
+      ]
     },
     {
       "now": "2026-01-14T23:00:00.000Z",
@@ -189,32 +285,80 @@
             {
               "id": "line:0000000000000000000000000000002c",
               "text": "Milk",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-02T10:03:27.000Z",
+              "reappear": "1w",
+              "struck": false,
+              "checkedAt": "2026-01-02T10:03:28.000Z",
               "backOn": null,
               "backIn": null,
-              "cameBackOn": null,
+              "cameBackOn": "2026-01-09",
               "order": "V"
             }
           ],
           "count": 1,
-          "openCount": 0,
-          "struckCount": 1
+          "openCount": 1,
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:0000000000000000000000000000002a": "Groceries\n✓ Milk"
+        "note:0000000000000000000000000000002a": "Groceries\nMilk"
       },
       "agenda": {
-        "none": [],
-        "lines": [],
-        "back": [],
-        "open": [],
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "lines",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
         "off": [],
-        "sideways": []
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ]
       },
-      "checkedToday": []
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000002a",
+          "shows": "count",
+          "lines": [
+            "line:0000000000000000000000000000002c"
+          ]
+        }
+      ]
     },
     {
       "now": "2026-01-21T23:00:00.000Z",
@@ -225,32 +369,80 @@
             {
               "id": "line:0000000000000000000000000000002c",
               "text": "Milk",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-02T10:03:27.000Z",
+              "reappear": "1w",
+              "struck": false,
+              "checkedAt": "2026-01-02T10:03:28.000Z",
               "backOn": null,
               "backIn": null,
-              "cameBackOn": null,
+              "cameBackOn": "2026-01-09",
               "order": "V"
             }
           ],
           "count": 1,
-          "openCount": 0,
-          "struckCount": 1
+          "openCount": 1,
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:0000000000000000000000000000002a": "Groceries\n✓ Milk"
+        "note:0000000000000000000000000000002a": "Groceries\nMilk"
       },
       "agenda": {
-        "none": [],
-        "lines": [],
-        "back": [],
-        "open": [],
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "lines",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
         "off": [],
-        "sideways": []
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ]
       },
-      "checkedToday": []
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000002a",
+          "shows": "count",
+          "lines": [
+            "line:0000000000000000000000000000002c"
+          ]
+        }
+      ]
     },
     {
       "now": "2026-01-28T23:00:00.000Z",
@@ -261,32 +453,80 @@
             {
               "id": "line:0000000000000000000000000000002c",
               "text": "Milk",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-02T10:03:27.000Z",
+              "reappear": "1w",
+              "struck": false,
+              "checkedAt": "2026-01-02T10:03:28.000Z",
               "backOn": null,
               "backIn": null,
-              "cameBackOn": null,
+              "cameBackOn": "2026-01-09",
               "order": "V"
             }
           ],
           "count": 1,
-          "openCount": 0,
-          "struckCount": 1
+          "openCount": 1,
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:0000000000000000000000000000002a": "Groceries\n✓ Milk"
+        "note:0000000000000000000000000000002a": "Groceries\nMilk"
       },
       "agenda": {
-        "none": [],
-        "lines": [],
-        "back": [],
-        "open": [],
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "lines",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
         "off": [],
-        "sideways": []
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ]
       },
-      "checkedToday": []
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000002a",
+          "shows": "count",
+          "lines": [
+            "line:0000000000000000000000000000002c"
+          ]
+        }
+      ]
     },
     {
       "now": "2026-01-31T22:59:59.000Z",
@@ -297,32 +537,80 @@
             {
               "id": "line:0000000000000000000000000000002c",
               "text": "Milk",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-02T10:03:27.000Z",
+              "reappear": "1w",
+              "struck": false,
+              "checkedAt": "2026-01-02T10:03:28.000Z",
               "backOn": null,
               "backIn": null,
-              "cameBackOn": null,
+              "cameBackOn": "2026-01-09",
               "order": "V"
             }
           ],
           "count": 1,
-          "openCount": 0,
-          "struckCount": 1
+          "openCount": 1,
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:0000000000000000000000000000002a": "Groceries\n✓ Milk"
+        "note:0000000000000000000000000000002a": "Groceries\nMilk"
       },
       "agenda": {
-        "none": [],
-        "lines": [],
-        "back": [],
-        "open": [],
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "lines",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
         "off": [],
-        "sideways": []
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ]
       },
-      "checkedToday": []
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000002a",
+          "shows": "count",
+          "lines": [
+            "line:0000000000000000000000000000002c"
+          ]
+        }
+      ]
     },
     {
       "now": "2026-01-31T23:00:00.000Z",
@@ -333,32 +621,80 @@
             {
               "id": "line:0000000000000000000000000000002c",
               "text": "Milk",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-02T10:03:27.000Z",
+              "reappear": "1w",
+              "struck": false,
+              "checkedAt": "2026-01-02T10:03:28.000Z",
               "backOn": null,
               "backIn": null,
-              "cameBackOn": null,
+              "cameBackOn": "2026-01-09",
               "order": "V"
             }
           ],
           "count": 1,
-          "openCount": 0,
-          "struckCount": 1
+          "openCount": 1,
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:0000000000000000000000000000002a": "Groceries\n✓ Milk"
+        "note:0000000000000000000000000000002a": "Groceries\nMilk"
       },
       "agenda": {
-        "none": [],
-        "lines": [],
-        "back": [],
-        "open": [],
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "lines",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
         "off": [],
-        "sideways": []
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ]
       },
-      "checkedToday": []
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000002a",
+          "shows": "count",
+          "lines": [
+            "line:0000000000000000000000000000002c"
+          ]
+        }
+      ]
     },
     {
       "now": "2026-02-02T23:00:00.000Z",
@@ -369,32 +705,80 @@
             {
               "id": "line:0000000000000000000000000000002c",
               "text": "Milk",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-02T10:03:27.000Z",
+              "reappear": "1w",
+              "struck": false,
+              "checkedAt": "2026-01-02T10:03:28.000Z",
               "backOn": null,
               "backIn": null,
-              "cameBackOn": null,
+              "cameBackOn": "2026-01-09",
               "order": "V"
             }
           ],
           "count": 1,
-          "openCount": 0,
-          "struckCount": 1
+          "openCount": 1,
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:0000000000000000000000000000002a": "Groceries\n✓ Milk"
+        "note:0000000000000000000000000000002a": "Groceries\nMilk"
       },
       "agenda": {
-        "none": [],
-        "lines": [],
-        "back": [],
-        "open": [],
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "lines",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
         "off": [],
-        "sideways": []
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ]
       },
-      "checkedToday": []
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000002a",
+          "shows": "count",
+          "lines": [
+            "line:0000000000000000000000000000002c"
+          ]
+        }
+      ]
     },
     {
       "now": "2026-02-27T23:00:00.000Z",
@@ -405,32 +789,80 @@
             {
               "id": "line:0000000000000000000000000000002c",
               "text": "Milk",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-02T10:03:27.000Z",
+              "reappear": "1w",
+              "struck": false,
+              "checkedAt": "2026-01-02T10:03:28.000Z",
               "backOn": null,
               "backIn": null,
-              "cameBackOn": null,
+              "cameBackOn": "2026-01-09",
               "order": "V"
             }
           ],
           "count": 1,
-          "openCount": 0,
-          "struckCount": 1
+          "openCount": 1,
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:0000000000000000000000000000002a": "Groceries\n✓ Milk"
+        "note:0000000000000000000000000000002a": "Groceries\nMilk"
       },
       "agenda": {
-        "none": [],
-        "lines": [],
-        "back": [],
-        "open": [],
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "lines",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
         "off": [],
-        "sideways": []
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ]
       },
-      "checkedToday": []
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000002a",
+          "shows": "count",
+          "lines": [
+            "line:0000000000000000000000000000002c"
+          ]
+        }
+      ]
     },
     {
       "now": "2026-03-13T23:00:00.000Z",
@@ -441,32 +873,80 @@
             {
               "id": "line:0000000000000000000000000000002c",
               "text": "Milk",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-02T10:03:27.000Z",
+              "reappear": "1w",
+              "struck": false,
+              "checkedAt": "2026-01-02T10:03:28.000Z",
               "backOn": null,
               "backIn": null,
-              "cameBackOn": null,
+              "cameBackOn": "2026-01-09",
               "order": "V"
             }
           ],
           "count": 1,
-          "openCount": 0,
-          "struckCount": 1
+          "openCount": 1,
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:0000000000000000000000000000002a": "Groceries\n✓ Milk"
+        "note:0000000000000000000000000000002a": "Groceries\nMilk"
       },
       "agenda": {
-        "none": [],
-        "lines": [],
-        "back": [],
-        "open": [],
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "lines",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
         "off": [],
-        "sideways": []
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ]
       },
-      "checkedToday": []
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000002a",
+          "shows": "count",
+          "lines": [
+            "line:0000000000000000000000000000002c"
+          ]
+        }
+      ]
     },
     {
       "now": "2027-01-30T23:00:00.000Z",
@@ -477,32 +957,80 @@
             {
               "id": "line:0000000000000000000000000000002c",
               "text": "Milk",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-02T10:03:27.000Z",
+              "reappear": "1w",
+              "struck": false,
+              "checkedAt": "2026-01-02T10:03:28.000Z",
               "backOn": null,
               "backIn": null,
-              "cameBackOn": null,
+              "cameBackOn": "2026-01-09",
               "order": "V"
             }
           ],
           "count": 1,
-          "openCount": 0,
-          "struckCount": 1
+          "openCount": 1,
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:0000000000000000000000000000002a": "Groceries\n✓ Milk"
+        "note:0000000000000000000000000000002a": "Groceries\nMilk"
       },
       "agenda": {
-        "none": [],
-        "lines": [],
-        "back": [],
-        "open": [],
+        "none": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "lines",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "back": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
+        "open": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ],
         "off": [],
-        "sideways": []
+        "sideways": [
+          {
+            "note": "note:0000000000000000000000000000002a",
+            "shows": "count",
+            "lines": [
+              "line:0000000000000000000000000000002c"
+            ]
+          }
+        ]
       },
-      "checkedToday": []
+      "checkedToday": [
+        {
+          "note": "note:0000000000000000000000000000002a",
+          "shows": "count",
+          "lines": [
+            "line:0000000000000000000000000000002c"
+          ]
+        }
+      ]
     }
   ],
   "isShoppingList": {
@@ -694,7 +1222,7 @@
       "done": {},
       "renag": null,
       "escalation": null,
-      "scheduledAt": "2026-01-02T10:03:41.000Z",
+      "scheduledAt": "2026-01-02T10:03:42.000Z",
       "trashed": null,
       "trashedWith": null,
       "reminder": true
