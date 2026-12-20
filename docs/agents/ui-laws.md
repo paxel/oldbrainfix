@@ -1788,23 +1788,32 @@ There are three kinds, and an action takes the first that fits.
   twelve, the one typed exactly left out; a tap fills it in. The tree
   and the chips leave out the Notes of a locked Area while it is closed,
   as every list does.
-- **The Kind filter** (obf-1299): every search of Notes, on the phone
-  and the desktop and in Ask's search alike, reads a word `kind:` and a
-  Kind's name in one word, lower case, as a filter: `kind:plainnote`,
-  `kind:checklist`, `kind:shoppinglist`, `kind:tally`, `kind:session`,
-  `kind:person`, `kind:account`, `kind:login`, and in German `art:` with
-  `einfachenotiz`, `checkliste`, `einkaufsliste`, `strichliste`,
-  `einheit`, `person`, `konto`, `zugang`. Every language's words count in
-  every language, folded as the search folds (`Art:Zugang`). Alone it
-  lists every Note of that Kind; with words, those of its Kind holding
-  them (`kind:login bank`), wherever it stands among them. Only the first
-  filter counts; a later one and one of an unknown Kind (`kind:frog`) are
-  searched as text. What a search's cards mark and the find bar of a Note
-  opened from them find are its words without the filter. A closed
-  locked Area's Notes stay out, as in every list (but see the Dashboard's
-  Kind buttons). Both cores read a query
-  alike (`kind_filter.dart`, `kind_filter.rs`, `kind_filters.json`); the
-  words live there, not in the strings.
+- **The search filters** (obf-1299, obf-1360): every search of Notes, on
+  the phone and the desktop and in Ask's search alike, reads a word
+  starting with `+` (keep) or `-` (leave out), a filter word, a colon and
+  values separated by commas as a filter: `kind:` with a Kind's name in
+  one word, lower case (`plainnote`, `checklist`, `shoppinglist`,
+  `tally`, `session`, `person`, `account`, `login`), `area:` and `topic:`
+  with an Area's or a Topic's name (a Topic in any Area), `tag:` with a
+  tag, its `#` optional, which keeps the tags below it too; in German
+  `art:` (`einfachenotiz`, `checkliste`, `einkaufsliste`, `strichliste`,
+  `einheit`, `person`, `konto`, `zugang`), `bereich:`, `thema:`, `wort:`.
+  A value with a blank or a comma is quoted, `+area:"Old car",Work`, with
+  `"`, or “ „ before and ” “ after. Any value of a filter counts;
+  different filters must all hold (`-area:Car,Work -topic:People`). Every
+  language's words count in every language, names and words folded as
+  the search folds (`+Art:Zugang`); a Starter Set place counts by the name
+  shown and the one stored. Alone filters list every Note they keep; with
+  words, those holding them, wherever the filters stand. Each field counts
+  once per sign; a later one, a word without a sign (`kind:login`), an
+  unknown filter word, a value naming nothing (`+kind:frog`, `+area:Boat`),
+  an empty value and an unclosed quote are searched as text. The
+  Dashboard's Kind buttons type `+kind:…`. What a search's cards mark and
+  the find bar of a Note opened from them find are its words without the
+  filters. A closed locked Area's Notes stay out, as in every list (but
+  see the Dashboard's Kind buttons). Both cores read a query alike
+  (`kind_filter.dart`, `kind_filter.rs`, `kind_filters.json`); the words
+  live there, not in the strings.
 - **Ask** (#267, ADR 0051, obf-1192, ADR 0063) is experimental and off until "Ask
   (experimental)" (#333), a switch of the phone in Settings offered in
   Advanced only, is on; while it is off there is no Ask button, no Ask

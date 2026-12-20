@@ -1115,9 +1115,17 @@ Summe 5,00 €</code></pre>
 
 <h3>Beispiel: eine Art von Notiz finden</h3>
 <p>
-  Tippe <code>art:zugang bank</code>. Die Liste zeigt nur die
+  Tippe <code>+art:zugang bank</code>. Die Liste zeigt nur die
   <a href="../reference/glossary.html#login">Zugänge</a>, die „bank“ enthalten. Tippe
-  <code>art:zugang</code> allein, um jeden Zugang zu sehen.
+  <code>+art:zugang</code> allein, um jeden Zugang zu sehen.
+</p>
+
+<h3>Beispiel: Bereiche und ein Thema weglassen</h3>
+<p>
+  Tippe <code>-bereich:Auto,Arbeit -thema:Leute</code>. Die Liste zeigt jede Notiz, die weder im
+  Bereich Auto noch im Bereich Arbeit liegt und in keinem Thema namens Leute, in welchem Bereich auch
+  immer. Mit einem Wort dazu, etwa <code>-bereich:Auto,Arbeit milch</code>, findest du nur die
+  Notizen, die es enthalten.
 </p>
 
 <h3>Wo du suchst</h3>
@@ -1135,18 +1143,30 @@ Summe 5,00 €</code></pre>
   Bereichs nur, solange er offen ist, wie bei jeder Suche.
 </p>
 
-<h3>Art-Filter</h3>
+<h3>Filter</h3>
 <p>
-  Ein Filter nach der <a href="../reference/glossary.html#kind">Art</a> zeigt nur die Notizen einer
-  Art: <code>art:</code> und der Name der Art in einem Wort, kleingeschrieben. Die Filter sind
-  <code>art:einfachenotiz</code>, <code>art:checkliste</code>, <code>art:einkaufsliste</code>,
-  <code>art:strichliste</code>, <code>art:einheit</code>, <code>art:person</code>,
-  <code>art:konto</code> und <code>art:zugang</code>.
+  Ein Filter behält nur manche Notizen in der Liste oder lässt manche weg. Er beginnt mit
+  <code>+</code> zum Behalten oder <code>-</code> zum Weglassen, dann ein Filterwort, ein Doppelpunkt
+  und ein Name:
 </p>
 <ul>
-  <li>Allein zeigt ein Filter jede Notiz dieser Art. Mit Wörtern zeigt er die, die sie enthalten, wo der Filter auch steht.</li>
-  <li>Die englischen Wörter gelten auch: <code>kind:plainnote</code>, <code>kind:checklist</code>, <code>kind:shoppinglist</code>, <code>kind:tally</code>, <code>kind:session</code>, <code>kind:person</code>, <code>kind:account</code> und <code>kind:login</code>.</li>
-  <li>Der erste Filter zählt. Eine unbekannte Art, etwa <code>art:frosch</code>, wird als Text gesucht.</li>
+  <li><code>+art:</code> die <a href="../reference/glossary.html#kind">Art</a>, ihr Name in einem Wort, kleingeschrieben: <code>einfachenotiz</code>, <code>checkliste</code>, <code>einkaufsliste</code>, <code>strichliste</code>, <code>einheit</code>, <code>person</code>, <code>konto</code> oder <code>zugang</code>.</li>
+  <li><code>+bereich:</code> der Bereich, mit seinem Namen.</li>
+  <li><code>+thema:</code> das Thema, mit seinem Namen, in jedem Bereich.</li>
+  <li><code>+wort:</code> das #Wort, mit oder ohne #. <code>+wort:leben</code> findet auch <code>#leben/gesundheit</code>.</li>
+</ul>
+<p>
+  Mehrere Namen trennst du mit Kommas; jeder davon zählt. <code>+bereich:Auto,Arbeit</code> behält
+  die Notizen in Auto oder in Arbeit. Ein Name mit Leerzeichen oder Komma steht in
+  Anführungszeichen: <code>+bereich:"Altes Auto",Arbeit</code>. Verschiedene Filter müssen alle
+  gelten.
+</p>
+<ul>
+  <li>Allein zeigen Filter jede Notiz, die sie behalten. Mit Wörtern zeigen sie die, die sie enthalten, wo die Filter auch stehen.</li>
+  <li>Groß- und Kleinschreibung, Akzente und Umlaute zählen nicht. Ein Bereich oder Thema, das die App am Anfang angelegt hat, etwa Haushalt, gilt mit dem Namen, den du siehst, und mit seinem englischen Namen.</li>
+  <li>Die englischen Wörter gelten auch: <code>+kind:</code>, <code>+area:</code>, <code>+topic:</code> und <code>+tag:</code>, und für die Arten <code>plainnote</code>, <code>checklist</code>, <code>shoppinglist</code>, <code>tally</code>, <code>session</code>, <code>person</code>, <code>account</code> und <code>login</code>.</li>
+  <li>Jeder Filter zählt einmal mit + und einmal mit -; ein zweiter wird als Text gesucht.</li>
+  <li>Ein Wort ohne + oder -, etwa <code>art:zugang</code>, wird als Text gesucht. Ebenso ein Filter, dessen Name nichts trifft, etwa <code>+art:frosch</code> oder <code>+bereich:Boot</code>.</li>
   <li><strong>Zugänge</strong>, <strong>Strichlisten</strong>, <strong>Einkaufslisten</strong> und <strong>Checklisten</strong> auf der Startseite öffnen diese Suche mit ihrem Filter. Auf dem Handy fragen sie zuerst nach Fingerabdruck oder PIN, um einen gesperrten Bereich zu öffnen.</li>
 </ul>
 

@@ -12825,13 +12825,15 @@ fn transcripts_are_guarded_as_the_dart_core_guards_them() -> TestResult {
 
 // ---------------------------------------------------------- Kind filter
 
-/// The generator's `kind_filters.json` (obf-1299): the words of each
-/// language and queries read into their Kind and words as the Dart core
-/// reads them.
+/// The generator's `kind_filters.json` (obf-1299, obf-1360): the words
+/// of each language, the names the queries may name, and queries read
+/// into their filters and words as the Dart core reads them.
 #[test]
 fn kind_filters_are_read_as_the_dart_core_reads_them() -> TestResult {
-    use oldbrainfix_core::kind_filter::{LANGUAGES, parse, typed};
+    use oldbrainfix_core::findings::fold;
+    use oldbrainfix_core::kind_filter::{Field, FilterNames, LANGUAGES, parse, typed};
     use oldbrainfix_core::note_kinds::NoteKind;
+    use std::collections::{HashMap, HashSet};
     fn name(kind: NoteKind) -> &'static str {
         match kind {
             NoteKind::Plain => "plain",
@@ -12844,20 +12846,33 @@ fn kind_filters_are_read_as_the_dart_core_reads_them() -> TestResult {
             NoteKind::Account => "account",
         }
     }
+    fn field_name(field: Field) -> &'static str {
+        match field {
+            Field::Kind => "kind",
+            Field::Area => "area",
+            Field::Topic => "topic",
+            Field::Tag => "tag",
+        }
+    }
     let fixture = read_json(&fixtures().join("kind_filters.json"))?;
     let languages = fixture["languages"].as_object().ok_or("languages")?;
     assert_eq!(languages.len(), LANGUAGES.len());
     for language in &LANGUAGES {
         let theirs = &languages[language.code];
-        assert_eq!(theirs["prefix"].as_str(), Some(language.prefix));
+        let fields: serde_json::Map<String, Value> = language
+            .fields
+            .iter()
+            .map(|(field, word)| (field_name(*field).to_string(), json!(word)))
+            .collect();
+        assert_eq!(theirs["fields"], Value::Object(fields), "{}", language.code);
         let words: serde_json::Map<String, Value> = language
-            .words
+            .kinds
             .iter()
             .map(|(kind, word)| (name(*kind).to_string(), json!(word)))
             .collect();
         assert_eq!(theirs["words"], Value::Object(words), "{}", language.code);
         let typed_words: serde_json::Map<String, Value> = language
-            .words
+            .kinds
             .iter()
             .map(|(kind, _)| (name(*kind).to_string(), json!(typed(*kind, language.code))))
             .collect();
@@ -12868,15 +12883,50 @@ fn kind_filters_are_read_as_the_dart_core_reads_them() -> TestResult {
             language.code
         );
     }
+    let listed = |key: &str| -> Result<Vec<String>, Box<dyn std::error::Error>> {
+        Ok(fixture["names"][key]
+            .as_array()
+            .ok_or("names")?
+            .iter()
+            .filter_map(|n| n.as_str().map(str::to_string))
+            .collect())
+    };
+    let by_name = |names: Vec<String>| -> HashMap<String, HashSet<String>> {
+        names
+            .into_iter()
+            .map(|n| {
+                let folded = fold(&n);
+                (n, HashSet::from([folded]))
+            })
+            .collect()
+    };
+    let names = FilterNames {
+        areas: by_name(listed("areas")?),
+        topics: by_name(listed("topics")?),
+        area_of_topic: HashMap::new(),
+        tags: listed("tags")?.iter().map(|t| fold(t)).collect(),
+    };
     let cases = fixture["cases"].as_array().ok_or("cases")?;
-    assert!(cases.len() >= 20);
+    assert!(cases.len() >= 50);
     for case in cases {
         let query = case["query"].as_str().ok_or("query")?;
-        let filter = parse(query);
+        let read = parse(query, &names);
+        let filters: Vec<Value> = read
+            .filters
+            .iter()
+            .map(|f| {
+                json!({
+                    "field": field_name(f.field),
+                    "include": f.include,
+                    "kinds": f.kinds.iter().map(|k| name(*k)).collect::<Vec<_>>(),
+                    "values": f.values,
+                })
+            })
+            .collect();
         let ours = json!({
-            "kind": filter.kind.map(name),
+            "filters": filters,
             "query": query,
-            "words": filter.words,
+            "words": read.words,
         });
         assert_eq!(&ours, case, "{query:?}");
     }

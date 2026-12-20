@@ -22,6 +22,19 @@ String starterName(AppLocalizations t, StarterPlace place) =>
 String offeredAreaName(AppLocalizations t, String? slug, String name) =>
     _shown(t, slug, name);
 
+/// The names [areaName] and [topicName] show for the Areas and Topics of
+/// [places], by id, where they are not the stored ones: what a search's
+/// `+area:` and `+topic:` know them by too (obf-1360).
+Map<String, String> shownPlaceNames(AppLocalizations t, Places places) => {
+  for (final area in places.areas()) ...{
+    if (areaName(t, area) case final shown when shown != area.name)
+      area.id: shown,
+    for (final topic in places.topics(area.id))
+      if (topicName(t, topic) case final shown when shown != topic.name)
+        topic.id: shown,
+  },
+};
+
 String _shown(AppLocalizations t, String? slug, String name) {
   if (slug == null || name != _canonical[slug]) return name;
   return _translated(t, slug) ?? name;

@@ -3,7 +3,6 @@ import 'package:meta/meta.dart';
 import 'checklists.dart';
 import 'findings.dart';
 import 'kind_filter.dart';
-import 'note_kinds.dart';
 import 'notes.dart';
 import 'places.dart';
 import 'search_index.dart';
@@ -20,9 +19,9 @@ import 'text_format.dart';
 /// but those gone, and the username and the addresses of a Login, never
 /// its password or one-time code (ADR 0064). Capture Context joins
 /// later.
-/// A query may carry a Kind filter ([KindFilter], obf-1299), `kind:login
-/// bank`: then only the Notes of that Kind count, and the rest of the
-/// query is what their text is searched for.
+/// A query may carry filters ([SearchFilters], obf-1299, obf-1360),
+/// `+kind:login -area:Work bank`: then only the Notes they keep count,
+/// and the rest of the query is what their text is searched for.
 /// A formatted text counts as it reads without its marks (ADR 0033), a
 /// text in a format not known here as its source text.
 /// A text and a query are matched folded ([Findings.fold], obf-1047):
@@ -38,12 +37,32 @@ class Search {
   /// Whether the index is asked; else every Note is read.
   final bool _withIndex;
 
-  Search(this.store) : _withIndex = true;
+  /// The names the app shows for Areas and Topics, by id, where they
+  /// are not the stored ones (a Starter Set place in the app's language):
+  /// what `+area:` and `+topic:` know them by besides their stored names
+  /// (obf-1360). Asked only for a query that may hold a filter.
+  final Map<String, String> Function()? shownNames;
+
+  Search(this.store, {this.shownNames}) : _withIndex = true;
 
   /// A search that reads every Note, as before the index: what tests and
   /// measurements compare the index with.
   @visibleForTesting
-  Search.scanning(this.store) : _withIndex = false;
+  Search.scanning(this.store) : _withIndex = false, shownNames = null;
+
+  /// [query] read into its filters and words, with the names of the
+  /// store when it may hold a filter.
+  (SearchFilters, FilterNames) _read(String query) {
+    final names = SearchFilters.mayFilter(query)
+        ? FilterNames.of(store, shown: shownNames?.call() ?? const {})
+        : const FilterNames();
+    return (SearchFilters.parse(query, names), names);
+  }
+
+  /// The words of [query] its text is searched for, without its filters:
+  /// what a search's cards mark and the find bar of a Note opened from
+  /// them finds (obf-1299).
+  String words(String query) => _read(query).$1.words;
 
   /// The Notes whose text, Transcripts, Photo Texts, file names or
   /// Attachment Texts, or those of one of
@@ -54,23 +73,14 @@ class Search {
   /// trimmed, and a blank one finds everything, one that folds to
   /// nothing, such as an accent alone, nothing. With [within], only the
   /// Notes inside that Area or Topic count (an Area's Topics included).
+  /// Filters keep only the Notes they name or those they do not.
   List<Note> notes(String query, {String? within}) {
-    final filter = KindFilter.parse(query);
-    final found = _notes(filter.words, within);
-    return _ofKind(filter.kind, found);
+    final (filters, names) = _read(query);
+    final found = _notes(filters.words, within);
+    return SearchFilters.keep(store, filters.filters, names, found);
   }
 
-  /// Those of [found] of [kind], all of them without one, in their order.
-  List<Note> _ofKind(NoteKind? kind, List<Note> found) {
-    if (kind == null) return found;
-    final kinds = NoteKinds(store);
-    return [
-      for (final note in found)
-        if (kinds.ofNote(note) == kind) note,
-    ];
-  }
-
-  /// [notes] for the text [query], without a Kind filter.
+  /// [notes] for the text [query], without filters.
   List<Note> _notes(String query, String? within) {
     final notes = Notes(store);
     final typed = query.trim();
@@ -115,14 +125,17 @@ class Search {
 
   /// Those of [scope] that [query] finds, as [notes] finds them, in the
   /// order given: for a list the search does not read itself, such as the
-  /// trash (#274). A blank query keeps them all, a Kind filter alone
-  /// those of its Kind.
+  /// trash (#274). A blank query keeps them all, filters alone those
+  /// they keep.
   List<Note> among(String query, List<Note> scope) {
-    final filter = KindFilter.parse(query);
-    return _among(filter.words, _ofKind(filter.kind, scope));
+    final (filters, names) = _read(query);
+    return _among(
+      filters.words,
+      SearchFilters.keep(store, filters.filters, names, scope),
+    );
   }
 
-  /// [among] for the text [query], without a Kind filter.
+  /// [among] for the text [query], without filters.
   List<Note> _among(String query, List<Note> scope) {
     final typed = query.trim();
     if (typed.isEmpty) return scope;

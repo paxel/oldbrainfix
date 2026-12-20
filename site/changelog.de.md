@@ -29,6 +29,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Fragen wählt sein Modell und schaltet Änderungen an deinen Notizen mit zwei Plaketten über der Frage ein oder aus; auch der Desktop bekommt den Schalter. ([obf-1346](https://github.com/paxel/oldbrainfix/issues/682))
 - Das Kompendium zeigt Bilder der Handy- und Desktop-Bildschirme, die es beschreibt, hell und dunkel. ([obf-1344](https://github.com/paxel/oldbrainfix/issues/680))
 - Eine neue Zeile einer Einkaufsliste beginnt mit Einmal und ist abgehakt weg; eine andere Wiederkehr stellst du an ihrer Plakette ein. ([obf-1356](https://github.com/paxel/oldbrainfix/issues/692))
+- Suchfilter beginnen mit + zum Behalten oder - zum Weglassen: +art:, +bereich:, +thema:, +wort:, je mehrere Werte, etwa -bereich:Auto,Arbeit. ([obf-1360](https://github.com/paxel/oldbrainfix/issues/696))
 
 ### Behoben
 

@@ -4,7 +4,7 @@
 //! English one. Once the user renamed it, or when the user made it, the
 //! typed name shows, untranslated.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use oldbrainfix_core::places::{name_key, starter_name};
 use oldbrainfix_core::{Area, Topic};
@@ -23,6 +23,26 @@ pub fn topic_name(t: &L10n, topic: &Topic) -> String {
 /// its stored `name`, as an Area offered from afar (#108).
 pub fn offered_area_name(t: &L10n, slug: Option<&str>, name: &str) -> String {
     shown(t, slug, name)
+}
+
+/// The names [`area_name`] and [`topic_name`] show for `areas` and their
+/// Topics, by id, where they are not the stored ones: what a search's
+/// `+area:` and `+topic:` know them by too (obf-1360).
+pub fn shown_place_names(t: &L10n, areas: &[(Area, Vec<Topic>)]) -> HashMap<String, String> {
+    let mut out = HashMap::new();
+    for (area, topics) in areas {
+        let shown = area_name(t, area);
+        if shown != area.name {
+            out.insert(area.id.clone(), shown);
+        }
+        for topic in topics {
+            let shown = topic_name(t, topic);
+            if shown != topic.name {
+                out.insert(topic.id.clone(), shown);
+            }
+        }
+    }
+    out
 }
 
 fn shown(t: &L10n, slug: Option<&str>, name: &str) -> String {

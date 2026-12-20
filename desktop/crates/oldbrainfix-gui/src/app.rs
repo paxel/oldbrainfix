@@ -199,7 +199,7 @@ use crate::media_view::{
     self, Made, Offers, Out, Photo, PhotoCache, Recording, Speech, Viewed, Viewer,
 };
 use crate::month_view::{self, MonthAction};
-use crate::names::{TakenNames, area_name, offered_area_name, topic_name};
+use crate::names::{TakenNames, area_name, offered_area_name, shown_place_names, topic_name};
 use crate::navigation::Navigation;
 use crate::note_history_view;
 use crate::note_steps::{self, LinesKept, See, State, Steps};
@@ -2906,6 +2906,9 @@ pub struct App {
     /// its Note's id, with the words searched and what they were found
     /// in ([`found_in`]).
     card_findings: HashMap<String, (String, u64, Arc<Vec<Finding>>)>,
+    /// What [`App::searched_words`] last read, for the search it read:
+    /// read once per search and refresh, not on each frame (obf-1360).
+    searched_words: RefCell<Option<(String, String)>>,
     /// The tags of the tag tree whose levels below show (#267), by
     /// [`tag_tree_view::key`]: a view only, kept while the app runs.
     tags_unfolded: HashSet<String>,
@@ -3898,6 +3901,7 @@ impl App {
             search_focus: false,
             find: None,
             card_findings: HashMap::new(),
+            searched_words: RefCell::new(None),
             tags_unfolded: HashSet::new(),
             agenda_folds: HashMap::new(),
             scroll_card: None,
@@ -10334,6 +10338,8 @@ impl App {
     /// gone falls back to All Notes.
     fn refresh(&mut self) {
         hang_watch::step("refresh");
+        // The names a filter may name may have changed (obf-1360).
+        *self.searched_words.get_mut() = None;
         self.refreshes = self.refreshes.saturating_add(1);
         // The Area "Mail" its menu offers "Mailbox…" in (obf-1323); none
         // in a Legacy space, whose setup is another person's.
@@ -16010,13 +16016,24 @@ impl App {
         }
     }
 
-    /// The words the list shown was searched for, trimmed, without a Kind
-    /// filter (obf-1299): what its cards and a Note opened from them mark.
+    /// The words the list shown was searched for, trimmed, without its
+    /// filters (obf-1299, obf-1360): what its cards and a Note opened from
+    /// them mark. The search as typed where the names cannot be read.
     fn searched_words(&self) -> String {
-        kind_filter::parse(self.searching.searched())
-            .words
+        let searched = self.searching.searched();
+        if let Some((query, words)) = self.searched_words.borrow().as_ref()
+            && query == searched
+        {
+            return words.clone();
+        }
+        let words = Search::new(&self.store)
+            .showing(shown_place_names(&self.t, &self.view.areas))
+            .words(searched)
+            .unwrap_or_else(|_| searched.to_string())
             .trim()
-            .to_string()
+            .to_string();
+        *self.searched_words.borrow_mut() = Some((searched.to_string(), words.clone()));
+        words
     }
 
     /// Where what "+" makes goes: the Area or Topic the list shows, none
@@ -29572,7 +29589,7 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
     let units = DeviceSettings::new(store).unit_system(ask.region.as_deref())?;
     let places = Places::new(store);
     let routines = Routines::new(store);
-    let search = Search::new(store);
+    let search = Search::new(store).showing(shown_place_names(&ask.t, &ask.areas));
     let shown = match &ask.selection {
         // A Note window shows its Note alone (#287).
         _ if ask.alone => Vec::new(),

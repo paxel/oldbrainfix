@@ -1052,9 +1052,16 @@ Total 5,00 €</code></pre>
 
 <h3>Example: find one Kind of Note</h3>
 <p>
-  Type <code>kind:login bank</code>. The list shows only the
+  Type <code>+kind:login bank</code>. The list shows only the
   <a href="../reference/glossary.html#login">Logins</a> that hold "bank". Type
-  <code>kind:login</code> alone to list every Login.
+  <code>+kind:login</code> alone to list every Login.
+</p>
+
+<h3>Example: leave out Areas and a Topic</h3>
+<p>
+  Type <code>-area:Car,Work -topic:People</code>. The list shows every Note that is neither in the
+  Area Car nor in the Area Work, and not in a Topic called People in any Area. Add a word, such as
+  <code>-area:Car,Work milk</code>, to find only the Notes holding it.
 </p>
 
 <h3>Where you search</h3>
@@ -1070,18 +1077,28 @@ Total 5,00 €</code></pre>
   nowhere. On the phone, the Notes of a locked Area show only while it is open, as in every search.
 </p>
 
-<h3>Kind filters</h3>
+<h3>Filters</h3>
 <p>
-  A <a href="../reference/glossary.html#kind">Kind</a> filter shows only the Notes of one Kind:
-  <code>kind:</code> and the Kind's name in one word, lower case. The filters are
-  <code>kind:plainnote</code>, <code>kind:checklist</code>, <code>kind:shoppinglist</code>,
-  <code>kind:tally</code>, <code>kind:session</code>, <code>kind:person</code>,
-  <code>kind:account</code> and <code>kind:login</code>.
+  A filter keeps only some Notes in the list, or leaves some out. It starts with <code>+</code> to
+  keep or <code>-</code> to leave out, then a filter word, a colon and a name:
 </p>
 <ul>
-  <li>Alone, a filter lists every Note of that Kind. With words, it lists those that hold them, wherever the filter stands.</li>
-  <li>The German words work too, such as <code>art:zugang</code>.</li>
-  <li>The first filter counts. An unknown Kind, such as <code>kind:frog</code>, is searched as text.</li>
+  <li><code>+kind:</code> the <a href="../reference/glossary.html#kind">Kind</a>, its name in one word, lower case: <code>plainnote</code>, <code>checklist</code>, <code>shoppinglist</code>, <code>tally</code>, <code>session</code>, <code>person</code>, <code>account</code> or <code>login</code>.</li>
+  <li><code>+area:</code> the Area, by its name.</li>
+  <li><code>+topic:</code> the Topic, by its name, in any Area.</li>
+  <li><code>+tag:</code> the tag, with or without its #. <code>+tag:life</code> also finds <code>#life/health</code>.</li>
+</ul>
+<p>
+  Several names are separated by commas; any of them counts. <code>+area:Car,Work</code> keeps the
+  Notes in Car or in Work. A name with a space or a comma goes in quotes:
+  <code>+area:"Old car",Work</code>. Different filters must all hold.
+</p>
+<ul>
+  <li>Alone, filters list every Note they keep. With words, they list those that hold them, wherever the filters stand.</li>
+  <li>Case, accents and umlauts do not matter. An Area or Topic the app made at the start, such as Household, works by the name you see and by its English name.</li>
+  <li>The German words work too: <code>+art:</code>, <code>+bereich:</code>, <code>+thema:</code> and <code>+wort:</code>, such as <code>+art:zugang</code>.</li>
+  <li>Each filter counts once with + and once with -; a second one is searched as text.</li>
+  <li>A word without + or -, such as <code>kind:login</code>, is searched as text. So is a filter whose name matches nothing, such as <code>+kind:frog</code> or <code>+area:Boat</code>.</li>
   <li>The Dashboard's <strong>Logins</strong>, <strong>Tallies</strong>, <strong>Shopping Lists</strong> and <strong>Checklists</strong> open this search with their filter typed in. On the phone, they ask for your fingerprint or PIN first to open a locked Area.</li>
 </ul>
 

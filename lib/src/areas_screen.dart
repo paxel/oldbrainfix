@@ -83,6 +83,10 @@ class _AreasScreenState extends State<AreasScreen>
 
   /// The text [_hits] were searched for; the field's own may be newer.
   String _searched = '';
+
+  /// [_searched] without its filters (obf-1299, obf-1360): what the cards
+  /// mark and the find bar of a Note opened from them finds.
+  String _words = '';
   List<Area> _areas = const [];
 
   /// What this Device may do in each Area, and who shares the shared
@@ -245,9 +249,11 @@ class _AreasScreenState extends State<AreasScreen>
     // Only a search shows Notes on this level; without one, reading
     // every Note for nothing made each change wait on all of them.
     _searched = _query.text;
+    _words = _searchIn(() => context.t, widget.places).words(_searched);
     _hits = _searched.trim().isEmpty
         ? const []
         : _search(
+            () => context.t,
             widget.places,
             _searched,
             lock: LockScope.of(context),
@@ -419,8 +425,8 @@ class _AreasScreenState extends State<AreasScreen>
       widget.notes,
       widget.places,
       note,
-      // The words searched, without a Kind filter (obf-1299).
-      find: (query: KindFilter.parse(_searched).words, at: at),
+      // The words searched, without the filters (obf-1299, obf-1360).
+      find: (query: _words, at: at),
     );
     if (!mounted) return;
     _reload();
@@ -944,7 +950,7 @@ class _AreasScreenState extends State<AreasScreen>
                               onSwitch: switchView,
                               selected: selecting ? selected : null,
                               onSelect: setSelected,
-                              find: KindFilter.parse(_searched).words,
+                              find: _words,
                               onFind: _openAt,
                             )
                           : rows,
@@ -1038,6 +1044,10 @@ class _AreaScreenState extends State<AreaScreen>
 
   /// The text [_diary] was searched for; the field's own may be newer.
   String _searched = '';
+
+  /// [_searched] without its filters (obf-1299, obf-1360): what the cards
+  /// mark and the find bar of a Note opened from them finds.
+  String _words = '';
   Area? _area;
   List<Topic> _topics = const [];
   List<PlacedNote> _diary = const [];
@@ -1081,7 +1091,9 @@ class _AreaScreenState extends State<AreaScreen>
         ).toLowerCase().compareTo(topicName(t, b).toLowerCase()),
       );
     _searched = _query.text;
+    _words = _searchIn(() => context.t, widget.places).words(_searched);
     final found = _search(
+      () => context.t,
       widget.places,
       _searched,
       within: widget.areaId,
@@ -1233,8 +1245,8 @@ class _AreaScreenState extends State<AreaScreen>
       widget.notes,
       widget.places,
       note,
-      // The words searched, without a Kind filter (obf-1299).
-      find: (query: KindFilter.parse(_searched).words, at: at),
+      // The words searched, without the filters (obf-1299, obf-1360).
+      find: (query: _words, at: at),
     );
     if (!mounted) return;
     _reload();
@@ -1515,7 +1527,7 @@ class _AreaScreenState extends State<AreaScreen>
                           onSwitch: switchView,
                           selected: selecting ? selected : null,
                           onSelect: setSelected,
-                          find: KindFilter.parse(_searched).words,
+                          find: _words,
                           onFind: _openAt,
                         )
                       : _browsing(t, area),
@@ -1568,6 +1580,10 @@ class _TopicScreenState extends State<TopicScreen>
 
   /// The text [_diary] was searched for; the field's own may be newer.
   String _searched = '';
+
+  /// [_searched] without its filters (obf-1299, obf-1360): what the cards
+  /// mark and the find bar of a Note opened from them finds.
+  String _words = '';
   late Topic? _topic;
   late List<PlacedNote> _diary;
   DiaryOrder _order = DiaryOrder.time;
@@ -1593,7 +1609,9 @@ class _TopicScreenState extends State<TopicScreen>
     _topic = widget.places.topicById(widget.topicId);
     _writes = widget.places.store.mayWriteIn(widget.topicId);
     _searched = _query.text;
+    _words = _searchIn(() => context.t, widget.places).words(_searched);
     _diary = _search(
+      () => context.t,
       widget.places,
       _searched,
       within: widget.topicId,
@@ -1693,8 +1711,8 @@ class _TopicScreenState extends State<TopicScreen>
       widget.notes,
       widget.places,
       note,
-      // The words searched, without a Kind filter (obf-1299).
-      find: (query: KindFilter.parse(_searched).words, at: at),
+      // The words searched, without the filters (obf-1299, obf-1360).
+      find: (query: _words, at: at),
     );
     if (!mounted) return;
     _reload();
@@ -1833,7 +1851,7 @@ class _TopicScreenState extends State<TopicScreen>
                           onSwitch: switchView,
                           selected: selecting ? selected : null,
                           onSelect: setSelected,
-                          find: KindFilter.parse(_searched).words,
+                          find: _words,
                           onFind: _openAt,
                         )
                       : _diary.isEmpty
@@ -1884,10 +1902,18 @@ class _TopicScreenState extends State<TopicScreen>
   }
 }
 
+/// The search of [places] for the app in the strings [t] gives: its
+/// filters know a Starter Set place by the name it shows too (obf-1360).
+/// [t] is asked only for a query that may hold a filter, so a page may
+/// search from its initState with an empty one.
+Search _searchIn(AppLocalizations Function() t, Places places) =>
+    Search(places.store, shownNames: () => shownPlaceNames(t(), places));
+
 /// The Notes matching [query] by the people [people] as a diary in
 /// [order], with where they are filed; those of closed locked Areas stay
 /// out.
 List<PlacedNote> _search(
+  AppLocalizations Function() t,
   Places places,
   String query, {
   String? within,
@@ -1899,7 +1925,7 @@ List<PlacedNote> _search(
   places,
   diary(
     places.store.notesBy(
-      Search(places.store).notes(query, within: within),
+      _searchIn(t, places).notes(query, within: within),
       people,
     ),
     order: order,

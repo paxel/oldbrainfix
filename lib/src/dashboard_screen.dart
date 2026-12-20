@@ -501,7 +501,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           notes: widget.notes,
           places: widget.places,
           trail: widget.trail,
-          query: KindFilter.typed(kind, context.t.localeName),
+          query: SearchFilters.typed(kind, context.t.localeName),
         ),
       ),
     );

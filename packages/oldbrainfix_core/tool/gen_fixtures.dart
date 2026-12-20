@@ -15875,59 +15875,120 @@ Map<String, Object?> _oneTimeCodes() {
   };
 }
 
-/// The Kind filter of a search (obf-1299): each language's prefix and
-/// word of each Kind, and queries read into their Kind and their words.
+/// The filters of a search (obf-1299, obf-1360): each language's filter
+/// words and word of each Kind, the names the queries may name, and
+/// queries read into their filters and their words.
 Map<String, Object?> _kindFilters() {
+  const names = (
+    areas: ['Car', 'Work', 'Old car', 'Müll, Kram'],
+    topics: ['People', 'Straße'],
+    tags: ['life', 'life/health', 'garten'],
+  );
+  final known = FilterNames(
+    areas: {
+      for (final name in names.areas) name: {Findings.fold(name)},
+    },
+    topics: {
+      for (final name in names.topics) name: {Findings.fold(name)},
+    },
+    tags: {for (final tag in names.tags) Findings.fold(tag)},
+  );
   const queries = [
     '',
+    '+kind:login',
+    '  -kind:tally  ',
+    '+kind:login bank',
+    'bank +kind:login',
+    'my  bank +kind:login card -area:Car x  y',
+    '+kind:login,tally',
+    '+art:zugang',
+    '+Kind:Login',
+    '+ART:Einkaufsliste milch',
+    '+art:login',
+    '+kind:zugang',
+    '+kind:plainnote',
+    '+art:einfachenotiz',
+    '+kind:session +art:einheit',
+    '+kind:login -kind:tally',
+    '+kind:login +art:konto',
+    '+kind:frog +kind:tally',
+    '-area:Car,Work -topic:People',
+    '+area:"Old car",Work milk',
+    '+area:\u201eOld car\u201c',
+    '+area:\u201cOld car\u201d',
+    '+area:"Car"',
+    '+area:"Müll, Kram"',
+    '+bereich:CAR',
+    '+thema:Strasse',
+    '+tag:#Life/Health',
+    '-wort:life',
+    '+tag:LIFE,garten -tag:life/health',
+    '+area:"Old car +kind:login',
     'kind:login',
-    '  kind:tally  ',
-    'kind:login bank',
-    'bank kind:login',
-    'my  bank kind:login card',
-    'art:zugang',
-    'Kind:Login',
-    'ART:Einkaufsliste milch',
-    'art:login',
-    'kind:zugang',
-    'kind:plainnote',
-    'art:einfachenotiz',
-    'kind:session art:einheit',
-    'kind:frog',
-    'kind:frog kind:tally',
-    'kind:',
-    'kind: login',
-    'kind login',
-    'kindof:login',
-    'xkind:login',
-    'kind:login,',
-    '#kind:login',
-    '#bank kind:account',
-    'kind:login\tbank\u00a0card\u3000x',
-    '\u0085kind:login\u2028bank',
-    '\ufeffkind:login',
-    'kind:l\u00f6gin',
-    'KIND:SHOPPINGLIST',
+    'area:Car',
+    '+kind:frog',
+    '+kind:login,frog',
+    '+area:Boat',
+    '+topic:Car',
+    '+tag:nothing',
+    '+tag:#',
+    '+kind:',
+    '+kind: login',
+    '+kind:login,',
+    '+kind:,login',
+    '+area:"Old car',
+    '+area:""',
+    '+area:"Old car"x',
+    '+colour:red',
+    '+kind login',
+    '+49 170 1234',
+    '-5',
+    '+',
+    '- milk',
+    'x+kind:login',
+    '#+kind:login',
+    '"Old car"',
+    '+kind:login\tbank\u00a0card\u3000x',
+    '\u0085+kind:login\u2028bank',
+    '\ufeff+kind:login',
+    '+kind:l\u00f6gin',
+    '+KIND:SHOPPINGLIST',
   ];
   return {
     'languages': {
-      for (final MapEntry(key: language, value: (prefix, words))
-          in KindFilter.languages.entries)
+      for (final MapEntry(key: language, value: (:fields, :kinds))
+          in SearchFilters.languages.entries)
         language: {
-          'prefix': prefix,
+          'fields': {
+            for (final MapEntry(:key, :value) in fields.entries)
+              key.name: value,
+          },
           'words': {
-            for (final MapEntry(:key, :value) in words.entries) key.name: value,
+            for (final MapEntry(:key, :value) in kinds.entries) key.name: value,
           },
           'typed': {
             for (final kind in NoteKind.values)
-              kind.name: KindFilter.typed(kind, language),
+              kind.name: SearchFilters.typed(kind, language),
           },
         },
     },
+    'names': {'areas': names.areas, 'topics': names.topics, 'tags': names.tags},
     'cases': [
       for (final query in queries)
-        if (KindFilter.parse(query) case final filter)
-          {'kind': filter.kind?.name, 'query': query, 'words': filter.words},
+        if (SearchFilters.parse(query, known) case final read)
+          {
+            'filters': [
+              for (final filter in read.filters)
+                {
+                  'field': filter.field.name,
+                  'include': filter.include,
+                  'kinds': [for (final kind in filter.kinds) kind.name],
+                  'values': filter.values,
+                },
+            ],
+            'query': query,
+            'words': read.words,
+          },
     ],
   };
 }
@@ -20942,13 +21003,15 @@ Future<void> main(List<String> args) async {
     'shape and alone, in inline code, a link, a table and a web address, '
     'task list items saved formatted and plain (#263), and astral '
     'characters and line breaks of every kind.\n'
-    '- `kind_filters.json`: the Kind filter of a search (obf-1299): the '
-    'filter word and the word of each Kind in English and German, what the '
-    'Dashboard types for each Kind, and queries read into their Kind and the '
-    'words searched: a filter alone, beside words, folded, of either '
-    'language, the first of two, and those that are text: an unknown Kind, '
-    'a colon alone or apart, punctuation after it, a word before it, and '
-    'blanks of several kinds.\n'
+    '- `kind_filters.json`: the filters of a search (obf-1299, obf-1360): '
+    'the filter words and the word of each Kind in English and German, what '
+    'the Dashboard types for each Kind, the names of Areas, Topics and tags '
+    'the queries may name, and queries read into their filters and the '
+    'words searched: a filter alone, beside words, keeping and leaving out, '
+    'with several values, quoted names, folded, of either language, the '
+    'first of a field and sign, and those that are text: no sign, an '
+    'unknown filter word or value, an empty value, an unclosed quote, a '
+    'word before it, and blanks of several kinds.\n'
     '- `text_tags.json`: tags in texts: for each text the tags found, each '
     'as written, as searched and where it lies, counted in code points; in '
     'many scripts, after spaces of any kind, punctuation, emoji and status '

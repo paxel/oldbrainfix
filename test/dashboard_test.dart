@@ -304,13 +304,13 @@ void main() {
     expect(find.text('1 Checklist'), findsOneWidget);
     expect(find.textContaining('Shopping List'), findsOneWidget);
     // As many as the search lists.
-    expect(Search(store).notes('kind:login'), hasLength(2));
+    expect(Search(store).notes('+kind:login'), hasLength(2));
 
     await tap(tester, button('kind-login'));
     expect(shows(AreasScreen), isTrue);
     expect(
       tester.widget<AreasScreen>(find.byType(AreasScreen)).query,
-      'kind:login',
+      '+kind:login',
     );
     expect(find.text('Mail'), findsOneWidget);
     expect(find.text('Bank'), findsOneWidget);
@@ -319,8 +319,8 @@ void main() {
 
     // With a word, the Logins holding it.
     await tester.enterText(
-      find.widgetWithText(TextField, 'kind:login'),
-      'kind:login bank',
+      find.widgetWithText(TextField, '+kind:login'),
+      '+kind:login bank',
     );
     await tester.pumpAndSettle(const Duration(seconds: 1));
     // Its name, and the place found marked under it: the word alone.
@@ -334,6 +334,54 @@ void main() {
     await tap(tester, button('kind-tally'));
     expect(find.text('Gym'), findsOneWidget);
     expect(find.text('Mail'), findsNothing);
+  });
+
+  testWidgets('in German the search keeps or leaves out the Notes of an '
+      'Area named as shown, beside the Kind filter typed in (obf-1360)', (
+    tester,
+  ) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('de')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    final places = Places(store)..plantStarterSet({'household', 'car'});
+    String area(String slug) => Places.starterId(PlaceKeys.typeArea, slug);
+    final notes = Notes(store);
+    final home = notes.capture('Router', place: area('household')).id;
+    Logins(store).make(home);
+    final garage = notes.capture('Garage', place: area('car')).id;
+    Logins(store).make(garage);
+    expect(places.areas(), hasLength(2));
+    await start(tester);
+    await tap(tester, button('kind-login'));
+    expect(
+      tester.widget<AreasScreen>(find.byType(AreasScreen)).query,
+      '+art:zugang',
+    );
+    expect(find.text('Router'), findsOneWidget);
+    expect(find.text('Garage'), findsOneWidget);
+
+    var typed = '+art:zugang';
+    Future<void> search(String query) async {
+      await tester.enterText(find.widgetWithText(TextField, typed), query);
+      typed = query;
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+    }
+
+    // The name shown and the one stored alike.
+    for (final query in [
+      '+art:zugang +bereich:Haushalt',
+      '+kind:login +area:household',
+    ]) {
+      await search(query);
+      expect(find.text('Router'), findsOneWidget, reason: query);
+      expect(find.text('Garage'), findsNothing, reason: query);
+    }
+    await search('+art:zugang -bereich:haushalt');
+    expect(find.text('Router'), findsNothing);
+    expect(find.text('Garage'), findsOneWidget);
+    // Without its sign, the filter word is text.
+    await search('art:zugang');
+    expect(find.text('Router'), findsNothing);
+    expect(find.text('Garage'), findsNothing);
   });
 
   group('a Kind button while a locked Area holding its Notes is closed '
