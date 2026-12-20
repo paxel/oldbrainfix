@@ -24,35 +24,37 @@ The same text is the in-app What's new Note on every platform.
 <!-- block id=play_notes_en limit=500 lang=en title="Release notes, en-US" where="Internal testing release" -->
 ```
 Added
-• Mails forwarded to a mailbox of your own come in as Notes.
+• Mails forwarded to your own mailbox come in as Notes.
 • A home screen widget opens an Area, Topic or Note.
 • Ask widget; Snooze up to 8 h.
 • Pause and Resume; Date format in Look.
-• Agenda days fold; later days start folded.
+• Agenda days fold.
 Changed
-• Exchange Profiles in person by QR, with pictures.
+• Exchange Profiles by QR, with pictures.
 • Dashboard: Profile, Running, Frogs. Agenda: "+" is back.
-• A turning ring shows what runs.
+• A ring shows what runs.
+• Ask: model and changes as badges.
 Fixed
 • Compact Login cards show the one-time code.
-• Contacts keep numbers and addresses as stored.
+• Contacts keep numbers and addresses.
 ```
 
 <!-- block id=play_notes_de limit=500 lang=de title="Versionshinweise, de-DE" where="Internal testing release" -->
 ```
 Neu
-• Weitergeleitete Mails kommen als Notizen.
+• Weitergeleitete Mails werden Notizen.
 • Ein Widget öffnet Bereich, Thema oder Notiz.
 • Widget „Fragen“; Später bis 8 Std.
 • Pausieren und Fortsetzen; Datumsformat in Aussehen.
 • Agenda-Tage klappen ein.
 Geändert
-• Profile persönlich per QR austauschen, mit Bild.
+• Profile per QR austauschen, mit Bild.
 • Startseite: Profil, Im Hintergrund, Frösche. Agenda: „+“ zurück.
-• Ein drehender Ring zeigt, was läuft.
+• Ein Ring zeigt, was läuft.
+• Fragen: Modell und Änderungen als Plaketten.
 Behoben
 • Kompakte Zugangskarten zeigen den Einmalcode.
-• Kontakte: Nummern und Adressen wie gespeichert.
+• Kontakte behalten Nummern und Adressen.
 ```
 
 ## App Store: What's New
@@ -63,7 +65,9 @@ Mails you forward to a mailbox of your own come in as Notes in the Area Mail. Se
 
 A home screen widget opens an Area, Topic or Note with one tap. One for something in a locked Area shows only Locked.
 
-Ask is one tap away: pick Ask in the Capture widget, or add it as a control.
+Ask is one tap away: pick Ask in the Capture widget, or add it as a control. On the Ask page, two badges above the question pick the model and let Ask change your Notes or only read them, with one tap.
+
+Badges that are only On or Off, such as Favourite, Hidden from AI and Show ticks, switch with one tap.
 
 Snooze can wait longer. Under Settings, Agenda and alarms, Snooze choices offers Lazy with 1 h, 2 h and 3 h, and Depression with 2 h, 4 h and 8 h, for a Routine you put off until later in the day.
 
@@ -84,7 +88,9 @@ Mails, die du an ein eigenes Postfach weiterleitest, kommen als Notizen in den B
 
 Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp. Eines für etwas in einem gesperrten Bereich zeigt nur Gesperrt.
 
-Fragen ist einen Tipp entfernt: Wähle Fragen im Widget „Erfassen“, oder füge es als Steuerelement hinzu.
+Fragen ist einen Tipp entfernt: Wähle Fragen im Widget „Erfassen“, oder füge es als Steuerelement hinzu. Auf der Seite Fragen wählen zwei Plaketten über der Frage das Modell und lassen Fragen deine Notizen ändern oder nur lesen, mit einem Tipp.
+
+Plaketten, die nur Ein oder Aus kennen, etwa Favorit, Vor KI verborgen und Ticks zeigen, schalten mit einem Tipp um.
 
 Später kann länger warten. Unter Einstellungen, Agenda und Alarme bieten die Später-Zeiten Faul mit 1 Std., 2 Std. und 3 Std. und Depression mit 2 Std., 4 Std. und 8 Std., für eine Routine, die du auf später am Tag verschiebst.
 
@@ -111,6 +117,8 @@ What to test
 • Profiles: on two phones on one network, open Exchange in person from the Profile on one and from a Person's page on the other; scan either QR. Both get the other's Profile with its picture.
 • Running: start the speech model download, tap Pause on Running, then Resume: it goes on where it stopped. The ring at the bar's right end turns meanwhile; a tap opens Running.
 • Settings, Look, Date format: pick 15.12.2026, 2026-12-15 or 12/15/2026; dates in numbers follow, on the other Devices after a sync too.
+• Ask: on the Ask page, tap the model badge above the question, pick a model or type one into Other model…; tap the Changes badge: On lets Ask draft changes for review, Off only reads. The ⚙ page has no switch any more.
+• In a Note, tap Favourite, Hidden from AI or Show ticks: each switches at once, without a dialog.
 Known
 • The iPhone has no background fetch of Mail: it fetches when the app opens and by Fetch now.
 • On Android the background fetch runs on Wi-Fi only, unless a sync folder is set.
