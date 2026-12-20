@@ -53,6 +53,7 @@ const guideJson = r'''
      "box": "add-a-device-of-mine",
      "deep": [
       "Add a Device of mine is for a second Device of your own, when Old Brain Fix already runs on another. The first screen says: \"Old Brain Fix runs on another Device of yours. Pair with it, and everything comes over.\" Pairing means the two Devices meet once by a code and from then on sync with each other (see Pairing).",
+      "Scan the QR code with the phone, or type the code the phone shows into the field below.",
       "Both Devices need to be on the same Wi-Fi. A Device that is on no Wi-Fi when it should show its code says so: \"Connect it to the same Wi-Fi as the other Device, then try again.\"",
       "The two Devices pair either way round:",
       "- The other Device shows its code. On a phone, open Settings, then Sync with another Device. In the desktop app, click Sync ▸ Pair a Device. On the new phone, tap Scan the code and point the camera at the code, or type it into Pair code. Then tap Sync now. In the desktop app, the same is under \"Sync with a Device that shows its code\": type or paste the code into Pair code and click Sync with this code.",
@@ -112,6 +113,7 @@ const guideJson = r'''
      "box": "import-notes-from-another-app",
      "deep": [
       "An Import turns the files of a folder into Notes. Many note apps can save their notes as such files. On the phone, Imports on the Dashboard opens the Import page; in the desktop app it is File ▸ Import…. The button shows only where the Device can pick a folder.",
+      "After an import, a click on Import finished. shows what went where.",
       "Each file ending in .md, .markdown or .txt becomes one Note. This holds for the folder and all its folders, except hidden ones. Markdown stays formatted, and a text file stays plain. The file's name becomes the Note's first line, unless the text already begins with it. Each Note is dated when its file was last changed.",
       "Files of other tools become formatted Notes too: AsciiDoc (.adoc, .asciidoc, .asc), Org (.org), reStructuredText (.rst) and HTML (.html, .htm). Their headings, bold, italic and struck-through text, code, links, lists, quotes, code blocks and tables come over. Only the first two heading levels and one level of indented lists show as such. What formatted text cannot show stays as it is written, such as deeper headings, notes, comments and settings of the document. A web page keeps its text, and its own title under the file's name. Its scripts and styles are left out, and an image becomes its description. Nothing of a file is run: an include stays the line it is, no other file is read, and nothing is loaded from the internet. One folder may hold all these kinds at once.",
       "All Notes land in a new Area named after the folder, such as \"From Notes\". None of them is Unsorted, and no Nudge comes for them. Other files, hidden files and files too large for a Note are skipped. A folder without any such file changes nothing: \"No file found to import.\"",
@@ -243,6 +245,7 @@ const guideJson = r'''
      "box": "set-up-alarms-and-voice-notes",
      "deep": [
       "After the Starter Set, a restore or an added Device, the phone asks \"Transcribe voice Notes on the phone?\" The speech model turns voice recordings into a Transcript you can read and search. It is downloaded once (148 MB) from Old Brain Fix's own release on GitHub and runs on the phone. Download starts the download in the background, and the setup goes on at once. On mobile data the screen says how much of it the download uses. Not now skips it. Recordings are kept either way.",
+      "Each step names the access, says why, and shows when it is allowed.",
       "The offer comes only once, and only where the speech model can run and none is in place yet. After a restore it offers the model the Backup names, base or small. For a model taken from a file it offers Pick the file again. When that model is in use here already, there is no offer. Later, Settings, Speech model offers it any time, with a choice between the base and the small model, or a file of your own.",
       "Last, \"Set up alarms\" walks through the access that Routines and Reminders need, one step at a time (\"Step 1 of 3\", for example):",
       "- Notifications: Routines and Reminders show up as notifications, which you tick off or snooze right there, even on the lock screen.",
@@ -403,6 +406,7 @@ const guideJson = r'''
       "- File opens the system's file dialog. The files you pick wait in the quick note, as dropped files do.",
       "- Editor opens the Note dialog on an empty Unsorted Note with a Nudge in 1 h, the cursor in its text. If you leave it empty, it is not kept.",
       "- Reminder opens the editor of a new Reminder.",
+      "Once something is typed, the Nudge buttons and Open in the editor show.",
       "The desktop has no Voice, Photo, Gallery or Paste in the Quick section. You add a recording or a paste to a Note in its dialog, and a picture comes from a file.",
       "The dialog starts with the field alone. Once something is typed or waits in it, \"Remind me to sort it in\" appears with 10 min, 30 min and 1 h, and under them the wide button Open in the editor with the pencil. Nothing else is there.",
       "- Open in the editor saves the Note at once, Unsorted with a Nudge in 1 h, and opens it in the Note dialog in place of the quick note, its text ready for typing. The list behind stays where it was. In the Note dialog the badges are under This Note; Voice, Paste and Attach a file… are under Add; Merge into… and Add to a Shopping List are under Tidy.",
@@ -534,6 +538,7 @@ const guideJson = r'''
      "box": "sort-what-is-unsorted",
      "deep": [
       "A Note you did not file stays Unsorted. While Notes are Unsorted, the Agenda shows \"x Unsorted\" on top, and a tap on it opens them. The Nudge reminds you of them.",
+      "The places you filed into recently come first; New Area… and New Topic… make one on the way.",
       "### The Nudge",
       "The Nudge is one notification for all Unsorted Notes, such as \"3 Notes are Unsorted\". It first comes at the earliest time you picked while capturing. It offers 10 min, 30 min and 1 h to snooze. On the phone, a tap on it opens \"Waiting to be sorted\", with the three oldest Unsorted Notes and \"+x\" for all of them.",
       "An ignored Nudge comes again until no Note is left Unsorted, after the time set in Settings under \"Nudge again after\", 1 h unless you change it. In the Quiet Hours, 22:00 to 08:00 unless you change them, Nudges wait until the Quiet Hours end. Routines and Reminders still come on time then, but without sound unless Escalation is on, and only the first ring of an all-day one waits too (see Get reminded again until it is Done). The switch \"Notifications on this phone\" in Settings under \"Alarms\" turns them off on this phone.",
@@ -637,6 +642,7 @@ const guideJson = r'''
      "box": "tidy-up-your-notes",
      "deep": [
       "Grooming looks through your Notes for things to tidy up and shows them in groups. It searches only while it is open, saying \"Searching…\", and stops when you leave it. Nothing runs for it in the background, and no count stands beside it. With nothing found it says \"Nothing to tidy up.\"",
+      "Each group says what Do it does before you tap it.",
       "It looks only for the kinds ticked at its top: Same content, Junk, Import Areas, Versions, One subject, Same Person, Same name and Empty places. At first only Same content is ticked. Each Device keeps its own ticks, and changing a tick searches again. Same Person and Empty places have sections of their own: Join a Person you have twice and Delete empty Areas and Topics.",
       "### What each kind finds",
       "- Same content, exact duplicates: Notes of the same Kind and text, with the same photos, recordings and files and the same Lines. For a Login every field must be the same, its password too; for a Person every field. A Note with an Amend is no duplicate. The same text in one place on different days is a diary, and no duplicate either.",
@@ -661,6 +667,7 @@ const guideJson = r'''
       "While a locked Area is closed, Grooming first asks for your fingerprint or PIN, to search the locked Areas too. If you refuse, it searches the open Areas only. A tap on a Note opens it. What Do it moved to the Trash is offered back at the top. After a merge, the top says how many Notes were merged and offers to undo it.",
       "### On the desktop",
       "The desktop has no Area Locks, so Grooming asks nothing first. A click on a Note opens it in the Note dialog. After Do it, the top of the window says how many Notes went, such as \"2 Notes moved to the Trash.\" or \"2 Notes merged into “Garden plan”.\". Ctrl+Z or Edit ▸ Undo brings them back or undoes the Merge. Once two places of one name are merged or renamed apart, the group goes, with nothing said at the top and nothing to undo.",
+      "The same groups on the desktop, each with Later and Do it.",
       "### Example",
       "You have a Note \"Garden plan\" and an older one named \"Garden plan (conflicted copy)\". On the phone, tap Grooming on the Dashboard and tap Versions at the top. A group shows both Notes and says why it found them. Tap Do it. The two become one Note: the older one is now a Section of the newer. The top says how many Notes were merged and offers to undo it."
      ],
@@ -745,6 +752,7 @@ const guideJson = r'''
      "box": "the-note-editor",
      "deep": [
       "On the phone, a long press on a Note's card opens the Note editor. So do the pencil at the bottom of the card's detailed view and Edit in its ⋮. On the desktop, a double-click on a card, its pencil or Edit in its ⋮ opens the Note dialog; a single click only selects the card.",
+      "This Note shows the row of badges under the text. On the desktop the badges sit under the text too, the four tabs below them.",
       "The text, the Lines of a list, the photos and recordings, and the Sections fill the page. A Checklist, Shopping List, Tally or Session starts with its name and its description, then its Lines, its Tally or its Session (see Change a Note's Kind). The Sections, each an Amend or a Note merged in, have no box of their own. Each follows under a dashed tear line: in a Plain Note right under its text, in the other Kinds at the end of the page. The text is saved when you leave.",
       "For a Note with a Routine or Reminder, the top of the editor shows the Occurrence that is due, such as \"Due 15:00\", or else the latest Missed one, with Done. A one-time Reminder that is the Note's only one also has Done and move to trash (see Check it off when it rings).",
       "### The settings: badges under This Note",
@@ -930,6 +938,7 @@ const guideJson = r'''
       "The advanced mode takes the repeat rule as an RRULE, the format calendar apps use. For example, FREQ=MONTHLY;BYDAY=1MO means the first Monday of every month. Left empty, it comes up once. A schedule that the simple mode cannot show opens in the advanced mode.",
       "### On the desktop",
       "The simple mode offers the same choices, Ends included. Set the first and the last day with the buttons beside them, or type them in.",
+      "When, the repeat choices, Starts and Ends, the times of day and the next dates.",
       "### Example: typing a schedule",
       "Open a Routine's editor and type Every mon and thursday at 8:00, until 12/31/27 into the line When. The buttons follow: Weekdays with Mon and Thu picked, 08:00 under Times of day, and Ends on 12/31/2027. Type Every day at 08:00 please instead, and \"please\" is marked: the schedule becomes every day at 08:00, and the extra word changes nothing.",
       "### Example: ending after a number of times",
@@ -961,6 +970,7 @@ const guideJson = r'''
      "box": "get-reminded-again-until-it-is-done",
      "deep": [
       "An ignored alarm rings again with Re-nag, at a set interval, and Escalation makes it more insistent after a number of ignored Re-nags. Both are part of the Routine's Ring. On the phone they sit in the folded section Ring, under the sound, with Advanced only. With Simple the Ring shows only the sound, and the Re-nag and Escalation set before still work.",
+      "Re-nag and Escalation of one Routine, each with its own choice.",
       "Like the sound, they belong to the Routine and sync with it. Every one of your Devices rings it the same way, and so does everyone in its Shared Area.",
       "### Re-nag",
       "Re-nag says how often an ignored alarm rings again, such as \"Rings again every 10 min until Done\". It rings again at that interval until it is Done or snoozed, or until the next Occurrence is due; then it counts as Missed. A Reminder stops at midnight.",
@@ -1209,6 +1219,7 @@ const guideJson = r'''
       "4. under \"Today\": the all-day Occurrences, then your calendar's all-day appointments, then the Shopping Lists and the Checklists without a Routine or Reminder, as you chose for each, then the Occurrences and appointments with a time, sorted by time, an Occurrence before an appointment at the same time;",
       "5. the section \"Eat a frog\", while a Frog is open or one was eaten today;",
       "6. after a gap, tomorrow and the five days after it, dimmed, each under its weekday and date. The days after tomorrow start folded (see Fold the days of the Agenda).",
+      "Unsorted first, then Today with its lists and timed rows, then Eat a frog.",
       "A day with nothing due says \"Nothing planned\". An empty today says \"Nothing due today. Capture a thought from the Dashboard.\" instead. At midnight the Agenda moves on to the new day.",
       "### Rows",
       "Each row of an Occurrence holds the box to check it off, its time, its Note's text, a bell for a Reminder, its Area's colour and icon, and ⋮ with its menu. A tap on the row opens its Note's editor, with Done, Snooze and Not today at the top once it is due. The Routine's badge there, or Edit schedule in the row's ⋮, opens the Routine's editor.",
@@ -1244,6 +1255,7 @@ const guideJson = r'''
       "The Agenda then starts with \"Quiet day until midnight\". It still shows everything, and you can check off each item on its own. But nothing notifies you that day: no ring, Re-nag, Heads-up, Escalation or Nudge. What is left undone at midnight counts as skipped, never as Missed. End on that line, or End quiet day, ends it at once: what is still to come rings again, what already passed does not. Each Device ends it at its own midnight.",
       "### On the desktop",
       "The Agenda shows in the same order, without calendar appointments, without the line about alarms and without \"Private Routine\" rows. An empty today says \"Nothing due today. Capture a thought from the Dashboard.\" Its bar holds All Routines and Reminders. Under it stand the buttons New Reminder, New Routine, with Advanced New Session, and Quiet today, on two lines when the window is narrow.",
+      "Later days stay folded until you open them.",
       "A click on an Occurrence's text opens its editor as a dialog over the window. A right-click or ⋮ opens a menu with Snooze and Not today, each under its heading as on the phone, then History for a Routine. A list's Line checked there stays struck through for the day, as on the phone. A click on a list's heading opens it in the Note dialog with the cursor in a new empty Line after the open ones.",
       "\"Hide what's checked on the Agenda\", in Settings under \"Agenda\", works as on the phone, for this computer only. \"Move a Note to the Trash when its one-time Reminder is done\", there too, is the same setting as on the phone, on or off for all your own Devices. Done on the Agenda, in a notification, in the Note dialog, which closes, and on the card moves the Note to the trash as there.",
       "### On the iPhone",
@@ -1293,6 +1305,7 @@ const guideJson = r'''
      "box": "go-to-a-day-of-the-month-and-plan-there",
      "deep": [
       "The month calendar shows a month's days in weeks, Monday first, with today in a ring. A dot under a day says that something lies on it: a Reminder, a Routine due once a week or less often, or an appointment from the calendars the Agenda shows. What comes up more than once a week is left out, such as every day, Monday to Friday, twice a week or several times a day. That way the days that stand out are easy to see. The arrows beside the month's name go to the month before and after.",
+      "A dot marks each day with something on it; the tapped day is listed below.",
       "The day you tap, today at first, is listed under the grid as on the Agenda: the all-day items first, then the others by time, Done and skipped ones struck through. A box checks its item off, and a tap on an item opens its Note. + opens the editor of a new Reminder on that day, all day. Change it to a time or into a Routine there.",
       "On the phone the month calendar's bar holds Calendar, where the phone has a calendar (see Use your calendar). The desktop shows no appointments.",
       "### Example",
@@ -1347,6 +1360,7 @@ const guideJson = r'''
      "box": "use-your-calendar",
      "deep": [
       "Old Brain Fix can work with the calendar on your phone in both directions: it reads your appointments to show them on the Agenda, and it writes your Routines and Reminders into a calendar. The Calendar page holds both. It opens from the month calendar's bar with Calendar; Settings have no row for it. It shows only where the phone has a calendar, with the sections the phone offers.",
+      "Only the calendars you pick show their appointments on the Agenda.",
       "### Read from your calendar",
       "- Note the running appointment: a Note captured during an appointment carries it in its Capture Context, such as \"During: Dentist\".",
       "- Show my calendar's appointments on the Agenda: switched on, it explains what it does, asks for access to the calendar and opens \"Calendars on the Agenda\" with a box per calendar, none ticked at first. Afterwards it names the calendars picked; a tap picks others. Switched off, it keeps the calendars picked for the next time.",
@@ -1589,6 +1603,7 @@ const guideJson = r'''
       "- Off: the list does not show.",
       "- One row with the number of open Lines, such as \"Weekly shopping: 4 open\" or \"Before the trip: 3 of 7 open\". Every Shopping List starts this way.",
       "- Each open Line on its own row: the list's name as a heading, with its open Lines indented under it. Each Line has its box, and you check it right there. A Line checked today stays on the Agenda for the day, struck through, and its box unchecks it. Every Checklist starts this way, except one imported from Google Keep, which starts Off.",
+      "Off, one row with the number of open Lines, or each open Line on its own row.",
       "### Example",
       "\"Weekly shopping\" has 4 open Lines: Milk, Bread, Eggs and Apples. Set to One row with the number of open Lines, today's Agenda shows one row, \"Weekly shopping: 4 open\". Switch to Each open Line on its own row. The Agenda now shows the heading \"Weekly shopping\" with the four Lines under it. In the shop, tap the box of Milk: Milk is struck through and stays on the Agenda for the rest of the day, under the open Lines.",
       "### When a list shows",
@@ -1669,6 +1684,7 @@ const guideJson = r'''
      "box": "count-what-you-do-with-a-tally",
      "deep": [
       "A Tally is a Note that records how much of something you did, such as push-ups, pages read or minutes of video. Tallies are made in Advanced. Each thing it counts is a field, and each field gets a chart.",
+      "Each field has badges for its kind, rule, unit and target.",
       "### The New Tally page",
       "The page holds the Tally's Name, then one row per field, one at first, and Add field for the next. A field's row is its name and its badges. A tap on a badge opens its small editor:",
       "- its kind: a number, or a Check field;",
@@ -1733,6 +1749,7 @@ const guideJson = r'''
      "box": "record-what-you-did-in-a-tally",
      "deep": [
       "In its detailed view a Tally's card shows Add entry under its name, then one chart per field shown, one bar per period of \"One bar per\", and the entries, newest first. The latest five entries show. The older ones are folded under how many they are, such as \"12 older entries\"; a tap shows and hides them, and this Device remembers that per Tally. On the phone Add entry is also under Add in the ⋮ of the Tally's card.",
+      "Slim bars over the days covered, the target line and the highest bar.",
       "### The entry form",
       "- A box for each Check field, ticked once per entry, above the sets.",
       "- A value for each number field. A field with a target is prefilled with the target, so recording the target is one tap on Save. A field without a target is prefilled with its value from your latest entry that has one. The value is selected when the field takes the cursor, so typing replaces it.",
@@ -1780,6 +1797,7 @@ const guideJson = r'''
      "box": "let-a-session-pick-tallies",
      "deep": [
       "A Session is a Note that picks a few Tallies from its pool for each Occurrence of its Routines. Sessions are made in Advanced. The Note holds what the Session picks from and how. Each of its Routines only says when it runs, such as Monday and Wednesday at 7:00 and Saturday at 10:00. You record what you did as entries of the picked Tallies.",
+      "The pool, how many it picks, and when. On the Agenda a Session's run lists what it picked; Another one swaps one pick.",
       "### The New Session page",
       "- Name.",
       "- Pool: a box per Tally, ending in New Tally. New Tally opens the Tally page and comes back with the new Tally ticked, at the top of the pool.",
@@ -1876,6 +1894,7 @@ const guideJson = r'''
       "- In: the money that came in.",
       "- Out: the money that went out.",
       "- Left: what is left, In and Out added together, so spending lowers it.",
+      "In, Out, Left and what you spent the most on.",
       "Transfers between your own Accounts count in neither. Under the three figures, Most spent on names the 3 categories you spent the most on. Accounts in different currencies are added up per currency, never converted.",
       "### The rest of the page",
       "- The search finds Accounts only, and it does not change the This month card. All lists every Account again.",
@@ -1938,6 +1957,7 @@ const guideJson = r'''
      "box": "import-a-bank-statement",
      "deep": [
       "Most banks let you download your statement as a file. The app reads two kinds of statement: CAMT, the XML statement of most European banks, and CSV, a table of text. Open the Account and use Import statement; Import statement on the Finances page does the same and asks first which Account, when you have more than one.",
+      "The first row shows how the columns you picked read it.",
       "- A CAMT file is read as it is.",
       "- A CSV file asks for its columns the first time, on the page Import columns: \"Pick the columns of the file. They are remembered for this account.\" Date and Amount are needed; Payee and Text may stay at None. Each list offers the names in the file's header, and the app suggests a likely column for each. Under them, \"First row\" shows the first row as it will be imported.",
       "- The columns are remembered for this Account, so the next import of that bank's file asks nothing. If a file no longer fits them, you are asked again.",
@@ -1996,6 +2016,7 @@ const guideJson = r'''
      "box": "format-a-notes-text",
      "deep": [
       "You can make the text of a Note, and of a Section, bold, italic, underlined or struck through. You can give it two sizes of heading, bulleted and numbered lists up to three levels deep, quotes, links, code, code blocks and tables. You can also colour words, change their size, highlight them, place the Note's photos in the text, draw rings and arrows on it, and cover words such as a password. Such a text is a Formatted text.",
+      "More formats holds links, colours, code, lists, tables, pictures and Cover.",
       "The app keeps a formatted text as Markdown, exactly as written. Markdown is a way of writing formats with ordinary characters: **Tuesday** is \"Tuesday\" in bold. You never have to type these marks; the format bar writes them for you. Cards, Sections, Sent Items and Backups show the text formatted.",
       "A text stays plain until you first format it. That happens when you tap a button of the format bar, type a format as Markdown, paste a text that has formats, or pick Formatted text in the Note's Text format badge. A formatted text does not become plain again directly. It can become code, and code can become plain again (see Keep a script as code).",
       "### Example: make a word bold",
@@ -2157,6 +2178,7 @@ const guideJson = r'''
      "box": "put-a-table-in-a-note",
      "deep": [
       "A Table keeps rows and columns in a formatted text, such as meter readings or a price list. In the Note editor you edit it right in the text: its rows are numbered and its columns lettered, like a spreadsheet. Markdown tables you paste are edited the same way.",
+      "A tap on a column's letter offers Insert, Move, Align, Sort rows and Delete.",
       "Table in the format bar puts a new table at the cursor, on lines of its own: two empty columns, a header row and one more row. The cursor goes into its first cell.",
       "### Example",
       "On the desktop, double-click the card of your meter readings, click into the text, then click Table. Type Month, press Tab, type Water. Press Tab and type January, press Tab and type 12.4. Click + under the last row, click the new row's first cell, type February, press Tab and type 11.9. Click Save. The card shows a grid with \"Month\" and \"Water\" in bold as its header row, then the two months.",
@@ -2218,6 +2240,7 @@ const guideJson = r'''
      "box": "tick-a-box-in-the-text",
      "deep": [
       "A ☐, ✅ or ❌ anywhere in the text of a Note or a Section is a Box: open, checked or failed. Use it to mark a point in a text, such as \"✅ v2 supported at the customer\". It becomes a box when the text is saved, and the character you wrote is the state it starts in.",
+      "Every change of the box, the oldest first.",
       "A tap on a box opens a menu at your finger with Check, Fail and Open, the current state left out. Your choice is kept beside the text, with who made it and when, and synced to every Device. The text itself stays as it is.",
       "### Example",
       "Before a holiday you write a Note, tapping ☐ on the format bar at the start of each line:",
@@ -2294,6 +2317,7 @@ const guideJson = r'''
      "box": "browse-your-tags",
      "deep": [
       "The tag tree lists the #tags of every Note and its Sections. The top level shows as written (\"#life\"), each level below by its own word (\"health\"), indented. Beside each tag is how many Notes carry it or a tag below it. At first only the top level shows; the arrow beside a tag unfolds the levels below. A tap on a tag goes back to the Areas list and searches for it there.",
+      "#life unfolded, with the number of Notes beside each tag.",
       "### Example",
       "Two Notes carry \"#life/health\" and one carries \"#life/back\". The tree shows \"#life\" with 3. Tap the arrow beside it, and \"health\" with 2 and \"back\" with 1 show indented below it. Tap \"health\": the Areas list searches for \"#life/health\" and finds the two Notes.",
       "### The row of tags",
@@ -2528,6 +2552,7 @@ const guideJson = r'''
      "box": "search-your-notes",
      "deep": [
       "The search finds Notes by any word in them. It looks in a Note's text and its Sections, including the Transcripts, Photo Texts and Attachment Texts in them. It also looks in the names of its files, the text lines of its Tally's entries, and the Lines of its Checklist or Shopping List. Case does not matter, and neither do accents and umlauts.",
+      "Find in Note marks every place and steps through them with the arrows.",
       "### Example: find a word",
       "On the Dashboard, tap Areas and type muller into Search all Notes. The search finds every Note that holds \"Müller\", since umlauts do not matter; \"strasse\" finds \"Straße\" the same way. A typo finds nothing.",
       "### Example: find one Kind of Note",
@@ -2550,7 +2575,8 @@ const guideJson = r'''
       "- Ctrl+F, or Edit ▸ Search, puts the cursor into the field; where the list shown has none, into All Notes' field. Down in the field goes to the first card found.",
       "- At the end of each card found, the first three places are listed, each a link with its line and the word on a tint, then \"+2 more\", which opens the Note at the fourth place. A click on a place opens the Note there. Opening the card by a double-click, Edit or Enter opens it at its first place. A table holding a place below its first rows shows all of them on the card.",
       "- The Note dialog shows every place on a tint, the current one stronger, and the find bar above the Note: \"3 of 12\", the arrows to the place before and after (Enter and Shift+Enter in its field too), the words editable there, Search all Notes and ✕. Search all Notes searches All Notes for the words in the main window and closes the Note dialog. Esc closes the find bar before the Note; leaving the Note closes it too.",
-      "- With a Note open in the Note dialog or in a window of its own, its reading view included, Ctrl+F or Edit ▸ Find in Note opens the find bar without a search, or puts the cursor back into it. A right-click on words selected in the Note, then Find in Note, opens it with those words."
+      "- With a Note open in the Note dialog or in a window of its own, its reading view included, Ctrl+F or Edit ▸ Find in Note opens the find bar without a search, or puts the cursor back into it. A right-click on words selected in the Note, then Find in Note, opens it with those words.",
+      "Each card found lists the places where the word stands."
      ],
      "lines": [
       "## Search your Notes (oldbrainfix://guide/formatted-text-transcripts-photo-texts#search-your-notes)",
@@ -2678,6 +2704,7 @@ const guideJson = r'''
      "box": "share-an-area-with-someone-next-to-you",
      "deep": [
       "A Shared Area is an Area that other people sync with. Only that Area goes to them, with its Topics, Notes, Routines, Reminders and their history. Everything outside it stays private. A phone shares with a phone as well as with a computer.",
+      "Pick the role, then scan their code, type it and Invite, or show yours.",
       "In the Areas list, ⋮ next to an Area offers Share with people… to its owner and its Managers, and People once it is shared. A Shared Area shows the names of its people under it. Share with people… opens the share page. In Advanced, pick Member or Manager under \"They may\" first (see Change what a person may do). In Simple, the person joins as a Member.",
       "Then meet the other person, both Devices on the same Wi-Fi. One of you shows a code, the other takes it:",
       "- They open Sync on their Device and show its code. You tap Scan the code, or type the code into Pair code and tap Invite.",
@@ -2867,6 +2894,7 @@ const guideJson = r'''
      "box": "give-someone-copies-of-your-notes",
      "deep": [
       "A Pack is a file of copies for another person with Old Brain Fix. They keep the copies as their own: nothing links them back to yours, and you cannot update or cancel them. To work on Notes together, share an Area instead. To send one Note you may change later, send it to a person.",
+      "Everything ticked to start with; the size shows at the top. Routines come along under their Notes, each with its own tick.",
       "Export as Pack… is in the ⋮ of an Area or a Topic, and under Share on a Note's card. The page shows a tree of what you started from: a Note, a Topic's Notes, or an Area's Notes and Topics. Notes other people wrote in a Shared Area are offered too. Only the names of the Areas and Topics go along.",
       "Everything starts ticked except Reminders, photos and recordings. Photo Texts and Transcripts go along in the Note's text. Ticking a Session ticks the Tallies it picks from, also those of other Areas, which show under it. A Session whose Tallies are all unticked is unticked too. Tick all and Untick all are on the bar, on the desktop above the tree. The size above the tree follows your ticks. A locked Area asks to be unlocked first.",
       "Each Note brings what it is: its text, Amends, kind, the Lines of a list unticked, a Tally's fields, a Session's Tallies, its Routines with their Ring, a sound of your own with its file, and an open Frog. It never brings Tally entries, ticks, check-offs, where and when it was captured, or its History.",
@@ -2981,6 +3009,7 @@ const guideJson = r'''
      "box": "pairing",
      "deep": [
       "Pairing introduces two of your own Devices to each other once, by code. From then on both hold the same Notes, Areas and Routines. The settings of this Device stay on it and are never synced. The settings of your person, Simple or Advanced and \"Move a Note to the Trash when its one-time Reminder is done\", are the same on all of your own Devices and never reach anyone else.",
+      "Scan the code, or type the Pair code, or show this Device's code.",
       "On the Profile page, under Your Devices, Sync with another Device opens Sync. Both Devices are on the same Wi-Fi. Either one shows its code and the other scans or types it, in both directions, also from phone to phone:",
       "- Show this Device's code shows a QR code with the code to type under it, for as long as the page is open.",
       "- On the other Device, tap Scan the code, or type the code into Pair code and tap Sync now.",
@@ -2988,6 +3017,7 @@ const guideJson = r'''
       "\"Paired Devices on the same Wi-Fi sync on their own, while the app is open and every quarter of an hour in the background.\" Under Paired Devices, Sync lists each one with whether it is on the network now and when it last synced, with Sync now and Forget. A Device that can be found on the network also has the switch Sync automatically, on by default.",
       "### On the desktop",
       "Sync now and Pair a Device in the Sync menu show this computer's code, as a QR code and as text with its PIN, while their dialog is open. A phone that is not paired yet is asked about first, with Trust or Refuse, in a dialog over whatever is open. When the app is behind other windows, its taskbar entry flashes, or its Dock icon bounces. In Pair a Device, a phone's code is typed into Pair code and joined with Sync with this code. \"Paired Devices on the same network sync on their own for as long as this app runs, also in the tray.\" Only on Linux without a tray does closing the window end the app (see The desktop app).",
+      "The desktop shows its own code too; either side may type the other's.",
       "### While a sync runs",
       "A small ring turns slowly at the right end of the top bar, on the desktop the menu bar. The app stays usable meanwhile. With \"remove animations\" on the phone, the ring stands still, and a screen reader says \"Syncing…\" once each time the app comes into view.",
       "On the phone, a tap on the ring, or Running (the clock icon) on the Dashboard, opens the page Running: what runs in the background, since when, and Abort. Each sync has a row of its own, named after whom it is with: a paired Device by its name, the shared folder by the Shared Areas whose people sync through it, such as \"Family: Anna, Ben\". Pause lets the sync under way finish; after that there is no sync with that Device or folder until Resume, Sync now or the next start. Abort does the same without Resume: the row moves to the stopped ones until Sync now or the next start.",
@@ -3019,6 +3049,7 @@ const guideJson = r'''
      "box": "sync-now",
      "deep": [
       "Under Paired Devices in Sync, each row says whether that Device is on the network now and when it last synced with this one, such as \"Reachable · synced 5 min ago\" or \"Not found · synced yesterday\".",
+      "A Device that is not found keeps its Sync now greyed out.",
       "- Reachable: the local network finds it now, or it synced with this Device in the last two minutes. A Device reached at an address typed by hand syncs every minute and so stays Reachable.",
       "- Not found: the app is closed on it, it is out of the Wi-Fi, or it is switched off.",
       "Sync now syncs with that one Device at once, also when its switch Sync automatically is off, and says \"Syncing…\" meanwhile. A sync under way ends first. A sync that went through says \"synced just now\". On the phone, a Device that a sync could not reach turns Not found until the network finds it again.",
@@ -3159,6 +3190,7 @@ const guideJson = r'''
       "The model may then change Notes and Sections, where Notes are filed, Merges, the trash, Importance, captured details, Areas, Topics, Routines and Reminders, Logins and their values, and Favourites. It sets up no Tally, Session, list or Frog. Its changes wait as one AI Task and show nowhere else on the phone: not in the lists, the alarms or Autofill, nor in what it syncs or sends. Changes by Ask wait for your review on the Ask page says so, and Review lists them, with a password or a one-time code covered. The notice stays while changes wait, also after you switch it off again. Accept keeps them; Reject drops them.",
       "### On the desktop",
       "AI ▸ AI settings… has Open the AI port. It opens a port that a client reaches only with its token, and shows its address with ways to copy what a client needs: Copy client config for MCP clients that connect over HTTP, Copy the command for Claude Code and Copy the config for Claude Desktop.",
+      "Changes grouped by kind; a changed text shows each line before and after.",
       "While the port is open and until the review, a line at the top says so, with Review and the count of changes, or Close the port while there is none yet. Sync goes on meanwhile: the AI's changes stay on this computer, sent nowhere, and what comes in by sync is taken in as ever.",
       "The AI reads your Notes with their kind, parts and Boxes, the Areas and Topics, the Routines and Reminders and this Device's settings. It can change the text of Notes and Sections, where Notes are filed, Merges, the trash, Importance, captured details, Areas, Topics, Routines and Reminders. It can also set up Tallies, Sessions, Checklists, Shopping Lists and Frogs, and turn them back into plain Notes. What you recorded it only reads, each with its date: a Tally's entries, the ticks of Lines and Boxes, check-offs, eaten Frogs and a Session's picks. So it can answer how often you ran in October. It never adds an entry, ticks, checks off, picks or eats a Frog, and it never sends, shares or changes a setting.",
       "Done, review closes the port and opens \"Review the AI Task\". It lists every change, grouped by kind, such as Notes filed, Texts changed, Tallies changed, Checklists and Shopping Lists changed, Frogs changed and Sessions changed, each with its before and after. A changed text shows removed lines red with \"−\" and added lines green with \"+\", the changed words brighter and unchanged lines folded. \"Nothing of this is kept until you accept it.\" Accept all keeps every change. Reject all asks once and keeps none.",
@@ -3202,6 +3234,7 @@ const guideJson = r'''
      "box": "sync-your-own-devices-with-syncthing",
      "deep": [
       "A shared folder works like a mailbox between your Devices. Old Brain Fix writes its changes into the folder as files. Another app copies the folder to your other Devices. Old Brain Fix there reads the new files and takes in the changes. Old Brain Fix never sends anything over the internet itself.",
+      "The chosen folder, its status line, and Sync now, Choose folder and Forget.",
       "Syncthing is such an app. It is open source and has no central server: it copies the folder directly between your devices, without a cloud account.",
       "### Before you start",
       "Pair your Devices once in person first (see Sync with another Device of yours). Pairing hands over the keys that open the files. Files from a Device this one is not paired with are counted and left unread. The Sync page then says \"1 file is from a Device this one is not paired with. Pair them first.\"",
@@ -3245,6 +3278,7 @@ const guideJson = r'''
      "box": "share-an-area-with-your-family-through-syncthing",
      "deep": [
       "You can share one Area, such as Household, with someone far away. Their Old Brain Fix then reads and writes that Area through the same Syncthing folder your own Devices use. Everything else of yours stays private.",
+      "Before anything is kept, the other person sees who shares what, and can compare codes.",
       "### What you need",
       "- The other person has Old Brain Fix and Syncthing.",
       "- They are among your People (see Add a person).",
@@ -3357,6 +3391,7 @@ const guideJson = r'''
      "box": "see-your-family-calendar-on-the-agenda",
      "deep": [
       "Old Brain Fix does not read FamilyWall directly. It reads the calendars the phone keeps, the same ones the phone's calendar apps show. So the FamilyWall calendar has to reach the phone's calendar first. An iCal link does that: a web address from which a calendar app fetches the events again and again. The way below goes through Google Calendar, which brings the calendar to an Android phone with your Google account.",
+      "An appointment shows with its calendar's colour and name, between the Routines.",
       "### 1. Get the iCal link in FamilyWall",
       "In the FamilyWall app, tap Calendar, then the settings icon at the top right, then the calendar with your Circle's name. Where it has no link yet, Generate iCal URL makes one; a tap copies it. The FamilyWall website has the same in the Calendars panel.",
       "The link carries one calendar in one direction. FamilyWall's events show elsewhere, but changes made there do not go back to FamilyWall.",
@@ -3449,6 +3484,7 @@ const guideJson = r'''
      "box": "set-up-backups",
      "deep": [
       "A Backup is one encrypted file. It holds all your Areas, Notes, photos, voice recordings, Routines and their history. It also holds the settings of the Device that wrote it, except the few bound to that Device. Only your passphrase opens it, or the recovery key on the Recovery Sheet.",
+      "Tick what to take back from the Backup; the rest of your Notes stays as it is.",
       "To set Backups up on the phone, tap Profile on the Dashboard. Under Backups and recovery, tap Back up this Device. On the desktop, click Sync ▸ Backups….",
       "1. Type a passphrase into Passphrase and the same into Passphrase again. It needs at least 8 characters. A short sentence is easy to remember.",
       "2. Tap or click Set up Backups. The screen says \"Setting up… this takes a few seconds.\"",
@@ -3535,6 +3571,7 @@ const guideJson = r'''
      "box": "name-a-legacy-contact",
      "deep": [
       "A Legacy Contact is a Device of another person. Whenever it syncs with one of your Devices, it receives your newest Backup, sealed again for it, and keeps only the newest. It opens that copy only together with the person's Legacy Sheet, every lock included. Neither the sheet nor the Device opens anything alone. Each contact gets a Legacy Sheet of their own, apart from your Recovery Sheet.",
+      "A Legacy Contact waiting for the next Backup, with their Legacy Sheet.",
       "On the phone, Backups ▸ Show Legacy Contacts opens the list; on the desktop the Legacy Contacts are in the Backups dialog. Only the Devices of people you share an Area with can be named; otherwise the app says so. A copy is made with each Backup, so Backups must be set up first. Without them, the page says \"A Legacy copy is made with each Backup, and Backups are not set up yet.\" The desktop makes the copy with the Backups it writes into the folder chosen on this computer.",
       "Each contact shows how their copy stands:",
       "- \"Waiting for the next Backup.\": no copy is made for them yet.",
@@ -3624,6 +3661,7 @@ const guideJson = r'''
      "box": "hide-an-area-behind-the-pin",
      "deep": [
       "An Area Lock keeps one Area closed even while the app is open. Under the App Lock in Settings ▸ Privacy, Area Locks lists every Area with its switch: \"A locked Area and its Notes stay hidden until you unlock it.\" The App Lock need not be on. Switching on the first lock asks for a new PIN when none is set.",
+      "While the Area is locked, its Routines ring and show without their words.",
       "In the Areas list, a locked Area asks for the PIN or the fingerprint when you open it. It stays open until the app locks again or you are back on the Agenda. Unlock … for good asks the same before a lock goes off. When the Area locks again while its page, one of its Topics or one of its Notes is open, the screen shows the Area's name, \"Locked\" and Unlock … over it. Once unlocked, you are back where you were, with the text you typed.",
       "While an Area is locked, \"Alarms and Agenda show\" chooses how its alarms look:",
       "- Masked, the default: its Occurrences show in notifications and on the Agenda as \"Private Routine, 08:00\" or \"Private Reminder\", without the Note's text. You can check them off all the same. On the Agenda, a Frog, a Shopping List and a Checklist of a Masked Area show as \"Private Frog\", \"Private Shopping List\" and \"Private Checklist\", and a Session's pick from it as \"Private Tally\".",
@@ -3654,6 +3692,7 @@ const guideJson = r'''
      "box": "keep-a-password",
      "deep": [
       "A Login is a Kind of Note for a password. Its first line is its name, the rest its description. Under them are its addresses, its username, its password, its one-time code and, if it has one, a passkey.",
+      "The password stays covered; Copy and Make a password sit under it. The one-time code shows with the seconds it has left.",
       "### Make a Login",
       "Turn a plain Note into a Login with This Note ▸ Kind ▸ Login. The Note's lines fill the fields:",
       "- a line starting with user:, username:, login: or email: fills the username;",
@@ -3829,6 +3868,7 @@ const guideJson = r'''
      "box": "send-feedback",
      "deep": [
       "Send feedback lets you write to the developer and choose exactly what goes along. Nothing is sent until you send it yourself from the app you picked.",
+      "What goes along is ticked one by one; the preview shows exactly what is sent.",
       "Under What goes along, the version, the system and the device, and where the app was installed from are ticked at first. Each shows its value under its tick. The install method reads Play, F-Droid, an APK, Homebrew, Scoop, a .deb and the like; on the iPhone \"App Store\", \"TestFlight\" or \"unknown\". The last crash report, on the phone, and Notes as a Pack are not ticked at first. The preview shows exactly the text that is sent.",
       "- Mail opens your mail app with the text to the developer. A mail link carries about 1800 characters. A longer text goes through Share… on the phone, or Save as file… on the desktop.",
       "- Notes as a Pack opens the Pack's tree of every Area, nothing ticked; the Notes you tick go along as a Pack file. A mail link cannot carry it. On the phone, Share… hands the text and the Pack to the app you pick, a mail app with the developer's address filled in. On the desktop, Save the Pack… saves it to attach to the mail.",
@@ -3902,6 +3942,7 @@ const guideJson = r'''
      "box": "find-your-way-in-the-window",
      "deep": [
       "The window has the menu bar at the top and two columns below it: the sidebar on the left and the list on the right. Drag the border between them to make the sidebar wider or narrower. The window opens where you closed it, as large as you left it, maximized if it was, and with the sidebar as wide as you left it. This is kept on this computer only. A window whose monitor is gone opens in the middle of the screen.",
+      "The sidebar on the left, the path and the view's bar at the top.",
       "### The sidebar",
       "The sidebar lists the places, from top to bottom:",
       "- Dashboard, with a button for each place and what you starred (see Keep what you use most at hand). Its button Grooming finds Notes to tidy up (see Tidy up your Notes).",
@@ -4024,6 +4065,7 @@ const guideJson = r'''
       "- for a Plain Note, its Sections, each under a dashed tear line;",
       "- its Lines, photos, recordings and files, the setup of its Tally, and the Sections of a Note of another kind;",
       "- along the bottom, four tabs side by side, each its icon over its name.",
+      "The format bar over the text, the badges and the four tabs below.",
       "### The tabs",
       "Click a tab to show its buttons above the tabs, one group at a time. Click the chosen tab again to fold it. The computer keeps the tab you chose last.",
       "- This Note: the Note's settings as badges.",
@@ -4127,6 +4169,7 @@ const guideJson = r'''
      "box": "use-the-menu-bar",
      "deep": [
       "The menu bar has six menus. No menu has more than seven entries. A menu closes once you pick an entry, with the mouse, the keyboard or a screen reader. On macOS the menu bar is part of the window, as on Linux and Windows, and Settings… stays in the Edit menu.",
+      "One of the six menus, with its entries and keys.",
       "### File",
       "- New Note (Ctrl+N) opens the quick note as a dialog, the cursor in its field. While an Area or a Topic is shown, it opens the Note dialog on a new Note filed there instead (see Capture a thought).",
       "- Quick note opens the capture popup, as the hotkey does.",
@@ -4384,6 +4427,7 @@ const guideJson = r'''
      "box": "drop-files-onto-the-window",
      "deep": [
       "What a dropped file does depends on where you drop it.",
+      "Tick what to take, pick where it goes, then Take it.",
       "- Onto the window: the quick note opens, and the files wait in it. A picture waits as a \"Photo\" line, a sound file as a \"Voice recording\" line, and any other file as a line with its name. Type what goes with them and save: they become one Note, the other files its Attachments (see Attach a file to a Note).",
       "- Onto the Note dialog, or onto a Note's own window: the files go onto that Note at once. A picture becomes its photo, a sound file its voice recording, any other file its Attachment. While another dialog lies over the Note dialog, the files wait in the quick note for a new Note instead.",
       "- A card onto an Area or Topic in the sidebar: the Note is filed there, with the other selected cards when it is one of them.",
@@ -4505,6 +4549,7 @@ const guideJson = r'''
      "box": "open-the-ai-port",
      "deep": [
       "The AI port lets an AI model of your choice work on your Notes for one task. You run the model in an AI client of your own; Old Brain Fix opens a door for it, and you review every change before it counts. Only the desktop has the AI port.",
+      "Accept all or Reject all; nothing is kept before you accept.",
       "1. Click AI ▸ AI settings…. The Settings' AI… leads there too.",
       "2. Click Open the AI port. \"AI port open\" shows at the top of the window; a click on it opens this page again.",
       "3. Click Copy client config and paste it into the AI client.",
@@ -4851,6 +4896,7 @@ const guideJson = r'''
      "box": "ein-geraet-von-mir-hinzufuegen",
      "deep": [
       "Ein Gerät von mir hinzufügen ist für ein zweites eigenes Gerät, wenn Old Brain Fix schon auf einem anderen läuft. Der erste Bildschirm sagt: „Old Brain Fix läuft schon auf einem anderen Gerät von dir. Kopple es, und alles kommt herüber.“ Koppeln heißt: Die beiden Geräte lernen sich einmal über einen Code kennen und synchronisieren sich danach miteinander (siehe Koppeln).",
+      "Scanne den QR-Code mit dem Handy, oder tippe den Code, den das Handy zeigt, in das Feld darunter.",
       "Beide Geräte müssen im selben WLAN sein. Ist ein Gerät in keinem WLAN, wenn es seinen Code zeigen soll, sagt es: „Verbinde es mit demselben WLAN wie das andere Gerät und versuch es dann noch einmal.“",
       "Die beiden Geräte koppeln in beide Richtungen:",
       "- Das andere Gerät zeigt seinen Code. Auf einem Handy öffnest du die Einstellungen, dann Mit einem anderen Gerät synchronisieren. In der Desktop-App klickst du Synchronisieren ▸ Gerät koppeln. Auf dem neuen Handy tippst du Code scannen und richtest die Kamera auf den Code, oder du gibst ihn unter Kopplungscode ein. Dann tippst du Jetzt synchronisieren. In der Desktop-App steht dasselbe unter „Mit einem Gerät synchronisieren, das seinen Code zeigt“: Tippe oder füge den Code unter Kopplungscode ein und klicke Mit diesem Code synchronisieren.",
@@ -4910,6 +4956,7 @@ const guideJson = r'''
      "box": "notizen-aus-einer-anderen-app-importieren",
      "deep": [
       "Ein Import macht aus den Dateien eines Ordners Notizen. Viele Notiz-Apps können ihre Notizen als solche Dateien speichern. Auf dem Handy öffnet Importe auf der Startseite die Seite Import; in der Desktop-App ist es Datei ▸ Importieren …. Der Knopf erscheint nur, wo das Gerät einen Ordner wählen kann.",
+      "Nach einem Import zeigt ein Klick auf „Import abgeschlossen.“, was wohin kam.",
       "Jede Datei mit der Endung .md, .markdown oder .txt wird eine Notiz. Das gilt für den Ordner und alle seine Unterordner, außer versteckten. Markdown bleibt formatiert, eine Textdatei bleibt schlicht. Der Name der Datei wird die erste Zeile der Notiz, außer ihr Text beginnt schon damit. Jede Notiz ist auf die Zeit datiert, zu der ihre Datei zuletzt geändert wurde.",
       "Dateien anderer Werkzeuge werden ebenfalls formatierte Notizen: AsciiDoc (.adoc, .asciidoc, .asc), Org (.org), reStructuredText (.rst) und HTML (.html, .htm). Ihre Überschriften, fetter, kursiver und durchgestrichener Text, Code, Links, Listen, Zitate, Codeblöcke und Tabellen kommen mit. Nur die ersten zwei Überschriftenebenen und eine Ebene eingerückter Listen erscheinen als solche. Was formatierter Text nicht zeigen kann, bleibt, wie es geschrieben ist, etwa tiefere Überschriften, Hinweise, Kommentare und Einstellungen des Dokuments. Eine Webseite behält ihren Text und ihren eigenen Titel unter dem Namen der Datei. Ihre Skripte und Stile bleiben weg, und ein Bild wird seine Beschreibung. Nichts einer Datei wird ausgeführt: Ein Include bleibt die Zeile, die es ist, keine andere Datei wird gelesen, und nichts wird aus dem Internet geladen. Ein Ordner darf alle diese Arten zugleich enthalten.",
       "Alle Notizen landen in einem neuen Bereich, der nach dem Ordner benannt ist, etwa „Aus Notes“. Keine davon ist unsortiert, und für keine kommt ein Stupser. Andere Dateien, versteckte Dateien und Dateien, die zu groß für eine Notiz sind, werden übersprungen. Ein Ordner ohne eine solche Datei ändert nichts: „Keine Datei zum Importieren gefunden.“",
@@ -5041,6 +5088,7 @@ const guideJson = r'''
      "box": "alarme-und-sprachnotizen-einrichten",
      "deep": [
       "Nach der Startauswahl, einer Wiederherstellung oder einem hinzugefügten Gerät fragt das Handy „Sprachnotizen auf dem Telefon transkribieren?“. Das Sprachmodell macht aus Sprachaufnahmen ein Transkript, das du lesen und durchsuchen kannst. Es wird einmal (148 MB) aus der eigenen Veröffentlichung von Old Brain Fix auf GitHub heruntergeladen und läuft auf dem Handy. Herunterladen startet den Download im Hintergrund, und die Einrichtung geht sofort weiter. Mit mobilen Daten sagt der Bildschirm, wie viel davon der Download verbraucht. Jetzt nicht lässt ihn aus. Die Aufnahmen bleiben in jedem Fall.",
+      "Jeder Schritt nennt den Zugriff, sagt warum und zeigt, wenn er erlaubt ist.",
       "Das Angebot kommt nur einmal und nur, wo das Sprachmodell laufen kann und noch keines da ist. Nach einer Wiederherstellung bietet es das Modell an, das die Sicherung nennt, Basis oder Klein. Für ein Modell aus einer Datei bietet es Datei noch einmal wählen an. Ist dieses Modell hier schon in Gebrauch, kommt kein Angebot. Später gibt es das Sprachmodell jederzeit unter Einstellungen, Sprachmodell, mit der Wahl zwischen dem Basis- und dem kleinen Modell oder einer eigenen Datei.",
       "Zuletzt geht „Alarme einrichten“ Schritt für Schritt die Rechte durch, die Routinen und Erinnerungen brauchen (etwa „Schritt 1 von 3“):",
       "- Benachrichtigungen: Routinen und Erinnerungen erscheinen als Benachrichtigung, die du dort abhakst oder verschiebst, auch auf dem Sperrbildschirm.",
@@ -5201,6 +5249,7 @@ const guideJson = r'''
       "- Datei öffnet den Dateidialog des Systems. Die gewählten Dateien warten in der Schnellnotiz, wie hineingezogene.",
       "- Editor öffnet den Notiz-Dialog mit einer leeren unsortierten Notiz mit einem Stupser in 1 Std., der Cursor in ihrem Text. Lässt du sie leer, wird sie nicht behalten.",
       "- Erinnerung öffnet den Editor einer neuen Erinnerung.",
+      "Sobald etwas eingetippt ist, erscheinen die Stupser-Knöpfe und „Im Editor öffnen“.",
       "Sprache, Foto, Galerie und Einfügen hat der Desktop im Abschnitt „Schnell“ nicht. Eine Aufnahme oder ein Einfügen kommt im Dialog einer Notiz an sie, und ein Bild kommt aus einer Datei.",
       "Der Dialog beginnt mit dem Feld allein. Sobald etwas getippt ist oder in ihm wartet, erscheinen „Erinnere mich ans Einsortieren in“ mit 10 Min., 30 Min. und 1 Std. und darunter der breite Knopf Im Editor öffnen mit dem Stift. Sonst steht nichts darin.",
       "- Im Editor öffnen speichert die Notiz sofort, unsortiert mit einem Stupser in 1 Std., und öffnet sie anstelle der Schnellnotiz im Notiz-Dialog, ihr Text bereit zum Tippen. Die Liste dahinter bleibt, wo sie war. Im Notiz-Dialog stehen die Plaketten unter Diese Notiz; Sprache, Einfügen und Datei anhängen … unter Hinzufügen; Zusammenführen mit … und Zu einer Einkaufsliste hinzufügen unter Aufräumen.",
@@ -5332,6 +5381,7 @@ const guideJson = r'''
      "box": "unsortiertes-einsortieren",
      "deep": [
       "Eine Notiz, die du nicht abgelegt hast, bleibt unsortiert. Solange Notizen unsortiert sind, zeigt die Agenda oben „x unsortiert“, und ein Tippen darauf öffnet sie. Der Stupser erinnert dich an sie.",
+      "Die Orte, in die du zuletzt abgelegt hast, kommen zuerst; „Neuer Bereich …“ und „Neues Thema …“ legen unterwegs einen an.",
       "### Der Stupser",
       "Der Stupser ist eine Benachrichtigung für alle unsortierten Notizen, etwa „3 Notizen sind unsortiert“. Er kommt zuerst zur frühesten Zeit, die du beim Erfassen gewählt hast. Er bietet 10 Min., 30 Min. und 1 Std. zum Verschieben. Am Handy öffnet ein Tippen darauf „Warten aufs Einsortieren“ mit den drei ältesten unsortierten Notizen und „+x“ für alle.",
       "Ein unbeachteter Stupser kommt wieder, bis keine Notiz mehr unsortiert ist, nach der Zeit unter „Erneut stupsen nach“ in den Einstellungen, 1 Std., solange du sie nicht änderst. In der Ruhezeit, 22:00 bis 08:00 Uhr, solange du sie nicht änderst, warten Stupser, bis sie endet. Routinen und Erinnerungen kommen dann trotzdem pünktlich, aber ohne Ton, außer mit Eskalation, und nur das erste Klingeln einer ganztägigen wartet auch (siehe Erneut erinnert werden, bis es erledigt ist). Der Schalter „Benachrichtigungen auf diesem Handy“ in den Einstellungen unter „Alarme“ schaltet sie auf diesem Handy aus.",
@@ -5435,6 +5485,7 @@ const guideJson = r'''
      "box": "deine-notizen-aufraeumen",
      "deep": [
       "Das Aufräumen durchsucht deine Notizen nach Dingen zum Aufräumen und zeigt sie in Gruppen. Es sucht nur, solange es offen ist, sagt dabei „Suche läuft…“ und hört auf, wenn du es verlässt. Im Hintergrund läuft dafür nichts, und keine Zahl steht daneben. Findet es nichts, sagt es „Nichts aufzuräumen.“",
+      "Jede Gruppe sagt, was „Erledigen“ tut, bevor du tippst.",
       "Es sucht nur nach dem, was oben angehakt ist: Gleicher Inhalt, Kram, Import-Bereiche, Fassungen, Dieselbe Sache, Dieselbe Person, Gleicher Name und Leere Bereiche. Zuerst ist nur Gleicher Inhalt angehakt. Jedes Gerät behält seine eigenen Haken, und ein geänderter Haken sucht neu. Dieselbe Person und Leere Bereiche haben eigene Abschnitte: Eine doppelte Person vereinen und Leere Bereiche und Themen löschen.",
       "### Was jede Suche findet",
       "- Gleicher Inhalt, genaue Doppel: Notizen derselben Art und desselben Textes, mit denselben Fotos, Aufnahmen und Dateien und denselben Zeilen. Bei einem Zugang muss jedes Feld gleich sein, auch das Passwort, bei einer Person jedes Feld. Eine Notiz mit einer Ergänzung ist kein Doppel. Derselbe Text an einem Ort an verschiedenen Tagen ist ein Tagebuch und ebenfalls kein Doppel.",
@@ -5459,6 +5510,7 @@ const guideJson = r'''
       "Solange ein gesperrter Bereich zu ist, fragt das Aufräumen zuerst nach Fingerabdruck oder PIN, um auch die gesperrten Bereiche zu durchsuchen. Lehnst du ab, durchsucht es nur die offenen. Ein Tippen auf eine Notiz öffnet sie. Was Erledigen in den Papierkorb gelegt hat, bietet es oben zum Zurückholen an. Nach einem Zusammenführen sagt es oben, wie viele Notizen zusammengeführt wurden, und bietet an, es rückgängig zu machen.",
       "### Am Desktop",
       "Der Desktop hat keine Bereichssperren, darum fragt das Aufräumen vorher nichts. Ein Klick auf eine Notiz öffnet sie im Notiz-Dialog. Nach Erledigen sagt das Fenster oben, wie viele Notizen gingen, etwa „2 Notizen in den Papierkorb gelegt.“ oder „2 Notizen mit ‚Gartenplan‘ zusammengeführt.“. Strg+Z oder Bearbeiten ▸ Rückgängig holt sie zurück oder macht das Zusammenführen rückgängig. Sind zwei Orte desselben Namens zusammengeführt oder auseinander benannt, geht die Gruppe, ohne dass oben etwas steht und ohne etwas zum Rückgängigmachen.",
+      "Dieselben Gruppen am Desktop, jede mit „Später“ und „Erledigen“.",
       "### Beispiel",
       "Du hast eine Notiz „Gartenplan“ und eine ältere namens „Gartenplan (conflicted copy)“. Tippe am Handy Aufräumen auf der Startseite und oben Fassungen. Eine Gruppe zeigt beide Notizen und sagt, warum sie sie gefunden hat. Tippe Erledigen. Aus beiden wird eine Notiz: Die ältere ist jetzt ein Abschnitt der neueren. Oben steht, wie viele Notizen zusammengeführt wurden, mit dem Angebot, es rückgängig zu machen."
      ],
@@ -5543,6 +5595,7 @@ const guideJson = r'''
      "box": "der-notiz-editor",
      "deep": [
       "Am Handy öffnet langes Drücken auf die Karte einer Notiz den Notiz-Editor. Ebenso der Stift unten in ihrer Detailansicht und Bearbeiten in ihrem ⋮. Am Desktop öffnen ein Doppelklick auf eine Karte, ihr Stift oder Bearbeiten in ihrem ⋮ den Notiz-Dialog; ein einfacher Klick wählt die Karte nur aus.",
+      "„Diese Notiz“ zeigt die Reihe der Plaketten unter dem Text. Auch am Desktop stehen die Plaketten unter dem Text, darunter die vier Reiter.",
       "Der Text, die Zeilen einer Liste, die Fotos und Aufnahmen und die Abschnitte füllen die Seite. Eine Checkliste, Einkaufsliste, Strichliste oder Einheit beginnt mit ihrem Namen und ihrer Beschreibung, dann kommen ihre Zeilen, ihre Strichliste oder ihre Einheit (siehe Die Art einer Notiz ändern). Die Abschnitte, jeder eine Ergänzung oder eine zusammengeführte Notiz, haben keinen eigenen Kasten. Jeder folgt unter einer gestrichelten Abrisslinie: bei einer einfachen Notiz gleich unter ihrem Text, bei den anderen Arten am Ende der Seite. Der Text wird beim Verlassen gespeichert.",
       "Bei einer Notiz mit Routine oder Erinnerung zeigt der Editor oben die anstehende Fälligkeit, etwa „Fällig 15:00“, sonst die letzte verpasste, mit Erledigt. Eine einmalige Erinnerung, die die einzige der Notiz ist, hat auch Erledigt und in den Papierkorb (siehe Abhaken, wenn es klingelt).",
       "### Die Einstellungen: Plaketten unter Diese Notiz",
@@ -5728,6 +5781,7 @@ const guideJson = r'''
       "Der erweiterte Modus nimmt die Wiederholregel als RRULE, das Format der Kalender-Apps. Zum Beispiel heißt FREQ=MONTHLY;BYDAY=1MO der erste Montag jedes Monats. Leer gelassen, kommt sie einmal vor. Ein Plan, den der einfache Modus nicht zeigen kann, öffnet sich im erweiterten.",
       "### Am Desktop",
       "Der einfache Modus bietet dieselbe Auswahl, auch Endet. Den ersten und den letzten Tag stellst du mit den Knöpfen daneben ein oder tippst sie ein.",
+      "Wann, die Wiederholungen, Beginn und Ende, die Uhrzeiten und die nächsten Termine.",
       "### Beispiel: einen Plan tippen",
       "Öffne den Editor einer Routine und tippe Wochentags Mo, Do um 08:00, bis 31.12.2027 in das Feld Wann. Die Knöpfe folgen: Wochentage mit Mo und Do gewählt, 08:00 unter Uhrzeiten und Endet am 31.12.2027. Tippst du stattdessen Täglich um 08:00, wird alles markiert und nichts ändert sich: Das Feld kennt „täglich“ nicht. Schreibe Jeden Tag um 08:00.",
       "### Beispiel: nach einer Anzahl enden",
@@ -5759,6 +5813,7 @@ const guideJson = r'''
      "box": "erneut-erinnert-werden-bis-es-erledigt-ist",
      "deep": [
       "Ein unbeachteter Alarm klingelt mit Erneut erinnern in einem festen Abstand wieder, und die Eskalation macht ihn nach einer Anzahl unbeachteter Wiederholungen eindringlicher. Beides gehört zum Klingeln der Routine. Auf dem Handy steht es im eingeklappten Teil Klingeln unter dem Ton, nur in Erweitert. In Einfach zeigt das Klingeln nur den Ton, und was vorher für Erneut erinnern und Eskalation eingestellt war, wirkt weiter.",
+      "Erneut erinnern und Eskalation einer Routine, jeweils mit eigener Wahl.",
       "Wie der Ton gehören beide zur Routine und werden mit ihr synchronisiert. Jedes deiner Geräte klingelt sie gleich, und so tun es alle in ihrem geteilten Bereich.",
       "### Erneut erinnern",
       "Erneut erinnern sagt, wie oft ein unbeachteter Alarm wieder klingelt, etwa „Klingelt alle 10 Min. wieder, bis es erledigt ist“. Er klingelt in diesem Abstand wieder, bis er erledigt oder verschoben ist oder die nächste Fälligkeit ansteht; dann gilt er als verpasst. Eine Erinnerung hört um Mitternacht auf.",
@@ -6007,6 +6062,7 @@ const guideJson = r'''
       "4. unter „Heute“: die ganztägigen Fälligkeiten, dann die ganztägigen Termine deines Kalenders, dann die Einkaufslisten und die Checklisten ohne Routine oder Erinnerung, wie du es für jede gewählt hast, dann die Fälligkeiten und Termine mit Uhrzeit, nach der Zeit, eine Fälligkeit vor einem Termin zur selben Zeit;",
       "5. den Teil „Iss einen Frosch“, solange ein Frosch offen ist oder heute einer gegessen wurde;",
       "6. nach einem Abstand morgen und die fünf Tage danach, gedimmt, jeder unter Wochentag und Datum. Die Tage nach morgen beginnen eingeklappt (siehe Die Tage der Agenda einklappen).",
+      "Zuerst Unsortiert, dann Heute mit seinen Listen und Zeilen mit Uhrzeit, dann „Iss einen Frosch“.",
       "Ein Tag ohne Fälliges sagt „Nichts geplant“. Ein leeres Heute sagt stattdessen „Heute steht nichts an. Halte einen Gedanken auf der Startseite fest.“ Um Mitternacht geht die Agenda zum neuen Tag über.",
       "### Reihen",
       "Jede Reihe einer Fälligkeit hat das Kästchen zum Abhaken, ihre Uhrzeit, den Text ihrer Notiz, eine Glocke bei einer Erinnerung, Farbe und Symbol ihres Bereichs und ⋮ mit ihrem Menü. Tippst du auf die Reihe, öffnet sich der Editor ihrer Notiz, oben mit Erledigt, Später und Nicht heute, sobald sie fällig ist. Die Plakette der Routine dort oder Plan bearbeiten im ⋮ der Reihe öffnet den Editor der Routine.",
@@ -6042,6 +6098,7 @@ const guideJson = r'''
       "Die Agenda beginnt dann mit „Ruhiger Tag bis Mitternacht“. Sie zeigt weiter alles, und du kannst jedes einzeln abhaken. Aber an dem Tag meldet sich nichts: kein Klingeln, kein erneutes Erinnern, keine Vorwarnung, keine Eskalation und kein Stupser. Was um Mitternacht noch nicht erledigt ist, gilt als ausgelassen, nie als verpasst. Beenden in dieser Zeile oder Ruhigen Tag beenden beendet ihn sofort: Was noch kommt, klingelt wieder, was schon vorbei ist, nicht. Jedes Gerät beendet ihn um seine eigene Mitternacht.",
       "### Am Desktop",
       "Die Agenda zeigt dieselbe Reihenfolge, ohne Termine aus dem Kalender, ohne die Zeile zu den Alarmen und ohne Reihen „Private Routine“. Ein leeres Heute sagt „Heute steht nichts an. Halte einen Gedanken auf der Startseite fest.“ Ihre Leiste enthält Alle Routinen und Erinnerungen. Darunter stehen die Schaltflächen Neue Erinnerung, Neue Routine, in Erweitert Neue Einheit, und Heute ruhig, in einem schmalen Fenster auf zwei Zeilen.",
+      "Spätere Tage bleiben zugeklappt, bis du sie öffnest.",
       "Ein Klick auf den Text einer Fälligkeit öffnet ihren Editor als Dialog über dem Fenster. Ein Rechtsklick oder ⋮ öffnet ein Menü mit Später und Nicht heute, jeweils unter seiner Überschrift wie auf dem Handy, dann Verlauf bei einer Routine. Eine dort abgehakte Zeile einer Liste bleibt wie auf dem Handy den Tag über durchgestrichen. Ein Klick auf die Überschrift einer Liste öffnet sie im Notiz-Dialog mit dem Cursor in einer neuen leeren Zeile nach den offenen.",
       "„Abgehaktes auf der Agenda ausblenden“, in den Einstellungen unter „Agenda“, wirkt wie auf dem Handy, nur auf diesem Computer. „Notiz in den Papierkorb legen, wenn ihre einmalige Erinnerung erledigt ist“, ebenfalls dort, ist dieselbe Einstellung wie auf dem Handy, ein- oder ausgeschaltet für alle deine eigenen Geräte. Erledigt auf der Agenda, in einer Benachrichtigung, im Notiz-Dialog, der sich schließt, und an der Karte legt die Notiz wie dort in den Papierkorb.",
       "### Auf dem iPhone",
@@ -6091,6 +6148,7 @@ const guideJson = r'''
      "box": "zu-einem-tag-im-monat-gehen-und-dort-planen",
      "deep": [
       "Der Monatskalender zeigt die Tage eines Monats in Wochen, Montag zuerst, heute in einem Ring. Ein Punkt unter einem Tag sagt, dass etwas an ihm liegt: eine Erinnerung, eine Routine, die einmal in der Woche oder seltener fällig ist, oder ein Termin der Kalender, die die Agenda zeigt. Was öfter als einmal in der Woche vorkommt, bleibt draußen, etwa jeden Tag, Montag bis Freitag, zweimal in der Woche oder mehrmals am Tag. So sind die Tage leicht zu sehen, die herausstechen. Die Pfeile neben dem Monat gehen zum Monat davor und danach.",
+      "Ein Punkt markiert jeden Tag, an dem etwas ansteht; der angetippte Tag steht darunter.",
       "Der Tag, den du antippst, zuerst heute, steht unter dem Raster wie auf der Agenda: die ganztägigen zuerst, dann die übrigen nach Uhrzeit, Erledigte und Ausgelassene durchgestrichen. Ein Kästchen hakt ab, und Antippen öffnet die Notiz. + öffnet den Editor einer neuen Erinnerung an diesem Tag, ganztägig. Dort machst du sie zu einer Uhrzeit oder zu einer Routine.",
       "Auf dem Handy hält die Leiste des Monatskalenders Kalender, wo das Handy einen Kalender hat (siehe Deinen Kalender nutzen). Der Desktop zeigt keine Termine.",
       "### Beispiel",
@@ -6145,6 +6203,7 @@ const guideJson = r'''
      "box": "deinen-kalender-nutzen",
      "deep": [
       "Old Brain Fix arbeitet in beide Richtungen mit dem Kalender deines Handys: Es liest deine Termine, um sie in der Agenda zu zeigen, und es schreibt deine Routinen und Erinnerungen in einen Kalender. Die Kalenderseite enthält beides. Sie öffnet sich aus der Leiste des Monatskalenders mit Kalender; die Einstellungen haben keine Zeile für sie. Sie erscheint nur, wo das Handy einen Kalender hat, mit den Teilen, die das Handy bietet.",
+      "Nur die Kalender, die du auswählst, zeigen ihre Termine in der Agenda.",
       "### Aus deinem Kalender lesen",
       "- Laufenden Termin notieren: Eine Notiz, die während eines Termins erfasst wird, trägt ihn in ihrem Erfassungskontext, etwa „Während: Zahnarzt“.",
       "- Termine meines Kalenders in der Agenda zeigen: Eingeschaltet erklärt der Schalter, was er tut, fragt nach dem Zugriff auf den Kalender und öffnet „Kalender in der Agenda“ mit einem Kästchen je Kalender, zuerst keins angehakt. Danach nennt er die gewählten Kalender; Antippen wählt andere. Ausgeschaltet behält er die gewählten Kalender fürs nächste Mal.",
@@ -6387,6 +6446,7 @@ const guideJson = r'''
       "- Aus: Die Liste erscheint nicht.",
       "- Eine Reihe mit der Zahl der offenen Zeilen, etwa „Wocheneinkauf: 4 offen“ oder „Vor der Reise: 3 von 7 offen“. So beginnt jede Einkaufsliste.",
       "- Jede offene Zeile in einer eigenen Reihe: der Name der Liste als Überschrift, ihre offenen Zeilen eingerückt darunter. Jede Zeile hat ihr Kästchen, und du hakst sie gleich dort ab. Eine heute abgehakte Zeile bleibt den Tag über durchgestrichen auf der Agenda, und ihr Kästchen hebt das Abhaken auf. So beginnt jede Checkliste, außer einer aus Google Notizen importierten, die mit Aus beginnt.",
+      "Aus, eine Zeile mit der Zahl offener Zeilen oder jede offene Zeile für sich.",
       "### Beispiel",
       "„Wocheneinkauf“ hat 4 offene Zeilen: Milch, Brot, Eier und Äpfel. Auf Eine Reihe mit der Zahl der offenen Zeilen gestellt, zeigt die Agenda von heute eine Reihe, „Wocheneinkauf: 4 offen“. Wechsle zu Jede offene Zeile in einer eigenen Reihe. Die Agenda zeigt jetzt die Überschrift „Wocheneinkauf“ mit den vier Zeilen darunter. Im Laden tippst du das Kästchen von Milch: Milch wird durchgestrichen und bleibt den Rest des Tages auf der Agenda, unter den offenen Zeilen.",
       "### Wann eine Liste erscheint",
@@ -6467,6 +6527,7 @@ const guideJson = r'''
      "box": "mit-einer-strichliste-zaehlen-was-du-tust",
      "deep": [
       "Eine Strichliste ist eine Notiz, die festhält, wie viel du von etwas getan hast, etwa Liegestütze, gelesene Seiten oder Minuten Video. Strichlisten werden in Erweitert angelegt. Alles, was sie zählt, ist ein Feld, und jedes Feld bekommt ein Diagramm.",
+      "Jedes Feld hat Plaketten für Art, Regel, Einheit und Ziel.",
       "### Die Seite Neue Strichliste",
       "Die Seite enthält den Namen der Strichliste, dann eine Reihe je Feld, anfangs eine, und Feld hinzufügen für das nächste. Die Reihe eines Felds ist sein Name mit seinen Plaketten. Ein Tippen auf eine Plakette öffnet ihren kleinen Editor:",
       "- seine Art: eine Zahl oder ein Abhakfeld;",
@@ -6531,6 +6592,7 @@ const guideJson = r'''
      "box": "in-einer-strichliste-festhalten-was-du-getan-hast",
      "deep": [
       "In ihrer Detailansicht zeigt die Karte einer Strichliste unter ihrem Namen Eintrag hinzufügen, dann ein Diagramm je gezeigtem Feld, einen Balken je Zeitraum von „Ein Balken pro“, und die Einträge, der neueste zuerst. Die letzten fünf Einträge stehen da. Die älteren sind darunter mit ihrer Anzahl eingeklappt, etwa „12 ältere Einträge“; ein Tippen zeigt und verbirgt sie, und dieses Gerät merkt sich das je Strichliste. Auf dem Handy steht Eintrag hinzufügen auch unter Hinzufügen im ⋮ der Karte der Strichliste.",
+      "Schmale Balken über die erfassten Tage, die Ziellinie und der höchste Balken.",
       "### Das Eintragsformular",
       "- Ein Kästchen je Abhakfeld, einmal je Eintrag abgehakt, über den Sätzen.",
       "- Ein Wert je Zahlenfeld. Ein Feld mit Ziel ist mit dem Ziel vorausgefüllt, sodass das Festhalten des Ziels ein Tippen auf Speichern ist. Ein Feld ohne Ziel ist mit seinem Wert aus deinem letzten Eintrag vorausgefüllt, der einen hat. Der Wert ist markiert, sobald das Feld den Cursor bekommt, sodass Tippen ihn ersetzt.",
@@ -6578,6 +6640,7 @@ const guideJson = r'''
      "box": "eine-einheit-strichlisten-auswaehlen-lassen",
      "deep": [
       "Eine Einheit ist eine Notiz, die für jede Fälligkeit ihrer Routinen ein paar Strichlisten aus ihrem Vorrat auswählt. Einheiten werden in Erweitert angelegt. Die Notiz hält, woraus die Einheit wählt und wie. Jede ihrer Routinen sagt nur, wann sie läuft, etwa Montag und Mittwoch um 7:00 und Samstag um 10:00. Was du getan hast, hältst du als Einträge der ausgewählten Strichlisten fest.",
+      "Der Vorrat, wie viele sie auswählt und wann. In der Agenda zeigt ein Lauf einer Einheit, was sie ausgewählt hat; „Einen anderen“ tauscht eine Auswahl.",
       "### Die Seite Neue Einheit",
       "- Name.",
       "- Vorrat: ein Kästchen je Strichliste, am Ende Neue Strichliste. Neue Strichliste öffnet die Seite der Strichliste und kommt mit der neuen Strichliste angehakt zurück, oben im Vorrat.",
@@ -6674,6 +6737,7 @@ const guideJson = r'''
       "- Rein: das Geld, das hereinkam.",
       "- Raus: das Geld, das hinausging.",
       "- Übrig: was übrig bleibt, Rein und Raus zusammengezählt, sodass Ausgaben es verringern.",
+      "Ein, Aus, Übrig und wofür du am meisten ausgegeben hast.",
       "Umbuchungen zwischen deinen eigenen Konten zählen bei keinem. Unter den drei Zahlen nennt Am meisten ausgegeben für die 3 Kategorien, für die du am meisten ausgegeben hast. Konten in verschiedenen Währungen werden je Währung addiert, nie umgerechnet.",
       "### Der Rest der Seite",
       "- Die Suche findet nur Konten, und sie ändert die Karte Dieser Monat nicht. Alle listet wieder alle Konten.",
@@ -6736,6 +6800,7 @@ const guideJson = r'''
      "box": "einen-kontoauszug-importieren",
      "deep": [
       "Bei den meisten Banken kannst du deinen Kontoauszug als Datei herunterladen. Die App liest zwei Arten von Kontoauszug: CAMT, den XML-Kontoauszug der meisten europäischen Banken, und CSV, eine Tabelle als Text. Öffne das Konto und benutze Kontoauszug importieren; Kontoauszug importieren auf der Seite Finanzen tut dasselbe und fragt zuerst, in welches Konto, wenn du mehr als eines hast.",
+      "„Erste Zeile“ zeigt, wie die gewählten Spalten sie lesen.",
       "- Eine CAMT-Datei wird gelesen, wie sie ist.",
       "- Eine CSV-Datei fragt beim ersten Mal nach ihren Spalten, auf der Seite Importspalten: „Wähle die Spalten der Datei. Sie werden für dieses Konto gemerkt.“ Datum und Betrag sind nötig; Zahlungspartner und Text dürfen auf Keine bleiben. Jede Auswahl bietet die Namen aus der Kopfzeile der Datei an, und die App schlägt für jede eine passende Spalte vor. Darunter zeigt „Erste Zeile“ die erste Zeile, wie sie importiert wird.",
       "- Die Spalten werden für dieses Konto gemerkt, der nächste Import einer Datei dieser Bank fragt also nichts. Passt eine Datei nicht mehr zu ihnen, wirst du erneut gefragt.",
@@ -6794,6 +6859,7 @@ const guideJson = r'''
      "box": "den-text-einer-notiz-formatieren",
      "deep": [
       "Du kannst den Text einer Notiz und eines Abschnitts fett, kursiv, unterstrichen oder durchgestrichen machen. Du kannst ihm zwei Größen von Überschriften geben, Aufzählungen und nummerierte Listen mit bis zu drei Ebenen, Zitate, Links, Code, Codeblöcke und Tabellen. Du kannst auch Wörter einfärben, ihre Größe ändern, sie hervorheben, die Fotos der Notiz in den Text setzen, Kreise und Pfeile darauf zeichnen und Wörter wie ein Passwort verdecken. Ein solcher Text ist ein Formatierter Text.",
+      "Die weiteren Formate bieten Links, Farben, Code, Listen, Tabellen, Bilder und „Verdecken“.",
       "Die App speichert einen formatierten Text als Markdown, genau so, wie er geschrieben ist. Markdown schreibt Formate mit gewöhnlichen Zeichen: **Dienstag** ist „Dienstag“ in Fett. Du musst diese Zeichen nie tippen; die Formatleiste schreibt sie für dich. Karten, Abschnitte, gesendete Notizen und Sicherungen zeigen den Text formatiert.",
       "Ein Text bleibt unformatiert, bis du ihn zum ersten Mal formatierst. Das geschieht, wenn du eine Taste der Formatleiste tippst, ein Format als Markdown tippst, einen Text mit Formaten einfügst oder Formatierter Text in der Plakette Textformat der Notiz wählst. Ein formatierter Text wird nicht direkt wieder unformatiert. Er kann Code werden, und Code kann wieder unformatiert werden (siehe Ein Skript als Code behalten).",
       "### Beispiel: ein Wort fett machen",
@@ -6955,6 +7021,7 @@ const guideJson = r'''
      "box": "eine-tabelle-in-eine-notiz-setzen",
      "deep": [
       "Eine Tabelle hält Reihen und Spalten in einem formatierten Text fest, etwa Zählerstände oder eine Preisliste. Im Notiz-Editor bearbeitest du sie direkt im Text: Ihre Reihen sind nummeriert und ihre Spalten mit Buchstaben bezeichnet, wie in einer Tabellenkalkulation. Eingefügte Markdown-Tabellen werden genauso bearbeitet.",
+      "Ein Tippen auf den Buchstaben einer Spalte bietet Einfügen, Verschieben, Ausrichten, „Zeilen sortieren“ und Löschen.",
       "Tabelle in der Formatleiste setzt eine neue Tabelle an den Cursor, auf eigene Zeilen: zwei leere Spalten, eine Kopfreihe und eine weitere Reihe. Der Cursor kommt in ihre erste Zelle.",
       "### Beispiel",
       "Doppelklicke am Desktop die Karte deiner Zählerstände, klicke in den Text und dann Tabelle. Tippe Monat, drücke Tab, tippe Wasser. Drücke Tab und tippe Januar, drücke Tab und tippe 12,4. Klicke + unter der letzten Reihe, klicke die erste Zelle der neuen Reihe, tippe Februar, drücke Tab und tippe 11,9. Klicke Speichern. Die Karte zeigt ein Raster mit „Monat“ und „Wasser“ fett als Kopfreihe, darunter die zwei Monate.",
@@ -7016,6 +7083,7 @@ const guideJson = r'''
      "box": "ein-statuskaestchen-im-text-abhaken",
      "deep": [
       "Ein ☐, ✅ oder ❌ irgendwo im Text einer Notiz oder eines Abschnitts ist ein Statuskästchen: offen, abgehakt oder gescheitert. Damit markierst du einen Punkt in einem Text, etwa „✅ v2 beim Kunden unterstützt“. Es wird beim Speichern des Textes zum Statuskästchen, und das Zeichen, das du geschrieben hast, ist der Zustand, mit dem es beginnt.",
+      "Jede Änderung des Kästchens, die älteste zuerst.",
       "Ein Tippen auf ein Statuskästchen öffnet am Finger ein Menü mit Abhaken, Als gescheitert markieren und Wieder öffnen, ohne den aktuellen Zustand. Deine Wahl wird neben dem Text gespeichert, mit Person und Zeitpunkt, und auf jedes Gerät synchronisiert. Der Text selbst bleibt, wie er ist.",
       "### Beispiel",
       "Vor dem Urlaub schreibst du eine Notiz und tippst am Anfang jeder Zeile ☐ in der Formatleiste:",
@@ -7092,6 +7160,7 @@ const guideJson = r'''
      "box": "deine-woerter-durchstoebern",
      "deep": [
       "Die Liste der #Wörter zeigt die #Wörter aller Notizen und ihrer Abschnitte. Die oberste Ebene erscheint so, wie sie geschrieben ist („#leben“), jede Ebene darunter mit ihrem eigenen Wort („gesundheit“), eingerückt. Neben jedem #Wort steht, wie viele Notizen es oder eines darunter tragen. Zuerst zeigt nur die oberste Ebene; der Pfeil neben einem #Wort klappt die Ebenen darunter auf. Ein Tippen auf ein #Wort führt zurück in die Liste der Bereiche und sucht dort danach.",
+      "Neben jedem #Wort steht die Zahl seiner Notizen.",
       "### Beispiel",
       "Zwei Notizen tragen „#leben/gesundheit“ und eine trägt „#leben/rücken“. Die Liste zeigt „#leben“ mit 3. Tippe den Pfeil daneben, und „gesundheit“ mit 2 und „rücken“ mit 1 erscheinen eingerückt darunter. Tippe „gesundheit“: Die Liste der Bereiche sucht nach „#leben/gesundheit“ und findet die zwei Notizen.",
       "### Die Zeile der #Wörter",
@@ -7326,6 +7395,7 @@ const guideJson = r'''
      "box": "deine-notizen-durchsuchen",
      "deep": [
       "Die Suche findet Notizen an jedem Wort darin. Sie sucht im Text einer Notiz und ihrer Abschnitte, samt der Transkripte, Fototexte und Anhangtexte darin. Sie sucht auch in den Namen ihrer Anhänge, in den Textzeilen der Einträge ihrer Strichliste und in den Zeilen ihrer Checkliste oder Einkaufsliste. Groß- und Kleinschreibung spielen keine Rolle, Akzente und Umlaute auch nicht.",
+      "„In der Notiz suchen“ markiert jede Stelle und geht mit den Pfeilen durch sie.",
       "### Beispiel: ein Wort finden",
       "Tippe auf der Startseite Bereiche und tippe muller in Alle Notizen durchsuchen. Die Suche findet jede Notiz, die „Müller“ enthält, weil Umlaute keine Rolle spielen; „strasse“ findet ebenso „Straße“. Ein Tippfehler findet nichts.",
       "### Beispiel: eine Art von Notiz finden",
@@ -7348,7 +7418,8 @@ const guideJson = r'''
       "- Strg+F oder Bearbeiten ▸ Suchen setzt den Cursor in das Feld; wo die gezeigte Liste keines hat, in das von Alle Notizen. Pfeil runter im Feld geht zur ersten gefundenen Karte.",
       "- Am Ende jeder gefundenen Karte stehen die ersten drei Stellen, jede ein Link mit ihrer Zeile und dem Wort auf einer Tönung, dann „+2 weitere“, das die Notiz an der vierten Stelle öffnet. Ein Klick auf eine Stelle öffnet die Notiz dort. Die Karte per Doppelklick, Bearbeiten oder Eingabe zu öffnen, öffnet sie an ihrer ersten Stelle. Eine Tabelle mit einer Stelle unter ihren ersten Reihen zeigt auf der Karte alle.",
       "- Der Notiz-Dialog zeigt jede Stelle auf einer Tönung, die aktuelle kräftiger, und über der Notiz die Suchleiste: „3 von 12“, die Pfeile zur Stelle davor und danach (in ihrem Feld auch Eingabe und Umschalt+Eingabe), die Wörter dort änderbar, Alle Notizen durchsuchen und ✕. Alle Notizen durchsuchen durchsucht im Hauptfenster Alle Notizen nach den Wörtern und schließt den Notiz-Dialog. Esc schließt die Suchleiste vor der Notiz; auch das Verlassen der Notiz schließt sie.",
-      "- Ist eine Notiz im Notiz-Dialog oder in einem eigenen Fenster offen, auch in dessen Leseansicht, öffnet Strg+F oder Bearbeiten ▸ In der Notiz suchen die Suchleiste ohne Suche oder setzt den Cursor wieder hinein. Ein Rechtsklick auf in der Notiz ausgewählte Wörter, dann In der Notiz suchen, öffnet sie mit diesen Wörtern."
+      "- Ist eine Notiz im Notiz-Dialog oder in einem eigenen Fenster offen, auch in dessen Leseansicht, öffnet Strg+F oder Bearbeiten ▸ In der Notiz suchen die Suchleiste ohne Suche oder setzt den Cursor wieder hinein. Ein Rechtsklick auf in der Notiz ausgewählte Wörter, dann In der Notiz suchen, öffnet sie mit diesen Wörtern.",
+      "Jede gefundene Karte nennt die Stellen, an denen das Wort steht."
      ],
      "lines": [
       "## Deine Notizen durchsuchen (oldbrainfix://guide/formatted-text-transcripts-photo-texts#deine-notizen-durchsuchen)",
@@ -7476,6 +7547,7 @@ const guideJson = r'''
      "box": "einen-bereich-mit-jemandem-neben-dir-teilen",
      "deep": [
       "Ein geteilter Bereich ist ein Bereich, den andere Menschen mit abgleichen. Nur dieser Bereich geht an sie, mit seinen Themen, Notizen, Routinen, Erinnerungen und ihrem Verlauf. Alles außerhalb bleibt privat. Ein Handy teilt mit einem Handy ebenso wie mit einem Computer.",
+      "Wähle die Rolle, dann scanne ihren Code, tippe ihn ein und lade ein, oder zeig deinen.",
       "In der Liste der Bereiche bietet das ⋮ neben einem Bereich seinem Eigentümer und seinen Verwaltern Mit Menschen teilen … an, und Menschen, sobald er geteilt ist. Ein geteilter Bereich zeigt die Namen seiner Menschen darunter. Mit Menschen teilen … öffnet die Teilen-Seite. In Erweitert wählst du zuerst unter „Sie darf“ Mitglied oder Verwalter (siehe Ändern, was eine Person darf). In Einfach kommt der andere als Mitglied dazu.",
       "Dann triffst du den anderen, beide Geräte im selben WLAN. Einer zeigt einen Code, der andere nimmt ihn:",
       "- Er öffnet „Synchronisieren“ auf seinem Gerät und zeigt dessen Code. Du tippst Code scannen, oder du gibst den Code unter Kopplungscode ein und tippst Einladen.",
@@ -7665,6 +7737,7 @@ const guideJson = r'''
      "box": "jemandem-kopien-deiner-notizen-geben",
      "deep": [
       "Ein Paket ist eine Datei mit Kopien für einen anderen Menschen mit Old Brain Fix. Er behält die Kopien als eigene: Nichts verbindet sie mit deinen, und du kannst sie weder aktualisieren noch absagen. Um gemeinsam an Notizen zu arbeiten, teile lieber einen Bereich. Um eine Notiz zu schicken, die du später ändern willst, sende sie an eine Person.",
+      "Zu Beginn ist alles angehakt; oben steht die Größe. Routinen kommen unter ihren Notizen mit, jede mit eigenem Häkchen.",
       "Als Paket exportieren… steht im ⋮ eines Bereichs oder Themas und unter Teilen auf der Karte einer Notiz. Die Seite zeigt einen Baum dessen, womit du begonnen hast: eine Notiz, die Notizen eines Themas oder die Notizen und Themen eines Bereichs. Notizen, die andere in einem geteilten Bereich geschrieben haben, werden auch angeboten. Von Bereichen und Themen gehen nur die Namen mit.",
       "Alles ist zuerst ausgewählt außer Erinnerungen, Fotos und Aufnahmen. Fototexte und Transkripte gehen im Text der Notiz mit. Eine Einheit auszuwählen wählt die Strichlisten aus, aus denen sie wählt, auch die aus anderen Bereichen, die unter ihr stehen. Eine Einheit, deren Strichlisten alle abgewählt sind, ist auch abgewählt. Alle auswählen und Alle abwählen stehen in der Leiste, auf dem Desktop über dem Baum. Die Größe über dem Baum folgt deiner Auswahl. Ein gesperrter Bereich will zuerst entsperrt werden.",
       "Jede Notiz bringt mit, was sie ist: ihren Text, ihre Ergänzungen, ihre Art, die Zeilen einer Liste ohne Haken, die Felder einer Strichliste, die Strichlisten einer Einheit, ihre Routinen mit ihrem Klingeln, auch einem eigenen Ton mit seiner Datei, und einen offenen Frosch. Nie mit kommen Einträge von Strichlisten, Haken, Erledigt-Haken, wo und wann sie erfasst wurde, oder ihr Verlauf.",
@@ -7779,6 +7852,7 @@ const guideJson = r'''
      "box": "koppeln",
      "deep": [
       "Koppeln macht zwei deiner eigenen Geräte einmal per Code miteinander bekannt. Von da an haben beide dieselben Notizen, Bereiche und Routinen. Die Einstellungen dieses Geräts bleiben darauf und werden nie abgeglichen. Die Einstellungen deiner Person, Einfach oder Erweitert und „Eine Notiz in den Papierkorb legen, wenn ihre einmalige Erinnerung erledigt ist“, sind auf all deinen eigenen Geräten gleich und erreichen niemand anderen.",
+      "Den Code scannen, den Kopplungscode tippen oder den Code dieses Geräts zeigen.",
       "Auf der Profilseite öffnet unter „Deine Geräte“ Mit einem anderen Gerät synchronisieren die Seite „Synchronisieren“. Beide Geräte sind im selben WLAN. Eines zeigt seinen Code, das andere scannt oder tippt ihn, in beide Richtungen, auch von Handy zu Handy:",
       "- Code dieses Geräts zeigen zeigt einen QR-Code mit dem Code zum Eintippen darunter, solange die Seite offen ist.",
       "- Auf dem anderen Gerät tippst du Code scannen, oder du gibst den Code unter Kopplungscode ein und tippst Jetzt synchronisieren.",
@@ -7786,6 +7860,7 @@ const guideJson = r'''
       "„Gekoppelte Geräte im selben WLAN synchronisieren sich von selbst: während die App offen ist und im Hintergrund jede Viertelstunde.“ Unter „Gekoppelte Geräte“ listet „Synchronisieren“ jedes mit der Angabe, ob es gerade im Netz ist und wann es zuletzt abgeglichen hat, mit Jetzt synchronisieren und Vergessen. Ein Gerät, das im Netz gefunden werden kann, hat auch den Schalter Automatisch synchronisieren, zuerst an.",
       "### Auf dem Desktop",
       "Jetzt synchronisieren und Gerät koppeln im Menü „Synchronisieren“ zeigen den Code dieses Computers, als QR-Code und als Text mit seiner PIN, solange ihr Dialog offen ist. Nach einem Handy, das noch nicht gekoppelt ist, fragt er zuerst, mit Vertrauen oder Ablehnen, in einem Dialog über allem, was offen ist. Liegt die App hinter anderen Fenstern, blinkt ihr Eintrag in der Taskleiste oder ihr Symbol im Dock hüpft. In „Gerät koppeln“ tippst du den Code eines Handys unter Kopplungscode ein und trittst mit Mit diesem Code synchronisieren bei. „Gekoppelte Geräte im selben Netz synchronisieren sich von selbst, solange diese App läuft, auch im Infobereich.“ Nur unter Linux ohne Infobereich beendet das Schließen des Fensters die App (siehe Die Desktop-App).",
+      "Auch der Desktop zeigt seinen Code; jede Seite kann den der anderen eintippen.",
       "### Während ein Abgleich läuft",
       "Ein kleiner Ring dreht sich langsam am rechten Ende der oberen Leiste, auf dem Desktop der Menüleiste. Die App bleibt dabei benutzbar. Mit „Animationen entfernen“ auf dem Handy steht der Ring still, und ein Bildschirmleser sagt „Wird synchronisiert …“ einmal, jedes Mal wenn die App in den Blick kommt.",
       "Auf dem Handy öffnet ein Tippen auf den Ring oder Im Hintergrund (das Uhr-Symbol) auf der Startseite die Seite „Im Hintergrund“: was im Hintergrund läuft, seit wann, und Abbrechen. Jeder Abgleich hat eine eigene Zeile, benannt danach, mit wem er läuft: ein gekoppeltes Gerät mit seinem Namen, der geteilte Ordner mit den geteilten Bereichen, deren Menschen über ihn abgleichen, etwa „Familie: Anna, Ben“. Pausieren lässt den laufenden Abgleich zu Ende gehen; danach gibt es keinen Abgleich mit diesem Gerät oder Ordner bis Fortsetzen, Jetzt synchronisieren oder zum nächsten Start. Abbrechen tut dasselbe ohne Fortsetzen: Die Zeile kommt zu den angehaltenen bis Jetzt synchronisieren oder zum nächsten Start.",
@@ -7817,6 +7892,7 @@ const guideJson = r'''
      "box": "jetzt-synchronisieren",
      "deep": [
       "Unter „Gekoppelte Geräte“ in „Synchronisieren“ sagt jede Zeile, ob das Gerät gerade im Netz ist und wann es zuletzt mit diesem abgeglichen hat, etwa „Erreichbar · vor 5 Min. synchronisiert“ oder „Nicht gefunden · gestern synchronisiert“.",
+      "Bei einem nicht gefundenen Gerät bleibt „Jetzt synchronisieren“ ausgegraut.",
       "- Erreichbar: Das lokale Netz findet es gerade, oder es hat in den letzten zwei Minuten mit diesem Gerät abgeglichen. Ein Gerät, das unter einer von Hand eingetragenen Adresse erreicht wird, gleicht jede Minute ab und bleibt so erreichbar.",
       "- Nicht gefunden: Die App ist darauf geschlossen, es ist außerhalb des WLANs, oder es ist ausgeschaltet.",
       "Jetzt synchronisieren gleicht sofort mit diesem einen Gerät ab, auch wenn sein Schalter Automatisch synchronisieren aus ist, und sagt währenddessen „Wird synchronisiert …“. Ein laufender Abgleich endet zuerst. Ein gelungener Abgleich zeigt „gerade synchronisiert“. Auf dem Handy wird ein Gerät, das ein Abgleich nicht erreicht hat, „Nicht gefunden“, bis das Netz es wieder findet.",
@@ -7957,6 +8033,7 @@ const guideJson = r'''
       "Das Modell darf dann Notizen und Abschnitte ändern, wo Notizen abgelegt sind, Zusammenführungen, den Papierkorb, die Wichtigkeit, erfasste Angaben, Bereiche, Themen, Routinen und Erinnerungen, Zugänge und ihre Werte und Favoriten. Es legt dort keine Strichliste, keine Einheit, keine Liste und keinen Frosch an. Seine Änderungen warten als eine KI-Aufgabe und erscheinen sonst nirgends auf dem Handy: nicht in den Listen, den Alarmen oder beim automatischen Ausfüllen, auch nicht in dem, was es abgleicht oder sendet. Änderungen von Fragen warten auf deine Prüfung auf der Seite Fragen sagt das, und Prüfen listet sie, ein Passwort und ein Einmalcode verdeckt. Der Hinweis bleibt, solange Änderungen warten, auch nachdem du den Schalter wieder ausgeschaltet hast. Annehmen behält sie; Ablehnen verwirft sie.",
       "### Auf dem Desktop",
       "KI ▸ KI-Einstellungen … hat KI-Port öffnen. Es öffnet einen Port, den ein Client nur mit seinem Token erreicht, und zeigt seine Adresse mit Wegen, das zu kopieren, was ein Client braucht: Client-Konfiguration kopieren für MCP-Clients, die sich über HTTP verbinden, Befehl für Claude Code kopieren und Konfiguration für Claude Desktop kopieren.",
+      "Änderungen nach Art gruppiert; ein geänderter Text zeigt jede Zeile vorher und nachher.",
       "Solange der Port offen ist und bis zur Prüfung sagt das eine Zeile oben, mit Prüfen und der Zahl der Änderungen, oder mit KI-Port schließen, solange es noch keine gibt. Der Abgleich läuft weiter: Die Änderungen der KI bleiben auf diesem Computer, nirgendwohin gesendet, und was per Abgleich hereinkommt, wird wie immer aufgenommen.",
       "Die KI liest deine Notizen mit ihrer Art, ihren Teilen und Statuskästchen, die Bereiche und Themen, die Routinen und Erinnerungen und die Einstellungen dieses Geräts. Sie kann den Text von Notizen und Abschnitten ändern, wo Notizen abgelegt sind, Zusammenführungen, den Papierkorb, die Wichtigkeit, erfasste Angaben, Bereiche, Themen, Routinen und Erinnerungen. Sie kann auch Strichlisten, Einheiten, Checklisten, Einkaufslisten und Frösche anlegen und sie wieder zu einfachen Notizen machen. Was du festgehalten hast, liest sie nur, jeweils mit Datum: die Einträge einer Strichliste, die Haken von Zeilen und Statuskästchen, Erledigt-Haken, gegessene Frösche und die Auswahl einer Einheit. So kann sie beantworten, wie oft du im Oktober gelaufen bist. Sie fügt nie einen Eintrag hinzu, hakt nichts ab, wählt nichts aus, isst keinen Frosch und sendet, teilt oder ändert nie eine Einstellung.",
       "Fertig, prüfen schließt den Port und öffnet „KI-Aufgabe prüfen“. Es listet jede Änderung, nach Art gruppiert, etwa einsortierte Notizen, geänderte Texte, Strichlisten, Checklisten und Einkaufslisten, Frösche und Einheiten, jede mit Vorher und Nachher. Ein geänderter Text zeigt entfernte Zeilen rot mit „−“ und hinzugefügte grün mit „+“, die geänderten Wörter heller und unveränderte Zeilen eingeklappt. „Nichts davon wird behalten, bevor du es annimmst.“ Alle annehmen behält jede Änderung. Alle ablehnen fragt einmal nach und behält keine.",
@@ -8000,6 +8077,7 @@ const guideJson = r'''
      "box": "deine-eigenen-geraete-mit-syncthing-abgleichen",
      "deep": [
       "Ein geteilter Ordner wirkt wie ein Briefkasten zwischen deinen Geräten. Old Brain Fix schreibt seine Änderungen als Dateien in den Ordner. Eine andere App kopiert den Ordner auf deine anderen Geräte. Old Brain Fix liest dort die neuen Dateien und übernimmt die Änderungen. Old Brain Fix selbst schickt nie etwas über das Internet.",
+      "Der gewählte Ordner, seine Statuszeile und „Jetzt synchronisieren“, „Ordner wählen“ und „Vergessen“.",
       "Syncthing ist so eine App. Sie ist quelloffen und hat keinen zentralen Server: Sie kopiert den Ordner direkt zwischen deinen Geräten, ohne Cloud-Konto.",
       "### Bevor du anfängst",
       "Kopple deine Geräte zuerst einmal vor Ort (siehe Mit einem anderen deiner Geräte abgleichen). Das Koppeln übergibt die Schlüssel, die die Dateien öffnen. Dateien von einem Gerät, das nicht mit diesem gekoppelt ist, werden gezählt und nicht gelesen. Die Seite Synchronisieren sagt dann „1 Datei stammt von einem Gerät, das nicht mit diesem gekoppelt ist. Kopple sie zuerst.“",
@@ -8043,6 +8121,7 @@ const guideJson = r'''
      "box": "einen-bereich-ueber-syncthing-mit-deiner-familie-teilen",
      "deep": [
       "Du kannst einen Bereich, etwa Haushalt, mit jemandem in der Ferne teilen. Old Brain Fix bei ihr liest und schreibt diesen Bereich dann über denselben Syncthing-Ordner, den deine eigenen Geräte nutzen. Alles andere von dir bleibt privat.",
+      "Bevor etwas bleibt, sieht die andere Person, wer was teilt, und kann Codes vergleichen.",
       "### Was du brauchst",
       "- Die andere Seite hat Old Brain Fix und Syncthing.",
       "- Sie steht unter deinen Menschen (siehe Eine Person hinzufügen).",
@@ -8155,6 +8234,7 @@ const guideJson = r'''
      "box": "deinen-familienkalender-in-der-agenda-sehen",
      "deep": [
       "Old Brain Fix liest FamilyWall nicht direkt. Es liest die Kalender, die das Handy führt, dieselben, die die Kalender-Apps des Handys zeigen. Der Kalender von FamilyWall muss also zuerst in den Kalender des Handys kommen. Das macht ein iCal-Link: eine Webadresse, von der eine Kalender-App die Termine immer wieder abholt. Der Weg unten geht über Google Kalender, das den Kalender mit deinem Google-Konto auf ein Android-Handy bringt.",
+      "Ein Termin erscheint mit Farbe und Namen seines Kalenders zwischen den Routinen.",
       "### 1. Den iCal-Link in FamilyWall holen",
       "Tippe in der App FamilyWall auf Kalender, dann auf das Symbol oben rechts für die Kalendereinstellungen und dann auf den Kalender mit dem Namen deines Kreises. Hat er noch keinen Link, erzeugt iCal generieren einen; Antippen kopiert ihn. Die Website von FamilyWall hat dasselbe in der Liste der Kalender.",
       "Der Link trägt einen Kalender in eine Richtung. Die Termine von FamilyWall erscheinen anderswo, aber Änderungen dort gehen nicht zu FamilyWall zurück.",
@@ -8247,6 +8327,7 @@ const guideJson = r'''
      "box": "sicherungen-einrichten",
      "deep": [
       "Eine Sicherung ist eine verschlüsselte Datei. Sie enthält all deine Bereiche, Notizen, Fotos, Sprachaufnahmen, Routinen und ihren Verlauf. Sie enthält auch die Einstellungen des Geräts, das sie geschrieben hat, außer den wenigen, die an dieses Gerät gebunden sind. Nur deine Passphrase öffnet sie, oder der Wiederherstellungsschlüssel auf dem Wiederherstellungsblatt.",
+      "Hake an, was aus der Sicherung zurückkommen soll; deine übrigen Notizen bleiben, wie sie sind.",
       "Um auf dem Handy Sicherungen einzurichten, tippe auf der Startseite auf Profil. Tippe unter „Sicherungen und Wiederherstellung“ auf Dieses Gerät sichern. Auf dem Desktop klicke Synchronisieren ▸ Sicherungen ….",
       "1. Tippe eine Passphrase unter Passphrase ein und dieselbe unter Passphrase wiederholen. Sie braucht mindestens 8 Zeichen. Ein kurzer Satz ist leicht zu merken.",
       "2. Tippe oder klicke Sicherungen einrichten. Die Seite sagt „Wird eingerichtet … das dauert ein paar Sekunden.“",
@@ -8333,6 +8414,7 @@ const guideJson = r'''
      "box": "einen-nachlasskontakt-benennen",
      "deep": [
       "Ein Nachlasskontakt ist ein Gerät eines anderen Menschen. Immer wenn es sich mit einem deiner Geräte synchronisiert, bekommt es deine neueste Sicherung, für es noch einmal versiegelt, und behält nur die neueste. Es öffnet diese Kopie nur zusammen mit dem Nachlassblatt dieses Menschen, alle Sperren eingeschlossen. Weder das Blatt noch das Gerät öffnet allein etwas. Jeder Kontakt bekommt ein eigenes Nachlassblatt, getrennt von deinem Wiederherstellungsblatt.",
+      "Ein Nachlasskontakt wartet auf die nächste Sicherung, mit seinem Nachlassblatt.",
       "Auf dem Handy öffnet Sicherungen ▸ Nachlasskontakte zeigen die Liste; auf dem Desktop stehen die Nachlasskontakte im Dialog Sicherungen. Benennen lassen sich nur Geräte von Menschen, mit denen du einen Bereich teilst; sonst sagt die App es. Eine Kopie entsteht mit jeder Sicherung, darum müssen zuerst die Sicherungen eingerichtet sein. Ohne sie sagt die Seite „Eine Nachlasskopie entsteht mit jeder Sicherung, und Sicherungen sind noch nicht eingerichtet.“ Der Desktop macht die Kopie mit den Sicherungen, die er in den auf diesem Computer gewählten Ordner schreibt.",
       "Jeder Kontakt zeigt, wie seine Kopie steht:",
       "- „Wartet auf die nächste Sicherung.“: Für ihn ist noch keine Kopie gemacht.",
@@ -8422,6 +8504,7 @@ const guideJson = r'''
      "box": "einen-bereich-hinter-der-pin-verbergen",
      "deep": [
       "Eine Bereichssperre hält einen Bereich zu, auch während die App offen ist. Unter der App-Sperre in Einstellungen ▸ Privatsphäre listet Bereichssperren jeden Bereich mit seinem Schalter: „Ein gesperrter Bereich und seine Notizen bleiben verborgen, bis du ihn entsperrst.“ Die App-Sperre muss dafür nicht an sein. Die erste Sperre einzuschalten fragt nach einer neuen PIN, wenn noch keine gesetzt ist.",
+      "Solange der Bereich gesperrt ist, klingeln und erscheinen seine Routinen ohne ihre Worte.",
       "In der Liste der Bereiche fragt ein gesperrter Bereich beim Öffnen nach der PIN oder dem Fingerabdruck. Er bleibt offen, bis die App wieder sperrt oder du zurück auf der Agenda bist. … dauerhaft entsperren fragt ebenso, bevor eine Sperre ausgeht. Sperrt der Bereich wieder, während seine Seite, eines seiner Themen oder eine seiner Notizen offen ist, deckt die Seite sein Name, „Gesperrt“ und … entsperren zu. Entsperrt bist du wieder, wo du warst, mit dem getippten Text.",
       "Solange ein Bereich gesperrt ist, wählt „Alarme und Agenda zeigen“, wie seine Alarme aussehen:",
       "- Maskiert, die Vorgabe: Seine Fälligkeiten erscheinen in Benachrichtigungen und auf der Agenda als „Private Routine, 08:00“ oder „Private Erinnerung“, ohne den Text der Notiz. Abhaken kannst du sie trotzdem. Auf der Agenda erscheinen ein Frosch, eine Einkaufsliste und eine Checkliste eines maskierten Bereichs als „Privater Frosch“, „Private Einkaufsliste“ und „Private Checkliste“, und die Auswahl einer Einheit daraus als „Private Strichliste“.",
@@ -8452,6 +8535,7 @@ const guideJson = r'''
      "box": "ein-passwort-aufbewahren",
      "deep": [
       "Ein Zugang ist eine Art von Notiz für ein Passwort. Seine erste Zeile ist sein Name, der Rest seine Beschreibung. Darunter stehen seine Adressen, sein Benutzername, sein Passwort, sein Einmalcode und, wenn er einen hat, ein Passkey.",
+      "Das Passwort bleibt verdeckt; darunter stehen Kopieren und „Passwort erzeugen“. Der Einmalcode zeigt sich mit den Sekunden, die ihm bleiben.",
       "### Einen Zugang anlegen",
       "Mach aus einer einfachen Notiz einen Zugang mit Diese Notiz ▸ Art ▸ Zugang. Die Zeilen der Notiz füllen die Felder:",
       "- eine Zeile, die mit user:, Benutzername:, login: oder email: beginnt, füllt den Benutzernamen;",
@@ -8627,6 +8711,7 @@ const guideJson = r'''
      "box": "feedback-senden",
      "deep": [
       "Feedback senden lässt dich dem Entwickler schreiben und genau wählen, was mitgeht. Nichts wird gesendet, bis du es selbst aus der gewählten App sendest.",
+      "Was mitgeht, wird einzeln angehakt; die Vorschau zeigt genau, was gesendet wird.",
       "Unter „Was mitgeht“ sind die Version, das System und das Gerät und woher die App installiert wurde zuerst angehakt. Jeder Haken zeigt seinen Wert darunter. Die Herkunft lautet Play, F-Droid, eine APK, Homebrew, Scoop, ein .deb und so weiter; auf dem iPhone „App Store“, „TestFlight“ oder „unknown“. Der letzte Absturzbericht, auf dem Handy, und Notizen als Paket sind zuerst nicht angehakt. Die Vorschau zeigt genau den Text, der gesendet wird.",
       "- Mail öffnet deine Mail-App mit dem Text an den Entwickler. Ein Mail-Link nimmt etwa 1800 Zeichen mit. Ein längerer Text geht auf dem Handy über Teilen …, auf dem Desktop über Als Datei speichern ….",
       "- Notizen als Paket öffnet den Baum des Pakets mit jedem Bereich, nichts angehakt; die Notizen, die du anhakst, gehen als Paketdatei mit. Ein Mail-Link kann es nicht mitnehmen. Auf dem Handy gibt Teilen … den Text und das Paket an die App, die du wählst, eine Mail-App mit der Adresse des Entwicklers schon eingetragen. Auf dem Desktop speichert Paket speichern … es, um es an die Mail anzuhängen.",
@@ -8700,6 +8785,7 @@ const guideJson = r'''
      "box": "sich-im-fenster-zurechtfinden",
      "deep": [
       "Das Fenster hat oben die Menüleiste und darunter zwei Spalten: links die Seitenleiste, rechts die Liste. Zieh die Grenze zwischen ihnen, um die Seitenleiste breiter oder schmaler zu machen. Das Fenster öffnet sich dort, wo du es geschlossen hast, so groß wie zuletzt, maximiert, wenn es das war, und mit der Seitenleiste so breit wie zuletzt. Das bleibt nur auf diesem Computer. Ein Fenster, dessen Bildschirm fehlt, öffnet sich in der Mitte.",
+      "Links die Seitenleiste, oben der Pfad und die Leiste der Ansicht.",
       "### Die Seitenleiste",
       "Die Seitenleiste zeigt die Orte, von oben nach unten:",
       "- Startseite, mit einem Knopf für jeden Ort und dem, was du markiert hast (siehe Das Meistgebrauchte griffbereit halten). Ihr Knopf Aufräumen findet Notizen zum Aufräumen (siehe Deine Notizen aufräumen).",
@@ -8822,6 +8908,7 @@ const guideJson = r'''
       "- bei einer einfachen Notiz ihre Abschnitte, jeder unter einer gestrichelten Abrisslinie;",
       "- ihre Zeilen, Fotos, Aufnahmen und Dateien, die Einrichtung ihrer Strichliste und die Abschnitte einer Notiz anderer Art;",
       "- unten vier Reiter nebeneinander, jeder mit seinem Symbol über seinem Namen.",
+      "Die Formatleiste über dem Text, darunter die Plaketten und die vier Reiter.",
       "### Die Reiter",
       "Klicke einen Reiter, um seine Knöpfe über den Reitern zu zeigen, immer eine Gruppe. Klicke den gewählten Reiter noch einmal, um ihn einzuklappen. Der Computer behält den Reiter, den du zuletzt gewählt hast.",
       "- Diese Notiz: die Einstellungen der Notiz als Plaketten.",
@@ -8925,6 +9012,7 @@ const guideJson = r'''
      "box": "die-menueleiste-benutzen",
      "deep": [
       "Die Menüleiste hat sechs Menüs. Kein Menü hat mehr als sieben Einträge. Ein Menü schließt sich, sobald du einen Eintrag wählst, mit der Maus, der Tastatur oder einem Bildschirmleser. Unter macOS gehört die Menüleiste zum Fenster, wie unter Linux und Windows, und Einstellungen … bleibt im Menü Bearbeiten.",
+      "Eines der sechs Menüs, mit seinen Einträgen und Tasten.",
       "### Datei",
       "- Neue Notiz (Strg+N) öffnet die Schnellnotiz als Dialog, der Cursor in ihrem Feld. Wird ein Bereich oder Thema gezeigt, öffnet es stattdessen den Notiz-Dialog mit einer neuen Notiz, die dort abgelegt ist (siehe Einen Gedanken erfassen).",
       "- Schnellnotiz öffnet das Erfassen-Fenster, wie das Tastenkürzel.",
@@ -9182,6 +9270,7 @@ const guideJson = r'''
      "box": "dateien-auf-das-fenster-ziehen",
      "deep": [
       "Was eine abgelegte Datei tut, hängt davon ab, wohin du sie ziehst.",
+      "Hake an, was du übernimmst, wähle, wohin es kommt, dann „Übernehmen“.",
       "- Auf das Fenster: Die Schnellnotiz öffnet sich, und die Dateien warten darin. Ein Bild wartet als Zeile „Foto“, eine Tondatei als Zeile „Sprachaufnahme“, jede andere Datei als Zeile mit ihrem Namen. Schreib dazu, was dazugehört, und speichere: Sie werden eine Notiz, die anderen Dateien ihre Anhänge (siehe Eine Datei an eine Notiz hängen).",
       "- Auf den Notiz-Dialog oder das eigene Fenster einer Notiz: Die Dateien kommen sofort an diese Notiz. Ein Bild wird ihr Foto, eine Tondatei ihre Sprachaufnahme, jede andere Datei ihr Anhang. Liegt ein anderer Dialog über dem Notiz-Dialog, warten die Dateien stattdessen in der Schnellnotiz auf eine neue Notiz.",
       "- Eine Karte auf einen Bereich oder ein Thema in der Seitenleiste: Die Notiz wird dort abgelegt, mit den anderen ausgewählten Karten, wenn sie eine von ihnen ist.",
@@ -9303,6 +9392,7 @@ const guideJson = r'''
      "box": "den-ki-port-oeffnen",
      "deep": [
       "Der KI-Port lässt ein KI-Modell deiner Wahl für eine Aufgabe an deinen Notizen arbeiten. Du lässt das Modell in einem eigenen KI-Client laufen; Old Brain Fix öffnet ihm eine Tür, und du prüfst jede Änderung, bevor sie gilt. Nur der Desktop hat den KI-Port.",
+      "Alle annehmen oder alle ablehnen; nichts bleibt, bevor du annimmst.",
       "1. Klicke KI ▸ KI-Einstellungen …. KI … in den Einstellungen führt auch dorthin.",
       "2. Klicke KI-Port öffnen. Oben im Fenster erscheint „KI-Port offen“; ein Klick darauf öffnet diese Seite wieder.",
       "3. Klicke Client-Konfiguration kopieren und füge sie im KI-Client ein.",
