@@ -1213,6 +1213,48 @@ impl<'a> Routines<'a> {
         Ok(true)
     }
 
+    /// Deletes the Section of the Note `note_id` merged into another
+    /// (obf-1349), as the Dart core's `trashMergedNote`: its Merge undone
+    /// ([`Notes::undo_merge`]), a list's Lines going back with it, then
+    /// it goes to the trash as [`Routines::trash_note`] moves a Note, all
+    /// in one batch. Restored, it is a Note of its own. Refused unless
+    /// [`Notes::may_undo_merge`].
+    pub fn trash_merged_note(&self, note_id: &str) -> Result<()> {
+        let notes = Notes::new(self.store);
+        if !notes.may_undo_merge(note_id)? {
+            return Err(Error::Invalid(format!(
+                "the Section {note_id} may not be deleted here"
+            )));
+        }
+        self.store.batch(|| {
+            notes.undo_merge(note_id)?;
+            self.trash_note(note_id)
+        })
+    }
+
+    /// Takes back [`Routines::trash_merged_note`] (obf-1349): the Note
+    /// `note_id` out of the trash with what went there with it and merged
+    /// into `into_id` again, in one batch. Nothing is written where a
+    /// sync, the Trash or another step got there first: the Note not in
+    /// the trash, not this Device's to change, or no longer fit to merge
+    /// into `into_id`.
+    pub fn restore_merged_note(&self, note_id: &str, into_id: &str) -> Result<()> {
+        let notes = Notes::new(self.store);
+        let Some(note) = notes.by_id(note_id)? else {
+            return Ok(());
+        };
+        if note.trashed.is_none() || note.is_merged() || !self.store.may_change(note_id)? {
+            return Ok(());
+        }
+        self.store.batch(|| {
+            self.restore_note(note_id)?;
+            if notes.may_merge_into(note_id, into_id)? {
+                notes.merge(note_id, into_id)?;
+            }
+            Ok(())
+        })
+    }
+
     /// Brings the Note `note_id` back from the trash, with the Routines
     /// and Reminders that went there with it.
     pub fn restore_note(&self, note_id: &str) -> Result<()> {

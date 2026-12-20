@@ -160,7 +160,7 @@ pub use named_places::{Coordinates, NamedPlace, NamedPlaces};
 pub use note_history::{NoteChange, NoteChangeKind, NoteHistory};
 pub use notes::{
     Attachment, Blob, CaptureContext, CapturedDetail, Importance, NewFile, Note, Notes, Section,
-    SourceApp, Wordless,
+    SourceApp, TrashedSection, Wordless,
 };
 pub use nudges::{PlannedChangesNudge, PlannedNudge, QuietHours};
 /// The text of a PDF and the scans of its pages without one (ADR 0047).

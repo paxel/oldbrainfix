@@ -153,6 +153,29 @@ abstract final class SectionKeys {
   /// The language of its Code text, as for [NoteKeys.language]
   /// (obf-1236): each Section has its own.
   static const language = NoteKeys.language;
+
+  /// When an Amend's Section was deleted (obf-1349), as for
+  /// [NoteKeys.trashed]: it leaves its Note and waits in the trash for
+  /// [Notes.trashKeep]. A merged Note's Section goes to the trash as the
+  /// Note it is.
+  static const trashed = NoteKeys.trashed;
+}
+
+/// An Amend's Section in the trash (obf-1349): the [section] as it read,
+/// the Note it belongs to and when it was deleted.
+class TrashedSection {
+  final Section section;
+  final Note note;
+  final DateTime trashed;
+
+  const TrashedSection({
+    required this.section,
+    required this.note,
+    required this.trashed,
+  });
+
+  /// When it is purged.
+  DateTime get purgeAt => trashed.add(Notes.trashKeep);
 }
 
 /// How much a Note matters (CONTEXT.md).
@@ -2346,13 +2369,18 @@ class Notes {
   }
 
   /// Purges every Note that has been in the trash for [trashKeep], with
-  /// its Sections, the Notes merged into it included. The log keeps their
+  /// its Sections, the Notes merged into it included, and every Amend's
+  /// Section deleted on its own as long (obf-1349). The log keeps their
   /// entries; nothing shows them again.
   void purgeTrash() {
     final now = store.clock().toUtc();
     store.batch(() {
       for (final id in purgeable(due: now)) {
         purge(id);
+      }
+      // An Amend's Section deleted on its own (obf-1349).
+      for (final id in purgeableSections(due: now)) {
+        store.append(id, SectionKeys.type, null);
       }
     });
   }
@@ -2390,9 +2418,101 @@ class Notes {
         gone.add(section.id);
       }
     }
+    // Its Sections in the trash go with it (obf-1349).
+    for (final section in _trashedSectionsOf(id)) {
+      if (store.mayChange(section)) {
+        store.append(section, SectionKeys.type, null);
+        gone.add(section);
+      }
+    }
     store.append(id, NoteKeys.type, null);
     return gone..add(id);
   }
+
+  /// The Amends of the Note [noteId] in the trash, by id, sorted
+  /// (obf-1349).
+  List<String> _trashedSectionsOf(String noteId) => [
+    for (final id in store.everWith(SectionKeys.note, noteId))
+      if (store.currentFields(id) case final fields
+          when fields[SectionKeys.type] == SectionKeys.typeSection &&
+              fields[SectionKeys.note] == noteId &&
+              fields[SectionKeys.trashed] != null)
+        id,
+  ]..sort();
+
+  /// Whether this Device may delete the Section [id] (obf-1349): an
+  /// Amend's Section shown under its Note, or a Note merged into another
+  /// ([mayUndoMerge]), that this Device may change
+  /// ([SharedAreas.mayChange]), as for its text.
+  bool mayDeleteSection(String id) => id.startsWith('note:')
+      ? mayUndoMerge(id)
+      : _section(id) != null && store.mayChange(id);
+
+  /// Moves the Amend's Section [id] to the trash (obf-1349): it leaves its
+  /// Note and can be restored until [trashKeep] has passed. A merged
+  /// Note's Section goes as the Note it is ([Routines.trashMergedNote]).
+  /// Refused unless [mayDeleteSection].
+  void deleteSection(String id) {
+    if (id.startsWith('note:') || !mayDeleteSection(id)) {
+      throw StateError('the Section $id may not be deleted here');
+    }
+    store.append(
+      id,
+      SectionKeys.trashed,
+      store.clock().toUtc().toIso8601String(),
+    );
+  }
+
+  /// Brings the Amend's Section [id] back from the trash, to its place in
+  /// its Note (obf-1349). Refused for one not in the trash or that this
+  /// Device may not change.
+  void restoreSection(String id) {
+    final fields = store.currentFields(id);
+    if (fields[SectionKeys.type] != SectionKeys.typeSection ||
+        fields[SectionKeys.trashed] == null) {
+      throw ArgumentError.value(id, 'id', 'not a Section in the trash');
+    }
+    if (!store.mayChange(id)) {
+      throw StateError('the Section $id may not be restored here');
+    }
+    store.append(id, SectionKeys.trashed, null);
+  }
+
+  /// The Amends' Sections in the trash that can still be restored, most
+  /// recently deleted first (obf-1349): those whose Note is there and not
+  /// in the trash itself, with which they would come back.
+  List<TrashedSection> trashedSections() {
+    final now = store.clock().toUtc();
+    final found = <TrashedSection>[];
+    for (final id in store.entitiesOfType(SectionKeys.typeSection)) {
+      final fields = store.currentFields(id);
+      final at = DateTime.tryParse(fields[SectionKeys.trashed] ?? '');
+      if (at == null || !now.isBefore(at.add(trashKeep))) continue;
+      final note = byId(fields[SectionKeys.note] ?? '');
+      if (note == null || note.isTrashed) continue;
+      final section = _section(id, fields: fields, trashedToo: true);
+      if (section == null) continue;
+      found.add(TrashedSection(section: section, note: note, trashed: at));
+    }
+    found.sort((a, b) => b.trashed.compareTo(a.trashed));
+    return found;
+  }
+
+  /// The Amends' Sections in the trash a purge removes, by id (obf-1349):
+  /// with [due], those that have been there for [trashKeep] by then;
+  /// without, every one, as "Empty the trash now" removes them. As for
+  /// [purgeable], only those in the trash in the log that this Device may
+  /// change; one whose Note is in the trash goes with it, not here.
+  @internal
+  List<String> purgeableSections({DateTime? due}) => [
+    for (final id in store.entitiesOfType(SectionKeys.typeSection))
+      if (DateTime.tryParse(store.current(id, SectionKeys.trashed) ?? '')
+          case final at? when due == null || !due.isBefore(at.add(trashKeep)))
+        if (store.logged(id, SectionKeys.trashed) != null)
+          if (byId(store.current(id, SectionKeys.note) ?? '')?.isTrashed !=
+              true)
+            if (store.mayChange(id)) id,
+  ];
 
   /// The Note [id], trashed or not, or null when there is none.
   Note? byId(String id) => _note(id, store.currentFields(id));
@@ -2733,16 +2853,20 @@ class Notes {
 
   /// The Section [id]; shown under [noteId] when given, for the Amends of
   /// a merged Note. Its current [fields] and its [history], when given,
-  /// are not read again, nor what [pass] read.
+  /// are not read again, nor what [pass] read. One in the trash is none,
+  /// unless [trashedToo].
   Section? _section(
     String id, {
     String? noteId,
     Map<String, String?>? fields,
     List<Entry>? history,
     _Pass? pass,
+    bool trashedToo = false,
   }) {
     fields ??= store.currentFields(id);
     if (fields[SectionKeys.type] != SectionKeys.typeSection) return null;
+    // One in the trash shows nowhere but there (obf-1349).
+    if (!trashedToo && fields[SectionKeys.trashed] != null) return null;
     final owner = fields[SectionKeys.note];
     final captured = fields[SectionKeys.captured];
     if (owner == null || captured == null) return null;

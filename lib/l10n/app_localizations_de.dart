@@ -4428,6 +4428,30 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get sectionMore => 'Mehr zu diesem Abschnitt';
+
+  @override
+  String get sectionUndoMerge => 'Zusammenführen aufheben';
+
+  @override
+  String get undoSectionDeleted => 'Der Abschnitt wurde gelöscht';
+
+  @override
+  String get undoSectionUnmerged => 'Das Zusammenführen wurde aufgehoben';
+
+  @override
+  String trashedSectionOf(String note) {
+    return 'Abschnitt von $note';
+  }
+
+  @override
+  String get trashedSectionsHeading => 'Abschnitte';
+
+  @override
+  String get spotEditorSectionMore =>
+      'Das ⋮ eines Abschnitts löscht ihn oder hebt sein Zusammenführen auf.';
+
+  @override
   String shoppingDays(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

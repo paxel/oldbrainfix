@@ -4618,9 +4618,101 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               icon: const Icon(textFormatBadgeIcon),
               onPressed: () => _editFormat(section: section.id),
             ),
+          // Delete, and for a merged Note Undo Merge, where this Device
+          // may change it (obf-1349).
+          // Its tip points at the first Section's alone.
+          if (!note.isTrashed && widget.notes.mayDeleteSection(section.id))
+            i == 0
+                ? Spotlight(
+                    id: 'editor-section-more',
+                    child: _sectionMenu(section),
+                  )
+                : _sectionMenu(section),
         ],
       ),
     ];
+  }
+
+  /// The ⋮ of the Section [section] (obf-1349): Delete, which moves an
+  /// Amend's Section, or a merged Note, to the trash, and for a merged
+  /// Note Undo Merge, which makes it a Note of its own again.
+  Widget _sectionMenu(Section section) {
+    final t = context.t;
+    final merged = section.id.startsWith('note:');
+    return PopupMenuButton<bool>(
+      key: ValueKey('section-more:${section.id}'),
+      tooltip: t.sectionMore,
+      icon: const Icon(Icons.more_vert),
+      onSelected: (unmerge) =>
+          unmerge ? _unmergeSection(section) : _deleteSection(section),
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          key: ValueKey('section-delete:${section.id}'),
+          value: false,
+          child: Text(t.delete),
+        ),
+        if (merged)
+          PopupMenuItem(
+            key: ValueKey('section-unmerge:${section.id}'),
+            value: true,
+            child: Text(t.sectionUndoMerge),
+          ),
+      ],
+    );
+  }
+
+  /// Moves the Section [section] to the trash without asking, what is
+  /// typed kept first (obf-1349): an Amend's Section on its own, a merged
+  /// Note as the Note it is, its Merge undone. The announcement at the top
+  /// undoes it, as for a Note (#268).
+  void _deleteSection(Section section) {
+    _saveText();
+    final notes = widget.notes;
+    final id = section.id;
+    if (!notes.mayDeleteSection(id)) return;
+    final store = notes.store;
+    final void Function() undo;
+    if (id.startsWith('note:')) {
+      final into = notes.byId(id)?.mergedInto;
+      if (into == null) return;
+      final routines = Routines(store);
+      routines.trashMergedNote(id);
+      undo = () {
+        routines.restoreMergedNote(id, into);
+        if (mounted) _reload();
+      };
+    } else {
+      notes.deleteSection(id);
+      undo = () {
+        // The Trash, a purge or a sync may have got there first.
+        if (store.current(id, SectionKeys.trashed) == null) return;
+        if (!store.mayChange(id)) return;
+        notes.restoreSection(id);
+        if (mounted) _reload();
+      };
+    }
+    AnnouncementsScope.of(context)
+        ?.offerUndo(context.t.undoSectionDeleted, undo);
+    _reload();
+  }
+
+  /// Undoes the Merge of the merged Note shown as [section] (obf-1349),
+  /// what is typed kept first: it is a Note of its own again, where it
+  /// was filed. The announcement at the top merges it back.
+  void _unmergeSection(Section section) {
+    _saveText();
+    final notes = widget.notes;
+    final id = section.id;
+    final into = notes.byId(id)?.mergedInto;
+    if (into == null || !notes.mayUndoMerge(id)) return;
+    notes.undoMerge(id);
+    AnnouncementsScope.of(context)
+        ?.offerUndo(context.t.undoSectionUnmerged, () {
+          // A sync or another step may have got there first.
+          if (notes.mayMergeInto(id, into)) notes.merge(id, into);
+          if (mounted) _reload();
+        });
+    _reload();
   }
 
   /// The text of a Note of a kind (#188): its name as a heading, one line,

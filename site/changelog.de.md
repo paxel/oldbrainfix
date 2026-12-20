@@ -12,6 +12,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Ein Widget „Fragen“ öffnet Fragen mit einem Tipp, unter Android und auf dem iPhone als Wahl im Widget „Erfassen“ und im Kontrollzentrum. ([obf-1337](https://github.com/paxel/oldbrainfix/issues/673))
 - Längere Später-Zeiten in den Einstellungen, bis 8 Std., so braucht eine auf den Abend verschobene Routine kein Später jede Stunde. ([obf-1339](https://github.com/paxel/oldbrainfix/issues/675))
 - Mails, die du an ein eigenes Postfach weiterleitest, kommen als Notizen in den Bereich „Mail“, abgeholt im Hintergrund und mit „Jetzt abholen“. ([obf-1323](https://github.com/paxel/oldbrainfix/issues/654))
+- Das ⋮ eines Abschnitts im Notiz-Editor löscht ihn in den Papierkorb, 30 Tage wiederherstellbar; bei einer zusammengeführten Notiz hebt es das Zusammenführen auch auf. ([obf-1349](https://github.com/paxel/oldbrainfix/issues/685))
 
 ### Geändert
 

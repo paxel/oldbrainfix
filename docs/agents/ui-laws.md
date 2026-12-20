@@ -667,6 +667,14 @@ There are three kinds, and an action takes the first that fits.
   has, at the right of its meta line, its own Text format button, the
   format badge's icon and dialog for its text alone, a Code text's
   language included; the Note's badge changes only the Note's own text.
+- **A Section's ⋮** (obf-1349): every Section in the phone's Note
+  editor, the desktop's Note dialog and a Note's own window has a ⋮
+  beside its format button, where this Device may change it and the
+  Note is not in the trash; the reading view has none. Delete there
+  asks nothing and offers Undo, as a Note's does; a merged Note's ⋮
+  also has Undo Merge. An Amend's Section deleted shows in the trash
+  under its Note's name with Restore; a merged Note deleted shows there
+  as a Note.
 - **Split to own Note** (obf-1236): while part of the text of a Plain
   Note or of one of its Sections this Device may edit is marked, not
   all of it, the phone's selection toolbar and the desktop's right-click

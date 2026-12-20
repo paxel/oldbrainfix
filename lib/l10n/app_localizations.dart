@@ -6848,6 +6848,48 @@ abstract class AppLocalizations {
   /// **'Select {line}'**
   String shoppingSelectLine(String line);
 
+  /// The tooltip of the ⋮ beside a Section's format button in the phone's Note editor and the desktop's Note dialog and a Note's own window (obf-1349); it offers Delete and, for a merged Note, Undo Merge.
+  ///
+  /// In en, this message translates to:
+  /// **'More for this Section'**
+  String get sectionMore;
+
+  /// An entry of a merged Note's Section ⋮ in the Note editor (obf-1349): makes the merged Note a Note of its own again.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo Merge'**
+  String get sectionUndoMerge;
+
+  /// The announcement with Undo at the top after Delete in a Section's ⋮ on the phone (obf-1349).
+  ///
+  /// In en, this message translates to:
+  /// **'The Section was deleted'**
+  String get undoSectionDeleted;
+
+  /// The announcement with Undo at the top after Undo Merge in a Section's ⋮ on the phone (obf-1349).
+  ///
+  /// In en, this message translates to:
+  /// **'The Merge was undone'**
+  String get undoSectionUnmerged;
+
+  /// Under a deleted Section's text in the trash (obf-1349): the Note it comes back to when restored.
+  ///
+  /// In en, this message translates to:
+  /// **'Section of {note}'**
+  String trashedSectionOf(String note);
+
+  /// The heading of the desktop trash's box of Sections deleted on their own (obf-1349), beside the boxes of Routines and Frogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Sections'**
+  String get trashedSectionsHeading;
+
+  /// A Spotlight (obf-1043) on the first Section's ⋮ in the Note editor (obf-1349): Delete moves the Section to the trash, Undo Merge makes a merged Note its own again. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'A Section\'s ⋮ deletes it or undoes its Merge.'**
+  String get spotEditorSectionMore;
+
   /// Reappear time of a Line: it comes back this many days after it was checked (#195).
   ///
   /// In en, this message translates to:

@@ -51,6 +51,7 @@ const _new110 = {
     'editor-show-formatted',
     'editor-rich-paste',
     'editor-split',
+    'editor-section-more',
     'editor-relate',
     'editor-parts',
     'editor-person',

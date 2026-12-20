@@ -3771,3 +3771,227 @@ fn moving_still_owes_the_items_of_a_recording_not_transcribed_yet() -> TestResul
     assert_eq!(lists.owed_to(&capture.id)?, Some(list.clone()));
     Ok(())
 }
+
+// ------------------------------------- Deleting a Section (obf-1349)
+
+fn section_ids(sections: &[Section]) -> Vec<String> {
+    sections.iter().map(|s| s.id.clone()).collect()
+}
+
+#[test]
+fn an_amends_section_goes_to_the_trash_and_out_of_search_and_backlinks() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let note = notes.capture("Plumber on Monday", None, None)?;
+    let key = notes.amend(&note.id, "Bring the key")?;
+    let kept = notes.amend(&note.id, "Ring twice")?;
+    let linking = notes.capture("See the plumber", None, None)?;
+    let link = notes.amend_as(
+        &linking.id,
+        &format!(
+            "[Plumber]({})",
+            crate::app_link::AppLink::Note(note.id.clone()).url()
+        ),
+        crate::text_format::MARKDOWN,
+    )?;
+    let backlinks = |id: &str| -> Result<Vec<String>> {
+        Ok(crate::backlinks::Backlinks::new(&ann)
+            .to(id, &HashSet::new())?
+            .into_iter()
+            .map(|n| n.id)
+            .collect())
+    };
+    assert_eq!(backlinks(&note.id)?, vec![linking.id.clone()]);
+
+    assert!(notes.may_delete_section(&key.id)?);
+    notes.delete_section(&key.id)?;
+    notes.delete_section(&link.id)?;
+
+    assert_eq!(
+        section_ids(&notes.sections(&note.id)?),
+        vec![kept.id.clone()]
+    );
+    assert_eq!(notes.section_by_id(&key.id)?, None);
+    assert!(found(&ann, "key")?.is_empty());
+    assert_eq!(found(&ann, "twice")?, vec![note.id.clone()]);
+    assert!(backlinks(&note.id)?.is_empty());
+    assert!(!notes.may_delete_section(&key.id)?);
+    assert!(notes.trashed()?.is_empty(), "a Note's trash as it was");
+    let trashed = notes.trashed_sections()?;
+    let listed: Vec<&str> = trashed.iter().map(|t| t.section.id.as_str()).collect();
+    assert_eq!(listed, [link.id.as_str(), key.id.as_str()]);
+    let last = trashed.last().ok_or("a Section in the trash")?;
+    assert_eq!(last.note.id, note.id);
+    assert_eq!(last.section.text, "Bring the key");
+    assert_eq!(last.purge_at(), last.trashed + Notes::trash_keep());
+    Ok(())
+}
+
+#[test]
+fn a_deleted_section_comes_back_to_its_place() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let note = notes.capture("Plumber on Monday", None, None)?;
+    let first = notes.amend(&note.id, "Bring the key")?;
+    let second = notes.amend(&note.id, "Ring twice")?;
+    notes.delete_section(&first.id)?;
+    notes.restore_section(&first.id)?;
+    assert_eq!(
+        section_ids(&notes.sections(&note.id)?),
+        vec![first.id.clone(), second.id.clone()]
+    );
+    assert!(notes.trashed_sections()?.is_empty());
+    assert!(notes.restore_section(&first.id).is_err());
+    Ok(())
+}
+
+#[test]
+fn a_merged_notes_section_is_not_deleted_as_an_amend() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let into = notes.capture("Plumber", None, None)?;
+    let merged = notes.capture("Plumber number", None, None)?;
+    notes.merge(&merged.id, &into.id)?;
+    assert!(notes.may_delete_section(&merged.id)?);
+    assert!(notes.delete_section(&merged.id).is_err());
+    Ok(())
+}
+
+#[test]
+fn a_deleted_section_is_not_listed_once_its_note_is_in_the_trash_and_goes_with_it() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let note = notes.capture("Plumber on Monday", None, None)?;
+    let key = notes.amend(&note.id, "Bring the key")?;
+    notes.delete_section(&key.id)?;
+    notes.trash(&note.id)?;
+    assert!(notes.trashed_sections()?.is_empty());
+    let emptied = crate::trash::Trash::new(&ann).empty()?;
+    assert_eq!(emptied.notes, vec![note.id.clone()]);
+    assert!(emptied.sections.is_empty());
+    assert_eq!(ann.current(&key.id, keys::TYPE)?, None);
+    Ok(())
+}
+
+#[test]
+fn a_deleted_section_is_due_for_the_purge_after_30_days_and_emptied_at_once() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let note = notes.capture("Plumber on Monday", None, None)?;
+    let key = notes.amend(&note.id, "Bring the key")?;
+    let kept = notes.amend(&note.id, "Ring twice")?;
+    notes.delete_section(&key.id)?;
+    let at = notes
+        .trashed_sections()?
+        .first()
+        .ok_or("a Section in the trash")?
+        .trashed;
+    let before = at + Notes::trash_keep() - Duration::seconds(1);
+    assert!(notes.purgeable_sections(Some(before))?.is_empty());
+    let due = at + Notes::trash_keep();
+    assert_eq!(notes.purgeable_sections(Some(due))?, vec![key.id.clone()]);
+    let trash = crate::trash::Trash::new(&ann);
+    let to_empty = trash.to_empty()?;
+    assert!(to_empty.notes.is_empty());
+    assert_eq!(to_empty.sections, vec![key.id.clone()]);
+    assert!(!to_empty.is_empty());
+    let emptied = trash.empty()?;
+    assert_eq!(emptied.sections, vec![key.id.clone()]);
+    assert_eq!(ann.current(&key.id, keys::TYPE)?, None);
+    assert_eq!(section_ids(&notes.sections(&note.id)?), vec![kept.id]);
+    assert!(trash.to_empty()?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn deleting_a_merged_notes_section_undoes_the_merge_and_trashes_it() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let routines = crate::routines::Routines::new(&ann);
+    let into = notes.capture("Plumber", None, None)?;
+    let merged = notes.capture("Plumber number", None, None)?;
+    notes.merge(&merged.id, &into.id)?;
+    routines.trash_merged_note(&merged.id)?;
+    assert!(notes.sections(&into.id)?.is_empty());
+    let gone = note(&ann, &merged.id)?;
+    assert_eq!(gone.merged_into, None);
+    assert!(gone.is_trashed());
+    let in_trash: Vec<String> = notes.trashed()?.into_iter().map(|n| n.id).collect();
+    assert_eq!(in_trash, vec![merged.id.clone()]);
+
+    // Its undo: back and merged again; taken back twice, nothing more.
+    routines.restore_merged_note(&merged.id, &into.id)?;
+    let back = note(&ann, &merged.id)?;
+    assert!(!back.is_trashed());
+    assert_eq!(back.merged_into.as_deref(), Some(into.id.as_str()));
+    assert_eq!(
+        section_ids(&notes.sections(&into.id)?),
+        vec![merged.id.clone()]
+    );
+    let mark = ann.current_seq()?;
+    routines.restore_merged_note(&merged.id, &into.id)?;
+    assert!(ann.entries_after(mark)?.is_empty());
+
+    // Restored from the trash, it is a Note of its own; so where its
+    // target went to the trash meanwhile.
+    routines.trash_merged_note(&merged.id)?;
+    notes.trash(&into.id)?;
+    routines.restore_merged_note(&merged.id, &into.id)?;
+    let alone = note(&ann, &merged.id)?;
+    assert!(!alone.is_trashed());
+    assert_eq!(alone.merged_into, None);
+    Ok(())
+}
+
+#[test]
+fn a_member_deletes_and_restores_an_amend_of_their_own_only() -> TestResult {
+    let devices = Devices::new();
+    let ann = devices.device(1, "Ann")?;
+    let ben = devices.device(2, "Ben")?;
+    let (area, _) = household(&ann, &ben)?;
+    let note = Notes::new(&ann).capture("Toner", Some(&area), None)?;
+    let amend = Notes::new(&ann).amend(&note.id, "Order more")?;
+    let into = Notes::new(&ann).capture("Paper", Some(&area), None)?;
+    let merged = Notes::new(&ann).capture("A4", Some(&area), None)?;
+    Notes::new(&ann).merge(&merged.id, &into.id)?;
+    exchange(&ben, &ann, None)?;
+    let own = Notes::new(&ben).amend(&note.id, "Ben ordered it")?;
+    assert!(Notes::new(&ben).may_delete_section(&own.id)?);
+    Notes::new(&ben).delete_section(&own.id)?;
+    exchange(&ben, &ann, None)?;
+    for store in [&ann, &ben] {
+        let shown = section_ids(&Notes::new(store).sections(&note.id)?);
+        assert_eq!(shown, vec![amend.id.clone()]);
+    }
+    Notes::new(&ben).restore_section(&own.id)?;
+    exchange(&ben, &ann, None)?;
+    for store in [&ann, &ben] {
+        let shown = section_ids(&Notes::new(store).sections(&note.id)?);
+        assert_eq!(shown, vec![amend.id.clone(), own.id.clone()]);
+    }
+
+    // Another's Amend and merged Note: refused, and written all the
+    // same, ignored everywhere.
+    let mark = ben.current_seq()?;
+    assert!(!Notes::new(&ben).may_delete_section(&amend.id)?);
+    assert!(Notes::new(&ben).delete_section(&amend.id).is_err());
+    assert!(!Notes::new(&ben).may_delete_section(&merged.id)?);
+    assert!(
+        crate::routines::Routines::new(&ben)
+            .trash_merged_note(&merged.id)
+            .is_err()
+    );
+    assert!(ben.entries_after(mark)?.is_empty(), "nothing written");
+    ben.append(
+        &amend.id,
+        keys::TRASHED,
+        Some("2026-03-01T09:00:00.000Z"),
+        None,
+    )?;
+    exchange(&ben, &ann, None)?;
+    for store in [&ann, &ben] {
+        let shown = section_ids(&Notes::new(store).sections(&note.id)?);
+        assert_eq!(shown, vec![amend.id.clone(), own.id.clone()]);
+    }
+    Ok(())
+}

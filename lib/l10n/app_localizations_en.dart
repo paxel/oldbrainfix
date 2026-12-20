@@ -4383,6 +4383,30 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get sectionMore => 'More for this Section';
+
+  @override
+  String get sectionUndoMerge => 'Undo Merge';
+
+  @override
+  String get undoSectionDeleted => 'The Section was deleted';
+
+  @override
+  String get undoSectionUnmerged => 'The Merge was undone';
+
+  @override
+  String trashedSectionOf(String note) {
+    return 'Section of $note';
+  }
+
+  @override
+  String get trashedSectionsHeading => 'Sections';
+
+  @override
+  String get spotEditorSectionMore =>
+      'A Section\'s ⋮ deletes it or undoes its Merge.';
+
+  @override
   String shoppingDays(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

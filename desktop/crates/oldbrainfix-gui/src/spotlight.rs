@@ -298,6 +298,13 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "note-split",
                 text: L10n::spot_desk_note_split,
             },
+            // tip for obf-1349: a Section's ⋮ deletes it or undoes its
+            // Merge.
+            Tip {
+                id: "note-section-more",
+                anchor: "note-section-more",
+                text: L10n::spot_desk_note_section_more,
+            },
             // tip for obf-1237: on Relate to… under Add, a Relation to another Note.
             Tip {
                 id: "note-relate",

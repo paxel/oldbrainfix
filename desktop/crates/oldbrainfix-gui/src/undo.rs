@@ -1,6 +1,7 @@
 //! What Ctrl+Z and Edit ▸ Undo take back on the desktop (#268, Q646
 //! (c)): the last delete of what can be restored, check-off, Skip or
-//! Tomorrow (#269), filing or Merge, Split to own Note (obf-1236), or the
+//! Tomorrow (#269), filing or Merge, Split to own Note (obf-1236), a
+//! Section deleted or its Merge undone from its ⋮ (obf-1349), or the
 //! removal of a Relation (obf-1237) or of a payee rule (obf-1246), a
 //! bank statement imported (obf-1247), or a Join of two Persons
 //! (obf-1281), in place of asking before it. Deleting what comes back asks
@@ -52,6 +53,15 @@ pub enum Undo {
     Merge(String),
     /// The Notes selected and merged into another together (#273).
     Merged(Vec<String>),
+    /// An Amend's Section moved to the trash from its ⋮ (obf-1349).
+    Section(String),
+    /// The Section of the Note `note`, merged into `into`, moved to the
+    /// trash from its ⋮, its Merge undone (obf-1349): its undo restores
+    /// it and merges it again.
+    MergedSection { note: String, into: String },
+    /// The Merge of the Note `note` into `into` undone from its Section's
+    /// ⋮ (obf-1349): its undo merges it again.
+    Unmerged { note: String, into: String },
     /// The Occurrence of the Routine checked off, and the Note that went
     /// to the trash with it, if one did (#211, #215).
     Done {
@@ -154,6 +164,23 @@ impl Undo {
             }
             // Each one a sync or another step left merged.
             Undo::Merged(ids) => drop(Notes::new(store).undo_merge_all(&ids)?),
+            Undo::Section(id) => {
+                let trashed = store
+                    .current(&id, oldbrainfix_core::notes::keys::TRASHED)?
+                    .is_some();
+                if trashed && store.may_change(&id)? {
+                    Notes::new(store).restore_section(&id)?;
+                }
+            }
+            Undo::MergedSection { note, into } => {
+                Routines::new(store).restore_merged_note(&note, &into)?;
+            }
+            Undo::Unmerged { note, into } => {
+                let notes = Notes::new(store);
+                if notes.may_merge_into(&note, &into)? {
+                    notes.merge(&note, &into)?;
+                }
+            }
             Undo::Done {
                 routine,
                 occurrence,

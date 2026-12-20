@@ -1985,6 +1985,23 @@ fn write_trash(store: &Store) -> Built {
     let e = notes.capture("The other", None, None)?;
     notes.merge(&d.id, &e.id)?;
     notes.trash(&e.id)?;
+    // Sections deleted from their ⋮ (obf-1349).
+    let f = notes.capture("Plumber on Monday", None, None)?;
+    let gone = notes.amend(&f.id, "Bring the key")?;
+    notes.delete_section(&gone.id)?;
+    let back = notes.amend(&f.id, "Ring twice")?;
+    notes.delete_section(&back.id)?;
+    notes.restore_section(&back.id)?;
+    let old = notes.amend(&f.id, "Paid in cash")?;
+    store.append(
+        &old.id,
+        note_keys::TRASHED,
+        Some(&dart_iso(utc(2025, 11, 1, 0)?)),
+        None,
+    )?;
+    let g = notes.capture("Plumber number", None, None)?;
+    notes.merge(&g.id, &f.id)?;
+    Routines::new(store).trash_merged_note(&g.id)?;
     Ok(())
 }
 

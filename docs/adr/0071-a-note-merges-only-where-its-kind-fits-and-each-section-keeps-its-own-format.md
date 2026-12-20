@@ -35,3 +35,17 @@ Amended by obf-1241 (ADR 0075): a Person never merges, as a Tally and a Session 
 ## Persons join (obf-1281)
 
 Amended by ADR 0087: two Persons, which never merge, are joined instead, field by field, the other moving to the trash.
+
+## Deleting a Section (obf-1349)
+
+Amended by obf-1349: a Section is deleted from its ⋮ in the Note editor.
+An Amend's Section gets the field `trashed`, the moment it was deleted,
+as a Note does: every reader of Sections, search and the backlinks leave
+it out; the trash lists it with its Note, which must not be in the trash
+itself; it is purged after 30 days or by "Empty the trash now", and with
+its Note when that is purged. Restore writes `trashed` empty. In a Shared
+Area the field follows the Section's author rule, as its text does. A
+merged Note's Section is the Note itself: Delete undoes its Merge and
+moves it to the trash in one batch, so it comes back as a Note of its
+own; the undo right after restores it and merges it again. Older
+versions do not know the field and still show a deleted Amend.

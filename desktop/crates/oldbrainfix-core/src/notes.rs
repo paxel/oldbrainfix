@@ -587,6 +587,23 @@ pub struct Section {
     pub edited_by: Option<Profile>,
 }
 
+/// An Amend's Section in the trash (obf-1349), as the Dart core's
+/// `TrashedSection`: the `section` as it read, the Note it belongs to and
+/// when it was deleted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TrashedSection {
+    pub section: Section,
+    pub note: Note,
+    pub trashed: DateTime<Utc>,
+}
+
+impl TrashedSection {
+    /// When it is purged.
+    pub fn purge_at(&self) -> DateTime<Utc> {
+        self.trashed.saturating_add(Notes::trash_keep())
+    }
+}
+
 /// What a text is split from ([`Notes::split_to_own_note`]): the text,
 /// its format, boxes and language, the place the new Note goes, and the
 /// Notes whose own Hidden from AI mark it takes on.
@@ -2407,6 +2424,139 @@ impl<'a> Notes<'a> {
             .map(drop)
     }
 
+    /// Whether this Device may delete the Section `id` (obf-1349): an
+    /// Amend's Section shown under its Note, or a Note merged into
+    /// another ([`Notes::may_undo_merge`]), that this Device may change
+    /// ([`Store::may_change`]), as for its text.
+    pub fn may_delete_section(&self, id: &str) -> Result<bool> {
+        if id.starts_with("note:") {
+            return self.may_undo_merge(id);
+        }
+        Ok(self.section_by_id(id)?.is_some() && self.store.may_change(id)?)
+    }
+
+    /// Moves the Amend's Section `id` to the trash (obf-1349): it leaves
+    /// its Note and can be restored until [`Notes::trash_keep`] has
+    /// passed. A merged Note's Section goes as the Note it is
+    /// ([`crate::routines::Routines::trash_merged_note`]). Refused unless
+    /// [`Notes::may_delete_section`].
+    pub fn delete_section(&self, id: &str) -> Result<()> {
+        if id.starts_with("note:") || !self.may_delete_section(id)? {
+            return Err(Error::Invalid(format!(
+                "the Section {id} may not be deleted here"
+            )));
+        }
+        let at = dart_iso(self.store.now());
+        self.store
+            .append(id, keys::TRASHED, Some(&at), None)
+            .map(drop)
+    }
+
+    /// Brings the Amend's Section `id` back from the trash, to its place
+    /// in its Note (obf-1349). Refused for one not in the trash or that
+    /// this Device may not change.
+    pub fn restore_section(&self, id: &str) -> Result<()> {
+        let fields = self.store.current_fields(id)?;
+        if fields.get(keys::TYPE) != Some(keys::TYPE_SECTION) || fields.get(keys::TRASHED).is_none()
+        {
+            return Err(Error::Invalid(format!("not a Section in the trash: {id}")));
+        }
+        if !self.store.may_change(id)? {
+            return Err(Error::Invalid(format!(
+                "the Section {id} may not be restored here"
+            )));
+        }
+        self.store.append(id, keys::TRASHED, None, None).map(drop)
+    }
+
+    /// The Amends' Sections in the trash that can still be restored, most
+    /// recently deleted first (obf-1349): those whose Note is there and
+    /// not in the trash itself, with which they would come back.
+    pub fn trashed_sections(&self) -> Result<Vec<TrashedSection>> {
+        let now = self.store.now();
+        let mut found = Vec::new();
+        for id in self.store.entities_of_type(keys::TYPE_SECTION)? {
+            let fields = self.store.current_fields(&id)?;
+            let Some(at) = fields.get(keys::TRASHED).and_then(|at| parse_time(at).ok()) else {
+                continue;
+            };
+            if now >= at.saturating_add(Self::trash_keep()) {
+                continue;
+            }
+            let Some(owner) = fields.get(keys::NOTE) else {
+                continue;
+            };
+            let Some(note) = self.by_id(owner)?.filter(|n| n.trashed.is_none()) else {
+                continue;
+            };
+            // Read as it showed, without its mark of the trash.
+            let shown = Fields::new(
+                fields
+                    .iter()
+                    .filter(|(field, _)| *field != keys::TRASHED)
+                    .map(|(field, value)| (field.to_string(), value.map(str::to_string)))
+                    .collect(),
+            );
+            if let Some(section) = self.section(&id, &note.id, &shown)? {
+                found.push(TrashedSection {
+                    section,
+                    note,
+                    trashed: at,
+                });
+            }
+        }
+        found.sort_by_key(|s| std::cmp::Reverse(s.trashed));
+        Ok(found)
+    }
+
+    /// The Amends' Sections in the trash a purge removes, by id
+    /// (obf-1349), as the Dart core's `purgeableSections`: with `due`,
+    /// those that have been there for [`Notes::trash_keep`] by then;
+    /// without, every one, as "Empty the trash now" removes them. Only
+    /// those in the trash in the log that this Device may change; one
+    /// whose Note is in the trash goes with it, not here.
+    pub fn purgeable_sections(&self, due: Option<DateTime<Utc>>) -> Result<Vec<String>> {
+        let mut ids = Vec::new();
+        for id in self.store.entities_of_type(keys::TYPE_SECTION)? {
+            let Some(at) = self
+                .store
+                .current(&id, keys::TRASHED)?
+                .and_then(|at| parse_time(&at).ok())
+            else {
+                continue;
+            };
+            if due.is_some_and(|due| due < at.saturating_add(Self::trash_keep())) {
+                continue;
+            }
+            // One whose Note is in the trash goes with it, not here.
+            let owner = self.store.current(&id, keys::NOTE)?.unwrap_or_default();
+            if self.by_id(&owner)?.is_some_and(|n| n.trashed.is_some()) {
+                continue;
+            }
+            if self.store.logged(&id, keys::TRASHED)?.is_some() && self.store.may_change(&id)? {
+                ids.push(id);
+            }
+        }
+        Ok(ids)
+    }
+
+    /// The Amends of the Note `note_id` in the trash, by id (obf-1349):
+    /// they go with it when it is purged.
+    pub fn trashed_sections_of(&self, note_id: &str) -> Result<Vec<String>> {
+        let mut ids: Vec<String> = Vec::new();
+        for id in self.store.ever_with(keys::NOTE, note_id)? {
+            let fields = self.store.current_fields(&id)?;
+            if fields.get(keys::TYPE) == Some(keys::TYPE_SECTION)
+                && fields.get(keys::NOTE) == Some(note_id)
+                && fields.get(keys::TRASHED).is_some()
+            {
+                ids.push(id);
+            }
+        }
+        ids.sort();
+        Ok(ids)
+    }
+
     fn require_note(&self, id: &str) -> Result<()> {
         match self.by_id(id)? {
             Some(_) => Ok(()),
@@ -3022,6 +3172,10 @@ impl<'a> Notes<'a> {
         pass: Option<&Pass>,
     ) -> Result<Option<Section>> {
         if fields.get(keys::TYPE) != Some(keys::TYPE_SECTION) {
+            return Ok(None);
+        }
+        // One in the trash shows nowhere but there (obf-1349).
+        if fields.get(keys::TRASHED).is_some() {
             return Ok(None);
         }
         let (Some(_), Some(captured)) = (fields.get(keys::NOTE), fields.get(keys::CAPTURED)) else {

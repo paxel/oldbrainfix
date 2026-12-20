@@ -121,8 +121,8 @@ use oldbrainfix_core::{
     OpenOccurrence, OwnProfile, Person, PersonFilter, PersonSettings, Places, Profile, QuietHours,
     Reappear, Routine, RoutineOccurrence, Routines, Search, Section, SessionSetup, Sessions,
     ShoppingLine, ShoppingList, ShoppingLists, ShoppingOnAgenda, ShownBox, SnoozeLevel,
-    SpeechModelChoice, SpeechModelSource, Store, Tallies, TextSize, ThemeChoice, Topic, UnitSystem,
-    bundle, extracted_text, markdown, text_boxes, text_format,
+    SpeechModelChoice, SpeechModelSource, Store, Tallies, TextSize, ThemeChoice, Topic,
+    TrashedSection, UnitSystem, bundle, extracted_text, markdown, text_boxes, text_format,
 };
 
 use crate::about_view;
@@ -1103,6 +1103,9 @@ struct View {
     /// The selected Note and its Sections whose text this Device may
     /// change, by id.
     text_changeable: HashSet<String>,
+    /// The Sections of the selected Note this Device may delete from
+    /// their ⋮ (obf-1349), by id.
+    sections_deletable: HashSet<String>,
     /// The captured details of the selected Note and its Sections this
     /// Device may remove while the capture time stays (ADR 0037), by
     /// Note or Section id.
@@ -1292,6 +1295,9 @@ struct View {
     /// The Frogs in the trash, with their Notes and whether this Device
     /// may restore them, while the trash shows.
     trashed_frogs: Vec<(Frog, Option<Note>, bool)>,
+    /// The Amends' Sections in the trash, with whether this Device may
+    /// restore them, while the trash shows (obf-1349).
+    trashed_sections: Vec<(TrashedSection, bool)>,
     /// The user's own Profile and its short code.
     profile: Option<Profile>,
     profile_code: Option<String>,
@@ -2548,6 +2554,14 @@ enum Action {
     /// Spawns a Frog from the Note with this id.
     SpawnFrog(String),
     RestoreFrog(String),
+    /// The ⋮ of the Section with this id (obf-1349): Delete moves an
+    /// Amend's Section, or a merged Note, to the trash.
+    DeleteSection(String),
+    /// The ⋮ of the merged Note with this id shown as a Section: Undo
+    /// Merge (obf-1349).
+    UnmergeSection(String),
+    /// Restore of an Amend's Section in the trash (obf-1349).
+    RestoreSection(String),
     /// Something asked of the Tally setup in the Note dialog (#103,
     /// #190).
     Tally(TallyAction),
@@ -11089,6 +11103,7 @@ impl App {
         let mut removable = HashSet::new();
         let mut remakeable = HashSet::new();
         let mut text_changeable = HashSet::new();
+        let mut sections_deletable = HashSet::new();
         let mut captured_removable = HashSet::new();
         if let Some((p, sections)) = &detail
             && !p.note.is_trashed()
@@ -11107,6 +11122,9 @@ impl App {
             for section in sections {
                 if notes.may_edit_section(&section.id)? {
                     text_changeable.insert(section.id.clone());
+                }
+                if notes.may_delete_section(&section.id)? {
+                    sections_deletable.insert(section.id.clone());
                 }
             }
             let note = (&p.note.id, &p.note.photos, &p.note.recordings);
@@ -11199,14 +11217,24 @@ impl App {
             }
             trashed_frogs.sort_by_key(|(frog, ..)| std::cmp::Reverse(frog.trashed));
         }
-        // The trash's search (#274) finds its Routines and Frogs by their
-        // Note, as it finds the cards; one whose Note is gone it does not.
+        // An Amend's Section deleted on its own (obf-1349).
+        let mut trashed_sections = Vec::new();
+        if self.selection == Selection::Trash {
+            for trashed in Notes::new(store).trashed_sections()? {
+                let restores = store.may_change(&trashed.section.id)?;
+                trashed_sections.push((trashed, restores));
+            }
+        }
+        // The trash's search (#274) finds its Routines, Frogs and
+        // Sections (obf-1349) by their Note, as it finds the cards; one
+        // whose Note is gone it does not.
         let searched = self.searching.searched();
         if self.selection == Selection::Trash && !searched.trim().is_empty() {
             let theirs: Vec<Note> = trashed_routines
                 .iter()
                 .filter_map(|(_, note)| note.clone())
                 .chain(trashed_frogs.iter().filter_map(|(_, note, _)| note.clone()))
+                .chain(trashed_sections.iter().map(|(t, _)| t.note.clone()))
                 .collect();
             let found: HashSet<String> = search
                 .among(searched, theirs)?
@@ -11216,6 +11244,7 @@ impl App {
             let kept = |note: &Option<Note>| note.as_ref().is_some_and(|n| found.contains(&n.id));
             trashed_routines.retain(|(_, note)| kept(note));
             trashed_frogs.retain(|(_, note, _)| kept(note));
+            trashed_sections.retain(|(t, _)| found.contains(&t.note.id));
         }
         let mut all_routines = Vec::new();
         if self.selection == Selection::AllRoutines {
@@ -11299,6 +11328,7 @@ impl App {
             removable,
             remakeable,
             text_changeable,
+            sections_deletable,
             captured_removable,
             notes: placed,
             table_ticking: self.table_ticking(&box_looks, &box_ticks)?,
@@ -11384,6 +11414,7 @@ impl App {
             },
             trashed_routines,
             trashed_frogs,
+            trashed_sections,
             profile: OwnProfile::new(&self.store).get()?,
             profile_code: OwnProfile::new(&self.store).code()?,
             profile_newer: OwnProfile::new(&self.store).is_newer()?,
@@ -13249,6 +13280,9 @@ impl App {
                 Frogs::new(&self.store).spawn(&note)?;
             }
             Action::RestoreFrog(id) => Frogs::new(&self.store).restore(&id)?,
+            Action::DeleteSection(id) => self.delete_section(&id)?,
+            Action::UnmergeSection(id) => self.unmerge_section(&id)?,
+            Action::RestoreSection(id) => Notes::new(&self.store).restore_section(&id)?,
             Action::Tally(asked) => self.tally_action(None, asked)?,
             Action::CardTally(note, asked) => self.tally_action(Some(note), asked)?,
             Action::TallyForm(intent) => self.tally_form_action(intent)?,
@@ -17517,6 +17551,58 @@ impl App {
         {
             field.text = now.text;
         }
+        Ok(())
+    }
+
+    /// Delete from the ⋮ of the Section `id` (obf-1349), what is typed
+    /// kept first: an Amend's Section goes to the trash on its own, a
+    /// merged Note as the Note it is, its Merge undone. Asks nothing;
+    /// the window's undo brings it back (#268).
+    fn delete_section(&mut self, id: &str) -> oldbrainfix_core::Result<()> {
+        self.save_text()?;
+        let notes = Notes::new(&self.store);
+        if !notes.may_delete_section(id)? {
+            return Ok(());
+        }
+        if id.starts_with("note:") {
+            let Some(into) = notes.by_id(id)?.and_then(|n| n.merged_into) else {
+                return Ok(());
+            };
+            Routines::new(&self.store).trash_merged_note(id)?;
+            self.undo = Some(Undo::MergedSection {
+                note: id.to_string(),
+                into,
+            });
+        } else {
+            notes.delete_section(id)?;
+            self.undo = Some(Undo::Section(id.to_string()));
+        }
+        // Its field goes with it; the Note's own steps start again from
+        // here, as for Split to own Note.
+        self.section_texts.remove(id);
+        self.steps = None;
+        Ok(())
+    }
+
+    /// Undo Merge from the ⋮ of the merged Note `id` shown as a Section
+    /// (obf-1349), what is typed kept first: it is a Note of its own
+    /// again, where it was filed. The window's undo merges it back.
+    fn unmerge_section(&mut self, id: &str) -> oldbrainfix_core::Result<()> {
+        self.save_text()?;
+        let notes = Notes::new(&self.store);
+        let Some(into) = notes.by_id(id)?.and_then(|n| n.merged_into) else {
+            return Ok(());
+        };
+        if !notes.may_undo_merge(id)? {
+            return Ok(());
+        }
+        notes.undo_merge(id)?;
+        self.undo = Some(Undo::Unmerged {
+            note: id.to_string(),
+            into,
+        });
+        self.section_texts.remove(id);
+        self.steps = None;
         Ok(())
     }
 
@@ -22778,7 +22864,9 @@ impl App {
         let trash = self.selection == Selection::Trash;
         // Room under the band before what does not scroll under it.
         let still = trash
-            && (!self.view.trashed_routines.is_empty() || !self.view.trashed_frogs.is_empty());
+            && (!self.view.trashed_routines.is_empty()
+                || !self.view.trashed_frogs.is_empty()
+                || !self.view.trashed_sections.is_empty());
         if hint.is_some() && (still || self.view.notes.is_empty()) {
             ui.add_space(8.0);
         }
@@ -22790,6 +22878,9 @@ impl App {
         }
         if trash && !self.view.trashed_frogs.is_empty() {
             self.trashed_frogs(ui, tones, actions);
+        }
+        if trash && !self.view.trashed_sections.is_empty() {
+            self.trashed_sections(ui, tones, actions);
         }
         if self.view.notes.is_empty() {
             let searched = !self.searching.searched().trim().is_empty();
@@ -22817,8 +22908,9 @@ impl App {
                 });
                 return;
             }
-            let others =
-                !self.view.trashed_routines.is_empty() || !self.view.trashed_frogs.is_empty();
+            let others = !self.view.trashed_routines.is_empty()
+                || !self.view.trashed_frogs.is_empty()
+                || !self.view.trashed_sections.is_empty();
             if !(trash && others) {
                 ui.label(RichText::new(empty).color(ui.visuals().weak_text_color()));
             }
@@ -24147,6 +24239,8 @@ impl App {
             .map_or(&[][..], Vec::as_slice);
         let relations = self.view.relations.as_slice();
         let parts = &self.view.parts;
+        // The Sections whose ⋮ offers Delete (obf-1349).
+        let deletable = &self.view.sections_deletable;
         // "Keep as code" under a paste that looks like code (#213).
         let offers_code = self.code_offer.is_some()
             && self.code_offer == self.text_of
@@ -24681,18 +24775,28 @@ impl App {
                                 // edit has its own Text format button at the
                                 // right of its meta line (obf-1236).
                                 let formats = !kinded && section_texts.contains_key(&section.id);
-                                let (captured, format) =
+                                // Delete, and for a merged Note Undo Merge,
+                                // from its ⋮ beside it (obf-1349).
+                                let deletes = !trashed && deletable.contains(&section.id);
+                                let (captured, (format, asked)) =
                                     egui::containers::Sides::new().shrink_left().show(
                                         ui,
                                         |ui| capture_meta(ui, &t, &line, edited.as_deref(), true),
                                         |ui| {
-                                            formats.then(|| {
+                                            let weak = ui.visuals().weak_text_color();
+                                            // Right to left: the ⋮ outermost.
+                                            let asked = deletes
+                                                .then(|| {
+                                                    section_menu(ui, &t, &section.id, at == 0, weak)
+                                                })
+                                                .flatten();
+                                            let format = formats.then(|| {
                                                 let icon =
                                                     text_format_look(&t, &section.text_format).0;
-                                                let weak = ui.visuals().weak_text_color();
                                                 icon_button(ui, icon, t.section_text_format(), weak)
                                                     .clicked()
-                                            })
+                                            });
+                                            (format, asked)
                                         },
                                     );
                                 if captured {
@@ -24702,6 +24806,7 @@ impl App {
                                 if format == Some(true) {
                                     actions.push(Action::Badge(Some(NoteBadge::SectionFormat(at))));
                                 }
+                                actions.extend(asked);
                             });
                         }
                     };
@@ -28557,6 +28662,30 @@ impl App {
                     ui.label(RichText::new(t.frog()).small().color(weak));
                     if *manages && crate::alt_keys::button(ui, t.restore(), text).clicked() {
                         actions.push(Action::RestoreFrog(frog.id.clone()));
+                    }
+                });
+            }
+        });
+    }
+
+    /// The Amends' Sections in the trash, most recently deleted first
+    /// (obf-1349), each by its text and the Note it comes back to, with
+    /// its Restore for who may change it.
+    fn trashed_sections(&self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        let t = self.t;
+        let text = ui.visuals().text_color();
+        let weak = ui.visuals().weak_text_color();
+        embossed(ui, tones, false, None, |ui| {
+            ui.label(RichText::new(t.trashed_sections_heading()).strong());
+            for (trashed, restores) in &self.view.trashed_sections {
+                ui.horizontal_wrapped(|ui| {
+                    let words = trashed.section.visible_text();
+                    let first = words.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
+                    ui.label(RichText::new(first).color(text));
+                    let of = t.trashed_section_of(&row_title(&t, Some(&trashed.note)));
+                    ui.label(RichText::new(of).small().color(weak));
+                    if *restores && crate::alt_keys::button(ui, t.restore(), text).clicked() {
+                        actions.push(Action::RestoreSection(trashed.section.id.clone()));
                     }
                 });
             }
@@ -34292,6 +34421,31 @@ impl BandSizes {
             title: theme::TITLE * factor,
         }
     }
+}
+
+/// The ⋮ of the Section `id` in the Note dialog and a Note's own window
+/// (obf-1349), drawn in `colour`: Delete, and for a merged Note Undo
+/// Merge. What was picked. Its tip points at the `first` Section's alone.
+fn section_menu(ui: &mut Ui, t: &L10n, id: &str, first: bool, colour: Color32) -> Option<Action> {
+    let text = ui.visuals().text_color();
+    let more = icon_button(ui, icons::MORE_VERT, t.section_more(), colour);
+    if first {
+        spotlight::anchor(ui, "note-section-more", more.rect);
+    }
+    let mut asked = None;
+    egui::Popup::menu(&more).show(|ui| {
+        if crate::alt_keys::button(ui, t.delete(), text).clicked() {
+            asked = Some(Action::DeleteSection(id.to_string()));
+            ui.close();
+        }
+        if id.starts_with("note:")
+            && crate::alt_keys::button(ui, t.section_undo_merge(), text).clicked()
+        {
+            asked = Some(Action::UnmergeSection(id.to_string()));
+            ui.close();
+        }
+    });
+    asked
 }
 
 /// The band's search field (obf-1063, obf-1127) under `search`'s id

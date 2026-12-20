@@ -1053,6 +1053,38 @@ class Routines {
     return true;
   }
 
+  /// Deletes the Section of the Note [noteId] merged into another
+  /// (obf-1349): its Merge undone ([Notes.undoMerge]), a list's Lines
+  /// going back with it, then it goes to the trash as [trashNote] moves a
+  /// Note, all in one batch. Restored, it is a Note of its own. Refused
+  /// unless [Notes.mayUndoMerge].
+  void trashMergedNote(String noteId) {
+    final notes = Notes(store);
+    if (!notes.mayUndoMerge(noteId)) {
+      throw StateError('the Section $noteId may not be deleted here');
+    }
+    store.batch(() {
+      notes.undoMerge(noteId);
+      trashNote(noteId);
+    });
+  }
+
+  /// Takes back [trashMergedNote] (obf-1349): the Note [noteId] out of the
+  /// trash with what went there with it and merged into [intoId] again,
+  /// in one batch. Nothing is written where a sync, the Trash or another
+  /// step got there first: the Note not in the trash, not this Device's
+  /// to change, or no longer fit to merge into [intoId].
+  void restoreMergedNote(String noteId, String intoId) {
+    final notes = Notes(store);
+    final note = notes.byId(noteId);
+    if (note == null || !note.isTrashed || note.isMerged) return;
+    if (!store.mayChange(noteId)) return;
+    store.batch(() {
+      restoreNote(noteId);
+      if (notes.mayMergeInto(noteId, intoId)) notes.merge(noteId, intoId);
+    });
+  }
+
   /// Brings the Note [noteId] back from the trash, with the Routines and
   /// Reminders that went there with it.
   void restoreNote(String noteId) {

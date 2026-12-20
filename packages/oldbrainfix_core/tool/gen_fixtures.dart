@@ -710,7 +710,10 @@ final _scenarios = <Scenario>[
     about:
         'A Note in the trash; one trashed and restored; one trashed long '
         'enough ago to be past restoring; a merged Note whose target is '
-        'in the trash.',
+        'in the trash. Sections deleted from their ⋮ (obf-1349): an Amend '
+        'in the trash, one deleted and restored, one deleted long enough '
+        'ago to be past restoring, and a merged Note deleted as its '
+        'Section, its Merge undone.',
     build: (store) {
       final notes = Notes(store);
       final a = notes.capture('Old shopping list');
@@ -728,6 +731,21 @@ final _scenarios = <Scenario>[
       final e = notes.capture('The other');
       notes.merge(d.id, e.id);
       notes.trash(e.id);
+      final f = notes.capture('Plumber on Monday');
+      final gone = notes.amend(f.id, 'Bring the key');
+      notes.deleteSection(gone.id);
+      final back = notes.amend(f.id, 'Ring twice');
+      notes.deleteSection(back.id);
+      notes.restoreSection(back.id);
+      final old = notes.amend(f.id, 'Paid in cash');
+      store.append(
+        old.id,
+        SectionKeys.trashed,
+        DateTime.utc(2025, 11, 1).toIso8601String(),
+      );
+      final g = notes.capture('Plumber number');
+      notes.merge(g.id, f.id);
+      Routines(store).trashMergedNote(g.id);
     },
   ),
   (

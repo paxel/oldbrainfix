@@ -283,6 +283,10 @@ impl<'a> Search<'a> {
                     let Some(owner) = fields.get(keys::NOTE) else {
                         continue;
                     };
+                    // One in the trash is found there no more (obf-1349).
+                    if fields.get(keys::TRASHED).is_some() {
+                        continue;
+                    }
                     if holds(&StoredText::read(fields.get(keys::TEXT)).visible()) {
                         found.insert(shown_under(&notes, read, owner)?);
                     }
@@ -398,6 +402,9 @@ impl<'a> Search<'a> {
             let Some(owner) = fields.get(keys::NOTE) else {
                 continue;
             };
+            if fields.get(keys::TRASHED).is_some() {
+                continue;
+            }
             texts
                 .entry(under(owner))
                 .or_default()

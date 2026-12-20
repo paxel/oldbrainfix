@@ -930,5 +930,6 @@
   "deskExchangeTheirCodeHint": "Zeigt ihr Gerät seinen QR-Code, füge den Text darunter hier ein. Wer von euch zuerst anfängt, tauscht beide Profile.",
   "deskExchangeStart": "Profile austauschen",
   "deskMailFetchEvery": "Mails werden beim Start von Old Brain Fix und alle 15 Minuten abgeholt, solange es läuft.",
-  "spotDeskImportsMail": "Leite Mails an ein eigenes Postfach weiter, und sie werden Notizen im Bereich Mail."
+  "spotDeskImportsMail": "Leite Mails an ein eigenes Postfach weiter, und sie werden Notizen im Bereich Mail.",
+  "spotDeskNoteSectionMore": "Das ⋮ eines Abschnitts löscht ihn oder hebt sein Zusammenführen auf."
 }

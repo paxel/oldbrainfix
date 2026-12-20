@@ -202,7 +202,8 @@ class Search {
           if (own.mergedInto case final into?) found.add(into);
         case SectionKeys.typeSection:
           final owner = fields[SectionKeys.note];
-          if (owner == null) continue;
+          // One in the trash is found there no more (obf-1349).
+          if (owner == null || fields[SectionKeys.trashed] != null) continue;
           if (holds(StoredText.read(fields[SectionKeys.text]).visible)) {
             found.add(shownUnder(owner));
           }
@@ -330,7 +331,7 @@ class Search {
     for (final id in store.entitiesOfType(SectionKeys.typeSection)) {
       final fields = store.currentFields(id);
       final owner = fields[SectionKeys.note];
-      if (owner == null) continue;
+      if (owner == null || fields[SectionKeys.trashed] != null) continue;
       (texts[shownUnder(owner)] ??= []).add(
         StoredText.read(fields[SectionKeys.text]).visible,
       );

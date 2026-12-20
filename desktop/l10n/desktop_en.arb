@@ -1798,5 +1798,7 @@
   "deskMailFetchEvery": "Mails are fetched when Old Brain Fix starts and every 15 minutes while it runs.",
   "@deskMailFetchEvery": {"description": "Under the first text of the desktop's Mailbox page (obf-1323): when the desktop fetches on its own."},
   "spotDeskImportsMail": "Forward Mails to a mailbox of your own, and they become Notes in the Area Mail.",
-  "@spotDeskImportsMail": {"description": "A Spotlight's sentence on the desktop (obf-1323), beside Mail in File ▸ Import…."}
+  "@spotDeskImportsMail": {"description": "A Spotlight's sentence on the desktop (obf-1323), beside Mail in File ▸ Import…."},
+  "spotDeskNoteSectionMore": "A Section's ⋮ deletes it or undoes its Merge.",
+  "@spotDeskNoteSectionMore": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside a Section's ⋮ in the Note dialog (obf-1349): Delete moves the Section to the trash, Undo Merge makes a merged Note its own again; as the phone's spotEditorSectionMore."}
 }
