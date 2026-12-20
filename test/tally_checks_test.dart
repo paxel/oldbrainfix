@@ -173,7 +173,9 @@ void main() {
     expect((field.name, field.check), ('Met', true));
     final held = Relations(store).heldBy(note.id).single;
     expect((held.kind, held.target), (RelationKinds.met, anna.id));
-    expect(find.text('Not yet'), findsOneWidget);
+    // On the Tally's card and on Anna's card, which shows her Met Tally
+    // (obf-1353).
+    expect(find.text('Not yet'), findsNWidgets(2));
   });
 
   testWidgets('"Met with someone…" picks a Person listed by what is typed '
