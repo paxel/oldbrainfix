@@ -34,7 +34,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - On Windows, the desktop app shows its icon in the taskbar, the Start menu and Explorer. ([obf-1340](https://github.com/paxel/oldbrainfix/issues/676))
 - On macOS, a click on the Dock icon brings the desktop app's window back after it was closed. ([obf-1341](https://github.com/paxel/oldbrainfix/issues/677))
 - On Linux, a Markdown file opened from the command line shows in its viewer in front, no longer behind the main window. ([obf-1342](https://github.com/paxel/oldbrainfix/issues/678))
-- The Backups page says that a Backup brings back the locks, the paired Devices and the folders; only the alarm sound stays out. ([obf-1343](https://github.com/paxel/oldbrainfix/issues/679))
+- The Backups page says that a Backup brings back the locks, the paired Devices and the folders. ([obf-1343](https://github.com/paxel/oldbrainfix/issues/679))
 
 ---
 

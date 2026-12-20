@@ -3128,7 +3128,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get backupsIntro =>
-      'Eine Sicherung ist eine verschlüsselte Datei mit all deinen Bereichen, Notizen, Fotos, Sprachaufnahmen, Routinen und ihrem Verlauf. Nur deine Passphrase oder der Wiederherstellungsschlüssel auf dem Wiederherstellungsblatt öffnet sie. Sie enthält auch die Einstellungen dieses Geräts, die App-Sperre, die Bereichssperren, die gekoppelten Geräte, den gemeinsamen Ordner, den Ordner für Sicherungen und welches Sprachmodell es verwendet, nicht das Modell selbst. Draußen bleibt der Alarmton: Stell ihn nach einer Wiederherstellung neu ein. All deine Geräte teilen sich eine Passphrase und einen Wiederherstellungsschlüssel, und jedes schreibt eigene Sicherungen.';
+      'Eine Sicherung ist eine verschlüsselte Datei mit all deinen Bereichen, Notizen, Fotos, Sprachaufnahmen, Routinen und ihrem Verlauf. Nur deine Passphrase oder der Wiederherstellungsschlüssel auf dem Wiederherstellungsblatt öffnet sie. Sie enthält auch die Einstellungen dieses Geräts, die App-Sperre, die Bereichssperren, die gekoppelten Geräte, den gemeinsamen Ordner, den Ordner für Sicherungen und welches Sprachmodell es verwendet, nicht das Modell selbst. Der Alarmton ist nicht darin: Stell ihn nach einer Wiederherstellung neu ein. All deine Geräte teilen sich eine Passphrase und einen Wiederherstellungsschlüssel, und jedes schreibt eigene Sicherungen.';
 
   @override
   String get backupPassphrase => 'Passphrase';

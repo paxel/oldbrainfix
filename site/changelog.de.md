@@ -33,7 +33,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Unter Windows zeigt die Desktop-App ihr Symbol in der Taskleiste, im Startmenü und im Explorer. ([obf-1340](https://github.com/paxel/oldbrainfix/issues/676))
 - Unter macOS holt ein Klick auf das Dock-Symbol das Fenster der Desktop-App zurück, nachdem es geschlossen wurde. ([obf-1341](https://github.com/paxel/oldbrainfix/issues/677))
 - Unter Linux zeigt sich eine über die Befehlszeile geöffnete Markdown-Datei in ihrem Betrachter vorne, nicht mehr hinter dem Hauptfenster. ([obf-1342](https://github.com/paxel/oldbrainfix/issues/678))
-- Die Seite Sicherungen sagt, dass eine Sicherung die Sperren, die gekoppelten Geräte und die Ordner zurückbringt; nur der Alarmton bleibt draußen. ([obf-1343](https://github.com/paxel/oldbrainfix/issues/679))
+- Die Seite Sicherungen sagt, dass eine Sicherung die Sperren, die gekoppelten Geräte und die Ordner zurückbringt. ([obf-1343](https://github.com/paxel/oldbrainfix/issues/679))
 
 ## [1.2.2] - 2026-12-16
 

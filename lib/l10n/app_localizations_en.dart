@@ -3102,7 +3102,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupsIntro =>
-      'A Backup is an encrypted file of all your Areas, Notes, photos, voice recordings, Routines and their history. Only your passphrase, or the recovery key on the Recovery Sheet, opens it. It also holds this Device\'s settings, the App Lock, the Area Locks, the paired Devices, the shared folder, the Backup folder and which speech model it uses, not the model itself. The alarm sound stays out: set it again after a restore. All your Devices share one passphrase and one recovery key, and each writes Backups of its own.';
+      'A Backup is an encrypted file of all your Areas, Notes, photos, voice recordings, Routines and their history. Only your passphrase, or the recovery key on the Recovery Sheet, opens it. It also holds this Device\'s settings, the App Lock, the Area Locks, the paired Devices, the shared folder, the Backup folder and which speech model it uses, not the model itself. The alarm sound is not in it: set it again after a restore. All your Devices share one passphrase and one recovery key, and each writes Backups of its own.';
 
   @override
   String get backupPassphrase => 'Passphrase';
