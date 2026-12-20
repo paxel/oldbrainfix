@@ -3557,6 +3557,12 @@ impl Store {
             }
             "make_login" => {
                 let note = id()?;
+                // A made-up id (obf-1345): say how to find the Note.
+                if Notes::new(self).by_id(note)?.is_none() {
+                    return Err(Error::Invalid(format!(
+                        "not a Note: {note}; find_notes finds its id"
+                    )));
+                }
                 let logins = Logins::new(self);
                 if logins.is_login(note)? {
                     return Err(Error::Invalid(format!(

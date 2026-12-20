@@ -513,6 +513,11 @@ void main() {
         refused(store, 'make_login', {'id': note}),
         contains('is a Login already'),
       );
+      // A made-up id names the tool that finds it (obf-1345).
+      expect(
+        refused(store, 'make_login', {'id': 'note:1234'}),
+        'not a Note: note:1234; find_notes finds its id',
+      );
       expect(
         refused(store, 'set_login', {'id': note}),
         contains('nothing to set'),

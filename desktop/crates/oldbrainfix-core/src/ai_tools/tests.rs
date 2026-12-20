@@ -2888,6 +2888,15 @@ fn a_note_is_made_a_login_with_its_values_as_a_pending_change() -> TestResult {
     // A Login already is set with set_login.
     let again = call(&store, &task, "make_login", &json!({"id": note}))?;
     assert!(again.is_error);
+    // A made-up id names the tool that finds it (obf-1345).
+    let made_up = call(&store, &task, "make_login", &json!({"id": "note:1234"}))?;
+    assert!(made_up.is_error);
+    assert_eq!(
+        made_up.content.first(),
+        Some(&ToolContent::Text(
+            "not a Note: note:1234; find_notes finds its id".into()
+        ))
+    );
     Ok(())
 }
 

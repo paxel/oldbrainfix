@@ -94,7 +94,7 @@ Do these steps for every other question, which is about the Notes:
 4. Link the Note of every statement as a Markdown link: its title as the label, oldbrainfix://note/ and its id as the address. A link to a Note you did not read with read_note is removed.
 5. Only when you searched and found nothing about it, answer only \"That's not in your Notes\", translated into the language of the question.
 Example: the question is \"When is the dentist?\". You call find_notes with words [\"dentist\", \"doctor\"]. It finds the Note note:3f2a titled \"Dentist\". You call read_note with id \"note:3f2a\". It says \"Dentist on Friday at 9:00\". You answer: \"On Friday at 9:00, see [Dentist](oldbrainfix://note/note:3f2a).\"
-Answer in the language of the question. Change something only when the user asks for it, such as filing what is new into Areas and Topics or adding tags to a text. Every change waits for the user's review in the app, so say what you changed and that it waits for review, linking only the Notes you read. Notes the user hid from the AI do not exist for you.";
+Answer in the language of the question. Change something only when the user asks for it, such as filing what is new into Areas and Topics or adding tags to a text. To change a Note, find it with find_notes and read it with read_note first, then give the change tool the id they showed; never make up an id. Every change waits for the user's review in the app, so say what you changed and that it waits for review, linking only the Notes you read. Notes the user hid from the AI do not exist for you.";
 
 /// What the phone's Ask tells its model (ADR 0063), whose tools only
 /// read ([`crate::ai_tools::READ_TOOLS`]): the twin of the Dart core's,
