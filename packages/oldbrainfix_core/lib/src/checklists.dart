@@ -1673,15 +1673,17 @@ void _placeReturned(
       }
     }
     if (!LineOrder.isValid(next) ||
-        (prev != null && next!.compareTo(prev) <= 0)) {
+        (prev != null && next != null && next.compareTo(prev) <= 0)) {
       next = null;
     }
-    final old = returned[id];
-    final fits =
-        LineOrder.isValid(old) &&
-        (prev == null || old!.compareTo(prev) > 0) &&
-        (next == null || old!.compareTo(next) < 0);
-    final key = fits ? old! : LineOrder.place(prev, next);
+    final key = switch (returned[id]) {
+      final old?
+          when LineOrder.isValid(old) &&
+              (prev == null || old.compareTo(prev) > 0) &&
+              (next == null || old.compareTo(next) < 0) =>
+        old,
+      _ => LineOrder.place(prev, next),
+    };
     keys[id] = key;
     if (now.firstWhere((l) => l.$1 == id).$2[ChecklistKeys.order] != key) {
       store.append(id, ChecklistKeys.order, key);
