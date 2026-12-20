@@ -645,9 +645,17 @@ class AutoSync extends ChangeNotifier {
     if (!_open || _disposed || _running) return;
     final next = _schedule.next;
     if (next == null) return;
-    final wait = next.difference(clock());
+    // Never longer than a round, whatever the wall clock did meanwhile.
+    final until = next.difference(clock());
+    final wait = until > AutoSyncSchedule.every
+        ? AutoSyncSchedule.every
+        : until;
     _timer = Timer(wait.isNegative ? Duration.zero : wait, () {
-      if (_disposed || !_schedule.take(clock())) return;
+      // A timer may come a little before the clock says.
+      final now = clock();
+      if (_disposed || !_schedule.take(now.isBefore(next) ? next : now)) {
+        return;
+      }
       _round();
     });
   }

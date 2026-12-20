@@ -285,6 +285,11 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.textContaining('sync on their own'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Desk'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Desk'), findsOneWidget);
       expect(find.textContaining('synced 3 hours ago'), findsOneWidget);
       final toggle = find.byKey(ValueKey('auto-${desk.deviceId}'));
