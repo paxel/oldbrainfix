@@ -202,6 +202,24 @@ fn a_viewer_just_opened_takes_the_front_back_from_the_main_window() -> TestResul
 }
 
 #[test]
+fn a_viewer_left_without_the_keyboard_asks_for_attention_once() -> TestResult {
+    // Wayland gives no window the keyboard that asks for it: a viewer
+    // still without it a moment after it opened flashes its taskbar
+    // entry, once (obf-1348).
+    let store = store()?;
+    let (_dir, garden) = vault();
+    let handed = Arc::default();
+    let mut harness = window(&store, Arc::clone(&handed));
+    handed.lock().unwrap().push(garden);
+    harness.step();
+    assert!(!harness.state().markdown_viewers()[0].asked_attention);
+    // A step is a quarter of a second of the window's time.
+    harness.run_steps((md_view::ATTENTION_SECONDS * 4.0) as usize + 2);
+    assert!(harness.state().markdown_viewers()[0].asked_attention);
+    Ok(())
+}
+
+#[test]
 fn a_wiki_link_opens_its_file_in_the_viewer_and_back_returns() -> TestResult {
     let store = store()?;
     let (_dir, garden) = vault();

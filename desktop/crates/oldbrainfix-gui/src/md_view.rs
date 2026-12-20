@@ -207,6 +207,10 @@ fn heading_is(words: &str, wanted: &str) -> bool {
 /// window, in seconds (obf-1342).
 pub const FRONTING_SECONDS: f64 = 4.0;
 
+/// How long a viewer just opened waits for the keyboard before it asks
+/// for attention, in seconds (obf-1348).
+pub const ATTENTION_SECONDS: f64 = 1.0;
+
 /// A Markdown file in a window of its own.
 pub struct Viewer {
     pub viewport: ViewportId,
@@ -245,6 +249,10 @@ pub struct Viewer {
     /// window, which a handed-over file brings up too (obf-1342). Set
     /// when it is first drawn.
     pub fronting_until: Option<f64>,
+    /// Whether it asked for attention, its taskbar entry flashing: just
+    /// opened, it did not get the keyboard, which Wayland gives no
+    /// window that asks for it (obf-1348).
+    pub asked_attention: bool,
     /// Its size as drawn last, in points.
     pub size: Vec2,
     /// Whether the system's cross was clicked.
@@ -289,6 +297,7 @@ impl Viewer {
             asking: false,
             forward: false,
             fronting_until: None,
+            asked_attention: false,
             size,
             closed: false,
             copied: None,

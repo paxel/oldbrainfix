@@ -18857,6 +18857,19 @@ impl App {
                 if main_focused && own != Some(true) {
                     viewer.forward = true;
                 }
+                // Still without the keyboard a moment later, as on
+                // Wayland, which ignores Focus: its taskbar entry flashes
+                // (obf-1348).
+                let waited = now >= until - md_view::FRONTING_SECONDS + md_view::ATTENTION_SECONDS;
+                if waited && own != Some(true) && !viewer.asked_attention {
+                    viewer.asked_attention = true;
+                    ctx.send_viewport_cmd_to(
+                        viewer.viewport,
+                        egui::ViewportCommand::RequestUserAttention(
+                            egui::UserAttentionType::Informational,
+                        ),
+                    );
+                }
                 ctx.request_repaint_after(std::time::Duration::from_millis(300));
             }
             open
