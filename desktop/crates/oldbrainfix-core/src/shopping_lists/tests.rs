@@ -2154,3 +2154,61 @@ fn the_reappear_time_for_new_lines_is_set_by_who_may_change_the_note_obf_1358() 
     assert_eq!(ShoppingLists::new(&ann).new_reappear(&note)?, monthly);
     Ok(())
 }
+
+#[test]
+fn the_lines_selected_get_their_reappear_time_in_one_go_obf_1359() -> TestResult {
+    let clock = Clock::new()?;
+    let ann = clock.device(1, "Ann")?;
+    let note = shopping(&ann, "Shop\nMilk\nEggs\nTea\nRice", None)?;
+    let lists = ShoppingLists::new(&ann);
+    let milk = id_of(&ann, &note, "Milk")?;
+    let eggs = id_of(&ann, &note, "Eggs")?;
+    let tea = id_of(&ann, &note, "Tea")?;
+    let rice = id_of(&ann, &note, "Rice")?;
+    let month = Reappear::After(1, ReappearUnit::Month);
+    lists.set_reappear(&eggs, month)?;
+    lists.delete(&tea)?;
+    let before = ann.all_entries()?.len();
+    let asked = [
+        milk.clone(),
+        eggs.clone(),
+        tea.clone(),
+        "line:none".to_string(),
+        milk.clone(),
+    ];
+    assert_eq!(
+        lists.set_reappear_of(&asked, month)?,
+        std::slice::from_ref(&milk)
+    );
+    assert_eq!(ann.all_entries()?.len(), before + 1);
+    assert_eq!(line_of(&ann, &note, "Milk")?.reappear, month);
+    assert_eq!(line_of(&ann, &note, "Eggs")?.reappear, month);
+    assert_eq!(line_of(&ann, &note, "Rice")?.reappear, Reappear::Once);
+    let both = [milk.clone(), rice.clone()];
+    assert_eq!(lists.set_reappear_of(&both, Reappear::Unset)?, both);
+    assert_eq!(line_of(&ann, &note, "Milk")?.reappear, Reappear::Unset);
+    assert_eq!(line_of(&ann, &note, "Rice")?.reappear, Reappear::Unset);
+    assert!(lists.set_reappear_of(&[], month)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_members_selection_sets_the_time_of_their_own_lines_alone_obf_1359() -> TestResult {
+    let clock = Clock::new()?;
+    let ann = clock.device(1, "Ann")?;
+    let ben = clock.device(2, "Ben")?;
+    let house = Places::new(&ann).add_area("Household")?;
+    let area = ann.share(&house.id)?;
+    invite(&ann, &ben, &area)?;
+    let note = shopping(&ann, "Shop\nMilk", Some(&area))?;
+    exchange(&ben, &ann)?;
+    let lists = ShoppingLists::new(&ben);
+    let milk = id_of(&ben, &note, "Milk")?;
+    let bread = lists.add(&note, "Bread", &wall)?;
+    let asked = [milk, bread.clone()];
+    assert_eq!(lists.set_reappear_of(&asked, Reappear::FALLBACK)?, [bread]);
+    exchange(&ben, &ann)?;
+    assert_eq!(line_of(&ann, &note, "Milk")?.reappear, Reappear::Once);
+    assert_eq!(line_of(&ann, &note, "Bread")?.reappear, Reappear::FALLBACK);
+    Ok(())
+}

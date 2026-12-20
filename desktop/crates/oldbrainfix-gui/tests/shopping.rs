@@ -1716,6 +1716,78 @@ fn a_plain_note_has_no_reappear_time_for_new_lines_obf_1358() -> TestResult {
     Ok(())
 }
 
+/// Opens "Select Lines" in the ⋮ of the Note dialog (obf-1359).
+fn select_lines(harness: &mut Harness<'_, App>) -> TestResult {
+    harness.get_by_label("More for this Note").click();
+    harness.run();
+    click(harness, "Select Lines")
+}
+
+/// The reappear time of the Line `text` of `note`.
+fn time_of(
+    harness: &Harness<'_, App>,
+    note: &str,
+    text: &str,
+) -> Result<Reappear, Box<dyn std::error::Error>> {
+    Ok(list(harness, note)?
+        .lines
+        .iter()
+        .find(|l| l.text == text)
+        .ok_or(format!("{text:?}"))?
+        .reappear)
+}
+
+#[test]
+fn select_lines_sets_the_reappear_time_of_the_ticked_ones_and_close_ends_it_obf_1359() -> TestResult
+{
+    let (store, note, _) = with_note()?;
+    ShoppingLists::new(&store).make(&note)?;
+    let mut harness = window(&store, Some(&note));
+    select_lines(&mut harness)?;
+    for line in ["Milk", "Bread", "Apples"] {
+        assert!(shows(&harness, &format!("Select {line}")), "{line}");
+    }
+    assert!(badges(&harness).is_empty(), "boxes in place of the badges");
+    click(&mut harness, "Select Milk")?;
+    click(&mut harness, "Select Apples")?;
+    click(&mut harness, "Reappear time")?;
+    // After starts at a week, written to both at once.
+    click(&mut harness, "After")?;
+    assert_eq!(time_of(&harness, &note, "Milk")?, Reappear::FALLBACK);
+    assert_eq!(time_of(&harness, &note, "Apples")?, Reappear::FALLBACK);
+    assert_eq!(time_of(&harness, &note, "Bread")?, Reappear::Once);
+    click(&mut harness, "Close")?;
+    assert!(!shows(&harness, "Select Milk"), "Close ends it");
+    assert_eq!(badges(&harness).len(), 3);
+    Ok(())
+}
+
+#[test]
+fn cancel_ends_select_lines_and_changes_nothing_obf_1359() -> TestResult {
+    let (store, note, _) = with_note()?;
+    ShoppingLists::new(&store).make(&note)?;
+    let mut harness = window(&store, Some(&note));
+    let before = store.all_entries()?.len();
+    select_lines(&mut harness)?;
+    click(&mut harness, "Select Milk")?;
+    click(&mut harness, "Cancel")?;
+    assert!(!shows(&harness, "Select Milk"));
+    assert_eq!(badges(&harness), ["Reappear time: Once"; 3]);
+    assert_eq!(store.all_entries()?.len(), before);
+    Ok(())
+}
+
+#[test]
+fn a_members_select_lines_boxes_their_own_lines_alone_obf_1359() -> TestResult {
+    let (_ann, ben, note) = shared()?;
+    ShoppingLists::new(&ben).add(&note, "Water", &|utc: DateTime<Utc>| utc.naive_utc())?;
+    let mut harness = window(&ben, Some(&note));
+    select_lines(&mut harness)?;
+    assert!(shows(&harness, "Select Water"));
+    assert!(!shows(&harness, "Select Milk"));
+    Ok(())
+}
+
 #[test]
 fn a_plain_note_has_no_shopping_choice() -> TestResult {
     let (store, note, _) = with_note()?;

@@ -29,7 +29,7 @@
 //! reads the list again every half minute, so it shows open soon after
 //! the start of its day.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 use egui::{RichText, Ui};
 use oldbrainfix_core::{
@@ -53,6 +53,9 @@ pub enum ShopStep {
     /// Opens its reappear time dialog (#195).
     PickReappear,
     Reappear(Reappear),
+    /// Its box clicked while "Select Lines" is on (obf-1359), with
+    /// whether it is ticked now.
+    Tick(bool),
     /// Move up and Move down among the open Lines (#283), which the
     /// editor asks as a [`ShoppingAction::Drop`].
     Up,
@@ -79,6 +82,17 @@ pub enum ShoppingAction {
     /// Sets the reappear time the new Lines of the Note's Shopping List
     /// get (obf-1358).
     NewReappear(String, Reappear),
+    /// "Select Lines" of the Note with this id (obf-1359): a box on each
+    /// Line this Device may change.
+    Select(String),
+    /// Ticks the Line with this id, or unticks it, while selecting.
+    Tick(String, bool),
+    /// Opens the reappear time dialog of the Lines ticked.
+    PickSelected,
+    /// Sets the reappear time of the Lines with these ids at once.
+    ReappearOf(Vec<String>, Reappear),
+    /// Ends "Select Lines": Cancel, or the dialog's Close.
+    SelectEnd,
     /// Something asked of "Removed Lines" (#268).
     Removed(RemovedAsk),
     /// The Line of the typed row with this key moved to just before the
@@ -357,17 +371,23 @@ pub fn card_count(ui: &mut Ui, t: &L10n, list: &ShoppingList) {
 /// The Shopping List part of a Note's editor (#122), under its text in
 /// its card (obf-1071): its Lines as they are typed in `typed`, in their
 /// rows, each typed in place where this Device may (#141, #184), and "Add
-/// a Line".
+/// a Line". While "Select Lines" is on, `selecting` holds the Lines
+/// ticked (obf-1359): a bar over the Lines with "Reappear time" for them
+/// and Cancel, and a box in place of the badge of each Line this Device
+/// may change.
 pub fn section(
     ui: &mut Ui,
     (t, tones): (&L10n, Tones),
-    shown: &ShoppingShown,
+    (shown, selecting): (&ShoppingShown, Option<&BTreeSet<String>>),
     typed: &mut TypedLines,
     actions: &mut Vec<ShoppingAction>,
 ) {
     let list = &shown.list;
     // In the card of its name, which heads it (obf-1071).
     ui.scope(|ui| {
+        if let Some(ticked) = selecting {
+            select_bar(ui, t, !ticked.is_empty(), actions);
+        }
         let menued = typed.with_menus(&shown.editable);
         let lines = shown_lines(t, list);
         let rows: Vec<ShownLine> = typed
@@ -454,6 +474,13 @@ pub fn section(
         // A new Line gets the list's time for new Lines (obf-1358); a
         // click stores it first.
         let trailing = |ui: &mut Ui, line: &ShownLine| {
+            if let Some(ticked) = selecting
+                && list.line(&line.id).is_some()
+                && shown.editable.contains(&line.id)
+            {
+                let on = ticked.contains(&line.id);
+                return select_box(ui, t, &line.text, on).then_some(ShopStep::Tick(!on));
+            }
             let (reappear, active) = match list.line(&line.id) {
                 Some(stored) => (stored.reappear, shown.editable.contains(&line.id)),
                 None => (
@@ -490,6 +517,7 @@ pub fn section(
                 LineAsk::Menu(id, step @ (ShopStep::Up | ShopStep::Down)) => {
                     key_of(&id).and_then(|key| step_to(key, step == ShopStep::Up))
                 }
+                LineAsk::Menu(id, ShopStep::Tick(on)) => Some(ShoppingAction::Tick(id, on)),
                 LineAsk::Menu(id, step) => Some(ShoppingAction::Step(id, step)),
             });
         }
@@ -512,6 +540,34 @@ pub fn section(
         checklist_view::removed_lines(ui, t, &list.note_id, &shown.removed, &mut removed);
         actions.extend(removed.into_iter().map(ShoppingAction::Removed));
     });
+}
+
+/// The bar over the Lines while "Select Lines" is on (obf-1359): "Reappear
+/// time", for the Lines ticked while `any` is, and Cancel.
+fn select_bar(ui: &mut Ui, t: &L10n, any: bool, actions: &mut Vec<ShoppingAction>) {
+    ui.horizontal_wrapped(|ui| {
+        let text = ui.visuals().text_color();
+        let words = t.shopping_reappear();
+        let set = egui::Button::new(RichText::new(words).color(text));
+        if crate::alt_keys::add_enabled(ui, any, set, words, text).clicked() {
+            actions.push(ShoppingAction::PickSelected);
+        }
+        if crate::alt_keys::button(ui, t.cancel(), text).clicked() {
+            actions.push(ShoppingAction::SelectEnd);
+        }
+    });
+    ui.add_space(8.0);
+}
+
+/// The box of the Line `text` while "Select Lines" is on (obf-1359),
+/// ticked while `on`, named "Select Milk" for a screen reader; whether it
+/// was clicked.
+fn select_box(ui: &mut Ui, t: &L10n, text: &str, on: bool) -> bool {
+    let mut ticked = on;
+    let name = t.shopping_select_line(text);
+    let tick = theme::square_boxes(ui, |ui| ui.add(egui::Checkbox::without_text(&mut ticked)));
+    tick.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, true, ticked, &name));
+    tick.clicked()
 }
 
 /// "Show on the Agenda ▸" of a Shopping List in a card's This Note ▸ as

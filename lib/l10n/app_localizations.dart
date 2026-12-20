@@ -6836,6 +6836,18 @@ abstract class AppLocalizations {
   /// **'Reappear time for new Lines'**
   String get shoppingNewLinesReappear;
 
+  /// In the ⋮ of a Shopping List's Note editor on the phone and of its Note dialog on the desktop (obf-1359): puts a box on each Line this Device may change, to set the reappear time of the ticked ones in one dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Lines'**
+  String get shoppingSelectLines;
+
+  /// Screen-reader name of the box of a Shopping List Line while Select Lines is on (obf-1359); line is the Line's text.
+  ///
+  /// In en, this message translates to:
+  /// **'Select {line}'**
+  String shoppingSelectLine(String line);
+
   /// Reappear time of a Line: it comes back this many days after it was checked (#195).
   ///
   /// In en, this message translates to:

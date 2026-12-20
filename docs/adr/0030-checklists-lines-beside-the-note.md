@@ -220,6 +220,10 @@ The apps call the reappear time none "Manual" ("Manuell"), in its dialog, on its
 
 Amended by obf-1358 (Q9 (a)): a Shopping List holds the reappear time its new Lines get on its Note, under `newReappear`, as a Line's code; absent or null reads as Once, so every list starts as obf-1356 left it, and a code not known here reads as a week, as on a Line (`ShoppingLists.newReappear`, `new_reappear`). Every Line written as new takes it, wherever it comes from (see "New Lines Once"); a Line that is there keeps its own, so changing it writes the Note alone. Lying on the Note, it is set as the Note is changed, by its author or a Manager of its Area (ADR 0013), and synced, sealed and carried with it; a Member's own Lines get it too. The same again writes nothing (`setNewReappear`, `set_new_reappear`). It stays on the Note when the list turns into a plain Note or a Checklist, so a list made again of the same Note starts with it. A Sent Item, a Pack and a vault do not carry it: the receiver's list starts at Once. A Device of an earlier version ignores the field and gives its new Lines what it gives them.
 
+## The reappear time of several Lines (obf-1359)
+
+Amended by obf-1359 (Q10 (b)): the apps set the reappear time of the Lines ticked under "Select Lines" in one batch (`ShoppingLists.setReappearOf`, `set_reappear_of`): each Line that shows and this Device may change gets it, as `setReappear` would write it; one that has it already, one deleted or gone, and one of another person that a Member ticked by a modified app, are left as they are. No format changed: it writes each Line's `reappear` as before.
+
 ## Logins (ADR 0064)
 
 Amended by ADR 0064 (obf-1195): the Note's `kind` also names a Login, `login:<making id>`. A Login is no list: no Line shows on it, and a Note whose `kind` names one is made no list, as a Note that is a list already is not.

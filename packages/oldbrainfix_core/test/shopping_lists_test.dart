@@ -885,6 +885,38 @@ void main() {
     });
   });
 
+  group('the reappear time of the Lines selected (obf-1359)', () {
+    test('each Line that shows gets it in one go; those that have it, '
+        'are deleted or are none, stay', () {
+      final note = shopping(ann, 'Shop\nMilk\nEggs\nTea\nRice');
+      final lists = ShoppingLists(ann);
+      final milk = idOf(ann, note, 'Milk');
+      final eggs = idOf(ann, note, 'Eggs');
+      final tea = idOf(ann, note, 'Tea');
+      final rice = idOf(ann, note, 'Rice');
+      final month = Reappear.after(1, ReappearUnit.month);
+      lists.setReappear(eggs, month);
+      lists.delete(tea);
+      final before = ann.allEntries().length;
+      final written = lists.setReappearOf([
+        milk,
+        eggs,
+        tea,
+        'line:none',
+        milk,
+      ], month);
+      expect(written, [milk]);
+      expect(ann.allEntries().length, before + 1);
+      expect(lineOf(ann, note, 'Milk').reappear, month);
+      expect(lineOf(ann, note, 'Eggs').reappear, month);
+      expect(lineOf(ann, note, 'Rice').reappear, Reappear.once);
+      expect(lists.setReappearOf([milk, rice], Reappear.unset), [milk, rice]);
+      expect(lineOf(ann, note, 'Milk').reappear, Reappear.unset);
+      expect(lineOf(ann, note, 'Rice').reappear, Reappear.unset);
+      expect(lists.setReappearOf(const [], month), isEmpty);
+    });
+  });
+
   group('the reappear time for new Lines (obf-1358)', () {
     test('Once at first; set, it goes to the Lines added after, those '
         'there keeping theirs, and the same again writes nothing', () {
@@ -995,6 +1027,20 @@ void main() {
         lineOf(ann, note, 'Milk').reappear,
         Reappear.after(2, ReappearUnit.week),
       );
+    });
+
+    test('a Member\'s selection sets the time of their own Lines alone '
+        '(obf-1359)', () {
+      final note = shopping(ann, 'Shop\nMilk', place: area);
+      exchange(ben, ann);
+      final lists = ShoppingLists(ben);
+      final milk = idOf(ben, note, 'Milk');
+      final bread = lists.add(note, 'Bread', _wall);
+      final weekly = Reappear.after(1, ReappearUnit.week);
+      expect(lists.setReappearOf([milk, bread], weekly), [bread]);
+      exchange(ben, ann);
+      expect(lineOf(ann, note, 'Milk').reappear, Reappear.once);
+      expect(lineOf(ann, note, 'Bread').reappear, weekly);
     });
 
     test('the reappear time for new Lines is set by who may change the '

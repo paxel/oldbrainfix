@@ -33,6 +33,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Die Wiederkehr „Keine“ einer Zeile einer Einkaufsliste heißt jetzt „Manuell“: Die Zeile bleibt durchgestrichen, bis du den Haken entfernst. ([obf-1357](https://github.com/paxel/oldbrainfix/issues/693))
 - Eine Einkaufsliste hat die Plakette „Wiederkehr für neue Zeilen“: Die danach hinzugefügten Zeilen bekommen diese Wiederkehr. ([obf-1358](https://github.com/paxel/oldbrainfix/issues/694))
 - Ask auf dem Handy hat jedes Änderungswerkzeug des Desktops: Es legt auch Personen mit Adresse, Strichlisten, Listen, Frösche, Konten und Zusammenhänge an. ([obf-1355](https://github.com/paxel/oldbrainfix/issues/691))
+- „Zeilen auswählen“ im ⋮ einer Einkaufsliste hakt mehrere Zeilen an und stellt ihre Wiederkehr in einem Dialog ein. ([obf-1359](https://github.com/paxel/oldbrainfix/issues/695))
 
 ### Behoben
 

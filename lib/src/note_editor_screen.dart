@@ -922,6 +922,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// Device may set it (obf-1358); null for any other Note.
   ({Reappear reappear, bool changes})? _newReappear;
 
+  /// Whether the Shopping List has a Line this Device may change, for
+  /// "Select Lines" (obf-1359).
+  bool _selectsLines = false;
+
+  /// The Lines ticked while "Select Lines" is on, null while it is off
+  /// (obf-1359).
+  final _selectingLines = ValueNotifier<Set<String>?>(null);
+
   /// Whether the last Paste found nothing to paste, said above the text
   /// until the user types or pastes again.
   final _pasteEmpty = ValueNotifier(false);
@@ -1088,6 +1096,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _name.dispose();
     _descriptionFocus.dispose();
     _pasteEmpty.dispose();
+    _selectingLines.dispose();
     _offersFormatting.dispose();
     _placedPhotos.dispose();
     _findWords.dispose();
@@ -1396,6 +1405,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             changes: shopping.maySetNewReappear(widget.noteId),
           )
         : null;
+    _selectsLines =
+        shopping
+            .byNote(widget.noteId, deviceWallClock)
+            ?.lines
+            .any((line) => shopping.mayEdit(line.id)) ??
+        false;
+    if (!_selectsLines) _selectingLines.value = null;
     _kind = NoteKinds(widget.notes.store).of(widget.noteId);
     final changes = _placed?.changes ?? false;
     // Back to a plain Note where its text may change, as the card's ⋮.
@@ -4953,6 +4969,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       : null,
                   icon: Icons.settings_backup_restore,
                 ),
+                // A box on each Line this Device may change, to set their
+                // reappear time at once (obf-1359); always in ⋮.
+                if (_selectsLines)
+                  BarAction(
+                    key: const ValueKey('editor-select-lines'),
+                    label: t.shoppingSelectLines,
+                    onPressed: () => _selectingLines.value = {},
+                    icon: Icons.checklist,
+                    inMenu: true,
+                  ),
               ],
             ),
             body: Column(
@@ -5160,6 +5186,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   noteId: widget.noteId,
                   typed: _lines,
                   startLine: widget.typeLines,
+                  selecting: _selectingLines,
                 ),
                 // A Tally's latest entries and charts above its setup
                 // (obf-1226).

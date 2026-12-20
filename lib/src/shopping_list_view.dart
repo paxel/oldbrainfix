@@ -420,12 +420,19 @@ class ShoppingSection extends StatefulWidget {
   /// Agenda (#276).
   final bool startLine;
 
+  /// The Lines ticked while "Select Lines" is on (obf-1359), null while
+  /// it is off: each Line this Device may change has a box in place of
+  /// its badge, and a bar over the Lines sets the reappear time of the
+  /// ticked ones or cancels. The section sets it null when it ends.
+  final ValueNotifier<Set<String>?>? selecting;
+
   const ShoppingSection({
     super.key,
     required this.notes,
     required this.noteId,
     this.typed,
     this.startLine = false,
+    this.selecting,
   });
 
   @override
@@ -462,10 +469,13 @@ class _ShoppingSectionState extends State<ShoppingSection>
   @override
   bool get wantKeepAlive => true;
 
+  void _selectionChanged() => setState(() {});
+
   @override
   void initState() {
     super.initState();
     _load();
+    widget.selecting?.addListener(_selectionChanged);
     widget.typed?.listen(keepTyped);
     if (widget.startLine) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -482,10 +492,15 @@ class _ShoppingSectionState extends State<ShoppingSection>
       old.typed?.forget(keepTyped);
       widget.typed?.listen(keepTyped);
     }
+    if (old.selecting != widget.selecting) {
+      old.selecting?.removeListener(_selectionChanged);
+      widget.selecting?.addListener(_selectionChanged);
+    }
   }
 
   @override
   void dispose() {
+    widget.selecting?.removeListener(_selectionChanged);
     widget.typed?.forget(keepTyped);
     super.dispose();
   }
@@ -612,6 +627,98 @@ class _ShoppingSectionState extends State<ShoppingSection>
   /// it: what Undo and Redo change (obf-1051).
   bool _changeable(String id) =>
       linesWritable && showsLine(id) && _lists.mayEdit(id);
+
+  /// Ends "Select Lines" (obf-1359).
+  void _endSelecting() => widget.selecting?.value = null;
+
+  /// Ticks or unticks the Line [id] while "Select Lines" is on.
+  void _select(String id, bool on) {
+    final selecting = widget.selecting;
+    final now = selecting?.value;
+    if (selecting == null || now == null) return;
+    selecting.value = on ? {...now, id} : ({...now}..remove(id));
+  }
+
+  /// The reappear time dialog of the Lines ticked (obf-1359): it starts
+  /// at the time of the first of them as they show, each pick goes to
+  /// all of them at once, and Close ends the selection. Undo gives each
+  /// back the time it had.
+  Future<void> _reappearSelected() async {
+    final ticked = widget.selecting?.value ?? const <String>{};
+    final list = _lists.byNote(widget.noteId, deviceWallClock);
+    final lines = [
+      for (final line in list?.lines ?? const <ShoppingLine>[])
+        if (ticked.contains(line.id) && _changeable(line.id)) line,
+    ];
+    if (lines.isEmpty) return;
+    final ids = [for (final line in lines) line.id];
+    final before = {for (final line in lines) line.id: line.reappear};
+    Reappear? last;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => ReappearDialog(
+        current: lines.first.reappear,
+        pick: (picked) {
+          // A sync while the dialog was open may have taken it away.
+          if (!mounted || !linesWritable) return;
+          _lists.setReappearOf(ids, picked);
+          last = picked;
+        },
+      ),
+    );
+    if (!mounted) return;
+    _endSelecting();
+    final after = last;
+    if (after == null) return;
+    recordLines(
+      undo: () {
+        for (final MapEntry(key: id, value: time) in before.entries) {
+          if (_changeable(id)) _lists.setReappear(id, time);
+        }
+      },
+      redo: () => _lists.setReappearOf([
+        for (final id in ids)
+          if (_changeable(id)) id,
+      ], after),
+    );
+  }
+
+  /// The bar over the Lines while "Select Lines" is on (obf-1359): the
+  /// reappear time of the ticked Lines, and Cancel.
+  Widget _selectBar(AppLocalizations t, Set<String> ticked) => Padding(
+    key: const ValueKey('shopping-select-bar'),
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        FilledButton.tonalIcon(
+          key: const ValueKey('shopping-select-reappear'),
+          onPressed: ticked.isEmpty
+              ? null
+              : () => unawaited(_reappearSelected()),
+          icon: const Icon(reappearIcon),
+          label: Text(t.shoppingReappear),
+        ),
+        TextButton(
+          key: const ValueKey('shopping-select-cancel'),
+          onPressed: _endSelecting,
+          child: Text(t.cancel),
+        ),
+      ],
+    ),
+  );
+
+  /// The box of the Line [line] while "Select Lines" is on (obf-1359).
+  Widget _selectBox(AppLocalizations t, ShoppingLine line, bool on) =>
+      Semantics(
+        label: t.shoppingSelectLine(line.text),
+        child: Checkbox(
+          key: ValueKey('shopping-select-${line.id}'),
+          value: on,
+          onChanged: (ticked) => _select(line.id, ticked ?? false),
+        ),
+      );
 
   void _deleteAgain(String id) {
     if (_changeable(id)) _lists.delete(id);
@@ -836,6 +943,9 @@ class _ShoppingSectionState extends State<ShoppingSection>
       );
     }
 
+    // "Select Lines" (obf-1359): a box on each Line this Device may
+    // change.
+    final ticked = widget.selecting?.value;
     // In the card of the Note, under its name (obf-1071), as the Lines
     // are under the name on a card.
     return Padding(
@@ -844,12 +954,15 @@ class _ShoppingSectionState extends State<ShoppingSection>
         key: const ValueKey('shopping'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (ticked != null) _selectBar(t, ticked),
           ChecklistLines(
             lines: [for (final row in rows) shownRow(row)],
             onCheck: _checks ? _check : null,
             onMenu: _menu,
             editable: withMenus(_editable),
             trailing: (shown) => switch (list.line(shown.id)) {
+              final line? when ticked != null && _editable.contains(line.id) =>
+                _selectBox(t, line, ticked.contains(line.id)),
               final line? => reappearBadge(
                 t,
                 line.id,

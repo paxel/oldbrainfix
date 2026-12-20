@@ -1432,6 +1432,16 @@ There are three kinds, and an action takes the first that fits.
 
 ### Lists
 
+- **"Select Lines"** (obf-1359) stands in the ⋮ of a Shopping List's
+  Note editor on the phone (always in ⋮) and of its Note dialog on the
+  desktop, while the list has a Line this Device may change. It puts a
+  box, named "Select Milk", in place of the reappear time badge of each
+  such Line; the others keep their badge, which only shows. A bar over
+  the Lines holds "Reappear time", greyed while nothing is ticked, and
+  Cancel. "Reappear time" opens a Line's reappear time dialog, starting
+  at the time of the first ticked Line as they show; each change goes to
+  every ticked Line at once. Its Close, and Cancel, end the selection.
+  On the phone Undo gives each Line back the time it had.
 - A part of a page that is rarely needed folds; the fold is remembered
   per Device in a setting of that Device, closed by default when there
   is already a choice.

@@ -878,6 +878,65 @@ void main() {
       expect(badgeText(tester, milk), 'Once');
     });
 
+    testWidgets('"Select Lines" in ⋮ puts a box on each Line, and one dialog '
+        'sets the reappear time of the ticked ones; Close ends it, Undo '
+        'takes it back (obf-1359)', (tester) async {
+      final note = notes.capture('Shop\nMilk\nEggs\nTea').id;
+      lists.make(note);
+      await openEditor(tester, 'Shop');
+      final milk = idOf(note, 'Milk');
+      final eggs = idOf(note, 'Eggs');
+      final tea = idOf(note, 'Tea');
+      expect(key('shopping-select-bar'), findsNothing);
+      await tap(tester, key('bar-more'));
+      await tap(tester, key('editor-select-lines'));
+      expect(key('shopping-select-bar'), findsOneWidget);
+      for (final id in [milk, eggs, tea]) {
+        expect(key('shopping-select-$id'), findsOneWidget);
+        expect(key('shopping-reappear-$id'), findsNothing);
+      }
+      expect(
+        tester.widget<FilledButton>(key('shopping-select-reappear')).onPressed,
+        isNull,
+        reason: 'nothing ticked',
+      );
+      await tap(tester, key('shopping-select-$milk'));
+      await tap(tester, key('shopping-select-$tea'));
+      await tap(tester, key('shopping-select-reappear'));
+      expect(find.byType(AlertDialog), findsOneWidget);
+      // After starts at a week, written to both at once.
+      await tap(tester, key('reappear-after'));
+      final week = Reappear.after(1, ReappearUnit.week);
+      expect(lineOf(note, 'Milk').reappear, week);
+      expect(lineOf(note, 'Tea').reappear, week);
+      expect(lineOf(note, 'Eggs').reappear, Reappear.once);
+      await tap(tester, key('badge-close'));
+      expect(key('shopping-select-bar'), findsNothing);
+      expect(badgeText(tester, milk), '1w');
+      expect(badgeText(tester, eggs), 'Once');
+
+      await tap(tester, key('editor-undo'));
+      expect(lineOf(note, 'Milk').reappear, Reappear.once);
+      expect(lineOf(note, 'Tea').reappear, Reappear.once);
+    });
+
+    testWidgets('Cancel ends "Select Lines" and changes nothing '
+        '(obf-1359)', (tester) async {
+      final note = notes.capture('Shop\nMilk').id;
+      lists.make(note);
+      await openEditor(tester, 'Shop');
+      final milk = idOf(note, 'Milk');
+      final before = store.allEntries().length;
+      await tap(tester, key('bar-more'));
+      await tap(tester, key('editor-select-lines'));
+      await tap(tester, key('shopping-select-$milk'));
+      await tap(tester, key('shopping-select-cancel'));
+      expect(key('shopping-select-bar'), findsNothing);
+      expect(key('shopping-select-$milk'), findsNothing);
+      expect(badgeText(tester, milk), 'Once');
+      expect(store.allEntries().length, before);
+    });
+
     testWidgets('a Line is renamed in place, kept on leaving; one emptied '
         'goes', (tester) async {
       final note = notes.capture('Shop\nMilk\nEggs\nTea').id;
@@ -1020,6 +1079,20 @@ void main() {
       );
       await tap(tester, key('checklist-menu-$bread'));
       expect(key('shopping-delete'), findsOneWidget);
+    });
+
+    testWidgets('a Member\'s "Select Lines" puts a box on their own Lines '
+        'alone (obf-1359)', (tester) async {
+      final bread = ShoppingLists(ben).add(note, 'Bread', deviceWallClock);
+      final milk = idOf(note, 'Milk', ben);
+      await startAtNotes(tester, ben);
+      await tester.longPress(find.text('Shop'));
+      await tester.pumpAndSettle();
+      await tap(tester, key('bar-more'));
+      await tap(tester, key('editor-select-lines'));
+      expect(key('shopping-select-$bread'), findsOneWidget);
+      expect(key('shopping-select-$milk'), findsNothing);
+      expect(badgeText(tester, milk), '1w', reason: 'only shows its time');
     });
 
     testWidgets('a Member sees the badge "Reappear time for new Lines" and '

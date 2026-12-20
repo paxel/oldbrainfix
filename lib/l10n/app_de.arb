@@ -1132,6 +1132,8 @@
   "shoppingReappearManual": "Manuell",
   "shoppingReappearAfter": "Nach",
   "shoppingNewLinesReappear": "Wiederkehr für neue Zeilen",
+  "shoppingSelectLines": "Zeilen auswählen",
+  "shoppingSelectLine": "{line} auswählen",
   "shoppingDays": "{count, plural, =1{1 Tag} other{{count} Tage}}",
   "shoppingMonths": "{count, plural, =1{1 Monat} other{{count} Monate}}",
   "shoppingYears": "{count, plural, =1{1 Jahr} other{{count} Jahre}}",

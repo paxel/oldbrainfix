@@ -1816,6 +1816,9 @@ enum NoteBadge {
     Reappear,
     /// The reappear time a Shopping List's new Lines get (obf-1358).
     NewReappear,
+    /// The reappear time of the Lines ticked under "Select Lines"
+    /// (obf-1359).
+    SelectedReappear,
 }
 
 /// The dialogs back closes, or leads back from, on top of the others
@@ -3029,6 +3032,9 @@ pub struct App {
     badge: Option<NoteBadge>,
     /// The Shopping List Line whose reappear time dialog is open (#195).
     reappear_line: Option<String>,
+    /// The Note whose Shopping List is under "Select Lines" and the Lines
+    /// ticked (obf-1359).
+    line_selection: Option<(String, BTreeSet<String>)>,
     /// What Ctrl+Z and Edit ▸ Undo take back: the last delete, check-off,
     /// filing or Merge (#268).
     undo: Option<Undo>,
@@ -3953,6 +3959,7 @@ impl App {
             quick_open: false,
             badge: None,
             reappear_line: None,
+            line_selection: None,
             undo: None,
             steps: None,
             undo_later: false,
@@ -14465,6 +14472,8 @@ impl App {
                         self.badge = Some(NoteBadge::Reappear);
                     }
                     ShopStep::Reappear(reappear) => lists.set_reappear(&id, reappear)?,
+                    // The section asks it as a tick (obf-1359).
+                    ShopStep::Tick(_) => {}
                     // The editor asks them as a drop, among the open rows
                     // as they show (#283).
                     ShopStep::Up | ShopStep::Down => {}
@@ -14529,6 +14538,23 @@ impl App {
                     lists.set_new_reappear(&note, reappear)?;
                 }
             }
+            // "Select Lines" (obf-1359).
+            ShoppingAction::Select(note) => self.line_selection = Some((note, BTreeSet::new())),
+            ShoppingAction::Tick(line, on) => {
+                if let Some((_, ticked)) = &mut self.line_selection {
+                    if on {
+                        ticked.insert(line);
+                    } else {
+                        ticked.remove(&line);
+                    }
+                }
+            }
+            ShoppingAction::PickSelected => self.badge = Some(NoteBadge::SelectedReappear),
+            // Those no longer shown or changeable here are left out.
+            ShoppingAction::ReappearOf(lines, reappear) => {
+                lists.set_reappear_of(&lines, reappear)?;
+            }
+            ShoppingAction::SelectEnd => self.line_selection = None,
         }
         Ok(())
     }
@@ -21909,6 +21935,21 @@ impl App {
                 actions.push(Action::NoteHistory(note.to_string()));
                 ui.close();
             }
+            // A box on each Line this Device may change, to set their
+            // reappear time at once (obf-1359).
+            let selects = self
+                .view
+                .shopping
+                .as_ref()
+                .is_some_and(|s| !s.editable.is_empty());
+            if let Some(note) = history
+                && selects
+                && crate::alt_keys::button(ui, t.shopping_select_lines(), text).clicked()
+            {
+                let asked = ShoppingAction::Select(note.to_string());
+                actions.push(Action::Shopping(asked));
+                ui.close();
+            }
         });
         // Their keys in the tooltip, as the system writes them.
         let ctx = ui.ctx().clone();
@@ -22224,6 +22265,37 @@ impl App {
                     None => true,
                 }
             }
+            // The Lines ticked, in the order they show, each pick written
+            // to all of them at once, as on the phone (obf-1359).
+            NoteBadge::SelectedReappear => {
+                let ticked: Vec<(String, Reappear)> =
+                    match (&self.line_selection, &self.view.shopping) {
+                        (Some((on, ticked)), Some(shopping)) if *on == note.id => shopping
+                            .list
+                            .lines
+                            .iter()
+                            .filter(|l| ticked.contains(&l.id) && shopping.editable.contains(&l.id))
+                            .map(|l| (l.id.clone(), l.reappear))
+                            .collect(),
+                        _ => Vec::new(),
+                    };
+                match ticked.first() {
+                    Some((_, current)) => {
+                        let current = *current;
+                        let icon = (icons::REAPPEAR, None);
+                        badge_dialog(ctx, shown, icon, t.shopping_reappear(), |ui| {
+                            if let Some(picked) = shopping_view::reappear_editor(ui, &t, current)
+                                && picked != current
+                            {
+                                let ids = ticked.iter().map(|(id, _)| id.clone()).collect();
+                                let asked = ShoppingAction::ReappearOf(ids, picked);
+                                actions.push(Action::Shopping(asked));
+                            }
+                        })
+                    }
+                    None => true,
+                }
+            }
             // A pick written at once, closing, as on the phone (#264).
             NoteBadge::TallyBar => match &self.view.tally {
                 Some(shown) => {
@@ -22266,6 +22338,10 @@ impl App {
             },
         };
         if closed {
+            // Its Close ends "Select Lines" (obf-1359).
+            if open == NoteBadge::SelectedReappear {
+                actions.push(Action::Shopping(ShoppingAction::SelectEnd));
+            }
             actions.push(Action::Badge(None));
         }
     }
@@ -24044,6 +24120,12 @@ impl App {
         let tally = self.view.tally.as_ref();
         let checklist = self.view.checklist.as_ref();
         let shopping = self.view.shopping.as_ref();
+        // "Select Lines" of this Note (obf-1359).
+        let selecting = self
+            .line_selection
+            .as_ref()
+            .filter(|(on, _)| *on == placed.note.id)
+            .map(|(_, ticked)| ticked);
         let session_setup = self.view.session_setup.as_ref();
         let makes_session = self.view.makes_session;
         let session_draft = &mut self.session_draft;
@@ -24811,7 +24893,8 @@ impl App {
                     // Nothing while the Note is no Shopping List.
                     if let Some(shown) = shopping {
                         let mut asked = Vec::new();
-                        shopping_view::section(ui, (&t, tones), shown, typed, &mut asked);
+                        let of = (shown, selecting);
+                        shopping_view::section(ui, (&t, tones), of, typed, &mut asked);
                         actions.extend(asked.into_iter().map(Action::Shopping));
                     }
                     // Only its setup, nothing while the Note is no Tally;

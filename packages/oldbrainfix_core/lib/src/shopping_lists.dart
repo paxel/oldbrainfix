@@ -1078,6 +1078,31 @@ class ShoppingLists {
     store.append(lineId, ShoppingKeys.reappear, reappear.code);
   }
 
+  /// Sets the reappear time of each of the Lines [lineIds] in one batch
+  /// (obf-1359): of those that show and this Device may change; the
+  /// others, and those that have it already, stay as they are. The ids
+  /// written, in the order given.
+  List<String> setReappearOf(Iterable<String> lineIds, Reappear reappear) =>
+      store.batch(() {
+        final written = <String>[];
+        for (final id in {...lineIds}) {
+          final Map<String, String?> fields;
+          try {
+            fields = _requireEditable(id);
+          } on ArgumentError {
+            continue;
+          } on StateError {
+            continue;
+          }
+          if (Reappear.read(fields[ShoppingKeys.reappear]) == reappear) {
+            continue;
+          }
+          store.append(id, ShoppingKeys.reappear, reappear.code);
+          written.add(id);
+        }
+        return written;
+      });
+
   /// Moves the open Line [lineId] to just before the open Line [before],
   /// or after the open Lines (#283): its key goes where [add] puts a new
   /// Line there, so a struck Line keeps its place among the open ones for

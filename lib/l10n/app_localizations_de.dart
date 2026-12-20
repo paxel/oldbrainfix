@@ -4420,6 +4420,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get shoppingNewLinesReappear => 'Wiederkehr für neue Zeilen';
 
   @override
+  String get shoppingSelectLines => 'Zeilen auswählen';
+
+  @override
+  String shoppingSelectLine(String line) {
+    return '$line auswählen';
+  }
+
+  @override
   String shoppingDays(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

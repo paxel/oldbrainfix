@@ -1417,6 +1417,34 @@ impl<'a> ShoppingLists<'a> {
             .map(drop)
     }
 
+    /// Sets the reappear time of each of the Lines `line_ids` in one batch
+    /// (obf-1359): of those that show and this Device may change; the
+    /// others, and those that have it already, stay as they are. The ids
+    /// written, in the order given.
+    pub fn set_reappear_of(&self, line_ids: &[String], reappear: Reappear) -> Result<Vec<String>> {
+        self.store.batch(|| {
+            let mut written = Vec::new();
+            let mut seen = HashSet::new();
+            for id in line_ids {
+                if !seen.insert(id.as_str()) {
+                    continue;
+                }
+                let fields = match self.require_editable(id) {
+                    Ok(fields) => fields,
+                    Err(Error::Invalid(_)) => continue,
+                    Err(e) => return Err(e),
+                };
+                if Reappear::read(fields.get(keys::REAPPEAR)) == reappear {
+                    continue;
+                }
+                self.store
+                    .append(id, keys::REAPPEAR, Some(&reappear.code()), None)?;
+                written.push(id.clone());
+            }
+            Ok(written)
+        })
+    }
+
     /// Moves the open Line `line_id` to just before the open Line `before`,
     /// or after the open Lines (#283): its key goes where
     /// [`ShoppingLists::add_at`] puts a new Line there, so a struck Line
