@@ -73,3 +73,7 @@ Amended by [obf-1365](https://github.com/paxel/oldbrainfix/issues/701) and [obf-
 - An automatic join, open or in the background, goes only to the address where discovery found the Device; never to the address by hand or where it was last. A Device that does not answer there is forgotten until discovery hears it again. Sync now (obf-1298) still tries every address, the address by hand included; a Device reached only there syncs only with Sync now.
 - Leaving the app writes the changes made here into the shared folder, once, and tries no Device; without a folder it does nothing.
 - The desktop joins only where mDNS finds a Device (`sync_found_device`); Sync now keeps `sync_paired_device`. It reads the shared folder once a minute too.
+
+## A sync shows while data moves (obf-1368)
+
+Amended by [obf-1368](https://github.com/paxel/oldbrainfix/issues/704): the page Running showed a row for every try, even one only waiting for a Device that was not there, with the start of the latest try as "Since". A join now counts as a sync running, on the page Running and for the activity icon, only from the moment it knows that entries go one way or the other: after `GET /vector`, when the request carries entries or the host's vector holds one this Device lacks (`moving` of `pairedSync`, `sync_moving` in `join.rs`). On the phone the word crosses from the sync's isolate through a port of its own. The desktop's paired host counts only `POST` requests and blobs. A folder round counts from its start, as before. The protocol and the sync format stay as they are.

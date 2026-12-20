@@ -129,9 +129,12 @@ pub fn lan_sync(store: &Store, info: &PairInfo, name: &str) -> Result<JoinResult
         &client,
         name,
         &info.pin,
-        None,
-        Some((info.host.clone(), info.port)),
-        &info.fingerprint,
+        Peer {
+            expected: None,
+            at: Some((info.host.clone(), info.port)),
+            fingerprint: &info.fingerprint,
+        },
+        &|| {},
     )
 }
 
@@ -218,33 +221,43 @@ pub fn reach_paired(
 impl PairedReached {
     /// Syncs both ways with the host reached, as this Device named `name`.
     pub fn sync(&self, store: &Store, name: &str) -> Result<JoinResult> {
+        self.sync_moving(store, name, &|| {})
+    }
+
+    /// [`PairedReached::sync`], `moving` hearing once that entries go one
+    /// way or the other (obf-1368), not when there is nothing to exchange.
+    pub fn sync_moving(&self, store: &Store, name: &str, moving: &dyn Fn()) -> Result<JoinResult> {
         sync_with(
             store,
             &self.client,
             name,
             "",
-            Some(&self.device),
-            self.at.clone(),
-            &self.pinned,
+            Peer {
+                expected: Some(&self.device),
+                at: self.at.clone(),
+                fingerprint: &self.pinned,
+            },
+            moving,
         )
     }
 }
 
 /// Syncs with the paired `device` now, trying in turn where mDNS
 /// `found` it, its address by hand and where it was last
-/// ([`Store::paired_addresses`]); the first that answers counts, its
-/// sync run inside `during` (the sync line), an unreachable address
-/// not. An update needed ends the tries at once. The entry point of
-/// Sync now on the desktop (obf-1297, obf-1298).
+/// ([`Store::paired_addresses`]); the first that answers counts. `moving`
+/// hears once that entries go one way or the other (obf-1368), not while
+/// an address is tried or when there is nothing to exchange. An update
+/// needed ends the tries at once. The entry point of Sync now on the
+/// desktop (obf-1297, obf-1298).
 pub fn sync_paired_device(
     store: &Store,
     device: &PairedDevice,
     found: &[(String, u16)],
     name: &str,
-    during: impl Fn(&dyn Fn() -> Result<JoinResult>) -> Result<JoinResult>,
+    moving: &dyn Fn(),
 ) -> Result<JoinResult> {
     let addresses = store.paired_addresses(device, found)?;
-    sync_at(store, device, &addresses, name, during)
+    sync_at(store, device, &addresses, name, moving)
 }
 
 /// [`sync_paired_device`] only where mDNS `found` the paired `device`:
@@ -255,9 +268,9 @@ pub fn sync_found_device(
     device: &PairedDevice,
     found: &[(String, u16)],
     name: &str,
-    during: impl Fn(&dyn Fn() -> Result<JoinResult>) -> Result<JoinResult>,
+    moving: &dyn Fn(),
 ) -> Result<JoinResult> {
-    sync_at(store, device, found, name, during)
+    sync_at(store, device, found, name, moving)
 }
 
 /// Syncs with the paired `device` at the first of `addresses` that
@@ -267,12 +280,12 @@ fn sync_at(
     device: &PairedDevice,
     addresses: &[(String, u16)],
     name: &str,
-    during: impl Fn(&dyn Fn() -> Result<JoinResult>) -> Result<JoinResult>,
+    moving: &dyn Fn(),
 ) -> Result<JoinResult> {
     let mut last = failed(SyncFailure::Unreachable);
     for (host, port) in addresses.iter().cloned() {
         let tried = reach_paired(store, device, &host, port)
-            .and_then(|reached| during(&|| reached.sync(store, name)));
+            .and_then(|reached| reached.sync_moving(store, name, moving));
         match tried {
             Ok(done) => return Ok(done),
             Err(Error::Sync(failure @ (SyncFailure::UpdateHere | SyncFailure::UpdateThere))) => {
@@ -284,6 +297,14 @@ fn sync_at(
     Err(last)
 }
 
+/// The host a session goes to: the Device it must be, where it was
+/// reached, and the certificate pinned for it.
+struct Peer<'a> {
+    expected: Option<&'a str>,
+    at: Option<(String, u16)>,
+    fingerprint: &'a [u8],
+}
+
 /// The session after the host answered: `GET /vector`, `POST /sync`
 /// with what the host lacks, then the blobs. A host naming another
 /// Device than `expected` is not the one paired; after the session the
@@ -293,10 +314,14 @@ fn sync_with(
     client: &Client,
     name: &str,
     pin: &str,
-    expected: Option<&str>,
-    at: Option<(String, u16)>,
-    fingerprint: &[u8],
+    peer: Peer,
+    moving: &dyn Fn(),
 ) -> Result<JoinResult> {
+    let Peer {
+        expected,
+        at,
+        fingerprint,
+    } = peer;
     let vector = client
         .call("GET", "/vector", None)?
         .ok_or_else(|| failed(SyncFailure::Failed))?;
@@ -327,6 +352,17 @@ fn sync_with(
         Joining::Plain
     };
     let request = sync_request_as(store, &host_vector, name, &host_device, pin, joining)?;
+    let sends = request
+        .get("entries")
+        .and_then(Value::as_array)
+        .is_some_and(|entries| !entries.is_empty());
+    let own = store.version_vector()?;
+    let brings = host_vector
+        .iter()
+        .any(|(device, seq)| *seq > own.get(device).copied().unwrap_or(0));
+    if sends || brings {
+        moving();
+    }
     let sent = client
         .call("POST", "/sync", Some(request.to_string().into_bytes()))?
         .ok_or_else(|| failed(SyncFailure::Failed))?;

@@ -23,7 +23,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - A small ring turning at the right end of the bar replaces the moving line while something runs; a tap opens Running. ([obf-1326](https://github.com/paxel/oldbrainfix/issues/657))
 - In Advanced the Frog badge under This Note makes a Note a Frog, with New Frog on one eaten; "+" offers Remind me and Session. ([obf-1327](https://github.com/paxel/oldbrainfix/issues/658))
 - Abort on the page Running stops only that sync, until Sync now or the next start; Go on is gone, Resume follows Pause. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))
-- The page Running shows each sync under way on its own row, named by whom it is with, such as "Desk" or "Family: Anna, Ben". ([obf-1324](https://github.com/paxel/oldbrainfix/issues/655))
+- The page Running shows each sync under way on its own row, named by whom it is with, such as "Desk" or "Family: Anna, Ben", only while data moves and since it began. ([obf-1324](https://github.com/paxel/oldbrainfix/issues/655), [obf-1368](https://github.com/paxel/oldbrainfix/issues/704))
 - The user guide's details moved into a new Compendium, one section per box with examples; each box links to its section. ([obf-1334](https://github.com/paxel/oldbrainfix/issues/670))
 - The user guide, the Compendium and the install page are written in plain words for every reader, each app term linked to the glossary. ([obf-1335](https://github.com/paxel/oldbrainfix/issues/671))
 - Ask reads a feature's Compendium section when the guide's box does not answer a question about the app in enough detail. ([obf-1336](https://github.com/paxel/oldbrainfix/issues/672))

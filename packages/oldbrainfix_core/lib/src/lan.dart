@@ -187,6 +187,10 @@ Map<String, Object?> profileAnswer(Store store) => {
   'profile': ?store.ownProfileForOthers,
 };
 
+/// Whether [vector] holds an entry [than] lacks.
+bool _hasMore(Map<String, int> vector, Map<String, int> than) =>
+    vector.entries.any((e) => e.value > (than[e.key] ?? 0));
+
 Map<String, int> _vector(Object? json) => {
   if (json is Map)
     for (final MapEntry(:key, :value) in json.entries)
@@ -741,6 +745,8 @@ Future<SyncResult> lanSync(
 ///
 /// With [legacy], Legacy copies go both ways after the session (ADR
 /// 0066, [legacyAfterSync]); whatever goes wrong there, the sync stands.
+/// [moving] hears once that the host answered and entries go one way or
+/// the other (obf-1368), not when there is nothing to exchange.
 Future<SyncResult> pairedSync(
   Store store,
   PairedDevice device, {
@@ -749,6 +755,7 @@ Future<SyncResult> pairedSync(
   required String name,
   Duration timeout = const Duration(seconds: 20),
   LegacyDirs? legacy,
+  void Function()? moving,
 }) async {
   if (!store.mayReachPaired(device, host)) {
     throw const SyncException(SyncFailure.notPrivate);
@@ -769,6 +776,7 @@ Future<SyncResult> pairedSync(
         name: name,
         timeout: timeout,
         legacy: legacy,
+        moving: moving,
       );
     } on SyncException catch (e) {
       if (e.failure != SyncFailure.wrongHost) rethrow;
@@ -784,6 +792,7 @@ Future<SyncResult> pairedSync(
         name: name,
         timeout: timeout,
         legacy: legacy,
+        moving: moving,
       );
     }
   } on SyncException catch (e) {
@@ -879,6 +888,7 @@ Future<SyncResult> _sync(
   Future<bool> Function(ProfileChoice other)? confirm,
   required Duration timeout,
   LegacyDirs? legacy,
+  void Function()? moving,
 }) async {
   List<int>? seen;
   // No root is trusted, so every certificate meets the fingerprint: a
@@ -1047,6 +1057,12 @@ Future<SyncResult> _sync(
       invite: invite,
       hostProfile: hostProfile,
     );
+    if (moving != null &&
+        (request['entries'] is List &&
+                (request['entries'] as List).isNotEmpty ||
+            _hasMore(hostVector, store.versionVector()))) {
+      moving();
+    }
     final syncCall = await call(
       'POST',
       '/sync',

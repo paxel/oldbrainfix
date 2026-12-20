@@ -168,6 +168,9 @@ void main() {
     return applyAnswer(phone, done.answer);
   }
 
+  /// Whether a join finds entries to exchange (obf-1368).
+  var moves = true;
+
   /// The automatic sync, run against [desk] without the network.
   Future<SyncResult> join(
     Store store,
@@ -175,8 +178,10 @@ void main() {
     required String host,
     required int port,
     required String name,
+    void Function()? moving,
   }) async {
     joined.add((host, port, name));
+    if (moves && failure == null) moving?.call();
     if (parked case final held?) await held.future;
     if (failure case final failed?) throw SyncException(failed);
     return SyncResult(
@@ -249,6 +254,7 @@ void main() {
     joined.clear();
     failure = null;
     parked = null;
+    moves = true;
   });
   tearDown(() {
     phone.close();
@@ -626,6 +632,44 @@ void main() {
     expect(joined, hasLength(1));
     expect([for (final w in auto.syncingWith.value) w.id], [desk.deviceId]);
     expect(auto.syncingWith.value.single.since, isNotNull);
+    parked!.complete();
+    parked = null;
+    await tester.pump();
+    expect(auto.syncingWith.value, isEmpty);
+    auto.dispose();
+  });
+
+  testWidgets('a join shows as a sync running only while entries move, '
+      'since they do (obf-1368)', (tester) async {
+    pairDesk();
+    final auto = autoSync()..shown();
+    hearDesk();
+    // Nothing to exchange: reached, but no row.
+    moves = false;
+    parked = Completer<void>();
+    await nextRound(tester);
+    expect(joined, hasLength(1));
+    expect(auto.syncingWith.value, isEmpty);
+    expect(auto.syncing.value, isFalse);
+    parked!.complete();
+    parked = null;
+    await tester.pump();
+
+    // Not there: no row either.
+    failure = SyncFailure.unreachable;
+    moves = true;
+    await nextRound(tester);
+    expect(joined, hasLength(2));
+    expect(auto.syncingWith.value, isEmpty);
+
+    // Entries move: the row says since when.
+    failure = null;
+    hearDesk();
+    parked = Completer<void>();
+    await nextRound(tester);
+    final since = now;
+    expect(joined, hasLength(3));
+    expect(auto.syncingWith.value.single.since, since);
     parked!.complete();
     parked = null;
     await tester.pump();

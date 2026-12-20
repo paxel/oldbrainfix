@@ -24,7 +24,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use oldbrainfix_core::discovery::{Advertiser, Browser};
-use oldbrainfix_core::join::{JoinResult, SyncFailure, sync_found_device, sync_paired_device};
+use oldbrainfix_core::join::{SyncFailure, sync_found_device, sync_paired_device};
 use oldbrainfix_core::lan::{Host, Session};
 use oldbrainfix_core::legacy_transfer::LegacyDirs;
 use oldbrainfix_core::pairing::PairedDevice;
@@ -468,7 +468,16 @@ impl PairedHosting {
                 continue;
             }
             let legacy = self.legacy.as_ref();
-            match syncing.during(&who, || store.serve_paired_with(&request, name, legacy)) {
+            let serve = || store.serve_paired_with(&request, name, legacy);
+            // On the page Running only while entries or files come and go
+            // (obf-1368), not for the challenge or the vector.
+            let moves = request.method == "POST" || request.path.starts_with("/blob/");
+            let served = if moves {
+                syncing.during(&who, serve)
+            } else {
+                serve()
+            };
+            match served {
                 Ok((response, session)) => {
                     request.reply(response);
                     sessions.extend(session);
@@ -711,14 +720,20 @@ impl PairedJoining {
         let found = self.found(&device.id);
         // Tried now, whatever comes of it: the next try waits.
         self.met.note(&device.id);
-        let during = |sync: &dyn Fn() -> oldbrainfix_core::Result<JoinResult>| {
-            syncing.during(&device.id, sync)
+        // On the page Running only while entries move (obf-1368).
+        let row: std::cell::RefCell<Option<Running>> = std::cell::RefCell::new(None);
+        let moving = || {
+            let mut row = row.borrow_mut();
+            if row.is_none() {
+                *row = Some(Running::start(syncing, &device.id));
+            }
         };
         let joined = if by_hand {
-            sync_paired_device(store, device, &found, name, during)
+            sync_paired_device(store, device, &found, name, &moving)
         } else {
-            sync_found_device(store, device, &found, name, during)
+            sync_found_device(store, device, &found, name, &moving)
         };
+        row.borrow_mut().take();
         match joined {
             Ok(joined) => {
                 self.met.note(&device.id);

@@ -18,6 +18,7 @@ typedef PairedJoin = Future<SyncResult> Function(
   required String host,
   required int port,
   required String name,
+  void Function()? moving,
 });
 
 /// The core's [pairedSync], giving up soon on a Device that does not
@@ -30,6 +31,7 @@ Future<SyncResult> quickPairedSync(
   required int port,
   required String name,
   LegacyDirs? legacy,
+  void Function()? moving,
 }) => pairedSync(
   store,
   device,
@@ -38,13 +40,14 @@ Future<SyncResult> quickPairedSync(
   name: name,
   timeout: const Duration(seconds: 5),
   legacy: legacy,
+  moving: moving,
 );
 
 /// [quickPairedSync] with [legacy]. A top-level function, so the join it
 /// makes holds nothing but [legacy] when it crosses into the sync's
 /// isolate.
 PairedJoin pairedJoinWith(LegacyDirs? legacy) =>
-    (store, device, {required host, required port, required name}) =>
+    (store, device, {required host, required port, required name, moving}) =>
         quickPairedSync(
           store,
           device,
@@ -52,6 +55,7 @@ PairedJoin pairedJoinWith(LegacyDirs? legacy) =>
           port: port,
           name: name,
           legacy: legacy,
+          moving: moving,
         );
 
 /// Where Legacy copies lie in the app's directory [dir] (ADR 0066), made
@@ -195,7 +199,9 @@ class AutoSync extends ChangeNotifier {
 
   /// Who the syncs running now are with (obf-1324): the paired Devices'
   /// ids and [folderId] for the shared folder, each with since when it
-  /// syncs, in the order they started. Tells its listeners when one
+  /// syncs, in the order they started. A join counts once entries move
+  /// (obf-1368), not while it only reaches the Device or finds nothing to
+  /// exchange. Tells its listeners when one
   /// starts or ends.
   final syncingWith = ValueNotifier<List<({String id, DateTime since})>>(
     const [],
@@ -726,16 +732,28 @@ class AutoSync extends ChangeNotifier {
     final addresses = byHand ? store.pairedAddresses(device, found: at) : [?at];
     for (final at in addresses) {
       try {
-        final result = await _work(
-          device.id,
-          () => runner.join(
+        // On the page Running only while entries move (obf-1368).
+        var moving = false;
+        // A word from the isolate that comes after the end is late.
+        var done = false;
+        final SyncResult result;
+        try {
+          result = await runner.join(
             store,
             device,
             host: at.host,
             port: at.port,
             name: name,
-          ),
-        );
+            moving: () {
+              if (moving || done || _disposed) return;
+              moving = true;
+              _begin(device.id);
+            },
+          );
+        } finally {
+          done = true;
+          if (moving) _end(device.id);
+        }
         _synced.add(device.id);
         if (!_disposed) paired.value++;
         if (result.session.conflicts.isNotEmpty && !_disposed) {
@@ -769,6 +787,17 @@ class AutoSync extends ChangeNotifier {
   /// Runs [job], a sync with [id], [syncing] and [syncingWith]
   /// meanwhile.
   Future<T> _work<T>(String id, Future<T> Function() job) async {
+    _begin(id);
+    try {
+      return await job();
+    } finally {
+      _end(id);
+    }
+  }
+
+  /// A sync with [id] moves data from now on: [syncing] and
+  /// [syncingWith] say so, since now.
+  void _begin(String id) {
     _working++;
     final at = _with[id];
     _with[id] = (count: (at?.count ?? 0) + 1, since: at?.since ?? clock());
@@ -776,20 +805,20 @@ class AutoSync extends ChangeNotifier {
       syncing.value = true;
       _tellWith();
     }
-    try {
-      return await job();
-    } finally {
-      _working--;
-      final at = _with[id];
-      if (at != null && at.count > 1) {
-        _with[id] = (count: at.count - 1, since: at.since);
-      } else {
-        _with.remove(id);
-      }
-      if (!_disposed) {
-        _tellWith();
-        if (_working == 0) syncing.value = false;
-      }
+  }
+
+  /// The sync with [id] [_begin] announced ended.
+  void _end(String id) {
+    _working--;
+    final at = _with[id];
+    if (at != null && at.count > 1) {
+      _with[id] = (count: at.count - 1, since: at.since);
+    } else {
+      _with.remove(id);
+    }
+    if (!_disposed) {
+      _tellWith();
+      if (_working == 0) syncing.value = false;
     }
   }
 

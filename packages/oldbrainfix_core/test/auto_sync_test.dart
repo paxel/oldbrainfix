@@ -137,6 +137,28 @@ void main() {
       expect(remembered.fingerprint, device.fingerprint);
     });
 
+    test('says when entries move, and not when there is nothing to '
+        'exchange (obf-1368)', () async {
+      final device = await pair();
+      var moved = 0;
+      Future<void> join() => pairedSync(
+        phone,
+        device,
+        host: '127.0.0.1',
+        port: host.port,
+        name: 'Phone',
+        moving: () => moved++,
+      );
+      Notes(desk).capture('Done on the desk');
+      await join();
+      expect(moved, 1, reason: 'the desk had news');
+      await join();
+      expect(moved, 1, reason: 'nothing to exchange');
+      Notes(phone).capture('From the phone');
+      await join();
+      expect(moved, 2, reason: 'the phone had news');
+    });
+
     test('a host that does not know this Device, or switched it off, '
         'says no', () async {
       final device = await pair();
