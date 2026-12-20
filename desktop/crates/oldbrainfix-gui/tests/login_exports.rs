@@ -89,8 +89,22 @@ fn click(harness: &mut Harness<'_, App>, label: &str) -> TestResult {
         .last()
         .ok_or(format!("{label:?}"))?
         .click_accesskit();
-    harness.run();
+    settle(harness)?;
     Ok(())
+}
+
+/// Steps the window until no vault export runs, its spinner turning
+/// meanwhile, then until it is still.
+fn settle(harness: &mut Harness<'_, App>) -> TestResult {
+    for _ in 0..300 {
+        harness.step();
+        if !harness.state().vault_running() {
+            harness.run();
+            return Ok(());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    Err("the vault export never ended".into())
 }
 
 /// Opens the ⋮ of the card `line` and picks `entry` under Share ▸.
@@ -129,7 +143,7 @@ fn copy_text_of_a_login_asks_no_holding_the_keyboard_and_leaves_the_secrets_out(
     assert_eq!(focused.accesskit_node().label().as_deref(), Some("No"));
     // Enter takes the button with the keyboard: No.
     harness.key_press(Key::Enter);
-    harness.run();
+    settle(&mut harness)?;
     assert!(!shows(&harness, QUESTION));
     assert_eq!(copied.borrow().as_slice(), [WITHOUT]);
     Ok(())
@@ -298,7 +312,7 @@ fn export_as_vault_asks_and_no_leaves_the_secrets_out() -> TestResult {
     // The menu shows its entries from its second frame (egui 0.37).
     harness.step();
     harness.get_by_label("Export as vault…").click();
-    harness.run();
+    settle(&mut harness)?;
     assert!(shows(&harness, QUESTION));
     click(&mut harness, "No")?;
     for _ in 0..400 {
