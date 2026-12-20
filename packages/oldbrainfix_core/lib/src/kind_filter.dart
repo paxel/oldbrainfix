@@ -716,7 +716,7 @@ class FilterCompletion {
           }
           found = [
             for (final MapEntry(key: folded, value: name) in names.entries)
-              value(name, name, areas: areas[folded]!.join(', ')),
+              value(name, name, areas: (areas[folded] ?? const []).join(', ')),
           ];
         case FilterField.tag:
           final seen = <String>{};
