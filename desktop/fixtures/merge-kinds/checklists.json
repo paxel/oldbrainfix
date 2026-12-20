@@ -35,20 +35,12 @@
       "making": "0000000000000000000000000000000a",
       "lines": [
         {
-          "id": "line:00000000000000000000000000000022",
-          "text": "Added later",
-          "checked": false,
-          "checkedAt": null,
-          "parent": null,
-          "order": "V"
-        },
-        {
           "id": "line:0000000000000000000000000000000b",
           "text": "Tent",
           "checked": false,
           "checkedAt": null,
           "parent": null,
-          "order": "Y"
+          "order": "F"
         },
         {
           "id": "line:0000000000000000000000000000000c",
@@ -56,7 +48,7 @@
           "checked": false,
           "checkedAt": null,
           "parent": "line:0000000000000000000000000000000b",
-          "order": "Z"
+          "order": "N"
         },
         {
           "id": "line:0000000000000000000000000000000d",
@@ -64,7 +56,15 @@
           "checked": true,
           "checkedAt": "2026-01-01T10:01:01.000Z",
           "parent": null,
-          "order": "a"
+          "order": "R"
+        },
+        {
+          "id": "line:00000000000000000000000000000022",
+          "text": "Added later",
+          "checked": false,
+          "checkedAt": null,
+          "parent": null,
+          "order": "V"
         }
       ],
       "checkedCount": 1,
@@ -94,7 +94,7 @@
           "checked": false,
           "checkedAt": null,
           "parent": null,
-          "order": "X"
+          "order": "V"
         }
       ],
       "checkedCount": 0,
@@ -109,7 +109,7 @@
           "checked": false,
           "checkedAt": null,
           "parent": null,
-          "order": "W"
+          "order": "X"
         }
       ],
       "checkedCount": 0,
@@ -119,20 +119,12 @@
       "making": "00000000000000000000000000000033",
       "lines": [
         {
-          "id": "line:00000000000000000000000000000036",
-          "text": "Cups",
-          "checked": true,
-          "checkedAt": "2026-01-01T10:06:33.000Z",
-          "parent": null,
-          "order": "X"
-        },
-        {
           "id": "line:00000000000000000000000000000034",
           "text": "Snacks",
           "checked": false,
           "checkedAt": null,
           "parent": null,
-          "order": "Z"
+          "order": "V"
         },
         {
           "id": "line:00000000000000000000000000000035",
@@ -140,7 +132,15 @@
           "checked": false,
           "checkedAt": null,
           "parent": "line:00000000000000000000000000000034",
-          "order": "a"
+          "order": "W"
+        },
+        {
+          "id": "line:00000000000000000000000000000036",
+          "text": "Cups",
+          "checked": true,
+          "checkedAt": "2026-01-01T10:06:42.000Z",
+          "parent": null,
+          "order": "X"
         }
       ],
       "checkedCount": 1,
@@ -291,7 +291,7 @@
   },
   "checkedToday": [
     {
-      "now": "2026-01-01T10:09:04.000Z",
+      "now": "2026-01-01T10:09:17.000Z",
       "rows": [
         {
           "note": "note:00000000000000000000000000000004",
@@ -336,7 +336,7 @@
       ]
     },
     {
-      "now": "2026-01-02T10:09:04.000Z",
+      "now": "2026-01-02T10:09:17.000Z",
       "rows": [
         {
           "note": "note:00000000000000000000000000000004",
@@ -379,11 +379,11 @@
   ],
   "plain": {
     "note:00000000000000000000000000000004": "Packing\nSocks\nShirts\n  Blue",
-    "note:00000000000000000000000000000009": "More\nAdded later\nTent\n  Pegs\n✓ Lamp",
+    "note:00000000000000000000000000000009": "More\nTent\n  Pegs\n✓ Lamp\nAdded later",
     "note:00000000000000000000000000000023": "C\nSea",
     "note:00000000000000000000000000000026": "B\nBee",
     "note:00000000000000000000000000000029": "A\nAy",
-    "note:00000000000000000000000000000032": "Party\n✓ Cups\nSnacks\n  Chips"
+    "note:00000000000000000000000000000032": "Party\nSnacks\n  Chips\n✓ Cups"
   },
   "rows": [
     null,
@@ -1101,20 +1101,12 @@
           "making": "0000000000000000000000000000000a",
           "lines": [
             {
-              "id": "line:00000000000000000000000000000022",
-              "text": "Added later",
-              "checked": false,
-              "checkedAt": null,
-              "parent": null,
-              "order": "V"
-            },
-            {
               "id": "line:0000000000000000000000000000000b",
               "text": "Tent",
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "Y"
+              "order": "F"
             },
             {
               "id": "line:0000000000000000000000000000000c",
@@ -1122,7 +1114,7 @@
               "checked": false,
               "checkedAt": null,
               "parent": "line:0000000000000000000000000000000b",
-              "order": "Z"
+              "order": "N"
             },
             {
               "id": "line:0000000000000000000000000000000d",
@@ -1130,7 +1122,15 @@
               "checked": true,
               "checkedAt": "2026-01-01T10:01:01.000Z",
               "parent": null,
-              "order": "a"
+              "order": "R"
+            },
+            {
+              "id": "line:00000000000000000000000000000022",
+              "text": "Added later",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
             }
           ],
           "checkedCount": 1,
@@ -1160,7 +1160,7 @@
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "X"
+              "order": "V"
             }
           ],
           "checkedCount": 0,
@@ -1175,7 +1175,7 @@
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "W"
+              "order": "X"
             }
           ],
           "checkedCount": 0,
@@ -1185,20 +1185,12 @@
           "making": "00000000000000000000000000000033",
           "lines": [
             {
-              "id": "line:00000000000000000000000000000036",
-              "text": "Cups",
-              "checked": true,
-              "checkedAt": "2026-01-01T10:06:33.000Z",
-              "parent": null,
-              "order": "X"
-            },
-            {
               "id": "line:00000000000000000000000000000034",
               "text": "Snacks",
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "Z"
+              "order": "V"
             },
             {
               "id": "line:00000000000000000000000000000035",
@@ -1206,7 +1198,15 @@
               "checked": false,
               "checkedAt": null,
               "parent": "line:00000000000000000000000000000034",
-              "order": "a"
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000036",
+              "text": "Cups",
+              "checked": true,
+              "checkedAt": "2026-01-01T10:06:42.000Z",
+              "parent": null,
+              "order": "X"
             }
           ],
           "checkedCount": 1,
@@ -1259,20 +1259,12 @@
           "making": "0000000000000000000000000000000a",
           "lines": [
             {
-              "id": "line:00000000000000000000000000000022",
-              "text": "Added later",
-              "checked": false,
-              "checkedAt": null,
-              "parent": null,
-              "order": "V"
-            },
-            {
               "id": "line:0000000000000000000000000000000b",
               "text": "Tent",
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "Y"
+              "order": "F"
             },
             {
               "id": "line:0000000000000000000000000000000c",
@@ -1280,7 +1272,7 @@
               "checked": false,
               "checkedAt": null,
               "parent": "line:0000000000000000000000000000000b",
-              "order": "Z"
+              "order": "N"
             },
             {
               "id": "line:0000000000000000000000000000000d",
@@ -1288,7 +1280,15 @@
               "checked": true,
               "checkedAt": "2026-01-01T10:01:01.000Z",
               "parent": null,
-              "order": "a"
+              "order": "R"
+            },
+            {
+              "id": "line:00000000000000000000000000000022",
+              "text": "Added later",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
             }
           ],
           "checkedCount": 1,
@@ -1318,7 +1318,7 @@
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "X"
+              "order": "V"
             }
           ],
           "checkedCount": 0,
@@ -1333,7 +1333,7 @@
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "W"
+              "order": "X"
             }
           ],
           "checkedCount": 0,
@@ -1343,20 +1343,12 @@
           "making": "00000000000000000000000000000033",
           "lines": [
             {
-              "id": "line:00000000000000000000000000000036",
-              "text": "Cups",
-              "checked": true,
-              "checkedAt": "2026-01-01T10:06:33.000Z",
-              "parent": null,
-              "order": "X"
-            },
-            {
               "id": "line:00000000000000000000000000000034",
               "text": "Snacks",
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "Z"
+              "order": "V"
             },
             {
               "id": "line:00000000000000000000000000000035",
@@ -1364,7 +1356,15 @@
               "checked": false,
               "checkedAt": null,
               "parent": "line:00000000000000000000000000000034",
-              "order": "a"
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000036",
+              "text": "Cups",
+              "checked": true,
+              "checkedAt": "2026-01-01T10:06:42.000Z",
+              "parent": null,
+              "order": "X"
             }
           ],
           "checkedCount": 1,
@@ -1417,20 +1417,12 @@
           "making": "0000000000000000000000000000000a",
           "lines": [
             {
-              "id": "line:00000000000000000000000000000022",
-              "text": "Added later",
-              "checked": false,
-              "checkedAt": null,
-              "parent": null,
-              "order": "V"
-            },
-            {
               "id": "line:0000000000000000000000000000000b",
               "text": "Tent",
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "Y"
+              "order": "F"
             },
             {
               "id": "line:0000000000000000000000000000000c",
@@ -1438,7 +1430,7 @@
               "checked": false,
               "checkedAt": null,
               "parent": "line:0000000000000000000000000000000b",
-              "order": "Z"
+              "order": "N"
             },
             {
               "id": "line:0000000000000000000000000000000d",
@@ -1446,7 +1438,15 @@
               "checked": true,
               "checkedAt": "2026-01-01T10:01:01.000Z",
               "parent": null,
-              "order": "a"
+              "order": "R"
+            },
+            {
+              "id": "line:00000000000000000000000000000022",
+              "text": "Added later",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
             }
           ],
           "checkedCount": 1,
@@ -1476,7 +1476,7 @@
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "X"
+              "order": "V"
             }
           ],
           "checkedCount": 0,
@@ -1491,7 +1491,7 @@
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "W"
+              "order": "X"
             }
           ],
           "checkedCount": 0,
@@ -1501,20 +1501,12 @@
           "making": "00000000000000000000000000000033",
           "lines": [
             {
-              "id": "line:00000000000000000000000000000036",
-              "text": "Cups",
-              "checked": true,
-              "checkedAt": "2026-01-01T10:06:33.000Z",
-              "parent": null,
-              "order": "X"
-            },
-            {
               "id": "line:00000000000000000000000000000034",
               "text": "Snacks",
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "Z"
+              "order": "V"
             },
             {
               "id": "line:00000000000000000000000000000035",
@@ -1522,7 +1514,15 @@
               "checked": false,
               "checkedAt": null,
               "parent": "line:00000000000000000000000000000034",
-              "order": "a"
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000036",
+              "text": "Cups",
+              "checked": true,
+              "checkedAt": "2026-01-01T10:06:42.000Z",
+              "parent": null,
+              "order": "X"
             }
           ],
           "checkedCount": 1,
@@ -1575,20 +1575,12 @@
           "making": "0000000000000000000000000000000a",
           "lines": [
             {
-              "id": "line:00000000000000000000000000000022",
-              "text": "Added later",
-              "checked": false,
-              "checkedAt": null,
-              "parent": null,
-              "order": "V"
-            },
-            {
               "id": "line:0000000000000000000000000000000b",
               "text": "Tent",
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "Y"
+              "order": "F"
             },
             {
               "id": "line:0000000000000000000000000000000c",
@@ -1596,7 +1588,7 @@
               "checked": false,
               "checkedAt": null,
               "parent": "line:0000000000000000000000000000000b",
-              "order": "Z"
+              "order": "N"
             },
             {
               "id": "line:0000000000000000000000000000000d",
@@ -1604,7 +1596,15 @@
               "checked": true,
               "checkedAt": "2026-01-01T10:01:01.000Z",
               "parent": null,
-              "order": "a"
+              "order": "R"
+            },
+            {
+              "id": "line:00000000000000000000000000000022",
+              "text": "Added later",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
             }
           ],
           "checkedCount": 1,
@@ -1634,7 +1634,7 @@
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "X"
+              "order": "V"
             }
           ],
           "checkedCount": 0,
@@ -1649,7 +1649,7 @@
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "W"
+              "order": "X"
             }
           ],
           "checkedCount": 0,
@@ -1659,20 +1659,12 @@
           "making": "00000000000000000000000000000033",
           "lines": [
             {
-              "id": "line:00000000000000000000000000000036",
-              "text": "Cups",
-              "checked": true,
-              "checkedAt": "2026-01-01T10:06:33.000Z",
-              "parent": null,
-              "order": "X"
-            },
-            {
               "id": "line:00000000000000000000000000000034",
               "text": "Snacks",
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "Z"
+              "order": "V"
             },
             {
               "id": "line:00000000000000000000000000000035",
@@ -1680,7 +1672,15 @@
               "checked": false,
               "checkedAt": null,
               "parent": "line:00000000000000000000000000000034",
-              "order": "a"
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000036",
+              "text": "Cups",
+              "checked": true,
+              "checkedAt": "2026-01-01T10:06:42.000Z",
+              "parent": null,
+              "order": "X"
             }
           ],
           "checkedCount": 1,
@@ -1733,20 +1733,12 @@
           "making": "0000000000000000000000000000000a",
           "lines": [
             {
-              "id": "line:00000000000000000000000000000022",
-              "text": "Added later",
-              "checked": false,
-              "checkedAt": null,
-              "parent": null,
-              "order": "V"
-            },
-            {
               "id": "line:0000000000000000000000000000000b",
               "text": "Tent",
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "Y"
+              "order": "F"
             },
             {
               "id": "line:0000000000000000000000000000000c",
@@ -1754,7 +1746,7 @@
               "checked": false,
               "checkedAt": null,
               "parent": "line:0000000000000000000000000000000b",
-              "order": "Z"
+              "order": "N"
             },
             {
               "id": "line:0000000000000000000000000000000d",
@@ -1762,7 +1754,15 @@
               "checked": true,
               "checkedAt": "2026-01-01T10:01:01.000Z",
               "parent": null,
-              "order": "a"
+              "order": "R"
+            },
+            {
+              "id": "line:00000000000000000000000000000022",
+              "text": "Added later",
+              "checked": false,
+              "checkedAt": null,
+              "parent": null,
+              "order": "V"
             }
           ],
           "checkedCount": 1,
@@ -1792,7 +1792,7 @@
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "X"
+              "order": "V"
             }
           ],
           "checkedCount": 0,
@@ -1807,7 +1807,7 @@
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "W"
+              "order": "X"
             }
           ],
           "checkedCount": 0,
@@ -1817,20 +1817,12 @@
           "making": "00000000000000000000000000000033",
           "lines": [
             {
-              "id": "line:00000000000000000000000000000036",
-              "text": "Cups",
-              "checked": true,
-              "checkedAt": "2026-01-01T10:06:33.000Z",
-              "parent": null,
-              "order": "X"
-            },
-            {
               "id": "line:00000000000000000000000000000034",
               "text": "Snacks",
               "checked": false,
               "checkedAt": null,
               "parent": null,
-              "order": "Z"
+              "order": "V"
             },
             {
               "id": "line:00000000000000000000000000000035",
@@ -1838,7 +1830,15 @@
               "checked": false,
               "checkedAt": null,
               "parent": "line:00000000000000000000000000000034",
-              "order": "a"
+              "order": "W"
+            },
+            {
+              "id": "line:00000000000000000000000000000036",
+              "text": "Cups",
+              "checked": true,
+              "checkedAt": "2026-01-01T10:06:42.000Z",
+              "parent": null,
+              "order": "X"
             }
           ],
           "checkedCount": 1,

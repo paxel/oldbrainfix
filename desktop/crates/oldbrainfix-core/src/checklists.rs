@@ -2057,9 +2057,9 @@ pub(crate) fn take_back_merged_text(store: &Store, source: &str, target: &str) -
 /// batch, as the Dart core's `returnMergedLines`: each Line of `target`
 /// that came from `source` gets `source` as its Note again, its making,
 /// and as [`keys::FROM`] what that held before, so a Line that came into
-/// `source` by an earlier Merge goes on back with that one's Undo. Their
-/// keys stay, and with them their order. Lines added to `source` since
-/// stay where they are.
+/// `source` by an earlier Merge goes on back with that one's Undo. Each
+/// goes back to its place among the Lines that stayed, before the Lines
+/// added to `source` since.
 pub(crate) fn return_merged_lines(store: &Store, source: &str, target: &str) -> Result<()> {
     let ids = store.ever_with(keys::FROM, source)?;
     if ids.is_empty() {
@@ -2085,6 +2085,8 @@ pub(crate) fn return_merged_lines(store: &Store, source: &str, target: &str) -> 
         })
         .collect();
     back.sort_by(|a, b| by_place((a.0, a.1), (b.0, b.1)));
+    let mut returned: HashMap<String, Option<String>> = HashMap::new();
+    let mut merged_at: Option<Entry> = None;
     for (id, fields) in back {
         let mut history = store.history(id)?;
         history.sort_by(Store::latest_wins);
@@ -2103,6 +2105,22 @@ pub(crate) fn return_merged_lines(store: &Store, source: &str, target: &str) -> 
         let Some(merged) = history.iter().rposition(|e| e.field == keys::FROM) else {
             continue;
         };
+        merged_at = history.get(merged).cloned();
+        // The key it had before the Merge, which wrote `note`, `made` and
+        // `order` before `from`.
+        let moved = history
+            .get(..merged)
+            .unwrap_or_default()
+            .iter()
+            .rposition(|e| e.field == keys::NOTE)
+            .unwrap_or(merged);
+        let placed = history
+            .get(..moved)
+            .unwrap_or_default()
+            .iter()
+            .rfind(|e| e.field == keys::ORDER)
+            .and_then(|e| e.value.clone());
+        returned.insert(id.clone(), placed);
         if !cross {
             continue;
         }
@@ -2117,6 +2135,95 @@ pub(crate) fn return_merged_lines(store: &Store, source: &str, target: &str) -> 
                 store.append(id, field, held.as_deref(), None)?;
             }
         }
+    }
+    if let (Some(making), Some(merged_at)) = (making, merged_at) {
+        place_returned(store, source, making, &returned, &merged_at)?;
+    }
+    Ok(())
+}
+
+/// Puts the Lines `returned` to `source` by an Undo of a Merge back in
+/// their places, as the Dart core's `_placeReturned`: among the Lines that
+/// were there before the Merge by the keys they had then (the values of
+/// `returned`), and before the Lines added to `source` after the Merge
+/// (`merged_at`). A Line keeps its old key when it still fits there, else
+/// gets one between its neighbours; the Lines that stayed keep theirs.
+fn place_returned(
+    store: &Store,
+    source: &str,
+    making: &str,
+    returned: &HashMap<String, Option<String>>,
+    merged_at: &Entry,
+) -> Result<()> {
+    let now = lines_of(store, source, making)?;
+    let mut keys: HashMap<String, Option<String>> = now
+        .iter()
+        .map(|(id, fields)| (id.clone(), fields.get(keys::ORDER).map(str::to_owned)))
+        .collect();
+    let mut before: Vec<(String, Option<String>)> = Vec::new();
+    let mut later: Vec<String> = Vec::new();
+    for (id, fields) in &now {
+        if let Some(old) = returned.get(id) {
+            before.push((id.clone(), old.clone()));
+            continue;
+        }
+        let made = store.history(id)?.into_iter().min_by(Store::latest_wins);
+        match made {
+            Some(made) if Store::latest_wins(&made, merged_at) == Ordering::Greater => {
+                later.push(id.clone());
+            }
+            _ => before.push((id.clone(), fields.get(keys::ORDER).map(str::to_owned))),
+        }
+    }
+    before.sort_by(|a, b| {
+        let (ak, bk) = (a.1.as_deref(), b.1.as_deref());
+        order::is_valid(bk)
+            .cmp(&order::is_valid(ak))
+            .then_with(|| utf16_cmp(ak.unwrap_or(""), bk.unwrap_or("")))
+            .then_with(|| utf16_cmp(&a.0, &b.0))
+    });
+    let placed: Vec<String> = before.into_iter().map(|(id, _)| id).chain(later).collect();
+    for (i, id) in placed.iter().enumerate() {
+        let Some(old) = returned.get(id) else {
+            continue;
+        };
+        let prev = i
+            .checked_sub(1)
+            .and_then(|p| placed.get(p))
+            .and_then(|p| keys.get(p).cloned().flatten())
+            .filter(|k| order::is_valid(Some(k)));
+        let mut next = placed
+            .iter()
+            .skip(i.saturating_add(1))
+            .find(|other| !returned.contains_key(*other))
+            .and_then(|other| keys.get(other).cloned().flatten())
+            .filter(|k| order::is_valid(Some(k)));
+        if let (Some(p), Some(n)) = (prev.as_deref(), next.as_deref())
+            && utf16_cmp(n, p) != Ordering::Greater
+        {
+            next = None;
+        }
+        let fits = old.as_deref().filter(|o| {
+            order::is_valid(Some(o))
+                && prev
+                    .as_deref()
+                    .is_none_or(|p| utf16_cmp(o, p) == Ordering::Greater)
+                && next
+                    .as_deref()
+                    .is_none_or(|n| utf16_cmp(o, n) == Ordering::Less)
+        });
+        let key = match fits {
+            Some(o) => o.to_owned(),
+            None => order::place(prev.as_deref(), next.as_deref()),
+        };
+        let current = now
+            .iter()
+            .find(|(line, _)| line == id)
+            .and_then(|(_, fields)| fields.get(keys::ORDER));
+        if current != Some(key.as_str()) {
+            store.append(id, keys::ORDER, Some(&key), None)?;
+        }
+        keys.insert(id.clone(), Some(key));
     }
     Ok(())
 }

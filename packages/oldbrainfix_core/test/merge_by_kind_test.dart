@@ -186,9 +186,9 @@ void main() {
       Checklists(ann).add(from, 'Added later');
       notes.undoMerge(from);
       expect(lines(into), ['Socks', 'Shirts', '  Blue']);
-      // The Lines back keep the keys they had in the target, after the
-      // one added to the empty source.
-      expect(lines(from), ['Added later', 'Tent', '  Pegs', 'Lamp']);
+      // The Lines back are in their places again, before the one added
+      // to the empty source after the Merge.
+      expect(lines(from), ['Tent', '  Pegs', 'Lamp', 'Added later']);
       for (final l in moved) {
         expect(ann.current(l.id, ChecklistKeys.from), isNull);
       }
@@ -216,8 +216,8 @@ void main() {
       expect(lists.byNote(into, _wall)!.lines[2].id, source.lines[1].id);
       notes.undoMerge(from);
       expect(shopped(into), ['Milk', 'Bread', 'Cheese (struck)']);
-      // The Line moved back keeps its key, after the others.
-      expect(shopped(from), ['milk', 'BREAD', 'Eggs', 'cheese (struck)']);
+      // The Line moved back is in its place again, before BREAD.
+      expect(shopped(from), ['milk', 'Eggs', 'BREAD', 'cheese (struck)']);
     });
 
     test('several lists merge in one batch, and back', () {

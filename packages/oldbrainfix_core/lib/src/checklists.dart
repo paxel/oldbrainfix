@@ -1558,8 +1558,8 @@ void takeBackMergedText(Store store, String source, String target) {
 /// each Line of [target] that came from [source] gets [source] as its
 /// Note again, its making, and as [ChecklistKeys.from] what that held
 /// before, so a Line that came into [source] by an earlier Merge goes on
-/// back with that one's Undo. Their keys stay, and with them their order.
-/// Lines added to [source] since stay where they are. Across a Checklist
+/// back with that one's Undo. Each goes back to its place among the Lines
+/// that stayed, before the Lines added to [source] since. Across a Checklist
 /// and a Shopping List (obf-1351) each gets back the indent and reappear
 /// time it had before the Merge.
 @internal
@@ -1580,6 +1580,8 @@ void returnMergedLines(Store store, String source, String target) {
   // back the indent and reappear time they had before.
   final into = parseListKind(store.current(target, ChecklistKeys.kind));
   final cross = making != null && into != null && making.list != into.list;
+  final returned = <String, String?>{};
+  Entry? mergedAt;
   for (final (id, fields) in back) {
     final history = [...store.history(id)]..sort(Store.latestWins);
     final earlier = [
@@ -1595,14 +1597,94 @@ void returnMergedLines(Store store, String source, String target) {
       ChecklistKeys.from,
       earlier.length < 2 ? null : earlier[earlier.length - 2].value,
     );
-    if (!cross || earlier.isEmpty) continue;
+    if (earlier.isEmpty) continue;
     final merged = history.indexOf(earlier.last);
+    mergedAt = earlier.last;
+    // The key it had before the Merge, which wrote `note`, `made` and
+    // `order` before `from`.
+    final moved = history
+        .take(merged)
+        .toList()
+        .lastIndexWhere((e) => e.field == ChecklistKeys.note);
+    String? placed;
+    for (final e in history.take(moved < 0 ? merged : moved)) {
+      if (e.field == ChecklistKeys.order) placed = e.value;
+    }
+    returned[id] = placed;
+    if (!cross) continue;
     for (final field in [ChecklistKeys.indent, ShoppingKeys.reappear]) {
       String? before;
       for (final e in history.take(merged)) {
         if (e.field == field) before = e.value;
       }
       if (fields[field] != before) store.append(id, field, before);
+    }
+  }
+  if (making != null && mergedAt != null) {
+    _placeReturned(store, source, making.making, returned, mergedAt);
+  }
+}
+
+/// Puts the Lines [returned] to [source] by an Undo of a Merge back in
+/// their places: among the Lines that were there before the Merge by the
+/// keys they had then (in [returned]), and before the Lines added to
+/// [source] after the Merge ([mergedAt]). A Line keeps its old key when
+/// it still fits there, else gets one between its neighbours; the Lines
+/// that stayed keep theirs.
+void _placeReturned(
+  Store store,
+  String source,
+  String making,
+  Map<String, String?> returned,
+  Entry mergedAt,
+) {
+  final now = _linesOf(store, source, making);
+  final before = <(String, Map<String, String?>)>[];
+  final later = <String>[];
+  for (final (id, fields) in now) {
+    if (returned.containsKey(id)) {
+      before.add((id, {ChecklistKeys.order: returned[id]}));
+      continue;
+    }
+    final history = store.history(id);
+    final made = history.isEmpty
+        ? null
+        : history.reduce((a, b) => Store.latestWins(a, b) <= 0 ? a : b);
+    if (made != null && Store.latestWins(made, mergedAt) > 0) {
+      later.add(id);
+    } else {
+      before.add((id, fields));
+    }
+  }
+  before.sort(_byPlace);
+  final keys = {
+    for (final (id, fields) in now) id: fields[ChecklistKeys.order],
+  };
+  final order = [for (final (id, _) in before) id, ...later];
+  for (final (i, id) in order.indexed) {
+    if (!returned.containsKey(id)) continue;
+    final before = i == 0 ? null : keys[order[i - 1]];
+    final prev = LineOrder.isValid(before) ? before : null;
+    String? next;
+    for (final other in order.skip(i + 1)) {
+      if (!returned.containsKey(other)) {
+        next = keys[other];
+        break;
+      }
+    }
+    if (!LineOrder.isValid(next) ||
+        (prev != null && next!.compareTo(prev) <= 0)) {
+      next = null;
+    }
+    final old = returned[id];
+    final fits =
+        LineOrder.isValid(old) &&
+        (prev == null || old!.compareTo(prev) > 0) &&
+        (next == null || old!.compareTo(next) < 0);
+    final key = fits ? old! : LineOrder.place(prev, next);
+    keys[id] = key;
+    if (now.firstWhere((l) => l.$1 == id).$2[ChecklistKeys.order] != key) {
+      store.append(id, ChecklistKeys.order, key);
     }
   }
 }

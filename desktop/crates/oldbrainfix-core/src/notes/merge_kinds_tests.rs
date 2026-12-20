@@ -244,11 +244,11 @@ fn a_checklist_gives_its_lines_groups_and_checks_along() -> TestResult {
     Checklists::new(&ann).add(&from, "Added later", None, false)?;
     notes.undo_merge(&from)?;
     assert_eq!(lines(&ann, &into)?, ["Socks", "Shirts", "  Blue"]);
-    // The Lines back keep the keys they had in the target, after the one
-    // added to the empty source.
+    // The Lines back are in their places again, before the one added to
+    // the empty source after the Merge.
     assert_eq!(
         lines(&ann, &from)?,
-        ["Added later", "Tent", "  Pegs", "Lamp"]
+        ["Tent", "  Pegs", "Lamp", "Added later"]
     );
     for l in &moved {
         assert_eq!(ann.current(&l.id, line_keys::FROM)?, None);
@@ -284,9 +284,10 @@ fn a_shopping_list_gives_the_names_the_target_has_not() -> TestResult {
     );
     notes.undo_merge(&from)?;
     assert_eq!(shopped(&ann, &into)?, ["Milk", "Bread", "Cheese (struck)"]);
+    // The Line moved back is in its place again, before BREAD.
     assert_eq!(
         shopped(&ann, &from)?,
-        ["milk", "BREAD", "Eggs", "cheese (struck)"]
+        ["milk", "Eggs", "BREAD", "cheese (struck)"]
     );
     Ok(())
 }
