@@ -514,7 +514,7 @@ pub const MANIFEST: &[Screen] = &[
     Screen {
         id: ASK,
         tips: &[
-            // tip for obf-1249: on the model box beside the question, picked from the provider's list or typed, kept for later questions.
+            // tip for obf-1249: on the model badge left of the question, picked from the provider's list or typed, kept for later questions.
             Tip {
                 id: "ask-model",
                 anchor: "ask-model",

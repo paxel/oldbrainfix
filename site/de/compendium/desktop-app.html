@@ -1465,10 +1465,20 @@
 </ul>
 <p>
   Eine Antwort ohne Worte bietet weder Text kopieren noch Als Markdown speichern …, und eine Frage
-  ohne Antwort keines davon. Bittest du das Modell, etwas zu ändern, etwa „sortier das Neue“ in
-  Bereiche und Themen, warten seine Änderungen als KI-Aufgabe. Die Ansicht sagt es, und
-  <strong>Prüfen</strong> zeigt sie, um sie als Ganzes anzunehmen oder abzulehnen (siehe
+  ohne Antwort keines davon. Steht <strong>Änderungen</strong> auf Ein und bittest du das Modell,
+  etwas zu ändern, etwa „sortier das Neue“ in Bereiche und Themen, warten seine Änderungen als
+  KI-Aufgabe. Die Ansicht sagt es, und <strong>Prüfen</strong> zeigt sie, um sie als Ganzes
+  anzunehmen oder abzulehnen (siehe
   <a href="desktop-app.html#ai-port">Eine KI eine Aufgabe an deinen Notizen erledigen lassen</a>).
+</p>
+<p>
+  Die Plakette <strong>Änderungen</strong> steht links neben dem Fragefeld, neben der Plakette des
+  Modells. Anfangs steht sie auf Ein. Ein Klick schaltet sie auf Aus, ein weiterer wieder auf Ein;
+  dabei öffnet sich keine Liste. Solange sie auf Aus steht, erfährt das Modell, dass es nur liest,
+  und bekommt keinen Weg, eine Notiz zu ändern. Versucht es trotzdem eine Änderung, wird sie
+  abgelehnt, und keine KI-Aufgabe öffnet sich. Während eine Frage läuft, ist die Plakette
+  ausgegraut. Die Einstellung bleibt auf diesem Computer: Sie wird nicht abgeglichen und ist in
+  keiner Sicherung.
 </p>
 <h3>Was gesendet wird und was bleibt</h3>
 <p>
@@ -1542,14 +1552,15 @@
 <compendium-section name="ask-model">
 <h2>Das Modell für eine Frage wählen</h2>
 <p>
-  Das Feld <strong>Modell</strong> listet die Modelle, die dein Anbieter anbietet, so wie er sie
-  nennt: die Modelle, die Ollama auf diesem Computer hat, oder die deines Kontos bei Anthropic oder
-  einem anderen Anbieter. Das Modell, das du wählst oder eintippst, wird für diese Frage und jede
+  Die Plakette des Modells am Fragefeld zeigt das gefragte Modell. Ihre Liste enthält die Modelle,
+  die dein Anbieter anbietet, so wie er sie nennt: die Modelle, die Ollama auf diesem Computer hat,
+  oder die deines Kontos bei Anthropic oder einem anderen Anbieter. Das Modell, das du wählst oder eintippst, wird für diese Frage und jede
   spätere auf diesem Gerät gefragt, bis du ein anderes wählst. Die Einstellungen des Anbieters zeigen
   es als ihr Modell.
 </p>
 <ul>
-  <li>Gibt der Anbieter keine Liste, tipp die Bezeichnung des Modells ein.</li>
+  <li>Gibt der Anbieter keine Liste, tipp die Bezeichnung des Modells in <strong>Anderes Modell
+    …</strong> am Ende der Liste ein.</li>
   <li>Die Liste abzufragen sendet deinen API-Schlüssel an den Anbieter, nie eine Notiz.</li>
   <li>Die Liste wird nicht abgefragt, solange die KI aus ist oder Adresse oder Schlüssel nicht gehen.
     Auf dem Handy wird sie erst abgefragt, wenn du diesen Anbieter erlaubt hast.</li>
@@ -1560,10 +1571,20 @@
   <li>Auf dem Handy wird ein Modell, das noch nicht gefragt wurde, vor seiner ersten Frage noch einmal
     mit dem genannt, was gesendet wird. Nichts wird gesendet, bevor du auf <strong>Erlauben</strong>
     tippst.</li>
+  <li>Auf dem Handy zeigt die Plakette über dem Fragefeld das gefragte Modell. Ein Tipp öffnet ihre
+    Liste, das gefragte Modell abgehakt. Tippe auf ein anderes, um es zu wählen, oder tipp eine
+    Bezeichnung in <strong>Anderes Modell …</strong> am Ende ein. Während eine Frage läuft, tut die
+    Plakette nichts.</li>
+  <li>Am Computer steht die Plakette links neben dem Fragefeld. Ein Klick öffnet ihre Liste, das
+    gefragte Modell markiert. Klicke ein anderes, um es zu wählen, oder tipp eine Bezeichnung in
+    <strong>Anderes Modell …</strong> ein und drück die Eingabetaste. Während eine Frage läuft, ist
+    die Plakette ausgegraut. Eine lange Bezeichnung wird auf der Plakette gekürzt; zeigst du darauf,
+    erscheint sie ganz. Ist kein Modell eingetragen, sagt die Plakette <strong>Keins</strong>.</li>
 </ul>
 <h3>Beispiel</h3>
 <p>
-  Das Feld listet qwen2.5:3b, qwen3:4b, llama3.2:3b und gemma3:4b. Klicke das x neben gemma3:4b, das
+  Klicke am Computer die Plakette des Modells. Ihre Liste enthält qwen2.5:3b, qwen3:4b, llama3.2:3b
+  und gemma3:4b. Klicke das x neben gemma3:4b, das
   du nie nimmst: Es verschwindet aus der Liste. Klicke llama3.2:3b und frag <code>Wie lautet das
   WLAN-Passwort?</code>. Diese Frage, und jede spätere, geht an llama3.2:3b, und die KI-Einstellungen
   zeigen nun llama3.2:3b als Modell.

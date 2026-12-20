@@ -88,9 +88,20 @@ There are three kinds, and an action takes the first that fits.
   Note's setting in the Note editor and the Note dialog is a split box
   with radius 8, its icon in a tinted cell on the left and its value on
   the right, a drop-down mark after the value where a tap opens a
-  choice. It is neither a button nor a chip; the buttons beside it in a
+  choice. The phone's Ask page has two over its question field, the
+  model and Changes (obf-1346). It is neither a button nor a chip; the buttons beside it in a
   group keep their own kind and shape. Phone: `setting_badges.dart`.
-  Desktop: `setting_badges.rs`.
+  Desktop: `setting_badges.rs`. On the desktop's Ask panel two such
+  badges stand left of the question field, in its row (obf-1346,
+  `ask_view.rs`): the model, its value the model asked as short text
+  with ▾, whose click opens the models the provider listed and were not
+  taken off, the one asked marked, each with its ✕, and last the field
+  "Other model…", taken with Enter; and Changes, On or Off as the
+  switch, which one click switches with no popup, On at first, kept on
+  this computer only (`ask:mayChange`). Both are greyed while a question
+  is asked. While Changes is Off, Ask is told the prompt that only reads
+  and offered only the tools that read; a change tool called anyway is
+  refused and opens no AI Task.
 
 ### The header band
 
@@ -174,8 +185,8 @@ There are three kinds, and an action takes the first that fits.
 - **An editable combo box is a field with a list beside it**
   (obf-1287): what it holds is typed, or picked from its list, which
   offers every row whatever the field holds. Phone: `DropdownMenu`
-  with `enableFilter` off, its outline as every field's (`ask-model`,
-  `make_login_dialog.dart`). Desktop: `theme::field` and beside it the
+  with `enableFilter` off, its outline as every field's
+  (`make_login_dialog.dart`). Desktop: `theme::field` and beside it the
   ▾ step button whose popup lists the rows (`ask_view::model_box`,
   `make_login::combo_box`). Use it where a value is mostly one of a
   few known rows but may be anything; a choice of exactly those rows
@@ -1806,9 +1817,8 @@ There are three kinds, and an action takes the first that fits.
   base URL only for an OpenAI-compatible provider with its error under
   it, the model, the API key hidden as typed with an eye button that
   shows it and the line that it stays on this phone, for an
-  OpenAI-compatible provider "Let the model think", and for either
-  protocol "Let Ask change your Notes", off at first, with its line
-  (obf-1288). What is typed counts
+  OpenAI-compatible provider "Let the model think"; whether Ask may
+  change the Notes is a badge of the Ask page (obf-1346). What is typed counts
   at once and is kept in the phone's secure storage (Keychain, Android
   Keystore), never synced and in no Backup; a storage that did not keep
   it is announced at the top. It is a button of the Dashboard (obf-1276),
@@ -1822,14 +1832,25 @@ There are three kinds, and an action takes the first that fits.
   the next question, which stays in the field. While the provider is not
   set up, the question field says what is missing with the fix as its
   error, Ask cannot be pressed, and "Set up provider" beside it opens
-  the provider's page, read again on the way back (#317). While a
+  the provider's page, read again on the way back (#317). **Two setting
+  badges stand in a row right above the question field** (obf-1346):
+  the model asked with ▾, whose tap opens the badge's dialog with the
+  models the provider lists less those taken off (obf-1249, ADR 0081),
+  the one asked ticked, a tap picking it, each with an x that takes it
+  off this phone's list, and "Other model…" at the end, where a name
+  typed and sent is picked; and Changes, On or Off, one tap switching
+  it without a popup, off at first and kept with the provider, which
+  lets Ask change the Notes (obf-1288). While a question runs neither
+  takes a tap, and the model's ▾ is gone. While Changes is On with an OpenAI-compatible
+  provider, a weak line under the row says that a local model needs a
+  context of 8192 tokens. While a
   question runs, a status line under it says "Asking Anthropic…", once
   Notes were read "Asking Anthropic… 3 Notes read", with Stop, which
   puts the question back into the field and ends the question at its
   next round. **While Ask's changes wait** (obf-1288, ADR 0063), a
   line above the field says "Changes by Ask wait for your review" with
-  Review beside it, greyed while a question runs, also once "Let Ask
-  change your Notes" is off again; Review opens a page of the changes
+  Review beside it, greyed while a question runs, also once Changes is
+  Off again; Review opens a page of the changes
   grouped by kind, each with the Note, Area, Topic or Routine it changes
   and what each field was and becomes, a password and a one-time code
   covered and what lies in a locked Area while it is closed named only

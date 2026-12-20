@@ -518,18 +518,20 @@ impl egui::DroppedFile for Dropped {
     }
 }
 
-/// The Ask panel's tip lights its model box (obf-1249); Anthropic
-/// without a key lists nothing, so nothing goes out.
+/// The Ask panel's tip lights its model badge (obf-1249, obf-1346);
+/// Anthropic without a key lists nothing, so nothing goes out.
 #[test]
-fn the_ask_panels_tip_points_at_its_model_box() -> TestResult {
+fn the_ask_panels_tip_points_at_its_model_badge() -> TestResult {
     let store = store()?;
     store.set_ai_on(true)?;
     let harness = window(&store, Selection::Ask)?;
     assert_eq!(harness.state().spotlight_showing(), Some("ask-model"));
     let model = harness
-        .query_all_by(|n| n.role() == Role::TextInput && n.label().as_deref() == Some("Model"))
+        .query_all_by(|n| {
+            n.role() == Role::Button && n.label().is_some_and(|l| l.starts_with("Model: "))
+        })
         .next()
-        .ok_or("no model box")?
+        .ok_or("no model badge")?
         .rect();
     let lit = harness.state().spotlight_lit().ok_or("nothing lit")?;
     assert!(lit.contains_rect(model), "{lit:?} {model:?}");

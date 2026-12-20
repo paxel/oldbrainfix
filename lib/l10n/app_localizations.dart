@@ -12482,23 +12482,29 @@ abstract class AppLocalizations {
   /// **'Off asks the model to answer without thinking first. A model that always thinks, such as qwen3:4b, thinks anyway.'**
   String get phoneAskBotThinksDetail;
 
-  /// Switch on the provider's page of the Ask page (obf-1288): lets the model file, edit, merge, move to the trash and set up Notes, Areas, Topics, Routines, Reminders, Logins and Favourites, each change waiting for review.
-  ///
-  /// In en, this message translates to:
-  /// **'Let Ask change your Notes'**
-  String get phoneAskBotChanges;
-
-  /// Under the switch phoneAskBotChanges.
-  ///
-  /// In en, this message translates to:
-  /// **'Off, Ask only reads. On, the model may change Notes, Areas and Topics, Routines and Reminders, Logins and Favourites when you ask it to; nothing is kept until you accept it on the Ask page. It never sends, shares or changes settings, nor checks anything off.'**
-  String get phoneAskBotChangesDetail;
-
-  /// Under the switch phoneAskBotChanges while it is on and the provider speaks the OpenAI protocol (obf-1288). OLLAMA_CONTEXT_LENGTH=8192 stays as it is.
+  /// Under the setting badges over the Ask page's question field while the Changes badge is On and the provider speaks the OpenAI protocol (obf-1288, obf-1346). OLLAMA_CONTEXT_LENGTH=8192 stays as it is.
   ///
   /// In en, this message translates to:
   /// **'Changes need a context of 8192 tokens or more. For Ollama, start it with OLLAMA_CONTEXT_LENGTH=8192: its default of 4096 cuts the request, and the model then gets nothing done.'**
   String get phoneAskBotChangesContext;
+
+  /// Name of the setting badge over the Ask page's question field that lets Ask change the Notes, On or Off with one tap (obf-1346, obf-1288); each change waits for review. A screen reader reads it as 'Changes: On'.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes'**
+  String get phoneAskChanges;
+
+  /// Label of the field that ends the list the Ask page's model badge opens (obf-1346): a model's name typed there and sent is asked from then on.
+  ///
+  /// In en, this message translates to:
+  /// **'Other model…'**
+  String get phoneAskModelOther;
+
+  /// Value of the Ask page's model badge while no model is named yet (obf-1346).
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get phoneAskModelNoneYet;
 
   /// Line at the top of the Ask page while the AI Task of the phone's Ask waits for Accept or Reject (obf-1288).
   ///
@@ -15488,19 +15494,19 @@ abstract class AppLocalizations {
   /// **'Import your bank\'s CAMT or CSV statement; transactions already there are skipped.'**
   String get spotEditorImportStatement;
 
-  /// Weak line in the Ask page's model box while the provider listed no models (obf-1249): not allowed yet, no reply, or none listed.
+  /// Weak line in the list the Ask page's model badge opens while the provider listed no models (obf-1249, obf-1346): not allowed yet, no reply, or none listed. The field Other model… is under it.
   ///
   /// In en, this message translates to:
   /// **'No list from the provider. Type the model\'s name.'**
   String get phoneAskModelsNone;
 
-  /// Tooltip and screen-reader label of the x beside a model in the Ask page's model box (obf-1249); it takes the model off the list on this phone only.
+  /// Tooltip and screen-reader label of the x beside a model in the list the Ask page's model badge opens (obf-1249, obf-1346); it takes the model off the list on this phone only.
   ///
   /// In en, this message translates to:
   /// **'Remove {model} from the list'**
   String phoneAskModelRemove(String model);
 
-  /// A Spotlight (obf-1043) on the model box above the Ask page's question field (obf-1249). At most 15 words.
+  /// A Spotlight (obf-1043) on the model badge over the Ask page's question field (obf-1249, obf-1346). At most 15 words.
   ///
   /// In en, this message translates to:
   /// **'Pick the model from the provider\'s list or type its name; it stays picked.'**
@@ -15890,7 +15896,7 @@ abstract class AppLocalizations {
   /// **'A home screen widget opens an Area, Topic or Note with one tap.'**
   String get spotDashboardPlaceWidget;
 
-  /// A Spotlight (obf-1043) on Ask's model box: the home-screen widget, and on the iPhone the Capture widget's choice and Control Center control, that opens Ask (obf-1337). At most 15 words.
+  /// A Spotlight (obf-1043) on Ask's model badge: the home-screen widget, and on the iPhone the Capture widget's choice and Control Center control, that opens Ask (obf-1337). At most 15 words.
   ///
   /// In en, this message translates to:
   /// **'Put the Ask widget on your home screen to ask with one tap.'**

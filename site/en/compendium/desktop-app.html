@@ -1358,10 +1358,17 @@
 </ul>
 <p>
   An answer without words offers neither Copy text nor Save as Markdown…, and a question not
-  answered offers none of these. When you ask the model to change something, such as "sort what's
-  new" into Areas and Topics, its changes wait as an AI Task. The panel says so, and
-  <strong>Review</strong> shows them to accept or reject as a whole (see
+  answered offers none of these. While <strong>Changes</strong> is On and you ask the model to change
+  something, such as "sort what's new" into Areas and Topics, its changes wait as an AI Task. The
+  panel says so, and <strong>Review</strong> shows them to accept or reject as a whole (see
   <a href="desktop-app.html#ai-port">Let an AI do one task on your Notes</a>).
+</p>
+<p>
+  The <strong>Changes</strong> badge stands left of the question field, beside the model's badge. It
+  is On at first. One click switches it Off, and another On again; no list opens. While it is Off,
+  the model is told that it only reads and gets no way to change a Note. A change it tries anyway is
+  refused, and no AI Task opens. While a question is asked, the badge is greyed. The switch stays on
+  this computer: it is not synced and is in no Backup.
 </p>
 <h3>What is sent, and what stays</h3>
 <p>
@@ -1429,13 +1436,15 @@
 <compendium-section name="ask-model">
 <h2>Pick the model for a question</h2>
 <p>
-  The <strong>Model</strong> box lists the models your provider offers, as the provider names them:
-  the models Ollama has on that computer, or those of your Anthropic or other account. The model you
+  The model's badge beside the question field shows the model asked. Its list holds the models your
+  provider offers, as the provider names them: the models Ollama has on that computer, or those of
+  your Anthropic or other account. The model you
   pick or type is asked for this question and every later one on this Device, until you pick
   another. The provider's settings show it as their model.
 </p>
 <ul>
-  <li>When the provider gives no list, type the model's name.</li>
+  <li>When the provider gives no list, type the model's name into <strong>Other model…</strong> at
+    the end of the list.</li>
   <li>Asking for the list sends your API key to the provider, never a Note.</li>
   <li>The list is not asked for while the AI is off, or while the address or the key cannot be used.
     On the phone it is asked for only once you allowed that provider.</li>
@@ -1445,10 +1454,19 @@
     are in no Backup.</li>
   <li>On the phone, a model not asked before is named again, with what is sent, before its first
     question. Nothing is sent before you tap <strong>Allow</strong>.</li>
+  <li>On the phone, the badge above the question field shows the model asked. A tap opens its list,
+    with the model asked ticked. Tap another to pick it, or type a name into <strong>Other
+    model…</strong> at the end. While a question is asked, the badge does nothing.</li>
+  <li>On the desktop, the badge stands left of the question field. A click opens its list, with the
+    model asked marked. Click another to pick it, or type a name into <strong>Other model…</strong>
+    and press Enter. While a question is asked, the badge is greyed. A long name is cut short on the
+    badge; pointing at it shows the whole name. With no model entered, the badge says
+    <strong>None</strong>.</li>
 </ul>
 <h3>Example</h3>
 <p>
-  The box lists qwen2.5:3b, qwen3:4b, llama3.2:3b and gemma3:4b. Click the x beside gemma3:4b, which
+  On the desktop, click the model's badge. Its list holds qwen2.5:3b, qwen3:4b, llama3.2:3b and
+  gemma3:4b. Click the x beside gemma3:4b, which
   you never use: it leaves the list. Click llama3.2:3b and ask <code>What is the wifi
   password?</code>. That question, and every later one, goes to llama3.2:3b, and the AI settings now
   show llama3.2:3b as the model.

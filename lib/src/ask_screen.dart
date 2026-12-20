@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
@@ -23,6 +24,7 @@ import 'look.dart';
 import 'merge_into_screen.dart';
 import 'page_bar.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
+import 'setting_badges.dart';
 import 'spotlight.dart';
 import 'system_bars.dart';
 import 'tap_mark.dart';
@@ -75,6 +77,12 @@ Future<String> readAppVersion() async {
 
 /// The subject of Report answer's mail (obf-1193).
 const askReportSubject = 'Old Brain Fix: an answer of Ask';
+
+/// The model badge's icon over the question field (obf-1346).
+const askModelIcon = Icons.psychology;
+
+/// The icon of the badge that lets Ask change the Notes (obf-1346).
+const askChangesIcon = Icons.edit;
 
 /// Report answer's mail to the developer (obf-1193): the question, the
 /// answer, the provider, the model and the app's [version], nothing
@@ -219,11 +227,13 @@ enum _Phase { reading, consent, ready }
 /// provider and its model, which the user still sends or discards
 /// (obf-1193). While the provider cannot be asked,
 /// the field says why and what to do, and Set up provider opens its page.
-/// Above the field a box names the model asked and offers those the
-/// provider lists, each with an x that takes it off this list on this
-/// phone; the model picked or typed is the provider's model from then on
-/// (obf-1249, ADR 0081). The list is asked for only with Ask on, once
-/// the user allowed the provider.
+/// Above the field a row of setting badges (obf-1346): the model asked,
+/// whose tap opens those the provider lists, each with an x that takes it
+/// off this list on this phone, and "Other model…" to type one; the model
+/// picked or typed is the provider's model from then on (obf-1249, ADR
+/// 0081). The list is asked for only with Ask on, once the user allowed
+/// the provider. Beside it whether Ask may change the Notes (obf-1288),
+/// switched with one tap.
 /// While a question runs, a status line under it says whom it asks and
 /// how many Notes were read, with Stop (#317). A question not answered
 /// goes back into the field, and its cause and fix stay under it until
@@ -303,16 +313,9 @@ class _AskScreenState extends State<AskScreen> {
   /// (obf-1232).
   var _chats = const <List<AskThreadEntry>>[];
 
-  /// The model box (obf-1249): the model asked, or what is typed into it
-  /// until it is committed.
-  late final _model = TextEditingController()..addListener(_modelTyped);
-  late final _modelFocus = FocusNode()..addListener(_modelFocusChanged);
-
-  /// What the page put into the box last, and whether the user typed
-  /// into it since: a model taken off the list comes back once typed,
-  /// even the one asked.
-  var _modelShown = '';
-  var _modelEdited = false;
+  /// Whether Ask may change the Notes (obf-1288), as its badge shows it
+  /// (obf-1346).
+  var _mayChange = false;
 
   /// The models the provider listed, the provider they were listed for
   /// by protocol, address and key, and what tells the newest listing
@@ -325,8 +328,9 @@ class _AskScreenState extends State<AskScreen> {
   /// protocol.
   var _removed = const <String>[];
 
-  /// The box's rows, made again when [_listed] or [_removed] change.
-  List<DropdownMenuEntry<String>>? _rows;
+  /// The models the model badge's list offers, which an open list
+  /// follows as the provider's list comes in and models are taken off.
+  final _offered = ValueNotifier(const <String>[]);
 
   @override
   void initState() {
@@ -341,8 +345,7 @@ class _AskScreenState extends State<AskScreen> {
     _question.dispose();
     _focus.dispose();
     _scroll.dispose();
-    _model.dispose();
-    _modelFocus.dispose();
+    _offered.dispose();
     super.dispose();
   }
 
@@ -355,9 +358,10 @@ class _AskScreenState extends State<AskScreen> {
       _show(bot.provider);
       _task = widget.store.aiTask;
       _removed = bot.removed;
-      _rows = null;
+      _mayChange = bot.mayChange;
       if (!_restored) _restore();
     });
+    _offer();
     _toNewest();
     unawaited(_listModels());
   }
@@ -401,12 +405,9 @@ class _AskScreenState extends State<AskScreen> {
   /// it cannot be asked yet, which the field says.
   void _show(AskProvider provider) {
     _provider = provider;
-    if (!_modelFocus.hasFocus) _showModel(provider.model);
     // Another provider's list is not this one's.
-    if (_listedFor != _identity(provider)) {
-      _listed = const [];
-      _rows = null;
-    }
+    if (_listedFor != _identity(provider)) _listed = const [];
+    _offer();
     _phase = provider.unready != null || widget.store.askAllowed(provider)
         ? _Phase.ready
         : _Phase.consent;
@@ -428,7 +429,7 @@ class _AskScreenState extends State<AskScreen> {
   /// Asks the provider for its models in the background (obf-1249): only
   /// with Ask on, an address and key it may be asked with, and once the
   /// user allowed it, as nothing goes to a provider before. A failure
-  /// leaves the box without rows, to be typed into.
+  /// leaves the list empty, the name to be typed.
   Future<void> _listModels() async {
     final provider = _provider;
     final store = widget.store;
@@ -450,58 +451,27 @@ class _AskScreenState extends State<AskScreen> {
     setState(() {
       _listed = models;
       _listedFor = _identity(provider);
-      _rows = null;
     });
+    _offer();
   }
 
-  /// Puts [model] into the box, as nothing the user typed.
-  void _showModel(String model) {
-    _modelShown = model;
-    _modelEdited = false;
-    _model.text = model;
-  }
-
-  void _modelTyped() {
-    if (_model.text != _modelShown) _modelEdited = true;
-  }
-
-  /// The model typed is committed once the box loses the focus.
-  void _modelFocusChanged() {
-    if (!_modelFocus.hasFocus) unawaited(_pickModel());
-  }
-
-  /// Makes [picked], or what the box holds, the model asked from now on
-  /// (obf-1249): the provider's model, kept on this phone and back on the
-  /// list if it was taken off. An empty box shows the model asked again.
-  Future<void> _pickModel([String? picked]) async {
-    final model = (picked ?? _model.text).trim();
-    final edited = picked != null || _modelEdited;
-    final bots = widget.bot;
-    final bot = await bots.read();
+  /// Makes [picked], picked on the model badge's list or typed into its
+  /// "Other model…" (obf-1249, obf-1346), the model asked from now on: the
+  /// provider's model, kept on this phone and back on the list if it was
+  /// taken off. A name typed empty picks nothing.
+  Future<void> _pickModel(String picked) async {
+    final model = picked.trim();
+    if (model.isEmpty) return;
+    final bot = await widget.bot.read();
     if (!mounted) return;
-    if (model.isEmpty) {
-      if (!_modelFocus.hasFocus) _showModel(bot.provider.model);
-      return;
-    }
-    // The box loses the focus with the model asked in it: nothing to
-    // pick, unless it was typed again after it was taken off the list.
-    if (model == bot.provider.model &&
-        !(edited && bot.removed.contains(model))) {
-      _modelEdited = false;
-      return;
-    }
+    // The model asked and on the list: nothing to pick.
+    if (model == bot.provider.model && !bot.removed.contains(model)) return;
     final next = bot.pick(model);
-    if (_modelFocus.hasFocus) {
-      _modelShown = model;
-      _modelEdited = false;
-    } else {
-      _showModel(model);
-    }
     setState(() {
       _provider = next.provider;
       _removed = next.removed;
-      _rows = null;
     });
+    _offer();
     _keepBot(next);
   }
 
@@ -512,10 +482,46 @@ class _AskScreenState extends State<AskScreen> {
     final bot = await bots.read();
     if (!mounted) return;
     final next = bot.remove(model);
-    setState(() {
-      _removed = next.removed;
-      _rows = null;
-    });
+    setState(() => _removed = next.removed);
+    _offer();
+    _keepBot(next);
+  }
+
+  /// What the model badge's list offers now: the models the provider
+  /// listed that were not taken off (obf-1249).
+  void _offer() => _offered.value = offeredAskModels(_listed, _removed);
+
+  /// The model badge's list (obf-1346), in the badge's dialog as the Note
+  /// editor's kind opens: the models the provider lists that were not
+  /// taken off, the one asked marked, each with its x, then "Other
+  /// model…" to type a name; a tap or a name typed picks it and closes.
+  Future<void> _openModels() async {
+    final provider = _provider;
+    if (provider == null) return;
+    final t = context.t;
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (context) => BadgeDialog(
+        setting: t.phoneAskBotModel,
+        icon: askModelIcon,
+        content: _AskModels(
+          offered: _offered,
+          asked: provider.model,
+          onRemove: (model) => unawaited(_removeModel(model)),
+        ),
+      ),
+    );
+    if (!mounted || picked == null) return;
+    await _pickModel(picked);
+  }
+
+  /// Switches whether Ask may change the Notes with one tap of its badge
+  /// (obf-1346), kept on this phone as the provider is.
+  Future<void> _toggleChanges() async {
+    final bot = await widget.bot.read();
+    if (!mounted) return;
+    final next = bot.allowChanges(!bot.mayChange);
+    setState(() => _mayChange = next.mayChange);
     _keepBot(next);
   }
 
@@ -572,9 +578,6 @@ class _AskScreenState extends State<AskScreen> {
   Future<void> _ask({TapWork? tap}) async {
     final question = _question.text.trim();
     if (question.isEmpty || !_mayAsk) return;
-    // The model typed is the one asked (obf-1249).
-    await _pickModel();
-    if (!mounted) return;
     final t = context.t;
     // The guide is read in the app's language (obf-1223).
     final language = Localizations.localeOf(context).languageCode;
@@ -1191,35 +1194,7 @@ class _AskScreenState extends State<AskScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // A row of its own over the field: beside it the phone has
-              // no room for a model's name (obf-1249).
-              // The Ask widget's tip (obf-1337) follows the model's.
-              Spotlight(
-                id: 'ask-widget',
-                child: Spotlight(
-                  id: 'ask-model',
-                  child: DropdownMenu<String>(
-                    key: const ValueKey('ask-model'),
-                    controller: _model,
-                    focusNode: _modelFocus,
-                    enabled: asking == null,
-                    expandedInsets: EdgeInsets.zero,
-                    enableFilter: true,
-                    // A name typed stays as typed, never a row's.
-                    enableSearch: false,
-                    label: Text(t.phoneAskBotModel),
-                    // Filled as every field on the question marks.
-                    inputDecorationTheme: theme.inputDecorationTheme.copyWith(
-                      border: const OutlineInputBorder(),
-                    ),
-                    textInputAction: TextInputAction.done,
-                    dropdownMenuEntries: _rows ??= _modelRows(t),
-                    onSelected: (model) {
-                      if (model != null) unawaited(_pickModel(model));
-                    },
-                  ),
-                ),
-              ),
+              _settings(t, asking: asking != null),
               const SizedBox(height: 8),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1290,53 +1265,62 @@ class _AskScreenState extends State<AskScreen> {
     );
   }
 
-  /// The rows of the model box (obf-1249): the models the provider lists
-  /// that were not taken off, each with its x; one weak line while it
-  /// lists none, as the name is typed then.
-  List<DropdownMenuEntry<String>> _modelRows(AppLocalizations t) {
-    final offered = offeredAskModels(_listed, _removed);
-    if (offered.isEmpty) {
-      return [
-        DropdownMenuEntry(
-          value: '',
-          label: t.phoneAskModelsNone,
-          enabled: false,
-          labelWidget: Text(
-            t.phoneAskModelsNone,
-            key: const ValueKey('ask-model-none'),
-          ),
+  /// The row of setting badges over the question field (obf-1346): the
+  /// model asked, whose tap opens the list to pick another, and whether
+  /// Ask may change the Notes, switched with one tap; both still while a
+  /// question is asked. Under them, while changes are on with an
+  /// OpenAI-compatible provider, that a local model needs a larger
+  /// context (obf-1288).
+  Widget _settings(AppLocalizations t, {required bool asking}) {
+    final theme = Theme.of(context);
+    final provider = _provider;
+    final model = provider?.model ?? '';
+    final changes = _mayChange;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          key: const ValueKey('ask-badges'),
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            // The Ask widget's tip (obf-1337) follows the model's.
+            Spotlight(
+              id: 'ask-widget',
+              child: Spotlight(
+                id: 'ask-model',
+                child: SettingBadge(
+                  key: const ValueKey('ask-model'),
+                  setting: t.phoneAskBotModel,
+                  icon: askModelIcon,
+                  value: model.isEmpty ? t.phoneAskModelNoneYet : model,
+                  dropDown: true,
+                  onTap: asking ? null : (_) => unawaited(_openModels()),
+                ),
+              ),
+            ),
+            SettingBadge(
+              key: const ValueKey('ask-changes'),
+              setting: t.phoneAskChanges,
+              icon: askChangesIcon,
+              value: changes ? t.settingOn : t.settingOff,
+              valueIcon: switchIcon(changes),
+              onTap: asking ? null : (_) => unawaited(_toggleChanges()),
+            ),
+          ],
         ),
-      ];
-    }
-    return [
-      for (final model in offered)
-        DropdownMenuEntry(
-          value: model,
-          label: model,
-          // The row is one node for a screen reader, which offers the x
-          // as its action.
-          labelWidget: Semantics(
-            customSemanticsActions: {
-              CustomSemanticsAction(label: t.phoneAskModelRemove(model)): () =>
-                  unawaited(_removeModel(model)),
-            },
-            child: Text(
-              model,
-              key: ValueKey('ask-model-row-$model'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+        if (changes && provider?.protocol == AskProtocol.openai) ...[
+          const SizedBox(height: 4),
+          Text(
+            t.phoneAskBotChangesContext,
+            key: const ValueKey('ask-changes-context'),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          trailingIcon: ExcludeSemantics(
-            child: IconButton(
-              key: ValueKey('ask-model-remove-$model'),
-              tooltip: t.phoneAskModelRemove(model),
-              icon: const Icon(Icons.close),
-              onPressed: () => unawaited(_removeModel(model)),
-            ),
-          ),
-        ),
-    ];
+        ],
+      ],
+    );
   }
 
   /// The question asked, at the end of the thread, with its status line
@@ -1699,3 +1683,141 @@ class AskQuestionBubble extends StatelessWidget {
         t.phoneAskUnreadyFix,
       ),
     };
+
+/// The model badge's list (obf-1249, obf-1346): [offered], followed
+/// while it is open, the one [asked] marked, a tap picking it; each with
+/// its x, which takes it off through [onRemove], for a screen reader the
+/// row's action; one weak line while the provider lists none. Under them
+/// "Other model…", a name typed and sent picking it.
+class _AskModels extends StatefulWidget {
+  final ValueListenable<List<String>> offered;
+  final String asked;
+  final void Function(String model) onRemove;
+
+  const _AskModels({
+    required this.offered,
+    required this.asked,
+    required this.onRemove,
+  });
+
+  @override
+  State<_AskModels> createState() => _AskModelsState();
+}
+
+class _AskModelsState extends State<_AskModels> {
+  final _other = TextEditingController();
+
+  @override
+  void dispose() {
+    _other.dispose();
+    super.dispose();
+  }
+
+  void _typed(String name) {
+    if (name.trim().isEmpty) return;
+    Navigator.of(context).pop(name.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final theme = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ValueListenableBuilder(
+          valueListenable: widget.offered,
+          builder: (context, offered, _) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (offered.isEmpty)
+                Text(
+                  t.phoneAskModelsNone,
+                  key: const ValueKey('ask-model-none'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              for (final model in offered) _row(t, theme, model),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          key: const ValueKey('ask-model-other'),
+          controller: _other,
+          autocorrect: false,
+          enableSuggestions: false,
+          textInputAction: TextInputAction.done,
+          onSubmitted: _typed,
+          decoration: InputDecoration(
+            labelText: t.phoneAskModelOther,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// One model of the list, with its x.
+  Widget _row(AppLocalizations t, ThemeData theme, String model) {
+    final asked = model == widget.asked;
+    return Row(
+      key: ValueKey('ask-model-entry-$model'),
+      children: [
+        Expanded(
+          // The row is one node for a screen reader, which offers the x
+          // as its action.
+          child: Semantics(
+            container: true,
+            selected: asked,
+            customSemanticsActions: {
+              CustomSemanticsAction(label: t.phoneAskModelRemove(model)): () =>
+                  widget.onRemove(model),
+            },
+            child: InkWell(
+              onTap: () => Navigator.of(context).pop(model),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Row(
+                  children: [
+                    // The model asked, marked.
+                    SizedBox(
+                      width: 32,
+                      child: asked
+                          ? Icon(
+                              Icons.check,
+                              key: const ValueKey('ask-model-asked'),
+                              size: 20,
+                              color: theme.colorScheme.primary,
+                            )
+                          : null,
+                    ),
+                    Expanded(
+                      child: Text(
+                        model,
+                        key: ValueKey('ask-model-row-$model'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        ExcludeSemantics(
+          child: IconButton(
+            key: ValueKey('ask-model-remove-$model'),
+            tooltip: t.phoneAskModelRemove(model),
+            icon: const Icon(Icons.close),
+            onPressed: () => widget.onRemove(model),
+          ),
+        ),
+      ],
+    );
+  }
+}

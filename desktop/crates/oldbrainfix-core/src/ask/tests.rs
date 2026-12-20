@@ -1546,3 +1546,107 @@ fn the_web_gets_the_models_and_follows_no_redirect() -> TestResult {
     }
     Ok(())
 }
+
+/// The names of the tools a request `body` offers, in either protocol.
+fn offered(body: &Value) -> Vec<String> {
+    body["tools"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|t| t["name"].as_str().or(t["function"]["name"].as_str()))
+        .map(String::from)
+        .collect()
+}
+
+#[test]
+fn a_conversation_that_may_not_change_tells_the_read_prompt_and_offers_no_change_tool() -> TestResult
+{
+    let changes = ["file_note", "add_area", "add_topic", "edit_note"];
+    for provider in [anthropic(), openai("")] {
+        let anthropic = provider.protocol == Protocol::Anthropic;
+        let system = |body: &Value| {
+            if anthropic {
+                body["system"][0]["text"].clone()
+            } else {
+                body["messages"][0]["content"].clone()
+            }
+        };
+        // On by default, as the desktop's Ask always changed Notes.
+        let changing = Conversation::new(provider.clone(), &[], "Q", "now");
+        assert!(changing.may_change());
+        let body: Value = serde_json::from_str(&changing.request().body)?;
+        assert_eq!(system(&body), SYSTEM);
+        let all = offered(&body);
+        for name in changes {
+            assert!(all.iter().any(|n| n == name), "{name}");
+        }
+        let reading = Conversation::new(provider, &[], "Q", "now").changing(false);
+        assert!(!reading.may_change());
+        let body: Value = serde_json::from_str(&reading.request().body)?;
+        assert_eq!(system(&body), READ_SYSTEM);
+        let read = offered(&body);
+        for name in changes {
+            assert!(!read.iter().any(|n| n == name), "{name}");
+        }
+        // Every tool that reads stays offered.
+        let kept: Vec<&String> = all
+            .iter()
+            .filter(|n| !changes.contains(&n.as_str()))
+            .collect();
+        assert_eq!(read.iter().collect::<Vec<_>>(), kept);
+    }
+    Ok(())
+}
+
+#[test]
+fn a_change_tool_called_while_ask_may_not_change_is_refused_and_opens_no_ai_task() -> TestResult {
+    let store = store();
+    let note = Notes::new(&store).capture("Dentist on Friday", None, None)?;
+    let area = Places::new(&store).add_area("Health")?;
+    let fake = Fake::new(vec![
+        tool_use("file_note", json!({"id": note.id, "place": area.id})),
+        end_turn("I may only read."),
+    ]);
+    let mut conversation =
+        Conversation::new(anthropic(), &[], "Sort what's new", "2026-01-01 10:00").changing(false);
+    let asked = store
+        .ask(&mut conversation, &fake, &utc)
+        .map_err(|e| crate::Error::Invalid(e.to_string()))?;
+    assert_eq!(asked.task, None);
+    assert_eq!(store.ai_task()?, None);
+    let logged = Notes::new(&store).by_id(&note.id)?;
+    assert_eq!(logged.ok_or("the Note")?.place, None);
+    // The model is told there is no such tool.
+    let bodies = fake.bodies();
+    let output = &bodies[1]["messages"][2]["content"][0];
+    assert_eq!(output["is_error"], true);
+    assert!(
+        output["content"]
+            .as_str()
+            .is_some_and(|t| t.contains("no tool file_note")),
+        "{output}"
+    );
+    Ok(())
+}
+
+#[test]
+fn changes_of_the_ask_panel_are_on_until_switched_off_on_this_device_only() -> TestResult {
+    let store = store();
+    assert!(store.ask_may_change()?);
+    assert!(store.local_setting(MAY_CHANGE_KEY)?.is_none());
+    store.set_ask_may_change(false)?;
+    assert!(!store.ask_may_change()?);
+    assert_eq!(
+        store.local_setting(MAY_CHANGE_KEY)?.as_deref(),
+        Some("false")
+    );
+    // A local setting: in no entry, so never synced.
+    for entry in store.all_entries()? {
+        let row = format!("{} {} {:?}", entry.entity, entry.field, entry.value);
+        assert!(!row.contains("mayChange"), "{row}");
+    }
+    store.set_ask_may_change(true)?;
+    assert!(store.ask_may_change()?);
+    assert!(store.local_setting(MAY_CHANGE_KEY)?.is_none());
+    Ok(())
+}

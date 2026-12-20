@@ -13,7 +13,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - An Ask widget opens Ask with one tap, on Android and as a Capture widget choice and control on the iPhone. ([obf-1337](https://github.com/paxel/oldbrainfix/issues/673))
 - Longer Snooze choices in the Settings, up to 8 h, so a Routine put off until evening needs no snooze every hour. ([obf-1339](https://github.com/paxel/oldbrainfix/issues/675))
 - Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now. ([obf-1323](https://github.com/paxel/oldbrainfix/issues/654))
-- The compendium shows pictures of the phone and desktop screens it describes, light and dark. ([obf-1344](https://github.com/paxel/oldbrainfix/issues/680))
 
 ### Changed
 
@@ -28,6 +27,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - The user guide, the Compendium and the install page are written in plain words for every reader, each app term linked to the glossary. ([obf-1335](https://github.com/paxel/oldbrainfix/issues/671))
 - Ask reads a feature's Compendium section when the guide's box does not answer a question about the app in enough detail. ([obf-1336](https://github.com/paxel/oldbrainfix/issues/672))
 - Show ticks, Hidden from AI, Favourite and the Frog badge switch with one tap, without a dialog. ([obf-1347](https://github.com/paxel/oldbrainfix/issues/683))
+- Ask picks its model and turns changes to your Notes on or off with two badges above the question; the desktop gets the switch too. ([obf-1346](https://github.com/paxel/oldbrainfix/issues/682))
+- The compendium shows pictures of the phone and desktop screens it describes, light and dark. ([obf-1344](https://github.com/paxel/oldbrainfix/issues/680))
 
 ### Fixed
 

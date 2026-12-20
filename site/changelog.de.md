@@ -12,7 +12,6 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Ein Widget „Fragen“ öffnet Fragen mit einem Tipp, unter Android und auf dem iPhone als Wahl im Widget „Erfassen“ und im Kontrollzentrum. ([obf-1337](https://github.com/paxel/oldbrainfix/issues/673))
 - Längere Später-Zeiten in den Einstellungen, bis 8 Std., so braucht eine auf den Abend verschobene Routine kein Später jede Stunde. ([obf-1339](https://github.com/paxel/oldbrainfix/issues/675))
 - Mails, die du an ein eigenes Postfach weiterleitest, kommen als Notizen in den Bereich „Mail“, abgeholt im Hintergrund und mit „Jetzt abholen“. ([obf-1323](https://github.com/paxel/oldbrainfix/issues/654))
-- Das Kompendium zeigt Bilder der Handy- und Desktop-Bildschirme, die es beschreibt, hell und dunkel. ([obf-1344](https://github.com/paxel/oldbrainfix/issues/680))
 
 ### Geändert
 
@@ -27,6 +26,8 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Anleitung, Kompendium und die Seite Installieren sind in klaren Worten für alle geschrieben, jeder Begriff der App mit dem Glossar verlinkt. ([obf-1335](https://github.com/paxel/oldbrainfix/issues/671))
 - Fragen liest den Abschnitt des Kompendiums zu einer Funktion, wenn ihr Kasten der Anleitung eine Frage zur App nicht genau genug beantwortet. ([obf-1336](https://github.com/paxel/oldbrainfix/issues/672))
 - Ticks zeigen, Vor KI verborgen, Favorit und die Frosch-Plakette schalten mit einem Tippen um, ohne Dialog. ([obf-1347](https://github.com/paxel/oldbrainfix/issues/683))
+- Fragen wählt sein Modell und schaltet Änderungen an deinen Notizen mit zwei Plaketten über der Frage ein oder aus; auch der Desktop bekommt den Schalter. ([obf-1346](https://github.com/paxel/oldbrainfix/issues/682))
+- Das Kompendium zeigt Bilder der Handy- und Desktop-Bildschirme, die es beschreibt, hell und dunkel. ([obf-1344](https://github.com/paxel/oldbrainfix/issues/680))
 
 ### Behoben
 

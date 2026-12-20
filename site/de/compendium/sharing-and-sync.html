@@ -1010,9 +1010,11 @@
 <h3>Auf dem Handy</h3>
 <p>
   Fragen erledigt sie (siehe <a href="../guide/desktop-app.html#zu-deinen-notizen-fragen">Zu deinen
-  Notizen fragen</a>), sobald <strong>Fragen darf deine Notizen ändern</strong> unter ⚙ auf der Seite
-  Fragen eingeschaltet ist. Der Schalter gilt nur für dieses Handy und ist zuerst aus. Ausgeschaltet
-  liest Fragen nur.
+  Notizen fragen</a>), solange die Plakette der Änderungen über dem Fragefeld der Seite Fragen Ein
+  zeigt. Ein Tipp schaltet sie ein oder aus. Sie gilt nur für dieses Handy und ist zuerst aus.
+  Ausgeschaltet liest Fragen nur. Mit einem OpenAI-kompatiblen Anbieter sagt eine Zeile unter der
+  Plakette, dass Änderungen einen Kontext von 8192 Token oder mehr brauchen: Starte Ollama mit
+  <code>OLLAMA_CONTEXT_LENGTH=8192</code>.
 </p>
 <p>
   Das Modell darf dann Notizen und Abschnitte ändern, wo Notizen abgelegt sind, Zusammenführungen, den
@@ -1022,7 +1024,7 @@
   nicht in den Listen, den Alarmen oder beim automatischen Ausfüllen, auch nicht in dem, was es
   abgleicht oder sendet. <strong>Änderungen von Fragen warten auf deine Prüfung</strong> auf der Seite
   Fragen sagt das, und <strong>Prüfen</strong> listet sie, ein Passwort und ein Einmalcode verdeckt.
-  Der Hinweis bleibt, solange Änderungen warten, auch nachdem du den Schalter wieder ausgeschaltet
+  Der Hinweis bleibt, solange Änderungen warten, auch nachdem du die Plakette wieder ausgeschaltet
   hast. <strong>Annehmen</strong> behält sie; <strong>Ablehnen</strong> verwirft sie.
 </p>
 <h3>Auf dem Desktop</h3>

@@ -21,10 +21,13 @@
 //! review. The thread stays until Start over (obf-1228, ADR 0051): kept
 //! on this Device after each answer, Keep as Note and Add to Note…, it
 //! comes back when the list shows the panel again, also after a restart.
-//! Beside the question field a box names the model asked: typed into, or
-//! picked from the models the provider lists, each with an x that takes
-//! it off the list on this computer, it is the provider's model from then
-//! on, which the AI settings show too (obf-1249, ADR 0081). New chat
+//! Left of the question field two setting badges (obf-1346): the model
+//! asked, whose list offers the models the provider lists, each with an
+//! x that takes it off the list on this computer, and "Other model…" to
+//! type one; the one picked is the provider's model from then on, which
+//! the AI settings show too (obf-1249, ADR 0081). Changes, on until
+//! switched off with one click, lets the model change the Notes; off, it
+//! only reads. New chat
 //! keeps the thread among the earlier chats and leaves an empty one, and
 //! Chats lists them, the one left last first, by their first questions,
 //! to open one again (obf-1232, ADR 0082).
@@ -45,6 +48,7 @@ use crate::app::{self, REPORT_MAIL, embossed, name_field};
 use crate::design;
 use crate::icons;
 use crate::l10n::L10n;
+use crate::setting_badges::{BadgeValue, badge, switch_icon};
 use crate::text_marks_view::{self, BoxLook};
 use crate::theme::{self, Tones};
 
@@ -80,12 +84,9 @@ pub struct AskPanel {
     /// Whether Down went past what was typed to the empty field under it
     /// (obf-1231).
     pub blank: bool,
-    /// What the model box holds (obf-1249): the model asked, or what is
-    /// typed into it until it is taken.
-    pub model: String,
-    /// Whether the model box was typed into since it showed the model
-    /// asked: a model taken off the list comes back once typed.
-    pub model_typed: bool,
+    /// What is typed into "Other model…" at the end of the model badge's
+    /// list (obf-1346), kept until Enter takes it.
+    pub other_model: String,
     /// The models the provider listed, in its order, none while it
     /// listed none (obf-1249).
     pub listed: Vec<String>,
@@ -268,6 +269,9 @@ pub enum AskAsked {
     OpenNote(String),
     /// Makes the model picked or typed the one asked (obf-1249).
     Model(String),
+    /// Lets the model change the Notes, or only read, the Changes badge
+    /// (obf-1346).
+    MayChange(bool),
     /// Takes a model off the list the provider offers (obf-1249).
     RemoveModel(String),
     /// Shows the review of the AI Task.
@@ -286,6 +290,8 @@ pub struct PanelShown<'a> {
     pub task_waits: bool,
     /// Whether its review may show: the AI port is closed.
     pub reviews: bool,
+    /// Whether the model may change the Notes (obf-1346).
+    pub may_change: bool,
 }
 
 /// Why a question was not answered, how to fix it, and what the
@@ -393,7 +399,7 @@ pub fn page(
     // thread takes the room left above it.
     ui.with_layout(Layout::bottom_up(Align::LEFT), |ui| {
         ui.add_space(8.0);
-        field_rows(ui, t, panel, provider, asked);
+        field_rows(ui, (t, tones), panel, (provider, shown.may_change), asked);
         ui.add_space(6.0);
         ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
             thread(ui, t, tones, panel, provider, asked);
@@ -401,39 +407,33 @@ pub fn page(
     });
 }
 
-/// How wide the model box is beside the question field (obf-1249).
-const MODEL_WIDTH: f32 = 180.0;
+/// How wide the model badge's list is at least (obf-1346).
+const MODELS_WIDTH: f32 = 260.0;
 
-/// How tall the model box's list grows before it scrolls: a provider
-/// such as OpenRouter lists hundreds (obf-1249).
-const MODELS_HEIGHT: f32 = 320.0;
+/// How tall the model badge's list grows before it scrolls: a provider
+/// such as OpenRouter lists hundreds (obf-1249); "Other model…" stays
+/// under it.
+const MODELS_HEIGHT: f32 = 280.0;
 
-/// The question field with the model box, Ask or Stop, New chat, Chats
-/// and Start over (obf-1232), and
+/// How many characters of a model's name its badge shows before "…",
+/// so a long name leaves the question field its room (obf-1346).
+const MODEL_CHARS: usize = 28;
+
+/// The model and Changes badges (obf-1346), the question field, Ask or
+/// Stop, New chat, Chats and Start over (obf-1232), and
 /// under it what the provider lacks while it cannot be asked (#317). Up
 /// in the empty field fetches the last question (#315).
 fn field_rows(
     ui: &mut Ui,
-    t: &L10n,
+    (t, tones): (&L10n, Tones),
     panel: &mut AskPanel,
-    provider: &Provider,
+    (provider, may_change): (&Provider, bool),
     asked: &mut Vec<AskAsked>,
 ) {
     let text = ui.visuals().text_color();
     let error = ui.visuals().error_fg_color;
     let asking = panel.asking.is_some();
-    // A model typed into the box is the one asked once Ask takes it
-    // (obf-1249).
-    let typed_model = panel.model.trim();
-    let unready = if panel.model_typed && !typed_model.is_empty() {
-        Provider {
-            model: typed_model.to_string(),
-            ..provider.clone()
-        }
-        .unready()
-    } else {
-        provider.unready()
-    };
+    let unready = provider.unready();
     let id = Id::unique("ask question");
     // Laid out from the bottom up: the line under the field comes first.
     // The field says what the provider lacks, and Ask waits (#317).
@@ -457,10 +457,11 @@ fn field_rows(
         }
     }
     ui.horizontal(|ui| {
-        let room = buttons_width(ui, t, panel).max(220.0)
-            + MODEL_WIDTH
-            + 24.0
-            + 2.0 * ui.spacing().item_spacing.x;
+        // The badges left of the field, greyed while a question is asked
+        // (obf-1346).
+        model_badge(ui, (t, tones), panel, provider, asked);
+        changes_badge(ui, (t, tones), asking, may_change, asked);
+        let room = buttons_width(ui, t, panel).max(220.0) + ui.spacing().item_spacing.x;
         let width = (ui.available_width() - room).max(160.0);
         // What is typed and its hint at the answers' size, content's
         // (obf-1229).
@@ -496,14 +497,11 @@ fn field_rows(
         let typed = !panel.question.trim().is_empty();
         let may = unready.is_none() && !asking && typed;
         let entered = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
-        model_box(ui, t, panel, provider, asked);
         if asking {
             if crate::alt_keys::button(ui, t.ask_stop(), text).clicked() {
                 asked.push(AskAsked::Stop);
             }
         } else if theme::main_action(ui, may, t.ask_button()) || (entered && may) {
-            // The model typed is the one asked (obf-1249).
-            take_model(panel, asked);
             asked.push(AskAsked::Ask);
         }
         // New chat and Start over as Start over always was; Chats while
@@ -535,8 +533,7 @@ const CHATS_WIDTH: f32 = 360.0;
 /// How tall Chats' list grows before it scrolls: it holds up to 50.
 const CHATS_HEIGHT: f32 = 400.0;
 
-/// How wide the buttons after the question field and the model box are
-/// together: Ask or Stop, and New chat, Chats and Start over where they
+/// How wide the buttons after the question field are together: Ask or Stop, and New chat, Chats and Start over where they
 /// show (obf-1232), so the field leaves them their room; the field
 /// leaves 220 points at least, as it did for Ask and Start over.
 fn buttons_width(ui: &Ui, t: &L10n, panel: &AskPanel) -> f32 {
@@ -587,57 +584,52 @@ fn chats_menu(ui: &mut Ui, t: &L10n, panel: &AskPanel, asked: &mut Vec<AskAsked>
     });
 }
 
-/// The model box beside the question field (obf-1249): the model asked,
-/// to be typed over, and beside it a button whose list offers the models
-/// the provider listed that were not taken off, each with an x that
-/// takes it off; one weak line while it lists none, as the name is typed
-/// then. A row picked, or the name typed once Enter or another place
-/// takes the keyboard, is the model asked from then on. The question
-/// field keeps Up, Down and Enter; the box is greyed while a question is
-/// asked.
-fn model_box(
+/// The model badge left of the question field (obf-1346): the model
+/// asked, cut where it is long, with ▾; its click opens a list of the
+/// models the provider listed that were not taken off (obf-1249), the
+/// one asked marked, each picked by a click and with an x that takes it
+/// off, one weak line while it lists none, and last "Other model…",
+/// whose name Enter takes. Greyed while a question is asked.
+fn model_badge(
     ui: &mut Ui,
-    t: &L10n,
+    look: (&L10n, Tones),
     panel: &mut AskPanel,
     provider: &Provider,
     asked: &mut Vec<AskAsked>,
 ) {
-    let text = ui.visuals().text_color();
+    let t = look.0;
     let weak = ui.visuals().weak_text_color();
     let asking = panel.asking.is_some();
-    let id = Id::unique("ask model");
-    // Not typed into, it shows the model asked, also one changed in the
-    // AI settings.
-    if !panel.model_typed && !ui.memory(|m| m.has_focus(id)) && panel.model != provider.model {
-        panel.model = provider.model.clone();
-    }
-    let edit = ui.add_enabled(
-        !asking,
-        theme::field(ui, &mut panel.model)
-            .id(id)
-            .hint_text(t.ask_model())
-            .text_color(text)
-            .desired_width(MODEL_WIDTH),
-    );
-    name_field(ui, &edit, t.ask_model());
-    if edit.changed() {
-        panel.model_typed = true;
-    }
-    if edit.lost_focus() {
-        take_model(panel, asked);
-    }
-    let models = t.desk_ask_models();
-    let list = app::step_button(ui, (icons::ARROW_DROP_DOWN, models, models), !asking, text);
-    let whole = edit.rect.union(list.rect);
-    crate::spotlight::anchor(ui, "ask-model", whole);
-    // A question asked closes the list, as it greys the box.
+    let model = provider.model.trim();
+    let shown = if model.is_empty() {
+        t.desk_ask_model_none().to_string()
+    } else if model.chars().count() > MODEL_CHARS {
+        let cut: String = model.chars().take(MODEL_CHARS.saturating_sub(1)).collect();
+        format!("{cut}…")
+    } else {
+        model.to_string()
+    };
+    let value = Some(BadgeValue::Choice(&shown));
+    let icon = (icons::ASK_MODEL, None);
+    let model_badge = ui
+        .add_enabled_ui(!asking, |ui| {
+            badge(ui, look, icon, t.ask_model(), value, true)
+        })
+        .inner;
+    // The whole name where the badge cuts it.
+    let model_badge = if !model.is_empty() && shown != model {
+        model_badge.on_hover_text(model)
+    } else {
+        model_badge
+    };
+    crate::spotlight::anchor(ui, "ask-model", model_badge.rect);
+    // A question asked closes the list, as it greys the badge.
     if asking {
-        egui::Popup::close_id(ui.ctx(), egui::Popup::default_response_id(&list));
+        egui::Popup::close_id(ui.ctx(), egui::Popup::default_response_id(&model_badge));
     }
-    egui::Popup::menu(&list)
-        .anchor(whole)
-        .width(whole.width())
-        .accessible_name(models)
+    egui::Popup::menu(&model_badge)
+        .width(MODELS_WIDTH.max(model_badge.rect.width()))
+        .accessible_name(t.desk_ask_models())
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .show(|ui| {
             let offered = offered_models(&panel.listed, &panel.removed);
@@ -646,16 +638,16 @@ fn model_box(
             }
             egui::ScrollArea::vertical()
                 .max_height(MODELS_HEIGHT)
-                .show(ui, |ui| model_rows(ui, t, panel, provider, offered, asked));
+                .show(ui, |ui| model_rows(ui, t, provider, offered, asked));
+            other_model(ui, t, panel, asked);
         });
 }
 
-/// The rows of the model box's list (obf-1249): each model `offered`,
+/// The rows of the model badge's list (obf-1249): each model `offered`,
 /// the one asked marked, picked by a click, with its x.
 fn model_rows(
     ui: &mut Ui,
     t: &L10n,
-    panel: &mut AskPanel,
     provider: &Provider,
     offered: Vec<String>,
     asked: &mut Vec<AskAsked>,
@@ -670,8 +662,6 @@ fn model_rows(
             )
             .min_size(egui::vec2(room, 0.0));
             if crate::alt_keys::add(ui, row, model.as_str(), text).clicked() {
-                panel.model = model.clone();
-                panel.model_typed = false;
                 asked.push(AskAsked::Model(model.clone()));
                 ui.close();
             }
@@ -683,15 +673,50 @@ fn model_rows(
     }
 }
 
-/// Takes the name typed into the model box as the model asked
-/// (obf-1249); an empty box shows the model asked again.
-fn take_model(panel: &mut AskPanel, asked: &mut Vec<AskAsked>) {
-    if !std::mem::take(&mut panel.model_typed) {
-        return;
-    }
-    let model = panel.model.trim();
-    if !model.is_empty() {
+/// "Other model…" at the end of the model badge's list (obf-1346): a
+/// name typed is the model asked once Enter takes it, and the list
+/// closes; what is typed stays until then, also with the list closed.
+fn other_model(ui: &mut Ui, t: &L10n, panel: &mut AskPanel, asked: &mut Vec<AskAsked>) {
+    let text = ui.visuals().text_color();
+    let id = Id::unique("ask other model");
+    let edit = ui.add(
+        theme::field(ui, &mut panel.other_model)
+            .id(id)
+            .hint_text(t.desk_ask_other_model())
+            .text_color(text)
+            .desired_width(ui.available_width()),
+    );
+    name_field(ui, &edit, t.desk_ask_other_model());
+    let model = panel.other_model.trim();
+    if edit.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) && !model.is_empty() {
         asked.push(AskAsked::Model(model.to_string()));
+        panel.other_model.clear();
+        ui.close();
+    }
+}
+
+/// The Changes badge left of the question field (obf-1346): On or Off as
+/// the switch, one click switching it, greyed while a question is asked.
+/// Off, the model only reads.
+fn changes_badge(
+    ui: &mut Ui,
+    look: (&L10n, Tones),
+    asking: bool,
+    may_change: bool,
+    asked: &mut Vec<AskAsked>,
+) {
+    let t = look.0;
+    let value = if may_change {
+        t.setting_on()
+    } else {
+        t.setting_off()
+    };
+    let value = Some(BadgeValue::Icon(switch_icon(may_change), value));
+    let icon = (icons::ASK_CHANGES, None);
+    let setting = t.desk_ask_changes();
+    let changes = ui.add_enabled_ui(!asking, |ui| badge(ui, look, icon, setting, value, true));
+    if changes.inner.clicked() {
+        asked.push(AskAsked::MayChange(!may_change));
     }
 }
 

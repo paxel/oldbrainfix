@@ -1282,6 +1282,20 @@ pub fn is_tool(name: &str) -> bool {
         .any(|t| t.get("name").and_then(Value::as_str) == Some(name))
 }
 
+/// Whether the Ask panel's tool `name` changes the Notes (obf-1346): one
+/// of [`ASK_TOOLS`] that neither only reads nor is of the phone's read
+/// set ([`READ_TOOLS`]). While the user lets Ask change nothing, it is not
+/// offered, and a call of it is refused.
+pub fn ask_changes(name: &str) -> bool {
+    ASK_TOOLS.contains(&name) && !(reads_only(name) || READ_TOOLS.contains(&name))
+}
+
+/// The output of a call refused because there is no tool `name`, as
+/// [`Store::ask_tool_in`] says it (obf-1346).
+pub fn no_tool(name: &str) -> ToolOutput {
+    ToolOutput::failed(&format!("no tool {name}"))
+}
+
 /// Whether the tool `name` only reads.
 fn reads_only(name: &str) -> bool {
     tools().iter().any(|t| {
@@ -1802,7 +1816,7 @@ impl Store {
         language: &str,
     ) -> Result<ToolOutput> {
         if !ASK_TOOLS.contains(&name) {
-            return Ok(ToolOutput::failed(&format!("no tool {name}")));
+            return Ok(no_tool(name));
         }
         if reads_only(name) || READ_TOOLS.contains(&name) {
             let done = self.for_ai(|| self.ask_read(name, args, wall, language));

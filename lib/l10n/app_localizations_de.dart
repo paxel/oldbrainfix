@@ -7841,15 +7841,17 @@ class AppLocalizationsDe extends AppLocalizations {
       'Aus bittet das Modell, ohne vorheriges Nachdenken zu antworten. Ein Modell, das immer nachdenkt, etwa qwen3:4b, denkt trotzdem nach.';
 
   @override
-  String get phoneAskBotChanges => 'Fragen darf deine Notizen ändern';
-
-  @override
-  String get phoneAskBotChangesDetail =>
-      'Aus liest Fragen nur. An darf das Modell Notizen, Bereiche und Themen, Routinen und Erinnerungen, Zugänge und Favoriten ändern, wenn du es darum bittest; nichts wird behalten, bevor du es auf der Fragen-Seite annimmst. Es sendet, teilt und ändert keine Einstellungen und hakt nichts ab.';
-
-  @override
   String get phoneAskBotChangesContext =>
       'Änderungen brauchen einen Kontext von 8192 Token oder mehr. Starte Ollama mit OLLAMA_CONTEXT_LENGTH=8192: sein Standard von 4096 schneidet die Anfrage ab, und das Modell erledigt dann nichts.';
+
+  @override
+  String get phoneAskChanges => 'Änderungen';
+
+  @override
+  String get phoneAskModelOther => 'Anderes Modell …';
+
+  @override
+  String get phoneAskModelNoneYet => 'Keins';
 
   @override
   String get phoneAskChangesWaiting =>

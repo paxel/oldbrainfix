@@ -24,7 +24,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::Result;
-use crate::ai_tools::{ToolContent, ToolOutput, ask_tools};
+use crate::ai_tools::{ToolContent, ToolOutput, ask_changes, ask_tools, no_tool};
 use crate::app_link::{self, AppLink};
 use crate::markdown::{self, Span, SpanKind};
 use crate::schedule::WallClock;
@@ -52,6 +52,10 @@ pub const ON_KEY: &str = "ask:on";
 /// names; absent for none.
 pub const ANTHROPIC_REMOVED_KEY: &str = "ask:anthropic:removed";
 pub const OPENAI_REMOVED_KEY: &str = "ask:openai:removed";
+/// The local setting "Changes" of the Ask panel (obf-1346), whether Ask
+/// may change the Notes: `false` while off; absent, the default, is on,
+/// as the desktop's Ask changed Notes before the switch came.
+pub const MAY_CHANGE_KEY: &str = "ask:mayChange";
 
 /// Where Anthropic's Messages API is, its version, and the model asked
 /// while the user names none.
@@ -98,7 +102,8 @@ Answer in the language of the question. Change something only when the user asks
 
 /// What the phone's Ask tells its model (ADR 0063), whose tools only
 /// read ([`crate::ai_tools::READ_TOOLS`]): the twin of the Dart core's,
-/// word for word, which the cross-core fixtures check.
+/// word for word, which the cross-core fixtures check. The Ask panel
+/// tells it too while Changes is off (obf-1346).
 pub const READ_SYSTEM: &str = "You answer questions about the user's own Notes in Old Brain Fix, a memory aid, and about the app itself. First decide which of the two the question is about.
 A question about the app itself, such as \"What can you do for me?\" or how something works, is not about the Notes: never call find_notes for it. Call read_guide with {}, then with the page that fits, then with its box that fits; when that box does not answer in enough detail, call read_compendium with the same page and box. Answer briefly from the guide only, linking the box you used with the address read_guide gives.
 Do these steps for every other question, which is about the Notes:
@@ -357,6 +362,22 @@ impl Store {
                 thinks: self.ask_thinks()?,
             },
         })
+    }
+
+    /// Whether the Ask panel may change the Notes (obf-1346): on until
+    /// switched off. Off, its model is told [`READ_SYSTEM`] and offered
+    /// only the tools that read.
+    pub fn ask_may_change(&self) -> Result<bool> {
+        Ok(self.local_setting(MAY_CHANGE_KEY)?.as_deref() != Some("false"))
+    }
+
+    /// Switches "Changes" of the Ask panel on or off (obf-1346).
+    pub fn set_ask_may_change(&self, on: bool) -> Result<()> {
+        if on {
+            self.remove_local_setting(MAY_CHANGE_KEY)
+        } else {
+            self.set_local_setting(MAY_CHANGE_KEY, "false")
+        }
     }
 
     /// Keeps the protocol the Ask panel asks with; each keeps its own
@@ -817,6 +838,11 @@ pub struct Conversation {
     /// The language of the app, which `read_guide` reads the guide in
     /// (obf-1223); English unless [`Conversation::in_language`] says.
     language: String,
+    /// Whether the model may change the Notes (obf-1346): it is then told
+    /// [`SYSTEM`] and offered every tool of the panel; else
+    /// [`READ_SYSTEM`] and only the tools that read. On unless
+    /// [`Conversation::changing`] says.
+    may_change: bool,
     /// Whether the provider refused the request asking its model not to
     /// think, so that it is asked without (#318).
     no_thinking_refused: bool,
@@ -856,6 +882,7 @@ impl Conversation {
             told_empty: false,
             question: question.to_string(),
             language: "en".to_string(),
+            may_change: true,
             no_thinking_refused: false,
         }
     }
@@ -867,8 +894,37 @@ impl Conversation {
         self
     }
 
+    /// The conversation whose model may change the Notes, or only reads
+    /// while `may_change` is false (obf-1346).
+    pub fn changing(mut self, may_change: bool) -> Self {
+        self.may_change = may_change;
+        self
+    }
+
     pub fn provider(&self) -> &Provider {
         &self.provider
+    }
+
+    /// Whether the model may change the Notes (obf-1346).
+    pub fn may_change(&self) -> bool {
+        self.may_change
+    }
+
+    /// What the model is told: whether it may change or only reads
+    /// (obf-1346).
+    fn system(&self) -> &'static str {
+        if self.may_change { SYSTEM } else { READ_SYSTEM }
+    }
+
+    /// The tools offered: every tool of the panel, or only those that
+    /// read while the model may change nothing (obf-1346).
+    fn offered_tools(&self) -> Vec<Value> {
+        ask_tools()
+            .into_iter()
+            .filter(|t| {
+                self.may_change || !ask_changes(t.get("name").and_then(Value::as_str).unwrap_or(""))
+            })
+            .collect()
     }
 
     /// The language `read_guide` reads the guide in (obf-1223).
@@ -881,7 +937,8 @@ impl Conversation {
         let json_type = ("content-type".to_string(), "application/json".to_string());
         match self.provider.protocol {
             Protocol::Anthropic => {
-                let tools: Vec<Value> = ask_tools()
+                let tools: Vec<Value> = self
+                    .offered_tools()
                     .iter()
                     .map(|t| {
                         json!({
@@ -900,7 +957,7 @@ impl Conversation {
                     "model": self.provider.model.trim(),
                     "system": [{
                         "cache_control": {"type": "ephemeral"},
-                        "text": SYSTEM,
+                        "text": self.system(),
                         "type": "text",
                     }],
                     "thinking": {"type": "adaptive"},
@@ -917,7 +974,8 @@ impl Conversation {
                 }
             }
             Protocol::OpenAi => {
-                let tools: Vec<Value> = ask_tools()
+                let tools: Vec<Value> = self
+                    .offered_tools()
                     .iter()
                     .map(|t| {
                         json!({
@@ -930,7 +988,7 @@ impl Conversation {
                         })
                     })
                     .collect();
-                let mut messages = vec![json!({"role": "system", "content": SYSTEM})];
+                let mut messages = vec![json!({"role": "system", "content": self.system()})];
                 messages.extend(self.messages.iter().cloned());
                 let mut body = json!({
                     "messages": messages,
@@ -1447,11 +1505,12 @@ impl Store {
         let mut task = before.clone();
         let mut read: Vec<String> = Vec::new();
         let language = conversation.language().to_string();
+        let may_change = conversation.may_change();
         let answered = run(conversation, transport, |calls| {
             if !progress(read.len()) {
                 return None;
             }
-            let outputs = self.ask_calls(calls, wall, &mut task, &language);
+            let outputs = self.ask_calls(calls, wall, &mut task, (&language, may_change));
             for (call, output) in calls.iter().zip(&outputs) {
                 if let Some(id) = note_read(call, output)
                     && !read.iter().any(|r| r == id)
@@ -1475,17 +1534,22 @@ impl Store {
 
     /// The outputs of the tool `calls` of the Ask panel, in order
     /// ([`Store::ask_tool_in`]), the guide in `language`, a failure of the
-    /// store as an error output.
+    /// store as an error output. While the model may not change the Notes
+    /// (`may_change` false, obf-1346), a change tool called anyway is a
+    /// tool there is none of: nothing is written and no AI Task opens.
     pub fn ask_calls(
         &self,
         calls: &[ToolCall],
         wall: &WallClock,
         task: &mut Option<String>,
-        language: &str,
+        (language, may_change): (&str, bool),
     ) -> Vec<ToolOutput> {
         calls
             .iter()
             .map(|call| {
+                if !may_change && ask_changes(&call.name) {
+                    return no_tool(&call.name);
+                }
                 self.ask_tool_in(&call.name, &call.args, wall, task, language)
                     .unwrap_or_else(|e| ToolOutput {
                         content: vec![ToolContent::Text(e.to_string())],

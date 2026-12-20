@@ -11,9 +11,11 @@
 //! restart (obf-1231), each question at the right in a
 //! tinted bubble above its answer at the left (obf-1230); the thread stays on this Device
 //! until Start over, through other places, links and a restart
-//! (obf-1228). The model box beside the question field offers the
-//! models the provider lists, each with an x, and the model picked or
-//! typed is asked from then on and shown in the AI settings (obf-1249).
+//! (obf-1228). The model badge left of the question field offers the
+//! models the provider lists, each with an x, and "Other model…"; the
+//! model picked or typed is asked from then on and shown in the AI
+//! settings (obf-1249, obf-1346). The Changes badge beside it switches
+//! with one click; off, Ask only reads (obf-1346).
 //! New chat keeps the thread among the earlier chats, Chats lists them,
 //! the one left last first, and opens the one clicked, Start over leaves
 //! them, and neither shows while a question is asked (obf-1232).
@@ -39,7 +41,7 @@ use egui::accesskit::{Role, Toggled};
 use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use oldbrainfix_core::ask::{Protocol, Reply, Request, Transport};
+use oldbrainfix_core::ask::{Protocol, READ_SYSTEM, Reply, Request, SYSTEM, Transport};
 use oldbrainfix_core::{
     DeviceSettings, Notes, Places, SigningKey, Store, TextSize, ThemeChoice, parse_time,
 };
@@ -83,6 +85,16 @@ impl Fake {
 
     fn sent(&self) -> String {
         self.sent.lock().unwrap().concat()
+    }
+
+    /// The requests it was sent, read from JSON.
+    fn bodies(&self) -> Vec<Value> {
+        self.sent
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|b| serde_json::from_str(b).unwrap())
+            .collect()
     }
 }
 
@@ -617,6 +629,121 @@ fn a_change_the_model_makes_waits_for_its_review() -> TestResult {
         .click();
     harness.run();
     assert_eq!(harness.state().selection(), &Selection::AiReview);
+    Ok(())
+}
+
+/// The names of the tools a request `body` of Anthropic's offers.
+fn offered(body: &Value) -> Vec<String> {
+    body["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["name"].as_str().unwrap().to_string())
+        .collect()
+}
+
+/// The tools of Ask that change the Notes (obf-1346).
+const CHANGE_TOOLS: [&str; 4] = ["file_note", "add_area", "add_topic", "edit_note"];
+
+/// The Changes badge left of the question field is On at first; one
+/// click switches it, with no list or dialog, kept on this computer
+/// (obf-1346).
+#[test]
+fn the_changes_badge_switches_with_one_click_and_is_kept() -> TestResult {
+    let (store, _) = store()?;
+    let t = L10n::new("en");
+    let mut harness = harness(store, &Fake::default());
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    let on = t.setting_badge_label(t.desk_ask_changes(), t.setting_on());
+    let off = t.setting_badge_label(t.desk_ask_changes(), t.setting_off());
+    assert!(labelled(&harness, &on));
+    assert!(harness.state().store().ask_may_change()?);
+    harness.get_by_role_and_label(Role::Button, &on).click();
+    harness.run();
+    assert!(!harness.state().store().ask_may_change()?);
+    assert!(labelled(&harness, &off));
+    assert!(!labelled(&harness, &on));
+    assert_eq!(harness.state().page(), None);
+    // Shown again, it is still off.
+    harness.state_mut().select(Selection::Agenda);
+    harness.run();
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    assert!(labelled(&harness, &off));
+    harness.get_by_role_and_label(Role::Button, &off).click();
+    harness.run();
+    assert!(harness.state().store().ask_may_change()?);
+    assert!(labelled(&harness, &on));
+    Ok(())
+}
+
+/// With Changes off, Ask is told the prompt that only reads and offered
+/// no tool that changes; a change tool called anyway is refused and
+/// opens no AI Task, on the window's thread and off it (obf-1346).
+#[test]
+fn with_changes_off_ask_only_reads_and_a_change_is_refused() -> TestResult {
+    for off_thread in [false, true] {
+        let (store, passport) = store()?;
+        let area = Places::new(&store).add_area("Papers")?;
+        store.set_ask_may_change(false)?;
+        let fake = Fake::new(vec![
+            tool_use("file_note", json!({"id": passport, "place": area.id})),
+            end_turn("I can only read your Notes."),
+        ]);
+        let t = L10n::new("en");
+        let mut harness = harness(store, &fake);
+        if off_thread {
+            harness.state_mut().set_redraw(Arc::new(|| {}));
+            ask_off_thread(&mut harness, "Sort what's new");
+            until(&mut harness, |app| !app.ask_panel().exchanges.is_empty());
+        } else {
+            ask(&mut harness, "Sort what's new");
+        }
+        assert!(shows(&harness, "I can only read your Notes."));
+        assert_eq!(harness.state().store().ai_task()?, None);
+        assert!(!shows(&harness, t.ask_task_waits()));
+        let bodies = fake.bodies();
+        assert_eq!(bodies.len(), 2);
+        for body in &bodies {
+            assert_eq!(body["system"][0]["text"], READ_SYSTEM);
+            let tools = offered(body);
+            assert!(tools.iter().any(|n| n == "find_notes"));
+            for name in CHANGE_TOOLS {
+                assert!(!tools.iter().any(|n| n == name), "{name}");
+            }
+        }
+        // The model is told there is no such tool.
+        let output = &bodies[1]["messages"][2]["content"][0];
+        assert_eq!(output["is_error"], true);
+        assert!(
+            output["content"]
+                .as_str()
+                .is_some_and(|c| c.contains("no tool file_note")),
+            "{output}"
+        );
+    }
+    Ok(())
+}
+
+/// With Changes on, as at first, Ask is told it may change and offered
+/// the change tools (obf-1346).
+#[test]
+fn with_changes_on_ask_is_offered_the_change_tools() -> TestResult {
+    let (store, _) = store()?;
+    let fake = Fake::new(vec![
+        tool_use("find_notes", json!({"words": ["passport"]})),
+        end_turn("In the blue folder."),
+    ]);
+    let mut harness = harness(store, &fake);
+    ask(&mut harness, "Where is my passport?");
+    let bodies = fake.bodies();
+    let body = &bodies[0];
+    assert_eq!(body["system"][0]["text"], SYSTEM);
+    let tools = offered(body);
+    for name in CHANGE_TOOLS {
+        assert!(tools.iter().any(|n| n == name), "{name}");
+    }
     Ok(())
 }
 
@@ -2068,12 +2195,31 @@ fn ollama(model: &str) -> Result<Store, Box<dyn std::error::Error>> {
     Ok(store)
 }
 
-/// Opens the model box's list (obf-1249).
-fn open_models(harness: &mut Harness<'_, App>) {
+/// The model badge left of the question field, whatever model it
+/// names (obf-1346).
+fn model_badge<'a>(harness: &'a Harness<'_, App>) -> egui_kittest::Node<'a> {
     let t = L10n::new("en");
-    harness
-        .get_by_role_and_label(Role::Button, t.desk_ask_models())
-        .click();
+    let start = t.setting_badge_label(t.ask_model(), "");
+    match harness
+        .query_all_by(move |n| {
+            n.role() == Role::Button && n.label().is_some_and(|l| l.starts_with(&start))
+        })
+        .next()
+    {
+        Some(node) => node,
+        None => panic!("no model badge"),
+    }
+}
+
+/// What the model badge says to a screen reader for `model`.
+fn model_label(model: &str) -> String {
+    let t = L10n::new("en");
+    t.setting_badge_label(t.ask_model(), model)
+}
+
+/// Opens the model badge's list (obf-1249, obf-1346).
+fn open_models(harness: &mut Harness<'_, App>) {
+    model_badge(harness).click();
     harness.run();
 }
 
@@ -2090,12 +2236,12 @@ fn settings_model(harness: &mut Harness<'_, App>) -> Option<String> {
     value
 }
 
-/// The model box beside the question offers the models the provider
+/// The model badge left of the question offers the models the provider
 /// lists, without those taken off with their x; the one picked is asked
 /// from then on, shown in the AI settings, and the question field keeps
-/// Up and Down (obf-1249).
+/// Up and Down (obf-1249, obf-1346).
 #[test]
-fn the_model_box_offers_the_listed_models_and_the_one_picked_is_asked() -> TestResult {
+fn the_model_badge_offers_the_listed_models_and_the_one_picked_is_asked() -> TestResult {
     let store = ollama("qwen2.5:3b")?;
     let t = L10n::new("en");
     let answer = openai_answer("In the blue folder.");
@@ -2108,13 +2254,7 @@ fn the_model_box_offers_the_listed_models_and_the_one_picked_is_asked() -> TestR
     assert_eq!(harness.state().selection(), &Selection::Ask);
     // Listed once, as the panel shows.
     assert_eq!(fake.listed_at(), ["http://localhost:11434/v1/models"]);
-    assert_eq!(
-        field(&harness, t.ask_model())
-            .accesskit_node()
-            .value()
-            .as_deref(),
-        Some("qwen2.5:3b")
-    );
+    assert!(labelled(&harness, &model_label("qwen2.5:3b")));
     open_models(&mut harness);
     for model in LISTED {
         assert!(labelled(&harness, model), "{model}");
@@ -2136,13 +2276,7 @@ fn the_model_box_offers_the_listed_models_and_the_one_picked_is_asked() -> TestR
     harness.run();
     assert_eq!(harness.state().store().ask_provider()?.model, "qwen3:4b");
     assert!(!labelled(&harness, &t.desk_ask_model_remove("qwen3:4b")));
-    assert_eq!(
-        field(&harness, t.ask_model())
-            .accesskit_node()
-            .value()
-            .as_deref(),
-        Some("qwen3:4b")
-    );
+    assert!(labelled(&harness, &model_label("qwen3:4b")));
     // The next question goes to it.
     field(&harness, t.ask_hint()).click();
     harness.run();
@@ -2171,11 +2305,12 @@ fn the_model_box_offers_the_listed_models_and_the_one_picked_is_asked() -> TestR
     Ok(())
 }
 
-/// A provider that lists nothing leaves the box to be typed into; the
-/// name typed is the model asked once Enter takes it, not as it is typed,
-/// and a model taken off the list comes back once typed (obf-1249).
+/// A provider that lists nothing leaves "Other model…" at the end of
+/// the model badge's list to type into; the name typed is the model
+/// asked once Enter takes it, not as it is typed, and a model taken off
+/// the list comes back once typed (obf-1249, obf-1346).
 #[test]
-fn without_a_list_the_model_is_typed_and_enter_takes_it() -> TestResult {
+fn without_a_list_other_model_takes_the_name_typed_with_enter() -> TestResult {
     let store = ollama("")?;
     store.remove_ask_model("llama3.2:3b")?;
     let t = L10n::new("en");
@@ -2185,13 +2320,15 @@ fn without_a_list_the_model_is_typed_and_enter_takes_it() -> TestResult {
     harness.run();
     assert_eq!(fake.listed_at().len(), 1);
     assert!(shows(&harness, t.ask_unready_model()));
+    // No model yet: the badge says so.
+    assert!(labelled(&harness, &model_label(t.desk_ask_model_none())));
     open_models(&mut harness);
     assert!(shows(&harness, t.desk_ask_models_none()));
-    // A click into the box closes the list.
-    field(&harness, t.ask_model()).click();
+    field(&harness, t.desk_ask_other_model()).click();
     harness.run();
-    assert!(!shows(&harness, t.desk_ask_models_none()));
-    field(&harness, t.ask_model()).type_text("llama3.2:3b");
+    // A click into the field keeps the list open.
+    assert!(shows(&harness, t.desk_ask_models_none()));
+    field(&harness, t.desk_ask_other_model()).type_text("llama3.2:3b");
     harness.run();
     assert_eq!(harness.state().store().ask_provider()?.model, "");
     harness.key_press(Key::Enter);
@@ -2199,8 +2336,36 @@ fn without_a_list_the_model_is_typed_and_enter_takes_it() -> TestResult {
     assert_eq!(harness.state().store().ask_provider()?.model, "llama3.2:3b");
     assert!(harness.state().store().ask_models_removed()?.is_empty());
     assert!(!shows(&harness, t.ask_unready_model()));
+    // Taken, the list closes and the badge names it.
+    assert!(!shows(&harness, t.desk_ask_models_none()));
+    assert!(labelled(&harness, &model_label("llama3.2:3b")));
     // Not listed again for the same provider.
     assert_eq!(fake.listed_at().len(), 1);
+    Ok(())
+}
+
+/// "Other model…" at the end of a list the provider gave takes a name it
+/// does not list, and the list closes (obf-1346).
+#[test]
+fn other_model_takes_a_name_the_provider_does_not_list() -> TestResult {
+    let store = ollama("qwen2.5:3b")?;
+    let t = L10n::new("en");
+    let fake = Fake::default().listing(&LISTED);
+    let mut harness = harness(store, &fake);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    open_models(&mut harness);
+    assert!(labelled(&harness, "qwen3:4b"));
+    field(&harness, t.desk_ask_other_model()).click();
+    harness.run();
+    field(&harness, t.desk_ask_other_model()).type_text(" mistral:7b ");
+    harness.run();
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert_eq!(harness.state().store().ask_provider()?.model, "mistral:7b");
+    assert!(!labelled(&harness, "qwen3:4b"));
+    assert!(labelled(&harness, &model_label("mistral:7b")));
+    assert!(harness.state().ask_panel().other_model.is_empty());
     Ok(())
 }
 
@@ -2240,10 +2405,10 @@ fn openai_answer(text: &str) -> Value {
 }
 
 /// Off the window's thread, as the desktop lists, the models arrive
-/// once listed; a question asked closes the list and greys the box and
-/// its button until it is answered (obf-1249).
+/// once listed; a question asked closes the list and greys the model and
+/// Changes badges until it is answered (obf-1249, obf-1346).
 #[test]
-fn off_the_windows_thread_the_models_arrive_and_the_box_waits_while_asking() -> TestResult {
+fn off_the_windows_thread_the_models_arrive_and_the_badges_wait_while_asking() -> TestResult {
     let store = ollama("qwen2.5:3b")?;
     let t = L10n::new("en");
     let answer = openai_answer("In the blue folder.");
@@ -2283,24 +2448,17 @@ fn off_the_windows_thread_the_models_arrive_and_the_box_waits_while_asking() -> 
         Some("Where is my passport?")
     );
     assert!(!labelled(&harness, "qwen3:4b"));
-    assert!(
-        field(&harness, t.ask_model())
-            .accesskit_node()
-            .is_disabled()
-    );
+    assert!(model_badge(&harness).accesskit_node().is_disabled());
+    let changes = t.setting_badge_label(t.desk_ask_changes(), t.setting_on());
     assert!(
         harness
-            .get_by_role_and_label(Role::Button, t.desk_ask_models())
+            .get_by_role_and_label(Role::Button, &changes)
             .accesskit_node()
             .is_disabled()
     );
     open.send(())?;
     until(&mut harness, |app| !app.ask_panel().exchanges.is_empty());
-    assert!(
-        !field(&harness, t.ask_model())
-            .accesskit_node()
-            .is_disabled()
-    );
+    assert!(!model_badge(&harness).accesskit_node().is_disabled());
     assert_eq!(harness.state().ask_panel().exchanges[0].model, "qwen2.5:3b");
     Ok(())
 }

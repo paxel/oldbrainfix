@@ -16,9 +16,9 @@ import 'system_bars.dart';
 /// URL of an OpenAI-compatible provider with its error under it, the
 /// model, the API key hidden as it is typed with a button that shows it,
 /// and that the key stays on this phone; for an OpenAI-compatible
-/// provider "Let the model think" (#318), and for every provider "Let Ask
-/// change your Notes", off at first (obf-1288). What is typed is kept at once
-/// for Ask and, a moment later and on leaving, in the phone's secure
+/// provider "Let the model think" (#318); whether Ask may change the
+/// Notes is a badge of the Ask page (obf-1346). What is typed is kept at
+/// once for Ask and, a moment later and on leaving, in the phone's secure
 /// storage; one the storage did not keep is announced at the top.
 class AskBotScreen extends StatefulWidget {
   final AskBotStore bot;
@@ -134,11 +134,6 @@ class _AskBotScreenState extends State<AskBotScreen> {
         ),
       ),
     );
-  }
-
-  void _allowChanges(bool on) {
-    final bot = _bot;
-    if (bot != null) _changed(bot.withProvider(_entered(bot)).allowChanges(on));
   }
 
   /// Keeps the entry in the secure storage; one it did not keep is
@@ -269,23 +264,6 @@ class _AskBotScreenState extends State<AskBotScreen> {
                     subtitle: Text(t.phoneAskBotThinksDetail, style: weak),
                     value: bot.openai.thinks,
                     onChanged: _think,
-                  ),
-                ],
-                const SizedBox(height: 8),
-                SwitchBelow(
-                  switchKey: const ValueKey('ask-bot-changes'),
-                  padding: EdgeInsets.zero,
-                  title: Text(t.phoneAskBotChanges),
-                  subtitle: Text(t.phoneAskBotChangesDetail, style: weak),
-                  value: bot.mayChange,
-                  onChanged: _allowChanges,
-                ),
-                if (bot.mayChange && bot.protocol == AskProtocol.openai) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    t.phoneAskBotChangesContext,
-                    key: const ValueKey('ask-bot-changes-context'),
-                    style: weak,
                   ),
                 ],
               ],

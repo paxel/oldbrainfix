@@ -1314,6 +1314,9 @@ struct View {
     ai_keeps_open: bool,
     /// The provider the Ask panel asks, while it shows (#267).
     ask_provider: Option<Provider>,
+    /// Whether the Ask panel may change the Notes, its Changes badge
+    /// (obf-1346).
+    ask_may_change: bool,
     /// Whether "AI (experimental)" is switched on on this computer
     /// (#334): the Ask panel and its provider; the AI port works either
     /// way.
@@ -3525,6 +3528,9 @@ struct AskRun {
     before: Option<String>,
     /// The AI Task its changes go into.
     task: Option<String>,
+    /// Whether its model may change the Notes, as Changes was when it was
+    /// asked (obf-1346).
+    may_change: bool,
     /// The Notes its model read in full so far, for the status line
     /// (#317).
     read: Vec<String>,
@@ -9427,6 +9433,7 @@ impl App {
             provider,
             task_waits: self.view.ai_task.is_some(),
             reviews: self.ai_port.is_none(),
+            may_change: self.view.ask_may_change,
         };
         let mut asked = Vec::new();
         ask_view::page(ui, &self.t, tones, &mut self.ask, shown, &mut asked);
@@ -9625,6 +9632,11 @@ impl App {
             }
             AskAsked::OpenNote(id) => self.act(Action::SelectNote(id))?,
             AskAsked::Model(model) => self.ask_pick_model(&model)?,
+            // One click switches it, kept on this computer (obf-1346).
+            AskAsked::MayChange(on) => {
+                self.store.set_ask_may_change(on)?;
+                self.view.ask_may_change = on;
+            }
             // The model asked stays asked (obf-1249).
             AskAsked::RemoveModel(model) => {
                 self.store.remove_ask_model(&model)?;
@@ -9650,11 +9662,6 @@ impl App {
     /// the window's thread when it can be woken, else here and at once,
     /// as in the tests.
     fn ask_question(&mut self) -> oldbrainfix_core::Result<()> {
-        // The model typed into the box is the one asked (obf-1249).
-        if std::mem::take(&mut self.ask.model_typed) {
-            let model = self.ask.model.clone();
-            self.ask_pick_model(&model)?;
-        }
         let question = self.ask.question.trim().to_string();
         let provider = self.store.ask_provider()?;
         // A Legacy space's Notes go to no provider (obf-1202).
@@ -9669,9 +9676,12 @@ impl App {
             .format("%Y-%m-%d %H:%M, %A")
             .to_string();
         let by = (provider.name(), provider.model.clone());
+        // Off, Changes leaves the model only reading (obf-1346).
+        let may_change = self.store.ask_may_change()?;
         // The guide is read in the window's language (obf-1223).
         let mut conversation = Conversation::new(provider, &self.ask.earlier(), &question, &now)
-            .in_language(self.t.locale());
+            .in_language(self.t.locale())
+            .changing(may_change);
         self.ask.question.clear();
         self.ask.typed();
         // Kept as it is asked, whatever comes of it (obf-1231).
@@ -9711,6 +9721,7 @@ impl App {
             outputs,
             task: before.clone(),
             before,
+            may_change,
             read: Vec::new(),
         });
         Ok(())
@@ -9728,9 +9739,12 @@ impl App {
         loop {
             match run.arrives.try_recv() {
                 Ok(AskArrived::Tools(calls)) => {
-                    let outputs =
-                        self.store
-                            .ask_calls(&calls, &*self.wall, &mut run.task, self.t.locale());
+                    let outputs = self.store.ask_calls(
+                        &calls,
+                        &*self.wall,
+                        &mut run.task,
+                        (self.t.locale(), run.may_change),
+                    );
                     for (call, output) in calls.iter().zip(&outputs) {
                         if let Some(id) = ask::note_read(call, output)
                             && !run.read.iter().any(|r| r == id)
@@ -11363,6 +11377,7 @@ impl App {
             } else {
                 None
             },
+            ask_may_change: self.selection == Selection::Ask && self.store.ask_may_change()?,
             ai_on: self.store.ai_on()?,
             starred: self.store.starred_ids()?.into_iter().collect(),
             favourite_places: if matches!(

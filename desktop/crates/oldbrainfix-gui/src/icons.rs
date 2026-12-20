@@ -259,6 +259,11 @@ pub const FILE_OTHER: char = '\u{f12d}';
 pub const ATTACH_FILE: char = '\u{e0b1}';
 /// `shield_outlined`: Hidden from AI (#267).
 pub const HIDDEN_FROM_AI: char = '\u{f379}';
+/// The Ask panel's model badge, `psychology`, the brain the help Notes'
+/// Area wears too (obf-1346).
+pub const ASK_MODEL: char = '\u{e4ef}';
+/// The Ask panel's Changes badge, `edit` (obf-1346).
+pub const ASK_CHANGES: char = EDIT;
 /// `star`: Favourites in the sidebar and a starred card (obf-1208).
 pub const STAR: char = '\u{e5f9}';
 /// `tag`: the sidebar's Tags (#267).

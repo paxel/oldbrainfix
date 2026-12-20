@@ -76,3 +76,7 @@ Amended by [obf-1288](https://github.com/paxel/oldbrainfix/issues/616): the phon
 - Showing the phone's drafts as the desktop shows an AI Task's, as if they were kept (rejected): on the phone they would reach the alarms, Autofill and the lists before the user saw the review, and the phone has no line at the top of every screen to say so. The phone's alarm plan relies on that (ADR 0026).
 - The opt-in in Settings (rejected: Ask's settings sit with Ask since obf-1285).
 - Every change tool of the port (rejected: the ticket names Notes, Areas, Topics, Merges, the trash, Importance, Routines and Reminders, Logins and their values, and Favourites).
+
+## The switch moves onto the Ask page, on both Devices (obf-1346)
+
+Amended by [obf-1346](https://github.com/paxel/oldbrainfix/issues/682): the switch leaves the page behind ⚙. On the phone and the desktop, the Ask page shows two setting badges by the question field: the model asked, whose list picks, takes off and types a model ("Other model…"), and Changes, On or Off, switched with one tap. The phone keeps it in `AskBot.mayChange`, off at first, as before. The desktop gets the switch too, on at first so its panel keeps drafting as it did, kept in the local setting `ask:mayChange` of this computer, never synced and in no Backup. While it is off, the desktop's `Conversation` tells the model `READ_SYSTEM`, offers only the read tools and refuses a change tool before any AI Task is opened (`Store::ask_calls`), as the phone does.

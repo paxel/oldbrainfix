@@ -16,6 +16,7 @@ import 'package:oldbrainfix/src/ask_screen.dart';
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/look.dart';
 import 'package:oldbrainfix/src/bundle_platform.dart';
+import 'package:oldbrainfix/src/setting_badges.dart';
 import 'package:oldbrainfix/src/settings_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -1777,31 +1778,55 @@ void main() {
   });
 
   group('changes by Ask (obf-1288)', () {
-    testWidgets('are off at first; the switch on the provider\'s page '
-        'keeps them on in the secure storage', (tester) async {
+    testWidgets('are off at first; one tap of the Changes badge over the '
+        'question field switches them, kept in the secure storage; the '
+        'provider\'s page has no switch (obf-1346)', (tester) async {
       store.askOn = true;
       final secrets = FakeSecrets();
       await startApp(tester, secrets: secrets);
       await showDashboard(tester);
       await tester.tap(key('ask'));
       await tester.pumpAndSettle();
+      Finder changes({required bool on}) => find.descendant(
+        of: key('ask-changes'),
+        matching: find.byIcon(switchIcon(on)),
+      );
+      Object? kept() =>
+          (jsonDecode(secrets.kept['ask-bot']!) as Map)['mayChange'];
+      expect(changes(on: false), findsOneWidget);
+
+      await tester.tap(key('ask-changes'));
+      await tester.pumpAndSettle();
+      expect(changes(on: true), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing, reason: 'no popup');
+      expect(kept(), isTrue);
+      // Anthropic needs no larger context.
+      expect(key('ask-changes-context'), findsNothing);
+
       await tester.tap(key('ask-settings'));
       await tester.pumpAndSettle();
-      Switch toggle() => tester.widget<Switch>(key('ask-bot-changes'));
-      expect(find.text('Let Ask change your Notes'), findsOneWidget);
-      expect(toggle().value, isFalse);
-      await tester.tap(key('ask-bot-changes'));
-      await tester.pumpAndSettle();
-      expect(toggle().value, isTrue);
-      expect(key('ask-bot-changes-context'), findsNothing);
+      expect(key('ask-bot-changes'), findsNothing);
+      expect(find.text('Let Ask change your Notes'), findsNothing);
+      expect(find.byType(Switch), findsNothing, reason: 'Anthropic');
       await tester.tap(key('ask-bot-openai'));
       await tester.pumpAndSettle();
-      expect(toggle().value, isTrue);
-      expect(find.textContaining('OLLAMA_CONTEXT_LENGTH=8192'), findsOneWidget);
+      expect(
+        find.byType(Switch),
+        findsOneWidget,
+        reason: 'Let the model think',
+      );
       await tester.pageBack();
       await tester.pumpAndSettle();
-      final kept = jsonDecode(secrets.kept['ask-bot']!) as Map;
-      expect(kept['mayChange'], isTrue);
+
+      // An OpenAI-compatible provider: the note on its context, while on.
+      expect(changes(on: true), findsOneWidget);
+      expect(key('ask-changes-context'), findsOneWidget);
+      expect(find.textContaining('OLLAMA_CONTEXT_LENGTH=8192'), findsOneWidget);
+      await tester.tap(key('ask-changes'));
+      await tester.pumpAndSettle();
+      expect(changes(on: false), findsOneWidget);
+      expect(key('ask-changes-context'), findsNothing);
+      expect(kept(), isFalse);
     });
 
     testWidgets('off, the model is offered no change tool, and one it '
@@ -1900,17 +1925,27 @@ void main() {
     });
   });
 
-  group('the model (obf-1249)', () {
+  group('the model (obf-1249, obf-1346)', () {
     const models = ['qwen2.5:3b', 'qwen3:4b', 'llama3.2:3b'];
 
-    Finder modelField() =>
-        find.descendant(of: key('ask-model'), matching: find.byType(TextField));
-
-    String modelText(WidgetTester tester) =>
-        tester.widget<TextField>(modelField()).controller!.text;
+    /// The model the badge over the question field shows.
+    String badgeModel(WidgetTester tester) =>
+        tester.widget<SettingBadge>(key('ask-model')).value!;
 
     Future<void> openModels(WidgetTester tester) async {
-      await tester.tap(modelField());
+      await tester.tap(key('ask-model'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> closeModels(WidgetTester tester) async {
+      await tester.tap(key('badge-close'));
+      await tester.pumpAndSettle();
+    }
+
+    /// Types [name] into the list's "Other model…" and sends it.
+    Future<void> typeModel(WidgetTester tester, String name) async {
+      await tester.enterText(key('ask-model-other'), name);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
     }
 
@@ -1926,11 +1961,10 @@ void main() {
     }
 
     testWidgets('nothing is listed before Allow, nor with Ask off; once '
-        'allowed, the box offers the models the provider lists', (
-      tester,
-    ) async {
+        'allowed, the model badge\'s list offers the models the provider '
+        'lists, the one asked marked', (tester) async {
       store.askOn = true;
-      final provider = FakeProvider(models: models);
+      final provider = FakeProvider(models: [...models, 'claude-opus-5-5']);
       await pumpAsk(tester, provider);
       expect(key('ask-consent'), findsOneWidget);
       expect(provider.listed, isEmpty, reason: 'nothing before Allow');
@@ -1940,8 +1974,9 @@ void main() {
       expect(provider.listed.single.url, anthropicModelsUrl);
       expect(provider.listed.single.header('x-api-key'), 'sk-test');
       expect(provider.sent, isEmpty, reason: 'no question asked');
-      expect(modelText(tester), 'claude-opus-5-5');
+      expect(badgeModel(tester), 'claude-opus-5-5');
       await openModels(tester);
+      expect(find.byType(AlertDialog), findsOneWidget);
       for (final model in models) {
         expect(key('ask-model-row-$model'), findsOneWidget, reason: model);
         expect(
@@ -1950,6 +1985,15 @@ void main() {
           reason: model,
         );
       }
+      expect(
+        find.descendant(
+          of: key('ask-model-entry-claude-opus-5-5'),
+          matching: key('ask-model-asked'),
+        ),
+        findsOneWidget,
+      );
+      expect(key('ask-model-asked'), findsOneWidget);
+      expect(find.text('Other model…'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
 
       // With Ask off nothing is listed, the provider allowed or not.
@@ -1972,6 +2016,7 @@ void main() {
       await openModels(tester);
       await tester.tap(key('ask-model-remove-qwen3:4b'));
       await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget, reason: 'stays open');
       expect(key('ask-model-row-qwen3:4b'), findsNothing);
       expect(key('ask-model-row-qwen2.5:3b'), findsOneWidget);
       expect(key('ask-model-row-llama3.2:3b'), findsOneWidget);
@@ -1985,7 +2030,8 @@ void main() {
         'claude-opus-5-5',
       ]);
       expect((await bots.read()).provider.model, 'claude-opus-5-5');
-      expect(modelText(tester), 'claude-opus-5-5');
+      expect(badgeModel(tester), 'claude-opus-5-5');
+      await closeModels(tester);
 
       // Opened again, the list leaves them out.
       await tester.pageBack();
@@ -1998,8 +2044,10 @@ void main() {
       expect(key('ask-model-row-llama3.2:3b'), findsOneWidget);
     });
 
-    testWidgets('a model picked is the provider\'s model from then on, '
-        'asked about once and sent with the next question', (tester) async {
+    testWidgets('a model picked on the list is the provider\'s model from '
+        'then on, asked about once and sent with the next question', (
+      tester,
+    ) async {
       store
         ..askOn = true
         ..allowAsking(fakeClaude);
@@ -2010,7 +2058,8 @@ void main() {
       await openModels(tester);
       await tester.tap(key('ask-model-row-llama3.2:3b'));
       await tester.pumpAndSettle();
-      expect(modelText(tester), 'llama3.2:3b');
+      expect(find.byType(AlertDialog), findsNothing, reason: 'closed');
+      expect(badgeModel(tester), 'llama3.2:3b');
       expect((await bots.read()).provider.model, 'llama3.2:3b');
       expect(
         keptBot(secrets)['anthropic'],
@@ -2044,11 +2093,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
-      expect(modelText(tester), 'llama3.2:3b');
+      expect(badgeModel(tester), 'llama3.2:3b');
     });
 
-    testWidgets('a name typed counts once typed: a model taken off the list '
-        'comes back; an empty box keeps the model asked', (tester) async {
+    testWidgets('a name typed into Other model… counts once sent: a model '
+        'taken off the list comes back; an empty name picks nothing', (
+      tester,
+    ) async {
       store
         ..askOn = true
         ..allowAsking(fakeClaude);
@@ -2060,7 +2111,7 @@ void main() {
       await tester.tap(key('ask-model-remove-qwen3:4b'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(modelField(), 'qwen3:4b');
+      await tester.enterText(key('ask-model-other'), 'qwen3:4b');
       await tester.pump();
       expect(
         (await bots.read()).provider.model,
@@ -2069,39 +2120,22 @@ void main() {
       );
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing, reason: 'closed');
       expect((await bots.read()).provider.model, 'qwen3:4b');
+      expect(badgeModel(tester), 'qwen3:4b');
       expect(keptBot(secrets)['removedAnthropic'], isEmpty);
       await openModels(tester);
       expect(key('ask-model-row-qwen3:4b'), findsOneWidget);
 
-      await tester.enterText(modelField(), '  ');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
+      await typeModel(tester, '  ');
+      expect(find.byType(AlertDialog), findsOneWidget, reason: 'stays open');
+      await closeModels(tester);
       expect((await bots.read()).provider.model, 'qwen3:4b');
-      expect(modelText(tester), 'qwen3:4b');
-
-      // Typed and asked at once, the question goes with it.
-      store.allowAsking(
-        AskProvider(
-          protocol: AskProtocol.anthropic,
-          url: anthropicUrl,
-          model: 'my-model',
-          key: 'sk-test',
-          thinks: true,
-        ),
-      );
-      await tester.enterText(modelField(), 'my-model');
-      await ask(tester, 'Where?');
-      expect(
-        jsonDecode(provider.sent.single.body),
-        containsPair('model', 'my-model'),
-      );
+      expect(badgeModel(tester), 'qwen3:4b');
     });
 
     testWidgets('the model asked, taken off the list, comes back once its '
-        'name is typed again; the focus leaving alone brings nothing back', (
-      tester,
-    ) async {
+        'name is typed again', (tester) async {
       store
         ..askOn = true
         ..allowAsking(fakeClaude);
@@ -2112,14 +2146,11 @@ void main() {
       await openModels(tester);
       await tester.tap(key('ask-model-remove-claude-opus-5-5'));
       await tester.pumpAndSettle();
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
+      await closeModels(tester);
       expect(keptBot(secrets)['removedAnthropic'], ['claude-opus-5-5']);
 
-      await tester.enterText(modelField(), 'claude');
-      await tester.enterText(modelField(), 'claude-opus-5-5');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
+      await openModels(tester);
+      await typeModel(tester, 'claude-opus-5-5');
       expect(keptBot(secrets)['removedAnthropic'], isEmpty);
       expect((await bots.read()).provider.model, 'claude-opus-5-5');
     });
@@ -2140,10 +2171,9 @@ void main() {
       expect(provider.listed, isEmpty, reason: 'Anthropic without a key');
     });
 
-    testWidgets('a screen reader hears each row as one, picks it with a tap '
-        'and removes it with its action; a long name fits a phone', (
-      tester,
-    ) async {
+    testWidgets('a screen reader hears each row as one, the one asked '
+        'selected, picks it with a tap and removes it with its action; a '
+        'long name fits a phone', (tester) async {
       final semantics = tester.ensureSemantics();
       store
         ..askOn = true
@@ -2151,14 +2181,21 @@ void main() {
       final secrets = FakeSecrets();
       final bots = botsIn(secrets);
       final long = 'a-very-long-model-name-from-a-provider-${'x' * 20}';
-      final provider = FakeProvider(models: [...models, long]);
+      final provider = FakeProvider(
+        models: [...models, 'claude-opus-5-5', long],
+      );
       await pumpAsk(tester, provider, bots: bots, size: const Size(411, 860));
+      expect(find.bySemanticsLabel('Model: claude-opus-5-5'), findsOneWidget);
       await openModels(tester);
       expect(key('ask-model-row-$long'), findsOneWidget);
       expect(tester.takeException(), isNull);
       expect(
         find.bySemanticsLabel('Remove qwen3:4b from the list'),
         findsNothing,
+      );
+      expect(
+        tester.getSemantics(key('ask-model-row-claude-opus-5-5')),
+        isSemantics(isSelected: true),
       );
 
       final remove = CustomSemanticsAction.getIdentifier(
@@ -2179,8 +2216,8 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('a provider that lists nothing leaves the box to be typed '
-        'into', (tester) async {
+    testWidgets('a provider that lists nothing leaves the name to be typed '
+        'into Other model…', (tester) async {
       store
         ..askOn = true
         ..allowAsking(fakeClaude);
@@ -2199,13 +2236,40 @@ void main() {
           findsOneWidget,
         );
         expect(key('ask-model-row-qwen3:4b'), findsNothing);
+        expect(key('ask-model-other'), findsOneWidget);
         await tester.pumpWidget(const SizedBox.shrink());
       }
       await pumpAsk(tester, FakeProvider(), bots: bots);
-      await tester.enterText(modelField(), 'qwen3:4b');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
+      await openModels(tester);
+      await typeModel(tester, 'qwen3:4b');
       expect(keptBot(secrets)['anthropic'], containsPair('model', 'qwen3:4b'));
+    });
+
+    testWidgets('the badges are still while a question is asked', (
+      tester,
+    ) async {
+      store
+        ..askOn = true
+        ..allowAsking(fakeClaude);
+      final hold = Completer<void>();
+      final provider = FakeProvider(models: models)..holds[0] = hold;
+      await pumpAsk(tester, provider);
+      await tester.enterText(key('ask-question'), 'Where?');
+      await tester.tap(key('ask-button'));
+      await tester.pump();
+      await tester.tap(key('ask-model'), warnIfMissed: false);
+      await tester.tap(key('ask-changes'), warnIfMissed: false);
+      await tester.pump();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(
+        find.descendant(
+          of: key('ask-changes'),
+          matching: find.byIcon(switchIcon(false)),
+        ),
+        findsOneWidget,
+      );
+      hold.complete();
+      await tester.pumpAndSettle();
     });
 
     testWidgets('its ⚙ shows the model picked on the Ask page', (tester) async {
@@ -2219,10 +2283,11 @@ void main() {
       await tester.tap(key('ask'));
       await tester.pumpAndSettle();
       expect(find.textContaining('No model is named'), findsOneWidget);
-      await tester.enterText(modelField(), 'qwen3:4b');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
+      expect(badgeModel(tester), 'None');
+      await openModels(tester);
+      await typeModel(tester, 'qwen3:4b');
       expect(find.textContaining('No model is named'), findsNothing);
+      expect(badgeModel(tester), 'qwen3:4b');
       await tester.tap(key('ask-settings'));
       await tester.pumpAndSettle();
       expect(

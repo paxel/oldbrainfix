@@ -7753,15 +7753,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Off asks the model to answer without thinking first. A model that always thinks, such as qwen3:4b, thinks anyway.';
 
   @override
-  String get phoneAskBotChanges => 'Let Ask change your Notes';
-
-  @override
-  String get phoneAskBotChangesDetail =>
-      'Off, Ask only reads. On, the model may change Notes, Areas and Topics, Routines and Reminders, Logins and Favourites when you ask it to; nothing is kept until you accept it on the Ask page. It never sends, shares or changes settings, nor checks anything off.';
-
-  @override
   String get phoneAskBotChangesContext =>
       'Changes need a context of 8192 tokens or more. For Ollama, start it with OLLAMA_CONTEXT_LENGTH=8192: its default of 4096 cuts the request, and the model then gets nothing done.';
+
+  @override
+  String get phoneAskChanges => 'Changes';
+
+  @override
+  String get phoneAskModelOther => 'Other model…';
+
+  @override
+  String get phoneAskModelNoneYet => 'None';
 
   @override
   String get phoneAskChangesWaiting => 'Changes by Ask wait for your review';

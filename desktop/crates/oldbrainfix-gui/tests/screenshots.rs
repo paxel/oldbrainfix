@@ -3069,9 +3069,9 @@ impl oldbrainfix_core::ask::Transport for FrameProvider {
     }
 }
 
-/// The Ask panel's model box (obf-1249) with its list open: the models
-/// a local Ollama lists, the one asked marked, each with its x, as the
-/// frame `path`.
+/// The Ask panel's model badge (obf-1249, obf-1346) with its list open:
+/// the models a local Ollama lists, the one asked marked, each with its
+/// x, and "Other model…" under them, as the frame `path`.
 fn ask_model_frame(
     texts: &Texts,
     language: &str,
@@ -3088,8 +3088,12 @@ fn ask_model_frame(
         .set_ask_transport(Arc::new(FrameProvider(Mutex::new(Vec::new()))));
     harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::J);
     harness.run();
+    let t = L10n::new(language);
     harness
-        .get_by_role_and_label(Role::Button, L10n::new(language).desk_ask_models())
+        .get_by_role_and_label(
+            Role::Button,
+            &t.setting_badge_label(t.ask_model(), FRAME_MODELS[0]),
+        )
         .click();
     harness.run();
     match_frame(&mut harness, path)

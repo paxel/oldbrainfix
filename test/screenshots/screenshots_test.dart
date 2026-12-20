@@ -4101,9 +4101,10 @@ void main() {
             expect(find.byKey(ValueKey('ask-source-0-${key.id}')), findsOne);
           });
 
-          // The model asked (obf-1249): the box over the question field
-          // open, with the models a local Ollama lists, each with its x,
-          // the provider allowed before.
+          // The model asked (obf-1249): the list of the model badge over
+          // the question field open (obf-1346), with the models a local
+          // Ollama lists, the one asked marked, each with its x, and Other
+          // model… under them, the provider allowed before.
           boxFrame(desktop178, 'ask-model', (tester) async {
             final seeded = seed();
             final ollama = AskProvider.entered(
@@ -4130,17 +4131,12 @@ void main() {
               ),
             );
             await tester.pumpAndSettle();
-            await _tap(
-              tester,
-              find.descendant(
-                of: find.byKey(const ValueKey('ask-model')),
-                matching: find.byIcon(Icons.arrow_drop_down),
-              ),
-            );
+            await _tap(tester, find.byKey(const ValueKey('ask-model')));
             expect(
               find.byKey(const ValueKey('ask-model-row-llama3.2:3b')),
               findsOne,
             );
+            expect(find.byKey(const ValueKey('ask-model-other')), findsOne);
           });
 
           // The earlier chats (obf-1232): the Chats page with two chats
