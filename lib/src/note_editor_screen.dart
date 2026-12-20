@@ -918,6 +918,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// shows on this person's Agenda; null for any other Note.
   ListOnAgendaChoice? _onAgenda;
 
+  /// The reappear time a Shopping List's new Lines get and whether this
+  /// Device may set it (obf-1358); null for any other Note.
+  ({Reappear reappear, bool changes})? _newReappear;
+
   /// Whether the last Paste found nothing to paste, said above the text
   /// until the user types or pastes again.
   final _pasteEmpty = ValueNotifier(false);
@@ -1386,6 +1390,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _onAgenda =
         checklistOnAgendaEntry(lists, widget.noteId, _reload) ??
         shoppingOnAgendaEntry(shopping, widget.noteId, _reload);
+    _newReappear = shopping.isShoppingList(widget.noteId)
+        ? (
+            reappear: shopping.newReappear(widget.noteId),
+            changes: shopping.maySetNewReappear(widget.noteId),
+          )
+        : null;
     _kind = NoteKinds(widget.notes.store).of(widget.noteId);
     final changes = _placed?.changes ?? false;
     // Back to a plain Note where its text may change, as the card's ⋮.
@@ -2282,6 +2292,37 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
   }
 
+  /// The "Reappear time for new Lines" badge's editor of a Shopping List
+  /// (obf-1358): a Line's reappear time dialog, each pick written at
+  /// once; the Lines it has keep theirs. Undo takes back the whole visit.
+  Future<void> _editNewReappear() async {
+    final id = widget.noteId;
+    final shopping = ShoppingLists(widget.notes.store);
+    if (!shopping.maySetNewReappear(id)) return;
+    final before = shopping.newReappear(id);
+    void put(Reappear reappear) {
+      if (!shopping.maySetNewReappear(id)) return;
+      shopping.setNewReappear(id, reappear);
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (_) => ReappearDialog(
+        current: before,
+        setting: context.t.shoppingNewLinesReappear,
+        // A sync while the dialog was open may have taken it away.
+        pick: (picked) {
+          if (mounted) put(picked);
+        },
+      ),
+    );
+    if (!mounted) return;
+    final after = shopping.newReappear(id);
+    _reload();
+    if (before == after) return;
+    _history.record(undo: () => put(before), redo: () => put(after));
+  }
+
   void _setImportance(Importance picked) {
     _saveText();
     final before = _placed?.note.importance;
@@ -3166,6 +3207,15 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             },
             valueIcon: listOnAgendaIcon(agenda.shows),
             onTap: (_) => _editOnAgenda(agenda),
+          ),
+        // What a Shopping List's new Lines get (obf-1358).
+        if (_newReappear case (:final reappear, changes: final sets))
+          SettingBadge(
+            key: const ValueKey('badge-new-reappear'),
+            setting: t.shoppingNewLinesReappear,
+            icon: reappearIcon,
+            value: reappearWords(t, reappear),
+            onTap: sets ? (_) => _editNewReappear() : null,
           ),
         if (_hasBoxes)
           SettingBadge(

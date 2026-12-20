@@ -1669,6 +1669,54 @@ fn the_note_dialogs_badge_chooses_how_the_list_shows_on_the_agenda() -> TestResu
 }
 
 #[test]
+fn the_note_dialogs_badge_sets_the_reappear_time_for_new_lines_obf_1358() -> TestResult {
+    let (store, note, _) = with_note()?;
+    let lists = ShoppingLists::new(&store);
+    lists.make(&note)?;
+    let mut harness = window(&store, Some(&note));
+    let badge = |words: &str| format!("Reappear time for new Lines: {words}");
+    // Once at first.
+    assert!(shows(&harness, &badge("Once")));
+    click(&mut harness, &badge("Once"))?;
+    assert!(shows(&harness, "Reappear time for new Lines"));
+    for label in ["Manual", "Once", "After"] {
+        assert!(shows(&harness, label), "{label}");
+    }
+    // After starts at a week, written at once.
+    click(&mut harness, "After")?;
+    assert_eq!(lists.new_reappear(&note)?, Reappear::FALLBACK);
+    click(&mut harness, "Close")?;
+    assert!(shows(&harness, &badge("1 week")));
+    // The Lines there keep theirs; a Line added after gets it.
+    assert_eq!(badges(&harness), ["Reappear time: Once"; 3]);
+    let last = list(&harness, &note)?
+        .lines
+        .last()
+        .ok_or("a Line")?
+        .text
+        .clone();
+    to_end_of(&mut harness, &last)?;
+    press(&mut harness, egui::Key::Enter);
+    type_line(&mut harness, "Tea");
+    press(&mut harness, egui::Key::Enter);
+    let tea = line_id(&store, &note, "Tea")?;
+    assert_eq!(
+        list(&harness, &note)?.line(&tea).ok_or("Tea")?.reappear,
+        Reappear::FALLBACK
+    );
+    assert!(badges(&harness).contains(&"Reappear time: 1 week".to_string()));
+    Ok(())
+}
+
+#[test]
+fn a_plain_note_has_no_reappear_time_for_new_lines_obf_1358() -> TestResult {
+    let (store, note, _) = with_note()?;
+    let harness = window(&store, Some(&note));
+    assert!(!shows_part(&harness, "Reappear time for new Lines"));
+    Ok(())
+}
+
+#[test]
 fn a_plain_note_has_no_shopping_choice() -> TestResult {
     let (store, note, _) = with_note()?;
     let harness = window(&store, Some(&note));

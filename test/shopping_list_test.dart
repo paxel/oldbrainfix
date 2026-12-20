@@ -840,6 +840,44 @@ void main() {
       );
     });
 
+    testWidgets('the list\'s badge "Reappear time for new Lines" is Once at '
+        'first and sets what the Lines added after get, those there keeping '
+        'theirs (obf-1358)', (tester) async {
+      final note = notes.capture('Shop\nMilk').id;
+      lists.make(note);
+      await openEditor(tester, 'Shop');
+      final milk = idOf(note, 'Milk');
+      String value() =>
+          tester.widget<SettingBadge>(key('badge-new-reappear')).value!;
+
+      expect(value(), 'Once');
+      await tap(tester, key('badge-new-reappear'));
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Reappear time for new Lines'),
+        ),
+        findsOneWidget,
+      );
+      // After starts at a week, written at once.
+      await tap(tester, key('reappear-after'));
+      expect(lists.newReappear(note), Reappear.after(1, ReappearUnit.week));
+      await tap(tester, key('badge-close'));
+      expect(value(), '1 week');
+      expect(lineOf(note, 'Milk').reappear, Reappear.once);
+
+      await type(tester, milk, 'Milk\n', 5);
+      await type(tester, 'new-1', 'Tea', 3);
+      expect(badgeText(tester, 'new-1'), '1w');
+      // The cursor back in Milk stores Tea.
+      await type(tester, milk, 'Milk', 4);
+      expect(
+        lineOf(note, 'Tea').reappear,
+        Reappear.after(1, ReappearUnit.week),
+      );
+      expect(badgeText(tester, milk), 'Once');
+    });
+
     testWidgets('a Line is renamed in place, kept on leaving; one emptied '
         'goes', (tester) async {
       final note = notes.capture('Shop\nMilk\nEggs\nTea').id;
@@ -982,6 +1020,16 @@ void main() {
       );
       await tap(tester, key('checklist-menu-$bread'));
       expect(key('shopping-delete'), findsOneWidget);
+    });
+
+    testWidgets('a Member sees the badge "Reappear time for new Lines" and '
+        'may not change it (obf-1358)', (tester) async {
+      await startAtNotes(tester, ben);
+      await tester.longPress(find.text('Shop'));
+      await tester.pumpAndSettle();
+      final badge = tester.widget<SettingBadge>(key('badge-new-reappear'));
+      expect(badge.value, 'Once');
+      expect(badge.onTap, isNull);
     });
   });
 

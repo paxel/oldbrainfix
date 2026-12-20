@@ -6788,6 +6788,12 @@ abstract class AppLocalizations {
   /// **'After'**
   String get shoppingReappearAfter;
 
+  /// The setting badge of a Shopping List in the Note editor and the desktop's Note dialog, and the title of its dialog, a Line's reappear time dialog (obf-1358): the reappear time the Lines added to the list from now on get; the Lines it has keep theirs. Once until set (CONTEXT.md: Shopping List).
+  ///
+  /// In en, this message translates to:
+  /// **'Reappear time for new Lines'**
+  String get shoppingNewLinesReappear;
+
   /// Reappear time of a Line: it comes back this many days after it was checked (#195).
   ///
   /// In en, this message translates to:

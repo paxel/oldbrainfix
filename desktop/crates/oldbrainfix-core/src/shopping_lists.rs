@@ -43,6 +43,11 @@ pub mod keys {
     /// [`super::Reappear`]'s code.
     pub const REAPPEAR: &str = "reappear";
 
+    /// On the Note of a Shopping List (obf-1358): the reappear time its
+    /// new Lines get, a [`super::Reappear`]'s code; absent or null for
+    /// Once.
+    pub const NEW_REAPPEAR: &str = "newReappear";
+
     /// On the user's own `agenda:<note id>` entity
     /// ([`crate::checklists::keys::AGENDA_PREFIX`]), beside a Checklist's
     /// field: how the Shopping List shows on their Agenda (#186), a
@@ -91,7 +96,8 @@ impl ReappearUnit {
 pub enum Reappear {
     /// None: a checked Line stays struck until a time is set.
     Unset,
-    /// Gone once checked. What a new Line gets (obf-1356).
+    /// Gone once checked. What a new Line gets (obf-1356) until its list
+    /// says otherwise (obf-1358).
     Once,
     /// This many of the unit.
     After(u32, ReappearUnit),
@@ -1365,6 +1371,41 @@ impl<'a> ShoppingLists<'a> {
             .map(drop)
     }
 
+    /// The reappear time the new Lines of the Shopping List of `note_id`
+    /// get (obf-1358): Once until it is set, a code not known here one
+    /// week, as on a Line.
+    pub fn new_reappear(&self, note_id: &str) -> Result<Reappear> {
+        Ok(match self.store.current(note_id, keys::NEW_REAPPEAR)? {
+            None => Reappear::Once,
+            Some(code) => Reappear::read(Some(&code)),
+        })
+    }
+
+    /// Whether this Device may set the reappear time of the new Lines of
+    /// the Shopping List of `note_id`: one not in the trash nor merged, as
+    /// it may change the Note.
+    pub fn may_set_new_reappear(&self, note_id: &str) -> Result<bool> {
+        Ok(self.may_show_on_agenda(note_id)? && self.store.may_change(note_id)?)
+    }
+
+    /// Sets the reappear time the Lines added to the Shopping List of
+    /// `note_id` from now on get (obf-1358); the Lines it has keep theirs.
+    /// The same again writes nothing.
+    pub fn set_new_reappear(&self, note_id: &str, reappear: Reappear) -> Result<()> {
+        if self.making(note_id)?.is_none() {
+            return Err(Error::Invalid(format!("not a Shopping List: {note_id}")));
+        }
+        if !self.may_set_new_reappear(note_id)? {
+            return Err(Error::Invalid(format!("may not change {note_id}")));
+        }
+        if self.new_reappear(note_id)? == reappear {
+            return Ok(());
+        }
+        self.store
+            .append(note_id, keys::NEW_REAPPEAR, Some(&reappear.code()), None)
+            .map(drop)
+    }
+
     /// Sets how long the Line `line_id` stays struck once checked.
     pub fn set_reappear(&self, line_id: &str, reappear: Reappear) -> Result<()> {
         let fields = self.require_editable(line_id)?;
@@ -1498,8 +1539,9 @@ impl<'a> ShoppingLists<'a> {
             .map(drop)
     }
 
-    /// Writes a new Line, inside a batch, with the reappear time new Lines
-    /// get, at `at` or now; returns its id.
+    /// Writes a new Line, inside a batch, with the reappear time the new
+    /// Lines of its list get ([`Self::new_reappear`]), at `at` or now;
+    /// returns its id.
     fn write_line(
         &self,
         note_id: &str,
@@ -1523,8 +1565,9 @@ impl<'a> ShoppingLists<'a> {
                 at: Some(now),
             },
         )?;
+        let reappear = self.new_reappear(note_id)?;
         self.store
-            .append(&id, keys::REAPPEAR, Some(&Reappear::Once.code()), Some(now))?;
+            .append(&id, keys::REAPPEAR, Some(&reappear.code()), Some(now))?;
         Ok(id)
     }
 

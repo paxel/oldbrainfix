@@ -2495,6 +2495,8 @@
   "@shoppingReappearManual": {"description": "Reappear time of a Line without a time (#195, stored as none; obf-1357 named it Manual): once checked it stays struck through until it is unchecked by hand or a time is set. A choice in the reappear time dialog, and the words of the time on the badge and in a Sent Item's preview. A new Line is Once instead (obf-1356)."},
   "shoppingReappearAfter": "After",
   "@shoppingReappearAfter": {"description": "In the reappear time dialog of a Shopping List Line (#195), the choice whose number and unit follow below it: the Line comes back this long after it was checked."},
+  "shoppingNewLinesReappear": "Reappear time for new Lines",
+  "@shoppingNewLinesReappear": {"description": "The setting badge of a Shopping List in the Note editor and the desktop's Note dialog, and the title of its dialog, a Line's reappear time dialog (obf-1358): the reappear time the Lines added to the list from now on get; the Lines it has keep theirs. Once until set (CONTEXT.md: Shopping List)."},
   "shoppingDays": "{count, plural, =1{1 day} other{{count} days}}",
   "@shoppingDays": {"description": "Reappear time of a Line: it comes back this many days after it was checked (#195).", "placeholders": {"count": {"type": "int"}}},
   "shoppingMonths": "{count, plural, =1{1 month} other{{count} months}}",

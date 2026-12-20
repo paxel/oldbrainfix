@@ -4347,6 +4347,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingReappearAfter => 'After';
 
   @override
+  String get shoppingNewLinesReappear => 'Reappear time for new Lines';
+
+  @override
   String shoppingDays(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

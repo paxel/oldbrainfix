@@ -1421,6 +1421,14 @@ There are three kinds, and an action takes the first that fits.
   and +) and Day, Week, Month or Year under it, each change written at
   once, then Close. Where this Device may not change the Line, the badge
   only shows it; a new Line's badge stores it first.
+- **A Shopping List has the setting badge "Reappear time for new Lines"**
+  (obf-1358) in the Note editor and the desktop's Note dialog, after
+  "Show on the Agenda": its value the time in words ("Once", "2 weeks",
+  "Manual"), Once until set. A tap opens a Line's reappear time dialog
+  under that title, each change written at once, then Close; the Lines
+  it has keep theirs, the Lines added after get it, and a new Line's
+  badge shows it before it is stored. Where this Device may not change
+  the Note, the badge only shows it.
 
 ### Lists
 

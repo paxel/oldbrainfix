@@ -216,6 +216,10 @@ Amended by obf-1356 (Q6, Q7): a new Line gets `once`, wherever it comes from: ad
 
 The apps call the reappear time none "Manual" ("Manuell"), in its dialog, on its badge's words and in a Sent Item's preview (Q8 (a)): the Line stays struck until it is unchecked by hand. The stored code stays `none`, and Ask's tools keep `{"kind": "none"}`; nothing was rewritten.
 
+## The reappear time for new Lines (obf-1358)
+
+Amended by obf-1358 (Q9 (a)): a Shopping List holds the reappear time its new Lines get on its Note, under `newReappear`, as a Line's code; absent or null reads as Once, so every list starts as obf-1356 left it, and a code not known here reads as a week, as on a Line (`ShoppingLists.newReappear`, `new_reappear`). Every Line written as new takes it, wherever it comes from (see "New Lines Once"); a Line that is there keeps its own, so changing it writes the Note alone. Lying on the Note, it is set as the Note is changed, by its author or a Manager of its Area (ADR 0013), and synced, sealed and carried with it; a Member's own Lines get it too. The same again writes nothing (`setNewReappear`, `set_new_reappear`). It stays on the Note when the list turns into a plain Note or a Checklist, so a list made again of the same Note starts with it. A Sent Item, a Pack and a vault do not carry it: the receiver's list starts at Once. A Device of an earlier version ignores the field and gives its new Lines what it gives them.
+
 ## Logins (ADR 0064)
 
 Amended by ADR 0064 (obf-1195): the Note's `kind` also names a Login, `login:<making id>`. A Login is no list: no Line shows on it, and a Note whose `kind` names one is made no list, as a Note that is a list already is not.

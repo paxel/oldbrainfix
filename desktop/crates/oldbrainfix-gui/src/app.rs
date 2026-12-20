@@ -119,10 +119,10 @@ use oldbrainfix_core::{
     ClockTime, Coordinates, DateStyle, Day, DeviceSettings, Frog, Frogs, FrogsToday, Importance,
     Invite, Line, ListOnAgenda, MissedSummary, Note, NoteHistory, Notes, NotesGo, Occurrence,
     OpenOccurrence, OwnProfile, Person, PersonFilter, PersonSettings, Places, Profile, QuietHours,
-    Routine, RoutineOccurrence, Routines, Search, Section, SessionSetup, Sessions, ShoppingLine,
-    ShoppingList, ShoppingLists, ShoppingOnAgenda, ShownBox, SnoozeLevel, SpeechModelChoice,
-    SpeechModelSource, Store, Tallies, TextSize, ThemeChoice, Topic, UnitSystem, bundle,
-    extracted_text, markdown, text_boxes, text_format,
+    Reappear, Routine, RoutineOccurrence, Routines, Search, Section, SessionSetup, Sessions,
+    ShoppingLine, ShoppingList, ShoppingLists, ShoppingOnAgenda, ShownBox, SnoozeLevel,
+    SpeechModelChoice, SpeechModelSource, Store, Tallies, TextSize, ThemeChoice, Topic, UnitSystem,
+    bundle, extracted_text, markdown, text_boxes, text_format,
 };
 
 use crate::about_view;
@@ -1814,6 +1814,8 @@ enum NoteBadge {
     /// The reappear time of the Shopping List's Line in `reappear_line`
     /// (#195).
     Reappear,
+    /// The reappear time a Shopping List's new Lines get (obf-1358).
+    NewReappear,
 }
 
 /// The dialogs back closes, or leads back from, on top of the others
@@ -14516,6 +14518,12 @@ impl App {
                     lists.set_on_agenda(&note, shows)?;
                 }
             }
+            // Only the Lines added after it get it (obf-1358).
+            ShoppingAction::NewReappear(note, reappear) => {
+                if lists.may_set_new_reappear(&note)? {
+                    lists.set_new_reappear(&note, reappear)?;
+                }
+            }
         }
         Ok(())
     }
@@ -22169,6 +22177,31 @@ impl App {
                     _ => true,
                 }
             }
+            // A Line's dialog, each pick written at once, as on the phone;
+            // gone with the Shopping List (obf-1358).
+            NoteBadge::NewReappear => {
+                let current = self
+                    .view
+                    .shopping
+                    .as_ref()
+                    .filter(|s| s.sets_new_reappear)
+                    .map(|s| s.new_reappear);
+                match current {
+                    Some(current) => {
+                        let icon = (icons::REAPPEAR, None);
+                        let setting = t.shopping_new_lines_reappear();
+                        badge_dialog(ctx, shown, icon, setting, |ui| {
+                            if let Some(picked) = shopping_view::reappear_editor(ui, &t, current)
+                                && picked != current
+                            {
+                                let asked = ShoppingAction::NewReappear(note.id.clone(), picked);
+                                actions.push(Action::Shopping(asked));
+                            }
+                        })
+                    }
+                    None => true,
+                }
+            }
             // A pick written at once, closing, as on the phone (#264).
             NoteBadge::TallyBar => match &self.view.tally {
                 Some(shown) => {
@@ -24095,6 +24128,7 @@ impl App {
             kind: &kind,
             on_agenda: checklist.and_then(|c| c.on_agenda),
             shopping_on_agenda: shopping.and_then(|s| s.on_agenda),
+            new_reappear: shopping.map(|s| (s.new_reappear, s.sets_new_reappear)),
             ticks: has_boxes.then_some(show_ticks),
             hidden: self.view.note_hidden,
             starred: {
@@ -32913,6 +32947,9 @@ struct BadgesShown<'a> {
     kind: &'a KindShown,
     on_agenda: Option<ListOnAgenda>,
     shopping_on_agenda: Option<ShoppingOnAgenda>,
+    /// The reappear time a Shopping List's new Lines get and whether this
+    /// Device may set it (obf-1358).
+    new_reappear: Option<(Reappear, bool)>,
     ticks: Option<bool>,
     /// Its own mark Hidden from AI and whether another hides it, while
     /// the badge is offered (#267).
@@ -33497,6 +33534,16 @@ fn note_badges(
             let setting = t.checklist_show_on_agenda();
             if badge(ui, look, icon, setting, value, true).clicked() {
                 actions.push(Action::Badge(Some(open)));
+            }
+        }
+        // What a Shopping List's new Lines get (obf-1358).
+        if let Some((reappear, sets)) = shown.new_reappear {
+            let words = shopping_view::reappear_label(t, reappear);
+            let value = Some(BadgeValue::Text(&words));
+            let icon = (icons::REAPPEAR, None);
+            let setting = t.shopping_new_lines_reappear();
+            if badge(ui, look, icon, setting, value, sets).clicked() {
+                actions.push(Action::Badge(Some(NoteBadge::NewReappear)));
             }
         }
         // On or off, a click switches it (obf-1347).

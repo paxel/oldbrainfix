@@ -885,6 +885,61 @@ void main() {
     });
   });
 
+  group('the reappear time for new Lines (obf-1358)', () {
+    test('Once at first; set, it goes to the Lines added after, those '
+        'there keeping theirs, and the same again writes nothing', () {
+      final note = shopping(ann, 'Shop\nMilk');
+      final lists = ShoppingLists(ann);
+      expect(lists.newReappear(note), Reappear.once);
+      expect(ann.current(note, ShoppingKeys.newReappear), isNull);
+      expect(lists.maySetNewReappear(note), isTrue);
+      final twoWeeks = Reappear.after(2, ReappearUnit.week);
+      lists.setNewReappear(note, twoWeeks);
+      expect(ann.current(note, ShoppingKeys.newReappear), '2w');
+      expect(lists.newReappear(note), twoWeeks);
+      final before = ann.allEntries().length;
+      lists.setNewReappear(note, twoWeeks);
+      expect(ann.allEntries().length, before);
+      expect(lineOf(ann, note, 'Milk').reappear, Reappear.once);
+      lists.add(note, 'Tea', _wall);
+      lists.addLines(note, 'Eggs\nRice', _wall);
+      for (final text in ['Tea', 'Eggs', 'Rice']) {
+        expect(lineOf(ann, note, text).reappear, twoWeeks, reason: text);
+      }
+      lists.setNewReappear(note, Reappear.unset);
+      lists.add(note, 'Salt', _wall);
+      expect(lineOf(ann, note, 'Salt').reappear, Reappear.unset);
+      expect(lineOf(ann, note, 'Tea').reappear, twoWeeks);
+      lists.setNewReappear(note, Reappear.once);
+      expect(ann.current(note, ShoppingKeys.newReappear), 'once');
+      lists.add(note, 'Soap', _wall);
+      expect(lineOf(ann, note, 'Soap').reappear, Reappear.once);
+    });
+
+    test('a code no app writes reads as a week, and only a Shopping List '
+        'has one', () {
+      final note = shopping(ann, 'Shop');
+      final lists = ShoppingLists(ann);
+      // As a modified app would.
+      ann.append(note, ShoppingKeys.newReappear, '2x');
+      expect(lists.newReappear(note), Reappear.fallback);
+      lists.add(note, 'Milk', _wall);
+      expect(lineOf(ann, note, 'Milk').reappear, Reappear.fallback);
+      final plain = Notes(ann).capture('Plain').id;
+      expect(lists.maySetNewReappear(plain), isFalse);
+      expect(
+        () => lists.setNewReappear(plain, Reappear.once),
+        throwsArgumentError,
+      );
+      Notes(ann).trash(note);
+      expect(lists.maySetNewReappear(note), isFalse);
+      expect(
+        () => lists.setNewReappear(note, Reappear.unset),
+        throwsStateError,
+      );
+    });
+  });
+
   group('in a Shared Area', () {
     late Store ben;
     late String area;
@@ -940,6 +995,25 @@ void main() {
         lineOf(ann, note, 'Milk').reappear,
         Reappear.after(2, ReappearUnit.week),
       );
+    });
+
+    test('the reappear time for new Lines is set by who may change the '
+        'Note, and a Member\'s new Lines get it too (obf-1358)', () {
+      final note = shopping(ann, 'Shop\nMilk', place: area);
+      final monthly = Reappear.after(1, ReappearUnit.month);
+      ShoppingLists(ann).setNewReappear(note, monthly);
+      exchange(ben, ann);
+      final lists = ShoppingLists(ben);
+      expect(lists.newReappear(note), monthly);
+      expect(lists.maySetNewReappear(note), isFalse);
+      expect(() => lists.setNewReappear(note, Reappear.once), throwsStateError);
+      lists.add(note, 'Bread', _wall);
+      // As a modified app would.
+      final forged = ben.append(note, ShoppingKeys.newReappear, 'once');
+      exchange(ben, ann);
+      expect(ann.allEntries().map((e) => e.id), contains(forged.id));
+      expect(lineOf(ann, note, 'Bread').reappear, monthly);
+      expect(ShoppingLists(ann).newReappear(note), monthly);
     });
 
     test('a Member moves their own Lines, not another person\'s (#283)', () {

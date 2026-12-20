@@ -31,6 +31,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Eine neue Zeile einer Einkaufsliste beginnt mit Einmal und ist abgehakt weg; eine andere Wiederkehr stellst du an ihrer Plakette ein. ([obf-1356](https://github.com/paxel/oldbrainfix/issues/692))
 - Suchfilter beginnen mit + zum Behalten oder - zum Weglassen: +art:, +bereich:, +thema:, +wort:, je mehrere Werte, etwa -bereich:Auto,Arbeit. ([obf-1360](https://github.com/paxel/oldbrainfix/issues/696))
 - Die Wiederkehr „Keine“ einer Zeile einer Einkaufsliste heißt jetzt „Manuell“: Die Zeile bleibt durchgestrichen, bis du den Haken entfernst. ([obf-1357](https://github.com/paxel/oldbrainfix/issues/693))
+- Eine Einkaufsliste hat die Plakette „Wiederkehr für neue Zeilen“: Die danach hinzugefügten Zeilen bekommen diese Wiederkehr. ([obf-1358](https://github.com/paxel/oldbrainfix/issues/694))
 
 ### Behoben
 

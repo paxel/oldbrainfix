@@ -23,7 +23,8 @@
 //! Lines as they show, a struck Line staying where it is (#283).
 //! "Back to a plain Note" is a badge
 //! of the Note dialog (#160), as is "Show on the Agenda" (#186), whose
-//! three ways the card's ⋮ offers as radio buttons too.
+//! three ways the card's ⋮ offers as radio buttons too, and "Reappear
+//! time for new Lines" (obf-1358), whose dialog is a Line's.
 //! Nothing is written when a struck Line comes back: the window
 //! reads the list again every half minute, so it shows open soon after
 //! the start of its day.
@@ -75,6 +76,9 @@ pub enum ShoppingAction {
     /// Chooses how the Note's Shopping List shows on this person's
     /// Agenda (#186).
     OnAgenda(String, ShoppingOnAgenda),
+    /// Sets the reappear time the new Lines of the Note's Shopping List
+    /// get (obf-1358).
+    NewReappear(String, Reappear),
     /// Something asked of "Removed Lines" (#268).
     Removed(RemovedAsk),
     /// The Line of the typed row with this key moved to just before the
@@ -111,6 +115,10 @@ pub struct ShoppingShown {
     pub on_agenda: Option<ShoppingOnAgenda>,
     /// Its deleted Lines (#268).
     pub removed: RemovedLines,
+    /// The reappear time its new Lines get (obf-1358).
+    pub new_reappear: Reappear,
+    /// Whether this Device may set it.
+    pub sets_new_reappear: bool,
 }
 
 /// Reads the Shopping List of the Note `note` as it shows now, days as
@@ -139,6 +147,8 @@ pub fn read(
         plain: changes && note.text_editable,
         on_agenda: on_agenda(&lists, &note.id)?,
         removed: RemovedLines::read(store, deleted, |id| lists.may_edit(id))?,
+        new_reappear: lists.new_reappear(&note.id)?,
+        sets_new_reappear: lists.may_set_new_reappear(&note.id)?,
         list,
     }))
 }
@@ -441,11 +451,15 @@ pub fn section(
             );
             true
         };
-        // A new Line is Once (obf-1356); a click stores it first.
+        // A new Line gets the list's time for new Lines (obf-1358); a
+        // click stores it first.
         let trailing = |ui: &mut Ui, line: &ShownLine| {
             let (reappear, active) = match list.line(&line.id) {
                 Some(stored) => (stored.reappear, shown.editable.contains(&line.id)),
-                None => (Reappear::Once, shown.checks && menued.contains(&line.id)),
+                None => (
+                    shown.new_reappear,
+                    shown.checks && menued.contains(&line.id),
+                ),
             };
             reappear_badge(ui, (t, tones), reappear, active)
         };

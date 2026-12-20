@@ -2066,3 +2066,91 @@ fn a_voice_capture_into_a_note_that_is_no_shopping_list_writes_nothing() -> Test
     assert_eq!(store.current_seq()?, before);
     Ok(())
 }
+
+#[test]
+fn the_reappear_time_for_new_lines_goes_to_the_lines_added_after_it_is_set_obf_1358() -> TestResult
+{
+    let clock = Clock::new()?;
+    let ann = clock.device(1, "Ann")?;
+    let note = shopping(&ann, "Shop\nMilk", None)?;
+    let lists = ShoppingLists::new(&ann);
+    assert_eq!(lists.new_reappear(&note)?, Reappear::Once);
+    assert_eq!(ann.current(&note, keys::NEW_REAPPEAR)?, None);
+    assert!(lists.may_set_new_reappear(&note)?);
+    let two_weeks = Reappear::After(2, ReappearUnit::Week);
+    lists.set_new_reappear(&note, two_weeks)?;
+    assert_eq!(
+        ann.current(&note, keys::NEW_REAPPEAR)?.as_deref(),
+        Some("2w")
+    );
+    assert_eq!(lists.new_reappear(&note)?, two_weeks);
+    let before = ann.all_entries()?.len();
+    lists.set_new_reappear(&note, two_weeks)?;
+    assert_eq!(ann.all_entries()?.len(), before);
+    assert_eq!(line_of(&ann, &note, "Milk")?.reappear, Reappear::Once);
+    lists.add(&note, "Tea", &wall)?;
+    lists.add_lines(&note, "Eggs\nRice", &wall)?;
+    for text in ["Tea", "Eggs", "Rice"] {
+        assert_eq!(line_of(&ann, &note, text)?.reappear, two_weeks, "{text}");
+    }
+    lists.set_new_reappear(&note, Reappear::Unset)?;
+    lists.add(&note, "Salt", &wall)?;
+    assert_eq!(line_of(&ann, &note, "Salt")?.reappear, Reappear::Unset);
+    assert_eq!(line_of(&ann, &note, "Tea")?.reappear, two_weeks);
+    lists.set_new_reappear(&note, Reappear::Once)?;
+    assert_eq!(
+        ann.current(&note, keys::NEW_REAPPEAR)?.as_deref(),
+        Some("once")
+    );
+    lists.add(&note, "Soap", &wall)?;
+    assert_eq!(line_of(&ann, &note, "Soap")?.reappear, Reappear::Once);
+    Ok(())
+}
+
+#[test]
+fn a_new_lines_code_no_app_writes_reads_as_a_week_and_only_a_shopping_list_has_one_obf_1358()
+-> TestResult {
+    let clock = Clock::new()?;
+    let ann = clock.device(1, "Ann")?;
+    let note = shopping(&ann, "Shop", None)?;
+    let lists = ShoppingLists::new(&ann);
+    // As a modified app would.
+    ann.append(&note, keys::NEW_REAPPEAR, Some("2x"), None)?;
+    assert_eq!(lists.new_reappear(&note)?, Reappear::FALLBACK);
+    lists.add(&note, "Milk", &wall)?;
+    assert_eq!(line_of(&ann, &note, "Milk")?.reappear, Reappear::FALLBACK);
+    let plain = Notes::new(&ann).capture("Plain", None, None)?.id;
+    assert!(!lists.may_set_new_reappear(&plain)?);
+    assert!(lists.set_new_reappear(&plain, Reappear::Once).is_err());
+    Notes::new(&ann).trash(&note)?;
+    assert!(!lists.may_set_new_reappear(&note)?);
+    assert!(lists.set_new_reappear(&note, Reappear::Unset).is_err());
+    Ok(())
+}
+
+#[test]
+fn the_reappear_time_for_new_lines_is_set_by_who_may_change_the_note_obf_1358() -> TestResult {
+    let clock = Clock::new()?;
+    let ann = clock.device(1, "Ann")?;
+    let ben = clock.device(2, "Ben")?;
+    let house = Places::new(&ann).add_area("Household")?;
+    let area = ann.share(&house.id)?;
+    invite(&ann, &ben, &area)?;
+    let note = shopping(&ann, "Shop\nMilk", Some(&area))?;
+    let monthly = Reappear::After(1, ReappearUnit::Month);
+    ShoppingLists::new(&ann).set_new_reappear(&note, monthly)?;
+    exchange(&ben, &ann)?;
+    let lists = ShoppingLists::new(&ben);
+    assert_eq!(lists.new_reappear(&note)?, monthly);
+    assert!(!lists.may_set_new_reappear(&note)?);
+    assert!(lists.set_new_reappear(&note, Reappear::Once).is_err());
+    lists.add(&note, "Bread", &wall)?;
+    // As a modified app would.
+    let forged = ben.append(&note, keys::NEW_REAPPEAR, Some("once"), None)?;
+    exchange(&ben, &ann)?;
+    let held: Vec<String> = ann.all_entries()?.iter().map(Entry::id).collect();
+    assert!(held.contains(&forged.id()));
+    assert_eq!(line_of(&ann, &note, "Bread")?.reappear, monthly);
+    assert_eq!(ShoppingLists::new(&ann).new_reappear(&note)?, monthly);
+    Ok(())
+}

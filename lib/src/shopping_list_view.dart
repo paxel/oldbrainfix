@@ -281,12 +281,20 @@ enum _Kind { none, once, after }
 /// The reappear time dialog of a Line whose time is [current] (#195): Manual,
 /// Once or After as radio buttons, After with its number from 1 to 99 and
 /// Day, Week, Month or Year under it. Each change goes to [pick] at once;
-/// Close closes it.
+/// Close closes it. Titled [setting], a Line's "Reappear time" unless
+/// given, as the Shopping List's "Reappear time for new Lines" gives it
+/// (obf-1358).
 class ReappearDialog extends StatefulWidget {
   final Reappear current;
   final ValueChanged<Reappear> pick;
+  final String? setting;
 
-  const ReappearDialog({super.key, required this.current, required this.pick});
+  const ReappearDialog({
+    super.key,
+    required this.current,
+    required this.pick,
+    this.setting,
+  });
 
   @override
   State<ReappearDialog> createState() => _ReappearDialogState();
@@ -316,7 +324,7 @@ class _ReappearDialogState extends State<ReappearDialog> {
   Widget build(BuildContext context) {
     final t = context.t;
     return BadgeDialog(
-      setting: t.shoppingReappear,
+      setting: widget.setting ?? t.shoppingReappear,
       icon: reappearIcon,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -485,11 +493,17 @@ class _ShoppingSectionState extends State<ShoppingSection>
   /// Whether the list was read once, to tell a list made in the editor.
   var _read = false;
 
+  /// The reappear time the list's new Lines get (obf-1358).
+  var _newReappear = Reappear.once;
+
   void _load() {
     final made = _read && _list == null;
     _read = true;
     final list = _list = _lists.byNote(widget.noteId, deviceWallClock);
     _checks = list != null && _lists.mayCheck(widget.noteId);
+    _newReappear = list == null
+        ? Reappear.once
+        : _lists.newReappear(widget.noteId);
     _editable = {
       for (final line in list?.lines ?? const <ShoppingLine>[])
         if (_lists.mayEdit(line.id)) line.id,
@@ -844,11 +858,12 @@ class _ShoppingSectionState extends State<ShoppingSection>
                     ? () => _reappear(shown.id)
                     : null,
               ),
-              // A new Line is Once (obf-1356); a tap stores it first.
+              // A new Line gets the list's time for new Lines (obf-1358);
+              // a tap stores it first.
               null => reappearBadge(
                 t,
                 shown.id,
-                Reappear.once,
+                _newReappear,
                 onTap: _checks ? () => _reappear(shown.id) : null,
               ),
             },
