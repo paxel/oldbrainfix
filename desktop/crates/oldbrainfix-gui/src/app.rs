@@ -217,7 +217,7 @@ use crate::profile_view::{
 };
 use crate::read_pages;
 use crate::read_text;
-use crate::relations_view::{self, KindAsk};
+use crate::relations_view::{self, KindAsk, RelationAsk};
 use crate::rich_paste;
 use crate::ring::{self, Rung};
 use crate::routine_editor::{Intent, OwnAsk, RENAG_CHOICES, RoutineEditor};
@@ -1577,6 +1577,19 @@ enum Dialog {
         held: Vec<String>,
         text: String,
     },
+    /// Change Relation (obf-1352): the kind and the note of the Relation
+    /// `id` the Note `holder` holds, to or from the Note named `name`,
+    /// `outgoing` where the Note open holds it; the kinds it may be given
+    /// and those as picked and typed.
+    EditRelation {
+        holder: String,
+        id: String,
+        outgoing: bool,
+        name: String,
+        kinds: Vec<String>,
+        kind: String,
+        text: String,
+    },
     /// Sharing the Area `area`: the role the other person gets, and the
     /// People it can go to from afar (#108).
     Share {
@@ -2409,6 +2422,21 @@ enum Action {
         holder: String,
         id: String,
     },
+    /// Change Relation (obf-1352) of the Relation `id` the Note `holder`
+    /// holds, to or from the Note `other`, `outgoing` where the Note open
+    /// holds it.
+    StartEditRelation {
+        holder: String,
+        id: String,
+        outgoing: bool,
+        other: String,
+    },
+    /// Gives the Relation the kind and the note Change Relation says.
+    EditRelation,
+    /// A Relation's pencil (obf-1352): the Note with this id in the Note
+    /// dialog on top of the Note open, which closing it shows again; in a
+    /// Note's own window, in a window of its own.
+    OpenRelated(String),
     /// Sets the order of the parts of the Note `note` (obf-1238), the
     /// ids of all it shows.
     OrderParts {
@@ -2874,6 +2902,9 @@ pub struct App {
     t: L10n,
     selection: Selection,
     selected_note: Option<String>,
+    /// The Notes a Relation's pencil opened the Note open from, the last
+    /// on top (obf-1352): closing the Note dialog shows that one again.
+    note_trail: Vec<String>,
     /// The cards selected in the list shown, to move together (#148).
     cards: CardSelection,
     view: View,
@@ -3905,6 +3936,7 @@ impl App {
             t: L10n::new(locale),
             selection: Selection::Agenda,
             selected_note: None,
+            note_trail: Vec::new(),
             cards: CardSelection::default(),
             view: View::default(),
             error: None,
@@ -10342,6 +10374,8 @@ impl App {
             self.selected_note.as_ref() == Some(id) && self.is_blank(id, *mark).unwrap_or(false)
         });
         if blank {
+            // The app ends: no Note comes back (obf-1352).
+            self.note_trail.clear();
             self.apply(Action::CloseNote);
         }
         // What was saved takes its crash copy with it before the app ends
@@ -11778,7 +11812,27 @@ impl App {
                 self.quick_open = false;
                 self.capture_focus = false;
             }
-            Action::CloseNote => self.leave_note()?,
+            Action::CloseNote => {
+                let was_open = self.selected_note.is_some();
+                self.leave_note()?;
+                // Opened by a Relation's pencil (obf-1352): the Note it was
+                // opened from shows again, where it still may; none when
+                // no Note was open, as after it went into its own window.
+                let mut trail = std::mem::take(&mut self.note_trail);
+                if !was_open {
+                    trail.clear();
+                }
+                while let Some(back) = trail.pop() {
+                    let open = Notes::new(&self.store)
+                        .by_id(&back)?
+                        .is_some_and(|n| !n.is_trashed() && !n.is_merged());
+                    if open {
+                        self.act(Action::SelectNote(back))?;
+                        self.note_trail = trail;
+                        break;
+                    }
+                }
+            }
             Action::OpenWindow(id) => self.open_note_window(&id)?,
             Action::KeepOnTop(on) => {
                 if let Some(alone) = &mut self.alone {
@@ -11971,6 +12025,9 @@ impl App {
                 if other {
                     self.leave_note()?;
                     self.find = None;
+                    // Another Note opened anew: none to come back to
+                    // (obf-1352).
+                    self.note_trail.clear();
                 }
                 // Opened from a search's list, at the first place it found
                 // (obf-1047, C7b); not where its card showed none.
@@ -12250,6 +12307,8 @@ impl App {
                 if self.quick_open {
                     self.act(Action::CloseQuickNote)?;
                 }
+                // Closed for the list: no Note comes back (obf-1352).
+                self.note_trail.clear();
                 if self.selected_note.is_some() {
                     self.act(Action::CloseNote)?;
                 }
@@ -12708,6 +12767,64 @@ impl App {
                         note: relation.note,
                     });
                 }
+            }
+            // Where this Device may change the Note holding it (obf-1352).
+            Action::StartEditRelation {
+                holder,
+                id,
+                outgoing,
+                other,
+            } => {
+                let relations = Relations::new(&self.store);
+                let held = relations.held_by(&holder)?;
+                if let Some(relation) = held.iter().find(|r| r.id == id)
+                    && relations.may_edit(&holder)?
+                {
+                    let name = Notes::new(&self.store)
+                        .by_id(&other)?
+                        .map(|note| app_links::name_of(&note))
+                        .unwrap_or_default();
+                    self.dialog = Some(Dialog::EditRelation {
+                        kinds: relations_view::edit_kinds(relation, &held),
+                        kind: relation.kind.clone(),
+                        text: relation.note.clone(),
+                        holder,
+                        id,
+                        outgoing,
+                        name,
+                    });
+                    self.focus = true;
+                }
+            }
+            // A sync may have changed or removed it, or the right, while
+            // the dialog was open: the core refuses, and it shows as it is.
+            Action::EditRelation => {
+                if let Some(Dialog::EditRelation {
+                    holder,
+                    id,
+                    kind,
+                    text,
+                    ..
+                }) = self.dialog.take()
+                {
+                    match Relations::new(&self.store).edit(&holder, &id, &kind, text.trim()) {
+                        Err(oldbrainfix_core::Error::Invalid(_)) => {}
+                        done => done?,
+                    }
+                }
+            }
+            // As a link to it, the Note open kept to come back to.
+            Action::OpenRelated(id) => {
+                let mut trail = std::mem::take(&mut self.note_trail);
+                let from = self.selected_note.clone();
+                self.follow_link(AppLink::Note(id.clone()))?;
+                if self.selected_note.as_deref() == Some(id.as_str())
+                    && let Some(from) = from
+                    && from != id
+                {
+                    trail.push(from);
+                }
+                self.note_trail = trail;
             }
             // At once, as a Line moved by its handle (#283). A sync may
             // have changed the parts meanwhile: the core refuses an order
@@ -19646,6 +19763,8 @@ impl App {
                 | Action::OpenAsk
                 | Action::Back
                 | Action::Forward => self.for_main.push(action),
+                // In a window of its own on top of this one (obf-1352).
+                Action::OpenRelated(id) => self.for_main.push(Action::OpenWindow(id)),
                 action => {
                     if let Some(action) = self.tick_later(ui.ctx(), action) {
                         self.apply(action);
@@ -20487,6 +20606,8 @@ impl App {
                     leave.push(Action::CloseQuickNote);
                 }
                 if self.note_open() {
+                    // Closed for the list: no Note comes back (obf-1352).
+                    self.note_trail.clear();
                     leave.push(Action::CloseNote);
                 }
             }
@@ -25107,10 +25228,26 @@ impl App {
                 }
                 // After its Sections and parts, before Linked from
                 // (obf-1237).
-                if let Some((holder, id)) =
-                    relations_view::show(ui, &t, &note.id, relations, !trashed)
-                {
-                    actions.push(Action::RemoveRelation { holder, id });
+                match relations_view::show(ui, &t, &note.id, relations, !trashed) {
+                    Some(RelationAsk::Remove { holder, id }) => {
+                        actions.push(Action::RemoveRelation { holder, id });
+                    }
+                    Some(RelationAsk::Edit {
+                        holder,
+                        id,
+                        outgoing,
+                        other,
+                    }) => actions.push(Action::StartEditRelation {
+                        holder,
+                        id,
+                        outgoing,
+                        other,
+                    }),
+                    Some(RelationAsk::Open(other)) => actions.push(Action::OpenRelated(other)),
+                    Some(RelationAsk::AddEntry(tally)) => {
+                        actions.push(Action::CardTally(tally, TallyAction::AddEntry));
+                    }
+                    None => {}
                 }
                 // At the Note's end, after its Sections (obf-1035).
                 app_links::linked_from(ui, &t, &note.id, linked_from);
@@ -25545,6 +25682,27 @@ impl App {
                     );
                     match asked {
                         Some(KindAsk::Relate) => actions.push(Action::Relate),
+                        Some(KindAsk::Cancel) => actions.push(Action::CloseDialog),
+                        None => {}
+                    }
+                }
+                Dialog::EditRelation {
+                    outgoing,
+                    name,
+                    kinds,
+                    kind,
+                    text,
+                    ..
+                } => {
+                    let asked = relations_view::edit_form(
+                        ui,
+                        &t,
+                        (name.as_str(), *outgoing, focus),
+                        (kind, kinds.as_slice()),
+                        text,
+                    );
+                    match asked {
+                        Some(KindAsk::Relate) => actions.push(Action::EditRelation),
                         Some(KindAsk::Cancel) => actions.push(Action::CloseDialog),
                         None => {}
                     }

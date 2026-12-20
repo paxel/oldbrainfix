@@ -16261,6 +16261,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Import a statement, sort by categories or make a New Account here.'**
   String get spotFinancesActions;
+
+  /// Tooltip of the tune button on a Relation's row in the Note editor (obf-1352), where this Device may change the Note holding it, and the title of its dialog: the kind of the Relation as radio buttons, worded from the Note open, and its note, with Save.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Relation'**
+  String get editRelation;
+
+  /// Tooltip of the pencil on a Relation's row in the Note editor (obf-1352): opens the Note at the Relation's other end in its own editor on top of this one; Back comes back.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the other Note'**
+  String get relationOpenNote;
 }
 
 class _AppLocalizationsDelegate

@@ -438,6 +438,57 @@ impl<'a> Relations<'a> {
         Ok(())
     }
 
+    /// Whether this Device may change the kind and the note of the
+    /// Relations the Note `holder` holds (obf-1352): as
+    /// [`Relations::may_remove`].
+    pub fn may_edit(&self, holder: &str) -> Result<bool> {
+        self.may_remove(holder)
+    }
+
+    /// Gives the Relation `relation_id` the Note `holder` holds the kind
+    /// `kind` and the note `note` (obf-1352); the Note it points at
+    /// stays. Writes nothing where it is so already. Refused where it
+    /// holds none such, where [`Relations::may_edit`] says no, for a new
+    /// kind that is no name ([`kinds::is_name`]), a note longer than
+    /// [`keys::MAX_NOTE_BYTES`], and for a new kind of which `holder`
+    /// holds another one to the same Note already. A kind another app
+    /// wrote may stay as it is.
+    pub fn edit(&self, holder: &str, relation_id: &str, kind: &str, note: &str) -> Result<()> {
+        let held = self.held_by(holder)?;
+        let Some(relation) = held.iter().find(|r| r.id == relation_id) else {
+            return Err(Error::Invalid(format!("no such Relation: {relation_id}")));
+        };
+        if !self.may_edit(holder)? {
+            return Err(Error::Invalid(format!("{holder} may not be changed")));
+        }
+        if kind != relation.kind && !kinds::is_name(kind) {
+            return Err(Error::Invalid(format!("not a kind of Relation: {kind}")));
+        }
+        if note.len() > keys::MAX_NOTE_BYTES {
+            return Err(Error::Invalid("the note of a Relation is too long".into()));
+        }
+        if kind != relation.kind
+            && held
+                .iter()
+                .any(|r| r.id != relation_id && r.target == relation.target && r.kind == kind)
+        {
+            return Err(Error::Invalid(format!(
+                "{holder} is related so to {} already",
+                relation.target
+            )));
+        }
+        if kind == relation.kind && note == relation.note {
+            return Ok(());
+        }
+        self.store.append(
+            holder,
+            &keys::of(relation_id),
+            Some(&Relation::value(kind, &relation.target, note)),
+            None,
+        )?;
+        Ok(())
+    }
+
     /// Every Relation of the log, kept until the log changes.
     fn index(&self) -> Result<std::sync::Arc<Index>> {
         self.store.worked_out("relations", || {
@@ -516,3 +567,6 @@ fn kind_rank(a: &str, b: &str) -> Ordering {
         (None, None) => utf16_cmp(a, b),
     }
 }
+
+#[cfg(test)]
+mod tests;

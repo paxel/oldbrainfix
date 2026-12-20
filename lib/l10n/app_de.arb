@@ -2701,5 +2701,7 @@
   "financesNoCurrency": "Ohne Währung",
   "financesNoneYet": "Noch keine Konten. Lege ein neues Konto an.",
   "financesNothingFound": "Kein Konto passt.",
-  "spotFinancesActions": "Importiere hier einen Kontoauszug, ordne Kategorien oder lege ein neues Konto an."
+  "spotFinancesActions": "Importiere hier einen Kontoauszug, ordne Kategorien oder lege ein neues Konto an.",
+  "editRelation": "Beziehung ändern",
+  "relationOpenNote": "Die andere Notiz öffnen"
 }

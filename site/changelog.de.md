@@ -36,6 +36,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Ask auf dem Handy hat jedes Änderungswerkzeug des Desktops: Es legt auch Personen mit Adresse, Strichlisten, Listen, Frösche, Konten und Zusammenhänge an. ([obf-1355](https://github.com/paxel/oldbrainfix/issues/691))
 - „Zeilen auswählen“ im ⋮ einer Einkaufsliste hakt mehrere Zeilen an und stellt ihre Wiederkehr in einem Dialog ein. ([obf-1359](https://github.com/paxel/oldbrainfix/issues/695))
 - Zusammenführen mit … nimmt eine einfache Notiz auch in eine Checkliste oder Einkaufsliste: Jede Zeile ihres Textes wird eine Zeile der Liste. ([obf-1350](https://github.com/paxel/oldbrainfix/issues/686))
+- Die Zeilen unter „Zusammenhänge“ ändern Art und Anmerkung einer Beziehung, öffnen die andere Notiz mit dem Stift und tragen in eine Strichliste ein. ([obf-1352](https://github.com/paxel/oldbrainfix/issues/688))
 
 ### Behoben
 

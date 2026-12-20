@@ -10389,4 +10389,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotFinancesActions =>
       'Import a statement, sort by categories or make a New Account here.';
+
+  @override
+  String get editRelation => 'Change Relation';
+
+  @override
+  String get relationOpenNote => 'Open the other Note';
 }

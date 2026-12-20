@@ -879,8 +879,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// a closed locked Area's Notes and its parts.
   List<ShownRelation> _relations = const [];
 
-  /// The Notes holding those of [_relations] this Device may remove.
+  /// The Notes holding those of [_relations] this Device may remove and
+  /// change (obf-1352).
   Set<String> _relationsRemovable = const {};
+
+  /// The Tallies at the other end of [_relations] this Device may add an
+  /// entry to (obf-1352).
+  Set<String> _relationsAddEntry = const {};
 
   /// The parts of the Note shown below it as one document (obf-1238), in
   /// their order, but those of a closed locked Area.
@@ -2070,6 +2075,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       for (final shown in read.related)
         if (book.mayRemove(shown.relation.holder)) shown.relation.holder,
     };
+    final tallies = Tallies(widget.notes.store);
+    _relationsAddEntry = {
+      for (final shown in read.related)
+        if (tallies.isTally(shown.other.id) &&
+            widget.notes.store.mayWriteIn(shown.other.id))
+          shown.other.id,
+    };
     _parts = read.parts;
     _partsRemovable = {
       for (final shown in read.parts)
@@ -2123,6 +2135,24 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   Future<void> _relate() async {
     _saveText();
     await relateNote(context, widget.notes, widget.places, widget.noteId);
+    if (!mounted) return;
+    _reload();
+  }
+
+  /// Change Relation (obf-1352): what is typed is saved first; the
+  /// Relation shows as changed.
+  Future<void> _editRelation(ShownRelation shown) async {
+    _saveText();
+    await editRelation(context, widget.notes.store, shown);
+    if (!mounted) return;
+    _reload();
+  }
+
+  /// "Add entry" on a Relation's row to a Tally (obf-1352): what is typed
+  /// is saved first; the row shows the Tally's counts with the entry.
+  Future<void> _addRelatedEntry(String tally) async {
+    _saveText();
+    await addTallyEntry(context, widget.notes, tally);
     if (!mounted) return;
     _reload();
   }
@@ -5421,6 +5451,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             removeRelation(context, widget.notes.store, relation);
             _reload();
           },
+          onEdit: (shown) => unawaited(_editRelation(shown)),
+          addsEntry: _relationsAddEntry,
+          onAddEntry: (tally) => unawaited(_addRelatedEntry(tally)),
         ),
         // At the Note's end, after its Sections (obf-1035).
         if (_linkedFrom.isEmpty)

@@ -1800,5 +1800,9 @@
   "spotDeskImportsMail": "Forward Mails to a mailbox of your own, and they become Notes in the Area Mail.",
   "@spotDeskImportsMail": {"description": "A Spotlight's sentence on the desktop (obf-1323), beside Mail in File ▸ Import…."},
   "spotDeskNoteSectionMore": "A Section's ⋮ deletes it or undoes its Merge.",
-  "@spotDeskNoteSectionMore": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside a Section's ⋮ in the Note dialog (obf-1349): Delete moves the Section to the trash, Undo Merge makes a merged Note its own again; as the phone's spotEditorSectionMore."}
+  "@spotDeskNoteSectionMore": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside a Section's ⋮ in the Note dialog (obf-1349): Delete moves the Section to the trash, Undo Merge makes a merged Note its own again; as the phone's spotEditorSectionMore."},
+  "deskRelationEdit": "Change Relation",
+  "@deskRelationEdit": {"description": "Tooltip and screen reader name of the tune button on a Relation's row on the desktop (obf-1352), where this Device may change the Note holding it, and the title of its dialog: the kind of the Relation, worded from the Note open, and its note, with Save."},
+  "deskRelationOpen": "Open the other Note",
+  "@deskRelationOpen": {"description": "Tooltip and screen reader name of the pencil on a Relation's row on the desktop (obf-1352): the Note dialog shows the Note at the Relation's other end, and closing it shows the Note open again; in a Note's own window it opens in a window of its own."}
 }

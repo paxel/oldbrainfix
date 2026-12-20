@@ -37,6 +37,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - The phone's Ask has every change tool of the desktop: it also makes Persons with their address, Tallies, lists, Frogs, Accounts and Relations. ([obf-1355](https://github.com/paxel/oldbrainfix/issues/691))
 - "Select Lines" in a Shopping List's ⋮ ticks several Lines and sets their reappear time in one dialog. ([obf-1359](https://github.com/paxel/oldbrainfix/issues/695))
 - Merge into… also takes a Plain Note into a Checklist or Shopping List: each line of its text becomes a Line. ([obf-1350](https://github.com/paxel/oldbrainfix/issues/686))
+- The Related rows of a Note change a Relation's kind and note, open the other Note with a pencil, and add a Tally entry. ([obf-1352](https://github.com/paxel/oldbrainfix/issues/688))
 
 ### Fixed
 

@@ -10500,4 +10500,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotFinancesActions =>
       'Importiere hier einen Kontoauszug, ordne Kategorien oder lege ein neues Konto an.';
+
+  @override
+  String get editRelation => 'Beziehung ändern';
+
+  @override
+  String get relationOpenNote => 'Die andere Notiz öffnen';
 }

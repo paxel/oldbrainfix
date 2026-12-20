@@ -725,8 +725,18 @@ There are three kinds, and an action takes the first that fits.
   in", a kind another app wrote by its name) and the other Note's first line with words, the Relation's note
   under it, and under a "Met" one with a Tally that Tally's first Check
   field's "Last: …" and "This week … · this month … · this year …" in
-  the weak colour (obf-1244); a tap or click opens that Note, and a remove button stands
-  where this Device may change the Note holding it. In the Note editor,
+  the weak colour (obf-1244); a tap or click opens that Note. Each row
+  ends in its buttons (obf-1352): **Add entry** where the other Note is
+  a Tally this Device may add an entry to; the pencil, "Open the other
+  Note", which opens it in its own editor on top of this one, closing it
+  coming back (the phone's editor on top; the desktop's Note dialog
+  shows it and closing it shows this Note again; a Note's own window
+  opens it in a window of its own); and where this Device may change the
+  Note holding it, **Change Relation** (the tune icon), the dialog of
+  Relate to… with the Relation's kind chosen, the kinds worded from this
+  Note's side and those its holder holds to that Note already left out,
+  its note in the field and Save, then the remove button. The desktop's
+  reading view shows the rows without buttons. In the Note editor,
   the Note dialog and a Note's own window, only while it has one. Only
   Notes this reader may see, as for Linked from. **Relate to…** under
   Add picks the other Note as Merge into… does, then the kind, worded

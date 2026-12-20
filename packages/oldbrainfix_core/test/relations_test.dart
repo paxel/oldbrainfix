@@ -108,6 +108,67 @@ void main() {
     expect(RelationKinds.all.every(RelationKinds.isName), isTrue);
   });
 
+  group('editing a Relation (obf-1352)', () {
+    test('changes its kind and its note, its other Note staying', () {
+      final trip = capture('Trip');
+      final day = capture('Day one');
+      final id = relations.relate(day, trip, RelationKinds.related);
+      expect(relations.mayEdit(day), isTrue);
+      relations.edit(day, id, RelationKinds.partOf, note: 'The first day');
+      expect(
+        store.current(day, RelationKeys.of(id)),
+        '{"kind":"oldbrainfix.part_of","note":"The first day",'
+        '"target":"$trip"}',
+      );
+      expect(shown(trip), [(RelationKinds.partOf, false, day)]);
+      // The same again writes nothing.
+      final length = store.allEntries().length;
+      relations.edit(day, id, RelationKinds.partOf, note: 'The first day');
+      expect(store.allEntries().length, length);
+    });
+
+    test('a kind another app wrote may keep its name', () {
+      final trip = capture('Trip');
+      final day = capture('Day one');
+      store.append(
+        day,
+        RelationKeys.of('x1'),
+        '{"kind":"Some kind","note":"","target":"$trip"}',
+      );
+      relations.edit(day, 'x1', 'Some kind', note: 'Kept');
+      expect(relations.heldBy(day).single.kind, 'Some kind');
+      expect(relations.heldBy(day).single.note, 'Kept');
+      expect(
+        () => relations.edit(day, 'x1', 'another kind'),
+        throwsArgumentError,
+      );
+    });
+
+    test('what may not be changed is refused', () {
+      final trip = capture('Trip');
+      final day = capture('Day one');
+      final id = relations.relate(day, trip, RelationKinds.related);
+      relations.relate(day, trip, RelationKinds.about);
+      for (final (holder, relationId, kind, note) in [
+        (day, 'gone', RelationKinds.met, ''),
+        (trip, id, RelationKinds.met, ''),
+        (day, id, RelationKinds.about, ''),
+        (day, id, 'related', ''),
+        (day, id, RelationKinds.met, 'x' * (RelationKeys.maxNoteBytes + 1)),
+      ]) {
+        expect(
+          () => relations.edit(holder, relationId, kind, note: note),
+          throwsArgumentError,
+          reason: '$holder $relationId $kind',
+        );
+      }
+      expect(
+        relations.heldBy(day).firstWhere((r) => r.id == id).kind,
+        RelationKinds.related,
+      );
+    });
+  });
+
   group('parts as one document (obf-1238)', () {
     List<String> parts(String id) => [
       for (final r in relations.partsOf(id)) r.other.id,

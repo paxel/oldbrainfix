@@ -370,6 +370,50 @@ class Relations {
     store.append(holder, RelationKeys.of(relationId), null);
   }
 
+  /// Whether this Device may change the kind and the note of the
+  /// Relations the Note [holder] holds (obf-1352): as [mayRemove].
+  bool mayEdit(String holder) => mayRemove(holder);
+
+  /// Gives the Relation [relationId] the Note [holder] holds the kind
+  /// [kind] and the note [note] (obf-1352); the Note it points at stays.
+  /// Writes nothing where it is so already. Throws an [ArgumentError]
+  /// where it holds none such, where [mayEdit] says no, for a new kind
+  /// that is no name ([RelationKinds.isName]), a note longer than
+  /// [RelationKeys.maxNoteBytes], and for a new kind of which [holder]
+  /// holds another one to the same Note already. A kind another app
+  /// wrote may stay as it is.
+  void edit(String holder, String relationId, String kind, {String note = ''}) {
+    final held = heldBy(holder);
+    final relation = held.where((r) => r.id == relationId).firstOrNull;
+    if (relation == null) {
+      throw ArgumentError.value(relationId, 'relationId', 'no such Relation');
+    }
+    if (!mayEdit(holder)) {
+      throw ArgumentError.value(holder, 'holder', 'may not be changed');
+    }
+    if (kind != relation.kind && !RelationKinds.isName(kind)) {
+      throw ArgumentError.value(kind, 'kind', 'not a kind of Relation');
+    }
+    if (utf8.encode(note).length > RelationKeys.maxNoteBytes) {
+      throw ArgumentError.value(note, 'note', 'too long');
+    }
+    if (kind != relation.kind &&
+        held.any(
+          (r) =>
+              r.id != relationId &&
+              r.target == relation.target &&
+              r.kind == kind,
+        )) {
+      throw ArgumentError.value(kind, 'kind', 'related so already');
+    }
+    if (kind == relation.kind && note == relation.note) return;
+    store.append(
+      holder,
+      RelationKeys.of(relationId),
+      Relation.value(kind, relation.target, note),
+    );
+  }
+
   /// Every Relation of the log by the Note holding it and by the Note it
   /// points at, each list by the Relation's id: kept until the log
   /// changes.

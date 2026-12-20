@@ -8,6 +8,7 @@ import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/note_card.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/relations_view.dart';
+import 'package:oldbrainfix/src/tally_entry_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'editor_actions.dart';
@@ -190,6 +191,90 @@ void main() {
     expect(shown(tester), ['Followed by: Day at the Colosseum']);
   });
 
+  group('the Related section (obf-1352)', () {
+    testWidgets('Change Relation changes its kind and its note, worded from '
+        'the Note it points at', (tester) async {
+      final trip = notes.capture('Trip to Rome').id;
+      tick();
+      final day = notes.capture('Day at the Colosseum').id;
+      final id = Relations(store)
+          .relate(day, trip, RelationKinds.follows, note: 'by train');
+      await edit(tester, trip);
+      await revealInEditor(tester, key('relations'));
+      await tap(tester, key('relation-edit:$id'));
+      expect(inDialog(find.text('Change Relation')), findsOneWidget);
+      expect(inDialog(find.text('Written about in')), findsOneWidget);
+      expect(inDialog(find.text('by train')), findsOneWidget);
+      await tap(tester, inDialog(find.text('Written about in')));
+      await tester.enterText(key('relate-note'), 'on foot');
+      await tester.pumpAndSettle();
+      await tap(tester, key('relate-confirm'));
+      final changed = Relations(store).heldBy(day).single;
+      expect(changed.id, id);
+      expect(changed.kind, RelationKinds.about);
+      expect(changed.target, trip);
+      expect(changed.note, 'on foot');
+      await revealInEditor(tester, key('relations'));
+      expect(shown(tester), ['Written about in: Day at the Colosseum']);
+    });
+
+    testWidgets('a kind its holder holds to the Note already is not offered', (
+      tester,
+    ) async {
+      final trip = notes.capture('Trip to Rome').id;
+      tick();
+      final day = notes.capture('Day at the Colosseum').id;
+      final id = Relations(store).relate(day, trip, RelationKinds.partOf);
+      Relations(store).relate(day, trip, RelationKinds.about);
+      await edit(tester, day);
+      await revealInEditor(tester, key('relations'));
+      await tap(tester, key('relation-edit:$id'));
+      expect(inDialog(find.text('Part of')), findsOneWidget);
+      expect(inDialog(find.text('About')), findsNothing);
+      await tap(tester, inDialog(find.text('Cancel')));
+      expect(
+        Relations(store).heldBy(day).firstWhere((r) => r.id == id).kind,
+        RelationKinds.partOf,
+      );
+    });
+
+    testWidgets('the pencil opens the other Note in its own editor, and '
+        'closing it comes back', (tester) async {
+      final trip = notes.capture('Trip to Rome').id;
+      tick();
+      final day = notes.capture('Day at the Colosseum').id;
+      final id = Relations(store).relate(day, trip, RelationKinds.partOf);
+      await edit(tester, day);
+      await revealInEditor(tester, key('relations'));
+      await tap(tester, key('relation-open:$id'));
+      expect(
+        tester.widget<NoteEditorScreen>(find.byType(NoteEditorScreen)).noteId,
+        trip,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<NoteEditorScreen>(find.byType(NoteEditorScreen)).noteId,
+        day,
+      );
+    });
+
+    testWidgets('a Tally\'s row adds an entry to it', (tester) async {
+      final anna = PersonNotes(store).add('Anna');
+      final met = Tallies(store)
+          .makeMetWithPerson(anna, prefix: 'Met with', check: 'Met');
+      final id = Relations(store).heldBy(met).single.id;
+      await edit(tester, anna);
+      await revealInEditor(tester, key('relations'));
+      await tap(tester, key('relation-add-entry:$id'));
+      expect(find.byType(TallyEntryScreen), findsOneWidget);
+      expect(
+        tester.widget<TallyEntryScreen>(find.byType(TallyEntryScreen)).noteId,
+        met,
+      );
+    });
+  });
+
   testWidgets('a Relation made on another Device shows as the log changes', (
     tester,
   ) async {
@@ -349,6 +434,15 @@ void main() {
       expect(shown(tester), ['Part of: Trip to Rome']);
       expect(find.text('Monday'), findsOneWidget);
       expect(find.byTooltip('Remove Relation'), findsNothing);
+      // Nor Change Relation, but the pencil to the other Note (obf-1352).
+      expect(find.byTooltip('Change Relation'), findsNothing);
+      expect(
+        find.descendant(
+          of: key('relations'),
+          matching: find.byIcon(Icons.edit_outlined),
+        ),
+        findsOneWidget,
+      );
       expect(key('editor-relate'), findsNothing);
 
       // Its parts without a handle nor a remove button (obf-1238).

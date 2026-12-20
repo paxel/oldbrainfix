@@ -5507,5 +5507,9 @@
   "financesNothingFound": "No Account matches.",
   "@financesNothingFound": {"description": "The Finances page (obf-1283) while its search finds no Account."},
   "spotFinancesActions": "Import a statement, sort by categories or make a New Account here.",
-  "@spotFinancesActions": {"description": "A Spotlight (obf-1043) on the Finances page's actions (obf-1283): Import statement, Categories, Payee rules and New Account. At most 15 words."}
+  "@spotFinancesActions": {"description": "A Spotlight (obf-1043) on the Finances page's actions (obf-1283): Import statement, Categories, Payee rules and New Account. At most 15 words."},
+  "editRelation": "Change Relation",
+  "@editRelation": {"description": "Tooltip of the tune button on a Relation's row in the Note editor (obf-1352), where this Device may change the Note holding it, and the title of its dialog: the kind of the Relation as radio buttons, worded from the Note open, and its note, with Save."},
+  "relationOpenNote": "Open the other Note",
+  "@relationOpenNote": {"description": "Tooltip of the pencil on a Relation's row in the Note editor (obf-1352): opens the Note at the Relation's other end in its own editor on top of this one; Back comes back."}
 }
