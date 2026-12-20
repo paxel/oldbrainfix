@@ -4386,7 +4386,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get shoppingReappearNone => 'Keine';
+  String get shoppingReappearManual => 'Manuell';
 
   @override
   String get shoppingReappearAfter => 'Nach';

@@ -646,7 +646,8 @@ void main() {
       );
       await reappearBadge(tester, milk);
       expect(find.byType(AlertDialog), findsOneWidget);
-      for (final label in ['Reappear time', 'None', 'Once', 'After']) {
+      // None is called Manual (obf-1357).
+      for (final label in ['Reappear time', 'Manual', 'Once', 'After']) {
         expect(
           find.descendant(
             of: find.byType(AlertDialog),
@@ -1048,7 +1049,7 @@ void main() {
         screen(SentItemScreen(store: store, opened: opened)),
       );
       await tester.pumpAndSettle();
-      for (final text in ['Milk', 'Reappear time: None']) {
+      for (final text in ['Milk', 'Reappear time: Manual']) {
         expect(
           find.descendant(of: key('sent-lines'), matching: find.text(text)),
           findsOneWidget,
@@ -1112,5 +1113,14 @@ void main() {
       expect(badgeText(tester, idOf(note, 'Milch')), '1W');
       expect(find.bySemanticsLabel('Wiederkehr: 1 Woche'), findsOneWidget);
     });
+  });
+
+  test('the reappear time none reads Manual, Manuell in German '
+      '(obf-1357)', () {
+    final en = lookupAppLocalizations(const Locale('en'));
+    final de = lookupAppLocalizations(const Locale('de'));
+    expect(reappearWords(en, Reappear.unset), 'Manual');
+    expect(reappearWords(de, Reappear.unset), 'Manuell');
+    expect(reappearWords(en, Reappear.once), 'Once');
   });
 }

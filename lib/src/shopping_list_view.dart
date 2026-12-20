@@ -230,10 +230,11 @@ String backInWords(AppLocalizations t, BackIn back) => switch (back.unit) {
   ReappearUnit.year => t.shoppingBackYears(back.count),
 };
 
-/// A reappear time in words: "None", "Once", "3 months" (#195).
+/// A reappear time in words: "Manual" (obf-1357), "Once", "3 months"
+/// (#195).
 String reappearWords(AppLocalizations t, Reappear reappear) =>
     switch (reappear.unit) {
-      null => reappear.isOnce ? t.shoppingOnce : t.shoppingReappearNone,
+      null => reappear.isOnce ? t.shoppingOnce : t.shoppingReappearManual,
       ReappearUnit.day => t.shoppingDays(reappear.count),
       ReappearUnit.week => t.shoppingWeeks(reappear.count),
       ReappearUnit.month => t.shoppingMonths(reappear.count),
@@ -277,7 +278,7 @@ Widget reappearBadge(
 /// The choices of the reappear time dialog.
 enum _Kind { none, once, after }
 
-/// The reappear time dialog of a Line whose time is [current] (#195): None,
+/// The reappear time dialog of a Line whose time is [current] (#195): Manual,
 /// Once or After as radio buttons, After with its number from 1 to 99 and
 /// Day, Week, Month or Year under it. Each change goes to [pick] at once;
 /// Close closes it.
@@ -334,7 +335,7 @@ class _ReappearDialogState extends State<ReappearDialog> {
               RadioOption(
                 key: const ValueKey('reappear-none'),
                 value: _Kind.none,
-                title: Text(t.shoppingReappearNone),
+                title: Text(t.shoppingReappearManual),
               ),
               RadioOption(
                 key: const ValueKey('reappear-once'),

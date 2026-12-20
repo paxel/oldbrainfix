@@ -207,10 +207,11 @@ pub fn back_in_words(t: &L10n, back: BackIn) -> String {
     }
 }
 
-/// The words of a reappear time: "None", "Once", "2 weeks", "3 months".
+/// The words of a reappear time: "Manual" (obf-1357), "Once", "2 weeks",
+/// "3 months".
 pub fn reappear_label(t: &L10n, reappear: Reappear) -> String {
     match reappear {
-        Reappear::Unset => t.shopping_reappear_none().to_string(),
+        Reappear::Unset => t.shopping_reappear_manual().to_string(),
         Reappear::Once => t.shopping_once().to_string(),
         Reappear::After(count, unit) => {
             let count = i64::from(count);
@@ -267,7 +268,7 @@ fn reappear_badge(
     (active && clicked).then_some(ShopStep::PickReappear)
 }
 
-/// What a Line's reappear time dialog shows of `current` (#195): None,
+/// What a Line's reappear time dialog shows of `current` (#195): Manual,
 /// Once or After as choice chips, After with its number from 1 to 99 and
 /// Day, Week, Month or Year under it; the time picked, written at once by
 /// the caller. After starts at a week.
@@ -284,7 +285,7 @@ pub fn reappear_editor(ui: &mut Ui, t: &L10n, current: Reappear) -> Option<Reapp
         Reappear::After(..) => Kind::After,
     };
     let options = [
-        (Kind::None, t.shopping_reappear_none().to_string()),
+        (Kind::None, t.shopping_reappear_manual().to_string()),
         (Kind::Once, t.shopping_once().to_string()),
         (Kind::After, t.shopping_reappear_after().to_string()),
     ];

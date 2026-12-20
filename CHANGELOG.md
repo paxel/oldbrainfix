@@ -31,6 +31,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - The compendium shows pictures of the phone and desktop screens it describes, light and dark. ([obf-1344](https://github.com/paxel/oldbrainfix/issues/680))
 - A new Shopping List Line starts as Once, so it is gone once checked; set another reappear time on its badge. ([obf-1356](https://github.com/paxel/oldbrainfix/issues/692))
 - Search filters start with + to keep or - to leave out: +kind:, +area:, +topic:, +tag:, several values each, such as -area:Car,Work. ([obf-1360](https://github.com/paxel/oldbrainfix/issues/696))
+- The reappear time "None" of a Shopping List Line is now called "Manual": the Line stays struck until you uncheck it. ([obf-1357](https://github.com/paxel/oldbrainfix/issues/693))
 
 ### Fixed
 

@@ -4754,7 +4754,7 @@ abstract class AppLocalizations {
   /// **'It becomes a Shopping List.'**
   String get sentItemMakesShoppingList;
 
-  /// Under a Line of a Shopping List in a Sent Item's preview; time is shoppingReappearNone, shoppingOnce, shoppingDays, shoppingWeeks, shoppingMonths or shoppingYears.
+  /// Under a Line of a Shopping List in a Sent Item's preview; time is shoppingReappearManual, shoppingOnce, shoppingDays, shoppingWeeks, shoppingMonths or shoppingYears.
   ///
   /// In en, this message translates to:
   /// **'Reappear time: {time}'**
@@ -6776,11 +6776,11 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 week} other{{count} weeks}}'**
   String shoppingWeeks(int count);
 
-  /// Reappear time of a Line without one (#195): once checked it stays struck through until a time is set. A new Line is Once instead (obf-1356).
+  /// Reappear time of a Line without a time (#195, stored as none; obf-1357 named it Manual): once checked it stays struck through until it is unchecked by hand or a time is set. A choice in the reappear time dialog, and the words of the time on the badge and in a Sent Item's preview. A new Line is Once instead (obf-1356).
   ///
   /// In en, this message translates to:
-  /// **'None'**
-  String get shoppingReappearNone;
+  /// **'Manual'**
+  String get shoppingReappearManual;
 
   /// In the reappear time dialog of a Shopping List Line (#195), the choice whose number and unit follow below it: the Line comes back this long after it was checked.
   ///

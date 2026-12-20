@@ -30,6 +30,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Das Kompendium zeigt Bilder der Handy- und Desktop-Bildschirme, die es beschreibt, hell und dunkel. ([obf-1344](https://github.com/paxel/oldbrainfix/issues/680))
 - Eine neue Zeile einer Einkaufsliste beginnt mit Einmal und ist abgehakt weg; eine andere Wiederkehr stellst du an ihrer Plakette ein. ([obf-1356](https://github.com/paxel/oldbrainfix/issues/692))
 - Suchfilter beginnen mit + zum Behalten oder - zum Weglassen: +art:, +bereich:, +thema:, +wort:, je mehrere Werte, etwa -bereich:Auto,Arbeit. ([obf-1360](https://github.com/paxel/oldbrainfix/issues/696))
+- Die Wiederkehr „Keine“ einer Zeile einer Einkaufsliste heißt jetzt „Manuell“: Die Zeile bleibt durchgestrichen, bis du den Haken entfernst. ([obf-1357](https://github.com/paxel/oldbrainfix/issues/693))
 
 ### Behoben
 

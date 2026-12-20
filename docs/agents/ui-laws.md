@@ -1416,7 +1416,7 @@ There are three kinds, and an action takes the first that fits.
   joining it while typing, with the text it last had stored.
 - **A Shopping List's Line ends in its reappear time badge** (#195),
   before ⋮, in the editor: short text, "—" for none, "Once", "4w",
-  "3m", read as "Reappear time: 4 weeks". A tap opens its dialog: None,
+  "3m", read as "Reappear time: 4 weeks". A tap opens its dialog: Manual,
   Once or After as choice chips, After with a number from 1 to 99 (−
   and +) and Day, Week, Month or Year under it, each change written at
   once, then Close. Where this Device may not change the Line, the badge

@@ -850,7 +850,7 @@ fn the_line_badge_sets_the_reappear_time_and_the_menu_deletes_for_good() -> Test
     assert_eq!(badges(&harness), ["Reappear time: Once"; 3]);
     click_badge(&mut harness, 0)?;
     assert!(shows(&harness, "Reappear time"));
-    for label in ["None", "Once", "After"] {
+    for label in ["Manual", "Once", "After"] {
         assert!(shows(&harness, label), "{label}");
     }
     assert!(!shows(&harness, "week"), "units only for After");
@@ -874,9 +874,9 @@ fn the_line_badge_sets_the_reappear_time_and_the_menu_deletes_for_good() -> Test
     assert_eq!(badges(&harness)[0], "Reappear time: 3 months");
     tick(&mut harness, "Milk")?;
     assert!(shows(&harness, "in 3 months"));
-    // Back to none: struck until a time is set.
+    // Back to Manual (obf-1357): struck until a time is set.
     click_badge(&mut harness, 0)?;
-    click(&mut harness, "None")?;
+    click(&mut harness, "Manual")?;
     assert_eq!(reappear(&harness)?, Reappear::Unset);
     click(&mut harness, "Close")?;
     assert!(list(&harness, &note)?.line(&milk).ok_or("Milk")?.struck);
@@ -929,9 +929,9 @@ fn a_line_just_typed_has_its_menu_once_it_holds_text_and_each_entry_stores_it_fi
     assert!(!shows(&harness, "More: "));
     type_line(&mut harness, "Tea");
     assert_eq!(list(&harness, &note)?.count(), 3);
-    // None, as a new Line is Once already (obf-1356).
+    // Manual, as a new Line is Once already (obf-1356, obf-1357).
     click_badge(&mut harness, 3)?;
-    click(&mut harness, "None")?;
+    click(&mut harness, "Manual")?;
     click(&mut harness, "Close")?;
     let tea = line_id(&store, &note, "Tea")?;
     assert_eq!(
@@ -1245,7 +1245,7 @@ fn an_update_that_makes_a_shopping_list_says_so_and_shows_each_reappear_time() -
     for line in ["Milk", "Bread", "Apples"] {
         assert!(!boxes(&harness, line).is_empty(), "{line}");
     }
-    assert!(shows_part(&harness, "Reappear time: None"));
+    assert!(shows_part(&harness, "Reappear time: Manual"));
     assert_eq!(
         harness
             .query_all_by_label_contains("Reappear time: Once")
@@ -1262,7 +1262,8 @@ fn the_reappear_time_reads_in_both_languages() {
     let de = L10n::new("de");
     use oldbrainfix_gui::shopping_view::reappear_short;
     assert_eq!(reappear_label(&en, Reappear::Once), "Once");
-    assert_eq!(reappear_label(&en, Reappear::Unset), "None");
+    // None is called Manual (obf-1357).
+    assert_eq!(reappear_label(&en, Reappear::Unset), "Manual");
     assert_eq!(
         reappear_label(&en, Reappear::After(1, ReappearUnit::Week)),
         "1 week"
@@ -1284,7 +1285,7 @@ fn the_reappear_time_reads_in_both_languages() {
         "1 Jahr"
     );
     assert_eq!(reappear_label(&de, Reappear::Once), "Einmal");
-    assert_eq!(reappear_label(&de, Reappear::Unset), "Keine");
+    assert_eq!(reappear_label(&de, Reappear::Unset), "Manuell");
     let short = |t: &L10n, r| reappear_short(t, r);
     assert_eq!(short(&en, Reappear::Unset), "—");
     assert_eq!(short(&en, Reappear::After(4, ReappearUnit::Week)), "4w");

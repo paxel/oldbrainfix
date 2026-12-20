@@ -212,6 +212,10 @@ Considered Options:
 
 Amended by obf-1356 (Q6, Q7): a new Line gets `once`, wherever it comes from: added by hand or by its name, the lines of a text, a list made from a Note or from typed text, a Checklist switched to a Shopping List, a voice capture said into a list, and Ask's `add_line`. A Line made checked, one marked "✓ " in the text or a checked Line of the switched Checklist, is thus gone at once, as a checked Line Once is; adding its name brings it back. A Line that holds `none` keeps it, and none stays a choice. No format changed: `once` was always written and read, and a Device of an earlier version reads it as Once too. A Sent Item, a Pack and a vault carry each Line's code as they did; one without a code still reads as a week.
 
+## Manual (obf-1357)
+
+The apps call the reappear time none "Manual" ("Manuell"), in its dialog, on its badge's words and in a Sent Item's preview (Q8 (a)): the Line stays struck until it is unchecked by hand. The stored code stays `none`, and Ask's tools keep `{"kind": "none"}`; nothing was rewritten.
+
 ## Logins (ADR 0064)
 
 Amended by ADR 0064 (obf-1195): the Note's `kind` also names a Login, `login:<making id>`. A Login is no list: no Line shows on it, and a Note whose `kind` names one is made no list, as a Note that is a list already is not.
