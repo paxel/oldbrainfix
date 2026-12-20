@@ -50,6 +50,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - A Markdown file opened from the command line shows its viewer in front; where the system keeps it behind, its taskbar entry flashes. ([obf-1342](https://github.com/paxel/oldbrainfix/issues/678), [obf-1348](https://github.com/paxel/oldbrainfix/issues/684))
 - The Backups page says that a Backup brings back the locks, the paired Devices and the folders. ([obf-1343](https://github.com/paxel/oldbrainfix/issues/679))
 - On the desktop, a Person's picture no longer covers the Prefix field. ([obf-1354](https://github.com/paxel/oldbrainfix/issues/690))
+- Leaving the phone app only writes your changes into the shared folder; it no longer waits for paired Devices that are not there. ([obf-1366](https://github.com/paxel/oldbrainfix/issues/702))
 
 ---
 

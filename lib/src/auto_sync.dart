@@ -320,6 +320,10 @@ class AutoSync extends ChangeNotifier {
     if (store.syncFolder != null && !_off(folderId)) folderId,
   ];
 
+  /// This Device's own entries as of the last folder round that went
+  /// through: leaving the app writes the folder only when there are more.
+  int? _folderOwn;
+
   /// Folder syncs one after the other, never two at once.
   Future<void> _folderQueue = Future.value();
 
@@ -328,12 +332,14 @@ class AutoSync extends ChangeNotifier {
   Future<FolderSyncResult?> syncFolder() {
     final setting = store.syncFolder;
     if (setting == null || _disposed) return Future.value();
+    final own = _ownSeq();
     final run = _folderQueue.then(
       (_) => _work(folderId, () => runner.folder(store, setting)),
     );
     _folderQueue = run.then((_) {}, onError: (Object _) {});
     return run.then((result) {
       if (result == null || _disposed) return result;
+      _folderOwn = own;
       _takeUpdates();
       _schedule.succeeded(folderId, clock());
       if (result.conflicts.isNotEmpty) {
@@ -397,8 +403,10 @@ class AutoSync extends ChangeNotifier {
     _wantAll();
   }
 
-  /// The app leaves: what changed goes out now, then everything rests
-  /// until the periodic work or the next [shown].
+  /// The app leaves (obf-1366): what changed here goes into the shared
+  /// folder, once, and no paired Device is tried, as it may well not be
+  /// there; then everything rests until the periodic work or the next
+  /// [shown].
   void hidden() {
     if (_disposed) return;
     _open = false;
@@ -407,8 +415,9 @@ class AutoSync extends ChangeNotifier {
     // Discovery hears every Device again when it starts again.
     _heard.clear();
     _host();
-    _schedule.flush(clock());
-    unawaited(_run());
+    if (_ownSeq() != _folderOwn && !_off(folderId)) {
+      unawaited(syncFolder().then((_) {}, onError: (Object _) {}));
+    }
   }
 
   /// The paired Devices or their switches changed, or the Backups', or

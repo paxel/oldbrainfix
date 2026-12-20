@@ -23,6 +23,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'announced.dart';
 import 'fake_alarms.dart';
 import 'fake_photos.dart';
+import 'folder_test.dart' show FakeFolders;
 
 /// Discovery and the periodic work as the test says.
 class FakeSync implements SyncPlatform {
@@ -549,22 +550,37 @@ void main() {
       auto.dispose();
     });
 
-    testWidgets('leaving sends what changed at once and stops looking', (
-      tester,
-    ) async {
+    testWidgets('leaving writes what changed here into the shared folder, '
+        'tries no Device and stops looking (obf-1366)', (tester) async {
       pairDesk();
-      final auto = autoSync();
+      // The keys the folder needs, as Pairing hands them over.
+      session();
+      final folders = FakeFolders();
+      phone.chooseSyncFolder('content://tree/x');
+      final auto = AutoSync(
+        store: phone,
+        platform: sync,
+        deviceName: () async => 'Pixel',
+        join: join,
+        folders: folders,
+        clock: () => now,
+      );
       auto.shown();
       await tester.pump();
+      final before = joined.length;
       Notes(phone).capture('Just before leaving');
       auto.hidden();
       await tester.pump();
-      expect(joined, hasLength(2));
-      expect(Notes(desk).all().map((n) => n.text), ['Just before leaving']);
+      expect(joined, hasLength(before));
+      await folderSync(desk, folders.folder);
+      expect(
+        Notes(desk).all().map((n) => n.text),
+        contains('Just before leaving'),
+      );
       expect(sync.discovering, isFalse);
       // Nothing more until the app shows again.
       await wait(tester, const Duration(minutes: 5));
-      expect(joined, hasLength(2));
+      expect(joined, hasLength(before));
       auto.dispose();
     });
 
