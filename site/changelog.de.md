@@ -37,6 +37,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Unter macOS holt ein Klick auf das Dock-Symbol das Fenster der Desktop-App zurück, nachdem es geschlossen wurde. ([obf-1341](https://github.com/paxel/oldbrainfix/issues/677))
 - Eine über die Befehlszeile geöffnete Markdown-Datei zeigt ihren Betrachter vorne; hält das System ihn dahinter, blinkt sein Eintrag in der Taskleiste. ([obf-1342](https://github.com/paxel/oldbrainfix/issues/678), [obf-1348](https://github.com/paxel/oldbrainfix/issues/684))
 - Die Seite Sicherungen sagt, dass eine Sicherung die Sperren, die gekoppelten Geräte und die Ordner zurückbringt. ([obf-1343](https://github.com/paxel/oldbrainfix/issues/679))
+- Auf dem Desktop verdeckt das Bild einer Person nicht mehr das Feld Titel. ([obf-1354](https://github.com/paxel/oldbrainfix/issues/690))
 
 ## [1.2.2] - 2026-12-16
 

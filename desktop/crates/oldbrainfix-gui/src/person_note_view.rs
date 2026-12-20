@@ -512,50 +512,55 @@ fn picture(
 ) {
     let accent = ui.visuals().selection.stroke.color;
     let weak = ui.visuals().weak_text_color();
-    ui.horizontal_wrapped(|ui| {
-        for hash in &shown.photos {
-            let current = shown.person.photo.as_deref() == Some(hash.as_str());
-            let Some(texture) = cache.get(ui, store, hash) else {
-                icons::show(ui, icons::PHOTO, 32.0, weak);
-                continue;
-            };
-            let size = texture.size_vec2();
-            let width = size.x * PICTURE_HEIGHT / size.y.max(1.0);
-            let sense = match changes {
-                true => egui::Sense::click(),
-                false => egui::Sense::hover(),
-            };
-            let said = t.desk_person_pick_picture();
-            let resp = ui.add(
-                egui::Image::new(&texture)
-                    .fit_to_exact_size(egui::vec2(width, PICTURE_HEIGHT))
-                    .corner_radius(6.0)
-                    .alt_text(t.photo())
-                    .sense(sense),
-            );
-            if current {
-                ui.painter().rect_stroke(
-                    resp.rect.expand(2.0),
-                    8.0,
-                    egui::Stroke::new(2.0, accent),
-                    egui::StrokeKind::Outside,
+    // Wrapped right in a Grid's cell, its rows are as tall as a line of
+    // text and the photos reach into the row below (obf-1354); a vertical
+    // scope gives the cell the photos' height.
+    ui.vertical(|ui| {
+        ui.horizontal_wrapped(|ui| {
+            for hash in &shown.photos {
+                let current = shown.person.photo.as_deref() == Some(hash.as_str());
+                let Some(texture) = cache.get(ui, store, hash) else {
+                    icons::show(ui, icons::PHOTO, 32.0, weak);
+                    continue;
+                };
+                let size = texture.size_vec2();
+                let width = size.x * PICTURE_HEIGHT / size.y.max(1.0);
+                let sense = match changes {
+                    true => egui::Sense::click(),
+                    false => egui::Sense::hover(),
+                };
+                let said = t.desk_person_pick_picture();
+                let resp = ui.add(
+                    egui::Image::new(&texture)
+                        .fit_to_exact_size(egui::vec2(width, PICTURE_HEIGHT))
+                        .corner_radius(6.0)
+                        .alt_text(t.photo())
+                        .sense(sense),
                 );
+                if current {
+                    ui.painter().rect_stroke(
+                        resp.rect.expand(2.0),
+                        8.0,
+                        egui::Stroke::new(2.0, accent),
+                        egui::StrokeKind::Outside,
+                    );
+                }
+                if !changes {
+                    continue;
+                }
+                resp.widget_info(|| {
+                    egui::WidgetInfo::selected(egui::accesskit::Role::Button, true, current, said)
+                });
+                if resp
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .on_hover_text(said)
+                    .clicked()
+                    && !current
+                {
+                    asks.push(PersonAsk::Picture(hash.clone()));
+                }
             }
-            if !changes {
-                continue;
-            }
-            resp.widget_info(|| {
-                egui::WidgetInfo::selected(egui::accesskit::Role::Button, true, current, said)
-            });
-            if resp
-                .on_hover_cursor(egui::CursorIcon::PointingHand)
-                .on_hover_text(said)
-                .clicked()
-                && !current
-            {
-                asks.push(PersonAsk::Picture(hash.clone()));
-            }
-        }
+        })
     });
 }
 
