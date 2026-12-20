@@ -1821,7 +1821,10 @@ void main() {
       // An OpenAI-compatible provider: the note on its context, while on.
       expect(changes(on: true), findsOneWidget);
       expect(key('ask-changes-context'), findsOneWidget);
-      expect(find.textContaining('OLLAMA_CONTEXT_LENGTH=16384'), findsOneWidget);
+      expect(
+        find.textContaining('OLLAMA_CONTEXT_LENGTH=16384'),
+        findsOneWidget,
+      );
       await tester.tap(key('ask-changes'));
       await tester.pumpAndSettle();
       expect(changes(on: false), findsOneWidget);
