@@ -304,6 +304,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearSearch => 'Clear search';
 
   @override
+  String searchFilterKeep(String filter) {
+    return 'Keep: $filter';
+  }
+
+  @override
+  String searchFilterLeaveOut(String filter) {
+    return 'Leave out: $filter';
+  }
+
+  @override
+  String get searchFilterKind => 'Kind';
+
+  @override
+  String get searchFilterArea => 'Area';
+
+  @override
+  String get searchFilterTopic => 'Topic';
+
+  @override
+  String get searchFilterTag => 'Tag';
+
+  @override
+  String get searchFilterSuggestions => 'Search filters';
+
+  @override
   String get nothingFound => 'No Note matches.';
 
   @override

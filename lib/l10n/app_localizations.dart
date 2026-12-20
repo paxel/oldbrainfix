@@ -626,6 +626,48 @@ abstract class AppLocalizations {
   /// **'Clear search'**
   String get clearSearch;
 
+  /// Beside a filter word such as +area: in the popup under a search field that completes a search filter (obf-1361): the filter keeps the Notes it names. {filter} is searchFilterKind, searchFilterArea, searchFilterTopic or searchFilterTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep: {filter}'**
+  String searchFilterKeep(String filter);
+
+  /// Beside a filter word such as -area: in the popup under a search field that completes a search filter (obf-1361): the filter leaves out the Notes it names. {filter} is searchFilterKind, searchFilterArea, searchFilterTopic or searchFilterTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out: {filter}'**
+  String searchFilterLeaveOut(String filter);
+
+  /// What the filter word kind: looks at, in searchFilterKeep and searchFilterLeaveOut (obf-1361): a Note's Kind.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind'**
+  String get searchFilterKind;
+
+  /// What the filter word area: looks at, in searchFilterKeep and searchFilterLeaveOut (obf-1361): a Note's Area.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get searchFilterArea;
+
+  /// What the filter word topic: looks at, in searchFilterKeep and searchFilterLeaveOut (obf-1361): a Note's Topic.
+  ///
+  /// In en, this message translates to:
+  /// **'Topic'**
+  String get searchFilterTopic;
+
+  /// What the filter word tag: looks at, in searchFilterKeep and searchFilterLeaveOut (obf-1361): a Note's tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag'**
+  String get searchFilterTag;
+
+  /// What a screen reader reads for the popup under a search field that completes a search filter (obf-1361).
+  ///
+  /// In en, this message translates to:
+  /// **'Search filters'**
+  String get searchFilterSuggestions;
+
   /// No description provided for @nothingFound.
   ///
   /// In en, this message translates to:

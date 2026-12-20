@@ -2911,6 +2911,9 @@ pub struct App {
     /// What [`App::searched_words`] last read, for the search it read:
     /// read once per search and refresh, not on each frame (obf-1360).
     searched_words: RefCell<Option<(String, String)>>,
+    /// What the search's filters may be completed with (obf-1361): read
+    /// once a sign is typed, until the next refresh.
+    filter_choices: Option<kind_filter::FilterChoices>,
     /// The tags of the tag tree whose levels below show (#267), by
     /// [`tag_tree_view::key`]: a view only, kept while the app runs.
     tags_unfolded: HashSet<String>,
@@ -3904,6 +3907,7 @@ impl App {
             find: None,
             card_findings: HashMap::new(),
             searched_words: RefCell::new(None),
+            filter_choices: None,
             tags_unfolded: HashSet::new(),
             agenda_folds: HashMap::new(),
             scroll_card: None,
@@ -10342,6 +10346,7 @@ impl App {
         hang_watch::step("refresh");
         // The names a filter may name may have changed (obf-1360).
         *self.searched_words.get_mut() = None;
+        self.filter_choices = None;
         self.refreshes = self.refreshes.saturating_add(1);
         // The Area "Mail" its menu offers "Mailbox…" in (obf-1323); none
         // in a Legacy space, whose setup is another person's.
@@ -16044,6 +16049,18 @@ impl App {
         words
     }
 
+    /// What the search's filters may be completed with (obf-1361): the
+    /// Areas, the Topics and the tags, the places by the names shown; none
+    /// where they cannot be read.
+    fn read_filter_choices(&self) -> kind_filter::FilterChoices {
+        kind_filter::FilterChoices::of(
+            &self.store,
+            &shown_place_names(&self.t, &self.view.areas),
+            &HashSet::new(),
+        )
+        .unwrap_or_default()
+    }
+
     /// Where what "+" makes goes: the Area or Topic the list shows, none
     /// from All Notes, Unsorted and the Agenda (#161).
     fn list_place(&self) -> Option<String> {
@@ -20673,6 +20690,11 @@ impl App {
             return;
         }
         let search = Id::unique("search");
+        // The arrows pick a row of the filter popup while it shows
+        // (obf-1361).
+        if FilterPopup::load(ctx, search).open {
+            return;
+        }
         if ctx.memory(|m| m.has_focus(search)) {
             if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::ArrowDown)) {
                 ctx.memory_mut(|m| m.surrender_focus(search));
@@ -23528,7 +23550,20 @@ impl App {
                 ui.available_width()
             };
             let search = (Id::unique("search"), hint);
-            let (field, cleared) = band_search(ui, &t, &mut self.query, search, width, sizes);
+            // The filters complete where the phone completes them: in All
+            // Notes, an Area and a Topic (obf-1361), their choices read
+            // once a sign is typed, until the next refresh.
+            let completes = matches!(self.selection, Selection::All | Selection::Place(_));
+            if completes && self.filter_choices.is_none() && self.query.contains(['+', '-']) {
+                self.filter_choices = Some(self.read_filter_choices());
+            }
+            let filters = self
+                .filter_choices
+                .as_ref()
+                .filter(|_| completes)
+                .map(|choices| (choices, t.locale()));
+            let (field, cleared) =
+                band_search(ui, &t, &mut self.query, search, width, sizes, filters);
             spotlight::anchor(ui, "search", field.rect);
             // Edit ▸ Find: after the field, so the menu's click does
             // not take it out again.
@@ -27757,7 +27792,7 @@ impl App {
                 let search = (Id::unique("settings search"), t.settings_search_hint());
                 let width = ui.available_width();
                 let query = &mut self.settings_query;
-                let (field, cleared) = band_search(ui, &t, query, search, width, sizes);
+                let (field, cleared) = band_search(ui, &t, query, search, width, sizes, None);
                 spotlight::anchor(ui, "settings-search", field.rect);
                 name_field(ui, &field, t.settings_search_hint());
                 if std::mem::take(&mut self.settings_find) || cleared {
@@ -34180,7 +34215,10 @@ impl BandSizes {
 /// with its hint, `width` wide: as tall as the band's row, the typed
 /// text at a card's text size, the magnifier inside it at the left and,
 /// while something is typed, ✕ inside it at the right. The field, and
-/// whether ✕ emptied it.
+/// whether ✕ emptied it. With `filters`, the choices and the app's
+/// language, typing `+` or `-` opens the popup under it that completes a
+/// search filter ([`filter_popup`], obf-1361); a row taken marks the field
+/// changed.
 fn band_search(
     ui: &mut Ui,
     t: &L10n,
@@ -34188,6 +34226,7 @@ fn band_search(
     (id, hint): (Id, &str),
     width: f32,
     sizes: BandSizes,
+    filters: Option<(&kind_filter::FilterChoices, &str)>,
 ) -> (egui::Response, bool) {
     let text = ui.visuals().text_color();
     // The margin makes the field as tall as the row (egui's single line
@@ -34204,8 +34243,36 @@ fn band_search(
         egui::IdSalt::new(id.with("cross")),
     );
     let icon = egui::Vec2::splat(sizes.glyph);
+    // The keys of the filter popup shown the frame before, before the
+    // field reads them.
+    let mut popup = FilterPopup::load(ui.ctx(), id);
+    let mut taken = false;
+    if let Some((choices, language)) = filters
+        && popup.open
+        && ui.memory(|m| m.has_focus(id))
+        && let Some(completion) = popup.completion(ui.ctx(), id, query, choices, language)
+    {
+        taken = popup.keys(ui.ctx(), id, query, &completion);
+    }
+    let pointer_on_popup = popup.open
+        && ui
+            .ctx()
+            .pointer_interact_pos()
+            .and_then(|at| ui.ctx().layer_id_at(at))
+            == Some(egui::LayerId::new(
+                egui::PopupKind::Popup.order(),
+                id.with(FILTER_POPUP),
+            ));
+    // A click on the popup keeps the keyboard in the field.
+    let surrender = ui.ctx().options(|o| o.input_options.surrender_focus_on);
+    if pointer_on_popup {
+        ui.ctx().options_mut(|o| {
+            o.input_options.surrender_focus_on = egui::SurrenderFocusOn::Never;
+        });
+    }
     let output = TextEdit::singleline(query)
         .id(id)
+        .event_filter(FilterPopup::keys_kept(popup.open))
         .font(font.clone())
         .hint_text(RichText::new(hint).font(font))
         .text_color(text)
@@ -34215,8 +34282,17 @@ fn band_search(
         .suffix(egui::Atom::custom(cross, icon))
         .desired_width(width.max(0.0))
         .show(ui);
+    ui.ctx()
+        .options_mut(|o| o.input_options.surrender_focus_on = surrender);
     let shown = &output.response;
-    let field = shown.response.clone();
+    let mut field = shown.response.clone();
+    if let Some((choices, language)) = filters {
+        taken |= filter_popup(ui, t, &field, query, (choices, language), &mut popup);
+    }
+    popup.store(ui.ctx(), id);
+    if taken {
+        field.mark_changed();
+    }
     if let Some(at) = shown.rect(glass) {
         icons::paint(
             ui.painter(),
@@ -34252,6 +34328,251 @@ fn band_search(
         }
     }
     (field, cleared)
+}
+
+/// The salt of the id of the search field's filter popup under the
+/// field's (obf-1361).
+const FILTER_POPUP: &str = "filters";
+
+/// The rows the filter popup shows at most before it scrolls.
+const FILTER_ROWS: f32 = 6.0;
+
+/// What the search field's filter popup keeps from frame to frame
+/// (obf-1361), as the phone's search field keeps it: whether it shows,
+/// the row picked among the rows of the filter it was picked for, where
+/// the filter starts that Escape left as text, and the text as a value
+/// was taken, which shows no popup until it changes.
+#[derive(Clone, Debug, Default)]
+struct FilterPopup {
+    open: bool,
+    picked: usize,
+    rows: Option<(usize, usize)>,
+    declined: Option<usize>,
+    quiet: Option<String>,
+}
+
+impl FilterPopup {
+    fn load(ctx: &egui::Context, id: Id) -> Self {
+        ctx.data(|d| d.get_temp(id.with(FILTER_POPUP)))
+            .unwrap_or_default()
+    }
+
+    fn store(self, ctx: &egui::Context, id: Id) {
+        ctx.data_mut(|d| d.insert_temp(id.with(FILTER_POPUP), self));
+    }
+
+    /// The keys the field keeps from the focus while the popup shows:
+    /// Tab, Escape and the arrows are the popup's then.
+    fn keys_kept(open: bool) -> egui::EventFilter {
+        egui::EventFilter {
+            horizontal_arrows: true,
+            vertical_arrows: true,
+            tab: open,
+            escape: open,
+        }
+    }
+
+    /// The completion of the filter `query` holds before the cursor of the
+    /// field `id`, its end while it has none; none while a selection is
+    /// made, while `query` is the text a value was taken into, or for the
+    /// filter Escape left as text.
+    fn completion(
+        &mut self,
+        ctx: &egui::Context,
+        id: Id,
+        query: &str,
+        choices: &kind_filter::FilterChoices,
+        language: &str,
+    ) -> Option<kind_filter::FilterCompletion> {
+        let range =
+            egui::text_edit::TextEditState::load(ctx, id).and_then(|s| s.cursor.char_range());
+        let cursor = match range {
+            Some(range) if range.primary != range.secondary => return None,
+            Some(range) => range.primary.index.0,
+            None => query.chars().count(),
+        };
+        if self.quiet.as_deref() == Some(query) {
+            return None;
+        }
+        self.quiet = None;
+        let byte = query
+            .char_indices()
+            .nth(cursor)
+            .map_or(query.len(), |(at, _)| at);
+        let completion = kind_filter::complete(query, byte, language, choices);
+        if completion.as_ref().map(|c| c.start) != self.declined {
+            self.declined = None;
+        }
+        completion.filter(|c| Some(c.start) != self.declined)
+    }
+
+    /// The popup's keys, before the field `id` reads them: the arrows
+    /// pick a row, Enter and Tab take it, Escape leaves the filter as
+    /// text. Whether a row was taken into `query`.
+    fn keys(
+        &mut self,
+        ctx: &egui::Context,
+        id: Id,
+        query: &mut String,
+        completion: &kind_filter::FilterCompletion,
+    ) -> bool {
+        let rows = completion.candidates.len();
+        let (down, up, take, decline) = ctx.input_mut(|i| {
+            (
+                i.consume_key(Modifiers::NONE, Key::ArrowDown),
+                i.consume_key(Modifiers::NONE, Key::ArrowUp),
+                i.consume_key(Modifiers::NONE, Key::Enter)
+                    | i.consume_key(Modifiers::NONE, Key::Tab),
+                i.consume_key(Modifiers::NONE, Key::Escape),
+            )
+        });
+        if down {
+            self.picked = self.picked.saturating_add(1).checked_rem(rows).unwrap_or(0);
+        }
+        if up {
+            self.picked = self.picked.checked_sub(1).unwrap_or(rows.saturating_sub(1));
+        }
+        if decline {
+            self.declined = Some(completion.start);
+            self.open = false;
+            return false;
+        }
+        match completion.candidates.get(self.picked) {
+            Some(row) if take => {
+                self.take(ctx, id, query, completion, row);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Takes `row` into `query`, the cursor of the field `id` after it.
+    fn take(
+        &mut self,
+        ctx: &egui::Context,
+        id: Id,
+        query: &mut String,
+        completion: &kind_filter::FilterCompletion,
+        row: &kind_filter::FilterCandidate,
+    ) {
+        let (text, cursor) = completion.take(query, row);
+        let chars = text.get(..cursor).map_or(0, |taken| taken.chars().count());
+        if row.step == kind_filter::CompletionStep::Value {
+            self.quiet = Some(text.clone());
+        }
+        *query = text;
+        let mut state = egui::text_edit::TextEditState::load(ctx, id).unwrap_or_default();
+        state
+            .cursor
+            .set_char_range(Some(egui::text::CCursorRange::one(
+                egui::text::CCursor::new(chars),
+            )));
+        state.store(ctx, id);
+        self.picked = 0;
+        self.rows = None;
+        self.open = false;
+    }
+}
+
+/// The popup under the search `field` that completes the search filter
+/// typed into `query` (obf-1361), with the values of `choices` in the
+/// app's `language`: a row for each filter word or value that fits, what
+/// it means beside it, the row picked marked; a click takes a row, the
+/// keyboard staying in the field. Whether a row was taken.
+fn filter_popup(
+    ui: &mut Ui,
+    t: &L10n,
+    field: &egui::Response,
+    query: &mut String,
+    (choices, language): (&kind_filter::FilterChoices, &str),
+    popup: &mut FilterPopup,
+) -> bool {
+    let completion = if field.has_focus() {
+        popup.completion(ui.ctx(), field.id, query, choices, language)
+    } else {
+        None
+    };
+    let rows = completion.as_ref().map(|c| (c.start, c.candidates.len()));
+    if popup.rows != rows {
+        popup.picked = 0;
+        popup.rows = rows;
+    }
+    popup.open = completion.is_some();
+    let Some(completion) = completion else {
+        return false;
+    };
+    // Tab and Escape stay the field's from the next frame on.
+    ui.memory_mut(|m| m.set_focus_lock_filter(field.id, FilterPopup::keys_kept(true)));
+    let picked = popup.picked;
+    let weak = ui.visuals().weak_text_color();
+    let row_height = ui.spacing().interact_size.y;
+    let clicked = egui::Popup::from_response(field)
+        .id(field.id.with(FILTER_POPUP))
+        .kind(egui::PopupKind::Popup)
+        .open(true)
+        .align(egui::RectAlign::BOTTOM_START)
+        .align_alternatives(&[egui::RectAlign::TOP_START])
+        .width(field.rect.width())
+        .show(|ui| {
+            egui::ScrollArea::vertical()
+                .max_height(FILTER_ROWS * row_height)
+                .show(ui, |ui| {
+                    let mut clicked = None;
+                    for (i, row) in completion.candidates.iter().enumerate() {
+                        let beside = filter_beside(t, row);
+                        let button = egui::Button::selectable(
+                            i == picked,
+                            (
+                                RichText::new(&row.shown),
+                                egui::Atom::grow(),
+                                RichText::new(beside).color(weak),
+                            ),
+                        )
+                        .min_size(egui::vec2(ui.available_width(), 0.0));
+                        let response = ui.add(button);
+                        if i == picked {
+                            response.scroll_to_me(None);
+                        }
+                        if response.clicked() {
+                            clicked = Some(i);
+                        }
+                    }
+                    clicked
+                })
+                .inner
+        })
+        .and_then(|shown| shown.inner);
+    let Some(row) = clicked.and_then(|i| completion.candidates.get(i)) else {
+        return false;
+    };
+    popup.take(ui.ctx(), field.id, query, &completion, row);
+    field.request_focus();
+    ui.ctx().request_repaint();
+    true
+}
+
+/// What a row of the filter popup says beside what it shows (obf-1361):
+/// a filter word what it keeps or leaves out, a Kind's word the Kind's
+/// name, a Topic its Areas.
+fn filter_beside(t: &L10n, row: &kind_filter::FilterCandidate) -> String {
+    if row.step == kind_filter::CompletionStep::Filter {
+        let name = match row.field {
+            kind_filter::Field::Kind => t.search_filter_kind(),
+            kind_filter::Field::Area => t.search_filter_area(),
+            kind_filter::Field::Topic => t.search_filter_topic(),
+            kind_filter::Field::Tag => t.search_filter_tag(),
+        };
+        return if row.include {
+            t.search_filter_keep(name)
+        } else {
+            t.search_filter_leave_out(name)
+        };
+    }
+    match (row.kind, &row.areas) {
+        (Some(kind), _) => kind_look(t, kind).1.to_string(),
+        (None, Some(areas)) => areas.clone(),
+        (None, None) => String::new(),
+    }
 }
 
 /// "+" at the top of a list (#146, #161): its menu offers `kinds`, Note

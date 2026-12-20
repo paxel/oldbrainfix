@@ -2576,6 +2576,11 @@ const guideJson = r'''
       "- Each filter counts once with + and once with -; a second one is searched as text.",
       "- A word without + or -, such as kind:login, is searched as text. So is a filter whose name matches nothing, such as +kind:frog or +area:Boat.",
       "- The Dashboard's Logins, Tallies, Shopping Lists and Checklists open this search with their filter typed in. On the phone, they ask for your fingerprint or PIN first to open a locked Area.",
+      "You do not have to know the words. In all Notes, an Area or a Topic, type + or -, and a list under the field offers the four filters. After the colon, and after each comma, it offers the Kinds, Areas, Topics or tags that start with what you typed. A Topic shows its Area beside it.",
+      "- Tap a row to take it. On a keyboard, Tab or Enter takes the marked row, and the arrow keys mark another.",
+      "- A name with a space or a comma gets its quotes by itself.",
+      "- Escape closes the list and keeps what you typed. So does typing on past what the list offers.",
+      "- The list offers only what you can see: not a locked Area while it is closed, nor its Topics and tags.",
       "### The places found",
       "On the phone each card of a search lists the first three places found in its Note: over its text in the detailed view, under it in the compact view. Each shows its line with the word on a tint, then \"+2 more\" when there are more. A tap on a place opens the Note there; a tap on the card opens it at its first place. A table holding a place shows all its rows.",
       "The opened Note shows every place on a tint, and the find bar under its top bar: \"3 of 12\", ↑ and ↓ to the place before and after, the words editable there, and ✕ to close it. Leaving the Note closes it too. It finds in a text being edited as in one only read. The magnifier in the Note's top bar opens the find bar without a search. Search all Notes in the find bar, between ↓ and ✕, searches every Note for its words; Back returns to the Note.",
@@ -2595,12 +2600,14 @@ const guideJson = r'''
       "1. Tap Areas on the Dashboard.",
       "2. Type a word into Search all Notes.",
       "3. Type +kind:login before it to find Logins only.",
-      "4. Tap a place found under a card.",
+      "4. Or type + and tap a filter from the list.",
+      "5. Tap a place found under a card.",
       "Desktop:",
       "1. Press Ctrl+F.",
       "2. Type a word.",
       "3. Type +kind:login before it to find Logins only.",
-      "4. Click a place found at the end of a card."
+      "4. Or type + and pick a filter with Tab.",
+      "5. Click a place found at the end of a card."
      ],
      "name": "search"
     }
@@ -7433,6 +7440,11 @@ const guideJson = r'''
       "- Jeder Filter zählt einmal mit + und einmal mit -; ein zweiter wird als Text gesucht.",
       "- Ein Wort ohne + oder -, etwa art:zugang, wird als Text gesucht. Ebenso ein Filter, dessen Name nichts trifft, etwa +art:frosch oder +bereich:Boot.",
       "- Zugänge, Strichlisten, Einkaufslisten und Checklisten auf der Startseite öffnen diese Suche mit ihrem Filter. Auf dem Handy fragen sie zuerst nach Fingerabdruck oder PIN, um einen gesperrten Bereich zu öffnen.",
+      "Du musst die Wörter nicht kennen. In allen Notizen, einem Bereich oder einem Thema tippst du + oder -, und eine Liste unter dem Feld bietet die vier Filter an. Nach dem Doppelpunkt und nach jedem Komma bietet sie die Arten, Bereiche, Themen oder #Wörter an, die mit dem Getippten beginnen. Ein Thema zeigt seinen Bereich daneben.",
+      "- Tippe eine Zeile, um sie zu übernehmen. Mit einer Tastatur übernehmen Tab oder Enter die markierte Zeile, und die Pfeiltasten markieren eine andere.",
+      "- Ein Name mit Leerzeichen oder Komma bekommt seine Anführungszeichen von selbst.",
+      "- Escape schließt die Liste und behält, was du getippt hast. Ebenso Weitertippen über das Angebotene hinaus.",
+      "- Die Liste bietet nur an, was du sehen kannst: nicht die Themen und #Wörter eines gesperrten Bereichs, solange er geschlossen ist, und nicht ihn selbst.",
       "### Die gefundenen Stellen",
       "Auf dem Handy listet jede Karte einer Suche die ersten drei Stellen, die in ihrer Notiz gefunden wurden: in der Detailansicht über ihrem Text, in der Kompaktansicht darunter. Jede zeigt ihre Zeile mit dem Wort auf einer Tönung, dann „+2 weitere“, wenn es mehr gibt. Ein Tippen auf eine Stelle öffnet die Notiz dort; ein Tippen auf die Karte öffnet sie an ihrer ersten Stelle. Eine Tabelle mit einer gefundenen Stelle zeigt alle ihre Reihen.",
       "Die geöffnete Notiz zeigt jede Stelle auf einer Tönung und unter ihrer oberen Leiste die Suchleiste: „3 von 12“, ↑ und ↓ zur Stelle davor und danach, die Wörter dort änderbar, und ✕, um sie zu schließen. Auch das Verlassen der Notiz schließt sie. Sie findet im Text, der bearbeitet wird, wie in einem, der nur gelesen wird. Die Lupe in der oberen Leiste der Notiz öffnet die Suchleiste auch ohne Suche. Alle Notizen durchsuchen in der Suchleiste, zwischen ↓ und ✕, sucht ihre Wörter in allen Notizen; Zurück führt wieder zur Notiz.",
@@ -7452,12 +7464,14 @@ const guideJson = r'''
       "1. Tippe auf der Startseite Bereiche.",
       "2. Tippe ein Wort in Alle Notizen durchsuchen.",
       "3. Tippe +art:zugang davor, um nur Zugänge zu finden.",
-      "4. Tippe eine gefundene Stelle unter einer Karte.",
+      "4. Oder tippe + und tippe einen Filter in der Liste.",
+      "5. Tippe eine gefundene Stelle unter einer Karte.",
       "Desktop:",
       "1. Drücke Strg+F.",
       "2. Tippe ein Wort.",
       "3. Tippe +art:zugang davor, um nur Zugänge zu finden.",
-      "4. Klicke eine gefundene Stelle am Ende einer Karte."
+      "4. Oder tippe + und wähle einen Filter mit Tab.",
+      "5. Klicke eine gefundene Stelle am Ende einer Karte."
      ],
      "name": "search"
     }

@@ -478,5 +478,392 @@ fn tags_of(notes: &Notes, found: &[Note]) -> Result<HashMap<String, HashSet<Stri
     Ok(out)
 }
 
+/// What a row of the completion of a search filter takes (obf-1361): a
+/// filter word, such as `+area:`, or a value of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CompletionStep {
+    Filter,
+    Value,
+}
+
+/// One row of the popup under a search field that completes a filter
+/// (obf-1361).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FilterCandidate {
+    pub step: CompletionStep,
+    pub field: Field,
+    /// Whether the filter keeps (`+`) or leaves out (`-`).
+    pub include: bool,
+    /// What the row shows: the filter word with its sign and colon, an
+    /// Area's or Topic's name, a Kind's word or a tag with its `#`.
+    pub shown: String,
+    /// What replaces the filter typed so far, from
+    /// [`FilterCompletion::start`] to the cursor, when the row is taken.
+    pub insertion: String,
+    /// The Kind a Kind's word names; `None` on any other row.
+    pub kind: Option<NoteKind>,
+    /// The Areas of the Topics of this name, joined by ", "; `None` on
+    /// any other row.
+    pub areas: Option<String>,
+}
+
+/// What a search's filters may be completed with (obf-1361): the names
+/// of the Areas and the Topics as the app shows them, each Topic with its
+/// Area's, and the tags without their `#`, each above those under it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FilterChoices {
+    pub areas: Vec<String>,
+    pub topics: Vec<(String, String)>,
+    pub tags: Vec<String>,
+}
+
+impl FilterChoices {
+    /// The choices of `store` its reader may see: those of the Areas of
+    /// `closed`, the locked Areas closed now, left out, their Topics and
+    /// the tags only their Notes hold too. `shown` holds the names the
+    /// app shows by id where they are not the stored ones. Areas and
+    /// Topics by their names as shown, folded.
+    pub fn of(
+        store: &Store,
+        shown: &HashMap<String, String>,
+        closed: &HashSet<String>,
+    ) -> Result<FilterChoices> {
+        let places = Places::new(store);
+        let named =
+            |id: &str, name: &str| shown.get(id).cloned().unwrap_or_else(|| name.to_string());
+        let by_name = |a: &str, b: &str| fold(a).cmp(&fold(b));
+        let mut areas: Vec<(String, String)> = places
+            .areas()?
+            .into_iter()
+            .filter(|a| !closed.contains(&a.id))
+            .map(|a| {
+                let name = named(&a.id, &a.name);
+                (a.id, name)
+            })
+            .collect();
+        areas.sort_by(|a, b| by_name(&a.1, &b.1));
+        let mut topics = Vec::new();
+        for (id, area) in &areas {
+            for topic in places.topics(id)? {
+                topics.push((named(&topic.id, &topic.name), area.clone()));
+            }
+        }
+        topics.sort_by(|a, b| by_name(&a.0, &b.0).then_with(|| by_name(&a.1, &b.1)));
+        fn walk(level: &[TagNode], tags: &mut Vec<String>) {
+            for node in level {
+                tags.push(node.tag.get(1..).unwrap_or_default().to_string());
+                walk(&node.children, tags);
+            }
+        }
+        let mut tags = Vec::new();
+        walk(&TagTree::new(store).tree(closed)?, &mut tags);
+        Ok(FilterChoices {
+            areas: areas.into_iter().map(|(_, name)| name).collect(),
+            topics,
+            tags,
+        })
+    }
+}
+
+/// The completion of the search filter being typed (obf-1361), as the
+/// Dart core's `FilterCompletion` offers it: typing `+` or `-` offers the
+/// filter words `kind:`, `area:`, `topic:` and `tag:` with that sign in
+/// the app's language, those starting with what follows the sign; after
+/// the colon, and after each comma, the values starting with what is
+/// typed of the next one: the Kinds' words, the Areas', the Topics' and
+/// the tags' names, matched folded, those already in the filter and the
+/// one typed in full left out. A language's words that start with nothing
+/// typed give way to the English ones. A name with a blank, a comma or a
+/// quote is put in quotes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FilterCompletion {
+    /// Where the filter being typed starts, as a byte offset.
+    pub start: usize,
+    /// Where the cursor is, at the end of what is typed of the filter.
+    pub cursor: usize,
+    /// The rows, in their order; never empty.
+    pub candidates: Vec<FilterCandidate>,
+}
+
+impl FilterCompletion {
+    /// `text` with `candidate` taken, and where the cursor goes: after
+    /// it, as a byte offset.
+    pub fn take(&self, text: &str, candidate: &FilterCandidate) -> (String, usize) {
+        let mut out = text.get(..self.start).unwrap_or_default().to_string();
+        out.push_str(&candidate.insertion);
+        let cursor = out.len();
+        out.push_str(text.get(self.cursor..).unwrap_or_default());
+        (out, cursor)
+    }
+}
+
+/// Where the filter typed up to `cursor`, a byte offset, in `text`
+/// starts: a word starting with `+` or `-` that ends at the cursor, its
+/// quoted values' blanks inside it. `None` when the cursor ends no such
+/// word.
+pub fn completion_start(text: &str, cursor: usize) -> Option<usize> {
+    let before = text.get(..cursor)?;
+    if text
+        .get(cursor..)
+        .and_then(|rest| rest.chars().next())
+        .is_some_and(|c| !c.is_whitespace())
+    {
+        return None;
+    }
+    let chars: Vec<(usize, char)> = before.char_indices().collect();
+    let mut start = None;
+    let mut k = 0;
+    while let Some(&(at, first)) = chars.get(k) {
+        k = k.saturating_add(1);
+        if first.is_whitespace() {
+            start = None;
+            continue;
+        }
+        start = Some(at);
+        if first == '+' || first == '-' {
+            let mut quoted = false;
+            let mut previous = first;
+            while let Some(&(_, c)) = chars.get(k) {
+                if quoted {
+                    if closing(c) {
+                        quoted = false;
+                    }
+                } else if c.is_whitespace() {
+                    break;
+                } else if (previous == ':' || previous == ',') && opening(c) {
+                    quoted = true;
+                }
+                previous = c;
+                k = k.saturating_add(1);
+            }
+        } else {
+            while chars.get(k).is_some_and(|(_, c)| !c.is_whitespace()) {
+                k = k.saturating_add(1);
+            }
+        }
+    }
+    let start = start?;
+    text.get(start..)
+        .is_some_and(|rest| rest.starts_with('+') || rest.starts_with('-'))
+        .then_some(start)
+}
+
+/// The completion of the filter typed up to `cursor`, a byte offset, in
+/// `text`, in the app's `language`, with the values of `choices`; `None`
+/// when the cursor ends no filter or nothing fits.
+pub fn complete(
+    text: &str,
+    cursor: usize,
+    language: &str,
+    choices: &FilterChoices,
+) -> Option<FilterCompletion> {
+    let start = completion_start(text, cursor)?;
+    let word = text.get(start..cursor)?;
+    let sign = word.get(..1)?;
+    let include = sign == "+";
+    let body = word.get(1..)?;
+    let own = LANGUAGES
+        .iter()
+        .find(|l| l.code == language)
+        .or(LANGUAGES.first())?;
+    let english = LANGUAGES.first()?;
+    let found: Vec<FilterCandidate> = match body.find(':') {
+        None => {
+            let typed = fold(body);
+            let offered = |words: &Language| -> Vec<FilterCandidate> {
+                words
+                    .fields
+                    .iter()
+                    .filter(|(_, name)| fold(name).starts_with(&typed))
+                    .map(|(field, name)| FilterCandidate {
+                        step: CompletionStep::Filter,
+                        field: *field,
+                        include,
+                        shown: format!("{sign}{name}:"),
+                        insertion: format!("{sign}{name}:"),
+                        kind: None,
+                        areas: None,
+                    })
+                    .collect()
+            };
+            let mine = offered(own);
+            if mine.is_empty() {
+                offered(english)
+            } else {
+                mine
+            }
+        }
+        Some(colon) => {
+            let field = field_of(&fold(body.get(..colon)?))?;
+            let values = body.get(colon.saturating_add(1)..)?;
+            let (done, current) = typed_values(values)?;
+            let kept = format!("{sign}{}{}", body.get(..=colon)?, values.get(..current)?);
+            let mut typed = values.get(current..)?;
+            if typed.chars().next().is_some_and(opening) {
+                typed = typed.get(typed.chars().next().map_or(0, char::len_utf8)..)?;
+            }
+            let wanted = folded(field, typed);
+            let taken: HashSet<String> = done.iter().map(|v| folded(field, v)).collect();
+            let fits = |folded: &str| {
+                folded.starts_with(&wanted) && folded != wanted && !taken.contains(folded)
+            };
+            let value =
+                |shown: String, name: &str, kind: Option<NoteKind>, areas: Option<String>| {
+                    FilterCandidate {
+                        step: CompletionStep::Value,
+                        field,
+                        include,
+                        shown,
+                        insertion: format!("{kept}{}", quoted(name)),
+                        kind,
+                        areas,
+                    }
+                };
+            match field {
+                Field::Kind => {
+                    let taken_kinds: Vec<NoteKind> =
+                        taken.iter().filter_map(|v| kind_of(v)).collect();
+                    let offered = |words: &Language| -> Vec<FilterCandidate> {
+                        words
+                            .kinds
+                            .iter()
+                            .filter(|(kind, name)| fits(&fold(name)) && !taken_kinds.contains(kind))
+                            .map(|(kind, name)| value(name.to_string(), name, Some(*kind), None))
+                            .collect()
+                    };
+                    // In the order of the Kinds, as the Dart core lists them.
+                    let order = |found: Vec<FilterCandidate>| {
+                        let mut found = found;
+                        found.sort_by_key(|c| c.kind.map(kind_rank));
+                        found
+                    };
+                    let mine = order(offered(own));
+                    if mine.is_empty() {
+                        order(offered(english))
+                    } else {
+                        mine
+                    }
+                }
+                Field::Area => {
+                    let mut seen = HashSet::new();
+                    choices
+                        .areas
+                        .iter()
+                        .filter(|name| {
+                            let folded = folded(field, name);
+                            fits(&folded) && seen.insert(folded)
+                        })
+                        .map(|name| value(name.clone(), name, None, None))
+                        .collect()
+                }
+                Field::Topic => {
+                    let mut names: Vec<(String, String, Vec<&str>)> = Vec::new();
+                    for (name, area) in &choices.topics {
+                        let folded = folded(field, name);
+                        if !fits(&folded) {
+                            continue;
+                        }
+                        match names.iter_mut().find(|(f, _, _)| *f == folded) {
+                            Some((_, _, areas)) => areas.push(area),
+                            None => names.push((folded, name.clone(), vec![area.as_str()])),
+                        }
+                    }
+                    names
+                        .into_iter()
+                        .map(|(_, name, areas)| {
+                            value(name.clone(), &name, None, Some(areas.join(", ")))
+                        })
+                        .collect()
+                }
+                Field::Tag => {
+                    let mut seen = HashSet::new();
+                    choices
+                        .tags
+                        .iter()
+                        .filter(|tag| {
+                            let folded = folded(field, tag);
+                            fits(&folded) && seen.insert(folded)
+                        })
+                        .map(|tag| value(format!("#{tag}"), tag, None, None))
+                        .collect()
+                }
+            }
+        }
+    };
+    (!found.is_empty()).then_some(FilterCompletion {
+        start,
+        cursor,
+        candidates: found,
+    })
+}
+
+/// Where `kind` stands among the Kinds, as the Dart core's
+/// `NoteKind.values` lists them.
+fn kind_rank(kind: NoteKind) -> usize {
+    match kind {
+        NoteKind::Plain => 0,
+        NoteKind::Checklist => 1,
+        NoteKind::ShoppingList => 2,
+        NoteKind::Tally => 3,
+        NoteKind::Session => 4,
+        NoteKind::Login => 5,
+        NoteKind::Person => 6,
+        NoteKind::Account => 7,
+    }
+}
+
+/// The values typed after a filter's colon: those done, each before a
+/// comma, and the byte where the one being typed starts. `None` when a
+/// quoted value is closed at the end, or is followed by anything but a
+/// comma.
+fn typed_values(values: &str) -> Option<(Vec<String>, usize)> {
+    let mut done = Vec::new();
+    let mut i = 0;
+    loop {
+        let rest = values.get(i..)?;
+        let Some(first) = rest.chars().next() else {
+            return Some((done, i));
+        };
+        if opening(first) {
+            let inner = i.saturating_add(first.len_utf8());
+            let Some((close, quote)) = values
+                .get(inner..)?
+                .char_indices()
+                .find(|(_, c)| closing(*c))
+            else {
+                return Some((done, i));
+            };
+            let close = inner.saturating_add(close);
+            let after = close.saturating_add(quote.len_utf8());
+            if !values.get(after..)?.starts_with(',') {
+                return None;
+            }
+            done.push(values.get(inner..close)?.to_string());
+            i = after.saturating_add(1);
+            continue;
+        }
+        match rest.find(',') {
+            None => return Some((done, i)),
+            Some(comma) => {
+                done.push(rest.get(..comma)?.to_string());
+                i = i.saturating_add(comma).saturating_add(1);
+            }
+        }
+    }
+}
+
+/// `name` as a filter's value: in quotes when it holds a blank, a comma
+/// or a quote.
+fn quoted(name: &str) -> String {
+    if name
+        .chars()
+        .any(|c| c.is_whitespace() || c == ',' || opening(c) || closing(c))
+    {
+        format!("\"{name}\"")
+    } else {
+        name.to_string()
+    }
+}
+
 #[cfg(test)]
 mod tests;

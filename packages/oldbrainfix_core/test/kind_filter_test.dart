@@ -314,4 +314,138 @@ void main() {
       expect(ids('+tag:frog'), isEmpty);
     });
   });
+
+  group('a filter completed (obf-1361)', () {
+    const choices = FilterChoices(
+      areas: ['Car', 'Old car', 'Work'],
+      topics: [('People', 'Old car'), ('People', 'Work'), ('Service', 'Car')],
+      tags: ['life', 'life/health', 'garten'],
+    );
+
+    FilterCompletion? at(String text, {int? cursor, String language = 'en'}) =>
+        FilterCompletion.at(text, cursor ?? text.length, language, choices);
+
+    List<String>? shown(String text, {int? cursor, String language = 'en'}) =>
+        at(
+          text,
+          cursor: cursor,
+          language: language,
+        )?.candidates.map((c) => c.shown).toList();
+
+    List<String>? insertions(String text) =>
+        at(text)?.candidates.map((c) => c.insertion).toList();
+
+    test('a sign offers the filter words in the app\'s language', () {
+      expect(shown('+'), ['+kind:', '+area:', '+topic:', '+tag:']);
+      expect(shown('+t'), ['+topic:', '+tag:']);
+      expect(shown('milk -a'), ['-area:']);
+      expect(at('milk -a')!.start, 5);
+      expect(at('+')!.candidates.map((c) => (c.step, c.field, c.include)), [
+        for (final field in FilterField.values)
+          (CompletionStep.filter, field, true),
+      ]);
+      expect(shown('+', language: 'de'), [
+        '+art:',
+        '+bereich:',
+        '+thema:',
+        '+wort:',
+      ]);
+      // English where the app's language has none that fits.
+      expect(shown('+ta', language: 'de'), ['+tag:']);
+    });
+
+    test('after the colon and each comma the values that fit', () {
+      expect(shown('+area:'), ['Car', 'Old car', 'Work']);
+      expect(insertions('+area:'), [
+        '+area:Car',
+        '+area:"Old car"',
+        '+area:Work',
+      ]);
+      expect(shown('+area:c'), ['Car']);
+      expect(insertions('+area:Car,'), [
+        '+area:Car,"Old car"',
+        '+area:Car,Work',
+      ]);
+      expect(insertions('+area:"Old'), ['+area:"Old car"']);
+      expect(insertions('+area:"old c'), ['+area:"Old car"']);
+      expect(insertions('+area:"Old car",'), [
+        '+area:"Old car",Car',
+        '+area:"Old car",Work',
+      ]);
+      // The name typed in full is offered no more.
+      expect(at('+area:car'), isNull);
+    });
+
+    test('a Topic shows its Areas, a tag its #', () {
+      final people = at('+topic:p')!.candidates.single;
+      expect((people.shown, people.areas), ('People', 'Old car, Work'));
+      expect(shown('+tag:#li'), ['#life', '#life/health']);
+      expect(insertions('-wort:li'), ['-wort:life', '-wort:life/health']);
+    });
+
+    test('the Kinds in their order, those taken left out', () {
+      expect(shown('+kind:'), [
+        'plainnote',
+        'checklist',
+        'shoppinglist',
+        'tally',
+        'session',
+        'login',
+        'person',
+        'account',
+      ]);
+      expect(shown('+kind:login,s'), ['shoppinglist', 'session']);
+      final zugang = at('+art:z', language: 'de')!.candidates.single;
+      expect((zugang.shown, zugang.kind), ('zugang', NoteKind.login));
+      expect(shown('+art:log', language: 'de'), ['login']);
+    });
+
+    test('nothing where the cursor ends no filter', () {
+      for (final (text, cursor) in [
+        ('+49', null),
+        ('kind:', null),
+        ('+colour:', null),
+        ('+area:Car ', null),
+        ('+area:"Old car"', null),
+        ('+area:"Old car"x,', null),
+        ('+area:Ca', 7),
+        ('', null),
+      ]) {
+        expect(at(text, cursor: cursor), isNull, reason: text);
+      }
+      expect(shown('+area:Ca rest', cursor: 8), ['Car']);
+    });
+
+    test('a row taken replaces the filter typed, the cursor after it', () {
+      const text = 'milk +ar more';
+      final completion = at(text, cursor: 8)!;
+      expect(completion.take(text, completion.candidates.single), (
+        'milk +area: more',
+        11,
+      ));
+    });
+
+    test('the choices are those its reader may see, by the names shown', () {
+      final store = Store.inMemory(clock: () => DateTime.utc(2026, 12, 1, 8));
+      addTearDown(store.close);
+      final places = Places(store);
+      final notes = Notes(store);
+      final car = places.addArea('Car');
+      final vault = places.addArea('Vault');
+      final work = places.addArea('work');
+      places.addTopic(work.id, 'People');
+      places.addTopic(car.id, 'Service');
+      places.addTopic(vault.id, 'Secrets');
+      notes.capture('#open', place: car.id);
+      notes.capture('#hidden', place: vault.id);
+      final choices = FilterChoices.of(
+        store,
+        shown: {car.id: 'Auto'},
+        closed: {vault.id},
+      );
+      expect(choices.areas, ['Auto', 'work']);
+      expect(choices.topics, [('People', 'work'), ('Service', 'Auto')]);
+      expect(choices.tags, ['open']);
+    });
+  });
 }

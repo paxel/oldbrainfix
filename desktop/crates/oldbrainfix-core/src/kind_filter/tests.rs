@@ -403,3 +403,204 @@ fn a_search_keeps_or_leaves_out_the_notes_with_a_tag_or_one_below_it() -> Result
     assert!(found("+tag:frog")?.is_empty());
     Ok(())
 }
+
+// ------------------------------------------------- Completion (obf-1361)
+
+/// The choices the completions are read with, as `kind_filter_test.dart`
+/// has them.
+fn choices() -> FilterChoices {
+    let topic = |name: &str, area: &str| (name.to_string(), area.to_string());
+    FilterChoices {
+        areas: vec!["Car".into(), "Old car".into(), "Work".into()],
+        topics: vec![
+            topic("People", "Old car"),
+            topic("People", "Work"),
+            topic("Service", "Car"),
+        ],
+        tags: vec!["life".into(), "life/health".into(), "garten".into()],
+    }
+}
+
+fn completed(text: &str, cursor: Option<usize>, language: &str) -> Option<FilterCompletion> {
+    complete(text, cursor.unwrap_or(text.len()), language, &choices())
+}
+
+fn shown(text: &str, language: &str) -> Option<Vec<String>> {
+    completed(text, None, language).map(|c| c.candidates.into_iter().map(|c| c.shown).collect())
+}
+
+fn insertions(text: &str) -> Option<Vec<String>> {
+    completed(text, None, "en").map(|c| c.candidates.into_iter().map(|c| c.insertion).collect())
+}
+
+fn strings(list: &[&str]) -> Option<Vec<String>> {
+    Some(list.iter().map(|s| s.to_string()).collect())
+}
+
+#[test]
+fn a_sign_offers_the_filter_words_in_the_apps_language() {
+    assert_eq!(
+        shown("+", "en"),
+        strings(&["+kind:", "+area:", "+topic:", "+tag:"])
+    );
+    assert_eq!(shown("+t", "en"), strings(&["+topic:", "+tag:"]));
+    assert_eq!(shown("milk -a", "en"), strings(&["-area:"]));
+    assert_eq!(completed("milk -a", None, "en").map(|c| c.start), Some(5));
+    let steps: Vec<(CompletionStep, Field, bool)> = completed("+", None, "en")
+        .map(|c| c.candidates)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|c| (c.step, c.field, c.include))
+        .collect();
+    assert_eq!(
+        steps,
+        [Field::Kind, Field::Area, Field::Topic, Field::Tag].map(|field| (
+            CompletionStep::Filter,
+            field,
+            true
+        ))
+    );
+    assert_eq!(
+        shown("+", "de"),
+        strings(&["+art:", "+bereich:", "+thema:", "+wort:"])
+    );
+    // English where the app's language has none that fits.
+    assert_eq!(shown("+ta", "de"), strings(&["+tag:"]));
+}
+
+#[test]
+fn after_the_colon_and_each_comma_the_values_that_fit() {
+    assert_eq!(shown("+area:", "en"), strings(&["Car", "Old car", "Work"]));
+    assert_eq!(
+        insertions("+area:"),
+        strings(&["+area:Car", "+area:\"Old car\"", "+area:Work"])
+    );
+    assert_eq!(shown("+area:c", "en"), strings(&["Car"]));
+    assert_eq!(
+        insertions("+area:Car,"),
+        strings(&["+area:Car,\"Old car\"", "+area:Car,Work"])
+    );
+    assert_eq!(insertions("+area:\"Old"), strings(&["+area:\"Old car\""]));
+    assert_eq!(insertions("+area:\"old c"), strings(&["+area:\"Old car\""]));
+    assert_eq!(
+        insertions("+area:\"Old car\","),
+        strings(&["+area:\"Old car\",Car", "+area:\"Old car\",Work"])
+    );
+    // The name typed in full is offered no more.
+    assert_eq!(completed("+area:car", None, "en"), None);
+}
+
+#[test]
+fn a_topic_shows_its_areas_a_tag_its_hash() {
+    let people = completed("+topic:p", None, "en")
+        .map(|c| c.candidates)
+        .unwrap_or_default();
+    assert_eq!(people.len(), 1);
+    assert_eq!(
+        people
+            .first()
+            .map(|c| (c.shown.as_str(), c.areas.as_deref())),
+        Some(("People", Some("Old car, Work")))
+    );
+    assert_eq!(shown("+tag:#li", "en"), strings(&["#life", "#life/health"]));
+    assert_eq!(
+        insertions("-wort:li"),
+        strings(&["-wort:life", "-wort:life/health"])
+    );
+}
+
+#[test]
+fn the_kinds_in_their_order_those_taken_left_out() {
+    assert_eq!(
+        shown("+kind:", "en"),
+        strings(&[
+            "plainnote",
+            "checklist",
+            "shoppinglist",
+            "tally",
+            "session",
+            "login",
+            "person",
+            "account",
+        ])
+    );
+    assert_eq!(
+        shown("+kind:login,s", "en"),
+        strings(&["shoppinglist", "session"])
+    );
+    let zugang = completed("+art:z", None, "de")
+        .map(|c| c.candidates)
+        .unwrap_or_default();
+    assert_eq!(
+        zugang
+            .iter()
+            .map(|c| (c.shown.as_str(), c.kind))
+            .collect::<Vec<_>>(),
+        [("zugang", Some(NoteKind::Login))]
+    );
+    assert_eq!(shown("+art:log", "de"), strings(&["login"]));
+}
+
+#[test]
+fn nothing_where_the_cursor_ends_no_filter() {
+    for (text, cursor) in [
+        ("+49", None),
+        ("kind:", None),
+        ("+colour:", None),
+        ("+area:Car ", None),
+        ("+area:\"Old car\"", None),
+        ("+area:\"Old car\"x,", None),
+        ("+area:Ca", Some(7)),
+        ("", None),
+    ] {
+        assert_eq!(completed(text, cursor, "en"), None, "{text}");
+    }
+    assert_eq!(
+        completed("+area:Ca rest", Some(8), "en").map(|c| c
+            .candidates
+            .into_iter()
+            .map(|c| c.shown)
+            .collect::<Vec<_>>()),
+        strings(&["Car"])
+    );
+}
+
+#[test]
+fn a_row_taken_replaces_the_filter_typed_the_cursor_after_it() {
+    let text = "milk +ar more";
+    let completion = completed(text, Some(8), "en");
+    let taken = completion
+        .as_ref()
+        .and_then(|c| c.candidates.first().map(|row| c.take(text, row)));
+    assert_eq!(taken, Some(("milk +area: more".to_string(), 11)));
+}
+
+#[test]
+fn the_choices_are_those_its_reader_may_see_by_the_names_shown() -> Result<()> {
+    let store = crate::store::tests::store();
+    let places = Places::new(&store);
+    let notes = Notes::new(&store);
+    let car = places.add_area("Car")?;
+    let vault = places.add_area("Vault")?;
+    let work = places.add_area("work")?;
+    places.add_topic(&work.id, "People")?;
+    places.add_topic(&car.id, "Service")?;
+    places.add_topic(&vault.id, "Secrets")?;
+    notes.capture("#open", Some(&car.id), None)?;
+    notes.capture("#hidden", Some(&vault.id), None)?;
+    let choices = FilterChoices::of(
+        &store,
+        &HashMap::from([(car.id.clone(), "Auto".to_string())]),
+        &HashSet::from([vault.id.clone()]),
+    )?;
+    assert_eq!(choices.areas, ["Auto", "work"]);
+    assert_eq!(
+        choices.topics,
+        [
+            ("People".to_string(), "work".to_string()),
+            ("Service".to_string(), "Auto".to_string())
+        ]
+    );
+    assert_eq!(choices.tags, ["open"]);
+    Ok(())
+}

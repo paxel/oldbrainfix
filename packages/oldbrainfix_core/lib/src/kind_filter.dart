@@ -440,3 +440,339 @@ class SearchFilters {
       unit == 0x205F ||
       unit == 0x3000;
 }
+
+/// What a row of the completion of a search filter takes (obf-1361): a
+/// filter word, such as `+area:`, or a value of it.
+enum CompletionStep { filter, value }
+
+/// One row of the popup under a search field that completes a filter
+/// (obf-1361).
+class FilterCandidate {
+  final CompletionStep step;
+  final FilterField field;
+
+  /// Whether the filter keeps (`+`) or leaves out (`-`).
+  final bool include;
+
+  /// What the row shows: the filter word with its sign and colon, an
+  /// Area's or Topic's name, a Kind's word or a tag with its `#`.
+  final String shown;
+
+  /// What replaces the filter typed so far, from
+  /// [FilterCompletion.start] to the cursor, when the row is taken.
+  final String insertion;
+
+  /// The Kind a Kind's word names; null on any other row.
+  final NoteKind? kind;
+
+  /// The Areas of the Topics of this name, joined by ", "; null on any
+  /// other row.
+  final String? areas;
+
+  const FilterCandidate({
+    required this.step,
+    required this.field,
+    required this.include,
+    required this.shown,
+    required this.insertion,
+    this.kind,
+    this.areas,
+  });
+}
+
+/// What a search's filters may be completed with (obf-1361): the names
+/// of the Areas and the Topics as the app shows them, each Topic with
+/// its Area's, and the tags without their `#`, each above those under it.
+class FilterChoices {
+  final List<String> areas;
+  final List<(String, String)> topics;
+  final List<String> tags;
+
+  const FilterChoices({
+    this.areas = const [],
+    this.topics = const [],
+    this.tags = const [],
+  });
+
+  /// The choices of [store] its reader may see: those of the Areas of
+  /// [closed], the locked Areas closed now, left out, their Topics and
+  /// the tags only their Notes hold too. [shown] holds the names the app
+  /// shows by id where they are not the stored ones. Areas and Topics by
+  /// their names as shown, folded ([Findings.fold]).
+  factory FilterChoices.of(
+    Store store, {
+    Map<String, String> shown = const {},
+    Set<String> closed = const {},
+  }) {
+    final places = Places(store);
+    int byName(String a, String b) =>
+        Findings.fold(a).compareTo(Findings.fold(b));
+    final areas = [
+      for (final area in places.areas())
+        if (!closed.contains(area.id)) (area.id, shown[area.id] ?? area.name),
+    ]..sort((a, b) => byName(a.$2, b.$2));
+    final topics =
+        [
+          for (final (id, area) in areas)
+            for (final topic in places.topics(id))
+              (shown[topic.id] ?? topic.name, area),
+        ]..sort((a, b) {
+          final byTopic = byName(a.$1, b.$1);
+          return byTopic != 0 ? byTopic : byName(a.$2, b.$2);
+        });
+    final tags = <String>[];
+    void walk(List<TagNode> level) {
+      for (final node in level) {
+        tags.add(node.tag.substring(1));
+        walk(node.children);
+      }
+    }
+
+    walk(TagTree(store).tree(closed: closed));
+    return FilterChoices(
+      areas: [for (final (_, name) in areas) name],
+      topics: topics,
+      tags: tags,
+    );
+  }
+}
+
+/// The completion of the search filter being typed (obf-1361): typing
+/// `+` or `-` offers the filter words `kind:`, `area:`, `topic:` and
+/// `tag:` with that sign in the app's language, those starting with what
+/// follows the sign; after the colon, and after each comma, the values
+/// starting with what is typed of the next one: the Kinds' words, the
+/// Areas', the Topics' and the tags' names, matched folded
+/// ([Findings.fold]), those already in the filter and the one typed in
+/// full left out. A language's words that start with nothing typed give
+/// way to the English ones. A name with a blank, a comma or a quote is
+/// put in quotes. The same in both cores (`kind_filter.rs`).
+class FilterCompletion {
+  /// Where the filter being typed starts, in UTF-16 code units.
+  final int start;
+
+  /// Where the cursor is, at the end of what is typed of the filter.
+  final int cursor;
+
+  /// The rows, in their order; never empty.
+  final List<FilterCandidate> candidates;
+
+  const FilterCompletion._(this.start, this.cursor, this.candidates);
+
+  /// [text] with [candidate] taken, and where the cursor goes: after it.
+  (String, int) take(String text, FilterCandidate candidate) => (
+    text.substring(0, start) + candidate.insertion + text.substring(cursor),
+    start + candidate.insertion.length,
+  );
+
+  /// Where the filter typed up to [cursor] in [text] starts: a word
+  /// starting with `+` or `-` that ends at the cursor, its quoted values'
+  /// blanks inside it. Null when the cursor ends no such word.
+  static int? startAt(String text, int cursor) {
+    if (cursor < 0 || cursor > text.length) return null;
+    if (cursor < text.length &&
+        !SearchFilters._blank(text.codeUnitAt(cursor))) {
+      return null;
+    }
+    int? start;
+    var i = 0;
+    while (i < cursor) {
+      if (SearchFilters._blank(text.codeUnitAt(i))) {
+        i++;
+        start = null;
+        continue;
+      }
+      start = i;
+      final first = text.codeUnitAt(i);
+      i++;
+      if (first == SearchFilters._plus || first == SearchFilters._minus) {
+        var quoted = false;
+        var before = first;
+        while (i < cursor) {
+          final unit = text.codeUnitAt(i);
+          if (quoted) {
+            if (SearchFilters._closing.contains(unit)) quoted = false;
+          } else if (SearchFilters._blank(unit)) {
+            break;
+          } else if ((before == SearchFilters._colon ||
+                  before == SearchFilters._comma) &&
+              SearchFilters._opening.contains(unit)) {
+            quoted = true;
+          }
+          before = unit;
+          i++;
+        }
+      } else {
+        while (i < cursor && !SearchFilters._blank(text.codeUnitAt(i))) {
+          i++;
+        }
+      }
+    }
+    if (start == null) return null;
+    final sign = text.codeUnitAt(start);
+    return sign == SearchFilters._plus || sign == SearchFilters._minus
+        ? start
+        : null;
+  }
+
+  /// The completion of the filter typed up to [cursor] in [text], in the
+  /// app's [language], with the values of [choices]; null when the cursor
+  /// ends no filter or nothing fits.
+  static FilterCompletion? at(
+    String text,
+    int cursor,
+    String language,
+    FilterChoices choices,
+  ) {
+    final start = startAt(text, cursor);
+    if (start == null) return null;
+    final word = text.substring(start, cursor);
+    final sign = word.substring(0, 1);
+    final include = sign == '+';
+    final body = word.substring(1);
+    final own = SearchFilters.languages[language] ?? SearchFilters._english;
+    final colon = body.indexOf(':');
+    final List<FilterCandidate> found;
+    if (colon < 0) {
+      final typed = Findings.fold(body);
+      List<FilterCandidate> offered(FilterLanguage words) => [
+        for (final field in FilterField.values)
+          if (words.fields[field] case final name?
+              when Findings.fold(name).startsWith(typed))
+            FilterCandidate(
+              step: CompletionStep.filter,
+              field: field,
+              include: include,
+              shown: '$sign$name:',
+              insertion: '$sign$name:',
+            ),
+      ];
+      final mine = offered(own);
+      found = mine.isNotEmpty ? mine : offered(SearchFilters._english);
+    } else {
+      final field = SearchFilters._fieldOf(
+        Findings.fold(body.substring(0, colon)),
+      );
+      if (field == null) return null;
+      final values = body.substring(colon + 1);
+      final read = _values(values);
+      if (read == null) return null;
+      final (:done, :current) = read;
+      final kept =
+          '$sign${body.substring(0, colon + 1)}'
+          '${values.substring(0, current)}';
+      var typed = values.substring(current);
+      if (typed.isNotEmpty &&
+          SearchFilters._opening.contains(typed.codeUnitAt(0))) {
+        typed = typed.substring(1);
+      }
+      final wanted = SearchFilters.folded(field, typed);
+      final taken = {for (final v in done) SearchFilters.folded(field, v)};
+      bool fits(String folded) =>
+          folded.startsWith(wanted) &&
+          folded != wanted &&
+          !taken.contains(folded);
+      FilterCandidate value(
+        String shown,
+        String name, {
+        NoteKind? kind,
+        String? areas,
+      }) => FilterCandidate(
+        step: CompletionStep.value,
+        field: field,
+        include: include,
+        shown: shown,
+        insertion: '$kept${_quoted(name)}',
+        kind: kind,
+        areas: areas,
+      );
+      switch (field) {
+        case FilterField.kind:
+          final takenKinds = {for (final v in taken) ?SearchFilters._kindOf(v)};
+          List<FilterCandidate> offered(FilterLanguage words) => [
+            for (final kind in NoteKind.values)
+              if (words.kinds[kind] case final name?
+                  when fits(Findings.fold(name)) && !takenKinds.contains(kind))
+                value(name, name, kind: kind),
+          ];
+          final mine = offered(own);
+          found = mine.isNotEmpty ? mine : offered(SearchFilters._english);
+        case FilterField.area:
+          final seen = <String>{};
+          found = [
+            for (final name in choices.areas)
+              if (SearchFilters.folded(field, name) case final folded
+                  when fits(folded) && seen.add(folded))
+                value(name, name),
+          ];
+        case FilterField.topic:
+          final areas = <String, List<String>>{};
+          final names = <String, String>{};
+          for (final (name, area) in choices.topics) {
+            final folded = SearchFilters.folded(field, name);
+            if (!fits(folded)) continue;
+            names.putIfAbsent(folded, () => name);
+            (areas[folded] ??= []).add(area);
+          }
+          found = [
+            for (final MapEntry(key: folded, value: name) in names.entries)
+              value(name, name, areas: areas[folded]!.join(', ')),
+          ];
+        case FilterField.tag:
+          final seen = <String>{};
+          found = [
+            for (final tag in choices.tags)
+              if (SearchFilters.folded(field, tag) case final folded
+                  when fits(folded) && seen.add(folded))
+                value('#$tag', tag),
+          ];
+      }
+    }
+    return found.isEmpty ? null : FilterCompletion._(start, cursor, found);
+  }
+
+  /// The values typed after a filter's colon: those done, each before a
+  /// comma, and where the one being typed starts. Null when a quoted
+  /// value is closed at the end, or is followed by anything but a comma.
+  static ({List<String> done, int current})? _values(String values) {
+    final done = <String>[];
+    var i = 0;
+    while (true) {
+      if (i == values.length) return (done: done, current: i);
+      if (SearchFilters._opening.contains(values.codeUnitAt(i))) {
+        var close = i + 1;
+        while (close < values.length &&
+            !SearchFilters._closing.contains(values.codeUnitAt(close))) {
+          close++;
+        }
+        if (close == values.length) return (done: done, current: i);
+        if (close + 1 == values.length ||
+            values.codeUnitAt(close + 1) != SearchFilters._comma) {
+          return null;
+        }
+        done.add(values.substring(i + 1, close));
+        i = close + 2;
+        continue;
+      }
+      final comma = values.indexOf(',', i);
+      if (comma < 0) return (done: done, current: i);
+      done.add(values.substring(i, comma));
+      i = comma + 1;
+    }
+  }
+
+  /// [name] as a filter's value: in quotes when it holds a blank, a comma
+  /// or a quote.
+  static String _quoted(String name) {
+    for (var i = 0; i < name.length; i++) {
+      final unit = name.codeUnitAt(i);
+      if (SearchFilters._blank(unit) ||
+          unit == SearchFilters._comma ||
+          SearchFilters._opening.contains(unit) ||
+          SearchFilters._closing.contains(unit)) {
+        return '"$name"';
+      }
+    }
+    return name;
+  }
+}

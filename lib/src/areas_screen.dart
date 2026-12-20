@@ -904,6 +904,7 @@ class _AreasScreenState extends State<AreasScreen>
                         onSet: _set,
                         tags: widget.places.store,
                         closedTags: closed,
+                        filters: () => _filterChoices(context, widget.places),
                       ),
                       // The most used tags, while nothing is typed
                       // (obf-1074); a search shows its own chips.
@@ -1487,6 +1488,7 @@ class _AreaScreenState extends State<AreaScreen>
                         hint: t.searchAreaHint,
                         onChanged: _typed,
                         onSet: _set,
+                        filters: () => _filterChoices(context, widget.places),
                       ),
                     ),
                     PersonFilterChips(
@@ -1811,6 +1813,7 @@ class _TopicScreenState extends State<TopicScreen>
                         hint: t.searchTopicHint,
                         onChanged: _typed,
                         onSet: _set,
+                        filters: () => _filterChoices(context, widget.places),
                       ),
                     ),
                     PersonFilterChips(
@@ -1901,6 +1904,16 @@ class _TopicScreenState extends State<TopicScreen>
     );
   }
 }
+
+/// What the search's filters may be completed with on a page of [places]
+/// in [context] (obf-1361): only what its reader may see, the Areas by
+/// the names shown, those of a closed locked Area left out.
+FilterChoices _filterChoices(BuildContext context, Places places) =>
+    FilterChoices.of(
+      places.store,
+      shown: shownPlaceNames(context.t, places),
+      closed: LockScope.of(context)?.closedAreas ?? const {},
+    );
 
 /// The search of [places] for the app in the strings [t] gives: its
 /// filters know a Starter Set place by the name it shows too (obf-1360).

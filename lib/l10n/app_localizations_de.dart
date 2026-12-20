@@ -306,6 +306,31 @@ class AppLocalizationsDe extends AppLocalizations {
   String get clearSearch => 'Suche leeren';
 
   @override
+  String searchFilterKeep(String filter) {
+    return 'Behalten: $filter';
+  }
+
+  @override
+  String searchFilterLeaveOut(String filter) {
+    return 'Weglassen: $filter';
+  }
+
+  @override
+  String get searchFilterKind => 'Art';
+
+  @override
+  String get searchFilterArea => 'Bereich';
+
+  @override
+  String get searchFilterTopic => 'Thema';
+
+  @override
+  String get searchFilterTag => '#Wort';
+
+  @override
+  String get searchFilterSuggestions => 'Suchfilter';
+
+  @override
   String get nothingFound => 'Keine Notiz passt.';
 
   @override

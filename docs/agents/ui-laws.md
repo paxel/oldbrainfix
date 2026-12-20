@@ -1822,6 +1822,21 @@ There are three kinds, and an action takes the first that fits.
   see the Dashboard's Kind buttons). Both cores read a query alike
   (`kind_filter.dart`, `kind_filter.rs`, `kind_filters.json`); the words
   live there, not in the strings.
+  Typing `+` or `-` into the search of All Notes, an Area or a Topic
+  (obf-1361), phone and desktop alike, opens a popup under the field:
+  first the four filter words with that sign in the app's language
+  (English where none of its own fits), then after the colon and each
+  comma the values starting with what is typed, folded: the Kinds' words
+  in the Kinds' order, the Areas and Topics by the names shown, a Topic
+  with its Areas beside it, the tags with `#`; the values already in the
+  filter and the one typed in full left out. A tap, Tab or Enter (Search
+  on the phone's keyboard) takes the row picked, the arrows pick one; a
+  name with a blank, a comma or a quote goes in quotes. Escape, or typing
+  on past what fits, leaves the text as typed; after a value is taken the
+  popup stays shut until the text changes. Only what this reader may see
+  is offered: a closed locked Area, its Topics and its Notes' tags not.
+  Both cores complete alike (`FilterCompletion` in `kind_filter.dart`,
+  `complete` in `kind_filter.rs`).
 - **Ask** (#267, ADR 0051, obf-1192, ADR 0063) is experimental and off until "Ask
   (experimental)" (#333), a switch of the phone in Settings offered in
   Advanced only, is on; while it is off there is no Ask button, no Ask
