@@ -126,7 +126,7 @@ Behoben: Jedes Handy liest den QR-Code des Profils, wie lang der Name auch ist. 
 <!-- block id=tester_notes limit=4000 lang=en title="What to test" where="TestFlight test information · Play internal track" -->
 ```
 What to test
-• Mail: on the Dashboard, Imports, Mail, set up the Mailbox with a real IMAP mailbox and an app password. Forward a Mail to it and tap Fetch now: it comes in as a Note in the Area Mail. The Area Mail's menu opens Mailbox… again.
+• Mail: on the Dashboard, Imports, Mail, set up the Mailbox with a real IMAP or POP3 mailbox and an app password. Forward a Mail to it and tap Fetch now: it comes in as a Note in the Area Mail. Over POP3, or IMAP with After fetching set to Delete, the Mail is gone from the mailbox afterwards. The Area Mail's menu opens Mailbox… again.
 • Home screen widget: add it, pick an Area, a Topic or a Note; a tap opens it. Put one on a locked Area: it shows only "Locked".
 • Ask widget: add it (Android), or pick Ask in the Capture widget or add the Ask control (iPhone); a tap opens Ask. On Android the 3×1 capture bar shows voice, text, photo and Ask.
 • Snooze: Settings, Agenda and alarms, Snooze choices, Depression. When a Routine rings, tap Snooze: the choices are 2 h, 4 h and 8 h, and 8 h rings again 8 hours later.
