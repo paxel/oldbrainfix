@@ -2,6 +2,8 @@
 
 How AI coding agents check an Ask change against a real local model ([obf-1024](https://github.com/paxel/oldbrainfix/issues/331)). The fakes in `tests/ask.rs`, `ask/tests.rs` and the Dart core's `ask_test.dart` prove the protocol, not that a model can use it. Every Ask ticket is also run through this check, and its report carries the output and the screenshots.
 
+The fakes are the gate: an Ask ticket is done when they are green. This check measures how well one model uses the prompt and the tools on one machine; its result goes on the ticket as a report, and a red run does not hold the ticket open.
+
 ## Run it
 
 ```sh
