@@ -43,6 +43,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Behoben
 
+- Bevor Fragen eine Notiz ändert, sucht und liest es sie, statt einen Namen zu erfinden; der KI-Port des Desktops nimmt auch den Titel einer Notiz. ([obf-1345](https://github.com/paxel/oldbrainfix/issues/681))
 - Jedes Telefon liest den Profil-QR: Er startet nur den Austausch und bleibt klein, wie lang der Name oder wie viele Geräte auch sind. ([obf-1330](https://github.com/paxel/oldbrainfix/issues/661))
 - Die Seite Installieren zeigt Google Play und den App Store mit Abzeichen und QR-Codes; die iPhone-App heißt nicht mehr nur für Testende. ([obf-1333](https://github.com/paxel/oldbrainfix/issues/669))
 - Unter Windows zeigt die Desktop-App ihr Symbol in der Taskleiste, im Startmenü und im Explorer. ([obf-1340](https://github.com/paxel/oldbrainfix/issues/676))
