@@ -29,7 +29,10 @@
 //! file picked or a recording made, converted beside the window
 //! ([`crate::own_sound`]), refused with the reason where it lasts 30
 //! seconds or more or holds no sound; Save stores it, and in a Shared
-//! Area a line says everyone there hears it.
+//! Area a line says everyone there hears it. Before the Heads-ups a saved
+//! repeating Routine offers Pause… ([`Intent::Pause`], obf-1378), and
+//! while paused shows its line, "Back on 11 Jan" or "Paused", with
+//! Unpause; both write at once.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -47,7 +50,7 @@ use oldbrainfix_core::schedule_sentence::{
 use oldbrainfix_core::settings::{DEFAULT_DAY_START, DeviceSettings};
 use oldbrainfix_core::{
     ClockTime, Day, Note, Notes, Occurrence, Recurrence, RepeatEnd, RepeatKind, RepeatUnit,
-    Routine, Routines, Schedule, SimpleRepeat, Store,
+    Routine, RoutinePause, Routines, Schedule, SimpleRepeat, Store,
 };
 
 use crate::all_routines_view::routine_name;
@@ -59,8 +62,8 @@ use crate::l10n::L10n;
 use crate::leave_saves::Leaving;
 use crate::own_sound::{self, Converting, Made, Refusal};
 use crate::schedule_text::{
-    clock_text, day_text, heads_up_before, occurrence_time, schedule_text, weekday_long,
-    weekday_text,
+    clock_text, day_text, heads_up_before, occurrence_time, pause_line, schedule_text,
+    weekday_long, weekday_text,
 };
 use crate::session_editor::{SessionDraft, SessionIntent};
 use crate::spotlight;
@@ -123,6 +126,10 @@ pub enum Intent {
     OwnSound(OwnAsk),
     /// Something asked of a Session's part.
     Session(SessionIntent),
+    /// Ask how long to pause the Routine with this id (obf-1378).
+    Pause(String),
+    /// End the pause of the Routine with this id at once (obf-1378).
+    Unpause(String),
 }
 
 /// One Routine or Reminder being made or changed.
@@ -244,6 +251,12 @@ pub struct RoutineEditor {
     /// What Save writes, as the editor opened, to tell on leaving whether
     /// anything changed (#275).
     opened: Edited,
+    /// The pause the Routine is in now, as the app read it (obf-1378);
+    /// written at once by Pause… and Unpause, never by Save.
+    pub pause: Option<RoutinePause>,
+    /// What its panel asked, Pause… or Unpause, for
+    /// [`RoutineEditor::show`] to hand on.
+    pause_asked: Option<Intent>,
 }
 
 /// What Save writes of the editor, to compare with how it opened: the
@@ -343,6 +356,8 @@ impl RoutineEditor {
             custom_asked: false,
             locked: false,
             opened: Edited::default(),
+            pause: None,
+            pause_asked: None,
         };
         editor.update();
         editor.opened_now()
@@ -514,6 +529,8 @@ impl RoutineEditor {
             custom_asked: false,
             locked: false,
             opened: Edited::default(),
+            pause: None,
+            pause_asked: None,
         };
         match SimpleRepeat::of(schedule.rule.as_ref()) {
             Some(simple) => editor.take_simple(&simple),
@@ -1225,7 +1242,36 @@ impl RoutineEditor {
         if let Some(asked) = self.own.asked.take() {
             intent = Some(Intent::OwnSound(asked));
         }
+        if let Some(asked) = self.pause_asked.take() {
+            intent = Some(asked);
+        }
         intent
+    }
+
+    /// The panel before the Heads-ups of a saved repeating Routine
+    /// (obf-1378): while it is paused its line, "Back on 11 Jan" or
+    /// "Paused", with Unpause, and Pause… to pause it or change the day it
+    /// comes back. Offered as it opened, not as its schedule is being
+    /// changed, and also to a Member who may not change it: the pause is
+    /// the person's own. What was clicked.
+    fn pause_row(&self, ui: &mut Ui, t: &L10n) -> Option<Intent> {
+        let id = self.routine.as_ref().filter(|_| self.history)?;
+        let text = ui.visuals().text_color();
+        let mut asked = None;
+        design::group_gap(ui);
+        ui.horizontal_wrapped(|ui| {
+            if let Some(pause) = &self.pause {
+                let line = pause_line(t, pause.back_on, self.today);
+                ui.label(RichText::new(line).strong().color(text));
+                if crate::alt_keys::button(ui, t.routine_unpause(), text).clicked() {
+                    asked = Some(Intent::Unpause(id.clone()));
+                }
+            }
+            if crate::alt_keys::button(ui, t.routine_pause(), text).clicked() {
+                asked = Some(Intent::Pause(id.clone()));
+            }
+        });
+        asked
     }
 
     /// The schedule's panels: the repeat with its start and end, the
@@ -1283,6 +1329,9 @@ impl RoutineEditor {
             }
         });
         spotlight::anchor(ui, "routine-next", next.response.rect);
+        if let Some(asked) = self.pause_row(ui, t) {
+            self.pause_asked = Some(asked);
+        }
         design::group_gap(ui);
         let heads_ups = ui.vertical(|ui| self.heads_ups_editor(ui, t));
         spotlight::anchor(ui, "routine-heads-ups", heads_ups.response.rect);

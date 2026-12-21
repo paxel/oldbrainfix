@@ -10582,4 +10582,29 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get relationOpenNote => 'Die andere Notiz öffnen';
+
+  @override
+  String get routinePause => 'Pausieren…';
+
+  @override
+  String get routinePauseTitle => 'Diese Routine pausieren';
+
+  @override
+  String get routinePauseBackOnAsk =>
+      'An einem Tag von selbst wieder anfangen?';
+
+  @override
+  String get routinePauseBackOnHint =>
+      'Wähle den ersten Tag, an dem sie wieder läuft, oder keinen, um sie bis zum Fortsetzen zu pausieren.';
+
+  @override
+  String get routinePaused => 'Pausiert';
+
+  @override
+  String routineBackOn(String day) {
+    return 'Wieder ab $day';
+  }
+
+  @override
+  String get routineUnpause => 'Fortsetzen';
 }

@@ -1804,5 +1804,7 @@
   "deskRelationEdit": "Change Relation",
   "@deskRelationEdit": {"description": "Tooltip and screen reader name of the tune button on a Relation's row on the desktop (obf-1352), where this Device may change the Note holding it, and the title of its dialog: the kind of the Relation, worded from the Note open, and its note, with Save."},
   "deskRelationOpen": "Open the other Note",
-  "@deskRelationOpen": {"description": "Tooltip and screen reader name of the pencil on a Relation's row on the desktop (obf-1352): the Note dialog shows the Note at the Relation's other end, and closing it shows the Note open again; in a Note's own window it opens in a window of its own."}
+  "@deskRelationOpen": {"description": "Tooltip and screen reader name of the pencil on a Relation's row on the desktop (obf-1352): the Note dialog shows the Note at the Relation's other end, and closing it shows the Note open again; in a Note's own window it opens in a window of its own."},
+  "deskRoutinePauseOk": "OK",
+  "@deskRoutinePauseOk": {"description": "The main button of the desktop's dialog Pause this Routine (obf-1378): pauses the Routine until the day picked, or until Unpause when none is."}
 }

@@ -253,6 +253,10 @@ _Avoid_: dismiss, cancel, Missed
 A day the user made quiet with "Quiet today" on the Agenda (on the phone in its bar, on the desktop among its buttons), such as a sick day: everything still shows on the Agenda and can be checked off one by one, but nothing notifies that day, no ring, Re-nag, Heads-up, Escalation, Nudge or Changes Nudge. What starts on it and is still not Done at its midnight counts as a Skip, so it never shows in the Missed Summary and the Adherence counts it beside the others. It is a setting of the person, the same on all of their own Devices, and ends at midnight on each by its own clock; End ends it earlier, and then what is still to come rings again, not what passed (obf-1044, ADR 0053). German: Ruhiger Tag.
 _Avoid_: Quiet Hours (that is a daily window of this Device), do not disturb, day off
 
+**Pause**:
+"Pause…" in the Routine editor stops a repeating Routine for this person until a day picked, the first day it runs again ("Back on 11 Jan"), or until Unpause ("Paused"). While it is paused the Routine has no Occurrences: no alarm, Re-nag or Heads-up, nothing on the Agenda, nothing in the Missed Summary, and the Adherence leaves the time out and counts no skips; an Occurrence that began before the pause stays as it is. It is a setting of the person, the same on all of their own Devices, and ends at the back-on day's midnight on each by its own clock; others in a Shared Area keep their Occurrences. A Reminder is never paused (obf-1378, ADR 0091). German: Pause.
+_Avoid_: Skip (that is one Occurrence), Quiet day (that is the whole day of the person), snooze, suspend
+
 **Re-nag**:
 Firing an ignored Occurrence again at a fixed interval until it is Done, snoozed, skipped, or the next Occurrence starts.
 _Avoid_: repeat, reminder

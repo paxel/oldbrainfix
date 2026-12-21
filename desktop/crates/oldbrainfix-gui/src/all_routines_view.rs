@@ -8,7 +8,8 @@
 //! whose schedule a newer version of the app saved follow, saying so, a
 //! click opening their Note (ADR 0034); they are in no file. One whose
 //! Note is in the trash or deleted says so, so it is easy to find and
-//! delete (#262).
+//! delete (#262). A paused Routine says so under its schedule, "Back on
+//! 11 Jan" or "Paused" (obf-1378).
 
 use std::collections::HashMap;
 
@@ -35,9 +36,16 @@ pub enum AllRoutinesAction {
 }
 
 /// A Routine or Reminder as the page lists it: with its name, its Note's
-/// Area and, when its Note is in the trash or deleted, the line saying
-/// so.
-pub type Row = (Routine, String, Option<Area>, Option<&'static str>);
+/// Area, when its Note is in the trash or deleted the line saying so,
+/// and while it is paused its line, "Back on 11 Jan" or "Paused"
+/// (obf-1378).
+pub type Row = (
+    Routine,
+    String,
+    Option<Area>,
+    Option<&'static str>,
+    Option<String>,
+);
 
 /// A Routine or Reminder whose schedule a newer version of the app saved
 /// (ADR 0034), as the page lists it.
@@ -150,7 +158,7 @@ pub fn page(
     list_scroll(ui, "all routines", |ui| {
         ui.spacing_mut().item_spacing.y = 12.0;
         ui.add_space(4.0);
-        for (routine, name, area, mark) in rows {
+        for (routine, name, area, mark, paused) in rows {
             let icon = if routine.is_reminder() {
                 icons::REMINDER
             } else {
@@ -158,7 +166,8 @@ pub fn page(
             };
             let when = schedule_text(t, &routine.schedule);
             let shown = (routine.id.as_str(), name.as_str(), area.as_ref());
-            if card(ui, tones, shown, icon, (&when, *mark)) {
+            let lines = (when.as_str(), paused.as_deref(), *mark);
+            if card(ui, tones, shown, icon, lines) {
                 actions.push(AllRoutinesAction::Open(routine.id.clone()));
             }
         }
@@ -169,7 +178,7 @@ pub fn page(
                 tones,
                 (&row.id, &row.name, row.area.as_ref()),
                 icons::HISTORY,
-                (when, None),
+                (when, None, None),
             ) {
                 actions.push(AllRoutinesAction::OpenNote(row.note.clone()));
             }
@@ -178,15 +187,16 @@ pub fn page(
 }
 
 /// One Routine or Reminder as a card: `icon` for its kind, its name and
-/// `when` below it, then `mark` in the error colour when its Note is in
-/// the trash or deleted, its Area's colour down its side and its icon at
-/// the end. Whether it was clicked.
+/// `when` below it, then its line while `paused` (obf-1378), and `mark`
+/// in the error colour when its Note is in the trash or deleted, its
+/// Area's colour down its side and its icon at the end. Whether it was
+/// clicked.
 fn card(
     ui: &mut Ui,
     tones: Tones,
     (routine, name, area): (&str, &str, Option<&Area>),
     icon: char,
-    (when, mark): (&str, Option<&str>),
+    (when, paused, mark): (&str, Option<&str>, Option<&str>),
 ) -> bool {
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
@@ -208,6 +218,9 @@ fn card(
                     .truncate(),
                 );
                 ui.label(RichText::new(when).small().color(weak));
+                if let Some(paused) = paused {
+                    ui.label(RichText::new(paused).small().strong().color(text));
+                }
                 if let Some(mark) = mark {
                     let error = ui.visuals().error_fg_color;
                     ui.label(RichText::new(mark).small().color(error));

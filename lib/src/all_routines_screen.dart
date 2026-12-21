@@ -35,7 +35,9 @@ Future<void> openAllRoutines(
 /// its Area's colour and icon, as on the Agenda. Those whose schedule a
 /// newer version of the app saved follow, saying so, a tap opening their
 /// Note (ADR 0034); they are in no file. One whose Note is in the trash
-/// or deleted says so, so it is easy to find and delete (#262).
+/// or deleted says so, so it is easy to find and delete (#262). A paused
+/// Routine says so under its schedule (obf-1378): "Back on 11 Jan" or
+/// "Paused".
 class AllRoutinesScreen extends StatefulWidget {
   final Notes notes;
   final Places places;
@@ -70,6 +72,10 @@ class _AllRoutinesScreenState extends State<AllRoutinesScreen>
   /// name and Area of their Note, which a tap opens.
   List<(NewerRoutine, Note, String, Area?)> _newer = const [];
 
+  /// The line of each paused Routine (obf-1378), by its id, read with
+  /// [_rows].
+  Map<String, String> _paused = const {};
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -96,6 +102,17 @@ class _AllRoutinesScreenState extends State<AllRoutinesScreen>
       for (final r in routinesByName(shown.keys, (r) => shown[r]?.$1 ?? ''))
         (r, shown[r]?.$1 ?? '', shown[r]?.$2, shown[r]?.$3),
     ];
+    // The pauses read once for the list, at one now.
+    final pauses = _routines.pauses;
+    final now = widget.notes.store.clock();
+    final today = Day.today(now, deviceWallClock);
+    final locale = Localizations.localeOf(context).toString();
+    _paused = {
+      if (pauses.byRoutine.isNotEmpty)
+        for (final r in shown.keys)
+          if (pauses.holding(r, now, deviceWallClock) case final pause?)
+            r.id: pauseLine(t, locale, pause, today),
+    };
     _newer = [
       for (final r in _routines.newer())
         if (_routines.noteOfNewer(r) case final note?
@@ -183,6 +200,7 @@ class _AllRoutinesScreenState extends State<AllRoutinesScreen>
                 name: name,
                 area: area,
                 schedule: scheduleText(t, locale, routine.schedule),
+                paused: _paused[routine.id],
                 mark: mark,
                 onTap: () => _open(routine),
               ),
@@ -204,14 +222,19 @@ class _AllRoutinesScreenState extends State<AllRoutinesScreen>
 
 /// One Routine or Reminder as an embossed card: its kind, its name, its
 /// schedule, and its Area's colour down the side and its icon, as the
-/// Agenda's rows show them, and under the schedule [mark] in the error
-/// colour when its Note is in the trash or deleted.
+/// Agenda's rows show them, under the schedule [paused] while it is
+/// paused (obf-1378), and [mark] in the error colour when its Note is in
+/// the trash or deleted.
 class _RoutineCard extends StatelessWidget {
   /// Its kind: a Routine's, a Reminder's, or one a newer version saved.
   final IconData icon;
   final String name;
   final Area? area;
   final String schedule;
+
+  /// Its line while paused, "Back on 11 Jan" or "Paused"; null while it
+  /// runs.
+  final String? paused;
   final String? mark;
   final VoidCallback onTap;
 
@@ -221,6 +244,7 @@ class _RoutineCard extends StatelessWidget {
     required this.name,
     required this.area,
     required this.schedule,
+    this.paused,
     this.mark,
     required this.onTap,
   });
@@ -245,22 +269,24 @@ class _RoutineCard extends StatelessWidget {
               child: ListTile(
                 leading: Icon(icon),
                 title: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis),
-                subtitle: switch (mark) {
-                  null => Text(schedule),
-                  final mark => Column(
+                subtitle: switch ((paused, mark)) {
+                  (null, null) => Text(schedule),
+                  _ => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(schedule),
-                      Text(
-                        mark,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
+                      if (paused case final paused?) Text(paused),
+                      if (mark case final mark?)
+                        Text(
+                          mark,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 },
-                isThreeLine: mark != null,
+                isThreeLine: paused != null || mark != null,
                 trailing: switch (areaIconData(area?.icon)) {
                   final icon? => Icon(icon, size: 20, color: colour),
                   null => null,

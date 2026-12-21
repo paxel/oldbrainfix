@@ -54,6 +54,9 @@ pub const PREVIOUS: char = '\u{e15e}';
 pub const NEXT: char = '\u{e15f}';
 pub const MIC: char = '\u{e3e1}';
 pub const STOP: char = '\u{e606}';
+/// `pause_circle_outline`: a paused Routine's line on its Note's card
+/// (obf-1378).
+pub const PAUSE: char = '\u{e47f}';
 pub const PLAY: char = '\u{e4cb}';
 pub const PASTE: char = '\u{e192}';
 pub const SEARCH: char = '\u{e567}';

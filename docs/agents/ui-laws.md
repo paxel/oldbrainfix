@@ -1136,6 +1136,26 @@ There are three kinds, and an action takes the first that fits.
   syncs to their Devices. The iPhone offers neither button and says that
   it rings with its own notification sound; a Member who may not change
   the Routine gets neither either.
+- **The Routine editor pauses a Routine** (obf-1378, ADR 0091): a
+  saved repeating Routine, never a Reminder, has a panel before the
+  Heads-ups with "Pause…", which opens a dialog, "Pause this Routine":
+  a switch "Come back by itself on a day?", the hint, and a calendar from
+  tomorrow on; no day is picked unless it is paused until one already,
+  picking a day turns the switch on, picking it again or turning the
+  switch off picks none. OK pauses it at once, not with Save: until the
+  day picked, the first day it runs again, or without one until
+  Unpause. While paused the panel shows its line, "Back on 11 Jan"
+  ("Wieder ab 11. Jan.", the year only for a day a year or more ahead)
+  or "Paused", then Unpause, which ends the pause at
+  once, and Pause… to change the day. It is the person's own: a Member
+  who may not change the Routine pauses it too. All Routines and
+  Reminders shows the line under the paused Routine's schedule, and the
+  Note's card under its Occurrence boxes, beside a pause icon.
+  On the desktop (obf-1378) the dialog lies over the editor, which stays
+  open under it; its switch is a checkbox, its calendar the month
+  calendar's grid with the days up to today dimmed and without a click;
+  Esc, a click beside it, Alt+Left or the mouse's back button leave it as
+  Cancel does.
 - **A new Reminder offers its chips** (#271): on the phone and the
   desktop, a new Reminder, or a new Routine set to Once in Simple, shows
   a wrapping row of chips under the When line: In 1 h, Tonight (until

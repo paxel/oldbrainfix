@@ -42,3 +42,14 @@ int regionWeekStart(BuildContext context) {
   final first = MaterialLocalizations.of(context).firstDayOfWeekIndex;
   return first == 0 ? DateTime.sunday : first;
 }
+
+/// [day] as a short date in words, as a paused Routine's "Back on" line
+/// says it (obf-1378) and the Agenda's day headings write their date:
+/// "11 Jan", in German "11. Jan."; with its year ("11 Jan 2028") only
+/// where it lies a year or more after [today], as on the desktop.
+String shortDayInWords(String locale, Day day, Day today) {
+  final german = locale.split(RegExp('[-_]')).first == 'de';
+  final inAYear = Day(today.year + 1, today.month, today.day);
+  final pattern = '${german ? 'd. MMM' : 'd MMM'}${day < inAYear ? '' : ' y'}';
+  return DateFormat(pattern, locale).format(day.wall);
+}

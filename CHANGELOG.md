@@ -15,6 +15,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Mails forwarded to your own IMAP or POP3 mailbox become Notes in the Area Mail, fetched in the background and by Fetch now. ([obf-1323](https://github.com/paxel/oldbrainfix/issues/654), [obf-1372](https://github.com/paxel/oldbrainfix/issues/708))
 - A Section's ⋮ in the Note editor deletes it to the trash, restorable for 30 days; a merged Note's also offers Undo Merge. ([obf-1349](https://github.com/paxel/oldbrainfix/issues/685))
 - Settings ▸ Look has First day of the week, the region's by default, for This week, Routine and Session weeks and the Month calendar. ([obf-1376](https://github.com/paxel/oldbrainfix/issues/712))
+- Pause… in the Routine editor stops a repeating Routine until a chosen day or until Unpause: no alarms, Agenda or Missed meanwhile. ([obf-1378](https://github.com/paxel/oldbrainfix/issues/714))
 
 ### Changed
 

@@ -88,6 +88,30 @@ pub fn short_day_text(t: &L10n, day: Day) -> String {
     }
 }
 
+/// The line of a paused Routine (obf-1378), as the phone's `pauseLine`:
+/// "Back on 11 Jan", the first day it runs again, its year only where
+/// that day lies a year or more after `today`; "Paused" while it waits
+/// for Unpause.
+pub fn pause_line(t: &L10n, back_on: Option<Day>, today: Day) -> String {
+    let Some(day) = back_on else {
+        return t.routine_paused().to_string();
+    };
+    let month = month_short(t, day.month);
+    let mut shown = match t.locale() {
+        "de" => format!("{}. {month}", day.day),
+        _ => format!("{} {month}", day.day),
+    };
+    let in_a_year = Day::new(
+        today.year.saturating_add(1),
+        i64::from(today.month),
+        i64::from(today.day),
+    );
+    if day >= in_a_year {
+        shown = format!("{shown} {}", day.year);
+    }
+    t.routine_back_on(&shown)
+}
+
 /// When an Occurrence is due: its time, or "All day".
 pub fn occurrence_time(t: &L10n, occurrence: &Occurrence) -> String {
     match occurrence.time {

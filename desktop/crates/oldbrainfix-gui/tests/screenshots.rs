@@ -136,6 +136,8 @@ struct Texts {
     listen: &'static str,
     /// The Settings' Snooze level Depression with its choices (obf-1339).
     snooze_depression: &'static str,
+    pause: &'static str,
+    pause_back_on: &'static str,
     /// The Household's lists (#174): a packing Checklist, its first line
     /// its name, a group under one of its Lines; the weekly Shopping
     /// List; a Tally of the pages read in the evenings, with its field
@@ -220,6 +222,8 @@ const EN: Texts = Texts {
     bell: "Bell",
     listen: "Listen",
     snooze_depression: "Depression: 2 h, 4 h, 8 h",
+    pause: "Pause…",
+    pause_back_on: "Come back by itself on a day?",
     packing: "Packing for the weekend at the lake\n✓ Toothbrush\nPhone charger\nHiking gear\n  ✓ Boots\n  Rain jacket",
     groceries: "Weekly shopping\nMilk\nBread\nCoffee\nApples\nWashing-up liquid",
     reading: "Reading before bed",
@@ -299,6 +303,8 @@ const DE: Texts = Texts {
     bell: "Glocke",
     listen: "Anhören",
     snooze_depression: "Depression: 2 Std., 4 Std., 8 Std.",
+    pause: "Pausieren…",
+    pause_back_on: "An einem Tag von selbst wieder anfangen?",
     packing: "Packen fürs Wochenende am See\n✓ Zahnbürste\nLadekabel fürs Handy\nWandersachen\n  ✓ Wanderschuhe\n  Regenjacke",
     groceries: "Wocheneinkauf\nMilch\nBrot\nKaffee\nÄpfel\nSpülmittel",
     reading: "Lesen vor dem Schlafen",
@@ -1402,6 +1408,21 @@ fn all_guide_frames() -> TestResult {
             problems.extend(match_frame(
                 &mut harness,
                 &box_frame("routines-and-agenda", "snooze-longer"),
+            )?);
+            // The snack's Pause… with the switch on and tomorrow picked
+            // (obf-1378).
+            let mut harness = window(texts, language, theme)?;
+            harness.state_mut().open_routine(&snack);
+            harness.run();
+            harness.get_by_label(texts.pause).scroll_to_me();
+            harness.run();
+            harness.get_by_label(texts.pause).click();
+            harness.run();
+            harness.get_by_label(texts.pause_back_on).click();
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("routines-and-agenda", "pause"),
             )?);
             // The Ring with a sound of one's own picked as a file
             // (obf-1258): four seconds of a tone, as the file converts.

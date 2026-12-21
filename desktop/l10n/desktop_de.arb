@@ -933,5 +933,6 @@
   "spotDeskImportsMail": "Leite Mails an ein eigenes Postfach weiter, und sie werden Notizen im Bereich Mail.",
   "spotDeskNoteSectionMore": "Das ⋮ eines Abschnitts löscht ihn oder hebt sein Zusammenführen auf.",
   "deskRelationEdit": "Beziehung ändern",
-  "deskRelationOpen": "Die andere Notiz öffnen"
+  "deskRelationOpen": "Die andere Notiz öffnen",
+  "deskRoutinePauseOk": "OK"
 }

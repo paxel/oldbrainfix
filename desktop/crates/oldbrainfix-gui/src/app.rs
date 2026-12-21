@@ -223,7 +223,7 @@ use crate::rich_paste;
 use crate::ring::{self, Rung};
 use crate::routine_editor::{Intent, OwnAsk, RENAG_CHOICES, RoutineEditor};
 use crate::running::{self, Abort, Ended, Job, JobId};
-use crate::schedule_text::{agenda_day_text, day_text, occurrence_time, schedule_text};
+use crate::schedule_text::{agenda_day_text, day_text, occurrence_time, pause_line, schedule_text};
 use crate::search_aside::{Searching, Work};
 use crate::session_editor::{SessionDraft, SessionIntent, WEEKDAYS_OPEN};
 use crate::session_view::{self, PicksShown, SessionAction, SessionCardShown, SessionPart};
@@ -901,6 +901,8 @@ struct CardsRead {
     /// The Notes linking to each card, none for the Note shown alone.
     linked_from: BTreeMap<String, Vec<Note>>,
     card_today: HashMap<String, Vec<CardOccurrence>>,
+    /// The lines of its Routines paused now, by Note (obf-1378).
+    card_pauses: HashMap<String, Vec<String>>,
     checklists: BTreeMap<String, (Checklist, bool)>,
     shopping_lists: BTreeMap<String, (ShoppingList, bool)>,
     tallies: HashSet<String>,
@@ -932,6 +934,7 @@ impl CardsRead {
                 .map(|(id, linking)| (id.clone(), linking.clone()))
                 .collect(),
             card_today: view.card_today.clone(),
+            card_pauses: view.card_pauses.clone(),
             checklists: view.checklists.clone(),
             shopping_lists: view.shopping_lists.clone(),
             tallies: view.tallies.clone(),
@@ -1231,6 +1234,9 @@ struct View {
     /// Today's Occurrences of the Routines and Reminders of each Note
     /// listed, read in one pass for the boxes on their cards (#215).
     card_today: HashMap<String, Vec<CardOccurrence>>,
+    /// The lines of the Routines paused now of each Note listed, "Back on
+    /// 11 Jan" or "Paused", under their boxes (obf-1378).
+    card_pauses: HashMap<String, Vec<String>>,
     /// How many of them a newer version of the app saved the schedule of,
     /// which shows only that (ADR 0034).
     newer_routines: usize,
@@ -1536,6 +1542,16 @@ enum Dialog {
         count: String,
         unit: HeadsUpUnit,
         all_day: bool,
+    },
+    /// Pause this Routine, over its editor (obf-1378): the Routine, the
+    /// first day it runs again if picked, from tomorrow on, and the month
+    /// shown.
+    PauseRoutine {
+        routine: String,
+        picked: Option<Day>,
+        first: Day,
+        today: Day,
+        week_start: u32,
     },
     /// Naming a new Area, or a new Topic of the Area `area`, which
     /// cannot take a name in `taken` (obf-1220).
@@ -2450,6 +2466,8 @@ enum Action {
     CloseDialog,
     /// Adds the custom Heads-up typed to the Routine editor (obf-1087).
     AddCustomHeadsUp,
+    /// OK in Pause this Routine (obf-1378).
+    PauseRoutine,
     AddPlace,
     SaveName,
     DeletePlace(NotesGo),
@@ -10917,6 +10935,7 @@ impl App {
             sections,
             mut linked_from,
             card_today,
+            card_pauses,
             checklists,
             shopping_lists,
             tallies,
@@ -11028,6 +11047,13 @@ impl App {
                 routines.newer_of_note(&p.note.id)?.len(),
             ),
             _ => (Vec::new(), 0),
+        };
+        let wall: &oldbrainfix_core::WallClock = &*self.wall;
+        let today = Day::today(store.now(), wall);
+        // Each paused one's line, read once (obf-1378).
+        let paused_line = |routine: &Routine| -> oldbrainfix_core::Result<Option<String>> {
+            let held = routines.pauses()?.holding(routine, store.now(), wall);
+            Ok(held.map(|p| pause_line(&self.t, p.back_on, today)))
         };
         let mut open = Vec::new();
         if let Some((p, _)) = &detail
@@ -11310,7 +11336,8 @@ impl App {
                     }
                     None => (None, Some(self.t.note_deleted())),
                 };
-                all_routines.push((routine, name, area, mark));
+                let paused = paused_line(&routine)?;
+                all_routines.push((routine, name, area, mark, paused));
             }
         }
         let mut all_newer = Vec::new();
@@ -11426,6 +11453,7 @@ impl App {
             routines: note_routines,
             open,
             card_today,
+            card_pauses,
             newer_routines,
             note_frog,
             tally,
@@ -12871,6 +12899,7 @@ impl App {
                     self.dialog = None;
                 }
             }
+            Action::PauseRoutine => self.pause_routine()?,
             Action::AddPlace => {
                 if let Some(Dialog::NewPlace { area, name, taken }) = &mut self.dialog {
                     let made = match area {
@@ -13022,8 +13051,9 @@ impl App {
                     let heads_ups = routines.heads_ups(&id)?;
                     // A Routine of a Session Note only schedules it: the
                     // setup lies on the Note, on its page (#191).
-                    let editor = RoutineEditor::edit(&routine, note, today, renag)
+                    let mut editor = RoutineEditor::edit(&routine, note, today, renag)
                         .with_heads_ups(&heads_ups);
+                    editor.pause = routines.pause_of(&id, &*self.wall)?;
                     // What only a Manager may change is shown as it is,
                     // the person's own Heads-ups editable (obf-1046).
                     self.editor = Some(if self.store.may_change_routine(&id)? {
@@ -13402,6 +13432,13 @@ impl App {
                     }
                 }
                 Intent::OwnSound(asked) => self.own_sound_asked(asked),
+                // Over the editor, which stays open under it (obf-1378).
+                Intent::Pause(id) => self.ask_pause(id)?,
+                // At once, the editor showing it runs again.
+                Intent::Unpause(id) => {
+                    Routines::new(&self.store).unpause(&id, &*self.wall)?;
+                    self.read_editor_pause()?;
+                }
                 // The History shows in the list, the editor left.
                 Intent::History(id) => {
                     self.editor = None;
@@ -23309,6 +23346,7 @@ impl App {
                         show: self.view.show_ticks.contains(id),
                     },
                     today: self.view.card_today.get(id).map_or(&[], Vec::as_slice),
+                    paused: self.view.card_pauses.get(id).map_or(&[], Vec::as_slice),
                     hidden: self.view.hidden_notes.contains(id),
                     starred: self.view.starred.contains(id),
                     found: found.as_deref().map_or(&[], Vec::as_slice),
@@ -25709,6 +25747,42 @@ impl App {
                     unit,
                     all_day,
                 } => custom_heads_up_form(ui, &t, (count, focus), (unit, *all_day), actions),
+                Dialog::PauseRoutine {
+                    picked,
+                    first,
+                    today,
+                    week_start,
+                    ..
+                } => {
+                    let tomorrow = today.add_days(1);
+                    let picking = month_view::Picking {
+                        first: *first,
+                        picked: *picked,
+                        today: *today,
+                        from: tomorrow,
+                        week_start: *week_start,
+                    };
+                    let (switched, asked) = pause_form(ui, (&t, tones), picking, actions);
+                    // The switch is on while a day is picked: turned on it
+                    // picks tomorrow, as the phone's does, turned off none.
+                    match switched {
+                        Some(true) => {
+                            *picked = Some(tomorrow);
+                            *first = Day::new(tomorrow.year, i64::from(tomorrow.month), 1);
+                        }
+                        Some(false) => *picked = None,
+                        None => {}
+                    }
+                    for month in asked {
+                        match month {
+                            MonthAction::Show(shown) => *first = shown,
+                            // The day picked again is taken back.
+                            MonthAction::Pick(day) if *picked == Some(day) => *picked = None,
+                            MonthAction::Pick(day) => *picked = Some(day),
+                            MonthAction::Add(_) => {}
+                        }
+                    }
+                }
                 Dialog::NewPlace { area, name, taken } => {
                     let title = if area.is_some() {
                         t.new_topic()
@@ -26745,6 +26819,66 @@ impl App {
             }
         });
         actions.extend(asked.into_iter().map(Action::Month));
+    }
+
+    /// Opens Pause this Routine over the editor of the Routine `id`
+    /// (obf-1378): with its back-on day picked while it is paused until
+    /// one, else tomorrow's month and no day.
+    fn ask_pause(&mut self, id: String) -> oldbrainfix_core::Result<()> {
+        let today = Day::today(self.store.now(), &*self.wall);
+        let tomorrow = today.add_days(1);
+        let held = Routines::new(&self.store).pause_of(&id, &*self.wall)?;
+        let picked = held.and_then(|p| p.back_on).filter(|d| *d >= tomorrow);
+        let shown = picked.unwrap_or(tomorrow);
+        self.dialog = Some(Dialog::PauseRoutine {
+            routine: id,
+            picked,
+            first: Day::new(shown.year, i64::from(shown.month), 1),
+            today,
+            week_start: self.week_start()?,
+        });
+        Ok(())
+    }
+
+    /// OK in Pause this Routine (obf-1378): pauses it until the day
+    /// picked, or until Unpause without one. A day no longer after today,
+    /// midnight passed meanwhile, is taken back and the dialog stays; a
+    /// Routine gone to the trash meanwhile is not paused.
+    fn pause_routine(&mut self) -> oldbrainfix_core::Result<()> {
+        let Some(Dialog::PauseRoutine {
+            routine,
+            picked,
+            today,
+            ..
+        }) = &mut self.dialog
+        else {
+            return Ok(());
+        };
+        let now = Day::today(self.store.now(), &*self.wall);
+        if picked.is_some_and(|d| d <= now) {
+            *picked = None;
+            *today = now;
+            return Ok(());
+        }
+        let back_on = *picked;
+        let id = routine.clone();
+        match Routines::new(&self.store).pause(&id, back_on, &*self.wall) {
+            Err(oldbrainfix_core::Error::Invalid(_)) => {}
+            done => done?,
+        }
+        self.dialog = None;
+        self.read_editor_pause()
+    }
+
+    /// Reads the pause of the Routine the editor shows again, after Pause
+    /// or Unpause wrote it (obf-1378).
+    fn read_editor_pause(&mut self) -> oldbrainfix_core::Result<()> {
+        if let Some(editor) = &mut self.editor
+            && let Some(id) = editor.routine.clone()
+        {
+            editor.pause = Routines::new(&self.store).pause_of(&id, &*self.wall)?;
+        }
+        Ok(())
     }
 
     /// The month calendar as it shows: the month and day of
@@ -30288,6 +30422,11 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         let today = routines.today_by_note(&*ask.wall)?;
         card_occurrences::read(store, today, &listed)?
     };
+    let card_pauses = if listed.is_empty() || ask.selection == Selection::Trash {
+        HashMap::new()
+    } else {
+        card_occurrences::pauses(store, &*ask.wall, &ask.t, &listed)?
+    };
     let lists = Checklists::new(store);
     let mut checklists = BTreeMap::new();
     if !listed.is_empty() {
@@ -30436,6 +30575,7 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         sections,
         linked_from,
         card_today,
+        card_pauses,
         checklists,
         shopping_lists,
         tallies,
@@ -30784,6 +30924,38 @@ fn custom_heads_up_form(
             actions.push(Action::AddCustomHeadsUp);
         }
     });
+}
+
+/// Pause this Routine (obf-1378): "Come back by itself on a day?" as a
+/// switch, on while a day is picked, the hint and the month to pick the
+/// first day it runs again in from tomorrow on, then Cancel and OK. What
+/// the switch was turned to, if it was clicked, and what the month asked.
+fn pause_form(
+    ui: &mut Ui,
+    (t, tones): (&L10n, Tones),
+    picking: month_view::Picking,
+    actions: &mut Vec<Action>,
+) -> (Option<bool>, Vec<MonthAction>) {
+    title(ui, t.routine_pause_title());
+    let text = ui.visuals().text_color();
+    let mut asked = Vec::new();
+    let mut on = picking.picked.is_some();
+    let switched = theme::checkbox(
+        ui,
+        &mut on,
+        RichText::new(t.routine_pause_back_on_ask()).color(text),
+    )
+    .changed()
+    .then_some(on);
+    ui.label(RichText::new(t.routine_pause_back_on_hint()).color(text));
+    month_view::pick_grid(ui, t, tones, picking, &mut asked);
+    dialog_box::buttons(ui, |ui| {
+        cancel(ui, t, actions);
+        if theme::main_action(ui, true, t.desk_routine_pause_ok()) {
+            actions.push(Action::PauseRoutine);
+        }
+    });
+    (switched, asked)
 }
 
 /// How an Area is shared: the role, and the button that shows the
@@ -34454,6 +34626,8 @@ struct CardLook<'a> {
     /// Today's Occurrences of its Routines and Reminders, a box for each
     /// that ticks it as on the Agenda (#215).
     today: &'a [CardOccurrence],
+    /// The lines of its Routines paused now (obf-1378).
+    paused: &'a [String],
     /// Whether it is Hidden from AI, by its own mark or another's, which
     /// a shield in its top row shows (#267).
     hidden: bool,
@@ -37751,6 +37925,7 @@ fn note_card(
                     }
                     // Under where it is filed, over its text (#215).
                     today_rects = card_occurrences::card_rows(ui, t, tones, look.today);
+                    card_occurrences::paused_rows(ui, look.paused);
                     if look.full {
                         ui.vertical(|ui| {
                             ui.spacing_mut().item_spacing.y = 8.0;

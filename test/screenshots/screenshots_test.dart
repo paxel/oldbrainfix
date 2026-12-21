@@ -2156,6 +2156,19 @@ void main() {
             await reveal(tester, find.byKey(const ValueKey('escalationAfter')));
           });
 
+          // The snack's Pause… with the switch on and tomorrow picked
+          // (obf-1378).
+          boxFrame('routines-and-agenda', 'pause', (tester) async {
+            await snackEditor(tester);
+            final pause = find.byKey(const ValueKey('routine-pause'));
+            await reveal(tester, pause);
+            await _tap(tester, pause);
+            await _tap(
+              tester,
+              find.byKey(const ValueKey('routine-pause-back-on')),
+            );
+          });
+
           // The snack's Ring open with Bell picked, and Listen (obf-1256).
           boxFrame('routines-and-agenda', 'ring', (tester) async {
             await snackEditor(tester);

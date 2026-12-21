@@ -13,6 +13,7 @@ import '../l10n/app_localizations.dart';
 import 'app_lock.dart';
 import 'big_screen.dart';
 import 'card_glance.dart';
+import 'card_occurrences.dart' show pausedByNote;
 import 'found_marks.dart';
 import 'l10n.dart';
 import 'linked_from_reader.dart';
@@ -1389,6 +1390,11 @@ List<Widget> diaryCards(
   List<AgendaRow> todayOf(Note note) =>
       (reads.today ??= routines.todayByNote(deviceWallClock))[note.id] ??
       const [];
+  final t = context.t;
+  // The lines of their Routines paused now (obf-1378), by Note, read in
+  // one pass when the first card asks; none at all without a pause.
+  Map<String, String> pausedOf(Note note) =>
+      (reads.paused ??= pausedByNote(routines, t, locale))[note.id] ?? const {};
   // The Notes Hidden from AI (#267), read once for the list and kept by
   // the core until the log changes; without a mark no card walks up from
   // its Note.
@@ -1505,7 +1511,11 @@ List<Widget> diaryCards(
               ),
               boxes: boxTicks(notes, placed, onChanged),
               onTable: tableEdit(notes, placed, onChanged),
-              occurrences: (read: () => todayOf(note), routines: routines),
+              occurrences: (
+                read: () => todayOf(note),
+                routines: routines,
+                paused: () => pausedOf(note),
+              ),
               onTap: switch ((found.firstOrNull, onFind)) {
                 (final at?, final find?) => () => find(note, at),
                 _ => onSwitch == null ? null : () => onSwitch(note),
@@ -1604,6 +1614,7 @@ class _ListReads {
   Map<String, Checklist>? checklists;
   Map<String, ShoppingList>? shopping;
   Map<String, List<AgendaRow>>? today;
+  Map<String, Map<String, String>>? paused;
   Set<String>? hidden;
   Set<String>? starred;
   Set<String>? closed;

@@ -1166,6 +1166,33 @@ const guideJson = r'''
      "name": "snooze-longer"
     },
     {
+     "box": "pause-a-routine",
+     "deep": [
+      "On holiday the Routines for work need not ring. Pause… in the editor of a repeating Routine asks whether it should come back by itself and shows a calendar. Pick the first day it runs again and tap OK: the Routine says Back on 11 Jan and starts again at that day's midnight. Tap OK without a day and it says Paused until you tap Unpause.",
+      "While it is paused it does not ring, nags no one, sends no Heads-up and is not on the Agenda. It is never missed, and its Adherence leaves the paused time out. Something that was already due before the pause stays as it was. The editor, All Routines and Reminders and the Note's card show the line, and Unpause ends the pause at once. Pause… again changes the day.",
+      "The pause is yours and goes to all your own Devices. In a Shared Area the others keep their Occurrences. A Reminder that happens once has no Pause; Ask can see that a Routine is paused, but cannot pause it.",
+      "### Example",
+      "You go on holiday from 21 December to 10 January. Open \"Weekly report\", tap Pause…, pick 11 January and tap OK. It reads \"Back on 11 Jan\", stays quiet for three weeks and rings again on the first Monday back."
+     ],
+     "lines": [
+      "## Pause a Routine (oldbrainfix://guide/routines-and-agenda#pause-a-routine)",
+      "Keep a Routine quiet while you are away, until a day or until you unpause it.",
+      "Phone:",
+      "1. On the Agenda, tap the Routine's ⋮ ▸ Edit schedule.",
+      "2. Tap Pause….",
+      "3. Switch on Come back by itself on a day?.",
+      "4. Pick the first day it runs again.",
+      "5. Tap OK. Without a day it waits for Unpause.",
+      "Desktop:",
+      "1. On the Agenda, click the Routine's ⋮ ▸ Edit schedule.",
+      "2. Click Pause….",
+      "3. Tick Come back by itself on a day?.",
+      "4. Click the first day it runs again.",
+      "5. Click OK. Without a day it waits for Unpause."
+     ],
+     "name": "pause"
+    },
+    {
      "box": "see-what-was-missed",
      "deep": [
       "An Occurrence is Missed when it was never Done in time. A Routine's Occurrence counts as Missed when its next Occurrence starts; a Reminder's at midnight. A skipped Occurrence is never Missed.",
@@ -6042,6 +6069,33 @@ const guideJson = r'''
       "2. Klicke unter Später-Zeiten auf Faul oder Depression."
      ],
      "name": "snooze-longer"
+    },
+    {
+     "box": "eine-routine-pausieren",
+     "deep": [
+      "Im Urlaub müssen die Routinen für die Arbeit nicht klingeln. Pausieren… im Editor einer wiederholten Routine fragt, ob sie von selbst wieder anfangen soll, und zeigt einen Kalender. Wähle den ersten Tag, an dem sie wieder läuft, und tippe auf OK: Die Routine zeigt Wieder ab 11. Jan. und beginnt um Mitternacht dieses Tages neu. Tippst du ohne Tag auf OK, zeigt sie Pausiert, bis du auf Fortsetzen tippst.",
+      "Solange sie pausiert ist, klingelt sie nicht, mahnt nicht nach, schickt keine Vorwarnung und steht nicht auf der Agenda. Sie wird nie verpasst, und ihre Einhaltung lässt die pausierte Zeit aus. Was vor der Pause schon fällig war, bleibt, wie es war. Der Editor, Alle Routinen und Erinnerungen und die Karte der Notiz zeigen die Zeile, und Fortsetzen beendet die Pause sofort. Pausieren… ändert den Tag.",
+      "Die Pause gehört dir und gilt auf allen deinen Geräten. In einem geteilten Bereich behalten die anderen ihre Termine. Eine Erinnerung, die einmal stattfindet, hat kein Pausieren; Fragen sieht, dass eine Routine pausiert ist, kann sie aber nicht pausieren.",
+      "### Beispiel",
+      "Du hast vom 21. Dezember bis 10. Januar Urlaub. Öffne „Wochenbericht“, tippe auf Pausieren…, wähle den 11. Januar und tippe auf OK. Sie zeigt „Wieder ab 11. Jan.“, bleibt drei Wochen still und klingelt am ersten Montag danach wieder."
+     ],
+     "lines": [
+      "## Eine Routine pausieren (oldbrainfix://guide/routines-and-agenda#eine-routine-pausieren)",
+      "Halte eine Routine still, solange du weg bist, bis zu einem Tag oder bis du sie fortsetzt.",
+      "Handy:",
+      "1. Tippe auf der Agenda ⋮ an der Routine ▸ Plan bearbeiten.",
+      "2. Tippe Pausieren….",
+      "3. Schalte An einem Tag von selbst wieder anfangen? ein.",
+      "4. Wähle den ersten Tag, an dem sie wieder läuft.",
+      "5. Tippe OK. Ohne Tag wartet sie auf Fortsetzen.",
+      "Desktop:",
+      "1. Klicke auf der Agenda ⋮ an der Routine ▸ Plan bearbeiten.",
+      "2. Klicke Pausieren….",
+      "3. Hake An einem Tag von selbst wieder anfangen? an.",
+      "4. Klicke den ersten Tag, an dem sie wieder läuft.",
+      "5. Klicke OK. Ohne Tag wartet sie auf Fortsetzen."
+     ],
+     "name": "pause"
     },
     {
      "box": "sehen-was-verpasst-ist",

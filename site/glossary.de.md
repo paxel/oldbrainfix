@@ -251,6 +251,10 @@ _Avoid_: Verwerfen, Abbrechen, Verpasst
 Ein Tag, den du mit „Heute ruhig“ im Menü der Agenda ruhig gemacht hast, etwa wenn du krank bist: Die Agenda zeigt weiter alles, und du hakst es einzeln ab, aber an dem Tag meldet sich nichts, kein Klingeln, kein erneutes Erinnern, keine Vorwarnung, keine Eskalation, kein Stupser und kein Änderungs-Stupser. Was an ihm beginnt und um Mitternacht noch nicht erledigt ist, gilt als ausgelassen, erscheint also nie in der Verpasst-Übersicht, und die Einhaltung zählt es daneben. Er ist eine Einstellung der Person, auf allen eigenen Geräten gleich, und endet auf jedem um Mitternacht nach dessen Uhr; Beenden beendet ihn früher, und dann klingelt wieder, was noch kommt, nicht, was vorbei ist.
 _Avoid_: Ruhezeit (das ist ein tägliches Fenster dieses Geräts), Nicht stören, freier Tag
 
+**Pause** [Pause]:
+„Pausieren…“ im Routinen-Editor hält eine wiederholte Routine für diese Person an, bis zu einem gewählten Tag, dem ersten, an dem sie wieder läuft („Wieder ab 11. Jan.“), oder bis Fortsetzen („Pausiert“). Solange sie pausiert ist, hat die Routine keine Termine: kein Klingeln, kein erneutes Erinnern, keine Vorwarnung, nichts auf der Agenda, nichts in der Verpasst-Übersicht, und die Einhaltung lässt die Zeit aus und zählt nichts als ausgelassen; ein Termin, der vor der Pause begann, bleibt, wie er ist. Sie ist eine Einstellung der Person, auf allen eigenen Geräten gleich, und endet um Mitternacht des gewählten Tages auf jedem nach dessen Uhr; andere in einem geteilten Bereich behalten ihre Termine. Eine Erinnerung wird nie pausiert.
+_Avoid_: Auslassen (das ist ein Termin), Ruhiger Tag (das ist der ganze Tag der Person), Später, aussetzen
+
 **Erneut erinnern** [Re-nag]:
 Eine unbeachtete Fälligkeit in festem Abstand wieder auslösen, bis sie erledigt ist, verschoben oder ausgelassen wird oder die nächste Fälligkeit beginnt.
 _Avoid_: Wiederholen, Erinnerung

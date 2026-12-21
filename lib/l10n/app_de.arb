@@ -2726,5 +2726,12 @@
   "financesNothingFound": "Kein Konto passt.",
   "spotFinancesActions": "Importiere hier einen Kontoauszug, ordne Kategorien oder lege ein neues Konto an.",
   "editRelation": "Beziehung ändern",
-  "relationOpenNote": "Die andere Notiz öffnen"
+  "relationOpenNote": "Die andere Notiz öffnen",
+  "routinePause": "Pausieren…",
+  "routinePauseTitle": "Diese Routine pausieren",
+  "routinePauseBackOnAsk": "An einem Tag von selbst wieder anfangen?",
+  "routinePauseBackOnHint": "Wähle den ersten Tag, an dem sie wieder läuft, oder keinen, um sie bis zum Fortsetzen zu pausieren.",
+  "routinePaused": "Pausiert",
+  "routineBackOn": "Wieder ab {day}",
+  "routineUnpause": "Fortsetzen"
 }

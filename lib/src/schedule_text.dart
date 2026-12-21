@@ -74,3 +74,16 @@ String repeatText(AppLocalizations t, String locale, Schedule schedule) {
   }
   return repeat;
 }
+
+/// The line of a paused Routine (obf-1378): "Back on 11 Jan" while
+/// [pause] has a back-on day, else "Paused"; [today] tells whether the
+/// day needs its year.
+String pauseLine(
+  AppLocalizations t,
+  String locale,
+  RoutinePause pause,
+  Day today,
+) => switch (pause.backOn) {
+  final day? => t.routineBackOn(shortDayInWords(locale, day, today)),
+  null => t.routinePaused,
+};

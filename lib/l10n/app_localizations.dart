@@ -16411,6 +16411,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open the other Note'**
   String get relationOpenNote;
+
+  /// The button in the Routine editor of a saved repeating Routine (obf-1378) that opens the dialog Pause this Routine; never on a Reminder. While paused it changes the back-on day.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause…'**
+  String get routinePause;
+
+  /// Title of the dialog Pause… opens in the Routine editor (obf-1378): a calendar to pick the first day the Routine runs again, or none, with Cancel and OK.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause this Routine'**
+  String get routinePauseTitle;
+
+  /// In the dialog Pause this Routine (obf-1378): the switch that offers a day the Routine runs again by itself; off pauses it until Unpause.
+  ///
+  /// In en, this message translates to:
+  /// **'Come back by itself on a day?'**
+  String get routinePauseBackOnAsk;
+
+  /// In the dialog Pause this Routine (obf-1378), above the calendar: the day picked is the first day the Routine runs again; without one it stays paused until Unpause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the first day it runs again, or none to pause it until you unpause it.'**
+  String get routinePauseBackOnHint;
+
+  /// The line of a Routine paused until Unpause (obf-1378), in the Routine editor, in All Routines and Reminders and on its Note's card.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get routinePaused;
+
+  /// The line of a Routine paused until a day (obf-1378), in the Routine editor, in All Routines and Reminders and on its Note's card: the first day it runs again, a short date in words.
+  ///
+  /// In en, this message translates to:
+  /// **'Back on {day}'**
+  String routineBackOn(String day);
+
+  /// The button in the Routine editor of a paused Routine (obf-1378): ends the pause at once.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpause'**
+  String get routineUnpause;
 }
 
 class _AppLocalizationsDelegate

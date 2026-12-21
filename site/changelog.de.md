@@ -14,6 +14,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Mails, die du an ein eigenes IMAP- oder POP3-Postfach weiterleitest, kommen als Notizen in den Bereich „Mail“, abgeholt im Hintergrund und mit „Jetzt abholen“. ([obf-1323](https://github.com/paxel/oldbrainfix/issues/654), [obf-1372](https://github.com/paxel/oldbrainfix/issues/708))
 - Das ⋮ eines Abschnitts im Notiz-Editor löscht ihn in den Papierkorb, 30 Tage wiederherstellbar; bei einer zusammengeführten Notiz hebt es das Zusammenführen auch auf. ([obf-1349](https://github.com/paxel/oldbrainfix/issues/685))
 - Einstellungen ▸ Aussehen hat Erster Tag der Woche, anfangs nach der Region, für Diese Woche, die Wochen von Routinen und Einheiten und den Monatskalender. ([obf-1376](https://github.com/paxel/oldbrainfix/issues/712))
+- Pausieren… im Routinen-Editor hält eine wiederholte Routine bis zu einem gewählten Tag oder bis Fortsetzen an: solange kein Alarm, keine Agenda, nichts Verpasstes. ([obf-1378](https://github.com/paxel/oldbrainfix/issues/714))
 
 ### Geändert
 

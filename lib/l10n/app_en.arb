@@ -5561,5 +5561,19 @@
   "editRelation": "Change Relation",
   "@editRelation": {"description": "Tooltip of the tune button on a Relation's row in the Note editor (obf-1352), where this Device may change the Note holding it, and the title of its dialog: the kind of the Relation as radio buttons, worded from the Note open, and its note, with Save."},
   "relationOpenNote": "Open the other Note",
-  "@relationOpenNote": {"description": "Tooltip of the pencil on a Relation's row in the Note editor (obf-1352): opens the Note at the Relation's other end in its own editor on top of this one; Back comes back."}
+  "@relationOpenNote": {"description": "Tooltip of the pencil on a Relation's row in the Note editor (obf-1352): opens the Note at the Relation's other end in its own editor on top of this one; Back comes back."},
+  "routinePause": "Pause…",
+  "@routinePause": {"description": "The button in the Routine editor of a saved repeating Routine (obf-1378) that opens the dialog Pause this Routine; never on a Reminder. While paused it changes the back-on day."},
+  "routinePauseTitle": "Pause this Routine",
+  "@routinePauseTitle": {"description": "Title of the dialog Pause… opens in the Routine editor (obf-1378): a calendar to pick the first day the Routine runs again, or none, with Cancel and OK."},
+  "routinePauseBackOnAsk": "Come back by itself on a day?",
+  "@routinePauseBackOnAsk": {"description": "In the dialog Pause this Routine (obf-1378): the switch that offers a day the Routine runs again by itself; off pauses it until Unpause."},
+  "routinePauseBackOnHint": "Pick the first day it runs again, or none to pause it until you unpause it.",
+  "@routinePauseBackOnHint": {"description": "In the dialog Pause this Routine (obf-1378), above the calendar: the day picked is the first day the Routine runs again; without one it stays paused until Unpause."},
+  "routinePaused": "Paused",
+  "@routinePaused": {"description": "The line of a Routine paused until Unpause (obf-1378), in the Routine editor, in All Routines and Reminders and on its Note's card."},
+  "routineBackOn": "Back on {day}",
+  "@routineBackOn": {"description": "The line of a Routine paused until a day (obf-1378), in the Routine editor, in All Routines and Reminders and on its Note's card: the first day it runs again, a short date in words.", "placeholders": {"day": {"type": "String"}}},
+  "routineUnpause": "Unpause",
+  "@routineUnpause": {"description": "The button in the Routine editor of a paused Routine (obf-1378): ends the pause at once."}
 }
