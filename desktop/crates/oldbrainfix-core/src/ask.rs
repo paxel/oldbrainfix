@@ -1425,6 +1425,31 @@ pub fn note_read<'a>(call: &'a ToolCall, output: &ToolOutput) -> Option<&'a str>
         .filter(|id| id.starts_with("note:"))
 }
 
+/// The ids of Notes `output` hands out: every text of its JSON that has
+/// a Note's form (`note:…`); none for an error (obf-1345).
+fn note_ids_in(output: &ToolOutput) -> Vec<String> {
+    fn walk(value: &Value, ids: &mut Vec<String>) {
+        match value {
+            Value::String(s) if s.starts_with("note:") => ids.push(s.clone()),
+            Value::Array(all) => all.iter().for_each(|v| walk(v, ids)),
+            Value::Object(all) => all.values().for_each(|v| walk(v, ids)),
+            _ => {}
+        }
+    }
+    let mut ids = Vec::new();
+    if output.is_error {
+        return ids;
+    }
+    for content in &output.content {
+        if let ToolContent::Text(text) = content
+            && let Ok(value) = serde_json::from_str::<Value>(text)
+        {
+            walk(&value, &mut ids);
+        }
+    }
+    ids
+}
+
 /// The ids of the Notes `find_notes` or `list_new` showed in `output`,
 /// in order; none for another tool or an error.
 fn notes_shown(call: &ToolCall, output: &ToolOutput) -> Vec<String> {
@@ -1538,7 +1563,7 @@ impl Store {
     /// (`may_change` false, obf-1346), a change tool called anyway is a
     /// tool there is none of: nothing is written and no AI Task opens.
     /// `read` holds the Notes read in the question ([`note_read`]) and
-    /// `shown` those `find_notes` and `list_new` showed, each call's added
+    /// `shown` those a tool that reads handed out ([`note_ids_in`]), each call's added
     /// as it is answered: a change of a Note in neither nor drafted on in
     /// the AI Task does nothing, the model told to read it first
     /// (obf-1345).
@@ -1568,9 +1593,11 @@ impl Store {
                 {
                     read.push(id.to_string());
                 }
-                for id in notes_shown(call, &output) {
-                    if !shown.contains(&id) {
-                        shown.push(id);
+                if !ask_changes(&call.name) {
+                    for id in note_ids_in(&output) {
+                        if !shown.contains(&id) {
+                            shown.push(id);
+                        }
                     }
                 }
                 output

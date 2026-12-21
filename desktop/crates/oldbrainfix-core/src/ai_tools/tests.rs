@@ -2944,14 +2944,18 @@ fn a_note_is_made_a_login_with_its_values_as_a_pending_change() -> TestResult {
             format!("{{\"id\":\"{wifi}\",\"pending\":\"kept once the user accepts the AI Task\"}}")
         );
     }
-    // Without such a title, the one Note find_notes finds for them.
+    // Without such a title, outside a question: none is taken.
     let out = call(
         &store,
         &task,
         "set_login",
         &json!({"id": "wifi_login", "username": "ann"}),
     )?;
-    assert!(text_of(&out)?.contains(&wifi), "{out:?}");
+    assert!(out.is_error, "{out:?}");
+    assert!(
+        text_of(&out)?.starts_with("not a Note: wifi_login; "),
+        "{out:?}"
+    );
     // Several whose titles hold them: none is taken.
     Notes::new(&store).capture("Wifi at home, the guest one", None, None)?;
     let out = call(
@@ -4111,35 +4115,46 @@ fn the_mailbox_is_read_and_set_up_without_its_password() -> TestResult {
     Ok(())
 }
 
+/// The tool `calls` of one round of Ask's question, answered with
+/// `read` and `shown` as `Store::ask_calls` keeps them.
+fn ask_round(
+    store: &Store,
+    task: &mut Option<String>,
+    (read, shown): (&mut Vec<String>, &mut Vec<String>),
+    calls: &[(&str, Value)],
+) -> Vec<ToolOutput> {
+    let calls: Vec<crate::ask::ToolCall> = calls
+        .iter()
+        .enumerate()
+        .map(|(i, (name, args))| crate::ask::ToolCall {
+            id: format!("c{i}"),
+            name: name.to_string(),
+            args: args.clone(),
+        })
+        .collect();
+    store.ask_calls(
+        &calls,
+        &|t: DateTime<Utc>| t.naive_utc(),
+        task,
+        ("en", true),
+        (read, shown),
+    )
+}
+
 #[test]
 fn in_a_question_a_note_is_changed_only_once_shown_or_read_there() -> TestResult {
-    use crate::ask::ToolCall;
     let store = store();
     let notes = Notes::new(&store);
     let wifi = notes.capture("Wifi at home\nuser: ada", None, None)?.id;
     let router = notes.capture("Router in the hall", None, None)?.id;
     let mut task = None;
-    let mut read = Vec::new();
-    let mut shown = Vec::new();
-    let mut ask = |calls: &[(&str, Value)]| {
-        let calls: Vec<ToolCall> = calls
-            .iter()
-            .enumerate()
-            .map(|(i, (name, args))| ToolCall {
-                id: format!("c{i}"),
-                name: name.to_string(),
-                args: args.clone(),
-            })
-            .collect();
-        store.ask_calls(
-            &calls,
-            &|t: DateTime<Utc>| t.naive_utc(),
-            &mut task,
-            ("en", true),
-            (&mut read, &mut shown),
-        )
-    };
-    let unread = ask(&[("edit_note", json!({"id": "Wifi at home", "text": "x"}))]);
+    let (mut read, mut shown) = (Vec::new(), Vec::new());
+    let unread = ask_round(
+        &store,
+        &mut task,
+        (&mut read, &mut shown),
+        &[("edit_note", json!({"id": "Wifi at home", "text": "x"}))],
+    );
     assert!(unread[0].is_error);
     assert_eq!(
         text_of(&unread[0])?,
@@ -4147,22 +4162,57 @@ fn in_a_question_a_note_is_changed_only_once_shown_or_read_there() -> TestResult
             "not read yet: {wifi}; call read_note {{\"id\":\"{wifi}\"}} first, then call edit_note again by what it holds"
         )
     );
-    let done = ask(&[
-        ("read_note", json!({"id": wifi})),
-        (
-            "edit_note",
-            json!({"id": wifi, "text": "Wifi at home\nuser: bob"}),
-        ),
-        ("find_notes", json!({"words": ["router"]})),
-        (
-            "edit_note",
-            json!({"id": router, "text": "Router in the attic"}),
-        ),
-    ]);
+    let done = ask_round(
+        &store,
+        &mut task,
+        (&mut read, &mut shown),
+        &[
+            ("read_note", json!({"id": wifi})),
+            (
+                "edit_note",
+                json!({"id": wifi, "text": "Wifi at home\nuser: bob"}),
+            ),
+            ("find_notes", json!({"words": ["router"]})),
+            (
+                "edit_note",
+                json!({"id": router, "text": "Router in the attic"}),
+            ),
+        ],
+    );
     for out in &done {
         assert!(!out.is_error, "{out:?}");
     }
-    assert_eq!(read, [wifi]);
-    assert_eq!(shown, [router]);
+    assert_eq!(read, std::slice::from_ref(&wifi));
+    assert!(shown.contains(&router), "{shown:?}");
+    // Without a title holding all its words, in a question: the one Note
+    // find_notes finds for them.
+    let mended = ask_round(
+        &store,
+        &mut task,
+        (&mut read, &mut shown),
+        &[(
+            "edit_note",
+            json!({"id": "wifi_login", "text": "Wifi at home\nuser: ann"}),
+        )],
+    );
+    assert!(text_of(&mended[0])?.contains(&wifi), "{:?}", mended[0]);
+    // Any tool that reads shows the Notes it lists: the Unsorted ones.
+    let lamp = Notes::new(&store)
+        .capture("Lamp in the hall", None, None)?
+        .id;
+    let area = Places::new(&store).add_area("Home")?.id;
+    let filed = ask_round(
+        &store,
+        &mut task,
+        (&mut read, &mut shown),
+        &[
+            ("list_notes", json!({"which": "unsorted"})),
+            ("file_note", json!({"id": lamp, "place": area})),
+        ],
+    );
+    for out in &filed {
+        assert!(!out.is_error, "{out:?}");
+    }
+    assert!(shown.contains(&lamp), "{shown:?}");
     Ok(())
 }

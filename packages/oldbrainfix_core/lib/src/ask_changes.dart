@@ -1192,9 +1192,9 @@ extension AskChanges on Store {
   /// [args] of the change tool [name] with each argument that names a
   /// Note by its schema holding a Note's id (obf-1345). A model that
   /// gives a Note's title, or its words, instead gets the one Note whose
-  /// title holds all those words, or without one the one Note
-  /// `find_notes` finds for them; with none or several the tool is
-  /// refused, with the Notes `find_notes` finds for them. With the Notes
+  /// title holds all those words, or without one, in Ask's question, the
+  /// one Note `find_notes` finds for them; with none or several the tool
+  /// is refused, with the Notes `find_notes` finds for them. With the Notes
   /// [read] in Ask's question (and those its AI Task drafted on), one not
   /// among them is not changed: the model is told to read it first. As
   /// the desktop core's `note_ids`.
@@ -1222,7 +1222,8 @@ extension AskChanges on Store {
         readFirst(id);
         continue;
       }
-      final words = _wordsOf(id);
+      // An id of a Note's form names that Note, never a title.
+      final words = id.startsWith('note:') ? const <String>[] : _wordsOf(id);
       if (words.isEmpty) {
         throw _Refused('not a Note: $id; find_notes finds its id');
       }
@@ -1238,8 +1239,12 @@ extension AskChanges on Store {
                   case final title when words.every(title.contains))
                 if (n['id'] case final String noteId) noteId,
       ];
-      // Else the one Note find_notes finds at all.
-      final only = [if (listed case [{'id': final String id}]) id];
+      // Else, in Ask's question only, where the Note must be read before
+      // it changes, the one Note find_notes finds at all.
+      final only = [
+        if (read != null)
+          if (listed case [{'id': final String id}]) id,
+      ];
       if ((titled.isEmpty ? only : titled) case [final one]) {
         readFirst(one);
         resolved[key] = one;

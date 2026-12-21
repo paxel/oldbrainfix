@@ -541,7 +541,23 @@ void main() {
       ]);
       expect(found.isError, isFalse);
       expect(edited.isError, isFalse, reason: edited.text);
-      expect(shown, [router]);
+      expect(shown, contains(router));
+      // Without a title holding all its words, in a question: the one
+      // Note find_notes finds for them.
+      final [mended] = ask([
+        ('edit_note', {'id': 'wifi_login', 'text': 'Wifi at home\nuser: ann'}),
+      ]);
+      expect(mended.text, contains(wifi));
+      // Any tool that reads shows the Notes it lists: the Unsorted ones.
+      final lamp = notes.capture('Lamp in the hall').id;
+      final home = Places(store).addArea('Home').id;
+      final [listed, filed] = ask([
+        ('list_notes', {'which': 'unsorted'}),
+        ('file_note', {'id': lamp, 'place': home}),
+      ]);
+      expect(listed.isError, isFalse);
+      expect(filed.isError, isFalse, reason: filed.text);
+      expect(shown, contains(lamp));
       final [captured] = ask([
         ('capture_note', {'text': 'Router'}),
       ]);
@@ -579,10 +595,10 @@ void main() {
         change(store, 'set_login', {'id': 'wifi_home', 'username': 'bob'}),
         wifi,
       );
-      // Without such a title, the one Note find_notes finds for them.
+      // Without such a title, outside a question: none is taken.
       expect(
-        change(store, 'set_login', {'id': 'wifi_login', 'username': 'ann'}),
-        wifi,
+        refused(store, 'set_login', {'id': 'wifi_login', 'username': 'ann'}),
+        allOf(startsWith('not a Note: wifi_login; '), contains(wifi)),
       );
       // Several whose titles hold them: none is taken.
       notes.capture('Wifi at home, the guest one');

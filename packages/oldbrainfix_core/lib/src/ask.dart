@@ -1268,6 +1268,33 @@ String? askNoteRead(AskToolCall call, AskToolOutput output) {
   return id is String && id.startsWith('note:') ? id : null;
 }
 
+/// The ids of Notes [output] hands out: every text of its JSON that has a
+/// Note's form (`note:…`); none for an error (obf-1345). As the desktop
+/// core's `note_ids_in`.
+List<String> _noteIdsIn(AskToolOutput output) {
+  final ids = <String>[];
+  void walk(Object? value) {
+    switch (value) {
+      case final String s when s.startsWith('note:'):
+        ids.add(s);
+      case final List<Object?> all:
+        all.forEach(walk);
+      case final Map<String, Object?> all:
+        all.values.forEach(walk);
+    }
+  }
+
+  if (output.isError) return ids;
+  for (final text in output.content) {
+    try {
+      walk(jsonDecode(text));
+    } on FormatException {
+      continue;
+    }
+  }
+  return ids;
+}
+
 /// The ids of the Notes `find_notes` or `list_new` showed in [output],
 /// in order; none for another tool or an error.
 List<String> _notesShown(AskToolCall call, AskToolOutput output) {
@@ -1375,8 +1402,8 @@ extension AskOnDevice on Store {
 
   /// The outputs of the tool [calls], in order ([AskTools.askTool]), the
   /// guide in [language]. [read] holds the Notes read in the question
-  /// ([askNoteRead]) and [shown] those `find_notes` and `list_new`
-  /// showed, each call's added as it is answered: a change of a Note in
+  /// ([askNoteRead]) and [shown] those a tool that reads handed out
+  /// ([_noteIdsIn]), each call's added as it is answered: a change of a Note in
   /// neither nor drafted on in the AI Task does nothing, the model told
   /// to read it first (obf-1345). As the desktop core's `ask_calls`.
   List<AskToolOutput> askCalls(
@@ -1402,8 +1429,8 @@ extension AskOnDevice on Store {
           read.add(id);
         }
       }
-      if (shown != null) {
-        for (final id in _notesShown(call, output)) {
+      if (shown != null && !askChangeToolNames.contains(call.name)) {
+        for (final id in _noteIdsIn(output)) {
           if (!shown.contains(id)) shown.add(id);
         }
       }

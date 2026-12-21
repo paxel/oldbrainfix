@@ -1919,9 +1919,10 @@ impl Store {
     /// `args` of the change tool `name` with each argument that names a
     /// Note by its schema holding a Note's id (obf-1345). A model that
     /// gives a Note's title, or its words, instead gets the one Note
-    /// whose title holds all those words, or without one the one Note
-    /// `find_notes` finds for them; with none or several, why the tool
-    /// does nothing, with the Notes `find_notes` finds for them.
+    /// whose title holds all those words, or without one, in Ask's
+    /// question, the one Note `find_notes` finds for them; with none or
+    /// several, why the tool does nothing, with the Notes `find_notes`
+    /// finds for them. An id of a Note's form (`note:…`) is never a title.
     /// With the Notes `read` in Ask's question (and those its AI Task
     /// drafted on), one not among them is not changed: the model is told
     /// to read it first.
@@ -1950,7 +1951,12 @@ impl Store {
                 }
                 continue;
             }
-            let words = words_of(id);
+            // An id of a Note's form names that Note, never a title.
+            let words = if id.starts_with("note:") {
+                Vec::new()
+            } else {
+                words_of(id)
+            };
             if words.is_empty() {
                 return Ok(Err(format!("not a Note: {id}; find_notes finds its id")));
             }
@@ -1976,9 +1982,10 @@ impl Store {
                 })
                 .filter_map(|n| n.get("id").and_then(Value::as_str))
                 .collect();
-            // Else the one Note find_notes finds at all.
-            let only: Vec<&str> = match listed.map(Vec::as_slice) {
-                Some([n]) => n.get("id").and_then(Value::as_str).into_iter().collect(),
+            // Else, in Ask's question only, where the Note must be read
+            // before it changes, the one Note find_notes finds at all.
+            let only: Vec<&str> = match (read, listed.map(Vec::as_slice)) {
+                (Some(_), Some([n])) => n.get("id").and_then(Value::as_str).into_iter().collect(),
                 _ => Vec::new(),
             };
             let titled = if titled.is_empty() { only } else { titled };
