@@ -229,9 +229,32 @@ fn from_card_menu(harness: &mut Harness<'_, App>, label: &str, item: &str) -> Te
     Ok(())
 }
 
+/// Opens every fold of the dialog open (obf-1371).
+fn unfold_all<S>(harness: &mut Harness<'_, S>, label: &str) {
+    loop {
+        let Some(fold) = harness
+            .query_all_by_role_and_label(Role::Button, label)
+            .next()
+        else {
+            break;
+        };
+        fold.click();
+        harness.run();
+    }
+}
+
 /// Types "tea" into the dialog open: it shows at once with `gone` still
 /// offered, and once typing stopped only "Mint tea" is.
 fn searches_in_the_dialog(harness: &mut Harness<'_, App>, gone: &str) -> TestResult {
+    // Every Area open (obf-1371), so what folds is not what a search drops;
+    // then back into the search field.
+    unfold_all(harness, "Show its Notes");
+    harness
+        .query_all_by(|n| n.placeholder() == Some("Search all Notes"))
+        .next_back()
+        .ok_or("no search field")?
+        .click();
+    harness.run();
     let (mint, offered) = (named(harness, MINT), named(harness, gone));
     let reads = harness.state().reads();
     type_here(harness, "tea");

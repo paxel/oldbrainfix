@@ -1614,6 +1614,20 @@ fn save_as_markdown_writes_the_answer_into_the_file_named_after_the_question() -
     Ok(())
 }
 
+/// Opens every fold of the dialog open (obf-1371).
+fn unfold_all<S>(harness: &mut Harness<'_, S>, label: &str) {
+    loop {
+        let Some(fold) = harness
+            .query_all_by_role_and_label(Role::Button, label)
+            .next()
+        else {
+            break;
+        };
+        fold.click();
+        harness.run();
+    }
+}
+
 #[test]
 fn add_to_note_adds_the_question_and_answer_to_the_note_picked_as_a_section() -> TestResult {
     let (store, passport) = store()?;
@@ -1629,6 +1643,7 @@ fn add_to_note_adds_the_question_and_answer_to_the_note_picked_as_a_section() ->
     ask(&mut harness, "Where is my passport?");
     press(&mut harness, t.add_to_note());
     // The picker of Add to Note… (#308) offers the Notes; one is picked.
+    unfold_all(&mut harness, "Show its Notes");
     harness
         .query_all_by_label("Travel papers")
         .next_back()

@@ -289,6 +289,7 @@ fn merged(harness: &Harness<'_, App>, id: &str) -> bool {
 
 /// Picks "Club rota" in the Merge dialog open.
 fn pick_rota(harness: &mut Harness<'_, App>) -> TestResult {
+    unfold_all(harness);
     harness
         .query_all_by_label("Club rota")
         .next_back()
@@ -296,6 +297,20 @@ fn pick_rota(harness: &mut Harness<'_, App>) -> TestResult {
         .click_accesskit();
     harness.run();
     Ok(())
+}
+
+/// Opens every Area of the Merge dialog open, folded at first (obf-1371).
+fn unfold_all(harness: &mut Harness<'_, App>) {
+    loop {
+        let Some(fold) = harness
+            .query_all_by_role_and_label(Role::Button, "Show its Notes")
+            .next()
+        else {
+            break;
+        };
+        fold.click();
+        harness.run();
+    }
 }
 
 #[test]
@@ -331,6 +346,7 @@ fn merging_a_hidden_note_with_one_of_a_shared_area_asks_and_merges_nothing() -> 
     harness.run();
     harness.key_press_modifiers(Modifiers::COMMAND | Modifiers::SHIFT, Key::M);
     harness.run_steps(8);
+    unfold_all(&mut harness);
     harness
         .query_all_by_label(MILK)
         .next_back()
