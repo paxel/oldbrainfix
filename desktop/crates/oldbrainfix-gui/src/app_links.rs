@@ -200,8 +200,8 @@ pub struct LinkedRow {
 /// The Notes that link to the Note `of` (obf-1035, ADR 0046), at its end
 /// after its Sections, as the phone's `LinkedFrom`: under "Linked from"
 /// one row per Note, the link icon before its first line with words as
-/// it reads, its capture time where it has none. Nothing while `linking`
-/// is empty. A click on a row opens its Note as its app link does.
+/// it reads, on one line cut with "…" (obf-1373), its capture time where
+/// it has none. Nothing while `linking` is empty. A click on a row opens its Note as its app link does.
 pub fn linked_from(ui: &mut Ui, t: &L10n, of: &str, linking: &[Note]) {
     let rows = linked_from_rows(ui, t, linking);
     // Where a tip points at it (obf-1043): the rows together.
@@ -230,9 +230,11 @@ pub fn linked_from_rows(ui: &mut Ui, t: &L10n, linking: &[Note]) -> Vec<LinkedRo
             name if name.is_empty() => crate::app::when(t, note.captured),
             name => name,
         };
+        // One line, cut with "…" at the edge, as on the phone: a long
+        // paragraph pushed the window's buttons out (obf-1373).
         let drawn = ui.horizontal(|ui| {
             icons::show(ui, icons::LINK, 16.0, weak);
-            ui.label(RichText::new(&name).color(text));
+            ui.add(egui::Label::new(RichText::new(&name).color(text)).truncate());
         });
         rows.push(LinkedRow {
             rect: drawn.response.rect,
