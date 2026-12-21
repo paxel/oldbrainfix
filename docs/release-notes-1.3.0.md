@@ -642,7 +642,7 @@ The whole block above, in keyword bullets.
 
 ## Screenshots: Play
 
-Phone 1080 × 1920 and 10-inch tablet 1440 × 2560 per locale. No frame is drawn anew for 1.3.0: a fresh run draws every Play frame as it is; each is the one drawn for 1.2.1. Feature graphic 1024 × 500, unchanged.
+Phone 1080 × 1920 and 10-inch tablet 1440 × 2560 per locale. Frame 4, the Note editor, is drawn anew for 1.3.0 on the phone and the tablet: each dated part now has its ⋮ beside its Text format button. Every other frame is the one drawn for 1.2.1. Feature graphic 1024 × 500, unchanged.
 
 | # | Files | Size | What is on it |
 |---|---|---|---|
@@ -668,7 +668,7 @@ Phone 1080 × 1920 and 10-inch tablet 1440 × 2560 per locale. No frame is drawn
 
 ## Screenshots: App Store
 
-iPhone 6.9″ 1320 × 2868 and iPad 13″ 2064 × 2752 per locale. Frame 5, the Dashboard, is drawn anew for 1.3.0 on the iPhone and the iPad: its bar sets the brain and Old Brain Fix a little differently. Every other frame is the one drawn for 1.2.1.
+iPhone 6.9″ 1320 × 2868 and iPad 13″ 2064 × 2752 per locale. Frames 4 and 5 are drawn anew for 1.3.0 on the iPhone and the iPad: in the Note editor each dated part now has its ⋮ beside its Text format button, and the Dashboard's bar sets the brain and Old Brain Fix a little differently. Every other frame is the one drawn for 1.2.1.
 
 | # | Files | Size | What is on it |
 |---|---|---|---|
