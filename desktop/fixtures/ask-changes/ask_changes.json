@@ -2703,7 +2703,7 @@
         "id": "note:00000000000000000000000000000010",
         "text": "Fine"
       },
-      "text": "not a Note: note:00000000000000000000000000000010",
+      "text": "not a Note: note:00000000000000000000000000000010; find_notes finds its id",
       "isError": true
     },
     {
@@ -2803,7 +2803,7 @@
           }
         ]
       },
-      "text": "not a Note in the lists: note:00000000000000000000000000000010",
+      "text": "not a Note: note:00000000000000000000000000000010; find_notes finds its id",
       "isError": true
     },
     {
