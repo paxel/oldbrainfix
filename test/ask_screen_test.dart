@@ -25,6 +25,7 @@ import 'fake_alarms.dart';
 import 'fake_ask.dart';
 import 'fake_secrets.dart';
 import 'open_settings.dart';
+import 'unfold_merge.dart';
 
 /// Asking from the phone (#267, obf-1192, ADR 0063): the phone asks the
 /// provider entered on it directly, through the Dart core, only once the
@@ -1007,6 +1008,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Add to Note…'), findsWidgets);
       expect(find.textContaining('Dentist checklist'), findsNothing);
+      await unfoldMergeInto(tester);
       await tester.tap(find.text('Dentist visits').last);
       await tester.pumpAndSettle();
       final sections = notes.sections(visits.id);
