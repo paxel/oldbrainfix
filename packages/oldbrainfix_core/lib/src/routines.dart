@@ -5,10 +5,12 @@ import 'package:crypto/crypto.dart';
 import 'package:meta/meta.dart';
 
 import 'checklists.dart';
+import 'device_settings.dart';
 import 'note_kinds.dart';
 import 'notes.dart';
 import 'person_settings.dart';
 import 'profiles.dart';
+import 'routine_pauses.dart';
 import 'schedule.dart';
 import 'sessions.dart';
 import 'shared_areas.dart';
@@ -1474,13 +1476,21 @@ class Routines {
 
   /// The Agenda at the store's now, with days as [wallClock] shows them,
   /// over [days] days from today; never fewer than today and tomorrow.
+  /// An Occurrence that starts in a pause of its Routine is not on it
+  /// unless it is Done (obf-1378).
   Agenda agenda(WallClock wallClock, {int days = 2}) {
     final today = Day.today(store.clock(), wallClock);
     final routines = [for (final r in all()) (r, note(r))];
+    final pauses = this.pauses;
+    final allDay = pauses.byRoutine.isEmpty
+        ? DeviceSettings.defaultAllDayFrom
+        : store.allDayFrom;
     List<AgendaRow> rowsOn(Day day) => [
       for (final (routine, note) in routines)
         for (final occurrence in routine.on(day))
-          AgendaRow(routine: routine, occurrence: occurrence, note: note),
+          if (routine.doneAt(occurrence) != null ||
+              !pauses.holdsOccurrence(routine, occurrence, wallClock, allDay))
+            AgendaRow(routine: routine, occurrence: occurrence, note: note),
     ]..sort(_agendaOrder);
 
     return Agenda(

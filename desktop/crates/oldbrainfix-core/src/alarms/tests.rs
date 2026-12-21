@@ -605,6 +605,7 @@ fn a_heads_up_comes_a_day_back_on_the_calendar_across_the_switch() -> Result<()>
             crate::settings::DEFAULT_ALL_DAY_FROM,
             None,
             &QuietDays::default(),
+            &RoutinePauses::default(),
         );
         Ok(plan.iter().map(|h| h.minutes).collect())
     };
@@ -777,6 +778,7 @@ fn a_quiet_day_rings_nothing_of_its_own_and_misses_nothing()
         crate::settings::DEFAULT_ALL_DAY_FROM,
         None,
         &quiet,
+        &RoutinePauses::default(),
         None,
     );
     assert!(plan.iter().all(|a| a.occurrence.day != day));
@@ -793,6 +795,7 @@ fn a_quiet_day_rings_nothing_of_its_own_and_misses_nothing()
         &utc,
         crate::settings::DEFAULT_ALL_DAY_FROM,
         &quiet,
+        &RoutinePauses::default(),
     );
     assert!(
         missed
@@ -811,6 +814,7 @@ fn a_quiet_day_rings_nothing_of_its_own_and_misses_nothing()
         crate::settings::DEFAULT_ALL_DAY_FROM,
         None,
         &quiet,
+        &RoutinePauses::default(),
         None,
     );
     let first = plan.first().ok_or("an alarm")?;

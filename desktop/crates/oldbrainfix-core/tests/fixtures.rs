@@ -54,7 +54,7 @@ use std::collections::{BTreeMap, HashSet};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 52] = [
+const SCENARIOS: [&str; 53] = [
     "account-categories",
     "account-statements",
     "accounts",
@@ -98,6 +98,7 @@ const SCENARIOS: [&str; 52] = [
     "quiet-day",
     "relations",
     "rings",
+    "routine-pauses",
     "routines",
     "sections",
     "session-legacy",
@@ -6462,7 +6463,7 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 52] = [
+    let writers: [(&str, Writer); 53] = [
         ("account-categories", write_account_categories),
         ("account-statements", write_account_statements),
         ("accounts", write_accounts),
@@ -6506,6 +6507,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("quiet-day", write_quiet_day),
         ("relations", write_relations),
         ("rings", write_rings),
+        ("routine-pauses", write_routine_pauses),
         ("routines", write_routines),
         ("sections", write_sections),
         ("session-legacy", write_session_legacy),
@@ -7931,6 +7933,157 @@ fn quiet_day_check(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
     }))
 }
 
+// ------------------------------------------------------- Routine pauses
+
+/// The generator's `routine-pauses` scenario (obf-1378).
+fn write_routine_pauses(store: &Store) -> Built {
+    use oldbrainfix_core::person_settings::keys::ENTITY;
+    use oldbrainfix_core::routine_pauses::keys;
+    let routines = Routines::new(store);
+    let pills = routines
+        .create(
+            "Take the pills",
+            &schedule(
+                Day::new(2026, 1, 1),
+                &[at(8, 0)?, at(20, 0)?],
+                Some("FREQ=DAILY"),
+            )?,
+        )?
+        .id;
+    routines.set_heads_ups(&pills, &[60])?;
+    let stretch = routines
+        .create(
+            "Stretch",
+            &schedule(
+                Day::new(2026, 1, 5),
+                &[at(9, 0)?],
+                Some("FREQ=WEEKLY;BYDAY=MO"),
+            )?,
+        )?
+        .id;
+    routines.set_heads_ups(&stretch, &[60])?;
+    let walk = routines
+        .create(
+            "Walk",
+            &schedule(Day::new(2026, 1, 1), &[], Some("FREQ=DAILY"))?,
+        )?
+        .id;
+    let dentist = routines
+        .create(
+            "Dentist",
+            &schedule(Day::new(2026, 1, 7), &[at(10, 0)?], None)?,
+        )?
+        .id;
+    // Tuesday the 6th, 09:00: the pills until Friday, the walk until
+    // Unpause.
+    jump(Duration::days(4) + Duration::hours(22));
+    routines.pause(&pills, Some(Day::new(2026, 1, 9)), &berlin)?;
+    routines.pause(&pills, Some(Day::new(2026, 1, 9)), &berlin)?;
+    routines.pause(&walk, None, &berlin)?;
+    // A Reminder is never paused: nothing is written.
+    assert!(routines.pause(&dentist, None, &berlin).is_err());
+    // As no app writes them.
+    store.append(ENTITY, &keys::pause(&stretch), Some("2026-1-12"), None)?;
+    store.append(ENTITY, &keys::pause(&stretch), Some("Rude"), None)?;
+    // Thursday the 8th, 13:00: the walk unpaused, the pills now until
+    // Saturday.
+    jump(Duration::days(2) + Duration::hours(4));
+    routines.unpause(&walk, &berlin)?;
+    routines.unpause(&walk, &berlin)?;
+    routines.pause(&pills, Some(Day::new(2026, 1, 10)), &berlin)?;
+    Ok(())
+}
+
+fn routine_pause_json(p: Option<oldbrainfix_core::RoutinePause>) -> Value {
+    p.map_or(Value::Null, |p| {
+        json!([
+            dart_iso(p.from),
+            p.back_on.map(|d| d.to_string()),
+            iso(p.ended)
+        ])
+    })
+}
+
+fn routine_pauses_adherence(a: &Adherence) -> Value {
+    json!({"done": a.done, "missed": a.missed, "skipped": a.skipped})
+}
+
+/// What this core makes of the `routine-pauses` log at one held moment,
+/// in the shape of a check in the generator's `pauses.json`.
+fn routine_pauses_check(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
+    let now = store.now();
+    let routines = Routines::new(store);
+    let alarms = Alarms::new(store);
+    let agenda = routines.agenda(&berlin)?;
+    let missed = alarms.missed(&berlin)?;
+    let rows = |rows: &[AgendaRow]| {
+        json!(
+            rows.iter()
+                .map(|r| json!([r.routine.id, r.occurrence.key(), iso(r.done())]))
+                .collect::<Vec<_>>()
+        )
+    };
+    let mut pause_of = serde_json::Map::new();
+    let mut histories = Vec::new();
+    for r in routines.all()? {
+        pause_of.insert(
+            r.id.clone(),
+            routine_pause_json(routines.pause_of(&r.id, &berlin)?),
+        );
+        let h = routines.history(&r, &berlin, oldbrainfix_core::history::MONDAY)?;
+        histories.push(json!({
+            "routine": r.id,
+            "thisWeek": routine_pauses_adherence(&h.this_week),
+            "thisMonth": routine_pauses_adherence(&h.this_month),
+            "entries": h.entries.iter()
+                .map(|e| json!([e.occurrence.key(), e.status.name()]))
+                .collect::<Vec<_>>(),
+        }));
+    }
+    let mut open_of = serde_json::Map::new();
+    for note in Notes::new(store).all()? {
+        let open: Vec<Value> = alarms
+            .open_of(&note.id, &berlin)?
+            .iter()
+            .map(|o| json!([o.routine.id, o.occurrence.key(), o.missed]))
+            .collect();
+        open_of.insert(note.id, json!(open));
+    }
+    let ask = store.ask_tool("list_routines", &json!({}), &berlin, &mut None)?;
+    let [oldbrainfix_core::ai_tools::ToolContent::Text(ask)] = &ask.content[..] else {
+        return Err("no text".into());
+    };
+    Ok(json!({
+        "now": dart_iso(now),
+        "pauseOf": pause_of,
+        "agenda": {
+            "today": rows(&agenda.today_rows),
+            "tomorrow": rows(&agenda.tomorrow_rows),
+        },
+        "alarms": alarms.plan(&berlin)?.iter()
+            .map(|a| json!([a.id(), dart_iso(a.at), dart_iso(a.ends_at)]))
+            .collect::<Vec<_>>(),
+        "headsUps": alarms.heads_ups(&berlin)?.iter()
+            .map(|h| json!([h.id(), dart_iso(h.at)]))
+            .collect::<Vec<_>>(),
+        "missed": {
+            "count": missed.count(),
+            "nextChange": iso(missed.next_change),
+            "routines": missed.routines.iter().map(|m| {
+                let mut row = vec![json!(m.routine.id)];
+                row.extend(m.missed.iter().map(|o| json!([o.occurrence.key(), dart_iso(o.missed_at)])));
+                Value::Array(row)
+            }).collect::<Vec<_>>(),
+        },
+        "openOf": open_of,
+        "recentlyDone": alarms.recently_done(&berlin)?.iter()
+            .map(|(id, o)| json!([id, o.key()]))
+            .collect::<Vec<_>>(),
+        "histories": histories,
+        "ask": ask,
+    }))
+}
+
 /// The generator's `rings` scenario (obf-1256).
 fn write_rings(store: &Store) -> Built {
     use oldbrainfix_core::routines::keys as routine_keys;
@@ -8277,6 +8430,44 @@ fn sounds_of_ones_own_come_to_what_the_dart_core_says() -> TestResult {
     );
     assert_eq!(own_sounds_read(&reader)?, expected["after"]["routines"]);
     own_sounds_blobs(&reader, &expected["after"], "after the next change")
+}
+
+#[test]
+fn routine_pauses_come_to_what_the_dart_core_says() -> TestResult {
+    let dir = fixtures().join("routine-pauses");
+    let expected = read_json(&dir.join("pauses.json"))?;
+    let read_at = read_json(&dir.join("expected.json"))?;
+    let store = load("routine-pauses", read_at["now"].as_str().ok_or("now")?)?;
+    let pauses: serde_json::Map<String, Value> = Routines::new(&store)
+        .pauses()?
+        .by_routine
+        .iter()
+        .map(|(id, found)| {
+            let found: Vec<Value> = found.iter().map(|p| routine_pause_json(Some(*p))).collect();
+            (id.clone(), json!(found))
+        })
+        .collect();
+    assert_eq!(Value::Object(pauses), expected["pauses"]);
+    let checks = expected["checks"].as_array().ok_or("checks")?;
+    assert_eq!(checks.len(), 4);
+    for check in checks {
+        let now = check["now"].as_str().ok_or("now")?;
+        let ours = routine_pauses_check(&load("routine-pauses", now)?)?;
+        for key in [
+            "pauseOf",
+            "agenda",
+            "alarms",
+            "headsUps",
+            "missed",
+            "openOf",
+            "recentlyDone",
+            "histories",
+            "ask",
+        ] {
+            assert_eq!(ours[key], check[key], "{now} {key}");
+        }
+    }
+    Ok(())
 }
 
 #[test]

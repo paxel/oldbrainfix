@@ -84,6 +84,7 @@ pub mod profile;
 pub mod question_marks;
 pub mod recovery;
 pub mod relations;
+pub mod routine_pauses;
 pub mod routines;
 pub mod saturating;
 pub mod schedule;
@@ -182,6 +183,7 @@ pub use places::{
     Stopping, Topic,
 };
 pub use profile::{OwnProfile, Profile, ProfileChoice, SentProfile};
+pub use routine_pauses::{RoutinePause, RoutinePauses};
 pub use routines::{Agenda, AgendaRow, HeadsUpUnit, NewerRoutine, Routine, Routines};
 pub use schedule::{
     ClockTime, Day, Occurrence, Recurrence, RepeatEnd, RepeatKind, RepeatUnit, Schedule,

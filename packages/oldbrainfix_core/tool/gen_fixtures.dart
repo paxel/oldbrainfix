@@ -1819,6 +1819,76 @@ final _scenarios = <Scenario>[
     },
   ),
   (
+    name: 'routine-pauses',
+    about:
+        'Pauses (obf-1378): a Routine twice a day with Heads-ups paused '
+        'until a day and then until a later one, an all-day one paused '
+        'until Unpause and unpaused, a weekly one with Heads-ups under '
+        'values no app writes, and a Reminder, which is never paused.',
+    build: (store) {
+      final routines = Routines(store);
+      void jump(Duration by) => _tick = _tick.add(by);
+      final pills = routines.create(
+        'Take the pills',
+        Schedule(
+          start: Day(2026, 1, 1),
+          times: [_at(8), _at(20)],
+          rule: Recurrence.parse('FREQ=DAILY'),
+        ),
+      );
+      routines.setHeadsUps(pills.id, [60]);
+      final stretch = routines.create(
+        'Stretch',
+        Schedule(
+          start: Day(2026, 1, 5),
+          times: [_at(9)],
+          rule: Recurrence.parse('FREQ=WEEKLY;BYDAY=MO'),
+        ),
+      );
+      routines.setHeadsUps(stretch.id, [60]);
+      final walk = routines.create(
+        'Walk',
+        Schedule(
+          start: Day(2026, 1, 1),
+          times: const [],
+          rule: Recurrence.parse('FREQ=DAILY'),
+        ),
+      );
+      final dentist = routines.create(
+        'Dentist',
+        Schedule(start: Day(2026, 1, 7), times: [_at(10)]),
+      );
+      // Tuesday the 6th, 09:00: the pills until Friday, the walk until
+      // Unpause.
+      jump(const Duration(days: 4, hours: 22));
+      routines.pause(pills.id, _europe, backOn: Day(2026, 1, 9));
+      routines.pause(pills.id, _europe, backOn: Day(2026, 1, 9));
+      routines.pause(walk.id, _europe);
+      try {
+        routines.pause(dentist.id, _europe);
+      } on ArgumentError {
+        // A Reminder is never paused: nothing is written.
+      }
+      // As no app writes them.
+      store.append(
+        PersonSettingKeys.entity,
+        RoutinePauseKeys.pause(stretch.id),
+        '2026-1-12',
+      );
+      store.append(
+        PersonSettingKeys.entity,
+        RoutinePauseKeys.pause(stretch.id),
+        'Rude',
+      );
+      // Thursday the 8th, 13:00: the walk unpaused, the pills now until
+      // Saturday.
+      jump(const Duration(days: 2, hours: 4));
+      routines.unpause(walk.id, _europe);
+      routines.unpause(walk.id, _europe);
+      routines.pause(pills.id, _europe, backOn: Day(2026, 1, 10));
+    },
+  ),
+  (
     name: 'media',
     about:
         'Photos and voice recordings: Notes captured with photos, '
@@ -6507,6 +6577,113 @@ Map<String, Object?> _notToday(Store store) {
                   };
                 }(),
             ],
+          };
+        }(),
+    ],
+  };
+  _held = held;
+  return result;
+}
+
+/// What the `routine-pauses` scenario comes to (obf-1378): the pauses
+/// read, and at held moments the pause each Routine is in, the Agenda,
+/// the alarm plan, the Heads-ups, the Missed Summary, what each Note asks
+/// to check off, what the notifications may close, each Routine's
+/// history and what Ask's `list_routines` hands out, on [_europe]. Leaves
+/// the clock held as it was.
+Map<String, Object?> _routinePauses(Store store) {
+  final routines = Routines(store);
+  String? iso(DateTime? at) => at?.toUtc().toIso8601String();
+  List<Object?>? pause(RoutinePause? p) =>
+      p == null ? null : [iso(p.from), p.backOn?.toString(), iso(p.ended)];
+  Map<String, Object?> adherence(Adherence a) => {
+    'done': a.done,
+    'missed': a.missed,
+    'skipped': a.skipped,
+  };
+  List<Object?> rows(List<AgendaRow> rows) => [
+    for (final row in rows) [row.routine.id, row.occurrence.key, iso(row.done)],
+  ];
+  final held = _held;
+  final checks = [
+    // Tuesday 11:00: the pills' 08:00 began before and Re-nags, the rest
+    // of the pills and the walk are paused.
+    DateTime.utc(2026, 1, 6, 10),
+    // Thursday 15:00, after Unpause: today's walk is there again.
+    DateTime.utc(2026, 1, 8, 14),
+    // Saturday 12:00: the pills run again from midnight.
+    DateTime.utc(2026, 1, 10, 11),
+    // The Monday after: the pauses in the histories.
+    DateTime.utc(2026, 1, 12, 11),
+  ];
+  final result = {
+    'pauses': {
+      for (final MapEntry(key: id, value: found)
+          in routines.pauses.byRoutine.entries)
+        id: [for (final p in found) pause(p)],
+    },
+    'checks': [
+      for (final now in checks)
+        () {
+          _held = now;
+          final alarms = Alarms(store);
+          final agenda = routines.agenda(_europe);
+          final missed = alarms.missed(_europe);
+          return {
+            'now': now.toIso8601String(),
+            'pauseOf': {
+              for (final r in routines.all())
+                r.id: pause(routines.pauseOf(r.id, _europe)),
+            },
+            'agenda': {
+              'today': rows(agenda.todayRows),
+              'tomorrow': rows(agenda.tomorrowRows),
+            },
+            'alarms': [
+              for (final a in alarms.plan(_europe))
+                [a.id, iso(a.at), iso(a.endsAt)],
+            ],
+            'headsUps': [
+              for (final h in alarms.headsUps(_europe)) [h.id, iso(h.at)],
+            ],
+            'missed': {
+              'count': missed.count,
+              'nextChange': iso(missed.nextChange),
+              'routines': [
+                for (final m in missed.routines)
+                  [
+                    m.routine.id,
+                    for (final o in m.missed)
+                      [o.occurrence.key, iso(o.missedAt)],
+                  ],
+              ],
+            },
+            'openOf': {
+              for (final note in Notes(store).all())
+                note.id: [
+                  for (final o in alarms.openOf(note.id, _europe))
+                    [o.routine.id, o.occurrence.key, o.missed],
+                ],
+            },
+            'recentlyDone': [
+              for (final (id, o) in alarms.recentlyDone(_europe)) [id, o.key],
+            ],
+            'histories': [
+              for (final r in routines.all())
+                () {
+                  final h = routines.history(r, _europe);
+                  return {
+                    'routine': r.id,
+                    'thisWeek': adherence(h.thisWeek),
+                    'thisMonth': adherence(h.thisMonth),
+                    'entries': [
+                      for (final e in h.entries)
+                        [e.occurrence.key, e.status.name],
+                    ],
+                  };
+                }(),
+            ],
+            'ask': store.askTool('list_routines', const {}, _europe).text,
           };
         }(),
     ],
@@ -21244,6 +21421,12 @@ Future<void> main(List<String> args) async {
     'Nudge, the Missed Summary, what each Note asks to check off, what the '
     'notifications may close and each Routine\'s history, with what a '
     'quiet day left undone counted as skipped.\n'
+    '- `routine-pauses/pauses.json`: what the `routine-pauses` log comes '
+    'to (obf-1378): the pauses read, and at held moments the pause each '
+    'Routine is in, the Agenda, the alarm plan, the Heads-ups, the Missed '
+    'Summary, what each Note asks to check off, what the notifications '
+    'may close, each Routine\'s history and what Ask\'s `list_routines` '
+    'hands out, with what started in a pause left out.\n'
     '- `markers/markers.json`: what the values of a later version in the '
     '`markers` log come to (ADR 0034): the Routines read and those whose '
     'schedule needs a newer version, by Note too, the people of the '
@@ -22101,6 +22284,12 @@ Future<void> main(List<String> args) async {
         _write(
           File('${out.path}/quiet_day.json'),
           '${_json.convert(_quietDay(store))}\n',
+        );
+      }
+      if (scenario.name == 'routine-pauses') {
+        _write(
+          File('${out.path}/pauses.json'),
+          '${_json.convert(_routinePauses(store))}\n',
         );
       }
       if (store.entitiesOfType(FrogKeys.typeFrog).isNotEmpty) {

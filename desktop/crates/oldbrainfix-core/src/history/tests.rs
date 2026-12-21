@@ -285,6 +285,7 @@ fn missed_agrees_with_the_missed_summary() -> Made<()> {
         &europe,
         crate::settings::DEFAULT_ALL_DAY_FROM,
         &crate::alarms::QuietDays::default(),
+        &crate::routine_pauses::RoutinePauses::default(),
     );
     let history = w.history_of(&pills, MONDAY)?;
     let missed: Vec<&HistoryEntry> = history

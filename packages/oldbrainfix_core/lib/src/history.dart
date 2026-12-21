@@ -8,6 +8,7 @@ import 'alarms.dart';
 import 'device_settings.dart';
 import 'entry.dart';
 import 'person_settings.dart';
+import 'routine_pauses.dart';
 import 'routines.dart';
 import 'schedule.dart';
 import 'store.dart';
@@ -317,7 +318,9 @@ class RoutineHistory {
 /// ([movedOccurrences]). An all-day Occurrence starts at [allDayFrom], as
 /// the alarm plan has it. One that starts on one of the [quietDays] and is
 /// not Done is never Missed: it counts as skipped from the midnight after
-/// its quiet day, open or coming until then (obf-1044).
+/// its quiet day, open or coming until then (obf-1044). One that starts in
+/// one of the [paused] and is not Done is left out, neither Missed nor
+/// skipped nor open (obf-1378).
 RoutineHistory routineHistory({
   required List<ScheduleSpan> spans,
   required Map<String, DateTime> done,
@@ -329,6 +332,7 @@ RoutineHistory routineHistory({
   int weekStart = DateTime.monday,
   ClockTime? allDayFrom,
   QuietDays quietDays = QuietDays.none,
+  List<RoutinePause> paused = const [],
 }) {
   final allDay = allDayFrom ?? DeviceSettings.defaultAllDayFrom;
   final today = Day.today(now, wallClock);
@@ -391,6 +395,8 @@ RoutineHistory routineHistory({
         continue;
       }
       if (!inSpan) continue;
+      // Paused: not asked for, so not counted (obf-1378).
+      if (paused.any((p) => p.holds(start, wallClock))) continue;
       if (skipped[key] != null) {
         asked[key] = entry(
           occurrence,
@@ -466,7 +472,7 @@ RoutineHistory routineHistory({
 /// The history of Routines in the store.
 extension RoutineHistories on Routines {
   /// The history of [routine] at the store's now, on [wallClock], with
-  /// the snoozes this Device knows of.
+  /// the snoozes this Device knows of and this person's pauses of it.
   RoutineHistory history(
     Routine routine,
     WallClock wallClock, {
@@ -488,6 +494,7 @@ extension RoutineHistories on Routines {
       weekStart: weekStart,
       allDayFrom: store.allDayFrom,
       quietDays: store.quietDays,
+      paused: pauses.of(routine),
     );
   }
 }

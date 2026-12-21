@@ -941,7 +941,7 @@ impl<'a> Alarms<'a> {
             settings.all_day_from()?,
             quiet,
             &PersonSettings::new(self.store).quiet_days()?,
-            &Routines::new(self.store).pauses()?,
+            &*Routines::new(self.store).pauses()?,
             // Unreadable, it rings the own sound: an alarm never stays
             // silent over a setting.
             settings.alarm_sound().ok().flatten().as_deref(),
@@ -989,7 +989,7 @@ impl<'a> Alarms<'a> {
             settings.all_day_from()?,
             quiet,
             &PersonSettings::new(self.store).quiet_days()?,
-            &Routines::new(self.store).pauses()?,
+            &*Routines::new(self.store).pauses()?,
         ))
     }
 
@@ -1077,7 +1077,7 @@ impl<'a> Alarms<'a> {
             wall,
             settings.all_day_from()?,
             &PersonSettings::new(self.store).quiet_days()?,
-            &Routines::new(self.store).pauses()?,
+            &*Routines::new(self.store).pauses()?,
         ))
     }
 
@@ -1093,7 +1093,7 @@ impl<'a> Alarms<'a> {
             wall,
             settings.all_day_from()?,
             &PersonSettings::new(self.store).quiet_days()?,
-            &Routines::new(self.store).pauses()?,
+            &*Routines::new(self.store).pauses()?,
         ))
     }
 

@@ -305,6 +305,7 @@ pub fn heads_ups_at(
         settings.all_day_from()?,
         quiet,
         &PersonSettings::new(store).quiet_days()?,
+        &*Routines::new(store).pauses()?,
     ))
 }
 
@@ -606,6 +607,7 @@ impl Alerts {
             settings.all_day_from()?,
             quiet,
             &PersonSettings::new(store).quiet_days()?,
+            &*Routines::new(store).pauses()?,
             // Only counted, never rung.
             None,
         );

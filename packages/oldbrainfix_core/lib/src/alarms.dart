@@ -11,6 +11,7 @@ import 'device_settings.dart';
 import 'notes.dart';
 import 'nudges.dart';
 import 'person_settings.dart';
+import 'routine_pauses.dart';
 import 'routines.dart';
 import 'schedule.dart';
 import 'shared_areas.dart';
@@ -381,10 +382,11 @@ String snoozeKey(String routineId, Occurrence occurrence) =>
 /// [snoozes] are this Device's (ADR 0008), keyed by [snoozeKey]. An
 /// Occurrence that starts on one of the [quietDays] has no alarm, and
 /// one that began before the quiet stretch [now] lies in Re-nags again
-/// from its end, at the first Re-nag after it (obf-1044). Each rings with
-/// its Routine's shipped sound ([Routine.sound], obf-1256) or sound of
-/// one's own as stored (obf-1258), else with [sound], this Device's, null
-/// for the app's own (obf-1255).
+/// from its end, at the first Re-nag after it (obf-1044). One that starts
+/// in one of the [pauses] of its Routine has no alarm (obf-1378). Each
+/// rings with its Routine's shipped sound ([Routine.sound], obf-1256) or
+/// sound of one's own as stored (obf-1258), else with [sound], this
+/// Device's, null for the app's own (obf-1255).
 List<PlannedAlarm> alarmPlan({
   required List<(Routine, Note?)> routines,
   required Map<String, DateTime> snoozes,
@@ -394,6 +396,7 @@ List<PlannedAlarm> alarmPlan({
   ClockTime? allDayFrom,
   QuietHours? quiet,
   QuietDays quietDays = QuietDays.none,
+  RoutinePauses pauses = RoutinePauses.none,
   String? sound,
 }) {
   final from = allDayFrom ?? DeviceSettings.defaultAllDayFrom;
@@ -417,8 +420,10 @@ List<PlannedAlarm> alarmPlan({
       if (!t.endsAt.isAfter(now)) continue;
       final snoozed = snoozes[snoozeKey(routine.id, occurrence)]?.toUtc();
       if (snoozed != null && !snoozed.isBefore(t.endsAt)) continue;
-      // A quiet day rings nothing of its own (obf-1044).
+      // A quiet day rings nothing of its own (obf-1044), nor does a pause
+      // (obf-1378).
       if (quietDays.holding(t.start, wallClock) != null) continue;
+      if (pauses.holds(routine, t.start, wallClock)) continue;
       var start = t.start;
       WallMoment? wall = startOf(occurrence, from);
       if (snoozed == null && occurrence.time == null && quiet != null) {
@@ -606,7 +611,8 @@ _Firing _allDayRing(
 /// [alarmLimit]. In [quiet] they show without sound, whether the Routine
 /// escalates or not. [snoozes] are this Device's (ADR 0008), keyed by
 /// [snoozeKey]. None warns of an Occurrence that starts on one of the
-/// [quietDays], nor fires on one (obf-1044).
+/// [quietDays], nor fires on one (obf-1044), nor of one that starts in
+/// one of the [pauses] of its Routine (obf-1378).
 List<PlannedHeadsUp> headsUpPlan({
   required List<(Routine, Note?, List<int>)> routines,
   required Map<String, DateTime> snoozes,
@@ -615,6 +621,7 @@ List<PlannedHeadsUp> headsUpPlan({
   ClockTime? allDayFrom,
   QuietHours? quiet,
   QuietDays quietDays = QuietDays.none,
+  RoutinePauses pauses = RoutinePauses.none,
 }) {
   final from = allDayFrom ?? DeviceSettings.defaultAllDayFrom;
   final today = Day.today(now, wallClock);
@@ -636,6 +643,7 @@ List<PlannedHeadsUp> headsUpPlan({
       if (routine.skippedAt(occurrence) != null) continue;
       if (snoozes.containsKey(snoozeKey(routine.id, occurrence))) continue;
       if (quietDays.holding(t.start, wallClock) != null) continue;
+      if (pauses.holds(routine, t.start, wallClock)) continue;
       final rings = occurrence.time == null
           ? _allDayRing(occurrence.day, from, quiet, wallClock).at
           : t.start;
@@ -724,7 +732,8 @@ class MissedSummary {
 /// that became Missed after [seen] (or within [alarmHorizonDays] when never seen, and
 /// never further back than that), by Routine. One that starts on one of
 /// the [quietDays] is never Missed: left undone, it counts as skipped
-/// (obf-1044).
+/// (obf-1044). One that starts in one of the [pauses] of its Routine is
+/// not there (obf-1378).
 MissedSummary missedSummary({
   required List<(Routine, Note?)> routines,
   required DateTime? seen,
@@ -732,6 +741,7 @@ MissedSummary missedSummary({
   required WallClock wallClock,
   ClockTime? allDayFrom,
   QuietDays quietDays = QuietDays.none,
+  RoutinePauses pauses = RoutinePauses.none,
 }) {
   final today = Day.today(now, wallClock);
   final from = today.addDays(-alarmHorizonDays);
@@ -745,6 +755,7 @@ MissedSummary missedSummary({
       // A skip is a decision, not a lapse (CONTEXT.md, Skip).
       if (routine.skippedAt(t.occurrence) != null) continue;
       if (quietDays.holding(t.start, wallClock) != null) continue;
+      if (pauses.holds(routine, t.start, wallClock)) continue;
       if (t.endsAt.isAfter(now)) {
         if (nextChange == null || t.endsAt.isBefore(nextChange)) {
           nextChange = t.endsAt;
@@ -784,13 +795,15 @@ typedef OpenOccurrence = ({
 /// What is Done, from its check-off, its entries or its Lines, asks for
 /// nothing, nor does what is skipped. One that starts on one of the
 /// [quietDays] asks while it is due on its day, and is never Missed
-/// (obf-1044).
+/// (obf-1044). One that starts in one of the [pauses] of its Routine asks
+/// for nothing (obf-1378).
 List<OpenOccurrence> openOccurrences({
   required List<Routine> routines,
   required DateTime now,
   required WallClock wallClock,
   ClockTime? allDayFrom,
   QuietDays quietDays = QuietDays.none,
+  RoutinePauses pauses = RoutinePauses.none,
 }) {
   final today = Day.today(now, wallClock);
   final from = today.addDays(-alarmHorizonDays);
@@ -803,6 +816,7 @@ List<OpenOccurrence> openOccurrences({
       if (routine.doneAt(t.occurrence) != null) continue;
       if (routine.skippedAt(t.occurrence) != null) continue;
       if (t.start.isAfter(now)) continue;
+      if (pauses.holds(routine, t.start, wallClock)) continue;
       if (quietDays.settlesAt(t.start, wallClock) case final settles?) {
         // Left undone on a quiet day, it is skipped, not Missed.
         if (!t.endsAt.isAfter(now) || !settles.isAfter(now)) continue;
@@ -867,6 +881,7 @@ class Alarms {
       allDayFrom: store.allDayFrom,
       quiet: store.quietHoursOn ? store.quietHours : null,
       quietDays: store.quietDays,
+      pauses: read.pauses,
       sound: store.alarmSound,
     );
     return [
@@ -901,6 +916,7 @@ class Alarms {
       allDayFrom: store.allDayFrom,
       quiet: store.quietHoursOn ? store.quietHours : null,
       quietDays: store.quietDays,
+      pauses: read.pauses,
     );
   }
 
@@ -966,34 +982,40 @@ class Alarms {
       wallClock: wallClock,
       allDayFrom: store.allDayFrom,
       quietDays: store.quietDays,
+      pauses: routines.pauses,
     );
   }
 
   /// What the Note [noteId] asks to check off at the store's now
   /// ([openOccurrences]): of each of its Routines and Reminders the
   /// Occurrence due, else the latest Missed one.
-  List<OpenOccurrence> openOf(String noteId, WallClock wallClock) =>
-      openOccurrences(
-        routines: Routines(store).ofNote(noteId),
-        now: store.clock(),
-        wallClock: wallClock,
-        allDayFrom: store.allDayFrom,
-        quietDays: store.quietDays,
-      );
+  List<OpenOccurrence> openOf(String noteId, WallClock wallClock) {
+    final routines = Routines(store);
+    return openOccurrences(
+      routines: routines.ofNote(noteId),
+      now: store.clock(),
+      wallClock: wallClock,
+      allDayFrom: store.allDayFrom,
+      quietDays: store.quietDays,
+      pauses: routines.pauses,
+    );
+  }
 
   /// The user tapped "seen": the Missed Summary starts over from now.
   void markSeen() => store.missedSeen = store.clock();
 
   /// The Occurrences Done or skipped from yesterday to tomorrow on
   /// [wallClock], by Routine id, and those starting on a quiet day
-  /// (obf-1044): their notifications, if still showing, can go. Over
-  /// [routines] when the caller has read [Routines.all] already (#228).
+  /// (obf-1044) or in a pause of their Routine (obf-1378): their
+  /// notifications, if still showing, can go. Over [routines] when the
+  /// caller has read [Routines.all] already (#228).
   List<(String, Occurrence)> recentlyDone(
     WallClock wallClock, {
     List<Routine>? routines,
   }) {
     final today = Day.today(store.clock(), wallClock);
     final quietDays = store.quietDays;
+    final pauses = Routines(store).pauses;
     final allDay = store.allDayFrom;
     bool quieted(Occurrence occurrence) {
       final start = startOf(occurrence, allDay);
@@ -1009,7 +1031,8 @@ class Alarms {
         ))
           if (routine.doneAt(occurrence) != null ||
               routine.skippedAt(occurrence) != null ||
-              quieted(occurrence))
+              quieted(occurrence) ||
+              pauses.holdsOccurrence(routine, occurrence, wallClock, allDay))
             (routine.id, occurrence),
     ];
   }

@@ -2059,13 +2059,23 @@ impl Store {
     }
 
     /// A Routine or Reminder as a tool hands it out, a Session with its
-    /// pool, count and picking rule.
-    fn routine_value(&self, routine: &Routine) -> Result<Value> {
+    /// pool, count and picking rule, and while this person paused it,
+    /// when it comes back on `wall` (obf-1378).
+    fn routine_value(&self, routine: &Routine, wall: &WallClock) -> Result<Value> {
         let mut out = routine_json(routine);
+        let routines = Routines::new(self);
         // The user's own Heads-ups (obf-1046), as they ring here.
-        let heads_ups = Routines::new(self).heads_ups(&routine.id)?;
+        let heads_ups = routines.heads_ups(&routine.id)?;
+        // Their own pause, only while it holds: read, never set (ADR 0091).
+        let pause = routines.pauses()?.holding(routine, self.now(), wall);
         if let Some(all) = out.as_object_mut() {
             all.insert("headsUpMinutes".into(), json!(heads_ups));
+            if let Some(pause) = pause {
+                all.insert("paused".into(), json!(true));
+                if let Some(day) = pause.back_on {
+                    all.insert("backOn".into(), json!(day.to_string()));
+                }
+            }
         }
         if let (Some(session), Some(all)) =
             (Sessions::new(self).by_id(&routine.id)?, out.as_object_mut())
@@ -2089,11 +2099,11 @@ impl Store {
         Ok(seen)
     }
 
-    fn routines_value(&self, routines: &[Routine]) -> Result<Value> {
+    fn routines_value(&self, routines: &[Routine], wall: &WallClock) -> Result<Value> {
         Ok(Value::Array(
             routines
                 .iter()
-                .map(|r| self.routine_value(r))
+                .map(|r| self.routine_value(r, wall))
                 .collect::<Result<_>>()?,
         ))
     }
@@ -2222,7 +2232,7 @@ impl Store {
                         }))
                     })
                     .collect::<Result<_>>()?;
-                let routines = self.routines_value(&Routines::new(self).of_note(id)?)?;
+                let routines = self.routines_value(&Routines::new(self).of_note(id)?, wall)?;
                 let frogs: Vec<Value> = Frogs::new(self)
                     .of_note(id)?
                     .iter()
@@ -2676,7 +2686,7 @@ impl Store {
                     (Some(note), false) => routines.of_note(note)?,
                     (None, false) => routines.all()?,
                 };
-                ToolOutput::json(&self.routines_value(&found)?)
+                ToolOutput::json(&self.routines_value(&found, wall)?)
             }
             "read_settings" => {
                 let settings = DeviceSettings::new(self);

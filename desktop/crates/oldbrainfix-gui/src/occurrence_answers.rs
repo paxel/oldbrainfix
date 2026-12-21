@@ -71,6 +71,7 @@ pub fn answers(
         wall,
         all_day_from,
         &quiet_days,
+        &*Routines::new(store).pauses()?,
     )
     .iter()
     .any(|o| !o.missed && o.occurrence == *occurrence);

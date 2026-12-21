@@ -21,6 +21,7 @@ import 'person_notes.dart';
 import 'person_settings.dart';
 import 'places.dart';
 import 'relations.dart';
+import 'routine_pauses.dart';
 import 'routines.dart';
 import 'schedule.dart';
 import 'search.dart';
@@ -839,11 +840,18 @@ extension AskTools on Store {
       };
 
   /// A Routine or Reminder as a tool hands it out, a Session with its
-  /// pool, count and picking rule.
-  Map<String, Object?> _routineValue(Routine routine) {
+  /// pool, count and picking rule, and while this person paused it, when
+  /// it comes back on [wall] (obf-1378).
+  Map<String, Object?> _routineValue(Routine routine, WallClock wall) {
     final out = _routineJson(routine);
+    final routines = Routines(this);
     // The user's own Heads-ups (obf-1046), as they ring here.
-    out['headsUpMinutes'] = Routines(this).headsUps(routine.id);
+    out['headsUpMinutes'] = routines.headsUps(routine.id);
+    // Their own pause, only while it holds: read, never set (ADR 0091).
+    if (routines.pauses.holding(routine, clock(), wall) case final pause?) {
+      out['paused'] = true;
+      if (pause.backOn case final day?) out['backOn'] = '$day';
+    }
     if (Sessions(this).byId(routine.id) case final session?) {
       out['session'] = _setupJson(_seenSetup(session.setup), null);
     }
@@ -864,9 +872,10 @@ extension AskTools on Store {
     heldBy: setup.heldBy,
   );
 
-  List<Map<String, Object?>> _routinesValue(List<Routine> routines) => [
-    for (final r in routines) _routineValue(r),
-  ];
+  List<Map<String, Object?>> _routinesValue(
+    List<Routine> routines,
+    WallClock wall,
+  ) => [for (final r in routines) _routineValue(r, wall)];
 
   /// The Lines of the Note [noteId], when it is a Checklist or Shopping
   /// List.
@@ -1063,7 +1072,7 @@ extension AskTools on Store {
             : note != null
             ? routines.ofNote(note)
             : routines.all();
-        return AskToolOutput.json(_routinesValue(found));
+        return AskToolOutput.json(_routinesValue(found, wall));
       case 'read_check_offs':
         return AskToolOutput.json(_checkOffs(args));
       case 'read_tally_entries':
@@ -1174,7 +1183,7 @@ extension AskTools on Store {
           'transcripts': _textsOf(s.transcripts, 'recording'),
         },
     ];
-    final routines = _routinesValue(Routines(this).ofNote(id));
+    final routines = _routinesValue(Routines(this).ofNote(id), wall);
     final frogs = [
       for (final f in Frogs(this).ofNote(id))
         {

@@ -19,6 +19,7 @@ use crate::person_settings::PersonSettings;
 use crate::saturating::SaturatingAdd;
 use crate::schedule::{ClockTime, Day, Occurrence, Recurrence, Schedule, WallClock};
 use crate::sessions::{SessionMarks, keys as session_keys};
+use crate::settings::{DEFAULT_ALL_DAY_FROM, DeviceSettings};
 use crate::store::{Fields, Store, utf16_cmp};
 use crate::transcript_prompts::{dart_trim, lower};
 use crate::{Error, Result};
@@ -1767,18 +1768,33 @@ impl<'a> Routines<'a> {
 
     /// The Agenda at the store's now, with days as `wall` shows them,
     /// over `days` days from today; never fewer than today and tomorrow.
+    /// An Occurrence that starts in a pause of its Routine is not on it
+    /// unless it is Done (obf-1378).
     pub fn agenda_over(&self, wall: &WallClock, days: usize) -> Result<Agenda> {
         let today = Day::today(self.store.now(), wall);
         let routines = self.all_with_notes()?;
+        let pauses = self.pauses()?;
+        let all_day = if pauses.by_routine.is_empty() {
+            DEFAULT_ALL_DAY_FROM
+        } else {
+            DeviceSettings::new(self.store).all_day_from()?
+        };
         let rows_on = |day: Day| {
             let mut rows: Vec<AgendaRow> = routines
                 .iter()
                 .flat_map(|(routine, note)| {
-                    routine.on(day).into_iter().map(|occurrence| AgendaRow {
-                        routine: routine.clone(),
-                        occurrence,
-                        note: note.clone(),
-                    })
+                    routine
+                        .on(day)
+                        .into_iter()
+                        .filter(|occurrence| {
+                            routine.done_at(occurrence).is_some()
+                                || !pauses.holds_occurrence(routine, occurrence, wall, all_day)
+                        })
+                        .map(|occurrence| AgendaRow {
+                            routine: routine.clone(),
+                            occurrence,
+                            note: note.clone(),
+                        })
                 })
                 .collect();
             rows.sort_by(agenda_order);

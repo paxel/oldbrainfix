@@ -71,6 +71,7 @@ class AlarmSyncScope extends InheritedWidget {
         wallClock: deviceWallClock,
         allDayFrom: store.allDayFrom,
         quietDays: store.quietDays,
+        pauses: Routines(store).pauses,
       ).any((o) => !o.missed && o.occurrence == occurrence);
   final notToday = open && store.mayCheckOff(routine.id);
   return (
