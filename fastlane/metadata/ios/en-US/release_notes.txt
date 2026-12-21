@@ -10,7 +10,7 @@ Snooze can wait longer. Under Settings, Agenda and alarms, Snooze choices offers
 
 Exchange in person is one page, from your Profile and from a Person's page: your QR above the camera, and whoever scans first starts it. Two Devices on one network swap Profiles with their pictures, and a Profile also goes to others as an AXT file.
 
-The page Running shows each sync on its own row, named by whom it is with. Pause holds a sync, an Import, the reading or the speech model's download, and Resume goes on where it stopped; Abort stops only that sync. While something runs, a small ring turns at the right end of the bar, and a tap on it opens Running.
+Paired Devices sync about once a minute while the app is open, and only with a Device found on the network; on mobile data only the shared folder syncs. The page Running shows each sync on its own row while data moves, named by whom it is with. Pause holds a sync, an Import, the reading or the speech model's download, and Resume goes on where it stopped; Abort stops only that sync. While something runs, a small ring turns at the right end of the bar, and a tap on it opens Running.
 
 A Date format under Settings, Look, writes dates in numbers as your language does or in a form you pick, on all your Devices. In Advanced, the Frog badge under This Note makes a Note a Frog.
 
@@ -22,4 +22,4 @@ Shopping Lists: new Lines are Once, and a badge on the list changes that. Select
 
 Each Section of a Note has a ⋮ to delete it or undo its Merge. Under Related you can change a Relation or open the other Note. A Person's card shows the Tallies you met with. With Changes on, Ask can now also add Persons with their address, Tallies, lists and Relations.
 
-Fixed: any phone reads the Profile's QR, however long the name. The empty room under the bars is gone. A Login's compact card shows its one-time code with the seconds left. Joining two People asks which picture to keep.
+Fixed: any phone reads the Profile's QR, however long the name. The empty room under the bars is gone. A Login's compact card shows its one-time code with the seconds left. Joining two People asks which picture to keep. Another one in the Agenda shows the new pick at once. Leaving the app no longer waits for Devices that are not there. Before Ask changes a Note, it reads it instead of making up a name.

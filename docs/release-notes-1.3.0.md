@@ -24,19 +24,21 @@ The same text is the in-app What's new Note on every platform.
 <!-- block id=play_notes_en limit=500 lang=en title="Release notes, en-US" where="Internal testing release" -->
 ```
 Added
-• Mails sent to your mailbox come in as Notes.
+• Forwarded Mails become Notes.
 • A widget opens an Area, Topic or Note.
 • Ask widget; Snooze up to 8 h; Pause and Resume.
-• A Section's ⋮ deletes it or undoes its Merge.
+• A Section's ⋮ deletes it.
 Changed
 • Search filters: +kind:, -area:, +topic:, +tag:.
 • Shopping Lines start as Once; set several.
 • Merge a Note or list into any list.
-• Ask changes more; model and changes as badges.
-• Profiles by QR, with pictures.
+• Ask changes more; model as a badge.
+• Profiles by QR.
+• Sync about once a minute.
 Fixed
 • Login cards show the one-time code.
 • Contacts keep numbers and addresses.
+• Another one is instant.
 ```
 
 <!-- block id=play_notes_de limit=500 lang=de title="Versionshinweise, de-DE" where="Internal testing release" -->
@@ -47,14 +49,16 @@ Neu
 • Widget „Fragen“; Später bis 8 Std.; Pausieren.
 • Das ⋮ eines Abschnitts löscht ihn.
 Geändert
-• Suchfilter: +art:, -bereich:, +thema:, +wort:.
+• Suchfilter mit + und -.
 • Einkaufszeilen starten mit Einmal.
-• Notiz oder Liste in jede Liste zusammenführen.
+• Notizen in Listen zusammenführen.
 • Fragen ändert mehr; Modell als Plakette.
-• Profile per QR, mit Bild.
+• Profile per QR.
+• Abgleich etwa jede Minute.
 Behoben
-• Kompakte Zugangskarten zeigen den Einmalcode.
+• Zugangskarten zeigen den Einmalcode.
 • Kontakte behalten Nummern und Adressen.
+• „Noch eine“ ist sofort da.
 ```
 
 ## App Store: What's New
@@ -73,7 +77,7 @@ Snooze can wait longer. Under Settings, Agenda and alarms, Snooze choices offers
 
 Exchange in person is one page, from your Profile and from a Person's page: your QR above the camera, and whoever scans first starts it. Two Devices on one network swap Profiles with their pictures, and a Profile also goes to others as an AXT file.
 
-The page Running shows each sync on its own row, named by whom it is with. Pause holds a sync, an Import, the reading or the speech model's download, and Resume goes on where it stopped; Abort stops only that sync. While something runs, a small ring turns at the right end of the bar, and a tap on it opens Running.
+Paired Devices sync about once a minute while the app is open, and only with a Device found on the network; on mobile data only the shared folder syncs. The page Running shows each sync on its own row while data moves, named by whom it is with. Pause holds a sync, an Import, the reading or the speech model's download, and Resume goes on where it stopped; Abort stops only that sync. While something runs, a small ring turns at the right end of the bar, and a tap on it opens Running.
 
 A Date format under Settings, Look, writes dates in numbers as your language does or in a form you pick, on all your Devices. In Advanced, the Frog badge under This Note makes a Note a Frog.
 
@@ -85,7 +89,7 @@ Shopping Lists: new Lines are Once, and a badge on the list changes that. Select
 
 Each Section of a Note has a ⋮ to delete it or undo its Merge. Under Related you can change a Relation or open the other Note. A Person's card shows the Tallies you met with. With Changes on, Ask can now also add Persons with their address, Tallies, lists and Relations.
 
-Fixed: any phone reads the Profile's QR, however long the name. The empty room under the bars is gone. A Login's compact card shows its one-time code with the seconds left. Joining two People asks which picture to keep.
+Fixed: any phone reads the Profile's QR, however long the name. The empty room under the bars is gone. A Login's compact card shows its one-time code with the seconds left. Joining two People asks which picture to keep. Another one in the Agenda shows the new pick at once. Leaving the app no longer waits for Devices that are not there. Before Ask changes a Note, it reads it instead of making up a name.
 ```
 
 <!-- block id=appstore_whatsnew_de limit=4000 lang=de title="Neue Funktionen, Deutsch" where="Version information" -->
@@ -102,7 +106,7 @@ Später kann länger warten. Unter Einstellungen, Agenda und Alarme bieten die S
 
 Persönlich austauschen ist eine Seite, aus deinem Profil und von der Seite einer Person: dein QR-Code über der Kamera, und wer zuerst scannt, beginnt. Zwei Geräte in einem Netz tauschen ihre Profile samt Bild, und ein Profil geht auch als AXT-Datei an andere.
 
-Die Seite Im Hintergrund zeigt jede Synchronisierung in einer eigenen Zeile, benannt nach dem Gegenüber. Pausieren hält eine Synchronisierung, einen Import, das Lesen oder den Download des Sprachmodells an, und Fortsetzen macht dort weiter; Abbrechen stoppt nur diese Synchronisierung. Solange etwas läuft, dreht sich ein kleiner Ring am rechten Ende der Leiste, und ein Tippen darauf öffnet Im Hintergrund.
+Gekoppelte Geräte synchronisieren etwa einmal pro Minute, während die App offen ist, und nur mit einem Gerät, das das Netz findet; über mobile Daten synchronisiert nur der geteilte Ordner. Die Seite Im Hintergrund zeigt jede Synchronisierung in einer eigenen Zeile, solange Daten fließen, benannt nach dem Gegenüber. Pausieren hält eine Synchronisierung, einen Import, das Lesen oder den Download des Sprachmodells an, und Fortsetzen macht dort weiter; Abbrechen stoppt nur diese Synchronisierung. Solange etwas läuft, dreht sich ein kleiner Ring am rechten Ende der Leiste, und ein Tippen darauf öffnet Im Hintergrund.
 
 Ein Datumsformat unter Einstellungen, Aussehen, schreibt Daten in Ziffern so, wie deine Sprache es tut, oder in einer gewählten Form, auf allen deinen Geräten. In Erweitert macht das Frosch-Abzeichen unter Diese Notiz eine Notiz zum Frosch.
 
@@ -114,7 +118,7 @@ Einkaufslisten: Neue Zeilen stehen auf Einmal, eine Plakette an der Liste änder
 
 Jeder Abschnitt einer Notiz hat ein ⋮, um ihn zu löschen oder das Zusammenführen aufzuheben. Unter Zusammenhänge änderst du eine Beziehung oder öffnest die andere Notiz. Die Karte einer Person zeigt die Strichlisten, mit denen ihr euch getroffen habt. Mit Änderungen kann Fragen jetzt auch Personen mit Adresse, Strichlisten, Listen und Zusammenhänge anlegen.
 
-Behoben: Jedes Handy liest den QR-Code des Profils, wie lang der Name auch ist. Der leere Raum unter den Leisten ist weg. Die kompakte Karte eines Zugangs zeigt seinen Einmalcode mit den verbleibenden Sekunden. Zwei Personen zu vereinen fragt, welches Bild bleibt.
+Behoben: Jedes Handy liest den QR-Code des Profils, wie lang der Name auch ist. Der leere Raum unter den Leisten ist weg. Die kompakte Karte eines Zugangs zeigt seinen Einmalcode mit den verbleibenden Sekunden. Zwei Personen zu vereinen fragt, welches Bild bleibt. „Noch eine“ in der Agenda zeigt die neue Wahl sofort. Das Verlassen der App wartet nicht mehr auf Geräte, die nicht da sind. Bevor Fragen eine Notiz ändert, liest es sie, statt einen Namen zu erfinden.
 ```
 
 ## Tester notes
@@ -135,6 +139,9 @@ What to test
 • Shopping List: add a Line (it shows Once), set the list's "Reappear time for new Lines" badge, add another; then ⋮, Select Lines, tick two and set their time.
 • A Note's Section: ⋮, Delete, then Undo; in the trash it shows under its Note with Restore. Merge a Plain Note into a Checklist: its lines become Lines.
 • Related: on a Note with a Relation, change it with the tune button, open the other Note with the pencil and come back.
+• Sync: with a paired Device on the same Wi-Fi, change a Note on one; it shows on the other within about a minute. Running shows the sync only while data moves. On mobile data nothing syncs but the shared folder.
+• Agenda: in a Session, tap Another one under its pick: the new pick shows at once.
+• Ask with Changes on: "Make a Login of my Wifi at home Note." Ask reads the Note first, then drafts the change for review.
 Known
 • The iPhone has no background fetch of Mail: it fetches when the app opens and by Fetch now.
 • On Android the background fetch runs on Wi-Fi only, unless a sync folder is set.
