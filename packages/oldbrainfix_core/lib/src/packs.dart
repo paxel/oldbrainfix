@@ -64,12 +64,76 @@ abstract final class PackKeys {
 /// The bytes a Pack's signature covers: the payload as sent.
 Uint8List packBytes(String payload) => utf8.encode('oldbrainfix:pack:$payload');
 
-/// The name a Pack written on [day] goes by. It says nothing of what is
-/// in it.
-String packFileName(DateTime day) {
+/// The name the Pack [picked] goes by when written at [now], local time
+/// (obf-1370): what it was made from, then the day and the minute, as
+/// `Groceries 2026-12-21 14-05.obfpack`. One Note gives its title; Notes
+/// all in one Topic that Topic, all in one Area that Area; else the first
+/// Note's title and "+N" for the others. Characters a file name cannot
+/// hold are dropped; with nothing left it is `oldbrainfix-pack`.
+String packFileName(Pack picked, DateTime now) {
   String two(int n) => n.toString().padLeft(2, '0');
-  return 'oldbrainfix-pack-${day.year}-${two(day.month)}-${two(day.day)}'
-      '.$packExtension';
+  final name = _fileSafe(_packTitle(picked));
+  return '${name.isEmpty ? 'oldbrainfix-pack' : name} '
+      '${now.year}-${two(now.month)}-${two(now.day)} '
+      '${two(now.hour)}-${two(now.minute)}.$packExtension';
+}
+
+/// What [pack] was made from, as [packFileName] names it.
+String _packTitle(Pack pack) {
+  final notes = [
+    for (final note in pack.notes)
+      if (!note.outside) note,
+  ];
+  if (notes.isEmpty) return '';
+  if (notes.length == 1) return _noteTitle(notes.first.text);
+  final areas = {for (final note in notes) note.area};
+  if (areas.length == 1) {
+    if (areas.first case final a? when a < pack.areas.length) {
+      final area = pack.areas[a];
+      final topics = {for (final note in notes) note.topic};
+      if (topics.length == 1) {
+        if (topics.first case final t? when t < area.topics.length) {
+          return area.topics[t];
+        }
+      }
+      return area.name;
+    }
+  }
+  return '${_noteTitle(notes.first.text)} +${notes.length - 1}';
+}
+
+/// The first line of [text] with words, without a heading's `#`.
+String _noteTitle(String text) {
+  for (final line in text.split('\n')) {
+    final words = line.replaceFirst(RegExp(r'^\s*#+'), '').trim();
+    if (words.isNotEmpty) return words;
+  }
+  return '';
+}
+
+/// [title] without what a file name cannot hold, its spaces single, at
+/// most 60 characters, and no dot or space at its end.
+String _fileSafe(String title) {
+  final kept = StringBuffer();
+  var space = false;
+  for (final rune in title.runes) {
+    if (rune < 0x20 || rune == 0x7f || r'\/:*?"<>|'.runes.contains(rune)) {
+      continue;
+    }
+    if (rune == 0x20 || rune == 0x09) {
+      space = kept.isNotEmpty;
+      continue;
+    }
+    if (space) kept.write(' ');
+    space = false;
+    kept.writeCharCode(rune);
+  }
+  var runes = kept.toString().runes.toList();
+  if (runes.length > 60) runes = runes.sublist(0, 60);
+  while (runes.isNotEmpty && (runes.last == 0x20 || runes.last == 0x2e)) {
+    runes.removeLast();
+  }
+  return String.fromCharCodes(runes);
 }
 
 /// A file that is no Pack this app can read: no JSON, damaged, or

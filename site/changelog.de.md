@@ -53,6 +53,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Auf dem Desktop verdeckt das Bild einer Person nicht mehr das Feld Titel. ([obf-1354](https://github.com/paxel/oldbrainfix/issues/690))
 - Beim Verlassen der App schreibt das Handy nur deine Änderungen in den geteilten Ordner; es wartet nicht mehr auf gekoppelte Geräte, die nicht da sind. ([obf-1366](https://github.com/paxel/oldbrainfix/issues/702))
 - „Noch eine“ unter der Wahl einer Einheit in der Agenda zeigt die neue Wahl sofort, auch während die Agenda liest oder eine Synchronisierung läuft. ([obf-1367](https://github.com/paxel/oldbrainfix/issues/703))
+- Ein gespeichertes Paket heißt nach seinem Inhalt, mit Datum und Uhrzeit, sodass zwei Pakete eines Tages nicht mehr gleich heißen. ([obf-1370](https://github.com/paxel/oldbrainfix/issues/706))
 
 ## [1.2.2] - 2026-12-16
 

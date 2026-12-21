@@ -54,6 +54,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - On the desktop, a Person's picture no longer covers the Prefix field. ([obf-1354](https://github.com/paxel/oldbrainfix/issues/690))
 - Leaving the phone app only writes your changes into the shared folder; it no longer waits for paired Devices that are not there. ([obf-1366](https://github.com/paxel/oldbrainfix/issues/702))
 - "Another one" under a Session's pick in the Agenda shows the new pick at once, also while the Agenda reads or a sync runs. ([obf-1367](https://github.com/paxel/oldbrainfix/issues/703))
+- A saved Pack is named after what it holds, with the date and time, so two Packs of one day no longer share a name. ([obf-1370](https://github.com/paxel/oldbrainfix/issues/706))
 
 ---
 

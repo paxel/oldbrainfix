@@ -19,6 +19,66 @@ String _payloadOf(Uint8List bytes) =>
     (jsonDecode(utf8.decode(bytes)) as Map<String, Object?>)['pack']! as String;
 
 void main() {
+  test('a Pack is named for what it was made from and when (obf-1370)', () {
+    final at = DateTime(2026, 12, 21, 14, 5);
+    String name(List<PackNote> notes) => packFileName(
+      Pack(
+        areas: const [
+          PackArea('Home', ['Shop', 'Garden']),
+          PackArea('Work'),
+        ],
+        notes: notes,
+      ),
+      at,
+    );
+    expect(
+      name(const [PackNote(text: '# Groceries\nmilk')]),
+      'Groceries 2026-12-21 14-05.obfpack',
+    );
+    expect(
+      name(const [
+        PackNote(area: 0, topic: 0, text: 'Milk'),
+        PackNote(area: 0, topic: 0, text: 'Eggs'),
+      ]),
+      'Shop 2026-12-21 14-05.obfpack',
+    );
+    expect(
+      name(const [
+        PackNote(area: 0, topic: 0, text: 'Milk'),
+        PackNote(area: 0, topic: 1, text: 'Roses'),
+      ]),
+      'Home 2026-12-21 14-05.obfpack',
+    );
+    expect(
+      name(const [
+        PackNote(area: 0, text: 'Milk'),
+        PackNote(area: 1, text: 'Report'),
+        PackNote(text: 'Loose'),
+      ]),
+      'Milk +2 2026-12-21 14-05.obfpack',
+    );
+    expect(
+      name(const [
+        PackNote(text: 'Run'),
+        PackNote(outside: true, text: 'Laps'),
+      ]),
+      'Run 2026-12-21 14-05.obfpack',
+    );
+    expect(
+      name(const [PackNote(text: '\n  a/b: c?*  d. ')]),
+      'ab c d 2026-12-21 14-05.obfpack',
+    );
+    expect(
+      name(const [PackNote(text: '/// ')]),
+      'oldbrainfix-pack 2026-12-21 14-05.obfpack',
+    );
+    expect(name(const []), 'oldbrainfix-pack 2026-12-21 14-05.obfpack');
+    expect(
+      name([PackNote(text: 'x' * 70)]),
+      '${'x' * 60} 2026-12-21 14-05.obfpack',
+    );
+  });
+
   late DateTime Function() clock;
   late Store ann;
   late Store ben;

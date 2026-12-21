@@ -217,17 +217,25 @@ fn an_area_exports_as_a_pack_with_the_phones_ticks_and_size_and_saves_it() -> Te
     assert!(ticked(&harness, &reminder));
     assert!(!shows(&harness, "Tick at least one Note."));
 
+    // Named for the Area it was made from (obf-1370), and the minute.
+    let named = || {
+        let now = oldbrainfix_gui::app::local_wall(chrono::Utc::now());
+        packs::file_name(&pack.picked(&pack.export_ticks()), now)
+    };
+    let before = named();
     click(&mut harness, "Save…");
-    let day = Day::today(chrono::Utc::now(), &oldbrainfix_gui::app::local_wall);
-    let name = packs::file_name(day);
-    assert_eq!(
-        asked.lock().map_err(|e| e.to_string())?.as_slice(),
-        [("Save the Pack to send".to_string(), name.clone())]
-    );
+    let after = named();
+    assert!(before.starts_with("Health "), "{before}");
+    let asked = asked.lock().map_err(|e| e.to_string())?.clone();
+    let [(title, name)] = asked.as_slice() else {
+        return Err(format!("{asked:?}").into());
+    };
+    assert_eq!(title, "Save the Pack to send");
+    assert!(*name == before || *name == after, "{name}");
     // Saved, the dialog closes and nothing is said.
     assert!(!shows(&harness, "Export as Pack"));
     assert_eq!(harness.state().notice(), None);
-    let bytes = std::fs::read(dir.path().join(&name))?;
+    let bytes = std::fs::read(dir.path().join(name))?;
     let ben = store(5, "Ben")?;
     let opened = ben.open_pack(&bytes)?.map_err(|e| e.name())?;
     let texts: Vec<&str> = opened.pack.notes.iter().map(|n| n.text.as_str()).collect();

@@ -899,10 +899,105 @@ fn weekday_counts_and_file_bytes_read_as_the_dart_core_reads_them() {
     }
 }
 
+/// A Pack Note with `text`, in Area `area` and Topic `topic`.
+fn named(area: Option<usize>, topic: Option<usize>, text: &str) -> PackNote {
+    PackNote {
+        area,
+        topic,
+        outside: false,
+        text: text.to_string(),
+        format: crate::text_format::PLAIN.to_string(),
+        version: crate::text_format::VERSION,
+        sections: Vec::new(),
+        lines: None,
+        shopping: false,
+        fields: Vec::new(),
+        bar: None,
+        sets: false,
+        set_count: None,
+        session: None,
+        routines: Vec::new(),
+        frog: false,
+        photos: Vec::new(),
+        recordings: Vec::new(),
+        attachments: Vec::new(),
+        login: None,
+    }
+}
+
 #[test]
-fn a_file_is_named_for_its_day() {
+fn a_pack_is_named_for_what_it_was_made_from_and_when() -> TestResult {
+    let at = chrono::NaiveDate::from_ymd_opt(2026, 12, 21)
+        .and_then(|d| d.and_hms_opt(14, 5, 0))
+        .ok_or("no time")?;
+    let name = |notes: Vec<PackNote>| {
+        file_name(
+            &Pack {
+                areas: vec![
+                    PackArea {
+                        name: "Home".into(),
+                        topics: vec!["Shop".into(), "Garden".into()],
+                    },
+                    PackArea {
+                        name: "Work".into(),
+                        topics: Vec::new(),
+                    },
+                ],
+                notes,
+                card: None,
+            },
+            at,
+        )
+    };
     assert_eq!(
-        file_name(Day::new(2026, 3, 9)),
-        "oldbrainfix-pack-2026-03-09.obfpack"
+        name(vec![named(None, None, "# Groceries\nmilk")]),
+        "Groceries 2026-12-21 14-05.obfpack"
     );
+    assert_eq!(
+        name(vec![
+            named(Some(0), Some(0), "Milk"),
+            named(Some(0), Some(0), "Eggs")
+        ]),
+        "Shop 2026-12-21 14-05.obfpack"
+    );
+    assert_eq!(
+        name(vec![
+            named(Some(0), Some(0), "Milk"),
+            named(Some(0), Some(1), "Roses")
+        ]),
+        "Home 2026-12-21 14-05.obfpack"
+    );
+    assert_eq!(
+        name(vec![
+            named(Some(0), None, "Milk"),
+            named(Some(1), None, "Report"),
+            named(None, None, "Loose"),
+        ]),
+        "Milk +2 2026-12-21 14-05.obfpack"
+    );
+    let laps = PackNote {
+        outside: true,
+        ..named(None, None, "Laps")
+    };
+    assert_eq!(
+        name(vec![named(None, None, "Run"), laps]),
+        "Run 2026-12-21 14-05.obfpack"
+    );
+    assert_eq!(
+        name(vec![named(None, None, "\n  a/b: c?*  d. ")]),
+        "ab c d 2026-12-21 14-05.obfpack"
+    );
+    assert_eq!(
+        name(vec![named(None, None, "/// ")]),
+        "oldbrainfix-pack 2026-12-21 14-05.obfpack"
+    );
+    assert_eq!(
+        name(Vec::new()),
+        "oldbrainfix-pack 2026-12-21 14-05.obfpack"
+    );
+    assert_eq!(
+        name(vec![named(None, None, &"x".repeat(70))]),
+        format!("{} 2026-12-21 14-05.obfpack", "x".repeat(60))
+    );
+    Ok(())
 }

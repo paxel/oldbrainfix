@@ -321,7 +321,9 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         );
     final shared = <SharedFile>[];
     if (_picked case final pack?) {
-      final path = await files.exportPath(packFileName(widget.store.clock()));
+      final path = await files.exportPath(
+        packFileName(pack.picked(_ticks), widget.store.clock().toLocal()),
+      );
       if (path == null) {
         notSent(t.packNotWrittenCause, t.nothingLostFix, 'feedback: no path');
         return;

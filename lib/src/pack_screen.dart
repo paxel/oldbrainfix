@@ -163,7 +163,9 @@ class _PackExportScreenState extends State<PackExportScreen> {
           fix: fix,
           details: details,
         );
-    final path = await files.exportPath(packFileName(widget.store.clock()));
+    final path = await files.exportPath(
+      packFileName(widget.pack.picked(_ticks), widget.store.clock().toLocal()),
+    );
     if (path == null) {
       notSent(t.packNotWrittenCause, t.nothingLostFix, 'pack: no path');
       return;

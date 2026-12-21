@@ -27,7 +27,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use chrono::{DateTime, Timelike, Utc};
+use chrono::{DateTime, Datelike, NaiveDateTime, Timelike, Utc};
 use serde_json::{Map, Value, json};
 
 use crate::cards::check_profile_card;
@@ -82,13 +82,85 @@ pub fn pack_bytes(payload: &str) -> Vec<u8> {
     format!("oldbrainfix:pack:{payload}").into_bytes()
 }
 
-/// The name a Pack written on `day` goes by. It says nothing of what is
-/// in it.
-pub fn file_name(day: Day) -> String {
+/// The name the Pack `picked` goes by when written at `now`, local time
+/// (obf-1370), as the Dart core's `packFileName`: what it was made from,
+/// then the day and the minute, as `Groceries 2026-12-21 14-05.obfpack`.
+/// One Note gives its title; Notes all in one Topic that Topic, all in
+/// one Area that Area; else the first Note's title and "+N" for the
+/// others. Characters a file name cannot hold are dropped; with nothing
+/// left it is `oldbrainfix-pack`.
+pub fn file_name(picked: &Pack, now: NaiveDateTime) -> String {
+    let name = file_safe(&pack_title(picked));
     format!(
-        "oldbrainfix-pack-{}-{:02}-{:02}.{EXTENSION}",
-        day.year, day.month, day.day
+        "{} {}-{:02}-{:02} {:02}-{:02}.{EXTENSION}",
+        if name.is_empty() {
+            "oldbrainfix-pack"
+        } else {
+            &name
+        },
+        now.year(),
+        now.month(),
+        now.day(),
+        now.hour(),
+        now.minute()
     )
+}
+
+/// What `pack` was made from, as [`file_name`] names it.
+fn pack_title(pack: &Pack) -> String {
+    let notes: Vec<&PackNote> = pack.notes.iter().filter(|n| !n.outside).collect();
+    let [first, rest @ ..] = notes.as_slice() else {
+        return String::new();
+    };
+    if rest.is_empty() {
+        return note_title(&first.text);
+    }
+    if notes.iter().all(|n| n.area == first.area)
+        && let Some(area) = first.area.and_then(|a| pack.areas.get(a))
+    {
+        if notes.iter().all(|n| n.topic == first.topic)
+            && let Some(topic) = first.topic.and_then(|t| area.topics.get(t))
+        {
+            return topic.clone();
+        }
+        return area.name.clone();
+    }
+    format!("{} +{}", note_title(&first.text), rest.len())
+}
+
+/// The first line of `text` with words, without a heading's `#`.
+fn note_title(text: &str) -> String {
+    text.split('\n')
+        .map(|line| line.trim_start().trim_start_matches('#').trim())
+        .find(|words| !words.is_empty())
+        .unwrap_or_default()
+        .to_string()
+}
+
+/// `title` without what a file name cannot hold, its spaces single, at
+/// most 60 characters, and no dot or space at its end.
+fn file_safe(title: &str) -> String {
+    let mut kept = String::new();
+    let mut space = false;
+    for c in title.chars() {
+        if c < ' ' || c == '\u{7f}' || "\\/:*?\"<>|".contains(c) {
+            continue;
+        }
+        if c == ' ' {
+            space = !kept.is_empty();
+            continue;
+        }
+        if space {
+            kept.push(' ');
+        }
+        space = false;
+        kept.push(c);
+    }
+    let mut chars: Vec<char> = kept.chars().take(60).collect();
+    while chars.last().is_some_and(|&c| c == ' ' || c == '.') {
+        chars.pop();
+    }
+    chars.into_iter().collect()
 }
 
 /// Why a file was not opened as a Pack, the Dart core's exceptions.

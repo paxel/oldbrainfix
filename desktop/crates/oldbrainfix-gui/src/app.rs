@@ -7418,7 +7418,10 @@ impl App {
                 let Some(pack) = self.feedback.picked() else {
                     return Ok(());
                 };
-                let name = packs::file_name(day);
+                let name = packs::file_name(
+                    &pack.picked(&self.feedback.ticks),
+                    (self.wall)(self.store.now()),
+                );
                 let Some(mut path) = (self.pack_saver)(t.pack_save_title(), &name) else {
                     return Ok(());
                 };
@@ -7463,8 +7466,8 @@ impl App {
             return;
         };
         let t = self.t;
-        let day = Day::today(self.store.now(), &*self.wall);
-        let Some(mut path) = (self.pack_saver)(t.pack_save_title(), &packs::file_name(day)) else {
+        let name = packs::file_name(&pack.picked(ticks), (self.wall)(self.store.now()));
+        let Some(mut path) = (self.pack_saver)(t.pack_save_title(), &name) else {
             return;
         };
         if path.extension().is_none_or(|e| e != packs::EXTENSION) {
