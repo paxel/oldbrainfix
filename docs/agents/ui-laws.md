@@ -3206,6 +3206,18 @@ There are three kinds, and an action takes the first that fits.
   C28): on the phone and the desktop each section's rows sit on one
   card under its title, Look, Units and Complexity included; a search
   shows the card with only its matching rows.
+- **Date format follows the region by default** (obf-1328, obf-1377),
+  in Look, a setting of the person on all of their own Devices. Its
+  choices: "As the phone's region: <date>", the default, naming 15
+  December 2026 as the region the phone reports writes it, by CLDR's
+  short date of the region's likely language: 12/15/2026 where it writes
+  the month first (the US), 2026-12-15 where the year first (Canada,
+  Sweden, Japan), 15.12.2026 where the day first with dots (Germany,
+  Switzerland, Poland); where the language writes the same order its own
+  form stays ("2.3.2026" in German in Germany); in any other region, or
+  without one, the language's form; then 15.12.2026; 2026-12-15;
+  12/15/2026. "As the language", the default before, reads as the
+  region's; a choice made stays.
 - **The First day of the week sits under Date format** (obf-1376), in
   Look, like it a setting of the person on all of their own Devices.
   Its choices: "As the phone's region: <day>", the default, naming the
@@ -4832,6 +4844,9 @@ There are three kinds, and an action takes the first that fits.
   text format dialog (obf-1285). An
   app link to a section opens its group's page over the Settings, at
   the section.
+- **Date format's first choice is "As this computer's region: <date>"**
+  (obf-1377), as on the phone (Phone ▸ Settings), the region the system
+  reports.
 - **The First day of the week is a card under Date format** (obf-1376),
   as on the phone (Phone ▸ Settings), its default "As this computer's
   region: <day>", the region the system reports.

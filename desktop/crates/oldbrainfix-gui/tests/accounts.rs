@@ -870,7 +870,8 @@ fn a_csv_asks_its_columns_and_the_next_import_asks_nothing() -> TestResult {
         assert!(picked(&harness, chip)?, "{chip}");
     }
     assert!(shows(&harness, "Remove: Purpose"));
-    assert!(shows(&harness, "12/2/2026 · -62.00 EUR · City Power"));
+    // English in Germany writes dates as Germany does (obf-1377).
+    assert!(shows(&harness, "02.12.2026 · -62.00 EUR · City Power"));
     assert!(shows(&harness, "Electricity December"));
     assert!(enabled(&harness, "Import")?);
     // No text: the row without it.

@@ -130,10 +130,10 @@ fn it_travels_between_own_devices() -> TestResult {
 }
 
 #[test]
-fn dates_are_written_as_the_language_until_a_style_is_chosen() -> TestResult {
+fn dates_are_written_as_the_region_until_a_style_is_chosen() -> TestResult {
     let ann = device(1, "Ann")?;
     let settings = PersonSettings::new(&ann);
-    assert_eq!(settings.date_style()?, DateStyle::Language);
+    assert_eq!(settings.date_style()?, DateStyle::Region);
     settings.set_date_style(DateStyle::YearMonthDay)?;
     assert_eq!(settings.date_style()?, DateStyle::YearMonthDay);
     assert_eq!(
@@ -143,11 +143,76 @@ fn dates_are_written_as_the_language_until_a_style_is_chosen() -> TestResult {
     let written = ann.all_entries()?.len();
     settings.set_date_style(DateStyle::YearMonthDay)?;
     assert_eq!(ann.all_entries()?.len(), written);
-    settings.set_date_style(DateStyle::Language)?;
+    settings.set_date_style(DateStyle::Region)?;
     assert_eq!(ann.current(keys::ENTITY, keys::DATE_STYLE)?, None);
     ann.append(keys::ENTITY, keys::DATE_STYLE, Some("dym"), None)?;
-    assert_eq!(settings.date_style()?, DateStyle::Language);
+    assert_eq!(settings.date_style()?, DateStyle::Region);
     Ok(())
+}
+
+#[test]
+fn as_the_language_written_before_reads_as_the_region() -> TestResult {
+    // "As the language" (obf-1328) was written as null, the default then;
+    // a choice made before stays (obf-1377).
+    let ann = device(1, "Ann")?;
+    let settings = PersonSettings::new(&ann);
+    ann.append(keys::ENTITY, keys::DATE_STYLE, Some("mdy"), None)?;
+    assert_eq!(settings.date_style()?, DateStyle::MonthDayYear);
+    ann.append(keys::ENTITY, keys::DATE_STYLE, None, None)?;
+    assert_eq!(settings.date_style()?, DateStyle::Region);
+    ann.append(keys::ENTITY, keys::DATE_STYLE, Some("language"), None)?;
+    assert_eq!(settings.date_style()?, DateStyle::Region);
+    Ok(())
+}
+
+#[test]
+fn each_regions_date_style_is_cldrs() {
+    for region in ["US", "PH", "PR", "GU", "PA"] {
+        assert_eq!(
+            date_style_of_region(Some(region)),
+            Some(DateStyle::MonthDayYear),
+            "{region}"
+        );
+    }
+    for region in ["CA", "CN", "JP", "KR", "TW", "HU", "LT", "SE", "ZA"] {
+        assert_eq!(
+            date_style_of_region(Some(region)),
+            Some(DateStyle::YearMonthDay),
+            "{region}"
+        );
+    }
+    for region in ["DE", "AT", "CH", "NO", "DK", "FI", "PL", "RU", "UA", "TR"] {
+        assert_eq!(
+            date_style_of_region(Some(region)),
+            Some(DateStyle::DayMonthYear),
+            "{region}"
+        );
+    }
+    // Day first with slashes or dashes, or CLDR at odds there: the
+    // language decides.
+    for region in ["GB", "FR", "IN", "AU", "BR", "NL", "BZ", "FM", "LU", "ZZ"] {
+        assert_eq!(date_style_of_region(Some(region)), None, "{region}");
+    }
+    // In any case; no region, or none of two letters, leaves it open.
+    assert_eq!(
+        date_style_of_region(Some("de")),
+        Some(DateStyle::DayMonthYear)
+    );
+    assert_eq!(
+        date_style_of_region(Some("Us")),
+        Some(DateStyle::MonthDayYear)
+    );
+    for region in [
+        None,
+        Some(""),
+        Some("D"),
+        Some("DEU"),
+        Some("419"),
+        Some("D1"),
+        Some("ÜS"),
+    ] {
+        assert_eq!(date_style_of_region(region), None, "{region:?}");
+    }
 }
 
 #[test]

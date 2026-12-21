@@ -421,6 +421,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _ => t.firstDayMonday,
     };
     final regionDay = t.firstDayRegion(dayName(regionWeekStart(context)));
+    // The date the region writes, on the day the other choices show
+    // (obf-1377).
+    final regionDate = t.dateStyleRegion(
+      regionNumericDate(
+        Localizations.localeOf(context).toString(),
+        phoneRegionDateStyle(),
+      ).format(DateTime(2026, 12, 15)),
+    );
     final soundDetail = _sound == null ? t.alarmSoundOwn : t.alarmSoundChosen;
     final typed = _search.text.trim();
     // Every section, in the order its group's page shows it, with the
@@ -509,7 +517,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 SettingsRow(
-                  words: [t.dateStyle, t.dateStyleDetail, t.dateStyleLanguage],
+                  words: [t.dateStyle, t.dateStyleDetail, regionDate],
                   child: Spotlight(
                     id: 'settings-date-style',
                     child: ControlBelow(
@@ -525,7 +533,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               key: ValueKey('dateStyle-${style.name}'),
                               value: style,
                               title: Text(switch (style) {
-                                DateStyle.language => t.dateStyleLanguage,
+                                DateStyle.region => regionDate,
                                 DateStyle.dayMonthYear => '15.12.2026',
                                 DateStyle.yearMonthDay => '2026-12-15',
                                 DateStyle.monthDayYear => '12/15/2026',

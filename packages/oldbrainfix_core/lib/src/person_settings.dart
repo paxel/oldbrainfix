@@ -31,7 +31,8 @@ abstract final class PersonSettingKeys {
   static const advanced = 'advanced';
 
   /// How dates are written in numbers (obf-1328): a [DateStyle]'s [DateStyle.wire];
-  /// absent, null or any other value reads as [DateStyle.language].
+  /// absent, null or any other value reads as [DateStyle.region], null
+  /// having been "As the language" before obf-1377.
   static const dateStyle = 'dateStyle';
 
   /// The first day of the week (obf-1376): a [FirstDay]'s [FirstDay.wire];
@@ -61,11 +62,12 @@ abstract final class PersonSettingKeys {
   static const grammarPrefix = 'grammar@';
 }
 
-/// How the apps write a date in numbers (obf-1328): as the app's language
-/// does, or in one of three fixed orders.
+/// How the apps write a date in numbers (obf-1328): as the region of the
+/// Device does (obf-1377), or in one of three fixed orders.
 enum DateStyle {
-  /// As the app's language writes it, as before.
-  language(''),
+  /// As the region the Device reports writes it ([dateStyleOfRegion]),
+  /// else as the app's language.
+  region(''),
 
   /// 15.12.2026
   dayMonthYear('dmy'),
@@ -78,14 +80,14 @@ enum DateStyle {
 
   const DateStyle(this.wire);
 
-  /// Its value in the log; [language] is written as null.
+  /// Its value in the log; [region] is written as null.
   final String wire;
 
   /// The style [value] names; anything else, null included, reads as
-  /// [language].
+  /// [region].
   static DateStyle of(String? value) => DateStyle.values.firstWhere(
-    (style) => style != language && style.wire == value,
-    orElse: () => language,
+    (style) => style != region && style.wire == value,
+    orElse: () => region,
   );
 }
 
@@ -149,6 +151,48 @@ int? firstDayOfRegion(String? region) {
   if (_sundayRegions.contains(code)) return DateTime.sunday;
   if (_saturdayRegions.contains(code)) return DateTime.saturday;
   return DateTime.monday;
+}
+
+/// The regions writing a date month first, 12/15/2026 (obf-1377).
+final _monthFirstRegions = {...'AS GU MH MP PA PH PR UM US VI'.split(' ')};
+
+/// The regions writing a date year first, 2026-12-15 (obf-1377).
+final _yearFirstRegions = {
+  ...'AX BT CA CN GL HU IR JP KP KR LT MN NP SE TW ZA'.split(' '),
+};
+
+/// The regions writing a date day first with dots, 15.12.2026
+/// (obf-1377).
+final _dottedRegions = {
+  ...('AL AM AT AZ BA BG BV BY CH CZ DE DK EE FI FO GE HR IL IS KZ LI LV '
+          'MD ME MK NO PL RO RS RU SI SJ SK TJ TM TR UA XK')
+      .split(' '),
+};
+
+/// The fixed order [region], an ISO country code in any case, writes a
+/// date in numbers (obf-1377), as CLDR's short date pattern in the
+/// Gregorian calendar has it for the region's likely language (CLDR's
+/// likely subtags), else, without dates for that language, for its
+/// English or Norwegian: [DateStyle.monthDayYear] where that writes the
+/// month first with slashes, [DateStyle.yearMonthDay] where it writes the
+/// year first, [DateStyle.dayMonthYear] where it writes the day first
+/// with dots. Null where it writes another form (15/12/2026 in Britain
+/// or France), where CLDR's locale of another official language there
+/// writes another order (Afghanistan, the Central African Republic,
+/// Eritrea, Ghana, Lesotho, Madagascar, Malta, Namibia, Niger, Somalia,
+/// Sri Lanka, Zimbabwe; South Africa keeps the year first its English and
+/// Afrikaans write), and when [region] is no two ASCII letters: the app's
+/// language decides there. Never [DateStyle.region]. As the Rust core's
+/// `date_style_of_region`.
+DateStyle? dateStyleOfRegion(String? region) {
+  if (region == null || !RegExp(r'^[A-Za-z]{2}$').hasMatch(region)) {
+    return null;
+  }
+  final code = region.toUpperCase();
+  if (_monthFirstRegions.contains(code)) return DateStyle.monthDayYear;
+  if (_yearFirstRegions.contains(code)) return DateStyle.yearMonthDay;
+  if (_dottedRegions.contains(code)) return DateStyle.dayMonthYear;
+  return null;
 }
 
 /// The largest grammar the person may add, in UTF-8 bytes (obf-1037).
@@ -222,8 +266,8 @@ extension PersonSettings on Store {
   }
 
   /// How dates are written in numbers on all of the user's own Devices
-  /// (obf-1328); never chosen, or a value no app writes, reads as
-  /// [DateStyle.language].
+  /// (obf-1328); never chosen, "As the language" as before obf-1377, or a
+  /// value no app writes, reads as [DateStyle.region].
   DateStyle get dateStyle => DateStyle.of(
     currentByOwn(PersonSettingKeys.entity, PersonSettingKeys.dateStyle),
   );
@@ -235,7 +279,7 @@ extension PersonSettings on Store {
     append(
       PersonSettingKeys.entity,
       PersonSettingKeys.dateStyle,
-      style == DateStyle.language ? null : style.wire,
+      style == DateStyle.region ? null : style.wire,
     );
   }
 

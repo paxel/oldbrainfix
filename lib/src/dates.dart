@@ -4,22 +4,65 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 /// How dates are written in numbers on the screens built from now on
 /// (obf-1328): the person's choice, set by the app from its store.
-DateStyle shownDateStyle = DateStyle.language;
+DateStyle shownDateStyle = DateStyle.region;
 
-/// A date in numbers, as [shownDateStyle] writes it: as [locale] does,
-/// or in its fixed order.
-DateFormat numericDate(String locale) => switch (shownDateStyle) {
-  DateStyle.language => DateFormat.yMd(locale),
-  DateStyle.dayMonthYear => DateFormat('dd.MM.yyyy', locale),
-  DateStyle.yearMonthDay => DateFormat('yyyy-MM-dd', locale),
-  DateStyle.monthDayYear => DateFormat('MM/dd/yyyy', locale),
-};
+/// The fixed order the region the phone reports writes dates in on the
+/// screens built from now on (obf-1377), as [dateStyleOfRegion] has it,
+/// set by the app with [phoneRegionDateStyle]; null leaves them to the
+/// language.
+DateStyle? shownRegionDateStyle;
+
+/// The fixed order the region the phone reports writes dates in
+/// (obf-1377), as [dateStyleOfRegion] has it; null without one.
+DateStyle? phoneRegionDateStyle() => dateStyleOfRegion(
+  WidgetsBinding.instance.platformDispatcher.locale.countryCode,
+);
+
+/// A date in numbers, as [shownDateStyle] writes it: in its fixed order,
+/// or as the region does, or as [locale] does.
+DateFormat numericDate(String locale) =>
+    _numeric(_pattern(shownDateStyle, shownRegionDateStyle, locale), locale);
 
 /// A date in numbers with its short weekday first, as [numericDate].
 DateFormat numericDateWithDay(String locale) =>
-    shownDateStyle == DateStyle.language
-    ? DateFormat.yMEd(locale)
-    : (DateFormat.E(locale)..addPattern(numericDate(locale).pattern, ', '));
+    switch (_pattern(shownDateStyle, shownRegionDateStyle, locale)) {
+      final String pattern => DateFormat.E(locale)..addPattern(pattern, ', '),
+      null => DateFormat.yMEd(locale),
+    };
+
+/// A date in numbers as [DateStyle.region] writes it with [region], the
+/// region's fixed order: what its choice in the Settings shows (obf-1377).
+DateFormat regionNumericDate(String locale, DateStyle? region) =>
+    _numeric(_pattern(DateStyle.region, region, locale), locale);
+
+DateFormat _numeric(String? pattern, String locale) =>
+    pattern == null ? DateFormat.yMd(locale) : DateFormat(pattern, locale);
+
+/// The pattern of the fixed order [style] writes dates in: its own, or
+/// for [DateStyle.region] [region]'s where [locale]'s language writes
+/// another order (obf-1377); null for the language's own, as before, so
+/// "3/2/2026" stays so in the US and "2.3.2026" in Germany.
+String? _pattern(DateStyle style, DateStyle? region, String locale) {
+  final fixed = style == DateStyle.region
+      ? (region == _languageStyle(locale) ? null : region)
+      : style;
+  return switch (fixed) {
+    DateStyle.dayMonthYear => 'dd.MM.yyyy',
+    DateStyle.yearMonthDay => 'yyyy-MM-dd',
+    DateStyle.monthDayYear => 'MM/dd/yyyy',
+    DateStyle.region || null => null,
+  };
+}
+
+/// The fixed order [locale]'s language writes a date in numbers in, if
+/// it is one of them: month first with slashes in English, day first
+/// with dots in German.
+DateStyle? _languageStyle(String locale) =>
+    switch (DateFormat.yMd(locale).pattern) {
+      'M/d/y' => DateStyle.monthDayYear,
+      'd.M.y' => DateStyle.dayMonthYear,
+      _ => null,
+    };
 
 /// The day weeks start on on the screens built from now on (obf-1376):
 /// the person's choice, set by the app from its store.

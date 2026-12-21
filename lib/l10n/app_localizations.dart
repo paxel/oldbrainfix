@@ -3242,11 +3242,11 @@ abstract class AppLocalizations {
   /// **'How dates show on all your Devices.'**
   String get dateStyleDetail;
 
-  /// The date format choice that writes dates as the app's language does (obf-1328).
+  /// The first date format choice, the default, that writes dates as the region the phone reports does, naming 15 December 2026 written so, or as the language writes it without a region that has one of the other choices' forms (obf-1377).
   ///
   /// In en, this message translates to:
-  /// **'As the language'**
-  String get dateStyleLanguage;
+  /// **'As the phone\'s region: {date}'**
+  String dateStyleRegion(String date);
 
   /// Settings, under Look, below Date format: the day weeks start on wherever weeks are counted and in the Month calendar, on all of the person's Devices (obf-1376).
   ///

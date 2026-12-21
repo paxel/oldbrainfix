@@ -384,7 +384,8 @@ fn add_entry_prefills_the_targets_and_one_click_saves_them() -> TestResult {
     assert!(shows(&harness, "New entry"));
     assert_eq!(holds(&harness, "Push-ups").as_deref(), Some("20"));
     assert_eq!(holds(&harness, "Run").as_deref(), Some(""));
-    assert!(shows(&harness, "Mon, 3/2/2026"));
+    // English in Germany writes dates as Germany does (obf-1377).
+    assert!(shows(&harness, "Mon, 02.03.2026"));
     click_button(&mut harness, "Save");
     let entries = tallies.entries(&note, &Default::default())?;
     assert_eq!(entries.len(), 1);
@@ -400,7 +401,7 @@ fn add_entry_prefills_the_targets_and_one_click_saves_them() -> TestResult {
     assert!(shows_part(&harness, "Push-ups 20 times"));
     assert!(shows(&harness, "Chart of Push-ups, 1 bars"));
     assert!(shows(&harness, "Highest bar: 20 times"));
-    assert!(shows(&harness, "3/2/2026 to 3/2/2026"));
+    assert!(shows(&harness, "02.03.2026 to 02.03.2026"));
     // Run holds no value yet.
     assert!(shows(&harness, "No values yet."));
     Ok(())
@@ -501,7 +502,7 @@ fn editing_an_entry_writes_only_what_was_retyped_and_keeps_its_time_of_day() -> 
     assert_eq!(holds(&harness, "Lift").as_deref(), Some("82.5"));
     type_into(&mut harness, "Reps", "10");
     click_button(&mut harness, "Day before");
-    assert!(shows(&harness, "Sun, 3/1/2026"));
+    assert!(shows(&harness, "Sun, 01.03.2026"));
     click_button(&mut harness, "Save");
     let edited = tallies.entry_by_id(&entry.id)?.ok_or("the entry")?;
     assert_eq!(edited.values.get(&reps), Some(&10.0));

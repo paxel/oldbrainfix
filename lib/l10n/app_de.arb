@@ -533,7 +533,7 @@
   "settingsLook": "Aussehen",
   "dateStyle": "Datumsformat",
   "dateStyleDetail": "Wie Daten auf allen deinen Geräten erscheinen.",
-  "dateStyleLanguage": "Wie die Sprache",
+  "dateStyleRegion": "Wie die Region des Telefons: {date}",
   "firstDay": "Erster Tag der Woche",
   "firstDayDetail": "Mit welchem Tag Wochen beginnen, auf allen deinen Geräten.",
   "firstDayRegion": "Wie die Region des Telefons: {day}",

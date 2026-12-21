@@ -56,8 +56,8 @@ void main() {
   });
 
   group('how dates are written (obf-1328)', () {
-    test('as the language until chosen; the same again writes nothing', () {
-      expect(ann.dateStyle, DateStyle.language);
+    test('as the region until chosen; the same again writes nothing', () {
+      expect(ann.dateStyle, DateStyle.region);
       ann.dateStyle = DateStyle.yearMonthDay;
       expect(ann.dateStyle, DateStyle.yearMonthDay);
       expect(
@@ -67,16 +67,98 @@ void main() {
       final written = ann.allEntries().length;
       ann.dateStyle = DateStyle.yearMonthDay;
       expect(ann.allEntries().length, written);
-      ann.dateStyle = DateStyle.language;
+      ann.dateStyle = DateStyle.region;
       expect(
         ann.current(PersonSettingKeys.entity, PersonSettingKeys.dateStyle),
         isNull,
       );
     });
 
-    test('a value no app writes reads as the language', () {
+    test('a value no app writes reads as the region', () {
       ann.append(PersonSettingKeys.entity, PersonSettingKeys.dateStyle, 'dym');
-      expect(ann.dateStyle, DateStyle.language);
+      expect(ann.dateStyle, DateStyle.region);
+    });
+
+    test('"As the language" written before reads as the region', () {
+      // It was written as null, the default then; a choice made before
+      // stays (obf-1377).
+      ann.append(PersonSettingKeys.entity, PersonSettingKeys.dateStyle, 'mdy');
+      expect(ann.dateStyle, DateStyle.monthDayYear);
+      ann.append(PersonSettingKeys.entity, PersonSettingKeys.dateStyle, null);
+      expect(ann.dateStyle, DateStyle.region);
+      ann.append(
+        PersonSettingKeys.entity,
+        PersonSettingKeys.dateStyle,
+        'language',
+      );
+      expect(ann.dateStyle, DateStyle.region);
+    });
+
+    test("each region's date style, as CLDR has it", () {
+      for (final region in ['US', 'PH', 'PR', 'GU', 'PA']) {
+        expect(
+          dateStyleOfRegion(region),
+          DateStyle.monthDayYear,
+          reason: region,
+        );
+      }
+      for (final region in [
+        'CA',
+        'CN',
+        'JP',
+        'KR',
+        'TW',
+        'HU',
+        'LT',
+        'SE',
+        'ZA',
+      ]) {
+        expect(
+          dateStyleOfRegion(region),
+          DateStyle.yearMonthDay,
+          reason: region,
+        );
+      }
+      for (final region in [
+        'DE',
+        'AT',
+        'CH',
+        'NO',
+        'DK',
+        'FI',
+        'PL',
+        'RU',
+        'UA',
+        'TR',
+      ]) {
+        expect(
+          dateStyleOfRegion(region),
+          DateStyle.dayMonthYear,
+          reason: region,
+        );
+      }
+      // Day first with slashes or dashes, or CLDR at odds there: the
+      // language decides.
+      for (final region in [
+        'GB',
+        'FR',
+        'IN',
+        'AU',
+        'BR',
+        'NL',
+        'BZ',
+        'FM',
+        'LU',
+        'ZZ',
+      ]) {
+        expect(dateStyleOfRegion(region), isNull, reason: region);
+      }
+      // In any case; no region, or none of two letters, leaves it open.
+      expect(dateStyleOfRegion('de'), DateStyle.dayMonthYear);
+      expect(dateStyleOfRegion('Us'), DateStyle.monthDayYear);
+      for (final region in [null, '', 'D', 'DEU', '419', 'D1', 'ÜS']) {
+        expect(dateStyleOfRegion(region), isNull, reason: region);
+      }
     });
 
     test("it travels between one's own Devices", () {

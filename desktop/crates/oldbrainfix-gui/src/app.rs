@@ -967,6 +967,10 @@ struct CardsAsk {
     wall: Wall,
     /// The system's region, which picks the units of the Tallies.
     region: Option<String>,
+    /// The person's date format (obf-1328), for the dates the cards
+    /// write on the search's thread too, the region's by default
+    /// (obf-1377).
+    date_style: DateStyle,
     tally_whose: HashMap<String, Whose>,
 }
 
@@ -3934,6 +3938,9 @@ impl App {
     /// Reads the panes for the first time, and again for an AI Task left
     /// waiting for its review when the window went.
     fn first_read(&mut self) {
+        // Dates as the system's region writes them from the first read
+        // (obf-1377), before the first frame sets it.
+        crate::dates::set_region(&self.t, self.region.as_deref());
         self.refresh();
         match self.review_ai() {
             Ok(()) => self.refresh(),
@@ -4434,6 +4441,8 @@ impl App {
     /// region.
     pub fn set_region(&mut self, region: Option<&str>) {
         self.region = region.map(str::to_uppercase);
+        // Its dates too (obf-1377), already in the read that follows.
+        crate::dates::set_region(&self.t, self.region.as_deref());
         self.refresh();
     }
 
@@ -10819,6 +10828,7 @@ impl App {
             t: self.t,
             wall: self.wall.clone(),
             region: self.region.clone(),
+            date_style: self.view.date_style,
             tally_whose: self.tally_whose.clone(),
         }
     }
@@ -18258,8 +18268,10 @@ impl App {
 
     /// Draws one frame into `ui` and does what was asked in it.
     pub fn show(&mut self, ui: &mut Ui) {
-        // The person's dates (obf-1328), as the view read them last.
+        // The person's dates (obf-1328), as the view read them last, and
+        // how the system's region writes them (obf-1377).
         crate::dates::set_style(self.view.date_style);
+        crate::dates::set_region(&self.t, self.region.as_deref());
         // This frame's click and time, for the second "!" of a slow
         // action it starts (obf-1204).
         self.frame_time = (ui.ctx().input(|i| i.time), std::time::Instant::now());
@@ -28426,6 +28438,13 @@ impl App {
             .first_day()
             .unwrap_or_default();
         let region_day = history_view::region_week_start(&t, self.region.as_deref());
+        // The date the region writes, on the day the other date formats
+        // show (obf-1377).
+        let region_date = t.date_style_region(&crate::dates::numeric_in(
+            crate::dates::region_style(&t, self.region.as_deref()),
+            &t,
+            (2026, 12, 15),
+        ));
         let streaks = settings.streaks_on().unwrap_or(true);
         let hides_checked = settings.agenda_hides_checked().unwrap_or(false);
         let trashes_done = PersonSettings::new(&self.store)
@@ -28901,11 +28920,7 @@ impl App {
             let [dates] = finder.piece(
                 (SettingsGroup::Look, "dates", t.date_style()),
                 Some(t.date_style()),
-                [&[
-                    t.date_style(),
-                    t.date_style_detail(),
-                    t.date_style_language(),
-                ]],
+                [&[t.date_style(), t.date_style_detail(), &region_date]],
             );
             if dates {
                 found = true;
@@ -28915,7 +28930,7 @@ impl App {
                     let now = self.view.date_style;
                     let options = DateStyle::ALL.map(|style| {
                         let name = match style {
-                            DateStyle::Language => t.date_style_language(),
+                            DateStyle::Region => region_date.as_str(),
                             DateStyle::DayMonthYear => "15.12.2026",
                             DateStyle::YearMonthDay => "2026-12-15",
                             DateStyle::MonthDayYear => "12/15/2026",
@@ -30324,6 +30339,10 @@ fn card_view(
 /// it, their Sections, links, today's Occurrences, lists, Tallies and
 /// Sessions and their view.
 fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRead> {
+    // The dates its cards write, as on the window's thread, also on the
+    // search's (obf-1377).
+    crate::dates::set_style(ask.date_style);
+    crate::dates::set_region(&ask.t, ask.region.as_deref());
     let notes = Notes::new(store);
     let units = DeviceSettings::new(store).unit_system(ask.region.as_deref())?;
     let places = Places::new(store);

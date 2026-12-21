@@ -24,14 +24,15 @@ use crate::search::lower_case;
 use crate::store::{Store, utf16_cmp};
 use crate::{Error, Result};
 
-/// How the apps write a date in numbers (obf-1328): as the app's language
-/// does, or in one of three fixed orders, as `DateStyle` in
-/// person_settings.dart.
+/// How the apps write a date in numbers (obf-1328): as the region of the
+/// Device does (obf-1377), or in one of three fixed orders, as
+/// `DateStyle` in person_settings.dart.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DateStyle {
-    /// As the app's language writes it, as before.
+    /// As the region the Device reports writes it
+    /// ([`date_style_of_region`]), else as the app's language.
     #[default]
-    Language,
+    Region,
     /// 15.12.2026
     DayMonthYear,
     /// 2026-12-15
@@ -43,16 +44,16 @@ pub enum DateStyle {
 impl DateStyle {
     /// Every style, in the order offered.
     pub const ALL: [DateStyle; 4] = [
-        DateStyle::Language,
+        DateStyle::Region,
         DateStyle::DayMonthYear,
         DateStyle::YearMonthDay,
         DateStyle::MonthDayYear,
     ];
 
-    /// Its value in the log; [`DateStyle::Language`] is written as null.
+    /// Its value in the log; [`DateStyle::Region`] is written as null.
     pub fn wire(self) -> &'static str {
         match self {
-            DateStyle::Language => "",
+            DateStyle::Region => "",
             DateStyle::DayMonthYear => "dmy",
             DateStyle::YearMonthDay => "ymd",
             DateStyle::MonthDayYear => "mdy",
@@ -60,23 +61,68 @@ impl DateStyle {
     }
 
     /// The style `value` names; anything else, none included, reads as
-    /// [`DateStyle::Language`].
+    /// [`DateStyle::Region`].
     pub fn of(value: Option<&str>) -> DateStyle {
         DateStyle::ALL
             .into_iter()
-            .find(|style| *style != DateStyle::Language && Some(style.wire()) == value)
+            .find(|style| *style != DateStyle::Region && Some(style.wire()) == value)
             .unwrap_or_default()
     }
 
     /// The chrono pattern of a fixed order; `None` for
-    /// [`DateStyle::Language`].
+    /// [`DateStyle::Region`].
     pub fn pattern(self) -> Option<&'static str> {
         match self {
-            DateStyle::Language => None,
+            DateStyle::Region => None,
             DateStyle::DayMonthYear => Some("%d.%m.%Y"),
             DateStyle::YearMonthDay => Some("%Y-%m-%d"),
             DateStyle::MonthDayYear => Some("%m/%d/%Y"),
         }
+    }
+}
+
+/// The regions writing a date month first, 12/15/2026 (obf-1377), as the
+/// Dart core's `_monthFirstRegions`.
+const MONTH_FIRST_REGIONS: &str = "AS GU MH MP PA PH PR UM US VI";
+
+/// The regions writing a date year first, 2026-12-15 (obf-1377).
+const YEAR_FIRST_REGIONS: &str = "AX BT CA CN GL HU IR JP KP KR LT MN NP SE TW ZA";
+
+/// The regions writing a date day first with dots, 15.12.2026
+/// (obf-1377).
+const DOTTED_REGIONS: &str = "AL AM AT AZ BA BG BV BY CH CZ DE DK EE FI FO GE HR IL IS KZ LI LV \
+     MD ME MK NO PL RO RS RU SI SJ SK TJ TM TR UA XK";
+
+/// The fixed order `region`, an ISO country code in any case, writes a
+/// date in numbers (obf-1377), as CLDR's short date pattern in the
+/// Gregorian calendar has it for the region's likely language (CLDR's
+/// likely subtags), else, without dates for that language, for its
+/// English or Norwegian: [`DateStyle::MonthDayYear`] where that writes
+/// the month first with slashes, [`DateStyle::YearMonthDay`] where it
+/// writes the year first, [`DateStyle::DayMonthYear`] where it writes the
+/// day first with dots. `None` where it writes another form (15/12/2026
+/// in Britain or France), where CLDR's locale of another official
+/// language there writes another order (Afghanistan, the Central African
+/// Republic, Eritrea, Ghana, Lesotho, Madagascar, Malta, Namibia, Niger,
+/// Somalia, Sri Lanka, Zimbabwe; South Africa keeps the year first its
+/// English and Afrikaans write), and when `region` is no two ASCII
+/// letters: the app's language decides there. Never
+/// [`DateStyle::Region`]. As the Dart core's `dateStyleOfRegion`.
+pub fn date_style_of_region(region: Option<&str>) -> Option<DateStyle> {
+    let region = region?;
+    if region.len() != 2 || !region.chars().all(|c| c.is_ascii_alphabetic()) {
+        return None;
+    }
+    let code = region.to_ascii_uppercase();
+    let listed = |regions: &str| regions.split_ascii_whitespace().any(|r| r == code);
+    if listed(MONTH_FIRST_REGIONS) {
+        Some(DateStyle::MonthDayYear)
+    } else if listed(YEAR_FIRST_REGIONS) {
+        Some(DateStyle::YearMonthDay)
+    } else if listed(DOTTED_REGIONS) {
+        Some(DateStyle::DayMonthYear)
+    } else {
+        None
     }
 }
 
@@ -181,7 +227,8 @@ pub mod keys {
     pub const ADVANCED: &str = "advanced";
     /// How dates are written in numbers (obf-1328): a
     /// [`super::DateStyle`]'s [`super::DateStyle::wire`]; absent, null or
-    /// any other value reads as [`super::DateStyle::Language`].
+    /// any other value reads as [`super::DateStyle::Region`], null having
+    /// been "As the language" before obf-1377.
     pub const DATE_STYLE: &str = "dateStyle";
     /// The first day of the week (obf-1376): a [`super::FirstDay`]'s
     /// [`super::FirstDay::wire`]; absent, null or any other value reads
@@ -479,8 +526,8 @@ impl<'a> PersonSettings<'a> {
     }
 
     /// How dates are written in numbers on all of the user's own Devices
-    /// (obf-1328); never chosen, or a value no app writes, reads as
-    /// [`DateStyle::Language`].
+    /// (obf-1328); never chosen, "As the language" as before obf-1377, or
+    /// a value no app writes, reads as [`DateStyle::Region`].
     pub fn date_style(&self) -> Result<DateStyle> {
         let value = self
             .store
@@ -494,7 +541,7 @@ impl<'a> PersonSettings<'a> {
         if self.date_style()? == style {
             return Ok(());
         }
-        let value = (style != DateStyle::Language).then(|| style.wire());
+        let value = (style != DateStyle::Region).then(|| style.wire());
         self.store
             .append(keys::ENTITY, keys::DATE_STYLE, value, None)
             .map(drop)

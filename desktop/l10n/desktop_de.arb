@@ -229,6 +229,7 @@
   "alarmSoundUseOwn": "Eigenen Klang verwenden",
   "alarmSoundDetail": "Damit klingeln alle Routinen und Erinnerungen auf diesem Computer; Old Brain Fix spielt ihn selbst ab, und ihre Benachrichtigungen bleiben stumm. Ein eskalierter Alarm klingelt mit dem Alarmton des Systems.",
   "unitSystemRegion": "Wie die Region dieses Computers: {system}",
+  "dateStyleRegion": "Wie die Region dieses Computers: {date}",
   "firstDayRegion": "Wie die Region dieses Computers: {day}",
   "sessionPoolNoneDesk": "Noch keine Strichlisten. „Zur Strichliste machen“ im Editor einer Notiz macht eine.",
   "sessionPoolOrderDesk": "Reihum geht sie von oben nach unten durch; die Pfeile ändern die Reihenfolge.",

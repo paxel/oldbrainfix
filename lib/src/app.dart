@@ -655,8 +655,10 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
   @override
   Widget build(BuildContext context) {
     // The person's date style (obf-1328) and first day of the week
-    // (obf-1376), maybe synced from another of their Devices meanwhile.
+    // (obf-1376), maybe synced from another of their Devices meanwhile,
+    // and how the phone's region writes dates (obf-1377).
     shownDateStyle = widget.store.dateStyle;
+    shownRegionDateStyle = phoneRegionDateStyle();
     shownFirstDay = widget.store.firstDay;
     return _app(context);
   }
@@ -854,6 +856,7 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
   /// fingers" (#224) and its text size (#326, obf-1019).
   void _themeChanged() => setState(() {
     shownDateStyle = widget.store.dateStyle;
+    shownRegionDateStyle = phoneRegionDateStyle();
     shownFirstDay = widget.store.firstDay;
     _themeMode = themeModeOf(widget.store.themeChoice);
     _fatFingers = widget.store.fatFingers;
@@ -1130,6 +1133,7 @@ class _HomeState extends State<_Home> {
     // built from then on show them.
     if (!widget.autoSync.syncing.value) {
       shownDateStyle = widget.store.dateStyle;
+      shownRegionDateStyle = phoneRegionDateStyle();
       shownFirstDay = widget.store.firstDay;
     }
     if (!mounted || _syncingSaid || !widget.autoSync.syncing.value) return;

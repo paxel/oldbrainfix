@@ -2062,7 +2062,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dateStyleDetail => 'How dates show on all your Devices.';
 
   @override
-  String get dateStyleLanguage => 'As the language';
+  String dateStyleRegion(String date) {
+    return 'As the phone\'s region: $date';
+  }
 
   @override
   String get firstDay => 'First day of the week';

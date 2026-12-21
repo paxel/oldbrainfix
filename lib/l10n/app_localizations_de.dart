@@ -2075,7 +2075,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Wie Daten auf allen deinen Geräten erscheinen.';
 
   @override
-  String get dateStyleLanguage => 'Wie die Sprache';
+  String dateStyleRegion(String date) {
+    return 'Wie die Region des Telefons: $date';
+  }
 
   @override
   String get firstDay => 'Erster Tag der Woche';
