@@ -5,11 +5,14 @@ import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'app_lock.dart';
+import 'area_look.dart';
 import 'browser.dart';
+import 'fold_row.dart';
 import 'hidden_from_ai_view.dart';
 import 'l10n.dart';
 import 'note_card.dart';
 import 'page_bar.dart';
+import 'place_names.dart';
 import 'system_bars.dart';
 import 'text_marks_view.dart';
 
@@ -45,7 +48,8 @@ Future<bool> mergeNote(
 
 /// Picks the Note to merge the Note [noteId] into: every other Note it
 /// may merge into by Kind ([Notes.mayMergeInto], obf-1236) as a card,
-/// newest first, with a search field over them. Pops with the picked
+/// newest first, in a tree of its Areas and Topics that fold (obf-1371),
+/// with a search field over them. Pops with the picked
 /// Note's id. For several Notes (#273), [ticked], a Note is offered that
 /// each other ticked Note may merge into; without either, for an answer
 /// of Ask, a Plain Note, only Plain Notes.
@@ -95,6 +99,20 @@ class _MergeIntoScreenState extends State<MergeIntoScreen>
             ?_shown.where((placed) => placed.note.id == id).firstOrNull,
         ]
       : const [];
+
+  /// The Areas and Topics shown open (obf-1371), at first those the Note
+  /// sits in; while a search has text every one is.
+  late final Set<String> _open = _openAtFirst();
+
+  Set<String> _openAtFirst() {
+    final note = switch (widget.noteId) {
+      final id? => widget.notes.byId(id),
+      null => null,
+    };
+    if (note == null) return {};
+    final placed = placeNote(widget.places, note);
+    return {?placed.area?.id, ?placed.topic?.id};
+  }
 
   @override
   void dispose() {
@@ -227,13 +245,118 @@ class _MergeIntoScreenState extends State<MergeIntoScreen>
                           ),
                         const Divider(height: 24),
                       ],
-                      for (final placed in _shown) _card(placed, when),
+                      ..._tree(_shown, when),
                     ],
             ),
           ),
         ],
       ),
     );
+  }
+
+  /// [shown] as a tree (obf-1371): each Area, then its Topics and its
+  /// Notes in no Topic, each Topic then its Notes, the Areas and Topics by
+  /// name, each folding with the + or − in front of it; the Notes in no
+  /// Area after them.
+  List<Widget> _tree(List<PlacedNote> shown, DateFormat when) {
+    final t = context.t;
+    final scheme = Theme.of(context).colorScheme;
+    final searching = _searched.trim().isNotEmpty;
+    final areas = <String, Area>{};
+    final topics = <String, Map<String, Topic>>{};
+    final under = <String, List<PlacedNote>>{};
+    final loose = <PlacedNote>[];
+    for (final placed in shown) {
+      final area = placed.area;
+      if (area == null) {
+        loose.add(placed);
+        continue;
+      }
+      areas[area.id] = area;
+      final topic = placed.topic;
+      if (topic != null) (topics[area.id] ??= {})[topic.id] = topic;
+      (under[topic?.id ?? area.id] ??= []).add(placed);
+    }
+    int byName(String a, String b) =>
+        a.toLowerCase().compareTo(b.toLowerCase());
+    Widget fold(String id) {
+      final open = searching || _open.contains(id);
+      return foldButton(
+        key: ValueKey('merge-into-fold-$id'),
+        open: open,
+        tooltip: open ? t.mergeIntoFold : t.mergeIntoUnfold,
+        onPressed: () => setState(() {
+          if (searching) return;
+          if (!_open.remove(id)) _open.add(id);
+        }),
+      );
+    }
+
+    void toggle(String id) => setState(() {
+      if (!_open.remove(id)) _open.add(id);
+    });
+    bool open(String id) => searching || _open.contains(id);
+    Widget notes(String id, double indent) => Padding(
+      padding: EdgeInsets.only(left: indent),
+      child: Column(
+        children: [
+          for (final placed in under[id] ?? const <PlacedNote>[])
+            _card(placed, when),
+        ],
+      ),
+    );
+    return [
+      for (final area
+          in areas.values.toList()
+            ..sort((a, b) => byName(areaName(t, a), areaName(t, b)))) ...[
+        FoldRow(
+          key: ValueKey('merge-into-area-${area.id}'),
+          fold: fold(area.id),
+          child: ListTile(
+            contentPadding: const EdgeInsets.only(right: 16),
+            leading: Icon(
+              areaIconData(area.icon) ?? Icons.folder,
+              color:
+                  areaColour(area.colour, Theme.of(context).brightness) ??
+                  scheme.outline,
+            ),
+            title: Text(
+              areaName(t, area),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            onTap: searching ? null : () => toggle(area.id),
+          ),
+        ),
+        if (open(area.id)) ...[
+          for (final topic
+              in (topics[area.id]?.values.toList() ?? <Topic>[])
+                ..sort((a, b) => byName(topicName(t, a), topicName(t, b)))) ...[
+            FoldRow(
+              key: ValueKey('merge-into-topic-${topic.id}'),
+              indent: foldWidth,
+              fold: fold(topic.id),
+              child: ListTile(
+                contentPadding: const EdgeInsets.only(right: 16),
+                title: Row(
+                  children: [
+                    if (topicMark(context, area, topic, size: 20)
+                        case final mark?) ...[
+                      mark,
+                      const SizedBox(width: 8),
+                    ],
+                    Flexible(child: Text(topicName(t, topic))),
+                  ],
+                ),
+                onTap: searching ? null : () => toggle(topic.id),
+              ),
+            ),
+            if (open(topic.id)) notes(topic.id, foldWidth * 2),
+          ],
+          notes(area.id, foldWidth),
+        ],
+      ],
+      for (final placed in loose) _card(placed, when),
+    ];
   }
 
   /// [placed] as a card a tap picks, also on a tag.

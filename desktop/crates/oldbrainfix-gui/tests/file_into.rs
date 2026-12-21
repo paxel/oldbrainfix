@@ -92,6 +92,20 @@ fn open_file_into(harness: &mut Harness<'_, App>) {
     harness.run_steps(8);
 }
 
+/// Unfolds every Area File into… shows folded (obf-1371).
+fn unfold_all<S>(harness: &mut Harness<'_, S>) {
+    loop {
+        let Some(fold) = harness
+            .query_all_by_role_and_label(Role::Button, "Show its Topics")
+            .next()
+        else {
+            break;
+        };
+        fold.click();
+        harness.run();
+    }
+}
+
 /// Types `text` where the keyboard is: the filter, as it opens.
 fn type_here<S>(harness: &mut Harness<'_, S>, text: &str) {
     harness.get_by(|n| n.is_focused()).type_text(text);
@@ -144,7 +158,8 @@ fn the_filter_has_the_keyboard_and_narrows_the_areas_and_topics() -> TestResult 
     };
     open_file_into(&mut harness);
     assert!(shows(&harness, "File into…"));
-    assert_eq!(listed(&harness), [1, 1, 1, 1, 1]);
+    // Folded at first: an Unsorted Note sits in no Area (obf-1371).
+    assert_eq!(listed(&harness), [1, 0, 0, 1, 0]);
     // Typed: an Area whose name matches, with all its Topics.
     type_here(&mut harness, "house");
     assert_eq!(listed(&harness), [1, 1, 1, 0, 0]);
@@ -222,9 +237,10 @@ fn the_places_filed_into_last_show_at_the_top_until_something_is_typed() -> Test
     let gardens = buttons(&harness, "Garden");
     open_file_into(&mut harness);
     assert!(shows(&harness, "Filed into recently"));
-    // Cellar and Garden twice each, at the top and in their Area; the
-    // Attic deleted since is not offered.
-    assert_eq!(buttons(&harness, "Cellar"), cellars + 2);
+    // Garden twice, at the top and as its Area, Cellar only at the top,
+    // its Household folded (obf-1371); the Attic deleted since is not
+    // offered.
+    assert_eq!(buttons(&harness, "Cellar"), cellars + 1);
     assert_eq!(buttons(&harness, "Garden"), gardens + 2);
     assert!(!shows(&harness, "Attic"));
     // The latest first, a Topic with its Area beside it.
@@ -287,6 +303,7 @@ fn new_area_takes_the_filters_text_makes_the_area_and_files_into_it() -> TestRes
 fn new_topic_ends_each_area_in_advanced_only_and_files_into_the_topic() -> TestResult {
     let mut harness = harness(store()?);
     open_file_into(&mut harness);
+    unfold_all(&mut harness);
     assert_eq!(buttons(&harness, "New Topic…"), 2);
     // Under Garden, the second Area by name: Garden, Household.
     harness
@@ -425,6 +442,7 @@ fn a_taken_name_greys_create_for_a_new_area_or_topic() -> TestResult {
 
     // Under Garden: its own Topic's name is taken, Household's is not.
     retype(&mut harness, "");
+    unfold_all(&mut harness);
     harness
         .query_all_by_role_and_label(Role::Button, "New Topic…")
         .next()
@@ -462,5 +480,53 @@ fn a_name_a_sync_brought_in_keeps_file_into_naming_with_the_reason() -> TestResu
     assert!(greyed(&harness, "Create")?);
     assert_eq!(milk_place(&harness)?, None);
     assert_eq!(Places::new(harness.state().store()).areas()?.len(), 3);
+    Ok(())
+}
+
+#[test]
+fn the_areas_fold_with_the_plus_in_front_and_the_notes_own_area_starts_open() -> TestResult {
+    let store = store()?;
+    let names = ["Household", "Kitchen", "Cellar", "Garden", "Kitchen garden"];
+    let mut harness = harness(store);
+    let before: Vec<usize> = names.iter().map(|n| buttons(&harness, n)).collect();
+    let listed = |harness: &Harness<'_, App>| -> Vec<usize> {
+        names
+            .iter()
+            .zip(&before)
+            .map(|(n, b)| buttons(harness, n) - b)
+            .collect()
+    };
+    // An Unsorted Note: every Area folded, a + in front of each.
+    harness.run_steps(50);
+    harness.get_by_role_and_label(Role::Button, MILK).click();
+    harness.run();
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::M);
+    harness.run_steps(8);
+    assert_eq!(listed(&harness), [1, 0, 0, 1, 0]);
+    assert_eq!(buttons(&harness, "Show its Topics"), 2);
+    assert_eq!(buttons(&harness, "Hide its Topics"), 0);
+    // The + opens its Area, the − folds it again.
+    let plus = harness
+        .query_all_by_role_and_label(Role::Button, "Show its Topics")
+        .last()
+        .ok_or("the + of Household")?;
+    plus.click();
+    harness.run();
+    assert_eq!(listed(&harness), [1, 1, 1, 1, 0]);
+    harness
+        .get_by_role_and_label(Role::Button, "Hide its Topics")
+        .click();
+    harness.run();
+    assert_eq!(listed(&harness), [1, 0, 0, 1, 0]);
+    // Filed into Kitchen garden, it opens with Garden open.
+    press(&mut harness, "Garden")?;
+    harness.run_steps(8);
+    let garden = place(harness.state().store(), "Garden")?;
+    assert_eq!(milk_place(&harness)?, Some(garden));
+    harness.state_mut().select(Selection::All);
+    harness.run();
+    open_file_into(&mut harness);
+    assert_eq!(buttons(&harness, "Hide its Topics"), 1);
+    assert_eq!(listed(&harness)[4], 1);
     Ok(())
 }

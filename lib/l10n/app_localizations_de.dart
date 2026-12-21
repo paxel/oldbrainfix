@@ -220,6 +220,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get fileIntoFold => 'Themen darin ausblenden';
 
   @override
+  String get mergeIntoUnfold => 'Notizen darin zeigen';
+
+  @override
+  String get mergeIntoFold => 'Notizen darin ausblenden';
+
+  @override
   String get fileIntoNoMatch => 'Kein Bereich und kein Thema passt.';
 
   @override

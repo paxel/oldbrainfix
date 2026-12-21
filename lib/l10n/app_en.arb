@@ -123,11 +123,19 @@
   },
   "fileIntoUnfold": "Show its Topics",
   "@fileIntoUnfold": {
-    "description": "Arrow beside a folded Area in File into… on the phone (obf-1262): shows the Area's Topics under it"
+    "description": "The + in front of a folded Area in File into… (obf-1262, obf-1371): shows the Area's Topics under it"
   },
   "fileIntoFold": "Hide its Topics",
   "@fileIntoFold": {
-    "description": "Arrow beside an open Area in File into… on the phone (obf-1262): hides the Area's Topics again"
+    "description": "The − in front of an open Area in File into… (obf-1262, obf-1371): hides the Area's Topics again"
+  },
+  "mergeIntoUnfold": "Show its Notes",
+  "@mergeIntoUnfold": {
+    "description": "The + in front of a folded Area or Topic in Merge into… and Add to Note… (obf-1371): shows what is under it"
+  },
+  "mergeIntoFold": "Hide its Notes",
+  "@mergeIntoFold": {
+    "description": "The − in front of an open Area or Topic in Merge into… and Add to Note… (obf-1371): hides what is under it again"
   },
   "fileIntoNoMatch": "No Area or Topic matches.",
   "@fileIntoNoMatch": {

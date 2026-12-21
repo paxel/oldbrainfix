@@ -13,6 +13,7 @@ import 'fake_photos.dart';
 import 'fake_voice.dart';
 import 'open_capture.dart';
 import 'open_settings.dart';
+import 'unfold_merge.dart';
 
 /// An Unsorted Note's card merges into another Note as a Section with
 /// Merge into…, as every card does (obf-1014), picked with a filter and
@@ -82,6 +83,7 @@ void main() {
     await tap(tester, find.byKey(const ValueKey('captureToEditor')));
     final garlic = notes.all().singleWhere((n) => n.text == 'more garlic').id;
     await tapEditorAction(tester, find.byKey(const ValueKey('editor-merge')));
+    await unfoldMergeInto(tester);
     await tap(tester, listed('Sauce'));
 
     expect(notes.byId(garlic)?.mergedInto, sauce.id);
@@ -117,6 +119,7 @@ void main() {
       // One name for one action (obf-1014): the page is Merge into… too.
       expect(find.text('Merge into…'), findsOneWidget);
       expect(find.text('Add to Note…'), findsNothing);
+      await unfoldMergeInto(tester);
       await tap(tester, listed('Sauce'));
 
       // The core's Merge, as ever.

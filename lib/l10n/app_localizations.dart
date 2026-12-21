@@ -458,6 +458,18 @@ abstract class AppLocalizations {
   /// **'Hide its Topics'**
   String get fileIntoFold;
 
+  /// The + in front of a folded Area or Topic in Merge into… and Add to Note… (obf-1371): shows what is under it
+  ///
+  /// In en, this message translates to:
+  /// **'Show its Notes'**
+  String get mergeIntoUnfold;
+
+  /// The − in front of an open Area or Topic in Merge into… and Add to Note… (obf-1371): hides what is under it again
+  ///
+  /// In en, this message translates to:
+  /// **'Hide its Notes'**
+  String get mergeIntoFold;
+
   /// File into… when nothing matches the filter
   ///
   /// In en, this message translates to:

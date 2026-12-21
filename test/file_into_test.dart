@@ -98,6 +98,20 @@ void main() {
       expect(tooltipOf(tester, home), en.fileIntoUnfold);
       expect(tooltipOf(tester, work), en.fileIntoUnfold);
       expect(find.byIcon(Icons.check), findsNothing);
+      // A + in front of the Area's name, outside its row (obf-1371).
+      expect(
+        find.descendant(
+          of: key('file-into-fold-${home.id}'),
+          matching: find.byIcon(Icons.add),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getRect(key('file-into-fold-${home.id}')).right,
+        lessThanOrEqualTo(
+          tester.getRect(inScreen(find.text('Household'))).left,
+        ),
+      );
     });
 
     testWidgets('the Area the Note sits in starts open, its place marked', (

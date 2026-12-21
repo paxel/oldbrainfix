@@ -4,18 +4,24 @@
 //! the last places this Device filed into while nothing is typed, then
 //! the Areas in the person's own order (#280), each with its Topics by
 //! name and, in Advanced for who may set up a Topic there, "New
-//! Topic…", and "New Area…" at the end. A new place is named here and
+//! Topic…", and "New Area…" at the end. The Areas fold as the phone's
+//! (obf-1262, obf-1371): only the one the Note sits in is open, the + or
+//! − in front of an Area shows or hides its Topics, and the filter shows
+//! every match. A new place is named here and
 //! made, and the Note goes into it; a name another place on its level
 //! has greys out Create (obf-1220).
 //!
 //! Enter in the filter takes the first row shown: the latest place filed
 //! into, else the first match, else New Area… with what is typed.
 
+use std::collections::HashSet;
+
 use egui::{Id, Key, RichText, Ui};
 use oldbrainfix_core::{Area, DeviceSettings, PersonSettings, Places, Store, Topic};
 
 use crate::app::{name_field, name_ready};
 use crate::design;
+use crate::fold::{self, FOLD_WIDTH};
 use crate::l10n::L10n;
 use crate::names::{TakenNames, area_name, topic_name};
 use crate::text_menu;
@@ -23,6 +29,9 @@ use crate::theme;
 
 /// How tall the list grows before it scrolls.
 const LIST_HEIGHT: f32 = 420.0;
+
+/// How far in a Topic's row starts: under its Area's name (obf-1371).
+const TOPIC_INDENT: f32 = FOLD_WIDTH + 24.0;
 
 /// An Area as File into… lists it: with the Topics it shows and whether
 /// "New Topic…" ends it.
@@ -73,6 +82,9 @@ pub struct FileIntoPicker {
     /// each as its Area and, for a Topic, the Topic.
     recent: Vec<(Area, Option<Topic>)>,
     query: String,
+    /// The Areas whose Topics show (obf-1371): at first the one the Note
+    /// sits in; while the filter has text every one shows its matches.
+    open: HashSet<String>,
     naming: Option<Naming>,
     /// Whether the field shown is still to take the keyboard.
     focus: bool,
@@ -118,11 +130,19 @@ impl FileIntoPicker {
             places: areas.to_vec(),
             recent,
             query: String::new(),
+            open: HashSet::new(),
             naming: None,
             focus: true,
             tall: 0.0,
             from_top: true,
         })
+    }
+
+    /// Opens the Area `area`, the one the Note sits in, as File into…
+    /// opens (obf-1262, obf-1371).
+    pub fn opened(mut self, area: Option<&str>) -> FileIntoPicker {
+        self.open.extend(area.map(str::to_string));
+        self
     }
 
     /// Whether a new place is being named.
@@ -220,6 +240,7 @@ impl FileIntoPicker {
         });
         self.take_focus(ui, &field);
         let mut row = None;
+        let mut toggled = None;
         // Ctrl+Enter as Enter, as in every dialog (#277).
         if (field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter))) || theme::ctrl_enter(ui)
         {
@@ -250,11 +271,21 @@ impl FileIntoPicker {
             };
             let new_topic = |ui: &mut Ui, area: &str| {
                 ui.horizontal(|ui| {
-                    ui.add_space(24.0);
+                    ui.add_space(TOPIC_INDENT);
                     crate::alt_keys::button(ui, t.file_into_new_topic(), accent).clicked()
                 })
                 .inner
                 .then(|| Row::NewTopic(area.to_string()))
+            };
+            // An Area's row: the + or − in front (obf-1371), then its name.
+            let area_row = |ui: &mut Ui, area: &Area, open: Option<bool>| {
+                ui.horizontal(|ui| {
+                    let folds =
+                        fold::fold(ui, open, (t.file_into_fold(), t.file_into_unfold()), text);
+                    let picked = crate::alt_keys::button(ui, area_name(t, area), text).clicked();
+                    (folds, picked.then(|| Row::Place(area.id.clone())))
+                })
+                .inner
             };
             if self.filtering() {
                 let shown = self.shown(t);
@@ -262,10 +293,11 @@ impl FileIntoPicker {
                     ui.label(RichText::new(t.file_into_no_match()).color(weak));
                 }
                 for (area, topics, adds_topic) in shown {
-                    row = row.take().or(place(ui, &area.id, area_name(t, area), 0.0));
+                    let (_, picked) = area_row(ui, area, None);
+                    row = row.take().or(picked);
                     for topic in topics {
                         let name = topic_name(t, topic);
-                        row = row.take().or(place(ui, &topic.id, name, 24.0));
+                        row = row.take().or(place(ui, &topic.id, name, TOPIC_INDENT));
                     }
                     if adds_topic {
                         row = row.take().or(new_topic(ui, &area.id));
@@ -295,11 +327,19 @@ impl FileIntoPicker {
                     ui.separator();
                 }
                 for branch in &self.tree {
-                    let name = area_name(t, &branch.area);
-                    row = row.take().or(place(ui, &branch.area.id, name, 0.0));
+                    let open = self.open.contains(&branch.area.id);
+                    let folds = !branch.topics.is_empty() || branch.adds_topic;
+                    let (clicked, picked) = area_row(ui, &branch.area, folds.then_some(open));
+                    if clicked {
+                        toggled = Some(branch.area.id.clone());
+                    }
+                    row = row.take().or(picked);
+                    if !open {
+                        continue;
+                    }
                     for topic in &branch.topics {
                         let name = topic_name(t, topic);
-                        row = row.take().or(place(ui, &topic.id, name, 24.0));
+                        row = row.take().or(place(ui, &topic.id, name, TOPIC_INDENT));
                     }
                     if branch.adds_topic {
                         row = row.take().or(new_topic(ui, &branch.area.id));
@@ -310,6 +350,11 @@ impl FileIntoPicker {
                 row = Some(Row::NewArea);
             }
         });
+        if let Some(area) = toggled
+            && !self.open.remove(&area)
+        {
+            self.open.insert(area);
+        }
         self.tall = self.tall.max(list.content_size.y.min(LIST_HEIGHT));
         if crate::dialog_box::buttons(ui, |ui| design::row_button(ui, t.cancel()).clicked()) {
             return Some(Picked::Close);

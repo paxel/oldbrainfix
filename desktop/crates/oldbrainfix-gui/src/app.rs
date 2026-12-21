@@ -203,6 +203,7 @@ use crate::names::{TakenNames, area_name, offered_area_name, shown_place_names, 
 use crate::navigation::Navigation;
 use crate::note_history_view;
 use crate::note_steps::{self, LinesKept, See, State, Steps};
+use crate::note_tree;
 use crate::note_window::{self, Alone, Shown};
 use crate::occurrence_answers::{self, Answer, Answers};
 use crate::own_sound;
@@ -972,7 +973,7 @@ type CardsArrived = (CardsKey, oldbrainfix_core::Result<CardsRead>);
 
 /// What a dialog's search found on its thread (obf-1068): the Notes by
 /// id and the title they show under.
-type DialogFound = oldbrainfix_core::Result<Vec<(String, String)>>;
+type DialogFound = oldbrainfix_core::Result<Vec<note_tree::Listed>>;
 
 /// What a dialog's search offers (obf-1068): what the Notes merged may go
 /// into, what the Notes added may be added to, or what the Note may be
@@ -1557,14 +1558,18 @@ enum Dialog {
     Merge {
         notes: Vec<String>,
         query: String,
-        others: Vec<(String, String)>,
+        others: Vec<note_tree::Listed>,
+        /// The Areas and Topics shown open (obf-1371).
+        open: HashSet<String>,
     },
     /// Relate to… (obf-1237): picking the Note the Note `note` is given
     /// a Relation to, by id and text, as Merge into… picks.
     Relate {
         note: String,
         query: String,
-        others: Vec<(String, String)>,
+        others: Vec<note_tree::Listed>,
+        /// The Areas and Topics shown open (obf-1371).
+        open: HashSet<String>,
     },
     /// "How is it related?" (obf-1237): the kind of the Relation the
     /// Note `note` is given to the Note `other`, named `name`, the kinds
@@ -12608,10 +12613,12 @@ impl App {
             Action::ImportanceOf(ids, importance) => self.importance_of(&ids, importance)?,
             Action::AskMergeNotes(ids) => {
                 let others = self.merge_candidates("", &ids)?;
+                let open = note_tree::opened(&self.store, ids.first().map(String::as_str))?;
                 self.dialog = Some(Dialog::Merge {
                     notes: ids,
                     query: String::new(),
                     others,
+                    open,
                 });
             }
             Action::Merge(into) => {
@@ -12679,10 +12686,12 @@ impl App {
             Action::StartMerge => {
                 let merging = vec![selected.clone()];
                 let others = self.merge_candidates("", &merging)?;
+                let open = note_tree::opened(&self.store, Some(selected.as_str()))?;
                 self.dialog = Some(Dialog::Merge {
                     notes: merging,
                     query: String::new(),
                     others,
+                    open,
                 });
             }
             // Searched once typing stops where the search has a thread
@@ -12698,10 +12707,12 @@ impl App {
             }
             Action::StartRelate(note) => {
                 let others = relate_candidates(&self.store, &self.t, "", &note)?;
+                let open = note_tree::opened(&self.store, Some(note.as_str()))?;
                 self.dialog = Some(Dialog::Relate {
                     note,
                     query: String::new(),
                     others,
+                    open,
                 });
             }
             // As Merge into…'s, on the search's thread where there is one.
@@ -12719,8 +12730,8 @@ impl App {
                     let note = note.clone();
                     let name = others
                         .iter()
-                        .find(|(id, _)| *id == other)
-                        .map(|(_, name)| name.clone())
+                        .find(|listed| listed.id == other)
+                        .map(|listed| listed.title.clone())
                         .unwrap_or_default();
                     // A kind it holds to that Note already is greyed: the
                     // core makes no second one.
@@ -16797,7 +16808,7 @@ impl App {
         &self,
         query: &str,
         merging: &[String],
-    ) -> oldbrainfix_core::Result<Vec<(String, String)>> {
+    ) -> oldbrainfix_core::Result<Vec<note_tree::Listed>> {
         merge_candidates(&self.store, &self.t, query, merging)
     }
 
@@ -21037,7 +21048,16 @@ impl App {
     /// an Area it was taken out of (ADR 0013); how many stayed is told.
     /// File into… (#272) for `into`, over the Areas shown.
     fn ask_file_into(&mut self, into: Filing) -> oldbrainfix_core::Result<()> {
-        let picker = FileIntoPicker::read(&self.store, &self.t, &self.view.areas)?;
+        // The Area the Note sits in shows open (obf-1262, obf-1371).
+        let area = match &into {
+            Filing::Notes(notes) => match notes.first() {
+                Some(note) => self.store.area_of(note)?,
+                None => None,
+            },
+            Filing::Answer(_) => None,
+        };
+        let picker =
+            FileIntoPicker::read(&self.store, &self.t, &self.view.areas)?.opened(area.as_deref());
         self.dialog = Some(Dialog::FileInto {
             into,
             picker: Box::new(picker),
@@ -25693,7 +25713,12 @@ impl App {
                     name_form(ui, &t, form, (name, focus, None), actions);
                 }
                 Dialog::Delete(deleting) => delete_form(ui, &t, deleting, actions),
-                Dialog::Merge { query, others, .. } => {
+                Dialog::Merge {
+                    query,
+                    others,
+                    open,
+                    ..
+                } => {
                     let asks = (
                         t.merge_into(),
                         Action::MergeQuery,
@@ -25704,12 +25729,17 @@ impl App {
                         &t,
                         tones,
                         (query, focus),
-                        (others.as_slice(), asks),
+                        (others.as_slice(), open, asks),
                         actions,
                     );
                 }
                 // As Merge into… picks (obf-1237).
-                Dialog::Relate { query, others, .. } => {
+                Dialog::Relate {
+                    query,
+                    others,
+                    open,
+                    ..
+                } => {
                     let asks = (
                         t.desk_relate_to(),
                         Action::RelateQuery,
@@ -25720,7 +25750,7 @@ impl App {
                         &t,
                         tones,
                         (query, focus),
-                        (others.as_slice(), asks),
+                        (others.as_slice(), open, asks),
                         actions,
                     );
                 }
@@ -29973,7 +30003,7 @@ fn merge_candidates(
     t: &L10n,
     query: &str,
     merging: &[String],
-) -> oldbrainfix_core::Result<Vec<(String, String)>> {
+) -> oldbrainfix_core::Result<Vec<note_tree::Listed>> {
     let alone = match merging {
         [one] => Some(one.as_str()),
         _ => None,
@@ -29983,7 +30013,7 @@ fn merge_candidates(
         if Some(n.id.as_str()) == alone || !merges_into(store, merging, &n.id)? {
             continue;
         }
-        offered.push((n.id.clone(), row_title(t, Some(&n))));
+        offered.push(note_tree::listed(store, t, &n)?);
     }
     Ok(offered)
 }
@@ -29998,12 +30028,12 @@ fn relate_candidates(
     t: &L10n,
     query: &str,
     note: &str,
-) -> oldbrainfix_core::Result<Vec<(String, String)>> {
+) -> oldbrainfix_core::Result<Vec<note_tree::Listed>> {
     let relations = Relations::new(store);
     let mut offered = Vec::new();
     for n in Search::new(store).notes(query, None)? {
         if relations.may_relate(note, &n.id)? {
-            offered.push((n.id.clone(), row_title(t, Some(&n))));
+            offered.push(note_tree::listed(store, t, &n)?);
         }
     }
     Ok(offered)
@@ -31633,15 +31663,20 @@ type NotePick = fn(String) -> Action;
 type NoteAsks<'a> = (&'a str, Action, NotePick);
 
 /// Picks the Note to merge the selected one into, from every other Note,
-/// newest first, narrowed by what their text holds; under the title
-/// `heading` the same picks the Note of a Relation (obf-1237), `asked`
-/// telling that what is typed changed and `pick` the Note picked.
+/// newest first, narrowed by what their text holds, in a tree of their
+/// Areas and Topics that fold, `open` those shown open (obf-1371); under
+/// the title `heading` the same picks the Note of a Relation (obf-1237),
+/// `asked` telling that what is typed changed and `pick` the Note picked.
 fn merge_form(
     ui: &mut Ui,
     t: &L10n,
     tones: Tones,
     (query, focus): (&mut String, bool),
-    (others, (heading, asked, pick)): (&[(String, String)], NoteAsks<'_>),
+    (others, open, (heading, asked, pick)): (
+        &[note_tree::Listed],
+        &mut HashSet<String>,
+        NoteAsks<'_>,
+    ),
     actions: &mut Vec<Action>,
 ) {
     let weak = ui.visuals().weak_text_color();
@@ -31662,15 +31697,14 @@ fn merge_form(
     // Ctrl+Enter merges into the first Note found, once something is
     // typed to find it by (#277).
     if !query.trim().is_empty()
-        && let Some((id, _)) = others.first()
+        && let Some(first) = others.first()
         && theme::ctrl_enter(ui)
     {
-        actions.push(pick(id.clone()));
+        actions.push(pick(first.id.clone()));
     }
     // The core's search, as on the phone: Transcripts, Photo Texts and
     // Sections count too.
-    let mut shown = others.iter().peekable();
-    if shown.peek().is_none() {
+    if others.is_empty() {
         let empty = if query.trim().is_empty() {
             t.no_other_notes()
         } else {
@@ -31685,10 +31719,9 @@ fn merge_form(
         .show(ui, |ui| {
             // Room under the band's line, inside, so the list is cut there.
             ui.add_space(4.0);
-            for (id, text) in shown {
-                if merge_row(ui, tones, text).clicked() {
-                    actions.push(pick(id.clone()));
-                }
+            let searching = !query.trim().is_empty();
+            if let Some(id) = note_tree::show(ui, (t, tones), others, (open, searching)) {
+                actions.push(pick(id));
             }
         });
     dialog_box::buttons(ui, |ui| cancel(ui, t, actions));

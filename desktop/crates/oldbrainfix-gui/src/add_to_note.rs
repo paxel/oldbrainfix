@@ -10,23 +10,27 @@
 //! Ask answer, a Plain Note, only into a Plain Note (obf-1236). The pick is kept as added to last, added or not, as File
 //! into… keeps its pick.
 //!
+//! The Notes found show as a tree of their Areas and Topics that fold
+//! ([`crate::note_tree`], obf-1371).
+//!
 //! Enter in the filter takes the first row shown: the Note added to
 //! last while nothing is typed, else the first found.
+
+use std::collections::HashSet;
 
 use egui::{Id, Key, RichText, Ui};
 use oldbrainfix_core::{DeviceSettings, Search, Store};
 
-use crate::app::{merge_row, merges_into, name_field, row_title};
+use crate::app::{merge_row, merges_into, name_field};
 use crate::design;
 use crate::l10n::L10n;
+pub use crate::note_tree::Listed;
+use crate::note_tree::{self, listed};
 use crate::text_menu;
 use crate::theme::{self, Tones};
 
 /// How tall the list grows before it scrolls.
 const LIST_HEIGHT: f32 = 320.0;
-
-/// A Note as Add to Note… lists it: its id and the title it shows under.
-pub type Listed = (String, String);
 
 /// What was asked of Add to Note….
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -50,6 +54,8 @@ pub struct NotePicker {
     /// The Notes found for what is typed.
     found: Vec<Listed>,
     query: String,
+    /// The Areas and Topics of the tree shown open (obf-1371).
+    open: HashSet<String>,
     /// Whether the field is still to take the keyboard.
     focus: bool,
 }
@@ -67,13 +73,14 @@ impl NotePicker {
         let recent = DeviceSettings::new(store)
             .recently_added_to()?
             .iter()
-            .filter_map(|id| found.iter().find(|(note, _)| note == id).cloned())
+            .filter_map(|id| found.iter().find(|note| note.id == *id).cloned())
             .collect();
         Ok(NotePicker {
             adding: adding.to_vec(),
             recent,
             found,
             query: String::new(),
+            open: note_tree::opened(store, adding.first().map(String::as_str))?,
             focus: true,
         })
     }
@@ -89,7 +96,7 @@ impl NotePicker {
         recent
             .iter()
             .chain(&self.found)
-            .map(|(id, _)| id.as_str())
+            .map(|note| note.id.as_str())
             .collect()
     }
 
@@ -166,17 +173,18 @@ impl NotePicker {
                 ui.add_space(4.0);
                 if !self.filtering() && !self.recent.is_empty() {
                     ui.label(RichText::new(t.add_to_note_recent()).small().color(weak));
-                    for (id, title) in &self.recent {
-                        if merge_row(ui, tones, title).clicked() {
-                            picked = Some(id.clone());
+                    for note in &self.recent {
+                        if merge_row(ui, tones, &note.title).clicked() {
+                            picked = Some(note.id.clone());
                         }
                     }
                     ui.separator();
                 }
-                for (id, title) in &self.found {
-                    if merge_row(ui, tones, title).clicked() {
-                        picked = Some(id.clone());
-                    }
+                let searching = self.filtering();
+                if let Some(id) =
+                    note_tree::show(ui, (t, tones), &self.found, (&mut self.open, searching))
+                {
+                    picked = Some(id);
                 }
             });
         if crate::dialog_box::buttons(ui, |ui| design::row_button(ui, t.cancel()).clicked()) {
@@ -219,7 +227,7 @@ pub fn offered(
         {
             continue;
         }
-        offered.push((note.id.clone(), row_title(t, Some(&note))));
+        offered.push(listed(store, t, &note)?);
     }
     Ok(offered)
 }

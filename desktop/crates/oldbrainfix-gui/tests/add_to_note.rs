@@ -160,6 +160,12 @@ fn an_unsorted_cards_merge_into_picks_its_note_as_add_to_note_does() -> TestResu
         .ok_or("Merge into… in the menu")?
         .click();
     harness.run_steps(8);
+    // Household folded, Pasta sitting in no Area (obf-1371): its + shows
+    // the Sauce.
+    harness
+        .get_by_role_and_label(Role::Button, "Show its Notes")
+        .click();
+    harness.run();
     pick(&mut harness, SAUCE)?;
 
     let store = harness.state().store();
@@ -183,5 +189,73 @@ fn an_unsorted_cards_merge_into_picks_its_note_as_add_to_note_does() -> TestResu
     harness.run();
     assert!(shows(&harness, "Merge into…"));
     assert!(!shows(&harness, "Add to Note…"));
+    Ok(())
+}
+
+#[test]
+fn merge_into_lists_the_notes_under_their_areas_and_topics_that_fold() -> TestResult {
+    const PAN: &str = "Clean the pan";
+    const SPONGE: &str = "Buy a sponge";
+    let store = store()?;
+    let places = Places::new(&store);
+    let house = places.areas()?.into_iter().next().ok_or("Household")?;
+    let kitchen = places.add_topic(&house.id, "Kitchen")?;
+    Notes::new(&store).capture(PAN, Some(&kitchen.id), None)?;
+    Notes::new(&store).capture(SPONGE, Some(&kitchen.id), None)?;
+    let mut app = App::new(store, "en");
+    app.select(Selection::All);
+    let mut harness = window(app);
+    harness.run_steps(50);
+    let sauces = harness.query_all_by_label(SAUCE).count();
+    let sponges = harness.query_all_by_label(SPONGE).count();
+    harness
+        .get_by_role_and_label(Role::Button, PAN)
+        .click_secondary();
+    harness.run();
+    harness.get_by_label("Tidy").click();
+    harness.run();
+    harness
+        .query_all_by_label("Merge into…")
+        .next_back()
+        .ok_or("Merge into… in the menu")?
+        .click();
+    harness.run_steps(8);
+    // The Pan's Household and Kitchen open, the − in front of each, with
+    // the Sponge in Kitchen and the Sauce in Household; the Pasta in no
+    // Area at the end.
+    assert_eq!(
+        harness
+            .query_all_by_role_and_label(Role::Button, "Hide its Notes")
+            .count(),
+        2
+    );
+    assert_eq!(harness.query_all_by_label(SAUCE).count(), sauces + 1);
+    assert_eq!(harness.query_all_by_label(SPONGE).count(), sponges + 1);
+    // The − folds Household with all it holds.
+    harness
+        .query_all_by_role_and_label(Role::Button, "Hide its Notes")
+        .next()
+        .ok_or("the − of Household")?
+        .click();
+    harness.run();
+    assert_eq!(harness.query_all_by_label(SAUCE).count(), sauces);
+    assert_eq!(harness.query_all_by_label(SPONGE).count(), sponges);
+    assert_eq!(
+        harness
+            .query_all_by_role_and_label(Role::Button, "Show its Notes")
+            .count(),
+        1
+    );
+    pick(&mut harness, PASTA)?;
+    let store = harness.state().store();
+    assert_eq!(
+        Notes::new(store)
+            .sections(&note(store, PASTA)?.id)?
+            .into_iter()
+            .next()
+            .ok_or("the Pan merged")?
+            .text,
+        PAN
+    );
     Ok(())
 }

@@ -218,6 +218,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fileIntoFold => 'Hide its Topics';
 
   @override
+  String get mergeIntoUnfold => 'Show its Notes';
+
+  @override
+  String get mergeIntoFold => 'Hide its Notes';
+
+  @override
   String get fileIntoNoMatch => 'No Area or Topic matches.';
 
   @override
