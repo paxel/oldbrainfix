@@ -8725,7 +8725,29 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get mailboxIntro =>
-      'Leite die Mails, die du behalten willst, an ein Postfach mit IMAP weiter. Jede abgeholte Mail wird eine Notiz im Bereich „Mail“ und wandert in den Ordner „Old Brain Fix“ des Postfachs. Die Einrichtung geht an alle deine eigenen Geräte; jedes holt selbst ab.';
+      'Leite die Mails, die du behalten willst, an ein Postfach mit IMAP oder POP3 weiter. Jede abgeholte Mail wird eine Notiz im Bereich „Mail“. Die Einrichtung geht an alle deine eigenen Geräte; jedes holt selbst ab.';
+
+  @override
+  String get mailboxProtocol => 'So wird das Postfach erreicht';
+
+  @override
+  String get mailboxImap => 'IMAP';
+
+  @override
+  String get mailboxPop3 => 'POP3';
+
+  @override
+  String get mailboxPop3Deletes =>
+      'Jede abgeholte Mail wird aus dem Postfach gelöscht, sobald ihre Notiz gespeichert ist.';
+
+  @override
+  String get mailboxAfterFetch => 'Nach dem Abholen';
+
+  @override
+  String get mailboxAfterMove => 'In „Old Brain Fix“ verschieben';
+
+  @override
+  String get mailboxAfterDelete => 'Löschen';
 
   @override
   String get mailboxHost => 'Server';

@@ -399,9 +399,11 @@
   Jede E-Mail, die die App abholt, nennt sie eine <a href="../reference/glossary.html#mail">Mail</a>.
 </p>
 <p>
-  Die Seite Postfach fragt nach <strong>Server</strong>, <strong>Port</strong>,
-  <strong>Benutzername</strong> und <strong>Passwort</strong>. Dein Anbieter nennt den Server für IMAP,
-  den Weg, auf dem Mailprogramme Mails abholen. Der Port ist 993, außer dein Anbieter sagt etwas anderes.
+  Die Seite Postfach fragt zuerst, wie das Postfach erreicht wird: <strong>IMAP</strong> oder
+  <strong>POP3</strong>, die beiden Wege, auf denen Mailprogramme Mails abholen. Dann fragt sie nach
+  <strong>Server</strong>, <strong>Port</strong>, <strong>Benutzername</strong> und
+  <strong>Passwort</strong>. Dein Anbieter nennt den Server. Der Port ist 993 für IMAP und 995 für POP3,
+  außer dein Anbieter sagt etwas anderes.
   Wo dein Anbieter App-Passwörter anbietet, nimm eines; das sagt auch die Seite. <strong>Speichern</strong>
   behält die Einrichtung, und die Seite sagt „Gespeichert.“ Ist ein Passwort gespeichert, bleibt das Feld
   leer: „Ein Passwort ist gespeichert. Lass das Feld leer, um es zu behalten.“
@@ -413,9 +415,12 @@
 <p>
   Jede Mail wird eine Notiz im Bereich „Mail“, der mit der ersten angelegt wird. Die erste Zeile der Notiz
   ist der Betreff, dann kommt eine Zeile „From:“ mit dem Absender, dann der Text der Mail. Ihre Bilder
-  werden die Fotos der Notiz, ihre anderen Dateien Anhänge. Im Postfach wandert die Mail danach in den
-  Ordner „Old Brain Fix“, der beim ersten Abholen angelegt wird; gelöscht wird nichts. Jede Mail wird
-  einmal genommen: Eine Notiz, die du wegwirfst, kommt nicht wieder.
+  werden die Fotos der Notiz, ihre anderen Dateien Anhänge. Über IMAP wandert die Mail danach in den
+  Ordner „Old Brain Fix“ des Postfachs, der beim ersten Abholen angelegt wird; gelöscht wird nichts. Steht
+  <strong>Nach dem Abholen</strong> auf <strong>Löschen</strong>, wird jede Mail stattdessen aus dem
+  Postfach gelöscht, sobald ihre Notiz gespeichert ist. POP3 kennt keine Ordner: Über POP3 wird jede Mail
+  immer gelöscht, sobald ihre Notiz gespeichert ist. Jede Mail wird einmal genommen: Eine Notiz, die du
+  wegwirfst, kommt nicht wieder.
 </p>
 <p>
   Auf dem Handy holt die App ab, wenn sie öffnet und wenn du zu ihr zurückkommst, und ab und zu im
@@ -450,13 +455,16 @@ From: Anna Schmidt &lt;anna@example.org&gt;
 
 (der Text der weitergeleiteten E-Mail)</code></pre>
 <p>
-  In deinem Mailprogramm liegt die weitergeleitete E-Mail jetzt im Ordner „Old Brain Fix“.
+  In deinem Mailprogramm liegt die weitergeleitete E-Mail jetzt im Ordner „Old Brain Fix“, oder sie ist
+  über POP3 oder mit Löschen aus dem Postfach verschwunden.
 </p>
 <h3>Technische Details</h3>
 <ul>
-  <li>IMAP über TLS, Port 993 als Vorgabe. Das Zertifikat des Servers wird gegen seinen Namen geprüft; es gibt keinen Schalter, der die Prüfung auslässt. Kein Server des Entwicklers ist beteiligt.</li>
-  <li>Die App sucht den Ordner „Old Brain Fix“ oben oder direkt unter dem Posteingang und legt ihn an, wenn es keinen gibt. Eine Mail wird mit <code>UID MOVE</code> verschoben. Wo der Server kein MOVE kennt, wird sie kopiert, als gelöscht markiert und nur über ihre UID entfernt. Ein bloßes <code>EXPUNGE</code> wird nie gesendet.</li>
+  <li>IMAP über TLS, Port 993 als Vorgabe, oder POP3 über TLS, Port 995 als Vorgabe. Das Zertifikat des Servers wird gegen seinen Namen geprüft; es gibt keinen Schalter, der die Prüfung auslässt. Kein Server des Entwicklers ist beteiligt.</li>
+  <li>Über IMAP mit Verschieben sucht die App den Ordner „Old Brain Fix“ oben oder direkt unter dem Posteingang und legt ihn an, wenn es keinen gibt. Eine Mail wird mit <code>UID MOVE</code> verschoben. Wo der Server kein MOVE kennt, wird sie kopiert, als gelöscht markiert und nur über ihre UID entfernt. Ein bloßes <code>EXPUNGE</code> wird nie gesendet.</li>
   <li>Mails werden mit <code>BODY.PEEK[]</code> geholt, also nicht als gelesen markiert. Jede wandert erst, nachdem ihre Notiz geschrieben ist. Die ältesten kommen zuerst.</li>
+  <li>Über IMAP mit Löschen wird eine Mail, nachdem ihre Notiz geschrieben ist, als gelöscht markiert und nur über ihre UID entfernt; kein Ordner wird angelegt.</li>
+  <li>Über POP3 sendet die App <code>USER</code>, <code>PASS</code>, <code>LIST</code>, <code>RETR</code> und <code>DELE</code>. <code>DELE</code> folgt jeder geschriebenen Notiz, und der Server löscht die Mails erst, wenn die Sitzung mit <code>QUIT</code> endet; ein abgebrochenes Abholen verliert also nichts.</li>
   <li>Eine HTML-Mail wird formatierter Text, ihr Betreff eine Überschrift. Nichts darin wird ausgeführt, abgerufen oder geladen. Ohne HTML wird der schlichte Text genommen.</li>
   <li>Ein Text über 50.000 Zeichen wird gekürzt, und die ganze Mail hängt dann als <code>mail.eml</code> an.</li>
   <li>JPEG-, PNG-, GIF- und WebP-Bilder werden Fotos; jeder andere Teil hängt als Datei an.</li>

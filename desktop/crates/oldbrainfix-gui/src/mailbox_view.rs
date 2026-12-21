@@ -1,8 +1,9 @@
 //! The Mailbox page on the desktop (obf-1323, ADR 0089), as the phone's
 //! `mailbox_screen.dart`, from File ▸ Import…'s "Mail" and the Area
-//! "Mail"'s ⋮ ▸ More… ▸ "Mailbox…": the server, port, username and
-//! password of the Mailbox Mails are forwarded to, set up for all of the
-//! user's own Devices; Save and Fetch now, which saves first what was
+//! "Mail"'s ⋮ ▸ More… ▸ "Mailbox…": IMAP or POP3 (obf-1372), the server,
+//! port, username and password of the Mailbox Mails are forwarded to, and
+//! for IMAP whether a Mail fetched moves into "Old Brain Fix" or is
+//! deleted, set up for all of the user's own Devices; Save and Fetch now, which saves first what was
 //! typed; how far a fetch is, and what the last one came to in plain
 //! words, each problem a sentence; Remove, which asks once. The password
 //! is never shown, nor read back into its field: the page only says that
@@ -11,7 +12,7 @@
 use std::fmt;
 
 use egui::{Id, RichText, Ui};
-use oldbrainfix_core::{MailFetchSummary, MailProblem, MailboxSetup};
+use oldbrainfix_core::{MailAfterFetch, MailFetchSummary, MailProblem, MailProtocol, MailboxSetup};
 
 use crate::app::name_field;
 use crate::l10n::L10n;
@@ -28,8 +29,13 @@ pub struct MailboxForm {
     pub port: String,
     pub username: String,
     pub password: String,
+    /// IMAP or POP3, and what follows a fetch over IMAP (obf-1372).
+    pub protocol: MailProtocol,
+    pub after: MailAfterFetch,
     /// The setup's server, port and username, without its password.
     pub setup: Option<(String, u16, String)>,
+    /// The setup's protocol and what follows a fetch.
+    pub setup_how: (MailProtocol, MailAfterFetch),
     pub kept: bool,
     pub refused: bool,
     pub saved: bool,
@@ -45,7 +51,10 @@ impl MailboxForm {
                 port: setup.port.to_string(),
                 username: setup.username.clone(),
                 password: String::new(),
+                protocol: setup.protocol,
+                after: setup.after_fetch,
                 setup: Some((setup.host.clone(), setup.port, setup.username.clone())),
+                setup_how: (setup.protocol, setup.after_fetch),
                 kept: setup.has_password(),
                 refused: false,
                 saved: false,
@@ -71,6 +80,7 @@ impl MailboxForm {
                 self.host.trim() != host.as_str()
                     || self.port.trim() != port.to_string()
                     || self.username.trim() != username.as_str()
+                    || (self.protocol, self.after) != self.setup_how
                     || !self.password.is_empty()
             }
         }
@@ -79,6 +89,15 @@ impl MailboxForm {
     /// The password typed, none for an empty field: the one kept stays.
     pub fn new_password(&self) -> Option<&str> {
         (!self.password.is_empty()).then_some(self.password.as_str())
+    }
+
+    /// IMAP or POP3 picked: the port follows where it still held the
+    /// other's.
+    pub fn pick_protocol(&mut self, picked: MailProtocol) {
+        if self.port.trim() == self.protocol.port().to_string() {
+            self.port = picked.port().to_string();
+        }
+        self.protocol = picked;
     }
 
     /// The port typed, as a number; none for anything else, which Save
@@ -147,6 +166,26 @@ pub fn page(
             ui.label(RichText::new(t.mailbox_intro()).color(text));
             ui.label(RichText::new(t.desk_mail_fetch_every()).color(weak));
             card(ui, tones, |ui| {
+                ui.label(RichText::new(t.mailbox_protocol()).strong().color(text));
+                let mut picked = form.protocol;
+                crate::alt_keys::radio_value(
+                    ui,
+                    &mut picked,
+                    MailProtocol::Imap,
+                    t.mailbox_imap(),
+                    text,
+                );
+                crate::alt_keys::radio_value(
+                    ui,
+                    &mut picked,
+                    MailProtocol::Pop3,
+                    t.mailbox_pop3(),
+                    text,
+                );
+                ui.label(RichText::new(t.mailbox_pop3_deletes()).small().color(weak));
+                if picked != form.protocol {
+                    form.pick_protocol(picked);
+                }
                 let host = (t.mailbox_host(), Some(t.mailbox_host_hint()));
                 field(ui, ("host", host), &mut form.host, false);
                 field(
@@ -166,6 +205,26 @@ pub fn page(
                     t.mailbox_password_help()
                 };
                 ui.label(RichText::new(said).small().color(weak));
+                if form.protocol == MailProtocol::Imap {
+                    ui.add_space(4.0);
+                    ui.label(RichText::new(t.mailbox_after_fetch()).strong().color(text));
+                    let move_into = t.mailbox_after_move();
+                    crate::alt_keys::radio_value(
+                        ui,
+                        &mut form.after,
+                        MailAfterFetch::Move,
+                        move_into,
+                        text,
+                    );
+                    let delete = t.mailbox_after_delete();
+                    crate::alt_keys::radio_value(
+                        ui,
+                        &mut form.after,
+                        MailAfterFetch::Delete,
+                        delete,
+                        text,
+                    );
+                }
                 if form.refused {
                     let error = ui.visuals().error_fg_color;
                     ui.label(RichText::new(t.mailbox_refused()).color(error));

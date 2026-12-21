@@ -12,7 +12,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - A home screen widget opens an Area, Topic or Note with one tap; one in a locked Area shows only "Locked". ([obf-1329](https://github.com/paxel/oldbrainfix/issues/660))
 - An Ask widget opens Ask with one tap, on Android and as a Capture widget choice and control on the iPhone. ([obf-1337](https://github.com/paxel/oldbrainfix/issues/673))
 - Longer Snooze choices in the Settings, up to 8 h, so a Routine put off until evening needs no snooze every hour. ([obf-1339](https://github.com/paxel/oldbrainfix/issues/675))
-- Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, fetched in the background and by Fetch now. ([obf-1323](https://github.com/paxel/oldbrainfix/issues/654))
+- Mails forwarded to your own IMAP or POP3 mailbox become Notes in the Area Mail, fetched in the background and by Fetch now. ([obf-1323](https://github.com/paxel/oldbrainfix/issues/654), [obf-1372](https://github.com/paxel/oldbrainfix/issues/708))
 - A Section's ⋮ in the Note editor deletes it to the trash, restorable for 30 days; a merged Note's also offers Undo Merge. ([obf-1349](https://github.com/paxel/oldbrainfix/issues/685))
 
 ### Changed

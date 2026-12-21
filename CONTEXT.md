@@ -110,7 +110,7 @@ An email the user forwarded to their Mailbox, which the app fetches into a Note 
 _Avoid_: email Note, message, Import (an Import reads files the user picks)
 
 **Mailbox**:
-The user's own IMAP mailbox that Mails are forwarded to and fetched from, by "Fetch now" and in the background (obf-1323, ADR 0089): its server, port, username and password, set up once for all of the user's own Devices and read only from what they wrote, the password kept for that server and username alone. The app connects over TLS with the certificate checked, and no server of the developer's is involved. The AI port reads its server, port and username and an AI Task sets them, reviewed; neither reads nor writes its password. German: Postfach.
+The user's own IMAP or POP3 mailbox (obf-1372) that Mails are forwarded to and fetched from, by "Fetch now" and in the background (obf-1323, ADR 0089): its server, port, username and password, set up once for all of the user's own Devices and read only from what they wrote, the password kept for that server and username alone. The app connects over TLS with the certificate checked, and no server of the developer's is involved. The AI port reads its server, port and username and an AI Task sets them, reviewed; neither reads nor writes its password. German: Postfach.
 _Avoid_: account (an Account is a household book), inbox (the Mailbox's folder the Mails come in), email address
 
 **Vault**:

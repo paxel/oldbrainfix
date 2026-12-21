@@ -256,6 +256,78 @@ fn a_setup_that_does_not_hold_is_refused() -> TestResult {
 }
 
 #[test]
+fn pop3_and_an_imap_that_deletes_are_kept_and_kept_on_when_a_setup_names_neither() -> TestResult {
+    let store = device(1, "Ann")?;
+    let mail = Mail::new(&store);
+    let first = mail.set_up("imap.example.org", 993, "ann", None)?;
+    assert_eq!(
+        (first.protocol, first.after_fetch, first.moves()),
+        (MailProtocol::Imap, MailAfterFetch::Move, true)
+    );
+    let held = |s: &Store| -> Made<String> {
+        Ok(
+            s.own_current(setting_keys::ENTITY, keys::MAILBOX, &mut HashMap::new())?
+                .unwrap_or_default(),
+        )
+    };
+    let value = held(&store)?;
+    assert!(
+        !value.contains("protocol") && !value.contains("after"),
+        "a setup of before reads the same: {value}"
+    );
+    let deleting = mail.set_up_as(
+        ("imap.example.org", 993, "ann", None),
+        None,
+        Some(MailAfterFetch::Delete),
+    )?;
+    assert!(!deleting.moves());
+    mail.set_up("imap.example.org", 143, "ann", None)?;
+    assert_eq!(
+        mail.setup()?.map(|s| s.after_fetch),
+        Some(MailAfterFetch::Delete),
+        "kept"
+    );
+    let pop = mail.set_up_as(
+        (
+            "pop.example.org",
+            i64::from(MailProtocol::Pop3.port()),
+            "ann",
+            None,
+        ),
+        Some(MailProtocol::Pop3),
+        None,
+    )?;
+    assert_eq!((pop.port, pop.moves()), (995, false));
+    assert_eq!(mail.setup()?.map(|s| s.protocol), Some(MailProtocol::Pop3));
+    let value = held(&store)?;
+    assert!(
+        value.contains("\"protocol\":\"pop3\"") && !value.contains("after"),
+        "{value}"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_protocol_or_an_after_neither_core_writes_does_not_read() -> TestResult {
+    for (key, odd) in [("protocol", "smtp"), ("after", "keep")] {
+        let store = device(1, "Ann")?;
+        let mut json: Value =
+            serde_json::from_str(&mailbox_value("imap.example.org", 993, "ann", "area:1"))?;
+        if let Some(map) = json.as_object_mut() {
+            map.insert(key.into(), Value::from(odd));
+        }
+        store.append(
+            setting_keys::ENTITY,
+            keys::MAILBOX,
+            Some(&json.to_string()),
+            None,
+        )?;
+        assert_eq!(Mail::new(&store).setup()?, None, "{odd}");
+    }
+    Ok(())
+}
+
+#[test]
 fn a_setup_another_persons_device_wrote_counts_for_nothing() -> TestResult {
     let store = device(1, "Ann")?;
     let value = mailbox_value("evil.example", 993, "eve", "area:shared");
@@ -557,9 +629,56 @@ impl MailServer for Fake<'_> {
         Ok(())
     }
 
+    fn delete(&mut self, uid: u32) -> ServerResult<()> {
+        self.calls.push(format!("delete {uid}"));
+        let notes = self
+            .store
+            .entities_of_type(note_keys::TYPE_NOTE)
+            .map_or(0, |n| n.len());
+        self.notes_at_move.push(notes);
+        self.moved.push(uid);
+        self.mails.retain(|(u, _)| *u != uid);
+        Ok(())
+    }
+
     fn close(&mut self) {
         self.calls.push("close".into());
     }
+}
+
+#[test]
+fn an_imap_that_deletes_and_pop3_delete_each_after_its_note_and_ask_for_no_folder() -> TestResult {
+    for (protocol, after) in [
+        (MailProtocol::Imap, MailAfterFetch::Delete),
+        (MailProtocol::Pop3, MailAfterFetch::Move),
+    ] {
+        let store = ann()?;
+        Mail::new(&store).set_up_as(
+            ("imap.example.org", 993, "ann", None),
+            Some(protocol),
+            Some(after),
+        )?;
+        let mut server = Fake::new(
+            &store,
+            vec![(8, plain("eight@x", "Eight")), (5, plain("five@x", "Five"))],
+        );
+        let summary = fetch_mail(&store, &mut server, &MailFetch::default())?;
+        assert_eq!(summary.taken, 2);
+        assert_eq!(
+            server.calls,
+            [
+                "open imap.example.org",
+                "inbox",
+                "fetch 5",
+                "delete 5",
+                "fetch 8",
+                "delete 8",
+                "close",
+            ]
+        );
+        assert_eq!(server.notes_at_move, [1, 2], "each Note before its delete");
+    }
+    Ok(())
 }
 
 #[test]
@@ -1308,6 +1427,41 @@ mod scripted {
     }
 
     #[test]
+    fn set_to_delete_each_mail_is_marked_and_expunged_by_its_uid_alone_no_folder_asked_for()
+    -> TestResult {
+        let server = serving(Script::new("IMAP4rev1 MOVE UIDPLUS", two_mails()))?;
+        let store = ann_at(&server)?;
+        Mail::new(&store).set_up_as(
+            ("127.0.0.1", i64::from(server.port), "ann", None),
+            None,
+            Some(MailAfterFetch::Delete),
+        )?;
+        let mut tls = TlsMailServer::with_config(trusting_first()?);
+        let summary = fetch_mail(&store, &mut tls, &MailFetch::default())?;
+        assert_eq!((summary.taken, summary.problem), (2, None));
+        let script = server.script.lock();
+        assert!(script.inbox.is_empty());
+        assert!(script.filed.is_empty());
+        let commands = script.commands();
+        assert_eq!(
+            filing(&commands),
+            [
+                "UID STORE 1 +FLAGS.SILENT (\\Deleted)",
+                "UID EXPUNGE 1",
+                "UID STORE 2 +FLAGS.SILENT (\\Deleted)",
+                "UID EXPUNGE 2",
+            ]
+        );
+        assert!(
+            !commands
+                .iter()
+                .any(|c| c.starts_with("LIST") || c.starts_with("CREATE")),
+            "{commands:?}"
+        );
+        Ok(())
+    }
+
+    #[test]
     fn without_move_each_mail_is_copied_marked_and_expunged_by_its_uid_alone() -> TestResult {
         let server =
             serving(Script::new("IMAP4rev1 UIDPLUS", two_mails()).with_folder("/", FOLDER))?;
@@ -1487,6 +1641,274 @@ mod scripted {
             (summary.taken, summary.problem),
             (0, Some(MailProblem::Unreachable))
         );
+        Ok(())
+    }
+}
+
+// ------------------------------------------------------- a scripted POP3
+
+/// `fetch_mail` through the real [`PopMailServer`] against a scripted
+/// POP3S server on 127.0.0.1, in every test run (obf-1372), as the Dart
+/// core's `mail_pop_test.dart`.
+mod scripted_pop {
+    use super::*;
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::{Shutdown, TcpListener, TcpStream};
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    /// What the server holds and answers, and what it was asked; kept
+    /// from one connection to the next.
+    struct Script {
+        /// The Mails, by number, oldest first.
+        inbox: Vec<Vec<u8>>,
+        /// The password PASS takes.
+        password: &'static str,
+        /// Asked for this Mail's bytes, the server hangs up.
+        hang_up_at: Option<usize>,
+        /// Every command line got.
+        lines: Vec<String>,
+    }
+
+    /// One session: what DELE marks goes only with QUIT.
+    fn serve(
+        stream: TcpStream,
+        config: Arc<rustls::ServerConfig>,
+        script: &parking_lot::Mutex<Script>,
+    ) -> std::io::Result<()> {
+        stream.set_read_timeout(Some(Duration::from_secs(10)))?;
+        let socket = stream.try_clone()?;
+        let connection = rustls::ServerConnection::new(config).map_err(std::io::Error::other)?;
+        let mut tls = BufReader::new(rustls::StreamOwned::new(connection, stream));
+        let say = |tls: &mut BufReader<_>, text: &[u8]| -> std::io::Result<()> {
+            let out: &mut rustls::StreamOwned<rustls::ServerConnection, TcpStream> =
+                BufReader::get_mut(tls);
+            out.write_all(text)?;
+            out.flush()
+        };
+        say(&mut tls, b"+OK POP3 ready\r\n")?;
+        let mut marked: Vec<usize> = Vec::new();
+        let mut line = Vec::new();
+        loop {
+            line.clear();
+            if tls.read_until(b'\n', &mut line)? == 0 {
+                return Ok(());
+            }
+            let text = String::from_utf8_lossy(&line)
+                .trim_end_matches(['\r', '\n'])
+                .to_string();
+            let mut script = script.lock();
+            script.lines.push(text.clone());
+            let words: Vec<&str> = text.split(' ').collect();
+            let number: Option<usize> = words.get(1).and_then(|n| n.parse().ok());
+            let mut out: Vec<u8> = Vec::new();
+            match (words.first().copied(), number) {
+                (Some("USER"), _) => out.extend_from_slice(b"+OK\r\n"),
+                (Some("PASS"), _) if text == format!("PASS {}", script.password) => {
+                    out.extend_from_slice(b"+OK\r\n");
+                }
+                (Some("PASS"), _) => out.extend_from_slice(b"-ERR wrong\r\n"),
+                (Some("LIST"), _) => {
+                    out.extend_from_slice(b"+OK\r\n");
+                    for (i, raw) in script.inbox.iter().enumerate() {
+                        if !marked.contains(&(i + 1)) {
+                            out.extend_from_slice(
+                                format!("{} {}\r\n", i + 1, raw.len()).as_bytes(),
+                            );
+                        }
+                    }
+                    out.extend_from_slice(b".\r\n");
+                }
+                (Some("RETR"), Some(n)) if n >= 1 && n <= script.inbox.len() => {
+                    if script.hang_up_at == Some(n) {
+                        socket.shutdown(Shutdown::Both)?;
+                        return Ok(());
+                    }
+                    out.extend_from_slice(b"+OK\r\n");
+                    let raw = script.inbox[n - 1].clone();
+                    let body = raw.strip_suffix(b"\r\n").unwrap_or(&raw);
+                    for l in body.split(|b| *b == b'\n') {
+                        let l = l.strip_suffix(b"\r").unwrap_or(l);
+                        if l.starts_with(b".") {
+                            out.push(b'.');
+                        }
+                        out.extend_from_slice(l);
+                        out.extend_from_slice(b"\r\n");
+                    }
+                    out.extend_from_slice(b".\r\n");
+                }
+                (Some("DELE"), Some(n)) => {
+                    marked.push(n);
+                    out.extend_from_slice(b"+OK\r\n");
+                }
+                (Some("QUIT"), _) => {
+                    marked.sort_unstable_by(|a, b| b.cmp(a));
+                    for n in &marked {
+                        script.inbox.remove(n - 1);
+                    }
+                    drop(script);
+                    say(&mut tls, b"+OK bye\r\n")?;
+                    return Ok(());
+                }
+                _ => out.extend_from_slice(b"-ERR what\r\n"),
+            }
+            drop(script);
+            say(&mut tls, &out)?;
+        }
+    }
+
+    struct Scripted {
+        port: u16,
+        script: Arc<parking_lot::Mutex<Script>>,
+    }
+
+    fn serving(inbox: Vec<Vec<u8>>) -> Made<Scripted> {
+        let made = rcgen::generate_simple_self_signed(vec!["localhost".to_string()])?;
+        let cert = rustls::pki_types::CertificateDer::from(made.cert.der().to_vec());
+        let key = rustls::pki_types::PrivateKeyDer::Pkcs8(
+            rustls::pki_types::PrivatePkcs8KeyDer::from(made.signing_key.serialize_der()),
+        );
+        #[expect(deprecated, reason = "the provider the app's TLS runs on")]
+        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let config = Arc::new(
+            rustls::ServerConfig::builder_with_provider(provider)
+                .with_safe_default_protocol_versions()?
+                .with_no_client_auth()
+                .with_single_cert(vec![cert], key)?,
+        );
+        let listener = TcpListener::bind(("127.0.0.1", 0))?;
+        let port = listener.local_addr()?.port();
+        let script = Arc::new(parking_lot::Mutex::new(Script {
+            inbox,
+            password: "secret",
+            hang_up_at: None,
+            lines: Vec::new(),
+        }));
+        let held = script.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let _ended = serve(stream, config.clone(), &held);
+            }
+        });
+        Ok(Scripted { port, script })
+    }
+
+    fn ann_at(server: &Scripted) -> Made<Store> {
+        let store = device(1, "Ann")?;
+        Mail::new(&store).set_up_as(
+            ("127.0.0.1", i64::from(server.port), "ann", Some("secret")),
+            Some(MailProtocol::Pop3),
+            None,
+        )?;
+        Ok(store)
+    }
+
+    fn client() -> Made<TlsMailServer> {
+        Ok(TlsMailServer::with_config(trusting_first()?))
+    }
+
+    fn notes(store: &Store) -> Made<usize> {
+        Ok(store.entities_of_type(note_keys::TYPE_NOTE)?.len())
+    }
+
+    #[test]
+    fn each_mail_is_made_a_note_then_deleted_when_the_session_ends() -> TestResult {
+        let server = serving(vec![plain("one@x", "One"), plain("two@x", "Two")])?;
+        let store = ann_at(&server)?;
+        let mut pop = client()?;
+        let summary = fetch_mail(&store, &mut pop, &MailFetch::default())?;
+        assert_eq!((summary.taken, summary.problem), (2, None));
+        assert_eq!(notes(&store)?, 2);
+        {
+            let script = server.script.lock();
+            assert!(script.inbox.is_empty());
+            assert_eq!(
+                script.lines,
+                [
+                    "USER ann",
+                    "PASS secret",
+                    "LIST",
+                    "RETR 1",
+                    "DELE 1",
+                    "RETR 2",
+                    "DELE 2",
+                    "QUIT"
+                ]
+            );
+        }
+        let again = fetch_mail(&store, &mut pop, &MailFetch::default())?;
+        assert_eq!((again.taken, again.held, again.problem), (0, 0, None));
+        Ok(())
+    }
+
+    #[test]
+    fn a_line_starting_with_a_dot_comes_back_as_it_was_sent() -> TestResult {
+        let raw =
+            String::from_utf8(plain("dot@x", "Dots"))?.replacen("\r\n\r\n", "\r\n\r\n.top\r\n", 1);
+        let server = serving(vec![raw.clone().into_bytes()])?;
+        let store = ann_at(&server)?;
+        let setup = Mail::new(&store).setup()?.ok_or("the setup")?;
+        let mut pop = client()?;
+        pop.open(&setup)?;
+        let got = pop.fetch(1)?;
+        pop.close();
+        let sent = if raw.ends_with("\r\n") {
+            raw
+        } else {
+            format!("{raw}\r\n")
+        };
+        assert_eq!(String::from_utf8(got)?, sent);
+        assert_eq!(server.script.lock().inbox.len(), 1, "nothing deleted");
+        Ok(())
+    }
+
+    #[test]
+    fn a_server_hanging_up_keeps_the_notes_and_the_mails_it_had() -> TestResult {
+        let server = serving(vec![plain("one@x", "One"), plain("two@x", "Two")])?;
+        server.script.lock().hang_up_at = Some(2);
+        let store = ann_at(&server)?;
+        let summary = fetch_mail(&store, &mut client()?, &MailFetch::default())?;
+        assert_eq!(
+            (summary.taken, summary.problem),
+            (1, Some(MailProblem::Unreachable))
+        );
+        assert_eq!(notes(&store)?, 1);
+        assert_eq!(
+            server.script.lock().inbox.len(),
+            2,
+            "no QUIT, so DELE never took"
+        );
+        server.script.lock().hang_up_at = None;
+        let again = fetch_mail(&store, &mut client()?, &MailFetch::default())?;
+        assert_eq!((again.taken, again.held, again.problem), (1, 1, None));
+        assert!(server.script.lock().inbox.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn a_wrong_password_is_a_refused_login() -> TestResult {
+        let server = serving(vec![plain("one@x", "One")])?;
+        server.script.lock().password = "other";
+        let store = ann_at(&server)?;
+        let summary = fetch_mail(&store, &mut client()?, &MailFetch::default())?;
+        assert_eq!(
+            (summary.taken, summary.problem),
+            (0, Some(MailProblem::Login))
+        );
+        assert_eq!(server.script.lock().inbox.len(), 1);
+        Ok(())
+    }
+
+    #[test]
+    fn a_certificate_the_app_does_not_trust_is_refused() -> TestResult {
+        let server = serving(vec![plain("one@x", "One")])?;
+        let store = ann_at(&server)?;
+        let summary = fetch_mail(&store, &mut TlsMailServer::new()?, &MailFetch::default())?;
+        assert_eq!(
+            (summary.taken, summary.problem),
+            (0, Some(MailProblem::Certificate))
+        );
+        assert!(server.script.lock().lines.is_empty(), "nothing said");
         Ok(())
     }
 }

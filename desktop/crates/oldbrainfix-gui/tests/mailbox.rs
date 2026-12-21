@@ -27,7 +27,8 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::mail::{MailFolder, MailOnServer, MailServerError, ServerResult};
 use oldbrainfix_core::{
-    Mail, MailFetch, MailProblem, MailServer, MailboxSetup, Notes, SigningKey, Store, fetch_mail,
+    Mail, MailAfterFetch, MailFetch, MailProblem, MailProtocol, MailServer, MailboxSetup, Notes,
+    SigningKey, Store, fetch_mail,
 };
 use oldbrainfix_gui::l10n::L10n;
 use oldbrainfix_gui::mail_fetch::{self, MailFetching, MailServerMaker};
@@ -157,6 +158,11 @@ impl MailServer for Fake {
     }
 
     fn move_to(&mut self, uid: u32, _folder: &str) -> ServerResult<()> {
+        self.0.inbox.lock().unwrap().retain(|(u, _)| *u != uid);
+        Ok(())
+    }
+
+    fn delete(&mut self, uid: u32) -> ServerResult<()> {
         self.0.inbox.lock().unwrap().retain(|(u, _)| *u != uid);
         Ok(())
     }
@@ -315,6 +321,41 @@ fn save_keeps_the_setup_and_the_password_never_shows() -> TestResult {
     harness.run();
     let setup = Mail::new(&store).setup()?.ok_or("not set up")?;
     assert_eq!(setup.password.as_deref(), Some(SECRET));
+    Ok(())
+}
+
+#[test]
+fn pop3_moves_the_port_and_imap_may_delete_what_it_fetched() -> TestResult {
+    let t = L10n::new("en");
+    let store = mem()?;
+    let mut app = App::new(store.clone(), "en");
+    app.open_mailbox();
+    let mut harness = window(app);
+    harness.run();
+    // IMAP first, moving, with its After fetching.
+    assert!(shows(&harness, t.mailbox_after_fetch()));
+    type_into(
+        &mut harness,
+        (Role::TextInput, t.mailbox_host()),
+        "mail.example.org",
+    )?;
+    type_into(&mut harness, (Role::TextInput, t.mailbox_username()), "ann")?;
+    harness.get_by_label(t.mailbox_after_delete()).click();
+    harness.run();
+    press(&mut harness, t.save())?;
+    let setup = Mail::new(&store).setup()?.ok_or("not set up")?;
+    assert_eq!(
+        (setup.protocol, setup.after_fetch, setup.port),
+        (MailProtocol::Imap, MailAfterFetch::Delete, 993)
+    );
+    // POP3: the port follows, and After fetching goes, as POP3 deletes.
+    harness.get_by_label(t.mailbox_pop3()).click();
+    harness.run();
+    assert_eq!(harness.state().mailbox_form().port, "995");
+    assert!(!shows(&harness, t.mailbox_after_fetch()));
+    press(&mut harness, t.save())?;
+    let setup = Mail::new(&store).setup()?.ok_or("not set up")?;
+    assert_eq!((setup.protocol, setup.port), (MailProtocol::Pop3, 995));
     Ok(())
 }
 

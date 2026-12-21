@@ -153,8 +153,9 @@ pub use imports::{
     ImportedLogin, ImportedNote, Imports,
 };
 pub use mail::{
-    ImapMailServer, Mail, MailFetch, MailFetchSummary, MailNote, MailProblem, MailServer,
-    MailServerError, MailboxSetup, fetch_mail,
+    ImapMailServer, Mail, MailAfterFetch, MailFetch, MailFetchSummary, MailNote, MailProblem,
+    MailProtocol, MailServer, MailServerError, MailboxSetup, PopMailServer, TlsMailServer,
+    fetch_mail,
 };
 pub use named_places::{Coordinates, NamedPlace, NamedPlaces};
 pub use note_history::{NoteChange, NoteChangeKind, NoteHistory};

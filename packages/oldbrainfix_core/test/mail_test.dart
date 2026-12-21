@@ -91,6 +91,14 @@ class FakeServer implements MailServer {
   }
 
   @override
+  Future<void> delete(int uid) async {
+    calls.add('delete $uid');
+    notesAtMove.add(store.entitiesOfType(NoteKeys.typeNote).length);
+    moved.add(uid);
+    mails.remove(uid);
+  }
+
+  @override
   Future<void> close() async => calls.add('close');
 }
 
@@ -292,6 +300,62 @@ void main() {
         ann.allEntries().where((e) => e.field == MailKeys.mailbox),
         isEmpty,
       );
+    });
+
+    test('POP3 and an IMAP that deletes are kept, and kept on '
+        'when a setup names neither (obf-1372)', () {
+      final mail = Mail(ann);
+      final first = mail.setUp(host: 'imap.example.org', username: 'ann');
+      expect(
+        (first.protocol, first.afterFetch, first.moves),
+        (MailProtocol.imap, MailAfterFetch.move, true),
+      );
+      expect(
+        ann.currentByOwn(PersonSettingKeys.entity, MailKeys.mailbox),
+        isNot(anyOf(contains('protocol'), contains('after'))),
+        reason: 'a setup of before reads the same',
+      );
+      final deleting = mail.setUp(
+        host: 'imap.example.org',
+        username: 'ann',
+        afterFetch: MailAfterFetch.delete,
+      );
+      expect(deleting.moves, isFalse);
+      expect(mail.setup?.afterFetch, MailAfterFetch.delete);
+      mail.setUp(host: 'imap.example.org', username: 'ann', port: 143);
+      expect(mail.setup?.afterFetch, MailAfterFetch.delete, reason: 'kept');
+      final pop = mail.setUp(
+        host: 'pop.example.org',
+        port: MailProtocol.pop3.port,
+        username: 'ann',
+        protocol: MailProtocol.pop3,
+      );
+      expect((pop.port, pop.moves), (995, false));
+      expect(mail.setup?.protocol, MailProtocol.pop3);
+      expect(
+        ann.currentByOwn(PersonSettingKeys.entity, MailKeys.mailbox),
+        allOf(contains('"protocol":"pop3"'), isNot(contains('after'))),
+      );
+    });
+
+    test('a protocol or an after neither core writes does not read', () {
+      for (final odd in ['{"protocol":"smtp"}', '{"after":"keep"}']) {
+        final json = jsonDecode(
+          Mail.mailboxValue(
+            host: 'imap.example.org',
+            port: 993,
+            username: 'ann',
+            area: 'area:1',
+          ),
+        ) as Map<String, Object?>;
+        json.addAll(jsonDecode(odd) as Map<String, Object?>);
+        ann.append(
+          PersonSettingKeys.entity,
+          MailKeys.mailbox,
+          jsonEncode(json),
+        );
+        expect(Mail(ann).setup, isNull, reason: odd);
+      }
     });
 
     test('one another person\'s Device wrote counts for nothing', () {
@@ -500,6 +564,39 @@ void main() {
       ]);
       expect(server.notesAtMove, [1, 2], reason: 'each Note before its move');
       expect(told, [(0, 2), (1, 2), (2, 2)]);
+    });
+
+    test('an IMAP that deletes, and POP3, delete each after its Note '
+        'and ask for no folder (obf-1372)', () async {
+      for (final (protocol, after) in [
+        (MailProtocol.imap, MailAfterFetch.delete),
+        (MailProtocol.pop3, MailAfterFetch.move),
+      ]) {
+        final had = Mail(ann).setup;
+        Mail(ann).setUp(
+          host: had?.host ?? '',
+          port: had?.port ?? 993,
+          username: had?.username ?? '',
+          protocol: protocol,
+          afterFetch: after,
+        );
+        final server = FakeServer(ann, {
+          8: plain('eight-$protocol@x', 'Eight'),
+          5: plain('five-$protocol@x', 'Five'),
+        });
+        final summary = await fetchMail(ann, server);
+        expect(summary.taken, 2);
+        expect(server.calls, [
+          'open imap.example.org',
+          'inbox',
+          'fetch 5',
+          'delete 5',
+          'fetch 8',
+          'delete 8',
+          'close',
+        ]);
+        expect(server.notesAtMove.last - server.notesAtMove.first, 1);
+      }
     });
 
     test('moves a Mail held already too', () async {

@@ -71,6 +71,10 @@ void main() {
     tearDown(() => fetcher.dispose());
 
     Future<void> open(WidgetTester tester) async {
+      // Tall enough for the whole page, its choices of obf-1372 too.
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
           // A new page each time, read from the store anew.
@@ -119,6 +123,35 @@ void main() {
       await tap(tester, key('mailbox-save'));
       expect(Mail(store).setup?.port, 143);
       expect(Mail(store).setup?.password, 'secret-123');
+    });
+
+    testWidgets('POP3 moves the port, and IMAP may delete what it fetched '
+        '(obf-1372)', (tester) async {
+      await open(tester);
+      expect(key('mailbox-after'), findsOneWidget);
+      await tester.enterText(key('mailbox-host'), 'mail.example.org');
+      await tester.enterText(key('mailbox-username'), 'anna@example.org');
+      await tap(tester, key('mailbox-after-delete'));
+      await tap(tester, key('mailbox-save'));
+      var setup = Mail(store).setup;
+      expect(
+        (setup?.protocol, setup?.afterFetch, setup?.port),
+        (MailProtocol.imap, MailAfterFetch.delete, 993),
+      );
+
+      // POP3: the port follows, and After fetching goes, as POP3 deletes.
+      await tap(tester, key('mailbox-pop3'));
+      expect(typed(tester, 'mailbox-port'), '995');
+      expect(key('mailbox-after'), findsNothing);
+      expect(find.text(en.mailboxPop3Deletes), findsOneWidget);
+      await tap(tester, key('mailbox-save'));
+      setup = Mail(store).setup;
+      expect((setup?.protocol, setup?.port), (MailProtocol.pop3, 995));
+
+      // Opened again, as saved.
+      await open(tester);
+      expect(key('mailbox-after'), findsNothing);
+      expect(typed(tester, 'mailbox-port'), '995');
     });
 
     testWidgets('Save refuses an empty server and a port out of range, '
@@ -348,6 +381,10 @@ void main() {
 
     testWidgets('Mail on the Imports opens the Mailbox page with Fetch '
         'now', (tester) async {
+      // Tall enough for the whole page, its choices of obf-1372 too.
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await start(tester);
       await openImports(tester);
       await tap(tester, key('importMail'));

@@ -136,6 +136,16 @@ class ImapMailServer implements MailServer {
   });
 
   @override
+  Future<void> delete(int uid) => _guard(() async {
+    final client = _open;
+    final one = MessageSequence.fromIds([uid], isUid: true);
+    await client.uidMarkDeleted(one, silent: true);
+    // Only this Mail, as [moveTo]: without UIDPLUS it stays marked, and
+    // the inbox's search leaves it out.
+    if (_uidPlus) await client.uidExpunge(one);
+  });
+
+  @override
   Future<void> close() async {
     final client = _client;
     _client = null;

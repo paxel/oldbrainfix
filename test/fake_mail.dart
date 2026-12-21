@@ -66,5 +66,11 @@ class FakeMailServer implements MailServer {
   }
 
   @override
+  Future<void> delete(int uid) async {
+    moved.add(uid);
+    mails.remove(uid);
+  }
+
+  @override
   Future<void> close() async {}
 }

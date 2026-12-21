@@ -19,8 +19,10 @@ import 'text_format.dart';
 /// (obf-1323, ADR 0089).
 abstract final class MailKeys {
   /// On [PersonSettingKeys.entity]: the mailbox's setup without its
-  /// password, JSON `{"area","host","port","username"}`; null once
-  /// cleared. Only what the user's own Devices wrote counts.
+  /// password, JSON `{"area","host","port","username"}`, with
+  /// `"protocol":"pop3"` for POP3 and `"after":"delete"` for an IMAP one
+  /// that deletes what it fetched (obf-1372); null once cleared. Only
+  /// what the user's own Devices wrote counts.
   static const mailbox = 'mailbox';
 
   /// On [PersonSettingKeys.entity]: the password, JSON
@@ -42,7 +44,24 @@ abstract final class MailKeys {
 
   /// The port of IMAP over TLS.
   static const imapsPort = 993;
+
+  /// The port of POP3 over TLS (obf-1372).
+  static const pop3sPort = 995;
 }
+
+/// How the mailbox is reached (obf-1372): IMAP or POP3, each over TLS.
+enum MailProtocol {
+  imap,
+  pop3;
+
+  /// The port it has over TLS, unless the mailbox says another.
+  int get port => this == imap ? MailKeys.imapsPort : MailKeys.pop3sPort;
+}
+
+/// What becomes of a Mail fetched over IMAP once its Note is stored
+/// (obf-1372): moved into the folder "Old Brain Fix", or deleted. POP3
+/// always deletes it.
+enum MailAfterFetch { move, delete }
 
 /// The mailbox a person forwards Mails to (obf-1323): its server, port and
 /// username, the Area the Mails go into, and its password when one is
@@ -58,20 +77,34 @@ class MailboxSetup {
   final String area;
   final String? password;
 
+  /// IMAP or POP3 (obf-1372).
+  final MailProtocol protocol;
+
+  /// What becomes of a Mail fetched over IMAP; POP3 always deletes it.
+  final MailAfterFetch afterFetch;
+
   const MailboxSetup({
     required this.host,
     required this.port,
     required this.username,
     required this.area,
     this.password,
+    this.protocol = MailProtocol.imap,
+    this.afterFetch = MailAfterFetch.move,
   });
 
   /// Whether a password is kept, so the mailbox can be fetched from.
   bool get hasPassword => (password ?? '').isNotEmpty;
 
+  /// Whether a Mail fetched moves into the folder "Old Brain Fix": only
+  /// over IMAP set to move; else it is deleted.
+  bool get moves =>
+      protocol == MailProtocol.imap && afterFetch == MailAfterFetch.move;
+
   @override
   String toString() =>
-      'MailboxSetup($username@$host:$port, $area, '
+      'MailboxSetup(${protocol.name} $username@$host:$port, $area, '
+      '${moves ? 'move' : 'delete'}, '
       '${hasPassword ? 'password kept' : 'no password'})';
 }
 
@@ -452,10 +485,12 @@ class Mail {
       json['username'],
       json['area'],
     );
+    final how = _how(json);
     if (host is! String ||
         port is! int ||
         username is! String ||
         area is! String ||
+        how == null ||
         _refused(host, port, username) != null ||
         !area.startsWith('area:')) {
       return null;
@@ -479,6 +514,8 @@ class Mail {
               kept?['username'] == username
           ? password
           : null,
+      protocol: how.$1,
+      afterFetch: how.$2,
     );
   }
 
@@ -486,15 +523,18 @@ class Mail {
   /// [username] with their blanks at the ends trimmed, [port] from 1 to
   /// 65535. A [password] given is kept for that host and username; none
   /// keeps the one there, which counts only while the host and username
-  /// stay. The Area keeps its id; the first setup chooses one. What is
-  /// there already writes nothing. Throws [ArgumentError] for an empty
-  /// host or username, a host with blanks, a port out of range, or a
-  /// line break in any of them or the password.
+  /// stay. [protocol] and [afterFetch] none keep what the setup has, IMAP
+  /// moving for a first one (obf-1372). The Area keeps its id; the first
+  /// setup chooses one. What is there already writes nothing. Throws
+  /// [ArgumentError] for an empty host or username, a host with blanks, a
+  /// port out of range, or a line break in any of them or the password.
   MailboxSetup setUp({
     required String host,
     int port = MailKeys.imapsPort,
     required String username,
     String? password,
+    MailProtocol? protocol,
+    MailAfterFetch? afterFetch,
   }) {
     final h = host.trim();
     final u = username.trim();
@@ -512,7 +552,16 @@ class Mail {
             ? had.password
             : null);
     final area = had?.area ?? 'area:${Store.newId()}';
-    final value = mailboxValue(host: h, port: port, username: u, area: area);
+    final how = protocol ?? had?.protocol ?? MailProtocol.imap;
+    final after = afterFetch ?? had?.afterFetch ?? MailAfterFetch.move;
+    final value = mailboxValue(
+      host: h,
+      port: port,
+      username: u,
+      area: area,
+      protocol: how,
+      afterFetch: after,
+    );
     store.batch(() {
       if (store.currentByOwn(PersonSettingKeys.entity, MailKeys.mailbox) !=
           value) {
@@ -545,6 +594,8 @@ class Mail {
       username: u,
       area: area,
       password: keptPassword,
+      protocol: how,
+      afterFetch: after,
     );
   }
 
@@ -570,6 +621,7 @@ class Mail {
         port is! int ||
         username is! String ||
         area is! String ||
+        _how(json) == null ||
         _refused(host, port, username) != null ||
         !area.startsWith('area:')) {
       return false;
@@ -592,18 +644,42 @@ class Mail {
     });
   }
 
-  /// The value of [MailKeys.mailbox] for a setup, its keys sorted.
+  /// The value of [MailKeys.mailbox] for a setup, its keys sorted: the
+  /// protocol only for POP3, and what follows a fetch only for an IMAP
+  /// one that deletes, so a setup of before reads the same (obf-1372).
   static String mailboxValue({
     required String host,
     required int port,
     required String username,
     required String area,
+    MailProtocol protocol = MailProtocol.imap,
+    MailAfterFetch afterFetch = MailAfterFetch.move,
   }) => jsonEncode({
+    if (protocol == MailProtocol.imap && afterFetch == MailAfterFetch.delete)
+      'after': 'delete',
     'area': area,
     'host': host,
     'port': port,
+    if (protocol == MailProtocol.pop3) 'protocol': 'pop3',
     'username': username,
   });
+
+  /// The protocol and what follows a fetch [json] names: IMAP moving
+  /// where it names none; null for a value neither core writes.
+  static (MailProtocol, MailAfterFetch)? _how(Map<String, Object?> json) {
+    final protocol = switch (json['protocol']) {
+      null || 'imap' => MailProtocol.imap,
+      'pop3' => MailProtocol.pop3,
+      _ => null,
+    };
+    final after = switch (json['after']) {
+      null || 'move' => MailAfterFetch.move,
+      'delete' => MailAfterFetch.delete,
+      _ => null,
+    };
+    if (protocol == null || after == null) return null;
+    return (protocol, after);
+  }
 
   /// The id of the Note a Mail of [key] makes when filed into [area]: the
   /// same on every own Device, so two that take it before they meet
@@ -816,9 +892,9 @@ class MailServerError implements Exception {
   String toString() => 'MailServerError(${problem.name}: $message)';
 }
 
-/// A mailbox on a server, as [fetchMail] uses it (ADR 0089): IMAP in the
-/// apps ([ImapMailServer]), a fake in tests. Every call but [close] may
-/// throw [MailServerError].
+/// A mailbox on a server, as [fetchMail] uses it (ADR 0089): IMAP or POP3
+/// in the apps ([TlsMailServer]), a fake in tests. Every call but [close]
+/// may throw [MailServerError].
 abstract class MailServer {
   /// Connects to the server of [setup] and logs in.
   Future<void> open(MailboxSetup setup);
@@ -839,6 +915,11 @@ abstract class MailServer {
   /// has it, else a copy and the Mail marked deleted, expunged by its UID
   /// alone where the server can, never the whole inbox.
   Future<void> moveTo(int uid, String folder);
+
+  /// Deletes the inbox's Mail [uid] alone (obf-1372): over IMAP it is
+  /// marked deleted and expunged by its UID where the server can; over
+  /// POP3 it goes when the session ends with [close].
+  Future<void> delete(int uid);
 
   /// Logs out and closes the connection; never throws.
   Future<void> close();
@@ -932,9 +1013,10 @@ class MailFetchSummary {
 
 /// Fetches the Mails of the person's mailbox into Notes (obf-1323, ADR
 /// 0089): opens [server] with the setup, makes the folder "Old Brain Fix"
-/// when there is none, then takes the inbox's Mails, oldest first, at
-/// most [maxMails] of them; each Note is written before its Mail moves
-/// into that folder, and a Mail held already moves too. A Mail of more
+/// when there is none and Mails move there, then takes the inbox's
+/// Mails, oldest first, at most [maxMails] of them; each Note is written
+/// before its Mail moves into that folder, or is deleted where the setup
+/// says so or it is POP3 (obf-1372), and a Mail held already goes too. A Mail of more
 /// than [maxBytes] is not fetched and stays, as does one that does not
 /// read. [stop] is asked, and [deadline] read against the store's clock,
 /// before each Mail; [progress] hears how far it is. A problem of the
@@ -961,9 +1043,9 @@ Future<MailFetchSummary> fetchMail(
   MailProblem? problem;
   try {
     await server.open(setup);
-    final listed = await server.folders();
+    final listed = setup.moves ? await server.folders() : <MailFolder>[];
     var folder = mailFolderIn(listed);
-    if (folder == null) {
+    if (setup.moves && folder == null) {
       MailServerError? refused;
       for (final name in mailFolderNames(listed)) {
         try {
@@ -1010,7 +1092,11 @@ Future<MailFetchSummary> fetchMail(
             failed++;
         }
         if (done.result != MailTakeResult.unreadable) {
-          await server.moveTo(m.uid, folder);
+          if (folder != null) {
+            await server.moveTo(m.uid, folder);
+          } else {
+            await server.delete(m.uid);
+          }
         }
       }
       progress?.call(i + 1, run.length);

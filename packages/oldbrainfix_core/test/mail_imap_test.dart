@@ -399,6 +399,39 @@ void main() {
     },
   );
 
+  test('set to delete, each Mail is marked and expunged by its UID alone, '
+      'no folder asked for (obf-1372)', () async {
+    final imap = await serving(
+      ScriptedImap('IMAP4rev1 MOVE UIDPLUS', twoMails()),
+    );
+    Mail(ann).setUp(
+      host: '127.0.0.1',
+      port: imap.port,
+      username: 'ann',
+      afterFetch: MailAfterFetch.delete,
+    );
+    final summary = await fetchMail(
+      ann,
+      TlsMailServer(
+        trust: (c) => base64.encode(c.der) == base64.encode(testCertDer),
+        timeout: const Duration(seconds: 5),
+      ),
+    );
+    expect((summary.taken, summary.problem), (2, null));
+    expect(imap.inbox, isEmpty);
+    expect(imap.filed, isEmpty);
+    expect(filing(imap.commands), [
+      r'UID STORE 1 +FLAGS.SILENT (\Deleted)',
+      'UID EXPUNGE 1',
+      r'UID STORE 2 +FLAGS.SILENT (\Deleted)',
+      'UID EXPUNGE 2',
+    ]);
+    expect(
+      imap.commands.where((c) => c == 'LIST "" "*"' || c.startsWith('CREATE')),
+      isEmpty,
+    );
+  });
+
   test('without MOVE or UIDPLUS each Mail stays marked deleted', () async {
     final imap = await serving(
       ScriptedImap('IMAP4rev1', twoMails())..folders.add(('/', folderName)),

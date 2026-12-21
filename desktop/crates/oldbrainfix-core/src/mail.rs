@@ -25,8 +25,10 @@ use crate::text_boxes;
 use crate::text_format::{self, MARKDOWN, PLAIN, StoredText, VERSION};
 
 mod imap_server;
+mod pop_server;
 
 pub use imap_server::ImapMailServer;
+pub use pop_server::{PopMailServer, TlsMailServer};
 
 #[cfg(test)]
 mod tests;
@@ -35,8 +37,10 @@ mod tests;
 /// Dart core's `MailKeys`.
 pub mod keys {
     /// On the person's settings: the mailbox's setup without its
-    /// password, JSON `{"area","host","port","username"}`; null once
-    /// cleared. Only what the user's own Devices wrote counts.
+    /// password, JSON `{"area","host","port","username"}`, with
+    /// `"protocol":"pop3"` for POP3 and `"after":"delete"` for an IMAP
+    /// one that deletes what it fetched (obf-1372); null once cleared.
+    /// Only what the user's own Devices wrote counts.
     pub const MAILBOX: &str = "mailbox";
     /// On the person's settings: the password, JSON
     /// `{"host","password","username"}`; it counts only for the host and
@@ -52,6 +56,37 @@ pub mod keys {
     pub const AREA_NAME: &str = "Mail";
     /// The port of IMAP over TLS.
     pub const IMAPS_PORT: u16 = 993;
+    /// The port of POP3 over TLS (obf-1372).
+    pub const POP3S_PORT: u16 = 995;
+}
+
+/// How the mailbox is reached (obf-1372): IMAP or POP3, each over TLS,
+/// as the Dart core's `MailProtocol`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum MailProtocol {
+    #[default]
+    Imap,
+    Pop3,
+}
+
+impl MailProtocol {
+    /// The port it has over TLS, unless the mailbox says another.
+    pub fn port(self) -> u16 {
+        match self {
+            MailProtocol::Imap => keys::IMAPS_PORT,
+            MailProtocol::Pop3 => keys::POP3S_PORT,
+        }
+    }
+}
+
+/// What becomes of a Mail fetched over IMAP once its Note is stored
+/// (obf-1372), as the Dart core's `MailAfterFetch`: moved into the
+/// folder "Old Brain Fix", or deleted. POP3 always deletes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum MailAfterFetch {
+    #[default]
+    Move,
+    Delete,
 }
 
 /// The most characters of a body kept: well below a Note's text of
@@ -87,6 +122,10 @@ pub struct MailboxSetup {
     /// so every own Device files into the same one.
     pub area: String,
     pub password: Option<String>,
+    /// IMAP or POP3 (obf-1372).
+    pub protocol: MailProtocol,
+    /// What becomes of a Mail fetched over IMAP; POP3 always deletes it.
+    pub after_fetch: MailAfterFetch,
 }
 
 impl MailboxSetup {
@@ -94,17 +133,28 @@ impl MailboxSetup {
     pub fn has_password(&self) -> bool {
         self.password.as_deref().is_some_and(|p| !p.is_empty())
     }
+
+    /// Whether a Mail fetched moves into the folder "Old Brain Fix": only
+    /// over IMAP set to move; else it is deleted.
+    pub fn moves(&self) -> bool {
+        self.protocol == MailProtocol::Imap && self.after_fetch == MailAfterFetch::Move
+    }
 }
 
 impl fmt::Debug for MailboxSetup {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "MailboxSetup({}@{}:{}, {}, {})",
+            "MailboxSetup({} {}@{}:{}, {}, {}, {})",
+            match self.protocol {
+                MailProtocol::Imap => "imap",
+                MailProtocol::Pop3 => "pop3",
+            },
             self.username,
             self.host,
             self.port,
             self.area,
+            if self.moves() { "move" } else { "delete" },
             if self.has_password() {
                 "password kept"
             } else {
@@ -415,16 +465,62 @@ pub struct MailTaken {
     pub note_id: Option<String>,
 }
 
-/// The value of [`keys::MAILBOX`] for a setup, its keys sorted.
+/// The value of [`keys::MAILBOX`] for an IMAP setup that moves, its
+/// keys sorted.
 pub fn mailbox_value(host: &str, port: u16, username: &str, area: &str) -> String {
+    mailbox_value_as(
+        (host, port, username, area),
+        MailProtocol::Imap,
+        MailAfterFetch::Move,
+    )
+}
+
+/// The value of [`keys::MAILBOX`] for a setup, its keys sorted, as the
+/// Dart core's `mailboxValue`: the protocol only for POP3, and what
+/// follows a fetch only for an IMAP one that deletes, so a setup of
+/// before reads the same (obf-1372).
+pub fn mailbox_value_as(
+    (host, port, username, area): (&str, u16, &str, &str),
+    protocol: MailProtocol,
+    after: MailAfterFetch,
+) -> String {
     let mut value = json!({
         "area": area,
         "host": host,
         "port": port,
         "username": username,
     });
+    if let Some(map) = value.as_object_mut() {
+        if protocol == MailProtocol::Pop3 {
+            map.insert("protocol".into(), json!("pop3"));
+        } else if after == MailAfterFetch::Delete {
+            map.insert("after".into(), json!("delete"));
+        }
+    }
     value.sort_all_objects();
     value.to_string()
+}
+
+/// The protocol and what follows a fetch `json` names: IMAP moving where
+/// it names none; none for a value neither core writes.
+fn how(json: &serde_json::Map<String, Value>) -> Option<(MailProtocol, MailAfterFetch)> {
+    let protocol = match json.get("protocol") {
+        None => MailProtocol::Imap,
+        Some(v) => match v.as_str()? {
+            "imap" => MailProtocol::Imap,
+            "pop3" => MailProtocol::Pop3,
+            _ => return None,
+        },
+    };
+    let after = match json.get("after") {
+        None => MailAfterFetch::Move,
+        Some(v) => match v.as_str()? {
+            "move" => MailAfterFetch::Move,
+            "delete" => MailAfterFetch::Delete,
+            _ => return None,
+        },
+    };
+    Some((protocol, after))
 }
 
 /// The id of the Note a Mail of `key` makes when filed into `area`: the
@@ -505,6 +601,9 @@ impl<'a> Mail<'a> {
         let Ok(port_number) = u16::try_from(port) else {
             return Ok(None);
         };
+        let Some((protocol, after_fetch)) = how(&json) else {
+            return Ok(None);
+        };
         if refused(host, port, username).is_some() || !area.starts_with("area:") {
             return Ok(None);
         }
@@ -525,6 +624,8 @@ impl<'a> Mail<'a> {
             username: username.to_string(),
             area: area.to_string(),
             password,
+            protocol,
+            after_fetch,
         }))
     }
 
@@ -543,6 +644,19 @@ impl<'a> Mail<'a> {
         username: &str,
         password: Option<&str>,
     ) -> Result<MailboxSetup> {
+        self.set_up_as((host, port, username, password), None, None)
+    }
+
+    /// As [`Mail::set_up`], also choosing IMAP or POP3 and what follows a
+    /// fetch over IMAP (obf-1372), as the Dart core's `setUp` with
+    /// `protocol` and `afterFetch`: none keeps what the setup has, IMAP
+    /// moving for a first one.
+    pub fn set_up_as(
+        &self,
+        (host, port, username, password): (&str, i64, &str, Option<&str>),
+        protocol: Option<MailProtocol>,
+        after: Option<MailAfterFetch>,
+    ) -> Result<MailboxSetup> {
         let h = host.trim();
         let u = username.trim();
         if let Some(why) = refused(h, port, u) {
@@ -560,11 +674,17 @@ impl<'a> Mail<'a> {
             (None, Some(had)) if had.host == h && had.username == u => had.password.clone(),
             (None, _) => None,
         };
+        let protocol = protocol
+            .or(had.as_ref().map(|h| h.protocol))
+            .unwrap_or_default();
+        let after_fetch = after
+            .or(had.as_ref().map(|h| h.after_fetch))
+            .unwrap_or_default();
         let area = match had {
             Some(had) => had.area,
             None => format!("area:{}", self.store.new_id()?),
         };
-        let value = mailbox_value(h, port, u, &area);
+        let value = mailbox_value_as((h, port, u, &area), protocol, after_fetch);
         let s = self.store;
         s.batch(|| {
             let held = s.own_current(setting_keys::ENTITY, keys::MAILBOX, &mut HashMap::new())?;
@@ -598,6 +718,8 @@ impl<'a> Mail<'a> {
             username: u.to_string(),
             area,
             password: kept_password,
+            protocol,
+            after_fetch,
         })
     }
 
@@ -627,7 +749,10 @@ impl<'a> Mail<'a> {
         ) else {
             return Ok(false);
         };
-        if refused(host, port, username).is_some() || !area.starts_with("area:") {
+        if how(&json).is_none()
+            || refused(host, port, username).is_some()
+            || !area.starts_with("area:")
+        {
             return Ok(false);
         }
         Ok(match self.setup()? {
@@ -851,8 +976,8 @@ impl std::error::Error for MailServerError {}
 /// What a [`MailServer`] gives back.
 pub type ServerResult<T> = std::result::Result<T, MailServerError>;
 
-/// A mailbox on a server, as [`fetch_mail`] uses it (ADR 0089): IMAP in
-/// the app ([`ImapMailServer`]), a fake in tests.
+/// A mailbox on a server, as [`fetch_mail`] uses it (ADR 0089): IMAP or
+/// POP3 in the app ([`TlsMailServer`]), a fake in tests.
 pub trait MailServer {
     /// Connects to the server of `setup` and logs in.
     fn open(&mut self, setup: &MailboxSetup) -> ServerResult<()>;
@@ -868,6 +993,10 @@ pub trait MailServer {
     /// server has it, else a copy and the Mail marked deleted, expunged
     /// by its UID alone where the server can, never the whole inbox.
     fn move_to(&mut self, uid: u32, folder: &str) -> ServerResult<()>;
+    /// Deletes the inbox's Mail `uid` alone (obf-1372): over IMAP it is
+    /// marked deleted and expunged by its UID where the server can; over
+    /// POP3 it goes when the session ends with `close`.
+    fn delete(&mut self, uid: u32) -> ServerResult<()>;
     /// Logs out and closes the connection; never fails.
     fn close(&mut self);
 }
@@ -1003,10 +1132,11 @@ impl From<MailServerError> for Broke {
 
 /// Fetches the Mails of the person's mailbox into Notes (ADR 0089), as
 /// the Dart core's `fetchMail`: opens `server` with the setup, makes the
-/// folder "Old Brain Fix" when there is none, then takes the inbox's
-/// Mails, oldest first, at most `run.max_mails` of them; each Note is
-/// written before its Mail moves into that folder, and a Mail held
-/// already moves too. A Mail of more than `run.max_bytes` is not fetched
+/// folder "Old Brain Fix" when there is none and Mails move there, then
+/// takes the inbox's Mails, oldest first, at most `run.max_mails` of
+/// them; each Note is written before its Mail moves into that folder, or
+/// is deleted where the setup says so or it is POP3 (obf-1372), and a
+/// Mail held already goes too. A Mail of more than `run.max_bytes` is not fetched
 /// and stays, as does one that does not read. `run.stop` is asked, and
 /// `run.deadline` read against the store's clock, before each Mail;
 /// `run.progress` hears how far it is. A problem of the server ends the
@@ -1060,9 +1190,14 @@ fn fetch_into(
 ) -> std::result::Result<(), Broke> {
     let mail = Mail::new(store);
     server.open(setup)?;
-    let listed = server.folders()?;
+    let listed = if setup.moves() {
+        server.folders()?
+    } else {
+        Vec::new()
+    };
     let folder = match mail_folder_in(&listed) {
-        Some(folder) => folder,
+        Some(folder) => Some(folder),
+        None if !setup.moves() => None,
         None => {
             let mut refused = None;
             let mut made = None;
@@ -1076,7 +1211,7 @@ fn fetch_into(
                 }
             }
             match made {
-                Some(name) => name,
+                Some(name) => Some(name),
                 None => {
                     return Err(Broke::Server(refused.unwrap_or_else(|| {
                         MailServerError::new(MailProblem::Server, "no folder made")
@@ -1118,7 +1253,10 @@ fn fetch_into(
                 MailTakeResult::Unreadable => summary.failed = summary.failed.saturating_add(1),
             }
             if done.result != MailTakeResult::Unreadable {
-                server.move_to(m.uid, &folder)?;
+                match &folder {
+                    Some(folder) => server.move_to(m.uid, folder)?,
+                    None => server.delete(m.uid)?,
+                }
             }
         }
         tell(i.saturating_add(1));

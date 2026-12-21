@@ -6388,11 +6388,10 @@ impl App {
             self.mailbox.saved = false;
             return Ok(false);
         };
-        let saved = oldbrainfix_core::Mail::new(&self.store).set_up(
-            &form.host,
-            port,
-            &form.username,
-            form.new_password(),
+        let saved = oldbrainfix_core::Mail::new(&self.store).set_up_as(
+            (&form.host, port, &form.username, form.new_password()),
+            Some(form.protocol),
+            Some(form.after),
         );
         match saved {
             Ok(setup) => {

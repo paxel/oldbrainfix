@@ -24,9 +24,11 @@ Future<void> openMailbox(BuildContext context, Store store) => Navigator.of(
 bool isMailArea(Store store, String areaId) =>
     Mail(store).setup?.area == areaId;
 
-/// The Mailbox (obf-1323, ADR 0089): the server, the port (993), the
-/// username and the password of the mailbox the user forwards Mails to,
-/// set up for all of their own Devices. The password field starts empty
+/// The Mailbox (obf-1323, ADR 0089): IMAP or POP3 (obf-1372), the
+/// server, the port (993, or 995 for POP3), the username and the password
+/// of the mailbox the user forwards Mails to, and for IMAP whether a Mail
+/// fetched moves into "Old Brain Fix" or is deleted, set up for all of
+/// their own Devices. The password field starts empty
 /// and never shows the one kept: left empty, Save keeps it. Save, Fetch
 /// now, which saves first what was typed, and Remove, which asks first;
 /// under them how the last fetch while the app runs went, in words.
@@ -52,6 +54,11 @@ class _MailboxScreenState extends State<MailboxScreen> {
   /// The Mailbox as set up; null while none is.
   MailboxSetup? _setup;
   MailFetcher? _fetcher;
+
+  /// IMAP or POP3, and what follows a fetch over IMAP, as chosen
+  /// (obf-1372).
+  var _protocol = MailProtocol.imap;
+  var _after = MailAfterFetch.move;
 
   /// Whether the fields held what Save refused, or Save just kept them.
   var _refused = false;
@@ -86,6 +93,21 @@ class _MailboxScreenState extends State<MailboxScreen> {
     _port.text = '${setup?.port ?? MailKeys.imapsPort}';
     _username.text = setup?.username ?? '';
     _password.clear();
+    _protocol = setup?.protocol ?? MailProtocol.imap;
+    _after = setup?.afterFetch ?? MailAfterFetch.move;
+  }
+
+  /// IMAP or POP3 picked: the port follows where it still held the
+  /// other's.
+  void _pickProtocol(MailProtocol picked) {
+    setState(() {
+      if (_port.text.trim() == '${_protocol.port}') {
+        _port.text = '${picked.port}';
+      }
+      _protocol = picked;
+      _refused = false;
+      _saved = false;
+    });
   }
 
   void _typed() {
@@ -104,6 +126,8 @@ class _MailboxScreenState extends State<MailboxScreen> {
         _host.text.trim() != setup.host ||
         _port.text.trim() != '${setup.port}' ||
         _username.text.trim() != setup.username ||
+        _protocol != setup.protocol ||
+        _after != setup.afterFetch ||
         _password.text.isNotEmpty;
   }
 
@@ -120,6 +144,8 @@ class _MailboxScreenState extends State<MailboxScreen> {
         port: port,
         username: _username.text,
         password: _password.text.isEmpty ? null : _password.text,
+        protocol: _protocol,
+        afterFetch: _after,
       );
     } on ArgumentError {
       setState(() {
@@ -220,6 +246,26 @@ class _MailboxScreenState extends State<MailboxScreen> {
         children: [
           Text(t.mailboxIntro),
           const SizedBox(height: 16),
+          Text(t.mailboxProtocol, style: theme.textTheme.titleSmall),
+          RadioColumn<MailProtocol>(
+            key: const ValueKey('mailbox-protocol'),
+            value: _protocol,
+            onChanged: _pickProtocol,
+            options: [
+              RadioOption(
+                key: const ValueKey('mailbox-imap'),
+                value: MailProtocol.imap,
+                title: Text(t.mailboxImap),
+              ),
+              RadioOption(
+                key: const ValueKey('mailbox-pop3'),
+                value: MailProtocol.pop3,
+                title: Text(t.mailboxPop3),
+                subtitle: Text(t.mailboxPop3Deletes),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
           _field(
             'mailbox-host',
             _host,
@@ -253,6 +299,31 @@ class _MailboxScreenState extends State<MailboxScreen> {
             keyboard: TextInputType.visiblePassword,
             obscure: true,
           ),
+          if (_protocol == MailProtocol.imap) ...[
+            const SizedBox(height: 16),
+            Text(t.mailboxAfterFetch, style: theme.textTheme.titleSmall),
+            RadioColumn<MailAfterFetch>(
+              key: const ValueKey('mailbox-after'),
+              value: _after,
+              onChanged: (picked) => setState(() {
+                _after = picked;
+                _refused = false;
+                _saved = false;
+              }),
+              options: [
+                RadioOption(
+                  key: const ValueKey('mailbox-after-move'),
+                  value: MailAfterFetch.move,
+                  title: Text(t.mailboxAfterMove),
+                ),
+                RadioOption(
+                  key: const ValueKey('mailbox-after-delete'),
+                  value: MailAfterFetch.delete,
+                  title: Text(t.mailboxAfterDelete),
+                ),
+              ],
+            ),
+          ],
           if (_refused) ...[
             const SizedBox(height: 8),
             Text(

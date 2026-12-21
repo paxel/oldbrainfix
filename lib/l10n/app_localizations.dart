@@ -446,13 +446,13 @@ abstract class AppLocalizations {
   /// **'New Topic…'**
   String get fileIntoNewTopic;
 
-  /// Arrow beside a folded Area in File into… on the phone (obf-1262): shows the Area's Topics under it
+  /// The + in front of a folded Area in File into… (obf-1262, obf-1371): shows the Area's Topics under it
   ///
   /// In en, this message translates to:
   /// **'Show its Topics'**
   String get fileIntoUnfold;
 
-  /// Arrow beside an open Area in File into… on the phone (obf-1262): hides the Area's Topics again
+  /// The − in front of an open Area in File into… (obf-1262, obf-1371): hides the Area's Topics again
   ///
   /// In en, this message translates to:
   /// **'Hide its Topics'**
@@ -13931,8 +13931,50 @@ abstract class AppLocalizations {
   /// First text of the Mailbox page (obf-1323). 'Old Brain Fix' is the folder's name and stays as it is.
   ///
   /// In en, this message translates to:
-  /// **'Forward the Mails you want to keep to a mailbox with IMAP. Each Mail fetched becomes a Note in the Area Mail and moves into the Mailbox\'s folder Old Brain Fix. The setup goes to all your own Devices; each fetches for itself.'**
+  /// **'Forward the Mails you want to keep to a mailbox with IMAP or POP3. Each Mail fetched becomes a Note in the Area Mail. The setup goes to all your own Devices; each fetches for itself.'**
   String get mailboxIntro;
+
+  /// Heading of the choice between IMAP and POP3 on the Mailbox page (obf-1372).
+  ///
+  /// In en, this message translates to:
+  /// **'How the Mailbox is reached'**
+  String get mailboxProtocol;
+
+  /// The IMAP choice on the Mailbox page (obf-1372); the protocol's name, kept as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'IMAP'**
+  String get mailboxImap;
+
+  /// The POP3 choice on the Mailbox page (obf-1372); the protocol's name, kept as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'POP3'**
+  String get mailboxPop3;
+
+  /// Under the POP3 choice on the Mailbox page (obf-1372).
+  ///
+  /// In en, this message translates to:
+  /// **'Each Mail fetched is deleted from the Mailbox once its Note is kept.'**
+  String get mailboxPop3Deletes;
+
+  /// Heading of what becomes of a Mail fetched over IMAP, on the Mailbox page (obf-1372).
+  ///
+  /// In en, this message translates to:
+  /// **'After fetching'**
+  String get mailboxAfterFetch;
+
+  /// IMAP: a Mail fetched moves into the Mailbox's folder Old Brain Fix (obf-1372). 'Old Brain Fix' is the folder's name and stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Move into Old Brain Fix'**
+  String get mailboxAfterMove;
+
+  /// IMAP: a Mail fetched is deleted from the Mailbox once its Note is kept (obf-1372).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get mailboxAfterDelete;
 
   /// Label of the Mailbox page's field for the IMAP server's name (obf-1323).
   ///

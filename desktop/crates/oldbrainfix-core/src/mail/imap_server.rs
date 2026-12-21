@@ -16,10 +16,10 @@ use super::{
 };
 use crate::error::{Error, Result};
 
-type Tls = StreamOwned<ClientConnection, TcpStream>;
+pub(super) type Tls = StreamOwned<ClientConnection, TcpStream>;
 
 /// How long connecting may take, and each answer of the server.
-const TIMEOUT: Duration = Duration::from_secs(30);
+pub(super) const TIMEOUT: Duration = Duration::from_secs(30);
 
 /// A mailbox reached over IMAPS.
 pub struct ImapMailServer {
@@ -71,35 +71,49 @@ impl ImapMailServer {
     /// The TLS connection to `setup`'s server, its handshake still to
     /// come with the first read.
     fn connect(&self, setup: &MailboxSetup) -> ServerResult<Tls> {
-        let unreachable =
-            |_| MailServerError::new(MailProblem::Unreachable, "the server was not reached");
-        let addresses = (setup.host.as_str(), setup.port)
-            .to_socket_addrs()
-            .map_err(unreachable)?;
-        let mut socket = None;
-        for address in addresses {
-            if let Ok(s) = TcpStream::connect_timeout(&address, self.timeout) {
-                socket = Some(s);
-                break;
-            }
-        }
-        let socket = socket.ok_or_else(|| {
-            MailServerError::new(MailProblem::Unreachable, "the server was not reached")
-        })?;
-        socket
-            .set_read_timeout(Some(self.timeout))
-            .map_err(unreachable)?;
-        socket
-            .set_write_timeout(Some(self.timeout))
-            .map_err(unreachable)?;
-        let name = ServerName::try_from(setup.host.clone()).map_err(|_| {
-            MailServerError::new(MailProblem::Unreachable, "no server of that name")
-        })?;
-        let connection = ClientConnection::new(self.config.clone(), name).map_err(|_| {
-            MailServerError::new(MailProblem::Certificate, "the server was not trusted")
-        })?;
-        Ok(StreamOwned::new(connection, socket))
+        tls_to(&self.config, self.timeout, setup)
     }
+
+    /// The config its certificates are checked by.
+    pub(super) fn config(&self) -> Arc<ClientConfig> {
+        self.config.clone()
+    }
+}
+
+/// The TLS connection to `setup`'s server, checked as `config` says, its
+/// handshake still to come with the first read: shared by IMAP and POP3.
+pub(super) fn tls_to(
+    config: &Arc<ClientConfig>,
+    timeout: Duration,
+    setup: &MailboxSetup,
+) -> ServerResult<Tls> {
+    let unreachable =
+        |_| MailServerError::new(MailProblem::Unreachable, "the server was not reached");
+    let addresses = (setup.host.as_str(), setup.port)
+        .to_socket_addrs()
+        .map_err(unreachable)?;
+    let mut socket = None;
+    for address in addresses {
+        if let Ok(s) = TcpStream::connect_timeout(&address, timeout) {
+            socket = Some(s);
+            break;
+        }
+    }
+    let socket = socket.ok_or_else(|| {
+        MailServerError::new(MailProblem::Unreachable, "the server was not reached")
+    })?;
+    socket
+        .set_read_timeout(Some(timeout))
+        .map_err(unreachable)?;
+    socket
+        .set_write_timeout(Some(timeout))
+        .map_err(unreachable)?;
+    let name = ServerName::try_from(setup.host.clone())
+        .map_err(|_| MailServerError::new(MailProblem::Unreachable, "no server of that name"))?;
+    let connection = ClientConnection::new(config.clone(), name).map_err(|_| {
+        MailServerError::new(MailProblem::Certificate, "the server was not trusted")
+    })?;
+    Ok(StreamOwned::new(connection, socket))
 }
 
 /// `e` as a [`MailServerError`]: a TLS failure is one of trust, a
@@ -260,6 +274,22 @@ impl MailServer for ImapMailServer {
             if uid_plus {
                 session.uid_expunge(&one).map_err(told)?;
             }
+        }
+        let _drained = session.take_all_unsolicited().count();
+        Ok(())
+    }
+
+    fn delete(&mut self, uid: u32) -> ServerResult<()> {
+        let uid_plus = self.uid_plus;
+        let session = self.session()?;
+        let one = uid.to_string();
+        session
+            .uid_store(&one, "+FLAGS.SILENT (\\Deleted)")
+            .map_err(told)?;
+        // Only this Mail, as `move_to`: without UIDPLUS it stays marked,
+        // and the inbox's search leaves it out.
+        if uid_plus {
+            session.uid_expunge(&one).map_err(told)?;
         }
         let _drained = session.take_all_unsolicited().count();
         Ok(())

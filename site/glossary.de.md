@@ -112,7 +112,7 @@ Ein Ordner mit Markdown-Dateien, den die Desktop-App von Hand mit Datei ▸ „A
 _Avoid_: Tresor (der Ordner ist nicht verschlossen), Vault, Sicherung (eine Sicherung ist verschlüsselt und behält alles), Synchronisierter Ordner, Paket, Exportieren (in der App heißt die Aktion „Als Markdown-Ordner exportieren…“)
 
 **Postfach** [Mailbox]:
-Dein eigenes IMAP-Postfach, an das du Mails weiterleitest und aus dem die App sie abholt, mit „Jetzt abholen“ und im Hintergrund: sein Server, Port, Benutzername und Passwort, einmal für alle deine eigenen Geräte eingerichtet und nur aus dem gelesen, was sie geschrieben haben, das Passwort nur für diesen Server und Benutzernamen behalten. Die App verbindet sich über TLS mit geprüftem Zertifikat; kein Server des Entwicklers ist beteiligt. Der KI-Anschluss liest Server, Port und Benutzernamen, und eine KI-Aufgabe setzt sie, nach deiner Prüfung; keiner liest oder schreibt das Passwort.
+Dein eigenes IMAP- oder POP3-Postfach, an das du Mails weiterleitest und aus dem die App sie abholt, mit „Jetzt abholen“ und im Hintergrund: sein Server, Port, Benutzername und Passwort, einmal für alle deine eigenen Geräte eingerichtet und nur aus dem gelesen, was sie geschrieben haben, das Passwort nur für diesen Server und Benutzernamen behalten. Die App verbindet sich über TLS mit geprüftem Zertifikat; kein Server des Entwicklers ist beteiligt. Der KI-Anschluss liest Server, Port und Benutzernamen, und eine KI-Aufgabe setzt sie, nach deiner Prüfung; keiner liest oder schreibt das Passwort.
 _Avoid_: Konto (ein Konto ist ein Haushaltsbuch), Posteingang (der Ordner des Postfachs, in dem die Mails ankommen), E-Mail-Adresse
 
 ## Text

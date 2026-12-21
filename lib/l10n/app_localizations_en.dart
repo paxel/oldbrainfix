@@ -8632,7 +8632,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mailboxIntro =>
-      'Forward the Mails you want to keep to a mailbox with IMAP. Each Mail fetched becomes a Note in the Area Mail and moves into the Mailbox\'s folder Old Brain Fix. The setup goes to all your own Devices; each fetches for itself.';
+      'Forward the Mails you want to keep to a mailbox with IMAP or POP3. Each Mail fetched becomes a Note in the Area Mail. The setup goes to all your own Devices; each fetches for itself.';
+
+  @override
+  String get mailboxProtocol => 'How the Mailbox is reached';
+
+  @override
+  String get mailboxImap => 'IMAP';
+
+  @override
+  String get mailboxPop3 => 'POP3';
+
+  @override
+  String get mailboxPop3Deletes =>
+      'Each Mail fetched is deleted from the Mailbox once its Note is kept.';
+
+  @override
+  String get mailboxAfterFetch => 'After fetching';
+
+  @override
+  String get mailboxAfterMove => 'Move into Old Brain Fix';
+
+  @override
+  String get mailboxAfterDelete => 'Delete';
 
   @override
   String get mailboxHost => 'Server';

@@ -375,9 +375,11 @@
   fetches a <a href="../reference/glossary.html#mail">Mail</a>.
 </p>
 <p>
-  The Mailbox page asks for <strong>Server</strong>, <strong>Port</strong>, <strong>Username</strong>
-  and <strong>Password</strong>. Your provider names the server for IMAP, the way mail programs fetch
-  mail. The port is 993 unless your provider says otherwise. Where your provider offers an app password,
+  The Mailbox page first asks how the Mailbox is reached: <strong>IMAP</strong> or
+  <strong>POP3</strong>, the two ways mail programs fetch mail. Then it asks for
+  <strong>Server</strong>, <strong>Port</strong>, <strong>Username</strong> and
+  <strong>Password</strong>. Your provider names the server. The port is 993 for IMAP and 995 for POP3
+  unless your provider says otherwise. Where your provider offers an app password,
   use one; the page says so too. <strong>Save</strong> keeps the setup, and the page says "Saved." Once a
   password is kept, the field stays empty: "A password is kept. Leave this empty to keep it."
 </p>
@@ -388,9 +390,11 @@
 <p>
   Each Mail becomes a Note in the Area "Mail", made with the first one. The Note's first line is the
   subject, then a line "From:" with the sender, then the text of the Mail. Its pictures become the
-  Note's photos, and its other files become attachments. In the Mailbox the Mail then moves into the
-  folder "Old Brain Fix", made with the first fetch, so nothing is deleted. A Mail is taken once: a Note
-  you throw away does not come back.
+  Note's photos, and its other files become attachments. Over IMAP the Mail then moves into the folder
+  "Old Brain Fix" of the Mailbox, made with the first fetch, so nothing is deleted. Set
+  <strong>After fetching</strong> to <strong>Delete</strong> and each Mail is deleted from the Mailbox
+  instead, once its Note is kept. POP3 has no folders: over POP3 each Mail is always deleted once its
+  Note is kept. A Mail is taken once: a Note you throw away does not come back.
 </p>
 <p>
   On the phone the app fetches when it opens and when you come back to it, and now and then in the
@@ -423,13 +427,16 @@ From: Anna Schmidt &lt;anna@example.org&gt;
 
 (the text of the forwarded email)</code></pre>
 <p>
-  In your mail program, the forwarded email now lies in the folder "Old Brain Fix".
+  In your mail program, the forwarded email now lies in the folder "Old Brain Fix", or is gone from the
+  Mailbox over POP3 or with Delete.
 </p>
 <h3>Technical details</h3>
 <ul>
-  <li>IMAP over TLS, port 993 by default. The server's certificate is checked against its name; there is no switch to skip the check. No server of the developer's is involved.</li>
-  <li>The app looks for the folder "Old Brain Fix" at the top or right under the inbox, and makes it when there is none. A Mail is moved with <code>UID MOVE</code>. Where the server lacks MOVE, it is copied, marked deleted and expunged by its UID alone. A bare <code>EXPUNGE</code> is never sent.</li>
+  <li>IMAP over TLS, port 993 by default, or POP3 over TLS, port 995 by default. The server's certificate is checked against its name; there is no switch to skip the check. No server of the developer's is involved.</li>
+  <li>Over IMAP set to move, the app looks for the folder "Old Brain Fix" at the top or right under the inbox, and makes it when there is none. A Mail is moved with <code>UID MOVE</code>. Where the server lacks MOVE, it is copied, marked deleted and expunged by its UID alone. A bare <code>EXPUNGE</code> is never sent.</li>
   <li>Mails are fetched with <code>BODY.PEEK[]</code>, so they are not marked read. Each moves only after its Note is written. The oldest come first.</li>
+  <li>Over IMAP set to Delete, a Mail is marked deleted and expunged by its UID alone, after its Note is written; no folder is made.</li>
+  <li>Over POP3 the app sends <code>USER</code>, <code>PASS</code>, <code>LIST</code>, <code>RETR</code> and <code>DELE</code>. <code>DELE</code> follows each Note written, and the server deletes the Mails only when the session ends with <code>QUIT</code>, so a fetch that breaks off loses nothing.</li>
   <li>An HTML Mail becomes formatted text, its subject a heading. Nothing in it is run, fetched or loaded. Without HTML the plain text is taken.</li>
   <li>A body longer than 50,000 characters is cut, and the whole Mail is then attached as <code>mail.eml</code>.</li>
   <li>JPEG, PNG, GIF and WebP pictures become photos; every other part is attached as a file.</li>

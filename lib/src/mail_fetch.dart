@@ -4,13 +4,13 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'import_run.dart';
 import 'run_over.dart';
 
-/// Makes the server a fetch of Mail talks to (obf-1323): IMAP over TLS in
-/// the app ([imapMailServer]), a fake in tests.
+/// Makes the server a fetch of Mail talks to (obf-1323): IMAP or POP3
+/// over TLS in the app ([imapMailServer]), a fake in tests.
 typedef MailServers = MailServer Function();
 
-/// The app's server: IMAP over TLS, the certificate checked against the
-/// system's roots (ADR 0089).
-MailServer imapMailServer() => ImapMailServer();
+/// The app's server: IMAP or POP3 as the Mailbox says (obf-1372), over
+/// TLS, the certificate checked against the system's roots (ADR 0089).
+MailServer imapMailServer() => TlsMailServer();
 
 /// How long the background work's fetch may take, asked before each
 /// Mail: iOS grants the work seconds, not minutes.
@@ -24,7 +24,7 @@ const mailBackgroundTimeout = Duration(seconds: 10);
 /// The server of the background work: [imapMailServer] with the shorter
 /// [mailBackgroundTimeout].
 MailServer imapMailServerInBackground() =>
-    ImapMailServer(timeout: mailBackgroundTimeout);
+    TlsMailServer(timeout: mailBackgroundTimeout);
 
 /// The background work's fetch (obf-1323): the Mails of the Mailbox into
 /// Notes on [store], over a server [server] makes, for at most

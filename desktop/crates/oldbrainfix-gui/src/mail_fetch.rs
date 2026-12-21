@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use oldbrainfix_core::{
-    ImapMailServer, Mail, MailFetch, MailFetchSummary, MailProblem, MailServer, Store, fetch_mail,
+    Mail, MailFetch, MailFetchSummary, MailProblem, MailServer, Store, TlsMailServer, fetch_mail,
 };
 use parking_lot::Mutex;
 
@@ -49,10 +49,11 @@ pub struct LastFetch {
     pub aborted: bool,
 }
 
-/// The IMAP server of the app, which trusts the public roots.
+/// The mail server of the app, IMAP or POP3 as the Mailbox says
+/// (obf-1372), which trusts the public roots.
 pub fn imap() -> MailServerMaker {
     Arc::new(|| {
-        ImapMailServer::new()
+        TlsMailServer::new()
             .map(|server| Box::new(server) as Box<dyn MailServer>)
             .map_err(|e| e.to_string())
     })
