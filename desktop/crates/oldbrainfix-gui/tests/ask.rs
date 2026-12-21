@@ -611,6 +611,8 @@ fn a_change_the_model_makes_waits_for_its_review() -> TestResult {
         tool_use("find_notes", json!({"words": ["passport"]})),
         // Not told to read the Note found (obf-1223): the answer stands.
         end_turn("Nothing to change."),
+        // Found again in this question, as a change needs (obf-1345).
+        tool_use("find_notes", json!({"words": ["passport"]})),
         tool_use("file_note", json!({"id": passport, "place": area.id})),
         end_turn("Filed into Papers; it waits for your review."),
     ]);

@@ -318,6 +318,33 @@ Map<String, Object?> _personProperties() {
   };
 }
 
+/// The words of [text], lowercased, without "note": what a made-up id
+/// or a title is compared by (obf-1345).
+List<String> _wordsOf(String text) => [
+  for (final w in text.split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)))
+    if (w.isNotEmpty && w.toLowerCase() != 'note') w.toLowerCase(),
+];
+
+/// The arguments of the change tool [name] that name a Note, as its
+/// schema describes them (obf-1345).
+List<String> _noteArgs(String name) {
+  bool namesANote(Object? property) {
+    final d = property is Map ? property['description'] : null;
+    return d is String &&
+        d.startsWith('The id of the Note') &&
+        d != 'The id of the Note or Section';
+  }
+
+  return [
+    for (final tool in askChangeTools())
+      if (tool['name'] == name)
+        if ((tool['inputSchema'] as Map?)?['properties']
+            case final Map<String, Object?> p)
+          for (final MapEntry(:key, :value) in p.entries)
+            if (namesANote(value)) key,
+  ];
+}
+
 /// The tools of [askChangeToolNames], in that order, with their input
 /// schemas: the desktop core's `tools` of the same names, without the
 /// MCP annotations.
@@ -1111,22 +1138,37 @@ extension AskChanges on Store {
   /// the system's local time when left out. One that fails leaves the
   /// task as it was, and an AI Task it opened and left empty is gone
   /// again; it says why in an output marked as an error.
-  AskToolOutput askChange(String name, Object? args, {WallClock? wall}) {
+  AskToolOutput askChange(
+    String name,
+    Object? args, {
+    WallClock? wall,
+    List<String>? read,
+  }) {
     if (!askChangeToolNames.contains(name)) {
       return AskToolOutput.failed('no tool $name');
     }
     final clock = wall ?? ((DateTime utc) => utc.toLocal());
     final opened = aiTask == null;
     final id = openAiTask();
+    // A Note this task drafted on counts as read.
+    final known = read == null
+        ? null
+        : [
+            ...read,
+            for (final d
+                in pendingSet(id)?.changes.whereType<PendingDraft>() ??
+                    const <PendingDraft>[])
+              d.entity,
+          ];
     String why;
     try {
       final made = forAi(
-        () => drafting(
-          id,
-          () =>
-              _setUp(name, args, clock) ??
-              {'id': _change(name, args), 'pending': _pending},
-        ),
+        () => drafting(id, () {
+          // Looked up while drafting: a Note this task captured counts.
+          final resolved = _noteIds(name, args, clock, known);
+          return _setUp(name, resolved, clock) ??
+              {'id': _change(name, resolved), 'pending': _pending};
+        }),
       );
       return AskToolOutput.json(made);
     } on _Refused catch (e) {
@@ -1145,6 +1187,73 @@ extension AskChanges on Store {
       declinePending(id);
     }
     return AskToolOutput.failed(why);
+  }
+
+  /// [args] of the change tool [name] with each argument that names a
+  /// Note by its schema holding a Note's id (obf-1345). A model that
+  /// gives a Note's title, or its words, instead gets the one Note whose
+  /// title holds all those words, or without one the one Note
+  /// `find_notes` finds for them; with none or several the tool is
+  /// refused, with the Notes `find_notes` finds for them. With the Notes
+  /// [read] in Ask's question (and those its AI Task drafted on), one not
+  /// among them is not changed: the model is told to read it first. As
+  /// the desktop core's `note_ids`.
+  Object? _noteIds(
+    String name,
+    Object? args,
+    WallClock wall,
+    List<String>? read,
+  ) {
+    if (args is! Map) return args;
+    final notes = Notes(this);
+    final resolved = {...args};
+    void readFirst(String id) {
+      if (read == null || read.contains(id)) return;
+      throw _Refused(
+        'not read yet: $id; call read_note ${jsonEncode({'id': id})} first, '
+        'then call $name again by what it holds',
+      );
+    }
+
+    for (final key in _noteArgs(name)) {
+      final id = args[key];
+      if (id is! String) continue;
+      if (notes.byId(id) != null) {
+        readFirst(id);
+        continue;
+      }
+      final words = _wordsOf(id);
+      if (words.isEmpty) {
+        throw _Refused('not a Note: $id; find_notes finds its id');
+      }
+      final search = {'words': words};
+      final found = askTool('find_notes', search, wall);
+      final shown = found.isError ? null : jsonDecode(found.text);
+      final listed = shown is Map ? shown['notes'] : null;
+      final titled = [
+        if (listed is List)
+          for (final n in listed)
+            if (n is Map)
+              if (_wordsOf(n['title'] is String ? n['title'] as String : '')
+                  case final title when words.every(title.contains))
+                if (n['id'] case final String noteId) noteId,
+      ];
+      // Else the one Note find_notes finds at all.
+      final only = [if (listed case [{'id': final String id}]) id];
+      if ((titled.isEmpty ? only : titled) case [final one]) {
+        readFirst(one);
+        resolved[key] = one;
+        continue;
+      }
+      if (listed is List && listed.isNotEmpty) {
+        throw _Refused(
+          'not a Note: $id; find_notes ${jsonEncode(search)} found these, '
+          'give one of their ids: ${found.text}',
+        );
+      }
+      throw _Refused('not a Note: $id; find_notes finds its id');
+    }
+    return resolved;
   }
 
   /// The change of [name], inside [drafting]; the id of what it made or

@@ -1357,6 +1357,7 @@ extension AskOnDevice on Store {
     bool Function(int read)? progress,
   ) {
     final read = <String>[];
+    final shown = <String>[];
     bool goesOn() => progress?.call(read.length) ?? true;
     return runAsk(conversation, transport, (calls) {
       if (!goesOn()) return null;
@@ -1365,32 +1366,49 @@ extension AskOnDevice on Store {
         wall,
         language: conversation.language,
         mayChange: conversation.mayChange,
+        read: read,
+        shown: shown,
       );
-      for (final (i, call) in calls.indexed) {
-        if (askNoteRead(call, outputs[i]) case final id?
-            when !read.contains(id)) {
-          read.add(id);
-        }
-      }
       return goesOn() ? outputs : null;
     });
   }
 
   /// The outputs of the tool [calls], in order ([AskTools.askTool]), the
-  /// guide in [language].
+  /// guide in [language]. [read] holds the Notes read in the question
+  /// ([askNoteRead]) and [shown] those `find_notes` and `list_new`
+  /// showed, each call's added as it is answered: a change of a Note in
+  /// neither nor drafted on in the AI Task does nothing, the model told
+  /// to read it first (obf-1345). As the desktop core's `ask_calls`.
   List<AskToolOutput> askCalls(
     List<AskToolCall> calls,
     WallClock wall, {
     String language = 'en',
     bool mayChange = false,
-  }) => [
-    for (final call in calls)
-      askTool(
+    List<String>? read,
+    List<String>? shown,
+  }) {
+    final outputs = <AskToolOutput>[];
+    for (final call in calls) {
+      final output = askTool(
         call.name,
         call.args,
         wall,
         language: language,
         mayChange: mayChange,
-      ),
-  ];
+        read: read == null ? null : [...read, ...?shown],
+      );
+      if (read != null) {
+        if (askNoteRead(call, output) case final id? when !read.contains(id)) {
+          read.add(id);
+        }
+      }
+      if (shown != null) {
+        for (final id in _notesShown(call, output)) {
+          if (!shown.contains(id)) shown.add(id);
+        }
+      }
+      outputs.add(output);
+    }
+    return outputs;
+  }
 }

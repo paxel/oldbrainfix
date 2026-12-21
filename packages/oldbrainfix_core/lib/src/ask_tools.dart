@@ -762,9 +762,10 @@ extension AskTools on Store {
     WallClock wall, {
     String language = 'en',
     bool mayChange = false,
+    List<String>? read,
   }) {
     if (mayChange && askChangeToolNames.contains(name)) {
-      return askChange(name, args, wall: wall);
+      return askChange(name, args, wall: wall, read: read);
     }
     if (!askToolNames.contains(name)) {
       return AskToolOutput.failed('no tool $name');

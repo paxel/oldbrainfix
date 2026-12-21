@@ -1859,6 +1859,8 @@ void main() {
       final bots = AskBotStore(secrets)
         ..keep(AskBot(anthropic: fakeClaude).allowChanges(true));
       final claude = FakeProvider()
+        // Read first, as a change needs (obf-1345).
+        ..tool('read_note', {'id': milk.id})
         ..tool('edit_note', {'id': milk.id, 'text': 'Oat milk'});
       await pumpAsk(tester, claude, bots: bots);
       await ask(tester, 'Make it oat milk');
@@ -1889,6 +1891,7 @@ void main() {
       final bots = AskBotStore(FakeSecrets())
         ..keep(AskBot(anthropic: fakeClaude).allowChanges(true));
       final claude = FakeProvider()
+        ..tool('read_note', {'id': milk.id})
         ..tool('set_importance', {'id': milk.id, 'importance': 'important'});
       await pumpAsk(tester, claude, bots: bots);
       await ask(tester, 'Make the milk important');

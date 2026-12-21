@@ -500,6 +500,59 @@ void main() {
       );
     });
 
+    test('in a question, a Note is changed only once it was read or '
+        'shown there or drafted on in the AI Task (obf-1345)', () {
+      final wifi = notes.capture('Wifi at home\nuser: ada').id;
+      final router = notes.capture('Router in the hall').id;
+      final read = <String>[];
+      final shown = <String>[];
+      List<AskToolOutput> ask(List<(String, Map<String, Object?>)> calls) =>
+          store.askCalls(
+            [for (final (i, (n, a)) in calls.indexed) AskToolCall('c$i', n, a)],
+            utc,
+            mayChange: true,
+            read: read,
+            shown: shown,
+          );
+      final [unread] = ask([
+        ('make_login', {'id': 'Wifi at home'}),
+      ]);
+      expect(unread.isError, isTrue);
+      expect(
+        unread.text,
+        'not read yet: $wifi; call read_note {"id":"$wifi"} first, '
+        'then call make_login again by what it holds',
+      );
+      final [opened, made] = ask([
+        ('read_note', {'id': wifi}),
+        ('make_login', {'id': wifi}),
+      ]);
+      expect(opened.isError, isFalse);
+      expect(made.isError, isFalse, reason: made.text);
+      expect(read, [wifi]);
+      final [found, edited] = ask([
+        (
+          'find_notes',
+          {
+            'words': ['router'],
+          },
+        ),
+        ('edit_note', {'id': router, 'text': 'Router in the attic'}),
+      ]);
+      expect(found.isError, isFalse);
+      expect(edited.isError, isFalse, reason: edited.text);
+      expect(shown, [router]);
+      final [captured] = ask([
+        ('capture_note', {'text': 'Router'}),
+      ]);
+      final fresh =
+          (jsonDecode(captured.text) as Map<String, Object?>)['id'] as String;
+      final [important] = ask([
+        ('set_importance', {'id': fresh, 'importance': 'important'}),
+      ]);
+      expect(important.isError, isFalse, reason: important.text);
+    });
+
     test('a Login is made and set, value by value', () {
       final note = notes.capture('Bank').id;
       change(store, 'make_login', {
@@ -518,6 +571,37 @@ void main() {
         refused(store, 'make_login', {'id': 'note:1234'}),
         'not a Note: note:1234; find_notes finds its id',
       );
+      // A Note's title, or its words, instead of its id: the one Note
+      // whose title holds them all.
+      final wifi = notes.capture('Wifi at home\nuser: ada').id;
+      expect(change(store, 'make_login', {'id': 'Wifi at home'}), wifi);
+      expect(
+        change(store, 'set_login', {'id': 'wifi_home', 'username': 'bob'}),
+        wifi,
+      );
+      // Without such a title, the one Note find_notes finds for them.
+      expect(
+        change(store, 'set_login', {'id': 'wifi_login', 'username': 'ann'}),
+        wifi,
+      );
+      // Several whose titles hold them: none is taken.
+      notes.capture('Wifi at home, the guest one');
+      expect(
+        refused(store, 'merge_notes', {'id': note, 'into': 'Wifi-Home'}),
+        contains(' found these, give one of their ids: {"found":2,'),
+      );
+      // Several found, no title holding all words: none is taken either.
+      expect(
+        refused(store, 'edit_note', {'id': 'wifi_office', 'text': 'x'}),
+        'not a Note: wifi_office; find_notes {"words":["wifi","office"]} '
+        'found these, give one of their ids: '
+        '${store.askTool('find_notes', {
+          'words': ['wifi', 'office'],
+        }, utc).text}',
+      );
+      // A Note this AI Task captured counts.
+      final fresh = change(store, 'capture_note', {'text': 'Router'});
+      change(store, 'set_importance', {'id': fresh, 'importance': 'important'});
       expect(
         refused(store, 'set_login', {'id': note}),
         contains('nothing to set'),

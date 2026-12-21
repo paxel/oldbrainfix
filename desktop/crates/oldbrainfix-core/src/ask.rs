@@ -1504,20 +1504,20 @@ impl Store {
         let before = self.ai_task().ok().flatten();
         let mut task = before.clone();
         let mut read: Vec<String> = Vec::new();
+        let mut shown: Vec<String> = Vec::new();
         let language = conversation.language().to_string();
         let may_change = conversation.may_change();
         let answered = run(conversation, transport, |calls| {
             if !progress(read.len()) {
                 return None;
             }
-            let outputs = self.ask_calls(calls, wall, &mut task, (&language, may_change));
-            for (call, output) in calls.iter().zip(&outputs) {
-                if let Some(id) = note_read(call, output)
-                    && !read.iter().any(|r| r == id)
-                {
-                    read.push(id.to_string());
-                }
-            }
+            let outputs = self.ask_calls(
+                calls,
+                wall,
+                &mut task,
+                (&language, may_change),
+                (&mut read, &mut shown),
+            );
             progress(read.len()).then_some(outputs)
         });
         if before.is_none()
@@ -1537,12 +1537,18 @@ impl Store {
     /// store as an error output. While the model may not change the Notes
     /// (`may_change` false, obf-1346), a change tool called anyway is a
     /// tool there is none of: nothing is written and no AI Task opens.
+    /// `read` holds the Notes read in the question ([`note_read`]) and
+    /// `shown` those `find_notes` and `list_new` showed, each call's added
+    /// as it is answered: a change of a Note in neither nor drafted on in
+    /// the AI Task does nothing, the model told to read it first
+    /// (obf-1345).
     pub fn ask_calls(
         &self,
         calls: &[ToolCall],
         wall: &WallClock,
         task: &mut Option<String>,
         (language, may_change): (&str, bool),
+        (read, shown): (&mut Vec<String>, &mut Vec<String>),
     ) -> Vec<ToolOutput> {
         calls
             .iter()
@@ -1550,11 +1556,24 @@ impl Store {
                 if !may_change && ask_changes(&call.name) {
                     return no_tool(&call.name);
                 }
-                self.ask_tool_in(&call.name, &call.args, wall, task, language)
+                let known: Vec<String> = read.iter().chain(shown.iter()).cloned().collect();
+                let output = self
+                    .ask_tool_read(&call.name, &call.args, wall, task, language, Some(&known))
                     .unwrap_or_else(|e| ToolOutput {
                         content: vec![ToolContent::Text(e.to_string())],
                         is_error: true,
-                    })
+                    });
+                if let Some(id) = note_read(call, &output)
+                    && !read.iter().any(|r| r == id)
+                {
+                    read.push(id.to_string());
+                }
+                for id in notes_shown(call, &output) {
+                    if !shown.contains(&id) {
+                        shown.push(id);
+                    }
+                }
+                output
             })
             .collect()
     }

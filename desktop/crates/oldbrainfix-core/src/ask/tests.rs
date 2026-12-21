@@ -243,6 +243,7 @@ fn a_change_the_model_makes_waits_as_an_ai_task() -> TestResult {
     let note = Notes::new(&store).capture("Dentist on Friday", None, None)?;
     let area = Places::new(&store).add_area("Health")?;
     let fake = Fake::new(vec![
+        tool_use("find_notes", json!({"words": ["dentist"]})),
         tool_use("file_note", json!({"id": note.id, "place": area.id})),
         end_turn("Filed into Health; it waits for your review."),
     ]);

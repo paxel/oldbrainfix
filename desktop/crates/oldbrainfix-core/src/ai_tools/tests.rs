@@ -9,6 +9,14 @@ fn call(store: &Store, task: &str, name: &str, args: &Value) -> Result<ToolOutpu
     store.ai_tool(task, name, args, &|t: DateTime<Utc>| t.naive_utc())
 }
 
+/// The text of `out`.
+fn text_of(out: &ToolOutput) -> std::result::Result<String, Box<dyn std::error::Error>> {
+    match out.content.first() {
+        Some(ToolContent::Text(text)) => Ok(text.clone()),
+        _ => Err("no text".into()),
+    }
+}
+
 fn png(width: u32, height: u32) -> std::result::Result<Vec<u8>, image::ImageError> {
     let mut out = Cursor::new(Vec::new());
     image::RgbImage::from_pixel(width, height, image::Rgb([200, 40, 40]))
@@ -2918,6 +2926,81 @@ fn a_note_is_made_a_login_with_its_values_as_a_pending_change() -> TestResult {
             "not a Note: note:1234; find_notes finds its id".into()
         ))
     );
+    // A Note's title, or its words, instead of its id: the one Note whose
+    // title holds them all.
+    let wifi = Notes::new(&store)
+        .capture("Wifi at home\nuser: ada", None, None)?
+        .id;
+    let made = call(&store, &task, "make_login", &json!({"id": "Wifi at home"}))?;
+    let set = call(
+        &store,
+        &task,
+        "set_login",
+        &json!({"id": "wifi_home", "username": "bob"}),
+    )?;
+    for out in [made, set] {
+        assert_eq!(
+            text_of(&out)?,
+            format!("{{\"id\":\"{wifi}\",\"pending\":\"kept once the user accepts the AI Task\"}}")
+        );
+    }
+    // Without such a title, the one Note find_notes finds for them.
+    let out = call(
+        &store,
+        &task,
+        "set_login",
+        &json!({"id": "wifi_login", "username": "ann"}),
+    )?;
+    assert!(text_of(&out)?.contains(&wifi), "{out:?}");
+    // Several whose titles hold them: none is taken.
+    Notes::new(&store).capture("Wifi at home, the guest one", None, None)?;
+    let out = call(
+        &store,
+        &task,
+        "merge_notes",
+        &json!({"id": note, "into": "Wifi-Home"}),
+    )?;
+    assert!(
+        text_of(&out)?.contains(" found these, give one of their ids: {\"found\":2,"),
+        "{out:?}"
+    );
+    // Several found, no title holding all words: none is taken either.
+    let out = call(
+        &store,
+        &task,
+        "edit_note",
+        &json!({"id": "wifi_office", "text": "x"}),
+    )?;
+    let found = call(
+        &store,
+        &task,
+        "find_notes",
+        &json!({"words": ["wifi", "office"]}),
+    )?;
+    assert_eq!(
+        text_of(&out)?,
+        format!(
+            "not a Note: wifi_office; find_notes {{\"words\":[\"wifi\",\"office\"]}} found these, give one of their ids: {}",
+            text_of(&found)?
+        )
+    );
+    // A Note this AI Task captured counts.
+    let fresh = call(&store, &task, "capture_note", &json!({"text": "Router"}))?;
+    assert!(!fresh.is_error, "{fresh:?}");
+    let Some(ToolContent::Text(made)) = fresh.content.first() else {
+        return Err("no text".into());
+    };
+    let fresh = serde_json::from_str::<Value>(made)?["id"]
+        .as_str()
+        .ok_or("its id")?
+        .to_string();
+    let set = call(
+        &store,
+        &task,
+        "set_importance",
+        &json!({"id": fresh, "importance": "important"}),
+    )?;
+    assert!(!set.is_error, "{set:?}");
     Ok(())
 }
 
@@ -4025,5 +4108,61 @@ fn the_mailbox_is_read_and_set_up_without_its_password() -> TestResult {
     for tried in tries {
         assert!(tried.is_err(), "{tried:?}");
     }
+    Ok(())
+}
+
+#[test]
+fn in_a_question_a_note_is_changed_only_once_shown_or_read_there() -> TestResult {
+    use crate::ask::ToolCall;
+    let store = store();
+    let notes = Notes::new(&store);
+    let wifi = notes.capture("Wifi at home\nuser: ada", None, None)?.id;
+    let router = notes.capture("Router in the hall", None, None)?.id;
+    let mut task = None;
+    let mut read = Vec::new();
+    let mut shown = Vec::new();
+    let mut ask = |calls: &[(&str, Value)]| {
+        let calls: Vec<ToolCall> = calls
+            .iter()
+            .enumerate()
+            .map(|(i, (name, args))| ToolCall {
+                id: format!("c{i}"),
+                name: name.to_string(),
+                args: args.clone(),
+            })
+            .collect();
+        store.ask_calls(
+            &calls,
+            &|t: DateTime<Utc>| t.naive_utc(),
+            &mut task,
+            ("en", true),
+            (&mut read, &mut shown),
+        )
+    };
+    let unread = ask(&[("edit_note", json!({"id": "Wifi at home", "text": "x"}))]);
+    assert!(unread[0].is_error);
+    assert_eq!(
+        text_of(&unread[0])?,
+        format!(
+            "not read yet: {wifi}; call read_note {{\"id\":\"{wifi}\"}} first, then call edit_note again by what it holds"
+        )
+    );
+    let done = ask(&[
+        ("read_note", json!({"id": wifi})),
+        (
+            "edit_note",
+            json!({"id": wifi, "text": "Wifi at home\nuser: bob"}),
+        ),
+        ("find_notes", json!({"words": ["router"]})),
+        (
+            "edit_note",
+            json!({"id": router, "text": "Router in the attic"}),
+        ),
+    ]);
+    for out in &done {
+        assert!(!out.is_error, "{out:?}");
+    }
+    assert_eq!(read, [wifi]);
+    assert_eq!(shown, [router]);
     Ok(())
 }

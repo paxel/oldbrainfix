@@ -1276,6 +1276,41 @@ pub fn ask_tools() -> Vec<Value> {
 }
 
 /// Whether `name` is a tool of [`tools`].
+/// The words of `text`, lowercased, without "note": what a made-up id
+/// or a title is compared by (obf-1345).
+fn words_of(text: &str) -> Vec<String> {
+    text.split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(str::to_lowercase)
+        .filter(|w| w != "note")
+        .collect()
+}
+
+/// The arguments of the tool `name` that name a Note, as its schema
+/// describes them (obf-1345).
+fn note_args(name: &str) -> Vec<String> {
+    let names_a_note =
+        |d: &str| d.starts_with("The id of the Note") && d != "The id of the Note or Section";
+    tools()
+        .iter()
+        .filter(|t| t.get("name").and_then(Value::as_str) == Some(name))
+        .filter_map(|t| {
+            t.pointer("/inputSchema/properties")
+                .and_then(Value::as_object)
+        })
+        .flat_map(|properties| {
+            properties
+                .iter()
+                .filter(|(_, p)| {
+                    p.get("description")
+                        .and_then(Value::as_str)
+                        .is_some_and(names_a_note)
+                })
+                .map(|(key, _)| key.clone())
+        })
+        .collect()
+}
+
 pub fn is_tool(name: &str) -> bool {
     tools()
         .iter()
@@ -1769,6 +1804,19 @@ impl Store {
         args: &Value,
         wall: &WallClock,
     ) -> Result<ToolOutput> {
+        self.ai_tool_read(task, name, args, wall, None)
+    }
+
+    /// [`Store::ai_tool`]; with the Notes `read` in Ask's question, a
+    /// change of a Note not among them does nothing (obf-1345).
+    fn ai_tool_read(
+        &self,
+        task: &str,
+        name: &str,
+        args: &Value,
+        wall: &WallClock,
+        read: Option<&[String]>,
+    ) -> Result<ToolOutput> {
         if !is_tool(name) {
             return Err(Error::Invalid(format!("no tool {name}")));
         }
@@ -1777,8 +1825,29 @@ impl Store {
             if reads_only(name) {
                 self.ai_read_as(name, args, wall, true)
             } else {
-                self.drafting(task, || self.ai_change(name, args, wall))
-                    .map(|value| ToolOutput::json(&value))
+                // Looked up while drafting: a Note this task captured counts.
+                // A Note this task drafted on counts as read.
+                let known = read.map(|r| {
+                    let drafted = self.pending_set(task).ok().flatten();
+                    let mut known = r.to_vec();
+                    known.extend(
+                        drafted
+                            .iter()
+                            .flat_map(|s| s.drafts())
+                            .map(|d| d.entity.clone()),
+                    );
+                    known
+                });
+                self.drafting(task, || {
+                    match self.note_ids(name, args, wall, known.as_deref())? {
+                        Err(why) => Ok(Err(why)),
+                        Ok(args) => self.ai_change(name, &args, wall).map(Ok),
+                    }
+                })
+                .map(|done| match done {
+                    Ok(value) => ToolOutput::json(&value),
+                    Err(why) => ToolOutput::failed(&why),
+                })
             }
         });
         Ok(done.unwrap_or_else(|e| ToolOutput::failed(&e.to_string())))
@@ -1815,6 +1884,20 @@ impl Store {
         task: &mut Option<String>,
         language: &str,
     ) -> Result<ToolOutput> {
+        self.ask_tool_read(name, args, wall, task, language, None)
+    }
+
+    /// [`Store::ask_tool_in`]; with the Notes `read` in the question, a
+    /// change of a Note not among them does nothing (obf-1345).
+    pub(crate) fn ask_tool_read(
+        &self,
+        name: &str,
+        args: &Value,
+        wall: &WallClock,
+        task: &mut Option<String>,
+        language: &str,
+        read: Option<&[String]>,
+    ) -> Result<ToolOutput> {
         if !ASK_TOOLS.contains(&name) {
             return Ok(no_tool(name));
         }
@@ -1830,7 +1913,90 @@ impl Store {
                 id
             }
         };
-        self.ai_tool(&id, name, args, wall)
+        self.ai_tool_read(&id, name, args, wall, read)
+    }
+
+    /// `args` of the change tool `name` with each argument that names a
+    /// Note by its schema holding a Note's id (obf-1345). A model that
+    /// gives a Note's title, or its words, instead gets the one Note
+    /// whose title holds all those words, or without one the one Note
+    /// `find_notes` finds for them; with none or several, why the tool
+    /// does nothing, with the Notes `find_notes` finds for them.
+    /// With the Notes `read` in Ask's question (and those its AI Task
+    /// drafted on), one not among them is not changed: the model is told
+    /// to read it first.
+    fn note_ids(
+        &self,
+        name: &str,
+        args: &Value,
+        wall: &WallClock,
+        read: Option<&[String]>,
+    ) -> Result<std::result::Result<Value, String>> {
+        let notes = Notes::new(self);
+        let mut resolved = args.clone();
+        let unread = |id: &str| {
+            read.filter(|r| !r.iter().any(|n| n == id)).map(|_| {
+                let call = json!({"id": id});
+                format!("not read yet: {id}; call read_note {call} first, then call {name} again by what it holds")
+            })
+        };
+        for key in note_args(name) {
+            let Some(id) = args.get(&key).and_then(Value::as_str) else {
+                continue;
+            };
+            if notes.by_id(id)?.is_some() {
+                if let Some(why) = unread(id) {
+                    return Ok(Err(why));
+                }
+                continue;
+            }
+            let words = words_of(id);
+            if words.is_empty() {
+                return Ok(Err(format!("not a Note: {id}; find_notes finds its id")));
+            }
+            let search = json!({"words": words});
+            let found = self.ai_read_as("find_notes", &search, wall, true)?;
+            let text: String = found
+                .content
+                .iter()
+                .filter_map(|c| match c {
+                    ToolContent::Text(t) => Some(t.as_str()),
+                    ToolContent::Jpeg(_) => None,
+                })
+                .collect();
+            let shown = serde_json::from_str::<Value>(&text).unwrap_or(Value::Null);
+            let listed = shown.get("notes").and_then(Value::as_array);
+            let titled: Vec<&str> = listed
+                .into_iter()
+                .flatten()
+                .filter(|n| {
+                    let title =
+                        words_of(n.get("title").and_then(Value::as_str).unwrap_or_default());
+                    words.iter().all(|w| title.contains(w))
+                })
+                .filter_map(|n| n.get("id").and_then(Value::as_str))
+                .collect();
+            // Else the one Note find_notes finds at all.
+            let only: Vec<&str> = match listed.map(Vec::as_slice) {
+                Some([n]) => n.get("id").and_then(Value::as_str).into_iter().collect(),
+                _ => Vec::new(),
+            };
+            let titled = if titled.is_empty() { only } else { titled };
+            if let ([one], Some(all)) = (titled.as_slice(), resolved.as_object_mut()) {
+                if let Some(why) = unread(one) {
+                    return Ok(Err(why));
+                }
+                all.insert(key, json!(one));
+                continue;
+            }
+            if listed.is_some_and(|l| !l.is_empty()) {
+                return Ok(Err(format!(
+                    "not a Note: {id}; find_notes {search} found these, give one of their ids: {text}"
+                )));
+            }
+            return Ok(Err(format!("not a Note: {id}; find_notes finds its id")));
+        }
+        Ok(Ok(resolved))
     }
 
     /// The Tallies, open Frogs and Sessions, by their Notes.

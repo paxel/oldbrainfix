@@ -3593,6 +3593,8 @@ struct AskRun {
     /// The Notes its model read in full so far, for the status line
     /// (#317).
     read: Vec<String>,
+    /// The Notes `find_notes` and `list_new` showed it so far (obf-1345).
+    shown: Vec<String>,
 }
 
 /// The provider's models listed off the window's thread (obf-1249): the
@@ -9786,6 +9788,7 @@ impl App {
             before,
             may_change,
             read: Vec::new(),
+            shown: Vec::new(),
         });
         Ok(())
     }
@@ -9807,14 +9810,8 @@ impl App {
                         &*self.wall,
                         &mut run.task,
                         (self.t.locale(), run.may_change),
+                        (&mut run.read, &mut run.shown),
                     );
-                    for (call, output) in calls.iter().zip(&outputs) {
-                        if let Some(id) = ask::note_read(call, output)
-                            && !run.read.iter().any(|r| r == id)
-                        {
-                            run.read.push(id.to_string());
-                        }
-                    }
                     self.ask.read = run.read.len();
                     drop(run.outputs.send(outputs));
                     answered = true;
