@@ -40,7 +40,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - The Related rows of a Note change a Relation's kind and note, open the other Note with a pencil, and add a Tally entry. ([obf-1352](https://github.com/paxel/oldbrainfix/issues/688))
 - Merge into… also takes a Checklist into a Shopping List and back; groups become flat Lines, ticks checked Lines. ([obf-1351](https://github.com/paxel/oldbrainfix/issues/687))
 - A Person's detailed card shows each Tally it met with that Tally's charts, latest entries and Add entry. ([obf-1353](https://github.com/paxel/oldbrainfix/issues/689))
-- Paired Devices sync on their own about once a minute, and only with a Device the network has found; opening the app or a change no longer starts a sync, and an address typed by hand is synced with Sync now only. ([obf-1365](https://github.com/paxel/oldbrainfix/issues/701))
+- Paired Devices sync about once a minute, only with Devices found on the network; one reached at a typed address syncs with Sync now. ([obf-1365](https://github.com/paxel/oldbrainfix/issues/701))
 
 ### Fixed
 
