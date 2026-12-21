@@ -64,6 +64,13 @@ pub mod transaction_keys {
     /// writes it; the form neither shows nor changes it, and an edit
     /// keeps it.
     pub const REFERENCE: &str = "reference";
+    /// The further columns of the bank's statement, in their order, each
+    /// as its name and its value (obf-1362, ADR 0090): a JSON array of
+    /// arrays of two strings, written compactly
+    /// ([`super::encode_details`]); absent when none. Only an import
+    /// writes it; the form neither shows nor changes it, and an edit
+    /// keeps it.
+    pub const DETAILS: &str = "details";
     /// When it was removed; absent while it is not.
     pub const TRASHED: &str = "trashed";
 }
@@ -418,6 +425,9 @@ pub struct AccountTransaction {
     /// The bank's reference, as an import of a statement wrote it; none
     /// for none (obf-1247).
     pub reference: Option<String>,
+    /// The further columns of the bank's statement, each as its name and
+    /// its value, in their order; empty for none (obf-1362).
+    pub details: Vec<(String, String)>,
     /// When its `$type` was written.
     pub written: DateTime<Utc>,
     pub is_trashed: bool,
@@ -545,6 +555,45 @@ pub fn parse_amount(typed: &str, currency: Option<&str>) -> Option<i64> {
     } else {
         value
     })
+}
+
+/// The details a stored `value` of [`transaction_keys::DETAILS`] holds:
+/// a JSON array of arrays of two strings, each a name and its value, in
+/// their order (obf-1362, ADR 0090); empty for anything else.
+pub fn details_of(value: Option<&str>) -> Vec<(String, String)> {
+    let Some(Ok(serde_json::Value::Array(read))) =
+        value.map(serde_json::from_str::<serde_json::Value>)
+    else {
+        return Vec::new();
+    };
+    let mut details = Vec::with_capacity(read.len());
+    for pair in &read {
+        match pair.as_array().map(Vec::as_slice) {
+            Some(
+                [
+                    serde_json::Value::String(name),
+                    serde_json::Value::String(value),
+                ],
+            ) => {
+                details.push((name.clone(), value.clone()));
+            }
+            _ => return Vec::new(),
+        }
+    }
+    details
+}
+
+/// `details` as [`transaction_keys::DETAILS`] stores them: a JSON array
+/// of `[name, value]` arrays, compactly; `None` for none.
+pub fn encode_details(details: &[(String, String)]) -> Option<String> {
+    if details.is_empty() {
+        return None;
+    }
+    let pairs: Vec<[&str; 2]> = details
+        .iter()
+        .map(|(name, value)| [name.as_str(), value.as_str()])
+        .collect();
+    serde_json::to_string(&pairs).ok()
 }
 
 /// The amount a stored `value` holds: `0`, or a whole number without a
@@ -1081,6 +1130,7 @@ fn read(id: &str, history: &[Entry]) -> Option<AccountTransaction> {
         category: text(transaction_keys::CATEGORY),
         text: text(transaction_keys::TEXT),
         reference: text(transaction_keys::REFERENCE),
+        details: details_of(fields.get(transaction_keys::DETAILS)),
         written: ty.date_at,
         is_trashed: fields.get(transaction_keys::TRASHED).is_some(),
     })

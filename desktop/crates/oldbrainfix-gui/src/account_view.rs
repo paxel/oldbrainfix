@@ -899,6 +899,15 @@ impl TransactionForm {
                         );
                     });
                 });
+                // What else the bank wrote (obf-1362, ADR 0090): shown
+                // as it is, never greyed; Save keeps it.
+                if let Some(found) = &self.transaction
+                    && !found.details.is_empty()
+                {
+                    embossed(ui, tones, false, None, |ui| {
+                        details_rows(ui, t, &found.details);
+                    });
+                }
             });
         intent
     }
@@ -942,6 +951,21 @@ impl TransactionForm {
         if self.day_wrong() {
             field_error(ui, t.date_invalid());
         }
+    }
+}
+
+/// A Transaction's bank details (obf-1362) under "Bank details", read
+/// only: each column's name small, its value under it, in the order of
+/// the statement.
+fn details_rows(ui: &mut Ui, t: &L10n, details: &[(String, String)]) {
+    let text = ui.visuals().text_color();
+    let weak = ui.visuals().weak_text_color();
+    ui.spacing_mut().item_spacing.y = 2.0;
+    ui.label(RichText::new(t.transaction_details()).strong());
+    for (name, value) in details {
+        ui.add_space(4.0);
+        ui.label(RichText::new(name).small().color(weak));
+        ui.label(RichText::new(value).color(text));
     }
 }
 

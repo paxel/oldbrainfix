@@ -978,21 +978,24 @@ fn account_tools() -> Vec<Value> {
         ),
         tool(
             "read_import_columns",
-            "Reads the columns the user's CSV bank statements of an Account are imported by, each by its header name: date, amount, payee and text, null where none; null when none are remembered yet. A change drafted here shows only once accepted.",
+            "Reads the columns the user's CSV bank statements of an Account are imported by, each by its header name: date, amount, the payee of money out (payeeOut) and of money in (payeeIn), text (a list of columns), status and reference, null or empty where none; null when none are remembered yet. A change drafted here shows only once accepted.",
             true,
             json!({"note": string("The id of the Account's Note")}),
             &["note"],
         ),
         tool(
             "set_import_columns",
-            "Sets the columns the user's CSV bank statements of an Account are imported by, each by its header name as the bank writes it: the date and the amount needed, the payee and the text empty or left out for none. The next CSV import of that Account reads the file by them.",
+            "Sets the columns the user's CSV bank statements of an Account are imported by, each by its header name as the bank writes it: the date and the amount needed; the payee of money out and of money in, the status and the reference empty or left out for none; the text a list of columns whose values are joined, empty for none. A row whose status is vorgemerkt or pending is left out; every column not set is kept as the transaction's details. The next CSV import of that Account reads the file by them.",
             false,
             json!({
                 "amount": column("the amount, money out negative"),
                 "date": column("the day it counts for"),
                 "note": string("The id of the Account's Note"),
-                "payee": column("who was paid or paid; empty for none"),
-                "text": column("the purpose or text; empty for none"),
+                "payeeIn": column("who paid, for money in; empty for none"),
+                "payeeOut": column("who was paid, for money out; empty for none"),
+                "reference": column("the bank's reference of the booking; empty for none"),
+                "status": column("the status, booked or pending; empty for none"),
+                "text": {"description": "The header names of the columns of the purpose or text, in their order; empty for none", "items": {"type": "string"}, "type": "array"},
             }),
             &["note", "date", "amount"],
         ),
@@ -1005,7 +1008,10 @@ fn columns_json(columns: &ImportColumns) -> Value {
     json!({
         "amount": columns.amount,
         "date": columns.date,
-        "payee": columns.payee,
+        "payeeIn": columns.payee_in,
+        "payeeOut": columns.payee_out,
+        "reference": columns.reference,
+        "status": columns.status,
         "text": columns.text,
     })
 }
@@ -1133,7 +1139,7 @@ fn login_tools() -> Vec<Value> {
 
 /// What `read_transactions` does, the same in Ask and the AI port, as
 /// the Dart core's `_transactionsDescription` (obf-1245, ADR 0078).
-const READ_TRANSACTIONS: &str = "Reads the transactions of an Account (a household book), newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: each with its day, amount in the Account's currency (money out negative), payee, category by its name (transfer: true for money moved between the user's own Accounts) and text. Beside them the Account's currency and balance, and for each month of the range its income, spending and the sum of each category, reckoned for you. The range goes by the transaction's day.";
+const READ_TRANSACTIONS: &str = "Reads the transactions of an Account (a household book), newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: each with its day, amount in the Account's currency (money out negative), payee, category by its name (transfer: true for money moved between the user's own Accounts) and text. Beside them the Account's currency and balance, and for each month of the range its income, spending and the sum of each category, reckoned for you. The range goes by the transaction's day. When the user lets the AI read bank details, each also has its details: the further columns of the bank's statement, each with its name and value.";
 
 /// How many Transactions `read_transactions` gives at most, the latest
 /// (obf-1245).
@@ -2809,11 +2815,14 @@ impl Store {
                 })
             })
             .collect();
+        // Each with its details while the user lets the AI read them
+        // (obf-1362, ADR 0090).
+        let details = AccountStatements::new(self).ai_reads_details()?;
         let transactions: Vec<Value> = found
             .iter()
             .take(TRANSACTIONS_MAX)
             .map(|t| {
-                json!({
+                let mut out = json!({
                     "amount": amount(t.amount),
                     "category": named(t.category.as_deref()),
                     "date": t.date.to_string(),
@@ -2821,7 +2830,16 @@ impl Store {
                     "payee": t.payee,
                     "text": t.text,
                     "transfer": t.is_transfer(),
-                })
+                });
+                if details && let Some(map) = out.as_object_mut() {
+                    let pairs: Vec<Value> = t
+                        .details
+                        .iter()
+                        .map(|(name, value)| json!({"name": name, "value": value}))
+                        .collect();
+                    map.insert("details".into(), Value::Array(pairs));
+                }
+                out
             })
             .collect();
         Ok(json!({
@@ -3910,11 +3928,21 @@ impl Store {
                 if AccountNotes::new(self).by_note(note)?.is_none() {
                     return Err(Error::Invalid(format!("not an Account: {note}")));
                 }
+                let date = text_arg(args, "date")?;
+                let amount = text_arg(args, "amount")?;
+                let text = match args.get("text") {
+                    None | Some(Value::Null) => Vec::new(),
+                    Some(_) => strings_arg(args, "text")?,
+                };
+                let text: Vec<&str> = text.iter().map(String::as_str).collect();
                 let columns = ImportColumns::of(
-                    text_arg(args, "date")?,
-                    text_arg(args, "amount")?,
-                    optional_text(args, "payee"),
-                    optional_text(args, "text"),
+                    date,
+                    amount,
+                    optional_text(args, "payeeOut"),
+                    optional_text(args, "payeeIn"),
+                    &text,
+                    optional_text(args, "status"),
+                    optional_text(args, "reference"),
                 )
                 .ok_or_else(|| {
                     Error::Invalid("a date and an amount column, by their header names".into())

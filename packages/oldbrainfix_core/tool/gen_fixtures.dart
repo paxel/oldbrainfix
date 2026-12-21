@@ -276,9 +276,16 @@ final _scenarios = <Scenario>[
         'asks again. Checking imports a CSV of commas, quoted thousands and '
         'slash dates month first; Cash a tab-separated one of slash dates '
         'day first, its columns chosen. XML that is no CAMT and a CSV of one '
-        'column are no statement. `account_statements.json` holds each '
-        'reading and import, the Accounts after, every input decoded '
-        '(`inputs/`), and amounts, days and stored columns as read.',
+        'column are no statement. Then (obf-1362, ADR 0090) Cash imports '
+        'by an old value of its columns, and an Account "DKB" with two '
+        'Transactions typed by hand imports a DKB CSV of two name columns, '
+        'pending rows, Kundenreferenz and further columns (its text of two '
+        'columns previewed), the next file overlapping it and a CAMT '
+        'statement of details, and `read_transactions` reads it before and '
+        'after "AI reads the bank details" is switched on. '
+        '`account_statements.json` holds each reading and import, the '
+        'Accounts after, every input decoded (`inputs/`), and amounts, days '
+        'and stored columns as read.',
     build: _accountStatements,
   ),
   (
@@ -8124,6 +8131,138 @@ const _sparkasseShort =
     'Buchungstag;Betrag;Name\n'
     '05.03.2026;-1,00;Kiosk\n';
 
+/// A DKB CSV of March (obf-1362) in UTF-8 with a byte order mark: a
+/// preamble, two name columns, a status with pending rows (one in
+/// another case), money in and out, Kundenreferenz and the bank's
+/// further columns.
+const _dkb =
+    '\ufeff"Girokonto";"DE12120300001234567890"\n'
+    '""\n'
+    '"Kontostand vom 31.03.2026:";"2.345,67 €"\n'
+    '""\n'
+    '"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";'
+    '"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";'
+    '"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"\n'
+    '"31.03.26";"31.03.26";"Vorgemerkt";"Ada Example";"Bäckerei Müller";'
+    '"Brötchen";"Ausgang";"DE89370400440532013000";"-3,80";"";"";""\n'
+    '"30.03.26";"30.03.26";"Gebucht";"Example & Sons GmbH";"Ada Example";'
+    '"Gehalt März";"Eingang";"DE11520513735120710131";"2.500,00";"";"";'
+    '"SAL-2026-03"\n'
+    '"29.03.26";"29.03.26";"Gebucht";"Ada Example";"Café Kranz";"Kaffee";'
+    '"Ausgang";"";"-2,50";"";"";""\n'
+    '"29.03.26";"29.03.26";"Gebucht";"Ada Example";"Café Kranz";"Kaffee";'
+    '"Ausgang";"";"-2,50";"";"";""\n'
+    '"28.03.26";"28.03.26";"Gebucht";"Ada Example";"Stadtwerke";'
+    '"Abschlag Strom";"Ausgang";"DE02100500000054540402";"-54,99";'
+    '"DE98ZZZ09999999999";"M-4711";"E2E-STROM-03"\n'
+    '"27.03.26";"28.03.26";"Gebucht";"Bea Example";"Ada Example";'
+    '"Parkplatz April";"Eingang";"DE22100100500123456789";"40,00";"";"";""\n'
+    '"26.03.26";"26.03.26";"Gebucht";"Ada Example";"REWE Markt GmbH";'
+    '"REWE SAGT DANKE";"Ausgang";"";"-41,20";"";"";""\n'
+    '"25.03.26";"";" PENDING ";"Ada Example";"Kino";"";"Ausgang";"";'
+    '"-12,00";"";"";""\n';
+
+/// The same bank's next file, overlapping the last: the pending row
+/// booked on a later day, three rows there already and a new one.
+const _dkbOverlap =
+    '"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";'
+    '"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";'
+    '"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"\n'
+    '"02.04.26";"02.04.26";"Gebucht";"Ada Example";"Kiosk";"Zeitung";'
+    '"Ausgang";"";"-2,00";"";"";""\n'
+    '"01.04.26";"01.04.26";"Gebucht";"Ada Example";"Bäckerei Müller";'
+    '"Brötchen";"Ausgang";"DE89370400440532013000";"-3,80";"";"";""\n'
+    '"30.03.26";"30.03.26";"Gebucht";"Example & Sons GmbH";"Ada Example";'
+    '"Gehalt März";"Eingang";"DE11520513735120710131";"2.500,00";"";"";'
+    '"SAL-2026-03"\n'
+    '"28.03.26";"28.03.26";"Gebucht";"Ada Example";"Stadtwerke";'
+    '"Abschlag Strom";"Ausgang";"DE02100500000054540402";"-54,99";'
+    '"DE98ZZZ09999999999";"M-4711";"E2E-STROM-03"\n'
+    '"27.03.26";"28.03.26";"Gebucht";"Bea Example";"Ada Example";'
+    '"Parkplatz April";"Eingang";"DE22100100500123456789";"40,00";"";"";""\n';
+
+/// A camt.053 statement of April whose entries hold the details an
+/// import keeps (obf-1362): a direct debit, a credit in the 08 layout,
+/// a batch booking and an entry with none.
+const _camtDetails = r'''<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+  <BkToCstmrStmt>
+    <Stmt>
+      <Id>2026-04</Id>
+      <Acct><Id><IBAN>DE12120300001234567890</IBAN></Id><Ccy>EUR</Ccy></Acct>
+      <Ntry>
+        <Amt Ccy="EUR">29.99</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-04-03</Dt></BookgDt>
+        <ValDt><DtTm>2026-04-04T00:00:00+02:00</DtTm></ValDt>
+        <AcctSvcrRef>DD-2026-04-03</AcctSvcrRef>
+        <BkTxCd>
+          <Domn><Cd>PMNT</Cd><Fmly><Cd>RDDT</Cd><SubFmlyCd>ESDD</SubFmlyCd></Fmly></Domn>
+          <Prtry><Cd>NDDT+105+9248</Cd><Issr>DK</Issr></Prtry>
+        </BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><EndToEndId>E2E-MOBIL-04</EndToEndId><MndtId>MOBIL-0815</MndtId></Refs>
+            <RltdPties>
+              <Dbtr><Nm>Ada Example</Nm></Dbtr>
+              <DbtrAcct><Id><IBAN>DE12120300001234567890</IBAN></Id></DbtrAcct>
+              <Cdtr>
+                <Nm>Mobilfunk AG</Nm>
+                <Id><PrvtId><Othr><Id>DE12ZZZ00000012345</Id><SchmeNm><Prtry>SEPA</Prtry></SchmeNm></Othr></PrvtId></Id>
+              </Cdtr>
+              <CdtrAcct><Id><IBAN>DE44500105175407324931</IBAN></Id></CdtrAcct>
+            </RltdPties>
+            <RmtInf><Ustrd>Rechnung April</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">80.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts><Cd>BOOK</Cd></Sts>
+        <BookgDt><Dt>2026-04-07</Dt></BookgDt>
+        <ValDt><Dt>2026-04-07</Dt></ValDt>
+        <BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>RCDT</Cd><SubFmlyCd>ESCT</SubFmlyCd></Fmly></Domn></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <RltdPties>
+              <Dbtr><Pty><Nm>Bea Example</Nm></Pty></Dbtr>
+              <DbtrAcct><Id><IBAN>DE22100100500123456789</IBAN></Id></DbtrAcct>
+            </RltdPties>
+            <RmtInf><Ustrd>Parkplatz Mai</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">30.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-04-09</Dt></BookgDt>
+        <ValDt><Dt>2026-04-10</Dt></ValDt>
+        <NtryDtls>
+          <TxDtls>
+            <RltdPties><CdtrAcct><Id><IBAN>DE44500105175407324931</IBAN></Id></CdtrAcct></RltdPties>
+          </TxDtls>
+          <TxDtls>
+            <RltdPties><CdtrAcct><Id><IBAN>DE02100500000054540402</IBAN></Id></CdtrAcct></RltdPties>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>SAMMLER</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">1.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-04-11</Dt></BookgDt>
+        <AddtlNtryInf>Gebühr</AddtlNtryInf>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>
+''';
+
 /// [text] in Windows-1252: its characters below 256 as they are, the
 /// euro sign as 0x80.
 Uint8List _windows1252(String text) => Uint8List.fromList([
@@ -8149,6 +8288,9 @@ final _statementInputs = <String, Uint8List>{
     '<?xml version="1.0"?>\n<rss><channel><title>News</title></channel></rss>\n',
   ),
   'one-column.csv': _bytesOf('Milk\nBread\nEggs\n'),
+  'dkb.csv': _bytesOf(_dkb),
+  'dkb-overlap.csv': _bytesOf(_dkbOverlap),
+  'camt053-details.xml': _bytesOf(_camtDetails),
 };
 
 /// What the `account-statements` scenario read and did (obf-1247).
@@ -8160,12 +8302,16 @@ Map<String, Object?> _statementRow(StatementRow r) => {
   'payee': r.payee,
   'text': r.text,
   'reference': r.reference,
+  'details': [
+    for (final (name, value) in r.details) [name, value],
+  ],
 };
 
 Map<String, Object?> _statementRows(StatementRows r) => {
   'statement': r.kind.name,
   'rows': [for (final row in r.rows) _statementRow(row)],
   'refused': r.refused,
+  'pending': r.pending,
   'otherCurrency': r.otherCurrency,
   'columns': r.columns?.encode(),
 };
@@ -8180,8 +8326,11 @@ Map<String, Object?> _statementReading(StatementReading reading) =>
         'suggested': {
           'date': t.suggested.date,
           'amount': t.suggested.amount,
-          'payee': t.suggested.payee,
+          'payeeOut': t.suggested.payeeOut,
+          'payeeIn': t.suggested.payeeIn,
           'text': t.suggested.text,
+          'status': t.suggested.status,
+          'reference': t.suggested.reference,
         },
         'preview': switch (t.suggested.columns) {
           final c? => switch (t.preview(c)) {
@@ -8265,10 +8414,21 @@ const _columnProbes = [
   '{"date":"","amount":"Betrag"}',
   '{"date":"Tag","amount":1}',
   '{"date":"Tag","amount":"Betrag","payee":2}',
+  '{"amount":"Betrag","date":"Tag","payeeIn":"Von","payeeOut":"An",'
+      '"reference":"Ref","status":"Status","text":["Zweck"," Info ","","Zweck"]}',
+  '{"amount":"Betrag","date":"Tag","payee":"Name","payeeOut":"An"}',
+  '{"amount":"Betrag","date":"Tag","payee":"Name","payeeIn":null}',
+  '{"amount":"Betrag","date":"Tag","text":["Zweck",1]}',
+  '{"amount":"Betrag","date":"Tag","text":{}}',
+  '{"amount":"Betrag","date":"Tag","status":true}',
 ];
 
 /// The `account-statements` scenario (obf-1247): three Accounts import
-/// the statements of `inputs/`, in order.
+/// the statements of `inputs/`, in order; then (obf-1362) Cash reads an
+/// old value of its columns, and a fourth Account, "DKB", imports a DKB
+/// CSV over two Transactions typed by hand, the next overlapping one and
+/// a CAMT statement of details, which `read_transactions` hands out once
+/// the AI may read them.
 void _accountStatements(Store store) {
   final notes = Notes(store);
   final accounts = AccountNotes(store);
@@ -8302,6 +8462,7 @@ void _accountStatements(Store store) {
       'added': done.added,
       'skipped': done.skipped,
       'refused': done.refused,
+      'pending': done.pending,
       'otherCurrency': done.otherCurrency,
       'entries': store.allEntries().length,
     });
@@ -8334,12 +8495,65 @@ void _accountStatements(Store store) {
     cash,
     chosen(
       read(cash, 'tab-slash.csv'),
-      const ImportColumns(date: 'Datum', amount: 'Betrag', payee: 'Name'),
+      const ImportColumns(
+        date: 'Datum',
+        amount: 'Betrag',
+        payeeOut: 'Name',
+        payeeIn: 'Name',
+      ),
     ),
   );
   read(cash, 'tab-slash.csv');
   read(giro, 'not-camt.xml');
   read(giro, 'one-column.csv');
+  // A value written before obf-1362 still reads, and an import by it
+  // writes nothing new.
+  store.append(
+    PersonSettingKeys.entity,
+    AccountStatementKeys.importColumns(cash),
+    '{"amount":"Betrag","date":"Datum","payee":"Name","text":"Memo"}',
+  );
+  imported(cash, ready(read(cash, 'tab-slash.csv')));
+  final dkb = notes.capture('DKB').id;
+  accounts.make(dkb, 'EUR');
+  names[dkb] = 'DKB';
+  accounts
+    ..add(dkb, date: Day(2026, 3, 29), amount: -250, payee: 'Café Kranz')
+    ..add(dkb, date: Day(2026, 3, 26), amount: -4120, payee: 'Rewe');
+  final dkbFile = read(dkb, 'dkb.csv');
+  if (dkbFile is! StatementTable) throw StateError('no table');
+  final suggested = dkbFile.suggested.columns;
+  if (suggested == null) throw StateError('no columns');
+  final texts = ImportColumns.of(
+    date: suggested.date,
+    amount: suggested.amount,
+    payeeOut: suggested.payeeOut,
+    payeeIn: suggested.payeeIn,
+    text: [...suggested.text, 'Umsatztyp'],
+    status: suggested.status,
+    reference: suggested.reference,
+  );
+  if (texts == null) throw StateError('no columns');
+  steps.add({
+    'columns': texts.encode(),
+    'preview': switch (dkbFile.preview(texts)) {
+      final row? => _statementRow(row),
+      null => null,
+    },
+  });
+  imported(dkb, dkbFile.rowsWith(suggested));
+  imported(dkb, ready(read(dkb, 'dkb-overlap.csv')));
+  imported(dkb, ready(read(dkb, 'camt053-details.xml')));
+  String transactionsRead() =>
+      store.askTool('read_transactions', {'note': dkb}, _europe).text;
+  final hidden = transactionsRead();
+  statements.setAiReadsDetails(true);
+  final handed = transactionsRead();
+  steps.add({
+    'readTransactions': hidden,
+    'aiReadsDetails': statements.aiReadsDetails,
+    'readTransactionsOn': handed,
+  });
   _statementReads['steps'] = steps;
   _statementReads['accounts'] = {
     for (final MapEntry(key: id, value: name) in names.entries)
@@ -8356,6 +8570,9 @@ void _accountStatements(Store store) {
               'category': t.category,
               'text': t.text,
               'reference': t.reference,
+              'details': [
+                for (final (name, value) in t.details) [name, value],
+              ],
             },
         ],
       },
@@ -10580,7 +10797,11 @@ void _askChangesFixture(Directory root) {
           'note': giro.id,
           'date': 'Buchungstag',
           'amount': 'Betrag',
-          'payee': 'Empfänger',
+          'payeeOut': 'Empfänger',
+          'payeeIn': 'Auftraggeber',
+          'text': ['Verwendungszweck', 'Buchungstext'],
+          'status': 'Status',
+          'reference': 'Kundenreferenz',
         },
       ),
       ('add_category', {'name': 'Pets'}),

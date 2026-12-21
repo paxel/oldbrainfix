@@ -690,13 +690,22 @@ List<Map<String, Object?>> askChangeTools() => [
   ),
   _tool(
     'set_import_columns',
-    "Sets the columns the user's CSV bank statements of an Account are imported by, each by its header name as the bank writes it: the date and the amount needed, the payee and the text empty or left out for none. The next CSV import of that Account reads the file by them.",
+    "Sets the columns the user's CSV bank statements of an Account are imported by, each by its header name as the bank writes it: the date and the amount needed; the payee of money out and of money in, the status and the reference empty or left out for none; the text a list of columns whose values are joined, empty for none. A row whose status is vorgemerkt or pending is left out; every column not set is kept as the transaction's details. The next CSV import of that Account reads the file by them.",
     {
       'amount': _column('the amount, money out negative'),
       'date': _column('the day it counts for'),
       'note': _string("The id of the Account's Note"),
-      'payee': _column('who was paid or paid; empty for none'),
-      'text': _column('the purpose or text; empty for none'),
+      'payeeIn': _column('who paid, for money in; empty for none'),
+      'payeeOut': _column('who was paid, for money out; empty for none'),
+      'reference': _column(
+        "the bank's reference of the booking; empty for none",
+      ),
+      'status': _column('the status, booked or pending; empty for none'),
+      'text': {
+        'description': 'The header names of the columns of the purpose or text, in their order; empty for none',
+        'items': {'type': 'string'},
+        'type': 'array',
+      },
     },
     ['note', 'date', 'amount'],
   ),
@@ -1980,12 +1989,20 @@ extension AskChanges on Store {
         if (AccountNotes(this).byNote(note) == null) {
           throw _Refused('not an Account: $note');
         }
+        final date = _text(args, 'date');
+        final amount = _text(args, 'amount');
+        final text = _arg(args, 'text') == null
+            ? const <String>[]
+            : _strings(args, 'text');
         final columns =
             ImportColumns.of(
-              date: _text(args, 'date'),
-              amount: _text(args, 'amount'),
-              payee: _optionalText(args, 'payee'),
-              text: _optionalText(args, 'text'),
+              date: date,
+              amount: amount,
+              payeeOut: _optionalText(args, 'payeeOut'),
+              payeeIn: _optionalText(args, 'payeeIn'),
+              text: text,
+              status: _optionalText(args, 'status'),
+              reference: _optionalText(args, 'reference'),
             ) ??
             (throw const _Refused(
               'a date and an amount column, by their header names',
@@ -1995,7 +2012,10 @@ extension AskChanges on Store {
           'columns': {
             'amount': columns.amount,
             'date': columns.date,
-            'payee': columns.payee,
+            'payeeIn': columns.payeeIn,
+            'payeeOut': columns.payeeOut,
+            'reference': columns.reference,
+            'status': columns.status,
             'text': columns.text,
           },
           'note': note,

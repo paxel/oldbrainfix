@@ -988,13 +988,18 @@ Sleeping bag
 <compendium-frame device="phone" frame="lists-tallies-sessions-frogs/import-statement" alt="Import columns with the first row">The first row shows how the columns you picked read it.</compendium-frame>
 <ul>
   <li>A CAMT file is read as it is.</li>
-  <li>A CSV file asks for its columns the first time, on the page <a href="../reference/glossary.html#import-columns">Import columns</a>: "Pick the columns of the file. They are remembered for this account." Date and Amount are needed; <a href="../reference/glossary.html#payee">Payee</a> and Text may stay at None. Each list offers the names in the file's header, and the app suggests a likely column for each. Under them, "First row" shows the first row as it will be imported.</li>
+  <li>A CSV file asks for its columns the first time, on the page <a href="../reference/glossary.html#import-columns">Import columns</a>: "Pick the columns of the file. They are remembered for this account." Date and Amount are needed. <a href="../reference/glossary.html#payee">Payee</a> for money out, Payee for money in, Text, Status and Bank reference may stay at None. Each list offers the names in the file's header, and the app suggests a likely column for each. Under them, "First row" shows the first row as it will be imported.</li>
+  <li>A bank with two name columns, such as "Zahlungsempfänger*in" and "Zahlungspflichtige*r", gets one for each: money going out takes the recipient, money coming in the one who paid. A bank with one name column picks it for both.</li>
+  <li><strong>Add a text column</strong> adds another column to the text; their values are joined with " · ".</li>
+  <li>Every other column of the file is kept with the transaction, as the bank wrote it, under <strong>Bank details</strong>: IBAN, mandate, value date and whatever else your bank writes. A CAMT file gives the IBAN, Mandatsreferenz, Gläubiger-ID, Wertstellung and Umsatztyp there.</li>
   <li>The columns are remembered for this Account, so the next import of that bank's file asks nothing. If a file no longer fits them, you are asked again.</li>
 </ul>
 
 <h3>What the import does</h3>
 <ul>
   <li>A transaction already there with the same day, amount, payee and bank reference is skipped. So a statement that overlaps the last one only adds what is new.</li>
+  <li>A transaction typed by hand, or imported before bank details were kept, counts as already there for a row of the same day and amount.</li>
+  <li>A row the bank marks as pending ("Vorgemerkt") is left out: it comes again once it is booked. The message counts it, such as "2 pending, left out".</li>
   <li>A payee with a payee rule gets its category.</li>
   <li>When the import is done, the app says how many transactions came in, how many were already there and how many rows could not be read, such as "12 transactions imported" and "3 already there".</li>
   <li><strong>Undo</strong> removes the transactions the import added: on the phone in the message, on the desktop under <strong>Edit ▸ Undo</strong>.</li>
@@ -1006,7 +1011,7 @@ Sleeping bag
 04.01.2027;-42,50;City Power;Electricity January</code></pre>
 <p>
   Tap <strong>Import statement</strong> and pick the file. The app suggests Buchungstag as Date,
-  Betrag as Amount, Empfänger as Payee and Verwendungszweck as Text. "First row" shows that row as it
+  Betrag as Amount, Empfänger as the Payee for money out and for money in, and Verwendungszweck as Text. "First row" shows that row as it
   will be imported: 4 January 2027, 42.50 spent, payee City Power. Tap <strong>Import</strong>. Next month, the bank's new file is
   imported without asking. A row already imported last time counts as already there.
 </p>
@@ -1016,6 +1021,7 @@ Sleeping bag
   <li>A statement in another currency than the Account's is not imported: "Nothing imported: the statement is in USD, the account keeps EUR."</li>
   <li>A file that is neither: "This file is no bank statement (CAMT or CSV)."</li>
   <li>The AI never imports statements. It can only read and set an Account's import columns, which you review.</li>
+  <li>Ask and the AI see the bank details only while <strong>AI reads the bank details</strong> on the Finances page is on. It is off at first, and the AI cannot switch it.</li>
 </ul>
 
 <h3>Technical details</h3>
@@ -1027,7 +1033,8 @@ Sleeping bag
   <li><strong>Amounts</strong>: everything but digits, <code>.</code>, <code>,</code>, <code>+</code> and <code>-</code> is ignored. With both <code>.</code> and <code>,</code>, the later one is the decimal sign. A sign used more than once groups thousands. A sign used once is the decimal sign, unless exactly three digits follow it and the currency has fewer than three decimals.</li>
   <li><strong>Rows not read</strong>: no valid day, no amount, more decimals than the currency has, or an amount beyond 10<sup>15</sup>.</li>
   <li>A statement file holds at most 10 MiB.</li>
-  <li>The header names suggested: for Date <code>Buchungstag</code>, <code>Buchungsdatum</code>, <code>Datum</code>, <code>Date</code>; for Amount <code>Betrag</code>, <code>Amount</code>; for Payee names holding <code>Empf</code>, <code>Zahlungspflichtig</code>, <code>Auftraggeber</code>, <code>Payee</code> or <code>Name</code>; for Text <code>Verwendungszweck</code>, <code>Purpose</code>, <code>Memo</code>, <code>Description</code> or <code>Text</code>.</li>
+  <li>The header names suggested: for Date <code>Buchungstag</code>, <code>Buchungsdatum</code>, <code>Datum</code>, <code>Date</code>; for Amount <code>Betrag</code>, <code>Amount</code>; for Text <code>Verwendungszweck</code>, <code>Purpose</code>, <code>Memo</code>, <code>Description</code> or <code>Text</code>; for Status a name holding <code>Status</code>; for Bank reference names holding <code>Kundenreferenz</code>, <code>End-to-End</code> or <code>Reference</code>. Payee for money out takes <code>Empf</code>, <code>Payee</code> or <code>Name</code>, Payee for money in <code>Zahlungspflichtig</code>, <code>Auftraggeber</code> or <code>Name</code>.</li>
+  <li><strong>Pending</strong>: a status of <code>Vorgemerkt</code> or <code>Pending</code>, in any case.</li>
   <li>The remembered columns are a setting of your own, read only by your own Devices.</li>
 </ul>
 </compendium-section>

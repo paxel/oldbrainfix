@@ -3633,7 +3633,7 @@ fn the_persons_categories_and_payee_rules_read_as_the_dart_core_reads_them() -> 
 
 /// The inputs of the generator's `account-statements` scenario, in the
 /// order its `_statementInputs` holds them.
-const STATEMENT_INPUTS: [&str; 9] = [
+const STATEMENT_INPUTS: [&str; 12] = [
     "camt053-02.xml",
     "camt053-08.xml",
     "sparkasse-utf8.csv",
@@ -3643,6 +3643,9 @@ const STATEMENT_INPUTS: [&str; 9] = [
     "sparkasse-short.csv",
     "not-camt.xml",
     "one-column.csv",
+    "dkb.csv",
+    "dkb-overlap.csv",
+    "camt053-details.xml",
 ];
 
 /// The probes of the generator's `_amountProbes`, `_dateProbes`,
@@ -3703,7 +3706,7 @@ const STATEMENT_CAMT_AMOUNTS: [&str; 9] = [
     "1,5",
     "1000000000000000.00",
 ];
-const STATEMENT_COLUMNS: [&str; 10] = [
+const STATEMENT_COLUMNS: [&str; 16] = [
     r#"{"date":" Tag ","amount":"Betrag","payee":""}"#,
     r#"{"date":"Tag","amount":"Betrag","text":null,"x":1}"#,
     r#"{"amount":"Betrag","date":"Tag","payee":"Name","text":"Zweck"}"#,
@@ -3714,6 +3717,12 @@ const STATEMENT_COLUMNS: [&str; 10] = [
     r#"{"date":"","amount":"Betrag"}"#,
     r#"{"date":"Tag","amount":1}"#,
     r#"{"date":"Tag","amount":"Betrag","payee":2}"#,
+    r#"{"amount":"Betrag","date":"Tag","payeeIn":"Von","payeeOut":"An","reference":"Ref","status":"Status","text":["Zweck"," Info ","","Zweck"]}"#,
+    r#"{"amount":"Betrag","date":"Tag","payee":"Name","payeeOut":"An"}"#,
+    r#"{"amount":"Betrag","date":"Tag","payee":"Name","payeeIn":null}"#,
+    r#"{"amount":"Betrag","date":"Tag","text":["Zweck",1]}"#,
+    r#"{"amount":"Betrag","date":"Tag","text":{}}"#,
+    r#"{"amount":"Betrag","date":"Tag","status":true}"#,
 ];
 
 /// A statement's row as the generator's `_statementRow` writes it.
@@ -3724,6 +3733,7 @@ fn statement_row(r: &oldbrainfix_core::account_statements::StatementRow) -> Valu
         "payee": r.payee,
         "text": r.text,
         "reference": r.reference,
+        "details": r.details.iter().map(|(n, v)| json!([n, v])).collect::<Vec<_>>(),
     })
 }
 
@@ -3737,6 +3747,7 @@ fn statement_rows(r: &oldbrainfix_core::account_statements::StatementRows) -> Va
         },
         "rows": r.rows.iter().map(statement_row).collect::<Vec<_>>(),
         "refused": r.refused,
+        "pending": r.pending,
         "otherCurrency": r.other_currency,
         "columns": r.columns.as_ref().map(|c| c.encode()),
     })
@@ -3765,8 +3776,11 @@ fn statement_reading(reading: &oldbrainfix_core::account_statements::StatementRe
                 "suggested": {
                     "date": t.suggested.date,
                     "amount": t.suggested.amount,
-                    "payee": t.suggested.payee,
+                    "payeeOut": t.suggested.payee_out,
+                    "payeeIn": t.suggested.payee_in,
                     "text": t.suggested.text,
+                    "status": t.suggested.status,
+                    "reference": t.suggested.reference,
                 },
                 "preview": preview,
             })
@@ -3783,7 +3797,11 @@ fn account_statements_reads(store: &Store) -> Result<Value, Box<dyn std::error::
     use oldbrainfix_core::account_notes::AccountNotes;
     use oldbrainfix_core::account_statements::{
         self as statements, AccountStatements, ImportColumns, StatementReading, StatementRows,
+        keys as statement_keys,
     };
+    use oldbrainfix_core::ai_tools::ToolContent;
+    use oldbrainfix_core::person_settings::keys as setting_keys;
+    use std::cell::RefCell;
     type Steps = Vec<Value>;
     let dir = fixtures().join("account-statements").join("inputs");
     let notes = Notes::new(store);
@@ -3796,12 +3814,18 @@ fn account_statements_reads(store: &Store) -> Result<Value, Box<dyn std::error::
     let cash = notes.capture("Cash", None, None)?.id;
     accounts.make(&cash, "EUR")?;
     AccountCategories::new(store).set_payee_rule("REWE Markt GmbH", Some(category_keys::FOOD))?;
-    let names = [
-        (giro.as_str(), "Giro"),
-        (checking.as_str(), "Checking"),
-        (cash.as_str(), "Cash"),
-    ];
-    let name = |id: &str| names.iter().find(|(i, _)| *i == id).map(|(_, n)| *n);
+    let names = RefCell::new(vec![
+        (giro.clone(), "Giro"),
+        (checking.clone(), "Checking"),
+        (cash.clone(), "Cash"),
+    ]);
+    let name = |id: &str| {
+        names
+            .borrow()
+            .iter()
+            .find(|(i, _)| i == id)
+            .map(|(_, n)| *n)
+    };
     let mut steps: Steps = Vec::new();
     let read = |steps: &mut Steps,
                 account: &str,
@@ -3824,6 +3848,7 @@ fn account_statements_reads(store: &Store) -> Result<Value, Box<dyn std::error::
             "added": done.added,
             "skipped": done.skipped,
             "refused": done.refused,
+            "pending": done.pending,
             "otherCurrency": done.other_currency,
             "entries": store.all_entries()?.len(),
         }));
@@ -3863,14 +3888,92 @@ fn account_statements_reads(store: &Store) -> Result<Value, Box<dyn std::error::
     read(&mut steps, &giro, "sparkasse-short.csv")?;
     let usd = chosen(read(&mut steps, &checking, "usd-comma.csv")?, None)?;
     imported(&mut steps, &checking, &usd)?;
-    let columns = ImportColumns::of("Datum", "Betrag", Some("Name"), None);
+    let columns = ImportColumns::of(
+        "Datum",
+        "Betrag",
+        Some("Name"),
+        Some("Name"),
+        &[],
+        None,
+        None,
+    );
     let tab = chosen(read(&mut steps, &cash, "tab-slash.csv")?, columns)?;
     imported(&mut steps, &cash, &tab)?;
     read(&mut steps, &cash, "tab-slash.csv")?;
     read(&mut steps, &giro, "not-camt.xml")?;
     read(&mut steps, &giro, "one-column.csv")?;
+    // A value written before obf-1362 still reads, and an import by it
+    // writes nothing new.
+    store.append(
+        setting_keys::ENTITY,
+        &statement_keys::import_columns(&cash),
+        Some(r#"{"amount":"Betrag","date":"Datum","payee":"Name","text":"Memo"}"#),
+        None,
+    )?;
+    let old = ready(read(&mut steps, &cash, "tab-slash.csv")?)?;
+    imported(&mut steps, &cash, &old)?;
+    let dkb = notes.capture("DKB", None, None)?.id;
+    accounts.make(&dkb, "EUR")?;
+    names.borrow_mut().push((dkb.clone(), "DKB"));
+    accounts.add(
+        &dkb,
+        Day::new(2026, 3, 29),
+        -250,
+        Some("Café Kranz"),
+        None,
+        None,
+    )?;
+    accounts.add(&dkb, Day::new(2026, 3, 26), -4120, Some("Rewe"), None, None)?;
+    let StatementReading::Table(march) = read(&mut steps, &dkb, "dkb.csv")? else {
+        return Err("no table".into());
+    };
+    let suggested = march.suggested.columns().ok_or("no columns")?;
+    let text: Vec<&str> = suggested
+        .text
+        .iter()
+        .map(String::as_str)
+        .chain(["Umsatztyp"])
+        .collect();
+    let texts = ImportColumns::of(
+        &suggested.date,
+        &suggested.amount,
+        suggested.payee_out.as_deref(),
+        suggested.payee_in.as_deref(),
+        &text,
+        suggested.status.as_deref(),
+        suggested.reference.as_deref(),
+    )
+    .ok_or("no columns")?;
+    steps.push(json!({
+        "columns": texts.encode(),
+        "preview": march.preview(&texts).map(|row| statement_row(&row)),
+    }));
+    imported(&mut steps, &dkb, &march.rows_with(&suggested))?;
+    let overlap = ready(read(&mut steps, &dkb, "dkb-overlap.csv")?)?;
+    imported(&mut steps, &dkb, &overlap)?;
+    let april = ready(read(&mut steps, &dkb, "camt053-details.xml")?)?;
+    imported(&mut steps, &dkb, &april)?;
+    let transactions_read = || {
+        let out = store.read_tool("read_transactions", &json!({"note": dkb}), &berlin);
+        out.content
+            .iter()
+            .filter_map(|c| match c {
+                ToolContent::Text(t) => Some(t.as_str()),
+                ToolContent::Jpeg(_) => None,
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let hidden = transactions_read();
+    reader.set_ai_reads_details(true)?;
+    let handed = transactions_read();
+    steps.push(json!({
+        "readTransactions": hidden,
+        "aiReadsDetails": reader.ai_reads_details()?,
+        "readTransactionsOn": handed,
+    }));
     let mut held = serde_json::Map::new();
-    for (id, name) in names {
+    for (id, name) in names.borrow().iter() {
         let transactions: Vec<Value> = accounts
             .transactions(id)?
             .iter()
@@ -3883,6 +3986,7 @@ fn account_statements_reads(store: &Store) -> Result<Value, Box<dyn std::error::
                     "category": t.category,
                     "text": t.text,
                     "reference": t.reference,
+                    "details": t.details.iter().map(|(n, v)| json!([n, v])).collect::<Vec<_>>(),
                 })
             })
             .collect();

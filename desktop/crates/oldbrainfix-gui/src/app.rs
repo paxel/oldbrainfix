@@ -1157,6 +1157,9 @@ struct View {
     /// Account in the lists added up per currency, whatever the search;
     /// empty elsewhere.
     month_totals: Vec<AccountMonthTotal>,
+    /// The Finances page's "AI reads the bank details" (obf-1362, ADR
+    /// 0090), read while it shows; off elsewhere.
+    ai_reads_details: bool,
     /// The Notes listed whose text this Device may change from their
     /// cards, a table full screen (#128): its to change, not in the
     /// trash, in a format known here.
@@ -2867,6 +2870,10 @@ enum Setting {
     /// Whether each button clicked shows the green "!", "Show button
     /// clicks" (obf-1143).
     TapMarks(bool),
+    /// Whether the AI reads the Transactions' bank details, the Finances
+    /// page's switch: the person's, on all of their own Devices
+    /// (obf-1362).
+    AiReadsDetails(bool),
     /// After how many seconds of a pause a recording ends on its own;
     /// `None` ignores pauses (obf-1053).
     RecordingPause(Option<u32>),
@@ -11380,6 +11387,8 @@ impl App {
             card_persons,
             card_accounts,
             month_totals,
+            ai_reads_details: self.selection == Selection::Finances
+                && AccountStatements::new(&self.store).ai_reads_details()?,
             card_changes,
             card_may,
             hidden_notes,
@@ -15821,7 +15830,8 @@ impl App {
     }
 
     /// Imports `rows` into the Account of `note` and says at the top what
-    /// came in, was already there or did not read (obf-1247); Ctrl+Z and
+    /// came in, was already there, did not read or was left out as
+    /// pending (obf-1247, obf-1362); Ctrl+Z and
     /// Edit ▸ Undo take back what came in. Rows of which none read add
     /// nothing and say so.
     fn import_statement_rows(
@@ -15839,6 +15849,7 @@ impl App {
                 added: Vec::new(),
                 skipped: 0,
                 refused: rows.refused,
+                pending: rows.pending,
                 other_currency: rows.other_currency.clone(),
             },
             false => statements.import_rows(note, rows)?,
@@ -16867,6 +16878,11 @@ impl App {
             Setting::TapMarks(on) => {
                 design::set_tap_marks_setting(&self.store, on)?;
                 self.tap_marks = on;
+            }
+            Setting::AiReadsDetails(on) => {
+                AccountStatements::new(&self.store).set_ai_reads_details(on)?;
+                // Shown at once, before the view is read again.
+                self.view.ai_reads_details = on;
             }
             Setting::RecordingPause(seconds) => settings.set_recording_pause_seconds(seconds)?,
         }
@@ -23600,7 +23616,8 @@ impl App {
     /// card while there is an Account, then its actions in the band's
     /// framed look, wrapping where the window is narrow: Import statement
     /// while there is an Account, greyed while an Import runs;
-    /// Categories; Payee rules; New Account.
+    /// Categories; Payee rules; New Account. Under them the switch "AI
+    /// reads the bank details" with its line (obf-1362).
     fn finances_top(&self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         let t = self.t;
         if !self.view.month_totals.is_empty() {
@@ -23644,6 +23661,21 @@ impl App {
             }
         });
         spotlight::anchor(ui, "finances-actions", row.response.rect);
+        // Whether Ask and the AI port read the bank details (obf-1362,
+        // ADR 0090), off at first; the AI neither reads nor sets it.
+        ui.add_space(8.0);
+        let text = ui.visuals().text_color();
+        let weak = ui.visuals().weak_text_color();
+        let mut on = self.view.ai_reads_details;
+        let words = RichText::new(t.finances_ai_reads_details()).color(text);
+        if theme::checkbox(ui, &mut on, words).changed() {
+            actions.push(Action::Setting(Setting::AiReadsDetails(on)));
+        }
+        ui.label(
+            RichText::new(t.finances_ai_reads_details_detail())
+                .small()
+                .color(weak),
+        );
     }
 
     /// The Finances page's Import statement (obf-1283): the file picked

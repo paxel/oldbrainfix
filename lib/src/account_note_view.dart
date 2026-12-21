@@ -190,7 +190,8 @@ bool deleteTransaction(
 /// who may add one, and on the page "Import statement" beside it
 /// (obf-1247); the Transactions, newest first, the latest
 /// [shownTransactions] and the older folded under how many they are,
-/// each opening its form for who may change it; then the months, the
+/// each opening its form for who may change it, or read-only while it
+/// holds the bank's details (obf-1362); then the months, the
 /// latest with its income, spending and categories, the older folded
 /// under "Older months". The folds are kept per Note on this Device. It
 /// reads the Account when the card is built anew and after a change of
@@ -434,7 +435,10 @@ class _CardAccountState extends State<CardAccount> {
         accountSigned(transaction.amount, account.currency, decimal),
         style: Theme.of(context).textTheme.bodyLarge,
       ),
-      onTap: (_changes[transaction.id] ?? false)
+      // One with the bank's details opens read-only too, to show them
+      // (obf-1362).
+      onTap:
+          (_changes[transaction.id] ?? false) || transaction.details.isNotEmpty
           ? () => _edit(transaction)
           : null,
     );

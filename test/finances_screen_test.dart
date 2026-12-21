@@ -17,8 +17,8 @@ import 'fake_import.dart';
 
 /// The Finances page (obf-1283): reached from the Dashboard, its This
 /// month card, its search for Accounts only with ✕ and All, its actions,
-/// and the Accounts as compact cards with their balance that select as a
-/// Note list's do.
+/// the switch "AI reads the bank details" (obf-1362), and the Accounts
+/// as compact cards with their balance that select as a Note list's do.
 void main() {
   final en = AppLocalizationsEn();
   late Store store;
@@ -297,5 +297,25 @@ void main() {
     await tap(tester, find.byKey(ValueKey('select-$cash')));
     await tap(tester, find.byKey(const ValueKey('selection-trash')));
     expect(AccountNotes(store).accounts(), hasLength(1));
+  });
+
+  testWidgets('"AI reads the bank details" is off at first and its switch '
+      'sets it for the person', (tester) async {
+    account('Giro');
+    await start(tester);
+    final statements = AccountStatements(store);
+    final toggle = find.byKey(const ValueKey('finances-ai-reads-details'));
+    expect(find.text(en.financesAiReadsDetails), findsOneWidget);
+    expect(find.text(en.financesAiReadsDetailsDetail), findsOneWidget);
+    expect(tester.widget<Switch>(toggle).value, isFalse);
+    expect(statements.aiReadsDetails, isFalse);
+
+    await tap(tester, toggle);
+    expect(statements.aiReadsDetails, isTrue);
+    expect(tester.widget<Switch>(toggle).value, isTrue);
+
+    await tap(tester, toggle);
+    expect(statements.aiReadsDetails, isFalse);
+    expect(tester.widget<Switch>(toggle).value, isFalse);
   });
 }

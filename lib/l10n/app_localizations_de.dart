@@ -10009,6 +10009,36 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String statementPending(int count) {
+    return '$count vorgemerkt, nicht übernommen';
+  }
+
+  @override
+  String get statementColumnPayeeOut => 'Zahlungspartner bei Ausgang';
+
+  @override
+  String get statementColumnPayeeIn => 'Zahlungspartner bei Eingang';
+
+  @override
+  String get statementColumnStatus => 'Status';
+
+  @override
+  String get statementColumnReference => 'Bankreferenz';
+
+  @override
+  String get statementColumnTextAdd => 'Textspalte hinzufügen';
+
+  @override
+  String get transactionDetails => 'Bankdetails';
+
+  @override
+  String get financesAiReadsDetails => 'KI liest die Bankdetails';
+
+  @override
+  String get financesAiReadsDetailsDetail =>
+      'Fragen und die KI sehen IBAN, Mandat und die übrigen Spalten deiner Kontoauszüge. Aus: nur Tag, Betrag, Zahlungspartner, Kategorie und Text.';
+
+  @override
   String statementNothing(String details) {
     return 'Nichts importiert: $details.';
   }

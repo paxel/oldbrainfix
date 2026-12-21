@@ -13,11 +13,13 @@ use std::collections::{HashMap, HashSet};
 use serde_json::{Map, Value};
 
 use crate::account_categories::AccountCategories;
-use crate::account_notes::{AccountNotes, MAX_AMOUNT, account_currencies, transaction_keys};
+use crate::account_notes::{
+    AccountNotes, MAX_AMOUNT, account_currencies, encode_details, transaction_keys,
+};
 use crate::file_text::{Event, Tag, Xml, local};
 use crate::password_exports::records_with;
 use crate::person_notes::one_line;
-use crate::person_settings::keys::ENTITY;
+use crate::person_settings::keys::{ENTITY, ON};
 use crate::schedule::Day;
 use crate::store::Store;
 use crate::{Error, Result};
@@ -29,43 +31,68 @@ pub mod keys {
 
     /// The field of the columns of the Account `note_id`: a JSON object
     /// written compactly with its keys in code-unit order, of the strings
-    /// `amount`, `date` and, when given, `payee` and `text`
-    /// ([`super::ImportColumns::encode`]).
+    /// `amount`, `date` and, when given, `payeeIn`, `payeeOut`,
+    /// `reference` and `status`, and the list of strings `text`
+    /// ([`super::ImportColumns::encode`], obf-1362, ADR 0090).
     pub fn import_columns(note_id: &str) -> String {
         format!("{IMPORT_COLUMNS_PREFIX}{note_id}")
     }
+
+    /// "AI reads the bank details" (obf-1362, ADR 0090): a field of the
+    /// person's settings, [`crate::person_settings::keys::ON`] while it is
+    /// on; absent, null or any other value for off. The AI neither reads
+    /// nor sets it.
+    pub const AI_READS_DETAILS: &str = "aiReadsBankDetails";
 
     /// The most bytes a statement file holds: 10 MiB.
     pub const MAX_BYTES: usize = 10 * 1024 * 1024;
 
     /// What a CSV header's names are suggested by, in ASCII lower case,
-    /// in their order (ADR 0080).
+    /// in their order (ADR 0080, 0090).
     pub const DATE_WORDS: [&str; 4] = ["buchungstag", "buchungsdatum", "datum", "date"];
     pub const AMOUNT_WORDS: [&str; 2] = ["betrag", "amount"];
-    pub const PAYEE_WORDS: [&str; 5] =
-        ["empf", "zahlungspflichtig", "auftraggeber", "payee", "name"];
+    pub const PAYEE_OUT_WORDS: [&str; 3] = ["empf", "payee", "name"];
+    pub const PAYEE_IN_WORDS: [&str; 3] = ["zahlungspflichtig", "auftraggeber", "name"];
     pub const TEXT_WORDS: [&str; 5] =
         ["verwendungszweck", "purpose", "memo", "description", "text"];
+    pub const STATUS_WORDS: [&str; 1] = ["status"];
+    pub const REFERENCE_WORDS: [&str; 3] = ["kundenreferenz", "end-to-end", "reference"];
+
+    /// The statuses of a row left out as pending, in ASCII lower case,
+    /// trimmed (obf-1362).
+    pub const PENDING_STATUSES: [&str; 2] = ["vorgemerkt", "pending"];
+
+    /// What the values of several text columns are joined by.
+    pub const TEXT_JOIN: &str = " \u{b7} ";
 }
 
 /// The columns of a CSV statement, each by its header name, trimmed: the
-/// date and the amount needed, the payee and the text none for none.
+/// date and the amount needed; the payee of money out and of money in,
+/// the status and the reference none for none; the text the columns of
+/// the text in their order, empty for none (obf-1362, ADR 0090).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImportColumns {
     pub date: String,
     pub amount: String,
-    pub payee: Option<String>,
-    pub text: Option<String>,
+    pub payee_out: Option<String>,
+    pub payee_in: Option<String>,
+    pub text: Vec<String>,
+    pub status: Option<String>,
+    pub reference: Option<String>,
 }
 
 impl ImportColumns {
-    /// The columns of the names given, each trimmed, an empty payee or
-    /// text none; `None` when the date or the amount is empty.
+    /// The columns of the names given, each trimmed, an empty one none, a
+    /// text column given twice once; `None` when the date or the amount
+    /// is empty.
     pub fn of(
         date: &str,
         amount: &str,
-        payee: Option<&str>,
-        text: Option<&str>,
+        payee_out: Option<&str>,
+        payee_in: Option<&str>,
+        text: &[&str],
+        status: Option<&str>,
+        reference: Option<&str>,
     ) -> Option<ImportColumns> {
         let (date, amount) = (date.trim(), amount.trim());
         if date.is_empty() || amount.is_empty() {
@@ -76,18 +103,33 @@ impl ImportColumns {
                 .filter(|n| !n.is_empty())
                 .map(str::to_string)
         };
+        let mut texts: Vec<String> = Vec::new();
+        for name in text {
+            if let Some(n) = named(Some(name))
+                && !texts.contains(&n)
+            {
+                texts.push(n);
+            }
+        }
         Some(ImportColumns {
             date: date.to_string(),
             amount: amount.to_string(),
-            payee: named(payee),
-            text: named(text),
+            payee_out: named(payee_out),
+            payee_in: named(payee_in),
+            text: texts,
+            status: named(status),
+            reference: named(reference),
         })
     }
 
     /// The columns a stored `value` holds: a JSON object with the strings
-    /// `date` and `amount`, not empty when trimmed, and `payee` and `text`
-    /// each absent, null or a string, empty for none; its other keys
-    /// ignored. `None` for anything else.
+    /// `date` and `amount`, not empty when trimmed; `payeeOut`,
+    /// `payeeIn`, `status` and `reference` each absent, null or a string,
+    /// empty for none; `text` absent, null, a string or a list of
+    /// strings. A value written before obf-1362 reads as well: its
+    /// `payee` as both payees when it holds neither, its `text` string as
+    /// a list of one. Its other keys are ignored; `None` for anything
+    /// else.
     pub fn read(value: Option<&str>) -> Option<ImportColumns> {
         let Ok(Value::Object(map)) = serde_json::from_str::<Value>(value?) else {
             return None;
@@ -100,8 +142,39 @@ impl ImportColumns {
             Some(_) => None,
         };
         let payee = optional("payee")?;
-        let text = optional("text")?;
-        ImportColumns::of(date, amount, payee, text)
+        let payee_out = optional("payeeOut")?;
+        let payee_in = optional("payeeIn")?;
+        let status = optional("status")?;
+        let reference = optional("reference")?;
+        let text: Vec<&str> = match map.get("text") {
+            None | Some(Value::Null) => Vec::new(),
+            Some(Value::String(one)) => vec![one.as_str()],
+            Some(Value::Array(list)) => list
+                .iter()
+                .map(Value::as_str)
+                .collect::<Option<Vec<&str>>>()?,
+            Some(_) => return None,
+        };
+        let old = !map.contains_key("payeeOut") && !map.contains_key("payeeIn");
+        let (payee_out, payee_in) = if old {
+            (payee, payee)
+        } else {
+            (payee_out, payee_in)
+        };
+        ImportColumns::of(date, amount, payee_out, payee_in, &text, status, reference)
+    }
+
+    /// Every name they name, each where it is: the date, the amount, the
+    /// payees, the text columns, the status and the reference.
+    pub fn names(&self) -> Vec<&str> {
+        [self.date.as_str(), self.amount.as_str()]
+            .into_iter()
+            .chain(self.payee_out.as_deref())
+            .chain(self.payee_in.as_deref())
+            .chain(self.text.iter().map(String::as_str))
+            .chain(self.status.as_deref())
+            .chain(self.reference.as_deref())
+            .collect()
     }
 
     /// As stored: compactly, its keys in code-unit order.
@@ -109,11 +182,21 @@ impl ImportColumns {
         let mut map = Map::new();
         map.insert("amount".into(), Value::String(self.amount.clone()));
         map.insert("date".into(), Value::String(self.date.clone()));
-        if let Some(payee) = &self.payee {
-            map.insert("payee".into(), Value::String(payee.clone()));
+        for (key, value) in [
+            ("payeeIn", &self.payee_in),
+            ("payeeOut", &self.payee_out),
+            ("reference", &self.reference),
+            ("status", &self.status),
+        ] {
+            if let Some(value) = value {
+                map.insert(key.into(), Value::String(value.clone()));
+            }
         }
-        if let Some(text) = &self.text {
-            map.insert("text".into(), Value::String(text.clone()));
+        if !self.text.is_empty() {
+            map.insert(
+                "text".into(),
+                Value::Array(self.text.iter().cloned().map(Value::String).collect()),
+            );
         }
         let mut value = Value::Object(map);
         value.sort_all_objects();
@@ -121,24 +204,31 @@ impl ImportColumns {
     }
 }
 
-/// The columns a CSV header suggests (ADR 0080), each by its name; none
-/// where none is.
+/// The columns a CSV header suggests (ADR 0080, 0090), each by its name;
+/// none, or for the text empty, where none is.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SuggestedColumns {
     pub date: Option<String>,
     pub amount: Option<String>,
-    pub payee: Option<String>,
-    pub text: Option<String>,
+    pub payee_out: Option<String>,
+    pub payee_in: Option<String>,
+    pub text: Vec<String>,
+    pub status: Option<String>,
+    pub reference: Option<String>,
 }
 
 impl SuggestedColumns {
     /// The columns to import with, once a date and an amount are there.
     pub fn columns(&self) -> Option<ImportColumns> {
+        let text: Vec<&str> = self.text.iter().map(String::as_str).collect();
         ImportColumns::of(
             self.date.as_deref()?,
             self.amount.as_deref()?,
-            self.payee.as_deref(),
-            self.text.as_deref(),
+            self.payee_out.as_deref(),
+            self.payee_in.as_deref(),
+            &text,
+            self.status.as_deref(),
+            self.reference.as_deref(),
         )
     }
 }
@@ -146,7 +236,8 @@ impl SuggestedColumns {
 /// One row of a statement as an import adds it: the day it counts for,
 /// the amount in the Account's minor units, money in positive, and the
 /// payee, text and bank's reference, each of one line, trimmed, none for
-/// none.
+/// none; and its details, the further columns of the bank, each as its
+/// name and its value, in their order (obf-1362).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StatementRow {
     pub date: Day,
@@ -154,6 +245,7 @@ pub struct StatementRow {
     pub payee: Option<String>,
     pub text: Option<String>,
     pub reference: Option<String>,
+    pub details: Vec<(String, String)>,
 }
 
 /// What a statement is.
@@ -172,6 +264,9 @@ pub struct StatementRows {
     /// decimals than the Account's currency or beyond 10^15, or (CAMT)
     /// another currency.
     pub refused: usize,
+    /// The rows of a CSV file left out as pending by their status
+    /// (obf-1362).
+    pub pending: usize,
     /// The first other currency an entry was refused for, when the
     /// Account keeps one.
     pub other_currency: Option<String>,
@@ -229,6 +324,8 @@ pub struct StatementImport {
     pub skipped: usize,
     /// The rows that did not read ([`StatementRows::refused`]).
     pub refused: usize,
+    /// The rows left out as pending ([`StatementRows::pending`]).
+    pub pending: usize,
     /// The other currency an entry was refused for.
     pub other_currency: Option<String>,
 }
@@ -427,7 +524,51 @@ impl Entry {
             payee,
             text,
             reference,
+            details: self.details(sign),
         })
+    }
+
+    /// The details of the entry (obf-1362, ADR 0090), named as a DKB CSV
+    /// file names its columns, each when it is there, in this order: the
+    /// value date, the bank's code of the booking, and of its one
+    /// `TxDtls` the other party's IBAN (the creditor's for money out
+    /// `sign` < 0, the debtor's for money in), the creditor's identifier
+    /// and the mandate's reference.
+    fn details(&self, sign: i64) -> Vec<(String, String)> {
+        let valued = self.clean("ValDt/Dt").or_else(|| {
+            let cut: String = self.trimmed("ValDt/DtTm").chars().take(10).collect();
+            clean(Some(&cut))
+        });
+        let domain: Vec<String> = [
+            "BkTxCd/Domn/Cd",
+            "BkTxCd/Domn/Fmly/Cd",
+            "BkTxCd/Domn/Fmly/SubFmlyCd",
+        ]
+        .into_iter()
+        .filter_map(|at| self.clean(at))
+        .collect();
+        let code = self
+            .clean("BkTxCd/Prtry/Cd")
+            .or_else(|| (!domain.is_empty()).then(|| domain.join("/")));
+        let (mut iban, mut creditor, mut mandate) = (None, None, None);
+        if self.transactions == 1 {
+            let account = if sign < 0 { "CdtrAcct" } else { "DbtrAcct" };
+            iban = self.clean(&format!("{DETAILS}/RltdPties/{account}/Id/IBAN"));
+            creditor = self
+                .clean(&format!("{DETAILS}/RltdPties/Cdtr/Id/PrvtId/Othr/Id"))
+                .or_else(|| self.clean(&format!("{DETAILS}/RltdPties/Cdtr/Pty/Id/PrvtId/Othr/Id")));
+            mandate = self.clean(&format!("{DETAILS}/Refs/MndtId"));
+        }
+        [
+            ("Wertstellung", valued),
+            ("Umsatztyp", code),
+            ("IBAN", iban),
+            ("Gl\u{e4}ubiger-ID", creditor),
+            ("Mandatsreferenz", mandate),
+        ]
+        .into_iter()
+        .filter_map(|(name, value)| value.map(|v| (name.to_string(), v)))
+        .collect()
     }
 }
 
@@ -510,6 +651,7 @@ pub fn camt_rows(text: &str, currency: Option<&str>) -> Option<StatementRows> {
         kind: StatementKind::Camt,
         rows,
         refused,
+        pending: 0,
         other_currency: other,
         columns: None,
     })
@@ -812,7 +954,9 @@ impl Csv {
 
     /// What the header suggests: the `remembered` names it holds, then
     /// for each column still open the first name holding one of its
-    /// words, in their order, a name suggested once.
+    /// words, in their order, a name suggested once; but the payee of
+    /// money in may be that of money out, and when only one payee is
+    /// found the other is suggested the same (obf-1362, ADR 0090).
     fn suggest(&self, remembered: Option<&ImportColumns>) -> SuggestedColumns {
         let all = self.names();
         let mut taken: HashSet<String> = HashSet::new();
@@ -822,12 +966,22 @@ impl Csv {
         };
         let date = held(remembered.map(|r| &r.date));
         let amount = held(remembered.map(|r| &r.amount));
-        let payee = held(remembered.and_then(|r| r.payee.as_ref()));
-        let text = held(remembered.and_then(|r| r.text.as_ref()));
-        let mut by_words = |words: &[&str]| {
+        let payee_out = held(remembered.and_then(|r| r.payee_out.as_ref()));
+        let remembered_in = remembered.and_then(|r| r.payee_in.as_ref());
+        let payee_in = if remembered_in.is_some() && remembered_in == payee_out.as_ref() {
+            payee_out.clone()
+        } else {
+            held(remembered_in)
+        };
+        let text: Vec<String> = remembered
+            .map(|r| r.text.iter().filter_map(|n| held(Some(n))).collect())
+            .unwrap_or_default();
+        let status = held(remembered.and_then(|r| r.status.as_ref()));
+        let reference = held(remembered.and_then(|r| r.reference.as_ref()));
+        let mut by_words = |words: &[&str], also: Option<&String>| {
             for word in words {
                 for name in &all {
-                    if taken.contains(name) {
+                    if taken.contains(name) && Some(name) != also {
                         continue;
                     }
                     if name.to_ascii_lowercase().contains(word) {
@@ -838,62 +992,140 @@ impl Csv {
             }
             None
         };
-        let date = date.or_else(|| by_words(&keys::DATE_WORDS));
-        let amount = amount.or_else(|| by_words(&keys::AMOUNT_WORDS));
-        let payee = payee.or_else(|| by_words(&keys::PAYEE_WORDS));
-        let text = text.or_else(|| by_words(&keys::TEXT_WORDS));
+        let date = date.or_else(|| by_words(&keys::DATE_WORDS, None));
+        let amount = amount.or_else(|| by_words(&keys::AMOUNT_WORDS, None));
+        let out = payee_out.or_else(|| by_words(&keys::PAYEE_OUT_WORDS, None));
+        let into = payee_in.or_else(|| by_words(&keys::PAYEE_IN_WORDS, out.as_ref()));
+        let (payee_out, payee_in) = (out.clone().or(into.clone()), into.or(out));
+        let text = if text.is_empty() {
+            by_words(&keys::TEXT_WORDS, None).into_iter().collect()
+        } else {
+            text
+        };
+        let status = status.or_else(|| by_words(&keys::STATUS_WORDS, None));
+        let reference = reference.or_else(|| by_words(&keys::REFERENCE_WORDS, None));
         SuggestedColumns {
             date,
             amount,
-            payee,
+            payee_out,
+            payee_in,
             text,
+            status,
+            reference,
         }
     }
 
-    /// The rows `columns` read: a row whose date or amount does not read
-    /// refused, every row when a column is not in the header.
+    /// The rows `columns` read: a row whose status is pending left out
+    /// and counted, one whose date or amount does not read refused, every
+    /// row when a column is not in the header. A row's payee is that of
+    /// money out for an amount below zero or zero, that of money in
+    /// above; its text the values of the text columns joined; its details
+    /// every other column of a name, in their order, each that holds a
+    /// value (obf-1362, ADR 0090).
     fn rows_with(&self, columns: &ImportColumns) -> StatementRows {
-        // `Some(None)` for a column not in the header.
-        let at = |name: Option<&String>| name.map(|n| self.header.iter().position(|h| h == n));
-        let (date, amount) = (at(Some(&columns.date)), at(Some(&columns.amount)));
-        let (payee, text) = (at(columns.payee.as_ref()), at(columns.text.as_ref()));
-        let rows_of = |rows: Vec<StatementRow>, refused: usize| StatementRows {
+        let rows_of = |rows: Vec<StatementRow>, refused: usize, pending: usize| StatementRows {
             kind: StatementKind::Csv,
             rows,
             refused,
+            pending,
             other_currency: None,
             columns: Some(columns.clone()),
         };
-        if [date, amount, payee, text].contains(&Some(None)) {
-            return rows_of(Vec::new(), self.rows.len());
-        }
-        let field = |row: &'_ Vec<String>, i: Option<Option<usize>>| -> String {
-            i.flatten()
-                .and_then(|i| row.get(i))
-                .cloned()
-                .unwrap_or_default()
+        let at = |name: &str| self.header.iter().position(|h| h == name);
+        // `None` for a column named that is not in the header.
+        let optional = |name: &Option<String>| match name {
+            None => Some(None),
+            Some(name) => at(name).map(Some),
         };
-        let dates: Vec<String> = self.rows.iter().map(|r| field(r, date)).collect();
+        let text: Option<Vec<usize>> = columns.text.iter().map(|n| at(n)).collect();
+        let (
+            Some(date),
+            Some(amount),
+            Some(payee_out),
+            Some(payee_in),
+            Some(text),
+            Some(status),
+            Some(reference),
+        ) = (
+            at(&columns.date),
+            at(&columns.amount),
+            optional(&columns.payee_out),
+            optional(&columns.payee_in),
+            text,
+            optional(&columns.status),
+            optional(&columns.reference),
+        )
+        else {
+            return rows_of(Vec::new(), self.rows.len(), 0);
+        };
+        let mut picked: HashSet<usize> = HashSet::from([date, amount]);
+        picked.extend(
+            [payee_out, payee_in, status, reference]
+                .into_iter()
+                .flatten()
+                .chain(text.iter().copied()),
+        );
+        let field =
+            |row: &Vec<String>, i: usize| -> String { row.get(i).cloned().unwrap_or_default() };
+        let cleaned =
+            |row: &Vec<String>, i: Option<usize>| i.and_then(|i| clean(Some(&field(row, i))));
+        let booked: Vec<&Vec<String>> = self
+            .rows
+            .iter()
+            .filter(|r| {
+                status.is_none_or(|i| {
+                    !keys::PENDING_STATUSES
+                        .contains(&field(r, i).trim().to_ascii_lowercase().as_str())
+                })
+            })
+            .collect();
+        let dates: Vec<String> = booked.iter().map(|r| field(r, date)).collect();
         let month_first = month_first(dates.iter().map(String::as_str));
         let mut rows = Vec::new();
         let mut refused: usize = 0;
-        for (r, day) in self.rows.iter().zip(&dates) {
+        for (r, day) in booked.iter().zip(&dates) {
             let day = csv_date(day, month_first);
             let minor = csv_amount(&field(r, amount), self.currency.as_deref());
             let (Some(day), Some(minor)) = (day, minor) else {
                 refused = refused.saturating_add(1);
                 continue;
             };
+            let texts: Vec<String> = text.iter().filter_map(|&i| cleaned(r, Some(i))).collect();
+            let details = self
+                .header
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| !picked.contains(i))
+                .filter_map(|(i, name)| Some((clean(Some(name.as_str()))?, cleaned(r, Some(i))?)))
+                .collect();
             rows.push(StatementRow {
                 date: day,
                 amount: minor,
-                payee: payee.and_then(|_| clean(Some(&field(r, payee)))),
-                text: text.and_then(|_| clean(Some(&field(r, text)))),
-                reference: None,
+                payee: cleaned(r, if minor > 0 { payee_in } else { payee_out }),
+                text: (!texts.is_empty()).then(|| texts.join(keys::TEXT_JOIN)),
+                reference: cleaned(r, reference),
+                details,
             });
         }
-        rows_of(rows, refused)
+        let pending = self.rows.len().saturating_sub(booked.len());
+        rows_of(rows, refused, pending)
     }
+}
+
+/// The details of `row` as an import writes them: each name and value of
+/// one line, trimmed, a pair with an empty one left out.
+fn details(row: &StatementRow) -> Result<Vec<(String, String)>> {
+    let mut kept = Vec::new();
+    for (name, value) in &row.details {
+        let (name, value) = (
+            one_line(Some(name.as_str()))?,
+            one_line(Some(value.as_str()))?,
+        );
+        if let (Some(name), Some(value)) = (name, value) {
+            kept.push((name, value));
+        }
+    }
+    Ok(kept)
 }
 
 /// Importing a bank's statements into an Account (obf-1247, ADR 0080).
@@ -933,6 +1165,26 @@ impl<'a> AccountStatements<'a> {
             .map(drop)
     }
 
+    /// Whether the AI reads the details of the Transactions
+    /// ([`keys::AI_READS_DETAILS`], obf-1362, ADR 0090), by the user's own
+    /// Devices' entries, the newest winning. Off until switched on; a
+    /// value no app writes reads as off.
+    pub fn ai_reads_details(&self) -> Result<bool> {
+        let value = AccountCategories::new(self.store).own_latest(keys::AI_READS_DETAILS)?;
+        Ok(value.as_deref() == Some(ON))
+    }
+
+    /// Switches it on or off for all of the user's own Devices; the same
+    /// again writes nothing.
+    pub fn set_ai_reads_details(&self, on: bool) -> Result<()> {
+        if self.ai_reads_details()? == on {
+            return Ok(());
+        }
+        self.store
+            .append(ENTITY, keys::AI_READS_DETAILS, on.then_some(ON), None)
+            .map(drop)
+    }
+
     /// Reads the file `bytes` for the Account `note_id`: a CAMT statement
     /// as its rows; a CSV file as its rows when the Account's remembered
     /// columns read a row of it, else as a [`StatementTable`] to choose
@@ -956,16 +1208,10 @@ impl<'a> AccountStatements<'a> {
         let remembered = self.import_columns(note_id)?;
         let mut header = None;
         if let Some(columns) = &remembered {
-            let names: Vec<&String> = [&columns.date, &columns.amount]
-                .into_iter()
-                .chain(columns.payee.as_ref())
-                .chain(columns.text.as_ref())
-                .collect();
-            header = records.iter().position(|r| {
-                names
-                    .iter()
-                    .all(|n| r.iter().any(|f| f.trim() == n.as_str()))
-            });
+            let names = columns.names();
+            header = records
+                .iter()
+                .position(|r| names.iter().all(|n| r.iter().any(|f| f.trim() == *n)));
             if let Some(at) = header {
                 let read = Csv::new(&records, at, currency).rows_with(columns);
                 if !read.rows.is_empty() {
@@ -1006,9 +1252,14 @@ impl<'a> AccountStatements<'a> {
     /// with the columns of a CSV file remembered when they differ. A row
     /// is already there when the Account holds a Transaction not removed
     /// with the same date, amount, payee and reference, a missing one
-    /// matching only a missing one; each such Transaction skips one row.
-    /// Refused, writing nothing, when this Device may not add to it, and
-    /// for a row of more than one line or beyond 10^15.
+    /// matching only a missing one; or, failing that, one without a
+    /// reference and without details with the same date and amount
+    /// (obf-1362, ADR 0090). Each such Transaction skips one row: first
+    /// the rows that match it fully, in the order of the file, a
+    /// Transaction with a reference or details taken before one with
+    /// neither, then the rest by date and amount. Refused, writing
+    /// nothing, when this Device may not add to it, and for a row or a
+    /// detail of more than one line or beyond 10^15.
     pub fn import_rows(&self, note_id: &str, read: &StatementRows) -> Result<StatementImport> {
         let accounts = AccountNotes::new(self.store);
         if !accounts.may_add_to(note_id)? {
@@ -1026,27 +1277,61 @@ impl<'a> AccountStatements<'a> {
             for value in [&row.payee, &row.text, &row.reference] {
                 one_line(value.as_deref())?;
             }
+            for (name, value) in &row.details {
+                one_line(Some(name.as_str()))?;
+                one_line(Some(value.as_str()))?;
+            }
         }
+        // The Transactions there with a reference or details by date,
+        // amount, payee and reference; those with neither, bare, by date
+        // and amount, each with its payee.
         type Key = (Day, i64, Option<String>, Option<String>);
         let mut there: HashMap<Key, usize> = HashMap::new();
+        let mut bare: HashMap<(Day, i64), Vec<Option<String>>> = HashMap::new();
         for t in accounts.transactions(note_id)? {
+            if t.reference.is_none() && t.details.is_empty() {
+                bare.entry((t.date, t.amount)).or_default().push(t.payee);
+                continue;
+            }
             let count = there
                 .entry((t.date, t.amount, t.payee, t.reference))
                 .or_default();
             *count = count.saturating_add(1);
         }
+        let mut skip = vec![false; read.rows.len()];
+        for (row, skipped) in read.rows.iter().zip(skip.iter_mut()) {
+            let payee = one_line(row.payee.as_deref())?;
+            let reference = one_line(row.reference.as_deref())?;
+            let bare_ones = reference.is_none();
+            let key = (row.date, row.amount, payee, reference);
+            if let Some(held) = there.get_mut(&key).filter(|held| **held > 0) {
+                *held = (*held).saturating_sub(1);
+                *skipped = true;
+            } else if bare_ones
+                && let Some(payees) = bare.get_mut(&(row.date, row.amount))
+                && let Some(at) = payees.iter().position(|p| *p == key.2)
+            {
+                payees.remove(at);
+                *skipped = true;
+            }
+        }
+        for (row, skipped) in read.rows.iter().zip(skip.iter_mut()) {
+            if !*skipped
+                && let Some(payees) = bare.get_mut(&(row.date, row.amount))
+                && payees.pop().is_some()
+            {
+                *skipped = true;
+            }
+        }
         let categories = AccountCategories::new(self.store);
         let mut adding = Vec::new();
         let mut skipped: usize = 0;
-        for row in &read.rows {
-            let payee = one_line(row.payee.as_deref())?;
-            let reference = one_line(row.reference.as_deref())?;
-            let key = (row.date, row.amount, payee.clone(), reference);
-            if let Some(held) = there.get_mut(&key).filter(|held| **held > 0) {
-                *held = (*held).saturating_sub(1);
+        for (row, skip) in read.rows.iter().zip(&skip) {
+            if *skip {
                 skipped = skipped.saturating_add(1);
                 continue;
             }
+            let payee = one_line(row.payee.as_deref())?;
             let category = match &payee {
                 Some(payee) => categories.category_for_payee(payee)?,
                 None => None,
@@ -1081,6 +1366,7 @@ impl<'a> AccountStatements<'a> {
                         transaction_keys::REFERENCE,
                         one_line(row.reference.as_deref())?,
                     ),
+                    (transaction_keys::DETAILS, encode_details(&details(row)?)),
                 ] {
                     if let Some(value) = value {
                         s.append(&id, key, Some(&value), at)?;
@@ -1097,6 +1383,7 @@ impl<'a> AccountStatements<'a> {
             added,
             skipped,
             refused: read.refused,
+            pending: read.pending,
             other_currency: read.other_currency.clone(),
         })
     }

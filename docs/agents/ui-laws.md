@@ -2068,7 +2068,12 @@ There are three kinds, and an action takes the first that fits.
   Account Unsorted once both are given, and opens it. Under it every
   Account in the lists, by name, as compact cards with their balance,
   those of a closed locked Area left out, of the card too; a tap opens
-  the Account, and no view switch. **Select** selects as on the People
+  the Account, and no view switch. The switch **AI reads the bank
+  details** (obf-1362) with its line, off at first, the person's own:
+  Ask and the AI port see a Transaction's bank details only while it is
+  on; on the phone last, under the Accounts, so the small screen shows
+  them first; on the desktop under the buttons, as the list scrolls on
+  its own. **Select** selects as on the People
   page, without Write to phone; no Merge into…, as an Account never
   merges. An app link to the Settings' old Categories section opens
   Categories. Phone: `FinancesScreen` in `finances_screen.dart`,

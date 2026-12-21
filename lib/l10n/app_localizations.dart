@@ -15608,6 +15608,60 @@ abstract class AppLocalizations {
   /// **'{count} not read'**
   String statementNotRead(int count);
 
+  /// A part of what is announced after a statement import (obf-1362): rows the bank marks as pending (Vorgemerkt), left out because they come again once booked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pending, left out'**
+  String statementPending(int count);
+
+  /// On the Import columns page (obf-1362): the column read as the payee when money goes out.
+  ///
+  /// In en, this message translates to:
+  /// **'Payee for money out'**
+  String get statementColumnPayeeOut;
+
+  /// On the Import columns page (obf-1362): the column read as the payee when money comes in; a bank with one name column picks it in both.
+  ///
+  /// In en, this message translates to:
+  /// **'Payee for money in'**
+  String get statementColumnPayeeIn;
+
+  /// On the Import columns page (obf-1362): the optional column whose Vorgemerkt or pending leaves a row out.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get statementColumnStatus;
+
+  /// On the Import columns page (obf-1362): the optional column of the bank's reference of a booking, such as Kundenreferenz, that tells two equal bookings apart.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank reference'**
+  String get statementColumnReference;
+
+  /// On the Import columns page (obf-1362): adds another column to the text; the texts are joined with a middle dot.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a text column'**
+  String get statementColumnTextAdd;
+
+  /// The heading over what the bank wrote about a Transaction beyond its day, amount, payee and text, each column with its value, read-only (obf-1362).
+  ///
+  /// In en, this message translates to:
+  /// **'Bank details'**
+  String get transactionDetails;
+
+  /// Switch on the Finances page (obf-1362), off by default, the person's own on all their Devices: Ask and the AI port see a Transaction's bank details.
+  ///
+  /// In en, this message translates to:
+  /// **'AI reads the bank details'**
+  String get financesAiReadsDetails;
+
+  /// Under the switch financesAiReadsDetails (obf-1362).
+  ///
+  /// In en, this message translates to:
+  /// **'Ask and the AI see the IBAN, mandate and the other columns of your statements. Off: only the day, amount, payee, category and text.'**
+  String get financesAiReadsDetailsDetail;
+
   /// Announced at the top when a statement import added nothing (obf-1247); details are the counts of statementThere and statementNotRead joined by commas.
   ///
   /// In en, this message translates to:

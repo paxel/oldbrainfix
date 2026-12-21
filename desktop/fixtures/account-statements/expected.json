@@ -1,5 +1,5 @@
 {
-  "now": "2026-01-02T10:03:02.000Z",
+  "now": "2026-01-02T10:05:00.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [],
   "notes": [
@@ -92,9 +92,40 @@
       "removedTranscripts": [],
       "removedPhotoTexts": [],
       "wordless": "photo"
+    },
+    {
+      "id": "note:0000000000000000000000000000001d",
+      "text": "DKB",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:03:19.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
     }
   ],
   "all": [
+    "note:0000000000000000000000000000001d",
     "note:00000000000000000000000000000005",
     "note:00000000000000000000000000000003",
     "note:00000000000000000000000000000001"
@@ -103,6 +134,7 @@
   "trashed": [],
   "inside": {},
   "sections": {
+    "note:0000000000000000000000000000001d": [],
     "note:00000000000000000000000000000005": [],
     "note:00000000000000000000000000000003": [],
     "note:00000000000000000000000000000001": []
@@ -111,6 +143,12 @@
   "unreadPhotos": [],
   "removable": {},
   "shares": {
+    "note:0000000000000000000000000000001d": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "DKB"
+    },
     "note:00000000000000000000000000000005": {
       "html": null,
       "photos": [],
@@ -132,6 +170,7 @@
   },
   "search": {
     "": [
+      "note:0000000000000000000000000000001d",
       "note:00000000000000000000000000000005",
       "note:00000000000000000000000000000003",
       "note:00000000000000000000000000000001"

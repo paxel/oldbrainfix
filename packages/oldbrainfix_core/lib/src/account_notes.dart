@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'checklists.dart';
 import 'entry.dart';
 import 'note_kinds.dart';
@@ -66,6 +68,13 @@ abstract final class TransactionKeys {
   /// none (obf-1247, ADR 0080). Only an import of a statement writes it;
   /// the form neither shows nor changes it, and an edit keeps it.
   static const reference = 'reference';
+
+  /// The further columns of the bank's statement, in their order, each as
+  /// its name and its value (obf-1362, ADR 0090): a JSON array of arrays
+  /// of two strings, written compactly ([AccountNotes.encodeDetails]);
+  /// absent when none. Only an import writes it; the form neither shows
+  /// nor changes it, and an edit keeps it.
+  static const details = 'details';
 
   /// When it was removed; absent while it is not.
   static const trashed = 'trashed';
@@ -427,6 +436,10 @@ class AccountTransaction {
   /// none (obf-1247).
   final String? reference;
 
+  /// The further columns of the bank's statement, each as its name and
+  /// its value, in their order; empty for none (obf-1362).
+  final List<(String, String)> details;
+
   /// When its `$type` was written.
   final DateTime written;
 
@@ -443,6 +456,7 @@ class AccountTransaction {
     this.category,
     this.text,
     this.reference,
+    this.details = const [],
     this.isTrashed = false,
   });
 
@@ -935,6 +949,38 @@ class AccountNotes {
 
   static final _stored = RegExp(r'^(?:0|-?[1-9][0-9]*)$');
 
+  /// The details a stored [value] of [TransactionKeys.details] holds: a
+  /// JSON array of arrays of two strings, each a name and its value, in
+  /// their order (obf-1362, ADR 0090); empty for anything else.
+  static List<(String, String)> detailsOf(String? value) {
+    if (value == null) return const [];
+    final Object? read;
+    try {
+      read = jsonDecode(value);
+    } on FormatException {
+      return const [];
+    }
+    if (read is! List) return const [];
+    final details = <(String, String)>[];
+    for (final pair in read) {
+      if (pair case [final String name, final String value]) {
+        details.add((name, value));
+      } else {
+        return const [];
+      }
+    }
+    return details;
+  }
+
+  /// [details] as [TransactionKeys.details] stores them: a JSON array of
+  /// `[name, value]` arrays, compactly; null for none.
+  static String? encodeDetails(List<(String, String)> details) =>
+      details.isEmpty
+      ? null
+      : jsonEncode([
+          for (final (name, value) in details) [name, value],
+        ]);
+
   /// `YYYY-MM` of [day].
   static String _monthOf(Day day) => '$day'.substring(0, 7);
 
@@ -1009,6 +1055,7 @@ class AccountNotes {
       category: fields[TransactionKeys.category],
       text: fields[TransactionKeys.text],
       reference: fields[TransactionKeys.reference],
+      details: detailsOf(fields[TransactionKeys.details]),
       isTrashed: fields[TransactionKeys.trashed] != null,
     );
   }

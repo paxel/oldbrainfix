@@ -3857,15 +3857,20 @@ fn import_columns_are_read_and_set_up_as_pending_changes() -> TestResult {
             "note": giro,
             "date": " Buchungstag ",
             "amount": "Betrag (€)",
-            "payee": "",
-            "text": "Verwendungszweck",
+            "payeeOut": "Zahlungsempfänger*in",
+            "payeeIn": "",
+            "text": ["Verwendungszweck", " Umsatztyp "],
+            "status": "Status",
         }),
     )?;
     let columns = json!({
         "amount": "Betrag (€)",
         "date": "Buchungstag",
-        "payee": null,
-        "text": "Verwendungszweck",
+        "payeeIn": null,
+        "payeeOut": "Zahlungsempfänger*in",
+        "reference": null,
+        "status": "Status",
+        "text": ["Verwendungszweck", "Umsatztyp"],
     });
     assert_eq!(
         set,
@@ -3885,6 +3890,15 @@ fn import_columns_are_read_and_set_up_as_pending_changes() -> TestResult {
             json!({"note": giro, "date": " ", "amount": "A"}),
         ),
         ("set_import_columns", json!({"note": giro, "date": "D"})),
+        // The text is a list of header names.
+        (
+            "set_import_columns",
+            json!({"note": giro, "date": "D", "amount": "A", "text": "T"}),
+        ),
+        (
+            "set_import_columns",
+            json!({"note": giro, "date": "D", "amount": "A", "text": ["T", 1]}),
+        ),
         ("read_import_columns", json!({"note": secret})),
         ("read_import_columns", json!({"note": plain})),
     ] {
@@ -3907,7 +3921,15 @@ fn import_columns_are_read_and_set_up_as_pending_changes() -> TestResult {
     store.accept_pending(&task)?;
     assert_eq!(
         AccountStatements::new(&store).import_columns(&giro)?,
-        ImportColumns::of("Buchungstag", "Betrag (€)", None, Some("Verwendungszweck"))
+        ImportColumns::of(
+            "Buchungstag",
+            "Betrag (€)",
+            Some("Zahlungsempfänger*in"),
+            None,
+            &["Verwendungszweck", "Umsatztyp"],
+            Some("Status"),
+            None,
+        )
     );
     let task = store.open_ai_task()?;
     let read = call(&store, &task, "read_import_columns", &json!({"note": giro}))?;

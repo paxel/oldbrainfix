@@ -324,7 +324,7 @@ A Note that is the household book of one account, such as a current account or t
 _Avoid_: ledger, budget, wallet, Login (a Login keeps a password)
 
 **Transaction**:
-One record of an Account: its day, its amount in the Account's currency, money in or out (Received or Spent), its payee, its category and one line of text, and, when a Statement brought it, the bank's reference of the booking, which no form shows or changes (obf-1247, ADR 0080). The amount is kept in whole minor units, cents for EUR, none for JPY. Its author or a Manager changes or removes it, as a Tally's Entry. German: Buchung.
+One record of an Account: its day, its amount in the Account's currency, money in or out (Received or Spent), its payee, its category and one line of text, and, when a Statement brought it, the bank's reference of the booking, which no form shows or changes (obf-1247, ADR 0080), and its details: every further column of the bank, each a name and its value, in their order, shown under it read-only and kept by an edit (obf-1362, ADR 0090). The AI reads the details only while the person's "AI reads the bank details" is on, off at first. The amount is kept in whole minor units, cents for EUR, none for JPY. Its author or a Manager changes or removes it, as a Tally's Entry. German: Buchung.
 _Avoid_: Entry (that is a Tally's), booking, payment, record
 
 **Transfer**:
@@ -344,11 +344,11 @@ A payee's category, remembered when the person saves a Transaction with that pay
 _Avoid_: auto-category, filter, mapping
 
 **Statement**:
-A bank's export of an account's bookings, a CAMT.053 file or a CSV file, that "Import statement" adds to an Account as Transactions in one go (obf-1247, ADR 0080). Each booked entry or data row is one Transaction, its category filled by its payee's Payee rule; a row the Account already holds as a Transaction not removed, with the same day, amount, payee and reference, is skipped, so an overlapping statement adds only the new rows. The import tells how many were added, skipped and refused, and offers Undo, which removes those it added. German: Kontoauszug.
+A bank's export of an account's bookings, a CAMT.053 file or a CSV file, that "Import statement" adds to an Account as Transactions in one go (obf-1247, ADR 0080). Each booked entry or data row is one Transaction, its category filled by its payee's Payee rule; a row the Account already holds as a Transaction not removed, with the same day, amount, payee and reference, or with the same day and amount when that Transaction has neither a reference nor details, is skipped, so an overlapping statement adds only the new rows (obf-1362, ADR 0090). A CSV row its bank marks pending is left out. The import tells how many were added, skipped, refused and left out as pending, and offers Undo, which removes those it added. German: Kontoauszug.
 _Avoid_: bank sync, upload, CSV import (a Statement may be CAMT), Backup
 
 **Import columns**:
-Which columns of an Account's CSV Statements hold the date, the amount and, if chosen, the payee and the text, by their header names (obf-1247, ADR 0080). The app asks for them, suggesting names, on an Account's first CSV import, and asks again only when a file does not read with them. A setting of the person for that Account, on all of their own Devices, since each person exports from their own bank. The AI may read and set them, reviewed. German: Importspalten.
+Which columns of an Account's CSV Statements hold the date, the amount and, if chosen, the payee of money out, the payee of money in, the text (one or more columns, joined), the status and the reference, by their header names (obf-1247, ADR 0080; obf-1362, ADR 0090). Every column not chosen becomes the Transaction's details. The app asks for them, suggesting names, on an Account's first CSV import, and asks again only when a file does not read with them. A setting of the person for that Account, on all of their own Devices, since each person exports from their own bank. The AI may read and set them, reviewed. German: Importspalten.
 _Avoid_: mapping, column order, format
 
 ### Checklists and Shopping Lists

@@ -1045,13 +1045,18 @@ Schlafsack
 <compendium-frame device="phone" frame="lists-tallies-sessions-frogs/import-statement" alt="Importspalten mit der ersten Zeile der Datei">„Erste Zeile“ zeigt, wie die gewählten Spalten sie lesen.</compendium-frame>
 <ul>
   <li>Eine CAMT-Datei wird gelesen, wie sie ist.</li>
-  <li>Eine CSV-Datei fragt beim ersten Mal nach ihren Spalten, auf der Seite <a href="../reference/glossary.html#import-columns">Importspalten</a>: „Wähle die Spalten der Datei. Sie werden für dieses Konto gemerkt.“ Datum und Betrag sind nötig; Zahlungspartner und Text dürfen auf Keine bleiben. Jede Auswahl bietet die Namen aus der Kopfzeile der Datei an, und die App schlägt für jede eine passende Spalte vor. Darunter zeigt „Erste Zeile“ die erste Zeile, wie sie importiert wird.</li>
+  <li>Eine CSV-Datei fragt beim ersten Mal nach ihren Spalten, auf der Seite <a href="../reference/glossary.html#import-columns">Importspalten</a>: „Wähle die Spalten der Datei. Sie werden für dieses Konto gemerkt.“ Datum und Betrag sind nötig. Zahlungspartner bei Ausgang, Zahlungspartner bei Eingang, Text, Status und Bankreferenz dürfen auf Keine bleiben. Jede Auswahl bietet die Namen aus der Kopfzeile der Datei an, und die App schlägt für jede eine passende Spalte vor. Darunter zeigt „Erste Zeile“ die erste Zeile, wie sie importiert wird.</li>
+  <li>Eine Bank mit zwei Namensspalten, etwa „Zahlungsempfänger*in“ und „Zahlungspflichtige*r“, bekommt für jede eine: Geld, das hinausgeht, nimmt den Empfänger, Geld, das hereinkommt, den, der gezahlt hat. Eine Bank mit einer Namensspalte wählt sie für beide.</li>
+  <li><strong>Textspalte hinzufügen</strong> nimmt eine weitere Spalte in den Text; ihre Werte werden mit „ · “ verbunden.</li>
+  <li>Jede andere Spalte der Datei bleibt bei der Buchung, wie die Bank sie schrieb, unter <strong>Bankdetails</strong>: IBAN, Mandat, Wertstellung und was deine Bank sonst schreibt. Eine CAMT-Datei gibt dort IBAN, Mandatsreferenz, Gläubiger-ID, Wertstellung und Umsatztyp.</li>
   <li>Die Spalten werden für dieses Konto gemerkt, der nächste Import einer Datei dieser Bank fragt also nichts. Passt eine Datei nicht mehr zu ihnen, wirst du erneut gefragt.</li>
 </ul>
 
 <h3>Was der Import tut</h3>
 <ul>
   <li>Eine Buchung, die mit gleichem Tag, Betrag, Zahlungspartner und Bankreferenz schon da ist, wird übersprungen. Ein Kontoauszug, der sich mit dem letzten überschneidet, fügt also nur Neues hinzu.</li>
+  <li>Eine von Hand eingetippte Buchung, oder eine, die importiert wurde, bevor Bankdetails gemerkt wurden, gilt für eine Zeile mit gleichem Tag und Betrag als schon da.</li>
+  <li>Eine Zeile, die die Bank als vorgemerkt („Vorgemerkt“) führt, bleibt weg: Sie kommt wieder, sobald sie gebucht ist. Die Meldung zählt sie, etwa „2 vorgemerkt, nicht übernommen“.</li>
   <li>Ein Zahlungspartner mit Zahlungspartnerregel bekommt seine Kategorie.</li>
   <li>Nach dem Import sagt die App, wie viele Buchungen dazukamen, wie viele schon da waren und wie viele Zeilen nicht lesbar waren, etwa „12 Buchungen importiert“ und „3 schon vorhanden“.</li>
   <li><strong>Rückgängig</strong> entfernt die Buchungen, die der Import hinzugefügt hat: auf dem Handy in der Meldung, auf dem Desktop unter <strong>Bearbeiten ▸ Rückgängig</strong>.</li>
@@ -1063,7 +1068,7 @@ Schlafsack
 04.01.2027;-42,50;Stadtwerke;Strom Januar</code></pre>
 <p>
   Tippe <strong>Kontoauszug importieren</strong> und wähle die Datei. Die App schlägt Buchungstag als
-  Datum, Betrag als Betrag, Empfänger als Zahlungspartner und Verwendungszweck als Text vor. „Erste
+  Datum, Betrag als Betrag, Empfänger als Zahlungspartner bei Ausgang und bei Eingang und Verwendungszweck als Text vor. „Erste
   Zeile“ zeigt diese Zeile, wie sie importiert wird: 4. Januar 2027, 42,50 ausgegeben, Zahlungspartner
   Stadtwerke. Tippe <strong>Importieren</strong>.
   Nächsten Monat wird die neue Datei der Bank ohne Nachfrage importiert. Eine Zeile, die schon beim
@@ -1075,6 +1080,7 @@ Schlafsack
   <li>Ein Kontoauszug in einer anderen Währung als der des Kontos wird nicht importiert: „Nichts importiert: Der Kontoauszug ist in USD, das Konto führt EUR.“</li>
   <li>Eine Datei, die keines von beiden ist: „Diese Datei ist kein Kontoauszug (CAMT oder CSV).“</li>
   <li>Die KI importiert nie Kontoauszüge. Sie kann nur die Importspalten eines Kontos lesen und setzen, was du prüfst.</li>
+  <li>Fragen und die KI sehen die Bankdetails nur, solange <strong>KI liest die Bankdetails</strong> auf der Seite Finanzen an ist. Anfangs ist es aus, und die KI kann es nicht umschalten.</li>
 </ul>
 
 <h3>Technische Details</h3>
@@ -1086,7 +1092,8 @@ Schlafsack
   <li><strong>Beträge</strong>: Alles außer Ziffern, <code>.</code>, <code>,</code>, <code>+</code> und <code>-</code> zählt nicht. Stehen <code>.</code> und <code>,</code> beide da, ist das spätere das Dezimalzeichen. Ein Zeichen, das mehrmals vorkommt, trennt Tausender. Ein Zeichen, das einmal vorkommt, ist das Dezimalzeichen, außer genau drei Ziffern folgen ihm und die Währung hat weniger als drei Nachkommastellen.</li>
   <li><strong>Nicht lesbare Zeilen</strong>: kein gültiger Tag, kein Betrag, mehr Nachkommastellen, als die Währung hat, oder ein Betrag über 10<sup>15</sup>.</li>
   <li>Eine Datei eines Kontoauszugs hat höchstens 10 MiB.</li>
-  <li>Vorgeschlagene Namen der Kopfzeile: für Datum <code>Buchungstag</code>, <code>Buchungsdatum</code>, <code>Datum</code>, <code>Date</code>; für Betrag <code>Betrag</code>, <code>Amount</code>; für Zahlungspartner Namen mit <code>Empf</code>, <code>Zahlungspflichtig</code>, <code>Auftraggeber</code>, <code>Payee</code> oder <code>Name</code>; für Text <code>Verwendungszweck</code>, <code>Purpose</code>, <code>Memo</code>, <code>Description</code> oder <code>Text</code>.</li>
+  <li>Vorgeschlagene Namen der Kopfzeile: für Datum <code>Buchungstag</code>, <code>Buchungsdatum</code>, <code>Datum</code>, <code>Date</code>; für Betrag <code>Betrag</code>, <code>Amount</code>; für Text <code>Verwendungszweck</code>, <code>Purpose</code>, <code>Memo</code>, <code>Description</code> oder <code>Text</code>; für Status ein Name mit <code>Status</code>; für Bankreferenz Namen mit <code>Kundenreferenz</code>, <code>End-to-End</code> oder <code>Reference</code>. Zahlungspartner bei Ausgang nimmt <code>Empf</code>, <code>Payee</code> oder <code>Name</code>, Zahlungspartner bei Eingang <code>Zahlungspflichtig</code>, <code>Auftraggeber</code> oder <code>Name</code>.</li>
+  <li><strong>Vorgemerkt</strong>: ein Status <code>Vorgemerkt</code> oder <code>Pending</code>, in beliebiger Schreibung.</li>
   <li>Die gemerkten Spalten sind eine Einstellung nur für dich, gelesen nur von deinen eigenen Geräten.</li>
 </ul>
 </compendium-section>

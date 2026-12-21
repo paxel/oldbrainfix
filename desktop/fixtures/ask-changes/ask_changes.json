@@ -1902,7 +1902,7 @@
       "name": "make_account"
     },
     {
-      "description": "Sets the columns the user's CSV bank statements of an Account are imported by, each by its header name as the bank writes it: the date and the amount needed, the payee and the text empty or left out for none. The next CSV import of that Account reads the file by them.",
+      "description": "Sets the columns the user's CSV bank statements of an Account are imported by, each by its header name as the bank writes it: the date and the amount needed; the payee of money out and of money in, the status and the reference empty or left out for none; the text a list of columns whose values are joined, empty for none. A row whose status is vorgemerkt or pending is left out; every column not set is kept as the transaction's details. The next CSV import of that Account reads the file by them.",
       "inputSchema": {
         "properties": {
           "amount": {
@@ -1917,13 +1917,28 @@
             "description": "The id of the Account's Note",
             "type": "string"
           },
-          "payee": {
-            "description": "The header name of the column of who was paid or paid; empty for none",
+          "payeeIn": {
+            "description": "The header name of the column of who paid, for money in; empty for none",
+            "type": "string"
+          },
+          "payeeOut": {
+            "description": "The header name of the column of who was paid, for money out; empty for none",
+            "type": "string"
+          },
+          "reference": {
+            "description": "The header name of the column of the bank's reference of the booking; empty for none",
+            "type": "string"
+          },
+          "status": {
+            "description": "The header name of the column of the status, booked or pending; empty for none",
             "type": "string"
           },
           "text": {
-            "description": "The header name of the column of the purpose or text; empty for none",
-            "type": "string"
+            "description": "The header names of the columns of the purpose or text, in their order; empty for none",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -2649,9 +2664,16 @@
         "note": "note:00000000000000000000000000000041",
         "date": "Buchungstag",
         "amount": "Betrag",
-        "payee": "Empfänger"
+        "payeeOut": "Empfänger",
+        "payeeIn": "Auftraggeber",
+        "text": [
+          "Verwendungszweck",
+          "Buchungstext"
+        ],
+        "status": "Status",
+        "reference": "Kundenreferenz"
       },
-      "text": "{\"columns\":{\"amount\":\"Betrag\",\"date\":\"Buchungstag\",\"payee\":\"Empfänger\",\"text\":null},\"note\":\"note:00000000000000000000000000000041\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"columns\":{\"amount\":\"Betrag\",\"date\":\"Buchungstag\",\"payeeIn\":\"Auftraggeber\",\"payeeOut\":\"Empfänger\",\"reference\":\"Kundenreferenz\",\"status\":\"Status\",\"text\":[\"Verwendungszweck\",\"Buchungstext\"]},\"note\":\"note:00000000000000000000000000000041\",\"pending\":\"kept once the user accepts the AI Task\"}",
       "isError": false
     },
     {
@@ -4175,7 +4197,7 @@
       "field": "importColumns@note:00000000000000000000000000000041",
       "made": "2026-01-01T10:04:48.000Z",
       "mark": 230,
-      "value": "{\"amount\":\"Betrag\",\"date\":\"Buchungstag\",\"payee\":\"Empfänger\"}"
+      "value": "{\"amount\":\"Betrag\",\"date\":\"Buchungstag\",\"payeeIn\":\"Auftraggeber\",\"payeeOut\":\"Empfänger\",\"reference\":\"Kundenreferenz\",\"status\":\"Status\",\"text\":[\"Verwendungszweck\",\"Buchungstext\"]}"
     },
     {
       "date": null,

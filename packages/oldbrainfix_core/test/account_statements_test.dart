@@ -96,7 +96,67 @@ const _camt08 = '''<?xml version="1.0"?>
 </c:Document>
 ''';
 
+/// A camt.053 statement of the details an import keeps (obf-1362): a
+/// direct debit with its mandate, a credit in the 08 layout and a batch
+/// booking.
+const _camtDetails = '''<?xml version="1.0"?>
+<Document><BkToCstmrStmt><Stmt><Acct><Ccy>EUR</Ccy></Acct>
+<Ntry>
+<Amt Ccy="EUR">29.99</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts>
+<BookgDt><Dt>2026-04-03</Dt></BookgDt><ValDt><DtTm>2026-04-04T00:00:00+02:00</DtTm></ValDt>
+<BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>RDDT</Cd><SubFmlyCd>ESDD</SubFmlyCd></Fmly></Domn><Prtry><Cd>NDDT+105</Cd></Prtry></BkTxCd>
+<NtryDtls><TxDtls>
+<Refs><MndtId>MOBIL-1</MndtId></Refs>
+<RltdPties>
+<DbtrAcct><Id><IBAN>DE00</IBAN></Id></DbtrAcct>
+<Cdtr><Nm>Mobilfunk</Nm><Id><PrvtId><Othr><Id>DE12ZZZ1</Id></Othr></PrvtId></Id></Cdtr>
+<CdtrAcct><Id><IBAN>DE44</IBAN></Id></CdtrAcct>
+</RltdPties>
+</TxDtls></NtryDtls>
+</Ntry>
+<Ntry>
+<Amt Ccy="EUR">80.00</Amt><CdtDbtInd>CRDT</CdtDbtInd>
+<BookgDt><Dt>2026-04-07</Dt></BookgDt><ValDt><Dt>2026-04-08</Dt></ValDt>
+<BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>RCDT</Cd><SubFmlyCd>ESCT</SubFmlyCd></Fmly></Domn></BkTxCd>
+<NtryDtls><TxDtls><RltdPties>
+<Dbtr><Pty><Nm>Bea</Nm></Pty></Dbtr><DbtrAcct><Id><IBAN>DE22</IBAN></Id></DbtrAcct>
+<Cdtr><Pty><Nm>Ann</Nm><Id><PrvtId><Othr><Id>DE99ZZZ2</Id></Othr></PrvtId></Id></Pty></Cdtr>
+<CdtrAcct><Id><IBAN>DE00</IBAN></Id></CdtrAcct>
+</RltdPties></TxDtls></NtryDtls>
+</Ntry>
+<Ntry>
+<Amt Ccy="EUR">30.00</Amt><CdtDbtInd>DBIT</CdtDbtInd>
+<BookgDt><Dt>2026-04-09</Dt></BookgDt><ValDt><Dt>2026-04-10</Dt></ValDt>
+<NtryDtls>
+<TxDtls><Refs><MndtId>A</MndtId></Refs><RltdPties><CdtrAcct><Id><IBAN>DE44</IBAN></Id></CdtrAcct></RltdPties></TxDtls>
+<TxDtls><RltdPties><CdtrAcct><Id><IBAN>DE03</IBAN></Id></CdtrAcct></RltdPties></TxDtls>
+</NtryDtls>
+</Ntry>
+</Stmt></BkToCstmrStmt></Document>
+''';
+
+/// A DKB CSV (obf-1362): two name columns, a status with pending rows,
+/// money in and out, a zero amount, Kundenreferenz and further columns.
+const _dkb =
+    '"Girokonto";"DE00"\n'
+    '""\n'
+    '"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";'
+    '"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";'
+    '"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"\n'
+    '"31.03.26";"31.03.26";"Vorgemerkt";"Ann";"Bäcker";"Brötchen";'
+    '"Ausgang";"DE01";"-3,80";"";"";""\n'
+    '"30.03.26";"30.03.26";"Gebucht";"Employer";"Ann";"Lohn";"Eingang";'
+    '"DE02";"2.500,00";"";"";"SAL-3"\n'
+    '"28.03.26";"29.03.26";"Gebucht";"Ann";"Stadtwerke";"Strom";'
+    '"Ausgang";"DE03";"-54,99";"DE98ZZZ1";"M-1";"E2E-1"\n'
+    '"27.03.26";"";" PENDING ";"Ann";"Kino";"";"Ausgang";"";"-12,00";'
+    '"";"";""\n'
+    '"26.03.26";"26.03.26";"Gebucht";"Ann";"Bank";"Nullbuchung";'
+    '"Ausgang";"";"0,00";"";"";""\n';
+
 Uint8List _utf8(String text) => Uint8List.fromList(utf8.encode(text));
+
+DateTime _utc(DateTime t) => t;
 
 void main() {
   late DateTime Function() clock;
@@ -184,6 +244,7 @@ void main() {
           payee: 'REWE Markt GmbH',
           text: 'Einkauf Filiale 12',
           reference: 'REF-1',
+          details: [('Wertstellung', '2026-01-06')],
         ),
         // A batch booking stays one row, told by the entry's text.
         StatementRow(
@@ -196,6 +257,7 @@ void main() {
           date: Day(2026, 1, 10),
           amount: 150000,
           payee: 'Employer & Co',
+          details: [('Wertstellung', '2026-01-10')],
         ),
       ]);
       // The pending one is left out; the one in dollars is refused.
@@ -219,6 +281,42 @@ void main() {
       // or debit.
       expect(read.refused, 3);
       expect(read.otherCurrency, isNull);
+    });
+
+    test('keeps the details of each entry under DKB\'s names', () {
+      final read = ready(statements.read(giro, _utf8(_camtDetails)));
+      expect(read.rows, [
+        StatementRow(
+          date: Day(2026, 4, 3),
+          amount: -2999,
+          payee: 'Mobilfunk',
+          details: [
+            ('Wertstellung', '2026-04-04'),
+            ('Umsatztyp', 'NDDT+105'),
+            ('IBAN', 'DE44'),
+            ('Gläubiger-ID', 'DE12ZZZ1'),
+            ('Mandatsreferenz', 'MOBIL-1'),
+          ],
+        ),
+        // Money in: the debtor's IBAN; the code of its domain.
+        StatementRow(
+          date: Day(2026, 4, 7),
+          amount: 8000,
+          payee: 'Bea',
+          details: [
+            ('Wertstellung', '2026-04-08'),
+            ('Umsatztyp', 'PMNT/RCDT/ESCT'),
+            ('IBAN', 'DE22'),
+            ('Gläubiger-ID', 'DE99ZZZ2'),
+          ],
+        ),
+        // A batch booking keeps only the entry's own.
+        StatementRow(
+          date: Day(2026, 4, 9),
+          amount: -3000,
+          details: [('Wertstellung', '2026-04-10')],
+        ),
+      ]);
     });
 
     test('takes every currency for an Account without one', () {
@@ -328,8 +426,12 @@ void main() {
       ]);
       expect(t.suggested.date, 'Buchungstag');
       expect(t.suggested.amount, 'Betrag (€)');
-      expect(t.suggested.payee, 'Name Zahlungsbeteiligter');
-      expect(t.suggested.text, 'Verwendungszweck');
+      // One name column, for money out and in.
+      expect(t.suggested.payeeOut, 'Name Zahlungsbeteiligter');
+      expect(t.suggested.payeeIn, 'Name Zahlungsbeteiligter');
+      expect(t.suggested.text, ['Verwendungszweck']);
+      expect(t.suggested.status, isNull);
+      expect(t.suggested.reference, isNull);
       final columns = t.suggested.columns;
       expect(columns, isNotNull);
       if (columns == null) return;
@@ -340,6 +442,7 @@ void main() {
           amount: -1250,
           payee: 'REWE',
           text: 'Einkauf; Filiale',
+          details: [('Valutadatum', '05.01.2026')],
         ),
       );
       final rows = t.rowsWith(columns);
@@ -371,7 +474,8 @@ void main() {
           AccountStatementKeys.importColumns(giro),
         ),
         '{"amount":"Betrag (€)","date":"Buchungstag",'
-        '"payee":"Name Zahlungsbeteiligter","text":"Verwendungszweck"}',
+        '"payeeIn":"Name Zahlungsbeteiligter",'
+        '"payeeOut":"Name Zahlungsbeteiligter","text":["Verwendungszweck"]}',
       );
       // A longer preamble, read by the remembered names.
       final next = ready(
@@ -388,8 +492,9 @@ void main() {
       );
       expect(other.suggested.date, 'Buchungstag');
       expect(other.suggested.amount, 'Betrag (€)');
-      expect(other.suggested.payee, 'Empfänger');
-      expect(other.suggested.text, isNull);
+      expect(other.suggested.payeeOut, 'Empfänger');
+      expect(other.suggested.payeeIn, 'Empfänger');
+      expect(other.suggested.text, isEmpty);
       // A header with them but no row that reads with them asks again.
       final unread = table(
         statements.read(
@@ -401,6 +506,189 @@ void main() {
         ),
       );
       expect(unread.suggested.columns, columns);
+    });
+  });
+
+  group('a CSV file of every column (obf-1362)', () {
+    test('suggests a payee for money out and in, status and reference', () {
+      final t = table(statements.read(giro, _utf8(_dkb)));
+      expect(t.suggested.date, 'Buchungsdatum');
+      expect(t.suggested.amount, 'Betrag (€)');
+      expect(t.suggested.payeeOut, 'Zahlungsempfänger*in');
+      expect(t.suggested.payeeIn, 'Zahlungspflichtige*r');
+      expect(t.suggested.text, ['Verwendungszweck']);
+      expect(t.suggested.status, 'Status');
+      expect(t.suggested.reference, 'Kundenreferenz');
+      // A bare "referenz" is none: DKB's Mandatsreferenz would match.
+      final one = table(
+        statements.read(
+          giro,
+          _utf8('Datum;Betrag;Name;Mandatsreferenz\n05.01.2026;1;x;M\n'),
+        ),
+      );
+      expect(one.suggested.payeeOut, 'Name');
+      expect(one.suggested.payeeIn, 'Name');
+      expect(one.suggested.reference, isNull);
+      // One payee found suggests the other the same.
+      final both = table(
+        statements.read(
+          giro,
+          _utf8(
+            'Buchungstag;Beguenstigter/Zahlungspflichtiger;Betrag\n'
+            '05.01.2026;x;1\n',
+          ),
+        ),
+      );
+      expect(both.suggested.payeeOut, 'Beguenstigter/Zahlungspflichtiger');
+      expect(both.suggested.payeeIn, 'Beguenstigter/Zahlungspflichtiger');
+    });
+
+    test('reads the payee by the sign, leaves pending rows out, keeps '
+        'every other column', () {
+      final t = table(statements.read(giro, _utf8(_dkb)));
+      final columns = t.suggested.columns;
+      if (columns == null) fail('no columns');
+      final read = t.rowsWith(columns);
+      // Vorgemerkt and pending in any case, trimmed.
+      expect(read.pending, 2);
+      expect(read.refused, 0);
+      expect(read.rows, [
+        StatementRow(
+          date: Day(2026, 3, 30),
+          amount: 250000,
+          payee: 'Employer',
+          text: 'Lohn',
+          reference: 'SAL-3',
+          details: [
+            ('Wertstellung', '30.03.26'),
+            ('Umsatztyp', 'Eingang'),
+            ('IBAN', 'DE02'),
+          ],
+        ),
+        StatementRow(
+          date: Day(2026, 3, 28),
+          amount: -5499,
+          payee: 'Stadtwerke',
+          text: 'Strom',
+          reference: 'E2E-1',
+          details: [
+            ('Wertstellung', '29.03.26'),
+            ('Umsatztyp', 'Ausgang'),
+            ('IBAN', 'DE03'),
+            ('Gläubiger-ID', 'DE98ZZZ1'),
+            ('Mandatsreferenz', 'M-1'),
+          ],
+        ),
+        // Zero is money out.
+        StatementRow(
+          date: Day(2026, 3, 26),
+          amount: 0,
+          payee: 'Bank',
+          text: 'Nullbuchung',
+          details: [('Wertstellung', '26.03.26'), ('Umsatztyp', 'Ausgang')],
+        ),
+      ]);
+      // Several text columns: their values joined, an empty one left out,
+      // none of them a detail.
+      final joined = ImportColumns.of(
+        date: columns.date,
+        amount: columns.amount,
+        payeeOut: columns.payeeOut,
+        payeeIn: columns.payeeIn,
+        text: ['Verwendungszweck', 'Umsatztyp', 'IBAN'],
+        status: columns.status,
+        reference: columns.reference,
+      );
+      if (joined == null) fail('no columns');
+      final rows = t.rowsWith(joined).rows;
+      expect(rows.first.text, 'Lohn · Eingang · DE02');
+      expect(rows.first.details, [('Wertstellung', '30.03.26')]);
+      expect(rows.last.text, 'Nullbuchung · Ausgang');
+      // Without a status column every row is booked.
+      final unstated = ImportColumns.of(
+        date: columns.date,
+        amount: columns.amount,
+      );
+      if (unstated == null) fail('no columns');
+      final all = t.rowsWith(unstated);
+      expect(all.pending, 0);
+      expect(all.rows, hasLength(5));
+      expect(all.rows.first.payee, isNull);
+    });
+
+    test('imports the details, counts the pending rows, keeps the details '
+        'on an edit', () {
+      final t = table(statements.read(giro, _utf8(_dkb)));
+      final columns = t.suggested.columns;
+      if (columns == null) fail('no columns');
+      final done = statements.importRows(giro, t.rowsWith(columns));
+      expect(done.added, hasLength(3));
+      expect(done.pending, 2);
+      final id = done.added.first;
+      expect(
+        ann.current(id, TransactionKeys.details),
+        '[["Wertstellung","30.03.26"],["Umsatztyp","Eingang"],'
+        '["IBAN","DE02"]]',
+      );
+      final details = [
+        ('Wertstellung', '30.03.26'),
+        ('Umsatztyp', 'Eingang'),
+        ('IBAN', 'DE02'),
+      ];
+      expect(accounts.transactionById(id)?.details, details);
+      expect(accounts.transactionById(done.added.last)?.reference, isNull);
+      expect(
+        ann.current(
+          PersonSettingKeys.entity,
+          AccountStatementKeys.importColumns(giro),
+        ),
+        '{"amount":"Betrag (€)","date":"Buchungsdatum",'
+        '"payeeIn":"Zahlungspflichtige*r","payeeOut":"Zahlungsempfänger*in",'
+        '"reference":"Kundenreferenz","status":"Status",'
+        '"text":["Verwendungszweck"]}',
+      );
+      accounts.editTransaction(
+        id,
+        date: Day(2026, 3, 30),
+        amount: 250000,
+        payee: 'Employer',
+        text: 'Gehalt',
+      );
+      expect(accounts.transactionById(id)?.details, details);
+      expect(accounts.transactionById(id)?.reference, 'SAL-3');
+      // The same file again adds nothing.
+      final again = statements.importRows(
+        giro,
+        ready(statements.read(giro, _utf8(_dkb))),
+      );
+      expect(again.added, isEmpty);
+      expect(again.skipped, 3);
+      expect(again.pending, 2);
+    });
+
+    test('details read only as an array of name and value pairs', () {
+      expect(AccountNotes.detailsOf('[["a","b"],["a",""]]'), [
+        ('a', 'b'),
+        ('a', ''),
+      ]);
+      for (final value in [
+        null,
+        '',
+        '[]',
+        '{}',
+        '"x"',
+        '[["a"]]',
+        '[["a","b","c"]]',
+        '[["a","b"],["c",1]]',
+        '[["a","b"],"c"]',
+      ]) {
+        expect(AccountNotes.detailsOf(value), isEmpty, reason: value);
+      }
+      expect(AccountNotes.encodeDetails(const []), isNull);
+      expect(
+        AccountNotes.encodeDetails(const [('Wert"stellung', 'ä\\')]),
+        '[["Wert\\"stellung","ä\\\\"]]',
+      );
     });
   });
 
@@ -428,6 +716,75 @@ void main() {
       ]) {
         expect(ImportColumns.read(value), isNull, reason: value);
       }
+    });
+
+    test('read a value written before obf-1362, and write the new one', () {
+      expect(
+        ImportColumns.read(
+          '{"amount":"Betrag","date":"Tag","payee":"Name","text":"Zweck"}',
+        ),
+        const ImportColumns(
+          date: 'Tag',
+          amount: 'Betrag',
+          payeeOut: 'Name',
+          payeeIn: 'Name',
+          text: ['Zweck'],
+        ),
+      );
+      // The old payee only where neither new one is.
+      expect(
+        ImportColumns.read(
+          '{"amount":"Betrag","date":"Tag","payee":"Name","payeeOut":"An"}',
+        ),
+        const ImportColumns(date: 'Tag', amount: 'Betrag', payeeOut: 'An'),
+      );
+      expect(
+        ImportColumns.read(
+          '{"amount":"Betrag","date":"Tag","payee":"Name","payeeIn":null}',
+        ),
+        const ImportColumns(date: 'Tag', amount: 'Betrag'),
+      );
+      final full = ImportColumns.of(
+        date: ' Tag ',
+        amount: 'Betrag',
+        payeeOut: 'An',
+        payeeIn: 'Von',
+        text: ['Zweck', ' Info ', '', 'Zweck'],
+        status: 'Status',
+        reference: 'Ref',
+      );
+      expect(full?.text, ['Zweck', 'Info']);
+      expect(
+        full?.encode(),
+        '{"amount":"Betrag","date":"Tag","payeeIn":"Von","payeeOut":"An",'
+        '"reference":"Ref","status":"Status","text":["Zweck","Info"]}',
+      );
+      expect(ImportColumns.read(full?.encode()), full);
+      for (final value in [
+        '{"amount":"Betrag","date":"Tag","text":["Zweck",1]}',
+        '{"amount":"Betrag","date":"Tag","text":{}}',
+        '{"amount":"Betrag","date":"Tag","status":true}',
+        '{"amount":"Betrag","date":"Tag","payeeOut":2}',
+      ]) {
+        expect(ImportColumns.read(value), isNull, reason: value);
+      }
+      // An import by the old value writes nothing new.
+      ann.append(
+        PersonSettingKeys.entity,
+        AccountStatementKeys.importColumns(giro),
+        '{"amount":"Betrag","date":"Tag","payee":"Name"}',
+      );
+      final written = ann.allEntries().length;
+      statements.setImportColumns(
+        giro,
+        const ImportColumns(
+          date: 'Tag',
+          amount: 'Betrag',
+          payeeOut: 'Name',
+          payeeIn: 'Name',
+        ),
+      );
+      expect(ann.allEntries().length, written);
     });
 
     test('are written once and forgotten with null', () {
@@ -475,8 +832,9 @@ void main() {
       expect(first?.payee, 'REWE Markt GmbH');
       expect(accounts.transactionById(done.added.last)?.reference, isNull);
       expect(accounts.balance(giro), -1250 - 3000 + 150000);
-      // Four entries each, and one for each value there.
-      expect(ann.allEntries().length - before, 4 * 3 + 4 + 2 + 1);
+      // Four entries each, one for each value there, and the details of
+      // two.
+      expect(ann.allEntries().length - before, 4 * 3 + 4 + 2 + 1 + 2);
       // Again: nothing comes in.
       final again = statements.importRows(giro, read);
       expect(again.added, isEmpty);
@@ -590,6 +948,111 @@ void main() {
         throwsStateError,
       );
       expect(ann.allEntries().length, written);
+    });
+
+    test('one without reference and details matches by date and amount', () {
+      // Typed by hand, or imported before obf-1362.
+      accounts
+        ..add(giro, date: Day(2026, 3, 26), amount: -4120, payee: 'Rewe')
+        ..add(giro, date: Day(2026, 3, 29), amount: -250, payee: 'Café');
+      final done = statements.importRows(
+        giro,
+        StatementRows(
+          kind: StatementKind.csv,
+          rows: [
+            // The bare Café one is taken by its full twin below first.
+            StatementRow(
+              date: Day(2026, 3, 29),
+              amount: -250,
+              payee: 'Kiosk',
+              details: [('IBAN', 'DE05')],
+            ),
+            StatementRow(date: Day(2026, 3, 29), amount: -250, payee: 'Café'),
+            StatementRow(
+              date: Day(2026, 3, 26),
+              amount: -4120,
+              payee: 'REWE Markt GmbH',
+              reference: 'R-9',
+              details: [('IBAN', 'DE06')],
+            ),
+          ],
+        ),
+      );
+      expect(done.skipped, 2);
+      expect(done.added, hasLength(1));
+      expect(accounts.transactionById(done.added.single)?.payee, 'Kiosk');
+      // One with details matches only fully: of two more, the bare Café
+      // takes one, the Kiosk none.
+      final bus = StatementRow(
+        date: Day(2026, 3, 29),
+        amount: -250,
+        payee: 'Bus',
+      );
+      final more = statements.importRows(
+        giro,
+        StatementRows(kind: StatementKind.csv, rows: [bus, bus]),
+      );
+      expect(more.skipped, 1);
+      expect(more.added, hasLength(1));
+    });
+  });
+
+  group('AI reads the bank details', () {
+    test('is off until switched on, and written once', () {
+      expect(statements.aiReadsDetails, isFalse);
+      statements.setAiReadsDetails(true);
+      expect(statements.aiReadsDetails, isTrue);
+      expect(
+        ann.current(
+          PersonSettingKeys.entity,
+          AccountStatementKeys.aiReadsDetails,
+        ),
+        PersonSettingKeys.on,
+      );
+      final written = ann.allEntries().length;
+      statements.setAiReadsDetails(true);
+      expect(ann.allEntries().length, written);
+      statements.setAiReadsDetails(false);
+      expect(statements.aiReadsDetails, isFalse);
+    });
+
+    test("what another person's Device wrote counts for nothing", () {
+      final ben = device(clock, 'Ben');
+      final area = ann.share(Places(ann).addArea('Household').id);
+      exchange(ben, ann, inviting: Invite(area, role: AreaRole.member));
+      exchange(ben, ann);
+      final forged = ben.append(
+        PersonSettingKeys.entity,
+        AccountStatementKeys.aiReadsDetails,
+        PersonSettingKeys.on,
+      );
+      ann.applyEntries([forged], verifiedDevice: ben.deviceId);
+      expect(ann.allEntries().map((e) => e.id), contains(forged.id));
+      expect(statements.aiReadsDetails, isFalse);
+    });
+
+    test('read_transactions hands out the details only while it is on', () {
+      final t = table(statements.read(giro, _utf8(_dkb)));
+      final columns = t.suggested.columns;
+      if (columns == null) fail('no columns');
+      statements.importRows(giro, t.rowsWith(columns));
+      Map<String, Object?> first() {
+        final out = ann.askTool('read_transactions', {'note': giro}, _utc);
+        expect(out.isError, isFalse, reason: out.text);
+        final read = jsonDecode(out.text) as Map<String, Object?>;
+        final list = read['transactions'] as List<Object?>;
+        return list.first as Map<String, Object?>;
+      }
+
+      expect(first().containsKey('details'), isFalse);
+      statements.setAiReadsDetails(true);
+      expect(first()['details'], [
+        {'name': 'Wertstellung', 'value': '30.03.26'},
+        {'name': 'Umsatztyp', 'value': 'Eingang'},
+        {'name': 'IBAN', 'value': 'DE02'},
+      ]);
+      statements.setAiReadsDetails(false);
+      expect(first().containsKey('details'), isFalse);
     });
   });
 }

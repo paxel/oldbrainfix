@@ -520,10 +520,15 @@ fn import_columns_show_under_the_accounts_name_in_words() -> TestResult {
         "Buchungstag",
         "Betrag",
         Some("Name"),
-        Some("Verwendungszweck"),
+        Some("Name"),
+        &["Verwendungszweck", "Buchungstext"],
+        Some("Status"),
+        Some("Kundenreferenz"),
     )
     .ok_or("columns")?;
-    let said = "Date Buchungstag, Amount Betrag, Payee Name, Text Verwendungszweck";
+    let said = "Date Buchungstag, Amount Betrag, Payee for money out Name, \
+                Payee for money in Name, Text Verwendungszweck · Buchungstext, \
+                Status Status, Bank reference Kundenreferenz";
     // One Account: the item is titled with it, the line "Import columns".
     let store = device()?;
     let giro = Notes::new(&store).capture("Giro", None, None)?.id;

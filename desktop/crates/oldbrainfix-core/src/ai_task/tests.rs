@@ -1151,6 +1151,26 @@ fn of_the_persons_settings_an_ai_task_writes_only_categories_kept_and_payee_rule
     Ok(())
 }
 
+/// Whether the AI reads the bank details is the person's alone
+/// (obf-1362, ADR 0090): an AI Task never switches it.
+#[test]
+fn an_ai_task_never_switches_whether_the_ai_reads_bank_details() -> TestResult {
+    use crate::account_statements::keys::AI_READS_DETAILS;
+    use crate::person_settings::keys as settings;
+    let store = store();
+    let task = store.open_ai_task()?;
+    for value in [Some(settings::ON), None] {
+        let drafted = store.drafting(&task, || {
+            store
+                .append(settings::ENTITY, AI_READS_DETAILS, value, None)
+                .map(drop)
+        });
+        assert!(drafted.is_err(), "{value:?}");
+    }
+    assert!(store.ai_review(&task)?.is_empty());
+    Ok(())
+}
+
 #[test]
 fn an_ai_task_writes_the_import_columns_of_an_account_it_sees_alone() -> TestResult {
     use crate::account_notes::AccountNotes;

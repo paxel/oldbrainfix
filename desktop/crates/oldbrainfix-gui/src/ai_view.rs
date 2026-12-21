@@ -275,17 +275,24 @@ fn import_columns_of<'f>(entity: &str, field: &'f str) -> Option<&'f str> {
 }
 
 /// The stored Import columns `value` in words: "Date Buchungstag,
-/// Amount Betrag, Payee Name, Text Verwendungszweck", each column
-/// picked by its name in the file; "Empty" for none.
+/// Amount Betrag, Payee for money out Name, Payee for money in Name,
+/// Text Verwendungszweck · Umsatztyp, Status Status, Bank reference
+/// Kundenreferenz", each column picked by its name in the file, the
+/// text's in their order (obf-1362), those none left out; "Empty" for
+/// none.
 fn import_columns_text(t: &L10n, value: Option<&str>) -> String {
     let Some(columns) = ImportColumns::read(value) else {
         return t.conflict_empty().to_string();
     };
+    let text = (!columns.text.is_empty()).then(|| columns.text.join(statement_keys::TEXT_JOIN));
     [
-        (t.account_date(), Some(&columns.date)),
-        (t.account_amount(), Some(&columns.amount)),
-        (t.account_payee(), columns.payee.as_ref()),
-        (t.account_text(), columns.text.as_ref()),
+        (t.account_date(), Some(columns.date)),
+        (t.account_amount(), Some(columns.amount)),
+        (t.statement_column_payee_out(), columns.payee_out),
+        (t.statement_column_payee_in(), columns.payee_in),
+        (t.account_text(), text),
+        (t.statement_column_status(), columns.status),
+        (t.statement_column_reference(), columns.reference),
     ]
     .into_iter()
     .filter_map(|(label, name)| name.map(|name| format!("{label} {name}")))

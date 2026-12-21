@@ -547,14 +547,35 @@ void main() {
         'note': account,
         'date': 'Datum',
         'amount': 'Betrag',
-        'payee': '',
+        'payeeOut': '',
+        'payeeIn': 'Zahlungspflichtige*r',
+        'text': ['Verwendungszweck', ' Umsatztyp '],
+        'reference': 'Kundenreferenz',
       });
       expect(set['columns'], {
         'amount': 'Betrag',
         'date': 'Datum',
-        'payee': null,
-        'text': null,
+        'payeeIn': 'Zahlungspflichtige*r',
+        'payeeOut': null,
+        'reference': 'Kundenreferenz',
+        'status': null,
+        'text': ['Verwendungszweck', 'Umsatztyp'],
       });
+      // The text is a list of header names.
+      for (final text in [
+        'Verwendungszweck',
+        ['Verwendungszweck', 1],
+      ]) {
+        expect(
+          refused(store, 'set_import_columns', {
+            'note': account,
+            'date': 'Datum',
+            'amount': 'Betrag',
+            'text': text,
+          }),
+          contains('text'),
+        );
+      }
       final plain = notes.capture('Milk').id;
       expect(
         refused(store, 'set_import_columns', {
@@ -567,7 +588,13 @@ void main() {
       accept(store);
       expect(
         AccountStatements(store).importColumns(account),
-        const ImportColumns(date: 'Datum', amount: 'Betrag'),
+        const ImportColumns(
+          date: 'Datum',
+          amount: 'Betrag',
+          payeeIn: 'Zahlungspflichtige*r',
+          text: ['Verwendungszweck', 'Umsatztyp'],
+          reference: 'Kundenreferenz',
+        ),
       );
       final hidden = notes.capture('Savings').id;
       AccountNotes(store).make(hidden, 'EUR');
@@ -594,6 +621,18 @@ void main() {
         () => store.drafting(
           task,
           () => store.append(PersonSettingKeys.entity, 'dateStyle', 'ymd'),
+        ),
+        throwsA(isA<AiDraftRefused>()),
+      );
+      // Nor whether it reads the bank details (obf-1362, ADR 0090).
+      expect(
+        () => store.drafting(
+          task,
+          () => store.append(
+            PersonSettingKeys.entity,
+            AccountStatementKeys.aiReadsDetails,
+            PersonSettingKeys.on,
+          ),
         ),
         throwsA(isA<AiDraftRefused>()),
       );

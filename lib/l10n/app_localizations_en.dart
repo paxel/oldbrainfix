@@ -9898,6 +9898,36 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String statementPending(int count) {
+    return '$count pending, left out';
+  }
+
+  @override
+  String get statementColumnPayeeOut => 'Payee for money out';
+
+  @override
+  String get statementColumnPayeeIn => 'Payee for money in';
+
+  @override
+  String get statementColumnStatus => 'Status';
+
+  @override
+  String get statementColumnReference => 'Bank reference';
+
+  @override
+  String get statementColumnTextAdd => 'Add a text column';
+
+  @override
+  String get transactionDetails => 'Bank details';
+
+  @override
+  String get financesAiReadsDetails => 'AI reads the bank details';
+
+  @override
+  String get financesAiReadsDetailsDetail =>
+      'Ask and the AI see the IBAN, mandate and the other columns of your statements. Off: only the day, amount, payee, category and text.';
+
+  @override
   String statementNothing(String details) {
     return 'Nothing imported: $details.';
   }
