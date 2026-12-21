@@ -1094,17 +1094,11 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
   }
 
   /// Opens the Shopping List or Checklist of [note] in its editor, its
-  /// locked Area first; with [newLine] the cursor in a new Line after
-  /// the open ones (#276).
-  Future<void> _openList(Note note, {bool newLine = false}) async {
+  /// locked Area first, without a cursor and without the keyboard
+  /// (obf-1374).
+  Future<void> _openList(Note note) async {
     if (!await _openAreaOfNote(note) || !mounted) return;
-    await openNote(
-      context,
-      widget.notes,
-      widget.places,
-      note,
-      typeLines: newLine,
-    );
+    await openNote(context, widget.notes, widget.places, note);
     if (!mounted) return;
     _closeAreas();
     _reload();
@@ -1481,7 +1475,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
   /// no box, and its open Lines under it, then those checked today struck
   /// for the day (#276), each with its box, which checks or unchecks it;
   /// or, as chosen for it or Masked, the heading alone with how many are
-  /// open. A tap opens the list, on the heading in a new Line (#276).
+  /// open. A tap opens the list, without a cursor (obf-1374).
   Widget _shoppingRow(AppLocalizations t, ShoppingRow shopping) {
     final (:note, :area, :masked, :lines, :struck, :count, :checks) = shopping;
     final title = _listTitle(t, note, t.shoppingHeading);
@@ -1492,7 +1486,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
       title: lines.isNotEmpty
           ? title
           : t.shoppingRowOpen(masked ? t.maskedShoppingList : title, count),
-      onTap: () => _openList(note, newLine: true),
+      onTap: () => _openList(note),
       entries: [
         for (final line in lines)
           if (_tap(_boxKey(line: line.id)) ?? struck.contains(line.id)
@@ -1513,8 +1507,8 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
   /// the heading, with no box, and its open Lines under it with those
   /// checked today struck for the day (#276), each with its box; without
   /// Lines, as a Masked one, the heading alone with the count, "Private
-  /// Checklist: 3 of 7 open". A tap opens the list, on the heading in a
-  /// new Line (#276).
+  /// Checklist: 3 of 7 open". A tap opens the list, without a cursor
+  /// (obf-1374).
   Widget _checklistRow(AppLocalizations t, ChecklistRow row) {
     final (:note, :area, :masked, :list, :lines, :checks) = row;
     final title = _listTitle(t, note, t.checklistHeading);
@@ -1529,7 +1523,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
               list.openCount,
               list.count,
             ),
-      onTap: () => _openList(note, newLine: true),
+      onTap: () => _openList(note),
       entries: [
         for (final line in lines)
           if (_tap(_boxKey(line: line.id)) ?? line.checked case final checked)

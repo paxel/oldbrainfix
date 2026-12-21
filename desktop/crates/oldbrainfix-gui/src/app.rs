@@ -2171,10 +2171,6 @@ enum Action {
     /// it (obf-1047), its find bar at that place, or at the first one
     /// while none is given: a click on a finding under its card.
     OpenFinding(String, Option<Box<Finding>>),
-    /// Opens the Checklist or Shopping List of this Note in the Note
-    /// dialog with the keyboard in a new empty Line after its open ones,
-    /// as a click on its group's heading on the Agenda does (#276).
-    StartLine(String),
     /// Switches the card of this Note to its other view, in place, and
     /// keeps that on this Device until the list's switch changes (#189).
     SwitchView(String),
@@ -3114,8 +3110,8 @@ pub struct App {
     code_offer: Option<String>,
     code_guess: Option<String>,
     /// Whether the Lines of the Note opened next are to be typed in at
-    /// once: a Checklist or Shopping List just made (#161), or opened from
-    /// its group's heading on the Agenda (#276).
+    /// once: a Checklist or Shopping List just made (#161). Opened any
+    /// other way it sets no cursor (obf-1374).
     start_lines: bool,
     /// Whose entries each Tally shows, by its Note, once picked (#190);
     /// the default until then.
@@ -10546,9 +10542,9 @@ impl App {
             (None, None) => (None, (false, &none)),
         };
         self.lines.arrange(detail, listed, rights);
-        // A list just made, or opened from its group's heading on the
-        // Agenda: a new Line after its open ones takes the keyboard
-        // (#161, #276).
+        // A list just made: its empty Line takes the keyboard (#161).
+        // Opened any other way, also from its group's heading on the
+        // Agenda, it sets no cursor (obf-1374).
         if self.start_lines && self.lines.note.is_some() && self.lines.note == self.selected_note {
             self.start_lines = false;
             if let Some(listed) = listed {
@@ -12051,10 +12047,6 @@ impl App {
                     None => bar,
                 };
                 self.find = Some((id, bar));
-            }
-            Action::StartLine(id) => {
-                self.act(Action::SelectNote(id))?;
-                self.start_lines = true;
             }
             Action::Capture(nudge_in) => {
                 // A running recording is ended and kept first; held
@@ -32796,8 +32788,8 @@ fn session_picks(
 
 /// The heading of a Shopping List's or Checklist's group: its kind's
 /// icon where a box would be, its `words`, a click on which opens the
-/// Note `note_id` with the keyboard in a new Line after its open ones
-/// (#276), and its Area's icon.
+/// Note `note_id` as it is, without a cursor (obf-1374), and its Area's
+/// icon.
 fn list_heading(
     ui: &mut Ui,
     (icon, area, colour): (char, Option<&Area>, Option<Color32>),
@@ -32826,7 +32818,7 @@ fn list_heading(
             .on_hover_cursor(egui::CursorIcon::PointingHand);
         open.widget_info(|| WidgetInfo::labeled(Role::Button, true, words));
         if open.clicked() {
-            actions.push(Action::StartLine(note_id.to_string()));
+            actions.push(Action::SelectNote(note_id.to_string()));
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if let Some(icon) = area.and_then(|a| icons::area_icon(a.icon.as_deref())) {
@@ -32840,8 +32832,8 @@ fn list_heading(
 /// with the cart and no box, and its open Lines under it, then those
 /// checked today struck for the day (#276), each with its box, which
 /// checks or brings it back; or, as chosen for it, the heading alone with
-/// how many are open. A click on a Line's words opens the Note, on the
-/// heading's in a new Line (#276).
+/// how many are open. A click on a Line's words or on the heading opens
+/// the Note as it is, without a cursor (obf-1374).
 fn shopping_row(ui: &mut Ui, tones: Tones, row: &ShoppingRow, actions: &mut Vec<Action>) {
     let colour = row
         .area
@@ -32875,8 +32867,8 @@ fn shopping_row(ui: &mut Ui, tones: Tones, row: &ShoppingRow, actions: &mut Vec<
 /// A Checklist's group today (#143, #208): its title as the heading,
 /// with the list's icon and no box, and its open Lines under it with
 /// those checked today struck for the day (#276), each with its box,
-/// which checks or unchecks it. A click on a Line's words opens the
-/// Note, on the heading's in a new Line (#276).
+/// which checks or unchecks it. A click on a Line's words or on the
+/// heading opens the Note as it is, without a cursor (obf-1374).
 fn checklist_row(ui: &mut Ui, tones: Tones, row: &ChecklistRow, actions: &mut Vec<Action>) {
     let colour = row
         .area

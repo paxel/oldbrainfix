@@ -43,6 +43,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Paired Devices sync about once a minute, only with Devices found on the network; one reached at a typed address syncs with Sync now. ([obf-1365](https://github.com/paxel/oldbrainfix/issues/701))
 - Pasting several lines into a Checklist or Shopping List makes a Line of each, also on the desktop, without list marks; "[x]" checks one. ([obf-1369](https://github.com/paxel/oldbrainfix/issues/705))
 - File into… and Merge into… fold Areas on both apps with a + or − in front; Merge into… lists Notes by Area and Topic. ([obf-1371](https://github.com/paxel/oldbrainfix/issues/707))
+- A list opens from its Agenda heading without the keyboard or a new Line; a tap under the Lines replaces Add a Line. ([obf-1374](https://github.com/paxel/oldbrainfix/issues/710))
 
 ### Fixed
 

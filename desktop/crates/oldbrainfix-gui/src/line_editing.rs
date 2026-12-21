@@ -266,11 +266,11 @@ impl TypedLines {
         }
     }
 
-    /// The cursor into a new empty row after the open Lines of `listed`,
-    /// as a list opened from its group on the Agenda starts (#276), or
-    /// into the empty new row there is already, as a new list starts with
-    /// one (#161). Nothing where this Device may not add Lines. Left
-    /// unused, the row goes as the Note is left.
+    /// The cursor into the empty new row there is already, as a list just
+    /// made starts with one (#161), or else into a new empty row after the
+    /// open Lines of `listed`. Nothing where this Device may not add
+    /// Lines. Left unused, the row goes as the Note is left. A list
+    /// opened any other way sets no cursor (obf-1374).
     pub fn start_row(&mut self, listed: Listed) {
         if !self.adds {
             return;
@@ -998,35 +998,6 @@ pub enum FieldOf {
     Checklist,
     /// A Shopping List's Line, which has no group.
     Shopping,
-}
-
-/// "Add a Line" under the Lines of `listed` (obf-1071), as the phone's, a
-/// text button with its plus (obf-1112):
-/// a click puts the cursor into a new empty row at the end, on a
-/// Shopping List before the struck Lines. Nothing where this Device may not add
-/// Lines, nor while an empty new row waits to be typed in. Only on
-/// screen, it is no step of Undo; left unused, the row goes as any
-/// empty one.
-pub fn add_line(ui: &mut Ui, t: &L10n, lines: &mut TypedLines, listed: Listed) {
-    if !lines.adds
-        || lines
-            .rows
-            .iter()
-            .any(|r| r.id.is_none() && r.typed().is_empty())
-    {
-        return;
-    }
-    if !crate::design::text_button(ui, crate::icons::ADD, t.desk_add_line()).clicked() {
-        return;
-    }
-    match listed {
-        Listed::Shopping(_) => lines.start_row(listed),
-        Listed::Checklist(_) => {
-            let row = lines.row(None, "", false);
-            lines.focus = Some((row.key, 0));
-            lines.rows.push(row);
-        }
-    }
 }
 
 /// The id of the field of the row `key`.

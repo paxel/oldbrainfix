@@ -836,10 +836,11 @@ fn a_checklist_from_plus_is_named_then_typed_in_place_and_a_frog_only_named() ->
     assert_eq!(packing.place.as_deref(), Some(household.as_str()));
     assert!(Checklists::new(&store).by_note(&packing.id)?.is_some());
     assert_eq!(harness.state().selected_note(), Some(packing.id.as_str()));
-    // The cursor waits in its first Line.
+    // The cursor waits in its first Line, empty (#161, obf-1374).
     harness.run();
     let focused = harness.get_by(|n| n.is_focused());
     assert_eq!(focused.accesskit_node().role(), Role::TextInput);
+    assert_eq!(focused.value().as_deref(), Some(""));
     typed(&mut harness, "Socks");
     harness.state_mut().close_note();
     harness.run();

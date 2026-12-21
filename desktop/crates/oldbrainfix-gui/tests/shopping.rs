@@ -20,8 +20,8 @@
 //! day, also one checked Once, and its box brings it back, unless this
 //! Device hides what is checked (#276); a list nobody chose for shows as
 //! this Device showed Shopping Lists before, the Settings no longer
-//! choose it, and a click on a Line's row opens the Note, on the heading
-//! with the keyboard in a new Line after the open ones (#276).
+//! choose it, and a click on a Line's row or on the heading opens the
+//! Note as it is, without a cursor and without a new Line (obf-1374).
 
 use oldbrainfix_gui::app::open_note_groups;
 use std::net::{IpAddr, Ipv4Addr};
@@ -1441,7 +1441,7 @@ fn hiding_whats_checked_takes_a_checked_line_off_the_agenda_at_once() -> TestRes
 }
 
 #[test]
-fn the_heading_opens_the_list_in_a_new_line_before_the_struck_ones() -> TestResult {
+fn the_heading_opens_the_list_as_it_is_without_a_cursor() -> TestResult {
     let (mut harness, note) = agenda(Some(ShoppingOnAgenda::Lines))?;
     tick(&mut harness, "Bread")?;
     harness
@@ -1449,28 +1449,13 @@ fn the_heading_opens_the_list_in_a_new_line_before_the_struck_ones() -> TestResu
         .click();
     harness.run();
     assert_eq!(harness.state().selected_note(), Some(note.as_str()));
-    assert_eq!(focused(&harness).as_deref(), Some(""));
-    assert_eq!(rows(&harness), ["Milk", "Apples", "", "Bread"]);
-    harness.get_by(|n| n.is_focused()).type_text("Tea");
-    harness.run();
+    // No new Line and no cursor (obf-1374): the person may only want to
+    // check a Line.
+    assert_eq!(focused(&harness), None);
+    assert_eq!(rows(&harness), ["Milk", "Apples", "Bread"]);
     harness.state_mut().select(Selection::Agenda);
     harness.run();
-    assert_eq!(
-        texts(&harness, &note)?,
-        ["Milk", "Apples", "Tea", "✓ Bread"]
-    );
-    // Left unused, the new Line is dropped.
-    harness
-        .get_by_role_and_label(Role::Button, "Weekly")
-        .click();
-    harness.run();
-    assert_eq!(focused(&harness).as_deref(), Some(""));
-    harness.state_mut().select(Selection::Agenda);
-    harness.run();
-    assert_eq!(
-        texts(&harness, &note)?,
-        ["Milk", "Apples", "Tea", "✓ Bread"]
-    );
+    assert_eq!(texts(&harness, &note)?, ["Milk", "Apples", "✓ Bread"]);
     Ok(())
 }
 

@@ -505,9 +505,9 @@ There are three kinds, and an action takes the first that fits.
   the ⋮ of its card or in its badge in the editor (#219), the heading
   alone with the count, "Before the trip: 3 of 7 open", while a Line is
   open, or not at all: the three radio choices of a Shopping List,
-  there only for such a Checklist. A tap on the heading opens the list
-  with the cursor in a new empty Line after the open ones, the keyboard
-  up (#276); a tap on a Line's words opens the list as it is. A Masked
+  there only for such a Checklist. A tap on the heading or on a Line's
+  words opens the list as it is, without a cursor and without the
+  keyboard (obf-1374, which replaces #276's new Line). A Masked
   one is the heading alone, "Private Checklist: 3 of 7 open".
 - **A Shopping List's group today** (#186, #208): its name as the
   heading, without a box, and its open Lines under it, each with its
@@ -516,9 +516,8 @@ There are three kinds, and an action takes the first that fits.
   also one checked Once, and its box brings it back; chosen to show
   "one row with the number of open Lines", or Masked, it is the heading
   alone, "Weekly: 4 open", while a Line is open. A tap on the heading
-  opens the list with the cursor in a new empty Line after the open
-  ones, the keyboard up (#276); a tap on a Line's words opens the list
-  as it is.
+  or on a Line's words opens the list as it is, without a cursor and
+  without the keyboard (obf-1374).
 - The Missed Summary stays until the user taps "seen"; opening the app
   never clears it.
 - **A quiet day shows everything and rings nothing** (obf-1044, ADR
@@ -1392,19 +1391,20 @@ There are three kinds, and an action takes the first that fits.
   text row starting with its box, the rows close together, and the
   cursor moves between them. Cards only check them.
 - **A new list starts with one empty boxed Line**, the cursor in it. A
-  list this Device may add to always has a Line to type in. **Opened
-  from its group's heading on the Agenda** (#276), a list starts with
-  the cursor in a new empty Line after its open Lines, the keyboard up
-  (on the desktop the keyboard's focus there); left unused, the Line is
-  dropped on leaving, as any empty one.
+  list this Device may add to always has a Line to type in. **Any other
+  list opens without a cursor** and without the keyboard (obf-1374),
+  also from its group's heading on the Agenda: a person may only want
+  to check a Line or change who sees it.
 - **Return** adds a new Line with an empty box under the cursor's Line,
   in the group of a Line with one; in the middle of a Line it moves the
   rest of the Line into the new one. **Backspace at the start** of a
   Line joins it with the Line above: its text goes to the end of that
   Line, which keeps its box and state, and the Line goes, its checks
-  staying in the log; an empty Line simply goes. Return makes new Lines,
-  and **Add a Line** under the Lines of the one card a Checklist or
-  Shopping List is (obf-1071) puts the cursor into a new empty Line.
+  staying in the log; an empty Line simply goes. Return makes new Lines.
+  **A tap on a Line** puts the cursor where it is tapped; **a tap on the
+  empty space under the Lines** puts it at the end of the last Line this
+  Device may edit, or into the empty Line a list without one has
+  (obf-1374). There is no Add a Line field (obf-1374 removed obf-1071's).
 - **The frame around a group holds the group's own Line** and the Lines
   under it, on cards and in the editor.
 - **Nothing typed is lost on leaving**: what was typed is stored when
@@ -3053,16 +3053,12 @@ There are three kinds, and an action takes the first that fits.
   does, and put the Line with the cursor under the Line above or back
   at the top.
 - **A Checklist, Shopping List or Tally is one card** in the Note
-  editor (obf-1071, C14): its name as the heading, then its Lines and
-  **"Add a Line"** (of a Tally its setup, as before), in the card of
-  the name and in no panel of its own, without the kind as a second
-  heading. "Add a Line" is a field under the Lines, where this Device
-  may add Lines; a tap puts the cursor into a new empty Line after the
-  open Lines, on a Shopping List before the struck ones, as Return
-  would, or into the empty new Line there is already, and is no step of
-  Undo. This
-  replaces "No Add Line button and no Add field" of Both apps on the
-  phone; Return still makes new Lines.
+  editor (obf-1071, C14): its name as the heading, then its Lines (of
+  a Tally its setup, as before), in the card of the name and in no
+  panel of its own, without the kind as a second heading. There is no
+  Add Line button and no Add field (obf-1374): Return makes new Lines,
+  and a tap under the Lines puts the cursor at the end of the last
+  one.
 - **Its description shows only after "Add a description"** (obf-1071),
   a small text button under the name where this Device may change the
   text and the description is empty: a tap opens its field, the cursor
@@ -4550,15 +4546,11 @@ There are three kinds, and an action takes the first that fits.
   stored: the steps go as the Note closes.
 - **A Checklist, Shopping List or Tally is one card** in the Note
   dialog and a Note's own window (obf-1071, C14), as on the phone: its
-  name as the heading, then its Lines and **"Add a Line"** (of a Tally
-  its setup, "Fields" over it, as before), in the card of the name,
-  without the kind as a second heading. "Add a Line" is a small row
-  under the Lines, a plus icon and its words, where this Device may add
-  Lines: a click puts the keyboard into a new empty Line at the end, on
-  a Shopping List before the struck ones, and is no step of Undo; while an empty new Line waits it does not
-  show, and left unused the Line goes as any empty one. This replaces
-  "No Add Line button and no Add field" of Both apps on the desktop
-  too; Return still makes new Lines. **Its description shows only
+  name as the heading, then its Lines (of a Tally its setup, "Fields"
+  over it, as before), in the card of the name, without the kind as a
+  second heading. There is no Add Line button and no Add field
+  (obf-1374), as on the phone: Return makes new Lines, and a click
+  under the Lines puts the keyboard at the end of the last one. **Its description shows only
   after "Add a description"**, a small weak text button under the name
   where this Device may change the text and the description is empty:
   a click opens its field with the keyboard in it, as Enter in the name

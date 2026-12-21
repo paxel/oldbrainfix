@@ -901,6 +901,28 @@ void main() {
       expect(key('checklist-up'), findsOneWidget);
       expect(key('checklist-delete'), findsOneWidget);
     });
+
+    testWidgets('a tap under the Lines takes a Member into the empty Line '
+        'under the author\'s, then to the end of his own last Line '
+        '(obf-1374)', (tester) async {
+      await startAtNotes(tester, ben);
+      await tester.longPress(find.text('Shop'));
+      await tester.pumpAndSettle();
+      expect(cursor(tester), isNull, reason: 'opened without a cursor');
+      await tap(tester, key('checklist-below-lines'));
+      expect(cursor(tester), ('', 0));
+      expect(tester.testTextInput.isVisible, isTrue);
+      await type(tester, 'new-1', 'Bread', 5);
+      await leave(tester);
+      expect(shown(note, ben), ['Milk', 'Eggs', 'Bread']);
+
+      await tester.longPress(find.text('Shop'));
+      await tester.pumpAndSettle();
+      expect(cursor(tester), isNull);
+      await tap(tester, key('checklist-below-lines'));
+      expect(cursor(tester), ('Bread', 5));
+      expect(key('checklist-field-new-1'), findsNothing, reason: 'no new row');
+    });
   });
 
   group('elsewhere', () {

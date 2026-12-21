@@ -3631,8 +3631,6 @@
   "@peopleAreaName": {"description": "The name of the Area for Persons the app offers when the first Person is made (obf-1241)."},
   "noteName": "Name",
   "@noteName": {"description": "The label of the one-line field for the name of a Note of a kind, a Checklist, Shopping List or Tally (#188): the first line of its text, shown as its title."},
-  "addALine": "Add a Line",
-  "@addALine": {"description": "The field under the Lines of a Checklist or Shopping List in the phone's Note editor (obf-1071): a tap puts the cursor into a new empty Line after the open Lines."},
   "addADescription": "Add a description",
   "@addADescription": {"description": "Small text button under the name of a Checklist, Shopping List or Tally without a description in the phone's Note editor (obf-1071): opens the description's field."},
   "noteDescription": "Description",

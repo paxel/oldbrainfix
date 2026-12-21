@@ -2,8 +2,8 @@
 //! Note dialog a Checklist, a Shopping List and a Tally show their text
 //! as a name on top, one line, and a description under it folded to one
 //! line, a click unfolding it, then the kind's content in the same card
-//! (obf-1071), "Add a Line" under a list's Lines, the badges and the
-//! Sections; an empty description waits for "Add a description"; a plain Note keeps its one text field; the name and the
+//! (obf-1071), no "Add a Line" under a list's Lines but a click under
+//! them into the last one (obf-1374), the badges and the Sections; an empty description waits for "Add a description"; a plain Note keeps its one text field; the name and the
 //! description are written back as one text, nothing when neither
 //! changed; the kind badge of every Note, a plain one's too, changes the
 //! kind with radio buttons, the Lines carried over between the two
@@ -598,14 +598,59 @@ fn a_description_opened_and_left_empty_writes_nothing() -> TestResult {
     Ok(())
 }
 
+/// The Line field holding `value`, not the Note's name.
+fn line_field<'a>(
+    harness: &'a Harness<'_, App>,
+    value: &'a str,
+) -> Result<Node<'a>, Box<dyn std::error::Error>> {
+    Ok(harness
+        .query_all_by(|n| {
+            n.role() == Role::TextInput
+                && n.label().as_deref() != Some("Name")
+                && n.placeholder().unwrap_or_default().is_empty()
+                && n.value().as_deref() == Some(value)
+        })
+        .next()
+        .ok_or(format!("a Line field holding {value:?}"))?)
+}
+
+/// What the Line field with the keyboard holds, `None` while none has it.
+fn focused_line(harness: &Harness<'_, App>) -> Option<String> {
+    harness
+        .query_all_by(|n| {
+            n.is_focused() && n.role() == Role::TextInput && n.label().as_deref() != Some("Name")
+        })
+        .next()
+        .and_then(|n| n.value())
+}
+
+/// Clicks the empty space under the Line field holding `value`, the last
+/// of the list (obf-1374): past its row's gap, into the strip below.
+fn click_under(harness: &mut Harness<'_, App>, value: &str) -> TestResult {
+    let rect = line_field(harness, value)?.rect();
+    let at = egui::pos2(rect.center().x, rect.bottom() + 36.0);
+    harness.hover_at(at);
+    harness.run();
+    for pressed in [true, false] {
+        harness.event(egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        });
+        harness.run();
+    }
+    Ok(())
+}
+
 #[test]
-fn add_a_line_starts_a_new_line_at_the_end_of_a_checklist_before_the_struck_ones() -> TestResult {
+fn a_click_under_the_lines_puts_the_cursor_at_the_end_of_the_last_one() -> TestResult {
     let wall = |utc: DateTime<Utc>| utc.naive_utc();
     for making in &KINDS[..2] {
         let (store, elsewhere) = store()?;
         let id = packing(&store, making)?;
         let kind = making.0;
-        // A checked Line after the open one.
+        // A checked Line after the open one, the last of the list.
         if kind == "Checklist" {
             let lists = Checklists::new(&store);
             let done = lists.add(&id, "Tent", None, false)?;
@@ -635,34 +680,61 @@ fn add_a_line_starts_a_new_line_at_the_end_of_a_checklist_before_the_struck_ones
                     .collect(),
             })
         };
-        let stored = lines(&store)?;
         let mut harness = dialog(&store, &elsewhere, &id);
-        // A text button with its plus, in the accent (obf-1112).
-        assert!(in_accent(&harness, "Add a Line"), "{kind}");
-        // Left unused, the new Line goes.
-        click(&mut harness, "Add a Line")?;
-        // While it waits, no second one.
+        // No button to add a Line, and no cursor in a Line.
         assert!(!shows(&harness, "Add a Line"), "{kind}");
-        harness.state_mut().close_note();
-        harness.run();
-        assert_eq!(lines(&store)?, stored, "{kind}");
-        // Typed in, it is a Line.
-        let mut harness = dialog(&store, &elsewhere, &id);
-        click(&mut harness, "Add a Line")?;
-        let focused = harness.get_by(|n| n.is_focused());
+        assert_eq!(focused_line(&harness), None, "{kind}");
+        click_under(&mut harness, "Tent")?;
+        assert_eq!(focused_line(&harness).as_deref(), Some("Tent"), "{kind}");
+        // At its end: what is typed goes after its words.
+        typed(&mut harness, " poles");
         assert_eq!(
-            focused.accesskit_node().value().as_deref(),
-            Some(""),
+            focused_line(&harness).as_deref(),
+            Some("Tent poles"),
             "{kind}"
         );
+        // Return makes a new Line, as anywhere.
+        harness.key_press(Key::Enter);
+        harness.run();
+        assert_eq!(focused_line(&harness).as_deref(), Some(""), "{kind}");
         typed(&mut harness, "Ticket");
         harness.state_mut().close_note();
         harness.run();
         let after: &[&str] = match kind {
-            "Checklist" => &["Passport", "Tent", "Ticket"],
-            _ => &["Passport", "Ticket", "Tent"],
+            "Checklist" => &["Passport", "Tent poles", "Ticket"],
+            _ => &["Passport", "Ticket", "Tent poles"],
         };
         assert_eq!(lines(&store)?, after, "{kind}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_click_under_a_list_without_lines_puts_the_cursor_into_its_empty_one() -> TestResult {
+    let wall = |utc: DateTime<Utc>| utc.naive_utc();
+    for making in &KINDS[..2] {
+        let (store, elsewhere) = store()?;
+        let id = packing(&store, making)?;
+        let kind = making.0;
+        if kind == "Checklist" {
+            let lists = Checklists::new(&store);
+            let list = lists.by_note(&id)?.ok_or("the list")?;
+            for line in &list.lines {
+                lists.delete(&line.id)?;
+            }
+        } else {
+            let lists = ShoppingLists::new(&store);
+            let list = lists.by_note(&id, &wall)?.ok_or("the list")?;
+            for line in &list.lines {
+                lists.delete(&line.id)?;
+            }
+        }
+        let mut harness = dialog(&store, &elsewhere, &id);
+        // Its empty Line shows, without the cursor.
+        assert!(line_field(&harness, "").is_ok(), "{kind}");
+        assert_eq!(focused_line(&harness), None, "{kind}");
+        click_under(&mut harness, "")?;
+        assert_eq!(focused_line(&harness).as_deref(), Some(""), "{kind}");
     }
     Ok(())
 }
@@ -705,22 +777,4 @@ fn a_description_added_undoes_back_to_add_a_description() -> TestResult {
     assert!(shows(&harness, "for the trip"));
     assert!(!shows(&harness, "Add a description"));
     Ok(())
-}
-
-/// Whether the words `label` are drawn in the accent's text colour, as a
-/// text button's (obf-1112).
-fn in_accent(harness: &Harness<'_, App>, label: &str) -> bool {
-    fn flat(shape: &egui::Shape, label: &str, accent: egui::Color32) -> bool {
-        match shape {
-            egui::Shape::Vec(shapes) => shapes.iter().any(|s| flat(s, label, accent)),
-            egui::Shape::Text(text) => text.galley.text() == label && text.fallback_color == accent,
-            _ => false,
-        }
-    }
-    let accent = harness.ctx.global_style().visuals.hyperlink_color;
-    harness
-        .output()
-        .shapes
-        .iter()
-        .any(|clipped| flat(&clipped.shape, label, accent))
 }

@@ -459,11 +459,28 @@ void main() {
       expect(enabled(tester, 'editor-undo'), isFalse);
     });
 
-    testWidgets('"Add a Line" is no step; the Line typed there goes again '
-        '(obf-1071)', (tester) async {
+    testWidgets('a tap under the Lines is no step; the Line made by Return '
+        'there goes again (obf-1374)', (tester) async {
       await edit(tester, id);
-      await tap(tester, key('checklist-add-line'));
+      await tester.ensureVisible(key('checklist-below-lines'));
+      await tester.pumpAndSettle();
+      await tap(tester, key('checklist-below-lines'));
       expect(enabled(tester, 'editor-undo'), isFalse);
+      final shirts = tester.widget<TextField>(
+        find.descendant(
+          of: key('checklist-field-${lineId('shirts')}'),
+          matching: find.byType(TextField),
+        ),
+      );
+      expect(shirts.focusNode!.hasFocus, isTrue);
+      final at = shirts.controller!.text;
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: '$at\n',
+          selection: TextSelection.collapsed(offset: at.length + 1),
+        ),
+      );
+      await tester.pumpAndSettle();
       final typed = find.descendant(
         of: key('checklist-field-new-1'),
         matching: find.byType(TextField),

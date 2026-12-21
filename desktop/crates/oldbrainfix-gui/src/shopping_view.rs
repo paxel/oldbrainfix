@@ -41,7 +41,7 @@ use crate::checklist_view::{
     self, CardMenu, Drags, LineAsk, LineStep, RemovedAsk, RemovedLines, ShownLine,
 };
 use crate::l10n::L10n;
-use crate::line_editing::{self, FieldOf, Listed, TypedLine, TypedLines, Typing};
+use crate::line_editing::{self, FieldOf, TypedLine, TypedLines, Typing};
 use crate::setting_badges::{BadgeValue, badge};
 use crate::theme::{self, Tones};
 use crate::{icons, routine_editor};
@@ -535,7 +535,7 @@ pub fn section(
         if let Some((from, before)) = checklist_view::line_drop_shown(ui, tones, typed, &drawn) {
             actions.push(ShoppingAction::Drop(from, before));
         }
-        line_editing::add_line(ui, t, typed, Listed::Shopping(list));
+        checklist_view::under_lines(ui, typed, fields.last().copied());
         let mut removed = Vec::new();
         checklist_view::removed_lines(ui, t, &list.note_id, &shown.removed, &mut removed);
         actions.extend(removed.into_iter().map(ShoppingAction::Removed));

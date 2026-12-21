@@ -390,9 +390,8 @@ class ChecklistSection extends StatefulWidget {
   /// Tells it when the editor saves and when it is left.
   final TypedLines? typed;
 
-  /// Whether the cursor starts in a new empty Line after the open ones:
-  /// the one of a new list (#161), or one opened from its group on the
-  /// Agenda (#276).
+  /// Whether the cursor starts in the first, empty Line of a list just
+  /// made (#161). Opened any other way, a list sets no cursor (obf-1374).
   final bool startLine;
 
   const ChecklistSection({
@@ -441,24 +440,9 @@ class _ChecklistSectionState extends State<ChecklistSection>
     widget.typed?.listen(keepTyped);
     if (widget.startLine) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) startRowAt(_afterOpen());
+        if (mounted) focusEmptyRow();
       });
     }
-  }
-
-  /// The row after the last open Line and its group, at the top level;
-  /// the end of a list without an open Line.
-  int _afterOpen() {
-    bool open(TypedLine row) => switch (row.id) {
-      final id? => !(_list?.line(id)?.checked ?? true),
-      null => false,
-    };
-    var at = rows.lastIndexWhere(open);
-    if (at < 0) return rows.length;
-    while (at + 1 < rows.length && rows[at + 1].inGroup) {
-      at++;
-    }
-    return at + 1;
   }
 
   @override
@@ -925,8 +909,8 @@ class _ChecklistSectionState extends State<ChecklistSection>
             field: _adds ? _field : null,
             compact: true,
           ),
-          // After the open Lines, as a list opened from the Agenda starts.
-          ?addLineField(prefix: 'checklist', hint: t.addALine, at: _afterOpen),
+          // A tap under the Lines: the cursor at the end of the last one.
+          if (_adds) ?belowLines(prefix: 'checklist', editable: _editable),
           if (uncheck) ...[
             const SizedBox(height: 8),
             Align(

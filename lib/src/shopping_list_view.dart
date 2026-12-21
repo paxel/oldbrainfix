@@ -415,9 +415,8 @@ class ShoppingSection extends StatefulWidget {
   /// Tells it when the editor saves and when it is left.
   final TypedLines? typed;
 
-  /// Whether the cursor starts in a new empty Line after the open ones:
-  /// the one of a new list (#161), or one opened from its group on the
-  /// Agenda (#276).
+  /// Whether the cursor starts in the first, empty Line of a list just
+  /// made (#161). Opened any other way, a list sets no cursor (obf-1374).
   final bool startLine;
 
   /// The Lines ticked while "Select Lines" is on (obf-1359), null while
@@ -479,8 +478,7 @@ class _ShoppingSectionState extends State<ShoppingSection>
     widget.typed?.listen(keepTyped);
     if (widget.startLine) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        // Before the struck Lines.
-        if (mounted) startRowAt(rows.lastIndexWhere(placesAmong) + 1);
+        if (mounted) focusEmptyRow();
       });
     }
   }
@@ -997,12 +995,8 @@ class _ShoppingSectionState extends State<ShoppingSection>
             ),
             compact: true,
           ),
-          // Before the struck Lines, as a new Line goes there.
-          ?addLineField(
-            prefix: 'shopping',
-            hint: t.addALine,
-            at: () => rows.lastIndexWhere(placesAmong) + 1,
-          ),
+          // A tap under the Lines: the cursor at the end of the last one.
+          ?belowLines(prefix: 'shopping', editable: _editable),
           if (_removed.isNotEmpty)
             RemovedLines(
               store: widget.notes.store,

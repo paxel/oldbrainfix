@@ -87,7 +87,7 @@ import 'voice_recorder.dart';
 
 /// Opens the editor of [note]; returns once the user left it, or once it
 /// moved on to the next of [sorting]. With [typeLines] the cursor starts
-/// in a new Line of a list after its open ones (#161, #276). With [find]
+/// in the first, empty Line of a list just made (#161). With [find]
 /// it opens with its find bar finding the search's words, at the place
 /// the search found (obf-1047). [made] says the Note is being made
 /// (obf-1072). With [typeText] the cursor starts in its text, the
@@ -639,8 +639,7 @@ TableEditing? tableEdit(Notes notes, PlacedNote placed, VoidCallback changed) {
 /// A Note of a kind (#188), a Checklist, Shopping List or Tally, shows its
 /// text as its name, a heading, and its description under it, folded to
 /// one line until a tap, "Add a description" while it has none; then the
-/// kind's content in the same card (obf-1071), its Lines and "Add a Line"
-/// or its Tally, and the rest under it. Its kind badge changes the kind.
+/// kind's content in the same card (obf-1071), its Lines or its Tally, and the rest under it. Its kind badge changes the kind.
 ///
 /// Under each Transcript and Photo Text, "Replace Note text" and "Append
 /// to Note text" take it over into the text of its Note or Section, and
@@ -665,10 +664,8 @@ class NoteEditorScreen extends StatefulWidget {
   final Drafts drafts;
   final String noteId;
 
-  /// Whether the cursor starts in a new empty Line of a Checklist or
-  /// Shopping List after its open Lines: one just made from the
-  /// browser's "+" (#161), or one opened from its group on the Agenda
-  /// (#276).
+  /// Whether the cursor starts in the first, empty Line of a Checklist
+  /// or Shopping List just made from the browser's "+" (#161).
   final bool typeLines;
 
   /// Whether the cursor starts in the Note's text, the keyboard up: a

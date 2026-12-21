@@ -151,32 +151,28 @@ void main() {
     expect(key('checklist'), findsOneWidget);
   });
 
-  testWidgets('a tap on the heading opens the list in a new Line after the '
-      'open ones, keyboard up; left unused, it writes nothing (#276)', (
+  testWidgets('a tap on the heading opens the list as it is, without a '
+      'cursor, the keyboard and a new Line; nothing is written (obf-1374)', (
     tester,
   ) async {
     final id = trip();
-    final charger = lineId(id, 'Charger');
     final map = lists.add(id, 'Map');
     lists.check(map);
     await start(tester);
     final count = store.allEntries().length;
     await tap(tester, find.text('Before the trip'));
     expect(find.byType(NoteEditorScreen), findsOneWidget);
-    final field = tester.widget<TextField>(
-      find.descendant(
-        of: key('checklist-field-new-1'),
-        matching: find.byType(TextField),
-      ),
+    expect(key('checklist-field-new-1'), findsNothing);
+    final fields = find.descendant(
+      of: key('checklist'),
+      matching: find.byType(TextField),
     );
-    expect(field.focusNode?.hasFocus, isTrue);
-    expect(tester.testTextInput.isVisible, isTrue);
-    double top(String value) => tester.getTopLeft(key(value)).dy;
-    expect(
-      top('checklist-field-$charger'),
-      lessThan(top('checklist-field-new-1')),
-    );
-    expect(top('checklist-field-new-1'), lessThan(top('checklist-field-$map')));
+    // Passport, Tickets, Charger and Map, no row more.
+    expect(fields, findsNWidgets(4));
+    for (final field in tester.widgetList<TextField>(fields)) {
+      expect(field.focusNode?.hasFocus, isFalse);
+    }
+    expect(tester.testTextInput.isVisible, isFalse);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(store.allEntries(), hasLength(count));

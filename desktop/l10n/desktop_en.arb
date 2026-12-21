@@ -1046,8 +1046,6 @@
   "@spotDeskSelectionBar": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside the bar of an Area's, a Topic's or Unsorted's list while two or more cards are selected (obf-1205, obf-1214); 'Select all' as deskSelectAllCards names it."},
   "deskAddDescription": "Add a description",
   "@deskAddDescription": {"description": "Small text button under the name of a Checklist, Shopping List or Tally without a description in the desktop's Note dialog and a Note's own window (obf-1071): opens the description's field."},
-  "deskAddLine": "Add a Line",
-  "@deskAddLine": {"description": "Under the Lines of a Checklist or Shopping List in the desktop's Note dialog and a Note's own window (obf-1071): a click puts the cursor into a new empty Line at the end, on a Shopping List before the struck ones."},
   "backupsIntro": "A Backup is an encrypted file of all your Areas, Notes, photos, voice recordings, Routines and their history. Only your passphrase, or the recovery key on the Recovery Sheet, opens it. This computer's settings come with it, the paired Devices and the folders too, but not the alarm sound. The speech model itself is not in it: after a restore, it is offered for download again. All your Devices share one passphrase and one recovery key, and each writes Backups of its own.",
   "@backupsIntro": {"description": "Desktop wording of the phone's text (obf-1098): what a Backup holds and what comes back since obf-1169."},
   "restoreDone": "Restored: {count, plural, =1{1 change} other{{count} changes}}. The settings came with it. Set the alarm sound again, choose the Backup folder again, and pair your other Devices again.",
