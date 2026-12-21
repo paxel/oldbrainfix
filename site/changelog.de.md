@@ -51,6 +51,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Eine über die Befehlszeile geöffnete Markdown-Datei zeigt ihren Betrachter vorne; hält das System ihn dahinter, blinkt sein Eintrag in der Taskleiste. ([obf-1342](https://github.com/paxel/oldbrainfix/issues/678), [obf-1348](https://github.com/paxel/oldbrainfix/issues/684))
 - Die Seite Sicherungen sagt, dass eine Sicherung die Sperren, die gekoppelten Geräte und die Ordner zurückbringt. ([obf-1343](https://github.com/paxel/oldbrainfix/issues/679))
 - Auf dem Desktop verdeckt das Bild einer Person nicht mehr das Feld Titel. ([obf-1354](https://github.com/paxel/oldbrainfix/issues/690))
+- Beim Verlassen der App schreibt das Handy nur deine Änderungen in den geteilten Ordner; es wartet nicht mehr auf gekoppelte Geräte, die nicht da sind. ([obf-1366](https://github.com/paxel/oldbrainfix/issues/702))
 
 ## [1.2.2] - 2026-12-16
 
