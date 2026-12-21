@@ -41,6 +41,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Merge into… also takes a Checklist into a Shopping List and back; groups become flat Lines, ticks checked Lines. ([obf-1351](https://github.com/paxel/oldbrainfix/issues/687))
 - A Person's detailed card shows each Tally it met with that Tally's charts, latest entries and Add entry. ([obf-1353](https://github.com/paxel/oldbrainfix/issues/689))
 - Paired Devices sync about once a minute, only with Devices found on the network; one reached at a typed address syncs with Sync now. ([obf-1365](https://github.com/paxel/oldbrainfix/issues/701))
+- Pasting several lines into a Checklist or Shopping List makes a Line of each, also on the desktop, without list marks; "[x]" checks one. ([obf-1369](https://github.com/paxel/oldbrainfix/issues/705))
 
 ### Fixed
 

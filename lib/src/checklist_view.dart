@@ -531,6 +531,16 @@ class _ChecklistSectionState extends State<ChecklistSection>
   }
 
   @override
+  void checkPasted(String id) {
+    final on = _list?.on;
+    _lists.check(id, on: on);
+    recordLines(
+      undo: () => _checkAgain(id, false, on),
+      redo: () => _checkAgain(id, true, on),
+    );
+  }
+
+  @override
   void renameLine(String id, String text) {
     final before = _lists.byNote(widget.noteId)?.line(id)?.text;
     _lists.rename(id, text);

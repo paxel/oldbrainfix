@@ -181,6 +181,9 @@ mixin TypedRows<T extends StatefulWidget> on State<T> {
   /// gives the id of a Line of that name it has already.
   String addLine(String text, {required int at, required bool inGroup});
 
+  /// Checks the Line [id] a pasted "[x]" line made (obf-1369).
+  void checkPasted(String id);
+
   void renameLine(String id, String text);
 
   void deleteLine(String id);
@@ -540,16 +543,14 @@ mixin TypedRows<T extends StatefulWidget> on State<T> {
   /// after becomes a new Line under it, an empty one at its end; a Line
   /// with a group gets it as the first of its group. At its start, an
   /// empty Line goes in above and the cursor stays. Pasted lines become
-  /// a Line each.
+  /// a Line each, without their list marks (obf-1369).
   void _split(TypedLine row) {
     if (!mounted || !rows.contains(row)) return;
     final parts = row.text.text
         .replaceAll(lineStart, '')
         .split(RegExp('\r\n|\r|\n'));
-    final filled = [
-      for (final part in parts)
-        if (part.trim().isNotEmpty) part.trim(),
-    ];
+    // Blank lines and list marks go; "[x]" checks it (obf-1369).
+    final filled = [for (final part in parts) ?parsePastedLine(part)];
     if (filled.isEmpty) {
       // Return in an empty Line: it is the new one already.
       row.set(
@@ -579,7 +580,7 @@ mixin TypedRows<T extends StatefulWidget> on State<T> {
           final id? => hasGroup(id),
           null => false,
         };
-    final first = filled.first;
+    final first = filled.first.text;
     row.set(
       TextEditingValue(
         text: '$lineStart$first',
@@ -590,10 +591,13 @@ mixin TypedRows<T extends StatefulWidget> on State<T> {
     var holder = row;
     linesLog.batch(() {
       holder = storeRow(row);
-      if (holder.id == null) return;
+      final held = holder.id;
+      if (held == null) return;
+      if (filled.first.checked) checkPasted(held);
       var index = storedBefore(holder) + (placesAmong(holder) ? 1 : 0);
-      for (final text in filled.skip(1)) {
+      for (final (:text, indent: _, :checked) in filled.skip(1)) {
         final id = addLine(text, at: index++, inGroup: group);
+        if (checked) checkPasted(id);
         // A name a Shopping List has already keeps its row.
         if (_rowOf(id) != null || added.any((r) => r.id == id)) continue;
         added.add(newRow(id: id, text: text, inGroup: group));

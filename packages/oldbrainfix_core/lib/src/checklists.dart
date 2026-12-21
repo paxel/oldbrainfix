@@ -1235,6 +1235,32 @@ ParsedLine? parseLine(String row, {bool markdown = false}) {
   return (text: text, indent: indent, checked: checked);
 }
 
+/// The Line a pasted line [row] becomes (obf-1369), or null for a blank
+/// one: [parseLine] of a formatted text, then a "•" mark goes, and a
+/// task box: "[ ]" open, "[x]" or "[X]" checked.
+ParsedLine? parsePastedLine(String row) {
+  final line = parseLine(row, markdown: true);
+  if (line == null) return null;
+  var text = line.text;
+  var checked = line.checked;
+  if (text.startsWith('•')) text = text.substring(1).trim();
+  for (final (mark, ticked) in const [
+    ('[ ]', false),
+    ('[x]', true),
+    ('[X]', true),
+  ]) {
+    if (!text.startsWith(mark)) continue;
+    final rest = text.substring(mark.length).trim();
+    if (rest.isNotEmpty) {
+      text = rest;
+      checked = checked || ticked;
+    }
+    break;
+  }
+  if (text.isEmpty) return null;
+  return (text: text, indent: line.indent, checked: checked);
+}
+
 /// The Name and the Lines a list made of [text] named by its first line
 /// has: that line trimmed, and every other line not blank a Line
 /// ([parseLine]).

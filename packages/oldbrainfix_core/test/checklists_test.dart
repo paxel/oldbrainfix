@@ -105,6 +105,27 @@ void main() {
       expect(shown(ann, plain), ['- Socks', '> Torch']);
     });
 
+    test('a pasted line loses its list mark, and [x] checks it '
+        '(obf-1369)', () {
+      ParsedLine row(
+        String text, {
+        bool indent = false,
+        bool checked = false,
+      }) => (text: text, indent: indent, checked: checked);
+      expect(parsePastedLine('- milk'), row('milk'));
+      expect(parsePastedLine('• eggs'), row('eggs'));
+      expect(parsePastedLine('1. bread'), row('bread'));
+      expect(parsePastedLine('[ ] call'), row('call'));
+      expect(parsePastedLine('[x] done'), row('done', checked: true));
+      expect(parsePastedLine('- [X] Rope'), row('Rope', checked: true));
+      expect(parsePastedLine('  * [ ] Blue'), row('Blue', indent: true));
+      expect(parsePastedLine('✓ Pegs'), row('Pegs', checked: true));
+      expect(parsePastedLine('[x]'), row('[x]'));
+      expect(parsePastedLine('Plain'), row('Plain'));
+      expect(parsePastedLine('   '), isNull);
+      expect(parsePastedLine('•'), isNull);
+    });
+
     group('from typed text (#309)', () {
       String typed(String text, {String format = TextFormats.plain}) {
         final id = Notes(ann).capture(text, format: format).id;

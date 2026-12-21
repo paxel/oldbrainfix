@@ -401,6 +401,35 @@ pub fn parse_line_in(row: &str, markdown: bool) -> Option<ParsedLine> {
     })
 }
 
+/// The Line a pasted line `row` becomes (obf-1369), or `None` for a
+/// blank one, as the Dart core's `parsePastedLine`: [`parse_line_in`] of
+/// a formatted text, then a "•" mark goes, and a task box: "[ ]" open,
+/// "[x]" or "[X]" checked.
+pub fn parse_pasted_line(row: &str) -> Option<ParsedLine> {
+    let line = parse_line_in(row, true)?;
+    let mut text = line.text.as_str();
+    let mut checked = line.checked;
+    if let Some(rest) = text.strip_prefix('•') {
+        text = dart_trim(rest);
+    }
+    for (mark, ticked) in [("[ ]", false), ("[x]", true), ("[X]", true)] {
+        let Some(rest) = text.strip_prefix(mark) else {
+            continue;
+        };
+        let rest = dart_trim(rest);
+        if !rest.is_empty() {
+            text = rest;
+            checked |= ticked;
+        }
+        break;
+    }
+    (!text.is_empty()).then(|| ParsedLine {
+        text: text.to_string(),
+        indent: line.indent,
+        checked,
+    })
+}
+
 /// The Name and the Lines a list made of a text has.
 pub type ListOfText = (String, Vec<ParsedLine>);
 

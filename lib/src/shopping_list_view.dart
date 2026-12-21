@@ -570,6 +570,15 @@ class _ShoppingSectionState extends State<ShoppingSection>
   /// Where it was typed among the open Lines; a name it has already
   /// brings that Line back.
   @override
+  void checkPasted(String id) {
+    _lists.check(id, deviceWallClock);
+    recordLines(
+      undo: () => _checkAgain(id, false),
+      redo: () => _checkAgain(id, true),
+    );
+  }
+
+  @override
   String addLine(String text, {required int at, required bool inGroup}) {
     final shown = _lists.byNote(widget.noteId, deviceWallClock);
     final id = _lists.add(widget.noteId, text, deviceWallClock, at: at);

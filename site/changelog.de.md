@@ -40,6 +40,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Zusammenführen mit … nimmt auch eine Checkliste in eine Einkaufsliste und umgekehrt; Gruppen werden flache Zeilen, Haken abgehakte Zeilen. ([obf-1351](https://github.com/paxel/oldbrainfix/issues/687))
 - Die Detailansicht einer Person zeigt jede Strichliste, mit der ihr euch getroffen habt, mit Diagrammen, letzten Einträgen und „Eintrag hinzufügen“. ([obf-1353](https://github.com/paxel/oldbrainfix/issues/689))
 - Gekoppelte Geräte synchronisieren etwa einmal pro Minute, nur mit Geräten, die das Netz findet; eines unter einer eingetippten Adresse mit „Jetzt synchronisieren“. ([obf-1365](https://github.com/paxel/oldbrainfix/issues/701))
+- Mehrere in eine Checkliste oder Einkaufsliste eingefügte Zeilen werden je eine Zeile, auch auf dem Desktop, ohne Listenzeichen; „[x]“ hakt eine ab. ([obf-1369](https://github.com/paxel/oldbrainfix/issues/705))
 
 ### Behoben
 

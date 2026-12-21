@@ -483,6 +483,20 @@ void main() {
       expect(lists.byNote(note)!.lines.first.checked, isFalse);
     });
 
+    testWidgets('lines pasted into a Line become a Line each, without '
+        'their list marks, and "[x]" checks one (obf-1369)', (tester) async {
+      final note = notes.capture('Shop\nMilk\nEggs').id;
+      lists.make(note);
+      await openEditor(tester, 'Shop');
+      final eggs = idOf(note, 'Eggs');
+      const pasted = '\n- Bread\n[x] Tea\n\n• Jam';
+      await type(tester, eggs, 'Eggs$pasted', 4 + pasted.length);
+      expect(shown(note), ['Milk', 'Eggs', 'Bread', '[x] Tea', 'Jam']);
+      expect(cursor(tester), ('Jam', 3));
+      await leave(tester);
+      expect(shown(note), ['Milk', 'Eggs', 'Bread', '[x] Tea', 'Jam']);
+    });
+
     testWidgets('joining a Line with a group keeps the group, under the Line '
         'above now', (tester) async {
       final note = notes.capture('Shop\nMilk\nEggs\n  Soap').id;
