@@ -1504,7 +1504,7 @@ List<Widget> diaryCards(
               login: notes,
               kind: () =>
                   reads.kinds[note.id] ??= NoteKinds(notes.store).of(note.id),
-              glance: () => reads.glances[note.id] ??= glances.of(
+              glance: () => reads.glances[note.id] ??= glances.glance(
                 note.id,
                 kind: reads.kinds[note.id] ??= NoteKinds(notes.store)
                     .of(note.id),
@@ -1624,7 +1624,7 @@ class _ListReads {
 
   /// Whether each Note's Kind ever merges (obf-1236).
   final merges = <String, bool>{};
-  final glances = <String, List<String>>{};
+  final glances = <String, CardGlance>{};
   Map<String, ({String id, String name})>? packFrom;
 
   /// The places the search [findQuery] found in each Note (obf-1047).

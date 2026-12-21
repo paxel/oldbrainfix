@@ -1106,6 +1106,8 @@
   "tallyCheckLast": "{days, plural, =0{Zuletzt: heute} =1{Zuletzt: gestern} other{Zuletzt: vor {days} Tagen}}",
   "tallyCheckNever": "Noch nicht",
   "tallyCheckCounts": "Diese Woche {week} · diesen Monat {month} · dieses Jahr {year}",
+  "tallyCheckDayTicked": "{day}: angehakt",
+  "tallyCheckDayNotTicked": "{day}: nicht angehakt",
   "tallyMetWith": "Treffen mit jemandem …",
   "tallyMetWithTitle": "Wen hast du getroffen?",
   "tallyMetWithPrefix": "Treffen mit",

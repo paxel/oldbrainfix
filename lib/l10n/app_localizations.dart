@@ -6680,6 +6680,18 @@ abstract class AppLocalizations {
   /// **'This week {week} · this month {month} · this year {year}'**
   String tallyCheckCounts(int week, int month, int year);
 
+  /// Read out for a day of a Check field's grid of the last three weeks (obf-1375) on which the field was ticked; the day is its short weekday and date, such as 'Tue 20 Oct'.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}: ticked'**
+  String tallyCheckDayTicked(String day);
+
+  /// Read out for a day up to today of a Check field's grid of the last three weeks (obf-1375) on which the field was not ticked; the day is its short weekday and date, such as 'Tue 20 Oct'.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}: not ticked'**
+  String tallyCheckDayNotTicked(String day);
+
   /// A button at the top of the New Tally page opened from '+' (obf-1203): asks a person's name and makes a Tally of the times the user met them.
   ///
   /// In en, this message translates to:

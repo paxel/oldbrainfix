@@ -870,7 +870,7 @@ fn add_set_starts_with_the_set_before_and_each_field_totals_its_sets_by_its_rule
 }
 
 #[test]
-fn a_check_field_is_a_box_per_entry_and_charts_its_ticks() -> TestResult {
+fn a_check_field_is_a_box_per_entry_and_shows_its_ticks_in_a_grid() -> TestResult {
     let (store, note) = with_note()?;
     let mut harness = window(&store, Some(&note));
     click_button(&mut harness, "Make it a Tally");
@@ -901,7 +901,9 @@ fn a_check_field_is_a_box_per_entry_and_charts_its_ticks() -> TestResult {
     click_button(&mut card, "Save");
     assert_eq!(tallies.entries(&note, &Default::default())?.len(), 2);
     assert!(shows_part(&card, "✓ Wiped"));
-    assert!(shows(&card, "Highest bar: 2"));
+    // Two ticks today, one X in its grid in place of a chart (obf-1375).
+    assert!(shows(&card, "Today, Mon, Mar 2: ticked"));
+    assert!(!shows_part(&card, "Chart of Wiped"));
     Ok(())
 }
 

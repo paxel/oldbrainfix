@@ -935,5 +935,6 @@
   "spotDeskNoteSectionMore": "Das ⋮ eines Abschnitts löscht ihn oder hebt sein Zusammenführen auf.",
   "deskRelationEdit": "Beziehung ändern",
   "deskRelationOpen": "Die andere Notiz öffnen",
-  "deskRoutinePauseOk": "OK"
+  "deskRoutinePauseOk": "OK",
+  "deskTallyCheckToday": "Heute, {day}"
 }

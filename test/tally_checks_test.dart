@@ -269,7 +269,178 @@ void main() {
     await toggle('Kitchen');
     await toggle('Steps');
 
-    expect(await toggle('Kitchen'), await toggle('Steps'));
+    // Each toggled while the other stays compact, so neither counts the
+    // other's detailed card; the Check field's grid reads no chart
+    // (obf-1375), so it may read fewer.
+    await tap(tester, card('Steps'));
+    final kitchen = await toggle('Kitchen');
+    await tap(tester, card('Kitchen'));
+    await tap(tester, card('Steps'));
+    final number = await toggle('Steps');
+    expect(kitchen, lessThanOrEqualTo(number));
     expect(find.text('Last: 3 days ago'), findsOneWidget);
+  });
+
+  group('a Check field shows its last three weeks as a grid in place of its '
+      'chart (obf-1375)', () {
+    Finder grid(String id) => key('check-grid-$id');
+    TallyCheckDay day(WidgetTester tester, String id, String date) =>
+        tester.widget<TallyCheckDay>(key('check-grid-$id-$date'));
+
+    /// The weekday letters over the grid's columns.
+    List<String?> letters(WidgetTester tester, String id) => [
+      for (final text in tester.widgetList<Text>(
+        find.descendant(of: grid(id), matching: find.byType(Text)),
+      ))
+        text.data,
+    ];
+
+    /// How many days of the grid show an X.
+    int crosses(String id) => find
+        .descendant(of: grid(id), matching: find.byIcon(Icons.close))
+        .evaluate()
+        .length;
+
+    testWidgets('a day ticked shows one X however often, the others none, '
+        'on the card and its compact view', (tester) async {
+      store.firstDay = FirstDay.monday;
+      final id = checkTally('Kitchen', [
+        DateTime(2026, 6, 2, 12),
+        DateTime(2026, 6, 15, 8),
+        DateTime(2026, 6, 15, 20),
+        // Before the grid's first day, Monday the 1st.
+        DateTime(2026, 5, 31, 12),
+      ]);
+      await startAtNotes(tester);
+
+      await reveal(tester, grid(id));
+      expect(
+        find.descendant(of: key('tally-chart-$id'), matching: grid(id)),
+        findsOneWidget,
+      );
+      expect(find.byType(TallyChart), findsNothing);
+      // Under "Last" and the counts.
+      expect(
+        tester.getTopLeft(grid(id)).dy,
+        greaterThan(
+          tester
+              .getTopLeft(find.text('This week 2 · this month 3 · this year 4'))
+              .dy,
+        ),
+      );
+      expect(crosses(id), 2);
+      expect(day(tester, id, '2026-06-02').ticked, isTrue);
+      expect(day(tester, id, '2026-06-15').ticked, isTrue);
+      expect(day(tester, id, '2026-06-16').ticked, isFalse);
+      expect(day(tester, id, '2026-06-15').label, 'Mon 15 Jun: ticked');
+      expect(day(tester, id, '2026-06-16').label, 'Tue 16 Jun: not ticked');
+
+      await tap(tester, card('Kitchen'));
+      expect(find.byType(CardTally), findsNothing);
+      expect(grid(id), findsOneWidget);
+      expect(crosses(id), 2);
+      expect(day(tester, id, '2026-06-15').ticked, isTrue);
+    });
+
+    testWidgets('a row starts on Monday as chosen: the 1st to the 21st, '
+        'this week at the bottom', (tester) async {
+      store.firstDay = FirstDay.monday;
+      final id = checkTally('Kitchen', const []);
+      await startAtNotes(tester);
+
+      await reveal(tester, grid(id));
+      expect(letters(tester, id), ['M', 'T', 'W', 'T', 'F', 'S', 'S']);
+      expect(key('check-grid-$id-2026-06-01'), findsOneWidget);
+      expect(key('check-grid-$id-2026-06-21'), findsOneWidget);
+      expect(key('check-grid-$id-2026-05-31'), findsNothing);
+      expect(key('check-grid-$id-2026-06-22'), findsNothing);
+      // This week, the 15th to the 21st, is the last row.
+      final week = tester.getTopLeft(key('check-grid-$id-2026-06-15'));
+      final first = tester.getTopLeft(key('check-grid-$id-2026-06-01'));
+      expect(week.dy, greaterThan(first.dy));
+      expect(week.dx, first.dx);
+    });
+
+    testWidgets('a row starts on Sunday as chosen: the 31st of May to the '
+        '20th', (tester) async {
+      store.firstDay = FirstDay.sunday;
+      final id = checkTally('Kitchen', const []);
+      await startAtNotes(tester);
+
+      await reveal(tester, grid(id));
+      expect(letters(tester, id), ['S', 'M', 'T', 'W', 'T', 'F', 'S']);
+      expect(key('check-grid-$id-2026-05-31'), findsOneWidget);
+      expect(key('check-grid-$id-2026-06-20'), findsOneWidget);
+      expect(key('check-grid-$id-2026-06-21'), findsNothing);
+      expect(
+        tester.getTopLeft(key('check-grid-$id-2026-06-14')).dx,
+        tester.getTopLeft(key('check-grid-$id-2026-05-31')).dx,
+      );
+    });
+
+    testWidgets('today is marked; the days still to come stay empty, a '
+        'tick dated after today too', (tester) async {
+      store.firstDay = FirstDay.monday;
+      final id = checkTally('Kitchen', [
+        DateTime(2026, 6, 18, 8),
+        DateTime(2026, 6, 19, 12),
+      ]);
+      await startAtNotes(tester);
+
+      await reveal(tester, grid(id));
+      final today = day(tester, id, '2026-06-18');
+      expect((today.today, today.ticked, today.coming), (true, true, false));
+      final tomorrow = day(tester, id, '2026-06-19');
+      expect(
+        (tomorrow.today, tomorrow.ticked, tomorrow.coming),
+        (false, false, true),
+      );
+      expect(tomorrow.label, 'Fri 19 Jun');
+      expect(day(tester, id, '2026-06-21').coming, isTrue);
+      expect(day(tester, id, '2026-06-17').today, isFalse);
+      expect(crosses(id), 1);
+    });
+
+    for (final bar in TallyPeriod.values) {
+      testWidgets('it stays the grid with a bar of a ${bar.name}, a number '
+          'field beside it its chart', (tester) async {
+        final note = notes.capture('Kitchen');
+        final id = tallies.addField(note.id, name: 'Wiped', check: true);
+        final minutes = tallies.addField(note.id, name: 'Minutes', unit: 'min');
+        tallies.add(note.id, values: {id: 1, minutes: 10});
+        tallies.setBar(note.id, bar);
+        await startAtNotes(tester);
+
+        await reveal(tester, grid(id));
+        expect(
+          find.descendant(
+            of: key('tally-chart-$id'),
+            matching: find.byType(TallyChart),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: key('tally-chart-$minutes'),
+            matching: find.byType(TallyChart),
+          ),
+          findsOneWidget,
+        );
+        expect(crosses(id), 1);
+      });
+    }
+
+    testWidgets('a tap on a day ticks nothing', (tester) async {
+      final note = notes.capture('Kitchen');
+      final id = tallies.addField(note.id, name: 'Wiped', check: true);
+      await startAtNotes(tester);
+      await reveal(tester, grid(id));
+
+      // Only the card's own tap, which switches its view, as on a chart.
+      await tester.tap(key('check-grid-$id-2026-06-17'));
+      await tester.pumpAndSettle();
+      expect(tallies.entries(note.id), isEmpty);
+      expect(day(tester, id, '2026-06-17').ticked, isFalse);
+    });
   });
 }

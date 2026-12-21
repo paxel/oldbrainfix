@@ -47,6 +47,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - File into… and Merge into… fold Areas on both apps with a + or − in front; Merge into… lists Notes by Area and Topic. ([obf-1371](https://github.com/paxel/oldbrainfix/issues/707))
 - A list opens from its Agenda heading without the keyboard or a new Line; a tap under the Lines replaces Add a Line. ([obf-1374](https://github.com/paxel/oldbrainfix/issues/710))
 - A bank statement import keeps every column as bank details, picks the payee by the amount's sign and leaves pending rows out. ([obf-1362](https://github.com/paxel/oldbrainfix/issues/698))
+- A Tally's Check field shows its last three weeks as a grid with an X on each day ticked, in place of its chart. ([obf-1375](https://github.com/paxel/oldbrainfix/issues/711))
 
 ### Fixed
 

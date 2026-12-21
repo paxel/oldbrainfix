@@ -2,7 +2,7 @@
 //! Tally or of its Session (#189, #191), as the phone's `card_glance.dart`
 //! writes it.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use oldbrainfix_core::{
     Day, Occurrence, Result, Routines, Sessions, Store, Tallies, TallyField, UnitSystem, WallClock,
@@ -10,14 +10,34 @@ use oldbrainfix_core::{
 
 use crate::l10n::L10n;
 use crate::schedule_text::{day_text, occurrence_time};
-use crate::tally_view::{self, CheckSummary, decimal_sign, shown_value, typed_value};
+use crate::tally_view::{self, CheckGrid, CheckSummary, decimal_sign, shown_value, typed_value};
+
+/// What the compact view of a card shows under the Note's name (#189):
+/// its lines and, after the line at an index of `grids`, that Check
+/// field's last three weeks (obf-1375).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Glance {
+    pub lines: Vec<String>,
+    pub grids: BTreeMap<usize, CheckGrid>,
+}
+
+impl Glance {
+    /// Lines alone, without a grid.
+    fn of_lines(lines: Vec<String>) -> Glance {
+        Glance {
+            lines,
+            grids: BTreeMap::new(),
+        }
+    }
+}
 
 /// The lines of each Note of `listed` that is a Tally or a Session, by
 /// its id: a Tally's fields shown but those counting sets, each with
 /// its total of the current bar of the Tally's bar length (#264), today's
 /// for a day, and its target per bar ("Pages 30 / 50 pages"), a Check
 /// field's then when it was last ticked and how often this week, month
-/// and year (obf-1203), of the user's own entries in a Shared
+/// and year (obf-1203) and under that its last three weeks as a grid
+/// (obf-1375), of the user's own entries in a Shared
 /// Area as its detailed view counts unless another choice is picked
 /// (#190); else of a Session Note (#191) the next run of any of its
 /// Routines neither Done nor skipped and how many runs of all of them
@@ -30,7 +50,7 @@ pub fn read(
     wall: &WallClock,
     (system, week_start): (UnitSystem, u32),
     listed: &[String],
-) -> Result<HashMap<String, Vec<String>>> {
+) -> Result<HashMap<String, Glance>> {
     let mut glances = HashMap::new();
     if listed.is_empty() {
         return Ok(glances);
@@ -51,6 +71,7 @@ pub fn read(
                 tallies.entries(id, &filter)?
             };
             let mut lines = Vec::new();
+            let mut grids = BTreeMap::new();
             for field in tally.counting() {
                 let bars = tallies.chart(id, &field.id, None, wall, &filter)?;
                 // The current bar's total (#264): today's for a day.
@@ -66,14 +87,20 @@ pub fn read(
                     let summary =
                         CheckSummary::of(&tally, &field.id, &entries, (now, wall), week_start);
                     lines.extend(summary.lines(t));
+                    // The grid under its counts (obf-1375).
+                    let grid = CheckGrid::of(&tally, &field.id, &entries, (now, wall), week_start);
+                    grids.insert(lines.len().saturating_sub(1), grid);
                 }
             }
-            glances.insert(id.clone(), lines);
+            glances.insert(id.clone(), Glance { lines, grids });
         } else if let Some(setup) = sessions.setup_of(id)? {
             let runs = sessions.of_note(id)?;
             // Without a Routine it runs never; its count says what it is.
             if runs.is_empty() {
-                glances.insert(id.clone(), vec![t.session_picks(setup.count)]);
+                glances.insert(
+                    id.clone(),
+                    Glance::of_lines(vec![t.session_picks(setup.count)]),
+                );
                 continue;
             }
             let mut next: Option<Occurrence> = None;
@@ -103,7 +130,7 @@ pub fn read(
                 lines.push(t.session_card_next(&when));
             }
             lines.push(t.session_card_week(done, skipped));
-            glances.insert(id.clone(), lines);
+            glances.insert(id.clone(), Glance::of_lines(lines));
         }
     }
     Ok(glances)

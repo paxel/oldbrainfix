@@ -10,7 +10,9 @@
 //! settings as badges, opening its field page for who may change the
 //! Note, and "Add field". The detailed card shows "Add entry"; in a Shared
 //! Area the choice of whose entries show, the user's own by default; one
-//! chart per field shown, a bar per the Tally's bar length; the
+//! chart per number field shown, a bar per the Tally's bar length, and
+//! for a Check field a grid of its ticks over the last three weeks
+//! (obf-1375); the
 //! entries, newest first, the older folded under the latest five until a
 //! click shows them, kept per Note on this Device, each clicked to edit
 //! it and right-clicked for a menu; and a folded "Removed entries" with
@@ -34,7 +36,7 @@ use crate::icons;
 use crate::l10n::L10n;
 use crate::leave_saves::Leaving;
 use crate::profile_view;
-use crate::schedule_text::{day_text, month_short};
+use crate::schedule_text::{day_text, month_short, short_day_text, weekday_text};
 use crate::setting_badges::BadgeValue::{self, Icon, Text};
 use crate::setting_badges::{badge, badge_row, switch_icon};
 use crate::tally_unit_match::{self, UnitNames};
@@ -89,6 +91,12 @@ const GAP: f32 = 4.0;
 /// How tall the bars of a chart are at most.
 const CHART_HEIGHT: f32 = 120.0;
 
+/// How many weeks a Check field's grid shows (obf-1375).
+const GRID_WEEKS: i64 = 3;
+
+/// How wide and tall a day of a Check field's grid is.
+const GRID_CELL: f32 = 28.0;
+
 /// Whose entries the table and the charts show in a Shared Area.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Whose {
@@ -131,11 +139,14 @@ pub struct TallyShown {
     pub entries: Vec<EntryShown>,
     /// The other people who wrote entries, for "Show entries".
     pub authors: Vec<Profile>,
-    /// The chart of each field shown, by field id.
+    /// The chart of each number field shown, by field id.
     pub charts: BTreeMap<String, Vec<TallyBucket>>,
     /// When each Check field shown was last ticked and how often this
     /// week, month and year (obf-1203), by field id.
     pub checks: BTreeMap<String, CheckSummary>,
+    /// The ticks of each Check field shown over the last three weeks
+    /// (obf-1375), by field id.
+    pub grids: BTreeMap<String, CheckGrid>,
     /// The removed entries, the last removed first.
     pub removed: Vec<EntryShown>,
     pub removed_open: bool,
@@ -188,9 +199,63 @@ impl CheckSummary {
     }
 }
 
+/// The days of the last three weeks a Check field was ticked on
+/// (obf-1375): a row per week from the first day of the week, today's
+/// week the last.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CheckGrid {
+    /// The first day of the top row.
+    pub first: Day,
+    pub today: Day,
+    /// The days of the grid up to today on which at least one entry
+    /// ticks the field.
+    pub ticked: BTreeSet<Day>,
+}
+
+impl CheckGrid {
+    /// The grid of the Check field `id` of `tally` over `entries`, on
+    /// `wall` at `now`, weeks from `week_start`, 1 for Monday to 7 for
+    /// Sunday. It counts the entries the counts line does: by the day
+    /// each counts for, a tick a value above 0, one after today not yet,
+    /// a removed one never.
+    pub fn of(
+        tally: &Tally,
+        id: &str,
+        entries: &[TallyEntry],
+        (now, wall): (DateTime<Utc>, &WallClock),
+        week_start: u32,
+    ) -> CheckGrid {
+        let today = Day::today(now, wall);
+        let week = today.add_days(
+            i64::from(today.weekday())
+                .saturating_sub(i64::from(week_start))
+                .rem_euclid(7)
+                .saturating_neg(),
+        );
+        let first = week.add_days(
+            GRID_WEEKS
+                .saturating_sub(1)
+                .saturating_mul(7)
+                .saturating_neg(),
+        );
+        let ticked = entries
+            .iter()
+            .filter(|e| !e.is_trashed() && tally.counted_micro(e, id).is_some_and(|m| m > 0))
+            .map(|e| Day::today(e.at, wall))
+            .filter(|day| first <= *day && *day <= today)
+            .collect();
+        CheckGrid {
+            first,
+            today,
+            ticked,
+        }
+    }
+}
+
 /// Reads the Tally of the Note `note_id`, with the entries of `whose`
 /// when picked, or `None` while it is no Tally; each Check field's
-/// summary of those entries, weeks from `week_start` (obf-1203).
+/// summary of those entries (obf-1203) and its grid of the last three
+/// weeks (obf-1375), weeks from `week_start`.
 pub fn read(
     store: &Store,
     note_id: &str,
@@ -246,12 +311,21 @@ pub fn read(
             (field.id.clone(), summary)
         })
         .collect();
+    let grids = tally
+        .checks()
+        .into_iter()
+        .map(|field| {
+            let grid = CheckGrid::of(&tally, &field.id, &listed, (now, wall), week_start);
+            (field.id.clone(), grid)
+        })
+        .collect();
     let mut entries = Vec::new();
     for entry in listed {
         entries.push(shown(entry)?);
     }
     let mut charts = BTreeMap::new();
-    for field in tally.counting() {
+    // A Check field shows its grid instead (obf-1375).
+    for field in tally.numbers() {
         let bars = tallies.chart(note_id, &field.id, None, wall, &filter)?;
         charts.insert(field.id.clone(), bars);
     }
@@ -273,6 +347,7 @@ pub fn read(
         authors,
         charts,
         checks,
+        grids,
         removed,
         removed_open: store.local_setting(REMOVED_OPEN)?.as_deref() == Some("true"),
         all_shown: store
@@ -563,9 +638,10 @@ pub fn setup(
 
 /// A Tally on its Note's detailed card (#190): "Add entry" for who may
 /// add one; in a Shared Area the choice of whose entries show; one chart
-/// per field shown but those counting sets, a bar per the Tally's bar
-/// length (#264), a Check field's of its ticks under when it was last
-/// ticked and how often this week, month and year (obf-1203); the
+/// per number field shown but those counting sets, a bar per the Tally's
+/// bar length (#264); for a Check field, under when it was last ticked
+/// and how often this week, month and year (obf-1203), the grid of its
+/// ticks over the last three weeks whatever the bar length (obf-1375); the
 /// entries, newest
 /// first, each with its ticks and its sets, the
 /// older folded under the latest [`SHOWN_ENTRIES`]; and the folded
@@ -615,6 +691,12 @@ pub fn card(ui: &mut Ui, t: &L10n, shown: &TallyShown, actions: &mut Vec<TallyAc
                 for line in summary.lines(t) {
                     ui.label(RichText::new(line).color(text));
                 }
+            }
+            if field.check {
+                if let Some(grid) = shown.grids.get(&field.id) {
+                    check_grid(ui, t, grid);
+                }
+                continue;
             }
             let bars = shown.charts.get(&field.id).map_or(&[][..], Vec::as_slice);
             chart(ui, t, field, bars, (tally.bar, system));
@@ -842,6 +924,98 @@ fn chart(
                 .small()
                 .color(text),
         );
+    }
+}
+
+/// A Check field's grid (obf-1375): the weekdays' short names over seven
+/// columns from the first day of the week, then a row per week, today's
+/// the last; one X on a day ticked however often, today outlined, the
+/// days still to come empty. It only shows: no click. A screen reader
+/// reads each day's date and, up to today, whether it was ticked.
+pub(crate) fn check_grid(ui: &mut Ui, t: &L10n, grid: &CheckGrid) {
+    let text = ui.visuals().text_color();
+    let weak = ui.visuals().weak_text_color();
+    let mark = ui.visuals().selection.bg_fill;
+    let week_start = grid.first.weekday();
+    ui.scope(|ui| {
+        ui.spacing_mut().item_spacing = egui::vec2(4.0, 4.0);
+        ui.horizontal(|ui| {
+            for column in 0..7_u32 {
+                let weekday =
+                    (week_start.saturating_sub(1).saturating_add(column) % 7).saturating_add(1);
+                let (rect, _) = ui.allocate_exact_size(egui::vec2(GRID_CELL, 16.0), Sense::hover());
+                ui.painter().text(
+                    rect.center(),
+                    egui::Align2::CENTER_CENTER,
+                    weekday_text(t, weekday),
+                    egui::FontId::proportional(12.0),
+                    weak,
+                );
+            }
+        });
+        for week in 0..GRID_WEEKS {
+            ui.horizontal(|ui| {
+                for column in 0..7_i64 {
+                    let day = grid
+                        .first
+                        .add_days(week.saturating_mul(7).saturating_add(column));
+                    grid_day(ui, t, grid, day, (text, weak, mark));
+                }
+            });
+        }
+    });
+}
+
+/// One day of a Check field's grid: framed up to today, an X when
+/// ticked, today's frame in `mark`.
+fn grid_day(
+    ui: &mut Ui,
+    t: &L10n,
+    grid: &CheckGrid,
+    day: Day,
+    (text, weak, mark): (egui::Color32, egui::Color32, egui::Color32),
+) {
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(GRID_CELL, GRID_CELL), Sense::hover());
+    let ticked = grid.ticked.contains(&day);
+    let date = short_day_text(t, day);
+    let date = if day == grid.today {
+        t.desk_tally_check_today(&date)
+    } else {
+        date
+    };
+    // A day still to come only its date.
+    let label = if day > grid.today {
+        date
+    } else if ticked {
+        t.tally_check_day_ticked(&date)
+    } else {
+        t.tally_check_day_not_ticked(&date)
+    };
+    resp.widget_info(|| WidgetInfo::labeled(Role::Image, true, &label));
+    if day > grid.today || !ui.is_rect_visible(rect) {
+        return;
+    }
+    let painter = ui.painter();
+    if day == grid.today {
+        painter.rect_stroke(
+            rect,
+            4.0,
+            egui::Stroke::new(2.0, mark),
+            egui::StrokeKind::Inside,
+        );
+    } else {
+        painter.rect_stroke(
+            rect,
+            4.0,
+            egui::Stroke::new(1.0, weak),
+            egui::StrokeKind::Inside,
+        );
+    }
+    if ticked {
+        let inner = rect.shrink(8.0);
+        let stroke = egui::Stroke::new(2.0, text);
+        painter.line_segment([inner.left_top(), inner.right_bottom()], stroke);
+        painter.line_segment([inner.right_top(), inner.left_bottom()], stroke);
     }
 }
 

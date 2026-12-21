@@ -457,8 +457,19 @@ fn a_persons_detailed_card_shows_the_tally_it_met_with_its_entries() -> TestResu
     harness.run();
     // Only Anna is listed: the Tally shows under her card.
     assert!(says(&harness, "Met with Anna"));
-    // Its Check field's last tick, above its chart, as on its own card.
+    // Its Check field's last tick, above its grid of the last three
+    // weeks with today ticked, as on its own card (obf-1375).
     assert!(says(&harness, "Last: today"));
+    assert_eq!(
+        harness
+            .query_all_by_label_contains("Today, ")
+            .filter(|n| n
+                .accesskit_node()
+                .label()
+                .is_some_and(|l| l.ends_with(": ticked")))
+            .count(),
+        1
+    );
     // Its "Add entry" opens the Tally's entry form, no Note opened.
     click(&mut harness, Role::Button, "Add entry")?;
     assert!(has(&harness, Role::Button, "Save"));

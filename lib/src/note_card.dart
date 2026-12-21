@@ -11,6 +11,7 @@ import 'app_lock.dart';
 import 'area_look.dart';
 import 'attachment_views.dart';
 import 'calendar_platform.dart';
+import 'card_glance.dart';
 import 'card_occurrences.dart';
 import 'checklist_view.dart';
 import 'favourites_view.dart';
@@ -473,9 +474,9 @@ class NoteCard extends StatelessWidget {
   final NoteKind Function()? kind;
 
   /// Reads what the compact view says under the name of the Note's Tally
-  /// or of its Session (#189, #191), never while building; nothing when
-  /// null.
-  final List<String> Function()? glance;
+  /// or of its Session (#189, #191), with a Check field's grid
+  /// (obf-1375), never while building; nothing when null.
+  final CardGlance Function()? glance;
 
   /// How the boxes of the Note's text, or of a Section's, given by its
   /// entity and its boxes, are ticked (ADR 0035): each ☐, ✅ or ❌ opens
@@ -1802,7 +1803,8 @@ class CaptureLine extends StatelessWidget {
 /// The compact view of a Note's card (#189), by its kind: a Checklist or
 /// a Shopping List shows its name and how many of its Lines are open
 /// ([list]), a Tally its name and each field's total today against its
-/// target ([glance]), a Session its name, the next run of its Routines
+/// target and a Check field's last three weeks ([glance], obf-1375), a
+/// Session its name, the next run of its Routines
 /// and this week's runs Done and Missed ([glance], #191); a plain Note
 /// its first line and the two lines after it; a Note without words its
 /// photos and recordings. The kind and the glance are read when the Note
@@ -1811,7 +1813,7 @@ class _CompactNote extends StatefulWidget {
   final Note note;
   final Widget? list;
   final NoteKind Function()? kind;
-  final List<String> Function()? glance;
+  final CardGlance Function()? glance;
 
   /// How the boxes of the text are ticked; plain characters when null.
   final BoxTicking? ticking;
@@ -1830,7 +1832,7 @@ class _CompactNote extends StatefulWidget {
 
 class _CompactNoteState extends State<_CompactNote> {
   NoteKind _kind = NoteKind.plain;
-  List<String> _glance = const [];
+  CardGlance _glance = (lines: const [], grids: const {});
 
   @override
   void initState() {
@@ -1848,7 +1850,7 @@ class _CompactNoteState extends State<_CompactNote> {
 
   void _read() {
     _kind = widget.kind?.call() ?? NoteKind.plain;
-    _glance = widget.glance?.call() ?? const [];
+    _glance = widget.glance?.call() ?? (lines: const [], grids: const {});
   }
 
   @override
@@ -1882,12 +1884,19 @@ class _CompactNoteState extends State<_CompactNote> {
       found: found,
     );
     final glance = [
-      for (final (i, line) in _glance.indexed)
+      for (final (i, line) in _glance.lines.indexed) ...[
         Padding(
           key: ValueKey('card-glance-$i'),
           padding: const EdgeInsets.only(top: 4),
           child: Text(line, style: text.bodyMedium),
         ),
+        // A Check field's last three weeks under its counts (obf-1375).
+        if (_glance.grids[i] case final weeks?)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: TallyCheckGrid(weeks: weeks),
+          ),
+      ],
     ];
     if (_kind != NoteKind.plain) {
       return Column(
@@ -2024,7 +2033,7 @@ class _FullNote extends StatefulWidget {
 
   /// Reads what a Login shows under its name ([CardGlances]), its
   /// username and first address (obf-1195); unread for other kinds.
-  final List<String> Function()? glance;
+  final CardGlance Function()? glance;
 
   /// How the boxes of the Note's text and of its Sections' are ticked.
   final BoxTicking Function(String entity, List<ShownBox> boxes)? boxes;
@@ -2083,7 +2092,7 @@ class _FullNoteState extends State<_FullNote> {
   void _readKind() {
     _kind = widget.kind?.call() ?? NoteKind.plain;
     _login = _kind == NoteKind.login
-        ? widget.glance?.call() ?? const []
+        ? widget.glance?.call().lines ?? const []
         : const [];
   }
 

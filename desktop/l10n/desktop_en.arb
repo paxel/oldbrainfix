@@ -1808,5 +1808,7 @@
   "deskRelationOpen": "Open the other Note",
   "@deskRelationOpen": {"description": "Tooltip and screen reader name of the pencil on a Relation's row on the desktop (obf-1352): the Note dialog shows the Note at the Relation's other end, and closing it shows the Note open again; in a Note's own window it opens in a window of its own."},
   "deskRoutinePauseOk": "OK",
-  "@deskRoutinePauseOk": {"description": "The main button of the desktop's dialog Pause this Routine (obf-1378): pauses the Routine until the day picked, or until Unpause when none is."}
+  "@deskRoutinePauseOk": {"description": "The main button of the desktop's dialog Pause this Routine (obf-1378): pauses the Routine until the day picked, or until Unpause when none is."},
+  "deskTallyCheckToday": "Today, {day}",
+  "@deskTallyCheckToday": {"description": "Today's date in a screen reader name of a day on the desktop's grid of a Tally's Check field (obf-1375), where today is outlined: 'Today, Tue, Oct 20', then ': ticked' or ': not ticked'.", "placeholders": {"day": {"type": "String"}}}
 }

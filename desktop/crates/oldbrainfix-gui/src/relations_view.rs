@@ -454,8 +454,9 @@ pub fn met_tallies(
 }
 
 /// The Tallies `met` under a Person's detailed card (obf-1353), each
-/// under its name as its own detailed card shows it: a chart per field,
-/// its latest five entries and "Add entry". What was asked of one is
+/// under its name as its own detailed card shows it: a chart per number
+/// field, a grid of the last three weeks per Check field (obf-1375), its
+/// latest five entries and "Add entry". What was asked of one is
 /// told with its Note.
 pub fn met_cards(ui: &mut Ui, t: &L10n, met: &[MetTally], asked: &mut Vec<(String, TallyAction)>) {
     let text = ui.visuals().text_color();

@@ -12,6 +12,11 @@ import 'schedule_text.dart';
 import 'tally_view.dart';
 import 'unit_system.dart';
 
+/// What the compact view of a card shows under the Note's name (#189):
+/// its [CardGlances] lines and, after the line at an index of `grids`,
+/// that Check field's last three weeks (obf-1375).
+typedef CardGlance = ({List<String> lines, Map<int, TallyCheckWeeks> grids});
+
 /// What the compact view of a card says under the Note's name of its
 /// Tally or of its Session (#189), read once per list: a Tally's
 /// fields shown but those counting sets, each with its total of the
@@ -19,7 +24,8 @@ import 'unit_system.dart';
 /// its target per bar ("Pages 30 / 50 pages"), of the user's own entries in a Shared Area as its detailed
 /// view counts unless another choice is picked (#190), and under a Check
 /// field when it was last ticked and how often this week, month and year
-/// (obf-1203); else of a Session
+/// (obf-1203), then its last three weeks as a grid (obf-1375); else of a
+/// Session
 /// Note (#191) the next run of any of its Routines neither Done nor
 /// skipped and how many runs of all of them were Done and skipped this
 /// week (#269), weeks from
@@ -68,7 +74,12 @@ class CardGlances {
 
   /// The lines of the Note [noteId]; with its [kind] as already read, a
   /// Login is told without reading its kind again.
-  List<String> of(String noteId, {NoteKind? kind}) {
+  List<String> of(String noteId, {NoteKind? kind}) =>
+      glance(noteId, kind: kind).lines;
+
+  /// The lines of the Note [noteId] as [of] has them, with a Tally's Check
+  /// fields' grids (obf-1375).
+  CardGlance glance(String noteId, {NoteKind? kind}) {
     if (_tallies.byNote(noteId) case final tally?) {
       // Its entries read once for all its Check fields (obf-1203), not at
       // all for a Tally without one.
@@ -76,21 +87,33 @@ class CardGlances {
           ? const <TallyEntry>[]
           : _tallies.entries(noteId, filter: tallyDefaultFilter(store, noteId));
       final now = store.clock();
-      return [
-        for (final field in tally.counting) ...[
-          _fieldLine(tally, field),
-          if (field.check)
-            ...tallyCheckLines(
-              t,
-              tally,
-              field,
-              entries,
-              now,
-              weekStart: weekStart,
-            ),
-        ],
-      ];
+      final lines = <String>[];
+      final grids = <int, TallyCheckWeeks>{};
+      for (final field in tally.counting) {
+        lines.add(_fieldLine(tally, field));
+        if (!field.check) continue;
+        lines.addAll(
+          tallyCheckLines(t, tally, field, entries, now, weekStart: weekStart),
+        );
+        // The grid under its counts.
+        grids[lines.length - 1] = tallyCheckWeeks(
+          tally,
+          field,
+          entries,
+          now,
+          weekStart: weekStart,
+        );
+      }
+      return (lines: lines, grids: grids);
     }
+    return (
+      lines: _lines(noteId, kind: kind),
+      grids: const <int, TallyCheckWeeks>{},
+    );
+  }
+
+  /// [of] for a Note that is no Tally.
+  List<String> _lines(String noteId, {NoteKind? kind}) {
     final setup = _sessions.setupOf(noteId);
     if (setup == null) {
       // One read of its kind before the fields of a Login (obf-1195), a

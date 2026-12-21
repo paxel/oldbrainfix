@@ -135,6 +135,194 @@ List<String> tallyCheckLines(
   ];
 }
 
+/// The last three weeks of a Check field (obf-1375), as its grid shows
+/// them: three rows of seven days from [first], the current week at the
+/// bottom, and the days among them it was ticked on.
+class TallyCheckWeeks {
+  /// The Check field's id.
+  final String fieldId;
+
+  /// The first day of the top row, two weeks before this week's first.
+  final Day first;
+
+  final Day today;
+
+  /// The days up to today it was ticked on, each once however often.
+  final Set<Day> ticked;
+
+  const TallyCheckWeeks({
+    required this.fieldId,
+    required this.first,
+    required this.today,
+    required this.ticked,
+  });
+
+  /// How many weeks the grid shows.
+  static const weeks = 3;
+}
+
+/// The last three weeks of the Check field [field] of [tally] among
+/// [entries] (obf-1375), as of [now], weeks from [weekStart]: counting
+/// what [tallyCheckLines] counts, by the day each entry counts for, a
+/// removed one never and one after today not yet.
+TallyCheckWeeks tallyCheckWeeks(
+  Tally tally,
+  TallyField field,
+  Iterable<TallyEntry> entries,
+  DateTime now, {
+  required int weekStart,
+}) {
+  final today = Day.today(now, deviceWallClock);
+  final week = today.addDays(-((today.weekday - weekStart) % 7));
+  final first = week.addDays(-7 * (TallyCheckWeeks.weeks - 1));
+  final ticked = <Day>{};
+  // A tick is a value above 0, as the core's counts take it.
+  for (final entry in field.check ? entries : const <TallyEntry>[]) {
+    if (entry.isTrashed) continue;
+    final micro = tally.countedMicro(entry, field.id);
+    if (micro == null || micro <= 0) continue;
+    final day = Day.today(entry.at, deviceWallClock);
+    if (first <= day && day <= today) ticked.add(day);
+  }
+  return TallyCheckWeeks(
+    fieldId: field.id,
+    first: first,
+    today: today,
+    ticked: ticked,
+  );
+}
+
+/// A Check field's last three weeks (obf-1375), in place of a chart for
+/// every bar length: a row of the weekdays' letters in the app's language,
+/// then a row per week from the first day of the week, the current one at
+/// the bottom; an X on each day it was ticked, however often, the days
+/// still to come empty and dimmed, today outlined. It only shows: a tap
+/// does nothing.
+class TallyCheckGrid extends StatelessWidget {
+  final TallyCheckWeeks weeks;
+
+  /// How wide the grid gets at most, so a wide screen keeps its days
+  /// small.
+  static const maxWidth = 320.0;
+
+  /// How tall a day is.
+  static const height = 32.0;
+
+  const TallyCheckGrid({super.key, required this.weeks});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final theme = Theme.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    // Sunday first, as DateTime.weekday % 7 counts.
+    final letters = MaterialLocalizations.of(context).narrowWeekdays;
+    final weekday = DateFormat.E(locale);
+    String label(Day day, {required bool ticked, required bool coming}) {
+      final date =
+          '${weekday.format(day.wall)} '
+          '${shortDayInWords(locale, day, weeks.today)}';
+      if (coming) return date;
+      return ticked
+          ? t.tallyCheckDayTicked(date)
+          : t.tallyCheckDayNotTicked(date);
+    }
+
+    // The day i days after the grid's first.
+    Widget cell(int i) {
+      final day = weeks.first.addDays(i);
+      final ticked = weeks.ticked.contains(day);
+      final coming = day > weeks.today;
+      return TallyCheckDay(
+        key: ValueKey('check-grid-${weeks.fieldId}-$day'),
+        ticked: ticked,
+        today: day == weeks.today,
+        coming: coming,
+        label: label(day, ticked: ticked, coming: coming),
+      );
+    }
+
+    return Align(
+      key: ValueKey('check-grid-${weeks.fieldId}'),
+      alignment: AlignmentDirectional.centerStart,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: maxWidth),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(
+              child: Row(
+                children: [
+                  for (var i = 0; i < 7; i++)
+                    Expanded(
+                      child: Text(
+                        letters[weeks.first.addDays(i).weekday % 7],
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            for (var row = 0; row < TallyCheckWeeks.weeks; row++)
+              Row(
+                children: [
+                  for (var i = 0; i < 7; i++)
+                    Expanded(child: cell(row * 7 + i)),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A day of [TallyCheckGrid] (obf-1375): an X when [ticked], outlined
+/// when [today], empty and dimmed when [coming]; read out as [label].
+class TallyCheckDay extends StatelessWidget {
+  final bool ticked;
+  final bool today;
+  final bool coming;
+  final String label;
+
+  const TallyCheckDay({
+    super.key,
+    required this.ticked,
+    required this.today,
+    required this.coming,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      label: label,
+      excludeSemantics: true,
+      child: Container(
+        height: TallyCheckGrid.height,
+        margin: const EdgeInsets.all(2),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: coming ? null : scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(6),
+          border: today
+              ? Border.all(color: scheme.primary, width: 2)
+              : coming
+              ? Border.all(color: scheme.outlineVariant)
+              : null,
+        ),
+        child: ticked
+            ? Icon(Icons.close, size: 20, color: scheme.primary)
+            : null,
+      ),
+    );
+  }
+}
+
 /// The setup of a Note's Tally in its editor (#190), nothing while the
 /// Note is no Tally: the Tally's own settings as badges (#264), the length
 /// of a bar of its charts and whether it counts in sets; then a row per
@@ -401,11 +589,11 @@ class _TallySetupState extends State<TallySetup> with ReloadsOnLogChange {
 /// A Tally on its Note's detailed card (#190) and in its editor above the
 /// setup (obf-1226), nothing while the Note is
 /// no Tally: "Add entry" for who may add one; in a Shared Area the choice
-/// of whose entries show, the user's own by default; one chart per field
-/// shown but those counting sets, a bar per the Tally's bar length
-/// (#264), a Check field's of its ticks under when it was last ticked
-/// and how often this week, month and year (obf-1203), of the entries
-/// shown; the entries, newest first, each
+/// of whose entries show, the user's own by default; one chart per number
+/// field shown but those counting sets, a bar per the Tally's bar length
+/// (#264), and per Check field when it was last ticked and how often this
+/// week, month and year (obf-1203) over its last three weeks as a grid
+/// for every bar length (obf-1375), of the entries shown; the entries, newest first, each
 /// with its ticks and its sets, the latest [shownEntries] and the older folded under
 /// how many they are until a tap shows them, kept per Note on this
 /// Device; each tapped to edit it and long-pressed for a menu at the
@@ -445,6 +633,10 @@ class _CardTallyState extends State<CardTally> {
   /// What each Check field says of the entries shown (obf-1203), by
   /// field id.
   Map<String, List<String>> _checks = const {};
+
+  /// Each Check field's last three weeks of the entries shown (obf-1375),
+  /// by field id.
+  Map<String, TallyCheckWeeks> _weeks = const {};
 
   /// The app's language and the day weeks start on (obf-1376); null
   /// until the card knows them.
@@ -516,14 +708,16 @@ class _CardTallyState extends State<CardTally> {
       for (final entry in _tallies.entries(widget.noteId, filter: filter))
         shown(entry),
     ];
+    // A Check field shows its last three weeks instead (obf-1375).
     _charts = {
       for (final field in tally.counting)
-        field.id: _tallies.chart(
-          widget.noteId,
-          field.id,
-          deviceWallClock,
-          filter: filter,
-        ),
+        if (!field.check)
+          field.id: _tallies.chart(
+            widget.noteId,
+            field.id,
+            deviceWallClock,
+            filter: filter,
+          ),
     };
     _summarise();
     // The last removed first.
@@ -538,11 +732,12 @@ class _CardTallyState extends State<CardTally> {
         );
   }
 
-  /// Works out [_checks] from the entries already read.
+  /// Works out [_checks] and [_weeks] from the entries already read.
   void _summarise() {
     final (tally, t) = (_tally, _t);
     if (tally == null || t == null || tally.checks.isEmpty) {
       _checks = const {};
+      _weeks = const {};
       return;
     }
     final entries = [for (final shown in _entries) shown.entry];
@@ -551,6 +746,16 @@ class _CardTallyState extends State<CardTally> {
       for (final field in tally.checks)
         field.id: tallyCheckLines(
           t,
+          tally,
+          field,
+          entries,
+          now,
+          weekStart: _weekStart,
+        ),
+    };
+    _weeks = {
+      for (final field in tally.checks)
+        field.id: tallyCheckWeeks(
           tally,
           field,
           entries,
@@ -808,14 +1013,18 @@ class _CardTallyState extends State<CardTally> {
                       key: ValueKey('tally-check-summary-$i-${field.id}'),
                     ),
                   ),
-                TallyChart(
-                  name: field.name,
-                  buckets: _charts[field.id] ?? const [],
-                  target: field.target,
-                  period: tally.bar,
-                  format: (value) =>
-                      shownValue(value, field.unit, _system, decimal),
-                ),
+                if (!field.check)
+                  TallyChart(
+                    name: field.name,
+                    buckets: _charts[field.id] ?? const [],
+                    target: field.target,
+                    period: tally.bar,
+                    format: (value) =>
+                        shownValue(value, field.unit, _system, decimal),
+                  )
+                // A Check field's last three weeks instead (obf-1375).
+                else if (_weeks[field.id] case final weeks?)
+                  TallyCheckGrid(weeks: weeks),
               ],
             ),
           Column(

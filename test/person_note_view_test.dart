@@ -10,6 +10,7 @@ import 'package:oldbrainfix/src/card_glance.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/note_history_screen.dart';
 import 'package:oldbrainfix/src/person_note_view.dart';
+import 'package:oldbrainfix/src/tally_view.dart';
 import 'package:oldbrainfix/src/text_marks_view.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -255,6 +256,15 @@ void main() {
     expect(
       find.descendant(of: card, matching: find.textContaining('Last: today')),
       findsOneWidget,
+    );
+    // Its Check field's last three weeks, not a chart (obf-1375).
+    expect(
+      find.descendant(of: card, matching: key('check-grid-$field')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.byType(TallyChart)),
+      findsNothing,
     );
   });
 

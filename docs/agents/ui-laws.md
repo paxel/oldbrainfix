@@ -771,7 +771,13 @@ There are three kinds, and an action takes the first that fits.
   counting sets, a bar per the Tally's bar length with no choice of it
   here (#264): slim bars of a fixed width with gaps, the newest on the
   right, as many as fit, the target as a thin line, never scrolled
-  sideways; then its entries (ticks as "✓ Wiped", fewer sets than the
+  sideways; a Check field instead, under "Last: …" and its counts, its
+  last three weeks as a grid for every bar length (obf-1375): a row per
+  week from the first day of the week, the current one at the bottom,
+  the weekday letters over the columns, one X on a day ticked however
+  often, today outlined, the days to come empty, and a tap on a day
+  ticks nothing; it shows so on the compact view and a Person's card
+  too; then its entries (ticks as "✓ Wiped", fewer sets than the
   Tally's number as "2/3 sets" (obf-1159), several sets a line each,
   "1. Weight 60 kg · Reps 10"), newest first, the latest five and
   the older
@@ -779,7 +785,14 @@ There are three kinds, and an action takes the first that fits.
   kept open per Note on this Device; a tap on an entry edits it, a long
   press offers Edit and Delete, and the folded "Removed entries" restore.
   On the desktop the card shows the same, its buttons taking their own
-  clicks. **A Session's detailed view is the Session** (#191): under its
+  clicks. On the desktop a Check field shows, in place of its chart and
+  whatever the bar length, a grid of the last three weeks under "Last: …"
+  and its counts (obf-1375): the weekdays' short names over seven columns
+  from the first day of the week, a row per week, this week the last, one
+  X on a day ticked however often, today outlined, the days still to come
+  empty; it takes no click, and a screen reader reads each day as
+  "Tue, Oct 20: ticked" or "not ticked", a day to come by its date; the
+  compact view shows the same grid under the field's counts line. **A Session's detailed view is the Session** (#191): under its
   name and description its pool, then today's picks of each of its
   Routines under the Routine's time, each pick opening its entry form
   and offering "Another one" as on the Agenda, then "done N / skipped

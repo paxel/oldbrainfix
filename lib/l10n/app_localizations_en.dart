@@ -4241,6 +4241,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String tallyCheckDayTicked(String day) {
+    return '$day: ticked';
+  }
+
+  @override
+  String tallyCheckDayNotTicked(String day) {
+    return '$day: not ticked';
+  }
+
+  @override
   String get tallyMetWith => 'Met with someone…';
 
   @override

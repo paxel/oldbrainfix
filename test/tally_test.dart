@@ -629,9 +629,8 @@ void main() {
       expect(find.text('Highest bar: 60 kg'), findsOneWidget);
     });
 
-    testWidgets('a Check field is a box per entry and charts its ticks', (
-      tester,
-    ) async {
+    testWidgets('a Check field is a box per entry and shows its ticks in a '
+        'grid (obf-1375)', (tester) async {
       final note = notes.capture('Kitchen');
       await startAtNotes(tester);
       await cardMenu(tester);
@@ -660,8 +659,16 @@ void main() {
       );
       await reveal(tester, key('tally-entries'));
       expect(find.text('✓ Wiped'), findsNWidgets(2));
-      await reveal(tester, key('tally-chart-${field.id}'));
-      expect(find.text('Highest bar: 2'), findsOneWidget);
+      // Two ticks today, one X in today's cell, no chart.
+      await reveal(tester, key('check-grid-${field.id}'));
+      expect(
+        find.descendant(
+          of: key('check-grid-${field.id}'),
+          matching: find.byIcon(Icons.close),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(TallyChart), findsNothing);
     });
 
     testWidgets('the New Tally page\'s kind badge makes a Check field, with '

@@ -911,7 +911,7 @@ struct CardsRead {
     card_may: HashSet<String>,
     compact: bool,
     switched: HashSet<String>,
-    glances: HashMap<String, Vec<String>>,
+    glances: HashMap<String, card_glance::Glance>,
     card_tallies: HashMap<String, TallyShown>,
     card_sessions: HashMap<String, SessionCardShown>,
     card_logins: HashMap<String, LoginCard>,
@@ -1208,8 +1208,9 @@ struct View {
     /// switch changes (#189).
     switched: HashSet<String>,
     /// What the compact view says of each listed Tally and Note running a
-    /// Session, by its id (#189).
-    glances: HashMap<String, Vec<String>>,
+    /// Session, by its id (#189), with a Tally's Check fields' grids
+    /// (obf-1375).
+    glances: HashMap<String, card_glance::Glance>,
     /// The Notes whose card this Device keeps with its struck Lines, or
     /// its description, unfolded (#189).
     struck_shown: HashSet<String>,
@@ -23329,7 +23330,7 @@ impl App {
                 };
                 let look = CardLook {
                     full,
-                    glance: self.view.glances.get(id).map_or(&[], Vec::as_slice),
+                    glance: self.view.glances.get(id),
                     switches,
                     folds: CardFolds {
                         struck: self.view.struck_shown.contains(id),
@@ -34591,7 +34592,7 @@ struct CardLook<'a> {
     /// The places a search found in it, drawn inside it at its end
     /// (obf-1047, obf-1114).
     found: &'a [Finding],
-    glance: &'a [String],
+    glance: Option<&'a card_glance::Glance>,
     switches: bool,
     /// Which of its folds this Device keeps open (#189).
     folds: CardFolds,
@@ -38151,7 +38152,7 @@ fn note_card(
                         } else if let Some(account) = look.account {
                             account_view::card_rows(ui, t, account);
                         }
-                        card_glance_lines(ui, look.glance);
+                        card_glance_lines(ui, t, look.glance);
                         return;
                     }
                     // A plain Note: its first line and the two after it, or, running
@@ -38169,7 +38170,7 @@ fn note_card(
                                 true,
                             )
                         });
-                        if look.glance.is_empty() {
+                        if look.glance.is_none_or(|g| g.lines.is_empty()) {
                             if let Some(next) = next_lines(&note.text, line.1) {
                                 let more = card_words(ui, &mut words, |ui| {
                                     text_marks_view::note_label(
@@ -38184,11 +38185,11 @@ fn note_card(
                                 marks.extend(more);
                             }
                         } else {
-                            card_glance_lines(ui, look.glance);
+                            card_glance_lines(ui, t, look.glance);
                         }
                         return;
                     }
-                    card_glance_lines(ui, look.glance);
+                    card_glance_lines(ui, t, look.glance);
                     // Without words it shows what it holds instead.
                     if !note.photos.is_empty() {
                         media_view::thumbnails(ui, t, photos, store, &note.photos, 64.0, 3);
@@ -38861,11 +38862,18 @@ fn card_first_line(text: &str, formatted: bool) -> Option<(usize, usize)> {
     Some(line)
 }
 
-/// The lines the compact view says of a Tally or of a Session (#189).
-fn card_glance_lines(ui: &mut Ui, glance: &[String]) {
+/// The lines the compact view says of a Tally or of a Session (#189),
+/// a Check field's grid under its counts (obf-1375).
+fn card_glance_lines(ui: &mut Ui, t: &L10n, glance: Option<&card_glance::Glance>) {
+    let Some(glance) = glance else {
+        return;
+    };
     let text = ui.visuals().text_color();
-    for line in glance {
+    for (at, line) in glance.lines.iter().enumerate() {
         ui.label(RichText::new(line).size(14.0).color(text));
+        if let Some(grid) = glance.grids.get(&at) {
+            tally_view::check_grid(ui, t, grid);
+        }
     }
 }
 
