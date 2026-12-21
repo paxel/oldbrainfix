@@ -4,6 +4,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
 
+import 'dates.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'note_editor_screen.dart';
@@ -54,9 +55,8 @@ class _RoutineHistoryScreenState extends State<RoutineHistoryScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // The week starts where the reader's locale starts it.
-    final first = MaterialLocalizations.of(context).firstDayOfWeekIndex;
-    final weekStart = first == 0 ? DateTime.sunday : first;
+    // The week starts on the first day of the week (obf-1376).
+    final weekStart = weekStartOf(context);
     if (_history?.weekStart == weekStart) return;
     final routine = _routine = _routines.byId(widget.routineId);
     if (routine == null) return;

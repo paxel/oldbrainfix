@@ -1,6 +1,6 @@
 //! The month calendar, a page of the sidebar as the phone's
-//! `MonthScreen` is a page of its Agenda: a month's grid, Monday first,
-//! today in a ring, the day picked filled and a dot under each day with a
+//! `MonthScreen` is a page of its Agenda: a month's grid from the first
+//! day of the week (obf-1376), today in a ring, the day picked filled and a dot under each day with a
 //! Reminder or a Routine due once a week or rarer
 //! ([`oldbrainfix_core::Routines::month_marks`]); the arrows beside the
 //! month's name go a month back and on. The day picked lists under it in
@@ -36,6 +36,9 @@ pub struct Shown {
     pub first: Day,
     pub picked: Day,
     pub today: Day,
+    /// The day the grid's weeks start on, 1 for Monday to 7 for Sunday
+    /// (obf-1376).
+    pub week_start: u32,
 }
 
 /// A day cell's side.
@@ -74,7 +77,8 @@ fn days_of(first: Day) -> i64 {
 }
 
 /// The month's name between the arrows to the month before and after,
-/// then the grid of its days under the weekdays' short names.
+/// then the grid of its days under the weekdays' short names, each week
+/// from `shown.week_start`.
 pub fn grid(
     ui: &mut Ui,
     t: &L10n,
@@ -106,8 +110,11 @@ pub fn grid(
             }
         });
     });
+    let week_start = shown.week_start;
     ui.horizontal(|ui| {
-        for weekday in 1..=7 {
+        for column in 0..7_u32 {
+            let weekday =
+                (week_start.saturating_sub(1).saturating_add(column) % 7).saturating_add(1);
             let (rect, _) = ui.allocate_exact_size(egui::vec2(CELL, 20.0), Sense::hover());
             ui.painter().text(
                 rect.center(),
@@ -118,7 +125,9 @@ pub fn grid(
             );
         }
     });
-    let lead = i64::from(first.weekday()).saturating_sub(1);
+    let lead = i64::from(first.weekday())
+        .saturating_sub(i64::from(week_start))
+        .rem_euclid(7);
     let length = days_of(first);
     let weeks = lead.saturating_add(length).saturating_add(6) / 7;
     for week in 0..weeks {

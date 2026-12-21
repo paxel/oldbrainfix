@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/src/app.dart';
+import 'package:oldbrainfix/src/dates.dart';
 import 'package:oldbrainfix/src/tally_form_screen.dart';
 import 'package:oldbrainfix/src/tally_view.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
@@ -17,7 +18,7 @@ void main() {
   late Notes notes;
   late Tallies tallies;
   // 09:00 on Thursday, 18 June 2026: the week began on Sunday 14 June in
-  // English, on Monday 15 June elsewhere.
+  // the US, the tests' region, on Monday 15 June in Germany (obf-1376).
   var now = DateTime(2026, 6, 18, 9);
 
   setUp(() {
@@ -28,7 +29,10 @@ void main() {
     notes = Notes(store);
     tallies = Tallies(store);
   });
-  tearDown(() => store.close());
+  tearDown(() {
+    shownFirstDay = FirstDay.region;
+    store.close();
+  });
 
   Finder key(String value) => find.byKey(ValueKey(value));
 
@@ -136,6 +140,45 @@ void main() {
       find.text('This week 0 · this month 0 · this year 0'),
       findsOneWidget,
     );
+  });
+
+  group('the week counted starts on the first day of the week (obf-1376)', () {
+    /// "Kitchen" ticked on Saturday the 13th and Sunday the 14th, the
+    /// phone in [region]; its card's counts as they show with [week]
+    /// of them this week.
+    Future<Finder> counts(WidgetTester tester, String region, int week) async {
+      final id = checkTally('Kitchen', [
+        DateTime(2026, 6, 13, 12),
+        DateTime(2026, 6, 14, 12),
+      ]);
+      tester.platformDispatcher.localeTestValue = Locale('en', region);
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+      await startAtNotes(tester);
+      await reveal(tester, key('tally-chart-$id'));
+      return find.descendant(
+        of: key('tally-chart-$id'),
+        matching: find.text('This week $week · this month 2 · this year 2'),
+      );
+    }
+
+    testWidgets('as the region: from Monday the 15th in Germany', (
+      tester,
+    ) async {
+      expect(await counts(tester, 'DE', 0), findsOneWidget);
+    });
+
+    testWidgets('as the region: from Sunday the 14th in the US', (
+      tester,
+    ) async {
+      expect(await counts(tester, 'US', 1), findsOneWidget);
+    });
+
+    testWidgets('as chosen: from Saturday the 13th, in Germany too', (
+      tester,
+    ) async {
+      store.firstDay = FirstDay.saturday;
+      expect(await counts(tester, 'DE', 2), findsOneWidget);
+    });
   });
 
   testWidgets('"Met with someone…" on the New Tally page makes a Person of '

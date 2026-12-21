@@ -1147,6 +1147,13 @@ Future<AppLocalizations> _start(
     ..padding = padding
     ..viewPadding = padding;
   tester.platformDispatcher.localesTestValue = [Locale(language)];
+  // The region a reader of the language lives in: the first day of the
+  // week (obf-1376) and the units follow it.
+  tester.platformDispatcher.localeTestValue = Locale(
+    language,
+    language == 'de' ? 'DE' : 'US',
+  );
+  addTearDown(tester.platformDispatcher.clearLocaleTestValue);
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearLocalesTestValue);
   addTearDown(store.close);

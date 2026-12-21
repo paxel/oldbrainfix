@@ -176,7 +176,7 @@ pub use pending::{
     AcceptedChanges, KeptEdit, PendingChange, PendingDraft, PendingEntry, PendingSet,
 };
 pub use people::{NoteAccess, PersonFilter, PersonTaken};
-pub use person_settings::{DateStyle, PersonSettings};
+pub use person_settings::{DateStyle, FirstDay, PersonSettings, first_day_of_region};
 pub use places::{
     AREA_ICON_GROUPS, AREA_ICONS, Area, MoveProgress, NotesGo, Places, STARTER_SET, StarterPlace,
     Stopping, Topic,

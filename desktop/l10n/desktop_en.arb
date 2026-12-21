@@ -400,6 +400,8 @@
   "@alarmSoundDetail": {"description": "In the desktop's Settings, under the alarm sound choice."},
   "unitSystemRegion": "As this computer's region: {system}",
   "@unitSystemRegion": {"description": "In the desktop's Settings: the unit choice that follows the region the system reports.", "placeholders": {"system": {"type": "String"}}},
+  "firstDayRegion": "As this computer's region: {day}",
+  "@firstDayRegion": {"description": "In the desktop's Settings: the first day of the week choice that follows the region the system reports, naming that region's first day, or the language's without a region (obf-1376).", "placeholders": {"day": {"type": "String"}}},
   "sessionPoolNoneDesk": "No Tallies yet. \"Make it a Tally\" in a Note's editor makes one.",
   "@sessionPoolNoneDesk": {"description": "The desktop's Session editor without any Tally to pick; a Tally is made in the Note editor there, not in a ⋮."},
   "sessionPoolOrderDesk": "Rolling goes through them from the top; the arrows change the order.",

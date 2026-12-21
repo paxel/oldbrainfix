@@ -34,6 +34,10 @@ abstract final class PersonSettingKeys {
   /// absent, null or any other value reads as [DateStyle.language].
   static const dateStyle = 'dateStyle';
 
+  /// The first day of the week (obf-1376): a [FirstDay]'s [FirstDay.wire];
+  /// absent, null or any other value reads as [FirstDay.region].
+  static const firstDay = 'firstDay';
+
   /// The person's own order of the Areas (#280): a JSON list of Area ids,
   /// first to last. Ids that are no Area here, repeats and anything not a
   /// string are skipped; absent, null or anything not a list reads as no
@@ -83,6 +87,68 @@ enum DateStyle {
     (style) => style != language && style.wire == value,
     orElse: () => language,
   );
+}
+
+/// The day weeks start on (obf-1376): as the region of the Device, or
+/// one the person chose.
+enum FirstDay {
+  /// As the region the Device reports, else as the app's language.
+  region(''),
+
+  monday('monday'),
+  sunday('sunday'),
+  saturday('saturday');
+
+  const FirstDay(this.wire);
+
+  /// Its value in the log; [region] is written as null.
+  final String wire;
+
+  /// The day it names, `DateTime.monday` to `DateTime.sunday`; null for
+  /// [region].
+  int? get weekday => switch (this) {
+    region => null,
+    monday => DateTime.monday,
+    sunday => DateTime.sunday,
+    saturday => DateTime.saturday,
+  };
+
+  /// The day [value] names; anything else, null included, reads as
+  /// [region].
+  static FirstDay of(String? value) => FirstDay.values.firstWhere(
+    (day) => day != region && day.wire == value,
+    orElse: () => region,
+  );
+}
+
+/// The regions whose weeks start on Sunday, as CLDR's week data has them
+/// (obf-1376).
+final _sundayRegions = {
+  ...('AG AS BD BR BS BT BW BZ CA CN CO DM DO ET GT GU HK HN ID IL IN JM '
+          'JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG '
+          'SV TH TT TW UM US VE VI WS YE ZA ZW')
+      .split(' '),
+};
+
+/// The regions whose weeks start on Saturday, as CLDR's week data has
+/// them (obf-1376).
+final _saturdayRegions = {
+  ...'AE AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY'.split(' '),
+};
+
+/// The day weeks start on in [region], an ISO country code in any case,
+/// `DateTime.monday` to `DateTime.sunday`, as CLDR's week data has it
+/// (obf-1376): Sunday or Saturday where it says so, Monday in every other
+/// region; null when [region] is no two ASCII letters, so the app's
+/// language decides.
+int? firstDayOfRegion(String? region) {
+  if (region == null || !RegExp(r'^[A-Za-z]{2}$').hasMatch(region)) {
+    return null;
+  }
+  final code = region.toUpperCase();
+  if (_sundayRegions.contains(code)) return DateTime.sunday;
+  if (_saturdayRegions.contains(code)) return DateTime.saturday;
+  return DateTime.monday;
 }
 
 /// The largest grammar the person may add, in UTF-8 bytes (obf-1037).
@@ -172,6 +238,31 @@ extension PersonSettings on Store {
       style == DateStyle.language ? null : style.wire,
     );
   }
+
+  /// The day weeks start on, on all of the user's own Devices
+  /// (obf-1376); never chosen, or a value no app writes, reads as
+  /// [FirstDay.region].
+  FirstDay get firstDay => FirstDay.of(
+    currentByOwn(PersonSettingKeys.entity, PersonSettingKeys.firstDay),
+  );
+
+  /// Chooses it for all of the user's own Devices; the same again writes
+  /// nothing.
+  set firstDay(FirstDay day) {
+    if (firstDay == day) return;
+    append(
+      PersonSettingKeys.entity,
+      PersonSettingKeys.firstDay,
+      day == FirstDay.region ? null : day.wire,
+    );
+  }
+
+  /// The day weeks start on, `DateTime.monday` to `DateTime.sunday`
+  /// (obf-1376): the one the person chose, else the one of [region], the
+  /// ISO country code the Device reports ([firstDayOfRegion]); null when
+  /// neither says, for the app's language to.
+  int? weekStart(String? region) =>
+      firstDay.weekday ?? firstDayOfRegion(region);
 
   /// The person's quiet days (obf-1044), as the user's own Devices wrote
   /// them, the newest entry of each Day winning. A Day or a value no app

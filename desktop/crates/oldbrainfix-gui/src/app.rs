@@ -116,13 +116,13 @@ use oldbrainfix_core::vcards::{self, PersonCards};
 use oldbrainfix_core::{
     AREA_ICON_GROUPS, AgendaRow, Alarms, Area, AreaAccess, AreaRole, Attachment, Blob, BoxState,
     Boxes, CaptureContext, CapturedDetail, CardTaken, Checklist, ChecklistAgendaRow, Checklists,
-    ClockTime, Coordinates, DateStyle, Day, DeviceSettings, Frog, Frogs, FrogsToday, Importance,
-    Invite, Line, ListOnAgenda, MissedSummary, Note, NoteHistory, Notes, NotesGo, Occurrence,
-    OpenOccurrence, OwnProfile, Person, PersonFilter, PersonSettings, Places, Profile, QuietHours,
-    Reappear, Routine, RoutineOccurrence, Routines, Search, Section, SessionPick, SessionSetup,
-    Sessions, ShoppingLine, ShoppingList, ShoppingLists, ShoppingOnAgenda, ShownBox, SnoozeLevel,
-    SpeechModelChoice, SpeechModelSource, Store, Tallies, TextSize, ThemeChoice, Topic,
-    TrashedSection, UnitSystem, bundle, extracted_text, markdown, text_boxes, text_format,
+    ClockTime, Coordinates, DateStyle, Day, DeviceSettings, FirstDay, Frog, Frogs, FrogsToday,
+    Importance, Invite, Line, ListOnAgenda, MissedSummary, Note, NoteHistory, Notes, NotesGo,
+    Occurrence, OpenOccurrence, OwnProfile, Person, PersonFilter, PersonSettings, Places, Profile,
+    QuietHours, Reappear, Routine, RoutineOccurrence, Routines, Search, Section, SessionPick,
+    SessionSetup, Sessions, ShoppingLine, ShoppingList, ShoppingLists, ShoppingOnAgenda, ShownBox,
+    SnoozeLevel, SpeechModelChoice, SpeechModelSource, Store, Tallies, TextSize, ThemeChoice,
+    Topic, TrashedSection, UnitSystem, bundle, extracted_text, markdown, text_boxes, text_format,
 };
 
 use crate::about_view;
@@ -2861,6 +2861,9 @@ enum Setting {
     /// How dates are written: the person's, on all of their own Devices
     /// (obf-1328).
     DateStyle(DateStyle),
+    /// The first day of the week: the person's, on all of their own
+    /// Devices (obf-1376).
+    FirstDay(FirstDay),
     /// Whether the quick note shows the three Nudge buttons (#142).
     QuickNoteNudgeButtons(bool),
     /// The main switch "AI (experimental)" (#334).
@@ -4419,6 +4422,13 @@ impl App {
     /// The system this Device shows the known units of Tallies in.
     fn unit_system(&self) -> oldbrainfix_core::Result<UnitSystem> {
         DeviceSettings::new(&self.store).unit_system(self.region.as_deref())
+    }
+
+    /// The day weeks start on, 1 for Monday to 7 for Sunday: the
+    /// person's First day of the week, else the system's region's, else
+    /// the language's (obf-1376).
+    fn week_start(&self) -> oldbrainfix_core::Result<u32> {
+        history_view::week_start(&self.store, &self.t, self.region.as_deref())
     }
 
     /// Shows days on `wall` instead of the system's local time.
@@ -10691,7 +10701,7 @@ impl App {
             return Ok(None);
         };
         let note = routines.note(&routine)?;
-        let week_start = history_view::week_start(&self.t);
+        let week_start = self.week_start()?;
         Ok(Some(HistoryShown {
             title: all_routines_view::routine_name(&self.t, note.as_ref()),
             schedule: schedule_text(&self.t, &routine.schedule),
@@ -10976,7 +10986,7 @@ impl App {
                 store,
                 &p.note.id,
                 &self.tally_whose,
-                (self.unit_system()?, history_view::week_start(&self.t)),
+                (self.unit_system()?, self.week_start()?),
                 &*self.wall,
             )?,
             _ => Parts::default(),
@@ -11040,7 +11050,7 @@ impl App {
                 store,
                 &p.note.id,
                 self.tally_whose.get(&p.note.id),
-                (self.unit_system()?, history_view::week_start(&self.t)),
+                (self.unit_system()?, self.week_start()?),
                 &*self.wall,
             )?,
             _ => None,
@@ -11057,11 +11067,9 @@ impl App {
         };
         // Those of the Note shown alone, none of the cards' (obf-1237).
         let relations = match &detail {
-            Some((p, _)) if !p.note.is_trashed() => relations_view::read(
-                store,
-                &p.note.id,
-                (&*self.wall, history_view::week_start(&self.t)),
-            )?,
+            Some((p, _)) if !p.note.is_trashed() => {
+                relations_view::read(store, &p.note.id, (&*self.wall, self.week_start()?))?
+            }
             _ => Vec::new(),
         };
         let (checklist, makes_checklist) = match &detail {
@@ -16865,6 +16873,7 @@ impl App {
                 self.view.date_style = style;
                 crate::dates::set_style(style);
             }
+            Setting::FirstDay(day) => PersonSettings::new(&self.store).set_first_day(day)?,
             Setting::QuickNoteNudgeButtons(on) => settings.set_quick_note_nudge_buttons_on(on)?,
             Setting::AiOn(on) => {
                 self.store.set_ai_on(on)?;
@@ -26784,6 +26793,7 @@ impl App {
                 first,
                 picked,
                 today,
+                week_start: self.week_start()?,
             },
             marked: marks.into_keys().collect(),
             rows,
@@ -28277,6 +28287,11 @@ impl App {
         let speech = self.speech.as_ref();
         let units = settings.chosen_unit_system().ok().flatten();
         let region_units = oldbrainfix_core::tally_units::system_for_region(self.region.as_deref());
+        // The person's first day of the week and the region's (obf-1376).
+        let first_day = PersonSettings::new(&self.store)
+            .first_day()
+            .unwrap_or_default();
+        let region_day = history_view::region_week_start(&t, self.region.as_deref());
         let streaks = settings.streaks_on().unwrap_or(true);
         let hides_checked = settings.agenda_hides_checked().unwrap_or(false);
         let trashes_done = PersonSettings::new(&self.store)
@@ -28779,6 +28794,46 @@ impl App {
                     }
                 });
                 spotlight::anchor(ui, "settings-date-style", card.rect);
+            }
+            // The first day of the week, the person's on all of their
+            // Devices (obf-1376), right under the date format.
+            let day_name = |weekday: u32| match weekday {
+                7 => t.first_day_sunday(),
+                6 => t.first_day_saturday(),
+                _ => t.first_day_monday(),
+            };
+            let region_day = t.first_day_region(day_name(region_day));
+            let [week] = finder.piece(
+                (SettingsGroup::Look, "first-day", t.first_day()),
+                Some(t.first_day()),
+                [&[
+                    t.first_day(),
+                    t.first_day_detail(),
+                    &region_day,
+                    t.first_day_monday(),
+                    t.first_day_sunday(),
+                    t.first_day_saturday(),
+                ]],
+            );
+            if week {
+                found = true;
+                embossed(ui, tones, false, None, |ui| {
+                    heading(ui, t.first_day(), "first-day");
+                    ui.label(RichText::new(t.first_day_detail()).small().color(weak));
+                    let options = FirstDay::ALL.map(|day| {
+                        let name = match day {
+                            FirstDay::Region => region_day.clone(),
+                            FirstDay::Monday => t.first_day_monday().to_string(),
+                            FirstDay::Sunday => t.first_day_sunday().to_string(),
+                            FirstDay::Saturday => t.first_day_saturday().to_string(),
+                        };
+                        (day, name)
+                    });
+                    let mut chosen = first_day;
+                    if radio_column(ui, &mut chosen, options) && chosen != first_day {
+                        actions.push(Action::Setting(Setting::FirstDay(chosen)));
+                    }
+                });
             }
             let shows = finder.rows(
                 (SettingsGroup::Agenda, "agenda", t.settings_agenda()),
@@ -30282,7 +30337,8 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
     // The Dashboard's Favourites (obf-1278) and the People page
     // (obf-1280) are always compact.
     let compact = compact || always_compact(&ask.selection);
-    let glances = card_glance::read(store, &ask.t, &*ask.wall, units, &listed)?;
+    let week_start = history_view::week_start(store, &ask.t, ask.region.as_deref())?;
+    let glances = card_glance::read(store, &ask.t, &*ask.wall, (units, week_start), &listed)?;
     // The Tallies on a detailed card, with their chart and entries
     // (#190).
     let mut card_tallies = HashMap::new();
@@ -30291,7 +30347,7 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
             continue;
         }
         let whose = ask.tally_whose.get(id);
-        let counted = (units, history_view::week_start(&ask.t));
+        let counted = (units, week_start);
         if let Some(shown) = tally_view::read(store, id, whose, counted, &*ask.wall)? {
             card_tallies.insert(id.clone(), shown);
         }
@@ -30313,7 +30369,7 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
             let (own, rest) = today.into_iter().partition(|o| o.session.note_id() == *id);
             today = rest;
             let wall: &oldbrainfix_core::WallClock = &*ask.wall;
-            let shown = (units, wall);
+            let shown = (units, wall, week_start);
             let card = SessionCardShown::read(store, &ask.t, &setup, own, shown)?;
             card_sessions.insert(id.clone(), card);
         }
@@ -30343,7 +30399,7 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
                     &ask.t,
                     id,
                     &ask.tally_whose,
-                    (units, history_view::week_start(&ask.t)),
+                    (units, week_start),
                     &*ask.wall,
                 )?,
                 false => Vec::new(),

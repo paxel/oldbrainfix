@@ -3248,6 +3248,42 @@ abstract class AppLocalizations {
   /// **'As the language'**
   String get dateStyleLanguage;
 
+  /// Settings, under Look, below Date format: the day weeks start on wherever weeks are counted and in the Month calendar, on all of the person's Devices (obf-1376).
+  ///
+  /// In en, this message translates to:
+  /// **'First day of the week'**
+  String get firstDay;
+
+  /// Under First day of the week in the Settings (obf-1376).
+  ///
+  /// In en, this message translates to:
+  /// **'The day weeks begin on, on all your Devices.'**
+  String get firstDayDetail;
+
+  /// The first day of the week choice that follows the region the phone reports, naming that region's first day, or the language's without a region (obf-1376).
+  ///
+  /// In en, this message translates to:
+  /// **'As the phone\'s region: {day}'**
+  String firstDayRegion(String day);
+
+  /// A choice of First day of the week, and the day named in firstDayRegion (obf-1376).
+  ///
+  /// In en, this message translates to:
+  /// **'Monday'**
+  String get firstDayMonday;
+
+  /// A choice of First day of the week, and the day named in firstDayRegion (obf-1376).
+  ///
+  /// In en, this message translates to:
+  /// **'Sunday'**
+  String get firstDaySunday;
+
+  /// A choice of First day of the week, and the day named in firstDayRegion (obf-1376).
+  ///
+  /// In en, this message translates to:
+  /// **'Saturday'**
+  String get firstDaySaturday;
+
   /// No description provided for @themeSystem.
   ///
   /// In en, this message translates to:

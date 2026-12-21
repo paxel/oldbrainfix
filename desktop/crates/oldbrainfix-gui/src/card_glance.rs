@@ -8,7 +8,6 @@ use oldbrainfix_core::{
     Day, Occurrence, Result, Routines, Sessions, Store, Tallies, TallyField, UnitSystem, WallClock,
 };
 
-use crate::history_view;
 use crate::l10n::L10n;
 use crate::schedule_text::{day_text, occurrence_time};
 use crate::tally_view::{self, CheckSummary, decimal_sign, shown_value, typed_value};
@@ -23,12 +22,13 @@ use crate::tally_view::{self, CheckSummary, decimal_sign, shown_value, typed_val
 /// (#190); else of a Session Note (#191) the next run of any of its
 /// Routines neither Done nor skipped and how many runs of all of them
 /// were Done and skipped this week (#269), or without a Routine how many
-/// it picks.
+/// it picks; weeks from `week_start`, 1 for Monday to 7 for Sunday
+/// (obf-1376).
 pub fn read(
     store: &Store,
     t: &L10n,
     wall: &WallClock,
-    system: UnitSystem,
+    (system, week_start): (UnitSystem, u32),
     listed: &[String],
 ) -> Result<HashMap<String, Vec<String>>> {
     let mut glances = HashMap::new();
@@ -63,13 +63,8 @@ pub fn read(
                 lines.push(field_line(t, (field, &times), total, system, decimal));
                 // A Check field's last tick and counts (obf-1203).
                 if field.check {
-                    let summary = CheckSummary::of(
-                        &tally,
-                        &field.id,
-                        &entries,
-                        (now, wall),
-                        history_view::week_start(t),
-                    );
+                    let summary =
+                        CheckSummary::of(&tally, &field.id, &entries, (now, wall), week_start);
                     lines.extend(summary.lines(t));
                 }
             }
@@ -85,7 +80,7 @@ pub fn read(
             let (mut done, mut skipped) = (0_i64, 0_i64);
             for run in &runs {
                 let routine = &run.routine;
-                let history = routines.history(routine, wall, history_view::week_start(t))?;
+                let history = routines.history(routine, wall, week_start)?;
                 done = done.saturating_add(history.this_week.done as i64);
                 skipped = skipped.saturating_add(history.this_week.skipped as i64);
                 // The Routine's own Occurrences, those Tomorrow added

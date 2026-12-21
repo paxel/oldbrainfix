@@ -14,6 +14,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Longer Snooze choices in the Settings, up to 8 h, so a Routine put off until evening needs no snooze every hour. ([obf-1339](https://github.com/paxel/oldbrainfix/issues/675))
 - Mails forwarded to your own IMAP or POP3 mailbox become Notes in the Area Mail, fetched in the background and by Fetch now. ([obf-1323](https://github.com/paxel/oldbrainfix/issues/654), [obf-1372](https://github.com/paxel/oldbrainfix/issues/708))
 - A Section's ⋮ in the Note editor deletes it to the trash, restorable for 30 days; a merged Note's also offers Undo Merge. ([obf-1349](https://github.com/paxel/oldbrainfix/issues/685))
+- Settings ▸ Look has First day of the week, the region's by default, for This week, Routine and Session weeks and the Month calendar. ([obf-1376](https://github.com/paxel/oldbrainfix/issues/712))
 
 ### Changed
 

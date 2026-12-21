@@ -207,6 +207,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late bool _hidesChecked = widget.store.agendaHidesChecked;
   late bool _trashesDone = widget.store.trashesDoneReminder;
   late DateStyle _dateStyle = widget.store.dateStyle;
+  late FirstDay _firstDay = widget.store.firstDay;
   late bool _advanced = widget.store.advanced;
   late bool _twoRows = widget.store.twoRowEditorOn;
   late bool _askOn = widget.store.askOn;
@@ -236,6 +237,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     widget.store.dateStyle = style;
     shownDateStyle = style;
     setState(() => _dateStyle = style);
+    widget.onThemeChanged?.call();
+  }
+
+  /// Chooses the first day of the week on all of the person's Devices
+  /// (obf-1376); the screens built from now on count weeks from it.
+  void _setFirstDay(FirstDay day) {
+    widget.store.firstDay = day;
+    shownFirstDay = day;
+    setState(() => _firstDay = day);
     widget.onThemeChanged?.call();
   }
 
@@ -405,6 +415,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       UnitSystem.metric => t.unitSystemMetricName,
       UnitSystem.imperial => t.unitSystemImperialName,
     });
+    String dayName(int weekday) => switch (weekday) {
+      DateTime.sunday => t.firstDaySunday,
+      DateTime.saturday => t.firstDaySaturday,
+      _ => t.firstDayMonday,
+    };
+    final regionDay = t.firstDayRegion(dayName(regionWeekStart(context)));
     final soundDetail = _sound == null ? t.alarmSoundOwn : t.alarmSoundChosen;
     final typed = _search.text.trim();
     // Every section, in the order its group's page shows it, with the
@@ -518,6 +534,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ],
                         onChanged: _setDateStyle,
                       ),
+                    ),
+                  ),
+                ),
+                SettingsRow(
+                  words: [
+                    t.firstDay,
+                    t.firstDayDetail,
+                    regionDay,
+                    t.firstDayMonday,
+                    t.firstDaySunday,
+                    t.firstDaySaturday,
+                  ],
+                  child: ControlBelow(
+                    leading: const Icon(Icons.view_week_outlined),
+                    title: Text(t.firstDay),
+                    subtitle: Text(t.firstDayDetail),
+                    control: ChoiceChips<FirstDay>(
+                      key: const ValueKey('firstDay'),
+                      value: _firstDay,
+                      options: [
+                        for (final day in FirstDay.values)
+                          RadioOption(
+                            key: ValueKey('firstDay-${day.name}'),
+                            value: day,
+                            title: Text(switch (day) {
+                              FirstDay.region => regionDay,
+                              FirstDay.monday => t.firstDayMonday,
+                              FirstDay.sunday => t.firstDaySunday,
+                              FirstDay.saturday => t.firstDaySaturday,
+                            }),
+                          ),
+                      ],
+                      onChanged: _setFirstDay,
                     ),
                   ),
                 ),

@@ -88,6 +88,68 @@ void main() {
     });
   });
 
+  group('the first day of the week (obf-1376)', () {
+    test('as the region until chosen; the same again writes nothing', () {
+      expect(ann.firstDay, FirstDay.region);
+      ann.firstDay = FirstDay.saturday;
+      expect(ann.firstDay, FirstDay.saturday);
+      expect(
+        ann.current(PersonSettingKeys.entity, PersonSettingKeys.firstDay),
+        'saturday',
+      );
+      final written = ann.allEntries().length;
+      ann.firstDay = FirstDay.saturday;
+      expect(ann.allEntries().length, written);
+      ann.firstDay = FirstDay.region;
+      expect(
+        ann.current(PersonSettingKeys.entity, PersonSettingKeys.firstDay),
+        isNull,
+      );
+    });
+
+    test('a value no app writes reads as the region', () {
+      ann.append(PersonSettingKeys.entity, PersonSettingKeys.firstDay, 'Mon');
+      expect(ann.firstDay, FirstDay.region);
+    });
+
+    test("it travels between one's own Devices", () {
+      final desk = device(clock, 'Ann at the desk');
+      exchange(desk, ann);
+      ann.firstDay = FirstDay.sunday;
+      exchange(desk, ann);
+      expect(desk.firstDay, FirstDay.sunday);
+    });
+
+    test('the week starts as chosen, else as the region, else unknown', () {
+      expect(ann.weekStart('DE'), DateTime.monday);
+      expect(ann.weekStart('us'), DateTime.sunday);
+      expect(ann.weekStart(null), isNull);
+      ann.firstDay = FirstDay.saturday;
+      expect(ann.weekStart('DE'), DateTime.saturday);
+      expect(ann.weekStart(null), DateTime.saturday);
+      ann.firstDay = FirstDay.monday;
+      expect(ann.weekStart('US'), DateTime.monday);
+    });
+
+    test("each region's first day, as CLDR's week data has it", () {
+      for (final region in ['US', 'CA', 'JP', 'BR', 'MX', 'IL', 'IN', 'ZA']) {
+        expect(firstDayOfRegion(region), DateTime.sunday, reason: region);
+      }
+      for (final region in ['AE', 'EG', 'IR', 'QA']) {
+        expect(firstDayOfRegion(region), DateTime.saturday, reason: region);
+      }
+      for (final region in ['DE', 'GB', 'AU', 'FR', 'NZ', 'CH', 'ZZ']) {
+        expect(firstDayOfRegion(region), DateTime.monday, reason: region);
+      }
+      // In any case; no region, or none of two letters, leaves it open.
+      expect(firstDayOfRegion('us'), DateTime.sunday);
+      expect(firstDayOfRegion('Eg'), DateTime.saturday);
+      for (final region in [null, '', 'U', 'USA', '419', 'U1', 'ÜS']) {
+        expect(firstDayOfRegion(region), isNull, reason: region);
+      }
+    });
+  });
+
   group('Simple or Advanced', () {
     test('Advanced until Simple is chosen; the same again writes nothing', () {
       expect(ann.advanced, isTrue);
@@ -371,6 +433,19 @@ void main() {
       );
       ann.applyEntries([forged], verifiedDevice: ben.deviceId);
       expect(ann.advanced, isTrue);
+    });
+
+    test("a first day another person's Device wrote counts for nothing", () {
+      exchange(ben, ann);
+      final forged = ben.append(
+        PersonSettingKeys.entity,
+        PersonSettingKeys.firstDay,
+        FirstDay.saturday.wire,
+      );
+      ann.applyEntries([forged], verifiedDevice: ben.deviceId);
+      expect(ann.allEntries().map((e) => e.id), contains(forged.id));
+      expect(ann.firstDay, FirstDay.region);
+      expect(ann.weekStart('DE'), DateTime.monday);
     });
 
     test("what another person's Device wrote counts for nothing", () {

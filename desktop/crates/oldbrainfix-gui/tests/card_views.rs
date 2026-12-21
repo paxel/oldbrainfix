@@ -302,6 +302,9 @@ fn a_detailed_session_shows_its_pool_todays_picks_of_each_routine_and_four_weeks
     let today = Day::new(2026, 10, 26);
     let morning = sessions.spawn(&sport, &daily_at(today, 7)?, &pool, 1, SessionRule::Rolling)?;
     oldbrainfix_core::Routines::new(&store).spawn(&sport, &daily_at(today, 18)?)?;
+    // Weeks from Sunday whatever this computer's region (obf-1376).
+    oldbrainfix_core::PersonSettings::new(&store)
+        .set_first_day(oldbrainfix_core::FirstDay::Sunday)?;
     let mut harness = window(&store);
 
     // Its name and description, then its pool and setup.

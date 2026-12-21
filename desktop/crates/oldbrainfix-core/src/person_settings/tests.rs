@@ -167,6 +167,100 @@ fn the_date_style_travels_between_own_devices() -> TestResult {
 }
 
 #[test]
+fn the_first_day_is_the_regions_until_chosen_and_the_same_again_writes_nothing() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let settings = PersonSettings::new(&ann);
+    assert_eq!(settings.first_day()?, FirstDay::Region);
+    settings.set_first_day(FirstDay::Saturday)?;
+    assert_eq!(settings.first_day()?, FirstDay::Saturday);
+    assert_eq!(
+        ann.current(keys::ENTITY, keys::FIRST_DAY)?.as_deref(),
+        Some("saturday")
+    );
+    let written = ann.all_entries()?.len();
+    settings.set_first_day(FirstDay::Saturday)?;
+    assert_eq!(ann.all_entries()?.len(), written);
+    settings.set_first_day(FirstDay::Region)?;
+    assert_eq!(ann.current(keys::ENTITY, keys::FIRST_DAY)?, None);
+    ann.append(keys::ENTITY, keys::FIRST_DAY, Some("Mon"), None)?;
+    assert_eq!(settings.first_day()?, FirstDay::Region);
+    Ok(())
+}
+
+#[test]
+fn the_first_day_travels_between_own_devices() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let desk = device(3, "Ann at the desk")?;
+    exchange(&desk, &ann, false)?;
+    remember(&ann, &desk, false)?;
+    remember(&desk, &ann, false)?;
+    PersonSettings::new(&ann).set_first_day(FirstDay::Sunday)?;
+    exchange(&desk, &ann, false)?;
+    assert_eq!(PersonSettings::new(&desk).first_day()?, FirstDay::Sunday);
+    Ok(())
+}
+
+#[test]
+fn the_week_starts_as_chosen_else_as_the_region_else_unknown() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let settings = PersonSettings::new(&ann);
+    assert_eq!(settings.week_start(Some("DE"))?, Some(1));
+    assert_eq!(settings.week_start(Some("us"))?, Some(7));
+    assert_eq!(settings.week_start(None)?, None);
+    settings.set_first_day(FirstDay::Saturday)?;
+    assert_eq!(settings.week_start(Some("DE"))?, Some(6));
+    assert_eq!(settings.week_start(None)?, Some(6));
+    settings.set_first_day(FirstDay::Monday)?;
+    assert_eq!(settings.week_start(Some("US"))?, Some(1));
+    Ok(())
+}
+
+#[test]
+fn each_regions_first_day_is_cldrs() {
+    for region in ["US", "CA", "JP", "BR", "MX", "IL", "IN", "ZA"] {
+        assert_eq!(first_day_of_region(Some(region)), Some(7), "{region}");
+    }
+    for region in ["AE", "EG", "IR", "QA"] {
+        assert_eq!(first_day_of_region(Some(region)), Some(6), "{region}");
+    }
+    for region in ["DE", "GB", "AU", "FR", "NZ", "CH", "ZZ"] {
+        assert_eq!(first_day_of_region(Some(region)), Some(1), "{region}");
+    }
+    // In any case; no region, or none of two letters, leaves it open.
+    assert_eq!(first_day_of_region(Some("us")), Some(7));
+    assert_eq!(first_day_of_region(Some("Eg")), Some(6));
+    for region in [
+        None,
+        Some(""),
+        Some("U"),
+        Some("USA"),
+        Some("419"),
+        Some("U1"),
+        Some("ÜS"),
+    ] {
+        assert_eq!(first_day_of_region(region), None, "{region:?}");
+    }
+}
+
+#[test]
+fn a_first_day_another_persons_device_wrote_counts_for_nothing() -> TestResult {
+    let (ann, ben, _) = household()?;
+    exchange(&ben, &ann, true)?;
+    let forged = ben.append(
+        keys::ENTITY,
+        keys::FIRST_DAY,
+        Some(FirstDay::Saturday.wire()),
+        None,
+    )?;
+    let mut report = ImportReport::default();
+    ann.apply_entries(&[forged.wire()], &[], Some(&ben.device_id()?), &mut report)?;
+    assert!(ann.all_entries()?.iter().any(|e| e.id() == forged.id()));
+    assert_eq!(PersonSettings::new(&ann).first_day()?, FirstDay::Region);
+    assert_eq!(PersonSettings::new(&ann).week_start(Some("DE"))?, Some(1));
+    Ok(())
+}
+
+#[test]
 fn it_never_reaches_another_person() -> TestResult {
     let (ann, ben, area) = household()?;
     PersonSettings::new(&ann).set_trashes_done_reminder(true)?;

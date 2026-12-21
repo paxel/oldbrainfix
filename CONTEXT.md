@@ -310,7 +310,7 @@ One row of an Entry across its Tally's number fields, such as 60 kg × 10 and th
 _Avoid_: round, repetition, multiplier
 
 **Check field**:
-A field of a Tally that is a box in each Entry, ticked once per Entry above its Sets; a tick counts as 1, so a bar shows how often it was done, such as one Tally per room for a cleaning Session. The Tally shows the day it was last ticked, "Last: 12 days ago", and how often it was ticked this calendar week, month and year, "This week 1 · this month 2 · this year 3", the week starting on the day the Device's language starts it: each Entry once, by the day it counts for, so one set to an earlier day counts on that day and one after today not yet (obf-1203). "Met with …" makes a Tally named after a person with one Check field, "Met", for noting when the user met them: it picks a Person, or makes one of the name typed where the Tally goes, the first offering the Area "People", and the Tally holds the Relation Met to it (obf-1244). A "Met with" Tally made before stays unlinked until Relate to… links it. German: Abhakfeld.
+A field of a Tally that is a box in each Entry, ticked once per Entry above its Sets; a tick counts as 1, so a bar shows how often it was done, such as one Tally per room for a cleaning Session. The Tally shows the day it was last ticked, "Last: 12 days ago", and how often it was ticked this calendar week, month and year, "This week 1 · this month 2 · this year 3", the week starting on the First day of the week, a setting of the person, by default the first day of the Device's region, else of its language (obf-1376): each Entry once, by the day it counts for, so one set to an earlier day counts on that day and one after today not yet (obf-1203). "Met with …" makes a Tally named after a person with one Check field, "Met", for noting when the user met them: it picks a Person, or makes one of the name typed where the Tally goes, the first offering the Area "People", and the Tally holds the Relation Met to it (obf-1244). A "Met with" Tally made before stays unlinked until Relate to… links it. German: Abhakfeld.
 _Avoid_: checkbox, Box (a Box is a ☐ in a text), Line
 
 **Session**:
@@ -368,7 +368,7 @@ _Avoid_: item, task, to-do, entry (that is a Tally's)
 ### People and devices
 
 **Device**:
-One installation of the app, on a phone or a desktop. Most settings belong to a Device and are never synced; the settings of the person, Simple or Advanced and "Move a Note to the Trash when its one-time Reminder is done", sync to the person's own Devices (ADRs 0040, 0041).
+One installation of the app, on a phone or a desktop. Most settings belong to a Device and are never synced; the settings of the person, Simple or Advanced, "Move a Note to the Trash when its one-time Reminder is done" and the First day of the week (obf-1376), sync to the person's own Devices (ADRs 0040, 0041).
 
 **Pairing**:
 Introducing two Devices, or a person, to each other in person or by code, which hands over the keys they need.

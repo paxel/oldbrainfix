@@ -2485,7 +2485,8 @@ There are three kinds, and an action takes the first that fits.
   editor of a new Routine whose Note is the text typed there, its New
   Session (only in Advanced) the editor of a new Session made the same
   way, and its Export writes one calendar file of all of them. **Month
-  calendar** (obf-1167) opens a month's grid, Monday first, today in a
+  calendar** (obf-1167) opens a month's grid, its weeks from the First
+  day of the week (obf-1376), today in a
   ring, a dot under each day with a Reminder, a Routine due once a week
   or rarer (`Routines.monthMarks`, on the desktop `month_marks`: more
   than 52 Occurrences in the 52 weeks from its start, COUNT and UNTIL
@@ -3185,6 +3186,14 @@ There are three kinds, and an action takes the first that fits.
   C28): on the phone and the desktop each section's rows sit on one
   card under its title, Look, Units and Complexity included; a search
   shows the card with only its matching rows.
+- **The First day of the week sits under Date format** (obf-1376), in
+  Look, like it a setting of the person on all of their own Devices.
+  Its choices: "As the phone's region: <day>", the default, naming the
+  first day of the region the phone reports as CLDR's week data has it
+  (Sunday in the US, Saturday in Egypt, Monday in Germany and most
+  regions), the language's without a region; Monday; Sunday; Saturday.
+  Every week counted starts on it: a Check field's "This week", a
+  Routine's Adherence, a Session's weeks and the Month calendar's grid.
 - **The phone's Tips card** (obf-1060, C3): the switch "Show tips", on
   by default and kept on this Device, and "Show tips again" under it.
   Off, no screen shows a Spotlight, a new one neither, and none is
@@ -4803,6 +4812,9 @@ There are three kinds, and an action takes the first that fits.
   text format dialog (obf-1285). An
   app link to a section opens its group's page over the Settings, at
   the section.
+- **The First day of the week is a card under Date format** (obf-1376),
+  as on the phone (Phone ▸ Settings), its default "As this computer's
+  region: <day>", the region the system reports.
 - **A group's page is a column of cards** (draft, #196): each card
   embossed as a Note's, its heading strong on top (This computer, Tips,
   Capture, Alarms, Nudges, Units, Agenda, History, Features, …), its settings

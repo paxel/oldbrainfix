@@ -654,9 +654,10 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
 
   @override
   Widget build(BuildContext context) {
-    // The person's date style (obf-1328), maybe synced from another of
-    // their Devices meanwhile.
+    // The person's date style (obf-1328) and first day of the week
+    // (obf-1376), maybe synced from another of their Devices meanwhile.
     shownDateStyle = widget.store.dateStyle;
+    shownFirstDay = widget.store.firstDay;
     return _app(context);
   }
 
@@ -853,6 +854,7 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
   /// fingers" (#224) and its text size (#326, obf-1019).
   void _themeChanged() => setState(() {
     shownDateStyle = widget.store.dateStyle;
+    shownFirstDay = widget.store.firstDay;
     _themeMode = themeModeOf(widget.store.themeChoice);
     _fatFingers = widget.store.fatFingers;
     _textSize = widget.store.textSize;
@@ -1123,10 +1125,12 @@ class _HomeState extends State<_Home> {
   /// time the app comes into view, not with every sync while it shows;
   /// the bar's activity icon shows every one (#225, obf-1326).
   void _syncing() {
-    // A sync may bring the person's date style from another of their
-    // Devices (obf-1328): the screens built from then on write it.
+    // A sync may bring the person's date style (obf-1328) and first day
+    // of the week (obf-1376) from another of their Devices: the screens
+    // built from then on show them.
     if (!widget.autoSync.syncing.value) {
       shownDateStyle = widget.store.dateStyle;
+      shownFirstDay = widget.store.firstDay;
     }
     if (!mounted || _syncingSaid || !widget.autoSync.syncing.value) return;
     if (!MediaQuery.accessibleNavigationOf(context)) return;

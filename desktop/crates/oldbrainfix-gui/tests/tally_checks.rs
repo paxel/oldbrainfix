@@ -106,7 +106,7 @@ fn a_check_field_shows_its_last_tick_and_its_counts_by_the_day_each_entry_counts
     let ticked = BTreeMap::from([(met.clone(), 1.0)]);
     let now = store.now();
     // Friday the 27th of February, the 28th of January and last year;
-    // the week began on Sunday the 1st of March.
+    // the week began on Monday the 2nd of March, as in Germany.
     for days in [3, 33, 400] {
         tallies.add(&note, &ticked, "", Some(now - Duration::days(days)))?;
     }

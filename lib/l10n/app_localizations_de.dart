@@ -2078,6 +2078,27 @@ class AppLocalizationsDe extends AppLocalizations {
   String get dateStyleLanguage => 'Wie die Sprache';
 
   @override
+  String get firstDay => 'Erster Tag der Woche';
+
+  @override
+  String get firstDayDetail =>
+      'Mit welchem Tag Wochen beginnen, auf allen deinen Geräten.';
+
+  @override
+  String firstDayRegion(String day) {
+    return 'Wie die Region des Telefons: $day';
+  }
+
+  @override
+  String get firstDayMonday => 'Montag';
+
+  @override
+  String get firstDaySunday => 'Sonntag';
+
+  @override
+  String get firstDaySaturday => 'Samstag';
+
+  @override
   String get themeSystem => 'Wie das System';
 
   @override

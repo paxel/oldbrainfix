@@ -4,6 +4,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import '../l10n/app_localizations.dart';
 import 'l10n.dart';
 import 'account_note_view.dart';
+import 'dates.dart';
 import 'login_view.dart';
 import 'person_note_view.dart';
 import 'routine_editor_screen.dart';
@@ -47,17 +48,15 @@ class CardGlances {
   });
 
   /// The glances as [context] shows them: in its language, weeks from the
-  /// day its locale starts them on.
-  factory CardGlances.inContext(BuildContext context, Store store) {
-    final first = MaterialLocalizations.of(context).firstDayOfWeekIndex;
-    return CardGlances(
-      store,
-      t: context.t,
-      locale: Localizations.localeOf(context).toString(),
-      decimal: decimalSign(context),
-      weekStart: first == 0 ? DateTime.sunday : first,
-    );
-  }
+  /// first day of the week (obf-1376).
+  factory CardGlances.inContext(BuildContext context, Store store) =>
+      CardGlances(
+        store,
+        t: context.t,
+        locale: Localizations.localeOf(context).toString(),
+        decimal: decimalSign(context),
+        weekStart: weekStartOf(context),
+      );
 
   late final _tallies = Tallies(store);
   late final _routines = Routines(store);

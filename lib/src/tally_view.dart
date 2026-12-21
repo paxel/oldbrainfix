@@ -135,13 +135,6 @@ List<String> tallyCheckLines(
   ];
 }
 
-/// The day weeks start on in [context]'s locale, `DateTime.monday` to
-/// `DateTime.sunday`.
-int weekStartOf(BuildContext context) {
-  final first = MaterialLocalizations.of(context).firstDayOfWeekIndex;
-  return first == 0 ? DateTime.sunday : first;
-}
-
 /// The setup of a Note's Tally in its editor (#190), nothing while the
 /// Note is no Tally: the Tally's own settings as badges (#264), the length
 /// of a bar of its charts and whether it counts in sets; then a row per
@@ -453,8 +446,8 @@ class _CardTallyState extends State<CardTally> {
   /// field id.
   Map<String, List<String>> _checks = const {};
 
-  /// The app's language and the day weeks start on, from the locale;
-  /// null until the card knows them.
+  /// The app's language and the day weeks start on (obf-1376); null
+  /// until the card knows them.
   AppLocalizations? _t;
   var _weekStart = DateTime.monday;
   late bool _removedOpen =
@@ -486,6 +479,8 @@ class _CardTallyState extends State<CardTally> {
   @override
   void didUpdateWidget(CardTally old) {
     super.didUpdateWidget(old);
+    // The first day of the week may have changed meanwhile (obf-1376).
+    _weekStart = weekStartOf(context);
     // An entry changes no Note, so this reads every time the card is
     // built anew.
     _load();

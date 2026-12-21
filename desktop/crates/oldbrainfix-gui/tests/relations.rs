@@ -408,6 +408,10 @@ fn a_person_shows_the_last_tick_and_counts_of_the_tally_that_met_it() -> TestRes
     let ticked = std::collections::BTreeMap::from([(field, 1.0)]);
     let at = DateTime::parse_from_rfc3339("2026-12-03T12:00:00Z")?.with_timezone(&Utc);
     tallies.add(&met, &ticked, "", Some(at))?;
+    // Weeks from Sunday whatever this computer's region (obf-1376): the
+    // 3rd lies in the week before.
+    oldbrainfix_core::PersonSettings::new(&store)
+        .set_first_day(oldbrainfix_core::FirstDay::Sunday)?;
     let harness = window(&store, &anna);
     assert!(says(&harness, "Related"));
     assert!(says(&harness, "Last: 3 days ago"));
