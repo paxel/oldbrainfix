@@ -527,7 +527,9 @@ fn a_routine_saved_from_the_note_dialog_in_unsorted_opens_the_next_note() -> Tes
         .last()
         .ok_or("Remind me…")?
         .click_accesskit();
-    harness.run();
+    // The store's clock moves a second per read, so "In an hour" may
+    // tick to its next minute and draw once more.
+    harness.run_steps(8);
     assert!(harness.state().routine_editor().is_some());
     // Not saved yet: the Note is still Unsorted and still open.
     assert_eq!(open_text(&harness)?.as_deref(), Some(MILK));
