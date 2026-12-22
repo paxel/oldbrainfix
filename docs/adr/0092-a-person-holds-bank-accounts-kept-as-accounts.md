@@ -67,3 +67,7 @@ A vCard stays as ADR 0077 has it: no bank account goes in or out. A Pack, a Sent
 
 - ADR 0072: the kinds the app makes are six, `oldbrainfix.holds` the sixth.
 - ADR 0078: an Account keeps an IBAN, a BIC, a holder and Mine; only Accounts that are Mine are listed and added up on the Finances page and in "All accounts"; an Account made without a currency may be given one once.
+
+## A payment card (obf-1379)
+
+Amended by obf-1379 (ADR 0093): beside the IBAN, BIC and holder an Account keeps a payment card. `read_note` hands out its `card` (the last four digits, whether they pass the Luhn check, the expiry and whether it passed, the name on it and whether it holds a code, never the number or the code), Search reads the last four digits of its number beside the IBAN, and the index's version goes to 6. No AI tool sets a card.

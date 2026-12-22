@@ -4293,6 +4293,7 @@ fn an_accounts_bank_details_are_read_and_its_iban_found_as_search_finds_it() -> 
         json!({
             "balance": "0.00",
             "bic": "COBADEFFXXX",
+            "card": null,
             "currency": null,
             "holder": "Anna Weber",
             "iban": "DE89370400440532013000",
@@ -4418,6 +4419,34 @@ fn an_ai_task_never_sets_mine_of_an_account_there_is() -> TestResult {
     ] {
         let drafted = store.drafting(&task, || store.append(id, keys::MINE, value, None));
         assert!(drafted.is_err(), "{id} {value:?}");
+    }
+    Ok(())
+}
+
+#[test]
+fn the_ai_port_never_hands_out_a_cards_number_or_code_not_even_with_secrets() -> TestResult {
+    use crate::account_notes::{AccountNotes, CardDetails};
+    let store = store();
+    let visa = AccountNotes::new(&store).add_card(
+        "Visa",
+        "EUR",
+        &CardDetails {
+            number: Some("4111 1111 1111 1111".into()),
+            expiry: Some("05/27".into()),
+            name_on_card: Some("ADA LOVELACE".into()),
+            code: Some("8642".into()),
+        },
+    )?;
+    let task = store.open_ai_task()?;
+    for args in [json!({"id": visa}), json!({"id": visa, "secrets": true})] {
+        let out = call(&store, &task, "read_note", &args)?;
+        let text = text_of(&out)?;
+        for leak in ["4111111111111111", "4111 1111", "8642"] {
+            assert!(!text.contains(leak), "{args} {leak}");
+        }
+        let read = json_of(&out)?;
+        assert_eq!(read["account"]["card"]["last4"], "1111");
+        assert_eq!(read["account"]["card"]["hasCode"], true);
     }
     Ok(())
 }

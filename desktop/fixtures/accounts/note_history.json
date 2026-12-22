@@ -214,6 +214,56 @@
           "mayUse": false
         }
       ]
+    },
+    {
+      "id": "note:0000000000000000000000000000001e",
+      "history": [
+        {
+          "at": "2026-01-01T10:03:06.000Z",
+          "entity": "note:0000000000000000000000000000001e",
+          "kind": "kind",
+          "before": null,
+          "after": "account",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:03:02.000Z",
+          "entity": "note:0000000000000000000000000000001e",
+          "kind": "captured",
+          "before": null,
+          "after": "Visa",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000020",
+      "history": [
+        {
+          "at": "2026-01-01T10:03:18.000Z",
+          "entity": "note:00000000000000000000000000000020",
+          "kind": "kind",
+          "before": null,
+          "after": "account",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:03:14.000Z",
+          "entity": "note:00000000000000000000000000000020",
+          "kind": "captured",
+          "before": null,
+          "after": "•••• 1881",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
     }
   ]
 }

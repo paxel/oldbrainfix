@@ -4651,6 +4651,239 @@ fn accounts_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
             "ibans": iban_reads,
         })
     };
+    // Payment cards kept in an Account (obf-1379, ADR 0093): the number,
+    // expiry, name on the card and code, the number masked, checked by
+    // Luhn and found by its last four digits only.
+    let card = {
+        use oldbrainfix_core::account_notes::{CardDetails, cards};
+        let details = |number: Option<&str>,
+                       expiry: Option<&str>,
+                       name_on_card: Option<&str>,
+                       code: Option<&str>| CardDetails {
+            number: number.map(str::to_string),
+            expiry: expiry.map(str::to_string),
+            name_on_card: name_on_card.map(str::to_string),
+            code: code.map(str::to_string),
+        };
+        let mut refused: Vec<&str> = Vec::new();
+        let mut refuse = |what: &'static str, result: oldbrainfix_core::Result<()>| {
+            if result.is_err() {
+                refused.push(what);
+            }
+        };
+        let visa = accounts.add_card(
+            " Visa ",
+            "EUR",
+            &details(
+                Some("4111 1111 1111 1111"),
+                Some("05/27"),
+                Some(" ADA LOVELACE "),
+                Some(" 737 "),
+            ),
+        )?;
+        let nameless = accounts.add_card(
+            "",
+            "USD",
+            &details(Some("4012-8888-8888-1881"), None, None, None),
+        )?;
+        accounts.set_card(
+            &giro,
+            &details(
+                Some("5555 5555 5555 4444"),
+                Some("2025-12"),
+                Some("Ann"),
+                Some("8642"),
+            ),
+        )?;
+        accounts.set_card(
+            &visa,
+            &details(
+                Some("4111 1111 1111 1112"),
+                Some("5/2027"),
+                Some("ADA LOVELACE"),
+                None,
+            ),
+        )?;
+        refuse(
+            "nothing to name it by",
+            accounts
+                .add_card(" ", "EUR", &details(None, None, None, Some("123")))
+                .map(drop),
+        );
+        refuse(
+            "no currency code",
+            accounts
+                .add_card("Visa", "eur", &details(None, None, None, None))
+                .map(drop),
+        );
+        refuse(
+            "a number too short",
+            accounts.set_card(&giro, &details(Some("4111 1111 111"), None, None, None)),
+        );
+        refuse(
+            "a number with a letter",
+            accounts.set_card(
+                &giro,
+                &details(Some("4111 1111 1111 111O"), None, None, None),
+            ),
+        );
+        refuse(
+            "a month 13",
+            accounts.set_card(&giro, &details(None, Some("13/27"), None, None)),
+        );
+        refuse(
+            "a name of two lines",
+            accounts.set_card(&giro, &details(None, None, Some("Ann\nB"), None)),
+        );
+        refuse(
+            "a code of two lines",
+            accounts.set_card(&giro, &details(None, None, None, Some("1\n2"))),
+        );
+        refuse(
+            "no Account",
+            accounts.set_card(
+                &plain,
+                &details(Some("4111 1111 1111 1111"), None, None, None),
+            ),
+        );
+        // Values as no app writes them.
+        store.append(&yen, keys::CARD_NUMBER, Some(" 4111 1111 1111 1111 "), None)?;
+        store.append(&dinar, keys::CARD_NUMBER, Some("4111"), None)?;
+        store.append(&dinar, keys::CARD_EXPIRY, Some("2027-13"), None)?;
+        store.append(&old, keys::CARD_EXPIRY, Some(" 2027-05 "), None)?;
+        store.append(&plain, keys::CARD_NUMBER, Some("4111111111111111"), None)?;
+        let mut read = serde_json::Map::new();
+        for id in all.iter().copied().chain([&visa, &nameless]) {
+            let value = match accounts.by_note(id)? {
+                None => Value::Null,
+                Some(a) => {
+                    let card = match &a.card {
+                        None => Value::Null,
+                        Some(c) => {
+                            let expired: Vec<bool> =
+                                [day(2026, 3, 1), day(2027, 5, 31), day(2027, 6, 1)]
+                                    .into_iter()
+                                    .map(|d| c.is_expired(d))
+                                    .collect();
+                            json!({
+                                "number": c.number,
+                                "lastFour": c.last_four(),
+                                "masked": c.masked(),
+                                "luhnValid": c.luhn_valid(),
+                                "expiry": c.expiry,
+                                "expired": expired,
+                                "nameOnCard": c.name_on_card,
+                                "code": c.code,
+                            })
+                        }
+                    };
+                    json!({
+                        "text": notes.by_id(id)?.map(|n| n.text),
+                        "mine": a.is_mine,
+                        "mayChangeCard": accounts.may_change_card(id)?,
+                        "card": card,
+                    })
+                }
+            };
+            read.insert(id.clone(), value);
+        }
+        let mut search = serde_json::Map::new();
+        for query in [
+            "1112",
+            "4444",
+            "1881",
+            "1111",
+            "4111111111111112",
+            "4111 1111 1111 1112",
+            "\u{2022}\u{2022}\u{2022}\u{2022} 1881",
+            "737",
+            "8642",
+            "ADA LOVELACE",
+        ] {
+            let found: Vec<String> = Search::new(store)
+                .notes(query, None)?
+                .into_iter()
+                .map(|n| n.id)
+                .collect();
+            search.insert(query.into(), json!(found));
+        }
+        let numbers: Vec<Value> = [
+            "4111 1111 1111 1111",
+            "4111-1111-1111-1112",
+            "4012888888881881",
+            "5555 5555 5555 4444",
+            "3782 822463 10005",
+            "411111111111",
+            "4111111111111111111",
+            "4111 1111 111",
+            "41111111111111111111",
+            "4111 1111 1111 111O",
+            "\u{ff14}\u{ff11}\u{ff11}\u{ff11} 1111 1111 1111",
+            "\u{664}\u{661}\u{661}\u{661} 1111 1111 1111",
+            "4111\u{a0}1111\u{2003}1111\t1111",
+            "4111.1111.1111.1111",
+            "4111 1111 1111 1111 \u{1F600}",
+            "-",
+            "",
+        ]
+        .iter()
+        .map(|typed| {
+            let number = cards::number_of(typed);
+            json!({
+                "typed": typed,
+                "number": number,
+                "luhnValid": cards::is_luhn_valid(typed),
+                "lastFour": number.as_deref().map(cards::last_four),
+                "masked": number.as_deref().map(cards::masked),
+                "grouped": number.as_deref().map(cards::grouped),
+            })
+        })
+        .collect();
+        let expiries: Vec<Value> = [
+            "05/27",
+            " 5 / 27 ",
+            "5/2027",
+            "12/2030",
+            "2027-05",
+            " 2027-05 ",
+            "2027-5",
+            "13/27",
+            "00/27",
+            "2027-13",
+            "05/7",
+            "05/027",
+            "005/27",
+            "05-27",
+            "1/1/27",
+            "May 2027",
+            "\u{ff10}\u{ff15}/27",
+            "05/\u{1F600}",
+            "\u{1F600}27-05",
+            "",
+        ]
+        .iter()
+        .map(|typed| {
+            let expired: Vec<bool> = [day(2026, 12, 31), day(2027, 5, 31), day(2027, 6, 1)]
+                .into_iter()
+                .map(|d| cards::is_expired(typed, d))
+                .collect();
+            json!({
+                "typed": typed,
+                "expiry": cards::expiry_of(typed),
+                "shown": cards::shown_expiry(typed),
+                "expired": expired,
+            })
+        })
+        .collect();
+        json!({
+            "refused": refused,
+            "notes": read,
+            "accounts": accounts.accounts()?,
+            "search": search,
+            "numbers": numbers,
+            "expiries": expiries,
+        })
+    };
     Ok(json!({
         "steps": steps,
         "refused": refused,
@@ -4669,6 +4902,7 @@ fn accounts_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
         "decimals": decimals,
         "codeOf": code_of,
         "bank": bank,
+        "card": card,
     }))
 }
 
@@ -4700,6 +4934,7 @@ fn accounts_read_and_write_as_the_dart_core_has_them() -> TestResult {
         "decimals",
         "codeOf",
         "bank",
+        "card",
     ] {
         assert_eq!(ours[key], expected[key], "{key}");
     }

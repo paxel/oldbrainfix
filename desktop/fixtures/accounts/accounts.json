@@ -3217,5 +3217,492 @@
         "valid": false
       }
     ]
+  },
+  "card": {
+    "refused": [
+      "nothing to name it by",
+      "no currency code",
+      "a number too short",
+      "a number with a letter",
+      "a month 13",
+      "a name of two lines",
+      "a code of two lines",
+      "no Account"
+    ],
+    "notes": {
+      "note:00000000000000000000000000000001": {
+        "text": "Giro\nThe current account at the bank",
+        "mine": true,
+        "mayChangeCard": true,
+        "card": {
+          "number": "5555555555554444",
+          "lastFour": "4444",
+          "masked": "•••• 4444",
+          "luhnValid": true,
+          "expiry": "2025-12",
+          "expired": [
+            true,
+            true,
+            true
+          ],
+          "nameOnCard": "Ann",
+          "code": "8642"
+        }
+      },
+      "note:00000000000000000000000000000002": {
+        "text": "Tokyo trip",
+        "mine": true,
+        "mayChangeCard": true,
+        "card": {
+          "number": "4111111111111111",
+          "lastFour": "1111",
+          "masked": "•••• 1111",
+          "luhnValid": true,
+          "expiry": null,
+          "expired": [
+            false,
+            false,
+            false
+          ],
+          "nameOnCard": null,
+          "code": null
+        }
+      },
+      "note:00000000000000000000000000000003": {
+        "text": "Kuwait",
+        "mine": false,
+        "mayChangeCard": true,
+        "card": null
+      },
+      "note:00000000000000000000000000000004": {
+        "text": "Old book",
+        "mine": true,
+        "mayChangeCard": true,
+        "card": {
+          "number": null,
+          "lastFour": null,
+          "masked": null,
+          "luhnValid": false,
+          "expiry": "2027-05",
+          "expired": [
+            false,
+            false,
+            true
+          ],
+          "nameOnCard": null,
+          "code": null
+        }
+      },
+      "note:00000000000000000000000000000005": null,
+      "note:00000000000000000000000000000006": null,
+      "note:0000000000000000000000000000001e": {
+        "text": "Visa",
+        "mine": true,
+        "mayChangeCard": true,
+        "card": {
+          "number": "4111111111111112",
+          "lastFour": "1112",
+          "masked": "•••• 1112",
+          "luhnValid": false,
+          "expiry": "2027-05",
+          "expired": [
+            false,
+            false,
+            true
+          ],
+          "nameOnCard": "ADA LOVELACE",
+          "code": null
+        }
+      },
+      "note:00000000000000000000000000000020": {
+        "text": "•••• 1881",
+        "mine": true,
+        "mayChangeCard": true,
+        "card": {
+          "number": "4012888888881881",
+          "lastFour": "1881",
+          "masked": "•••• 1881",
+          "luhnValid": true,
+          "expiry": null,
+          "expired": [
+            false,
+            false,
+            false
+          ],
+          "nameOnCard": null,
+          "code": null
+        }
+      }
+    },
+    "accounts": [
+      "note:00000000000000000000000000000001",
+      "note:00000000000000000000000000000002",
+      "note:00000000000000000000000000000004",
+      "note:00000000000000000000000000000017",
+      "note:0000000000000000000000000000001e",
+      "note:00000000000000000000000000000020"
+    ],
+    "search": {
+      "1112": [
+        "note:0000000000000000000000000000001e"
+      ],
+      "4444": [
+        "note:00000000000000000000000000000001"
+      ],
+      "1881": [
+        "note:00000000000000000000000000000020"
+      ],
+      "1111": [
+        "note:00000000000000000000000000000002"
+      ],
+      "4111111111111112": [],
+      "4111 1111 1111 1112": [],
+      "•••• 1881": [
+        "note:00000000000000000000000000000020"
+      ],
+      "737": [],
+      "8642": [],
+      "ADA LOVELACE": []
+    },
+    "numbers": [
+      {
+        "typed": "4111 1111 1111 1111",
+        "number": "4111111111111111",
+        "luhnValid": true,
+        "lastFour": "1111",
+        "masked": "•••• 1111",
+        "grouped": "4111 1111 1111 1111"
+      },
+      {
+        "typed": "4111-1111-1111-1112",
+        "number": "4111111111111112",
+        "luhnValid": false,
+        "lastFour": "1112",
+        "masked": "•••• 1112",
+        "grouped": "4111 1111 1111 1112"
+      },
+      {
+        "typed": "4012888888881881",
+        "number": "4012888888881881",
+        "luhnValid": true,
+        "lastFour": "1881",
+        "masked": "•••• 1881",
+        "grouped": "4012 8888 8888 1881"
+      },
+      {
+        "typed": "5555 5555 5555 4444",
+        "number": "5555555555554444",
+        "luhnValid": true,
+        "lastFour": "4444",
+        "masked": "•••• 4444",
+        "grouped": "5555 5555 5555 4444"
+      },
+      {
+        "typed": "3782 822463 10005",
+        "number": "378282246310005",
+        "luhnValid": true,
+        "lastFour": "0005",
+        "masked": "•••• 0005",
+        "grouped": "3782 8224 6310 005"
+      },
+      {
+        "typed": "411111111111",
+        "number": "411111111111",
+        "luhnValid": false,
+        "lastFour": "1111",
+        "masked": "•••• 1111",
+        "grouped": "4111 1111 1111"
+      },
+      {
+        "typed": "4111111111111111111",
+        "number": "4111111111111111111",
+        "luhnValid": false,
+        "lastFour": "1111",
+        "masked": "•••• 1111",
+        "grouped": "4111 1111 1111 1111 111"
+      },
+      {
+        "typed": "4111 1111 111",
+        "number": null,
+        "luhnValid": false,
+        "lastFour": null,
+        "masked": null,
+        "grouped": null
+      },
+      {
+        "typed": "41111111111111111111",
+        "number": null,
+        "luhnValid": false,
+        "lastFour": null,
+        "masked": null,
+        "grouped": null
+      },
+      {
+        "typed": "4111 1111 1111 111O",
+        "number": null,
+        "luhnValid": false,
+        "lastFour": null,
+        "masked": null,
+        "grouped": null
+      },
+      {
+        "typed": "４１１１ 1111 1111 1111",
+        "number": null,
+        "luhnValid": false,
+        "lastFour": null,
+        "masked": null,
+        "grouped": null
+      },
+      {
+        "typed": "٤١١١ 1111 1111 1111",
+        "number": null,
+        "luhnValid": false,
+        "lastFour": null,
+        "masked": null,
+        "grouped": null
+      },
+      {
+        "typed": "4111 1111 1111\t1111",
+        "number": "4111111111111111",
+        "luhnValid": true,
+        "lastFour": "1111",
+        "masked": "•••• 1111",
+        "grouped": "4111 1111 1111 1111"
+      },
+      {
+        "typed": "4111.1111.1111.1111",
+        "number": null,
+        "luhnValid": false,
+        "lastFour": null,
+        "masked": null,
+        "grouped": null
+      },
+      {
+        "typed": "4111 1111 1111 1111 😀",
+        "number": null,
+        "luhnValid": false,
+        "lastFour": null,
+        "masked": null,
+        "grouped": null
+      },
+      {
+        "typed": "-",
+        "number": null,
+        "luhnValid": false,
+        "lastFour": null,
+        "masked": null,
+        "grouped": null
+      },
+      {
+        "typed": "",
+        "number": null,
+        "luhnValid": false,
+        "lastFour": null,
+        "masked": null,
+        "grouped": null
+      }
+    ],
+    "expiries": [
+      {
+        "typed": "05/27",
+        "expiry": "2027-05",
+        "shown": "05/27",
+        "expired": [
+          false,
+          false,
+          true
+        ]
+      },
+      {
+        "typed": " 5 / 27 ",
+        "expiry": "2027-05",
+        "shown": "05/27",
+        "expired": [
+          false,
+          false,
+          true
+        ]
+      },
+      {
+        "typed": "5/2027",
+        "expiry": "2027-05",
+        "shown": "05/27",
+        "expired": [
+          false,
+          false,
+          true
+        ]
+      },
+      {
+        "typed": "12/2030",
+        "expiry": "2030-12",
+        "shown": "12/30",
+        "expired": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "typed": "2027-05",
+        "expiry": "2027-05",
+        "shown": "05/27",
+        "expired": [
+          false,
+          false,
+          true
+        ]
+      },
+      {
+        "typed": " 2027-05 ",
+        "expiry": "2027-05",
+        "shown": "05/27",
+        "expired": [
+          false,
+          false,
+          true
+        ]
+      },
+      {
+        "typed": "2027-5",
+        "expiry": null,
+        "shown": "2027-5",
+        "expired": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "typed": "13/27",
+        "expiry": null,
+        "shown": "13/27",
+        "expired": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "typed": "00/27",
+        "expiry": null,
+        "shown": "00/27",
+        "expired": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "typed": "2027-13",
+        "expiry": null,
+        "shown": "2027-13",
+        "expired": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "typed": "05/7",
+        "expiry": null,
+        "shown": "05/7",
+        "expired": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "typed": "05/027",
+        "expiry": null,
+        "shown": "05/027",
+        "expired": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "typed": "005/27",
+        "expiry": null,
+        "shown": "005/27",
+        "expired": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "typed": "05-27",
+        "expiry": null,
+        "shown": "05-27",
+        "expired": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "typed": "1/1/27",
+        "expiry": null,
+        "shown": "1/1/27",
+        "expired": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "typed": "May 2027",
+        "expiry": null,
+        "shown": "May 2027",
+        "expired": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "typed": "０５/27",
+        "expiry": null,
+        "shown": "０５/27",
+        "expired": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "typed": "05/😀",
+        "expiry": null,
+        "shown": "05/😀",
+        "expired": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "typed": "😀27-05",
+        "expiry": null,
+        "shown": "😀27-05",
+        "expired": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "typed": "",
+        "expiry": null,
+        "shown": "",
+        "expired": [
+          false,
+          false,
+          false
+        ]
+      }
+    ]
   }
 }

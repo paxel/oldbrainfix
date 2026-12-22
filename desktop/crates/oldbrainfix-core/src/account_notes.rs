@@ -65,6 +65,25 @@ pub mod keys {
     /// The value of [`MINE`] of an Account that is not the person's own.
     pub const NOT_MINE: &str = "false";
 
+    /// The number of the payment card the Account keeps (obf-1379, ADR
+    /// 0093): its digits only, 12 to 19 of them
+    /// ([`super::cards::number_of`]); absent when none. A secret: shown
+    /// masked, never searched or given to the AI but for its last four
+    /// digits.
+    pub const CARD_NUMBER: &str = "account:card_number";
+
+    /// The month the card expires, `YYYY-MM`
+    /// ([`super::cards::expiry_of`]); absent when none.
+    pub const CARD_EXPIRY: &str = "account:card_expiry";
+
+    /// The name on the card, one line, trimmed; absent when none.
+    pub const CARD_NAME: &str = "account:card_name";
+
+    /// The card's security code, one line, trimmed; absent when none. A
+    /// secret as a Login's password is: never searched or given to the
+    /// AI.
+    pub const CARD_CODE: &str = "account:card_code";
+
     /// The built-in category "Transfer", the same in every language.
     pub const TRANSFER_CATEGORY: &str = "oldbrainfix.transfer";
 }
@@ -478,6 +497,245 @@ pub mod ibans {
     }
 }
 
+/// The payment cards of Accounts (obf-1379, ADR 0093), the Dart core's
+/// `AccountCards`: the number kept as digits, shown masked or in groups
+/// of four, checked by Luhn; the expiry kept as `YYYY-MM`.
+pub mod cards {
+    use crate::schedule::Day;
+
+    /// The fewest digits a card number holds.
+    pub const MIN_DIGITS: usize = 12;
+
+    /// The most digits a card number holds.
+    pub const MAX_DIGITS: usize = 19;
+
+    /// The dots before the last four digits of a masked number.
+    pub const DOTS: &str = "\u{2022}\u{2022}\u{2022}\u{2022}";
+
+    /// The number `typed` as [`super::keys::CARD_NUMBER`] keeps it:
+    /// without white space (`char::is_whitespace`) and `-`; `None` unless
+    /// what is left is [`MIN_DIGITS`] to [`MAX_DIGITS`] digits `0` to `9`.
+    pub fn number_of(typed: &str) -> Option<String> {
+        let mut out = String::new();
+        for c in typed.chars() {
+            if c.is_whitespace() || c == '-' {
+                continue;
+            }
+            if !c.is_ascii_digit() {
+                return None;
+            }
+            out.push(c);
+        }
+        (MIN_DIGITS..=MAX_DIGITS)
+            .contains(&out.len())
+            .then_some(out)
+    }
+
+    /// Whether `number`, as [`number_of`] keeps it, passes the Luhn
+    /// check: every second digit from the last one leftwards doubled, 9
+    /// taken off one over 9, all added up end in 0. False for no number.
+    pub fn is_luhn_valid(number: &str) -> bool {
+        let Some(digits) = number_of(number) else {
+            return false;
+        };
+        let mut sum: u32 = 0;
+        for (i, c) in digits.chars().rev().enumerate() {
+            let Some(mut d) = c.to_digit(10) else {
+                return false;
+            };
+            if !i.is_multiple_of(2) {
+                // At most 18, so nothing wraps.
+                d = d.wrapping_mul(2);
+                if d > 9 {
+                    d = d.wrapping_sub(9);
+                }
+            }
+            // At most 19 digits of at most 9 each.
+            sum = sum.wrapping_add(d);
+        }
+        sum.is_multiple_of(10)
+    }
+
+    /// The last four characters of `number`, as [`number_of`] keeps it;
+    /// all of a shorter one.
+    pub fn last_four(number: &str) -> String {
+        let chars: Vec<char> = number.chars().collect();
+        chars.iter().skip(chars.len().saturating_sub(4)).collect()
+    }
+
+    /// `number` as it shows until revealed: `•••• 4821`.
+    pub fn masked(number: &str) -> String {
+        format!("{DOTS} {}", last_four(number))
+    }
+
+    /// `number` in groups of four characters a space apart, the last one
+    /// shorter where it comes out so: `4111 1111 1111 1111`.
+    pub fn grouped(number: &str) -> String {
+        let chars: Vec<char> = number.chars().collect();
+        chars
+            .chunks(4)
+            .map(|group| group.iter().collect::<String>())
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    /// The expiry `typed` as [`super::keys::CARD_EXPIRY`] keeps it,
+    /// `YYYY-MM`: trimmed, `MM/YY` or `MM/YYYY`, the month of one or two
+    /// digits and spaces allowed around the `/`, a year of two digits in
+    /// 2000 to 2099, or `YYYY-MM`; digits `0` to `9` only, the month 1 to
+    /// 12. `None` for anything else.
+    pub fn expiry_of(typed: &str) -> Option<String> {
+        let text = typed.trim();
+        let chars: Vec<char> = text.chars().collect();
+        let (month, year) = if chars.len() == 7 && chars.get(4) == Some(&'-') {
+            let year: String = chars.iter().take(4).collect();
+            let month: String = chars.iter().skip(5).collect();
+            if !digits(&year) || !digits(&month) {
+                return None;
+            }
+            (month, year)
+        } else {
+            let parts: Vec<&str> = text.split('/').collect();
+            let [month, year] = parts.as_slice() else {
+                return None;
+            };
+            let (month, year) = (month.trim(), year.trim());
+            if !digits(month) || !digits(year) || month.len() > 2 {
+                return None;
+            }
+            let year = match year.len() {
+                2 => format!("20{year}"),
+                4 => year.to_string(),
+                _ => return None,
+            };
+            (month.to_string(), year)
+        };
+        let number: u32 = month.parse().ok()?;
+        if !(1..=12).contains(&number) {
+            return None;
+        }
+        Some(format!("{year}-{number:02}"))
+    }
+
+    /// `expiry` as the apps show it, `MM/YY`; as it is when
+    /// [`expiry_of`] reads no expiry in it.
+    pub fn shown_expiry(expiry: &str) -> String {
+        match expiry_of(expiry) {
+            Some(kept) => format!(
+                "{}/{}",
+                kept.get(5..).unwrap_or_default(),
+                kept.get(2..4).unwrap_or_default()
+            ),
+            None => expiry.to_string(),
+        }
+    }
+
+    /// Whether a card of the `expiry` has expired on `today`: it is valid
+    /// through the last day of its month. False for an `expiry`
+    /// [`expiry_of`] reads none in.
+    pub fn is_expired(expiry: &str, today: Day) -> bool {
+        let Some(kept) = expiry_of(expiry) else {
+            return false;
+        };
+        let year: Option<i64> = kept.get(..4).and_then(|y| y.parse().ok());
+        let month: Option<u32> = kept.get(5..).and_then(|m| m.parse().ok());
+        match (year, month) {
+            (Some(year), Some(month)) => (year, month) < (today.year, today.month),
+            _ => false,
+        }
+    }
+
+    /// Whether `text` is one or more digits `0` to `9`.
+    fn digits(text: &str) -> bool {
+        !text.is_empty() && text.chars().all(|c| c.is_ascii_digit())
+    }
+}
+
+/// The payment card an Account keeps (obf-1379, ADR 0093), each part
+/// `None` for none. `number` and `code` are secrets: the apps show them
+/// covered until tapped, and only [`AccountCard::last_four`] goes to
+/// Search and the AI.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AccountCard {
+    /// Its digits, [`cards::number_of`].
+    pub number: Option<String>,
+    /// `YYYY-MM`, [`cards::expiry_of`].
+    pub expiry: Option<String>,
+    /// The name on the card.
+    pub name_on_card: Option<String>,
+    /// The security code.
+    pub code: Option<String>,
+}
+
+impl AccountCard {
+    /// The last four digits of its number; `None` for none.
+    pub fn last_four(&self) -> Option<String> {
+        self.number.as_deref().map(cards::last_four)
+    }
+
+    /// Its number as it shows until revealed, `•••• 4821`; `None` for
+    /// none.
+    pub fn masked(&self) -> Option<String> {
+        self.number.as_deref().map(cards::masked)
+    }
+
+    /// Whether its number passes the Luhn check; false for none. A wrong
+    /// one is only marked, never refused.
+    pub fn luhn_valid(&self) -> bool {
+        self.number.as_deref().is_some_and(cards::is_luhn_valid)
+    }
+
+    /// Whether the card has expired on `today` ([`cards::is_expired`]);
+    /// false without an expiry.
+    pub fn is_expired(&self, today: Day) -> bool {
+        self.expiry
+            .as_deref()
+            .is_some_and(|e| cards::is_expired(e, today))
+    }
+}
+
+/// A payment card as given to [`AccountNotes::set_card`] and
+/// [`AccountNotes::add_card`] (obf-1379): each `None` or blank for none.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CardDetails {
+    /// The number, with or without spaces and `-`.
+    pub number: Option<String>,
+    /// The expiry, `MM/YY`, `MM/YYYY` or `YYYY-MM`.
+    pub expiry: Option<String>,
+    /// The name on the card, one line.
+    pub name_on_card: Option<String>,
+    /// The security code, one line.
+    pub code: Option<String>,
+}
+
+impl CardDetails {
+    /// The values as they are written, by their keys: the number
+    /// [`cards::number_of`], the expiry [`cards::expiry_of`], the name
+    /// and the code trimmed, each `None` when blank. Refused for a number
+    /// or an expiry that is none such, and a name or a code of more than
+    /// one line.
+    fn values(&self) -> Result<Vec<(&'static str, Option<String>)>> {
+        let blankless = |v: &Option<String>| {
+            v.as_deref()
+                .filter(|v| !v.trim().is_empty())
+                .map(str::to_string)
+        };
+        // The value typed is left out of the refusal: it may be a secret.
+        let number = blankless(&self.number)
+            .map(|v| cards::number_of(&v).ok_or_else(|| Error::Invalid("no card number".into())))
+            .transpose()?;
+        let expiry = blankless(&self.expiry)
+            .map(|v| cards::expiry_of(&v).ok_or_else(|| Error::Invalid("no expiry".into())))
+            .transpose()?;
+        Ok(vec![
+            (keys::CARD_NUMBER, number),
+            (keys::CARD_EXPIRY, expiry),
+            (keys::CARD_NAME, one_line(self.name_on_card.as_deref())?),
+            (keys::CARD_CODE, one_line(self.code.as_deref())?),
+        ])
+    }
+}
+
 /// An Account as its Note holds it: its Name and Description are the
 /// Note's text.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -493,6 +751,9 @@ pub struct AccountNote {
     pub holder: Option<String>,
     /// Whether it is the person's own ([`keys::MINE`]).
     pub is_mine: bool,
+    /// The payment card it keeps (obf-1379); `None` while none of its
+    /// parts is there.
+    pub card: Option<AccountCard>,
 }
 
 impl AccountNote {
@@ -551,6 +812,19 @@ fn account_of(note_id: &str, fields: &Fields) -> AccountNote {
             .map(ibans::compact)
             .filter(|v| !v.is_empty())
     };
+    let trimmed = |key: &str| {
+        fields
+            .get(key)
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .map(str::to_string)
+    };
+    let card = AccountCard {
+        number: cards::number_of(fields.get(keys::CARD_NUMBER).unwrap_or("")),
+        expiry: cards::expiry_of(fields.get(keys::CARD_EXPIRY).unwrap_or("")),
+        name_on_card: trimmed(keys::CARD_NAME),
+        code: trimmed(keys::CARD_CODE),
+    };
     AccountNote {
         note_id: note_id.to_string(),
         currency: fields
@@ -565,6 +839,7 @@ fn account_of(note_id: &str, fields: &Fields) -> AccountNote {
             .filter(|h| !h.is_empty())
             .map(str::to_string),
         is_mine: fields.get(keys::MINE) != Some(keys::NOT_MINE),
+        card: (card != AccountCard::default()).then_some(card),
     }
 }
 
@@ -602,24 +877,29 @@ pub fn holder_name(person: &Note) -> String {
 
 /// What search reads of an Account beside its text (obf-1363, ADR 0092):
 /// its IBAN compact and in groups of four, so a search typed either way
-/// finds it ([`ibans`]); empty for any other Note, of the current
-/// `fields` of a Note.
+/// finds it ([`ibans`]), and the last four digits of its card's number,
+/// never the whole number nor its security code (obf-1379, ADR 0093);
+/// empty for any other Note, of the current `fields` of a Note.
 pub fn search_texts_of(fields: &Fields) -> Vec<String> {
     if parse_list_kind(fields.get(checklist_keys::KIND)).map(|(list, _)| list)
         != Some(keys::ACCOUNT)
     {
         return Vec::new();
     }
+    let mut texts = Vec::new();
     let iban = ibans::compact(fields.get(keys::IBAN).unwrap_or(""));
-    if iban.is_empty() {
-        return Vec::new();
+    if !iban.is_empty() {
+        let grouped = ibans::grouped(&iban);
+        let differs = grouped != iban;
+        texts.push(iban);
+        if differs {
+            texts.push(grouped);
+        }
     }
-    let grouped = ibans::grouped(&iban);
-    if grouped == iban {
-        vec![iban]
-    } else {
-        vec![iban, grouped]
+    if let Some(number) = cards::number_of(fields.get(keys::CARD_NUMBER).unwrap_or("")) {
+        texts.push(cards::last_four(&number));
     }
+    texts
 }
 
 /// One Transaction of an Account.
@@ -1217,6 +1497,77 @@ impl<'a> AccountNotes<'a> {
         self.store
             .append(note_id, keys::CURRENCY, Some(currency), None)
             .map(drop)
+    }
+
+    /// Whether this Device may change the payment card of the Account
+    /// `note_id` (obf-1379, ADR 0093): as
+    /// [`AccountNotes::may_change_details`], its author or a Manager of
+    /// its Area, as a Login's password (ADR 0064).
+    pub fn may_change_card(&self, note_id: &str) -> Result<bool> {
+        self.may_change_details(note_id)
+    }
+
+    /// Sets the payment card of the Account `note_id` (obf-1379, ADR
+    /// 0093): the number as [`cards::number_of`] keeps it, the expiry as
+    /// [`cards::expiry_of`] does, the name on the card and the code
+    /// trimmed, each none when `None` or blank; only those that differ
+    /// are written. A number whose Luhn check fails is kept. Refused for a
+    /// number or an expiry that is none such, a name or a code of more
+    /// than one line, and where [`AccountNotes::may_change_card`] says no.
+    pub fn set_card(&self, note_id: &str, card: &CardDetails) -> Result<()> {
+        let values = card.values()?;
+        if !self.may_change_card(note_id)? {
+            return Err(Error::Invalid(format!("may not change {note_id}")));
+        }
+        self.store.batch(|| self.write_card(note_id, &values))
+    }
+
+    /// "Add card…" in Finances (obf-1379, ADR 0093): a new Note in
+    /// Unsorted, its text `name` trimmed or, when that is blank, the
+    /// number masked ([`cards::masked`]), never the whole of it, else the
+    /// name on the card, made the person's own Account in `currency`
+    /// ([`AccountNotes::make`]) with the card given
+    /// ([`AccountNotes::set_card`]), all in one batch; returns its id.
+    /// Refused for a currency that is no code, a card
+    /// [`AccountNotes::set_card`] refuses, and where nothing names it.
+    pub fn add_card(&self, name: &str, currency: &str, card: &CardDetails) -> Result<String> {
+        if !account_currencies::is_code(Some(currency)) {
+            return Err(Error::Invalid(format!("no currency code: {currency}")));
+        }
+        let values = card.values()?;
+        let value = |key: &str| {
+            values
+                .iter()
+                .find(|(k, _)| *k == key)
+                .and_then(|(_, v)| v.clone())
+        };
+        let masked = value(keys::CARD_NUMBER)
+            .map(|n| cards::masked(&n))
+            .unwrap_or_default();
+        let on_card = value(keys::CARD_NAME).unwrap_or_default();
+        let text = [name.trim(), masked.as_str(), on_card.as_str()]
+            .into_iter()
+            .find(|t| !t.is_empty())
+            .ok_or_else(|| Error::Invalid("nothing to name the card by".into()))?
+            .to_string();
+        self.store.batch(|| {
+            let id = Notes::new(self.store).capture(&text, None, None)?.id;
+            self.make_as(&id, Some(currency), true)?;
+            self.write_card(&id, &values)?;
+            Ok(id)
+        })
+    }
+
+    /// Writes the card `values` of [`CardDetails`] to the Account
+    /// `note_id`, those that differ.
+    fn write_card(&self, note_id: &str, values: &[(&str, Option<String>)]) -> Result<()> {
+        let held = self.store.current_fields(note_id)?;
+        for (key, value) in values {
+            if held.get(key) != value.as_deref() {
+                self.store.append(note_id, key, value.as_deref(), None)?;
+            }
+        }
+        Ok(())
     }
 
     /// Writes `values` to the Account `note_id`, those that differ.

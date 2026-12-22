@@ -66,7 +66,8 @@ pub const AI_TASK_KIND: &str = "ai-task";
 /// import columns of an Account it sees (obf-1247, ADR 0080).
 /// Not a role,
 /// a block, an Override, a Sent Item's link, a Profile, nor a photo or
-/// recording; and none of the user's own data: no check-off, Tally
+/// recording, nor a payment card's number, expiry, name or code
+/// (obf-1379, ADR 0093); and none of the user's own data: no check-off, Tally
 /// entry, tick of a Line or Box, Session pick, eaten Frog nor
 /// Transaction.
 const NOTE_FIELDS: [&str; 38] = [

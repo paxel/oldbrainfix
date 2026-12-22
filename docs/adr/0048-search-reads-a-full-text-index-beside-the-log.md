@@ -75,3 +75,7 @@ Amended by ADR 0064 (obf-1195): the index reads a Login's username and addresses
 ## Persons (obf-1241)
 
 Amended by obf-1241 (ADR 0075): the index reads a Person's name parts and company as they are and its email addresses and phone numbers a line each, decoded from their JSON; never its role, website, birthday or postal addresses. Its version goes to 4, so every Device builds it anew once.
+
+## Payment cards (obf-1379)
+
+Amended by obf-1379 (ADR 0093): the index reads only the last four digits of an Account's card number (`account:card_number`), never the whole number nor the card's code, and search finds an Account by them. Its version goes to 6, so every Device builds it anew once. (Version 5, an Account's IBAN, came with ADR 0092.)

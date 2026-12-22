@@ -241,7 +241,13 @@ final _scenarios = <Scenario>[
         'set on "Giro", "Kuwait" not Mine, a Transaction on the first and '
         'its currency given once, refusals, an IBAN and a Mine as no app '
         'writes them, what each Account then holds, the lists, the totals, '
-        'searches by IBAN and IBANs kept, grouped and checked.',
+        'searches by IBAN and IBANs kept, grouped and checked; then '
+        '(obf-1379, under `card`) two cards added in Finances, one named, '
+        'one named by its masked number, a card set on "Giro" and the first '
+        'changed, refusals, card values as no app writes them, what each '
+        'Account then holds of its card, searches by the last four digits '
+        'and by the whole number, and numbers and expiries kept, masked, '
+        'checked and read.',
     build: _accounts,
   ),
   (
@@ -9252,6 +9258,203 @@ void _accounts(Store store) {
         'valid': AccountIbans.isValid(typed),
       },
   ];
+  // Payment cards kept in an Account (obf-1379, ADR 0093): the number,
+  // expiry, name on the card and code, the number masked, checked by
+  // Luhn and found by its last four digits only.
+  final card = <String, Object?>{};
+  _accountsReads['card'] = card;
+  final cardRefused = <String>[];
+  void refuseCard(String what, void Function() body) {
+    try {
+      body();
+    } on ArgumentError {
+      cardRefused.add(what);
+    } on StateError {
+      cardRefused.add(what);
+    }
+  }
+
+  void setCard(
+    String id, {
+    String? number,
+    String? expiry,
+    String? nameOnCard,
+    String? code,
+  }) => accounts.setCard(
+    id,
+    number: number,
+    expiry: expiry,
+    nameOnCard: nameOnCard,
+    code: code,
+  );
+  final visa = accounts.addCard(
+    ' Visa ',
+    'EUR',
+    number: '4111 1111 1111 1111',
+    expiry: '05/27',
+    nameOnCard: ' ADA LOVELACE ',
+    code: ' 737 ',
+  );
+  final nameless = accounts.addCard('', 'USD', number: '4012-8888-8888-1881');
+  setCard(
+    giro,
+    number: '5555 5555 5555 4444',
+    expiry: '2025-12',
+    nameOnCard: 'Ann',
+    code: '8642',
+  );
+  setCard(
+    visa,
+    number: '4111 1111 1111 1112',
+    expiry: '5/2027',
+    nameOnCard: 'ADA LOVELACE',
+  );
+  refuseCard(
+    'nothing to name it by',
+    () => accounts.addCard(' ', 'EUR', code: '123'),
+  );
+  refuseCard('no currency code', () => accounts.addCard('Visa', 'eur'));
+  refuseCard(
+    'a number too short',
+    () => setCard(giro, number: '4111 1111 111'),
+  );
+  refuseCard(
+    'a number with a letter',
+    () => setCard(giro, number: '4111 1111 1111 111O'),
+  );
+  refuseCard('a month 13', () => setCard(giro, expiry: '13/27'));
+  refuseCard('a name of two lines', () => setCard(giro, nameOnCard: 'Ann\nB'));
+  refuseCard('a code of two lines', () => setCard(giro, code: '1\n2'));
+  refuseCard('no Account', () => setCard(plain, number: '4111 1111 1111 1111'));
+  // Values as no app writes them.
+  store.append(yen, AccountKeys.cardNumber, ' 4111 1111 1111 1111 ');
+  store.append(dinar, AccountKeys.cardNumber, '4111');
+  store.append(dinar, AccountKeys.cardExpiry, '2027-13');
+  store.append(old, AccountKeys.cardExpiry, ' 2027-05 ');
+  store.append(plain, AccountKeys.cardNumber, '4111111111111111');
+  card['refused'] = cardRefused;
+  card['notes'] = {
+    for (final id in [...all, visa, nameless])
+      id: switch (accounts.byNote(id)) {
+        null => null,
+        final a => {
+          'text': notes.byId(id)?.text,
+          'mine': a.isMine,
+          'mayChangeCard': accounts.mayChangeCard(id),
+          'card': switch (a.card) {
+            null => null,
+            final c => {
+              'number': c.number,
+              'lastFour': c.lastFour,
+              'masked': c.masked,
+              'luhnValid': c.luhnValid,
+              'expiry': c.expiry,
+              'expired': [
+                for (final day in [
+                  Day(2026, 3, 1),
+                  Day(2027, 5, 31),
+                  Day(2027, 6, 1),
+                ])
+                  c.isExpired(day),
+              ],
+              'nameOnCard': c.nameOnCard,
+              'code': c.code,
+            },
+          },
+        },
+      },
+  };
+  card['accounts'] = accounts.accounts();
+  card['search'] = {
+    for (final query in [
+      '1112',
+      '4444',
+      '1881',
+      '1111',
+      '4111111111111112',
+      '4111 1111 1111 1112',
+      '\u2022\u2022\u2022\u2022 1881',
+      '737',
+      '8642',
+      'ADA LOVELACE',
+    ])
+      query: [for (final n in Search(store).notes(query)) n.id],
+  };
+  card['numbers'] = [
+    for (final typed in [
+      '4111 1111 1111 1111',
+      '4111-1111-1111-1112',
+      '4012888888881881',
+      '5555 5555 5555 4444',
+      '3782 822463 10005',
+      '411111111111',
+      '4111111111111111111',
+      '4111 1111 111',
+      '41111111111111111111',
+      '4111 1111 1111 111O',
+      '\uff14\uff11\uff11\uff11 1111 1111 1111',
+      '\u0664\u0661\u0661\u0661 1111 1111 1111',
+      '4111\u00a01111\u20031111\t1111',
+      '4111.1111.1111.1111',
+      '4111 1111 1111 1111 \u{1F600}',
+      '-',
+      '',
+    ])
+      {
+        'typed': typed,
+        'number': AccountCards.numberOf(typed),
+        'luhnValid': AccountCards.isLuhnValid(typed),
+        'lastFour': switch (AccountCards.numberOf(typed)) {
+          final n? => AccountCards.lastFour(n),
+          null => null,
+        },
+        'masked': switch (AccountCards.numberOf(typed)) {
+          final n? => AccountCards.masked(n),
+          null => null,
+        },
+        'grouped': switch (AccountCards.numberOf(typed)) {
+          final n? => AccountCards.grouped(n),
+          null => null,
+        },
+      },
+  ];
+  card['expiries'] = [
+    for (final typed in [
+      '05/27',
+      ' 5 / 27 ',
+      '5/2027',
+      '12/2030',
+      '2027-05',
+      ' 2027-05 ',
+      '2027-5',
+      '13/27',
+      '00/27',
+      '2027-13',
+      '05/7',
+      '05/027',
+      '005/27',
+      '05-27',
+      '1/1/27',
+      'May 2027',
+      '\uff10\uff15/27',
+      '05/\u{1F600}',
+      '\u{1F600}27-05',
+      '',
+    ])
+      {
+        'typed': typed,
+        'expiry': AccountCards.expiryOf(typed),
+        'shown': AccountCards.shownExpiry(typed),
+        'expired': [
+          for (final day in [
+            Day(2026, 12, 31),
+            Day(2027, 5, 31),
+            Day(2027, 6, 1),
+          ])
+            AccountCards.isExpired(typed, day),
+        ],
+      },
+  ];
 }
 
 /// What the `persons` scenario read after each of its steps (obf-1241).
@@ -14349,6 +14552,15 @@ void _askToolsFixture(Directory root) {
       iban: 'gb82 west 1234 5698 7654 31',
       holder: 'Anna Schmidt',
     );
+    // A payment card on "Giro" (obf-1379): read_note reads its last four
+    // digits, never the number or the code; find_notes finds it by them.
+    accounts.setCard(
+      giro.id,
+      number: '4012 8888 8888 1881',
+      expiry: '12/25',
+      nameOnCard: 'ADA LOVELACE',
+      code: '8642',
+    );
     final since = _iso(physio.captured);
     final calls = <(String, Object?)>[
       for (final id in [
@@ -14505,6 +14717,21 @@ void _askToolsFixture(Directory root) {
         'find_notes',
         {
           'words': ['gb82west12345698765431', 'de89'],
+        },
+      ),
+      // A card by its last four digits, never by its whole number
+      // (obf-1379).
+      ('read_note', {'id': giro.id}),
+      (
+        'find_notes',
+        {
+          'words': ['1881'],
+        },
+      ),
+      (
+        'find_notes',
+        {
+          'words': ['4012888888881881', '8642'],
         },
       ),
       ('file_note', {'id': passport.id, 'place': health.id}),

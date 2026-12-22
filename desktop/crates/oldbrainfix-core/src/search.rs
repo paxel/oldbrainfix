@@ -462,8 +462,9 @@ impl<'a> Search<'a> {
 /// Whether the Note's own text, Transcripts, Photo Texts, Attachment
 /// Texts or file names, a Login's username or addresses, a Person's
 /// names, company, emails or phone numbers, or an Account's IBAN,
-/// compact or in groups of four, `holds` the query; never a Login's
-/// password (ADR 0064, 0075, 0092).
+/// compact or in groups of four, or its card's last four digits, `holds`
+/// the query; never a Login's password nor a card's whole number or code
+/// (ADR 0064, 0075, 0092, 0093).
 fn holds_own(note: &Note, holds: &impl Fn(&str) -> bool) -> bool {
     holds(&note.visible_text())
         || note.transcripts.values().any(|t| holds(t))

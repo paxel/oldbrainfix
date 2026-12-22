@@ -563,6 +563,7 @@ fn ask_reads_an_account_and_its_transactions_with_their_sums() -> TestResult {
         json!({
             "balance": "2454.80",
             "bic": null,
+            "card": null,
             "currency": "EUR",
             "holder": null,
             "iban": null,
@@ -1083,5 +1084,477 @@ fn two_persons_joined_that_hold_one_account_leave_one_relation() -> TestResult {
         [anna]
     );
     assert!(relations.held_by(&copy)?.is_empty());
+    Ok(())
+}
+
+// Payment cards kept in an Account (obf-1379, ADR 0093).
+
+const CARD: &str = "4111111111111111";
+const WRONG_CARD: &str = "4111111111111112";
+
+/// A card of `number`, `expiry`, `name_on_card` and `code`.
+fn card(
+    number: Option<&str>,
+    expiry: Option<&str>,
+    name_on_card: Option<&str>,
+    code: Option<&str>,
+) -> CardDetails {
+    CardDetails {
+        number: number.map(str::to_string),
+        expiry: expiry.map(str::to_string),
+        name_on_card: name_on_card.map(str::to_string),
+        code: code.map(str::to_string),
+    }
+}
+
+#[test]
+fn a_card_number_is_kept_as_12_to_19_digits() {
+    assert_eq!(
+        cards::number_of(" 4111 1111-1111\u{a0}1111 ").as_deref(),
+        Some(CARD)
+    );
+    assert_eq!(
+        cards::number_of("411111111111").as_deref(),
+        Some("411111111111")
+    );
+    assert_eq!(
+        cards::number_of("4111 1111 1111 1111 111").as_deref(),
+        Some("4111111111111111111")
+    );
+    for none in [
+        "4111 1111 111",
+        "4111 1111 1111 1111 1111",
+        "4111 1111 1111 111O",
+        "４１１１ 1111 1111 1111",
+        "٤١١١ 1111 1111 1111",
+        "4111.1111.1111.1111",
+        "",
+    ] {
+        assert_eq!(cards::number_of(none), None, "{none}");
+    }
+}
+
+#[test]
+fn a_card_number_shows_masked_in_fours_and_by_its_last_four() {
+    assert_eq!(cards::masked(CARD), "\u{2022}\u{2022}\u{2022}\u{2022} 1111");
+    assert_eq!(cards::last_four("5555555555554444"), "4444");
+    assert_eq!(cards::grouped(CARD), "4111 1111 1111 1111");
+    assert_eq!(
+        cards::grouped("4111111111111111111"),
+        "4111 1111 1111 1111 111"
+    );
+}
+
+#[test]
+fn a_card_number_passes_luhn_or_is_only_marked() -> TestResult {
+    assert!(cards::is_luhn_valid("4111 1111 1111 1111"));
+    assert!(cards::is_luhn_valid("4012-8888-8888-1881"));
+    assert!(cards::is_luhn_valid("5555 5555 5555 4444"));
+    assert!(!cards::is_luhn_valid("4111 1111 1111 1112"));
+    assert!(!cards::is_luhn_valid("4111"));
+    let store = device(1, "Ann")?;
+    let accounts = AccountNotes::new(&store);
+    let visa = accounts.add_card("Visa", "EUR", &card(Some(WRONG_CARD), None, None, None))?;
+    let read = accounts
+        .by_note(&visa)?
+        .and_then(|a| a.card)
+        .ok_or("a card")?;
+    assert_eq!(read.number.as_deref(), Some(WRONG_CARD));
+    assert!(!read.luhn_valid());
+    Ok(())
+}
+
+#[test]
+fn an_expiry_is_read_from_mm_yy_mm_yyyy_and_yyyy_mm() {
+    for (typed, kept) in [
+        ("05/27", Some("2027-05")),
+        (" 5 / 27 ", Some("2027-05")),
+        ("5/2027", Some("2027-05")),
+        ("12/2030", Some("2030-12")),
+        ("2027-05", Some("2027-05")),
+        ("13/27", None),
+        ("00/27", None),
+        ("2027-13", None),
+        ("05/7", None),
+        ("05/027", None),
+        ("005/27", None),
+        ("05-27", None),
+        ("May 2027", None),
+        ("０５/27", None),
+        ("", None),
+    ] {
+        assert_eq!(cards::expiry_of(typed).as_deref(), kept, "{typed}");
+    }
+    assert_eq!(cards::shown_expiry("2027-05"), "05/27");
+    assert_eq!(cards::shown_expiry("soon"), "soon");
+}
+
+#[test]
+fn an_expiry_holds_through_the_last_day_of_its_month() {
+    assert!(!cards::is_expired("2027-05", day(2027, 5, 31)));
+    assert!(cards::is_expired("2027-05", day(2027, 6, 1)));
+    assert!(!cards::is_expired("2027-05", day(2026, 12, 31)));
+    assert!(cards::is_expired("2027-05", day(2028, 1, 1)));
+    assert!(!cards::is_expired("none", day(2028, 1, 1)));
+}
+
+#[test]
+fn add_card_makes_an_account_of_the_persons_own_in_a_currency() -> TestResult {
+    let store = device(1, "Ann")?;
+    let accounts = AccountNotes::new(&store);
+    let notes = Notes::new(&store);
+    let id = accounts.add_card(
+        " Visa ",
+        "EUR",
+        &card(
+            Some("4111 1111 1111 1111"),
+            Some("05/27"),
+            Some(" ADA LOVELACE "),
+            Some(" 123 "),
+        ),
+    )?;
+    assert_eq!(notes.by_id(&id)?.map(|n| n.text).as_deref(), Some("Visa"));
+    let account = accounts.by_note(&id)?.ok_or("an Account")?;
+    assert_eq!(account.currency.as_deref(), Some("EUR"));
+    assert!(account.is_mine);
+    assert_eq!(accounts.accounts()?, std::slice::from_ref(&id));
+    let read = account.card.ok_or("a card")?;
+    assert_eq!(read.number.as_deref(), Some(CARD));
+    assert_eq!(read.expiry.as_deref(), Some("2027-05"));
+    assert_eq!(read.name_on_card.as_deref(), Some("ADA LOVELACE"));
+    assert_eq!(read.code.as_deref(), Some("123"));
+    assert_eq!(
+        read.masked().as_deref(),
+        Some("\u{2022}\u{2022}\u{2022}\u{2022} 1111")
+    );
+    assert!(read.luhn_valid());
+    assert_eq!(store.current(&id, keys::MINE)?, None);
+    // Out of Unsorted, as New Account in Finances.
+    assert!(!notes.unsorted()?.iter().any(|n| n.id == id));
+    Ok(())
+}
+
+#[test]
+fn add_card_names_it_by_the_masked_number_never_the_whole_of_it() -> TestResult {
+    let store = device(1, "Ann")?;
+    let accounts = AccountNotes::new(&store);
+    let notes = Notes::new(&store);
+    let id = accounts.add_card(
+        "",
+        "USD",
+        &card(Some("4012-8888-8888-1881"), None, None, None),
+    )?;
+    assert_eq!(
+        notes.by_id(&id)?.map(|n| n.text).as_deref(),
+        Some("\u{2022}\u{2022}\u{2022}\u{2022} 1881")
+    );
+    let named = accounts.add_card(" ", "USD", &card(None, None, Some("Ada"), None))?;
+    assert_eq!(notes.by_id(&named)?.map(|n| n.text).as_deref(), Some("Ada"));
+    Ok(())
+}
+
+#[test]
+fn add_card_refuses_what_is_no_card_writing_nothing() -> TestResult {
+    let store = device(1, "Ann")?;
+    let accounts = AccountNotes::new(&store);
+    let before = store.all_entries()?.len();
+    for (name, currency, given) in [
+        ("", "EUR", card(None, None, None, Some("123"))),
+        ("Visa", "eur", card(None, None, None, None)),
+        ("Visa", "EUR", card(Some("4111 1111 111"), None, None, None)),
+        ("Visa", "EUR", card(None, Some("13/27"), None, None)),
+        ("Visa", "EUR", card(None, None, Some("Ada\nLovelace"), None)),
+        ("Visa", "EUR", card(None, None, None, Some("1\n2"))),
+    ] {
+        assert!(
+            accounts.add_card(name, currency, &given).is_err(),
+            "{given:?}"
+        );
+    }
+    assert_eq!(store.all_entries()?.len(), before);
+    Ok(())
+}
+
+#[test]
+fn set_card_sets_changes_and_removes_the_parts_of_any_account() -> TestResult {
+    let store = device(1, "Ann")?;
+    let accounts = AccountNotes::new(&store);
+    let giro = account(&store, "Giro", "EUR", None)?;
+    assert_eq!(accounts.by_note(&giro)?.and_then(|a| a.card), None);
+    assert!(accounts.may_change_card(&giro)?);
+    accounts.set_card(
+        &giro,
+        &card(
+            Some("5555 5555 5555 4444"),
+            Some("2025-12"),
+            Some("Ann"),
+            Some("9876"),
+        ),
+    )?;
+    assert_eq!(
+        accounts
+            .by_note(&giro)?
+            .and_then(|a| a.card)
+            .and_then(|c| c.last_four())
+            .as_deref(),
+        Some("4444")
+    );
+    assert_eq!(
+        store.current(&giro, keys::CARD_NUMBER)?.as_deref(),
+        Some("5555555555554444")
+    );
+    assert_eq!(
+        store.current(&giro, keys::CARD_EXPIRY)?.as_deref(),
+        Some("2025-12")
+    );
+    let written = store.all_entries()?.len();
+    // Only what differs is written; blank removes.
+    accounts.set_card(
+        &giro,
+        &card(
+            Some("5555-5555-5555-4444"),
+            Some("12/25"),
+            Some("Ann"),
+            Some(" "),
+        ),
+    )?;
+    assert_eq!(store.all_entries()?.len(), written + 1);
+    assert_eq!(
+        accounts
+            .by_note(&giro)?
+            .and_then(|a| a.card)
+            .and_then(|c| c.code),
+        None
+    );
+    assert!(
+        accounts
+            .set_card(&giro, &card(Some("5555"), None, None, None))
+            .is_err()
+    );
+    accounts.set_card(&giro, &CardDetails::default())?;
+    assert_eq!(accounts.by_note(&giro)?.and_then(|a| a.card), None);
+    let plain = Notes::new(&store).capture("Plain", None, None)?.id;
+    assert!(!accounts.may_change_card(&plain)?);
+    assert!(
+        accounts
+            .set_card(&plain, &card(Some(CARD), None, None, None))
+            .is_err()
+    );
+    Ok(())
+}
+
+#[test]
+fn a_card_value_no_app_writes_reads_as_none() -> TestResult {
+    let store = device(1, "Ann")?;
+    let accounts = AccountNotes::new(&store);
+    let giro = account(&store, "Giro", "EUR", None)?;
+    store.append(&giro, keys::CARD_NUMBER, Some("4111"), None)?;
+    store.append(&giro, keys::CARD_EXPIRY, Some("2027-13"), None)?;
+    assert_eq!(accounts.by_note(&giro)?.and_then(|a| a.card), None);
+    store.append(
+        &giro,
+        keys::CARD_NUMBER,
+        Some(" 4111 1111 1111 1111 "),
+        None,
+    )?;
+    assert_eq!(
+        accounts
+            .by_note(&giro)?
+            .and_then(|a| a.card)
+            .and_then(|c| c.number)
+            .as_deref(),
+        Some(CARD)
+    );
+    Ok(())
+}
+
+#[test]
+fn search_finds_a_card_by_its_last_four_digits_only() -> TestResult {
+    use crate::search::Search;
+    let store = device(1, "Ann")?;
+    let accounts = AccountNotes::new(&store);
+    let visa = accounts.add_card("Visa", "EUR", &card(Some(CARD), None, None, Some("737")))?;
+    let plain = Notes::new(&store).capture("Plain", None, None)?.id;
+    store.append(&plain, keys::CARD_NUMBER, Some("5555555555554444"), None)?;
+    for search in [Search::new(&store), Search::scanning(&store)] {
+        let found: Vec<String> = search
+            .notes("1111", None)?
+            .into_iter()
+            .map(|n| n.id)
+            .collect();
+        assert_eq!(found, std::slice::from_ref(&visa));
+        for query in [CARD, "4111 1111 1111 1111", "41111111", "737", "4444"] {
+            assert!(search.notes(query, None)?.is_empty(), "{query}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn the_ai_reads_a_cards_last_four_digits_never_its_number_or_code() -> TestResult {
+    use crate::ai_tools::ToolContent;
+    let store = device(1, "Ann")?;
+    let accounts = AccountNotes::new(&store);
+    let visa = accounts.add_card(
+        "Visa",
+        "EUR",
+        &card(
+            Some(CARD),
+            Some("2025-12"),
+            Some("ADA LOVELACE"),
+            Some("8642"),
+        ),
+    )?;
+    let giro = account(&store, "Giro", "EUR", None)?;
+    let wall = |at: DateTime<Utc>| at.naive_utc();
+    let text_of = |out: crate::ai_tools::ToolOutput| -> String {
+        out.content
+            .iter()
+            .filter_map(|c| match c {
+                ToolContent::Text(t) => Some(t.as_str()),
+                ToolContent::Jpeg(_) => None,
+            })
+            .collect()
+    };
+    let read = text_of(store.read_tool("read_note", &json!({"id": visa}), &wall));
+    let note: Value = serde_json::from_str(&read)?;
+    assert_eq!(
+        note["account"]["card"],
+        json!({
+            "expired": true,
+            "expiry": "2025-12",
+            "hasCode": true,
+            "last4": "1111",
+            "luhnValid": true,
+            "nameOnCard": "ADA LOVELACE",
+        })
+    );
+    for leak in [CARD, "4111 1111", "8642"] {
+        assert!(!read.contains(leak), "{leak}");
+    }
+    let plain: Value = serde_json::from_str(&text_of(store.read_tool(
+        "read_note",
+        &json!({"id": giro}),
+        &wall,
+    )))?;
+    assert_eq!(plain["account"]["card"], Value::Null);
+    let found = text_of(store.read_tool("find_notes", &json!({"words": ["1111"]}), &wall));
+    assert!(!found.contains(CARD));
+    let found: Value = serde_json::from_str(&found)?;
+    let ids: Vec<&str> = found["notes"]
+        .as_array()
+        .ok_or("notes")?
+        .iter()
+        .filter_map(|n| n["id"].as_str())
+        .collect();
+    assert_eq!(ids, [visa.as_str()]);
+    let whole: Value = serde_json::from_str(&text_of(store.read_tool(
+        "find_notes",
+        &json!({"words": [CARD]}),
+        &wall,
+    )))?;
+    assert_eq!(whole["found"], 0);
+    Ok(())
+}
+
+#[test]
+fn an_ai_task_never_writes_a_card() -> TestResult {
+    let store = device(1, "Ann")?;
+    let giro = account(&store, "Giro", "EUR", None)?;
+    let task = store.open_ai_task()?;
+    for key in [
+        keys::CARD_NUMBER,
+        keys::CARD_EXPIRY,
+        keys::CARD_NAME,
+        keys::CARD_CODE,
+    ] {
+        let drafted = store.drafting(&task, || store.append(&giro, key, Some("1"), None));
+        assert!(drafted.is_err(), "{key}");
+    }
+    assert!(store.ai_review(&task)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_card_goes_into_a_pack_as_a_plain_note_its_secrets_home() -> TestResult {
+    let store = device(1, "Ann")?;
+    let area = Places::new(&store).add_area("Money")?.id;
+    let visa = AccountNotes::new(&store).add_card(
+        "Visa",
+        "EUR",
+        &card(Some(CARD), Some("05/27"), Some("ADA LOVELACE"), Some("737")),
+    )?;
+    Notes::new(&store).file(&visa, &area)?;
+    let pack = store.pack_of(&area, &HashSet::new())?;
+    let [note] = &pack.notes[..] else {
+        return Err("one Note".into());
+    };
+    assert_eq!(note.text, "Visa");
+    let file: Value = serde_json::from_slice(&store.write_pack(&pack, &pack.all_keys(), false)?)?;
+    let payload = file["pack"].as_str().ok_or("a payload")?;
+    for leak in [CARD, "ADA LOVELACE", keys::CARD_NUMBER, keys::CARD_CODE] {
+        assert!(!payload.contains(leak), "{leak}");
+    }
+    Ok(())
+}
+
+#[test]
+fn only_its_author_or_a_manager_changes_a_card_as_a_login() -> TestResult {
+    let (ann, ben, area) = household()?;
+    let accounts = AccountNotes::new(&ann);
+    let visa = accounts.add_card(
+        "Visa",
+        "EUR",
+        &card(Some(CARD), Some("05/27"), None, Some("737")),
+    )?;
+    Notes::new(&ann).file(&visa, &area)?;
+    exchange(&ben, &ann)?;
+    let his = AccountNotes::new(&ben);
+    // A Member reads the card, as a Login's password.
+    assert_eq!(
+        his.by_note(&visa)?
+            .and_then(|a| a.card)
+            .and_then(|c| c.code)
+            .as_deref(),
+        Some("737")
+    );
+    assert!(!his.may_change_card(&visa)?);
+    assert!(
+        his.set_card(&visa, &card(Some(WRONG_CARD), None, None, None))
+            .is_err()
+    );
+    // As a modified app would.
+    let forged = [
+        ben.append(&visa, keys::CARD_NUMBER, Some("5555555555554444"), None)?,
+        ben.append(&visa, keys::CARD_CODE, Some("000"), None)?,
+    ];
+    exchange(&ben, &ann)?;
+    let held: Vec<String> = ann.all_entries()?.iter().map(Entry::id).collect();
+    for entry in &forged {
+        assert!(held.contains(&entry.id()));
+    }
+    let read = accounts
+        .by_note(&visa)?
+        .and_then(|a| a.card)
+        .ok_or("a card")?;
+    assert_eq!(read.number.as_deref(), Some(CARD));
+    assert_eq!(read.code.as_deref(), Some("737"));
+    // His own card there he changes, and so does she, a Manager.
+    let own = Notes::new(&ben)
+        .capture("Ben's card", Some(&area), None)?
+        .id;
+    his.make(&own, "EUR")?;
+    his.set_card(&own, &card(Some(WRONG_CARD), None, None, Some("111")))?;
+    exchange(&ben, &ann)?;
+    assert!(his.may_change_card(&own)?);
+    assert!(accounts.may_change_card(&own)?);
+    accounts.set_card(
+        &own,
+        &card(Some(WRONG_CARD), Some("05/27"), None, Some("222")),
+    )?;
+    exchange(&ben, &ann)?;
+    let his_read = his.by_note(&own)?.and_then(|a| a.card).ok_or("a card")?;
+    assert_eq!(his_read.code.as_deref(), Some("222"));
+    assert_eq!(his_read.expiry.as_deref(), Some("2027-05"));
     Ok(())
 }

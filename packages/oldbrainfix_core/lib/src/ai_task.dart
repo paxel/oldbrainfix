@@ -57,7 +57,8 @@ const aiTaskPendingKind = 'ai-task';
 /// passkeys, a Person's fields but its picture, an Account's currency
 /// when it makes the Account, its IBAN, BIC and holder, and Mine only as
 /// not Mine while it makes one a Person holds (obf-1363). Not a photo or
-/// recording, and none of the user's own data.
+/// recording, nor a payment card's number, expiry, name or code
+/// (obf-1379, ADR 0093), and none of the user's own data.
 const _noteFields = [
   NoteKeys.type,
   NoteKeys.captured,

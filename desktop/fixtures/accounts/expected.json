@@ -1,5 +1,5 @@
 {
-  "now": "2026-01-02T10:03:01.000Z",
+  "now": "2026-01-02T10:03:33.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [],
   "notes": [
@@ -272,9 +272,71 @@
       "removedTranscripts": [],
       "removedPhotoTexts": [],
       "wordless": "photo"
+    },
+    {
+      "id": "note:0000000000000000000000000000001e",
+      "text": "Visa",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:03:02.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:00000000000000000000000000000020",
+      "text": "•••• 1881",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:03:14.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
     }
   ],
   "all": [
+    "note:00000000000000000000000000000020",
+    "note:0000000000000000000000000000001e",
     "note:0000000000000000000000000000001a",
     "note:00000000000000000000000000000017",
     "note:00000000000000000000000000000015",
@@ -291,6 +353,8 @@
   "trashed": [],
   "inside": {},
   "sections": {
+    "note:00000000000000000000000000000020": [],
+    "note:0000000000000000000000000000001e": [],
     "note:0000000000000000000000000000001a": [],
     "note:00000000000000000000000000000017": [],
     "note:00000000000000000000000000000015": [],
@@ -305,6 +369,18 @@
   "unreadPhotos": [],
   "removable": {},
   "shares": {
+    "note:00000000000000000000000000000020": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "•••• 1881"
+    },
+    "note:0000000000000000000000000000001e": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Visa"
+    },
     "note:0000000000000000000000000000001a": {
       "html": null,
       "photos": [],
@@ -362,6 +438,8 @@
   },
   "search": {
     "": [
+      "note:00000000000000000000000000000020",
+      "note:0000000000000000000000000000001e",
       "note:0000000000000000000000000000001a",
       "note:00000000000000000000000000000017",
       "note:00000000000000000000000000000015",

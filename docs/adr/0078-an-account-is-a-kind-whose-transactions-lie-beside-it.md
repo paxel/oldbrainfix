@@ -85,3 +85,7 @@ The kind badge makes a Plain Note an Account where a Person could be made (`Acco
 ## Bank details and Mine (obf-1363)
 
 Amended by obf-1363 (ADR 0092): an Account keeps an IBAN, a BIC and a holder (`account:iban`, `account:bic`, `account:holder`), and whether it is the person's own (`account:mine`, `false` for not Mine, any other value or none Mine). Only Accounts that are Mine are listed and added up on the Finances page and in "All accounts". A Person holds a bank account by the Relation `oldbrainfix.holds`; one made from a Person has no currency and may be given one once later, any while it holds no Transaction, else one of two decimals. Search finds an Account by its IBAN with or without spaces.
+
+## A payment card (obf-1379)
+
+Amended by obf-1379 (ADR 0093): an Account keeps a payment card, its number, expiry, name on the card and security code (`account:card_number`, `account:card_expiry`, `account:card_name`, `account:card_code`), the number and the code secrets as a Login's password is. "Add card…" in Finances makes a new Account of the person's own with only a card. Search and the AI see only the last four digits of the number, never the code.

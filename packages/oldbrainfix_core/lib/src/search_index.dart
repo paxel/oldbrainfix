@@ -31,8 +31,9 @@ abstract final class SearchIndex {
   /// username and addresses too (obf-1195), read again from entries an
   /// older version took in without them. 4: a Person's names, company,
   /// email addresses and phone numbers too (obf-1241). 5: an Account's
-  /// IBAN too, compact and in groups of four (obf-1363).
-  static const version = 5;
+  /// IBAN too, compact and in groups of four (obf-1363). 6: the last four
+  /// digits of an Account's card number too (obf-1379).
+  static const version = 6;
 
   /// The entities whose texts, at some time, held [wanted], folded and
   /// not empty, and those the shown pending sets change: every
@@ -70,7 +71,9 @@ abstract final class SearchIndex {
   /// username and addresses are read, never its password or one-time
   /// code (ADR 0064); a Person's names and company as they are, its email
   /// addresses and phone numbers a line each (ADR 0075); an Account's
-  /// IBAN compact and in groups of four, a line each (ADR 0092).
+  /// IBAN compact and in groups of four, a line each (ADR 0092); only the
+  /// last four digits of its card's number, never the whole number nor
+  /// its code (ADR 0093).
   static String? textOf(String field, String? value) {
     if (value == null) return null;
     if (field == NoteKeys.text) {
@@ -103,6 +106,12 @@ abstract final class SearchIndex {
     if (field == AccountKeys.iban) {
       final iban = AccountIbans.compact(value);
       return Findings.fold('$iban\n${AccountIbans.grouped(iban)}');
+    }
+    if (field == AccountKeys.cardNumber) {
+      final number = AccountCards.numberOf(value);
+      return number == null
+          ? null
+          : Findings.fold(AccountCards.lastFour(number));
     }
     if (field == PersonKeys.phones) {
       return Findings.fold(
@@ -195,7 +204,7 @@ abstract final class SearchIndex {
       "'${PersonKeys.middleName}', '${PersonKeys.familyName}', "
       "'${PersonKeys.suffix}', '${PersonKeys.company}', "
       "'${PersonKeys.emails}', '${PersonKeys.phones}', "
-      "'${AccountKeys.iban}') "
+      "'${AccountKeys.iban}', '${AccountKeys.cardNumber}') "
       "OR substr(field, 1, ${NoteKeys.transcriptPrefix.length}) = "
       "'${NoteKeys.transcriptPrefix}' "
       "OR substr(field, 1, ${NoteKeys.ocrPrefix.length}) = "

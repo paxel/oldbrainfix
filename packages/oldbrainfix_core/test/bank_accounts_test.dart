@@ -254,6 +254,7 @@ void main() {
       expect(readNote(store, id)['account'], {
         'balance': '0.00',
         'bic': 'COBADEFFXXX',
+        'card': null,
         'currency': null,
         'holder': 'Anna Weber',
         'iban': valid,

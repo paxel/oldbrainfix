@@ -578,6 +578,7 @@ void main() {
       expect(note['account'], {
         'balance': '2454.80',
         'bic': null,
+        'card': null,
         'currency': 'EUR',
         'holder': null,
         'iban': null,

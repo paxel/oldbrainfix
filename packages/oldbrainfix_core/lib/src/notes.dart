@@ -606,7 +606,8 @@ class Note {
   final List<String> personTexts;
 
   /// The IBAN of an Account, compact and in groups of four (obf-1363, ADR
-  /// 0092), which search reads beside its text. Empty for any other Note.
+  /// 0092), and the last four digits of its card's number (obf-1379, ADR
+  /// 0093), which search reads beside its text. Empty for any other Note.
   final List<String> accountTexts;
 
   const Note({

@@ -52,6 +52,23 @@ abstract final class AccountKeys {
   /// The value of [mine] of an Account that is not the person's own.
   static const notMine = 'false';
 
+  /// The number of the payment card the Account keeps (obf-1379, ADR
+  /// 0093): its digits only, 12 to 19 of them ([AccountCards.numberOf]);
+  /// absent when none. A secret: shown masked, never searched or given
+  /// to the AI but for its last four digits.
+  static const cardNumber = 'account:card_number';
+
+  /// The month the card expires, `YYYY-MM` ([AccountCards.expiryOf]);
+  /// absent when none.
+  static const cardExpiry = 'account:card_expiry';
+
+  /// The name on the card, one line, trimmed; absent when none.
+  static const cardName = 'account:card_name';
+
+  /// The card's security code, one line, trimmed; absent when none. A
+  /// secret as a Login's password is: never searched or given to the AI.
+  static const cardCode = 'account:card_code';
+
   /// The built-in category "Transfer", the same in every language: money
   /// moved between two of the person's own Accounts.
   static const transferCategory = 'oldbrainfix.transfer';
@@ -479,6 +496,177 @@ abstract final class AccountIbans {
   static bool _isDigit(int c) => c >= 0x30 && c <= 0x39;
 }
 
+/// The payment cards of Accounts (obf-1379, ADR 0093): the number kept
+/// as digits, shown masked or in groups of four, checked by Luhn; the
+/// expiry kept as `YYYY-MM`. The desktop core's `cards` is the same,
+/// which the fixture `accounts` checks.
+abstract final class AccountCards {
+  /// The fewest digits a card number holds.
+  static const minDigits = 12;
+
+  /// The most digits a card number holds.
+  static const maxDigits = 19;
+
+  /// The dots before the last four digits of a masked number.
+  static const dots = '\u2022\u2022\u2022\u2022';
+
+  /// The number [typed] as [AccountKeys.cardNumber] keeps it: without
+  /// white space (Rust's `char::is_whitespace`) and `-`; null unless what
+  /// is left is [minDigits] to [maxDigits] digits `0` to `9`.
+  static String? numberOf(String typed) {
+    final out = <int>[];
+    for (final c in typed.runes) {
+      if (_isSpace(c) || c == 0x2D) continue;
+      if (!AccountIbans._isDigit(c)) return null;
+      out.add(c);
+    }
+    if (out.length < minDigits || out.length > maxDigits) return null;
+    return String.fromCharCodes(out);
+  }
+
+  /// Whether [number], as [numberOf] keeps it, passes the Luhn check:
+  /// every second digit from the last one leftwards doubled, 9 taken off
+  /// one over 9, all added up end in 0. False for no number.
+  static bool isLuhnValid(String number) {
+    final digits = numberOf(number);
+    if (digits == null) return false;
+    var sum = 0;
+    var second = false;
+    for (final c in digits.codeUnits.reversed) {
+      var d = c - 0x30;
+      if (second) {
+        d *= 2;
+        if (d > 9) d -= 9;
+      }
+      sum += d;
+      second = !second;
+    }
+    return sum % 10 == 0;
+  }
+
+  /// The last four characters of [number], as [numberOf] keeps it; all
+  /// of a shorter one.
+  static String lastFour(String number) {
+    final chars = number.runes.toList();
+    final from = chars.length > 4 ? chars.length - 4 : 0;
+    return String.fromCharCodes(chars.skip(from));
+  }
+
+  /// [number] as it shows until revealed: `•••• 4821`.
+  static String masked(String number) => '$dots ${lastFour(number)}';
+
+  /// [number] in groups of four characters a space apart, the last one
+  /// shorter where it comes out so: `4111 1111 1111 1111`.
+  static String grouped(String number) {
+    final chars = number.runes.toList();
+    final out = StringBuffer();
+    for (var i = 0; i < chars.length; i++) {
+      if (i > 0 && i % 4 == 0) out.write(' ');
+      out.writeCharCode(chars[i]);
+    }
+    return out.toString();
+  }
+
+  /// The expiry [typed] as [AccountKeys.cardExpiry] keeps it, `YYYY-MM`:
+  /// trimmed, `MM/YY` or `MM/YYYY`, the month of one or two digits and
+  /// spaces allowed around the `/`, a year of two digits in 2000 to
+  /// 2099, or `YYYY-MM`; digits `0` to `9` only, the month 1 to 12. Null
+  /// for anything else.
+  static String? expiryOf(String typed) {
+    final text = PersonNotes.trimmed(typed);
+    String? month;
+    String? year;
+    if (text.length == 7 && text.codeUnitAt(4) == 0x2D) {
+      year = text.substring(0, 4);
+      month = text.substring(5);
+      if (!_digits(year) || !_digits(month)) return null;
+    } else {
+      final parts = text.split('/');
+      if (parts.length != 2) return null;
+      month = PersonNotes.trimmed(parts[0]);
+      year = PersonNotes.trimmed(parts[1]);
+      if (!_digits(month) || !_digits(year)) return null;
+      if (month.length > 2) return null;
+      if (year.length == 2) {
+        year = '20$year';
+      } else if (year.length != 4) {
+        return null;
+      }
+    }
+    final number = int.parse(month);
+    if (number < 1 || number > 12) return null;
+    return '$year-${number < 10 ? '0' : ''}$number';
+  }
+
+  /// [expiry] as the apps show it, `MM/YY`; as it is when [expiryOf]
+  /// reads no expiry in it.
+  static String shownExpiry(String expiry) {
+    final kept = expiryOf(expiry);
+    if (kept == null) return expiry;
+    return '${kept.substring(5)}/${kept.substring(2, 4)}';
+  }
+
+  /// Whether a card of the [expiry] has expired on [today]: it is valid
+  /// through the last day of its month. False for an [expiry] [expiryOf]
+  /// reads none in.
+  static bool isExpired(String expiry, Day today) {
+    final kept = expiryOf(expiry);
+    if (kept == null) return false;
+    final year = int.parse(kept.substring(0, 4));
+    final month = int.parse(kept.substring(5));
+    return year < today.year || (year == today.year && month < today.month);
+  }
+
+  /// Whether [text] is one or more digits `0` to `9`.
+  static bool _digits(String text) =>
+      text.isNotEmpty && text.codeUnits.every(AccountIbans._isDigit);
+}
+
+/// The payment card an Account keeps (obf-1379, ADR 0093), each part
+/// null for none. [number] and [code] are secrets: the apps show them
+/// covered until tapped, and only [lastFour] goes to Search and the AI.
+class AccountCard {
+  /// Its digits, [AccountCards.numberOf].
+  final String? number;
+
+  /// `YYYY-MM`, [AccountCards.expiryOf].
+  final String? expiry;
+
+  /// The name on the card.
+  final String? nameOnCard;
+
+  /// The security code.
+  final String? code;
+
+  const AccountCard({this.number, this.expiry, this.nameOnCard, this.code});
+
+  /// The last four digits of [number]; null for none.
+  String? get lastFour => switch (number) {
+    final n? => AccountCards.lastFour(n),
+    null => null,
+  };
+
+  /// [number] as it shows until revealed, `•••• 4821`; null for none.
+  String? get masked => switch (number) {
+    final n? => AccountCards.masked(n),
+    null => null,
+  };
+
+  /// Whether [number] passes the Luhn check; false for none. A wrong one
+  /// is only marked, never refused.
+  bool get luhnValid => switch (number) {
+    final n? => AccountCards.isLuhnValid(n),
+    null => false,
+  };
+
+  /// Whether the card has expired on [today] ([AccountCards.isExpired]);
+  /// false without an [expiry].
+  bool isExpired(Day today) => switch (expiry) {
+    final e? => AccountCards.isExpired(e, today),
+    null => false,
+  };
+}
+
 /// An Account as its Note holds it (obf-1245): its Name and Description
 /// are the Note's text ([NoteKinds.name], [NoteKinds.description]).
 class AccountNote {
@@ -500,6 +688,10 @@ class AccountNote {
   /// Whether it is the person's own ([AccountKeys.mine]).
   final bool isMine;
 
+  /// The payment card it keeps (obf-1379); null while none of its parts
+  /// is there.
+  final AccountCard? card;
+
   const AccountNote({
     required this.noteId,
     this.currency,
@@ -507,6 +699,7 @@ class AccountNote {
     this.bic,
     this.holder,
     this.isMine = true,
+    this.card,
   });
 
   /// How many decimals its amounts show.
@@ -689,6 +882,17 @@ class AccountNotes {
         AccountIbans.compact(value),
       _ => null,
     };
+    String? trimmed(String key) => switch (fields[key]) {
+      final value? when PersonNotes.trimmed(value).isNotEmpty =>
+        PersonNotes.trimmed(value),
+      _ => null,
+    };
+    final card = AccountCard(
+      number: AccountCards.numberOf(fields[AccountKeys.cardNumber] ?? ''),
+      expiry: AccountCards.expiryOf(fields[AccountKeys.cardExpiry] ?? ''),
+      nameOnCard: trimmed(AccountKeys.cardName),
+      code: trimmed(AccountKeys.cardCode),
+    );
     return AccountNote(
       noteId: noteId,
       currency: AccountCurrencies.isCode(currency) ? currency : null,
@@ -700,6 +904,13 @@ class AccountNotes {
         _ => null,
       },
       isMine: fields[AccountKeys.mine] != AccountKeys.notMine,
+      card:
+          card.number == null &&
+              card.expiry == null &&
+              card.nameOnCard == null &&
+              card.code == null
+          ? null
+          : card,
     );
   }
 
@@ -711,17 +922,24 @@ class AccountNotes {
 
   /// What search reads of an Account beside its text (obf-1363, ADR
   /// 0092): its IBAN compact and in groups of four, so a search typed
-  /// either way finds it ([AccountIbans]); empty for any other Note, of
-  /// the current [fields] of a Note.
+  /// either way finds it ([AccountIbans]), and the last four digits of
+  /// its card's number, never the whole number nor its security code
+  /// (obf-1379, ADR 0093); empty for any other Note, of the current
+  /// [fields] of a Note.
   static List<String> searchTextsOf(Map<String, String?> fields) {
     if (parseListKind(fields[ChecklistKeys.kind])?.list !=
         AccountKeys.account) {
       return const [];
     }
+    final texts = <String>[];
     final iban = AccountIbans.compact(fields[AccountKeys.iban] ?? '');
-    if (iban.isEmpty) return const [];
-    final grouped = AccountIbans.grouped(iban);
-    return grouped == iban ? [iban] : [iban, grouped];
+    if (iban.isNotEmpty) {
+      final grouped = AccountIbans.grouped(iban);
+      texts.addAll(grouped == iban ? [iban] : [iban, grouped]);
+    }
+    final number = AccountCards.numberOf(fields[AccountKeys.cardNumber] ?? '');
+    if (number != null) texts.add(AccountCards.lastFour(number));
+    return texts;
   }
 
   /// Whether this Device may make the Note [noteId] an Account: a Note in
@@ -947,6 +1165,110 @@ class AccountNotes {
       throw StateError('$noteId may not be given the currency $currency');
     }
     store.append(noteId, AccountKeys.currency, currency);
+  }
+
+  /// Whether this Device may change the payment card of the Account
+  /// [noteId] (obf-1379, ADR 0093): as [mayChangeDetails], its author or
+  /// a Manager of its Area, as a Login's password (ADR 0064).
+  bool mayChangeCard(String noteId) => mayChangeDetails(noteId);
+
+  /// Sets the payment card of the Account [noteId] (obf-1379, ADR 0093):
+  /// the [number] as [AccountCards.numberOf] keeps it, the [expiry] as
+  /// [AccountCards.expiryOf] does, the [nameOnCard] and the [code]
+  /// trimmed, each none when null or blank; only those that differ are
+  /// written. A number whose Luhn check fails is kept. Throws an
+  /// [ArgumentError] for a number or an expiry that is none such, and a
+  /// name or a code of more than one line, and a [StateError] where
+  /// [mayChangeCard] says no.
+  void setCard(
+    String noteId, {
+    required String? number,
+    required String? expiry,
+    required String? nameOnCard,
+    required String? code,
+  }) {
+    final values = _card(
+      number: number,
+      expiry: expiry,
+      nameOnCard: nameOnCard,
+      code: code,
+    );
+    if (!mayChangeCard(noteId)) throw StateError('may not change $noteId');
+    store.batch(() => _writeDetails(noteId, values));
+  }
+
+  /// "Add card…" in Finances (obf-1379, ADR 0093): a new Note in Unsorted,
+  /// its text [name] trimmed or, when that is blank, the number masked
+  /// ([AccountCards.masked]), never the whole of it, else the name on
+  /// the card, made the person's own Account in [currency] ([make]) with
+  /// the card given ([setCard]), all in one batch; returns its id. Throws
+  /// an [ArgumentError] for a currency that is no code, a card [setCard]
+  /// refuses, and where nothing names it.
+  String addCard(
+    String name,
+    String currency, {
+    String? number,
+    String? expiry,
+    String? nameOnCard,
+    String? code,
+  }) {
+    if (!AccountCurrencies.isCode(currency)) {
+      throw ArgumentError.value(currency, 'currency', 'no currency code');
+    }
+    final values = _card(
+      number: number,
+      expiry: expiry,
+      nameOnCard: nameOnCard,
+      code: code,
+    );
+    final text = [
+      PersonNotes.trimmed(name),
+      switch (values[0].$2) {
+        final n? => AccountCards.masked(n),
+        null => '',
+      },
+      values[2].$2 ?? '',
+    ].firstWhere((t) => t.isNotEmpty, orElse: () => '');
+    if (text.isEmpty) {
+      throw ArgumentError.value(name, 'name', 'nothing to name the card by');
+    }
+    return store.batch(() {
+      final id = Notes(store).capture(text).id;
+      _make(id, currency, mine: true);
+      _writeDetails(id, values);
+      return id;
+    });
+  }
+
+  /// The number, the expiry, the name on the card and the code as
+  /// [setCard] writes them, by their keys; throws an [ArgumentError] for
+  /// what it refuses.
+  static List<(String, String?)> _card({
+    String? number,
+    String? expiry,
+    String? nameOnCard,
+    String? code,
+  }) {
+    String? blankless(String? value) => switch (value) {
+      final v? when PersonNotes.trimmed(v).isNotEmpty => v,
+      _ => null,
+    };
+    String? kept(String? typed, String? Function(String) read, String what) =>
+        switch (blankless(typed)) {
+          null => null,
+          // The value typed is left out of the refusal: it may be a
+          // secret.
+          final v => read(v) ?? (throw ArgumentError('no $what')),
+        };
+    return [
+      (
+        AccountKeys.cardNumber,
+        kept(number, AccountCards.numberOf, 'card number'),
+      ),
+      (AccountKeys.cardExpiry, kept(expiry, AccountCards.expiryOf, 'expiry')),
+      (AccountKeys.cardName, PersonNotes.oneLine(nameOnCard)),
+      (AccountKeys.cardCode, PersonNotes.oneLine(code)),
+    ];
   }
 
   /// The IBAN, the BIC and the holder as [setDetails] writes them, by

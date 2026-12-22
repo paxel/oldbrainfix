@@ -20,7 +20,7 @@ use std::collections::{HashMap, HashSet};
 use rusqlite::{Connection, params};
 
 use crate::Result;
-use crate::account_notes::{ibans, keys as account_keys};
+use crate::account_notes::{cards, ibans, keys as account_keys};
 use crate::findings::fold;
 use crate::logins::keys as login_keys;
 use crate::notes::{Attachment, keys};
@@ -35,8 +35,9 @@ use crate::text_format::{self, StoredText};
 /// and addresses too (obf-1195), read again from entries an older
 /// version took in without them. 4: a Person's names, company, email
 /// addresses and phone numbers too (obf-1241). 5: an Account's IBAN too,
-/// compact and in groups of four (obf-1363).
-pub(crate) const VERSION: i64 = 5;
+/// compact and in groups of four (obf-1363). 6: the last four digits of
+/// an Account's card number too (obf-1379).
+pub(crate) const VERSION: i64 = 6;
 
 /// The entities whose texts, at some time, held `wanted`, folded and not
 /// empty, and those the shown pending sets change: every entity
@@ -66,7 +67,9 @@ pub(crate) fn candidates(store: &Store, wanted: &str) -> Option<HashSet<String>>
 /// username and addresses are read, never its password or one-time code
 /// (ADR 0064); a Person's names and company as they are, its email
 /// addresses and phone numbers a line each (ADR 0075); an Account's IBAN
-/// compact and in groups of four, a line each (ADR 0092).
+/// compact and in groups of four, a line each (ADR 0092); only the last
+/// four digits of its card's number, never the whole number nor its code
+/// (ADR 0093).
 pub(crate) fn text_of(field: &str, value: &str) -> Option<String> {
     if field == keys::TEXT {
         let stored = StoredText::read(Some(value));
@@ -97,6 +100,9 @@ pub(crate) fn text_of(field: &str, value: &str) -> Option<String> {
     if field == account_keys::IBAN {
         let iban = ibans::compact(value);
         return Some(fold(&format!("{iban}\n{}", ibans::grouped(&iban))));
+    }
+    if field == account_keys::CARD_NUMBER {
+        return cards::number_of(value).map(|n| fold(&cards::last_four(&n)));
     }
     if field == person_keys::PHONES {
         let all: Vec<String> = person_notes::phones_of(Some(value))
@@ -258,7 +264,7 @@ const PERSON_TEXTS: [&str; 6] = [
 fn read_fields() -> String {
     let prefix = |p: &str| format!("substr(field, 1, {}) = '{p}'", p.chars().count());
     format!(
-        "(field IN ('{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}') \
+        "(field IN ('{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}') \
          OR {} OR {} OR {} OR {})",
         keys::TEXT,
         tally_keys::LINE,
@@ -273,6 +279,7 @@ fn read_fields() -> String {
         person_keys::EMAILS,
         person_keys::PHONES,
         account_keys::IBAN,
+        account_keys::CARD_NUMBER,
         prefix(keys::TRANSCRIPT_PREFIX),
         prefix(keys::OCR_PREFIX),
         prefix(keys::FILE_PREFIX),

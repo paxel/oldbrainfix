@@ -18,8 +18,9 @@ import 'text_format.dart';
 /// entries of a Tally and the Lines of a Checklist or a Shopping List,
 /// but those gone, the username and the addresses of a Login, never
 /// its password or one-time code (ADR 0064), and the IBAN of an Account,
-/// so one typed with or without its spaces finds it (obf-1363). Capture
-/// Context joins later.
+/// so one typed with or without its spaces finds it (obf-1363), and the
+/// last four digits of its card's number, never the whole number nor its
+/// code (obf-1379). Capture Context joins later.
 /// A query may carry filters ([SearchFilters], obf-1299, obf-1360),
 /// `+kind:login -area:Work bank`: then only the Notes they keep count,
 /// and the rest of the query is what their text is searched for.
@@ -254,8 +255,9 @@ class Search {
   /// Whether the Note's own text, Transcripts, Photo Texts, Attachment
   /// Texts or file names, a Login's username or addresses, a Person's
   /// names, company, emails or phone numbers, or an Account's IBAN,
-  /// compact or in groups of four, [holds] the query; never a Login's
-  /// password (ADR 0064, 0075, 0092).
+  /// compact or in groups of four, or its card's last four digits,
+  /// [holds] the query; never a Login's password nor a card's whole
+  /// number or code (ADR 0064, 0075, 0092, 0093).
   static bool _holdsOwn(Note note, bool Function(String) holds) =>
       holds(note.visibleText) ||
       note.transcripts.values.any(holds) ||

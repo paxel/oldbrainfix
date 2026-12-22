@@ -391,8 +391,9 @@ pub struct Note {
     /// for any other Note.
     pub person_texts: Vec<String>,
     /// The IBAN of an Account, compact and in groups of four (obf-1363,
-    /// ADR 0092), which search reads beside its text. Empty for any other
-    /// Note.
+    /// ADR 0092), and the last four digits of its card's number
+    /// (obf-1379, ADR 0093), which search reads beside its text. Empty
+    /// for any other Note.
     pub account_texts: Vec<String>,
 }
 
