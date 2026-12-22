@@ -1267,7 +1267,9 @@ impl RoutineEditor {
                     asked = Some(Intent::Unpause(id.clone()));
                 }
             }
-            if crate::alt_keys::button(ui, t.routine_pause(), text).clicked() {
+            let pause = crate::alt_keys::button(ui, t.routine_pause(), text);
+            spotlight::anchor(ui, "routine-pause", pause.rect);
+            if pause.clicked() {
                 asked = Some(Intent::Pause(id.clone()));
             }
         });

@@ -23934,7 +23934,9 @@ impl App {
             }
             // A payment card in an Account of its own (obf-1379).
             let card = t.card_add();
-            if band_button(ui, (icons::CREDIT_CARD, card, card), sizes, None).clicked() {
+            let add_card = band_button(ui, (icons::CREDIT_CARD, card, card), sizes, None);
+            spotlight::anchor(ui, "finances-add-card", add_card.rect);
+            if add_card.clicked() {
                 actions.push(Action::AddCard);
             }
         });
@@ -29214,7 +29216,7 @@ impl App {
             );
             if week {
                 found = true;
-                embossed(ui, tones, false, None, |ui| {
+                let card = embossed(ui, tones, false, None, |ui| {
                     heading(ui, t.first_day(), "first-day");
                     ui.label(RichText::new(t.first_day_detail()).small().color(weak));
                     let options = FirstDay::ALL.map(|day| {
@@ -29231,6 +29233,7 @@ impl App {
                         actions.push(Action::Setting(Setting::FirstDay(chosen)));
                     }
                 });
+                spotlight::anchor(ui, "settings-first-day", card.rect);
             }
             let shows = finder.rows(
                 (SettingsGroup::Agenda, "agenda", t.settings_agenda()),

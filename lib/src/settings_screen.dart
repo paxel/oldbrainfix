@@ -554,27 +554,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     t.firstDaySunday,
                     t.firstDaySaturday,
                   ],
-                  child: ControlBelow(
-                    leading: const Icon(Icons.view_week_outlined),
-                    title: Text(t.firstDay),
-                    subtitle: Text(t.firstDayDetail),
-                    control: ChoiceChips<FirstDay>(
-                      key: const ValueKey('firstDay'),
-                      value: _firstDay,
-                      options: [
-                        for (final day in FirstDay.values)
-                          RadioOption(
-                            key: ValueKey('firstDay-${day.name}'),
-                            value: day,
-                            title: Text(switch (day) {
-                              FirstDay.region => regionDay,
-                              FirstDay.monday => t.firstDayMonday,
-                              FirstDay.sunday => t.firstDaySunday,
-                              FirstDay.saturday => t.firstDaySaturday,
-                            }),
-                          ),
-                      ],
-                      onChanged: _setFirstDay,
+                  child: Spotlight(
+                    id: 'settings-first-day',
+                    child: ControlBelow(
+                      leading: const Icon(Icons.view_week_outlined),
+                      title: Text(t.firstDay),
+                      subtitle: Text(t.firstDayDetail),
+                      control: ChoiceChips<FirstDay>(
+                        key: const ValueKey('firstDay'),
+                        value: _firstDay,
+                        options: [
+                          for (final day in FirstDay.values)
+                            RadioOption(
+                              key: ValueKey('firstDay-${day.name}'),
+                              value: day,
+                              title: Text(switch (day) {
+                                FirstDay.region => regionDay,
+                                FirstDay.monday => t.firstDayMonday,
+                                FirstDay.sunday => t.firstDaySunday,
+                                FirstDay.saturday => t.firstDaySaturday,
+                              }),
+                            ),
+                        ],
+                        onChanged: _setFirstDay,
+                      ),
                     ),
                   ),
                 ),

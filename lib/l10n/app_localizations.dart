@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_de.dart';
@@ -78,7 +78,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,7 +87,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -16690,6 +16693,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copy security code'**
   String get cardCopyCode;
+
+  /// A Spotlight (obf-1043) on First day of the week in the Settings under Look (obf-1376): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the day your weeks start on, for the Agenda, Routines and the Month calendar.'**
+  String get spotSettingsFirstDay;
+
+  /// A Spotlight (obf-1043) on Pause… in the Routine editor (obf-1378): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'On vacation? Pause… stops this Routine until a day you pick or until Unpause.'**
+  String get spotRoutinePause;
+
+  /// A Spotlight (obf-1043) on Add bank account… of a Person (obf-1363): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this Person\'s bank accounts here, with IBAN, BIC and holder.'**
+  String get spotPersonBankAccounts;
+
+  /// A Spotlight (obf-1043) on Add card… on the Finances page (obf-1379): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Add card… keeps a payment card in an Account, its number and code hidden.'**
+  String get spotFinancesAddCard;
 }
 
 class _AppLocalizationsDelegate

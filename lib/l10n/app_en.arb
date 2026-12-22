@@ -5655,5 +5655,13 @@
   "cardCopyName": "Copy name on card",
   "@cardCopyName": {"description": "The tooltip of the button that copies the name on a payment card (obf-1379)."},
   "cardCopyCode": "Copy security code",
-  "@cardCopyCode": {"description": "The tooltip of the button that copies a payment card's security code (obf-1379)."}
+  "@cardCopyCode": {"description": "The tooltip of the button that copies a payment card's security code (obf-1379)."},
+  "spotSettingsFirstDay": "Pick the day your weeks start on, for the Agenda, Routines and the Month calendar.",
+  "@spotSettingsFirstDay": {"description": "A Spotlight (obf-1043) on First day of the week in the Settings under Look (obf-1376): one sentence of what it does. At most 15 words."},
+  "spotRoutinePause": "On vacation? Pause… stops this Routine until a day you pick or until Unpause.",
+  "@spotRoutinePause": {"description": "A Spotlight (obf-1043) on Pause… in the Routine editor (obf-1378): one sentence of what it does. At most 15 words."},
+  "spotPersonBankAccounts": "Keep this Person's bank accounts here, with IBAN, BIC and holder.",
+  "@spotPersonBankAccounts": {"description": "A Spotlight (obf-1043) on Add bank account… of a Person (obf-1363): one sentence of what it does. At most 15 words."},
+  "spotFinancesAddCard": "Add card… keeps a payment card in an Account, its number and code hidden.",
+  "@spotFinancesAddCard": {"description": "A Spotlight (obf-1043) on Add card… on the Finances page (obf-1379): one sentence of what it does. At most 15 words."}
 }

@@ -421,11 +421,14 @@ class _FinancesScreenState extends State<FinancesScreen>
               t.financesNewAccount,
               () => unawaited(_newAccount()),
             ),
-            action(
-              'finances-add-card',
-              Icons.credit_card,
-              t.cardAdd,
-              () => unawaited(_addCard()),
+            Spotlight(
+              id: 'finances-add-card',
+              child: action(
+                'finances-add-card',
+                Icons.credit_card,
+                t.cardAdd,
+                () => unawaited(_addCard()),
+              ),
             ),
           ],
         ),

@@ -88,8 +88,15 @@ const _new121 = {
 /// Running (obf-1325), the place widget (obf-1329), and Mail on the
 /// Imports (obf-1323).
 const _new130 = {
-  'settings': ['settings-date-style'],
+  // The date format (obf-1328) and the first day of the week (obf-1376).
+  'settings': ['settings-date-style', 'settings-first-day'],
   'running': ['running-pause'],
+  // Pause… in the Routine editor (obf-1378).
+  'routine': ['routine-pause'],
+  // A Person's bank accounts (obf-1363).
+  'editor': ['editor-bank-accounts'],
+  // Add card… on the Finances page (obf-1379).
+  'finances': ['finances-add-card'],
   // The place widget (obf-1329), on the Favourites' heading.
   'dashboard': ['dashboard-place-widget'],
   // The Mailbox (obf-1323), on the Imports' Mail.

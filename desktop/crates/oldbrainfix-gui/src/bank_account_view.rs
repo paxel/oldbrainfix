@@ -153,8 +153,12 @@ pub fn person_section(ui: &mut Ui, t: &L10n, person: &str, shown: &HeldShown) ->
             });
         });
     }
-    if shown.adds && design::text_button(ui, icons::ADD, t.bank_account_add()).clicked() {
-        asked = Some(HeldAsk::Add);
+    if shown.adds {
+        let add = design::text_button(ui, icons::ADD, t.bank_account_add());
+        crate::spotlight::anchor(ui, "note-person-bank-accounts", add.rect);
+        if add.clicked() {
+            asked = Some(HeldAsk::Add);
+        }
     }
     asked
 }

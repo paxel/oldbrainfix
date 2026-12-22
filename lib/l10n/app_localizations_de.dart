@@ -10737,4 +10737,20 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get cardCopyCode => 'Prüfnummer kopieren';
+
+  @override
+  String get spotSettingsFirstDay =>
+      'Wähle den Tag, an dem deine Wochen beginnen, für Agenda, Routinen und Monatskalender.';
+
+  @override
+  String get spotRoutinePause =>
+      'Im Urlaub? Pausieren… hält diese Routine an, bis zu einem Tag oder bis Fortsetzen.';
+
+  @override
+  String get spotPersonBankAccounts =>
+      'Halte hier die Bankkonten dieser Person fest, mit IBAN, BIC und Kontoinhaber.';
+
+  @override
+  String get spotFinancesAddCard =>
+      'Karte hinzufügen… legt eine Zahlungskarte in einem Konto ab, Nummer und Prüfnummer verborgen.';
 }

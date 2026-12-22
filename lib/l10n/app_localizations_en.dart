@@ -10624,4 +10624,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cardCopyCode => 'Copy security code';
+
+  @override
+  String get spotSettingsFirstDay =>
+      'Pick the day your weeks start on, for the Agenda, Routines and the Month calendar.';
+
+  @override
+  String get spotRoutinePause =>
+      'On vacation? Pause… stops this Routine until a day you pick or until Unpause.';
+
+  @override
+  String get spotPersonBankAccounts =>
+      'Keep this Person\'s bank accounts here, with IBAN, BIC and holder.';
+
+  @override
+  String get spotFinancesAddCard =>
+      'Add card… keeps a payment card in an Account, its number and code hidden.';
 }

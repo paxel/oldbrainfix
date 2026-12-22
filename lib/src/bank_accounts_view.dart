@@ -11,6 +11,7 @@ import 'app_lock.dart';
 import 'browser.dart';
 import 'l10n.dart';
 import 'look.dart';
+import 'spotlight.dart';
 
 /// The locked Areas whose Notes stay out of sight now (obf-1363): those
 /// [lock] has closed; without an App Lock to ask, every locked Area.
@@ -398,12 +399,17 @@ class _PersonBankAccountsState extends State<PersonBankAccounts>
         if (_mayAdd)
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              key: const ValueKey('person-add-bank-account'),
-              style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-              onPressed: () => unawaited(_add()),
-              icon: const Icon(Icons.add),
-              label: Text(t.bankAccountAdd),
+            child: Spotlight(
+              id: 'editor-bank-accounts',
+              child: TextButton.icon(
+                key: const ValueKey('person-add-bank-account'),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
+                onPressed: () => unawaited(_add()),
+                icon: const Icon(Icons.add),
+                label: Text(t.bankAccountAdd),
+              ),
             ),
           ),
       ],

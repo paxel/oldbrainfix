@@ -347,6 +347,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "note-person",
                 text: L10n::spot_desk_note_person_vcards,
             },
+            // tip for obf-1363: on Add bank account… of a Person, that its bank accounts are kept here with IBAN, BIC and holder.
+            Tip {
+                id: "note-person-bank-accounts",
+                anchor: "note-person-bank-accounts",
+                text: L10n::spot_person_bank_accounts,
+            },
             // tip for obf-1245: on an Account's balance, that it keeps transactions in one currency with balance and monthly sums and that a transfer goes into both accounts.
             Tip {
                 id: "note-account",
@@ -466,6 +472,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "routine-renag",
                 text: L10n::spot_desk_routine_renag,
             },
+            // tip for obf-1378: Pause… stops a repeating Routine until a day or until Unpause.
+            Tip {
+                id: "routine-pause",
+                anchor: "routine-pause",
+                text: L10n::spot_routine_pause,
+            },
         ],
     },
     Screen {
@@ -504,6 +516,12 @@ pub const MANIFEST: &[Screen] = &[
                 id: "settings-snooze-level",
                 anchor: "settings-snooze-level",
                 text: L10n::spot_settings_snooze_level,
+            },
+            // tip for obf-1376: First day of the week sets the day the weeks start on.
+            Tip {
+                id: "settings-first-day",
+                anchor: "settings-first-day",
+                text: L10n::spot_settings_first_day,
             },
         ],
     },
@@ -610,6 +628,12 @@ pub const MANIFEST: &[Screen] = &[
                 id: "settings-categories",
                 anchor: "settings-categories",
                 text: L10n::spot_settings_categories,
+            },
+            // tip for obf-1379: Add card… keeps a payment card in an Account.
+            Tip {
+                id: "finances-add-card",
+                anchor: "finances-add-card",
+                text: L10n::spot_finances_add_card,
             },
         ],
     },

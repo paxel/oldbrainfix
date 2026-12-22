@@ -1176,11 +1176,14 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
   /// and Pause… to change the day.
   Widget _pausePanel(AppLocalizations t, String locale, Routine routine) {
     final pause = _pause;
-    final pauseButton = OutlinedButton.icon(
-      key: const ValueKey('routine-pause'),
-      onPressed: () => _pickPause(routine),
-      icon: const Icon(Icons.pause_circle_outline),
-      label: Text(t.routinePause),
+    final pauseButton = Spotlight(
+      id: 'routine-pause',
+      child: OutlinedButton.icon(
+        key: const ValueKey('routine-pause'),
+        onPressed: () => _pickPause(routine),
+        icon: const Icon(Icons.pause_circle_outline),
+        label: Text(t.routinePause),
+      ),
     );
     return EditorPanel(
       key: const ValueKey('routinePause'),
