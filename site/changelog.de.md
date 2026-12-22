@@ -16,6 +16,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Einstellungen ▸ Aussehen hat Erster Tag der Woche, anfangs nach der Region, für Diese Woche, die Wochen von Routinen und Einheiten und den Monatskalender. ([obf-1376](https://github.com/paxel/oldbrainfix/issues/712))
 - Pausieren… im Routinen-Editor hält eine wiederholte Routine bis zu einem gewählten Tag oder bis Fortsetzen an: solange kein Alarm, keine Agenda, nichts Verpasstes. ([obf-1378](https://github.com/paxel/oldbrainfix/issues/714))
 - Bankkonto hinzufügen… bei einer Person behält IBAN, BIC und Inhaber, von der Suche gefunden; ohne Meins bleibt ein Konto aus den Finanzen. ([obf-1363](https://github.com/paxel/oldbrainfix/issues/699))
+- Karte hinzufügen… in den Finanzen behält eine Zahlungskarte in einem Konto; Android füllt sie in Zahlformulare ein, sonst Kopierknöpfe. ([obf-1379](https://github.com/paxel/oldbrainfix/issues/715))
 
 ### Geändert
 

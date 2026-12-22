@@ -10560,4 +10560,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountDetails => 'Account details';
+
+  @override
+  String get accountCard => 'Card';
+
+  @override
+  String get cardAdd => 'Add card…';
+
+  @override
+  String get cardNew => 'New card';
+
+  @override
+  String get cardTitle => 'Name';
+
+  @override
+  String get cardNumber => 'Card number';
+
+  @override
+  String get cardExpiry => 'Valid until (MM/YY)';
+
+  @override
+  String get cardNameOnCard => 'Name on card';
+
+  @override
+  String get cardCode => 'Security code';
+
+  @override
+  String get cardNumberInvalid =>
+      'Check this number: its check digit does not match.';
+
+  @override
+  String get cardNumberBad => 'A card number has 12 to 19 digits.';
+
+  @override
+  String get cardExpiryBad => 'Type the month and year, such as 08/27.';
+
+  @override
+  String get cardExpired => 'Expired';
+
+  @override
+  String get cardNothing => 'Type a card number or a name.';
+
+  @override
+  String get cardShowNumber => 'Show card number';
+
+  @override
+  String get cardHideNumber => 'Hide card number';
+
+  @override
+  String get cardShowCode => 'Show security code';
+
+  @override
+  String get cardHideCode => 'Hide security code';
+
+  @override
+  String get cardCopyNumber => 'Copy card number';
+
+  @override
+  String get cardCopyExpiry => 'Copy expiry';
+
+  @override
+  String get cardCopyName => 'Copy name on card';
+
+  @override
+  String get cardCopyCode => 'Copy security code';
 }

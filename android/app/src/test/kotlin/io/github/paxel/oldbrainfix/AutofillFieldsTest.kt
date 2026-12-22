@@ -1,5 +1,7 @@
 package io.github.paxel.oldbrainfix
 
+import android.view.View
+import io.github.paxel.oldbrainfix.AutofillFields.Card
 import io.github.paxel.oldbrainfix.AutofillFields.Field
 import io.github.paxel.oldbrainfix.AutofillFields.Role
 import org.junit.Assert.assertEquals
@@ -9,7 +11,8 @@ import org.junit.Test
 /**
  * Which field of another app's form or a web page a Login fills
  * (obf-1197): hints first, then the page's input, then the input type,
- * then the words of its id, name and hint.
+ * then the words of its id, name and hint; a payment card's fields by
+ * hints and autocomplete alone (obf-1379).
  */
 class AutofillFieldsTest {
     private fun role(field: Field) = AutofillFields.roleOf(field)
@@ -78,5 +81,43 @@ class AutofillFieldsTest {
     fun `a field that says nothing is left alone`() {
         assertNull(role(Field()))
         assertNull(role(Field(idEntry = "search", hint = "Search")))
+    }
+
+    private fun card(field: Field) = AutofillFields.cardOf(field)
+
+    @Test
+    fun `a payment form's hints name the card's fields`() {
+        assertEquals(Card.NUMBER, card(Field(hints = listOf(View.AUTOFILL_HINT_CREDIT_CARD_NUMBER))))
+        assertEquals(Card.EXPIRY, card(Field(hints = listOf(View.AUTOFILL_HINT_CREDIT_CARD_EXPIRATION_DATE))))
+        assertEquals(Card.EXPIRY_MONTH, card(Field(hints = listOf(View.AUTOFILL_HINT_CREDIT_CARD_EXPIRATION_MONTH))))
+        assertEquals(Card.EXPIRY_YEAR, card(Field(hints = listOf(View.AUTOFILL_HINT_CREDIT_CARD_EXPIRATION_YEAR))))
+        assertEquals(Card.CODE, card(Field(hints = listOf(View.AUTOFILL_HINT_CREDIT_CARD_SECURITY_CODE))))
+        assertEquals(Card.NAME_MAYBE, card(Field(hints = listOf(View.AUTOFILL_HINT_NAME))))
+    }
+
+    @Test
+    fun `a web page's autocomplete names the card's fields`() {
+        assertEquals(Card.NUMBER, card(Field(html = mapOf("autocomplete" to "cc-number"))))
+        assertEquals(Card.EXPIRY, card(Field(html = mapOf("autocomplete" to "cc-exp"))))
+        assertEquals(Card.EXPIRY_MONTH, card(Field(html = mapOf("autocomplete" to "billing cc-exp-month"))))
+        assertEquals(Card.EXPIRY_YEAR, card(Field(html = mapOf("autocomplete" to "cc-exp-year"))))
+        assertEquals(Card.NAME, card(Field(html = mapOf("autocomplete" to "cc-name"))))
+        assertEquals(Card.CODE, card(Field(html = mapOf("type" to "password", "autocomplete" to "cc-csc"))))
+    }
+
+    @Test
+    fun `a security code is the card's, though it looks like a password`() {
+        val code = Field(inputType = 0x12, idEntry = "security_code", html = mapOf("autocomplete" to "cc-csc"))
+        assertEquals(Card.CODE, card(code))
+        // As a Login reads it, which the walk no longer asks for a card's field.
+        assertEquals(Role.PASSWORD, role(code))
+    }
+
+    @Test
+    fun `a field of no card is left to the Login`() {
+        assertNull(card(Field(hints = listOf("password"))))
+        assertNull(card(Field(idEntry = "card_number")))
+        assertNull(card(Field(html = mapOf("type" to "hidden", "autocomplete" to "cc-number"))))
+        assertNull(card(Field()))
     }
 }

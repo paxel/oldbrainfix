@@ -51,9 +51,17 @@ class LoginFillServiceTest {
     /**
      * A screen of [app] with a username field holding [username], a password
      * field holding [password] and a comment field of no kind; with [onlyCode],
-     * a one-time code field and the comment field alone.
+     * a one-time code field and the comment field alone; with [payment], a
+     * card number field holding [username] and a security code field holding
+     * [password], whose input type is a password's (obf-1379).
      */
-    private fun screen(app: String, username: String?, password: String?, onlyCode: Boolean = false): AssistStructure {
+    private fun screen(
+        app: String,
+        username: String?,
+        password: String?,
+        onlyCode: Boolean = false,
+        payment: Boolean = false,
+    ): AssistStructure {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val form = LinearLayout(activity)
         fun field(hint: String, text: String?, type: Int) = EditText(activity).apply {
@@ -65,6 +73,13 @@ class LoginFillServiceTest {
         }
         if (onlyCode) {
             field("smsOTPCode", null, InputType.TYPE_CLASS_NUMBER)
+        } else if (payment) {
+            field(View.AUTOFILL_HINT_CREDIT_CARD_NUMBER, username, InputType.TYPE_CLASS_NUMBER)
+            field(
+                View.AUTOFILL_HINT_CREDIT_CARD_SECURITY_CODE,
+                password,
+                InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD,
+            )
         } else {
             field(View.AUTOFILL_HINT_USERNAME, username, InputType.TYPE_CLASS_TEXT)
             field(
@@ -156,6 +171,11 @@ class LoginFillServiceTest {
     }
 
     @Test
+    fun aPaymentFormSavesNoCardAsALogin() {
+        assertEquals(true to null, save(screen("de.shop.app", "4111111111111111", "123", payment = true)))
+    }
+
+    @Test
     fun aFillAsksAndroidToOfferSavingTheForm() {
         shadowOf(service.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
         Shadow.extract<ShadowBiometricManager>(service.getSystemService(BiometricManager::class.java)).setCanAuthenticate(true)
@@ -179,6 +199,8 @@ class LoginFillServiceTest {
         }
         assertNotNull(fill(screen("de.bank.app", null, null)))
         assertNull(fill(screen("de.bank.app", null, null, onlyCode = true)))
+        // A payment form is answered, its security code never offered to be saved (obf-1379).
+        assertNull(fill(screen("de.shop.app", null, null, payment = true)))
     }
 
     @Test

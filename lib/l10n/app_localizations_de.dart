@@ -10674,4 +10674,67 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get accountDetails => 'Kontodaten';
+
+  @override
+  String get accountCard => 'Karte';
+
+  @override
+  String get cardAdd => 'Karte hinzufügen…';
+
+  @override
+  String get cardNew => 'Neue Karte';
+
+  @override
+  String get cardTitle => 'Name';
+
+  @override
+  String get cardNumber => 'Kartennummer';
+
+  @override
+  String get cardExpiry => 'Gültig bis (MM/JJ)';
+
+  @override
+  String get cardNameOnCard => 'Name auf der Karte';
+
+  @override
+  String get cardCode => 'Prüfnummer';
+
+  @override
+  String get cardNumberInvalid => 'Nummer prüfen: Die Prüfziffer passt nicht.';
+
+  @override
+  String get cardNumberBad => 'Eine Kartennummer hat 12 bis 19 Ziffern.';
+
+  @override
+  String get cardExpiryBad => 'Gib Monat und Jahr ein, etwa 08/27.';
+
+  @override
+  String get cardExpired => 'Abgelaufen';
+
+  @override
+  String get cardNothing => 'Gib eine Kartennummer oder einen Namen ein.';
+
+  @override
+  String get cardShowNumber => 'Kartennummer zeigen';
+
+  @override
+  String get cardHideNumber => 'Kartennummer verbergen';
+
+  @override
+  String get cardShowCode => 'Prüfnummer zeigen';
+
+  @override
+  String get cardHideCode => 'Prüfnummer verbergen';
+
+  @override
+  String get cardCopyNumber => 'Kartennummer kopieren';
+
+  @override
+  String get cardCopyExpiry => 'Ablaufdatum kopieren';
+
+  @override
+  String get cardCopyName => 'Namen auf der Karte kopieren';
+
+  @override
+  String get cardCopyCode => 'Prüfnummer kopieren';
 }

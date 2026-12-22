@@ -10,6 +10,7 @@ import 'announcements.dart';
 import 'app_lock.dart';
 import 'bank_accounts_view.dart';
 import 'browser.dart';
+import 'card_view.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'spotlight.dart';
@@ -63,16 +64,19 @@ String accountCategoryName(
 
 /// What a compact card says of the Account [account] under its name
 /// (obf-1245): its balance with its currency code; then who holds it,
-/// of [holders] (obf-1363).
+/// of [holders] (obf-1363); then its payment card's number masked,
+/// marked "Expired" once past on [today] (obf-1379).
 List<String> accountGlance(
   AppLocalizations t,
   String decimal,
   AccountNote account,
   int balance, {
   List<AccountHolder> holders = const [],
+  Day? today,
 }) => [
   t.accountBalance(accountAmount(balance, account.currency, decimal)),
   ?accountHeldBy(t, holders),
+  if (today != null) ?accountCardGlance(t, account, today),
 ];
 
 /// The local setting that keeps the older Transactions of the Account
@@ -654,7 +658,8 @@ class _CardAccountState extends State<CardAccount> {
 }
 
 /// The Account of [noteId] in its Note's editor (obf-1245): its bank
-/// details ([AccountBankDetails], obf-1363), then [CardAccount] as its
+/// details ([AccountBankDetails], obf-1363), its payment card
+/// ([AccountCardSection], obf-1379), then [CardAccount] as its
 /// page shows it, read again as the log changes.
 class EditorAccount extends StatefulWidget {
   final Notes notes;
@@ -709,6 +714,15 @@ class _EditorAccountState extends State<EditorAccount> with ReloadsOnLogChange {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: AccountBankDetails(
+              notes: widget.notes,
+              noteId: widget.noteId,
+            ),
+          ),
+        // Its payment card under them (obf-1379).
+        if (_account)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: AccountCardSection(
               notes: widget.notes,
               noteId: widget.noteId,
             ),

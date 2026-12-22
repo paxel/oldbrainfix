@@ -12,6 +12,7 @@ use egui::{Id, RichText, Ui};
 use oldbrainfix_core::account_categories::{
     AccountCategories, AccountCategory, ShownWords, built_in_word, keys as category_keys, list_of,
 };
+use oldbrainfix_core::account_notes::cards as account_cards;
 use oldbrainfix_core::account_notes::ibans as account_ibans;
 use oldbrainfix_core::account_notes::keys as account_keys;
 use oldbrainfix_core::account_statements::{ImportColumns, keys as statement_keys};
@@ -617,6 +618,32 @@ fn change_line(
                 _ => t.bank_account_holder(),
             };
             return Ok(words(label.to_string(), &|v| {
+                v.unwrap_or(t.conflict_empty()).to_string()
+            }));
+        }
+        // A payment card (obf-1379, ADR 0093), which no AI writes but a
+        // sync may bring meanwhile: its number masked to its last four
+        // digits and its code as dots, never shown; its expiry `MM/YY`.
+        (note_keys::TYPE_NOTE, account_keys::CARD_NUMBER) => {
+            return Ok(words(t.card_number().to_string(), &|v| match v {
+                Some(v) => account_cards::masked(v),
+                None => t.conflict_empty().to_string(),
+            }));
+        }
+        (note_keys::TYPE_NOTE, account_keys::CARD_CODE) => {
+            return Ok(words(t.card_code().to_string(), &|v| match v {
+                Some(_) => account_cards::DOTS.to_string(),
+                None => t.conflict_empty().to_string(),
+            }));
+        }
+        (note_keys::TYPE_NOTE, account_keys::CARD_EXPIRY) => {
+            return Ok(words(t.card_expiry().to_string(), &|v| match v {
+                Some(v) => account_cards::shown_expiry(v),
+                None => t.conflict_empty().to_string(),
+            }));
+        }
+        (note_keys::TYPE_NOTE, account_keys::CARD_NAME) => {
+            return Ok(words(t.card_name_on_card().to_string(), &|v| {
                 v.unwrap_or(t.conflict_empty()).to_string()
             }));
         }

@@ -834,10 +834,22 @@ fn import_statement_shows_on_the_page_only_and_while_allowed() -> TestResult {
     assert!(!shows(&harness, "Import statement"));
     // In the trash, nothing may be added.
     let t = L10n::new("en");
-    let page = account_view::read(&store, &t, &id, true)?.ok_or("an Account")?;
+    let page = account_view::read(
+        &store,
+        &t,
+        (&id, Day::parse("2026-03-02").ok_or("a day")?),
+        true,
+    )?
+    .ok_or("an Account")?;
     assert!(page.imports);
     Notes::new(&store).trash(&id)?;
-    let page = account_view::read(&store, &t, &id, true)?.ok_or("an Account")?;
+    let page = account_view::read(
+        &store,
+        &t,
+        (&id, Day::parse("2026-03-02").ok_or("a day")?),
+        true,
+    )?
+    .ok_or("an Account")?;
     assert!(!page.imports);
     Ok(())
 }

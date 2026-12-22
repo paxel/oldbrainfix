@@ -3716,6 +3716,51 @@ void main() {
             );
           });
 
+          // A payment card in an Account (obf-1379): the editor of Visa
+          // with its section Card, the number masked, valid until 08/29,
+          // the name on it, the code covered. The desktop's frame shows
+          // the same.
+          boxFrame('lists-tallies-sessions-frogs', 'cards', (tester) async {
+            final seeded = seed();
+            final visa = AccountNotes(seeded.store).addCard(
+              'Visa',
+              'EUR',
+              number: '4111 1111 1111 1111',
+              expiry: '08/29',
+              nameOnCard: 'ANNA WEBER',
+              code: '123',
+            );
+            await start(tester, seeded);
+            final notes = Notes(seeded.store);
+            unawaited(
+              openNote(
+                tester.element(find.byType(AgendaScreen)),
+                notes,
+                Places(seeded.store),
+                notes.byId(visa)!,
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byType(NoteEditorScreen), findsOneWidget);
+            final section = find.byKey(const ValueKey('payment-card'));
+            await revealInEditor(tester, section);
+            unawaited(
+              Scrollable.ensureVisible(
+                tester.element(section),
+                alignment: 0.15,
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(
+              tester
+                  .widget<Text>(
+                    find.byKey(const ValueKey('payment-card-number')),
+                  )
+                  .data,
+              '•••• 1111',
+            );
+          });
+
           // The Finances page's Categories (obf-1246, obf-1283): the
           // starter set with one renamed, some removed and one added, and
           // "Transfer" built in.

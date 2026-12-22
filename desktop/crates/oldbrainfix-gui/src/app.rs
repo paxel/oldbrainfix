@@ -211,6 +211,7 @@ use crate::own_sound;
 use crate::pack_view::{self, PackAsk};
 use crate::parts_view::{self, PartAsk, Parts};
 use crate::paste;
+use crate::payment_card_view;
 use crate::person_note_view::{self, PersonAsk, PersonShown};
 use crate::person_view::{self, Comparing, PersonAction, PersonView, SendBack};
 use crate::photo_out;
@@ -1478,6 +1479,9 @@ enum Dialog {
     /// "New bank account" of a Person, or the pencil of an Account's bank
     /// details (obf-1363).
     BankAccount(bank_account_view::BankForm),
+    /// The Finances page's "New card", or the card of an Account's page
+    /// (obf-1379).
+    Card(payment_card_view::CardForm),
     /// The Finances page's Import statement (obf-1283) while there are
     /// more than one Account: which one, each by its Note's id and name.
     ImportInto(Vec<(String, String)>),
@@ -2577,6 +2581,12 @@ enum Action {
     /// details typed, and closes the dialog; refused while every field
     /// is empty (obf-1363).
     BankAccountOfForm,
+    /// The Finances page's "Add card…" (obf-1379): asks "New card".
+    AddCard,
+    /// Makes the Account of "New card", or keeps the card typed, and
+    /// closes the dialog; refused while something typed is wrong
+    /// (obf-1379).
+    CardOfForm,
     /// What was asked of an Account on its card or in the Note dialog
     /// (obf-1245).
     Account(AccountAction),
@@ -11195,7 +11205,7 @@ impl App {
         // Account, in the trash too, to read (obf-1245).
         let account = match &detail {
             Some((p, _)) if kind == Some(NoteKind::Account) => {
-                account_view::read(store, &t, &p.note.id, true)?
+                account_view::read(store, &t, (&p.note.id, today), true)?
             }
             _ => None,
         };
@@ -13309,6 +13319,18 @@ impl App {
                 }
             }
             Action::BankAccountOfForm => self.bank_account_of_form()?,
+            Action::AddCard => {
+                // The currency of this Device's region first, as New
+                // Account's.
+                let code = self
+                    .region
+                    .as_deref()
+                    .and_then(account_currencies::for_region)
+                    .unwrap_or_default();
+                self.dialog = Some(Dialog::Card(payment_card_view::CardForm::adding(code)));
+                self.focus = true;
+            }
+            Action::CardOfForm => self.card_of_form()?,
             Action::ImportStatementRows => {
                 if let Some(Dialog::ImportColumns(form)) = &self.dialog
                     && let Some(rows) = form.rows()
@@ -15909,6 +15931,62 @@ impl App {
             AccountAction::GiveCurrency(note) => {
                 if AccountNotes::new(&self.store).may_set_currency(&note, None)? {
                     self.ask_currency(note);
+                }
+            }
+            AccountAction::EditCard(note) => {
+                let accounts = AccountNotes::new(&self.store);
+                let account = match accounts.may_change_card(&note)? {
+                    true => accounts.by_note(&note)?,
+                    false => None,
+                };
+                if let Some(account) = account {
+                    let form = payment_card_view::CardForm::editing(&account);
+                    self.dialog = Some(Dialog::Card(form));
+                    self.focus = true;
+                }
+            }
+            // The number and the code as a Login's password, emptied
+            // after 30 seconds; copied says nothing (UI laws).
+            AccountAction::CopyCard(note, part) => {
+                let account = AccountNotes::new(&self.store).by_note(&note)?;
+                if let Some(text) = account.and_then(|a| part.text_of(&a)) {
+                    match part.is_secret() {
+                        true => self.copy_secret(text),
+                        false => self.put_copy(text, None),
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Does what the dialog of a card asked (obf-1379): with something
+    /// typed wrong, says so under its field and stays; else makes the
+    /// person's own Account with the card and opens it, or keeps the
+    /// card of the Account, where this Device still may, and closes the
+    /// dialog.
+    fn card_of_form(&mut self) -> oldbrainfix_core::Result<()> {
+        if let Some(Dialog::Card(form)) = &mut self.dialog
+            && !form.check()
+        {
+            return Ok(());
+        }
+        let Some(Dialog::Card(form)) = self.dialog.take() else {
+            return Ok(());
+        };
+        let card = form.details();
+        let accounts = AccountNotes::new(&self.store);
+        match (&form.note, form.currency_code()) {
+            (None, Some(code)) => {
+                let made = accounts.add_card(&form.name, &code, &card)?;
+                self.act(Action::SelectNote(made))?;
+            }
+            (None, None) => {}
+            (Some(note), _) => {
+                // A sync while the dialog was open may have taken the
+                // right away.
+                if accounts.may_change_card(note)? {
+                    accounts.set_card(note, &card)?;
                 }
             }
         }
@@ -23810,7 +23888,8 @@ impl App {
     /// card while there is an Account, then its actions in the band's
     /// framed look, wrapping where the window is narrow: Import statement
     /// while there is an Account, greyed while an Import runs;
-    /// Categories; Payee rules; New Account. Under them the switch "AI
+    /// Categories; Payee rules; New Account; Add card… (obf-1379). Under
+    /// them the switch "AI
     /// reads the bank details" with its line (obf-1362).
     fn finances_top(&self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         let t = self.t;
@@ -23852,6 +23931,11 @@ impl App {
             let new = t.finances_new_account();
             if band_button(ui, (icons::WALLET, new, new), sizes, None).clicked() {
                 actions.push(Action::Add(NewKind::Account));
+            }
+            // A payment card in an Account of its own (obf-1379).
+            let card = t.card_add();
+            if band_button(ui, (icons::CREDIT_CARD, card, card), sizes, None).clicked() {
+                actions.push(Action::AddCard);
             }
         });
         spotlight::anchor(ui, "finances-actions", row.response.rect);
@@ -26657,6 +26741,17 @@ impl App {
                     }
                     Some(bank_account_view::BankAsk::Done) => {
                         actions.push(Action::BankAccountOfForm);
+                    }
+                    None => {}
+                },
+                // A card (obf-1379): Cancel, Esc and a click beside it
+                // make and change nothing.
+                Dialog::Card(form) => match payment_card_view::dialog(ui, &t, form, focus) {
+                    Some(payment_card_view::CardFormAsk::Cancel) => {
+                        actions.push(Action::CloseDialog);
+                    }
+                    Some(payment_card_view::CardFormAsk::Done) => {
+                        actions.push(Action::CardOfForm);
                     }
                     None => {}
                 },
@@ -30725,7 +30820,8 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         .filter(|id| !tallies.contains(*id) && !sessions.contains(*id))
         .filter(|id| !card_logins.contains_key(*id) && !card_persons.contains_key(*id))
     {
-        if let Some(card) = account_view::read(store, &ask.t, id, false)? {
+        let today = Day::today(store.now(), &*ask.wall);
+        if let Some(card) = account_view::read(store, &ask.t, (id, today), false)? {
             card_accounts.insert(id.clone(), card);
         }
     }

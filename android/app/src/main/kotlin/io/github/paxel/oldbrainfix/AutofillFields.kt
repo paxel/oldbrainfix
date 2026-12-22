@@ -2,7 +2,8 @@ package io.github.paxel.oldbrainfix
 
 /**
  * Which field of another app's form or a web page a Login fills
- * (obf-1197): the username, the password or the one-time code. Read from
+ * (obf-1197): the username, the password or the one-time code; and
+ * which a payment card fills ([cardOf], obf-1379). Read from
  * plain values of the form's view, so it is decided without a Device:
  * the app's autofill hints first, then the web page's input type and
  * autocomplete, then a password input type, then the words in the
@@ -52,6 +53,51 @@ object AutofillFields {
 
     /** Web inputs that are no text field: nothing is typed into them. */
     private val notTextTypes = setOf("hidden", "submit", "button", "reset", "checkbox", "radio", "file", "image")
+
+    /**
+     * Which field of a payment form a card fills (obf-1379): its number,
+     * its expiry as one date or as month and year, the name on it or its
+     * security code. [NAME_MAYBE] is a field asking for a person's name,
+     * which is the card's only on a form that has a card number too.
+     */
+    enum class Card { NUMBER, EXPIRY, EXPIRY_MONTH, EXPIRY_YEAR, NAME, NAME_MAYBE, CODE }
+
+    /** View's AUTOFILL_HINT_CREDIT_CARD_* and the name hints, lower case. */
+    private val cardHints = mapOf(
+        "creditcardnumber" to Card.NUMBER,
+        "creditcardexpirationdate" to Card.EXPIRY,
+        "creditcardexpirationmonth" to Card.EXPIRY_MONTH,
+        "creditcardexpirationyear" to Card.EXPIRY_YEAR,
+        "creditcardsecuritycode" to Card.CODE,
+        "name" to Card.NAME_MAYBE,
+        "personname" to Card.NAME_MAYBE,
+    )
+
+    /** A web page's autocomplete values of a payment form. */
+    private val cardAutocomplete = mapOf(
+        "cc-number" to Card.NUMBER,
+        "cc-exp" to Card.EXPIRY,
+        "cc-exp-month" to Card.EXPIRY_MONTH,
+        "cc-exp-year" to Card.EXPIRY_YEAR,
+        "cc-csc" to Card.CODE,
+        "cc-name" to Card.NAME,
+    )
+
+    /**
+     * The [Card] field [field] is, by its autofill hints and then a web
+     * page's autocomplete alone; null for a field no card fills. Asked
+     * before [roleOf], so a security code is never taken for a password
+     * or a one-time code.
+     */
+    fun cardOf(field: Field): Card? {
+        val html = field.html.entries.associate { it.key.trim().lowercase() to it.value }
+        if (html["type"]?.trim()?.lowercase() in notTextTypes) return null
+        val hints = field.hints.mapNotNull { cardHints[it.trim().lowercase()] }
+        hints.firstOrNull { it != Card.NAME_MAYBE }?.let { return it }
+        val autocomplete = html["autocomplete"]?.lowercase()?.split(' ').orEmpty()
+        autocomplete.firstNotNullOfOrNull { cardAutocomplete[it.trim()] }?.let { return it }
+        return hints.firstOrNull()
+    }
 
     /** The [Role] of [field]; null for a field no Login fills. */
     fun roleOf(field: Field): Role? {

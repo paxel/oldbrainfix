@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_de.dart';
@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -16567,6 +16564,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Account details'**
   String get accountDetails;
+
+  /// The heading of an Account's payment card in its editor (obf-1379): number, expiry, name on card and security code.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get accountCard;
+
+  /// The button on the Finances page that makes a new Account holding a payment card (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Add card…'**
+  String get cardAdd;
+
+  /// The title of the dialog of Add card… (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'New card'**
+  String get cardNew;
+
+  /// The field of the new card Account's name, such as the bank's or the card's (obf-1379); it may stay empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get cardTitle;
+
+  /// The field of a payment card's number (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Card number'**
+  String get cardNumber;
+
+  /// The field of a payment card's expiry, month and year (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Valid until (MM/YY)'**
+  String get cardExpiry;
+
+  /// The field of the name printed on a payment card (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Name on card'**
+  String get cardNameOnCard;
+
+  /// The field of a payment card's security code, kept secret like a password (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Security code'**
+  String get cardCode;
+
+  /// Under a card number whose Luhn check fails (obf-1379). It is kept anyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this number: its check digit does not match.'**
+  String get cardNumberInvalid;
+
+  /// Under the card number field when it holds something else (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'A card number has 12 to 19 digits.'**
+  String get cardNumberBad;
+
+  /// Under the expiry field when it holds no month and year (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Type the month and year, such as 08/27.'**
+  String get cardExpiryBad;
+
+  /// The mark of a payment card past its expiry month (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get cardExpired;
+
+  /// In the dialog New card while its fields are empty (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Type a card number or a name.'**
+  String get cardNothing;
+
+  /// The tooltip of the button that shows a payment card's whole number (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Show card number'**
+  String get cardShowNumber;
+
+  /// The tooltip of the button that hides a payment card's number again (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Hide card number'**
+  String get cardHideNumber;
+
+  /// The tooltip of the button that shows a payment card's security code (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Show security code'**
+  String get cardShowCode;
+
+  /// The tooltip of the button that hides a payment card's security code again (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Hide security code'**
+  String get cardHideCode;
+
+  /// The tooltip of the button that copies a payment card's number without spaces (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy card number'**
+  String get cardCopyNumber;
+
+  /// The tooltip of the button that copies a payment card's expiry as MM/YY (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy expiry'**
+  String get cardCopyExpiry;
+
+  /// The tooltip of the button that copies the name on a payment card (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy name on card'**
+  String get cardCopyName;
+
+  /// The tooltip of the button that copies a payment card's security code (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy security code'**
+  String get cardCopyCode;
 }
 
 class _AppLocalizationsDelegate

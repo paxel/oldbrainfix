@@ -297,6 +297,9 @@ pub const DASHBOARD: char = '\u{efa1}';
 pub const PEOPLE: char = '\u{e488}';
 /// The Dashboard's Finances: `account_balance_wallet_outlined`.
 pub const WALLET: char = '\u{ee33}';
+/// `credit_card`: Add card… on the Finances page and an Account's page
+/// (obf-1379).
+pub const CREDIT_CARD: char = '\u{e19f}';
 /// The Finances page's Categories (obf-1283): `category_outlined`.
 pub const CATEGORY: char = '\u{ef37}';
 /// The Finances page's Payee rules (obf-1283): `rule`.

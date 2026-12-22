@@ -17,6 +17,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Settings ▸ Look has First day of the week, the region's by default, for This week, Routine and Session weeks and the Month calendar. ([obf-1376](https://github.com/paxel/oldbrainfix/issues/712))
 - Pause… in the Routine editor stops a repeating Routine until a chosen day or until Unpause: no alarms, Agenda or Missed meanwhile. ([obf-1378](https://github.com/paxel/oldbrainfix/issues/714))
 - Add bank account… on a Person keeps IBAN, BIC and holder, found by search; switching off Mine keeps an Account out of Finances. ([obf-1363](https://github.com/paxel/oldbrainfix/issues/699))
+- Add card… in Finances keeps a payment card in an Account; Android fills it into payment forms, elsewhere copy buttons. ([obf-1379](https://github.com/paxel/oldbrainfix/issues/715))
 
 ### Changed
 

@@ -167,15 +167,25 @@ void main() {
     late Map<String, Object?>? request;
     late List<Object?>? answered;
 
+    /// The cards answered before the Logins (obf-1379); null for none.
+    late List<Object?>? cards;
+
+    /// The methods called on the channel, in order.
+    late List<String> called;
+
     setUp(() {
       TestWidgetsFlutterBinding.ensureInitialized();
       request = {'package': 'de.bank.app', 'webDomain': null};
       answered = null;
+      cards = null;
+      called = [];
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(channel, (call) async {
+        called.add(call.method);
         if (call.method == 'request') return request;
         if (call.method == 'matches') answered = call.arguments as List?;
+        if (call.method == 'cards') cards = call.arguments as List?;
         return null;
       });
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
@@ -205,6 +215,61 @@ void main() {
           'code': null,
         },
       ]);
+      expect(() => Notes(fill).all(), throwsA(anything));
+      // A form without a card's field gets no card.
+      expect(called, ['request', 'matches']);
+      expect(cards, isNull);
+    });
+
+    test('a payment form gets the cards first, those not expired first, '
+        'and the Logins after them (obf-1379)', () async {
+      request = {'package': 'de.bank.app', 'webDomain': null, 'cards': true};
+      final fill = bank();
+      final accounts = AccountNotes(fill);
+      accounts.addCard(
+        '',
+        'EUR',
+        number: '5555 5555 5555 4444',
+        expiry: '01/26',
+        nameOnCard: 'ANNA WEBER',
+      );
+      accounts.addCard(
+        'Visa',
+        'EUR',
+        number: '4111 1111 1111 1111',
+        expiry: '08/29',
+        nameOnCard: 'ANNA WEBER',
+        code: '123',
+      );
+      await answerAutofill(
+        open: () async => fill,
+        now: () => now,
+        channel: channel,
+      );
+      expect(called, ['request', 'cards', 'matches']);
+      expect(cards, [
+        {
+          'title': 'Visa',
+          'detail': '•••• 1111 · 08/29',
+          'number': '4111111111111111',
+          'expiry': '08/29',
+          'month': '08',
+          'year': '2029',
+          'nameOnCard': 'ANNA WEBER',
+          'code': '123',
+        },
+        {
+          'title': '•••• 4444',
+          'detail': '01/26',
+          'number': '5555555555554444',
+          'expiry': '01/26',
+          'month': '01',
+          'year': '2026',
+          'nameOnCard': 'ANNA WEBER',
+          'code': null,
+        },
+      ]);
+      expect(answered, hasLength(1));
       expect(() => Notes(fill).all(), throwsA(anything));
     });
 

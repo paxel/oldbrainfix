@@ -42,7 +42,7 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::account_categories::{AccountCategories, keys as category_keys};
-use oldbrainfix_core::account_notes::AccountNotes;
+use oldbrainfix_core::account_notes::{AccountNotes, CardDetails};
 use oldbrainfix_core::backup;
 use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::offers::Transport;
@@ -1723,6 +1723,23 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame(LISTS, "bank-accounts"),
             )?);
+            // A payment card (obf-1379): the Account Visa's page with
+            // its Card section, the number and the code covered, as the
+            // phone's frame has it.
+            let mut visa = String::new();
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                let card = CardDetails {
+                    number: Some("4111 1111 1111 1111".to_string()),
+                    expiry: Some("08/29".to_string()),
+                    name_on_card: Some("ANNA WEBER".to_string()),
+                    code: Some("737".to_string()),
+                };
+                visa = AccountNotes::new(store).add_card("Visa", "EUR", &card)?;
+                Ok(())
+            })?;
+            harness.state_mut().select_note(&visa);
+            harness.run();
+            problems.extend(match_frame(&mut harness, &box_frame(LISTS, "cards"))?);
             // The Finances page's Categories (obf-1246, obf-1283): the
             // starter set with one renamed, some removed and one added,
             // and "Transfer" built in, as the phone's frame has them.

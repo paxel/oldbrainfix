@@ -132,6 +132,7 @@ fn it_lists_every_account_by_name_with_its_balance_and_nothing_else() -> TestRes
         "Categories",
         "Payee rules",
         "New Account",
+        "Add card…",
     ] {
         assert!(shows(&harness, action), "{action}");
     }

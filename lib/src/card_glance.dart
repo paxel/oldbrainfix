@@ -157,6 +157,9 @@ class CardGlances {
               noteId,
               closed: closed ?? closedAreasNow(store, null),
             ),
+            today: account.card == null
+                ? null
+                : Day.today(store.clock(), deviceWallClock),
           ),
           null => const [],
         },

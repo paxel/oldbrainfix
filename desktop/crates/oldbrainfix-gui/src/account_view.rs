@@ -39,6 +39,7 @@ use crate::icons;
 use crate::l10n::L10n;
 use crate::leave_saves::Leaving;
 use crate::month_view;
+use crate::payment_card_view::{self, CardAsk, CardPart};
 use crate::schedule_text::day_text;
 use crate::tally_view::{FormIntent, decimal_sign, field_error, page_bar};
 use crate::theme::{self, Tones};
@@ -152,14 +153,25 @@ pub struct AccountShown {
     /// (obf-1363).
     pub details: bool,
     pub gives_currency: bool,
+    /// Whether this Device may change its payment card, or give it one;
+    /// read for the Note dialog only (obf-1379).
+    pub card_changes: bool,
+    /// Whether its card has expired today (obf-1379).
+    pub expired: bool,
 }
 
 /// The Account the Note `note_id` is, as its card shows it and, with
 /// `page`, the Note dialog with "All accounts"; `None` while it is none.
 /// The desktop has no Area Locks (UI laws, "What the desktop does not
 /// have"), so every Account in the lists counts there. Its categories
-/// show by their names in `t`'s language.
-pub fn read(store: &Store, t: &L10n, note_id: &str, page: bool) -> Result<Option<AccountShown>> {
+/// show by their names in `t`'s language; its card is "Expired" once
+/// past `today` (obf-1379).
+pub fn read(
+    store: &Store,
+    t: &L10n,
+    (note_id, today): (&str, Day),
+    page: bool,
+) -> Result<Option<AccountShown>> {
     let accounts = AccountNotes::new(store);
     let Some(account) = accounts.by_note(note_id)? else {
         return Ok(None);
@@ -204,6 +216,8 @@ pub fn read(store: &Store, t: &L10n, note_id: &str, page: bool) -> Result<Option
         holders: crate::bank_account_view::holder_names(store, note_id)?,
         details: page && accounts.may_change_details(note_id)?,
         gives_currency: page && accounts.may_set_currency(note_id, None)?,
+        card_changes: page && accounts.may_change_card(note_id)?,
+        expired: account.card.as_ref().is_some_and(|c| c.is_expired(today)),
         adds: accounts.may_add_to(note_id)?,
         imports: page && AccountStatements::new(store).may_import(note_id)?,
         all_shown: shown(transactions_shown_setting(note_id))?,
@@ -241,6 +255,12 @@ pub enum AccountAction {
     Mine(String, bool),
     /// Gives the Account of this Note, which has none, its currency.
     GiveCurrency(String),
+    /// The pencil of its card, or "Add card…": changes the payment card
+    /// of the Account of this Note, or gives it one (obf-1379).
+    EditCard(String),
+    /// Puts this part of the card of the Account of this Note on the
+    /// clipboard, read again there.
+    CopyCard(String, CardPart),
 }
 
 /// What a compact card says under the Account's name: its balance with
@@ -253,6 +273,8 @@ pub fn card_rows(ui: &mut Ui, t: &L10n, shown: &AccountShown) {
     if let Some(held) = crate::bank_account_view::held_by(t, &shown.holders) {
         ui.label(RichText::new(held).color(weak));
     }
+    // Its card's masked number and "Expired" (obf-1379), never a secret.
+    payment_card_view::card_line(ui, t, &shown.account, shown.expired);
 }
 
 /// A fold under a part of the Account: `said` beside its arrow, open or
@@ -289,8 +311,9 @@ fn sum_row(ui: &mut Ui, label: &str, amount: &str, indent: f32) {
 }
 
 /// The Account on its Note's detailed card and, with `page`, in the Note
-/// dialog, where its bank details above it (obf-1363), "All accounts" and
-/// its tip show too; "Held by" under its balance on both. The card leaves
+/// dialog, where its bank details and its payment card above it
+/// (obf-1363, obf-1379), "All accounts" and its tip show too; "Held by"
+/// under its balance on both, and on the card the card's masked number. The card leaves
 /// its own click out of where this lies, so its buttons take theirs.
 pub fn card(
     ui: &mut Ui,
@@ -316,6 +339,13 @@ pub fn card(
                 DetailsAsk::Mine(on) => AccountAction::Mine(note.clone(), on),
                 DetailsAsk::Currency => AccountAction::GiveCurrency(note.clone()),
             }));
+            // Its payment card under them (obf-1379).
+            let may = (shown.card_changes, shown.expired);
+            let asked = payment_card_view::section(ui, t, &shown.account, may);
+            actions.extend(asked.map(|ask| match ask {
+                CardAsk::Edit => AccountAction::EditCard(note.clone()),
+                CardAsk::Copy(part) => AccountAction::CopyCard(note.clone(), part),
+            }));
             ui.add_space(8.0);
         }
         let balance = amount_text(shown.balance, currency, decimal);
@@ -328,6 +358,11 @@ pub fn card(
         }
         if let Some(held) = crate::bank_account_view::held_by(t, &shown.holders) {
             ui.label(RichText::new(held).color(ui.visuals().text_color()));
+        }
+        // The page shows the card whole above; a card says its masked
+        // number and "Expired" (obf-1379).
+        if !page {
+            payment_card_view::card_line(ui, t, &shown.account, shown.expired);
         }
         if page && !shown.totals.is_empty() {
             let sums = shown

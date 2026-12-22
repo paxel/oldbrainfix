@@ -10,6 +10,7 @@ import 'app_lock.dart';
 import 'areas_screen.dart';
 import 'ask_screen.dart' show askModelIcon;
 import 'browser.dart';
+import 'card_view.dart' show addCardAccount;
 import 'category_settings.dart';
 import 'file_platform.dart';
 import 'l10n.dart';
@@ -193,6 +194,22 @@ class _FinancesScreenState extends State<FinancesScreen>
     AccountNotes(_store).make(note.id, code);
     _reload();
     final made = widget.notes.byId(note.id);
+    if (made != null) await _open(made);
+  }
+
+  /// Add card…: asks the card and its currency, the one of this
+  /// Device's region in the field; makes the person's own Account holding
+  /// it, Unsorted, then opens it (obf-1379). Nothing is made while it is
+  /// cancelled.
+  Future<void> _addCard() async {
+    final id = await addCardAccount(
+      context,
+      _store,
+      WidgetsBinding.instance.platformDispatcher.locale.countryCode,
+    );
+    if (!mounted || id == null) return;
+    _reload();
+    final made = widget.notes.byId(id);
     if (made != null) await _open(made);
   }
 
@@ -403,6 +420,12 @@ class _FinancesScreenState extends State<FinancesScreen>
               Icons.account_balance_wallet_outlined,
               t.financesNewAccount,
               () => unawaited(_newAccount()),
+            ),
+            action(
+              'finances-add-card',
+              Icons.credit_card,
+              t.cardAdd,
+              () => unawaited(_addCard()),
             ),
           ],
         ),

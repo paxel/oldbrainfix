@@ -1980,6 +1980,31 @@ const guideJson = r'''
      "name": "bank-accounts"
     },
     {
+     "box": "keep-a-payment-card",
+     "deep": [
+      "An Account can also keep a payment card: its Card number, Valid until, Name on card and Security code. Its statement is booked as transactions, as in any Account.",
+      "- Add card… on the Finances page asks for a name, a currency and the card's fields, and makes an Account that is Mine.",
+      "- The number shows as •••• and its last four digits; the security code stays hidden. A tap shows or copies each of them, as a Login's password.",
+      "- A number whose check digit does not match is marked and kept. A card past its month shows Expired.",
+      "- On Android, the app fills the card into payment forms of other apps and websites, once Passwords and passkeys is on in Settings. On the iPhone and the desktop, copy buttons take each field.",
+      "- Search and Ask see only the last four digits of the number, never the whole number or the code.",
+      "- In a Shared Area, the number and the code follow the rules of a Login's password."
+     ],
+     "lines": [
+      "## Keep a payment card (oldbrainfix://guide/lists-tallies-sessions-frogs#keep-a-payment-card)",
+      "Keep your card in an Account and fill it in without typing it.",
+      "Phone:",
+      "1. Tap Finances ▸ Add card… on the Dashboard.",
+      "2. Type the card's number, month, name and code.",
+      "3. In a payment form, pick the card from autofill.",
+      "Desktop:",
+      "1. Click Finances ▸ Add card… on the Dashboard.",
+      "2. Type the card's number, month, name and code.",
+      "3. Click a copy button and paste into the payment form."
+     ],
+     "name": "cards"
+    },
+    {
      "box": "sort-money-into-categories",
      "deep": [
       "One list of categories serves all your Accounts, and it is the same on all of your own Devices. It starts with Income, Rent, Food, Transport, Health, Insurance, Leisure and Shopping. Finances ▸ Categories opens it.",
@@ -6908,6 +6933,31 @@ const guideJson = r'''
       "3. Klicke auf Kopieren neben der IBAN, um sie woanders einzufügen."
      ],
      "name": "bank-accounts"
+    },
+    {
+     "box": "eine-zahlungskarte-behalten",
+     "deep": [
+      "Ein Konto kann auch eine Zahlungskarte behalten: ihre Kartennummer, Gültig bis, den Namen auf der Karte und die Prüfnummer. Ihre Abrechnung wird als Buchungen gebucht, wie in jedem Konto.",
+      "- Karte hinzufügen… auf der Seite Finanzen fragt nach einem Namen, einer Währung und den Feldern der Karte und legt ein Konto an, das Meins ist.",
+      "- Die Nummer steht als •••• mit ihren letzten vier Ziffern da; die Prüfnummer bleibt verborgen. Ein Tipp zeigt oder kopiert jede, wie das Passwort eines Logins.",
+      "- Eine Nummer, deren Prüfziffer nicht passt, wird markiert und behalten. Eine Karte nach ihrem Monat zeigt Abgelaufen.",
+      "- Auf Android füllt die App die Karte in Zahlformulare anderer Apps und Webseiten ein, sobald Passwörter und Passkeys in den Einstellungen an ist. Auf dem iPhone und dem Desktop nehmen Kopierknöpfe jedes Feld.",
+      "- Die Suche und Fragen sehen nur die letzten vier Ziffern der Nummer, nie die ganze Nummer oder die Prüfnummer.",
+      "- In einem geteilten Bereich folgen Nummer und Prüfnummer den Regeln des Passworts eines Logins."
+     ],
+     "lines": [
+      "## Eine Zahlungskarte behalten (oldbrainfix://guide/lists-tallies-sessions-frogs#eine-zahlungskarte-behalten)",
+      "Behalte deine Karte in einem Konto und fülle sie ein, ohne sie abzutippen.",
+      "Handy:",
+      "1. Tippe auf der Startseite auf Finanzen ▸ Karte hinzufügen….",
+      "2. Gib Nummer, Monat, Namen und Prüfnummer der Karte ein.",
+      "3. Wähle die Karte in einem Zahlformular aus dem Autofill.",
+      "Desktop:",
+      "1. Klicke auf der Startseite auf Finanzen ▸ Karte hinzufügen….",
+      "2. Gib Nummer, Monat, Namen und Prüfnummer der Karte ein.",
+      "3. Klicke einen Kopierknopf und füge ins Zahlformular ein."
+     ],
+     "name": "cards"
     },
     {
      "box": "geld-in-kategorien-sortieren",

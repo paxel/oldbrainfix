@@ -58,6 +58,22 @@ object LoginFill {
     const val EXTRA_PACKAGE = "io.github.paxel.oldbrainfix.autofill.PACKAGE"
     const val EXTRA_WEB_DOMAIN = "io.github.paxel.oldbrainfix.autofill.WEB_DOMAIN"
 
+    /** The fields of a payment card ([AutofillFields.Card], obf-1379), by [cardExtra]. */
+    private const val EXTRA_CARD = "io.github.paxel.oldbrainfix.autofill.CARD_"
+
+    /** The extra holding the fields a card's [part] goes into. */
+    fun cardExtra(part: AutofillFields.Card) = EXTRA_CARD + part.name
+
+    /** The parts of a card a form's fields take, each with the key of its value from `autofillMain`. */
+    val cardValues = listOf(
+        AutofillFields.Card.NUMBER to "number",
+        AutofillFields.Card.EXPIRY to "expiry",
+        AutofillFields.Card.EXPIRY_MONTH to "month",
+        AutofillFields.Card.EXPIRY_YEAR to "year",
+        AutofillFields.Card.NAME to "nameOnCard",
+        AutofillFields.Card.CODE to "code",
+    )
+
     /** Whether this Device can fill at all: Autofill and the fingerprint or PIN prompt. */
     fun usable(sdk: Int): Boolean = sdk >= Build.VERSION_CODES.O && Biometrics.mode(sdk) != Biometrics.Mode.NONE
 
@@ -155,7 +171,8 @@ object LoginFill {
 
 /**
  * The Autofill service: finds the username, password and one-time code
- * fields of a form ([AutofillFields]) and offers one row, "Old Brain
+ * fields of a form, and those of a payment card (obf-1379)
+ * ([AutofillFields]), and offers one row, "Old Brain
  * Fix: unlock to fill", which opens [LoginFillActivity]. Nothing of a
  * Login is in this first answer; only that Activity, after the
  * fingerprint or PIN, hands Logins over. Both answers ask Android to
@@ -178,6 +195,9 @@ class LoginFillService : AutofillService() {
             .putParcelableArrayListExtra(LoginFill.EXTRA_CODE, form.ids(AutofillFields.Role.CODE))
             .putExtra(LoginFill.EXTRA_PACKAGE, app)
             .putExtra(LoginFill.EXTRA_WEB_DOMAIN, form.webDomain)
+        for ((part, _) in LoginFill.cardValues) {
+            intent.putParcelableArrayListExtra(LoginFill.cardExtra(part), form.cardIds(part))
+        }
         // Mutable: Android adds the form's structure to it before the Activity starts.
         val flags = PendingIntent.FLAG_CANCEL_CURRENT or
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
@@ -221,18 +241,36 @@ class LoginFillService : AutofillService() {
         null
     }
 
-    /** The fields of a form by their [AutofillFields.Role], and the first web domain shown. */
+    /**
+     * The fields of a form by their [AutofillFields.Role], those of a
+     * payment card by their [AutofillFields.Card], and the first web
+     * domain shown. A card's fields are never saved as a Login's.
+     */
     private class Form {
         private val byRole = linkedMapOf<AutofillFields.Role, ArrayList<AutofillId>>()
+        private val byCard = linkedMapOf<AutofillFields.Card, ArrayList<AutofillId>>()
+
+        /** Fields asking for a person's name: the card's while the form has a card number. */
+        private val maybeName = arrayListOf<AutofillId>()
         private val texts = LoginSave.Texts()
         var webDomain: String? = null
             private set
 
-        val empty get() = byRole.isEmpty()
+        val empty get() = byRole.isEmpty() && byCard.isEmpty()
 
         fun ids(role: AutofillFields.Role): ArrayList<AutofillId> = byRole[role] ?: arrayListOf()
 
-        fun all(): List<AutofillId> = byRole.values.flatten()
+        /** The fields of a card's [part]; a person's name counts as the name on it beside a card number. */
+        fun cardIds(part: AutofillFields.Card): ArrayList<AutofillId> {
+            val held = ArrayList(byCard[part].orEmpty())
+            if (part == AutofillFields.Card.NAME && byCard.containsKey(AutofillFields.Card.NUMBER)) {
+                held.addAll(maybeName.filter { it !in held })
+            }
+            return held
+        }
+
+        fun all(): List<AutofillId> =
+            (byRole.values.flatten() + LoginFill.cardValues.flatMap { cardIds(it.first) }).distinct()
 
         /** What to save of this form, a page of [app]'s sign-in. */
         fun page(app: String?) = LoginSave.Page(
@@ -266,9 +304,16 @@ class LoginFillService : AutofillService() {
                     idEntry = node.idEntry,
                     hint = node.hint,
                 )
-                AutofillFields.roleOf(field)?.let { role ->
-                    byRole.getOrPut(role) { arrayListOf() }.add(id)
-                    texts.add(role, node.autofillValue?.takeIf { it.isText }?.textValue)
+                val card = AutofillFields.cardOf(field)
+                if (card == AutofillFields.Card.NAME_MAYBE) maybeName.add(id)
+                if (card != null && card != AutofillFields.Card.NAME_MAYBE) {
+                    // A card's field, never a Login's, nor saved (obf-1379).
+                    byCard.getOrPut(card) { arrayListOf() }.add(id)
+                } else {
+                    AutofillFields.roleOf(field)?.let { role ->
+                        byRole.getOrPut(role) { arrayListOf() }.add(id)
+                        texts.add(role, node.autofillValue?.takeIf { it.isText }?.textValue)
+                    }
                 }
             }
             for (i in 0 until node.childCount) walk(node.getChildAt(i))
@@ -282,7 +327,9 @@ class LoginFillService : AutofillService() {
  * engine of its own without any screen and runs `autofillMain`
  * (lib/main.dart), which asks for the form's app and web page and answers
  * with the Logins for them. Each becomes a row of name and username that
- * fills its username, password and one-time code. Refused, without a
+ * fills its username, password and one-time code. On a payment form it
+ * answers with the cards first (obf-1379), each a row of its name and its
+ * number masked that fills its number, expiry, name and security code. Refused, without a
  * device lock, or without a Login, nothing is filled. The engine is gone
  * on every way out, and after [LIMIT_MS] at the latest the fill gives up.
  */
@@ -291,6 +338,9 @@ class LoginFillActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private var engine: FlutterEngine? = null
     private var done = false
+
+    /** The payment cards `autofillMain` sent before the Logins (obf-1379). */
+    private var cards: List<Map<*, *>> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -322,8 +372,13 @@ class LoginFillActivity : Activity() {
                     mapOf(
                         "package" to intent.getStringExtra(LoginFill.EXTRA_PACKAGE),
                         "webDomain" to intent.getStringExtra(LoginFill.EXTRA_WEB_DOMAIN),
+                        "cards" to LoginFill.cardValues.any { ids(LoginFill.cardExtra(it.first)).isNotEmpty() },
                     ),
                 )
+                "cards" -> {
+                    result.success(null)
+                    cards = (call.arguments as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }
+                }
                 "matches" -> {
                     result.success(null)
                     answer((call.arguments as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> })
@@ -365,6 +420,31 @@ class LoginFillActivity : Activity() {
                 any = true
             } catch (_: RuntimeException) {
                 // A Login the form cannot take is left out.
+            }
+        }
+        // Each card a row of its name and its number masked, filling the
+        // card's fields of the form (obf-1379); those not expired first.
+        val cardFields = LoginFill.cardValues.map { (part, key) -> ids(LoginFill.cardExtra(part)) to key }
+        for (card in cards) {
+            val title = (card["title"] as? String).orEmpty()
+            val row = LoginFill.row(this, title, (card["detail"] as? String)?.takeIf { it != title })
+            @Suppress("DEPRECATION")
+            val dataset = Dataset.Builder(row)
+            var values = 0
+            for ((fields, key) in cardFields) {
+                val text = (card[key] as? String)?.takeIf(String::isNotEmpty) ?: continue
+                for (field in fields) {
+                    @Suppress("DEPRECATION")
+                    dataset.setValue(field, AutofillValue.forText(text))
+                    values++
+                }
+            }
+            if (values == 0) continue
+            try {
+                builder.addDataset(dataset.build())
+                any = true
+            } catch (_: RuntimeException) {
+                // A card the form cannot take is left out.
             }
         }
         if (any) LoginFill.saveInfo(username, password)?.let(builder::setSaveInfo)
