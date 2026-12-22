@@ -14028,6 +14028,18 @@ void _askToolsFixture(Directory root) {
     final secret = notes.capture('Kidney results, private #health');
     final pills = routines.spawn(secret.id, daily);
     routines.markDone(pills.id, Occurrence(Day(2026, 1, 1), ClockTime(8, 0)));
+    // Titled past the Extracted text header, and by its file's name
+    // when it has no words (obf-1364).
+    notes.capture('-----8<--------\n# Extracted text\nMeter reading 4711');
+    notes.capture(
+      '',
+      files: [
+        NewFile(
+          name: 'Meter photo.pdf',
+          bytes: Uint8List.fromList(utf8.encode('%PDF-1.4 meter')),
+        ),
+      ],
+    );
     store.setHiddenFromAi(secret.id, true);
     final letter = notes.capture('Kidney letter #health', place: diary.id);
     store.setHiddenFromAi(diary.id, true);
@@ -14268,6 +14280,12 @@ void _askToolsFixture(Directory root) {
         'find_notes',
         {
           'words': ['rosengarten', '5550123', 'anna@rosengarten'],
+        },
+      ),
+      (
+        'find_notes',
+        {
+          'words': ['meter'],
         },
       ),
       ('find_notes', {'words': <String>[]}),
